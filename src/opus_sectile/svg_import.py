@@ -3,7 +3,8 @@
 Only fills matter: each filled element becomes a shape, later elements paint
 over earlier ones. Curves are flattened to the chord tolerance; fill-rule
 (nonzero / evenodd) and transforms are honored. Strokes are ignored — seams
-must be drawn as region boundaries.
+must be drawn as region boundaries. Elements on a guide layer (the project
+template's guides, or any layer named "Guides...") are skipped.
 """
 
 from __future__ import annotations
@@ -134,6 +135,18 @@ def _scale(svg: SVG, width_mm: float | None) -> tuple[float, list[Issue]]:
     return 0.0, [error("svg", f"width {raw or '(missing)'} has no physical unit; set it in mm or pass --width-mm")]
 
 
+INKSCAPE_LABEL = "{http://www.inkscape.org/namespaces/inkscape}label"
+
+
+def is_guide(values: dict) -> bool:
+    """Elements on a guide layer are never tiles: the template's own guides (data-opus-guide) and any layer
+    or group the maker names starting with "guide" (for example an Inkscape layer called "Guides")."""
+    if values.get("data-opus-guide"):
+        return True
+    label = str(values.get(INKSCAPE_LABEL) or values.get("inkscape:label") or "")
+    return label.strip().lower().startswith("guide")
+
+
 def load_svg(path: str | Path, chord_tol_mm: float, width_mm: float | None = None) -> SvgDesign:
     path = Path(path)
     svg = SVG.parse(str(path), reify=True, ppi=96)
@@ -145,7 +158,7 @@ def load_svg(path: str | Path, chord_tol_mm: float, width_mm: float | None = Non
     tol_px = chord_tol_mm / scale
     order = 0
     for el in svg.elements():
-        if not isinstance(el, Shape):
+        if not isinstance(el, Shape) or is_guide(el.values):
             continue
         label = f"<{el.values.get('tag', type(el).__name__.lower())}"
         if el.id:

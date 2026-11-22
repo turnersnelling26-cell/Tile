@@ -1,14 +1,21 @@
 # Opus Sectile
 
-Turns an approved opus sectile design into ceramic tooling files. The full
-design is in [docs/spec-rev2.html](docs/spec-rev2.html) (revision 2.6 of the
-handoff spec; PDF of revision 2.5 at [docs/spec-rev2.5.pdf](docs/spec-rev2.5.pdf)).
+Turns an opus sectile design, drawn by hand as an SVG, into ceramic tooling
+files. The full design is in [docs/spec-rev2.html](docs/spec-rev2.html)
+(revision 2.8 of the handoff spec; PDF of revision 2.5 at [docs/spec-rev2.5.pdf](docs/spec-rev2.5.pdf)).
 
-**Status: build steps 1–7 of 9 done** — config files and schemas; design SVG to
-planar map; manufacturability check and risk scoring; outer shape and border;
-printed cookie cutters (STL) on print plates; 1:1 assembly map, glaze map and
-bill of materials; CNC plaster pocket molds and direct clay cutting (DXF/SVG for CAM). Pieces come from designs drawn piece by piece until AI
-segmentation (step 8).
+**Status: build steps 1–8 of 9 done.** The finished steps cover:
+
+- config files and schemas;
+- design SVG to planar map;
+- the manufacturability check and risk scoring;
+- the outer shape and border;
+- printed cookie cutters (STL) on print plates;
+- the 1:1 assembly map, glaze map and bill of materials;
+- CNC plaster pocket molds and direct clay cutting (DXF/SVG for CAM);
+- the hand-drawn design flow: glaze palette, a drawing template, the design check, cutting oversized tiles, auto-fixes, and the two approval gates in the CLI or a local web UI.
+
+Next: photo input (step 9). Nothing calls an AI service and no API keys are needed.
 
 ## Setup
 
@@ -17,6 +24,74 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev]"
 .venv\Scripts\python.exe -m pytest
 ```
+
+## Drawing a design
+
+In opus sectile the seams are the drawing, so you draw the tiles themselves.
+Each closed shape in your SVG is one tile in one glaze, and each edge between two
+shapes is a seam you placed. Use any vector editor; the template is set up for
+Inkscape.
+
+```powershell
+# All of it in the browser: glazes, template, check drawings, use one, build pieces, approve
+.venv\Scripts\opus.exe ui examples\project.json
+
+# Or step by step
+.venv\Scripts\opus.exe glazes examples\project.json                      # measured glazes (* = in the palette)
+.venv\Scripts\opus.exe glazes examples\project.json --set glaze:a glaze:b ...
+.venv\Scripts\opus.exe template examples\project.json                    # drawing\<id>.template.svg + .palette.gpl
+.venv\Scripts\opus.exe check-design drawing\mine.svg --project examples\project.json
+.venv\Scripts\opus.exe use-design drawing\mine.svg --project examples\project.json   # gate 1
+.venv\Scripts\opus.exe layout examples\project.json
+.venv\Scripts\opus.exe approve-pieces examples\project.json                           # gate 2
+
+# Segmentation on its own, for any planar map
+.venv\Scripts\opus.exe segment examples\panel-test.json --project examples\project.json -o out\panel.pieces.json
+```
+
+1. **Glazes (stage 2).** Only glazes with a measured fired color on the project's clay body can be used. 16–20 tonal steps give enough shading for a detailed subject.
+2. **Template.** `drawing/<id>.template.svg` is the design area's exact size, where 1 user unit is 1 mm.
+   - The locked *Guides* layer holds:
+     - the inner outline, dashed, for borders and shaped panels;
+     - a size reference: the minimum-width circle, the longest narrow tile allowed, and the largest tile;
+     - the glazes as swatches beside the page.
+   - You draw on the empty *Tiles* layer.
+   - `drawing/<id>.palette.gpl` holds the glaze colors as a GIMP/Inkscape/Krita palette. In Inkscape, copy it into the palettes folder and pick it in the Swatches panel.
+3. **Draw (stage 3).**
+   - Draw one closed, filled shape per tile.
+   - Snap nodes so neighbouring tiles share their edges.
+   - Each shape takes the nearest palette glaze by its fill color, or the glaze named in its `data-glaze="glaze:…"` attribute.
+   - Later shapes paint over earlier ones, and every part of the page must be covered.
+   - Anything on a layer labelled "Guide…", or marked `data-opus-guide`, is ignored. You can sketch or trace a reference photo there.
+   - Give tiles ids (Inkscape: Object Properties) if you want readable problem reports.
+4. **Check.** Every rule is applied to the drawing, with each shape as its own tile.
+   - Problems are listed by shape id with their position in mm.
+   - They are circled on `runs/<id>/design/<name>.check.png` and `.svg`.
+   - Shapes that are only too big or too long are listed separately: stage 6 cuts them automatically. Draw the seams yourself if you want to choose where they go.
+5. **Use the design (gate 1).** The drawing is copied to `designs/<id>.svg` and recorded in the project file.
+6. **Layout (stages 5–7).** Code builds the planar map with one region per shape (seams between tiles of the same glaze are kept), then:
+   - cuts tiles that are too big or too long;
+   - applies the auto-fixes;
+   - checks the result;
+   - counts risk and spares;
+   - writes `runs/<id>/layout/` (planar map, piece file, previews, `layout.json`). Violations name the shape they came from.
+7. **Approve (gate 2).** The piece file becomes `layout/<id>.pieces.json`. This is refused if the layout has hard violations or was built from a different design.
+
+The tile rules (all in `config/fabrication.json`):
+
+- **Narrow tiles are fine when short.** A tile may be as narrow as `min_piece_width_mm` (8 mm by default). Its length ÷ width (or slenderness, for curved strips) must stay within `max_aspect_ratio`. A tail, fan or wing can be many narrow tiles side by side.
+- **Thin tips** down to `min_feature_width_mm` are allowed only at the ends of tiles, not as necks in the middle.
+- **No holes.** A tile may not enclose another tile. Split the outer tile so nothing sits inside it.
+- **Size.** The longest side is at most `max_piece_size_mm`, and the area is at least `min_piece_area_mm2`. Smaller shapes are merged into a neighbour, with a warning.
+- **Stage 6 cuts** only what is too big or too long. It uses straight cuts chosen for:
+  - short length;
+  - near-90° meetings with the outline;
+  - compact, balanced parts;
+  - never a part thinner than `min_piece_width_mm`, and never a new narrow neck.
+
+  `follow_subject` also cuts from concave corners and square to the outline; `regular` keeps cuts axis-aligned. Panels are laid on a `panel_size_mm` grid.
+- **Stage-7 auto-fixes.** A piece that is too small or too thin, or that has a narrow part, is merged into a touching piece of the same glaze, as long as the result still meets every limit. Whatever is left is yours to fix in the drawing.
+- **Backend corners.** Plaster pocket molds cut with a 1/8" bit can't reach 90° junction corners. Draw rounder junctions, add a 1/16" cleanup bit to the machine profile, or choose another forming method.
 
 ## Commands
 
@@ -82,7 +157,7 @@ unless you pass `--strict`.
 | `examples/validation-cutters/` | Its cutters: one STL per piece, print plates (STL + SVG layout), and `cutters.json`. |
 | `examples/validation-cnc-direct/` | The same tile for direct CNC cutting: `slabs/slab-01.dxf` and `.svg`, and `cnc.json`; a test checks it is reproduced byte for byte. |
 | `schemas/` | JSON Schemas generated from the models. |
-| `src/opus_sectile/` | Models (`models/`), cross-file checks (`validate.py`), exact areas and curve flattening (`geometry.py`), color measurement and CIEDE2000 (`color.py`), SVG import (`svg_import.py`), outer shapes and border (`frame.py`), planar map builder (`planar_map.py`), stage-7 check (`check.py`), cookie cutters (`cutters.py`, `mesh.py`, `font.py`), CNC slabs (`cnc.py`), arc fitting and DXF (`dxf.py`), shelf packing (`nesting.py`), assembly/glaze maps and BOM (`outputs.py`), pieces from regions (`layout.py`), previews (`preview.py`), canonical JSON (`canonical.py`), seeded randomness (`determinism.py`). |
+| `src/opus_sectile/` | Models (`models/`), cross-file checks (`validate.py`), exact areas and curve flattening (`geometry.py`), color measurement and CIEDE2000 (`color.py`), SVG import (`svg_import.py`), outer shapes and border (`frame.py`), planar map builder (`planar_map.py`), stage-7 check (`check.py`), cookie cutters (`cutters.py`, `mesh.py`, `font.py`), CNC slabs (`cnc.py`), arc fitting and DXF (`dxf.py`), shelf packing (`nesting.py`), assembly/glaze maps and BOM (`outputs.py`), pieces from regions (`layout.py`), previews (`preview.py`), canonical JSON (`canonical.py`), seeded randomness (`determinism.py`); step 8: the drawing template, palette file and design check (`drawing.py`), segmentation (`segment.py`), stage-7 auto-fixes (`fixes.py`), raster previews (`render.py`), the workflow shared by CLI and UI (`workflow.py`), the web UI (`webui/`). |
 
 ## Rules the code enforces
 
@@ -97,6 +172,7 @@ unless you pass `--strict`.
 
 - Width and height in physical units (`width="520mm"`), or pass `--width-mm`.
 - Only fills are used; later shapes paint over earlier ones; strokes are ignored.
+- Layers labelled "Guide…" (Inkscape) and elements marked `data-opus-guide` are skipped.
 - Give each shape a `data-glaze="glaze:…"` attribute, or let it match the nearest measured palette color.
 - Every part of the canvas must be covered (or pass `--background glaze:…`).
 - Regions under `min_piece_area_mm2` are merged into a neighbor; regions narrower than `min_feature_width_mm` are only reported.
@@ -151,7 +227,7 @@ Output: `slabs/slab-NN.dxf` (R12, mm; layers `SLAB`, `POCKET` or `CUT` + `CUT_IN
 
 `opus check` takes a piece file or a planar map and reports:
 
-- **Violations** (exit code 1): area under the minimum, longest side over the maximum, aspect ratio over the maximum, parts narrower than the minimum feature width, corner gaps or interference from the CNC bit over the joint clearance, and pieces too big for the machine (wet size, plus cutter or mold walls).
+- **Violations** (exit code 1): area under the minimum, longest side over the maximum, aspect ratio over the maximum (the bounding-box ratio, or *slenderness* = area ÷ inscribed width² of the outline, which is about length ÷ width for any strip, straight or curved), pieces that can't hold a `min_piece_width_mm` circle (default 8 mm, a placeholder), tiles that enclose another tile (holes), parts narrower than the minimum feature width, corner gaps or interference from the CNC bit over the joint clearance, and pieces too big for the machine (wet size, plus cutter or mold walls).
 - **Risk** per piece: factors (acute points, small or large area, high aspect, deep notch, corner gap, outer edge, panel corner, glaze flags) combined as 1 − Π(1 − weight) with the weights in `fabrication.json`, then a level and spare count from the rules.
 
 The backend comes from the project (`--backend` overrides it). Corner checks use the smallest bit with cut settings for the material (else the smallest bit owned), scaled to fired size by the clay's shrinkage. With the 1/8" bit every 90° junction fails a 0.5 mm clearance; a 1/16" cleanup bit clears corners down to about 72°.

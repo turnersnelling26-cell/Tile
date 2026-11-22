@@ -347,8 +347,16 @@
       "type": "number"
     },
     "max_aspect_ratio": {
+      "description": "The governor on skinny pieces: length / width, also as slenderness (area / inscribed width²) so curved strips count. Narrow pieces are fine while short",
       "minimum": 1,
       "title": "Max Aspect Ratio",
+      "type": "number"
+    },
+    "min_piece_width_mm": {
+      "default": 8.0,
+      "description": "Absolute floor: every piece must hold a circle this wide. Narrow pieces down to this are allowed if they stay within max_aspect_ratio",
+      "exclusiveMinimum": 0,
+      "title": "Min Piece Width Mm",
       "type": "number"
     },
     "face_edge_ease_mm": {
@@ -362,6 +370,13 @@
       "exclusiveMinimum": 0,
       "maximum": 0.1,
       "title": "Chord Tolerance Mm",
+      "type": "number"
+    },
+    "panel_size_mm": {
+      "default": 300.0,
+      "description": "Assembly panels: pieces are grouped on a grid of this size, laid center panel first",
+      "exclusiveMinimum": 0,
+      "title": "Panel Size Mm",
       "type": "number"
     },
     "spares_per_risk": {

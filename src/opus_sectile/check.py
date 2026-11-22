@@ -3,7 +3,10 @@
 Works on any layout graph: a piece file, or a planar map (regions treated as
 pieces, useful to see what segmentation still has to fix).
 
-Hard rules (violations): minimum area, maximum size, maximum aspect ratio,
+Hard rules (violations): minimum area, maximum size, maximum aspect ratio
+(the bounding-box ratio, and slenderness = area / inscribed width², which also
+catches curved strips), minimum piece width (the widest circle that fits),
+no holes (a tile may not enclose another tile),
 minimum feature width, tool-rounded corners that open a gap (or interfere)
 by more than the joint clearance, and machine bed size.
 
@@ -24,6 +27,7 @@ from dataclasses import dataclass, field
 
 import shapely
 from shapely.geometry import Point
+from shapely.ops import polylabel
 
 from .geometry import Corner, loop_corners, loop_points
 from .issues import Issue, warning
@@ -31,8 +35,12 @@ from .models.common import BACKEND_CNC_MATERIAL
 from .models.config import ClayCalibration, CncProfile, FabricationRules, GlazeLibrary, PrinterProfile
 
 QUAD_SEGS = 32
-SHARP_POINT_DEG = 75.0  # a narrow residue at a corner sharper than this is a "point", not a neck
-NARROW_DEPTH = 0.3  # residue deeper than this × min feature width is a narrow feature
+NARROW_DEPTH_FOR_POINTS = 0.3
+# A corner of angle θ loses r(1/sin(θ/2) − 1) to an opening of radius r = w/2; that passes NARROW_DEPTH·w
+# below θ* = 2·asin(1 / (1 + 2·NARROW_DEPTH)) ≈ 77.4°. Corners sharper than θ* + a margin are points, not
+# necks, so a plain corner is never reported as a narrow part.
+SHARP_POINT_DEG = math.degrees(2 * math.asin(1 / (1 + 2 * NARROW_DEPTH_FOR_POINTS))) + 3.0
+NARROW_DEPTH = NARROW_DEPTH_FOR_POINTS  # residue deeper than this × min feature width is a narrow feature
 ACUTE_DEG, VERY_ACUTE_DEG = 45.0, 30.0
 NOTCH_DEFICIENCY = 0.3  # 1 − area / convex-hull area
 
@@ -96,6 +104,23 @@ def _deepest(component, reference) -> tuple[float, tuple[float, float]]:
             if d > best:
                 best, where = d, (x, y)
     return best, where
+
+
+def inscribed_width(poly) -> float:
+    """Diameter of the widest circle that fits inside the shape (holes respected)."""
+    if poly.is_empty or poly.area <= 0:
+        return 0.0
+    p = polylabel(poly, tolerance=0.1)
+    return 2 * poly.boundary.distance(p)
+
+
+def slenderness(poly) -> float:
+    """Area / inscribed width² of the outer outline (holes filled): about length/width for any strip,
+    straight or curved; 1 for a square. Holes are left out so a plate with a hole is not called thin;
+    `inscribed_width` (with holes) still catches a ring that is too narrow."""
+    outline = shapely.Polygon(poly.exterior) if poly.geom_type == "Polygon" else poly
+    d = inscribed_width(outline)
+    return outline.area / (d * d) if d > 0 else math.inf
 
 
 def _mrr_sides(poly) -> tuple[float, float]:
@@ -163,8 +188,11 @@ def check_layout(model, ctx: CheckContext) -> CheckResult:
         area = f.area_mm2
         length, width = _mrr_sides(poly)
         aspect = length / width if width > 0 else math.inf
+        inner_w = inscribed_width(poly)
+        slender = slenderness(poly)
         factors: set[str] = set()
-        metrics = {"area_mm2": round(area, 2), "size_mm": round(length, 2), "aspect": round(aspect, 2)}
+        metrics = {"area_mm2": round(area, 2), "size_mm": round(length, 2), "aspect": round(aspect, 2),
+                   "width_mm": round(inner_w, 2), "slenderness": round(slender, 2)}
 
         def violate(rule, msg, pt=None):
             result.violations.append(Violation(f.id, rule, msg, pt))
@@ -177,6 +205,12 @@ def check_layout(model, ctx: CheckContext) -> CheckResult:
             violate("max_size", f"{length:.0f} mm long; the maximum is {rules.max_piece_size_mm:g} mm", here)
         if aspect > rules.max_aspect_ratio:
             violate("max_aspect", f"aspect ratio {aspect:.1f} exceeds {rules.max_aspect_ratio:g}", here)
+        elif slender > rules.max_aspect_ratio:
+            violate("max_aspect", f"long and thin: slenderness {slender:.1f} (area / width²) exceeds {rules.max_aspect_ratio:g}", here)
+        if f.holes:
+            violate("hole", f"has {len(f.holes)} island(s) inside it; a tile must not enclose another tile (cut through to each island)", here)
+        if inner_w < rules.min_piece_width_mm:
+            violate("min_piece_width", f"only {inner_w:.1f} mm wide at its widest; pieces must hold a {rules.min_piece_width_mm:g} mm circle", here)
 
         # Narrow features: what an opening by half the minimum width removes
         opened = poly.buffer(-w / 2, quad_segs=QUAD_SEGS).buffer(w / 2, quad_segs=QUAD_SEGS)
@@ -253,7 +287,7 @@ def check_layout(model, ctx: CheckContext) -> CheckResult:
             factors.add("small_area")
         if area > 0.5 * rules.max_piece_size_mm**2:
             factors.add("large_area")
-        if aspect > 0.75 * rules.max_aspect_ratio:
+        if max(aspect, slender) > 0.75 * rules.max_aspect_ratio:
             factors.add("high_aspect_ratio")
         loops = [f.boundary, *f.holes]
         if any(usage[eid] == 1 for loop in loops for eid, _ in loop):

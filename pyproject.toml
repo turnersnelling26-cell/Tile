@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "opus-sectile"
 version = "0.1.0"
-description = "Turns an approved opus sectile design into ceramic tooling files."
+description = "Turns a hand-drawn opus sectile design into ceramic tooling files."
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.6",
@@ -24,6 +24,9 @@ opus = "opus_sectile.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+opus_sectile = ["webui/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

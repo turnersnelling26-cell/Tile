@@ -68,6 +68,7 @@ class PlanarReport:
     tight_curve_points: int = 0
     tightest_curve_mm: float | None = None
     junctions: int = 0
+    pinch_points: list[Pt] = field(default_factory=list)  # shapes meeting at a single point (an error)
 
 
 # --------------------------------------------------------------------------
@@ -568,7 +569,20 @@ def build_planar_map(
             [loop_points(h, edge_by_id, vertices, opts.chord_tol_mm) for h in holes],
         )
         if not poly.is_valid:
-            report.issues.append(error(rid[c], f"region outline is invalid after rounding: {shapely.is_valid_reason(poly)}"))
+            # A loop that passes the same vertex twice: shapes of other regions meet at a single point
+            # there, leaving this region two zero-angle spikes. Not makeable; report where.
+            seen: dict[str, int] = defaultdict(int)
+            for loop in outer + holes:
+                for eid, d in loop:
+                    e = edge_by_id[eid]
+                    seen[e.to if d == 1 else e.from_] += 1
+            pinches = sorted(tuple(vertices[v]) for v, n in seen.items() if n > 1)
+            if pinches:
+                report.pinch_points.extend(pinches)
+                where = ", ".join(f"({x:.1f}, {y:.1f})" for x, y in pinches)
+                report.issues.append(error(rid[c], f"shapes meet at a single point at {where}; overlap them or move them apart"))
+            else:
+                report.issues.append(error(rid[c], f"region outline is invalid after rounding: {shapely.is_valid_reason(poly)}"))
 
     pm = PlanarMap(
         kind="planar_map",

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opus Sectile Studio</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #ffffff; --ink: #1d1c1a; --muted: #6b665d; --line: #e2ddd2;
+    --accent: #2f5f8f; --accent-ink: #ffffff; --good: #2e7d4f; --warn: #a86b00; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --panel: #22211e; --ink: #ece8df; --muted: #a39d92; --line: #36332e;
+            --accent: #6f9fd0; --accent-ink: #0f1720; --good: #6cc08f; --warn: #e0a640; --bad: #ef7b72; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 20px; margin: 0; }
+  header .desc { color: var(--muted); }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px 16px 80px; }
+  code { overflow-wrap: anywhere; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 18px 0; }
+  section h2 { margin: 0 0 4px; font-size: 17px; }
+  .step { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px 3px 4px; font-size: 13px; }
+  .sw { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); display: inline-block; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  textarea { width: 100%; min-height: 60px; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .card.rec { outline: 2px solid var(--accent); }
+  .card img { width: 100%; display: block; background: #ddd; cursor: zoom-in; }
+  .card .body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card h3 { margin: 0; font-size: 15px; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .scores { display: flex; gap: 10px; font-size: 12.5px; }
+  .scores b { font-variant-numeric: tabular-nums; }
+  ul.problems { margin: 0; padding-left: 18px; font-size: 13px; color: var(--warn); }
+  .badge { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); margin-left: 6px; }
+  .err { color: var(--bad); white-space: pre-wrap; }
+  .ok { color: var(--good); }
+  .busy { color: var(--muted); font-style: italic; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+  .two img { width: 100%; border: 1px solid var(--line); border-radius: 8px; cursor: zoom-in; }
+  table { border-collapse: collapse; font-size: 13px; }
+  td { padding: 2px 10px 2px 0; vertical-align: top; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .glz { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 4px 14px; }
+  .glz label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; padding: 3px 0; }
+  ol.how { margin: 6px 0; padding-left: 20px; font-size: 14px; }
+  a { color: var(--accent); }
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 9; cursor: zoom-out; }
+  #zoom img { max-width: 96vw; max-height: 96vh; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Opus Sectile Studio</h1>
+  <span class="desc" id="desc"></span>
+</header>
+<main>
+  <section id="palette">
+    <h2>1. Glazes</h2>
+    <div class="step">Glazes with a measured fired color on this clay body. Pick the ones you will paint with (16–20 tones give enough shading).</div>
+    <div id="palette-body"></div>
+  </section>
+  <section id="template">
+    <h2>2. Template</h2>
+    <div class="step">An SVG at the design's exact size (1 unit = 1 mm) with the rules drawn as guides, and a palette file with the glaze colors.</div>
+    <div id="template-body"></div>
+  </section>
+  <section id="drawings">
+    <h2>3. Your drawings</h2>
+    <div class="step">Draw in Inkscape, Illustrator or Affinity: one closed, filled shape per tile. Save it into the project's <code>drawing/</code> folder or add it here, then check it. Gate 1: use the one you want.</div>
+    <div id="drawings-body"></div>
+  </section>
+  <section id="layout">
+    <h2>4. Pieces</h2>
+    <div class="step">Each shape becomes a tile; only tiles too big or too long are cut. Checked, risk and spares counted. Gate 2: approve to make it the piece file.</div>
+    <div id="layout-body"></div>
+  </section>
+</main>
+<div id="zoom"><img alt=""></div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let S = null, busy = null, msg = { palette: "", template: "", drawings: "", layout: "" }, picked = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+async function refresh() { S = await api("/api/state"); render(); }
+async function act(where, label, fn) {
+  busy = where; msg[where] = label; render();
+  try { await fn(); msg[where] = ""; } catch (e) { msg[where] = "ERR " + e.message; }
+  busy = null; await refresh();
+}
+function file(path, download) { return "/files/" + path.split("/").map(encodeURIComponent).join("/") + "?t=" + Date.now() + (download ? "&download=1" : ""); }
+function status(where) {
+  const m = msg[where]; if (!m) return "";
+  return m.startsWith("ERR ") ? `<div class="err">${esc(m.slice(4))}</div>` : `<div class="busy">${esc(m)}…</div>`;
+}
+const dis = () => busy ? "disabled" : "";
+
+function renderPalette() {
+  const p = S.project;
+  if (picked === null) picked = new Set(p.palette);
+  let h = "";
+  if (!S.glazes.length) h += `<p class="meta">No glazes measured on ${esc(p.clay_body)} yet: fire test tiles and run <code>opus measure-glaze</code>.</p>`;
+  h += `<div class="glz">${S.glazes.map(g => `<label><input type="checkbox" data-glaze="${esc(g.id)}" ${picked.has(g.id) ? "checked" : ""}>
+      <span class="sw" style="background:${esc(g.hex)}"></span>${esc(g.name)} <span class="meta">${esc(g.hex)}${g.risk_flags.length ? " · " + esc(g.risk_flags.join(", ")) : ""}</span></label>`).join("")}</div>`;
+  const changed = picked.size !== p.palette.length || p.palette.some(g => !picked.has(g));
+  h += `<div class="row"><button class="primary" id="btn-pal" ${(!changed || !picked.size || busy) ? "disabled" : ""}>Save palette</button>
+        <span class="meta">${picked.size} chosen${p.palette.length ? `, ${p.palette.length} saved` : ""}</span></div>` + status("palette");
+  $("#palette-body").innerHTML = h;
+  document.querySelectorAll("[data-glaze]").forEach(c => c.onchange = () => { c.checked ? picked.add(c.dataset.glaze) : picked.delete(c.dataset.glaze); renderPalette(); });
+  $("#btn-pal").onclick = () => act("palette", "Saving", async () => {
+    const order = S.glazes.map(g => g.id).filter(id => picked.has(id));
+    await api("/api/palette", { glazes: order });
+  });
+}
+
+function renderTemplate() {
+  const p = S.project;
+  let h = `<div class="row"><button class="primary" id="btn-tpl" ${(!p.palette.length || busy) ? "disabled" : ""}>${S.template ? "Write the template again" : "Write the template"}</button>
+    ${S.template ? `<a href="${file(S.template, true)}">Download template SVG</a>` : ""}
+    ${S.palette_file ? `<a href="${file(S.palette_file, true)}">Download palette (.gpl)</a>` : ""}</div>`;
+  if (!p.palette.length) h += `<p class="meta">Save a palette first.</p>`;
+  if (S.template) h += `<ol class="how">
+      <li>Open <code>${esc(S.template)}</code> in your editor. The Guides layer is locked: dashed outline (if any), size references, glaze swatches beside the page.</li>
+      <li>Inkscape: copy the .gpl file into Inkscape's palettes folder and pick it in Object › Swatches, or take colors from the swatches beside the page with the dropper.</li>
+      <li>On the Tiles layer, draw every tile as a closed shape filled with one glaze color. Shared edges between shapes are the seams; snap nodes so neighbours meet.</li>
+      <li>No tile inside another (no holes); narrow tiles are fine when short. Save as plain or Inkscape SVG into <code>drawing/</code>.</li></ol>`;
+  $("#template-body").innerHTML = h + status("template");
+  $("#btn-tpl").onclick = () => act("template", "Writing", () => api("/api/template", {}));
+}
+
+function checkView(d) {
+  const c = d.check;
+  if (!c) return `<p class="meta">Not checked yet.</p>`;
+  let h = c.stale ? `<p class="meta" style="color:var(--warn)">The drawing changed after this check: check it again.</p>` : "";
+  h += c.ok ? `<p class="ok">${c.tiles} tiles, no problems.</p>` : `<p class="err">${c.tiles} tiles, ${c.problems.length} problems to fix in the drawing.</p>`;
+  if (c.issues.length) h += `<div class="meta">${c.issues.map(esc).join("<br>")}</div>`;
+  if (c.problems.length) {
+    const by = {}; c.problems.forEach(x => (by[x.shape] = by[x.shape] || []).push(x));
+    h += `<table>${Object.entries(by).map(([shape, xs]) => `<tr><td><code>${esc(shape)}</code></td><td>${xs.map(x => esc(x.message) + (x.point ? ` <span class="meta">at ${x.point[0].toFixed(0)}, ${x.point[1].toFixed(0)} mm</span>` : "")).join("<br>")}</td></tr>`).join("")}</table>`;
+  }
+  if (c.will_be_cut.length) h += `<p class="meta">${c.will_be_cut.length} shapes are too big or too long and will be cut automatically (draw the seams yourself to choose where): ${c.will_be_cut.slice(0, 30).map(esc).join(", ")}${c.will_be_cut.length > 30 ? " …" : ""}</p>`;
+  if (c.preview) h += `<div class="two"><div><div class="meta">As tiles (problems circled)</div><img data-zoom src="${file(c.preview)}"></div></div>`;
+  return h;
+}
+
+function renderDrawings() {
+  const p = S.project;
+  let h = `<div class="row"><label>Add a drawing <input type="file" id="up" accept=".svg,image/svg+xml" ${dis()}></label></div>` + status("drawings");
+  if (!S.drawings.length) h += `<p class="meta">No drawings in <code>drawing/</code> yet.</p>`;
+  for (const d of S.drawings) {
+    const ready = d.check && d.check.ok && !d.check.stale;
+    h += `<div class="card" style="margin:10px 0"><div class="body">
+      <h3>${esc(d.name)}${ready ? ' <span class="badge">ready</span>' : ""}</h3>
+      ${checkView(d)}
+      <div class="row"><button data-check="${esc(d.name)}" ${dis()}>Check</button>
+        <button class="${ready ? "primary" : ""}" data-use="${esc(d.name)}" ${(!d.check || busy) ? "disabled" : ""}>Use this design</button></div>
+    </div></div>`;
+  }
+  if (p.approved_design) h += `<p>Design in use: <code>${esc(p.approved_design)}</code></p>`;
+  $("#drawings-body").innerHTML = h;
+  $("#up").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    act("drawings", "Adding and checking", async () => {
+      const svg = await f.text();
+      const r = await api("/api/drawing/upload", { name: f.name, svg });
+      await api("/api/drawing/check", { name: r.name });
+    });
+  };
+  document.querySelectorAll("[data-check]").forEach(b => b.onclick = () => act("drawings", "Checking", () => api("/api/drawing/check", { name: b.dataset.check })));
+  document.querySelectorAll("[data-use]").forEach(b => b.onclick = () => act("drawings", "Using", () => api("/api/drawing/use", { name: b.dataset.use })));
+}
+
+function renderLayout() {
+  const p = S.project, L = S.layout;
+  let h = p.approved_design ? `<p>Design: <code>${esc(p.approved_design)}</code></p>` : `<p class="meta">Use a design first.</p>`;
+  h += `<div class="row"><button class="primary" id="btn-build" ${(!p.approved_design || busy) ? "disabled" : ""}>${L ? "Build the pieces again" : "Build the pieces"}</button></div>` + status("layout");
+  if (L) {
+    const base = `runs/${p.project_id}/layout/`;
+    const stale = L.design !== p.approved_design;
+    if (stale) h += `<p class="err">These pieces were built from another design: build again.</p>`;
+    h += `<div class="two"><div><div class="meta">Pieces</div><img data-zoom src="${file(base + "pieces.preview.png")}"></div>
+          <div><div class="meta">Risk (green low · amber medium · red high; circles: violations)</div><img data-zoom src="${file(base + "pieces.risk.png")}"></div></div>
+      <table style="margin-top:12px"><tr><td>Pieces</td><td><b>${L.pieces}</b> from ${L.tiles_drawn} drawn tiles, ${L.cuts} cuts for oversized tiles</td></tr>
+        <tr><td>Spares</td><td>${L.spares}</td></tr><tr><td>Risk</td><td>${L.risk.low} low · ${L.risk.medium} medium · ${L.risk.high} high</td></tr>
+        <tr><td>Panels</td><td>${L.panels.join(", ")}</td></tr><tr><td>Backend</td><td>${esc(L.backend)}${L.tool_radius_mm ? `, tool radius ${L.tool_radius_mm.toFixed(2)} mm` : ""}</td></tr></table>`;
+    if (L.auto_fixed.length) h += `<p class="meta">Auto-fixed: ${L.auto_fixed.map(a => esc(a.piece + " → " + a.choice)).join(", ")}</p>`;
+    if (L.structural_errors.length) h += `<div class="err">${L.structural_errors.map(esc).join("<br>")}</div>`;
+    if (L.violations.length) {
+      const by = {}; L.violations.forEach(v => (by[v.rule] = by[v.rule] || []).push(v));
+      const hint = {
+        corner_gap: "The bit can't reach these junction corners. Plaster pocket molds need a 1/16\" corner-cleanup bit in the machine profile, or choose another forming method.",
+        min_feature_width: "Narrow necks or slivers: widen the shape in the drawing, or split it there.",
+        min_piece_width: "Tiles thinner than the minimum width: widen them in the drawing.",
+        hole: "A tile encloses another: split the outer tile so nothing sits inside it.",
+        max_size: "Too long: no clean cut was found; draw a seam.", max_aspect: "Too elongated: draw a seam across it.", min_area: "Too small: enlarge or merge it.", bed_size: "Too big for the machine.",
+      };
+      h += `<div class="err">${L.violations.length} hard violations — fix them in the drawing before approving:</div>` + Object.entries(by).map(([rule, vs]) =>
+        `<details><summary>${esc(rule)}: ${vs.length} in ${new Set(vs.map(v => v.piece)).size} pieces</summary><p class="meta">${esc(hint[rule] || "")}</p>
+         <div class="meta">${vs.slice(0, 40).map(v => esc(`${v.piece} (shape ${v.shape || "?"}): ${v.message}`)).join("<br>")}${vs.length > 40 ? "<br>…" : ""}</div></details>`).join("");
+    } else h += `<p class="ok">No hard violations.</p>`;
+    if (L.notes.length) h += `<details><summary>Notes</summary><div class="meta">${L.notes.map(esc).join("<br>")}</div></details>`;
+    const approved = !!p.approved_layout;
+    h += `<div class="row"><button class="primary" id="btn-approve" ${(L.violations.length || L.structural_errors.length || stale || busy) ? "disabled" : ""}>${approved ? "Approve again" : "Approve pieces"}</button>${approved ? `<span class="ok">Approved: <code>${esc(p.approved_layout)}</code></span>` : ""}</div>`;
+  }
+  $("#layout-body").innerHTML = h;
+  $("#btn-build").onclick = () => act("layout", "Building, cutting and checking", () => api("/api/layout/build", {}));
+  const a = $("#btn-approve"); if (a) a.onclick = () => act("layout", "Approving", () => api("/api/layout/approve", {}));
+}
+
+function render() {
+  if (!S) return;
+  $("#title").textContent = S.project.project_id;
+  $("#desc").textContent = S.project.description;
+  renderPalette(); renderTemplate(); renderDrawings(); renderLayout();
+  document.querySelectorAll("[data-zoom]").forEach(i => i.onclick = () => { $("#zoom img").src = i.src; $("#zoom").style.display = "flex"; });
+}
+$("#zoom").onclick = () => $("#zoom").style.display = "none";
+refresh().catch(e => { document.body.innerHTML = `<pre class="err">${esc(e.message)}</pre>`; });
+</script>
+</body>
+</html>

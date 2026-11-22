@@ -76,7 +76,7 @@ def load(path: str | Path, model: type[BaseModel] | None = None) -> BaseModel:
 
 
 def load_configs(directory: str | Path) -> Configs:
-    """Load whichever of the four config files exist in a directory."""
+    """Load whichever config files exist in a directory."""
     directory = Path(directory)
     cfg, problems = Configs(), []
     for attr, (name, model) in CONFIG_FILES.items():

@@ -251,9 +251,15 @@ class FabricationRules(Strict):
     min_corner_radius_mm: NonNegMm = Field(
         description="Applied to shared edges in stage 5; must be ≥ bit radius + clearance/2 for CNC backends"
     )
-    max_aspect_ratio: float = Field(ge=1)
+    max_aspect_ratio: float = Field(
+        ge=1, description="The governor on skinny pieces: length / width, also as slenderness (area / inscribed width²) so curved strips count. Narrow pieces are fine while short"
+    )
+    min_piece_width_mm: PositiveMm = Field(
+        8.0, description="Absolute floor: every piece must hold a circle this wide. Narrow pieces down to this are allowed if they stay within max_aspect_ratio"
+    )
     face_edge_ease_mm: NonNegMm
     chord_tolerance_mm: float = Field(0.01, gt=0, le=0.1, description="Max deviation when curves are flattened")
+    panel_size_mm: PositiveMm = Field(300.0, description="Assembly panels: pieces are grouped on a grid of this size, laid center panel first")
     spares_per_risk: SparesPerRisk = Field(default_factory=SparesPerRisk)
     risk_levels: RiskLevels = Field(default_factory=RiskLevels)
     risk_weights: RiskWeights = Field(default_factory=RiskWeights)
@@ -263,6 +269,8 @@ class FabricationRules(Strict):
     def _check(self) -> "FabricationRules":
         if self.min_feature_width_mm >= self.max_piece_size_mm:
             raise ValueError("min_feature_width_mm must be smaller than max_piece_size_mm")
+        if not self.min_feature_width_mm <= self.min_piece_width_mm < self.max_piece_size_mm:
+            raise ValueError("min_piece_width_mm must lie between min_feature_width_mm and max_piece_size_mm")
         if self.min_piece_area_mm2 > self.max_piece_size_mm**2:
             raise ValueError("min_piece_area_mm2 is larger than a max-size square piece")
         return self

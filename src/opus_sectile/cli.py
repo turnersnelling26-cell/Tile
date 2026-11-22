@@ -1,4 +1,5 @@
-"""Command line: `opus validate`, `opus normalize`, `opus schemas`, `opus planar`, `opus pieces`, `opus check`, `opus cutters`, `opus cnc`, `opus outputs`, `opus measure-glaze`."""
+"""Command line: `opus validate`, `opus normalize`, `opus schemas`, `opus planar`, `opus pieces`, `opus check`, `opus cutters`, `opus cnc`, `opus outputs`, `opus measure-glaze`,
+`opus glazes`, `opus template`, `opus check-design`, `opus use-design`, `opus segment`, `opus layout`, `opus approve-pieces`, `opus ui`."""
 
 from __future__ import annotations
 
@@ -507,6 +508,152 @@ def cmd_outputs(args) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------
+# Hand-drawn designs
+# --------------------------------------------------------------------------
+
+
+def _workspace(args):
+    from .workflow import Workspace
+
+    return Workspace(Path(args.project), Path(args.config or "config"))
+
+
+def cmd_glazes(args) -> int:
+    from .workflow import measured_glazes, set_palette
+
+    ws = _workspace(args)
+    if args.set:
+        try:
+            p = set_palette(ws, args.set)
+        except ValueError as exc:
+            print(f"error: {exc}")
+            return 1
+        print(f"palette of {len(p.palette)} glazes written into {args.project}")
+        return 0
+    glazes = measured_glazes(ws)
+    current = set(ws.project.palette)
+    print(f"glazes measured on {ws.project.clay_body}: {len(glazes)} (* = in the palette)")
+    for g in glazes:
+        flags = f"  [{', '.join(g['risk_flags'])}]" if g["risk_flags"] else ""
+        print(f"  {'*' if g['id'] in current else ' '} {g['id']:28s} {g['hex']}  {g['name']}{flags}")
+    if not glazes:
+        print("  none yet: measure fired test tiles with `opus measure-glaze`")
+    return 0
+
+
+def cmd_template(args) -> int:
+    from .workflow import write_template
+
+    ws = _workspace(args)
+    svg, gpl = write_template(ws)
+    print(f"wrote {svg} (draw one closed shape per tile on the Tiles layer)")
+    print(f"wrote {gpl} (load it as a palette in Inkscape, GIMP or Krita to paint with the glaze colors)")
+    return 0
+
+
+def cmd_check_design(args) -> int:
+    from .workflow import check_drawing
+
+    ws = _workspace(args)
+    s = check_drawing(ws, Path(args.design))
+    print(f"{args.design}: {s['tiles']} tiles")
+    for i in s["issues"]:
+        print(f"  {i}")
+    by_shape: dict[str, list] = {}
+    for x in s["problems"]:
+        by_shape.setdefault(x["shape"], []).append(x)
+    for shape, xs in sorted(by_shape.items()):
+        for x in xs:
+            at = f" at ({x['point'][0]:.0f}, {x['point'][1]:.0f}) mm" if x["point"] else ""
+            print(f"  FIX {shape}: {x['message']}{at}")
+    if s["will_be_cut"]:
+        print(f"  {len(s['will_be_cut'])} shapes are too big or too long and will be cut automatically "
+              f"(draw the seams yourself to choose where): {', '.join(s['will_be_cut'][:12])}{' ...' if len(s['will_be_cut']) > 12 else ''}")
+    if s["preview"]:
+        print(f"  marked preview: {ws.base / s['preview']}")
+    print("  OK: ready to use" if s["ok"] else f"  {len(s['problems'])} problems to fix")
+    return 0 if s["ok"] else 1
+
+
+def cmd_use_design(args) -> int:
+    from .workflow import use_design
+
+    ws = _workspace(args)
+    try:
+        p = use_design(ws, Path(args.design))
+    except ValueError as exc:
+        print(f"error: {exc}")
+        return 1
+    print(f"design: {p.approved_design}; run `opus layout` next")
+    return 0
+
+
+def cmd_segment(args) -> int:
+    from .segment import segment
+
+    cfg, cfg_issues = _configs(args.config)
+    if cfg_issues or cfg.rules is None:
+        _report(cfg_issues)
+        print("error: fabrication rules are needed")
+        return 1
+    try:
+        pm = load(args.planar, PlanarMap)
+        project = load(args.project, Project) if args.project else None
+    except LoadError as exc:
+        _report(exc.issues)
+        return 1
+    style = args.seam_style or (project.seam_style if project else "follow_subject")
+    pf, rep = segment(pm, cfg.rules, style, cfg.rules.joint_clearance_mm, cfg.rules.panel_size_mm)
+    issues = rep.issues + check_pieces(pf, Configs(), Path(args.output).name)
+    print(f"{args.planar}: {len(pm.regions)} regions -> {len(pf.pieces)} pieces ({rep.cuts} cuts, {style}); panels {', '.join(p.id for p in pf.panels)}")
+    _report(issues)
+    if has_errors(issues):
+        return 1
+    canonical.write(args.output, pf)
+    print(f"wrote {args.output}; run `opus check` next")
+    return 0
+
+
+def cmd_layout(args) -> int:
+    from .workflow import build_layout
+
+    ws = _workspace(args)
+    res = build_layout(ws)
+    _report(res.issues)
+    if res.pieces is None:
+        return 1
+    s = res.summary
+    print(f"{s['tiles_drawn']} tiles drawn -> {s['pieces']} pieces + {s['spares']} spares ({s['cuts']} cuts for oversized tiles); "
+          f"risk {s['risk']}; panels {', '.join(s['panels'])}")
+    for a in s["auto_fixed"]:
+        print(f"  auto-fix: {a['piece']} -> {a['choice']}")
+    for v in s["violations"]:
+        print(f"  VIOLATION {v['piece']} (shape {v['shape']}): {v['message']}")
+    print(f"wrote {ws.runs / 'layout'}")
+    return 1 if s["violations"] else 0
+
+
+def cmd_approve_pieces(args) -> int:
+    from .workflow import approve_layout
+
+    ws = _workspace(args)
+    try:
+        p = approve_layout(ws)
+    except (ValueError, FileNotFoundError) as exc:
+        print(f"error: {exc}")
+        return 1
+    print(f"approved {p.approved_layout}")
+    return 0
+
+
+def cmd_ui(args) -> int:
+    from .webui.server import serve
+
+    serve(_workspace(args), args.port)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="opus", description="Ceramic opus sectile workflow tools")
     sub = p.add_subparsers(dest="command", required=True)
@@ -587,6 +734,53 @@ def build_parser() -> argparse.ArgumentParser:
     ou.add_argument("--face-up", action="store_true", help="draw the assembly map as seen from the front (default: mirrored, for laying tiles face-down)")
     ou.add_argument("-o", "--output", required=True, help="output folder")
     ou.set_defaults(func=cmd_outputs)
+
+    gl = sub.add_parser("glazes", help="list the glazes measured on the project's clay body, or set the palette")
+    gl.add_argument("project")
+    gl.add_argument("--config", help="config directory (default: ./config)")
+    gl.add_argument("--set", nargs="+", metavar="GLAZE", help="glaze ids for the project's palette")
+    gl.set_defaults(func=cmd_glazes)
+
+    tp = sub.add_parser("template", help="write an SVG template at the design's size and a glaze palette file")
+    tp.add_argument("project")
+    tp.add_argument("--config", help="config directory (default: ./config)")
+    tp.set_defaults(func=cmd_template)
+
+    cd = sub.add_parser("check-design", help="check a hand-drawn design against every rule; problems by shape id")
+    cd.add_argument("design", help="your SVG (one closed shape per tile)")
+    cd.add_argument("--project", required=True)
+    cd.add_argument("--config", help="config directory (default: ./config)")
+    cd.set_defaults(func=cmd_check_design)
+
+    ud = sub.add_parser("use-design", help="gate 1: make a drawing the project's design")
+    ud.add_argument("design")
+    ud.add_argument("--project", required=True)
+    ud.add_argument("--config", help="config directory (default: ./config)")
+    ud.set_defaults(func=cmd_use_design)
+
+    sg = sub.add_parser("segment", help="stage 6: cut regions that are too big or too long, and group pieces into panels")
+    sg.add_argument("planar")
+    sg.add_argument("--project", help="project file (seam style)")
+    sg.add_argument("--config", help="config directory (default: ./config)")
+    sg.add_argument("--seam-style", choices=["follow_subject", "regular"])
+    sg.add_argument("-o", "--output", required=True)
+    sg.set_defaults(func=cmd_segment)
+
+    ly = sub.add_parser("layout", help="stages 5-7 for the design: tiles, cuts for oversized tiles, auto-fixes, check, spares")
+    ly.add_argument("project")
+    ly.add_argument("--config", help="config directory (default: ./config)")
+    ly.set_defaults(func=cmd_layout)
+
+    ap = sub.add_parser("approve-pieces", help="gate 2: approve the layout; it becomes the piece file")
+    ap.add_argument("project")
+    ap.add_argument("--config", help="config directory (default: ./config)")
+    ap.set_defaults(func=cmd_approve_pieces)
+
+    ui = sub.add_parser("ui", help="local web UI: palette, template, design check, pieces, approval")
+    ui.add_argument("project")
+    ui.add_argument("--config", help="config directory (default: ./config)")
+    ui.add_argument("--port", type=int, default=8765)
+    ui.set_defaults(func=cmd_ui)
 
     m = sub.add_parser("measure-glaze", help="measure a fired test tile from a photo with a gray card")
     m.add_argument("photo")
