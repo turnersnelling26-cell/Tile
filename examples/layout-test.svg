@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240mm" height="160mm" viewBox="0 0 240 160">
+  <!-- Test layout for build step 3, drawn piece by piece (use planar - -pieces-from-shapes).
+       Built to break rules on purpose: an 18° sliver, an over-long strip, a 4 mm neck,
+       a deep notch, and plenty of 90° junctions. -->
+  <rect id="sq-a" x="0" y="0" width="80" height="80" fill="#3b5f8a" data-glaze="glaze:amaco-po-20"/>
+  <rect id="sq-b" x="80" y="0" width="80" height="80" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"/>
+  <polygon id="sliver" points="160,0 240,0 240,26" fill="#4a3b2a" data-glaze="glaze:example-a"/>
+  <polygon id="wedge" points="160,0 240,26 240,80 160,80" fill="#3b5f8a" data-glaze="glaze:amaco-po-20"/>
+  <rect id="strip" x="0" y="80" width="240" height="30" fill="#4a3b2a" data-glaze="glaze:example-a"/>
+  <rect id="frame" x="0" y="110" width="120" height="50" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"/>
+  <path id="dumbbell" fill="#3b5f8a" data-glaze="glaze:amaco-po-20"
+        d="M 10 120 H 40 V 133 H 80 V 120 H 110 V 150 H 80 V 137 H 40 V 150 H 10 Z"/>
+  <rect id="c-shape" x="120" y="110" width="120" height="50" fill="#3b5f8a" data-glaze="glaze:amaco-po-20"/>
+  <rect id="c-insert" x="150" y="120" width="90" height="30" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"/>
+</svg>

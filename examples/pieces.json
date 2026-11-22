@@ -1,0 +1,131 @@
+{
+  "kind": "pieces",
+  "schema_version": 2,
+  "units": "mm",
+  "size": "fired",
+  "joint_clearance_mm": 0.5,
+  "generator": {
+    "version": "0.1.0",
+    "seed": 418207
+  },
+  "panels": [
+    {
+      "id": "A1",
+      "order": 0
+    }
+  ],
+  "vertices": {
+    "V-0001": [0.0, 0.0],
+    "V-0002": [30.0, 0.0],
+    "V-0003": [60.0, 0.0],
+    "V-0004": [60.0, 40.0],
+    "V-0005": [30.0, 40.0],
+    "V-0006": [0.0, 40.0]
+  },
+  "edges": [
+    {
+      "id": "E-0001",
+      "from": "V-0001",
+      "to": "V-0002",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0002",
+      "from": "V-0002",
+      "to": "V-0003",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0003",
+      "from": "V-0003",
+      "to": "V-0004",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0004",
+      "from": "V-0004",
+      "to": "V-0005",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0005",
+      "from": "V-0005",
+      "to": "V-0006",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0006",
+      "from": "V-0006",
+      "to": "V-0001",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0007",
+      "from": "V-0002",
+      "to": "V-0005",
+      "geom": {
+        "type": "arc",
+        "center": [10.0, 20.0],
+        "ccw": true
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "id": "P-001",
+      "glaze": "glaze:amaco-po-20",
+      "region": "sky",
+      "panel": "A1",
+      "boundary": [
+        ["E-0001", 1],
+        ["E-0007", 1],
+        ["E-0005", 1],
+        ["E-0006", 1]
+      ],
+      "holes": [],
+      "neighbors": ["P-002"],
+      "area_mm2": 1428.3185,
+      "risk": {
+        "score": 0.1,
+        "level": "low",
+        "factors": []
+      },
+      "spares": [],
+      "finish_flags": []
+    },
+    {
+      "id": "P-002",
+      "glaze": "glaze:mayco-sw-101",
+      "region": "reeds",
+      "panel": "A1",
+      "boundary": [
+        ["E-0002", 1],
+        ["E-0003", 1],
+        ["E-0004", 1],
+        ["E-0007", -1]
+      ],
+      "holes": [],
+      "neighbors": ["P-001"],
+      "area_mm2": 971.6815,
+      "risk": {
+        "score": 0.4,
+        "level": "medium",
+        "factors": ["deep_concave_notch"]
+      },
+      "spares": ["P-002-S1"],
+      "finish_flags": []
+    }
+  ]
+}

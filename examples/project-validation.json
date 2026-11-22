@@ -1,0 +1,26 @@
+{
+  "kind": "project",
+  "schema_version": 1,
+  "project_id": "validation-tile-01",
+  "description": "First physical validation test: 7 pieces, one curve, two T-junctions, one 40-degree point",
+  "source_photo": null,
+  "n_colors": 3,
+  "finished_size_mm": [160.0, 120.0],
+  "tile_thickness_mm": 8.0,
+  "border": {
+    "outer_shape": "rectangle",
+    "custom_outline": null,
+    "width_mm": 0.0,
+    "style": "solid",
+    "corners": null,
+    "glazes": []
+  },
+  "clay_body": "stoneware-slab-b",
+  "forming_method": "print_cutters",
+  "machine": "bambu-p1p",
+  "seam_style": "follow_subject",
+  "seed": 20261121,
+  "palette": ["glaze:amaco-po-20", "glaze:mayco-sw-101", "glaze:example-a"],
+  "approved_design": "validation-tile.svg",
+  "approved_layout": "validation.pieces.json"
+}

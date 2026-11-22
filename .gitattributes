@@ -1,0 +1,8 @@
+# Generated files are compared byte for byte (determinism tests), so keep LF everywhere.
+* text=auto eol=lf
+
+# Binary outputs: never touch line endings.
+*.pdf binary
+*.stl binary
+*.png binary
+*.jpg binary

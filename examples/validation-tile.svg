@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="120mm" viewBox="0 0 160 120">
+  <!-- First physical validation test (spec): 7 pieces with a curved edge, two T-junctions
+       and a 40° point. Drawn piece by piece: build with planar - -no-border - -pieces-from-shapes. -->
+  <rect id="top-left" x="0" y="0" width="60" height="45" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"/>
+  <rect id="left" x="0" y="45" width="60" height="75" fill="#3b5f8a" data-glaze="glaze:amaco-po-20"/>
+  <polygon id="spike" points="10,110 50,110 30,55" fill="#4a3b2a" data-glaze="glaze:example-a"/>
+  <rect id="top-mid" x="60" y="0" width="50" height="50" fill="#4a3b2a" data-glaze="glaze:example-a"/>
+  <rect id="top-right" x="110" y="0" width="50" height="50" fill="#3b5f8a" data-glaze="glaze:amaco-po-20"/>
+  <rect id="field" x="60" y="50" width="100" height="70" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"/>
+  <circle id="disc" cx="110" cy="85" r="22" fill="#3b5f8a" data-glaze="glaze:amaco-po-20"/>
+</svg>

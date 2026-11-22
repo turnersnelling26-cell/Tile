@@ -1,0 +1,26 @@
+{
+  "kind": "project",
+  "schema_version": 1,
+  "project_id": "heron-panel-01",
+  "description": "A heron standing in reeds at dusk",
+  "source_photo": null,
+  "n_colors": 3,
+  "finished_size_mm": [600.0, 400.0],
+  "tile_thickness_mm": 8.0,
+  "border": {
+    "outer_shape": "rectangle",
+    "custom_outline": null,
+    "width_mm": 40.0,
+    "style": "repeating",
+    "corners": "square_blocks",
+    "glazes": ["glaze:mayco-sw-101", "glaze:example-b"]
+  },
+  "clay_body": "stoneware-casting-slip-a",
+  "forming_method": "cnc_plaster_mold",
+  "machine": "shapeoko-3-xxl",
+  "seam_style": "follow_subject",
+  "seed": 418207,
+  "palette": ["glaze:amaco-po-20", "glaze:mayco-sw-101", "glaze:example-a"],
+  "approved_design": null,
+  "approved_layout": null
+}

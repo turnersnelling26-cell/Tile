@@ -1,0 +1,239 @@
+{
+  "$defs": {
+    "CncBit": {
+      "additionalProperties": false,
+      "properties": {
+        "diameter_mm": {
+          "exclusiveMinimum": 0,
+          "title": "Diameter Mm",
+          "type": "number"
+        },
+        "style": {
+          "default": "flat",
+          "enum": ["flat", "ball", "vbit"],
+          "title": "Style",
+          "type": "string"
+        },
+        "flutes": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flutes"
+        }
+      },
+      "required": ["diameter_mm"],
+      "title": "CncBit",
+      "type": "object"
+    },
+    "CncCutSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "bit_diameter_mm": {
+          "exclusiveMinimum": 0,
+          "title": "Bit Diameter Mm",
+          "type": "number"
+        },
+        "depth_per_pass_mm": {
+          "exclusiveMinimum": 0,
+          "title": "Depth Per Pass Mm",
+          "type": "number"
+        },
+        "feed_mm_min": {
+          "exclusiveMinimum": 0,
+          "title": "Feed Mm Min",
+          "type": "number"
+        },
+        "plunge_mm_min": {
+          "exclusiveMinimum": 0,
+          "title": "Plunge Mm Min",
+          "type": "number"
+        },
+        "rpm": {
+          "exclusiveMinimum": 0,
+          "title": "Rpm",
+          "type": "integer"
+        }
+      },
+      "required": ["bit_diameter_mm", "depth_per_pass_mm", "feed_mm_min", "plunge_mm_min", "rpm"],
+      "title": "CncCutSettings",
+      "type": "object"
+    },
+    "CncProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "cnc",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": ["measured", "placeholder"],
+          "title": "Status",
+          "type": "string"
+        },
+        "work_area_mm": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Work Area Mm",
+          "type": "array"
+        },
+        "bits": {
+          "items": {
+            "$ref": "#/$defs/CncBit"
+          },
+          "minItems": 1,
+          "title": "Bits",
+          "type": "array"
+        },
+        "materials": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/CncCutSettings"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "enum": ["plaster", "leather_hard_clay"]
+          },
+          "title": "Materials",
+          "type": "object"
+        }
+      },
+      "required": ["type", "id", "name", "status", "work_area_mm", "bits"],
+      "title": "CncProfile",
+      "type": "object"
+    },
+    "PrinterProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "printer",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": ["measured", "placeholder"],
+          "title": "Status",
+          "type": "string"
+        },
+        "work_area_mm": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Work Area Mm",
+          "type": "array"
+        },
+        "nozzle_mm": {
+          "exclusiveMinimum": 0,
+          "title": "Nozzle Mm",
+          "type": "number"
+        },
+        "min_cutter_wall_mm": {
+          "exclusiveMinimum": 0,
+          "title": "Min Cutter Wall Mm",
+          "type": "number"
+        },
+        "volumetric_speed_mm3_s": {
+          "default": 8.0,
+          "description": "Average plastic flow, for rough print-time estimates",
+          "exclusiveMinimum": 0,
+          "title": "Volumetric Speed Mm3 S",
+          "type": "number"
+        }
+      },
+      "required": ["type", "id", "name", "status", "work_area_mm", "nozzle_mm", "min_cutter_wall_mm"],
+      "title": "PrinterProfile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "machine_profiles",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "machines": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "cnc": "#/$defs/CncProfile",
+            "printer": "#/$defs/PrinterProfile"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/PrinterProfile"
+          },
+          {
+            "$ref": "#/$defs/CncProfile"
+          }
+        ]
+      },
+      "title": "Machines",
+      "type": "array"
+    }
+  },
+  "required": ["kind", "machines"],
+  "title": "MachineProfiles",
+  "type": "object"
+}

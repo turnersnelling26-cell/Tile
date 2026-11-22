@@ -1,0 +1,197 @@
+{
+  "$defs": {
+    "Border": {
+      "additionalProperties": false,
+      "properties": {
+        "outer_shape": {
+          "enum": ["rectangle", "square", "circle", "oval", "arch", "hexagon", "custom"],
+          "title": "Outer Shape",
+          "type": "string"
+        },
+        "custom_outline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SVG path file, required for outer_shape=custom",
+          "title": "Custom Outline"
+        },
+        "width_mm": {
+          "description": "0 = no border",
+          "minimum": 0,
+          "title": "Width Mm",
+          "type": "number"
+        },
+        "style": {
+          "default": "solid",
+          "enum": ["solid", "banded", "repeating", "custom"],
+          "title": "Style",
+          "type": "string"
+        },
+        "corners": {
+          "anyOf": [
+            {
+              "enum": ["mitred", "square_blocks"],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Polygon shapes only",
+          "title": "Corners"
+        },
+        "glazes": {
+          "default": [],
+          "items": {
+            "pattern": "^glaze:[a-z0-9][a-z0-9-]*$",
+            "type": "string"
+          },
+          "title": "Glazes",
+          "type": "array"
+        }
+      },
+      "required": ["outer_shape", "width_mm"],
+      "title": "Border",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "project",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "project_id": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "title": "Project Id",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "source_photo": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Photo"
+    },
+    "n_colors": {
+      "maximum": 24,
+      "minimum": 1,
+      "title": "N Colors",
+      "type": "integer"
+    },
+    "finished_size_mm": {
+      "description": "Overall outer size, border included",
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      ],
+      "title": "Finished Size Mm",
+      "type": "array"
+    },
+    "tile_thickness_mm": {
+      "maximum": 10,
+      "minimum": 6,
+      "title": "Tile Thickness Mm",
+      "type": "number"
+    },
+    "border": {
+      "$ref": "#/$defs/Border"
+    },
+    "clay_body": {
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "title": "Clay Body",
+      "type": "string"
+    },
+    "forming_method": {
+      "enum": ["print_cutters", "print_case_molds", "cnc_plaster_mold", "cnc_direct_clay"],
+      "title": "Forming Method",
+      "type": "string"
+    },
+    "machine": {
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "title": "Machine",
+      "type": "string"
+    },
+    "seam_style": {
+      "default": "follow_subject",
+      "enum": ["follow_subject", "regular"],
+      "title": "Seam Style",
+      "type": "string"
+    },
+    "seed": {
+      "description": "Seeds every randomized step, so reruns are identical",
+      "exclusiveMaximum": 9223372036854775808,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "palette": {
+      "description": "Empty until stage 2, then exactly n_colors",
+      "items": {
+        "pattern": "^glaze:[a-z0-9][a-z0-9-]*$",
+        "type": "string"
+      },
+      "title": "Palette",
+      "type": "array"
+    },
+    "approved_design": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approved Design"
+    },
+    "approved_layout": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approved Layout"
+    }
+  },
+  "required": ["kind", "project_id", "n_colors", "finished_size_mm", "tile_thickness_mm", "border", "clay_body", "forming_method", "machine", "seed"],
+  "title": "Project",
+  "type": "object"
+}

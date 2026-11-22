@@ -1,0 +1,133 @@
+{
+  "kind": "cutter_set",
+  "generator": {
+    "version": "0.1.0"
+  },
+  "source": "validation.pieces.json",
+  "printer": "bambu-p1p",
+  "bed_mm": [256.0, 256.0],
+  "shrink_scale": [1.1364, 1.1364],
+  "wet_thickness_mm": 9.0909,
+  "vent_hole_mm": 5.0,
+  "cutters": [
+    {
+      "piece": "P-001",
+      "glaze": "glaze:mayco-sw-101",
+      "file": "cutters/P-001.stl",
+      "plate": 1,
+      "plate_angle_deg": 0.0,
+      "plate_offset_mm": [40.0068, 190.875],
+      "footprint_mm": [70.0136, 52.9682],
+      "height_mm": 11.0909,
+      "id_text_mm": 5.0,
+      "id_text_angle_deg": 0,
+      "vents_mm": [
+        [-20.5568, 11.9659],
+        [28.9432, -20.5341]
+      ]
+    },
+    {
+      "piece": "P-002",
+      "glaze": "glaze:example-a",
+      "file": "cutters/P-002.stl",
+      "plate": 1,
+      "plate_angle_deg": 0.0,
+      "plate_offset_mm": [34.325, 108.3386],
+      "footprint_mm": [58.65, 58.65],
+      "height_mm": 11.0909,
+      "id_text_mm": 5.0,
+      "id_text_angle_deg": 0,
+      "vents_mm": [
+        [-15.875, -15.875],
+        [23.625, 23.125]
+      ]
+    },
+    {
+      "piece": "P-003",
+      "glaze": "glaze:amaco-po-20",
+      "file": "cutters/P-003.stl",
+      "plate": 1,
+      "plate_angle_deg": 0.0,
+      "plate_offset_mm": [125.3841, 34.325],
+      "footprint_mm": [58.65, 58.65],
+      "height_mm": 11.0909,
+      "id_text_mm": 5.0,
+      "id_text_angle_deg": 0,
+      "vents_mm": [
+        [-15.875, -15.875],
+        [23.625, 23.125]
+      ]
+    },
+    {
+      "piece": "P-004",
+      "glaze": "glaze:amaco-po-20",
+      "file": "cutters/P-004.stl",
+      "plate": 1,
+      "plate_angle_deg": -90.0,
+      "plate_offset_mm": [48.5295, 40.0068],
+      "footprint_mm": [70.0136, 87.0591],
+      "height_mm": 11.0909,
+      "id_text_mm": 5.0,
+      "id_text_angle_deg": 0,
+      "vents_mm": [
+        [-18.5568, 25.9205],
+        [28.9432, -37.5795]
+      ]
+    },
+    {
+      "piece": "P-005",
+      "glaze": "glaze:example-a",
+      "file": "cutters/P-005.stl",
+      "plate": 1,
+      "plate_angle_deg": -90.0,
+      "plate_offset_mm": [97.622, 101.6815],
+      "footprint_mm": [45.3358, 59.944],
+      "height_mm": 11.0909,
+      "id_text_mm": 5.0,
+      "id_text_angle_deg": 0,
+      "vents_mm": [
+        [-0.147, 5.978]
+      ]
+    },
+    {
+      "piece": "P-006",
+      "glaze": "glaze:amaco-po-20",
+      "file": "cutters/P-006.stl",
+      "plate": 1,
+      "plate_angle_deg": 1.6952,
+      "plate_offset_mm": [184.6141, 30.905],
+      "footprint_mm": [51.8305, 51.8305],
+      "height_mm": 11.0909,
+      "id_text_mm": 5.0,
+      "id_text_angle_deg": 0,
+      "vents_mm": [
+        [0.0362, -14.4638]
+      ]
+    },
+    {
+      "piece": "P-007",
+      "glaze": "glaze:mayco-sw-101",
+      "file": "cutters/P-007.stl",
+      "plate": 1,
+      "plate_angle_deg": 0.0,
+      "plate_offset_mm": [189.3281, 119.7023],
+      "footprint_mm": [115.4682, 81.3773],
+      "height_mm": 11.0909,
+      "id_text_mm": 5.0,
+      "id_text_angle_deg": 0,
+      "vents_mm": [
+        [-38.2841, -21.2386],
+        [51.7159, 34.7614],
+        [32.7159, -34.7386]
+      ]
+    }
+  ],
+  "plates": [
+    {
+      "plate": 1,
+      "file": "plates/plate-01.stl",
+      "glazes": ["glaze:amaco-po-20", "glaze:example-a", "glaze:mayco-sw-101"],
+      "cutters": ["P-004", "P-003", "P-006", "P-002", "P-005", "P-007", "P-001"]
+    }
+  ]
+}

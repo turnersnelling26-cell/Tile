@@ -1,0 +1,54 @@
+{
+  "kind": "fabrication_rules",
+  "schema_version": 1,
+  "status": "placeholder",
+  "joint_clearance_mm": 0.5,
+  "min_piece_area_mm2": 100.0,
+  "min_feature_width_mm": 8.0,
+  "max_piece_size_mm": 150.0,
+  "min_corner_radius_mm": 2.0,
+  "max_aspect_ratio": 4.0,
+  "face_edge_ease_mm": 0.5,
+  "chord_tolerance_mm": 0.01,
+  "spares_per_risk": {
+    "low": 0,
+    "medium": 1,
+    "high": 2
+  },
+  "risk_levels": {
+    "medium_at": 0.33,
+    "high_at": 0.66
+  },
+  "risk_weights": {
+    "narrow_feature": 0.5,
+    "very_acute_angle": 0.4,
+    "acute_angle": 0.2,
+    "small_area": 0.15,
+    "high_aspect_ratio": 0.2,
+    "large_area": 0.25,
+    "deep_concave_notch": 0.2,
+    "corner_gap": 0.2,
+    "outer_edge": 0.05,
+    "border_corner": 0.15,
+    "glaze_runs": 0.15,
+    "glaze_crawls": 0.15,
+    "glaze_color_variation": 0.1
+  },
+  "tooling": {
+    "status": "placeholder",
+    "cutter_wall_mm": 1.2,
+    "cutter_height_mm": 15.0,
+    "press_plate": true,
+    "mold_wall_mm": 25.0,
+    "mold_draft_deg": 2.0,
+    "pocket_depth_extra_mm": 0.0,
+    "id_emboss_depth_mm": 0.6,
+    "plate_thickness_mm": 2.0,
+    "flange_width_mm": 3.0,
+    "flange_height_mm": 2.0,
+    "id_text_height_mm": 5.0,
+    "vent_hole_mm": 5.0,
+    "vent_area_mm2": 2500.0,
+    "vent_holes_max": 4
+  }
+}

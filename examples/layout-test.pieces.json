@@ -1,0 +1,425 @@
+{
+  "kind": "pieces",
+  "schema_version": 2,
+  "units": "mm",
+  "size": "fired",
+  "joint_clearance_mm": 0.5,
+  "generator": {
+    "version": "0.1.0",
+    "seed": 418207
+  },
+  "panels": [],
+  "vertices": {
+    "V-0001": [0.0, 50.0],
+    "V-0002": [0.0, 80.0],
+    "V-0003": [60.0, 23.0],
+    "V-0004": [60.0, 27.0],
+    "V-0005": [80.0, 80.0],
+    "V-0006": [80.0, 160.0],
+    "V-0007": [120.0, 0.0],
+    "V-0008": [120.0, 50.0],
+    "V-0009": [160.0, 80.0],
+    "V-0010": [160.0, 160.0],
+    "V-0011": [240.0, 10.0],
+    "V-0012": [240.0, 40.0],
+    "V-0013": [240.0, 50.0],
+    "V-0014": [240.0, 80.0],
+    "V-0015": [240.0, 134.0]
+  },
+  "edges": [
+    {
+      "id": "E-0001",
+      "from": "V-0001",
+      "to": "V-0002",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0002",
+      "from": "V-0001",
+      "to": "V-0007",
+      "geom": {
+        "type": "polyline",
+        "points": [
+          [0.0, 0.0]
+        ],
+        "bulges": [0.0, 0.0]
+      }
+    },
+    {
+      "id": "E-0003",
+      "from": "V-0001",
+      "to": "V-0008",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0004",
+      "from": "V-0002",
+      "to": "V-0005",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0005",
+      "from": "V-0002",
+      "to": "V-0006",
+      "geom": {
+        "type": "polyline",
+        "points": [
+          [0.0, 160.0]
+        ],
+        "bulges": [0.0, 0.0]
+      }
+    },
+    {
+      "id": "E-0006",
+      "from": "V-0003",
+      "to": "V-0004",
+      "geom": {
+        "type": "polyline",
+        "points": [
+          [42.0, 23.0],
+          [40.0, 21.0],
+          [40.0, 12.0],
+          [38.0, 10.0],
+          [12.0, 10.0],
+          [10.0, 12.0],
+          [10.0, 38.0],
+          [12.0, 40.0],
+          [38.0, 40.0],
+          [40.0, 38.0],
+          [40.0, 29.0],
+          [42.0, 27.0]
+        ],
+        "bulges": [0.0, 0.4142, 0.0, -0.4142, 0.0, -0.4142, 0.0, -0.4142, 0.0, -0.4142, 0.0, 0.4142, 0.0]
+      }
+    },
+    {
+      "id": "E-0007",
+      "from": "V-0003",
+      "to": "V-0004",
+      "geom": {
+        "type": "polyline",
+        "points": [
+          [78.0, 23.0],
+          [80.0, 21.0],
+          [80.0, 12.0],
+          [82.0, 10.0],
+          [108.0, 10.0],
+          [110.0, 12.0],
+          [110.0, 38.0],
+          [108.0, 40.0],
+          [82.0, 40.0],
+          [80.0, 38.0],
+          [80.0, 29.0],
+          [78.0, 27.0]
+        ],
+        "bulges": [0.0, -0.4142, 0.0, 0.4142, 0.0, 0.4142, 0.0, 0.4142, 0.0, 0.4142, 0.0, -0.4142, 0.0]
+      }
+    },
+    {
+      "id": "E-0008",
+      "from": "V-0005",
+      "to": "V-0006",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0009",
+      "from": "V-0005",
+      "to": "V-0009",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0010",
+      "from": "V-0006",
+      "to": "V-0010",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0011",
+      "from": "V-0007",
+      "to": "V-0008",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0012",
+      "from": "V-0007",
+      "to": "V-0011",
+      "geom": {
+        "type": "polyline",
+        "points": [
+          [240.0, 0.0]
+        ],
+        "bulges": [0.0, 0.0]
+      }
+    },
+    {
+      "id": "E-0013",
+      "from": "V-0008",
+      "to": "V-0013",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0014",
+      "from": "V-0009",
+      "to": "V-0010",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0015",
+      "from": "V-0009",
+      "to": "V-0014",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0016",
+      "from": "V-0010",
+      "to": "V-0015",
+      "geom": {
+        "type": "polyline",
+        "points": [
+          [240.0, 160.0]
+        ],
+        "bulges": [0.0, 0.0]
+      }
+    },
+    {
+      "id": "E-0017",
+      "from": "V-0010",
+      "to": "V-0015",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0018",
+      "from": "V-0011",
+      "to": "V-0012",
+      "geom": {
+        "type": "polyline",
+        "points": [
+          [152.0, 10.0],
+          [150.0, 12.0],
+          [150.0, 38.0],
+          [152.0, 40.0]
+        ],
+        "bulges": [0.0, -0.4142, 0.0, -0.4142, 0.0]
+      }
+    },
+    {
+      "id": "E-0019",
+      "from": "V-0011",
+      "to": "V-0012",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0020",
+      "from": "V-0012",
+      "to": "V-0013",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0021",
+      "from": "V-0013",
+      "to": "V-0014",
+      "geom": {
+        "type": "line"
+      }
+    },
+    {
+      "id": "E-0022",
+      "from": "V-0014",
+      "to": "V-0015",
+      "geom": {
+        "type": "line"
+      }
+    }
+  ],
+  "pieces": [
+    {
+      "id": "P-001",
+      "glaze": "glaze:example-a",
+      "region": "sliver",
+      "panel": null,
+      "boundary": [
+        ["E-0016", -1],
+        ["E-0017", 1]
+      ],
+      "holes": [],
+      "neighbors": ["P-004"],
+      "area_mm2": 1040.0,
+      "risk": null,
+      "spares": [],
+      "finish_flags": []
+    },
+    {
+      "id": "P-002",
+      "glaze": "glaze:amaco-po-20",
+      "region": "sq-a",
+      "panel": null,
+      "boundary": [
+        ["E-0004", 1],
+        ["E-0008", 1],
+        ["E-0005", -1]
+      ],
+      "holes": [],
+      "neighbors": ["P-003", "P-005"],
+      "area_mm2": 6400.0,
+      "risk": null,
+      "spares": [],
+      "finish_flags": []
+    },
+    {
+      "id": "P-003",
+      "glaze": "glaze:mayco-sw-101",
+      "region": "sq-b",
+      "panel": null,
+      "boundary": [
+        ["E-0008", -1],
+        ["E-0009", 1],
+        ["E-0014", 1],
+        ["E-0010", -1]
+      ],
+      "holes": [],
+      "neighbors": ["P-002", "P-004", "P-005"],
+      "area_mm2": 6400.0,
+      "risk": null,
+      "spares": [],
+      "finish_flags": []
+    },
+    {
+      "id": "P-004",
+      "glaze": "glaze:amaco-po-20",
+      "region": "wedge",
+      "panel": null,
+      "boundary": [
+        ["E-0014", -1],
+        ["E-0015", 1],
+        ["E-0022", 1],
+        ["E-0017", -1]
+      ],
+      "holes": [],
+      "neighbors": ["P-001", "P-003", "P-005"],
+      "area_mm2": 5360.0,
+      "risk": null,
+      "spares": [],
+      "finish_flags": []
+    },
+    {
+      "id": "P-005",
+      "glaze": "glaze:example-a",
+      "region": "strip",
+      "panel": null,
+      "boundary": [
+        ["E-0001", -1],
+        ["E-0003", 1],
+        ["E-0013", 1],
+        ["E-0021", 1],
+        ["E-0015", -1],
+        ["E-0009", -1],
+        ["E-0004", -1]
+      ],
+      "holes": [],
+      "neighbors": ["P-002", "P-003", "P-004", "P-006", "P-008"],
+      "area_mm2": 7200.0,
+      "risk": null,
+      "spares": [],
+      "finish_flags": []
+    },
+    {
+      "id": "P-006",
+      "glaze": "glaze:mayco-sw-101",
+      "region": "frame",
+      "panel": null,
+      "boundary": [
+        ["E-0002", 1],
+        ["E-0011", 1],
+        ["E-0003", -1]
+      ],
+      "holes": [
+        [
+          ["E-0006", 1],
+          ["E-0007", -1]
+        ]
+      ],
+      "neighbors": ["P-005", "P-007", "P-008"],
+      "area_mm2": 4043.4336,
+      "risk": null,
+      "spares": [],
+      "finish_flags": []
+    },
+    {
+      "id": "P-007",
+      "glaze": "glaze:amaco-po-20",
+      "region": "dumbbell",
+      "panel": null,
+      "boundary": [
+        ["E-0006", -1],
+        ["E-0007", 1]
+      ],
+      "holes": [],
+      "neighbors": ["P-006"],
+      "area_mm2": 1956.5664,
+      "risk": null,
+      "spares": [],
+      "finish_flags": []
+    },
+    {
+      "id": "P-008",
+      "glaze": "glaze:amaco-po-20",
+      "region": "c-shape",
+      "panel": null,
+      "boundary": [
+        ["E-0011", -1],
+        ["E-0012", 1],
+        ["E-0018", 1],
+        ["E-0020", 1],
+        ["E-0013", -1]
+      ],
+      "holes": [],
+      "neighbors": ["P-005", "P-006", "P-009"],
+      "area_mm2": 3301.7168,
+      "risk": null,
+      "spares": [],
+      "finish_flags": []
+    },
+    {
+      "id": "P-009",
+      "glaze": "glaze:mayco-sw-101",
+      "region": "c-insert",
+      "panel": null,
+      "boundary": [
+        ["E-0018", -1],
+        ["E-0019", 1]
+      ],
+      "holes": [],
+      "neighbors": ["P-008"],
+      "area_mm2": 2698.2832,
+      "risk": null,
+      "spares": [],
+      "finish_flags": []
+    }
+  ]
+}

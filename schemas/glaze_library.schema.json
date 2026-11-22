@@ -1,0 +1,170 @@
+{
+  "$defs": {
+    "FiredColor": {
+      "additionalProperties": false,
+      "description": "A glaze's fired color on one clay body, measured from a test-tile photo.",
+      "properties": {
+        "clay_body": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "title": "Clay Body",
+          "type": "string"
+        },
+        "lab": {
+          "description": "CIELAB (D65), white-balanced off a gray card",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Lab",
+          "type": "array"
+        },
+        "hex": {
+          "description": "sRGB, for previews only",
+          "pattern": "^#[0-9a-f]{6}$",
+          "title": "Hex",
+          "type": "string"
+        },
+        "photo": {
+          "minLength": 1,
+          "title": "Photo",
+          "type": "string"
+        },
+        "measured_on": {
+          "format": "date",
+          "title": "Measured On",
+          "type": "string"
+        },
+        "card_linear": {
+          "default": 0.18,
+          "description": "Gray card reflectance used for white balance",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Card Linear",
+          "type": "number"
+        }
+      },
+      "required": ["clay_body", "lab", "hex", "photo", "measured_on"],
+      "title": "FiredColor",
+      "type": "object"
+    },
+    "Glaze": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^glaze:[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "brand": {
+          "minLength": 1,
+          "title": "Brand",
+          "type": "string"
+        },
+        "product_name": {
+          "default": "",
+          "title": "Product Name",
+          "type": "string"
+        },
+        "product_code": {
+          "minLength": 1,
+          "title": "Product Code",
+          "type": "string"
+        },
+        "cone_min": {
+          "pattern": "^(0\\d{1,2}|\\d{1,2})$",
+          "title": "Cone Min",
+          "type": "string"
+        },
+        "cone_max": {
+          "pattern": "^(0\\d{1,2}|\\d{1,2})$",
+          "title": "Cone Max",
+          "type": "string"
+        },
+        "finish": {
+          "anyOf": [
+            {
+              "enum": ["gloss", "satin", "matte"],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finish"
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "enum": ["opaque", "semi_opaque", "transparent"],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opacity"
+        },
+        "risk_flags": {
+          "default": [],
+          "items": {
+            "enum": ["runs", "crawls", "color_variation"],
+            "type": "string"
+          },
+          "title": "Risk Flags",
+          "type": "array"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "fired_colors": {
+          "description": "One per clay body. A glaze is offered to designs only on clay bodies listed here.",
+          "items": {
+            "$ref": "#/$defs/FiredColor"
+          },
+          "title": "Fired Colors",
+          "type": "array"
+        }
+      },
+      "required": ["id", "brand", "product_code", "cone_min", "cone_max"],
+      "title": "Glaze",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "glaze_library",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "glazes": {
+      "items": {
+        "$ref": "#/$defs/Glaze"
+      },
+      "title": "Glazes",
+      "type": "array"
+    }
+  },
+  "required": ["kind", "glazes"],
+  "title": "GlazeLibrary",
+  "type": "object"
+}

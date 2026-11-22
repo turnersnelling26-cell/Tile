@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "ClayCalibration": {
+      "additionalProperties": false,
+      "properties": {
+        "clay_body": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "title": "Clay Body",
+          "type": "string"
+        },
+        "forming": {
+          "enum": ["cast", "rolled", "cnc_cut"],
+          "title": "Forming",
+          "type": "string"
+        },
+        "status": {
+          "enum": ["measured", "placeholder"],
+          "title": "Status",
+          "type": "string"
+        },
+        "test": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShrinkageTest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shrinkage_x": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 0.3,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fraction of wet length, wet to fired",
+          "title": "Shrinkage X"
+        },
+        "shrinkage_y": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 0.3,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shrinkage Y"
+        },
+        "thickness_range_mm": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Thickness Range Mm",
+          "type": "array"
+        },
+        "cone": {
+          "pattern": "^(0\\d{1,2}|\\d{1,2})$",
+          "title": "Cone",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": ["clay_body", "forming", "status", "thickness_range_mm", "cone"],
+      "title": "ClayCalibration",
+      "type": "object"
+    },
+    "ShrinkageTest": {
+      "additionalProperties": false,
+      "description": "Marks made on the wet piece, measured again after firing.",
+      "properties": {
+        "wet_mark_mm": {
+          "default": 100.0,
+          "exclusiveMinimum": 0,
+          "title": "Wet Mark Mm",
+          "type": "number"
+        },
+        "fired_x_mm": {
+          "description": "For rolled slabs, X is the rolling direction",
+          "exclusiveMinimum": 0,
+          "title": "Fired X Mm",
+          "type": "number"
+        },
+        "fired_y_mm": {
+          "exclusiveMinimum": 0,
+          "title": "Fired Y Mm",
+          "type": "number"
+        }
+      },
+      "required": ["fired_x_mm", "fired_y_mm"],
+      "title": "ShrinkageTest",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "clay_calibration",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/ClayCalibration"
+      },
+      "title": "Entries",
+      "type": "array"
+    }
+  },
+  "required": ["kind", "entries"],
+  "title": "ClayLibrary",
+  "type": "object"
+}

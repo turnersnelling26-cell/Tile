@@ -1,0 +1,58 @@
+{
+  "kind": "glaze_library",
+  "schema_version": 1,
+  "glazes": [
+    {
+      "id": "glaze:amaco-po-20",
+      "brand": "AMACO",
+      "product_name": "",
+      "product_code": "PO-20",
+      "cone_min": "5",
+      "cone_max": "6",
+      "finish": null,
+      "opacity": null,
+      "risk_flags": [],
+      "notes": "Example entry from the spec. Confirm name and cone range, then add a fired color with `opus measure-glaze`.",
+      "fired_colors": []
+    },
+    {
+      "id": "glaze:mayco-sw-101",
+      "brand": "Mayco",
+      "product_name": "",
+      "product_code": "SW-101",
+      "cone_min": "5",
+      "cone_max": "6",
+      "finish": null,
+      "opacity": null,
+      "risk_flags": [],
+      "notes": "Example entry from the spec. Confirm name and cone range, then add a fired color with `opus measure-glaze`.",
+      "fired_colors": []
+    },
+    {
+      "id": "glaze:example-a",
+      "brand": "Example",
+      "product_name": "",
+      "product_code": "A",
+      "cone_min": "5",
+      "cone_max": "6",
+      "finish": null,
+      "opacity": null,
+      "risk_flags": [],
+      "notes": "Replace with a glaze you own.",
+      "fired_colors": []
+    },
+    {
+      "id": "glaze:example-b",
+      "brand": "Example",
+      "product_name": "",
+      "product_code": "B",
+      "cone_min": "5",
+      "cone_max": "6",
+      "finish": null,
+      "opacity": null,
+      "risk_flags": [],
+      "notes": "Replace with a glaze you own.",
+      "fired_colors": []
+    }
+  ]
+}

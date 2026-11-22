@@ -1,0 +1,8 @@
+piece,glaze,name,code,fired_hex,area_mm2,spares,risk,panel,region
+P-001,glaze:mayco-sw-101,Mayco SW-101,SW-101,,2700.0,,low,,top-left
+P-002,glaze:example-a,Example A,A,,2500.0,,low,,top-mid
+P-003,glaze:amaco-po-20,AMACO PO-20,PO-20,,2500.0,,low,,top-right
+P-004,glaze:amaco-po-20,AMACO PO-20,PO-20,,3409.9,,low,,left
+P-005,glaze:example-a,Example A,A,,1090.1,,low,,spike
+P-006,glaze:amaco-po-20,AMACO PO-20,PO-20,,1519.7,,low,,disc
+P-007,glaze:mayco-sw-101,Mayco SW-101,SW-101,,5480.3,,low,,field

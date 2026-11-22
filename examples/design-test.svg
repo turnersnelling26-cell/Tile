@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520mm" height="320mm" viewBox="0 0 520 320">
+  <!-- Hand-made test design for build step 2. Size = project inner area (600×400 minus a 40 mm border).
+       Each shape names its glaze with data-glaze, since no glaze has a measured color yet. -->
+  <rect id="sky" x="0" y="0" width="520" height="320" fill="#3b5f8a" data-glaze="glaze:amaco-po-20"/>
+  <path id="halo" fill-rule="evenodd" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"
+        d="M 420 70 m -48 0 a 48 48 0 1 0 96 0 a 48 48 0 1 0 -96 0 Z
+           M 420 70 m -36 0 a 36 36 0 1 0 72 0 a 36 36 0 1 0 -72 0 Z"/>
+  <circle id="moon" cx="420" cy="70" r="24" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"/>
+  <rect id="ground" x="0" y="240" width="520" height="80" fill="#4a3b2a" data-glaze="glaze:example-a"/>
+  <g id="reeds" fill="#4a3b2a" data-glaze="glaze:example-a">
+    <polygon points="40,250 52,120 64,250" data-glaze="glaze:example-a"/>
+    <polygon points="70,250 95,90 100,250" data-glaze="glaze:example-a"/>
+    <polygon points="440,250 455,140 470,250" data-glaze="glaze:example-a"/>
+  </g>
+  <path id="heron-body" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"
+        d="M 200 200 C 200 150 240 130 280 140 C 300 145 310 120 300 100
+           L 296 80 C 294 70 304 66 310 72 L 340 84 L 312 86 C 322 110 320 150 300 170
+           C 280 195 240 205 200 200 Z"/>
+  <rect id="leg-left" x="240" y="198" width="4" height="50" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"/>
+  <rect id="leg-right" x="262" y="190" width="4" height="58" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"/>
+  <rect id="speck" x="150" y="60" width="3" height="3" fill="#e8dcc0" data-glaze="glaze:mayco-sw-101"/>
+</svg>

@@ -1,0 +1,310 @@
+{
+  "layout": "layout-test.pieces.json",
+  "backend": "cnc_plaster_mold",
+  "tool_radius_mm": 1.397,
+  "passed": false,
+  "violations": [
+    {
+      "piece": "P-001",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.98 mm exceeds the 0.5 mm clearance",
+      "point": [239.75, 134.3441]
+    },
+    {
+      "piece": "P-001",
+      "rule": "corner_gap",
+      "message": "junction corner gap 7.53 mm exceeds the 0.5 mm clearance",
+      "point": [161.5781, 159.75]
+    },
+    {
+      "piece": "P-002",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [0.25, 80.25]
+    },
+    {
+      "piece": "P-002",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [79.75, 159.75]
+    },
+    {
+      "piece": "P-002",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [79.75, 80.25]
+    },
+    {
+      "piece": "P-003",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [80.25, 159.75]
+    },
+    {
+      "piece": "P-003",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [159.75, 159.75]
+    },
+    {
+      "piece": "P-003",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [159.75, 80.25]
+    },
+    {
+      "piece": "P-003",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [80.25, 80.25]
+    },
+    {
+      "piece": "P-004",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.98 mm exceeds the 0.5 mm clearance",
+      "point": [160.25, 159.6559]
+    },
+    {
+      "piece": "P-004",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [239.75, 80.25]
+    },
+    {
+      "piece": "P-004",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [160.25, 80.25]
+    },
+    {
+      "piece": "P-005",
+      "rule": "max_size",
+      "message": "240 mm long; the maximum is 150 mm",
+      "point": [120.0, 65.0]
+    },
+    {
+      "piece": "P-005",
+      "rule": "max_aspect",
+      "message": "aspect ratio 8.0 exceeds 4",
+      "point": [120.0, 65.0]
+    },
+    {
+      "piece": "P-005",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [0.25, 79.75]
+    },
+    {
+      "piece": "P-005",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [239.75, 79.75]
+    },
+    {
+      "piece": "P-005",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [239.75, 50.25]
+    },
+    {
+      "piece": "P-005",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [0.25, 50.25]
+    },
+    {
+      "piece": "P-006",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [0.25, 49.75]
+    },
+    {
+      "piece": "P-006",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [119.75, 49.75]
+    },
+    {
+      "piece": "P-006",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [119.75, 0.25]
+    },
+    {
+      "piece": "P-007",
+      "rule": "min_feature_width",
+      "message": "part narrower than 8 mm",
+      "point": [60.0, 27.0]
+    },
+    {
+      "piece": "P-008",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [120.25, 49.75]
+    },
+    {
+      "piece": "P-008",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [239.75, 49.75]
+    },
+    {
+      "piece": "P-008",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [239.75, 40.25]
+    },
+    {
+      "piece": "P-008",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [239.75, 9.75]
+    },
+    {
+      "piece": "P-008",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [120.25, 0.25]
+    },
+    {
+      "piece": "P-009",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [239.75, 39.75]
+    },
+    {
+      "piece": "P-009",
+      "rule": "corner_gap",
+      "message": "junction corner gap 0.58 mm exceeds the 0.5 mm clearance",
+      "point": [239.75, 10.25]
+    }
+  ],
+  "risk": {
+    "P-001": {
+      "score": 0.69,
+      "level": "high",
+      "spares": 2,
+      "factors": ["border_corner", "corner_gap", "high_aspect_ratio", "outer_edge", "very_acute_angle"],
+      "metrics": {
+        "area_mm2": 1040.0,
+        "size_mm": 80.0,
+        "aspect": 3.08,
+        "min_angle_deg": 18.0,
+        "hull_deficiency": 0.0,
+        "max_corner_gap_mm": 7.531
+      }
+    },
+    "P-002": {
+      "score": 0.354,
+      "level": "medium",
+      "spares": 1,
+      "factors": ["border_corner", "corner_gap", "outer_edge"],
+      "metrics": {
+        "area_mm2": 6400.0,
+        "size_mm": 80.0,
+        "aspect": 1.0,
+        "min_angle_deg": 90.0,
+        "hull_deficiency": 0.0,
+        "max_corner_gap_mm": 0.579
+      }
+    },
+    "P-003": {
+      "score": 0.24,
+      "level": "low",
+      "spares": 0,
+      "factors": ["corner_gap", "outer_edge"],
+      "metrics": {
+        "area_mm2": 6400.0,
+        "size_mm": 80.0,
+        "aspect": 1.0,
+        "min_angle_deg": 90.0,
+        "hull_deficiency": 0.0,
+        "max_corner_gap_mm": 0.579
+      }
+    },
+    "P-004": {
+      "score": 0.24,
+      "level": "low",
+      "spares": 0,
+      "factors": ["corner_gap", "outer_edge"],
+      "metrics": {
+        "area_mm2": 5360.0,
+        "size_mm": 80.0,
+        "aspect": 1.0,
+        "min_angle_deg": 72.0,
+        "hull_deficiency": 0.0,
+        "max_corner_gap_mm": 0.98
+      }
+    },
+    "P-005": {
+      "score": 0.392,
+      "level": "medium",
+      "spares": 1,
+      "factors": ["corner_gap", "high_aspect_ratio", "outer_edge"],
+      "metrics": {
+        "area_mm2": 7200.0,
+        "size_mm": 240.0,
+        "aspect": 8.0,
+        "min_angle_deg": 90.0,
+        "hull_deficiency": 0.0,
+        "max_corner_gap_mm": 0.579
+      }
+    },
+    "P-006": {
+      "score": 0.483,
+      "level": "medium",
+      "spares": 1,
+      "factors": ["border_corner", "corner_gap", "deep_concave_notch", "outer_edge"],
+      "metrics": {
+        "area_mm2": 4043.43,
+        "size_mm": 120.0,
+        "aspect": 2.4,
+        "min_angle_deg": 90.0,
+        "hull_deficiency": 0.326,
+        "max_corner_gap_mm": 0.579
+      }
+    },
+    "P-007": {
+      "score": 0.68,
+      "level": "high",
+      "spares": 2,
+      "factors": ["deep_concave_notch", "high_aspect_ratio", "narrow_feature"],
+      "metrics": {
+        "area_mm2": 1956.57,
+        "size_mm": 100.0,
+        "aspect": 3.33,
+        "min_angle_deg": 90.0,
+        "hull_deficiency": 0.347,
+        "max_corner_gap_mm": 0.007
+      }
+    },
+    "P-008": {
+      "score": 0.483,
+      "level": "medium",
+      "spares": 1,
+      "factors": ["border_corner", "corner_gap", "deep_concave_notch", "outer_edge"],
+      "metrics": {
+        "area_mm2": 3301.72,
+        "size_mm": 120.0,
+        "aspect": 2.4,
+        "min_angle_deg": 90.0,
+        "hull_deficiency": 0.45,
+        "max_corner_gap_mm": 0.579
+      }
+    },
+    "P-009": {
+      "score": 0.24,
+      "level": "low",
+      "spares": 0,
+      "factors": ["corner_gap", "outer_edge"],
+      "metrics": {
+        "area_mm2": 2698.28,
+        "size_mm": 90.0,
+        "aspect": 3.0,
+        "min_angle_deg": 90.0,
+        "hull_deficiency": 0.0,
+        "max_corner_gap_mm": 0.579
+      }
+    }
+  }
+}

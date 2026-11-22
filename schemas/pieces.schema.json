@@ -1,0 +1,444 @@
+{
+  "$defs": {
+    "ArcGeom": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "arc",
+          "title": "Type",
+          "type": "string"
+        },
+        "center": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Center",
+          "type": "array"
+        },
+        "ccw": {
+          "description": "Direction of travel from `from` to `to` around the center",
+          "title": "Ccw",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "center", "ccw"],
+      "title": "ArcGeom",
+      "type": "object"
+    },
+    "CubicGeom": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "cubic",
+          "title": "Type",
+          "type": "string"
+        },
+        "c1": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "C1",
+          "type": "array"
+        },
+        "c2": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "C2",
+          "type": "array"
+        }
+      },
+      "required": ["type", "c1", "c2"],
+      "title": "CubicGeom",
+      "type": "object"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^E-\\d{4,}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "from": {
+          "pattern": "^V-\\d{4,}$",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "pattern": "^V-\\d{4,}$",
+          "title": "To",
+          "type": "string"
+        },
+        "geom": {
+          "discriminator": {
+            "mapping": {
+              "arc": "#/$defs/ArcGeom",
+              "cubic": "#/$defs/CubicGeom",
+              "line": "#/$defs/LineGeom",
+              "polyline": "#/$defs/PolylineGeom"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/LineGeom"
+            },
+            {
+              "$ref": "#/$defs/ArcGeom"
+            },
+            {
+              "$ref": "#/$defs/CubicGeom"
+            },
+            {
+              "$ref": "#/$defs/PolylineGeom"
+            }
+          ],
+          "title": "Geom"
+        }
+      },
+      "required": ["id", "from", "to", "geom"],
+      "title": "Edge",
+      "type": "object"
+    },
+    "Generator": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "seed": {
+          "exclusiveMaximum": 9223372036854775808,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": ["version", "seed"],
+      "title": "Generator",
+      "type": "object"
+    },
+    "LineGeom": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "line",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": ["type"],
+      "title": "LineGeom",
+      "type": "object"
+    },
+    "Panel": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "order": {
+          "description": "Assembly order, center panel first",
+          "minimum": 0,
+          "title": "Order",
+          "type": "integer"
+        }
+      },
+      "required": ["id", "order"],
+      "title": "Panel",
+      "type": "object"
+    },
+    "Piece": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^P-\\d{3,}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "glaze": {
+          "pattern": "^glaze:[a-z0-9][a-z0-9-]*$",
+          "title": "Glaze",
+          "type": "string"
+        },
+        "region": {
+          "minLength": 1,
+          "title": "Region",
+          "type": "string"
+        },
+        "panel": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Panel"
+        },
+        "boundary": {
+          "description": "Counter-clockwise",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "pattern": "^E-\\d{4,}$",
+                "type": "string"
+              },
+              {
+                "enum": [1, -1],
+                "type": "integer"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Boundary",
+          "type": "array"
+        },
+        "holes": {
+          "description": "Each clockwise",
+          "items": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "pattern": "^E-\\d{4,}$",
+                  "type": "string"
+                },
+                {
+                  "enum": [1, -1],
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "title": "Holes",
+          "type": "array"
+        },
+        "neighbors": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Neighbors",
+          "type": "array"
+        },
+        "area_mm2": {
+          "description": "Exact area: boundary minus holes",
+          "exclusiveMinimum": 0,
+          "title": "Area Mm2",
+          "type": "number"
+        },
+        "risk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Risk"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "spares": {
+          "default": [],
+          "items": {
+            "pattern": "^P-\\d{3,}-S\\d+$",
+            "type": "string"
+          },
+          "title": "Spares",
+          "type": "array"
+        },
+        "finish_flags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Finish Flags",
+          "type": "array"
+        }
+      },
+      "required": ["id", "glaze", "region", "boundary", "area_mm2"],
+      "title": "Piece",
+      "type": "object"
+    },
+    "PolylineGeom": {
+      "additionalProperties": false,
+      "description": "Straight and circular segments through interior points (DXF LWPOLYLINE style).\n\n`bulges[i]` describes the segment ending at point i (the last one ends at\n`to`): 0 is straight, otherwise tan(θ/4) for an arc of included angle θ,\npositive when the arc turns counter-clockwise from start to end.",
+      "properties": {
+        "type": {
+          "const": "polyline",
+          "title": "Type",
+          "type": "string"
+        },
+        "points": {
+          "description": "Interior points, not including from/to",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Points",
+          "type": "array"
+        },
+        "bulges": {
+          "items": {
+            "maximum": 1,
+            "minimum": -1,
+            "type": "number"
+          },
+          "title": "Bulges",
+          "type": "array"
+        }
+      },
+      "required": ["type", "points", "bulges"],
+      "title": "PolylineGeom",
+      "type": "object"
+    },
+    "Risk": {
+      "additionalProperties": false,
+      "properties": {
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "level": {
+          "enum": ["low", "medium", "high"],
+          "title": "Level",
+          "type": "string"
+        },
+        "factors": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Factors",
+          "type": "array"
+        }
+      },
+      "required": ["score", "level"],
+      "title": "Risk",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "pieces",
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "units": {
+      "const": "mm",
+      "default": "mm",
+      "title": "Units",
+      "type": "string"
+    },
+    "size": {
+      "const": "fired",
+      "default": "fired",
+      "title": "Size",
+      "type": "string"
+    },
+    "joint_clearance_mm": {
+      "exclusiveMinimum": 0,
+      "maximum": 2,
+      "title": "Joint Clearance Mm",
+      "type": "number"
+    },
+    "generator": {
+      "$ref": "#/$defs/Generator"
+    },
+    "panels": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Panel"
+      },
+      "title": "Panels",
+      "type": "array"
+    },
+    "vertices": {
+      "patternProperties": {
+        "^V-\\d{4,}$": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "title": "Vertices",
+      "type": "object"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/Edge"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "pieces": {
+      "items": {
+        "$ref": "#/$defs/Piece"
+      },
+      "title": "Pieces",
+      "type": "array"
+    }
+  },
+  "required": ["kind", "schema_version", "joint_clearance_mm", "generator", "vertices", "edges", "pieces"],
+  "title": "PieceFile",
+  "type": "object"
+}

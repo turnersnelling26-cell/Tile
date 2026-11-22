@@ -1,0 +1,46 @@
+{
+  "kind": "machine_profiles",
+  "schema_version": 1,
+  "machines": [
+    {
+      "type": "printer",
+      "id": "bambu-p1p",
+      "name": "Bambu Lab P1P",
+      "status": "placeholder",
+      "work_area_mm": [256.0, 256.0, 256.0],
+      "nozzle_mm": 0.4,
+      "min_cutter_wall_mm": 0.8,
+      "volumetric_speed_mm3_s": 8.0
+    },
+    {
+      "type": "printer",
+      "id": "voron-2.4-350",
+      "name": "Voron 2.4 350",
+      "status": "placeholder",
+      "work_area_mm": [350.0, 350.0, 340.0],
+      "nozzle_mm": 0.4,
+      "min_cutter_wall_mm": 0.8,
+      "volumetric_speed_mm3_s": 8.0
+    },
+    {
+      "type": "cnc",
+      "id": "shapeoko-3-xxl",
+      "name": "Shapeoko 3 XXL",
+      "status": "placeholder",
+      "work_area_mm": [838.0, 838.0, 75.0],
+      "bits": [
+        {
+          "diameter_mm": 3.175,
+          "style": "flat",
+          "flutes": null
+        },
+        {
+          "diameter_mm": 6.35,
+          "style": "flat",
+          "flutes": null
+        }
+      ],
+      "materials": {}
+    }
+  ]
+}

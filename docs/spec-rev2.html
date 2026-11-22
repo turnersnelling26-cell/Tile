@@ -1,0 +1,469 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ceramic Opus Sectile Workflow — Claude Code Handoff Spec (v2)</title>
+<style>
+  @page { size: Letter; margin: 0.85in 0.9in 0.9in 0.9in; }
+  :root { --ink:#1d1d1b; --muted:#6b6b66; --rule:#dcdcd4; --head:#f3f3f0; --code:#f6f6f3; --accent:#2f6fd0; --accentbg:#e6eefb; --new:#8a5a00; --newbg:#fbf3e2; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 10.6pt; line-height: 1.5; color: var(--ink); margin: 0; background: #fff; }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; letter-spacing: -0.01em; }
+  h1 { font-size: 26pt; line-height: 1.12; margin: 0 0 10pt; }
+  h2 { font-size: 17pt; margin: 22pt 0 6pt; break-after: avoid; }
+  h3 { font-size: 10.6pt; font-weight: 700; margin: 14pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+  li { margin: 0 0 3pt; }
+  .meta span { display:inline-block; background: var(--head); border-radius: 4px; padding: 1pt 6pt; color: #444; font-size: 9.5pt; }
+  .meta { margin-bottom: 14pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.8pt; }
+  th, td { border: 1px solid var(--rule); padding: 5pt 7pt; vertical-align: top; text-align: left; }
+  th { background: var(--head); font-weight: 400; color: #555; }
+  tr { break-inside: avoid; }
+  table.narrow { width: 78%; }
+  pre { background: var(--code); border-radius: 5px; padding: 9pt 11pt; font-family: Consolas, "Courier New", monospace; font-size: 8.4pt; line-height: 1.38; white-space: pre; break-inside: avoid; margin: 4pt 0 9pt; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: var(--code); padding: 0 3pt; border-radius: 3px; }
+  .callout { border-left: 3px solid var(--new); background: var(--newbg); padding: 7pt 10pt; margin: 6pt 0 10pt; break-inside: avoid; }
+  .callout p:last-child { margin-bottom: 0; }
+  .fig { break-inside: avoid; margin: 8pt 0 6pt; }
+  .figcap { color: var(--muted); font-size: 9pt; margin-top: 2pt; }
+  .tag { font-size: 8pt; font-weight: 700; color: var(--new); background: var(--newbg); border-radius: 3px; padding: 0 4pt; margin-left: 3pt; vertical-align: 1px; }
+  .keep { break-inside: avoid; }
+  .formula { font-family: Georgia, serif; font-size: 11pt; text-align: center; margin: 6pt 0 8pt; }
+  td.num, th.num { width: 22pt; }
+  .pb { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>Ceramic Opus Sectile Workflow — Claude Code Handoff Spec</h1>
+<div class="meta"><span>Nov 21, 2026</span> · <span>@Turner</span> · <span>Revision 2.5</span></div>
+
+<h2>Overview</h2>
+<p>Build a tool that turns a written art idea into ready-to-make tooling for a ceramic opus sectile mosaic: flat, custom-shaped clay tiles, each glazed one color, fitted together into a picture.</p>
+<p>The user describes a design and picks a number of colors. The tool proposes designs in real, achievable glaze colors, splits the approved design into makeable pieces, and generates fabrication files for 3D printers or a CNC router.</p>
+<p><b>Scope for this phase:</b> the pipeline ends at generated tooling files plus assembly and glaze maps. Physical forming, glazing and firing stay manual. Shell and mold design rules are still to be set by the user (see Decisions); the code uses clearly marked placeholder values until then.</p>
+<p><b>Guiding principle:</b> AI is used where judgment helps (palette choice, design ideation, piece splitting, reviewing flagged pieces). Everything from the clean vector map onward is deterministic code, so the same input always produces the same tooling.</p>
+<div class="callout"><p><b>What changed in revision 2.</b> The stage ownership list now matches the diagram; the manufacturability check runs <i>before</i> piece approval; the shrinkage formula is defined exactly; corner rounding is handled per backend through shared edges; the piece file stores a shared-edge graph with holes, curves, panels and risk data; determinism and glaze-color measurement are specified; and the open decisions are settled except shell/mold rules. A full list is at the end.</p></div>
+
+<h2>Fixed constraints</h2>
+<p>These hold for every project and can be treated as hard rules in code.</p>
+<table class="narrow">
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Tile form</td><td>Always flat, single plane, no relief; pieces butt together with no installed grout</td></tr>
+  <tr><td>Tile thickness</td><td>6–10 mm (set per project)</td></tr>
+  <tr><td>Clay</td><td>One clay body per project (casting slip or rolled clay); same body for every piece</td></tr>
+  <tr><td>Color</td><td>One store-bought glaze per piece, applied after forming</td></tr>
+  <tr><td>Printers</td><td>Bambu Lab P1P (256 × 256 × 256 mm), Voron 2.4 350 (350 × 350 × 340 mm)</td></tr>
+  <tr><td>Print material</td><td>PLA (ASA/PETG on the Voron as a fallback if plaster heat distorts parts)</td></tr>
+  <tr><td>CNC</td><td>Shapeoko 3 XXL (approx. 838 × 838 mm cutting area)</td></tr>
+  <tr><td>Role of printers</td><td>Prototyping, small runs, fixtures</td></tr>
+  <tr><td>Role of CNC</td><td>Production: batch plaster molds, or direct cutting of leather-hard slabs</td></tr>
+</table>
+<p>Build volumes and the Shapeoko work area are approximate; confirm against the user's machines and store them as editable machine profiles.</p>
+
+<h2>Configuration (set once, updated from test results)</h2>
+<p>Four persistent config files feed every project. All values are measured by the user, never guessed by the tool.</p>
+
+<p><b>1. Glaze library</b> — one entry per glaze the user owns or can buy.</p>
+<ul>
+  <li>Brand, product name, product code, firing range (cone)</li>
+  <li>Fired color, measured from a photo of a test tile on the user's own clay body <span class="tag">REVISED</span>
+    <ul>
+      <li>Photograph the tile beside a neutral gray card (or a color checker) under the same fixed lighting every time.</li>
+      <li>Code white-balances the photo off the card, averages a central patch of the tile, and stores the color as CIELAB plus hex, with the photo path.</li>
+      <li>Palette matching and "too similar" warnings use CIELAB distance (ΔE), not hex.</li>
+    </ul>
+  </li>
+  <li>Optional: finish (gloss/matte), opacity, notes on how it behaves next to other colors, and risk flags (runs, crawls, varies in color)</li>
+  <li>Only glazes with a fired test tile are offered to designs</li>
+</ul>
+
+<p><b>2. Clay calibration</b> — one entry per clay body <i>and forming method</i> (cast, rolled and CNC-cut pieces can shrink differently). <span class="tag">REVISED</span></p>
+<ul>
+  <li>Linear shrinkage, wet to fired, measured separately along X and Y (<i>s<sub>x</sub></i>, <i>s<sub>y</sub></i>) from a marked test bar or test slab: mark 100.0 mm when wet, measure after firing, <i>s</i> = (100.0 − fired length) / 100.0. For rolled slabs, X is the rolling direction.</li>
+  <li>Recommended thickness range within 6–10 mm</li>
+  <li>Firing cone</li>
+</ul>
+
+<p><b>3. Fabrication rules</b> — limits every design must respect.</p>
+<ul>
+  <li>Joint clearance (mm): the fired gap left between butted pieces; start around 0.5 mm and set it from fit tests</li>
+  <li>Minimum piece area and minimum feature width (mm)</li>
+  <li>Maximum piece size (mm), driven by warping and kiln shelf</li>
+  <li>Minimum corner radius (mm) applied to shared edges — see <i>Corners and junctions</i> <span class="tag">REVISED</span></li>
+  <li>Maximum piece aspect ratio (to avoid long thin slivers)</li>
+  <li>Face-edge ease or chamfer size (mm)</li>
+  <li>Spare counts per risk level (default: low 0, medium 1, high 2)</li>
+</ul>
+
+<p><b>4. Machine profiles</b> — one per machine.</p>
+<ul>
+  <li>Usable bed or work area (mm)</li>
+  <li>Printers: nozzle size, minimum wall thickness for cutters</li>
+  <li>CNC: available bit diameters, depth per pass, feeds and speeds per material (plaster, leather-hard clay)</li>
+</ul>
+
+<h2 class="pb">Workflow stages</h2>
+<p>Ten stages, two user approval gates. <b>The user</b> owns stages 1, 4 and 8. <b>AI</b> works in stages 2 (with the user), 3, 6 (proposes) and 7 (reviews flagged pieces). <b>Code</b> does stages 5, 6 (enforces rules), 7, 9 and 10. <span class="tag">REVISED</span></p>
+<p>The manufacturability check (stage 7) runs before piece approval (stage 8), so the user only ever approves a layout that passes, with risk and spares already visible. Rejecting at either gate loops back one step; hard rule violations at stage 7 go back to stage 6 automatically. Everything after the piece file is generated without further input.</p>
+
+<div class="fig">
+<svg viewBox="0 0 790 352" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a0"/></marker>
+  </defs>
+  <g stroke="#a6a6a0" stroke-width="1.2" fill="none">
+    <!-- row 1 -->
+    <line x1="140" y1="60" x2="168" y2="60" marker-end="url(#a)"/>
+    <line x1="300" y1="60" x2="328" y2="60" marker-end="url(#a)"/>
+    <line x1="460" y1="60" x2="483" y2="60" marker-end="url(#a)"/>
+    <polyline points="558,27 558,12 395,12 395,38" marker-end="url(#a)"/>
+    <polyline points="558,93 558,120 75,120 75,148" marker-end="url(#a)"/>
+    <!-- row 2 -->
+    <line x1="135" y1="170" x2="158" y2="170" marker-end="url(#a)"/>
+    <line x1="285" y1="170" x2="308" y2="170" marker-end="url(#a)"/>
+    <line x1="435" y1="170" x2="463" y2="170" marker-end="url(#a)"/>
+    <line x1="617" y1="170" x2="648" y2="170" marker-end="url(#a)"/>
+    <polyline points="372,190 372,212 240,212 240,192" marker-end="url(#a)"/>
+    <polyline points="540,203 540,238 200,238 200,192" marker-end="url(#a)"/>
+    <!-- to backends -->
+    <polyline points="715,190 715,256 555,256 555,276" marker-end="url(#a)"/>
+    <line x1="715" y1="256" x2="715" y2="276" marker-end="url(#a)"/>
+  </g>
+  <g fill="#fff" stroke="#c9c9c2" stroke-width="1.2">
+    <rect x="10" y="40" width="130" height="40" rx="6"/>
+    <rect x="170" y="40" width="130" height="40" rx="6"/>
+    <rect x="330" y="40" width="130" height="40" rx="6"/>
+    <polygon points="485,60 558,27 631,60 558,93"/>
+    <rect x="10" y="150" width="125" height="40" rx="6"/>
+    <rect x="160" y="150" width="125" height="40" rx="6"/>
+    <rect x="310" y="150" width="125" height="40" rx="6"/>
+    <polygon points="465,170 540,137 615,170 540,203"/>
+    <rect x="480" y="278" width="150" height="50" rx="6"/>
+    <rect x="640" y="278" width="145" height="50" rx="6"/>
+  </g>
+  <rect x="650" y="150" width="130" height="40" rx="6" fill="#e6eefb" stroke="#2f6fd0" stroke-width="1.6"/>
+  <g fill="#1d1d1b" text-anchor="middle">
+    <text x="75" y="64">1 Inputs + border</text>
+    <text x="235" y="64">2 Glaze palette</text>
+    <text x="395" y="64">3 Design previews</text>
+    <text x="558" y="64" font-weight="700" font-size="11.5">4 Approve design?</text>
+    <text x="72" y="174">5 Planar map</text>
+    <text x="222" y="174">6 Piece split</text>
+    <text x="372" y="174">7 Check + spares</text>
+    <text x="540" y="174" font-weight="700" font-size="11.5">8 Approve pieces?</text>
+    <text x="715" y="174" font-weight="700">9 Piece JSON</text>
+    <text x="555" y="298" font-weight="700">10 Print backend</text>
+    <text x="555" y="315" font-size="10.5" fill="#6b6b66">cutters, case molds</text>
+    <text x="712" y="298" font-weight="700">10 CNC backend</text>
+    <text x="712" y="315" font-size="10.5" fill="#6b6b66">molds or clay cut</text>
+  </g>
+  <g fill="#6b6b66" font-size="10.5">
+    <text x="476" y="9" text-anchor="middle">revise</text>
+    <text x="566" y="111">approved</text>
+    <text x="306" y="226" text-anchor="middle">hard violations</text>
+    <text x="370" y="252" text-anchor="middle">edit</text>
+    <text x="632" y="163" text-anchor="middle">yes</text>
+    <text x="10" y="290">AI: 2, 3, 6 (proposes), 7 (reviews)</text>
+    <text x="10" y="306">Code: 5, 6 (enforces), 7, 9, 10</text>
+    <text x="10" y="322">User: 1, 4, 8</text>
+  </g>
+</svg>
+<div class="figcap">workflow · 10 stages, 2 approval gates, check before the second gate, 2 backends</div>
+</div>
+
+<table>
+  <tr><th class="num">#</th><th>Stage</th><th>Input</th><th>Output</th><th>Done by</th></tr>
+  <tr><td>1</td><td>Project inputs</td><td>Design description and/or uploaded photo, N colors, finished size (mm), outer shape and border, tile thickness, forming method, target machine</td><td>Project file, including a fixed random seed</td><td>User</td></tr>
+  <tr><td>2</td><td>Palette</td><td>N, glaze library</td><td>N glazes (chosen by user or proposed by AI)</td><td>AI + user</td></tr>
+  <tr><td>3</td><td>Design previews</td><td>Description or photo, palette, fabrication rules</td><td>3–4 flat-color design previews, drawn only in palette colors</td><td>AI</td></tr>
+  <tr><td>4</td><td><b>Gate 1: design approval</b></td><td>Previews</td><td>One approved design, or feedback for another round</td><td>User</td></tr>
+  <tr><td>5</td><td>Planar map</td><td>Approved design, border, fabrication rules</td><td>Shared-edge graph: specks merged, edges smoothed, colors locked to palette, corners rounded to the minimum radius</td><td>Code</td></tr>
+  <tr><td>6</td><td>Piece segmentation</td><td>Planar map, fabrication rules</td><td>Regions split into makeable pieces (max size, aspect ratio, seams per the project's seam style); pieces assigned to panels</td><td>AI proposes, code enforces</td></tr>
+  <tr><td>7</td><td>Manufacturability check + risk scoring <span class="tag">MOVED</span></td><td>Piece layout, fabrication rules, machine profile</td><td>Auto-fixes applied; hard violations sent back to stage 6; risk score and spare count per piece; AI suggestions for flagged pieces</td><td>Code (AI reviews)</td></tr>
+  <tr><td>8</td><td><b>Gate 2: piece approval</b> <span class="tag">MOVED</span></td><td>Preview at real scale with piece outlines, panels, risk colors, spare counts, remaining warnings</td><td>Approved piece layout, or edits (back to stage 6)</td><td>User</td></tr>
+  <tr><td>9</td><td>Export</td><td>Approved layout</td><td>Piece data file (JSON) — the single source of truth</td><td>Code</td></tr>
+  <tr><td>10</td><td>Tooling + outputs</td><td>Piece JSON, clay calibration, machine profile</td><td>Machine-limit re-check, tooling files for the chosen backend, assembly map, glaze map, bill of materials</td><td>Code</td></tr>
+</table>
+
+<h3>Stage 5 details <span class="tag">NEW 2.1</span></h3>
+<ul>
+  <li>Only fills are read from the design SVG; later shapes paint over earlier ones; strokes are ignored with a warning. The SVG's width and height must be in physical units (or a width is passed in).</li>
+  <li>Colors lock to the palette by a <code>data-glaze</code> attribute on the shape, or else by the nearest measured palette glaze (CIEDE2000, default limit ΔE 10). Canvas areas no shape covers are an error unless a background glaze is given.</li>
+  <li>Regions under the minimum piece area merge into the neighbor they share the longest edge with. Regions narrower than the minimum feature width are reported, not merged, because merging a long thin feature would silently change the design; stage 7 handles narrow necks.</li>
+  <li>Optional smoothing (maximum deviation in mm) runs before corner rounding; it is off by default for hand-drawn designs.</li>
+</ul>
+
+<h3>Rules that apply across stages</h3>
+<ul>
+  <li>Previews in stage 3 must already follow fabrication rules: flat single-color shapes, hard edges, no gradients, no regions under minimum size.</li>
+  <li>A color region is not the same as a piece. One region can become many pieces in stage 6.</li>
+  <li>Every boundary in the planar map is shared by exactly two pieces (or one piece and the outer edge), and is stored once, so neighbors always match by construction.</li>
+  <li>The joint-clearance inset and shrinkage scaling are applied only in stage 10, from the clay calibration, never earlier.</li>
+  <li>Each piece gets a stable ID in stage 9 that follows it into every output.</li>
+  <li><b>Determinism:</b> every step that could vary (smoothing, segmentation enforcement, nesting) is seeded from the project file's seed and sorts its inputs; generator and library versions are recorded in every output. A test runs the code-only stages twice on the same input and requires byte-identical files. <span class="tag">NEW</span></li>
+</ul>
+
+<h3>Butt-joint fit (no grout)</h3>
+<p>With no grout to hide differences, fit accuracy is the main quality risk, and small errors add up across a row of pieces.</p>
+<ul>
+  <li>Keep glaze off the side edges: glaze adds thickness, spoils the fit and can stick pieces to the kiln shelf.</li>
+  <li>Add a small ease or chamfer on each face edge (setting in fabrication rules) to hide tiny misalignment and reduce chipping.</li>
+  <li>Calibrate shrinkage from real fired pieces, with separate X and Y values if the clay shrinks unevenly (see the formula under Fabrication backends).</li>
+  <li>Contain error with panels: each panel fits on its own, and assembly works from the center out. Panel membership is stored on every piece.</li>
+  <li>Treat light sanding or grinding of fired edges as a normal finishing step, flagged per piece when needed.</li>
+</ul>
+
+<div class="keep"><h3>Corners and junctions <span class="tag">NEW</span></h3>
+<p>Tools cannot cut perfectly sharp inside corners, and which side of a joint gets rounded depends on the backend:</p>
+<table>
+  <tr><th>Backend</th><th>What the tool rounds</th><th>Effect on the piece</th></tr>
+  <tr><td>CNC plaster batch mold</td><td>Inside corners of each routed pocket</td><td>The piece's <i>outward</i> (convex) corners come out rounded to at least the bit radius</td></tr>
+  <tr><td>CNC direct clay cut</td><td>Inside corners of each cut outline</td><td>The piece's <i>inward</i> (concave) corners come out rounded to at least the bit radius</td></tr>
+  <tr><td>Printed cutters / case molds</td><td>Limited by nozzle size</td><td>Small rounding on both; usually below the clearance</td></tr>
+</table></div>
+<p>If only one side of a joint is rounded, a rounded corner meets a sharp one and leaves a visible gap. To prevent this:</p>
+<ul>
+  <li>Where exactly two pieces meet at a corner, rounding is applied to the <b>shared edge</b> in stage 5, never to one piece. Because the edge is stored once, both neighbors get the identical arc: convex on one, concave on the other. If the edges beside a corner are too short for the full radius, the largest radius that fits is used and the corner is reported.</li>
+  <li>Insetting by half the clearance makes convex arcs smaller and concave arcs larger by that amount, so the fabrication rule is: minimum corner radius ≥ radius of the bit that finishes the corners + joint clearance / 2.</li>
+  <li><b>Junctions (three or more pieces meeting at a point) cannot be fixed by a shared arc.</b> <span class="tag">CORRECTED 2.1</span> The angles at a junction add up to 360°, so at least two of the pieces have an outward corner there — a T-junction has two 90° corners. Junction corners are left sharp in the planar map.
+    <ul>
+      <li>Printed tools and direct clay cutting can form sharp outward corners, so junctions fit.</li>
+      <li>Plaster pocket molds round every outward corner. A corner of angle θ rounded to radius <i>r</i> pulls back from the junction by <i>r</i> (1/sin(θ/2) − 1): 0.41 <i>r</i> at 90°. With a 1/8" bit that is 0.66 mm before shrinkage (0.58 mm fired at 12%), more than a 0.5 mm joint clearance; with a 1/16" corner-cleanup bit it is 0.33 mm (0.29 mm fired). Pocket molds therefore need a small cleanup bit for corners, and fewer junctions mean fewer such gaps.</li>
+      <li>Stage 7 computes this gap for every junction corner against the chosen backend's smallest bit and flags any that exceed the joint clearance.</li>
+    </ul>
+  </li>
+  <li>Stage 10 re-checks corner radii against the selected backend's bit. If the radius is too small, it stops with a list of corners; it never rounds one side silently.</li>
+</ul>
+
+<h3>How stage 7 checks corners <span class="tag">NEW 2.2</span></h3>
+<ul>
+  <li>Each piece is inset by half the clearance, then shaped the way the tool would make it: a plaster pocket is the <i>opening</i> of the outline by the bit radius (outward corners pull back); a direct clay cut is the <i>closing</i> (inward corners keep extra clay). The difference from the intended shape, measured at its deepest point, is the corner gap or interference. Corners that touch only the outer edge are cosmetic and skipped.</li>
+  <li>The bit radius is converted to fired size with the clay's shrinkage (a 1/8" bit at 12% shrinkage acts as 1.40 mm fired).</li>
+  <li>The same measurement finds corners where a seam meets the panel's outer edge: until the border exists (build step 4) these are junctions with the outside, and later they become junctions with the border.</li>
+  <li><b>What the test layout showed:</b> with a 1/8" bit every 90° junction fails a 0.5 mm clearance (0.58 mm). With a 1/16" cleanup bit, 90° junctions pass (0.29 mm) and so does anything down to about 72°; sharper junction angles still fail. Segmentation (stage 6) should therefore keep junction angles at or above about 75° for pocket molds.</li>
+  <li>Auto-fixes and AI suggestions for flagged pieces come with the AI stages (build step 8); stage 7 currently reports.</li>
+</ul>
+
+<h3>At-risk pieces and automatic spares (stage 7)</h3>
+<p>The manufacturability check gives every piece a risk score and a spare count before the user approves the layout. Code computes the score from geometry; AI reviews the flagged pieces and suggests fixes.</p>
+<ul>
+  <li>Risk factors: narrow necks or features, sharp points (acute angles), very small area, high aspect ratio, very large area (warp risk), deep concave notches, junction corners whose predicted gap exceeds the joint clearance, and pieces at panel edges or border corners.</li>
+  <li>Glaze factors: glazes the library marks as prone to running, crawling or color variation.</li>
+  <li>Before adding spares, AI suggests design fixes where possible: merge a sliver into a neighbor, round a point, split an oversized piece. Accepted fixes are re-checked.</li>
+  <li>Spare count follows the score (default: low 0, medium 1, high 2, adjustable in fabrication rules). Spares get IDs such as P-017-S1.</li>
+  <li>Spares are included in the bill of materials, nesting, and kiln planning.</li>
+  <li>Risk weights live in the fabrication rules (<code>risk_weights</code>). Later: real failure data from finished projects updates them.</li>
+</ul>
+
+<h3>Photo input</h3>
+<p>A project can start from an uploaded photo instead of, or alongside, a written description. Everything from stage 4 onward is the same.</p>
+<ul>
+  <li>Stage 3 stylizes the photo, it does not copy it: the subject is simplified into flat regions in the chosen palette, with detail reduced to what the fabrication rules allow.</li>
+  <li>Pipeline: crop and frame to the finished aspect ratio → simplify (AI stylization and/or edge-preserving smoothing) → reduce to the N palette colors (matched in CIELAB) → trace to vectors → clean up in stage 5.</li>
+  <li>The user can add a short description to steer it ("keep the face, simplify the background").</li>
+  <li>Offer 3–4 previews at different detail levels, so the user can trade likeness against piece count.</li>
+  <li>Store the source photo in the project file for reference.</li>
+</ul>
+
+<h2>Border and outer shape</h2>
+<p>The border is set in stage 1, before any design is drawn, so every preview is composed inside the area the border leaves. The illustration fills the inner area; the border wraps it and defines the finished outline.</p>
+<div class="keep"><h3>Inputs (stage 1)</h3>
+<table class="narrow">
+  <tr><th>Setting</th><th>Options</th></tr>
+  <tr><td>Outer shape</td><td>Rectangle, square, circle, oval, arch, hexagon, or a custom outline (SVG)</td></tr>
+  <tr><td>Finished size</td><td>Overall outer dimensions (mm), border included</td></tr>
+  <tr><td>Border width</td><td>mm; 0 = no border</td></tr>
+  <tr><td>Border style</td><td>Solid band · banded (2–3 stripes) · repeating pattern module · custom drawn</td></tr>
+  <tr><td>Corners</td><td>Mitred joints or square corner blocks (polygon shapes only)</td></tr>
+  <tr><td>Border glazes</td><td>Chosen separately from the N illustration colors; can reuse palette glazes</td></tr>
+</table></div>
+<h3>How it is built</h3>
+<ul>
+  <li>The border is generated by code from rules, not by AI, so it is regular and repeatable.</li>
+  <li>Inner area = outer shape inset by the border width. Stage 3 draws the design only inside it.</li>
+  <li>The border joins the planar map in stage 5: its inner edge and the illustration's outer edge are the same shared edges.</li>
+  <li>Border pieces follow the fabrication rules: straight runs split into equal segments under the maximum piece size; curves split into equal arc segments; corners get their own pieces.</li>
+  <li>Repeating patterns are fitted to each side so they end evenly, by adjusting module length slightly or adding corner pieces, never leaving a sliver.</li>
+  <li>Border pieces butt against the illustration with the same joint clearance as everywhere else.</li>
+  <li>Previews at stages 3 and 8 show the border, so it is approved with the design.</li>
+</ul>
+<h3>Border details <span class="tag">NEW 2.3</span></h3>
+<ul>
+  <li>Outer shapes are built at finished size with the origin bottom-left: rectangle, square and circle (equal sides), oval, arch (semicircular top, so height must exceed half the width), flat-top hexagon (warned if not regular), or a custom SVG outline scaled to the finished width.</li>
+  <li>The design SVG is fitted to the inner area's bounding box — scaled if needed, but its proportions must match within 1% — and clipped to the inner shape, so round and arched panels need no special drawing.</li>
+  <li>Corners are turns over 15° on the inner outline. Square blocks apply to convex corners; concave corners of custom outlines are always mitred. With no corner option, polygon corners are mitred.</li>
+  <li>Each run is cut perpendicular to the inner edge into equal segments; the count is the smallest that keeps every piece within the maximum size and aspect ratio (using the band width for banded borders), then raised so repeating patterns end evenly. Corner blocks of a repeating border take the last border glaze; bands list glazes outermost first.</li>
+  <li>Border pieces stay separate regions (<code>"part": "border"</code>) even next to a design region of the same glaze, and are never reshaped by speck merging.</li>
+  <li>Square corner blocks create four-way 90° junctions at the inner corners; mitred corners give two 135° corners plus the design's 90°, which suits pocket molds better.</li>
+  <li>Curved borders are currently stored as fine polylines (chord tolerance), not true arcs; arc fitting can come with the CNC backend.</li>
+</ul>
+
+<h3>Optional frame or backer</h3>
+<p>If the finished piece is mounted in a frame or on a backer board, the tool exports the outer outline and dimensions (plus an allowance) so the frame or board can be cut, e.g. on the Shapeoko. Designing the frame itself is out of scope.</p>
+
+<h2>Data model</h2>
+<p>One project file holds the inputs and approvals; one piece file (from stage 9) holds the geometry. All downstream outputs are generated from the piece file alone. Units are millimetres, in final fired size; shrinkage is applied only when tooling is generated.</p>
+<h3>Project file (sketch)</h3>
+<pre>{
+  "project_id": "heron-panel-01",
+  "description": "A heron standing in reeds at dusk",
+  "n_colors": 6,
+  "finished_size_mm": [600, 400],
+  "tile_thickness_mm": 8,
+  "border": {
+    "outer_shape": "rectangle",
+    "width_mm": 40,
+    "style": "repeating",
+    "corners": "square_blocks",
+    "glazes": ["glaze:mayco-sw-101", "glaze:amaco-po-20"]
+  },
+  "clay_body": "stoneware-casting-slip-A",
+  "forming_method": "cnc_plaster_mold",
+  "machine": "shapeoko-3-xxl",
+  "seam_style": "follow_subject",
+  "seed": 418207,
+  "palette": ["glaze:amaco-po-20", "glaze:mayco-sw-101"],
+  "approved_design": "designs/round2-option3.svg",
+  "approved_layout": "layout/pieces.json"
+}</pre>
+
+<h3>Piece file (sketch) <span class="tag">REVISED</span></h3>
+<p>Geometry is stored as a shared-edge graph: each vertex and each edge exists once, and pieces list the edges around them. Shared edges are therefore identical by construction, edges can be straight, arcs or curves, and pieces can have holes.</p>
+<pre>{
+  "kind": "pieces",
+  "schema_version": 2,
+  "units": "mm",
+  "size": "fired",
+  "joint_clearance_mm": 0.5,
+  "generator": { "version": "0.1.0", "seed": 418207 },
+  "panels": [ { "id": "A2", "order": 3 } ],
+  "vertices": { "V-0101": [0, 0], "V-0102": [42.5, 0], "V-0103": [40.1, 31.7], "V-0104": [0, 28.0] },
+  "edges": [
+    { "id": "E-0201", "from": "V-0101", "to": "V-0102", "geom": { "type": "line" } },
+    { "id": "E-0202", "from": "V-0102", "to": "V-0103", "geom": { "type": "arc", "center": [9.6, 13.45], "ccw": true } },
+    { "id": "E-0203", "from": "V-0103", "to": "V-0104", "geom": { "type": "cubic", "c1": [28.0, 33.1], "c2": [12.4, 27.0] } },
+    { "id": "E-0204", "from": "V-0104", "to": "V-0101", "geom": { "type": "line" } }
+  ],
+  "pieces": [
+    {
+      "id": "P-017",
+      "glaze": "glaze:amaco-po-20",
+      "region": "sky",
+      "panel": "A2",
+      "boundary": [["E-0201", 1], ["E-0202", 1], ["E-0203", 1], ["E-0204", 1]],
+      "holes": [],
+      "neighbors": ["P-016", "P-018", "P-031"],
+      "area_mm2": 1288.4,
+      "risk": { "score": 0.42, "level": "medium", "factors": ["acute_angle"] },
+      "spares": ["P-017-S1"],
+      "finish_flags": ["edge_sand"]
+    }
+  ]
+}</pre>
+<ul>
+  <li><code>boundary</code> lists edges in counter-clockwise order; <code>1</code> means the edge is walked from→to, <code>-1</code> to→from. <code>holes</code> is a list of clockwise edge loops in the same format.</li>
+  <li>Geometry is before the joint-clearance inset and shrinkage scaling.</li>
+  <li>Edge types: <code>line</code>, <code>arc</code>, <code>cubic</code>, and <code>polyline</code> <span class="tag">NEW 2.1</span> — interior points plus one <i>bulge</i> per segment (DXF convention: 0 = straight, otherwise tan(θ/4) for an arc of included angle θ, positive counter-clockwise). Corner fillets and smoothed or traced outlines are stored as polylines, so arcs stay exact and export directly to DXF.</li>
+  <li>Coordinates are millimetres with the origin at the bottom-left and y pointing up (design SVGs are flipped on import).</li>
+  <li>Flattened polygons (for previews, area and nesting) are derived from the graph at a fixed chord tolerance; they are never stored as the source.</li>
+  <li>The planar map (stage 5) uses the same graph with <code>"kind": "planar_map"</code> and <code>regions</code> instead of pieces, plus the canvas size and the corner radius applied. A preview SVG is written beside it; the JSON is authoritative.</li>
+</ul>
+
+<h2>Fabrication backends (switchable per project)</h2>
+<p>Stage 10 has interchangeable backends behind one interface. The project file's <code>forming_method</code> picks one; switching never changes stages 1–9. Stage 10 re-runs the machine-specific checks for the selected backend: if the piece file passes, tooling is generated; if not (for example a corner radius too small for the bit), it stops with the list and the user goes back to stage 7.</p>
+<table>
+  <tr><th>Backend</th><th>Forming method</th><th>Machine</th><th>Generated files</th><th>Best for</th></tr>
+  <tr><td>Print: cutters</td><td>Printed cookie cutters pressed into a rolled slab</td><td>P1P or Voron</td><td>STL per cutter, grouped onto plates by bed size</td><td>Prototypes, small designs, testing a shape</td></tr>
+  <tr><td>Print: case molds</td><td>Printed case mold, plaster poured in, slip cast in plaster</td><td>P1P or Voron</td><td>STL case mold per piece or per group</td><td>Small runs where the CNC isn't set up</td></tr>
+  <tr><td>CNC: plaster batch mold</td><td>Pockets routed into a flat pottery-plaster slab, then slip cast</td><td>Shapeoko 3 XXL</td><td>Nested DXF/SVG of pockets per slab, for CAM</td><td>Production runs, many unique pieces</td></tr>
+  <tr><td>CNC: direct clay cut</td><td>Outlines cut directly in a leather-hard slab</td><td>Shapeoko 3 XXL</td><td>Nested outlines per slab, for CAM</td><td>Fastest route, no tooling per shape (experimental)</td></tr>
+</table>
+
+<div class="keep">
+<h3>Shrinkage scaling <span class="tag">NEW</span></h3>
+<p>Shrinkage <i>s</i> is measured as a fraction of the wet length, so tooling is the fired size divided by (1 − <i>s</i>), not multiplied by (1 + <i>s</i>):</p>
+<p class="formula">tooling size = fired size / (1 − <i>s</i>)</p>
+<p>Example: with 12% shrinkage, a 600 mm fired panel needs 600 / 0.88 = 681.8 mm of tooling. Using 600 × 1.12 = 672 mm would make the panel 9.8 mm short — far more than the joint clearance. With separate <i>s<sub>x</sub></i> and <i>s<sub>y</sub></i>, scaling is applied along the slab or mold axes <i>after</i> each piece's nesting rotation is fixed, so a rotated piece still shrinks correctly.</p>
+</div>
+
+<h3>Shared steps for every backend <span class="tag">REVISED</span></h3>
+<ol>
+  <li>Inset each piece by half the joint clearance (in fired size).</li>
+  <li>Nest pieces and spares onto plates or slabs, grouped by glaze color where possible; record each piece's rotation. Nesting is seeded and uses scaled sizes.</li>
+  <li>Scale each piece by 1 / (1 − <i>s<sub>x</sub></i>) and 1 / (1 − <i>s<sub>y</sub></i>) along the material's axes.</li>
+  <li>Verify the machine's limits: bed size, minimum wall, corner radius against the bit. Stop with a list on any failure.</li>
+  <li>Mark each piece with its ID on the back face: embossed in the cutter or mold, or engraved on the slab.</li>
+</ol>
+<h3>Print-cutter backend as built <span class="tag">NEW 2.4</span></h3>
+<ul>
+  <li>Scaling for cutters happens in the piece's own frame (X = layout X) before nesting, because the shrinkage that matters is the slab's at pressing time. The cutter carries a ↔ arrow on its top face to lay along the rolling direction; rotating cutters on the print plate changes nothing.</li>
+  <li>Default cutter (placeholder sizes): a press plate plus walls up to the wet tile thickness, so the plate sets the slab thickness. The ID is stamped into the back of the tile from the plate's inner face and also debossed on the top face with the arrow; both are mirrored in print coordinates so they read correctly in use. Open cutters (no plate) carry no ID.</li>
+  <li>Wet thickness uses the mean of the X and Y shrinkage, since thickness shrinkage is not measured; measuring it on the test bar would make the press depth exact.</li>
+  <li>Meshes are built directly as watertight stacks of extruded layers; CadQuery is not needed for straight-walled cutters and is deferred to molds (draft angles).</li>
+  <li><b>Tile release:</b> press plates get vent holes (placeholder: 5 mm, one per 2500 mm² of plate, up to 4) that let air in and take a dowel to push the tile out. They keep clear of the wall (2 mm), the ID marks (1.5 mm) and each other (3 mm), spread as far apart as the piece allows; a piece with no room gets a warning. Clay may press slightly into the holes, leaving small bumps on the tile back. Hole size and count join the other decision-2 sizes to set from tests.</li>
+</ul>
+
+<h3>Outputs common to all backends</h3>
+<p class="callout" style="margin-top:4pt">As built in 2.5: the assembly map is a multi-page PDF at 1:1 (overview page, 10 mm overlap, alignment crosses every 50 mm, a 100 mm check bar), mirrored by default for laying tiles face-down. The bill of materials counts spares from the piece file, so <code>check --write</code> runs first; it adds wet clay volume and, for printed cutters, plastic and a rough print time from a new <code>volumetric_speed_mm3_s</code> in each printer profile. Panels will appear on the map once segmentation (build step 8) assigns them.</p>
+<ul>
+  <li>Assembly map at 1:1 scale, with piece IDs and panels, for laying pieces face-down</li>
+  <li>Glaze map: piece ID to glaze</li>
+  <li>Bill of materials: piece and spare count and total area per glaze, number of plates or slabs, estimated print or machine time</li>
+</ul>
+
+<div class="keep"><h2>Decisions <span class="tag">REVISED</span></h2>
+<p>Settled for the first Claude Code session, except shell and mold rules.</p>
+<table>
+  <tr><th>#</th><th>Topic</th><th>Decision</th></tr>
+  <tr><td>1</td><td>Design source (stage 3)</td><td>Both, behind one interface. <b>Direct vector</b> first: Claude writes each design as SVG with flat fills and hard edges (clean geometry, no tracing). <b>Raster then trace</b> second, needed for photo input: an image model makes the design, code reduces it to N palette colors, traces it (vtracer or potrace) and cleans it.</td></tr>
+  <tr><td>2</td><td>Shell and mold design rules (stage 10)</td><td><b>Still open — to be set by the user:</b> cutter wall thickness and height, handle or press plate, mold wall and draft, pocket depth versus tile thickness, ID emboss depth. Until then the code uses placeholder values, marked as such in config and in every generated file.</td></tr>
+  <tr><td>3</td><td>CAD path</td><td>Fully scripted in Python: <b>shapely</b> for 2D geometry and <b>CadQuery</b> for solids, exporting STEP and STL. Fusion 360 is used only to open and inspect results.</td></tr>
+  <tr><td>4</td><td>CAM for the Shapeoko</td><td>Export nested <b>DXF/SVG</b> to existing CAM (Carbide Create or Fusion CAM) first. Generating G-code directly is a later option once toolpaths are proven.</td></tr>
+  <tr><td>5</td><td>Interface</td><td><b>Command line plus generated preview images</b> first. A small local web UI for the two approval gates comes with the AI stages (build step 8).</td></tr>
+  <tr><td>6</td><td>Seam style in segmentation</td><td>Per-project setting <code>seam_style</code>: <code>follow_subject</code> (traditional opus sectile, default) or <code>regular</code>.</td></tr>
+</table></div>
+
+<h2>Suggested build order</h2>
+<p>Build the deterministic core first, from a hand-drawn SVG, so geometry is proven before any AI is added.</p>
+<ol>
+  <li><b>Config files and schemas:</b> glaze library (with gray-card color measurement), clay calibration, fabrication rules, machine profiles, piece JSON v2. Set up the determinism test.</li>
+  <li><b>SVG to planar map:</b> import a hand-made test SVG, build the shared-edge graph, merge specks, enforce minimum size, round corners on shared edges.</li>
+  <li><b>Manufacturability check:</b> report every rule violation on a test layout, including predicted junction-corner gaps per backend; risk scores and spare counts.</li>
+  <li><b>Border generator:</b> outer shapes, inner-area inset, border segmentation, pattern fitting, joined into the planar map.</li>
+  <li><b>Print-cutter backend:</b> inset, nesting, shrinkage scale, ID emboss, STL export, plate grouping for P1P and Voron.</li>
+  <li><b>Outputs:</b> 1:1 assembly map, glaze map, bill of materials.</li>
+  <li><b>CNC backend:</b> nesting onto slabs, per-backend corner checks, pocket and outline DXF/SVG for CAM.</li>
+  <li><b>AI stages:</b> palette proposal, design previews from text, piece segmentation, flagged-piece review, with the two approval gates and the local web UI.</li>
+  <li><b>Photo input:</b> photo stylization, palette reduction and tracing into the stage 5 planar map.</li>
+</ol>
+
+<div class="keep">
+<h3>First physical validation test</h3>
+<p>One small design, 6–10 pieces, including at least one curved edge, one T-junction and one acute point, made three ways from the same piece file:</p>
+<ul>
+  <li>☐ Printed cutters in a rolled slab</li>
+  <li>☐ CNC-routed plaster batch mold, slip cast</li>
+  <li>☐ CNC-cut leather-hard slab</li>
+</ul>
+<p>Compare time per piece, edge quality, corner fit, fit after firing and warping, then set the default backend and update the clay calibration and fabrication rules from the results.</p>
+</div>
+
+<h2>Changes in revisions 2 and 2.1</h2>
+<table>
+  <tr><th>#</th><th>Issue in revision 1</th><th>Fix</th></tr>
+  <tr><td>1</td><td>The intro said stages 1–4 and 6 use AI, which contradicted the diagram and table.</td><td>Ownership restated to match: user 1, 4, 8; AI 2, 3, 6, 7 (review); code 5, 6, 7, 9, 10.</td></tr>
+  <tr><td>2</td><td>The manufacturability check ran after piece approval, so a user could approve a failing layout.</td><td>Check + risk scoring is now stage 7, before Gate 2 (now stage 8). Hard violations loop back to stage 6. Stage 10 re-checks machine limits.</td></tr>
+  <tr><td>3</td><td>Shrinkage scaling was not defined; the obvious 1 + <i>s</i> is wrong for wet-to-fired shrinkage.</td><td>Defined as 1 / (1 − <i>s</i>), measured per axis and per forming method, applied in the material frame after nesting rotation.</td></tr>
+  <tr><td>4</td><td>The corner rule (minimum inside-corner radius ≥ bit radius) only fit direct clay cutting; plaster pockets round the piece's outward corners, leaving gaps at butt joints.</td><td>Corners are rounded on the shared edge so both neighbors match; radius rule includes the clearance; junction-corner gaps checked per backend (corrected in 2.1); per-backend check in stage 10.</td></tr>
+  <tr><td>5</td><td>The piece schema used one polygon per piece: no holes, no true curves, shared edges duplicated, no panel, risk or spare fields.</td><td>Shared-edge graph with line/arc/cubic edges, holes, panels, risk, spares and finish flags.</td></tr>
+  <tr><td>6</td><td>Determinism and glaze-color measurement were assumed but not specified.</td><td>Seed in project file, sorted inputs, recorded versions, byte-identical rerun test; gray-card photo, CIELAB storage and ΔE matching.</td></tr>
+  <tr><td>7</td><td>Six open decisions.</td><td>Five settled (see Decisions); shell and mold rules stay with the user, with marked placeholders.</td></tr>
+  <tr><td>8</td><td><i>2.1:</i> Revision 2 said T-junctions avoid the junction-gap problem. They don't: every junction has at least two outward corners.</td><td>Junction corners stay sharp; their gap is predicted per backend from the bit radius; plaster pocket molds need a small corner-cleanup bit.</td></tr>
+  <tr><td>9</td><td><i>2.1:</i> Corner fillets and traced outlines had no exact edge type.</td><td>Added the <code>polyline</code> edge with DXF-style bulges; added the <code>planar_map</code> file kind.</td></tr>
+</table>
+
+</body>
+</html>
