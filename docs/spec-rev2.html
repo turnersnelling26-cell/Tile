@@ -38,7 +38,7 @@
 <body>
 
 <h1>Ceramic Opus Sectile Workflow — Claude Code Handoff Spec</h1>
-<div class="meta"><span>Nov 21, 2026</span> · <span>@Turner</span> · <span>Revision 2.5</span></div>
+<div class="meta"><span>Nov 21, 2026</span> · <span>@Turner</span> · <span>Revision 2.6</span></div>
 
 <h2>Overview</h2>
 <p>Build a tool that turns a written art idea into ready-to-make tooling for a ceramic opus sectile mosaic: flat, custom-shaped clay tiles, each glazed one color, fitted together into a picture.</p>
@@ -404,6 +404,17 @@
   <li>Wet thickness uses the mean of the X and Y shrinkage, since thickness shrinkage is not measured; measuring it on the test bar would make the press depth exact.</li>
   <li>Meshes are built directly as watertight stacks of extruded layers; CadQuery is not needed for straight-walled cutters and is deferred to molds (draft angles).</li>
   <li><b>Tile release:</b> press plates get vent holes (placeholder: 5 mm, one per 2500 mm² of plate, up to 4) that let air in and take a dowel to push the tile out. They keep clear of the wall (2 mm), the ID marks (1.5 mm) and each other (3 mm), spread as far apart as the piece allows; a piece with no room gets a warning. Clay may press slightly into the holes, leaving small bumps on the tile back. Hole size and count join the other decision-2 sizes to set from tests.</li>
+</ul>
+
+<h3>CNC backends as built <span class="tag">NEW 2.6</span></h3>
+<ul>
+  <li><b>Re-check first.</b> Before any file is written, the stage-7 corner check runs against the backend's smallest bit (with cut settings for the material, else the smallest owned), together with the corner-radius rule, slab size against the work area, depth against Z travel and, for clay, the gap between cuts against the bit. Any failure stops the run with the list; nothing is rounded silently. With the 1/8" bit the plaster backend therefore refuses every layout with 90° junctions, as predicted above.</li>
+  <li><b>Order per piece:</b> inset by clearance/2 (fired) → mirror X → rotate to the narrowest orientation → scale by 1/(1 − s) along the slab axes → place. The manifest records the angle and offset of every outline.</li>
+  <li><b>Mirrored:</b> seen from above, every slab shows tile backs. For plaster molds the pocket floor forms the tile's face (the smooth side); for direct cutting the slab lies face down so the ID is engraved on the back. Lay a rolled slab's rolling direction along X (arrow on the NOTE layer).</li>
+  <li><b>Plaster batch mold:</b> one pocket per piece, routed to the wet tile thickness plus <code>pocket_depth_extra_mm</code>; spares are cast again from the same pocket. The ID is engraved into the plaster beside each pocket; the cast tile is marked by hand. The configured draft is not cut by a flat bit and is reported.</li>
+  <li><b>Direct clay cut:</b> one outline per tile, spares included, profile-cut outside the line to the leather-hard slab thickness; holes in a tile are on their own layer and cut inside the line. Shrinkage comes from a new <code>cnc_cut</code> clay calibration (placeholder until measured from leather-hard to fired).</li>
+  <li><b>Files:</b> per slab a DXF R12 (layers SLAB, POCKET or CUT and CUT_INSIDE, ID as single-stroke paths for engraving, NOTE) and an SVG; outlines are fitted back to lines and true arcs (bulges) within the chord tolerance, so CAM gets clean geometry. <code>cnc.json</code> lists every outline and every placeholder in use; DXF and SVG carry the placeholders too.</li>
+  <li><b>New placeholder sizes</b> (decision 2): plaster slab 600 × 400 mm with 20 mm between pockets; clay slab 400 × 300 mm with 8 mm between cuts. Machine time is estimated only once cut settings are measured. Plaster walls between pockets must be at least 10 mm. IDs engraved with a flat 1/8" bit are hardly readable; a V-bit in the machine profile (taken as 90°) is used when present, and never counts as the bit for corner checks.</li>
 </ul>
 
 <h3>Outputs common to all backends</h3>

@@ -1,0 +1,135 @@
+{
+  "kind": "cnc_set",
+  "generator": {
+    "version": "0.1.0",
+    "seed": 20261121
+  },
+  "source": "validation.checked.json",
+  "backend": "cnc_direct_clay",
+  "machine": "shapeoko-3-xxl",
+  "material": "leather_hard_clay",
+  "placeholders": ["tooling sizes (slab size, gaps, pocket depth, ID depth) are placeholders: spec decision 2", "shrinkage for stoneware-slab-b/cnc_cut is a placeholder; outlines will be the wrong size", "shapeoko-3-xxl work area and bits are unconfirmed", "no leather_hard_clay cut settings for the 3.175 mm bit; corners checked against it anyway"],
+  "view": "cut outlines seen from above, mirrored: the slab shows tile backs",
+  "transform": "inset by clearance/2 (fired), mirror x, rotate angle_deg about the origin, scale by shrink_scale, add offset_mm",
+  "clay": {
+    "body": "stoneware-slab-b",
+    "forming": "cnc_cut",
+    "status": "placeholder"
+  },
+  "shrink_scale": [1.1364, 1.1364],
+  "bit_mm": 3.175,
+  "engrave_width_mm": 3.175,
+  "id_depth_mm": 0.6,
+  "depth_mm": 9.0909,
+  "slab_mm": [400.0, 300.0],
+  "gap_mm": 8.0,
+  "layers": {
+    "SLAB": "slab outline",
+    "CUT": "profile outside the line",
+    "CUT_INSIDE": "holes: profile inside the line",
+    "ID": "engrave on path",
+    "NOTE": "not cut"
+  },
+  "machine_minutes_estimate": null,
+  "outlines": [
+    {
+      "id": "P-004",
+      "piece": "P-004",
+      "glaze": "glaze:amaco-po-20",
+      "slab": 1,
+      "angle_deg": -90.0,
+      "offset_mm": [7.7159, 7.7159],
+      "size_mm": [84.6591, 67.6136],
+      "area_mm2": 4268.713,
+      "perimeter_mm": 473.5716,
+      "segments": 11,
+      "id_text_mm": 5.0
+    },
+    {
+      "id": "P-003",
+      "piece": "P-003",
+      "glaze": "glaze:amaco-po-20",
+      "slab": 1,
+      "angle_deg": -90.0,
+      "offset_mm": [20.8295, -117.2841],
+      "size_mm": [56.25, 56.25],
+      "area_mm2": 3164.0625,
+      "perimeter_mm": 225.0,
+      "segments": 4,
+      "id_text_mm": 5.0
+    },
+    {
+      "id": "P-006",
+      "piece": "P-006",
+      "glaze": "glaze:amaco-po-20",
+      "slab": 1,
+      "angle_deg": -88.3048,
+      "offset_mm": [153.5565, -93.4169],
+      "size_mm": [49.4099, 49.4099],
+      "area_mm2": 1918.0241,
+      "perimeter_mm": 155.272,
+      "segments": 3,
+      "id_text_mm": 5.0
+    },
+    {
+      "id": "P-002",
+      "piece": "P-002",
+      "glaze": "glaze:example-a",
+      "slab": 1,
+      "angle_deg": -90.0,
+      "offset_mm": [142.4895, -60.4659],
+      "size_mm": [56.25, 56.25],
+      "area_mm2": 3164.0625,
+      "perimeter_mm": 225.0,
+      "segments": 4,
+      "id_text_mm": 5.0
+    },
+    {
+      "id": "P-005",
+      "piece": "P-005",
+      "glaze": "glaze:example-a",
+      "slab": 1,
+      "angle_deg": -90.0,
+      "offset_mm": [274.9213, -4.6223],
+      "size_mm": [57.544, 42.9373],
+      "area_mm2": 1360.3734,
+      "perimeter_mm": 165.4518,
+      "segments": 6,
+      "id_text_mm": 5.0
+    },
+    {
+      "id": "P-007",
+      "piece": "P-007",
+      "glaze": "glaze:mayco-sw-101",
+      "slab": 1,
+      "angle_deg": 0.0,
+      "offset_mm": [189.5341, 83.3295],
+      "size_mm": [113.0682, 78.9773],
+      "area_mm2": 6922.5555,
+      "perimeter_mm": 542.9332,
+      "segments": 7,
+      "id_text_mm": 5.0
+    },
+    {
+      "id": "P-001",
+      "piece": "P-001",
+      "glaze": "glaze:mayco-sw-101",
+      "slab": 1,
+      "angle_deg": 0.0,
+      "offset_mm": [196.9659, -1.8977],
+      "size_mm": [67.6136, 50.5682],
+      "area_mm2": 3419.0987,
+      "perimeter_mm": 236.3636,
+      "segments": 4,
+      "id_text_mm": 5.0
+    }
+  ],
+  "slabs": [
+    {
+      "slab": 1,
+      "file": "slabs/slab-01.dxf",
+      "glazes": ["glaze:amaco-po-20", "glaze:example-a", "glaze:mayco-sw-101"],
+      "outlines": ["P-004", "P-003", "P-006", "P-002", "P-005", "P-007", "P-001"]
+    }
+  ]
+}

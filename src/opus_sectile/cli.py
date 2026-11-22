@@ -1,4 +1,4 @@
-"""Command line: `opus validate`, `opus normalize`, `opus schemas`, `opus planar`, `opus pieces`, `opus check`, `opus cutters`, `opus outputs`, `opus measure-glaze`."""
+"""Command line: `opus validate`, `opus normalize`, `opus schemas`, `opus planar`, `opus pieces`, `opus check`, `opus cutters`, `opus cnc`, `opus outputs`, `opus measure-glaze`."""
 
 from __future__ import annotations
 
@@ -391,6 +391,58 @@ def cmd_cutters(args) -> int:
     return 0
 
 
+def cmd_cnc(args) -> int:
+    from .cnc import build_cnc, write_cnc
+    from .models.common import BACKEND_FORMING
+    from .models.config import CncProfile
+
+    cfg, cfg_issues = _configs(args.config)
+    if cfg_issues:
+        _report(cfg_issues)
+        return 1
+    if cfg.rules is None or cfg.clay is None or cfg.machines is None:
+        print("error: fabrication.json, clay.json and machines.json are needed")
+        return 1
+    try:
+        pf = load(args.pieces, PieceFile)
+        project = load(args.project, Project)
+    except LoadError as exc:
+        _report(exc.issues)
+        return 1
+    structural = check_pieces(pf, Configs(), Path(args.pieces).name)
+    if has_errors(structural):
+        _report(structural)
+        return 1
+    backend = args.backend or project.forming_method
+    if not backend.startswith("cnc_"):
+        print(f"error: the project uses {backend}; pass --backend cnc_plaster_mold or cnc_direct_clay")
+        return 1
+    machine_id = args.machine or project.machine
+    cnc = cfg.machines.get(machine_id)
+    if not isinstance(cnc, CncProfile):
+        print(f"error: {machine_id} is not a CNC; pass --machine shapeoko-3-xxl or another CNC profile")
+        return 1
+    clay_body = args.clay_body or project.clay_body
+    forming = BACKEND_FORMING[backend]
+    clay = cfg.clay.get(clay_body, forming)
+    if clay is None:
+        print(f"error: no {forming} calibration for {clay_body} in clay.json")
+        return 1
+    res = build_cnc(pf, project, cfg.rules, clay, cnc, backend)
+    kx, ky = res.scale
+    print(f"{args.pieces}: {len(pf.pieces)} pieces -> {backend} on {cnc.id}")
+    print(f"  bit {res.bit_mm:g} mm; shrink scale x{kx:.4f} / y{ky:.4f}; depth {res.depth_mm:.2f} mm; slab {res.slab_mm[0]:g}x{res.slab_mm[1]:g} mm")
+    _report(res.issues)
+    if has_errors(res.issues):
+        print("  stopped: nothing was written; fix the errors above (layout in stage 6/7, bits, or slab settings) and run again")
+        return 1
+    write_cnc(res, args.output, Path(args.pieces).name)
+    for s in res.slabs:
+        print(f"  slab {s.index}: {len(s.outlines)} {res.layer.lower()}s ({', '.join(g.removeprefix('glaze:') for g in s.glazes)})")
+    print(f"wrote {len(res.outlines)} outlines on {len(res.slabs)} slab(s) to {args.output}")
+    return 0
+
+
 def cmd_outputs(args) -> int:
     import json
 
@@ -413,8 +465,23 @@ def cmd_outputs(args) -> int:
         return 1
     manifest = cutter_dir = printer = None
     clay = None
-    if args.cutters:
+    if args.cutters and args.cnc:
+        print("error: pass --cutters or --cnc, not both")
+        return 2
+    if args.cnc:
+        from .models.common import BACKEND_FORMING
+
+        if not (Path(args.cnc) / "cnc.json").is_file():
+            print(f"error: no cnc.json in {args.cnc}; run `opus cnc` first")
+            return 1
+        manifest = json.loads((Path(args.cnc) / "cnc.json").read_text(encoding="utf-8"))
+        if cfg.clay:
+            clay = cfg.clay.get(manifest["clay"]["body"], BACKEND_FORMING[manifest["backend"]])
+    elif args.cutters:
         cutter_dir = Path(args.cutters)
+        if not (cutter_dir / "cutters.json").is_file():
+            print(f"error: no cutters.json in {args.cutters}; run `opus cutters` first")
+            return 1
         manifest = json.loads((cutter_dir / "cutters.json").read_text(encoding="utf-8"))
         machine = cfg.machines.get(manifest["printer"]) if cfg.machines else None
         printer = machine if isinstance(machine, PrinterProfile) else None
@@ -430,7 +497,10 @@ def cmd_outputs(args) -> int:
         print(f"  {r['name']}: {r['tiles']} tiles, {r['area_mm2'] / 100:.0f} cm²")
     if "tooling" in bom:
         t = bom["tooling"]
-        print(f"  tooling: {t['cutters']} cutters on {t['plates']} plate(s), ~{t['plastic_g_pla']:.0f} g PLA, ~{t['print_hours_estimate']:.1f} h")
+        if t["backend"] == "print_cutters":
+            print(f"  tooling: {t['cutters']} cutters on {t['plates']} plate(s), ~{t['plastic_g_pla']:.0f} g PLA, ~{t['print_hours_estimate']:.1f} h")
+        else:
+            print(f"  tooling: {t['outlines']} {t['unit']} on {t['slabs']} slab(s) for {t['machine']}")
     print(f"  assembly map: {grid.pages} page(s) of {args.paper} at 1:1 ({grid.rows} x {grid.cols}) + overview")
     _report(issues)
     print(f"wrote bom.json, bom.md, glaze-map.csv, glaze-map.svg, assembly-map.svg, assembly-map.pdf to {args.output}")
@@ -497,11 +567,22 @@ def build_parser() -> argparse.ArgumentParser:
     cu.add_argument("-o", "--output", required=True, help="output folder")
     cu.set_defaults(func=cmd_cutters)
 
+    cn = sub.add_parser("cnc", help="stage 10, CNC backends: nested pocket or cut outlines (DXF/SVG) on slabs, for CAM")
+    cn.add_argument("pieces", help="piece file (run `opus check --write` first so spares are cut)")
+    cn.add_argument("--project", required=True)
+    cn.add_argument("--config", help="config directory (default: ./config)")
+    cn.add_argument("--backend", choices=["cnc_plaster_mold", "cnc_direct_clay"], help="default: the project's forming method")
+    cn.add_argument("--machine", help="CNC profile (default: the project's machine)")
+    cn.add_argument("--clay-body", help="clay body for the shrinkage (default: the project's)")
+    cn.add_argument("-o", "--output", required=True, help="output folder")
+    cn.set_defaults(func=cmd_cnc)
+
     ou = sub.add_parser("outputs", help="assembly map (1:1 PDF), glaze map and bill of materials")
     ou.add_argument("pieces", help="piece file (run `opus check --write` first so spares are counted)")
     ou.add_argument("--project", required=True)
     ou.add_argument("--config", help="config directory (default: ./config)")
     ou.add_argument("--cutters", help="cutter folder from `opus cutters`, to add tooling to the bill of materials")
+    ou.add_argument("--cnc", help="folder from `opus cnc`, to add slabs to the bill of materials")
     ou.add_argument("--paper", choices=["letter", "a4"], default="letter")
     ou.add_argument("--face-up", action="store_true", help="draw the assembly map as seen from the front (default: mirrored, for laying tiles face-down)")
     ou.add_argument("-o", "--output", required=True, help="output folder")

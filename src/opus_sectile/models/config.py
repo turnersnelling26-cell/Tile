@@ -234,6 +234,10 @@ class ToolingRules(Strict):
     vent_hole_mm: NonNegMm = Field(5.0, description="Vent/push-out holes through the press plate; 0 = none")
     vent_area_mm2: PositiveMm = Field(2500.0, description="One vent hole per this much plate area")
     vent_holes_max: int = Field(4, ge=1)
+    plaster_slab_mm: tuple[PositiveMm, PositiveMm] = Field((600.0, 400.0), description="Plaster slab the CNC routes pockets into")
+    pocket_gap_mm: PositiveMm = Field(20.0, description="Plaster left between pockets and to the slab edge")
+    clay_slab_mm: tuple[PositiveMm, PositiveMm] = Field((400.0, 300.0), description="Leather-hard slab for direct CNC cutting")
+    clay_cut_gap_mm: PositiveMm = Field(8.0, description="Clay left between cut outlines and to the slab edge; must exceed the bit diameter")
 
 
 class FabricationRules(Strict):
@@ -330,11 +334,16 @@ class CncProfile(Strict):
         return self
 
     def smallest_bit_for(self, material: str) -> float:
-        """Smallest bit with cut settings for this material, else the smallest bit owned."""
+        """Smallest bit with cut settings for this material, else the smallest flat bit owned.
+
+        V-bits (engraving) and ball bits never form a pocket wall or outline, so
+        they must not make a corner check pass.
+        """
         settings = self.materials.get(material) or []
         if settings:
             return min(s.bit_diameter_mm for s in settings)
-        return min(b.diameter_mm for b in self.bits)
+        flat = [b.diameter_mm for b in self.bits if b.style == "flat"]
+        return min(flat or [b.diameter_mm for b in self.bits])
 
 
 MachineProfile = Annotated[PrinterProfile | CncProfile, Field(discriminator="type")]

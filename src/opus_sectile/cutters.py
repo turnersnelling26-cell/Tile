@@ -43,6 +43,7 @@ from .mesh import Layer, layered_mesh, transform, write_stl
 from .models.config import ClayCalibration, FabricationRules, PrinterProfile
 from .models.pieces import PieceFile
 from .models.project import Project
+from .nesting import narrowest_angle, shelf_pack
 
 PLATE_MARGIN_MM = 5.0
 PLATE_GAP_MM = 4.0
@@ -266,13 +267,7 @@ def _nest(res: CutterResult) -> None:
     H = res.bed_mm[1] - 2 * PLATE_MARGIN_MM
     items = []
     for c in res.cutters:
-        rect = c.footprint.minimum_rotated_rectangle
-        cs = list(rect.exterior.coords)
-        e1 = (cs[1][0] - cs[0][0], cs[1][1] - cs[0][1])
-        e2 = (cs[2][0] - cs[1][0], cs[2][1] - cs[1][1])
-        long = e1 if math.hypot(*e1) >= math.hypot(*e2) else e2
-        angle = -math.degrees(math.atan2(long[1], long[0]))
-        angle = round((angle + 90) % 180 - 90, 6)
+        angle = narrowest_angle(c.footprint)
         g = rotate(c.footprint, angle, origin=(0, 0))
         x0, y0, x1, y1 = g.bounds
         if (x1 - x0) > W or (y1 - y0) > H:
@@ -283,25 +278,20 @@ def _nest(res: CutterResult) -> None:
             else:
                 res.issues.append(error(c.piece, f"cutter is {x1 - x0:.0f}x{y1 - y0:.0f} mm; {res.printer} plate fits {W:.0f}x{H:.0f} mm"))
                 continue
-        items.append((c.glaze, -(y1 - y0), c.piece, angle, x0, y0, x1 - x0, y1 - y0))
+        items.append((c.glaze, -round(y1 - y0, 6), c.piece, angle, x0, y0, x1 - x0, y1 - y0))
     if any(i.level == "error" for i in res.issues):
         return
     items.sort(key=lambda t: (t[0], t[1], t[2]))
-    plate = Plate(1)
-    res.plates = [plate]
-    x = y = shelf = 0.0
-    for glaze, _, piece, angle, rx0, ry0, w, h in items:
-        if x > 0 and x + w > W:
-            x, y, shelf = 0.0, y + shelf + PLATE_GAP_MM, 0.0
-        if y + h > H:
-            plate = Plate(len(res.plates) + 1)
-            res.plates.append(plate)
-            x = y = shelf = 0.0
-        plate.placements.append(Placement(piece, angle, PLATE_MARGIN_MM + x - rx0, PLATE_MARGIN_MM + y - ry0))
+    packed = shelf_pack([(t[6], t[7], t) for t in items], res.bed_mm[0], res.bed_mm[1], PLATE_MARGIN_MM, PLATE_GAP_MM)
+    res.plates = []
+    for pk in packed:
+        glaze, _, piece, angle, rx0, ry0, _, _ = pk.item
+        if pk.bin == len(res.plates):
+            res.plates.append(Plate(pk.bin + 1))
+        plate = res.plates[pk.bin]
+        plate.placements.append(Placement(piece, angle, pk.x - rx0, pk.y - ry0))
         if glaze not in plate.glazes:
             plate.glazes.append(glaze)
-        x += w + PLATE_GAP_MM
-        shelf = max(shelf, h)
 
 
 def _plate_svg(res: CutterResult, plate: Plate) -> str:

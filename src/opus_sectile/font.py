@@ -51,6 +51,17 @@ def text_geometry(text: str, height: float, stroke: float, mirror: bool = False)
     return _scale(geom, -1, 1, origin=(0, 0)) if mirror else geom
 
 
+def text_strokes(text: str, height: float, mirror: bool = False) -> list[list[tuple[float, float]]]:
+    """Text as centerline polylines, centered on the origin: for engraving along a path (CNC)."""
+    k = height / 6
+    lines = [[((x + i * ADVANCE) * k, y * k) for x, y in line] for i, ch in enumerate(text) for line in GLYPHS[ch]]
+    xs = [x for line in lines for x, _ in line]
+    ys = [y for line in lines for _, y in line]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    sx = -1 if mirror else 1
+    return [[(sx * (x - cx), y - cy) for x, y in line] for line in lines]
+
+
 def double_arrow(length: float, height: float, stroke: float) -> shapely.Geometry:
     """↔ along x, centered on the origin: marks the axis that must follow the slab's rolling direction."""
     h, L = height / 2, length / 2

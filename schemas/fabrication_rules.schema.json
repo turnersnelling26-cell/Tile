@@ -243,6 +243,56 @@
           "minimum": 1,
           "title": "Vent Holes Max",
           "type": "integer"
+        },
+        "plaster_slab_mm": {
+          "default": [600.0, 400.0],
+          "description": "Plaster slab the CNC routes pockets into",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Plaster Slab Mm",
+          "type": "array"
+        },
+        "pocket_gap_mm": {
+          "default": 20.0,
+          "description": "Plaster left between pockets and to the slab edge",
+          "exclusiveMinimum": 0,
+          "title": "Pocket Gap Mm",
+          "type": "number"
+        },
+        "clay_slab_mm": {
+          "default": [400.0, 300.0],
+          "description": "Leather-hard slab for direct CNC cutting",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Clay Slab Mm",
+          "type": "array"
+        },
+        "clay_cut_gap_mm": {
+          "default": 8.0,
+          "description": "Clay left between cut outlines and to the slab edge; must exceed the bit diameter",
+          "exclusiveMinimum": 0,
+          "title": "Clay Cut Gap Mm",
+          "type": "number"
         }
       },
       "required": ["cutter_wall_mm", "cutter_height_mm", "press_plate", "mold_wall_mm", "mold_draft_deg", "pocket_depth_extra_mm", "id_emboss_depth_mm"],

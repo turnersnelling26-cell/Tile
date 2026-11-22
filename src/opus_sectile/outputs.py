@@ -132,7 +132,29 @@ def bill_of_materials(
         }
         if clay.status == "placeholder":
             issues.append(warning("bom", "clay figures use placeholder shrinkage"))
-    if cutter_manifest is not None:
+    if cutter_manifest is not None and cutter_manifest.get("kind") == "cnc_set":
+        m = cutter_manifest
+        plaster = m["backend"] == "cnc_plaster_mold"
+        bom["tooling"] = {
+            "backend": m["backend"],
+            "machine": m["machine"],
+            "unit": "pockets" if plaster else "cut outlines",
+            "outlines": len(m["outlines"]),
+            "slabs": len(m["slabs"]),
+            "slab_mm": m["slab_mm"],
+            "depth_mm": m["depth_mm"],
+            "bit_mm": m["bit_mm"],
+            "cut_length_mm": sum(o["perimeter_mm"] for o in m["outlines"]),
+            "machine_minutes_estimate": m["machine_minutes_estimate"],
+            "note": ("one pocket per piece, cast once per tile (spares included)" if plaster else "one outline per tile, spares included")
+            + ("" if m["machine_minutes_estimate"] is not None else "; no machine time until cut settings are measured"),
+        }
+        if plaster:
+            bom["tooling"]["plaster_removed_cm3"] = sum(o["area_mm2"] for o in m["outlines"]) * m["depth_mm"] / 1000
+            bom["tooling"]["casts"] = sum(o["casts"] for o in m["outlines"])
+        for ph in m["placeholders"]:
+            issues.append(warning("bom", f"tooling: {ph}"))
+    elif cutter_manifest is not None:
         vol = 0.0
         if cutter_dir is not None:
             for c in cutter_manifest["cutters"]:
@@ -161,7 +183,15 @@ def bom_markdown(bom: dict) -> str:
         c = bom["clay"]
         out += ["", "## Clay", "", f"- {c['body']} ({c['forming']}{', placeholder shrinkage' if c['status'] == 'placeholder' else ''})",
                 f"- Wet slab {c['wet_thickness_mm']:.2f} mm thick; {c['wet_area_mm2'] / 100:.0f} cm² of tiles, {c['wet_volume_cm3']:.0f} cm³ of clay ({c['note']})"]
-    if "tooling" in bom:
+    if "tooling" in bom and bom["tooling"]["backend"] != "print_cutters":
+        t = bom["tooling"]
+        out += ["", "## Tooling", "", f"- {t['outlines']} {t['unit']} on {t['slabs']} slab(s) of {t['slab_mm'][0]:g}×{t['slab_mm'][1]:g} mm for {t['machine']}, {t['depth_mm']:.1f} mm deep with the {t['bit_mm']:g} mm bit",
+                f"- {t['cut_length_mm'] / 1000:.2f} m of outline ({t['note']})"]
+        if "casts" in t:
+            out.append(f"- {t['casts']} casts; about {t['plaster_removed_cm3']:.0f} cm³ of plaster routed out")
+        if t["machine_minutes_estimate"] is not None:
+            out.append(f"- Roughly {t['machine_minutes_estimate']:.0f} min of machining")
+    elif "tooling" in bom:
         t = bom["tooling"]
         out += ["", "## Tooling", "", f"- {t['cutters']} cutters on {t['plates']} plate(s) for {t['printer']}",
                 f"- About {t['plastic_cm3']:.0f} cm³ of plastic ({t['plastic_g_pla']:.0f} g PLA), roughly {t['print_hours_estimate']:.1f} h of printing ({t['note']})"]

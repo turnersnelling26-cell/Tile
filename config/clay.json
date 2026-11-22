@@ -23,6 +23,17 @@
       "thickness_range_mm": [6.0, 10.0],
       "cone": "6",
       "notes": "Placeholder. Roll a test slab, mark 100 mm along and across the rolling direction, fire and measure."
+    },
+    {
+      "clay_body": "stoneware-slab-b",
+      "forming": "cnc_cut",
+      "status": "placeholder",
+      "test": null,
+      "shrinkage_x": 0.12,
+      "shrinkage_y": 0.12,
+      "thickness_range_mm": [6.0, 10.0],
+      "cone": "6",
+      "notes": "Placeholder (the wet-to-fired value reused). Roll a test slab, let it reach the leather-hard stage you cut at, mark 100 mm along and across the rolling direction, fire and measure."
     }
   ]
 }

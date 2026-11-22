@@ -49,6 +49,10 @@
     "id_text_height_mm": 5.0,
     "vent_hole_mm": 5.0,
     "vent_area_mm2": 2500.0,
-    "vent_holes_max": 4
+    "vent_holes_max": 4,
+    "plaster_slab_mm": [600.0, 400.0],
+    "pocket_gap_mm": 20.0,
+    "clay_slab_mm": [400.0, 300.0],
+    "clay_cut_gap_mm": 8.0
   }
 }

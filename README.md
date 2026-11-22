@@ -1,13 +1,13 @@
 # Opus Sectile
 
 Turns an approved opus sectile design into ceramic tooling files. The full
-design is in [docs/spec-rev2.html](docs/spec-rev2.html) (revision 2.5 of the
-handoff spec; PDF at [docs/spec-rev2.5.pdf](docs/spec-rev2.5.pdf)).
+design is in [docs/spec-rev2.html](docs/spec-rev2.html) (revision 2.6 of the
+handoff spec; PDF of revision 2.5 at [docs/spec-rev2.5.pdf](docs/spec-rev2.5.pdf)).
 
-**Status: build steps 1–6 of 9 done** — config files and schemas; design SVG to
+**Status: build steps 1–7 of 9 done** — config files and schemas; design SVG to
 planar map; manufacturability check and risk scoring; outer shape and border;
 printed cookie cutters (STL) on print plates; 1:1 assembly map, glaze map and
-bill of materials. Pieces come from designs drawn piece by piece until AI
+bill of materials; CNC plaster pocket molds and direct clay cutting (DXF/SVG for CAM). Pieces come from designs drawn piece by piece until AI
 segmentation (step 8).
 
 ## Setup
@@ -48,6 +48,11 @@ python -m venv .venv
 .venv\Scripts\opus.exe check examples\validation.pieces.json --project examples\project-validation.json --write examples\validation.checked.json
 .venv\Scripts\opus.exe outputs examples\validation.checked.json --project examples\project-validation.json --cutters examples\validation-cutters -o examples\validation-outputs
 
+# The same piece file on the CNC: cut straight from a leather-hard slab (DXF/SVG per slab for CAM)
+.venv\Scripts\opus.exe cnc examples\validation.checked.json --project examples\project-validation.json --backend cnc_direct_clay --machine shapeoko-3-xxl -o examples\validation-cnc-direct
+# ...or as plaster pocket molds: stops with the list of junction corners the 1/8" bit can't reach
+.venv\Scripts\opus.exe cnc examples\validation.checked.json --project examples\project-validation.json --backend cnc_plaster_mold --machine shapeoko-3-xxl --clay-body stoneware-casting-slip-a -o out\plaster
+
 # Rewrite a file in canonical form (fixed order and number format)
 .venv\Scripts\opus.exe normalize layout\pieces.json -o layout\pieces.json
 
@@ -63,7 +68,7 @@ unless you pass `--strict`.
 | Path | Contents |
 | --- | --- |
 | `config/glazes.json` | Glaze library. A glaze is offered to designs only once it has a `fired_colors` entry for the project's clay body. |
-| `config/clay.json` | Clay calibration per clay body **and** forming method (cast, rolled, cnc_cut). Shrinkage comes from a `test` block (100 mm wet mark, fired X and Y lengths). |
+| `config/clay.json` | Clay calibration per clay body **and** forming method (cast, rolled, cnc_cut). Shrinkage comes from a `test` block (100 mm wet mark, fired X and Y lengths); for `cnc_cut`, mark the slab at the leather-hard stage you cut at. |
 | `config/fabrication.json` | Fabrication rules, plus `tooling` (shell/mold rules: still open, placeholders). |
 | `config/machines.json` | P1P, Voron 2.4 350 and Shapeoko 3 XXL. Sizes are approximate; CNC cut settings are empty until measured. |
 | `examples/project.json` | The heron project from the spec. |
@@ -75,8 +80,9 @@ unless you pass `--strict`.
 | `examples/validation-tile.svg`, `project-validation.json` | The spec's first physical test: 160×120 mm, 7 pieces with a curve, two T-junctions and a 40° point; cutters for the P1P. |
 | `examples/validation-outputs/` | Its 1:1 assembly map (PDF + SVG), glaze map (CSV + SVG) and bill of materials (JSON + Markdown). |
 | `examples/validation-cutters/` | Its cutters: one STL per piece, print plates (STL + SVG layout), and `cutters.json`. |
+| `examples/validation-cnc-direct/` | The same tile for direct CNC cutting: `slabs/slab-01.dxf` and `.svg`, and `cnc.json`; a test checks it is reproduced byte for byte. |
 | `schemas/` | JSON Schemas generated from the models. |
-| `src/opus_sectile/` | Models (`models/`), cross-file checks (`validate.py`), exact areas and curve flattening (`geometry.py`), color measurement and CIEDE2000 (`color.py`), SVG import (`svg_import.py`), outer shapes and border (`frame.py`), planar map builder (`planar_map.py`), stage-7 check (`check.py`), cookie cutters (`cutters.py`, `mesh.py`, `font.py`), assembly/glaze maps and BOM (`outputs.py`), pieces from regions (`layout.py`), previews (`preview.py`), canonical JSON (`canonical.py`), seeded randomness (`determinism.py`). |
+| `src/opus_sectile/` | Models (`models/`), cross-file checks (`validate.py`), exact areas and curve flattening (`geometry.py`), color measurement and CIEDE2000 (`color.py`), SVG import (`svg_import.py`), outer shapes and border (`frame.py`), planar map builder (`planar_map.py`), stage-7 check (`check.py`), cookie cutters (`cutters.py`, `mesh.py`, `font.py`), CNC slabs (`cnc.py`), arc fitting and DXF (`dxf.py`), shelf packing (`nesting.py`), assembly/glaze maps and BOM (`outputs.py`), pieces from regions (`layout.py`), previews (`preview.py`), canonical JSON (`canonical.py`), seeded randomness (`determinism.py`). |
 
 ## Rules the code enforces
 
@@ -120,9 +126,22 @@ Set in the project's `border` block; `opus planar` builds it unless `--no-border
 
 Output: `cutters/P-xxx.stl`, `plates/plate-NN.stl` and `.svg`, `cutters.json`. Meshes are closed (watertight) and byte-identical from run to run; files from an earlier run that are no longer produced are removed.
 
+## CNC backends (stage 10: plaster pocket molds, direct clay cutting)
+
+`opus cnc PIECES --project P -o FOLDER [--backend cnc_plaster_mold|cnc_direct_clay] [--machine M] [--clay-body B]` (backend, machine and clay body default to the project's; shrinkage comes from the clay body's `cast` calibration for plaster molds, `cnc_cut` for direct cutting). Run `opus check --write` first so spares are cut.
+
+1. **Re-check, then stop or go.** The stage-7 corner check runs against the backend's smallest bit (the smallest with cut settings for plaster or leather-hard clay, else the smallest owned), plus the corner-radius rule, slab size against the work area, depth against Z travel and the gap between clay cuts against the bit. Any failure stops with the list and writes nothing.
+2. Each piece is inset by half the joint clearance, **mirrored**, turned to its narrowest orientation, scaled by 1 / (1 − shrinkage) along the slab axes, and shelf-packed onto slabs glaze by glaze (sizes in `tooling`: `plaster_slab_mm` and `pocket_gap_mm`, `clay_slab_mm` and `clay_cut_gap_mm`, all placeholders).
+3. Seen from above, every slab shows tile backs. **Plaster:** the pocket floor forms the tile's face; one pocket per piece, depth = wet tile thickness + `pocket_depth_extra_mm`; spares are cast again from the same pocket; the ID is engraved in the plaster beside the pocket (mark the cast tile by hand). Draft is not cut by a flat bit. **Direct cut:** the slab lies face down; one outline per tile including spares, cut outside the line through the slab (holes in a tile go on `CUT_INSIDE`: cut inside the line); the ID is engraved on the tile back. Lay the slab's rolling direction along X (the arrow under the slab).
+4. Outlines are fitted back to lines and true arcs within the chord tolerance, so CAM gets a few clean segments.
+
+Output: `slabs/slab-NN.dxf` (R12, mm; layers `SLAB`, `POCKET` or `CUT` + `CUT_INSIDE`, `ID` as single-stroke paths for engrave-on-path at `id_emboss_depth_mm`, `NOTE` not to be cut) and `.svg`, and `cnc.json` (every outline's slab, angle and offset; depth; bit; the placeholders in use, which the DXF and SVG also carry). Machine time is estimated only once cut settings exist for the bit. Engraving IDs with a flat 1/8" bit is barely readable: add a V-bit (`"style": "vbit"`, taken as 90°) to the machine profile and it is used for IDs. V-bits and ball bits never count as the bit that cuts pockets or outlines. Plaster walls between pockets must be at least 10 mm.
+
+`opus outputs ... --cnc FOLDER` adds the slabs, cut length, casts and plaster removed to the bill of materials.
+
 ## Assembly map, glaze map, bill of materials
 
-`opus outputs PIECES --project P -o FOLDER [--cutters CUTTER_FOLDER] [--paper letter|a4] [--face-up]`. Run `opus check --write` first so spares are counted.
+`opus outputs PIECES --project P -o FOLDER [--cutters CUTTER_FOLDER | --cnc CNC_FOLDER] [--paper letter|a4] [--face-up]`. Run `opus check --write` first so spares are counted.
 
 - `assembly-map.pdf`: page 1 is an overview with the page grid and glaze legend; then the map at 1:1, tiled across sheets with 10 mm overlap, grey alignment crosses every 50 mm and a 100 mm bar on each page to confirm the printer kept 100% scale. Mirrored by default, because tiles are laid glazed side down on it (`--face-up` for a front view). Each piece shows its ID and glaze code; labels shrink to fit small pieces. `assembly-map.svg` is the same map as one sheet.
 - `glaze-map.csv` (piece, glaze, name, code, fired color, area, spares, risk, panel, region) and `glaze-map.svg` (front view in fired colors where measured).
