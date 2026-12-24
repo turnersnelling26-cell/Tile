@@ -19,7 +19,7 @@ test('everything that holds, fills and trims the tile is chosen in the app and b
   await page.getByLabel('Surface kind').selectOption('floor');
   await page.getByLabel(/Gets wet/).check();
   await page.getByRole('button', { name: 'Add field tile' }).click();
-  await page.getByLabel('Pattern').selectOption('grid');
+  await page.getByLabel('Pattern', { exact: true }).selectOption('grid');
   await tab('Setting');
   await page.getByText(/^No movement joint at: side 1 to 2; side 2 to 3; side 3 to 4; side 4 to 1/).first().waitFor();
   await type(page, 'Tile is set on', 'Concrete slab');

@@ -1,13 +1,15 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
-import { Matrix4, Mesh, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, Vector2, Vector3, WebGPURenderer } from 'three/webgpu';
+import { Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, Vector2, Vector3, WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 import type { Job, Thing } from '../core/job.ts';
+import { offset, poly, subtract } from '../core/geometry.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, fromScene, toScene, type Look } from './camera.ts';
 import { bounced } from './light.ts';
-import { buildScene, openTowards, type Built } from './scene.ts';
+import { buildScene, openTowards, placement, type Built } from './scene.ts';
+import { solids } from './solid.ts';
 
 /** Square metres round the room a job stands in: the box about its surfaces, at least 2.4 m each way. */
 function roomArea(job: Job): number {
@@ -31,6 +33,11 @@ export class LiveView {
   arrange: { chosen: string | null; step: number; onChoose: (id: string) => void; onMove: (id: string, at: Thing['at']) => void } | null = null;
   #drag: { t: Thing; plane: Plane; from: Vector3; meshes: { mesh: Mesh; was: Matrix4 }[]; at: Thing['at'] } | null = null;
   #down: { id: string; x: number; y: number } | null = null;
+  /** What to do when a surface is clicked, not dragged; null is past them all. */
+  onSurface: ((id: string | null) => void) | null = null;
+  #pressed: { x: number; y: number } | null = null;
+  #marked: string | null = null;
+  #frameOf: Mesh | null = null;
 
   constructor(canvas: HTMLCanvasElement, onError: (e: Error) => void) {
     this.canvas = canvas;
@@ -71,9 +78,26 @@ export class LiveView {
     this.#built = buildScene(job, surroundings);
     this.#built.scene.add(bounced(job.lighting, roomArea(job)));
     this.#job = job;
+    this.#outline();
     old?.dispose();
     this.draw();
     return this.#built.failed;
+  }
+
+  /** Draws a line round a surface, or takes it away. */
+  mark(id: string | null) { if (id !== this.#marked) { this.#marked = id; this.#outline(); this.draw(); } }
+  #outline() {
+    this.#frameOf?.removeFromParent(); this.#frameOf?.geometry.dispose(); (this.#frameOf?.material as MeshBasicMaterial | undefined)?.dispose(); this.#frameOf = null;
+    const s = this.#job?.surfaces.find(s => s.id === this.#marked);
+    if (!s || !this.#built) return;
+    const face = Math.max(0, ...(this.#built.layouts.get(s.id)?.layers ?? []).map(l => l.layer.bed + l.depth)), whole = [poly(s.outline)];
+    const band = subtract(whole, offset(whole, -7)); // mm: about the width of a pencil
+    if (!band.length) return;
+    // On top of the tile by a hair, and unlit, so it is the same blue in every light.
+    const mesh = this.#frameOf = new Mesh(solids(band.map(shape => ({ shape })), face + 0.5, face + 2.5), new MeshBasicMaterial({ color: '#3c63ff', toneMapped: false, depthTest: false }));
+    mesh.name = `${s.id}/chosen`; mesh.renderOrder = 1; // over the tile of the next wall, which covers its edge
+    mesh.matrixAutoUpdate = false; mesh.matrix.copy(placement(s)); mesh.matrixWorldNeedsUpdate = true;
+    this.#built.scene.add(mesh);
   }
 
   #ray(e: PointerEvent): Raycaster {
@@ -81,7 +105,13 @@ export class LiveView {
     ray.setFromCamera(new Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), this.#camera);
     return ray;
   }
+  /** The surface under the pointer, seen through glass. */
+  #surfaceAt(e: PointerEvent): string | null {
+    const meshes = this.#built!.scene.children.filter(o => o instanceof Mesh && o.visible && !(o.material as MeshBasicMaterial).transparent), id = this.#ray(e).intersectObjects(meshes, false)[0]?.object.name.split('/')[0];
+    return this.#job!.surfaces.some(s => s.id === id) ? id! : null;
+  }
   #press = (e: PointerEvent) => {
+    this.#pressed = e.button || !e.isPrimary ? null : { x: e.clientX, y: e.clientY };
     if (e.button || !this.arrange || !this.#built || !this.#job) return;
     const meshes = this.#built.scene.children.filter(o => o instanceof Mesh && o.visible) as Mesh[], hit = this.#ray(e).intersectObjects(meshes, false)[0], id = /^thing:([^/]+)/.exec(hit?.object.name ?? '')?.[1];
     if (!id) return;
@@ -109,8 +139,11 @@ export class LiveView {
     this.#drag = this.#down = null;
     if (d) { this.#controls.enabled = true; if (d.at.x !== d.t.at.x || d.at.y !== d.t.at.y || d.at.z !== d.t.at.z) this.arrange?.onMove(d.t.id, d.at); }
     else if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) this.arrange?.onChoose(down.id);
+    else if (!down && this.#pressed && this.#built && Math.hypot(e.clientX - this.#pressed.x, e.clientY - this.#pressed.y) < 5) this.onSurface?.(this.#surfaceAt(e));
+    this.#pressed = null;
   };
   #cancel = () => {
+    this.#pressed = null;
     if (this.#drag) { for (const { mesh, was } of this.#drag.meshes) { mesh.matrix.copy(was); mesh.matrixWorldNeedsUpdate = true; } this.#controls.enabled = true; this.draw(); }
     this.#drag = this.#down = null;
   };

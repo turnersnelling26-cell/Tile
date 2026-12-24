@@ -33,7 +33,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'check_job', 'choose_fixtures', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'change_look', 'check_job', 'choose_fixtures', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -265,4 +265,20 @@ test('sizes from the site: asked for in order, then built with the walls as they
   for (const [wrong, words] of [[{ ...sizes, 'back.top': 'wide' }, /back.top: “wide” is not a length/], [{ ...sizes, 'back.3.width': 4 }, /Not asked for here: back.3.width/], [{ ...sizes, walls: 'some' }, /none of all, left, right/], [{ ...sizes, rim: null }, /cannot be left out/], [{ ...sizes, 'back.diagonal': '9 ft' }, /diagonal of the back wall does not fit/]] as const) {
     const a = await call('measure_space', { job, kind: 'tub', sizes: wrong }); assert.ok(a.failed, a.text); assert.match(a.text, words); }
   assert.match((await good('measure_space', { job, kind: 'tub', sizes: { ...sizes, 'back.top': '69 in' }, only_ask: true })).text, /8 7\/8 in more than at the bottom/);
+});
+
+test('what is laid is changed into another real tile, pattern and grout, in one call for all walls', async () => {
+  const { text } = await good('create_job', { name: 'Another look' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  await good('add_space', { job, space: { kind: 'tub', width: '60 in', depth: '32 in' } });
+  const walls = (await kept(job)).surfaces.filter(s => s.type === 'wall').map(s => s.id), none = await call('change_look', { job, surface: walls[0], pattern: 'grid' }); assert.ok(none.failed); assert.match(none.text, /lay_tile/);
+  await good('lay_tile', { job, surfaces: walls, tile: 'charcoal-matte-12x24' }); assert.ok((await kept(job)).layers.every(l => l.grout === 'grout-charcoal'), 'no grout named: the one nearest to the tile'); await good('undo', { job });
+  await good('lay_tile', { job, surfaces: walls, tile: 'white-gloss-3x6' });
+  const said = await good('change_look', { job, surface: walls[0], tile: { product: 'daltile-rittenhouse-matte', item: 'Matte Arctic White, 3 x 6' }, pattern: 'herringbone', grout: { look: 'soft', line: 'custom-prism' } });
+  const now = await kept(job), fields = now.layers.filter(l => l.type === 'field'), tile = now.materials.find(m => m.id === fields[0].material)!, grout = now.materials.find(m => m.id === fields[0].grout)!;
+  assert.equal(fields.length, walls.length); assert.ok(fields.every(l => l.pattern.type === 'herringbone' && l.material === tile.id && l.grout === grout.id));
+  assert.match(tile.name, /Matte Arctic White/); assert.ok(tile.sku); assert.ok(grout.sku); assert.match(said.text, /Shows softly/); assert.match(said.text, /everywhere/i);
+  await good('change_look', { job, surface: walls[1], pattern: 'grid', everywhere: false });
+  assert.deepEqual((await kept(job)).layers.map(l => l.type === 'field' && l.pattern.type).sort(), ['grid', ...walls.slice(1).map(() => 'herringbone')].sort());
+  for (const [args, why] of [[{}, /tile, pattern or grout/], [{ tile: 'nothing' }, /not a tile of this job/], [{ tile: { product: 'custom-prism', item: 'PG0917T' } }, /not a tile/], [{ grout: { look: 'blend', line: 'nobody' } }, /no grout with colors/]] as const) { const bad = await call('change_look', { job, surface: walls[0], ...args }); assert.ok(bad.failed); assert.match(bad.text, why); }
+  await good('undo', { job }); assert.ok((await kept(job)).layers.every(l => l.type === 'field' && l.pattern.type === 'herringbone'));
 });

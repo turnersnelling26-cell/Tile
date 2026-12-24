@@ -66,7 +66,9 @@ What follows from it for the screens:
 | Build-up | Setting, "Choose a system". On the left whose system and what is there now, with one filled button that puts it all into the job. On the right each kind of surface cut back layer by layer with numbers, then one line for each product: what it does, name and item number, why, what to check, how much, swap, and a tick to leave it out |
 | Fixtures | Materials, "Choose fixtures and glass", also from *In the room* on 3D. Metals as round swatches on the left; on the right one line for each place with a drawing, product, where it goes, hole and depth. *Swap* opens a tray of pictures below the line, never a list of words |
 | Estimate | What is entered on the left, the paper the client gets on the right, changing with it. The total and Print stay at the bottom. An estimate starts with one button that adds all the work in the drawing, so nothing is forgotten; a rate that is missing is said, on the paper too |
-| Over the 3D view | Loose buttons and panels with a shadow and no border |
+| Pictures to choose from | Opened from the picture of a layer in the right panel, or in 3D from the bar at the top left. A tray under the drawing or the room, never over it, because the point is to see the change where it will be. Three tabs: tile (search, six color families, size, and only what its source does not rule out for this place), pattern (each drawn with the tile that is there; those that need other sizes apart, below), grout (each drawn between that tile, in three groups: blends in, shows softly, draws the pattern). Resting on a picture for 0.09 s tries it on, with cuts, counts and warnings; a click lays it as one step to undo. It goes wherever the same tile or grout is, unless *Only here* is pressed |
+| Over the 3D view | Loose buttons and panels with a shadow and no border. A click on a surface chooses it and draws a thin blue line round it; a drag only turns the view. The bar at the top left says what the chosen surface wears |
+| All settings | Joint, gaps, start, turn, mixes and single tiles of a layer are folded away under this until asked for, and then stay open |
 
 - **Type.** Segoe UI Variable, which Windows has, so nothing is loaded. 13 px for work, 12 for notes and labels, 11 on the rail, 14 to 15 semibold for headings, 26 for the title of a page. Numbers in tables line up.
 - **Space.** Steps of 2, mostly 6, 10, 14 and 20. Fields are 30 px high.
@@ -84,7 +86,7 @@ What follows from it for the screens:
 
 ## Known gaps
 
-- The panels of the Drawing screen show every field at once. Fields only for what is chosen, and tools as icons, are still to come.
-- Tile, trim and setting products have picture shelves under Materials. In the layer itself tile, pattern, stone and grout are still chosen from lists of words.
+- Openings, borders, inlay and mosaic in the right panel still show every field at once, and tools as icons are still to come.
+- The stones of inlays and mosaics, and trim, are still chosen from lists of words. Tile cards show the color only: no veins or glaze, and no penny rounds or pebbles, which cannot be laid yet.
 - "Not checked" is repeated on every line of Materials and the buying list.
 - The room around a job in 3D is only plain walls and a floor.

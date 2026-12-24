@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { newId, type Job, type Lamp, type Lighting } from '../core/job.ts';
 import { bounds } from '../core/geometry.ts';
 import { toRoom } from '../core/surface.ts';
@@ -15,7 +15,7 @@ const SIZES = [['1920x1080', 'Full HD, 1920 Ã— 1080'], ['3840x2160', '4K, 3840 Ã
 type Still = { state: 'working'; part: number; /** Seconds, once it can be judged. */ left: number | null } | { state: 'done'; url: string; name: string; png: Blob; look: Look; walls: boolean; of: Job; kept: boolean } | { state: 'failed'; why: string };
 
 /** The job in 3D, with its saved cameras, its lighting, and still pictures. */
-export default function RoomView({ job, surfaceId, onFixtures, onEdit }: { job: Job; surfaceId: string; onFixtures: () => void; onEdit: (patch: Partial<Job>) => void }) {
+export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures, onEdit, children }: { job: Job; /** The job with what is being tried on, or the job itself. */ shown: Job; surfaceId: string; /** A surface was clicked. */ onSurface: (id: string) => void; /** What stands at the top left: the chosen surface and what it wears. */ children: ReactNode; onFixtures: () => void; onEdit: (patch: Partial<Job>) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null), live = useRef<LiveView | null>(null), paper = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState(''), [failed, setFailed] = useState<string[]>([]), [walls, setWalls] = useState(true);
   const [name, setName] = useState('');
@@ -31,7 +31,11 @@ export default function RoomView({ job, surfaceId, onFixtures, onEdit }: { job: 
   useEffect(() => {
     live.current!.arrange = chosen === null ? null : { chosen, step: units === 'in' ? inches(0.5) : 10, onChoose: setChosen, onMove: (id, at) => onEdit({ things: job.things.map(t => t.id === id ? { ...t, at } : t) }) };
   });
-  useEffect(() => { setFailed(live.current!.show(job, walls)); }, [job.surfaces, job.materials, job.layers, job.lighting, job.things, walls]);
+  useEffect(() => { setFailed(live.current!.show(shown, walls)); }, [shown.surfaces, shown.materials, shown.layers, shown.lighting, shown.things, walls]);
+  // The chosen surface has a line round it from when one is first chosen here, so a saved view opens clean.
+  const first = useRef(surfaceId), [marking, setMarking] = useState(false);
+  useEffect(() => { if (surfaceId !== first.current) setMarking(true); }, [surfaceId]);
+  useEffect(() => { live.current!.onSurface = id => { if (id) onSurface(id); setMarking(id !== null); }; live.current!.mark(marking ? surfaceId : null); });
   const url = still?.state === 'done' ? still.url : '';
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
@@ -84,6 +88,7 @@ export default function RoomView({ job, surfaceId, onFixtures, onEdit }: { job: 
   return <div className="room">
     <canvas ref={canvas} className="live" aria-label="3D view" />
     {!problem && <p className="loading">Building the 3D view</p>}
+    <div className="wearing" role="group" aria-label="The chosen surface" title="Click a surface in the room to choose it">{children}</div>
     <div className="views" role="group" aria-label="Views">
       <button onClick={() => go(a => wholeRoom(job, a))}>Whole room</button>
       {surface && <button onClick={() => go(a => straightOn(surface, a))}>Straight on: {surface.name}</button>}

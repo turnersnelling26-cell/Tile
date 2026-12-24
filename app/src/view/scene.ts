@@ -68,7 +68,7 @@ const BACKDROP = '#e4e4e2';
 const plain = (color: string, roughness: number) => new MeshPhysicalMaterial({ color, roughness });
 
 /** Places a mesh made in the surface's own directions into the room. */
-function placement(s: Surface): Matrix4 {
+export function placement(s: Surface): Matrix4 {
   const o = toScene(toRoom(s, [0, 0])), along = (p: Point, out: number) => toScene(toRoom(s, p, out)).sub(o).normalize();
   return new Matrix4().makeBasis(along([1000, 0], 0), along([0, 1000], 0), along([0, 0], 1000)).setPosition(o);
 }
