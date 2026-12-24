@@ -51,8 +51,8 @@ function corners(r: Ring): Ring {
 export function onTile(piece: Pick<Piece, 'whole' | 'shape'>, rounds: Round[] = []): { shape: Poly; tile: Ring; rounds: Round[] } {
   const [a, b, c, d] = piece.whole, up = isDiamond(piece.whole) ? null : piece.whole.length === 4 ? gap(a, b) >= gap(b, c) - 1e-6 ? [a, b] : [b, c] : null;
   const angle = ([p, q]: Point[]) => Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, 
-    // A hexagon's or picket's first side runs up, a diamond stands on its sharp point, and a fish scale starts at its top.
-    deg = up ? angle(up) : angle(isDiamond(piece.whole) ? gap(a, c) >= gap(b, d) ? [a, c] : [b, d] : piece.whole.length > 8 ? [piece.whole[piece.whole.length / 2], a] : [a, b]) - 90;
+    // A hexagon's or picket's first side runs up, a triangle's is its base, a diamond stands on its sharp point, and a fish scale, lantern, star or cross starts at its top.
+    deg = up ? angle(up) : angle(isDiamond(piece.whole) ? gap(a, c) >= gap(b, d) ? [a, c] : [b, d] : piece.whole.length > 8 ? [piece.whole[piece.whole.length / 2], a] : [a, b]) - (piece.whole.length === 3 ? 0 : 90);
   const box = bounds([piece.whole.map(p => rotate(p, -deg))]), put = (r: Ring): Ring => r.map(p => { const [x, y] = rotate(p, -deg); return [x - box.x0, y - box.y0]; });
   return { tile: put(piece.whole), shape: { outer: corners(put(piece.shape.outer)), holes: piece.shape.holes.map(h => corners(put(h))) }, rounds: rounds.map(r => ({ at: put([r.at])[0], d: r.d })) };
 }
@@ -113,8 +113,8 @@ export function surfaceCuts(job: Job, surface: Surface, layout: SurfaceLayout): 
       const { shape, tile, rounds } = onTile(p, roundsIn(surface, layer, p)), slack = SAME * shape.outer.reduce((s, q, i) => s + gap(q, shape.outer[(i + 1) % shape.outer.length]), 0) * 1.5 + 1;
       const same = own.find(c => c.material === p.material && Math.abs(c.area - p.area) <= slack && c.turned.some(t => alikeShapes(shape, t)));
       if (same) { same.pieces.push(p); continue; }
-      const b = bounds([shape.outer]), [w, h] = [Math.max(...tile.map(q => q[0])), Math.max(...tile.map(q => q[1]))];
-      const spin = (by: number) => (r: Ring) => r.map(q => rotate(q, by, [w / 2, h / 2])), step = [60, 90, 180].find(by => alike(spin(by)(tile), tile, 0.01)) ?? 360, number = cuts.length + own.length + 1;
+      const b = bounds([shape.outer]), middle = [0, 1].map(k => tile.length === 3 ? tile.reduce((t, q) => t + q[k], 0) / 3 : Math.max(...tile.map(q => q[k])) / 2) as Point;
+      const spin = (by: number) => (r: Ring) => r.map(q => rotate(q, by, middle)), step = [45, 60, 90, 120, 180].find(by => alike(spin(by)(tile), tile, 0.01)) ?? 360, number = cuts.length + own.length + 1;
       const turned = Array.from({ length: 360 / step }, (_, k): Poly => { const by = spin(k * step); return { outer: by(shape.outer), holes: shape.holes.map(by) }; });
       own.push({ number, label: `${index}-${number}`, layer, material: p.material, kind: kindOf(shape, tile, rounds), shape, tile, rounds, size: [b.x1 - b.x0, b.y1 - b.y0], pieces: [p], narrow: isNarrow(p, leastCut(job, p.material)), turned, area: ringArea(shape.outer) - shape.holes.reduce((s, r) => s + ringArea(r), 0) });
     }

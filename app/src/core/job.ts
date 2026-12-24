@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -75,9 +75,10 @@ const material = obj({
   /** `set` is tile sold together as one product, such as a sheet of octagons with their dots or a box of four sizes; what is in it are materials of
    *  their own. `strip` is anything bought by length: trim, profiles, waterproofing band. Its size is the length and width of one piece. */
   type: oneOf('tile', 'stone', 'glass', 'set', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip'),
-  shape: oneOf('rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'none'),
+  shape: oneOf('rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star', 'cross', 'none'),
   /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats, for a fish
-   *  scale both are its width. A picket is measured across and from point to point, a diamond from corner to corner both ways. */
+   *  scale both are its width. A picket is measured across and from point to point, a diamond or lantern from corner to corner both ways,
+   *  a star and a cross from point to point (both numbers). A triangle is measured along its base and up to its point; its other two sides are equal. */
   size: pair(num(0, 1e5)),
   /** Pickets only, and 0 for all others: how much of the length each pointed end takes up (mm). */
   point: num(0, 1e5), thickness: num(0, 1000),
@@ -131,6 +132,11 @@ const pattern = variant({
   picket: obj({ type: oneOf('picket') }),
   diamond: obj({ type: oneOf('diamond') }),
   'fish-scale': obj({ type: oneOf('fish-scale') }),
+  lantern: obj({ type: oneOf('lantern') }),
+  /** Rows of triangles that point up and down in turn. */
+  triangle: obj({ type: oneOf('triangle') }),
+  /** Stars of eight points in rows, and a cross between each four. */
+  'star-cross': obj({ type: oneOf('star-cross'), others: list(id, 1) }),
   /** Long tile with both ends cut at `angleDeg` from square, in columns that lean to the right and to the left in turn. */
   chevron: obj({ type: oneOf('chevron'), angleDeg: num(15, 65) }),
   // Patterns of more than one tile. `others` are the ones besides the layer's own, in a fixed order: `roleWords` in mix.ts names them.
@@ -321,6 +327,9 @@ const offer = obj({
 /** Stone that is there already, for cutting inlay: tiles, slabs or offcuts, each the largest clean rectangle in it (mm). */
 const stock = obj({ id, material: id, /** Whatever is written on it, or where it lies. */ name: str(), size: pair(positive), count: num(1, 1000) });
 
+/** Of anything else there already: so many tiles, sheets or pieces, or for what comes in bags, tubes or rolls so many of those. */
+const onHand = obj({ material: id, count: num(0, 1e6) });
+
 /** How tile the user makes is formed: with printed cutters pressed into a rolled slab, or cut by a machine from a slab that lies face down.
  *  All in mm of wet clay or printed plastic, except `least`, `longest` and `slender`, which are about the finished tile. */
 const tooling = obj({
@@ -353,7 +362,7 @@ const jobShape = obj({
   rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200), jointSpacing: num(100, 1e6), jointSpacingExposed: num(100, 1e6), minDcof: num(0, 2),
     jointPerSpread: num(0, 20), longTile: num(10, 1e5), longOffset: num(0, 0.5), maxStep: num(0, 50), flatGap: num(0, 100), flatGapLong: num(0, 100), flatNear: num(0, 100) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
-  stock: list(stock),
+  stock: list(stock), onHand: list(onHand),
   clay: tooling,
   views: list(view), lighting, things: list(thing),
   pictures: list(picture), offer, approvals: list(approval), site,
@@ -368,6 +377,7 @@ export type MovementJoint = Infer<typeof movementJoint>;
 export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
 export type Stock = Infer<typeof stock>;
+export type OnHand = Infer<typeof onHand>;
 export type Tooling = Infer<typeof tooling>;
 export type Pattern = Infer<typeof pattern>;
 export type Mix = Infer<typeof mix>;
@@ -463,8 +473,9 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(from)) return data;
-  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [] };
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].includes(from)) return data;
+  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: [] }; // version 20 added what is on hand, and shapes of tile
+  if (from === 19) return d;
   if (from >= 10) d.layers = add(d.layers, l => l.type === 'mosaic' ? { shades: [] } : {}); // version 19, with walls found out of plumb, and more kinds of things
   if (from === 18) return d;
   if (from === 17) return d; // version 18 added shapes of tile, in the materials
@@ -586,6 +597,8 @@ export function checkJob(data: unknown): Job {
     if (!isTile(m) || m.shape !== 'rectangle') throw new FormatError(`stock.${s.id}: "${m.name}" is not a rectangular tile or slab`);
     if (!Number.isInteger(s.count)) throw new FormatError(`stock.${s.id}.count: must be a whole number`);
   }
+  unique(job.onHand.map(x => ({ id: x.material })), 'onHand');
+  for (const x of job.onHand) if (!materials.has(x.material)) throw new FormatError(`onHand: there is no material "${x.material}"`);
   unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.offer.lines, 'offer.lines');
   for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');
@@ -605,7 +618,7 @@ export const withoutSurface = (job: Job, id: string): Partial<Job> => {
   return { surfaces: job.surfaces.filter(x => x !== s), layers: job.layers.filter(l => l.surface !== id), site: siteWithout(job.site, [s]) };
 };
 /** Takes a material out that nothing is made of, with the lot numbers entered for it. */
-export const withoutMaterial = (job: Job, id: string): Partial<Job> => ({ materials: job.materials.filter(m => m.id !== id), site: { ...job.site, lots: job.site.lots.filter(l => l.material !== id) } });
+export const withoutMaterial = (job: Job, id: string): Partial<Job> => ({ materials: job.materials.filter(m => m.id !== id), onHand: job.onHand.filter(x => x.material !== id), site: { ...job.site, lots: job.site.lots.filter(l => l.material !== id) } });
 
 /** The exact text written to disk. Field order comes from the shape above, so equal jobs give equal files. */
 export const writeJob = (job: Job): string => JSON.stringify(checkJob(job), null, 2) + '\n';

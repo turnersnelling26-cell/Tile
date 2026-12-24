@@ -14,7 +14,7 @@ export { MAT };
 export function makeEngine(CL, SC, GI) {
 ${engine}
 /** The shapes of some parts as they are drawn, before any shop rule, the lowest first. */
-const draw = parts => { ST = { minW: .02, thick: 0 }; return flatten(parts, I, []); };
+const draw = parts => { ST = { minW: .02 - GI, thick: 0 }; return flatten(parts, I, []); };
 return { compose, draw };
 }
 `;

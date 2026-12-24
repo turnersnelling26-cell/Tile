@@ -6,9 +6,10 @@ import { reshape } from '../core/sides.ts';
 import { recordSave } from '../core/approve.ts';
 import { outdated, surfaceMark } from '../core/marks.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
-import type { BorderDesign } from '../core/borderDesign.ts';
-import type { InlayDesign } from '../core/inlayDesign.ts';
-import { newBorder, newField, newInlay, newMosaic, newOpening, newSurface, redrawn } from '../core/starter.ts';
+import { panelOf, withPanel, type BorderDesign, type Panel } from '../core/borderDesign.ts';
+import { borderScale } from '../core/border.ts';
+import { inlayDesign, type InlayDesign } from '../core/inlayDesign.ts';
+import { newBorder, newField, newInlay, newMosaic, newOpening, newSurface, redrawn, redrawnBorder } from '../core/starter.ts';
 import { blankDesign } from '../core/redraw.ts';
 import { outOfSquare } from '../core/surface.ts';
 import { alsoOn, courses, isWall, lineUp } from '../core/courses.ts';
@@ -57,7 +58,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [painting, setPainting] = useState<{ layer: string; material: string } | null>(null); // clicking single tiles of a layer to change them to a material
   const [building, setBuilding] = useState<'shower' | 'space' | null>(null), [planned, setPlanned] = useState<Surface[]>([]); // the form for a shower or another space is open, and what it would add
   const [picking, setPicking] = useState<'inlay' | 'mosaic' | 'border' | null>(null); // choosing a design
-  const [redrawing, setRedrawing] = useState<{ design: InlayDesign; /** The layer it is in, or the kind to make of it. */ of: InlayLayer | MosaicLayer | 'inlay' | 'mosaic' } | null>(null); // the drawing being changed
+  const [redrawing, setRedrawing] = useState<{ design: InlayDesign; /** The layer it is in, or the kind to make of it. */ of: InlayLayer | MosaicLayer | 'inlay' | 'mosaic' | BorderLayer; /** Which drawing of a border it is. */ panel?: Panel } | null>(null); // the drawing being changed
   const [starts, setStarts] = useState<{ layer: Layer; list: Start[] } | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const dirty = saved !== job;
@@ -166,21 +167,29 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     setPicking(null); setTab('drawing');
   };
   const useDrawing = (design: InlayDesign) => {
-    const { of } = redrawing!;
+    const { of, panel } = redrawing!;
     setRedrawing(null);
     if (typeof of === 'string') { addDrawing(of, design); return; }
-    if (design === of.design) return;
+    if (JSON.stringify(design) === JSON.stringify(inlayDesign(redrawing!.design, ''))) return;
+    if (of.type === 'border') {
+      if (of.fill.type !== 'inlay') return;
+      const { fill, materials } = redrawnBorder(of, withPanel(of.fill.design, panel!, design), job.materials), next = { ...job, materials: [...job.materials, ...materials] };
+      edit({ layers: changeBorder(next, of, { fill }), materials: next.materials });
+      return;
+    }
     const { patch, materials } = redrawn(of, design, job.materials);
     edit({ layers: change(job.layers, of.id, patch), materials: [...job.materials, ...materials] });
   };
   /** A sheet to draw on: 24 in or 600 mm, or as much as the surface has room for. */
   const newDrawing = (of: 'inlay' | 'mosaic') => { const b = bounds([surface.outline]), most = units === 'in' ? inches(24) : 600, side = (n: number) => Math.max(1, Math.round(Math.min(most, n) / inches(1) * 1000) / 1000); setRedrawing({ design: blankDesign(side(b.x1 - b.x0), side(b.y1 - b.y0)), of }); };
-  const addBorder = (of: BorderDesign | null) => {
+  const drawPanel = (l: BorderLayer, panel: Panel) => { if (l.fill.type === 'inlay') setRedrawing({ design: panelOf(l.fill.design, panel), of: l, panel }); };
+  const addBorder = (of: BorderDesign | null, draw = false) => {
     const grout = job.materials.find(m => m.type === 'grout')?.id, tile = job.materials.find(m => isTile(m) && m.shape === 'rectangle');
     if (!grout || !tile) { setMessage('Add a rectangular tile and a grout under Materials first.'); return; }
-    const { layer, materials } = newBorder(newId('border', job.layers.map(x => x.id)), `Border ${layers.filter(l => l.type === 'border').length + 1}`, surface.id, of ?? tile, job.materials, grout);
-    edit({ layers: [...job.layers, { ...layer, mortar }], materials: [...job.materials, ...materials] });
+    const { layer, materials } = newBorder(newId('border', job.layers.map(x => x.id)), `Border ${layers.filter(l => l.type === 'border').length + 1}`, surface.id, of ?? tile, job.materials, grout), made = { ...layer, mortar };
+    edit({ layers: [...job.layers, made], materials: [...job.materials, ...materials] });
     setPicking(null); setTab('drawing');
+    if (draw) drawPanel(made, 'repeat');
   };
   /** Swaps a layer with the one next to it on this surface: 1 is towards the top, -1 towards the wall. */
   const reorder = (l: Layer, step: 1 | -1) => {
@@ -227,8 +236,9 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       <button onClick={() => save(null)} disabled={busy || !!redrawing}>Save as</button>
       <button id="save" className="main" onClick={() => save()} disabled={busy || !dirty || !!redrawing}>Save</button>
     </header>
-    {redrawing ? <DrawingEditor design={redrawing.design} units={units} scale={typeof redrawing.of === 'string' ? 1 : redrawing.of.scale} onDone={useDrawing} onCancel={() => setRedrawing(null)}
-      material={code => typeof redrawing.of === 'string' ? null : job.materials.find(m => m.id === (redrawing.of as InlayLayer).stones.find(s => s.code === code)?.material)?.color ?? null} /> : <>
+    {redrawing ? <DrawingEditor design={redrawing.design} units={units} of={redrawing.of} scale={typeof redrawing.of === 'string' ? 1 : redrawing.of.type === 'border' ? borderScale(redrawing.of) : redrawing.of.scale}
+      panel={redrawing.panel && typeof redrawing.of !== 'string' && redrawing.of.type === 'border' && redrawing.of.fill.type === 'inlay' ? { which: redrawing.panel, repeat: redrawing.of.fill.design.repeat } : undefined} onDone={useDrawing} onCancel={() => setRedrawing(null)}
+      material={code => { const o = redrawing.of, stones = typeof o === 'string' ? [] : o.type === 'mosaic' ? o.stones : inlayOf(o)?.stones ?? []; return job.materials.find(m => m.id === stones.find(s => s.code === code)?.material)?.color ?? null; }} /> : <>
     <aside aria-label="Surfaces">
       {building && (Form => <Form job={job} onPreview={setPlanned} onCancel={() => build(null)}
         onBuild={made => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); }} />)(building === 'shower' ? ShowerForm : SpaceForm)}
@@ -303,7 +313,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
             <button disabled={l === layers.at(-1)} onClick={() => reorder(l, 1)}>Bring forward</button><button disabled={l === layers[0]} onClick={() => reorder(l, -1)}>Send back</button></span></Row>}
           {l.type === 'inlay' && <InlayFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
           {l.type === 'mosaic' && <MosaicFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<MosaicLayer>, added: Material[] = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
-          {l.type === 'border' && <BorderFields layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => edit({ layers: changeBorder(job, l, patch) })} onLayers={layers => edit({ layers })} />}
+          {l.type === 'border' && <BorderFields layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => edit({ layers: changeBorder(job, l, patch) })} onLayers={layers => edit({ layers })} onRedraw={panel => drawPanel(l, panel)} />}
           {l.type === 'field' && <><TileFields layer={l} about={layout?.layers.find(x => x.layer === l)?.about} job={job} listed={listed} onPattern={t => setPattern(l, t)} onChange={(patch, added = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })}
             painting={painting?.layer === l.id ? painting.material : null} onPaint={material => { setPainting(material === null ? null : { layer: l.id, material }); setTracing(null); if (material !== null) setTab('drawing'); }} />
           <Row label="Grout"><Choice label="Grout" value={l.grout} onChange={grout => setLayer(l.id, { grout })} options={job.materials.filter(m => m.type === 'grout').map(listed)} /></Row>

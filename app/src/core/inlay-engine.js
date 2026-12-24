@@ -44,6 +44,8 @@ const dOf=ps=>ps.map(p=>'M'+p.map(q=>(q.X/SC).toFixed(3)+' '+(q.Y/SC).toFixed(3)
 const thin=(ps,w)=>offs(ps,-w/2,0,CL.JoinType.jtMiter).length===0;
 function inside(ps){const[x0,y0,x1,y1]=bb(ps);let lo=0,hi=Math.min(x1-x0,y1-y0)/2,best=null;for(let i=0;i<6;i++){const m=(lo+hi)/2,o=offs(ps,-m,0,CL.JoinType.jtMiter);if(o.length){best=o.reduce((a,b)=>Math.abs(CL.Clipper.Area(b))>Math.abs(CL.Clipper.Area(a))?b:a);lo=m}else hi=m}const p=best||ps[0];let x=0,y=0;for(const q of p){x+=q.X;y+=q.Y}return[x/p.length/SC,y/p.length/SC]}
 const circ=(cx,cy,r)=>{const n=Math.max(28,Math.ceil(2*Math.PI*r/.08)),a=[];for(let i=0;i<n;i++){const t=2*Math.PI*i/n;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}return a};
+// the least width of a ribbon and radius of a dot, with their joint. A little is added: bends and the flats of a circle are narrower, and must outlast the rounding in the shop rules
+const ribW=()=>(ST.minW+GI)*1.02,dotR=()=>(ST.minW+GI)/2*1.04;
 const D2R=Math.PI/180,pol=([r,t])=>[r*Math.cos(t*D2R),r*Math.sin(t*D2R)];
 function cr(pts,closed,step=.07){const n=pts.length;if(n<3&&!closed){const o=[];const[a,b]=pts,m=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let k=0;k<=m;k++)o.push([a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m]);return o}
  const out=[],segs=closed?n:n-1;
@@ -65,9 +67,9 @@ function rib(e){
  const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
  const tot=L[L.length-1]||1,parts=[];let i=0;
  while(i<pts.length-1){let j=i+1;while(j<pts.length-1&&L[j]-L[i]<.35)j++;
-  const t=(L[i]+L[j])/2/tot;let ww=w[0]+(w[1]-w[0])*t;if(ww<ST.minW){ww=ST.minW;ST.thick++}
+  const t=(L[i]+L[j])/2/tot;let ww=w[0]+(w[1]-w[0])*t;if(ww<ribW()){ww=ribW();ST.thick++}
   parts.push(...offOpen(P(pts.slice(i,j+1)).map(q=>q),ww/2));i=j}
- if(e.bead){const end=pts[pts.length-1];parts.push(P(circ(end[0],end[1],Math.max(e.bead,ST.minW/2))))}
+ if(e.bead){const end=pts[pts.length-1];parts.push(P(circ(end[0],end[1],Math.max(e.bead,dotR()))))}
  return[{ps:uni(parts),s:e.s}]}
 function leafPolys(b,e,w,bend,lobes,deep){
  const dx=e[0]-b[0],dy=e[1]-b[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,nx=-uy,ny=ux,cx=(b[0]+e[0])/2+nx*bend*len,cy=(b[1]+e[1])/2+ny*bend*len,N=70,ax=[],L=[],R=[];
@@ -98,7 +100,7 @@ function blob(e){const c=e.polar?pol(e.c):e.c,r=(e.rot||0)*D2R,n=12,pts=[];let h
 function build(e){switch(e.t){
  case'rib':return rib(e);case'leaf':return leaf(e);case'flower':return flower(e);case'blob':return blob(e);
  case'shape':{const p=e.p.map(q=>e.polar?pol(q):q);let ps=uni([P(e.smooth?cr(p,true):p)]);if(e.holes)ps=diff(ps,e.holes.map(h=>P(h)));return[{ps,s:e.s}]}
- case'disc':{const c=e.polar?pol(e.c):e.c;return[{ps:[P(circ(c[0],c[1],Math.max(e.r,ST.minW/2)))],s:e.s}]}
+ case'disc':{const c=e.polar?pol(e.c):e.c;return[{ps:[P(circ(c[0],c[1],Math.max(e.r,dotR())))],s:e.s}]}
  case'ring':return[{ps:diff([P(circ(e.c[0],e.c[1],e.r1))],[P(circ(e.c[0],e.c[1],e.r0))]),s:e.s}];
  default:return[]}}
 /* transforms: 2x3 matrices */
@@ -200,6 +202,6 @@ function filt(id,m,seed){const band=m.sp?'0 0 0 0 0 0 0 0 .9 0':'0 0 0 0 0 0 0 0
 
 
 /** The shapes of some parts as they are drawn, before any shop rule, the lowest first. */
-const draw = parts => { ST = { minW: .02, thick: 0 }; return flatten(parts, I, []); };
+const draw = parts => { ST = { minW: .02 - GI, thick: 0 }; return flatten(parts, I, []); };
 return { compose, draw };
 }

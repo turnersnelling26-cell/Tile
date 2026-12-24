@@ -13,6 +13,7 @@ import { newThing, onSurface } from '../src/core/things.ts';
 import { leanOf, leanTo, type Leaned } from '../src/install/plumb.ts';
 import { packageHtml } from '../src/install/package.ts';
 import { shower } from '../samples/walk-in-shower.ts';
+import { addOnHand } from './upgrade.ts';
 
 const near = (a: number, b: number, by = 0.001) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 const nearRing = (a: Ring, b: Ring, by = 0.001) => { assert.equal(a.length, b.length); a.forEach((p, i) => { near(p[0], b[i][0], by); near(p[1], b[i][1], by); }); };
@@ -109,5 +110,5 @@ test('it is recorded without a limit of our own, and refused for what is no wall
 
 test('a job of the eighteenth version opens with nothing lost', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v18.json', import.meta.url), 'utf8'));
-  assert.equal(old.schemaVersion, 18); assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: 19 });
+  assert.equal(old.schemaVersion, 18); assert.deepEqual(readJob(JSON.stringify(old)), addOnHand(old));
 });

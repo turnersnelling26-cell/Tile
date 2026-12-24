@@ -70,9 +70,11 @@ export type Start = { name: string; origin: Point; narrow: number; cuts: number;
 export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
   const tile = job.materials.find(m => m.id === layer.material)!, half = layer.joint / 2, size = stepSize(layer.pattern, tile, layer.joint);
   const b = bounds([layer.region ?? findSurface(job, layer.surface).outline]), centre: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
-  const hex = shapeFor(layer.pattern.type) !== 'rectangle'; // the starting point of a hexagon, or any other shape, is its middle, not its corner
-  const ways = (size: number): [string, number][] => hex ? [['tile', 0], ['joint', (size + layer.joint) / 2]] : [['tile', -size / 2], ['joint', half]];
-  const centred = ways(size[0]).flatMap(([across, dx]) => (hex ? ways(size[1]).slice(0, 1) : ways(size[1])).map(([up, dy]) => {
+  const hex = !['rectangle', 'triangle'].includes(shapeFor(layer.pattern.type)); // the starting point of a hexagon, or any other shape but these, is its middle, not its corner
+  // A triangle is placed by its base, and is further from the next one along it than the joint is wide.
+  const flat = shapeFor(layer.pattern.type) === 'triangle', own = flat ? tile.size : size, apart = [flat ? (size[0] + layer.joint - tile.size[0]) / 2 : half, half];
+  const ways = (size: number, half: number): [string, number][] => hex ? [['tile', 0], ['joint', (size + layer.joint) / 2]] : [['tile', -size / 2], ['joint', half]];
+  const centred = ways(own[0], apart[0]).flatMap(([across, dx]) => (hex ? ways(own[1], half).slice(0, 1) : ways(own[1], half)).map(([up, dy]) => {
     const [x, y] = rotate([dx, dy], layer.rotationDeg);
     return { name: `${across} centred across, ${up} centred up`, origin: [centre[0] + x, centre[1] + y] as Point };
   }));

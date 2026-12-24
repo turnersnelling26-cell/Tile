@@ -21,7 +21,8 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `things` | Cabinets, a range, a door, a tub, a toilet, sinks, shower fittings and the like, for the 3D view and pictures only | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
-| `stock` | Tiles, slabs and offcuts on hand for cutting inlay, each with its own size | Built. Boxes of field tile on hand are planned |
+| `stock` | Tiles, slabs and offcuts on hand for cutting inlay, each with its own size | Built |
+| `onHand` | How many whole tiles, sheets, bags, tubes or trim pieces of a material are there already | Built |
 | `clay` | Tool sizes for making tile from clay: cutter, slab, spares, and the limits for shapes. Shrinkage sits with each material | Built |
 | `approvals`, `history` | Who agreed to which surfaces and when, with the job as it was; what changed at each save | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
@@ -34,7 +35,7 @@ Version 3 added brand, pack and price to materials, wet and outdoors to surfaces
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
-tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`.
+tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`. Version 20 added `onHand`, the shapes `lantern`, `triangle`, `star` and `cross`, and the patterns `lantern`, `triangle` and `star-cross`.
 
 ### Units and directions
 
@@ -58,11 +59,11 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 |---|---|---|
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/build.ts`, `core/shower.ts`, `core/spaces.ts`, `ui/ShowerForm.tsx`, `ui/SpaceForm.tsx`, `ui/Preview.tsx` | Flat surfaces, and builders for showers, backsplashes, rooms, fireplaces, tub surrounds, steps and freestanding panels built, seen in 3D while typing |
 | 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts`; `core/sheets.ts` for tile on sheets | Built |
-| 3. Design | `core/patterns.ts`, `core/tileShape.ts`, `core/mix.ts`, `core/companions.ts`, `core/layout.ts` and `ui/TileFields.tsx` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts`, `core/shades.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
+| 3. Design | `core/patterns.ts`, `core/tileShape.ts`, `core/mix.ts`, `core/companions.ts`, `core/layout.ts` and `ui/TileFields.tsx` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `core/snap.ts`, `core/trial.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts`, `core/shades.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), joints and level faces (`core/level.ts`), rows that meet at corners (`core/courses.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
-| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (whole tiles or slabs, less what is on hand), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
+| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (whole tiles or slabs, less what is on hand), mortar, waterproofing, sealant and trim; what is on hand (`onHand`) is taken off after the waste is added. Prints, and saves as CSV |
 | 8. Make it | `make/nest.ts`, `make/pack.ts`, `make/arcs.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `make/clay.ts`, `make/mesh.ts`, `ui/ClayPart.tsx` for tile made from clay; `fabrication/` for plaster molds and glaze | Inlay: fitted together on stone on hand and new tiles or slabs, DXF with arcs, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Clay: printed cutters (STL) and slab outlines (DXF, SVG) built for inlay pieces. Python side built, not connected |
 | 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, one level line for the walls of a room (`install/levelLine.ts`), correcting a surface from its measured sizes (`install/refit.ts`), leaning a wall found out of plumb (`install/plumb.ts`), punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
 | 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
@@ -135,9 +136,12 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   proportions, so compare the buying list with the set.
 - An octagon is a square tile with clipped corners, and a chevron tile is a plank with both ends cut. How much comes off is worked out from the sizes and the joint (`about` on a
   layer) and told beside the pattern, in the buying list and on the installer's sheet. Such tiles count as whole, not as cuts.
-- **Other shapes** (`core/tileShape.ts`): hexagon, picket, diamond and fish scale. Each shape gives a tile and its cell round its middle, and the pattern lays them in rows. They are placed, and laid first, by their
+- **Other shapes** (`core/tileShape.ts`): hexagon, picket, diamond, fish scale, lantern, triangle, star and cross. Each shape gives a tile and its cell round its middle, and the pattern lays them in rows. They are placed, and laid first, by their
   middle. `cubes` puts three diamonds of 60° together; which of its three tiles is the top, left and right side is part of the pattern, not a mix.
 - A fish scale is drawn as a half round with hollows that leave an even joint. That is our own simplification: real scales differ in height and point, and the app says to compare them. Curves are 12 lines per quarter circle.
+- A lantern (arabesque) is drawn with sides of equal arcs, so the hollow of one takes the shoulder of the next with an even joint; how far they swing is our own choice, and real ones differ.
+  A star is two squares, one turned by 45°. Its cross is not a size of its own: it is what four stars leave open less the joint. Triangles have a level base and two equal sides, and take turns
+  pointing up and down; they are placed by the lower left corner of the first one that points up.
 - Pickets, diamonds and scales that come on sheets are bought through a `set`; only rectangles and hexagons have sheets of their own.
 - A cut is not called narrow for the sharp point its tile comes with, up to three times the thin part the whole tile has there (our own choice), so a scale halved at the edge of a wall passes and a leftover tip does not.
 - **Flowers** (`mix` of type `flowers`) are rings of six hexagons round a middle one, a whole number of tiles apart, with one at the start of the pattern.
@@ -161,6 +165,8 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - The pieces come from the inlay project's own engine. `core/inlay-engine.js` is a generated copy of `inlay/engine`: after changing the
   engine, run `node tools/build-inlay-engine.ts` in `app/`. A test fails when the two differ.
 - **Resizing scales the drawing, not the pieces**, so the shop rules (least width, longest piece, joint) always apply at the size cut.
+  A ribbon or dot drawn thinner than the least width is widened to it plus the joint and a few percent, so that the rounding of thin tips does not take it away. A dot under about .05 sq in with its joint
+  is still left out, which happens with a least width well under 1/4 in; it is counted in `dropped`.
   Some of the engine's small tolerances are fixed in inches. It takes about 2 seconds for a detailed mural of 20 ft and 5 for one of 40; over 60 ft corner to corner is refused, only to keep the app quick.
 - The engine leaves half a joint at the rim. The layer's area is that much smaller than the drawing, so the tile around it stays
   exactly its own joint away.
@@ -178,7 +184,11 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - Parts of the newest designs have about 60 points each. More than 24 cannot be dragged one by one, so the editor offers the same line with fewer.
 - A changed design gets another name (`-edited`), so the owner's rating stays with the design that was rated. "Save as a design file" writes the
   part format; "Open a design file" reads it back. Nothing is written to `inlay/designs`.
-- Border drawings cannot be changed here yet.
+- **Drawing in steps** (`core/snap.ts`): points and parts go in steps counted from the middle, and catch the middle, the edges and points of other parts. Alt draws freely, arrow keys move by a step,
+  and places can be typed, measured from the left and the bottom.
+- "Show the cut pieces" (`core/trial.ts`) runs the drawing through the same code that lays it, so what it shows is what will be laid. Parts too narrow for the shop are red.
+- **Border drawings** open one panel at a time: the repeat, the corner or the inner turn (`panelOf`, `withPanel` in `core/borderDesign.ts`), with its neighbors drawn pale beside it to check that lines meet.
+  The corner and turn are squares as high as the repeat. A new border starts with a repeat only (`blankBorder`).
 
 ## Borders
 
@@ -204,7 +214,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 
 - A mosaic layer holds the same kind of drawing as an inlay, with a chip size, a least joint and the narrowest chip allowed. `layMosaic` in
   `core/mosaic.ts` fills each part of the drawing with rows of square chips that follow its outline, starting afresh at sharp corners.
-- The parts come from the inlay engine, asked for nothing narrower than 0.6 of a chip and no seams, so thin lines are widened until a row fits. Lines too thin for that
+- The parts come from the inlay engine, asked for nothing narrower than 0.6 of a chip and no seams, so thin lines are widened until a row fits. Small leaves and petals too thin for that
   are lost; when a stone loses over a quarter of its area, the user is told (`lostStones`).
 - **Chips never overlap.** Small parts go first. Each new chip is clipped by straight lines, as with nippers, to stay a joint away from those already there. One that
   would get narrower than allowed, or lose over 70%, is left out. Last, open places are filled with chips where one still fits, and the rest is grout.

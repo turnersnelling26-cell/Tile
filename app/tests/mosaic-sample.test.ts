@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { Mesh } from 'three';
 import { narrowPieces, openProblems } from '../src/core/checks.ts';
-import { bounds } from '../src/core/geometry.ts';
+import { area, bounds } from '../src/core/geometry.ts';
 import { writeJob } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { packageHtml } from '../src/install/package.ts';
@@ -14,8 +14,11 @@ import { mosaicPanel } from '../samples/mosaic-panel.ts';
 import { design, near, wall } from './mosaic.ts';
 
 test('chips too big for the lines of a drawing are reported, with the stone that is lost', () => {
-  const note = (chip: number, scale = 1) => { const { layers: [l] } = layoutSurface(wall(design('b6-camellia-mist-side'), { chip, scale }), 's'); return l.note; };
-  assert.equal(note(10), null); assert.match(note(19)!, /^Much of what is drawn in Noce travertine is too thin/); assert.equal(note(19, 2), null);
+  const lay = (chip: number, scale = 1) => layoutSurface(wall(design('b6-camellia-mist-side'), { chip, scale }), 's').layers[0], note = (chip: number, scale = 1) => lay(chip, scale).note;
+  assert.equal(note(10), null); assert.match(note(32)!, /^Much of what is drawn in Thassos white is too thin/); assert.equal(note(32, 2), null);
+  // The branch is thinner than a chip of 19 mm. It is widened until a row fits, not lost: it has more stone than with small chips (it once kept a third of it).
+  const branch = (chip: number) => lay(chip).pieces.filter(p => p.material.name === 'Noce travertine').reduce((sum, p) => sum + area([p.shape]), 0);
+  assert.equal(note(19), null); assert.ok(branch(19) > branch(10), `${branch(19)} against ${branch(10)} sq mm`);
 });
 
 test('the mosaic panel sample goes through every step', () => {

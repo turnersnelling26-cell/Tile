@@ -53,7 +53,7 @@ export const newJob = (id: string, name: string, units: Units): Job => ({
   kind: 'tile-job', schemaVersion: SCHEMA_VERSION, id, name, client: '', notes: '', units, currency: '$',
   // Starting values for the user to change, not from any standard.
   rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES, ...SETTING_RULES, ...LEVEL_RULES, ...FLAT_RULES },
-  surfaces: [], materials: starterMaterials(), layers: [], stock: [], clay: structuredClone(CLAY_TOOLING), views: [], lighting: newLighting(), things: [], ...newRecords(),
+  surfaces: [], materials: starterMaterials(), layers: [], stock: [], onHand: [], clay: structuredClone(CLAY_TOOLING), views: [], lighting: newLighting(), things: [], ...newRecords(),
 });
 
 export const newSurface = (id: string, name: string, type: Surface['type'], w: number, h: number): Surface => ({
@@ -99,6 +99,14 @@ export function redrawn(l: InlayLayer | MosaicLayer, design: InlayDesign, have: 
   const kept = new Map(l.stones.filter(s => l.design.stones[s.code] === design.stones[s.code]).map(s => [s.code, s])), codes = stoneCodes(design);
   const made = stonesFor(codes.filter(c => !kept.has(c)).map(c => [c, design.stones[c]]), have), fresh = new Map(made.stones.map(s => [s.code, s]));
   return { patch: { design, stones: codes.map(c => kept.get(c) ?? fresh.get(c)!), ...l.type === 'mosaic' ? { shades: l.shades.filter(s => kept.has(s.code) && codes.includes(s.code)) } : {} }, materials: made.materials };
+}
+
+/** The same for a border. */
+export function redrawnBorder(l: BorderLayer, design: BorderDesign, have: Material[]): { fill: BorderLayer['fill']; materials: Material[] } {
+  if (l.fill.type !== 'inlay') return { fill: l.fill, materials: [] };
+  const was = borderStones(l.fill.design), now = borderStones(design), kept = new Map(l.fill.stones.filter(s => was.get(s.code) === now.get(s.code)).map(s => [s.code, s]));
+  const made = stonesFor([...now].filter(([c]) => !kept.has(c)), have), fresh = new Map(made.stones.map(s => [s.code, s]));
+  return { fill: { ...l.fill, design, stones: [...now.keys()].map(c => kept.get(c) ?? fresh.get(c)!) }, materials: made.materials };
 }
 
 /** Finds the materials for the stones of a design, and makes the ones the job does not have. */

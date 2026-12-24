@@ -3,7 +3,7 @@ import { onRow } from '../core/border.ts';
 import { bounds } from '../core/geometry.ts';
 import { canStartAgain, pastStrip, sameHeight, startAgain } from '../core/restart.ts';
 import { isTile, type BorderLayer, type FieldLayer, type Job, type Material, type Surface } from '../core/job.ts';
-import { borderStones, plainBlock, readBorders, type BorderDesign } from '../core/borderDesign.ts';
+import { blankBorder, borderStones, plainBlock, readBorders, type BorderDesign, type Panel } from '../core/borderDesign.ts';
 import { placePanel } from '../core/inlay.ts';
 import { designSize } from '../core/inlayDesign.ts';
 import type { LayerPieces } from '../core/layout.ts';
@@ -11,7 +11,7 @@ import { newBorder } from '../core/starter.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import BORDERS from '../../../inlay/borders/borders.json?raw';
-import { openText } from './files.ts';
+import { download, openText } from './files.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
 import { changes, Stones } from './InlayFields.tsx';
 import { shapes } from './SurfaceView.tsx';
@@ -37,8 +37,8 @@ function StripFields({ layer: l, surface, job, onChange, onLayers }: { layer: Bo
 }
 
 /** The settings that only a border has. */
-export function BorderFields({ layer: l, surface, laid, job, listed, onChange, onLayers }: {
-  layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void; onLayers: (layers: Job['layers']) => void;
+export function BorderFields({ layer: l, surface, laid, job, listed, onChange, onLayers, onRedraw }: {
+  onRedraw: (which: Panel) => void; layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void; onLayers: (layers: Job['layers']) => void;
 }) {
   const units = job.units, { fill } = l, tiles = job.materials.filter(m => isTile(m) && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
@@ -60,6 +60,9 @@ export function BorderFields({ layer: l, surface, laid, job, listed, onChange, o
       <Row label="Row offset"><NumberInput label="Border row offset" min={0} max={100} unit="%" value={fill.offset * 100} onChange={n => setFill({ offset: n / 100 })} /></Row>
     </> : <>
       <p className="hint">{fill.design.id}: {laid ? `${plural(laid.pieces.length, 'piece')}. ${laid.fixes ? changes(laid.fixes) : ''}` : 'not laid out'}</p>
+      <span className="order"><button onClick={() => onRedraw('repeat')}>Edit the repeat</button>{!l.strip && !fill.miter && <><button onClick={() => onRedraw('corner')}>{fill.design.corner ? 'Edit' : 'Draw'} the corner</button>
+        <button onClick={() => onRedraw('turn')}>{fill.design.turn ? 'Edit' : 'Draw'} the inner turn</button></>}<button onClick={() => download(JSON.stringify(fill.design, null, 1) + '\n', `${fill.design.id.replace(/[^A-Za-z0-9-]+/g, '-') || 'border'}.json`)}>Save as a design file</button></span>
+      {!l.strip && !fill.miter && <p className="hint">The inner turn is for corners that point into the room.</p>}
       {sides.length > 0 && <details><summary>{l.strip ? 'Repeats' : 'Repeats on each side'}</summary><ol className="hint">{sides.map((s, i) => {
         const by = (s.stretch - 1) * 100;
         return <li key={i}>{plural(s.repeats, 'repeat')} of {formatLength((s.end - s.start) / s.repeats, units)}, {Math.abs(by) < 0.05 ? 'as drawn' : `${Math.abs(by).toFixed(1)}% ${by > 0 ? 'longer' : 'shorter'} than drawn`}</li>;
@@ -93,7 +96,7 @@ function Preview({ design }: { design: BorderDesign }) {
 }
 
 /** Choosing what a border is made of. Null means rows of plain tile. */
-export function BorderPicker({ units, onPick, onCancel }: { units: Job['units']; onPick: (d: BorderDesign | null) => void; onCancel: () => void }) {
+export function BorderPicker({ units, onPick, onCancel }: { units: Job['units']; onPick: (d: BorderDesign | null, /** Open it in the drawing editor. */ draw?: boolean) => void; onCancel: () => void }) {
   const [designs, setDesigns] = useState(() => readBorders(BORDERS)), [chosen, setChosen] = useState<BorderDesign | null>(null), [error, setError] = useState('');
   const read = async () => {
     try {
@@ -111,6 +114,7 @@ export function BorderPicker({ units, onPick, onCancel }: { units: Job['units'];
     </select>
     {chosen && <><Preview design={chosen} /><p className="hint">{formatLength(h, units)} wide, repeats every {formatLength(w, units)}. {chosen.request ?? ''}{chosen.corner ? '' : ' It has no corner drawing, so the corners are plain blocks.'}</p></>}
     <button className="main" onClick={() => onPick(chosen)}>Place it</button>
+    <button onClick={() => onPick(units === 'in' ? blankBorder(8, 4) : blankBorder(200 / 25.4, 100 / 25.4), true)}>Start a new drawing</button>
     <button onClick={read}>Open a design file</button><button onClick={onCancel}>Cancel</button>
   </div>;
 }

@@ -12,7 +12,7 @@ import { download, openText } from './files.ts';
 import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOtherWindow } from './libraryStore.ts';
 
 const KINDS = [['tile', 'Tile (ceramic, porcelain, cement)'], ['stone', 'Stone'], ['glass', 'Glass']] as const;
-const SHAPES = [['rectangle', 'Rectangle'], ['hexagon', 'Hexagon'], ['picket', 'Picket'], ['diamond', 'Diamond'], ['fish-scale', 'Fish scale']] as const;
+const SHAPES = [['rectangle', 'Rectangle'], ['hexagon', 'Hexagon'], ['picket', 'Picket'], ['diamond', 'Diamond'], ['fish-scale', 'Fish scale'], ['lantern', 'Lantern (arabesque)'], ['triangle', 'Triangle'], ['star', 'Star, eight points'], ['cross', 'Cross, for between stars']] as const;
 const FINISHES = [['gloss', 'Gloss'], ['satin', 'Satin or honed'], ['matte', 'Matte'], ['textured', 'Textured']] as const;
 const ANSWERS = [['unknown', 'Not known'], ['yes', 'Suitable'], ['no', 'Not suitable']] as const;
 type Packs = readonly (readonly [Material['pack']['kind'], string])[];
@@ -141,13 +141,14 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
         {isTile(m) && <>
           <Row label="Kind"><Choice label="Material kind" value={m.type as (typeof KINDS)[number][0]} options={KINDS} onChange={type => set({ type })} /></Row>
           <Row label="Shape"><Choice label="Shape" value={m.shape as Shape} options={SHAPES} onChange={shape => set({ shape })} /></Row>
-          {oneSize(m.shape) ? <Row label={m.shape === 'hexagon' ? 'Across the flats' : 'Width'}><LengthInput label={m.shape === 'hexagon' ? 'Across the flats' : 'Tile width'} units={units} min={3} max={5000} value={m.size[0]} onChange={n => set({ size: [n, n] })} /></Row> : <>
-            <Row label="Width"><LengthInput label="Tile width" units={units} min={3} max={5000} value={m.size[0]} onChange={n => set({ size: [n, m.size[1]] })} /></Row>
+          {oneSize(m.shape) ? <Row label={m.shape === 'hexagon' ? 'Across the flats' : m.shape === 'fish-scale' ? 'Width' : 'Point to point'}><LengthInput label={m.shape === 'hexagon' ? 'Across the flats' : 'Tile width'} units={units} min={3} max={5000} value={m.size[0]} onChange={n => set({ size: [n, n] })} /></Row> : <>
+            <Row label={m.shape === 'triangle' ? 'Base' : 'Width'}><LengthInput label="Tile width" units={units} min={3} max={5000} value={m.size[0]} onChange={n => set({ size: [n, m.size[1]] })} /></Row>
             <Row label={m.shape === 'picket' ? 'Point to point' : 'Height'}><LengthInput label="Tile height" units={units} min={3} max={5000} value={m.size[1]} onChange={n => set({ size: [m.size[0], n] })} /></Row></>}
           {m.shape === 'picket' && <><Row label="Length of a point"><LengthInput label="Length of a point" units={units} min={0.5} max={m.size[1] * 0.49} value={m.point} onChange={point => set({ point })} /></Row>
             <p className="hint">How much of the length each pointed end takes up: half of what is left when the straight side is taken off the whole length.</p></>}
-          {m.shape === 'diamond' && <p className="hint">Measure from corner to corner, both ways.</p>}
+          {(m.shape === 'diamond' || m.shape === 'lantern') && <p className="hint">Measure from corner to corner, both ways.</p>}
           {m.shape === 'fish-scale' && <p className="hint">The top is drawn as a half round of this width, and the hollows below so that they follow the scales of the next row.</p>}
+          {m.shape === 'triangle' && <p className="hint">The two sides beside the base are taken to be equally long. A square cut from corner to corner is a triangle half as high as its base.</p>}
           <Row label="Thickness"><LengthInput label="Thickness" units={units} min={0.5} max={300} value={m.thickness} onChange={thickness => set({ thickness })} /></Row>
           <p className="hint">Use measured sizes, not the name on the box: a “3 x 6” tile is often a little smaller.</p>
           <Row label="Sizes differ by up to"><MaybeLengthInput label="Difference in size" units={units} value={m.spread.size} onChange={size => set({ spread: { ...m.spread, size } })} /></Row>

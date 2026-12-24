@@ -29,7 +29,10 @@ test('a mosaic is laid in field tile, given other chips, shown in 3D, and its pa
   assert.ok(await count() < many / 2.5 && await count() > many / 5, 'twice the size takes about a quarter');
   await page.getByLabel('Background', { exact: true }).selectOption('all');
   assert.equal(await page.getByLabel('Rows around the drawing').count(), 0);
+  await type(page, 'Chip size', '1 1/4');
   await page.locator('footer').getByText(/too thin for chips this big/).waitFor();
+  await type(page, 'Chip size', '3/4');
+  await page.locator('footer').getByText(/too thin for chips this big/).waitFor({ state: 'detached' });
   await shot(page, 'mosaic-drawing');
 
   await page.getByRole('button', { name: 'Buying list' }).click();

@@ -1,7 +1,7 @@
 // The user's own materials, kept between jobs. A job holds a full copy of each material it uses, so opening an old job
 // never depends on the library, and a price changed here does not alter a job already quoted.
 import { checkSizes, cutFrom, isTile, materialList, readJob, SCHEMA_VERSION, unique, upgradeMaterials, type Job, type Material } from './job.ts';
-import { misfit } from './mix.ts';
+import { misfit, othersOf } from './mix.ts';
 import { FormatError, obj, oneOf } from './schema.ts';
 import { freshId, PLACEHOLDER } from './starter.ts';
 import { sheetArea } from './sheets.ts';
@@ -48,7 +48,7 @@ export function conflict(job: Job, next: Material): string | null {
   for (const l of job.layers) {
     const wrong = l.type !== 'field' && cutFrom(l).includes(next.id) ? !isTile(next) || next.shape !== 'rectangle' ? `cuts its ${l.type} from this, which takes a rectangular tile or slab` : null
       : l.type === 'field' && cutFrom(l).includes(next.id) ? !isTile(next) ? 'uses this as its tile'
-      : shapeFor(l.pattern.type) !== next.shape ? `lays this in a ${l.pattern.type.replace('-', ' ')} pattern`
+      : shapeFor(l.pattern.type, othersOf(l.pattern).indexOf(next.id) + 1) !== next.shape ? `lays this in a ${l.pattern.type.replace('-', ' ')} pattern`
       : misfit(l, id => id === next.id ? next : job.materials.find(m => m.id === id)!) ? 'lays this together with other tile, and with this size they no longer fit each other' : null
       : l.grout === next.id && next.type !== 'grout' ? 'uses this as its grout' : null;
     if (wrong) return `“${l.name}” ${wrong}. Give that layer another material first.`;

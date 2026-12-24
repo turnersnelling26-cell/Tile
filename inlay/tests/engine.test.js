@@ -52,3 +52,17 @@ if (part === 1) {
     assert.deepEqual(pieces.map(p => p.s).sort(), ['D', 'G', 'R']);
   });
 }
+
+if (part === 1) {
+  test('a ribbon or dot drawn too thin is widened to the least width, not lost', () => {
+    const d = { id: 'thin', canvas: { rect: [10, 6] }, ground: 'G', parts: [
+      { t: 'rib', p: [[-4, -1], [0, -1.3], [4, -1]], w: [.05, .05], s: 'R' }, { t: 'disc', c: [0, 1], r: .05, s: 'D' }] };
+    const { pieces } = compose(d, .25, 12), of = s => pieces.filter(p => p.s === s);
+    assert.ok(of('R').length >= 1, 'the ribbon is there');
+    assert.equal(of('D').length, 1);
+    // The ribbon is 8.07 in long and .25 in wide after its joints; a dot .25 in across has .049 sq in.
+    const ribbon = of('R').reduce((s, p) => s + area(p), 0);
+    assert.ok(ribbon > .9 * 8.07 * .25 && ribbon < 1.1 * 8.07 * .25, `the ribbon has ${ribbon.toFixed(2)} sq in`);
+    assert.ok(Math.abs(area(of('D')[0]) - .049) < .006, `the dot has ${area(of('D')[0]).toFixed(3)} sq in`);
+  });
+}

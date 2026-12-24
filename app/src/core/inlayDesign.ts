@@ -135,3 +135,6 @@ export function stretchDesign(d: InlayDesign, k: number): InlayDesign {
   });
   return { ...d, canvas: { rect: at(d.canvas.rect) }, parts: parts(d.parts) };
 }
+
+/** An empty drawing to start from. */
+export const blankDesign = (w: number, h: number): InlayDesign => ({ id: 'my-drawing', canvas: { rect: [w, h] }, ground: 'W', stones: { W: 'crema', V: 'emperador', L: 'verde', F: 'rosa', C: 'onyx' }, parts: [], seams: 'bisect' });

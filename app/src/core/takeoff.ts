@@ -56,6 +56,7 @@ export type Purchase = {
   /** What it is counted in. A stone used both as field tile and in an inlay has a line for each. */ unit: 'tiles' | 'sheets' | 'litres' | 'area' | 'length' | 'stone';
   /** Tiles or whole sheets, litres of mixed grout or sealant, area (mm², also for the finished stone of an inlay) or length (mm) in the drawings, before waste. */ used: number;
   /** With waste. Whole tiles or sheets, litres, mm², or for a length the number of pieces to buy, and for inlay the number of whole tiles or slabs. */ need: number;
+  /** What is there already and taken off: tiles, sheets or pieces, or packs of what is counted in litres or by area. Null for stone for inlay (see `stock`) and tile made in clay. */ have: number | null;
   /** Whole packs to buy; null when the pack's contents are not entered. */ packs: number | null;
   /** Null when there is no price, or it cannot be worked out. */ cost: number | null;
   /** What is still missing or worth knowing, in words. */ notes: string[];
@@ -69,13 +70,22 @@ const cents = (n: number | null) => n === null ? null : Math.round(n * 100) / 10
 
 const plural = (kind: Material['pack']['kind']) => kind === 'box' ? 'boxes' : `${kind}s`;
 
-function tilePurchase(material: Material, layers: string[], used: number, cells: number, waste: number): Purchase {
+/** What is left to buy once `have` of it is taken off, and what to say about that. `one` is what it is counted in. */
+function less(need: number, have: number, one: string, check: string): { buy: number; notes: string[]; /** Nothing has to be bought. */ enough: boolean } {
+  const buy = Math.max(0, need - have), many = (n: number) => `${+n.toFixed(2)} ${n === 1 ? one : one === 'box' ? 'boxes' : `${one}s`}`;
+  return { buy, enough: have > 0 && buy === 0, notes: have ? [`${many(have)} on hand${buy ? `, so ${many(buy)} to buy` : ', which is enough'}. ${check}`.trim()] : [] };
+}
+
+function tilePurchase(material: Material, layers: string[], used: number, cells: number, waste: number, have: number): Purchase {
   const { price } = material, notes: string[] = [], need = up(used * waste), sheeted = material.sheet !== null, one = sheeted ? 'sheet' : 'piece';
   // A pack of one sheet holds just that, whatever else was entered before the tile was put on sheets.
   const pack = sheeted && material.pack.kind === 'sheet' ? { ...material.pack, pieces: 1, area: null } : material.pack;
   // Area is counted with the joints, the way sheets and boxes state what they cover.
   const cell = used ? cells / used : 0;
-  const packs = pack.pieces ? up(need / pack.pieces) : pack.area ? up(need * cell / pack.area) : null;
+  const { buy, enough, notes: own } = less(need, have, sheeted ? 'sheet' : 'tile', 'Check that its lot and shade match before mixing it in.');
+  notes.push(...own);
+  if (enough) return { material, layers, unit: sheeted ? 'sheets' : 'tiles', used: sheeted ? up(used) : used, need, have, packs: 0, cost: 0, notes };
+  const packs = pack.pieces ? up(buy / pack.pieces) : pack.area ? up(buy * cell / pack.area) : null;
   if (packs === null) notes.push(`Enter what one ${pack.kind} holds to count ${plural(pack.kind)}.`);
   let cost: number | null = null;
   if (!price) notes.push('No price entered.');
@@ -83,33 +93,42 @@ function tilePurchase(material: Material, layers: string[], used: number, cells:
   else if (price.per === 'ft' || price.per === 'm') notes.push('Tile cannot be priced by length.');
   else {
     // Full packs are paid for in full, even when the price is by the piece or by area.
-    const pieces = packs !== null && pack.pieces ? packs * pack.pieces : need;
+    const pieces = packs !== null && pack.pieces ? packs * pack.pieces : buy;
     const area = packs !== null && pack.area ? packs * pack.area : pieces * cell;
     cost = price.amount * (price.per === 'piece' ? pieces : area / (price.per === 'sqft' ? SQFT_MM2 : 1e6));
     if (price.per === 'piece' && packs !== null && !pack.pieces) { cost = null; notes.push(`Priced by the ${one}, but the number of ${one}s in a ${pack.kind} is not entered.`); }
   }
-  return { material, layers, unit: sheeted ? 'sheets' : 'tiles', used: sheeted ? up(used) : used, need, packs, cost: cents(cost), notes };
+  return { material, layers, unit: sheeted ? 'sheets' : 'tiles', used: sheeted ? up(used) : used, need, have, packs, cost: cents(cost), notes };
+}
+
+/** Packs to buy besides those on hand. */
+function packsLeft({ pack: { kind } }: Material, packs: number | null, have: number): { packs: number | null; notes: string[]; enough: boolean } {
+  if (packs === null) return { packs, enough: false, notes: have ? [`What is on hand is taken off once it is known what one ${kind} holds.`] : [] };
+  const { buy, notes, enough } = less(packs, have, kind, 'Check that it is still good to use.');
+  return { packs: up(buy), notes, enough };
 }
 
 /** Grout and sealant, in litres. */
-function volumePurchase(material: Material, layers: string[], used: number, waste: number): Purchase {
-  const { pack, price } = material, need = used * waste, packs = pack.litres ? up(need / pack.litres) : null, notes: string[] = [], what = material.type === 'grout' ? 'Grout' : 'Sealant';
+function volumePurchase(material: Material, layers: string[], used: number, waste: number, have: number): Purchase {
+  const { pack, price } = material, need = used * waste, { packs, notes, enough } = packsLeft(material, pack.litres ? up(need / pack.litres) : null, have), what = material.type === 'grout' ? 'Grout' : 'Sealant';
   if (packs === null) notes.push(`Enter how many litres one ${pack.kind} ${material.type === 'grout' ? 'makes' : 'holds'} to count ${plural(pack.kind)}.`);
+  if (enough) return { material, layers, unit: 'litres', used, need, have, packs, cost: 0, notes };
   if (!price) notes.push('No price entered.');
   else if (price.per !== 'pack') notes.push(`${what} is priced by the pack.`);
-  return { material, layers, unit: 'litres', used, need, packs, cost: price?.per === 'pack' && packs !== null ? cents(packs * price.amount) : null, notes };
+  return { material, layers, unit: 'litres', used, need, have, packs, cost: price?.per === 'pack' && packs !== null ? cents(packs * price.amount) : null, notes };
 }
 
 /** What goes by area: mortar, waterproofing, and tile sold in sets. */
-function areaPurchase(material: Material, layers: string[], used: number, waste: number): Purchase {
-  const { pack, price } = material, need = used * waste, packs = pack.area ? up(need / pack.area) : null, notes: string[] = [];
+function areaPurchase(material: Material, layers: string[], used: number, waste: number, have: number): Purchase {
+  const { pack, price } = material, need = used * waste, { packs, notes, enough } = packsLeft(material, pack.area ? up(need / pack.area) : null, have);
   if (packs === null) notes.push(`Enter the area one ${pack.kind} covers${material.type === 'mortar' ? ' with your trowel' : material.type === 'waterproofing' ? ' with all its coats' : material.type === 'set' ? ', joints included,' : ''} to count ${plural(pack.kind)}.`);
+  if (enough) return { material, layers, unit: 'area', used, need, have, packs, cost: 0, notes };
   let cost: number | null = null;
   if (!price) notes.push('No price entered.');
   else if (price.per === 'pack') cost = packs === null ? null : packs * price.amount;
   else if (price.per !== 'sqft' && price.per !== 'm2') notes.push(`This is counted by area, so a price by the ${price.per === 'piece' ? 'piece' : 'length'} cannot be used.`);
   else cost = price.amount * (packs !== null && pack.area ? packs * pack.area : need) / (price.per === 'sqft' ? SQFT_MM2 : 1e6);
-  return { material, layers, unit: 'area', used, need, packs, cost: cents(cost), notes };
+  return { material, layers, unit: 'area', used, need, have, packs, cost: cents(cost), notes };
 }
 const wholes = (n: number) => `${n} ${n === 1 ? 'tile or slab' : 'tiles or slabs'}`;
 /** Stone for inlay. It is bought in whole tiles or slabs, however little of the last one is used, and only what is not there already. */
@@ -128,7 +147,7 @@ function stonePurchase(material: Material, layers: string[], used: number, plan:
   else if (price.per === 'piece') cost = bought * price.amount;
   else if (price.per === 'ft' || price.per === 'm') notes.push('Stone cannot be priced by length.');
   else cost = price.amount * (packs !== null && !each ? packs * pack.area! : bought * w * h) / (price.per === 'sqft' ? SQFT_MM2 : 1e6);
-  return { material, layers, unit: 'stone', used, need, packs, cost: cents(cost), notes };
+  return { material, layers, unit: 'stone', used, need, have: null, packs, cost: cents(cost), notes };
 }
 
 /** Inlay tile the user forms from clay. It is not bought, so only a cost of their own by area can be counted. */
@@ -136,23 +155,24 @@ function clayPurchase(material: Material, layers: string[], used: number, waste:
   const { price } = material, need = used * waste, byArea = price?.per === 'sqft' || price?.per === 'm2', notes = ['Made in clay by you: the cutters, spares and amount of clay are under Cutting. Clay and glaze are not on this list.'];
   if (!price) notes.push('No price entered. Enter what it costs you by area, or 0.');
   else if (!byArea) notes.push('Tile you make is counted by its finished area, so give its cost by area.');
-  return { material, layers, unit: 'area', used, need, packs: null, cost: byArea ? cents(price!.amount * need / (price!.per === 'sqft' ? SQFT_MM2 : 1e6)) : null, notes };
+  return { material, layers, unit: 'area', used, need, have: null, packs: null, cost: byArea ? cents(price!.amount * need / (price!.per === 'sqft' ? SQFT_MM2 : 1e6)) : null, notes };
 }
 
 /** Trim and band, cut from pieces of one length. */
-function stripPurchase(material: Material, layers: string[], runs: number[], waste: number, units: Units): Purchase {
-  const { pack, price, size: [piece] } = material, { pieces, joined } = stripsNeeded(runs, piece, waste), boxed = pack.kind === 'box';
-  const packs = !boxed ? pieces : pack.pieces ? up(pieces / pack.pieces) : null, notes = [`For ${count(runs.length, 'side')}, in pieces of ${formatRun(piece, units)}.`];
+function stripPurchase(material: Material, layers: string[], runs: number[], waste: number, units: Units, have: number): Purchase {
+  const { pack, price, size: [piece] } = material, { pieces, joined } = stripsNeeded(runs, piece, waste), boxed = pack.kind === 'box', { buy, enough, notes: own } = less(pieces, have, 'piece', ''), left = up(buy);
+  const packs = !boxed || enough ? left : pack.pieces ? up(left / pack.pieces) : null, notes = [`For ${count(runs.length, 'side')}, in pieces of ${formatRun(piece, units)}.`, ...own];
   if (joined) notes.push(`${joined === 1 ? 'One side is' : `${joined} sides are`} longer than a piece, so ${joined === 1 ? 'it has' : 'they have'} a joint.`);
   if (packs === null) notes.push('Enter how many pieces one box holds to count boxes.');
   let cost: number | null = null;
-  const bought = packs !== null && boxed ? packs * pack.pieces! : pieces;
-  if (!price) notes.push('No price entered.');
+  const bought = packs !== null && boxed ? packs * pack.pieces! : left;
+  if (enough) cost = 0;
+  else if (!price) notes.push('No price entered.');
   else if (price.per === 'pack') cost = packs === null ? null : packs * price.amount;
   else if (price.per === 'piece') cost = bought * price.amount;
   else if (price.per === 'ft' || price.per === 'm') cost = bought * piece / (price.per === 'ft' ? 304.8 : 1000) * price.amount;
   else notes.push('Trim is counted by length, so a price by area cannot be used.');
-  return { material, layers, unit: 'length', used: runs.reduce((a, b) => a + b, 0), need: pieces, packs, cost: cents(cost), notes };
+  return { material, layers, unit: 'length', used: runs.reduce((a, b) => a + b, 0), need: pieces, have, packs, cost: cents(cost), notes };
 }
 
 const ORDER: Material['type'][] = ['set', 'grout', 'mortar', 'waterproofing', 'sealant', 'strip'];
@@ -217,16 +237,17 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const miterNotes = (m: Material): string[] => { const n = beveled.get(m.id); return n && n > 1 ? [`It is mitered along ${formatRun(n, job.units)} of its edge. That suits only tile that is the same all through, and thin edges chip: allow spares.`] : []; };
   const endNotes = (m: Material): string[] => { const n = ends.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} of outside corners. Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. Such tile is not counted apart.`] : []; };
   const stopNotes = (m: Material): string[] => { const n = stops.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} where the tile stops in the middle of a surface. Order tile with a finished edge for there, polish it, or choose a trim under Setting.`] : []; };
+  const have = (m: Material) => job.onHand.find(x => x.material === m.id)?.count ?? 0;
   const plans = stones.size ? cutPlan(job).stones : [];
   const setPurchase = (m: Material, s: { layers: string[]; used: number }): Purchase => {
-    const p = areaPurchase(m, s.layers, s.used, waste), inside = [...sets.get(m.id) ?? []];
+    const p = areaPurchase(m, s.layers, s.used, waste, have(m)), inside = [...sets.get(m.id) ?? []];
     return { ...p, notes: [`Holds ${names(inside.map(x => x.name))}, which are not listed apart. Check that it holds them in the numbers the pattern takes.`, ...inside.flatMap(x => [...about.get(x) ?? [], ...endNotes(x), ...stopNotes(x), ...miterNotes(x)]), ...p.notes] };
   };
   const items = [...sums].map(([id, s]): Purchase => {
     const m = find(id);
-    const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste) : null;
-    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units)
-      : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste) : areaPurchase(m, s.layers, s.used, waste);
+    const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste, have(m)) : null;
+    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units, have(m))
+      : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste, have(m)) : areaPurchase(m, s.layers, s.used, waste, have(m));
   }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
   items.sort((a, b) => rank(a) - rank(b));
@@ -234,6 +255,8 @@ export function jobTakeoff(job: Job): JobTakeoff {
   return { items, failed, gaps, total: Math.round(items.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: items.filter(i => i.cost === null).length };
 }
 
+/** What `have` of a purchase is counted in. */
+export const haveWord = (p: Purchase): string => p.unit === 'tiles' ? 'tiles' : p.unit === 'sheets' ? 'sheets' : p.unit === 'length' ? 'pieces' : plural(p.material.pack.kind);
 /** An amount in words, before waste (`used`) or with it. */
 export function amountOf(p: Purchase, which: 'used' | 'need', units: Units): string {
   const n = p[which];

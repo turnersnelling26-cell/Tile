@@ -55,7 +55,7 @@ const JOB: Fields = { name: ['name', text], client: ['client', text], notes: ['n
 const OFFER: Fields = { intro: ['introduction'], showPrice: ['shows the price', yes], materials: ['includes materials', yes], markupPercent: ['added to materials', percent], lines: ['lines of the price'] };
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
-type Named = { id: string; name: string };
+type Named = { id: string };
 
 export function describeChanges(before: Job, after: Job): string[] {
   const out: string[] = [];
@@ -89,6 +89,7 @@ export function describeChanges(before: Job, after: Job): string[] {
   }
   lists(before.materials, after.materials, m => `Material ${m.name}`, (x, y) => fields(`Material ${y.name}`, x, y, MATERIAL));
   lists(before.stock, after.stock, s => `Stone on hand, ${s.name}`, (x, y) => fields(`Stone on hand, ${y.name}`, x, y, STOCK));
+  lists(before.onHand.map(x => ({ ...x, id: x.material })), after.onHand.map(x => ({ ...x, id: x.material })), (x, job) => `On hand, ${material(x.id, job)}`, (x, y) => out.push(`On hand, ${material(y.id, after)}: ${x.count} → ${y.count}`));
   fields('Tiles made in clay', before.clay, after.clay, TOOLING);
   fields('Limits', before.rules, after.rules, RULES);
   lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));

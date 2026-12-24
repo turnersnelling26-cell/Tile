@@ -1,6 +1,6 @@
 // A border drawn as inlay: one repeat, and optionally what fills a corner. Each is a drawing in the part format, with the
 // border running left to right and the edge of the room below it (y runs down in a drawing).
-import { designSize, inlayDesign, readDesigns, stoneCodes, type InlayDesign } from './inlayDesign.ts';
+import { blankDesign, designSize, inlayDesign, readDesigns, stoneCodes, type InlayDesign } from './inlayDesign.ts';
 import { FormatError, nullable, obj, str, type Infer } from './schema.ts';
 
 const shape = obj({
@@ -50,3 +50,19 @@ export function plainBlock(repeat: InlayDesign): InlayDesign {
   if (!d) { const h = designSize(repeat)[1]; blocks.set(repeat, d = { id: 'plain', canvas: { rect: [h, h] }, ground: repeat.ground, stones: repeat.stones, parts: [] }); }
   return d;
 }
+
+export type Panel = 'repeat' | 'corner' | 'turn';
+/** One of the drawings of a border, to be changed by itself. It knows all the stones of the border. A corner that is not drawn starts as a plain square. */
+export function panelOf(b: BorderDesign, which: Panel): InlayDesign {
+  const h = designSize(b.repeat)[1], stones = Object.assign({}, ...parts(b).map(p => p.stones), Object.fromEntries(borderStones(b))) as Record<string, string>;
+  return { ...b[which] ?? { id: `${b.id}-${which}`, canvas: { rect: [h, h] }, ground: b.repeat.ground, parts: [] }, stones };
+}
+/** What a border drawn by the user is called. */
+const OWN = 'my-border';
+/** The border with that drawing changed. A letter that got another stone gets it in the other drawings too. It gets another name, so that a rating stays with the border that was rated. */
+export function withPanel(b: BorderDesign, which: Panel, d: InlayDesign): BorderDesign {
+  const own = (p: InlayDesign | null) => p && { ...p, stones: Object.fromEntries(Object.entries(p.stones).map(([c, s]) => [c, d.stones[c] ?? s])) };
+  return borderDesign({ ...b, id: b.id.endsWith('-edited') || b.id === OWN ? b.id : `${b.id}-edited`, repeat: own(b.repeat), corner: own(b.corner), turn: own(b.turn), [which]: d }, b.id);
+}
+/** An empty border to start from. */
+export const blankBorder = (w: number, h: number): BorderDesign => ({ id: OWN, repeat: { ...blankDesign(w, h), id: OWN }, corner: null, turn: null });

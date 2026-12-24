@@ -2,13 +2,13 @@
 // pattern fill the plane with no gaps or overlaps, whatever the tile size, which is what the area tests check.
 import type { Pattern } from './job.ts';
 import { bounds, rect, type Box, type Point, type Ring } from './geometry.ts';
-import { cubeSide, laid } from './tileShape.ts';
+import { cubeSide, laid, triangle } from './tileShape.ts';
 
 export type Tile = {
   key: string; ring: Ring; cell: Ring;
   /** Which tile of the pattern it is: 0 for its main one, 1 for the first of `others`, and so on. */ role: number;
   /** Its place among the tiles or blocks of the pattern. */ row: number; col: number;
-  /** One of the two halves of the pattern that can differ in color: every other tile, or for hexagons and pickets every third, so that no two touch. In rows of diamonds and scales every other row. */ alt: boolean;
+  /** One of the two halves of the pattern that can differ in color: every other tile, or for hexagons and pickets every third, so that no two touch. In rows of diamonds, scales and lanterns every other row, and of triangles the ones that point down. */ alt: boolean;
 };
 export type PatternTiles = { tiles: Tile[]; /** Something wrong with the sizes. */ note: string | null; /** What to know when buying and cutting its tile. */ about?: string };
 
@@ -54,7 +54,7 @@ function unevenRows({ least, most, seed }: Extract<Pattern, { type: 'random-bond
 }
 
 /** All tiles touching `box`, in the pattern's own coordinates: a tile's lower-left corner is at (0, 0), except for
- *  hexagons and the other shapes, which have a tile centred there. `others` are the sizes of the pattern's other tiles, `len` writes a length for a
+ *  hexagons and the other shapes but triangles, which have a tile centred there. `others` are the sizes of the pattern's other tiles, `len` writes a length for a
  *  note, and `point` is how tall the points of a picket are. */
 export function patternTiles(pattern: Pattern, size: [number, number], joint: number, box: Box, others: [number, number][] = [], len = (mm: number) => `${mm.toFixed(1)} mm`, point = 0): PatternTiles {
   const [w, h] = size, W = w + joint, H = h + joint, half = joint / 2, tiles: Tile[] = [];
@@ -139,14 +139,34 @@ export function patternTiles(pattern: Pattern, size: [number, number], joint: nu
     }
     case 'picket':
     case 'diamond':
-    case 'fish-scale': {
+    case 'fish-scale':
+    case 'lantern': {
       const one = laid(pattern.type, size, point, joint), [across, up] = one.step, reach = bounds([one.cell]), put = (r: Ring, x: number, y: number): Ring => r.map(([a, b]): Point => [a + x, b + y]);
       const [r0, r1] = [Math.floor((box.y0 - reach.y1) / up), Math.ceil((box.y1 - reach.y0) / up)];
       for (let r = r0; r <= r1; r++) {
         const shift = r % 2 === 0 ? 0 : across / 2, [c0, c1] = span(box.x0 - shift, box.x1 - shift, across);
         for (let c = c0; c <= c1; c++) { const x = c * across + shift, y = r * up; tiles.push({ key: `${r}:${c}`, ring: put(one.ring, x, y), cell: put(one.cell, x, y), role: 0, row: r, col: c, alt: pattern.type === 'picket' ? ((c - Math.floor(r / 2) - r) % 3 + 3) % 3 === 1 : r % 2 !== 0 }); }
       }
-      return { tiles, note: null, ...pattern.type === 'fish-scale' ? { about: `The scales are drawn as a half round ${len(w)} wide, with hollows that leave the same joint all round. Real ones differ in height and in how far their point runs out, so lay a few of the real ones out dry and compare them before relying on the cuts.` } : {} };
+      return { tiles, note: null, ...pattern.type === 'fish-scale' ? { about: `The scales are drawn as a half round ${len(w)} wide, with hollows that leave the same joint all round. Real ones differ in height and in how far their point runs out, so lay a few of the real ones out dry and compare them before relying on the cuts.` }
+        : pattern.type === 'lantern' ? { about: `The lanterns are drawn with sides that swing in and out evenly, ${len(w)} wide and ${len(h)} from point to point. Real ones differ in how round their shoulders and how blunt their points are, so lay a few of the real ones out dry and compare them before relying on the cuts.` } : {} };
+    }
+    case 'triangle': {
+      // Rows of triangles that point up and down in turn. Every second row is moved by half a base, so that six points meet.
+      const { ring, cell, step: [across, up] } = triangle(size, joint), [r0, r1] = span(box.y0, box.y1, up), top = ring[2], low = cell[0][1];
+      for (let r = r0; r <= r1; r++) {
+        const shift = r % 2 === 0 ? 0 : across / 2, [c0, c1] = span(box.x0 - shift, box.x1 - shift, across);
+        for (let c = c0; c <= c1; c++) {
+          const x = c * across + shift, y = r * up, put = ([a, b]: Point): Point => [a + x, b + y], over = ([a, b]: Point): Point => [2 * top[0] + across / 2 - a + x, 2 * low + up - b + y]; // turned half round, into the gap to the right
+          tiles.push({ key: `${r}:${c}`, ring: ring.map(put), cell: cell.map(put), role: 0, row: r, col: c, alt: false }, { key: `${r}:${c}:down`, ring: ring.map(over), cell: cell.map(over), role: 0, row: r, col: c, alt: true });
+        }
+      }
+      return { tiles, note: null };
+    }
+    case 'star-cross': {
+      const one = laid('star', size, 0, joint), two = laid('cross', size, 0, joint), [across] = one.step, put = (r: Ring, x: number, y: number): Ring => r.map(([a, b]): Point => [a + x, b + y]), [r0, r1] = span(box.y0, box.y1, across), [c0, c1] = span(box.x0, box.x1, across);
+      // The cross to the upper right of each star.
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) for (const [role, s, off] of [[0, one, 0], [1, two, 0.5]] as const) { const x = (c + off) * across, y = (r + off) * across; tiles.push({ key: `${r}:${c}${role ? ':cross' : ''}`, ring: put(s.ring, x, y), cell: put(s.cell, x, y), role, row: r, col: c, alt: Math.abs(r + c) % 2 === 1 }); }
+      return { tiles, note: null, about: `Stars and crosses are drawn ${len(w)} from point to point, with straight sides and the same joint all round. The arms of real crosses can be wider or slimmer, so lay a few of the real ones out dry and compare them before relying on the cuts.` };
     }
     case 'cubes': {
       // Each cube is a hexagon with its points up, as wide as the diamonds are long. Its three diamonds meet in its middle.

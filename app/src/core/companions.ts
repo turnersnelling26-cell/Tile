@@ -12,7 +12,7 @@ const copy = (m: Material, patch: Partial<Material>): Material => ({ ...m, id: f
 /** The same tile in another size. */
 export function inSize(m: Material, size: [number, number], units: Units): Material {
   const step = units === 'in' ? inches(1 / 64) : 0.1, [w, h] = size.map(n => Math.max(step, +(Math.floor(n / step + 0.01) * step).toFixed(6))); // never larger, or it would not fit
-  const name = m.name.replace(/(\s+[≈\d][≈\d\s/.-]*([x×]\s*[≈\d][≈\d\s/.-]*)?(in|mm)?)?\s+(hexagon|picket|diamond|fish scale)$|\s+[≈\d][≈\d\s/.-]*[x×]\s*[≈\d][≈\d\s/.-]*(in|mm)?$/, '') || m.name;
+  const name = m.name.replace(/(\s+[≈\d][≈\d\s/.-]*([x×]\s*[≈\d][≈\d\s/.-]*)?(in|mm)?)?\s+(hexagon|picket|diamond|fish scale|lantern|triangle|star|cross)$|\s+[≈\d][≈\d\s/.-]*[x×]\s*[≈\d][≈\d\s/.-]*(in|mm)?$/, '') || m.name;
   return copy(m, { size: [w, h], name: `${name} ${formatLength(w, units).replace(/ (in|mm)$/, '')} × ${formatLength(h, units)}` });
 }
 /** The same tile in a color that can be told from it, to set to the real one. */
@@ -34,9 +34,10 @@ export function inShade(m: Material, have: Material[]): Material {
   return copy(m, { name: `${m.name}, shade ${n}`, color: shift(m.color), veins: { ...m.veins, color: shift(m.veins.color) } });
 }
 
-/** A tile of another shape, about as wide as this one's short side: a picket three times as long with points of 90 degrees, or a diamond of 60. */
+/** A tile of another shape, about as wide as this one's short side: a picket three times as long with points of 90 degrees, a diamond of 60, a triangle with
+ *  equal sides, or a lantern a fifth taller than it is wide. */
 function inShape(m: Material, shape: Shape, units: Units): Material {
-  const w = Math.min(...m.size), size: [number, number] = oneSize(shape) ? [w, w] : shape === 'picket' ? [w, Math.max(...m.size, 3 * w)] : [w, w * Math.sqrt(3)], made = inSize({ ...m, shape, point: 0 }, size, units);
+  const w = Math.min(...m.size), size: [number, number] = oneSize(shape) ? [w, w] : shape === 'picket' ? [w, Math.max(...m.size, 3 * w)] : shape === 'lantern' ? [w, w * 1.2] : shape === 'triangle' ? [w, w * Math.sqrt(3) / 2] : [w, w * Math.sqrt(3)], made = inSize({ ...m, shape, point: 0 }, size, units);
   return { ...made, point: shape === 'picket' ? made.size[0] / 2 : 0, name: `${oneSize(shape) ? made.name.replace(/ × .*$/, units === 'in' ? ' in' : ' mm') : made.name} ${SHAPE_WORDS[shape]}` };
 }
 
@@ -50,11 +51,11 @@ export function withPattern(job: Job, l: FieldLayer, type: Pattern['type']): { l
   let start = right(had) ? had! : job.materials.find(right);
   if (!start) { start = inShape(from, shape, job.units); added.push(start); }
   const { main, others } = idealSizes(type, start.size, l.joint), off = (m: Material, size: [number, number]) => Math.max(...m.size.map((n, i) => Math.abs(n - size[i])));
-  const get = (size: [number, number], from: Material, color = from.color): Material => {
+  const get = (size: [number, number], from: Material, color = from.color, role = 0): Material => {
     // Of those that would do, one that looks like the main tile.
-    const near = job.materials.filter(m => right(m) && off(m, size) <= CLOSE).sort((a, b) => Number(b.color === from.color) - Number(a.color === from.color))[0];
+    const near = job.materials.filter(m => (role ? isTile(m) && m.shape === shapeFor(type, role) : right(m)) && off(m, size) <= CLOSE).sort((a, b) => Number(b.color === from.color) - Number(a.color === from.color))[0];
     if (near) return near;
-    const made = { ...inSize(from, size, job.units), color };
+    const kind = shapeFor(type, role), made = { ...kind === from.shape ? inSize(from, size, job.units) : inShape(from, kind, job.units), color };
     added.push(made);
     return made;
   };
@@ -68,14 +69,14 @@ export function withPattern(job: Job, l: FieldLayer, type: Pattern['type']): { l
     }
     return found.map(m => m.id);
   };
-  const rest = type === 'cubes' ? shades(2) : others.map(size => get(size, one, small).id);
+  const rest = type === 'cubes' ? shades(2) : others.map((size, i) => get(size, one, small, i + 1).id);
   const pattern = ((): Pattern => {
     if (type === 'running-bond') return { type, offset: 0.5 };
     if (type === 'random-bond') return { type, least: 0.15, most: 0.33, seed: 1 }; // our own start, within the usual limit for long tile (`longOffset`)
     if (type === 'chevron') return { type, angleDeg: 45 };
     if (type === 'courses') return { type, others: rest, offset: 0.5 };
     if (type === 'cubes') return { type, others: rest };
-    if (type === 'octagon-dot' || type === 'pinwheel' || type === 'windmill' || type === 'basketweave-dot' || type === 'four-sizes') return { type, others: rest };
+    if (type === 'octagon-dot' || type === 'pinwheel' || type === 'windmill' || type === 'star-cross' || type === 'basketweave-dot' || type === 'four-sizes') return { type, others: rest };
     return { type };
   })();
   const find = (id: string) => [...job.materials, ...added].find(m => m.id === id)!;

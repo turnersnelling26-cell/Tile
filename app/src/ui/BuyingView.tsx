@@ -1,17 +1,18 @@
 import { useMemo } from 'react';
 import { newId, type Job } from '../core/job.ts';
-import { amountOf, jobTakeoff } from '../core/takeoff.ts';
+import { amountOf, haveWord, jobTakeoff } from '../core/takeoff.ts';
 import { buyingCsv, LEFT_OUT } from '../install/buying.ts';
 import { buyingHtml } from '../install/package.ts';
 import { money, perWords, plural } from '../core/words.ts';
-import { Row, TextInput } from './fields.tsx';
+import { NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
 
 /** What to buy for the whole job, and what it costs at the prices the user entered. */
 export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
-  const { items, total, unpriced, failed, gaps } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.rules, job.units]);
+  const { items, total, unpriced, failed, gaps } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.rules, job.units]);
   if (!items.length && !failed.length) return <p className="empty">Lay some tile first. This list is counted from it.</p>;
+  const put = (material: string, count: number) => onEdit({ onHand: [...job.onHand.filter(x => x.material !== material), ...count ? [{ material, count }] : []] });
   return <div className="buying">
     <h2>To buy for the whole job</h2>
     <div className="actions"><button onClick={() => print(buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' })))}>Print the list</button>
@@ -19,21 +20,23 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
     {failed.length > 0 && <p className="problem">Not counted, because {failed.length === 1 ? 'it has' : 'they have'} a problem to fix first: {failed.join(', ')}.</p>}
     {gaps.map(g => <p key={g} className="caution">{g} Choose it under Setting.</p>)}
     <table>
-      <thead><tr><th>Material</th><th>Used</th><th>With {job.rules.wastePercent}% waste</th><th>Buy</th><th>Price</th><th>Cost</th></tr></thead>
+      <thead><tr><th>Material</th><th>Used</th><th>With {job.rules.wastePercent}% waste</th><th>On hand</th><th>Buy</th><th>Price</th><th>Cost</th></tr></thead>
       <tbody>{items.map(p => {
         const { material: m, layers, unit, packs, cost, notes } = p;
         return <tr key={m.id + unit}>
           <td><b>{m.name}</b>{m.maker && <small>{m.maker}</small>}<small>{layers.join('; ')}</small>
             {!m.verified && <small className="caution">Not checked against the real product</small>}{notes.map(n => <small key={n} className="caution">{n}</small>)}</td>
-          <td>{amountOf(p, 'used', job.units)}</td><td>{amountOf(p, 'need', job.units)}</td><td><b>{packs === null ? '' : plural(packs, m.pack.kind)}</b></td>
+          <td>{amountOf(p, 'used', job.units)}</td><td>{amountOf(p, 'need', job.units)}</td>
+          <td className="have">{p.have !== null && <><NumberInput label={`On hand: ${m.name}`} min={0} max={1e6} value={p.have} onChange={n => put(m.id, n)} /><small>{haveWord(p)}</small></>}</td><td><b>{packs === null ? '' : plural(packs, m.pack.kind)}</b></td>
           <td>{m.price && `${money(m.price.amount, job.currency)} per ${perWords(m)}`}</td><td>{cost !== null && money(cost, job.currency)}</td></tr>;
       })}</tbody>
-      <tfoot><tr><th colSpan={5}>{unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}</th><td><b>{money(total, job.currency)}</b></td></tr></tfoot>
+      <tfoot><tr><th colSpan={6}>{unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}</th><td><b>{money(total, job.currency)}</b></td></tr></tfoot>
     </table>
     <Row label="Currency sign"><TextInput label="Currency" value={job.currency} onChange={c => { if (/^\S{1,4}$/.test(c)) onEdit({ currency: c }); }} /></Row>
     <p className="hint">{LEFT_OUT}</p>
     <p className="hint">Every cut tile is counted whole. Waste is added once per material, so this can be a tile or two under the surfaces added together. Grout and sealant are for joints filled to the back of the tile. Mortar is for the tile and its joints; waterproofing for the surface, without overlaps or what goes up the next one.</p>
     {items.some(i => i.unit === 'stone') && <p className="hint">Inlay: “used” is the finished stone. The next column is whole tiles or slabs to buy, as arranged under Cutting, where you can enter stone you already have. A tile or slab is paid for whole, however little of it is used.</p>}
+    <p className="hint">“On hand” is what you have already, in whole tiles, sheets, pieces, bags or tubes. It is taken off after the waste is added.</p>
     <p className="hint">Full packs are charged in full when you have entered what a pack holds. Prices by area include the joints. Prices are the ones you entered.</p>
   </div>;
 }

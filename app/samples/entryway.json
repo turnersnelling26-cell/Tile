@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -2222,6 +2222,7 @@
     }
   ],
   "stock": [],
+  "onHand": [],
   "clay": {
     "way": "cutters",
     "bed": [

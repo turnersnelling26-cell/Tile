@@ -1,7 +1,7 @@
 // Changing a drawing: moving, turning, flipping, recoloring and adding parts. Everything here is in the drawing's own inches, y down,
 // so a positive turn is clockwise on the screen, as in the inlay engine.
 import ClipperLib from 'clipper-lib';
-import { fewerPoints, simplify, type Point, type Ring } from './geometry.ts';
+import { bounds, fewerPoints, simplify, type Box, type Point, type Ring } from './geometry.ts';
 import { makeEngine } from './inlay-engine.js';
 import type { InlayDesign, Part, Plain } from './inlayDesign.ts';
 
@@ -65,6 +65,13 @@ export function takeApart(p: Part): Part[] {
     case 'radial': return Array.from({ length: p.n }, (_, i) => { const turn = i * 360 / p.n; return [...(p.items ?? []).map(q => change(q, { turnDeg: turn })), ...(p.half ?? []).map(q => change(q, { turnDeg: turn })), ...(p.half ?? []).map(q => change(q, { flip: true, turnDeg: 180 + turn }))]; }).flat();
     default: return [p];
   }
+}
+
+/** What parts take up, for placing them. A round part goes by its middle, whatever the short lines it is drawn with come to. */
+export function boxOf(parts: Part[]): Box {
+  const p = parts.length === 1 ? cartesian(parts[0]) : null, r = p?.t === 'disc' ? p.r : p?.t === 'ring' ? p.r1 : 0;
+  if (p && 'c' in p) return { x0: p.c[0] - r, x1: p.c[0] + r, y0: p.c[1] - r, y1: p.c[1] + r };
+  return bounds(parts.flatMap(q => shapesOf(q).flatMap(s => s.rings)));
 }
 
 /** A place on a part that can be dragged. */
@@ -133,7 +140,6 @@ export function newPart(t: Tool, points: Ring, size: number, stone: string): Par
 export const stonesOf = (p: Part): [field: 's' | 's2' | 'inner' | 'center', stone: string][] =>
   p.t === 'group' || p.t === 'radial' || p.t === 'mirror' ? [] : (['s', 's2', 'inner', 'center'] as const).flatMap(f => { const v = (p as Record<string, unknown>)[f]; return typeof v === 'string' ? [[f, v]] : []; });
 
-/** An empty drawing to start from. */
-export const blankDesign = (w: number, h: number): InlayDesign => ({ id: 'my-drawing', canvas: { rect: [w, h] }, ground: 'W', stones: { W: 'crema', V: 'emperador', L: 'verde', F: 'rosa', C: 'onyx' }, parts: [], seams: 'bisect' });
+export { blankDesign } from './inlayDesign.ts';
 /** A letter that no stone has yet. */
 export const freeCode = (d: InlayDesign): string => { for (let n = 0; ; n++) { const c = String.fromCharCode(65 + n % 26) + (n > 25 ? Math.floor(n / 26) : ''); if (!Object.hasOwn(d.stones, c)) return c; } };

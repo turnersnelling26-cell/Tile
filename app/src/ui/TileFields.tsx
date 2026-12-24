@@ -5,7 +5,7 @@ import { newMaterial } from '../core/starter.ts';
 import { likeSheet } from '../core/sheets.ts';
 import { Choice, NumberInput, Row } from './fields.tsx';
 
-const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['random-bond', 'Planks, uneven rows'], ['herringbone', 'Herringbone'], ['double-herringbone', 'Double herringbone'], ['chevron', 'Chevron'], ['basketweave', 'Basketweave'], ['basketweave-dot', 'Basketweave with dots'], ['hexagon', 'Hexagon'], ['picket', 'Picket'], ['diamond', 'Diamond'], ['cubes', 'Cubes (three diamonds)'], ['fish-scale', 'Fish scale'], ['octagon-dot', 'Octagon and dot'],
+const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['random-bond', 'Planks, uneven rows'], ['herringbone', 'Herringbone'], ['double-herringbone', 'Double herringbone'], ['chevron', 'Chevron'], ['basketweave', 'Basketweave'], ['basketweave-dot', 'Basketweave with dots'], ['hexagon', 'Hexagon'], ['picket', 'Picket'], ['diamond', 'Diamond'], ['cubes', 'Cubes (three diamonds)'], ['fish-scale', 'Fish scale'], ['lantern', 'Lantern (arabesque)'], ['triangle', 'Triangle'], ['star-cross', 'Star and cross'], ['octagon-dot', 'Octagon and dot'],
   ['pinwheel', 'Pinwheel (two squares)'], ['windmill', 'Windmill'], ['four-sizes', 'Four sizes (Versailles)'], ['courses', 'Rows of different tile']] as const;
 const MIXES = [['none', 'Nothing'], ['alternate', 'Every other tile'], ['spaced', 'Whole rows, or one in so many'], ['flowers', 'Flowers'], ['scatter', 'Scattered']] as const;
 
@@ -41,7 +41,7 @@ export function TileFields({ layer: l, about, job, listed, painting, onPattern, 
       <Row label="and at most"><NumberInput label="Rows move at most" min={p.least * 100} max={50} unit="%" value={p.most * 100} onChange={n => onChange({ pattern: { ...p, most: n / 100 } })} /></Row>
       <button onClick={() => onChange({ pattern: { ...p, seed: (p.seed + 1) % 1e6 } })}>Move the rows another way</button></>}
     {p.type === 'chevron' && <Row label="Angle of the ends"><NumberInput label="Angle of the ends" min={15} max={65} unit="°" value={p.angleDeg} onChange={angleDeg => onChange({ pattern: { ...p, angleDeg } })} /></Row>}
-    <Row label={p.type === 'courses' ? 'Row 1' : p.type === 'cubes' ? 'Top of the cube' : others.length ? 'Main tile' : 'Tile'}><Choice label="Tile" value={l.material} options={fitting(material => ({ material }))} onChange={material => set({ material, ...others.length ? {} : likeSheet(find(material)) })} /></Row>
+    <Row label={p.type === 'courses' ? 'Row 1' : p.type === 'cubes' ? 'Top of the cube' : p.type === 'star-cross' ? 'Star' : others.length ? 'Main tile' : 'Tile'}><Choice label="Tile" value={l.material} options={fitting(material => ({ material }))} onChange={material => set({ material, ...others.length ? {} : likeSheet(find(material)) })} /></Row>
     {others.map((id, i) => <Row key={i} label={roleWords(p)[i]}><Choice label={roleWords(p)[i]} value={id} options={fitting(m => inRole(i, m))} onChange={m => set(inRole(i, m))} /></Row>)}
     {p.type === 'courses' && <span className="order">
       <button disabled={others.length >= most} onClick={() => onChange({ pattern: { ...p, others: [...others, others.at(-1)!] } })}>Add a row</button>

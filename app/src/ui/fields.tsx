@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { bounds, type Point, type Ring } from '../core/geometry.ts';
 import { circle, type Round } from '../core/round.ts';
 import { formatArea, formatLength, parseArea, parseLength, parseVolume, tidy, type Units } from '../core/units.ts';
@@ -11,19 +11,20 @@ function Typed<T>({ value, show, read, onChange, label, hint = 'Not understood. 
   value: T; show: (v: T) => string; read: (text: string) => T | undefined; onChange: (v: T) => void; label: string; hint?: string; placeholder?: string;
 }) {
   const shown = show(value);
-  const [text, setText] = useState(shown), [bad, setBad] = useState(false);
-  useEffect(() => { setText(shown); setBad(false); }, [shown]);
+  const [text, setText] = useState(shown), [bad, setBad] = useState(false), before = useRef<string | null>(null); // what stood there when the user began to type
+  useEffect(() => { before.current = null; setText(shown); setBad(false); }, [shown]);
   const commit = () => {
-    if (text === shown) { setBad(false); return; } // untouched: keep the exact stored value, not the rounded text
+    // Untouched: keep the exact stored value, not the rounded text. When the box has come to stand for something else, what was typed is not for that.
+    if (text === shown || before.current !== shown) { before.current = null; setText(shown); setBad(false); return; }
     const v = read(text);
     if (v === undefined) { setBad(true); return; }
-    setBad(false);
+    setBad(false); before.current = null;
     onChange(v);
     setText(show(v));
   };
   return <input aria-label={label} aria-invalid={bad} title={bad ? hint : undefined} placeholder={placeholder} value={text}
-    onChange={e => setText(e.target.value)} onBlur={commit}
-    onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setText(shown); setBad(false); } }} />;
+    onChange={e => { before.current ??= shown; setText(e.target.value); }} onBlur={commit}
+    onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { before.current = null; setText(shown); setBad(false); } }} />;
 }
 
 export const LengthInput = ({ value, units, onChange, label, min = -Infinity, max = 1e5 }: {

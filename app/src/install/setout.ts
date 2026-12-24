@@ -46,13 +46,13 @@ export function guide(outline: Ring, [x, y]: Point, deg: number): Guide | null {
 }
 
 /** Patterns without a level lowest row to start in. */
-const SCATTERED = ['herringbone', 'double-herringbone', 'basketweave-dot', 'pinwheel', 'windmill', 'four-sizes', 'cubes'];
+const SCATTERED = ['herringbone', 'double-herringbone', 'basketweave-dot', 'pinwheel', 'windmill', 'four-sizes', 'cubes', 'star-cross'];
 const mid = (r: Ring): Point => { const b = bounds([r]); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; };
 /** The first tile of a field: on a wall, in the lowest row of whole tiles, nearest its middle; otherwise the whole tile nearest the middle.
  *  Null when nothing is laid. */
 export function setOut(surface: Surface, { layer, pieces, sheets }: LayerPieces): SetOut | null {
   if (!pieces.length) return null;
-  const { rotationDeg, pattern } = layer as FieldLayer, starts = new Map((sheets ?? []).flatMap(s => s.whole ? [[s.first!, s] as const] : [])), others = othersOf(pattern), main = pieces.filter(p => !others.includes(p.material.id)), own = main.length ? main : pieces;
+  const { rotationDeg, pattern } = layer as FieldLayer, starts = new Map((sheets ?? []).flatMap(s => s.whole ? [[s.first!, s] as const] : [])), others = othersOf(pattern), main = pieces.filter(p => !others.includes(p.material.id)), upward = pattern.type === 'triangle' ? main.filter(p => !p.tile.endsWith(':down')) : main, own = upward.length ? upward : pieces;
   const whole = starts.size ? [...starts.keys()] : own.filter(p => !p.cut), list = whole.length ? whole : own;
   const c = mid(pieces.flatMap(p => p.shape.outer)), lowest = whole.length > 0 && Math.abs(surface.place.tiltDeg) >= 45 && rotationDeg % 90 === 0 && !SCATTERED.includes(pattern.type);
   const low = Math.min(...list.map(p => bounds([p.whole]).y0)), row = lowest ? list.filter(p => bounds([p.whole]).y0 < low + 1) : list;

@@ -56,9 +56,9 @@ test('everything that holds, fills and trims the tile is chosen in the app and b
   await page.getByText(/No wet slip resistance \(DCOF\) entered for White gloss 3 x 6/).waitFor();
   await shot(page, 'movement-joint');
   await tab('Buying list');
-  // 96 x 48 in is 32 sq ft less the edge gaps, with 10% about 35: two bags of 20. The 8 ft side takes two pieces of 5 ft, 10 ft at 10.
+  // 96 x 48 in is 32 sq ft less the edge gaps, with 10% about 35: two bags of 20. The 8 ft side takes two pieces of 5 ft, 10 ft at 10. Between them is the box for what is on hand.
   assert.match(await page.locator('tbody tr', { hasText: 'Porch mortar' }).innerText(), /2 bags[\s\S]*\$60\.00/);
-  assert.match(await page.locator('tbody tr', { hasText: 'New trim' }).innerText(), /8\.0 ft\s+2 pieces\s+2 pieces[\s\S]*\$100\.00/);
+  assert.match(await page.locator('tbody tr', { hasText: 'New trim' }).innerText(), /8\.0 ft\s+2 pieces\s+pieces\s+2 pieces[\s\S]*\$100\.00/);
   await shot(page, 'buying-setting');
   await save(page);
   const job = readJob(await stored(page)), [floor] = job.surfaces;

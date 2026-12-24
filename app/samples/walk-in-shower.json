@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -2498,6 +2498,7 @@
     }
   ],
   "stock": [],
+  "onHand": [],
   "clay": {
     "way": "cutters",
     "bed": [

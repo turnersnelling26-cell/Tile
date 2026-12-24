@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 19,
+  "schemaVersion": 20,
   "id": "sample-kitchen-backsplash",
   "name": "Sample: kitchen backsplash",
   "client": "",
@@ -1020,6 +1020,7 @@
     }
   ],
   "stock": [],
+  "onHand": [],
   "clay": {
     "way": "cutters",
     "bed": [
