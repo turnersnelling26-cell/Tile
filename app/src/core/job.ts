@@ -1,8 +1,9 @@
 // The job file: everything a person decided, and nothing that can be worked out from it. Tile pieces, takeoffs and
 // drawings are computed from the job, so they can never disagree with it. See docs/ARCHITECTURE.md.
+import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -82,6 +83,22 @@ const layer = variant({
     groutRecess: num(0, 100),
     origin: point, rotationDeg: num(-360, 360),
   }),
+  /** A drawing cut from several stones by waterjet or by hand. The inlay engine makes the pieces, with its shop rules. */
+  inlay: obj({
+    type: oneOf('inlay'), id, name: str(), surface: id,
+    /** Kept as it was drawn: inches, y down. `scale` 1 is the size it was drawn at. */
+    design: inlayDesign, scale: num(0.02, 50),
+    /** Where the middle of the drawing sits on the surface, and how it is turned. */
+    center: point, rotationDeg: num(-360, 360),
+    /** The material each stone letter of the design is cut from. */
+    stones: list(obj({ code: str(/^[A-Za-z0-9]{1,4}$/), material: id })), grout: id,
+    /** Between its own pieces. Around the outside, the joint of the tile it sits in applies. */
+    joint: num(0, 10),
+    /** The shop's limits: no part narrower than `minWidth`, and no piece longer than `maxPiece` without a seam. */
+    minWidth: num(1, 200), maxPiece: num(20, 3000),
+    /** Gap left at the edge of the surface and around openings. */
+    edgeJoint: num(0, 100), groutRecess: num(0, 100),
+  }),
 });
 
 const place3 = obj({ x: num(-1e6, 1e6), y: num(-1e6, 1e6), z: num(-1e6, 1e6) });
@@ -118,6 +135,10 @@ export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
 export type Pattern = Infer<typeof pattern>;
 export type Layer = Infer<typeof layer>;
+export type FieldLayer = Extract<Layer, { type: 'field' }>;
+export type InlayLayer = Extract<Layer, { type: 'inlay' }>;
+/** Everything a layer is cut from, without the grout. */
+export const cutFrom = (l: Layer): string[] => l.type === 'field' ? [l.material] : [...new Set(l.stones.map(s => s.material))];
 export type View = Infer<typeof view>;
 export type Lighting = Infer<typeof lighting>;
 export type Lamp = Lighting['lamps'][number];
@@ -147,6 +168,7 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
+  if (from === 4) return { ...data, schemaVersion: SCHEMA_VERSION }; // inlay layers are new, and nothing else changed
   if (from !== 1 && from !== 2 && from !== 3) return data;
   let d = { ...data, schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from) };
   if (from === 1) d = { ...d, surfaces: add(d.surfaces, () => ({ color: BARE })), layers: add(d.layers, () => ({ groutRecess: GROUT_RECESS })), views: [], lighting: newLighting() };
@@ -180,10 +202,16 @@ export function checkJob(data: unknown): Job {
   for (const s of job.surfaces) unique(s.openings, `openings of ${s.id}`);
   for (const l of job.layers) {
     if (!surfaces.has(l.surface)) throw new FormatError(`layers.${l.id}: there is no surface "${l.surface}"`);
-    for (const m of [l.material, l.grout]) if (!materials.has(m)) throw new FormatError(`layers.${l.id}: there is no material "${m}"`);
-    const tile = job.materials.find(m => m.id === l.material)!, grout = job.materials.find(m => m.id === l.grout)!;
-    if (tile.type === 'grout') throw new FormatError(`layers.${l.id}: "${tile.name}" is a grout, not a tile`);
+    for (const m of [...cutFrom(l), l.grout]) if (!materials.has(m)) throw new FormatError(`layers.${l.id}: there is no material "${m}"`);
+    const find = (id: string) => job.materials.find(m => m.id === id)!, grout = find(l.grout);
+    for (const m of cutFrom(l).map(find)) if (m.type === 'grout') throw new FormatError(`layers.${l.id}: "${m.name}" is a grout, not a tile`);
     if (grout.type !== 'grout') throw new FormatError(`layers.${l.id}: "${grout.name}" is not a grout`);
+    if (l.type === 'inlay') {
+      for (const m of cutFrom(l).map(find)) if (m.shape !== 'rectangle') throw new FormatError(`layers.${l.id}: "${m.name}" is not a rectangular tile or slab, so inlay cannot be cut from it`);
+      for (const c of stoneCodes(l.design)) if (l.stones.filter(s => s.code === c).length !== 1) throw new FormatError(`layers.${l.id}: stone "${c}" needs one material`);
+      continue;
+    }
+    const tile = find(l.material);
     if ((l.pattern.type === 'hexagon') !== (tile.shape === 'hexagon')) throw new FormatError(`layers.${l.id}: "${tile.name}" does not fit the ${l.pattern.type} pattern`);
   }
   checkSizes(job.materials);

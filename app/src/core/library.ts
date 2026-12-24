@@ -1,6 +1,6 @@
 // The user's own materials, kept between jobs. A job holds a full copy of each material it uses, so opening an old job
 // never depends on the library, and a price changed here does not alter a job already quoted.
-import { checkSizes, materialList, readJob, SCHEMA_VERSION, unique, upgradeMaterials, type Job, type Layer, type Material } from './job.ts';
+import { checkSizes, cutFrom, materialList, readJob, SCHEMA_VERSION, unique, upgradeMaterials, type Job, type Layer, type Material } from './job.ts';
 import { FormatError, obj, oneOf } from './schema.ts';
 import { freshId, PLACEHOLDER } from './starter.ts';
 import { formatArea, type Units } from './units.ts';
@@ -36,12 +36,13 @@ export function merge(list: Material[], more: Material[]): Material[] {
   return [...list, ...add.map(m => list.some(x => x.id === m.id) ? copyOf(m) : m)];
 }
 
-export const usedBy = (job: Job, id: string): Layer[] => job.layers.filter(l => l.material === id || l.grout === id);
+export const usedBy = (job: Job, id: string): Layer[] => job.layers.filter(l => cutFrom(l).includes(id) || l.grout === id);
 
 /** Why a changed material cannot go into the job, in words for the user, or null when it can. */
 export function conflict(job: Job, next: Material): string | null {
   for (const l of job.layers) {
-    const wrong = l.material === next.id ? next.type === 'grout' ? 'uses this as its tile'
+    const wrong = l.type === 'inlay' && cutFrom(l).includes(next.id) ? next.type === 'grout' || next.shape !== 'rectangle' ? 'cuts its inlay from this, which takes a rectangular tile or slab' : null
+      : l.type === 'field' && l.material === next.id ? next.type === 'grout' ? 'uses this as its tile'
       : (l.pattern.type === 'hexagon') !== (next.shape === 'hexagon') ? `lays this in a ${l.pattern.type.replace('-', ' ')} pattern` : null
       : l.grout === next.id && next.type !== 'grout' ? 'uses this as its grout' : null;
     if (wrong) return `“${l.name}” ${wrong}. Give that layer another material first.`;

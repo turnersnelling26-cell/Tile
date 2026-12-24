@@ -1,7 +1,9 @@
 // Things a new job starts with. Generic sizes only: no manufacturer's data. All are marked unverified so the app keeps
 // asking for the real product's measurements.
-import { BARE, GROUT_RECESS, MIN_FALL, newLighting, newPack, plainLook, SCHEMA_VERSION, type Job, type Layer, type Material, type Opening, type Surface } from './job.ts';
-import { rect } from './geometry.ts';
+import { BARE, GROUT_RECESS, MIN_FALL, newLighting, newPack, plainLook, SCHEMA_VERSION, type FieldLayer, type InlayLayer, type Job, type Material, type Opening, type Surface } from './job.ts';
+import { designSize, stoneCodes, type InlayDesign } from './inlayDesign.ts';
+import { MAT } from './inlay-engine.js';
+import { rect, type Point } from './geometry.ts';
 import { inches, type Units } from './units.ts';
 
 export const PLACEHOLDER = 'Placeholder. Measure the real product and check its data sheet.';
@@ -58,7 +60,29 @@ export const newSurface = (id: string, name: string, type: Surface['type'], w: n
 export const newOpening = (id: string, name: string, type: Opening['type'], x: number, y: number, w: number, h: number): Opening =>
   ({ id, name, type, outline: rect(x, y, w, h) });
 
-export const newField = (id: string, name: string, surface: string, material = 'white-gloss-3x6', grout = 'grout-white'): Layer => ({
+export const newField = (id: string, name: string, surface: string, material = 'white-gloss-3x6', grout = 'grout-white'): FieldLayer => ({
   type: 'field', id, name, surface, region: null, material, grout,
   pattern: { type: 'running-bond', offset: 0.5 }, joint: inches(1 / 8), edgeJoint: inches(1 / 8), groutRecess: GROUT_RECESS, origin: [0, 0], rotationDeg: 0,
 });
+
+/** Rock to start from for a stone of the inlay engine: its name and colors, with a generic size. An existing one is used again. */
+function inlayStone(name: string, have: Material[]): Material {
+  const known = Object.hasOwn(MAT, name) ? MAT[name] : null, id = `stone-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`;
+  return have.find(m => m.id === id && m.type !== 'grout' && m.shape === 'rectangle')
+    ?? tile(have.some(m => m.id === id) ? freshId('stone') : id, known?.n ?? name, 12, 12, known?.c ?? '#b9b4aa', 'satin',
+      { type: 'stone', thickness: inches(3 / 8), veins: { amount: known ? 35 : 0, clouds: known ? 20 : 0, spacing: 90, color: known?.v ?? '#8a8d90' } });
+}
+/** An inlay in the middle of an area, shrunk if it has to be to fit in it, and the stones it needs that the job does not have.
+ *  The limits are the inlay project's own shop rules: 1/4 in least width, 12 in longest piece, 1/32 in joints. */
+export function newInlay(id: string, name: string, surface: string, design: InlayDesign, center: Point, room: Point, have: Material[], grout: string): { layer: InlayLayer; materials: Material[] } {
+  const materials: Material[] = [], stones = stoneCodes(design).map(code => {
+    const m = inlayStone(design.stones[code], [...have, ...materials]);
+    if (!have.includes(m) && !materials.includes(m)) materials.push(m);
+    return { code, material: m.id };
+  });
+  const [w, h] = designSize(design).map(inches), fits = Math.min(1, room[0] / w, room[1] / h);
+  return { materials, layer: {
+    type: 'inlay', id, name, surface, design, scale: Math.max(0.02, Math.floor(fits * 100) / 100), center, rotationDeg: 0, stones, grout,
+    joint: inches(1 / 32), minWidth: inches(1 / 4), maxPiece: inches(12), edgeJoint: inches(1 / 8), groutRecess: 0,
+  } };
+}

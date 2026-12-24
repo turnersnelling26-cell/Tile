@@ -28,21 +28,28 @@ export const list = <T>(check: Check<T>, min = 0): Check<T[]> => (v, path) =>
 export const pair = <T>(check: Check<T>): Check<[T, T]> => (v, path) =>
   Array.isArray(v) && v.length === 2 ? [check(v[0], `${path}[0]`), check(v[1], `${path}[1]`)] : fail(path, 'must be a pair');
 
-export const obj = <S extends Record<string, Check<unknown>>>(shape: S): Check<{ [K in keyof S]: Infer<S[K]> }> => (v, path) => {
+/** `extra` holds the fields that may be left out. */
+export const obj = <S extends Record<string, Check<unknown>>, O extends Record<string, Check<unknown>> = {}>(shape: S, extra: O = {} as O): Check<{ [K in keyof S]: Infer<S[K]> } & { [K in keyof O]?: Infer<O[K]> }> => (v, path) => {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return fail(path, 'must be an object');
   const at = (key: string) => path ? `${path}.${key}` : key;
-  for (const key of Object.keys(v)) if (!Object.hasOwn(shape, key)) fail(at(key), 'is not a known field');
+  for (const key of Object.keys(v)) if (!Object.hasOwn(shape, key) && !Object.hasOwn(extra, key)) fail(at(key), 'is not a known field');
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(shape)) {
     if (!Object.hasOwn(v, key)) fail(at(key), 'is missing');
     out[key] = shape[key]((v as Record<string, unknown>)[key], at(key));
   }
-  return out as { [K in keyof S]: Infer<S[K]> };
+  for (const key of Object.keys(extra)) if (Object.hasOwn(v, key)) out[key] = extra[key]((v as Record<string, unknown>)[key], at(key));
+  return out as { [K in keyof S]: Infer<S[K]> } & { [K in keyof O]?: Infer<O[K]> };
 };
 
-/** Picks the checker by the value of `type`. */
-export const variant = <S extends Record<string, Check<unknown>>>(shapes: S): Check<Infer<S[keyof S]>> => (v, path) => {
-  const type = (v as { type?: unknown } | null)?.type;
-  if (typeof type !== 'string' || !Object.hasOwn(shapes, type)) return fail(`${path}.type`, `must be one of ${Object.keys(shapes).join(', ')}`);
+/** Any number of entries, whose names must fit `key`. */
+export const record = <T>(key: RegExp, check: Check<T>): Check<Record<string, T>> => (v, path) =>
+  typeof v !== 'object' || v === null || Array.isArray(v) ? fail(path, 'must be an object')
+    : Object.fromEntries(Object.entries(v).map(([k, x]) => [key.test(k) ? k : fail(path, `"${k}" is not allowed here`), check(x, `${path}.${k}`)]));
+
+/** Picks the checker by the value of `type`, or of another field. */
+export const variant = <S extends Record<string, Check<unknown>>>(shapes: S, field = 'type'): Check<Infer<S[keyof S]>> => (v, path) => {
+  const type = (v as Record<string, unknown> | null)?.[field];
+  if (typeof type !== 'string' || !Object.hasOwn(shapes, type)) return fail(`${path}.${field}`, `must be one of ${Object.keys(shapes).join(', ')}`);
   return shapes[type](v, path) as Infer<S[keyof S]>;
 };

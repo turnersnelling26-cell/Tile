@@ -46,7 +46,7 @@ test('the sample in 3D has exactly the pieces, grout and edge gaps of the drawin
     let filled = 0;
     const layers = layoutSurface(job, s.id).layers;
     assert.equal(layouts.get(s.id)!.layers.length, layers.length);
-    for (const { layer, material, pieces, grouted } of layers) {
+    for (const { layer, depth, pieces, grouted } of layers) {
       const at = `${s.id}/${layer.id}`, tile = mesh(`${at}/tile`), p = tile.geometry.getAttribute('position');
       // The rim of every piece, taken from the finished 3D position back to the surface, is the drawn outline.
       const drawn = new Set(pieces.flatMap(q => [q.shape.outer, ...q.shape.holes].flat().map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)));
@@ -55,7 +55,7 @@ test('the sample in 3D has exactly the pieces, grout and edge gaps of the drawin
       for (let i = 0; i < p.count; i++) {
         corner.fromBufferAttribute(p, i).applyMatrix4(tile.matrixWorld).sub(origin);
         const out = corner.dot(n) * 1000;
-        assert.ok(out > -0.01 && out < material.thickness + 0.01, `${at}: ${out} mm off the wall`);
+        assert.ok(out > -0.01 && out < depth + 0.01, `${at}: ${out} mm off the wall`);
         if (Math.abs(out) < 0.01) seen.add(`${(corner.dot(u) * 1000 + 0).toFixed(1)},${(corner.dot(v) * 1000 + 0).toFixed(1)}`);
       }
       const match = (a: Set<string>, b: Set<string>) => [...a].filter(k => {
@@ -64,9 +64,9 @@ test('the sample in 3D has exactly the pieces, grout and edge gaps of the drawin
       });
       assert.deepEqual(match(drawn, seen), [], `${at}: drawn but not in 3D`);
       assert.deepEqual(match(seen, drawn), [], `${at}: in 3D but not drawn`);
-      const laid = pieces.reduce((t, q) => t + q.area, 0), loss = volume(tile.geometry) / (laid * material.thickness);
+      const laid = pieces.reduce((t, q) => t + q.area, 0), loss = volume(tile.geometry) / (laid * depth);
       assert.ok(loss > 0.97 && loss <= 1.0001, `${at}: tile volume ${loss}`); // a little less, for the eased edges
-      const level = material.thickness - layer.groutRecess;
+      const level = depth - layer.groutRecess;
       near(volume(mesh(`${at}/grout`).geometry), area(grouted) * level, area(grouted) * level * 1e-4, `${at} grout`);
       filled += area(grouted) + volume(mesh(`${at}/edge`)?.geometry ?? solids([], 0, 1)) / level;
     }
@@ -147,7 +147,7 @@ test('light color: daylight at 6500 K is close to white, and lower is warmer', (
 test('a job saved by the first version opens with nothing lost', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v1.json', import.meta.url), 'utf8')), job = readJob(JSON.stringify(old));
   assert.equal(old.schemaVersion, 1);
-  assert.equal(job.schemaVersion, 4);
+  assert.equal(job.schemaVersion, 5);
   assert.equal(job.currency, '$');
   assert.deepEqual(job.layers.map(({ groutRecess, ...l }) => (assert.equal(groutRecess, 1), l)), old.layers);
   assert.deepEqual(job.surfaces.map(({ color, wet, outdoors, ...s }) => (assert.match(color, /^#/), assert.ok(!wet && !outdoors), s)), old.surfaces);

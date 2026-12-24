@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright-core';
-import { writeJob, type Job, type View } from '../src/core/job.ts';
+import { writeJob, type FieldLayer, type Job, type View } from '../src/core/job.ts';
 import { straightOn } from '../src/view/camera.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
 import { app, type } from './browser.ts';
@@ -16,7 +16,7 @@ export function job(): Job {
   const j = backsplash(), [range, side] = j.surfaces;
   j.views = [
     { id: 'field', name: 'Field', ...straightOn(side, 1.2) },
-    { id: 'accent', name: 'Accent', ...straightOn({ ...range, outline: j.layers[1].region! }, 1.2) },
+    { id: 'accent', name: 'Accent', ...straightOn({ ...range, outline: (j.layers[1] as FieldLayer).region! }, 1.2) },
   ];
   return j;
 }

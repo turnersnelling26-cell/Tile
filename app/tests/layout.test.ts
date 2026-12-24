@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Job, Layer, Pattern } from '../src/core/job.ts';
+import type { FieldLayer, Job, Pattern } from '../src/core/job.ts';
 import { area, intersect, offset, poly, rect, union, type Ring } from '../src/core/geometry.ts';
 import { cutToArea, layerAreas, layoutSurface } from '../src/core/layout.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
@@ -9,8 +9,10 @@ import { backsplash } from '../samples/kitchen-backsplash.ts';
 
 const near = (a: number, b: number, tolerance: number, what = '') => assert.ok(Math.abs(a - b) <= tolerance, `${what} ${a} is not ${b}`);
 
-function job(pattern: Pattern, size: [number, number], more: Partial<Layer> = {}, outline: Ring = rect(0, 0, 1000, 700)): Job {
-  const j = newJob('t', 'T', 'mm');
+/** A job with field tile only. */
+type FieldJob = Job & { layers: FieldLayer[] };
+function job(pattern: Pattern, size: [number, number], more: Partial<FieldLayer> = {}, outline: Ring = rect(0, 0, 1000, 700)): FieldJob {
+  const j = newJob('t', 'T', 'mm') as FieldJob;
   j.surfaces = [{ ...newSurface('s', 'S', 'floor', 1, 1), outline }];
   const tile = j.materials.find(m => m.id === (pattern.type === 'hexagon' ? 'white-hex-2' : 'white-gloss-3x6'))!;
   tile.size = size;

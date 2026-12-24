@@ -2,7 +2,7 @@
 // `node samples/walk-in-shower.ts` rewrites walk-in-shower.json. All sizes are made up for the sample.
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { writeJob, type Job, type Layer } from '../src/core/job.ts';
+import { writeJob, type Job, type FieldLayer } from '../src/core/job.ts';
 import { buildShower, newShower } from '../src/core/shower.ts';
 import { LOOKS, newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { inches } from '../src/core/units.ts';
@@ -23,9 +23,9 @@ export function shower(): Job {
   bathroom.place.y = n(-90);
   job.surfaces = [...surfaces, bathroom];
 
-  const lay = (surface: string, more: Partial<Layer>): Layer => ({ ...newField(`${surface}-tile`, 'Tile', surface), grout: 'grout-grey', ...more });
-  const large: Partial<Layer> = { name: 'Marble 12 x 24', material: 'marble-look-12x24', pattern: { type: 'running-bond', offset: 0.5 } };
-  const small: Partial<Layer> = { name: '2 in hexagon', material: 'white-hex-2', pattern: { type: 'hexagon' } };
+  const lay = (surface: string, more: Partial<FieldLayer>): FieldLayer => ({ ...newField(`${surface}-tile`, 'Tile', surface), grout: 'grout-grey', ...more });
+  const large: Partial<FieldLayer> = { name: 'Marble 12 x 24', material: 'marble-look-12x24', pattern: { type: 'running-bond', offset: 0.5 } };
+  const small: Partial<FieldLayer> = { name: '2 in hexagon', material: 'white-hex-2', pattern: { type: 'hexagon' } };
   job.layers = job.surfaces.map(s => s.id.includes('niche') || s.id === 'shower-floor' ? lay(s.id, small)
     // Full tiles start at the top of the bathroom floor, so the rows line up round the corners.
     : s === bathroom ? lay(s.id, { name: 'Charcoal 12 x 24', material: 'charcoal-matte-12x24', grout: 'grout-charcoal', pattern: { type: 'running-bond', offset: 0.333 } })

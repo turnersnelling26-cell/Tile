@@ -16,7 +16,7 @@ fingerprint of the pieces at that moment, so a later change shows up as "changed
 |---|---|---|
 | `surfaces` | Outline, openings (outlets, windows, niches, drains), position in the room, tilt, whether it gets wet or is outdoors | Built |
 | `materials` | Tile, stone, glass, grout: real size, thickness, color, veins, relief, finish, suitability, what a pack holds, price, source, checked or not | Built; trim, mortar and waterproofing are new types to add |
-| `layers` | What is laid on each surface, bottom to top | Field tile built; `mosaic`, `inlay` and `mural` are new layer types |
+| `layers` | What is laid on each surface, bottom to top | Field tile and inlay built; `mosaic` and `mural` are new layer types |
 | `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor | Built |
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
@@ -27,7 +27,7 @@ fingerprint of the pieces at that moment, so a later change shows up as "changed
 saved back with something missing. To change the format, raise `SCHEMA_VERSION`, convert older files in `upgrade`, and
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
-Version 4 added veins and relief to materials, and the least fall.
+Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers.
 
 ### Units and directions
 
@@ -36,7 +36,7 @@ Version 4 added veins and relief to materials, and the least fall.
 - On a surface, x runs right and y runs up, seen from the tiled side. That is the same as `fabrication/`.
 - In the room, z is up. `toRoom` in `core/surface.ts` is the only place that turns surface points into room points. Tilt
   is 0 for a floor and 90 for a plumb wall, so an out-of-plumb wall is simply 89.4. An out-of-square one has its real corners.
-- `inlay/` uses inches with y down. Its converter must be one function, at the boundary, with its own test.
+- `inlay/` uses inches with y down. `fromEngine` in `core/inlay.ts` is the only place that converts it.
 
 ### Layers
 
@@ -51,11 +51,11 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 |---|---|---|
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/shower.ts`, `ui/ShowerForm.tsx` | Flat surfaces and the shower builder built |
 | 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts` | Built for tile, stone, glass and grout |
-| 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/mosaic.ts`, `core/mural.ts` | Field tile built |
+| 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/mosaic.ts`, `core/mural.ts` | Field tile and inlay built |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
-| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability and fall of wet floors built |
-| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx` | Tile and grout for the whole job, in packs and cost, built |
+| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall of wet floors, and inlay pieces too big for their stone built |
+| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx` | Tile, grout and inlay stone (by area) for the whole job, in packs and cost, built |
 | 8. Make it | `make/` for cut lists, DXF, nesting and labels; `fabrication/` for ceramic tooling | Python side built, not connected |
 | 9. Install it | `install/` for elevations, layout lines, templates, maps and sequence | Planned |
 | 10. Share it | `share/` for the presentation and the job package | Planned |
@@ -97,6 +97,21 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - "Checked" needs a source, and is cleared when a size, finish, suitability or pack entry changes.
 - Suitability and what a bag or box yields come only from what the user enters. The app has no such values of its own.
 
+## Inlay
+
+- An inlay layer holds the design exactly as drawn, in the part format of `inlay/docs/part-format.md`, plus its size, place, turn, the
+  material behind each stone letter, and the shop's limits. `core/inlayDesign.ts` checks the format and refuses unknown fields.
+- The pieces come from the inlay project's own engine. `core/inlay-engine.js` is a generated copy of `inlay/engine`: after changing the
+  engine, run `node tools/build-inlay-engine.ts` in `app/`. A test fails when the two differ.
+- **Resizing scales the drawing, not the pieces**, so the shop rules (least width, longest piece, joint) always apply at the size cut.
+  Some of the engine's small tolerances are fixed in inches. The engine cannot do more than 120 in corner to corner.
+- The engine leaves half a joint at the rim. The layer's area is that much smaller than the drawing, so the tile around it stays
+  exactly its own joint away.
+- Detailed designs take about half a second. The result is kept until the size or a shop limit changes; moving and turning are instant.
+- An inlay that runs over the edge of the surface or an opening is trimmed there, after the shop rules. Trimmed pieces are checked again for narrow parts.
+- **Stone is counted by area**: finished, and as the smallest rectangle around each piece. The number of slabs needs nesting (step 8). The width of the cut is not added.
+- The list of designs is read from `inlay/designs` when the app is built, with the owner's ratings shown and never changed.
+
 ## The 3D scene
 
 - The scene is in metres with y up, as three.js expects. `toScene` in `view/camera.ts` is the only conversion.
@@ -109,6 +124,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   never from a maker's pictures. Each tile is cut from the slab at a place and angle of its own, and both halves of a split tile
   match. Everything is in millimetres, so the finer slab used for pictures shows the same veins as the live view.
 - Relief changes how light falls on a face, not its shape: tile edges stay straight, and cuts, lippage and grout take it as flat.
+- Grout set flush is drawn 0.25 mm below the tile faces, because it also lies under the tiles in the scene.
 - A niche whose inside exists as surfaces is drawn from them; otherwise it gets a stand-in.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
 - Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
@@ -120,9 +136,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - **`fabrication/`** keeps its own formats. An exporter writes a layer's region as a design SVG and a project file, both
   in millimetres, and its piece file comes back as pieces of that layer. Its output is compared byte for byte in its tests;
   the app does not change it.
-- **`inlay/engine`** is plain browser script sharing one scope. `inlay/tools/load.js` shows how to load it. An inlay layer
-  will store the design in the inlay part format plus its position, and run `compose` to get pieces, so the shop rules stay
-  in one place. Inlay designs keep their inches; only the resulting pieces are converted.
+- **`inlay/engine`** is plain browser script sharing one scope, and stays that way. The app uses a generated copy (see Inlay above).
 - **`inlay/apps`** stay usable until the app covers what they do, then they are removed.
 
 ## Honesty rules in the code

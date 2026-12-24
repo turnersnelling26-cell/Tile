@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { plainLook, type Job, type Material } from '../core/job.ts';
+import { cutFrom, plainLook, type Job, type Material } from '../core/job.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, usedBy } from '../core/library.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
 import { formatLength, type Units } from '../core/units.ts';
@@ -50,7 +50,7 @@ function describe(m: Material, units: Units, currency: string): string {
 
 /** The job's materials and the user's library side by side, with the chosen material to edit. */
 export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
-  const [id, setId] = useState(job.layers[0]?.material ?? job.materials[0]?.id ?? ''), [library, setLibrary] = useState(loadLibrary), [message, setMessage] = useState('');
+  const [id, setId] = useState((job.layers[0] && cutFrom(job.layers[0])[0]) ?? job.materials[0]?.id ?? ''), [library, setLibrary] = useState(loadLibrary), [message, setMessage] = useState('');
   useEffect(() => onOtherWindow(() => setLibrary(loadLibrary())), []);
   const units = job.units, m = job.materials.find(x => x.id === id), kept = library.materials.find(x => x.id === id);
 

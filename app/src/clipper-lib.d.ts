@@ -1,1 +1,1 @@
-declare module 'clipper-lib'; // it ships no types; geometry.ts is the only file that uses it
+declare module 'clipper-lib'; // it ships no types; only geometry.ts and inlay.ts use it

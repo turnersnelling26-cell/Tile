@@ -1,10 +1,10 @@
 // Builds the one 3D scene that both the live view and the still pictures use, from the same pieces as the drawing.
 // Nothing here needs a browser, so tests can measure it.
 import { BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace } from 'three';
-import type { Job, Layer, Material, Opening, Surface } from '../core/job.ts';
+import { cutFrom, type Job, type Layer, type Material, type Opening, type Surface } from '../core/job.ts';
 import { area, bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly, type Ring } from '../core/geometry.ts';
-import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
-import { tileable, toRoom, type Vec3 } from '../core/surface.ts';
+import { layoutSurface, regionOf, type Piece, type SurfaceLayout } from '../core/layout.ts';
+import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene } from './camera.ts';
 import { daylight, fixtures, windowGlow } from './light.ts';
 import { COARSE, hash, randoms, slabOf, type Skin, type Slab } from './slab.ts';
@@ -14,6 +14,8 @@ import { solids, type Solid } from './solid.ts';
 const ROUGHNESS: Record<Material['finish'], number> = { gloss: 0.06, satin: 0.35, matte: 0.75, textured: 0.95 };
 /** Tile edges are drawn this much rounded (mm), so they catch the light. */
 const EASE = 0.8;
+/** Grout also lies under the tile here, so flush grout is drawn this much lower (mm), or it would show through the faces. */
+const FLUSH = 0.25;
 const SHADES = 16;
 /** Drawn thickness behind the tile (mm). Pictures only: the job does not record how the wall is built. */
 const BEHIND: Record<Surface['type'], number> = { wall: 120, floor: 20, countertop: 30, panel: 12, other: 12 };
@@ -112,7 +114,7 @@ function filling(o: Opening, face: number): { low: number; high: number; color: 
 
 export type Built = { scene: Scene; layouts: Map<string, SurfaceLayout>; /** Surfaces that could not be laid out; the drawing says why. */ failed: string[]; dispose: () => void };
 
-/** Every mesh is named `surface/layer/part` or `surface/part`. `slabPixels` sets how sharp veins and relief are. */
+/** Every mesh is named `surface/layer/part` (for inlay, `surface/layer/tile/stone`) or `surface/part`. `slabPixels` sets how sharp veins and relief are. */
 export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): Built {
   const scene = new Scene(), layouts = new Map<string, SurfaceLayout>(), failed: string[] = [], textures: DataTexture[] = [];
   const put = (name: string, geometry: BufferGeometry, material: MeshPhysicalMaterial, matrix?: Matrix4) => {
@@ -129,23 +131,26 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     const at = placement(s), base = tileable(s);
     let layout: SurfaceLayout | null = null, face = 0;
     try {
-      if (job.layers.some(l => l.surface === s.id && l.region && crossesItself(l.region))) throw new Error('crossed');
+      if (crossed(job, s)) throw new Error('crossed');
       layout = layoutSurface(job, s.id); layouts.set(s.id, layout);
     } catch { failed.push(s.name); }
     put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(s.color, 0.7), at);
 
     const grouted: Poly[] = [];
-    for (const { layer, material: m, pieces, grouted: filled } of layout?.layers ?? []) {
-      face = Math.max(face, m.thickness);
-      const slab = slabOf(m, slabPixels), grout = job.materials.find(x => x.id === layer.grout)!;
-      const look = new MeshPhysicalMaterial({ vertexColors: true, roughness: ROUGHNESS[m.finish] });
-      if (slab.color) textures.push(look.map = skinTexture(slab.color, true));
-      if (slab.relief) { textures.push(look.normalMap = skinTexture(slab.relief, false)); look.normalScale.setScalar(slab.relief.steepest); }
-      put(`${s.id}/${layer.id}/tile`, solids(tileSolids(layer, m, pieces, slab), 0, m.thickness, Math.min(EASE, m.thickness / 4)), look, at);
-      const level = Math.max(0.1, m.thickness - layer.groutRecess);
+    for (const { layer, depth, pieces, grouted: filled } of layout?.layers ?? []) {
+      face = Math.max(face, depth);
+      const find = (id: string) => job.materials.find(x => x.id === id)!, grout = find(layer.grout), all = cutFrom(layer).map(find);
+      for (const m of all) {
+        const own = pieces.filter(p => p.material === m), slab = slabOf(m, slabPixels);
+        const look = new MeshPhysicalMaterial({ vertexColors: true, roughness: ROUGHNESS[m.finish] });
+        if (slab.color) textures.push(look.map = skinTexture(slab.color, true));
+        if (slab.relief) { textures.push(look.normalMap = skinTexture(slab.relief, false)); look.normalScale.setScalar(slab.relief.steepest); }
+        put(`${s.id}/${layer.id}/tile${layer.type === 'inlay' ? `/${m.id}` : ''}`, solids(tileSolids(layer, m, own, slab), 0, m.thickness, Math.min(EASE, m.thickness / 4)), look, at);
+      }
+      const level = Math.max(0.1, Math.min(...all.map(m => m.thickness)) - Math.max(layer.groutRecess, FLUSH));
       put(`${s.id}/${layer.id}/grout`, solids(flat(filled), 0, level), plain(grout.color, 0.95), at);
       // The gap at the edges takes sealant, drawn in the grout's color.
-      const reach = layer.region ? intersect(base, [poly(layer.region)]) : base;
+      const region = regionOf(layer), reach = region ? intersect(base, [poly(region)]) : base;
       const above = layout!.layers.slice(layout!.layers.findIndex(l => l.layer === layer) + 1).flatMap(l => l.grouted);
       // Grown by a hair first, so no sliver is left along the edge of the grout.
       const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005)]);

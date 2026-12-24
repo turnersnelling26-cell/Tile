@@ -67,6 +67,32 @@ export function rotate([x, y]: Point, deg: number, about: Point = [0, 0]): Point
   return [about[0] + dx * c - dy * s, about[1] + dx * s + dy * c];
 }
 
+/** The smallest rectangle, turned any way, that a shape fits in. It starts along its long side. */
+export function smallestRect(r: Ring): Ring {
+  const pts = [...r].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (list: Ring) => list.reduce<Ring>((h, p) => {
+    while (h.length > 1 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
+    return h.push(p), h;
+  }, []).slice(0, -1);
+  const hull = [...half(pts), ...half(pts.reverse())];
+  let best: Ring = hull, least = Infinity;
+  hull.forEach((p, i) => { // one side of it always lies along an edge of the hull
+    const q = hull[(i + 1) % hull.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (!len) return;
+    const c = (q[0] - p[0]) / len, s = (q[1] - p[1]) / len, b = bounds([hull.map(([x, y]) => [x * c + y * s, y * c - x * s])]);
+    const w = b.x1 - b.x0, h = b.y1 - b.y0;
+    if (w * h >= least) return;
+    least = w * h;
+    const corners = rect(b.x0, b.y0, w, h);
+    best = (w >= h ? corners : [...corners.slice(1), corners[0]]).map(([x, y]) => [x * c - y * s, x * s + y * c]);
+  });
+  return best;
+}
+/** Long side, then short side, of a rectangle in any position. */
+export const sides = ([a, b, c]: Ring): [number, number] => {
+  const p = Math.hypot(b[0] - a[0], b[1] - a[1]), q = Math.hypot(c[0] - b[0], c[1] - b[1]);
+  return [Math.max(p, q), Math.min(p, q)];
+};
+
 const cross = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 const onSegment = (a: Point, b: Point, p: Point) =>
   Math.min(a[0], b[0]) <= p[0] && p[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= p[1] && p[1] <= Math.max(a[1], b[1]);

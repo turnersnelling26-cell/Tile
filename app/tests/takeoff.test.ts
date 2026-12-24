@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Job, Layer, Material } from '../src/core/job.ts';
+import type { FieldLayer, Job, Material } from '../src/core/job.ts';
 import { rect } from '../src/core/geometry.ts';
 import { isNarrow, suggestStarts } from '../src/core/checks.ts';
 import { layoutSurface } from '../src/core/layout.ts';
@@ -9,8 +9,10 @@ import { jobTakeoff, takeoff } from '../src/core/takeoff.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
 
 const near = (a: number, b: number, tolerance: number) => assert.ok(Math.abs(a - b) <= tolerance, `${a} is not ${b}`);
-function grid(w: number, h: number, tile: [number, number], more: Partial<Layer> = {}): Job {
-  const j = newJob('t', 'T', 'mm'), m = j.materials[0];
+/** A job with field tile only. */
+type FieldJob = Job & { layers: FieldLayer[] };
+function grid(w: number, h: number, tile: [number, number], more: Partial<FieldLayer> = {}): FieldJob {
+  const j = newJob('t', 'T', 'mm') as FieldJob, m = j.materials[0];
   m.size = tile; m.thickness = 8;
   j.rules = { minPiece: 25, wastePercent: 10, minFall: 2 };
   j.surfaces = [newSurface('s', 'S', 'wall', w, h)];
@@ -77,7 +79,7 @@ test('suggestions work for a turned pattern, hexagons and the sample', () => {
   const h = grid(600, 400, [50, 50], { pattern: { type: 'hexagon' } });
   assert.equal(suggestStarts(h, h.layers[0]).length, 3);
   const b = backsplash();
-  for (const l of b.layers) assert.ok(suggestStarts(b, l)[0].narrow <= layoutSurface(b, l.surface).layers.find(x => x.layer === l)!.pieces.filter(p => isNarrow(p, b.rules.minPiece)).length);
+  for (const l of b.layers as FieldLayer[]) assert.ok(suggestStarts(b, l)[0].narrow <= layoutSurface(b, l.surface).layers.find(x => x.layer === l)!.pieces.filter(p => isNarrow(p, b.rules.minPiece)).length);
 });
 
 /** `grid` with the tile and its grout sold a certain way. */

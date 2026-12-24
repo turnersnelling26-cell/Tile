@@ -17,7 +17,7 @@ const inside = (p: Point, { outer, holes }: Poly) => [outer, ...holes].reduce((y
 /** Pixel positions of joint middles and of the tile 10 mm in from each, for one layer. `shift` moves both, to prove the check can fail. */
 export function samplePoints(job: Job, layerId: string, look: Look, width: number, height: number, shift: Point = [0, 0]): [Point, Point][] {
   const layer = job.layers.find(l => l.id === layerId)!, s = findSurface(job, layer.surface);
-  const { pieces, grouted, material } = layoutSurface(job, s.id).layers.find(l => l.layer.id === layerId)!;
+  const { pieces, grouted, depth } = layoutSurface(job, s.id).layers.find(l => l.layer.id === layerId)!;
   const camera = new PerspectiveCamera();
   aim(camera, look, width / height);
   const pixel = (p: Point, out: number): Point => {
@@ -32,7 +32,7 @@ export function samplePoints(job: Job, layerId: string, look: Look, width: numbe
     const along: Point = [p[0] + (q[0] - p[0]) * 0.31, p[1] + (q[1] - p[1]) * 0.31];
     const joint: Point = [along[0] + nx * layer.joint / 2, along[1] + ny * layer.joint / 2], tile: Point = [along[0] - nx * 10, along[1] - ny * 10];
     if (!grouted.some(g => inside(joint, g)) || pieces.some(k => inside(joint, k.shape)) || !pieces.some(k => inside(tile, k.shape))) return;
-    const pair: [Point, Point] = [pixel(joint, material.thickness - layer.groutRecess), pixel(tile, material.thickness)];
+    const pair: [Point, Point] = [pixel(joint, depth - layer.groutRecess), pixel(tile, depth)];
     if (pair.flat().every(Number.isFinite) && pair.every(([x, y]) => x > 2 && y > 2 && x < width - 2 && y < height - 2)) result.push(pair);
   });
   return result;

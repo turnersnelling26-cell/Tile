@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readJob, writeJob, type Layer } from '../src/core/job.ts';
+import { readJob, writeJob, type FieldLayer, type Layer } from '../src/core/job.ts';
 import { inches } from '../src/core/units.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
 import { app, save, shot, stored, type } from './browser.ts';
@@ -26,7 +26,7 @@ test('a job entered by hand saves, and reopens identically', async () => {
   const text = await stored(page), job = readJob(text), [s] = job.surfaces;
   assert.deepEqual(s.outline, [[0, 0], [3048, 0], [inches(120.125), inches(18.25)], [0, 457.2]]);
   assert.deepEqual(s.openings[0].outline[0], [inches(14.5), inches(7)]);
-  assert.equal(job.layers[0].pattern.type, 'herringbone');
+  assert.equal((job.layers[0] as FieldLayer).pattern.type, 'herringbone');
   assert.equal(job.layers[0].rotationDeg, 45);
 
   await page.reload();

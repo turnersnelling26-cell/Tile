@@ -1,19 +1,20 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as Press } from 'react';
-import type { Job, Surface } from '../core/job.ts';
+import type { InlayLayer, Job, Surface } from '../core/job.ts';
 import { bounds, signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import { inlayOutline } from '../core/inlay.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 
 type View = { x: number; y: number; scale: number }; // the surface point at the middle of the drawing, and pixels per mm
-type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'corner'; index: number } | { kind: 'opening'; id: string; from: Point };
+type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'corner'; index: number } | { kind: 'opening'; id: string; from: Point } | { kind: 'inlay'; layer: InlayLayer; from: Point; to: Point };
 
 const path = (rings: Ring[]) => rings.map(r => 'M' + r.map(p => `${+p[0].toFixed(3)} ${+(-p[1]).toFixed(3)}`).join('L') + 'Z').join('');
-const shapes = (polys: Poly[]) => path(polys.flatMap(p => [p.outer, ...p.holes]));
+export const shapes = (polys: Poly[]) => path(polys.flatMap(p => [p.outer, ...p.holes]));
 
 /** The drawing of one surface. Surface y runs up; the drawing flips it. With no surface, or while tracing, it lets the user draw an outline. */
-export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, onOpening, onDrawn }: {
+export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, onOpening, onInlay, onDrawn }: {
   surface: Surface | null; layout: SurfaceLayout | null; narrow: Piece[]; job: Job; /** Draw an area on top of the surface instead of moving things. */ tracing: boolean;
-  onOutline: (r: Ring) => void; onOpening: (id: string, r: Ring) => void; onDrawn: (r: Ring) => void;
+  onOutline: (r: Ring) => void; onOpening: (id: string, r: Ring) => void; onInlay: (id: string, center: Point) => void; onDrawn: (r: Ring) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState<[number, number]>([0, 0]), [view, setView] = useState<View | null>(null);
@@ -59,7 +60,10 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
     if (!drag) return;
     if (drag.kind === 'pan') setView({ ...drag.view, x: drag.view.x - (e.clientX - drag.from[0]) / drag.view.scale, y: drag.view.y + (e.clientY - drag.from[1]) / drag.view.scale });
     else if (drag.kind === 'corner') setGhost(surface!.outline.map((p, i) => i === drag.index ? snapped(at(e), snap) : p));
-    else {
+    else if (drag.kind === 'inlay') {
+      const p = at(e), [x, y] = drag.layer.center, to = snapped([x + p[0] - drag.from[0], y + p[1] - drag.from[1]], snap);
+      setDrag({ ...drag, to });
+    } else {
       const o = surface!.openings.find(x => x.id === drag.id)!, b = bounds([o.outline]), p = at(e);
       const [x, y] = snapped([b.x0 + p[0] - drag.from[0], b.y0 + p[1] - drag.from[1]], snap);
       setGhost(o.outline.map(q => [tidy(q[0] - b.x0 + x), tidy(q[1] - b.y0 + y)]));
@@ -69,6 +73,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
     // One change per drag, so one undo step.
     if (ghost && drag?.kind === 'corner') onOutline(ghost);
     if (ghost && drag?.kind === 'opening') onOpening(drag.id, ghost);
+    if (drag?.kind === 'inlay' && drag.to.some((n, i) => n !== drag.layer.center[i])) onInlay(drag.layer.id, drag.to);
     setDrag(null); setGhost(null);
   };
   const press = (e: Press) => {
@@ -104,16 +109,19 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
       <path className="substrate" d={path([outline])} />
       {layout && layout.layers.map(l => {
         const grout = job.materials.find(m => m.id === l.layer.grout)!;
-        return <g key={l.layer.id} data-layer={l.layer.id}>
-          {/* Grout first, then every tile as one path: thousands of separate shapes would be slow. */}
+        const inlay = l.layer.type === 'inlay' ? l.layer : null;
+        return <g key={l.layer.id} data-layer={l.layer.id} className={inlay ? 'inlay' : undefined}
+          onPointerDown={inlay && !pen ? e => start(e, { kind: 'inlay', layer: inlay, from: at(e), to: inlay.center }) : undefined}>
+          {/* Grout first, then all tiles of a material as one path: thousands of separate shapes would be slow. */}
           <path fill={grout.color} d={shapes(l.grouted)} />
-          <path className="tiles" fill={l.material.color} fillRule="evenodd" d={shapes(l.pieces.map(p => p.shape))} />
+          {[...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <path key={m.id} className="tiles" data-material={m.id} fill={m.color} fillRule="evenodd" d={shapes(own.map(p => p.shape))} />)}
         </g>;
       })}
       <path className="narrow" strokeWidth={1.5 * px} d={shapes(narrow.map(p => p.shape))} />
       {surface.openings.map(o => <path key={o.id} className="opening" strokeWidth={1.5 * px}
         d={path([drag?.kind === 'opening' && drag.id === o.id && ghost ? ghost : o.outline])} onPointerDown={e => start(e, { kind: 'opening', id: o.id, from: at(e) })}><title>{o.name}</title></path>)}
       <path className="outline" strokeWidth={2 * px} d={path([outline])} />
+      {drag?.kind === 'inlay' && <path className="moving" strokeWidth={2 * px} d={path([inlayOutline({ ...drag.layer, center: drag.to })])} />}
       {outline.map((p, i) => { const q = outline[(i + 1) % outline.length]; return <line key={i} className="edge" x1={p[0]} y1={-p[1]} x2={q[0]} y2={-q[1]} strokeWidth={10 * px} onDoubleClick={e => addCorner(e, i)} />; })}
       {labels(outline, true)}
       {outline.map((p, i) => <circle key={i} className="corner" cx={p[0]} cy={-p[1]} r={5.5 * px} strokeWidth={2 * px} onPointerDown={e => start(e, { kind: 'corner', index: i })} />)}

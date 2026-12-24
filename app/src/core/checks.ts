@@ -1,7 +1,7 @@
 // Looks for pieces that are too narrow to cut or that would look poor, and for a better place to start the pattern.
-import type { Job, Layer, Material } from './job.ts';
-import { area, bounds, offset, rotate, subtract, type Point } from './geometry.ts';
-import { layoutSurface, type Piece } from './layout.ts';
+import { cutFrom, type FieldLayer, type Job, type Layer, type Material } from './job.ts';
+import { area, bounds, offset, rotate, sides, subtract, type Point } from './geometry.ts';
+import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
 import { findSurface } from './surface.ts';
 
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
@@ -12,11 +12,30 @@ export function isNarrow(piece: Piece, width: number): boolean {
   return area(subtract([piece.shape], kept)) > 1;
 }
 
+/** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
+export const narrowPieces = (job: Job, layout: SurfaceLayout): Piece[] => layout.layers.flatMap(({ layer, pieces }) => pieces.filter(p =>
+  layer.type === 'inlay' ? p.thin || isNarrow(p, layer.minWidth) : isNarrow(p, job.rules.minPiece)));
+
+/** Things about an inlay to settle before it is cut, in words for the user. */
+export function inlayProblems(layout: SurfaceLayout): string[] {
+  return layout.layers.flatMap(({ layer, pieces }) => {
+    if (layer.type !== 'inlay') return [];
+    const problems: string[] = [], stones = [...new Set(pieces.map(p => p.material))];
+    for (const m of stones) {
+      const [long, short] = sides([[0, 0], [m.size[0], 0], m.size]);
+      const big = pieces.filter(p => { const [a, b] = sides(p.whole); return p.material === m && (a > long + 0.01 || b > short + 0.01); });
+      if (big.length) problems.push(`${layer.name}: ${big.length === 1 ? '1 piece does' : `${big.length} pieces do`} not fit in one tile of ${m.name}. Use a larger stone, or a smaller largest piece.`);
+    }
+    if (stones.some(m => Math.abs(m.thickness - stones[0].thickness) > 0.01)) problems.push(`${layer.name}: its stones are not all the same thickness, so the faces will not be level unless each is bedded to suit.`);
+    return problems;
+  });
+}
+
 export type Start = { name: string; origin: Point; narrow: number; cuts: number; /** Area of the smallest piece (mm²). */ smallest: number };
 
 /** Tries the pattern centred on a tile and on a joint, each way, and where it is now.
  *  The one with the fewest narrow pieces comes first, so a good start the user already has is not talked down. */
-export function suggestStarts(job: Job, layer: Layer): Start[] {
+export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
   const tile = job.materials.find(m => m.id === layer.material)!, half = layer.joint / 2;
   const b = bounds([layer.region ?? findSurface(job, layer.surface).outline]), centre: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
   const hex = layer.pattern.type === 'hexagon'; // a hexagon's starting point is its middle, not its corner
@@ -42,7 +61,7 @@ const NEEDS = [['floors', 'floors'], ['wetAreas', 'wet areas'], ['exterior', 'ou
 /** Compares where each material is used with what the user entered from its data sheet. It holds no rules of its own. */
 export function suitability(job: Job, surfaceId: string): Suitability[] {
   const s = findSurface(job, surfaceId), needed = { floors: s.type === 'floor', wetAreas: s.wet, exterior: s.outdoors }, found: Suitability[] = [];
-  for (const layer of job.layers.filter(l => l.surface === surfaceId)) for (const id of [layer.material, layer.grout]) {
+  for (const layer of job.layers.filter(l => l.surface === surfaceId)) for (const id of [...cutFrom(layer), layer.grout]) {
     const m = job.materials.find(x => x.id === id)!;
     if (found.some(f => f.material === m)) continue;
     for (const [key, words] of NEEDS) {

@@ -1,0 +1,114 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { InlayLayer, Job, Material, Surface } from '../core/job.ts';
+import { bounds, type Point } from '../core/geometry.ts';
+import { inlayOutline, placeInlay } from '../core/inlay.ts';
+import { MAT, type Fixes } from '../core/inlay-engine.js';
+import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
+import type { LayerPieces } from '../core/layout.ts';
+import { newInlay } from '../core/starter.ts';
+import { formatLength, inches, tidy } from '../core/units.ts';
+import { openText } from './files.ts';
+import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
+import { shapes } from './SurfaceView.tsx';
+
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+/** What the engine changed so the drawing can be cut, in words. */
+function changes(f: Fixes): string {
+  const list = [f.thick && `widened thin ribbons in ${plural(f.thick, 'place')}`, f.tips && `rounded ${plural(f.tips, 'thin tip')}`, f.merged && `joined ${plural(f.merged, 'sliver')} to a neighbor`,
+    f.dropped && `left out ${plural(f.dropped, 'speck')}`, f.seams && `split big pieces with ${plural(f.seams, 'seam')}`].filter(x => x);
+  return list.length ? `So it can be cut, the shop rules ${list.join(', ')}.` : '';
+}
+const middleOf = (s: Surface): Point => { const b = bounds([s.outline]); return [tidy((b.x0 + b.x1) / 2), tidy((b.y0 + b.y1) / 2)]; };
+
+/** The settings that only an inlay has. */
+export function InlayFields({ layer: l, laid, job, surface, listed, onChange }: {
+  layer: InlayLayer; laid: LayerPieces | undefined; job: Job; surface: Surface; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<InlayLayer>) => void;
+}) {
+  const units = job.units, [w, h] = designSize(l.design), stone = job.materials.filter(m => m.type !== 'grout' && m.shape === 'rectangle').map(listed);
+  const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
+    <Row label={label}><LengthInput label={label} units={units} min={min} max={max} value={value} onChange={set} /></Row>;
+  return <>
+    <p className="hint">{l.design.id}: {laid ? `${plural(laid.pieces.length, 'piece')}. ${laid.fixes ? changes(laid.fixes) : ''}` : 'not laid out'}</p>
+    {length('Overall width', tidy(inches(w) * l.scale), 10, 3048, mm => onChange({ scale: Math.min(50, Math.max(0.02, mm / inches(w))) }))}
+    <p className="hint">Height {formatLength(inches(h) * l.scale, units)}.</p>
+    <Row label="Middle, from left"><LengthInput label="Middle across" units={units} value={l.center[0]} onChange={x => onChange({ center: [x, l.center[1]] })} /></Row>
+    <Row label="Middle, from bottom"><LengthInput label="Middle up" units={units} value={l.center[1]} onChange={y => onChange({ center: [l.center[0], y] })} /></Row>
+    <button onClick={() => onChange({ center: middleOf(surface) })}>Center on the surface</button>
+    <Row label="Rotation"><NumberInput label="Rotation" unit="°" value={l.rotationDeg} onChange={rotationDeg => onChange({ rotationDeg })} /></Row>
+    <details open><summary>Stones</summary>{l.stones.map(s => {
+      const name = (code: string) => MAT[l.design.stones[code]]?.n ?? l.design.stones[code] ?? code;
+      // A design can use one stone for several things, such as petals and leaves. Its own letter tells them apart.
+      const drawn = l.stones.some(x => x !== s && name(x.code) === name(s.code)) ? `${name(s.code)}, ${s.code}` : name(s.code);
+      return <Row key={s.code} label={drawn}><Choice label={`Stone for ${drawn}`} value={s.material} options={stone} onChange={material => onChange({ stones: l.stones.map(x => x === s ? { ...s, material } : x) })} /></Row>;
+    })}</details>
+    <Row label="Grout"><Choice label="Grout" value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} /></Row>
+    <details><summary>Shop limits and gaps</summary>
+      {length('Joint inside', l.joint, 0, 10, joint => onChange({ joint }))}
+      {length('Narrowest part', l.minWidth, 1, 200, minWidth => onChange({ minWidth }))}
+      {length('Longest piece', l.maxPiece, 20, 3000, maxPiece => onChange({ maxPiece }))}
+      {length('Edge gap', l.edgeJoint, 0, 100, edgeJoint => onChange({ edgeJoint }))}
+      {length('Grout set back', l.groutRecess, 0, 100, groutRecess => onChange({ groutRecess }))}
+      <p className="hint">These start at the values of the inlay shop rules. Ask the shop that will cut it for theirs.</p>
+    </details>
+    <p className="hint">Unproven until a test piece has been cut and measured.</p>
+  </>;
+}
+
+// The designs and the owner's ratings, read when the list is first opened. A new batch folder shows up by itself.
+const BATCHES = import.meta.glob<string>('../../../inlay/designs/batch-*/candidates.json', { query: '?raw', import: 'default' });
+const RATINGS = import.meta.glob<string>('../../../inlay/designs/batch-*/ratings.json', { query: '?raw', import: 'default' });
+type Group = { name: string; designs: { design: InlayDesign; verdict: string }[] };
+async function loadGroups(): Promise<Group[]> {
+  const groups = await Promise.all(Object.entries(BATCHES).map(async ([path, load]): Promise<Group> => {
+    const rated = RATINGS[path.replace('candidates', 'ratings')], ratings = rated ? JSON.parse(await rated()).ratings ?? {} : {};
+    return { name: /batch-\d+/.exec(path)![0], designs: readDesigns(await load()).map(design => ({ design, verdict: ratings[design.id]?.verdict ?? 'not rated' })) };
+  }));
+  return groups.sort((a, b) => b.name.localeCompare(a.name));
+}
+
+/** The pieces in the design's own colors. */
+function Preview({ design }: { design: InlayDesign }) {
+  const drawn = useMemo(() => {
+    const { layer, materials } = newInlay('preview', '', '', design, [0, 0], [1e6, 1e6], [], ''), b = bounds([inlayOutline(layer)]);
+    try { return { pieces: placeInlay(layer).pieces, b, color: new Map(layer.stones.map(s => [s.code, materials.find(m => m.id === s.material)!.color])) }; } catch { return null; }
+  }, [design]);
+  if (!drawn) return <p className="problem">This design cannot be cut at its own size.</p>;
+  const { b, pieces, color } = drawn;
+  return <svg className="design" role="img" aria-label={`Preview of ${design.id}`} viewBox={`${b.x0} ${-b.y1} ${b.x1 - b.x0} ${b.y1 - b.y0}`}>
+    {[...color].map(([code, fill]) => <path key={code} fill={fill} fillRule="evenodd" d={shapes(pieces.filter(p => p.code === code).map(p => p.shape))} />)}</svg>;
+}
+
+/** Choosing a design to lay: one of the inlay project's, or from a file. */
+export function InlayPicker({ units, onPick, onCancel }: { units: Job['units']; onPick: (d: InlayDesign) => void; onCancel: () => void }) {
+  const [groups, setGroups] = useState<Group[]>([]), [chosen, setChosen] = useState<InlayDesign | null>(null), [error, setError] = useState('');
+  useEffect(() => {
+    let here = true;
+    loadGroups().then(g => { if (here) { setGroups(now => [...now, ...g]); setChosen(now => now ?? g[0]?.designs[0]?.design ?? null); } }, e => { if (here) setError(`The designs could not be read. ${(e as Error).message}`); });
+    return () => { here = false; };
+  }, []);
+  const read = async () => {
+    try {
+      const file = await openText();
+      if (!file) return;
+      const designs = readDesigns(file.text);
+      setError('');
+      setGroups(now => [{ name: `From your file${now.some(g => g.name.startsWith('From')) ? ` ${now.length}` : ''}`, designs: designs.map(design => ({ design, verdict: '' })) }, ...now]);
+      setChosen(designs[0]);
+    } catch (e) { setError(`That file could not be used. ${(e as Error).message}`); }
+  };
+  const all = groups.flatMap(g => g.designs), [w, h] = chosen ? designSize(chosen).map(inches) : [0, 0];
+  return <div className="area">
+    {error && <p className="problem" role="alert">{error}</p>}
+    {!groups.length && !error && <p className="hint">Reading the designs</p>}
+    {chosen && <>
+      <select aria-label="Design" value={all.findIndex(x => x.design === chosen)} onChange={e => setChosen(all[Number(e.target.value)].design)}>
+        {groups.map(g => <optgroup key={g.name} label={g.name}>{g.designs.map(({ design, verdict }) => <option key={design.id} value={all.findIndex(x => x.design === design)}>{design.id}{verdict && ` (${verdict})`}</option>)}</optgroup>)}
+      </select>
+      <Preview design={chosen} />
+      <p className="hint">{formatLength(w, units)} × {formatLength(h, units)}{chosen.request && `. ${chosen.request}`}</p>
+      <button className="main" onClick={() => onPick(chosen)}>Place it</button>
+    </>}
+    <button onClick={read}>Open a design file</button><button onClick={onCancel}>Cancel</button>
+  </div>;
+}
+export { middleOf };
