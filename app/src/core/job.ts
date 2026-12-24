@@ -4,7 +4,7 @@ import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -240,6 +240,9 @@ const offer = obj({
   lines: list(obj({ id, text: str(), amount: num(-1e8, 1e8) })),
 });
 
+/** Stone that is there already, for cutting inlay: tiles, slabs or offcuts, each the largest clean rectangle in it (mm). */
+const stock = obj({ id, material: id, /** Whatever is written on it, or where it lies. */ name: str(), size: pair(positive), count: num(1, 1000) });
+
 const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
   id: str(JOB_ID), name: str(), client: str(), notes: str(),
@@ -256,6 +259,7 @@ const jobShape = obj({
   rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200), jointSpacing: num(100, 1e6), jointSpacingExposed: num(100, 1e6), minDcof: num(0, 2),
     jointPerSpread: num(0, 20), longTile: num(10, 1e5), longOffset: num(0, 0.5), maxStep: num(0, 50) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
+  stock: list(stock),
   views: list(view), lighting,
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
@@ -268,6 +272,7 @@ export type Edge = Infer<typeof edge>;
 export type MovementJoint = Infer<typeof movementJoint>;
 export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
+export type Stock = Infer<typeof stock>;
 export type Pattern = Infer<typeof pattern>;
 export type Layer = Infer<typeof layer>;
 export type FieldLayer = Extract<Layer, { type: 'field' }>;
@@ -348,8 +353,9 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(from)) return data;
-  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from) };
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(from)) return data;
+  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: [] };
+  if (from === 11) return d;
   d.rules = { ...d.rules, ...LEVEL_RULES };
   if (from >= 9) return d; // version 10 added a kind of layer
   return { ...d, layers: add(d.layers, l => l.type === 'border' ? { strip: null } : {}) };
@@ -432,6 +438,13 @@ export function checkJob(data: unknown): Job {
     if ((l.pattern.type === 'hexagon') !== (tile.shape === 'hexagon')) throw new FormatError(`layers.${l.id}: "${tile.name}" does not fit the ${l.pattern.type} pattern`);
   }
   checkSizes(job.materials);
+  unique(job.stock, 'stock');
+  for (const s of job.stock) {
+    const m = job.materials.find(x => x.id === s.material);
+    if (!m) throw new FormatError(`stock.${s.id}: there is no material "${s.material}"`);
+    if (!isTile(m) || m.shape !== 'rectangle') throw new FormatError(`stock.${s.id}: "${m.name}" is not a rectangular tile or slab`);
+    if (!Number.isInteger(s.count)) throw new FormatError(`stock.${s.id}.count: must be a whole number`);
+  }
   unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.offer.lines, 'offer.lines');
   for (const k of ['work', 'lots', 'punch'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');

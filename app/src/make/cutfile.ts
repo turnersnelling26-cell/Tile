@@ -1,6 +1,7 @@
 // Writes cut files: DXF for the machine, SVG to look at or print. Both are in real millimetres, y up on the sheet, face up.
 import { bounds, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
+import { fitArcs } from './arcs.ts';
 import type { TileCut } from './cutlist.ts';
 import { labelPoint, type LayerMap, type StonePlan } from './nest.ts';
 import { FACES, keyWords, patternDrawing, type Pattern } from './sections.ts';
@@ -8,6 +9,9 @@ import { FACES, keyWords, patternDrawing, type Pattern } from './sections.ts';
 /** Space between two sheets in one file (mm). */
 const BETWEEN = 60;
 const RULER = 100;
+/** How far a corner of the drawing may be from the cut in a DXF, where short lines are made into arcs (mm). Between corners it can be twice that,
+ *  an eighth of a 1/32 in joint. */
+export const ARC_OFF = 0.05;
 export type Text = { layer: 'LABEL' | 'NOTE'; at: Point; height: number; text: string; middle: boolean };
 export type Line = { layer: 'SHEET' | 'CUT' | 'NOTE'; ring: Ring; closed: boolean };
 type Page = { lines: Line[]; texts: Text[] };
@@ -24,18 +28,20 @@ export function label(text: string, shape: Poly): Text {
 export const outlines = (layer: Line['layer'], shape: Poly): Line[] => [shape.outer, ...shape.holes].map(ring => ({ layer, ring, closed: true }));
 
 /** All the sheets of one stone, side by side, with what the shop has to know written underneath. */
-function stonePage(job: Job, { material: m, sheet: [w, h], sheets }: StonePlan): Page {
+function stonePage(job: Job, { material: m, sheets }: StonePlan): Page {
   const lines: Line[] = [], texts: Text[] = [];
-  sheets.forEach((placed, i) => {
-    const x = i * (w + BETWEEN), move = (r: Ring): Ring => r.map(([a, b]) => [a + x, b]);
+  let x = 0;
+  sheets.forEach(({ size: [w, h], stock, placed }, i) => {
+    const at = x, move = (r: Ring): Ring => r.map(([a, b]) => [a + at, b]);
     lines.push({ layer: 'SHEET', closed: true, ring: move([[0, 0], [w, 0], [w, h], [0, h]]) });
-    texts.push({ layer: 'NOTE', at: [x, h + 6], height: 8, middle: false, text: `Sheet ${i + 1} of ${sheets.length}` });
+    texts.push({ layer: 'NOTE', at: [at, h + 6], height: 8, middle: false, text: `Sheet ${i + 1} of ${sheets.length}${stock ? `, on hand: ${stock.name}` : ''}, ${fixed(w)} x ${fixed(h)}` });
+    x += w + BETWEEN;
     for (const p of placed) {
       const shape = { outer: move(p.shape.outer), holes: p.shape.holes.map(move) };
       lines.push(...outlines('CUT', shape)); texts.push(label(p.label, shape));
     }
   });
-  const notes = [`${job.name}: ${m.name}`, UNPROVEN, `Millimetres, full size, face up. Sheet ${fixed(w)} x ${fixed(h)}, ${fixed(m.thickness)} thick.`, 'Outlines are the finished size: allow for the width of the cut in the machine.',
+  const notes = [`${job.name}: ${m.name}`, UNPROVEN, `Millimetres, full size, face up. ${fixed(m.thickness)} thick.`, 'Outlines are the finished size: allow for the width of the cut in the machine.',
     ...m.verified ? [] : ['The size of this stone has not been checked against the real tile or slab.'], `Check the scale: this line is ${RULER} mm long.`];
   notes.forEach((text, i) => texts.push({ layer: 'NOTE', at: [0, -16 - i * 12], height: 7, middle: false, text }));
   const y = -16 - notes.length * 12;
@@ -60,7 +66,7 @@ function dxf({ lines, texts }: Page): string {
   g(0, 'SECTION'); g(2, 'ENTITIES');
   for (const { layer, ring, closed } of lines) {
     g(0, 'POLYLINE'); g(8, layer); g(66, '1'); g(10, 0); g(20, 0); g(30, 0); g(70, closed ? '1' : '0');
-    for (const [x, y] of ring) { g(0, 'VERTEX'); g(8, layer); g(10, x); g(20, y); g(30, 0); }
+    for (const { at: [x, y], bulge } of layer === 'CUT' ? fitArcs(ring, ARC_OFF) : ring.map(at => ({ at, bulge: 0 }))) { g(0, 'VERTEX'); g(8, layer); g(10, x); g(20, y); g(30, 0); if (bulge) g(42, bulge.toFixed(9)); }
     g(0, 'SEQEND'); g(8, layer);
   }
   for (const { layer, at: [x, y], height, text, middle } of texts) {

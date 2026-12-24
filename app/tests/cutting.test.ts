@@ -2,19 +2,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { area, bounds, intersect, poly, rect, signedArea, smallestRect, type Ring } from '../src/core/geometry.ts';
+import { area, bounds, intersect, poly, rect, ringArea, signedArea, smallestRect, type Point, type Ring } from '../src/core/geometry.ts';
 import { narrowPieces, inlayProblems } from '../src/core/checks.ts';
-import { writeJob, type Job } from '../src/core/job.ts';
+import { describeChanges } from '../src/core/changes.ts';
+import { conflict, usedBy } from '../src/core/library.ts';
+import { readJob, writeJob, type Job } from '../src/core/job.ts';
 import { layoutSurface, type Piece } from '../src/core/layout.ts';
 import { newOpening, starterMaterials } from '../src/core/starter.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
-import { mapSvg, stoneDxf, stoneSvg } from '../src/make/cutfile.ts';
-import { cutPlan, isWeak, labelPoint, nest, type Numbered } from '../src/make/nest.ts';
+import { buyingCsv } from '../src/install/buying.ts';
+import { fitArcs } from '../src/make/arcs.ts';
+import { ARC_OFF, mapSvg, stoneDxf, stoneSvg } from '../src/make/cutfile.ts';
+import { cutPlan, isWeak, labelPoint, nest, placedOf, toBuy, type Numbered, type StonePlan } from '../src/make/nest.ts';
 import { buildScene } from '../src/view/scene.ts';
 import { entryway } from '../samples/entryway.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
 import { mural } from '../samples/mural-wall.ts';
-import { app, save, shot, type } from './browser.ts';
+import { app, save, shot, stored, type } from './browser.ts';
+import { addStock } from './upgrade.ts';
 
 const near = (a: number, b: number, tolerance: number, what = '') => assert.ok(Math.abs(a - b) <= tolerance, `${what} ${a} is not ${b}`);
 const material = starterMaterials()[0];
@@ -22,14 +27,39 @@ const piece = (label: string, outer: Ring): Numbered => ({ label, limit: 6, piec
 
 test('pieces are arranged as worked out by hand', () => {
   // A 100 x 60 sheet with 5 round the edge leaves 90 x 50. With 2 between pieces, 40 x 20 pieces go two in a row (82) and two
-  // rows deep (42): four on a sheet, and the fifth on the next. A 30 x 6 strip goes in the first row with room: beside the fifth
-  // (40 + 2 + 30 = 72). The next is beside no one (74 + 30 > 90), so it starts a row in the 6 left on the first sheet: 42 + 2 + 6 = 50.
+  // rows deep (42): four on a sheet, and the fifth on the next. Each piece goes where its top is lowest. The two rows leave 6 on the
+  // right (84 to 90) and 6 at the top (44 to 50). A 30 x 6 strip stands on the right, up to 30. The next would reach 62 there, so it lies at the top.
   const five = Array.from({ length: 5 }, (_, i) => piece(`p${i}`, rect(i * 100, 7, 40, 20))), strip = piece('strip', rect(0, 0, 30, 6));
   const { sheets, tooBig } = nest([...five, strip, piece('strip 2', rect(0, 0, 30, 6)), piece('long', rect(0, 0, 91, 5)), piece('deep', rect(0, 0, 60, 51))], [100, 60], 2, 5);
-  assert.deepEqual(sheets.map(s => s.map(p => p.label)), [['p0', 'p1', 'p2', 'p3', 'strip 2'], ['p4', 'strip']]);
+  assert.deepEqual(sheets.map(s => s.placed.map(p => p.label).sort()), [['p0', 'p1', 'p2', 'p3', 'strip', 'strip 2'], ['p4']]);
   assert.deepEqual(tooBig.map(p => p.label).sort(), ['deep', 'long']);
-  const box = (n: number) => { const b = bounds([sheets[0][n].shape.outer]); return [b.x0, b.y0, b.x1, b.y1].map(v => +v.toFixed(6)); };
-  assert.deepEqual([box(0), box(1), box(2), box(4)], [[5, 5, 45, 25], [47, 5, 87, 25], [5, 27, 45, 47], [5, 49, 35, 55]]);
+  const box = (label: string) => { const b = bounds([sheets[0].placed.find(p => p.label === label)!.shape.outer]); return [b.x0, b.y0, b.x1, b.y1].map(v => +v.toFixed(6)); };
+  assert.deepEqual(['p0', 'p1', 'p2', 'strip', 'strip 2'].map(box), [[5, 5, 45, 25], [47, 5, 87, 25], [5, 27, 45, 47], [89, 5, 95, 35], [5, 49, 35, 55]]);
+});
+
+test('shapes go into each other, where their rectangles would not', () => {
+  // Two corners of 60 x 60 with arms 10 wide, and a 46 x 46 square. Rectangles take 60 + 60 + 46 = 166 in a row. Turned corners lie inside one
+  // another, and the square fits between the arms (50 less the gap of 2): all of it on a sheet of 80 x 80, where two rectangles do not fit.
+  const corner: Ring = [[0, 0], [60, 0], [60, 10], [10, 10], [10, 60], [0, 60]], { sheets, tooBig } = nest([piece('a', corner), piece('b', corner), piece('c', rect(0, 0, 46, 46))], [80, 80], 2, 0);
+  assert.deepEqual([sheets.length, tooBig.length, sheets[0].placed.length], [1, 0, 3]);
+  // Two right triangles of 80 x 50 with a gap of 2: side by side as rectangles they are 162 long, turned together about 86.
+  const half: Ring = [[0, 0], [80, 0], [0, 50]];
+  assert.equal(nest([piece('a', half), piece('b', half)], [90, 54], 2, 0).sheets.length, 1);
+});
+
+test('stone on hand is used first, the smallest piece first, and only the rest is bought', () => {
+  // 40 x 20 pieces, no gap, no margin. The 45 x 25 offcuts hold one each and the 50 x 85 slab, turned to 85 x 50, four; a new 100 x 60 sheet
+  // holds seven: 6 lying (2 across, 3 up) leave 20 x 60, where one stands. Of 14 pieces, 2 + 4 are on hand, 7 fill a new sheet and 1 is on another.
+  const have = [{ id: 'slab', material: material.id, name: 'Slab', size: [50, 85] as [number, number], count: 1 }, { id: 'off', material: material.id, name: 'Offcut', size: [25, 45] as [number, number], count: 2 }];
+  const list = Array.from({ length: 14 }, (_, i) => piece(`p${i}`, rect(i * 100, 7, 40, 20))), { sheets, tooBig } = nest(list, [100, 60], 0, 0, have);
+  assert.deepEqual(sheets.map(s => [s.stock?.name ?? null, s.size, s.placed.length]), [['Offcut', [45, 25], 1], ['Offcut', [45, 25], 1], ['Slab', [85, 50], 4], [null, [100, 60], 7], [null, [100, 60], 1]]);
+  assert.deepEqual(tooBig, []);
+  // One sheet and 20 of 60 of the next: 1.33. With 10% waste 1.47, so 2; with 60% 2.13, so 3.
+  const plan = { sheets } as StonePlan;
+  assert.deepEqual([toBuy(plan, 1.1), toBuy(plan, 1.6), toBuy({ sheets: sheets.slice(0, 3) } as StonePlan, 1.1)], [2, 3, 0]);
+  // A piece too long for a new sheet can still come out of a slab on hand.
+  const long = nest([piece('long', rect(0, 0, 150, 10))], [100, 60], 0, 0, [{ ...have[0], size: [160, 20] }]);
+  assert.deepEqual([long.tooBig.length, long.sheets[0].stock?.name], [0, 'Slab']);
 });
 
 /** The least distance from a corner of `a` to an edge of `b`. */
@@ -44,8 +74,8 @@ function sound(job: Job) {
   assert.deepEqual(failed, []);
   const labels = maps.flatMap(m => m.pieces.map(p => p.label));
   assert.equal(new Set(labels).size, labels.length, 'no number is used twice');
-  assert.deepEqual(stones.flatMap(s => [...s.sheets.flat(), ...s.tooBig].map(p => p.label)).sort(), [...labels].sort(), 'every piece is on a sheet or reported');
-  for (const { material, sheets, sheet: [w, h] } of stones) for (const placed of sheets) {
+  assert.deepEqual(stones.flatMap(s => [...placedOf(s), ...s.tooBig].map(p => p.label)).sort(), [...labels].sort(), 'every piece is on a sheet or reported');
+  for (const { material, sheets } of stones) for (const { placed, size: [w, h] } of sheets) {
     const inside = [poly(rect(cutMargin - 0.01, cutMargin - 0.01, w - 2 * cutMargin + 0.02, h - 2 * cutMargin + 0.02))];
     for (const p of placed) {
       assert.equal(p.piece.material, material);
@@ -78,27 +108,62 @@ test('every piece of the entryway and the mural is numbered once, on a sheet, th
 /** Reads a DXF back: closed outlines and texts by layer. */
 function readDxf(text: string) {
   const rows = text.trimEnd().split('\n'), pairs = rows.flatMap((c, i) => i % 2 ? [] : [[Number(c), rows[i + 1]] as [number, string]]);
-  const lines: { layer: string; closed: boolean; ring: Ring }[] = [], texts: { layer: string; text: string; height: number }[] = [];
+  const lines: { layer: string; closed: boolean; ring: Ring; bulges: number[] }[] = [], texts: { layer: string; text: string; height: number }[] = [];
   let kind = '', x = 0;
   for (const [code, value] of pairs) {
-    if (code === 0) { kind = value; if (kind === 'POLYLINE') lines.push({ layer: '', closed: false, ring: [] }); if (kind === 'TEXT') texts.push({ layer: '', text: '', height: 0 }); }
+    if (code === 0) { kind = value; if (kind === 'POLYLINE') lines.push({ layer: '', closed: false, ring: [], bulges: [] }); if (kind === 'TEXT') texts.push({ layer: '', text: '', height: 0 }); }
     else if (kind === 'POLYLINE') { if (code === 8) lines.at(-1)!.layer = value; if (code === 70) lines.at(-1)!.closed = value === '1'; }
-    else if (kind === 'VERTEX') { if (code === 10) x = Number(value); if (code === 20) lines.at(-1)!.ring.push([x, Number(value)]); }
+    else if (kind === 'VERTEX') {
+      if (code === 10) x = Number(value);
+      if (code === 20) { lines.at(-1)!.ring.push([x, Number(value)]); lines.at(-1)!.bulges.push(0); }
+      if (code === 42) lines.at(-1)!.bulges[lines.at(-1)!.bulges.length - 1] = Number(value);
+    }
     else if (kind === 'TEXT') { if (code === 8) texts.at(-1)!.layer = value; if (code === 1) texts.at(-1)!.text = value; if (code === 40) texts.at(-1)!.height = Number(value); }
   }
   return { lines, texts, end: pairs.at(-1) };
 }
 
+/** An outline of lines and arcs as points, 16 to an arc. An arc with bulge b over a chord of 2h stands b * h high in its middle, to the right of
+ *  its way when it turns anticlockwise. */
+const drawn = (at: Ring, bulges: number[]): Ring => at.flatMap((p, i): Ring => {
+  const q = at[(i + 1) % at.length], b = bulges[i];
+  if (!b) return [p];
+  const h = Math.hypot(q[0] - p[0], q[1] - p[1]) / 2, u = [(q[0] - p[0]) / h / 2, (q[1] - p[1]) / h / 2], radius = h * (1 + b * b) / (2 * b), up = radius - b * h; // from the chord to the middle of the circle, to the left
+  const c = [(p[0] + q[0]) / 2 - u[1] * up, (p[1] + q[1]) / 2 + u[0] * up], start = Math.atan2(p[1] - c[1], p[0] - c[0]);
+  return Array.from({ length: 16 }, (_, k): Point => { const a = start + 4 * Math.atan(b) * k / 16; return [c[0] + Math.abs(radius) * Math.cos(a), c[1] + Math.abs(radius) * Math.sin(a)]; });
+});
+/** The furthest any corner of `a` is from the line of `b`. */
+const furthest = (a: Ring, b: Ring) => Math.max(...a.map(p => apart([p], b)));
+
+test('short lines become arcs, close to the drawing', () => {
+  // A slot 100 long with round ends of radius 20: two lines and two half circles, whose bulge is 1.
+  const end = (x: number, from: number): Ring => Array.from({ length: 33 }, (_, i) => { const a = (from + i * 180 / 32) * Math.PI / 180; return [x + 20 * Math.cos(a), 20 * Math.sin(a)]; });
+  const slot = [...end(100, -90), ...end(0, 90)], s = fitArcs(slot, 0.05);
+  assert.deepEqual(s.map(x => Math.abs(+x.bulge.toFixed(4))).sort(), [0, 0, 1, 1]);
+  assert.deepEqual(fitArcs([...slot].reverse(), 0.05).map(x => +x.bulge.toFixed(4)).sort(), [-1, -1, 0, 0], 'the other way round it turns the other way');
+  near(ringArea(drawn(s.map(x => x.at), s.map(x => x.bulge))), 100 * 40 + Math.PI * 400, 10);
+  assert.equal(fitArcs(rect(0, 0, 50, 20), 0.05).length, 4);
+  const pieces = cutPlan(entryway()).maps.flatMap(m => m.pieces), fitted = pieces.map(p => fitArcs(p.piece.shape.outer, ARC_OFF));
+  fitted.forEach((f, i) => {
+    const own = pieces[i].piece.shape.outer, line = drawn(f.map(x => x.at), f.map(x => x.bulge));
+    assert.ok(furthest(own, line) < ARC_OFF + 0.02 && furthest(line, own) < 2 * ARC_OFF + 0.02, pieces[i].label);
+  });
+  const count = (list: unknown[][]) => list.reduce((n, l) => n + l.length, 0);
+  // Most of its lines are about 3 mm long, on curves too tight to be further than this from an arc.
+  assert.ok(count(fitted) < 0.7 * count(pieces.map(p => p.piece.shape.outer)), `${count(fitted)} of ${count(pieces.map(p => p.piece.shape.outer))}`);
+});
+
 test('the DXF holds every outline at full size, its number, and the warning', () => {
   const job = mural(), { stones } = cutPlan(job);
+  assert.match(stones.map(s => stoneDxf(job, s)).join(''), /\n42\n-?0\.\d+\n/); // curves are arcs
   for (const s of stones) {
-    const text = stoneDxf(job, s), { lines, texts, end } = readDxf(text), of = (layer: string) => lines.filter(l => l.layer === layer), placed = s.sheets.flat();
+    const text = stoneDxf(job, s), { lines, texts, end } = readDxf(text), of = (layer: string) => lines.filter(l => l.layer === layer), placed = placedOf(s);
     assert.deepEqual(end, [0, 'EOF']);
     assert.match(text, /^[\x20-\x7e\n]*$/, 'plain text only, for old programs');
     assert.match(text, /\$INSUNITS\n70\n4\n/); // millimetres
     assert.equal(of('CUT').length, placed.reduce((n, p) => n + 1 + p.shape.holes.length, 0));
     assert.ok(of('CUT').every(l => l.closed));
-    near(of('CUT').reduce((a, l) => a + signedArea(l.ring), 0), placed.reduce((a, p) => a + signedArea(p.shape.outer) + p.shape.holes.reduce((h, r) => h + signedArea(r), 0), 0), placed.length * 0.5);
+    near(of('CUT').reduce((a, l) => a + signedArea(drawn(l.ring, l.bulges)), 0), placed.reduce((a, p) => a + signedArea(p.shape.outer) + p.shape.holes.reduce((h, r) => h + signedArea(r), 0), 0), placed.length * 5);
     for (const l of of('SHEET')) { const b = bounds([l.ring]); near(b.x1 - b.x0, 609.6, 0.001); near(b.y1 - b.y0, 609.6, 0.001); }
     assert.equal(of('SHEET').length, s.sheets.length);
     const [ruler] = of('NOTE'); near(Math.hypot(ruler.ring[1][0] - ruler.ring[0][0], ruler.ring[1][1] - ruler.ring[0][1]), 100, 0.001);
@@ -150,7 +215,7 @@ test('the inlay of the entryway has no spurs, and the Drawing and Cutting tabs c
 
 test('the buying list says how many tiles or slabs the arranged pieces take', () => {
   const job = mural(), { stones } = cutPlan(job), { items } = jobTakeoff(job);
-  for (const s of stones) assert.ok(items.find(i => i.material === s.material)!.notes.some(n => n.includes(`take ${s.sheets.length} tiles or slabs of 24 in × 24 in`)), s.material.name);
+  for (const s of stones) assert.ok(items.find(i => i.material === s.material)!.notes.some(n => n.includes(`take ${s.sheets.length} ${s.sheets.length === 1 ? 'tile or slab' : 'tiles or slabs'}. New ones are 24 in × 24 in.`)), s.material.name);
   assert.equal(cutPlan(backsplash()).stones.length, 0, 'plain field tile has no cut files');
 });
 
@@ -193,4 +258,44 @@ test('cut files are made in the real app', async () => {
   await type(page, 'Between pieces', '2');
   await page.waitForFunction(n => document.querySelectorAll('svg.sheet').length > n, before);
   await save(page);
+});
+
+test('stone on hand is entered in the real app, and comes off the buying list', async () => {
+  const page = await app({ acceptDownloads: true });
+  page.setDefaultTimeout(15000);
+  await page.getByRole('button', { name: /mural wall sample/ }).click();
+  await page.getByRole('button', { name: 'Cutting' }).click();
+  await page.getByRole('button', { name: 'Add stone on hand' }).click();
+  await page.getByLabel('Stone on hand 1 material').selectOption({ label: 'Crema Marfil' });
+  await type(page, 'Stone on hand 1 name', 'Shelf B');
+  await type(page, 'Stone on hand 1 width', '48'); await type(page, 'Stone on hand 1 height', '40');
+  const row = page.locator('tr', { hasText: 'Crema Marfil' }).first();
+  await row.getByText('1 on hand').waitFor();
+  await row.getByRole('button', { name: 'Show' }).click();
+  await page.getByText('1: on hand, Shelf B, 48 in × 40 in').waitFor();
+  await shot(page, 'stock');
+  await page.getByRole('button', { name: 'Buying list' }).click();
+  const line = page.locator('tr', { hasText: 'Crema Marfil' });
+  await line.getByText('the pieces take 1 tile or slab, which is on hand').waitFor();
+  await line.getByText('0 tiles or slabs').waitFor(); await line.getByText('$0.00').waitFor();
+  await shot(page, 'stock-buying');
+  await save(page);
+  const saved = readJob(await stored(page)), crema = saved.materials.find(m => m.name === 'Crema Marfil')!;
+  assert.deepEqual(saved.stock, [{ id: 'stock', material: crema.id, name: 'Shelf B', size: [1219.2, 1016], count: 1 }]);
+  const { stones } = sound(saved);
+  assert.match(stoneDxf(saved, stones.find(s => s.material === crema)!), /on hand: Shelf B, 1219\.2 x 1016/);
+  assert.match(buyingCsv(saved), /Crema Marfil.*,0,tiles or slabs,/);
+  // It cannot be taken out of the job while some of it is entered here.
+  assert.deepEqual(usedBy({ ...saved, layers: [] }, crema.id).map(u => u.name), ['stone on hand: Shelf B']);
+});
+
+test('stone on hand is checked, told in the history, and missing from older files', () => {
+  const job: Job = { ...mural(), stock: [{ id: 'a', material: 'stone-crema', name: 'A', size: [500, 400], count: 2 }] }, broken = (patch: object) => () => writeJob({ ...job, stock: [{ ...job.stock[0], ...patch }] });
+  assert.deepEqual(readJob(writeJob(job)), job);
+  assert.throws(broken({ material: 'gone' }), /no material "gone"/); assert.throws(broken({ count: 1.5 }), /whole number/); assert.throws(broken({ size: [0, 5] }), /size/);
+  assert.throws(broken({ material: job.materials.find(m => m.type === 'grout')!.id }), /not a rectangular/);
+  assert.deepEqual(describeChanges(job, { ...job, stock: [{ ...job.stock[0], count: 1 }] }), ['Stone on hand, A: how many 2 → 1']);
+  assert.match(conflict(job, { ...job.materials.find(m => m.id === 'stone-crema')!, shape: 'hexagon' })!, /./);
+  const old = JSON.parse(readFileSync(new URL('./fixtures/job-v11.json', import.meta.url), 'utf8'));
+  assert.equal(old.schemaVersion, 11); assert.deepEqual(readJob(JSON.stringify(old)), addStock(old));
 });

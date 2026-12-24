@@ -37,6 +37,7 @@ const RULES: Fields = {
   jointSpacing: ['most tile without a joint, dry', len], jointSpacingExposed: ['most tile without a joint, wet or outdoors', len], minDcof: ['least wet slip resistance', plain],
   jointPerSpread: ['least joint, as times the difference in size', plain], longTile: ['tile counts as long over', len], longOffset: ['most offset of long tile', v => `${+(v * 100).toFixed(1)}%`], maxStep: ['most step between tiles', len],
 };
+const STOCK: Fields = { name: ['name', text], material: ['material', material], size: ['size', size], count: ['how many', plain] };
 const JOB: Fields = { name: ['name', text], client: ['client', text], notes: ['notes'], units: ['units', plain], currency: ['currency', plain] };
 const OFFER: Fields = { intro: ['introduction'], showPrice: ['shows the price', yes], materials: ['includes materials', yes], markupPercent: ['added to materials', percent], lines: ['lines of the price'] };
 
@@ -74,6 +75,7 @@ export function describeChanges(before: Job, after: Job): string[] {
     if (!same(order(before, after), order(after, before))) out.push(`${s.name}: order of the layers changed`);
   }
   lists(before.materials, after.materials, m => `Material ${m.name}`, (x, y) => fields(`Material ${y.name}`, x, y, MATERIAL));
+  lists(before.stock, after.stock, s => `Stone on hand, ${s.name}`, (x, y) => fields(`Stone on hand, ${y.name}`, x, y, STOCK));
   fields('Limits', before.rules, after.rules, RULES);
   lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));
   if (!same(before.lighting, after.lighting)) out.push('Light in the 3D view: changed');

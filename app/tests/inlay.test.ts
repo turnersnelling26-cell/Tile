@@ -138,30 +138,28 @@ test('the smallest rectangle around a piece is found at any angle', () => {
   }
 });
 
-test('stone is bought by area, and grout fills the joints', () => {
+test('stone is bought in whole tiles, and grout fills the joints', () => {
   const job = floor(simple), nero = job.materials.find(m => m.id === 'stone-nero')!, before = takeoff(job, 's')[1];
   assert.deepEqual([before.tiles, before.order, before.stones.length], [0, 0, 2]);
   // Joints: (8 x 6 less half a joint all round) less the pieces, about 8 in of joint 1/32 in wide, 3/8 in deep, and any seams.
   const joints = area(inlayOf(job).room) - total(inlayOf(job).pieces);
   near(before.groutCm3, joints * 0.375 * IN / 1000, 1e-6);
   near(joints / SQIN, 8 / 32, 0.06);
-  // One blank of 1 31/32 in square: 3.876 sq in; with 10% waste 4.264. At 90 a square foot, 144 of them: 2.66.
+  // One piece of 1 31/32 in square, so one whole tile of 12 x 12 in: a square foot at 90.
   nero.price = { amount: 90, per: 'sqft' };
   let line = jobTakeoff(job).items.find(i => i.material === nero)!;
-  assert.equal(line.unit, 'area');
-  near(line.need / SQIN, 4.264, 0.03);
-  near(line.cost!, 2.66, 0.03);
-  assert.ok(line.used < line.need);
-  // By the tile it cannot be known; by a pack of known area it can.
+  assert.deepEqual([line.unit, line.need, line.cost, line.packs], ['stone', 1, 90, null]);
+  near(line.used / SQIN, 3.876, 0.03);
   nero.price = { amount: 9, per: 'piece' };
-  assert.equal(jobTakeoff(job).items.find(i => i.material === nero)!.cost, null);
-  nero.price = { amount: 9, per: 'pack' }; nero.pack.area = 1000;
-  line = jobTakeoff(job).items.find(i => i.material === nero)!;
-  assert.deepEqual([line.packs, line.cost], [3, 27]); // 2751 mm2
+  assert.equal(jobTakeoff(job).items.find(i => i.material === nero)!.cost, 9);
+  // A box of three is paid for in full, by the box, by the piece and by area. One tile is 92903 mm2, so it takes three packs of 40000.
+  const cost = (per: 'pack' | 'piece' | 'sqft', pieces: number | null, area: number | null) => { nero.price = { amount: 9, per }; nero.pack = { ...nero.pack, pieces, area }; line = jobTakeoff(job).items.find(i => i.material === nero)!; return [line.packs, line.cost]; };
+  assert.deepEqual([cost('pack', 3, null), cost('piece', 3, null), cost('sqft', 3, null)], [[1, 9], [1, 27], [1, 27]]);
+  assert.deepEqual(cost('pack', null, 40000), [3, 27]);
   // The same stone also used as field tile gets a second line, counted in tiles.
   job.materials.push({ ...nero, id: 'x' });
   (job.layers[0] as any).material = 'stone-nero';
-  assert.deepEqual(jobTakeoff(job).items.filter(i => i.material.id === 'stone-nero').map(i => i.unit), ['tiles', 'area']);
+  assert.deepEqual(jobTakeoff(job).items.filter(i => i.material.id === 'stone-nero').map(i => i.unit), ['tiles', 'stone']);
 });
 
 test('stone that is too small, of mixed thickness or unsuitable is reported', () => {

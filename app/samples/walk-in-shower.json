@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 11,
+  "schemaVersion": 12,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -1983,6 +1983,7 @@
       "rotationDeg": 0
     }
   ],
+  "stock": [],
   "views": [
     {
       "id": "entrance",

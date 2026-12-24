@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 11,
+  "schemaVersion": 12,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -1847,6 +1847,7 @@
       "groutRecess": 0
     }
   ],
+  "stock": [],
   "views": [
     {
       "id": "door",

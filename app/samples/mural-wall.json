@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 11,
+  "schemaVersion": 12,
   "id": "sample-mural-wall",
   "name": "Sample: mural wall",
   "client": "",
@@ -18252,6 +18252,7 @@
       "groutRecess": 0
     }
   ],
+  "stock": [],
   "views": [
     {
       "id": "front",

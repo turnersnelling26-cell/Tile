@@ -17,7 +17,7 @@ const ROLES = Object.entries(ROLE_WORDS) as [Approval['role'], string][];
 
 /** What the client gets to see and agrees to: the presentation, approvals, and the history of the job. */
 export function ClientView({ job, history, onEdit }: { job: Job; history: Job['history']; onEdit: (patch: Partial<Job>) => void }) {
-  const design = [job.surfaces, job.materials, job.layers, job.rules, job.units];
+  const design = [job.surfaces, job.materials, job.layers, job.stock, job.rules, job.units];
   const list = useMemo(() => sheets(job), design), marks = useMemo(() => jobMarks(job), design);
   const html = useMemo(() => presentationHtml(job, todayWords(), list), [job, list]);
   const now = sceneMark(job), offer = job.offer, setOffer = (patch: Partial<Offer>) => onEdit({ offer: { ...offer, ...patch } });

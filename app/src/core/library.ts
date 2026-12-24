@@ -37,9 +37,9 @@ export function merge(list: Material[], more: Material[]): Material[] {
   return [...list, ...add.map(m => list.some(x => x.id === m.id) ? copyOf(m) : m)];
 }
 
-/** The layers and surfaces that use a material. */
+/** The layers, surfaces and stone on hand that use a material. */
 export const usedBy = (job: Job, id: string): { id: string; name: string }[] => [...job.layers.filter(l => cutFrom(l).includes(id) || l.grout === id || l.mortar === id),
-  ...job.surfaces.filter(s => s.waterproofing === id || s.movementJoints.some(j => j.sealant === id) || s.edges.some(e => e.sealant === id || e.strips.includes(id)))];
+  ...job.surfaces.filter(s => s.waterproofing === id || s.movementJoints.some(j => j.sealant === id) || s.edges.some(e => e.sealant === id || e.strips.includes(id))), ...job.stock.filter(s => s.material === id).map(s => ({ id: s.id, name: `stone on hand: ${s.name}` }))];
 
 /** Why a changed material cannot go into the job, in words for the user, or null when it can. */
 export function conflict(job: Job, next: Material): string | null {
@@ -50,6 +50,7 @@ export function conflict(job: Job, next: Material): string | null {
       : l.grout === next.id && next.type !== 'grout' ? 'uses this as its grout' : null;
     if (wrong) return `“${l.name}” ${wrong}. Give that layer another material first.`;
   }
+  if (job.stock.some(s => s.material === next.id) && (!isTile(next) || next.shape !== 'rectangle')) return 'Some of this is entered as stone on hand, which has to be a rectangular tile or slab. Take that out under Cutting first.';
   // Only tiles can change into another kind of thing, so this is a product from the library under the same id.
   const now = job.materials.find(m => m.id === next.id);
   if (now && !isTile(now) && now.type !== next.type && usedBy(job, next.id).length) return `${usedBy(job, next.id).map(u => `“${u.name}”`).join(', ')} uses this as ${now.type}. Take it off there first.`;

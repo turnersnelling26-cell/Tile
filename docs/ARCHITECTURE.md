@@ -20,7 +20,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor, space between pieces on a slab, most tile without a movement joint, least wet DCOF, and those for even joints and level faces | Built |
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
-| `stock` | Slabs and boxes on hand | Planned |
+| `stock` | Tiles, slabs and offcuts on hand for cutting inlay, each with its own size | Built. Boxes of field tile on hand are planned |
 | `approvals`, `history` | Who agreed to which surfaces and when, with the job as it was; what changed at each save | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
 | `site` | Sizes measured on site, work done, lots used, punch list | Built |
@@ -59,8 +59,8 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), joints and level faces (`core/level.ts`), rows that meet at corners (`core/courses.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
-| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (by area), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
-| 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
+| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (whole tiles or slabs, less what is on hand), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
+| 8. Make it | `make/nest.ts`, `make/pack.ts`, `make/arcs.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: fitted together on stone on hand and new tiles or slabs, DXF with arcs, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
 | 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
 | 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
 
@@ -205,13 +205,20 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 
 ## Cut files
 
-- `make/nest.ts` numbers every inlay piece in the job and arranges the pieces of each stone on tiles or slabs of its entered size, in simple
-  rows. Pieces are turned but never flipped, and vein direction is ignored. A shop's own software will usually fit more on a slab.
+- `make/nest.ts` numbers every inlay piece in the job and arranges the pieces of each stone: first on the stone on hand (`stock`), the smallest
+  first, then on new tiles or slabs of its entered size. Pieces are turned but never flipped, and vein direction is ignored.
+- `make/pack.ts` fits them together by their outlines, on a grid of about 1 mm for a tile and 4 mm for a slab. A piece takes every cell it touches
+  and blocks every cell within the gap, so rounding can only make the gap wider. Each piece goes, in the best of 8 turns, where its top is lowest. It is done twice, the
+  largest first and the widest first; ten other orders saved no sheet in the samples. Holes in pieces stay empty. The entryway takes 17 tiles
+  instead of the 22 of the simple rows used before, and the mural 19 instead of 23. A shop's own software may fit more.
+- Two pieces can share a curve, which a straight saw cannot follow. The Cutting tab says so.
+- **Buying:** inlay stone is bought in whole tiles or slabs. Waste is added to the sheets used, the last one counted as far up as its pieces reach, and then rounded up.
 - Numbers are a letter for the layer, then the piece: `A-12`, or `A-2.3.12` for side 2, repeat 3 of a border, or `A-C1.12` for its first corner.
   The numbered map of each layer is at full size and uses the same numbers. Changing the design changes them, so files and maps
   must come from the same version of a job.
 - Files are in millimetres, face up, with outlines at the finished size: the machine allows for the width of the cut. Each holds a 100 mm line
-  to check the scale, and says that it is unproven. The DXF is R12, the same kind as `fabrication/` writes, whose reader reads it.
+  to check the scale, and says that it is unproven. The DXF is R12, the same kind as `fabrication/` writes.
+- **Curves** are drawn as many short lines; `make/arcs.ts` makes them into arcs in the DXF where every corner stays within 0.05 mm and every line within 0.1 mm. The SVG keeps the lines.
 - **Thin parts:** the engine shares slivers out so that no piece gets a thin spur, but an opening or an edge that cuts through finished pieces can still leave one. `hasSpur` in `core/inlay.ts` finds them, and the Drawing and Cutting tabs both show them in red.
 - The two starting distances (1/4 in between pieces, 1/2 in at the edge) are our own, not from a shop.
 

@@ -52,7 +52,7 @@ export const newJob = (id: string, name: string, units: Units): Job => ({
   kind: 'tile-job', schemaVersion: SCHEMA_VERSION, id, name, client: '', notes: '', units, currency: '$',
   // Starting values for the user to change, not from any standard.
   rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES, ...SETTING_RULES, ...LEVEL_RULES },
-  surfaces: [], materials: starterMaterials(), layers: [], views: [], lighting: newLighting(), ...newRecords(),
+  surfaces: [], materials: starterMaterials(), layers: [], stock: [], views: [], lighting: newLighting(), ...newRecords(),
 });
 
 export const newSurface = (id: string, name: string, type: Surface['type'], w: number, h: number): Surface => ({

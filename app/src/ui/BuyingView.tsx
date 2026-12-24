@@ -10,7 +10,7 @@ import { print } from './print.ts';
 
 /** What to buy for the whole job, and what it costs at the prices the user entered. */
 export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
-  const { items, total, unpriced, failed, gaps } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.rules, job.units]);
+  const { items, total, unpriced, failed, gaps } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.rules, job.units]);
   if (!items.length && !failed.length) return <p className="empty">Lay some tile first. This list is counted from it.</p>;
   return <div className="buying">
     <h2>To buy for the whole job</h2>
@@ -33,7 +33,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
     <Row label="Currency sign"><TextInput label="Currency" value={job.currency} onChange={c => { if (/^\S{1,4}$/.test(c)) onEdit({ currency: c }); }} /></Row>
     <p className="hint">{LEFT_OUT}</p>
     <p className="hint">Every cut tile is counted whole. Waste is added once per material, so this can be a tile or two under the surfaces added together. Grout and sealant are for joints filled to the back of the tile. Mortar is for the tile and its joints; waterproofing for the surface, without overlaps or what goes up the next one.</p>
-    {items.some(i => i.unit === 'area' && i.material.type === 'stone') && <p className="hint">Inlay: “used” is the finished stone. The next column is the rectangles the pieces are cut from, plus waste, with nothing added for the width of the cut.</p>}
+    {items.some(i => i.unit === 'stone') && <p className="hint">Inlay: “used” is the finished stone. The next column is whole tiles or slabs to buy, as arranged under Cutting, where you can enter stone you already have. A tile or slab is paid for whole, however little of it is used.</p>}
     <p className="hint">Full packs are charged in full when you have entered what a pack holds. Prices by area include the joints. Prices are the ones you entered.</p>
   </div>;
 }

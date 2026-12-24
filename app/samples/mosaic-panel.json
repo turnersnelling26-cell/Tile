@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 11,
+  "schemaVersion": 12,
   "id": "sample-mosaic-panel",
   "name": "Sample: mosaic panel",
   "client": "",
@@ -16032,6 +16032,7 @@
       "groutRecess": 1
     }
   ],
+  "stock": [],
   "views": [
     {
       "id": "front",

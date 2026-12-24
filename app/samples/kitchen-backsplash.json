@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 11,
+  "schemaVersion": 12,
   "id": "sample-kitchen-backsplash",
   "name": "Sample: kitchen backsplash",
   "client": "",
@@ -945,6 +945,7 @@
       "rotationDeg": 0
     }
   ],
+  "stock": [],
   "views": [
     {
       "id": "range",

@@ -39,6 +39,15 @@ export function offset(a: Poly[], distance: number): Poly[] {
   return C.JS.PolyTreeToExPolygons(tree).map((e: { outer: Path; holes: Path[] }) => ({ outer: toRing(e.outer), holes: e.holes.map(toRing) }));
 }
 
+/** Everything within `distance` of an outline, to 0.005 mm. */
+export function halo(r: Ring, distance: number): Ring {
+  if (!distance) return r;
+  const co = new C.ClipperOffset(2, 0.005 * SCALE), out: Path[] = [];
+  co.AddPath(toPath(r), C.JoinType.jtRound, C.EndType.etClosedPolygon);
+  co.Execute(out, distance * SCALE);
+  return out.map(toRing).reduce((a, b) => ringArea(b) > ringArea(a) ? b : a); // the largest is the outside
+}
+
 /** Takes out corners that make no difference of more than `distance`. A ring so small that this would change it stays as it is. */
 export const tidy = (a: Poly[], distance: number): Poly[] => {
   const clean = (r: Ring): Ring => { const c = toRing(C.Clipper.CleanPolygon(toPath(r), distance * SCALE)); return ringArea(c) > 0.9 * ringArea(r) ? c : r; };

@@ -59,7 +59,7 @@ small { display: block; font-size: 12px; } small:not(.caution) { color: var(--so
 table { width: 100%; border-collapse: collapse; margin-bottom: 14px; } th, td { text-align: right; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); } th:first-child, td:first-child { text-align: left; padding-left: 0; } thead th { color: var(--soft); font-weight: 400; }
 .materials .face { display: block; margin: 6px 0 10px; max-width: 100%; box-shadow: 0 0 0 1px #0002; }
 .shower details { border-top: 1px solid var(--line); }
-.sheets { display: flex; flex-wrap: wrap; gap: 10px; } .sheet { width: 260px; } .cut-rules { max-width: 420px; }
+.sheets { display: flex; flex-wrap: wrap; gap: 10px; } .sheet { width: 260px; display: block; } .sheets figure { margin: 0; } .sheets figcaption { color: var(--soft); font-size: 12px; max-width: 260px; } .stock td { text-align: left; padding: 4px 8px 4px 0; } .stock th { text-align: left; } .stock input { width: 100%; } .cut-rules { max-width: 420px; }
 .weak { stroke: #c0392b; }
 .buying small.problem { color: #a5281b; }
 .install { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--paper); } .install .actions { padding: 8px 14px; border-bottom: 1px solid var(--line); } .install iframe { flex: 1; border: 0; width: 100%; background: #fff; }

@@ -166,7 +166,7 @@ test('tiles, corner tiles and stone are counted for the buying list', () => {
   const vine = floor(design('flower-vine')), [, v] = takeoff(vine, 's');
   assert.equal(v.tiles, 0);
   near(v.stones.reduce((s, x) => s + x.area, 0), v.tileArea, 0.01);
-  assert.equal(jobTakeoff(vine).items.filter(i => i.unit === 'area').length, borderStones(design('flower-vine')).size);
+  assert.equal(jobTakeoff(vine).items.filter(i => i.unit === 'stone').length, borderStones(design('flower-vine')).size);
 });
 
 test('a border is saved and read back, checked, and drawn in 3D', () => {
