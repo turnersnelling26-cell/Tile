@@ -1,0 +1,5589 @@
+{
+ "kind": "tile-catalog",
+ "sources": [
+  {
+   "id": "basco-infinity-swing",
+   "title": "Basco Infinity Single Swing specifications, A0041-A0071-A0081 (hosted by The Home Depot)",
+   "url": "https://images.thdstatic.com/catalog/pdfImages/55/555c2b4c-86ec-4212-93c3-a354907d4d45.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "basco-classic-swing",
+   "title": "Basco Classic Single Swing specifications, A0063 (hosted by The Home Depot)",
+   "url": "https://images.homedepot-static.com/catalog/pdfImages/ab/ab80546e-af14-45de-bf15-218deb6209b5.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "basco-deluxe-swing",
+   "title": "Basco Deluxe Single Swing specifications, A001-A002-A005 (hosted by Wayfair)",
+   "url": "https://assets.wfcdn.com/dm/document/8369444d-fe08-43cb-aaff-97175990d020/specifications",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "basco-cantour",
+   "title": "Basco Cantour Adjustable Width specifications, CANA-935 (hosted by The Home Depot)",
+   "url": "https://images.thdstatic.com/catalog/pdfImages/85/85d27fbe-cd68-4fa2-8117-5e336c55dcbc.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "basco-celesta-door",
+   "title": "Basco Celesta Adjustable Width specifications, CELA-935 (hosted by The Home Depot)",
+   "url": "https://images.homedepot-static.com/catalog/pdfImages/5e/5e7b82ad-433a-428b-befa-190c9e0945b1.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "basco-celesta-bypass",
+   "title": "Basco Celesta Bypass Enclosure specifications, A0582-A0583 (hosted by The Home Depot)",
+   "url": "https://images.homedepot-static.com/catalog/pdfImages/08/08899d08-be64-44a0-b188-d43cfa4cfe4a.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "basco-infinity-bypass",
+   "title": "Basco Infinity Bypass Enclosure specifications, A0044-A0054 (hosted by The Home Depot)",
+   "url": "https://images.homedepot-static.com/catalog/pdfImages/e2/e2ae998a-8fd8-4c2f-b00f-59963ae31465.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-encore-spec",
+   "title": "DreamLine Encore SHDR-1660760 model information (hosted by Wayfair)",
+   "url": "https://assets.wfcdn.com/dm/document/a47918a1-66ff-478f-9698-a37b912f50af/specifications",
+   "by": "seller",
+   "dated": "2018",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-encore-manual",
+   "title": "DreamLine Encore shower and tub door installation instructions (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/7a97dca5-3198-478d-936c-17c79d50d87f/64075811.pdf",
+   "by": "seller",
+   "dated": "05/2023",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-encore-kba",
+   "title": "Kitchen and Bath Authority, DreamLine SHDR-1660760 Encore",
+   "url": "https://www.kbauthority.com/dreamline-shdr-1660760-06-encore-56-60-w-x-76-h-frameless-bypass-sliding-shower-door-with-clear-glass-oil-rubbed-bronze.html",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-encore-wusa",
+   "title": "Warehouse USA, DreamLine Encore SHDR-1660760-09",
+   "url": "https://warehouse-usa.com/DreamLine-SHDR-1660760-09-Satin-Black.htm",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-elegance-manual",
+   "title": "DreamLine Elegance/Elegance-LS (Style A) single shower door manual (hosted by The Home Depot)",
+   "url": "https://images.thdstatic.com/catalog/pdfImages/18/18ba701d-2b24-4c8e-8c0b-a185984c4893.pdf",
+   "by": "seller",
+   "dated": "11/2022",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-elegance-kba",
+   "title": "Kitchen and Bath Authority, DreamLine SHDR-41347 Elegance",
+   "url": "https://www.kbauthority.com/dreamline-shdr-41347-elegance-34-to-36-inch-frameless-shower-door.html",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-elegance-wusa",
+   "title": "Warehouse USA, DreamLine Elegance SHDR-4134720-04",
+   "url": "https://warehouse-usa.com/DreamLine-SHDR-4134720-04-Brushed-Nickel.htm",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-unidoor-kba",
+   "title": "Kitchen and Bath Authority, DreamLine SHDR-20307210F Unidoor",
+   "url": "https://www.kbauthority.com/dreamline-shdr-20307210f-01-unidoor-30-w-x-72-h-frameless-hinged-shower-door-clear-glass-chrome.html",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-unidoor-wusa",
+   "title": "Warehouse USA, DreamLine Unidoor SHDR-20307210F-04",
+   "url": "https://warehouse-usa.com/DreamLine-SHDR-20307210F-04-Brushed-Nickel.htm",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-unidoor-manual",
+   "title": "DreamLine Unidoor single shower door manual (hosted by The Home Depot)",
+   "url": "https://images.thdstatic.com/catalog/pdfImages/34/34f7ac37-649a-4f3a-9093-eb9f8586d18a.pdf",
+   "by": "seller",
+   "dated": "10/2016",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-linea-manual",
+   "title": "DreamLine Linea shower panel installation instructions (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/5c74559b-8fdc-4de6-9a24-d45762057c87/62971365.pdf",
+   "by": "seller",
+   "dated": "08/2021",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-linea-kba",
+   "title": "Kitchen and Bath Authority, DreamLine SHDR-3234721 Linea",
+   "url": "https://www.kbauthority.com/dreamline-shdr-3234721-06-linea-single-panel-frameless-shower-screen-34-w-x-72-h-open-entry-design-oil-rubbed-bronze.html",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "dreamline-linea-wusa",
+   "title": "Warehouse USA, DreamLine Linea SHDR-3234721-04",
+   "url": "https://warehouse-usa.com/DreamLine-SHDR-3234721-04-Brushed-Nickel.htm",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "vigo-elan",
+   "title": "VIGO, Elan frameless sliding shower door, 74 in",
+   "url": "https://vigoindustries.com/products/vg6041-74-elan-frameless-sliding-shower-door",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "vigo-elan-guide",
+   "title": "VIGO installation guide for shower enclosure VG06041 (hosted by AJ Madison)",
+   "url": "https://assets.ajmadison.com/ajmadison/itemdocs/VG06041.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "bootz-maui",
+   "title": "Bootz Maui 60 x 30 bathtub specification sheet (hosted by The Home Depot)",
+   "url": "https://images.thdstatic.com/catalog/pdfImages/b4/b4946f8e-8027-43ed-8ffa-eaf728ca387d.pdf",
+   "by": "seller",
+   "dated": "11/11/16",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "bootz-maui-right-gts",
+   "title": "George T. Sanders, Bootz Maui bathtub, right drain",
+   "url": "https://gtsanders.com/Product/BOOTZ23340WHT",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "bootz-maui-left-gts",
+   "title": "George T. Sanders, Bootz Maui bathtub, left drain",
+   "url": "https://gtsanders.com/Product/BOOTZ23341WHT",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "bootz-maui-plus",
+   "title": "Bootz Maui Plus 60 x 32 bathtub specification sheet (hosted by The Home Depot)",
+   "url": "https://images.homedepot-static.com/catalog/pdfImages/e2/e29a4b0a-d80e-4934-b419-c2a22979722c.pdf",
+   "by": "seller",
+   "dated": "SS 5/14",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "american-standard-princeton-pro",
+   "title": "American Standard Princeton Pro above floor rough bathtub, 1392202 / 1393202 (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/9d4453ff-cbef-4fb5-bddd-d366a3b5f1ca/80750209.pdf",
+   "by": "seller",
+   "dated": "v.0925",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "signature-hibiscus",
+   "title": "Signature Hardware Hibiscus oval acrylic freestanding tub, SKU 948057 (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/94bc7c4c-3449-4c18-9485-6f6c8e570aaa/61432377.pdf",
+   "by": "seller",
+   "dated": "02/17/2021",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "american-standard-cadet-3",
+   "title": "American Standard Cadet 3 Right Height elongated complete toilet, 3378.528ST (hosted by The Home Depot)",
+   "url": "https://images.homedepot-static.com/catalog/pdfImages/7b/7bde270b-202b-44c1-9162-af6013fd5571.pdf",
+   "by": "seller",
+   "dated": "10/15",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "american-standard-cadet-3-concealed",
+   "title": "American Standard Cadet 3 Decor concealed trapway toilet, 715AA.001 (hosted by The Home Depot)",
+   "url": "https://images.homedepot-static.com/catalog/pdfImages/89/8984ec4e-8a77-4b9b-86d8-493e0b910fcd.pdf",
+   "by": "seller",
+   "dated": "Rev 6/18",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "toto-drake",
+   "title": "TOTO CST776CSF(G) Drake two-piece toilet specification, SS-02004 (hosted by a dealer service)",
+   "url": "https://dp-assets-new.s3.amazonaws.com/assets/81252549/SpecSheetCST776CSFG.pdf",
+   "by": "seller",
+   "dated": "SS-02004 v.02",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-verticyl",
+   "title": "Kohler Verticyl Rectangle K-2882 specification sheet (hosted by a distributor data service)",
+   "url": "https://assets.unilogcorp.com/267/ITEM/DOC/KohlerK28820_Specification_Sheet.pdf",
+   "by": "seller",
+   "dated": "3-24-2020",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-verticyl-older",
+   "title": "Kohler Verticyl undercounter lavatory K-2882, older sheet (hosted by The Home Depot)",
+   "url": "https://images.homedepot-static.com/catalog/pdfImages/64/6445950b-8ec5-4653-afe0-c8a56c016685.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kraus-kcu-244",
+   "title": "Kraus KCU-244 specification sheet",
+   "url": "https://www.kraususa.com/media/catalog/product/documentation/KCU-244-Spec%20Sheet.pdf",
+   "by": "maker",
+   "dated": "October 25, 2022",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kraus-kcv-150",
+   "title": "Kraus KCV-150 specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/f6879415-be63-48f6-9af7-70c9d36e0e67/65529537.pdf",
+   "by": "seller",
+   "dated": "September 23, 2021",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kraus-khu100-30",
+   "title": "Kraus KHU100-30/18 specification sheet",
+   "url": "https://www.kraususa.com/media/catalog/product/documentation/KHU100-30-18-Spec-Sheet.pdf",
+   "by": "maker",
+   "dated": "February 9, 2024",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kraus-kbu32",
+   "title": "Kraus KBU32/18 specification sheet",
+   "url": "https://www.kraususa.com/media/catalog/product/documentation/KBU32-18-Spec-Sheet.pdf",
+   "by": "maker",
+   "dated": "February 9, 2024",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "delta-grab-contemporary",
+   "title": "Delta Contemporary Bath Safety Collection grab bars, TDS 27732 (hosted by The Home Depot)",
+   "url": "https://images.thdstatic.com/catalog/pdfImages/41/41bddad5-8885-4129-8f1c-03168df0a985.pdf",
+   "by": "seller",
+   "dated": "2015",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "delta-grab-angular",
+   "title": "Delta 41912, 41918, 41924, 41936 grab bar specification (hosted by F.W. Webb)",
+   "url": "https://fwwebbimage.fwwebb.com/ProductInfo/41936-SPEC.pdf",
+   "by": "seller",
+   "dated": "2013",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "fwwebb-41824-ss",
+   "title": "F.W. Webb, Delta 41824-SS grab bar",
+   "url": "https://www.fwwebb.com/product/Delta/BathSafety-Grab-Bar/41824-SS/520995",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "fwwebb-41812",
+   "title": "F.W. Webb, Delta 41812 grab bar",
+   "url": "https://www.fwwebb.com/product/Delta/BathSafety-Grab-Bar/41812/520984",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "fwwebb-41824",
+   "title": "F.W. Webb, Delta 41824 grab bar",
+   "url": "https://www.fwwebb.com/product/Delta/BathSafety-Grab-Bar/41824/520992",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "fwwebb-41836-ss",
+   "title": "F.W. Webb, Delta 41836-SS grab bar",
+   "url": "https://www.fwwebb.com/product/Delta/BathSafety-Grab-Bar/41836-SS/520999",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "fwwebb-41818-cz",
+   "title": "F.W. Webb, Delta 41818-CZ grab bar",
+   "url": "https://www.fwwebb.com/product/Delta/BathSafety-Grab-Bar/41818-CZ/520989",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "fwwebb-41936-rb",
+   "title": "F.W. Webb, Delta 41936-RB grab bar",
+   "url": "https://www.fwwebb.com/product/Delta/BathSafety-Grab-Bar/41936-RB/521014",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "fwwebb-41912-ss",
+   "title": "F.W. Webb, Delta 41912-SS grab bar",
+   "url": "https://www.fwwebb.com/product/Delta/BathSafety-Grab-Bar/41912-SS/521003",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kba-41924",
+   "title": "Kitchen and Bath Authority, Delta 41924 grab bar",
+   "url": "https://www.kbauthority.com/delta-41924-bl-ara-angular-modern-grab-bar-matte-black.html",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  }
+ ],
+ "products": [
+  {
+   "id": "basco-infinity-swing-27-28x72",
+   "maker": "Basco",
+   "name": "Infinity Single Swing A0071-1, 27 to 28 in x 72 in",
+   "kind": "shower-door",
+   "about": "Hinged shower door for a 27 to 28 in finished opening, opening outward, 1/4 in glass.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "1/4” (6.5 mm) thick tempered glass"
+    },
+    {
+     "label": "Adjustment",
+     "value": "1” adjustability for opening width range"
+    },
+    {
+     "label": "Measure",
+     "value": "after walls are finished"
+    },
+    {
+     "label": "Swing",
+     "value": "door swings outward"
+    },
+    {
+     "label": "Hand",
+     "value": "Reversible for left or right installation"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlideXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "A0071-1 27” - 28” 72”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "1/4” (6.5 mm) thick tempered glass available in two options",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "1” adjustability for opening width range",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "*measurements after walls are finished.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "Continuous hinge provides stability & door swings outward",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "Door is reversible for left or right installation",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "A0071-1",
+     "seen": "A0071-1",
+     "name": "All finishes: name one of Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     "1 13/16 in",
+     "72 in"
+    ],
+    "opening": [
+     "27 in",
+     "28 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-infinity-swing-32-33x72",
+   "maker": "Basco",
+   "name": "Infinity Single Swing A0071-6, 32 to 33 in x 72 in",
+   "kind": "shower-door",
+   "about": "Hinged shower door for a 32 to 33 in finished opening, opening outward, 1/4 in glass.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "1/4” (6.5 mm) thick tempered glass"
+    },
+    {
+     "label": "Adjustment",
+     "value": "1” adjustability for opening width range"
+    },
+    {
+     "label": "Measure",
+     "value": "after walls are finished"
+    },
+    {
+     "label": "Swing",
+     "value": "door swings outward"
+    },
+    {
+     "label": "Hand",
+     "value": "Reversible for left or right installation"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlideXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "A0071-6 32” - 33” 72”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "1/4” (6.5 mm) thick tempered glass available in two options",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "1” adjustability for opening width range",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "*measurements after walls are finished.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "Continuous hinge provides stability & door swings outward",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "Door is reversible for left or right installation",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "A0071-6",
+     "seen": "A0071-6",
+     "name": "All finishes: name one of Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     "1 13/16 in",
+     "72 in"
+    ],
+    "opening": [
+     "32 in",
+     "33 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-infinity-swing-33-34x72",
+   "maker": "Basco",
+   "name": "Infinity Single Swing A0071-7, 33 to 34 in x 72 in",
+   "kind": "shower-door",
+   "about": "Hinged shower door for a 33 to 34 in finished opening, opening outward, 1/4 in glass.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "1/4” (6.5 mm) thick tempered glass"
+    },
+    {
+     "label": "Adjustment",
+     "value": "1” adjustability for opening width range"
+    },
+    {
+     "label": "Measure",
+     "value": "after walls are finished"
+    },
+    {
+     "label": "Swing",
+     "value": "door swings outward"
+    },
+    {
+     "label": "Hand",
+     "value": "Reversible for left or right installation"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlideXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "A0071-7 33” - 34” 72”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "1/4” (6.5 mm) thick tempered glass available in two options",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "1” adjustability for opening width range",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "*measurements after walls are finished.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "Continuous hinge provides stability & door swings outward",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "Door is reversible for left or right installation",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-swing",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "A0071-7",
+     "seen": "A0071-7",
+     "name": "All finishes: name one of Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     "1 13/16 in",
+     "72 in"
+    ],
+    "opening": [
+     "33 in",
+     "34 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-classic-swing-32-3-4-34-1-4x66",
+   "maker": "Basco",
+   "name": "Classic Single Swing A0063-7, 32 3/4 to 34 1/4 in x 66 in",
+   "kind": "shower-door",
+   "about": "Pivot shower door for a 32 3/4 to 34 1/4 in finished opening, opening outward, 3/16 in glass.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/16” tempered glass (the sheet adds 6.5 mm, which does not match 3/16”)"
+    },
+    {
+     "label": "Out of level or plumb",
+     "value": "up to 3/8” for level and plumb"
+    },
+    {
+     "label": "Measure",
+     "value": "after walls are finished"
+    },
+    {
+     "label": "Swing",
+     "value": "out-swing only"
+    },
+    {
+     "label": "Hand",
+     "value": "Reversible left or right installation"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), Obscure (OB), AquaGlideXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-classic-swing",
+     "page": "2",
+     "says": "A0063-7 32 3/4” - 34 1/4” 66”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-classic-swing",
+     "page": "2",
+     "says": "3/16” (6.5 mm) thick tempered glass",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-classic-swing",
+     "page": "2",
+     "says": "Easy out-of-square adjustment - up to 3/8” for level and plumb",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-classic-swing",
+     "page": "2",
+     "says": "*Measurements after walls are finished.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-classic-swing",
+     "page": "2",
+     "says": "Pivot hinge with out-swing only",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-classic-swing",
+     "page": "2",
+     "says": "Reversible left or right installation",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-classic-swing",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "A0063-7",
+     "seen": "A0063-7",
+     "name": "All finishes: name one of Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     "1 13/16 in",
+     "66 in"
+    ],
+    "opening": [
+     "32 3/4 in",
+     "34 1/4 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-deluxe-swing-34-1-4-36x70-1-2",
+   "maker": "Basco",
+   "name": "Deluxe Single Swing A005-12, 34 1/4 to 36 in x 70 1/2 in",
+   "kind": "shower-door",
+   "about": "Framed pivot shower door for a 34 1/4 to 36 in finished opening, 3/16 in glass.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/16” tempered glass"
+    },
+    {
+     "label": "Walk-through opening",
+     "value": "31 3/4” - 33 1/2”"
+    },
+    {
+     "label": "Measure",
+     "value": "after walls are finished"
+    },
+    {
+     "label": "Swing",
+     "value": "out-swing only"
+    },
+    {
+     "label": "Hand",
+     "value": "Reversible for left or right installation"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), Obscure (OB), AquaGlideXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-deluxe-swing",
+     "page": "2",
+     "says": "A005-12 34 1/4” - 36” 31 3/4” - 33 1/2” 70 1/2”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-deluxe-swing",
+     "page": "2",
+     "says": "3/16\" Glass",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-deluxe-swing",
+     "page": "2",
+     "says": "A005-12 34 1/4” - 36” 31 3/4” - 33 1/2” 70 1/2”",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-deluxe-swing",
+     "page": "2",
+     "says": "*measurements after walls are finished.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-deluxe-swing",
+     "page": "2",
+     "says": "Pivot hinge with out-swing only",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-deluxe-swing",
+     "page": "2",
+     "says": "Reversible for left or right installation",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-deluxe-swing",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "A005-12",
+     "seen": "A005-12",
+     "name": "All finishes: name one of Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     "1 13/16 in",
+     "70 1/2 in"
+    ],
+    "opening": [
+     "34 1/4 in",
+     "36 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-cantour-42x76",
+   "maker": "Basco",
+   "name": "Cantour door and panel CANA-935-42, 36 1/16 to 42 in x 76 in",
+   "kind": "shower-door",
+   "about": "Pivot door with a fixed panel beside it, for a 36 1/16 to 42 in finished opening.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8” (10 mm) door, 1/2” (12.7 mm) panel"
+    },
+    {
+     "label": "Curb width needed",
+     "value": "Minimum of 3 1/4” threshold required"
+    },
+    {
+     "label": "Door width",
+     "value": "30”"
+    },
+    {
+     "label": "Panel width",
+     "value": "14”"
+    },
+    {
+     "label": "Width adjustment",
+     "value": "up to 6”"
+    },
+    {
+     "label": "Measure",
+     "value": "after walls are finished"
+    },
+    {
+     "label": "Swing",
+     "value": "Outward swing only"
+    },
+    {
+     "label": "Blocking",
+     "value": "2 x 4 blocking is required at the location of any structural member of the unit"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlassXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "CANA-935-42 36 1/16” - 42” 30” 14” 76”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "3/8” (10 mm) thick tempered glass door",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "1/2” (12.7 mm) thick tempered glass panel",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Minimum of 3 1/4” threshold required",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Offset pivot hinge allows for up to 6” of adjustment",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "*Measurements after walls are finished.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Outward swing only",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "blocking is required at the location of any structural member of the unit",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "CANA-935-42 36 1/16” - 42” 30” 14” 76”",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "CANA-935-42",
+     "seen": "CANA-935-42",
+     "name": "All finishes: name one of Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "76 in"
+    ],
+    "opening": [
+     "36 1/16 in",
+     "42 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-cantour-48x76",
+   "maker": "Basco",
+   "name": "Cantour door and panel CANA-935-48, 42 1/16 to 48 in x 76 in",
+   "kind": "shower-door",
+   "about": "Pivot door with a fixed panel beside it, for a 42 1/16 to 48 in finished opening.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8” (10 mm) door, 1/2” (12.7 mm) panel"
+    },
+    {
+     "label": "Curb width needed",
+     "value": "Minimum of 3 1/4” threshold required"
+    },
+    {
+     "label": "Door width",
+     "value": "32”"
+    },
+    {
+     "label": "Panel width",
+     "value": "18”"
+    },
+    {
+     "label": "Width adjustment",
+     "value": "up to 6”"
+    },
+    {
+     "label": "Measure",
+     "value": "after walls are finished"
+    },
+    {
+     "label": "Swing",
+     "value": "Outward swing only"
+    },
+    {
+     "label": "Blocking",
+     "value": "2 x 4 blocking is required at the location of any structural member of the unit"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlassXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "CANA-935-48 42 1/16” - 48” 32” 18” 76”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "3/8” (10 mm) thick tempered glass door",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "1/2” (12.7 mm) thick tempered glass panel",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Minimum of 3 1/4” threshold required",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Offset pivot hinge allows for up to 6” of adjustment",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "*Measurements after walls are finished.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Outward swing only",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "blocking is required at the location of any structural member of the unit",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "CANA-935-48 42 1/16” - 48” 32” 18” 76”",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "CANA-935-48",
+     "seen": "CANA-935-48",
+     "name": "All finishes: name one of Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "76 in"
+    ],
+    "opening": [
+     "42 1/16 in",
+     "48 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-cantour-54x76",
+   "maker": "Basco",
+   "name": "Cantour door and panel CANA-935-54, 48 1/16 to 54 in x 76 in",
+   "kind": "shower-door",
+   "about": "Pivot door with a fixed panel beside it, for a 48 1/16 to 54 in finished opening.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8” (10 mm) door, 1/2” (12.7 mm) panel"
+    },
+    {
+     "label": "Curb width needed",
+     "value": "Minimum of 3 1/4” threshold required"
+    },
+    {
+     "label": "Door width",
+     "value": "30”"
+    },
+    {
+     "label": "Panel width",
+     "value": "26”"
+    },
+    {
+     "label": "Width adjustment",
+     "value": "up to 6”"
+    },
+    {
+     "label": "Measure",
+     "value": "after walls are finished"
+    },
+    {
+     "label": "Swing",
+     "value": "Outward swing only"
+    },
+    {
+     "label": "Support bar",
+     "value": "required on the panel"
+    },
+    {
+     "label": "Blocking",
+     "value": "2 x 4 blocking is required at the location of any structural member of the unit"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlassXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "CANA-935-54** 48 1/16” - 54” 30” 26” 76”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "3/8” (10 mm) thick tempered glass door",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "1/2” (12.7 mm) thick tempered glass panel",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Minimum of 3 1/4” threshold required",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Offset pivot hinge allows for up to 6” of adjustment",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "*Measurements after walls are finished.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Outward swing only",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "blocking is required at the location of any structural member of the unit",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "CANA-935-54** 48 1/16” - 54” 30” 26” 76”",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-cantour",
+     "page": "2",
+     "says": "**Support bar required on the panel.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "CANA-935-54",
+     "seen": "CANA-935-54**",
+     "name": "All finishes: name one of Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "76 in"
+    ],
+    "opening": [
+     "48 1/16 in",
+     "54 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-celesta-door-59x76",
+   "maker": "Basco",
+   "name": "Celesta door and panel CELA-935-59-76, 58 1/16 to 59 in x 76 in",
+   "kind": "shower-door",
+   "about": "Hinged door with a fixed panel beside it, for a 58 1/16 to 59 in finished opening, 3/8 in glass.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8” (10 mm) thick tempered glass"
+    },
+    {
+     "label": "Curb width needed",
+     "value": "Minimum of 2” threshold required"
+    },
+    {
+     "label": "Out of level or plumb",
+     "value": "1” adjustment range provides increased plumb and level tolerance"
+    },
+    {
+     "label": "Panel width",
+     "value": "26”"
+    },
+    {
+     "label": "Measure",
+     "value": "after walls are finished"
+    },
+    {
+     "label": "Swing",
+     "value": "both in and out"
+    },
+    {
+     "label": "Not for",
+     "value": "Not recommended for fiberglass"
+    },
+    {
+     "label": "Blocking",
+     "value": "2 x 4 blocking is required at the location of any structural member of the unit"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlideXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "CELA-935-59-76 58 1/16” - 59” 26” 76”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "3/8” (10 mm) thick tempered glass available in two options",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "Minimum of 2” threshold required.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "1” adjustment range provides increased plumb and level tolerance",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "*Measurements after walls are finished.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "Celesta wall mount hinges, swing both in and out",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "Not recommened for fiberglass.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "blocking is required at the location of any structural member of the unit",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-door",
+     "page": "2",
+     "says": "CELA-935-59-76 58 1/16” - 59” 26” 76”",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "CELA-935-59-76",
+     "seen": "CELA-935-59-76",
+     "name": "All finishes: name one of Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "76 in"
+    ],
+    "opening": [
+     "58 1/16 in",
+     "59 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-celesta-bypass-48x71",
+   "maker": "Basco",
+   "name": "Celesta Bypass A0583-48, 44 to 48 in shower door",
+   "kind": "shower-door",
+   "about": "Two sliding 3/8 in glass doors for a shower with a 44 to 48 in opening.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8” (10 mm) thick tempered glass"
+    },
+    {
+     "label": "Adjustment",
+     "value": "Slotted roller assembly allows for easy out-of-square adjustment; no amount given"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlideXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-celesta-bypass",
+     "page": "2",
+     "says": "A0583-48 44” - 48” 71 1/4”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-celesta-bypass",
+     "page": "2",
+     "says": "3/8” (10 mm) thick tempered glass available in two options",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-bypass",
+     "page": "2",
+     "says": "Slotted roller assembly allows for easy out-of-square adjustment",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-bypass",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "A0583-48",
+     "seen": "A0583-48",
+     "name": "All finishes: name one of Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     "2 3/4 in",
+     "71 1/4 in"
+    ],
+    "opening": [
+     "44 in",
+     "48 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-celesta-bypass-60x58-tub",
+   "maker": "Basco",
+   "name": "Celesta Bypass A0582-60, 56 to 60 in tub door",
+   "kind": "shower-door",
+   "about": "Two sliding 3/8 in glass doors for a tub with a 56 to 60 in opening.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8” (10 mm) thick tempered glass"
+    },
+    {
+     "label": "Adjustment",
+     "value": "Slotted roller assembly allows for easy out-of-square adjustment; no amount given"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlideXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-celesta-bypass",
+     "page": "2",
+     "says": "A0582-60 56” - 60” 58 1/4”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-celesta-bypass",
+     "page": "2",
+     "says": "3/8” (10 mm) thick tempered glass available in two options",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-bypass",
+     "page": "2",
+     "says": "Slotted roller assembly allows for easy out-of-square adjustment",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-celesta-bypass",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "A0582-60",
+     "seen": "A0582-60",
+     "name": "All finishes: name one of Chrome (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     "2 3/4 in",
+     "58 1/4 in"
+    ],
+    "opening": [
+     "56 in",
+     "60 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "basco-infinity-bypass-60x57-tub",
+   "maker": "Basco",
+   "name": "Infinity Bypass A0044-60, 56 to 58 1/2 in tub door",
+   "kind": "shower-door",
+   "about": "Two sliding 1/4 in glass doors for a tub with a 56 to 58 1/2 in opening.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "1/4” (6.5 mm) thick tempered glass"
+    },
+    {
+     "label": "Adjustment",
+     "value": "Slotted roller assembly allows for easy out-of-square adjustment; no amount given"
+    },
+    {
+     "label": "Glass options",
+     "value": "Clear (CL), AquaGlideXP Clear (XP)"
+    },
+    {
+     "label": "Finishes",
+     "value": "Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "basco-infinity-bypass",
+     "page": "2",
+     "says": "A0044-60 56” - 58 1/2” 57”",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "basco-infinity-bypass",
+     "page": "2",
+     "says": "1/4” (6.5 mm) thick tempered glass available in two options",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-bypass",
+     "page": "2",
+     "says": "Slotted roller assembly allows for easy out-of-square adjustment",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "basco-infinity-bypass",
+     "page": "2",
+     "says": "Oil Rubbed Bronze (OR)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "A0044-60",
+     "seen": "A0044-60",
+     "name": "All finishes: name one of Silver (SV), Brushed Nickel (BN), Oil Rubbed Bronze (OR) when ordering",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     "2 21/32 in",
+     "57 in"
+    ],
+    "opening": [
+     "56 in",
+     "58 1/2 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "dreamline-encore-56-60x76",
+   "maker": "DreamLine",
+   "name": "Encore bypass shower door, 56 to 60 in x 76 in",
+   "kind": "shower-door",
+   "about": "Two sliding 5/16 in glass doors for a shower with a 56 to 60 in opening.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "5/16 in. (8mm) thick certified tempered glass, clear"
+    },
+    {
+     "label": "Curb width needed",
+     "value": "2-1/4” minimum threshold"
+    },
+    {
+     "label": "Out of plumb",
+     "value": "up to 3/8 in."
+    },
+    {
+     "label": "Walk-in opening",
+     "value": "23 1/2 - 27 1/2 in."
+    },
+    {
+     "label": "Threshold",
+     "value": "must be level"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "dreamline-encore-kba",
+     "page": "",
+     "says": "Chrome: SHDR-1660760-01",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "dreamline-encore-spec",
+     "page": "1",
+     "says": "A: 56 - 60\" MODEL WIDTH",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "dreamline-encore-spec",
+     "page": "1",
+     "says": "B: 76\" MODEL HEIGHT",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "dreamline-encore-wusa",
+     "page": "",
+     "says": "5/16 in. (8mm) thick certified tempered glass; Glass Type: Clear",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-encore-wusa",
+     "page": "",
+     "says": "Wall profiles accommodate up to 3/8 in. for out-of-plumb (uneven walls)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-encore-wusa",
+     "page": "",
+     "says": "Walk-in Opening: 23 1/2 - 27 1/2 in.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-encore-manual",
+     "page": "3",
+     "says": "2-1/4” minimum threshold",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-encore-manual",
+     "page": "3",
+     "says": "Threshold must be level",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "SHDR-1660760-01",
+     "seen": "Chrome: SHDR-1660760-01",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-1660760-04",
+     "seen": "Brushed Nickel: SHDR-1660760-04",
+     "name": "Brushed Nickel",
+     "color": "#a9a196",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-1660760-06",
+     "seen": "Oil Rubbed Bronze: SHDR-1660760-06",
+     "name": "Oil Rubbed Bronze",
+     "color": "#40322a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-1660760-09",
+     "seen": "Satin Black: SHDR-1660760-09",
+     "name": "Satin Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "76 in"
+    ],
+    "opening": [
+     "56 in",
+     "60 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "dreamline-elegance-34-36x72",
+   "maker": "DreamLine",
+   "name": "Elegance pivot shower door, 34 to 36 in x 72 in",
+   "kind": "shower-door",
+   "about": "Frameless pivot door for a 34 to 36 in opening, 3/8 in glass, with wall profiles that take up uneven walls.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8 in. (10mm) thick certified tempered glass"
+    },
+    {
+     "label": "Out of plumb",
+     "value": "1\" (25.4mm) maximum per side"
+    },
+    {
+     "label": "Walk-in opening",
+     "value": "26 1/2 in."
+    },
+    {
+     "label": "Hand",
+     "value": "Reversible for a right or left door opening"
+    },
+    {
+     "label": "Threshold",
+     "value": "must be level"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "dreamline-elegance-kba",
+     "page": "",
+     "says": "Chrome: SHDR-4134720-01",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "dreamline-elegance-wusa",
+     "page": "",
+     "says": "Model Size: 34 - 36 in. W x 72 in. H",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "dreamline-elegance-wusa",
+     "page": "",
+     "says": "Premium 3/8 in. (10mm) thick certified tempered glass for an upscale look",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-elegance-wusa",
+     "page": "",
+     "says": "Walk-in Opening: 26 1/2 in.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-elegance-wusa",
+     "page": "",
+     "says": "Reversible for a right or left door opening",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-elegance-manual",
+     "page": "5",
+     "says": "1” (25.4mm) maximum out-of-plumb adjustment per side.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-elegance-manual",
+     "page": "5",
+     "says": "Threshold must be level",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "SHDR-4134720-01",
+     "seen": "Chrome: SHDR-4134720-01",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-4134720-04",
+     "seen": "Brushed Nickel: SHDR-4134720-04",
+     "name": "Brushed Nickel",
+     "color": "#a9a196",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-4134720-06",
+     "seen": "Oil rubbed Bronze: SHDR-4134720-06",
+     "name": "Oil rubbed Bronze",
+     "color": "#40322a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "72 in"
+    ],
+    "opening": [
+     "34 in",
+     "36 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "dreamline-unidoor-30x72",
+   "maker": "DreamLine",
+   "name": "Unidoor hinged shower door, 30 in x 72 in",
+   "kind": "shower-door",
+   "about": "Single frameless hinged door for an opening of exactly 30 in, 3/8 in glass; the walls have to be plumb.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8 in. (10mm) thick certified tempered glass"
+    },
+    {
+     "label": "Out of plumb",
+     "value": "NO adjustment for width or out-of-plumb (uneven walls)"
+    },
+    {
+     "label": "Walk-in opening",
+     "value": "29 in."
+    },
+    {
+     "label": "Fixing",
+     "value": "hinges must be attached to the studs or to preinstalled 2” × 6” wood reinforcement behind the wall"
+    },
+    {
+     "label": "Hand",
+     "value": "Reversible for a right or left door opening"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "dreamline-unidoor-kba",
+     "page": "",
+     "says": "Chrome: SHDR-20307210F-01",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "dreamline-unidoor-kba",
+     "page": "",
+     "says": "This door will fit a 30\" opening only.",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "dreamline-unidoor-wusa",
+     "page": "",
+     "says": "Model Size: 30 in. W x 72 in. H",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "dreamline-unidoor-wusa",
+     "page": "",
+     "says": "Premium 3/8 in. (10mm) thick certified tempered glass for an upscale look",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-unidoor-wusa",
+     "page": "",
+     "says": "ATTENTION! This model has NO adjustment for width or out-of-plumb (uneven walls)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-unidoor-wusa",
+     "page": "",
+     "says": "Walk-in Opening: 29 in.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-unidoor-wusa",
+     "page": "",
+     "says": "Reversible for a right or left door opening",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-unidoor-manual",
+     "page": "",
+     "says": "the hinges on this door must be attached to the studs or to preinstalled 2",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "SHDR-20307210F-01",
+     "seen": "Chrome: SHDR-20307210F-01",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-20307210F-04",
+     "seen": "Brushed Nickel: SHDR-20307210F-04",
+     "name": "Brushed Nickel",
+     "color": "#a9a196",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-20307210F-06",
+     "seen": "Oil Rubbed Bronze: SHDR-20307210F-06",
+     "name": "Oil Rubbed Bronze",
+     "color": "#40322a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-20307210F-09",
+     "seen": "Satin Black: SHDR-20307210F-09",
+     "name": "Satin Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "72 in"
+    ],
+    "opening": [
+     "30 in",
+     "30 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "dreamline-linea-34x72",
+   "maker": "DreamLine",
+   "name": "Linea fixed shower panel, 34 in x 72 in",
+   "kind": "shower-door",
+   "about": "One fixed glass panel for a walk-in shower without a door, held in a channel on the wall.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8 in. (10mm) thick certified tempered glass"
+    },
+    {
+     "label": "Curb width needed",
+     "value": "5/8” (15.8mm) minimum threshold"
+    },
+    {
+     "label": "Out of plumb",
+     "value": "up to 1/2” (12.7mm) within the vertical U-channel"
+    },
+    {
+     "label": "Threshold",
+     "value": "must be level"
+    },
+    {
+     "label": "Hand",
+     "value": "Reversible for a right or left walk-in opening"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "dreamline-linea-kba",
+     "page": "",
+     "says": "Chrome: SHDR-3234721-01",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "dreamline-linea-wusa",
+     "page": "",
+     "says": "DreamLine Linea SHDR-3234721-04 34\" x 72\" Screen",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "dreamline-linea-wusa",
+     "page": "",
+     "says": "Premium 3/8 in. (10mm) thick certified tempered glass for an upscale look",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-linea-wusa",
+     "page": "",
+     "says": "U-channel allows up to 1/2 in. adjustment for out-of-plumb (uneven walls)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-linea-wusa",
+     "page": "",
+     "says": "Reversible for a right or left walk-in opening",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-linea-manual",
+     "page": "3",
+     "says": "5/8” (15.8mm) minimum threshold",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "dreamline-linea-manual",
+     "page": "3",
+     "says": "Threshold must be level",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "SHDR-3234721-01",
+     "seen": "Chrome: SHDR-3234721-01",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-3234721-04",
+     "seen": "Brushed Nickel: SHDR-3234721-04",
+     "name": "Brushed Nickel",
+     "color": "#a9a196",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-3234721-06",
+     "seen": "Oil Rubbed Bronze: SHDR-3234721-06",
+     "name": "Oil Rubbed Bronze",
+     "color": "#40322a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SHDR-3234721-09",
+     "seen": "Satin Black: SHDR-3234721-09",
+     "name": "Satin Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "34 in",
+     null,
+     "72 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "vigo-elan-44-48x74",
+   "maker": "VIGO",
+   "name": "Elan frameless sliding shower door, 44 to 48 in x 74 in",
+   "kind": "shower-door",
+   "about": "Sliding glass door on a rail beside a fixed panel, for a 44 to 48 in opening, 3/8 in glass.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8 in. (10 mm) clear glass"
+    },
+    {
+     "label": "Out of plumb",
+     "value": "The rollers have a built-in adjustment for walls that are not 100% perpendicular to the floor; no amount given"
+    },
+    {
+     "label": "Rail",
+     "value": "3/8-inch adjustability through its wall-mount brackets"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "Chrome / Clear / 44\" - 48\"",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "VG6041CHCL4874",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "74 in. H sliding frameless glass shower door",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "3/8 in. (10 mm) Clear Glass",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "3/8-inch adjustability through its wall-mount brackets",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "vigo-elan-guide",
+     "page": "",
+     "says": "adjustment for walls that are not 100% perpendicular to the floor",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "VG6041CHCL4874",
+     "seen": "VG6041CHCL4874",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "VG6041STCL4874",
+     "seen": "VG6041STCL4874",
+     "name": "Stainless Steel",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "VG6041MBCL4874",
+     "seen": "VG6041MBCL4874",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "74 in"
+    ],
+    "opening": [
+     "44 in",
+     "48 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "vigo-elan-56-60x74",
+   "maker": "VIGO",
+   "name": "Elan frameless sliding shower door, 56 to 60 in x 74 in",
+   "kind": "shower-door",
+   "about": "Sliding glass door on a rail beside a fixed panel, for a 56 to 60 in opening, 3/8 in glass.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Glass",
+     "value": "3/8 in. (10 mm) clear glass"
+    },
+    {
+     "label": "Out of plumb",
+     "value": "The rollers have a built-in adjustment for walls that are not 100% perpendicular to the floor; no amount given"
+    },
+    {
+     "label": "Rail",
+     "value": "3/8-inch adjustability through its wall-mount brackets"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "Chrome / Clear / 56\" - 60\"",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "VG6041CHCL6074",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "74 in. H sliding frameless glass shower door",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "3/8 in. (10 mm) Clear Glass",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "vigo-elan",
+     "page": "",
+     "says": "3/8-inch adjustability through its wall-mount brackets",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "vigo-elan-guide",
+     "page": "",
+     "says": "adjustment for walls that are not 100% perpendicular to the floor",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "VG6041CHCL6074",
+     "seen": "VG6041CHCL6074",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "VG6041STCL6074",
+     "seen": "VG6041STCL6074",
+     "name": "Stainless Steel",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "VG6041MBCL6074",
+     "seen": "VG6041MBCL6074",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "VG6041MGCL6074",
+     "seen": "VG6041MGCL6074",
+     "name": "Matte Brushed Gold",
+     "color": "#b9975b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "74 in"
+    ],
+    "opening": [
+     "56 in",
+     "60 in"
+    ],
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "bootz-maui-60x30",
+   "maker": "Bootz",
+   "name": "Maui alcove bathtub, 60 x 30 in",
+   "kind": "tub",
+   "about": "Enameled steel tub with apron for a 60 in alcove, with a flange that the wall tile and its board come down over.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Tile flange",
+     "value": "1\""
+    },
+    {
+     "label": "Soaking depth",
+     "value": "15”"
+    },
+    {
+     "label": "Weight",
+     "value": "74 lbs"
+    },
+    {
+     "label": "Bottom",
+     "value": "slip-resistant"
+    },
+    {
+     "label": "Colors",
+     "value": "white, bone and biscuit; the item numbers here are white"
+    },
+    {
+     "label": "Numbers on the maker's 2016 sheet",
+     "value": "011-2340 right drain, 011-2341 left drain"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "bootz-maui-right-gts",
+     "page": "",
+     "says": "BOOTZ® BZ010014-R-000-00 Maui Bathtub, Soaking, Rectangle Shape, 60 in L 30 in W, Right Drain, White, Domestic",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "bootz-maui-left-gts",
+     "page": "",
+     "says": "BOOTZ® BZ010014-L-000-00 Maui Bathtub With Slip-Resistant Bottom, Soaking, 60 in W, Left Drain, White, Domestic",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "bootz-maui",
+     "page": "1",
+     "says": "60” X 30” X 16 5/8” BATHTUB",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "bootz-maui",
+     "page": "2",
+     "says": "Tile Flange",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "bootz-maui",
+     "page": "1",
+     "says": "bathing area is full size with a 15” soaking depth",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "bootz-maui",
+     "page": "1",
+     "says": "Weight: 74 lbs",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "bootz-maui",
+     "page": "1",
+     "says": "011-2340 RH DRAIN, SLIP-RESISTANT",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "bootz-maui",
+     "page": "1",
+     "says": "011-2341 LH DRAIN, SLIP-RESISTANT",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "bootz-maui",
+     "page": "1",
+     "says": "Available in white, bone and biscuit",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "BZ010014-L-000-00",
+     "seen": "BZ010014-L-000-00",
+     "name": "Left drain, white",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "BZ010014-R-000-00",
+     "seen": "BZ010014-R-000-00",
+     "name": "Right drain, white",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "60 in",
+     "30 in",
+     "16 5/8 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "bootz-maui-plus-60x32",
+   "maker": "Bootz",
+   "name": "Maui Plus alcove bathtub, 60 x 32 in",
+   "kind": "tub",
+   "about": "Enameled steel tub with apron, 2 in wider than the usual one, for a 60 in alcove, with a flange for the wall tile.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Tile flange",
+     "value": "1\""
+    },
+    {
+     "label": "Soaking depth",
+     "value": "15”"
+    },
+    {
+     "label": "Weight",
+     "value": "78 lbs"
+    },
+    {
+     "label": "Bottom",
+     "value": "slip-resistant"
+    },
+    {
+     "label": "Colors",
+     "value": "white, bone and biscuit; name one when ordering"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "bootz-maui-plus",
+     "page": "1",
+     "says": "011-2342 RH DRAIN, SLIP-RESISTANT",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "bootz-maui-plus",
+     "page": "1",
+     "says": "011-2343 LH DRAIN, SLIP-RESISTANT",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "bootz-maui-plus",
+     "page": "1",
+     "says": "60” X 32” X 16 5/8” BATHTUB",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "bootz-maui-plus",
+     "page": "2",
+     "says": "Tile Flange",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "bootz-maui-plus",
+     "page": "1",
+     "says": "bathing area is full size with a 15” soaking depth",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "bootz-maui-plus",
+     "page": "1",
+     "says": "Weight: 78 lbs",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "bootz-maui-plus",
+     "page": "1",
+     "says": "Available in white, bone and biscuit colors",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "011-2343",
+     "seen": "011-2343 LH DRAIN",
+     "name": "Left drain",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "011-2342",
+     "seen": "011-2342 RH DRAIN",
+     "name": "Right drain",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "60 in",
+     "32 in",
+     "16 5/8 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "american-standard-princeton-pro-60x30",
+   "maker": "American Standard",
+   "name": "Princeton Pro above floor rough bathtub, 60 x 30 in",
+   "kind": "tub",
+   "about": "Enameled tub with apron for a 60 in alcove, with a tile flange on three sides and room for the drain above the floor.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Tile flange",
+     "value": "Integral 3-sided tile/water retention flange"
+    },
+    {
+     "label": "Soaking depth",
+     "value": "9-3/16\""
+    },
+    {
+     "label": "Shower doors",
+     "value": "can only be attached to the bathtub surface via adhesive, and cannot be drilled/nailed"
+    },
+    {
+     "label": "Surface for a shower door",
+     "value": "2-1/4 in deep"
+    },
+    {
+     "label": "Color",
+     "value": "White .020; name it when ordering"
+    },
+    {
+     "label": "Tolerance",
+     "value": "Dimensions may vary +/- 1/4\""
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "american-standard-princeton-pro",
+     "page": "2",
+     "says": "Bathtub #1392202 Left",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "american-standard-princeton-pro",
+     "page": "2",
+     "says": "Bathtub #1393202 Right",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "american-standard-princeton-pro",
+     "page": "1",
+     "says": "Tub size: 60\" x 30\" Apron",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "american-standard-princeton-pro",
+     "page": "1",
+     "says": "Height: 17-1/2\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "american-standard-princeton-pro",
+     "page": "1",
+     "says": "Integral 3-sided tile/water retention flange for easy",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-princeton-pro",
+     "page": "1",
+     "says": "Soaking Depth: 9-3/16\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-princeton-pro",
+     "page": "2",
+     "says": "*Shower doors can only be attached to the bathtub surface via adhesive, and cannot be drilled/nailed to the bathtub surface*",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-princeton-pro",
+     "page": "2",
+     "says": "Shower Door Mountable Surface Depth*: 2-1/4",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-princeton-pro",
+     "page": "1",
+     "says": "Note: Dimensions may vary +/- 1⁄4",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "1392202",
+     "seen": "Bathtub #1392202 Left",
+     "name": "Left drain, white",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "1393202",
+     "seen": "Bathtub #1393202 Right",
+     "name": "Right drain, white",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "60 in",
+     "30 in",
+     "17 1/2 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "signature-hardware-hibiscus-59",
+   "maker": "Signature Hardware",
+   "name": "Hibiscus oval freestanding tub, 59 in",
+   "kind": "tub",
+   "about": "Oval white acrylic tub that stands free on the finished floor.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Drain",
+     "value": "center, white pop-up drain included"
+    },
+    {
+     "label": "Water depth to overflow",
+     "value": "14-1/4\""
+    },
+    {
+     "label": "Capacity to overflow",
+     "value": "63 gallons"
+    },
+    {
+     "label": "Weight, uncrated",
+     "value": "88 lbs"
+    },
+    {
+     "label": "Faucet",
+     "value": "not included"
+    },
+    {
+     "label": "Series number",
+     "value": "SKU 948057, shared by the 59\" and 67\" tubs, with and without tap deck"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "signature-hibiscus",
+     "page": "2",
+     "says": "Code: SHHBFSRT5930WH",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "2",
+     "says": "SKU: 948057",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "2",
+     "says": "Length: 59\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "2",
+     "says": "Width: 29-1/2\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "2",
+     "says": "Height: 22-7/8\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "1",
+     "says": "Drain Placement: Center",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "1",
+     "says": "White Pop-Up drain included.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "1",
+     "says": "Faucet Included: No",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "1",
+     "says": "67\" TUB WITH TAP DECK",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "2",
+     "says": "Water Depth To Overflow: 14-1/4\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "2",
+     "says": "Water Capacity To Overflow (Gallons): 63",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "signature-hibiscus",
+     "page": "2",
+     "says": "Tub Weight Uncrated (lbs): 88",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "SHHBFSRT5930WH",
+     "seen": "Code: SHHBFSRT5930WH",
+     "name": "59 in, white, without tap deck",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "59 in",
+     "29 1/2 in",
+     "22 7/8 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "american-standard-cadet-3-right-height",
+   "maker": "American Standard",
+   "name": "Cadet 3 Right Height elongated toilet",
+   "kind": "toilet",
+   "about": "Two-piece toilet with an elongated bowl, sold with seat and wax ring.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Rough-in",
+     "value": "12\" (305mm)"
+    },
+    {
+     "label": "Rim height",
+     "value": "16-1/2\""
+    },
+    {
+     "label": "Flush",
+     "value": "1.28 gpf/4.8 Lpf"
+    },
+    {
+     "label": "Gap to finished wall",
+     "value": "1 ± 1/4\""
+    },
+    {
+     "label": "Supply",
+     "value": "8\" above the floor, 6\" from the center (suggested)"
+    },
+    {
+     "label": "In the box",
+     "value": "toilet seat, wax ring gasket with closet bolts"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "american-standard-cadet-3",
+     "page": "1",
+     "says": "3378.528ST",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3",
+     "page": "1",
+     "says": "(30-1/4\" x 17-1/4\" x 30-1/4\")",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3",
+     "page": "1",
+     "says": "12\" (305mm) Rough-in",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3",
+     "page": "1",
+     "says": "16-1/2\" rim height for ADA accessible application",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3",
+     "page": "1",
+     "says": "High Efficiency (1.28 gpf/4.8 Lpf)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3",
+     "page": "2",
+     "says": "25mm ± 6mm",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3",
+     "page": "2",
+     "says": "* DIMENSION SHOWN FOR LOCATION OF SUPPLY IS SUGGESTED.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3",
+     "page": "1",
+     "says": "Includes color-matched plastic toilet seat",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3",
+     "page": "1",
+     "says": "Includes wax ring gasket with closet bolts",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "3378.528ST",
+     "seen": "3378.528ST",
+     "name": "White",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "17 1/4 in",
+     "30 1/4 in",
+     "30 1/4 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "american-standard-cadet-3-concealed",
+   "maker": "American Standard",
+   "name": "Cadet 3 Decor concealed trapway toilet",
+   "kind": "toilet",
+   "about": "Two-piece elongated toilet with smooth sides down to the floor tile, sold with seat and wax ring.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Rough-in",
+     "value": "305mm (12\")"
+    },
+    {
+     "label": "Rim height",
+     "value": "16-1/2\""
+    },
+    {
+     "label": "Flush",
+     "value": "4.8 Lpf/1.28 gpf"
+    },
+    {
+     "label": "In the box",
+     "value": "toilet seat, wax ring, and bowl bolts"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "american-standard-cadet-3-concealed",
+     "page": "1",
+     "says": "715AA.001",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3-concealed",
+     "page": "1",
+     "says": "30-1/4\" x 17-7/8\" x 31\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3-concealed",
+     "page": "1",
+     "says": "305mm (12\") rough-in",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3-concealed",
+     "page": "1",
+     "says": "16-1/2\" rim height for accessible applications",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3-concealed",
+     "page": "1",
+     "says": "High efficiency (4.8 Lpf/1.28 gpf)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "american-standard-cadet-3-concealed",
+     "page": "1",
+     "says": "Fixture, toilet seat, wax ring, and bowl bolts only.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "715AA.001",
+     "seen": "715AA.001",
+     "name": "White",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "17 7/8 in",
+     "30 1/4 in",
+     "31 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "toto-drake-cst776csf",
+   "maker": "TOTO",
+   "name": "Drake two-piece toilet, 1.6 GPF",
+   "kind": "toilet",
+   "about": "Two-piece toilet with an elongated bowl; seat and supply line are bought separately.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Rough-in",
+     "value": "12\""
+    },
+    {
+     "label": "Flush",
+     "value": "1.6 GPF (6.0 LPF)"
+    },
+    {
+     "label": "Rim height",
+     "value": "16 1/8\""
+    },
+    {
+     "label": "Seat",
+     "value": "sold separately"
+    },
+    {
+     "label": "Supply line",
+     "value": "sold separately"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Elongated toilet seat",
+     "must": true,
+     "why": "The toilet comes without a seat."
+    }
+   ],
+   "proof": [
+    {
+     "source": "toto-drake",
+     "page": "1",
+     "says": "CST776CSFG (#01, #03, #11, #12)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "toto-drake",
+     "page": "1",
+     "says": "CST776CSF (#51)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "toto-drake",
+     "page": "2",
+     "says": "17 3/16\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "toto-drake",
+     "page": "2",
+     "says": "28 3/8\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "toto-drake",
+     "page": "2",
+     "says": "30 1/8\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "toto-drake",
+     "page": "2",
+     "says": "16 1/8\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "toto-drake",
+     "page": "1",
+     "says": "12\" Rough-in, supply line sold separately",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "toto-drake",
+     "page": "1",
+     "says": "Elongated front bowl, seat sold separately",
+     "for": [
+      "facts",
+      "goesWith"
+     ]
+    },
+    {
+     "source": "toto-drake",
+     "page": "2",
+     "says": "1.6 GPF (6.0 LPF)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "CST776CSFG #01",
+     "seen": "CST776CSFG (#01, #03, #11, #12)",
+     "name": "Cotton",
+     "color": "#f7f6f1",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "CST776CSFG #03",
+     "seen": "CST776CSFG (#01, #03, #11, #12)",
+     "name": "Bone",
+     "color": "#e3d8c3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "CST776CSFG #11",
+     "seen": "CST776CSFG (#01, #03, #11, #12)",
+     "name": "Colonial White",
+     "color": "#f1ebdd",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "CST776CSFG #12",
+     "seen": "CST776CSFG (#01, #03, #11, #12)",
+     "name": "Sedona Beige",
+     "color": "#d9cbb2",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "CST776CSF #51",
+     "seen": "CST776CSF (#51)",
+     "name": "Ebony",
+     "color": "#1b1b1c",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "17 3/16 in",
+     "28 3/8 in",
+     "30 1/8 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "kohler-verticyl-k-2882",
+   "maker": "Kohler",
+   "name": "Verticyl Rectangle under-mount bathroom sink",
+   "kind": "basin",
+   "about": "Rectangular white china basin fixed under a stone or solid counter.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Bowl",
+     "value": "17-1/4\" x 13\""
+    },
+    {
+     "label": "Counter cutout",
+     "value": "cut to Kohler template 1109226-7, required, not included; the sheet gives no cutout size"
+    },
+    {
+     "label": "Counter thickness",
+     "value": "the older sheet asks for 1 (2.5 cm) minimum for its clamps"
+    },
+    {
+     "label": "Drain hole",
+     "value": "1-3/4\" (44 mm)"
+    },
+    {
+     "label": "Faucet",
+     "value": "No faucet holes; requires wall- or counter-mount faucet"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kohler-verticyl",
+     "page": "1",
+     "says": "K-2882",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kohler-verticyl",
+     "page": "2",
+     "says": "19-13/16\" (503 mm)",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-verticyl",
+     "page": "2",
+     "says": "15-5/8\" (397 mm)",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-verticyl",
+     "page": "2",
+     "says": "6-3/4\" (171 mm)",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-verticyl",
+     "page": "2",
+     "says": "Length: 17-1/4\" (438 mm)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-verticyl",
+     "page": "2",
+     "says": "Width: 13\" (330 mm)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-verticyl",
+     "page": "2",
+     "says": "1109226-7, required, not included",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-verticyl",
+     "page": "2",
+     "says": "1-3/4\" (44 mm)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-verticyl",
+     "page": "1",
+     "says": "No faucet holes; requires wall-or counter-mount faucet.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-verticyl-older",
+     "page": "2",
+     "says": "Supplied basin clamp assemblies require 1",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-2882",
+     "seen": "K-2882",
+     "name": "White; add color code 0 when ordering",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "19 13/16 in",
+     "15 5/8 in",
+     "6 3/4 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "kraus-kcu-244",
+   "maker": "Kraus",
+   "name": "KCU-244 rectangular undermount basin",
+   "kind": "basin",
+   "about": "Rectangular white china basin fixed under the counter.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Bowl",
+     "value": "17 3/4\" x 12 3/4\", 5 3/4\" deep"
+    },
+    {
+     "label": "Counter cutout",
+     "value": "cut out template included; the sheet gives no cutout size"
+    },
+    {
+     "label": "Drain hole",
+     "value": "1 3/4\""
+    },
+    {
+     "label": "Overflow",
+     "value": "yes"
+    },
+    {
+     "label": "Tolerance",
+     "value": "Each sink may have a 3% dimension tolerance; measure the sink before cutting"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kraus-kcu-244",
+     "page": "1",
+     "says": "KCU-244",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kraus-kcu-244",
+     "page": "1",
+     "says": "Overall Dimensions: 20 1/4\" x 15 1/8\" x 7 7/8\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kraus-kcu-244",
+     "page": "1",
+     "says": "Bowl Dimensions: 17 3/4\" x 12 3/4\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcu-244",
+     "page": "1",
+     "says": "Bowl Depth: 5 3/4\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcu-244",
+     "page": "1",
+     "says": "Cut Out Template",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcu-244",
+     "page": "1",
+     "says": "1 3/4\" Drain Hole Size",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcu-244",
+     "page": "1",
+     "says": "With Overflow",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcu-244",
+     "page": "1",
+     "says": "NOTE: Each sink may have a 3% dimension tolerance.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "KCU-244",
+     "seen": "KCU-244",
+     "name": "Gloss White",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "20 1/4 in",
+     "15 1/8 in",
+     "7 7/8 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "kraus-kcv-150",
+   "maker": "Kraus",
+   "name": "KCV-150 square ceramic vessel basin",
+   "kind": "basin",
+   "about": "Square white china basin that stands on top of the counter, so only the drain goes through it.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Bowl",
+     "value": "17 3/8\" x 12 5/8\", 3 3/4\" deep"
+    },
+    {
+     "label": "Drain hole in the basin",
+     "value": "1 3/4\""
+    },
+    {
+     "label": "Overflow",
+     "value": "yes"
+    },
+    {
+     "label": "Pop-up drain",
+     "value": "optional, PU-11 or PU-16"
+    },
+    {
+     "label": "Tolerance",
+     "value": "Each sink may have a 3% dimension tolerance"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kraus-kcv-150",
+     "page": "1",
+     "says": "KCV-150",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kraus-kcv-150",
+     "page": "1",
+     "says": "Overall Dimensions: 18 5/8\" x 18 5/8\" x 5 3/4\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kraus-kcv-150",
+     "page": "1",
+     "says": "Bowl Dimensions: 17 3/8\" x 12 5/8\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcv-150",
+     "page": "1",
+     "says": "Sink Depth: 3 3/4\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcv-150",
+     "page": "1",
+     "says": "1 3/4\" Drain Hole Size",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcv-150",
+     "page": "1",
+     "says": "With Overflow",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcv-150",
+     "page": "1",
+     "says": "Pop-Up Drain PU-11 & PU-16",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kcv-150",
+     "page": "1",
+     "says": "NOTE: Each sink may have a 3% dimension tolerance.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "KCV-150",
+     "seen": "KCV-150",
+     "name": "Gloss White",
+     "color": "#f6f6f3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "18 5/8 in",
+     "18 5/8 in",
+     "5 3/4 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "kraus-khu100-30-18",
+   "maker": "Kraus",
+   "name": "KHU100-30/18 single bowl undermount kitchen sink, 30 in",
+   "kind": "sink",
+   "about": "Stainless steel kitchen sink with one bowl, fixed under the counter.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Smallest cabinet",
+     "value": "33\" left to right, 24\" front to back"
+    },
+    {
+     "label": "Bowl",
+     "value": "28\" x 16\""
+    },
+    {
+     "label": "Sink depth",
+     "value": "10\""
+    },
+    {
+     "label": "Counter cutout",
+     "value": "cut-out templates included; the sheet gives no cutout size"
+    },
+    {
+     "label": "Steel",
+     "value": "18 Gauge stainless steel"
+    },
+    {
+     "label": "Drain opening",
+     "value": "3 1/2\""
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kraus-khu100-30",
+     "page": "1",
+     "says": "KHU100-30/18",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kraus-khu100-30",
+     "page": "1",
+     "says": "Overall Dimensions: 30\" x 18\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kraus-khu100-30",
+     "page": "1",
+     "says": "Sink Depth: 10\"",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-khu100-30",
+     "page": "1",
+     "says": "Required Minimum Cabinet Size: 33\" Left to Right, 24\" Front to Back",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-khu100-30",
+     "page": "1",
+     "says": "Bowl Dimensions: 28\" x 16\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-khu100-30",
+     "page": "1",
+     "says": "3 Cut-Out Templates",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-khu100-30",
+     "page": "1",
+     "says": "18 Gauge Stainless Steel Construction",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-khu100-30",
+     "page": "1",
+     "says": "3 1/2\" Drain Opening",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "KHU100-30/18",
+     "seen": "KHU100-30/18",
+     "name": "Stainless steel",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "30 in",
+     "18 in",
+     "10 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "kraus-kbu32-18",
+   "maker": "Kraus",
+   "name": "KBU32/18 double bowl undermount kitchen sink, 32 in",
+   "kind": "sink",
+   "about": "Stainless steel kitchen sink with two equal bowls, fixed under the counter.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Smallest cabinet",
+     "value": "36\" left to right, 24\" front to back"
+    },
+    {
+     "label": "Bowl",
+     "value": "two of 14 5/8\" x 16 7/8\""
+    },
+    {
+     "label": "Sink depth",
+     "value": "8 1/2\""
+    },
+    {
+     "label": "Counter cutout",
+     "value": "cut-out templates included; the sheet gives no cutout size"
+    },
+    {
+     "label": "Steel",
+     "value": "18 Gauge stainless steel"
+    },
+    {
+     "label": "Drain opening",
+     "value": "3 1/2\""
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kraus-kbu32",
+     "page": "1",
+     "says": "KBU32/18",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kraus-kbu32",
+     "page": "1",
+     "says": "Overall Dimensions: 32 1/4\" x 18 7/8\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kraus-kbu32",
+     "page": "1",
+     "says": "Sink Depth: 8 1/2\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kbu32",
+     "page": "1",
+     "says": "Required Minimum Cabinet Size: 36\" Left to Right, 24\" Front to Back",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kbu32",
+     "page": "1",
+     "says": "Bowl Dimensions: 14 5/8\" x 16 7/8\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kbu32",
+     "page": "1",
+     "says": "3 Cut-Out Templates",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kbu32",
+     "page": "1",
+     "says": "18 Gauge Stainless Steel Construction",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kraus-kbu32",
+     "page": "1",
+     "says": "3 1/2\" Drain Opening",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "KBU32/18",
+     "seen": "KBU32/18",
+     "name": "Stainless steel",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "32 1/4 in",
+     "18 7/8 in",
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "delta-contemporary-grab-bar",
+   "maker": "Delta",
+   "name": "Contemporary grab bar, 418 series",
+   "kind": "bath-accessory",
+   "about": "Round grab bar on two round flanges, to be fixed into blocking put in the wall before the tile.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Length",
+     "value": "from middle to middle of the flanges; the 12\" bar is 15 1/2\" overall"
+    },
+    {
+     "label": "Distance from wall",
+     "value": "2 3/4\" (70 mm)"
+    },
+    {
+     "label": "Fixing",
+     "value": "Wood blocking is preferable behind all wall surfaces; otherwise the supplied fasteners"
+    },
+    {
+     "label": "In the box",
+     "value": "Mounting hardware and mounting template"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "delta-grab-contemporary",
+     "page": "1",
+     "says": "Contemporary 41812 41818 41824 41836 41842",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "fwwebb-41824-ss",
+     "page": "",
+     "says": "Delta 41812-SS",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "fwwebb-41812",
+     "page": "",
+     "says": "Grab Bar BathSafety 36 Inch Contemporary Chrome ADA Concealed",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "fwwebb-41824",
+     "page": "",
+     "says": "Contemporary 24\" Grab Bar",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "fwwebb-41836-ss",
+     "page": "",
+     "says": "Delta 41836-SS",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "fwwebb-41818-cz",
+     "page": "",
+     "says": "Grab Bar BathSafety 18 Inch Contemporary Champagne Bronze ADA Concealed",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "fwwebb-41818-cz",
+     "page": "",
+     "says": "Grab Bar BathSafety 24 Inch Contemporary Venetian Bronze ADA Concealed",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "delta-grab-contemporary",
+     "page": "1",
+     "says": "2 3/4\" (70 mm) From wall",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    },
+    {
+     "source": "delta-grab-contemporary",
+     "page": "1",
+     "says": "3 1/2\" (89 mm)",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "delta-grab-contemporary",
+     "page": "1",
+     "says": "15 1/2\" (394 mm)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "delta-grab-contemporary",
+     "page": "1",
+     "says": "Wood blocking is preferable behind all wall surfaces.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "delta-grab-contemporary",
+     "page": "1",
+     "says": "Mounting hardware and mounting template included with product.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "41812",
+     "seen": "41812",
+     "name": "12 in, Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41818",
+     "seen": "41818",
+     "name": "18 in, base finish",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41824",
+     "seen": "41824",
+     "name": "24 in, Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41836",
+     "seen": "41836",
+     "name": "36 in, Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41842",
+     "seen": "41842",
+     "name": "42 in, Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41812-SS",
+     "seen": "41812-SS",
+     "name": "12 in, Stainless",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41824-SS",
+     "seen": "41824-SS",
+     "name": "24 in, Brilliance Stainless",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41836-SS",
+     "seen": "41836-SS",
+     "name": "36 in, Brilliance Stainless",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41842-SS",
+     "seen": "41842-SS",
+     "name": "42 in, Stainless",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41818-CZ",
+     "seen": "41818-CZ",
+     "name": "18 in, Champagne Bronze",
+     "color": "#b8925a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41842-CZ",
+     "seen": "41842-CZ",
+     "name": "42 in, Champagne Bronze",
+     "color": "#b8925a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41824-RB",
+     "seen": "41824-RB",
+     "name": "24 in, Venetian Bronze",
+     "color": "#4a3528",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "3 1/2 in",
+    "depth": null,
+    "body": [
+     null,
+     "2 3/4 in",
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "delta-angular-modern-grab-bar",
+   "maker": "Delta",
+   "name": "Angular Modern grab bar, 419 series",
+   "kind": "bath-accessory",
+   "about": "Grab bar with a flat rectangular section on two square flanges, to be fixed into blocking put in the wall before the tile.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Length",
+     "value": "from middle to middle of the flanges; overall 15\", 21\", 27\" and 39\""
+    },
+    {
+     "label": "Bar",
+     "value": "7/8\" x 1 1/4\""
+    },
+    {
+     "label": "Distance from wall",
+     "value": "2 3/4\" (70 mm)"
+    },
+    {
+     "label": "Fixing",
+     "value": "Wood blocking is preferable behind all wall surfaces; otherwise the supplied fasteners"
+    },
+    {
+     "label": "In the box",
+     "value": "Mounting hardware and mounting template"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "delta-grab-angular",
+     "page": "1",
+     "says": "41912 - 12\" (305 mm)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "delta-grab-angular",
+     "page": "1",
+     "says": "41918 - 18\" (457 mm)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "delta-grab-angular",
+     "page": "1",
+     "says": "41936 - 36\" (762 mm)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kba-41924",
+     "page": "",
+     "says": "Polished Chrome: 41924",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "fwwebb-41936-rb",
+     "page": "",
+     "says": "Grab Bar BathSafety 36 Inch Angular Modern Decorative Venetian Bronze ADA Wall",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "fwwebb-41912-ss",
+     "page": "",
+     "says": "Grab Bar BathSafety 12 Inch Angular Modern Decorative Brilliance Stainless ADA Wall",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "delta-grab-angular",
+     "page": "1",
+     "says": "2 3/4\" (70 mm) From Wall",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    },
+    {
+     "source": "delta-grab-angular",
+     "page": "1",
+     "says": "3\" (76 mm)",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "delta-grab-angular",
+     "page": "1",
+     "says": "7/8\" x 1 1/4\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "delta-grab-angular",
+     "page": "1",
+     "says": "41936 - 39\" (991 mm)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "delta-grab-angular",
+     "page": "1",
+     "says": "Wood blocking is preferable behind all wall surfaces.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "delta-grab-angular",
+     "page": "1",
+     "says": "Mounting hardware and mounting template included with product.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "41912",
+     "seen": "41912 - 12\"",
+     "name": "12 in, base finish",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41918",
+     "seen": "41918 - 18\"",
+     "name": "18 in, base finish",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41924",
+     "seen": "Polished Chrome: 41924",
+     "name": "24 in, Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41924-BL",
+     "seen": "Matte Black: 41924-BL",
+     "name": "24 in, Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41924-CZ",
+     "seen": "Champagne Bronze: 41924-CZ",
+     "name": "24 in, Champagne Bronze",
+     "color": "#b8925a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41924-KS",
+     "seen": "Black Stainless: 41924-KS",
+     "name": "24 in, Black Stainless",
+     "color": "#4b4a49",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41924-PN",
+     "seen": "Polished Nickel: 41924-PN",
+     "name": "24 in, Polished Nickel",
+     "color": "#c5beb2",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41924-RB",
+     "seen": "Venetian Bronze: 41924-RB",
+     "name": "24 in, Venetian Bronze",
+     "color": "#4a3528",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41924-SS",
+     "seen": "Stainless: 41924-SS",
+     "name": "24 in, Stainless",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41936",
+     "seen": "41936 - 36\"",
+     "name": "36 in, base finish",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41912-SS",
+     "seen": "41912-SS",
+     "name": "12 in, Brilliance Stainless",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41936-SS",
+     "seen": "41936-SS",
+     "name": "36 in, Stainless",
+     "color": "#b5b3ae",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "41936-RB",
+     "seen": "41936-RB",
+     "name": "36 in, Venetian Bronze",
+     "color": "#4a3528",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "3 in",
+    "depth": null,
+    "body": [
+     null,
+     "2 3/4 in",
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  }
+ ]
+}

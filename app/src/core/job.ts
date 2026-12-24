@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 25;
+export const SCHEMA_VERSION = 26;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -274,8 +274,9 @@ const lighting = obj({
 
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
  *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
-const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
-  color, finish: oneOf('gloss', 'satin', 'matte', 'textured') });
+const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door', 'glass-slider'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
+  color, finish: oneOf('gloss', 'satin', 'matte', 'textured') }, {
+  /** The part of the job it is a picture of: a real fixture, see fixtures.ts. It may be gone. */ part: id, /** The metal on glass: hinges, rail and pull. */ metal: color });
 
 /** A calendar day where the user is, such as 2026-12-23. */
 const day = str(/^\d{4}-\d\d-\d\d$/);
@@ -367,6 +368,10 @@ const part = obj({
     /** For seams the width and length of a board; for screws how far apart studs and screws are; for a sloped bed its least thickness (mm). */ step: pair(num(0, 1e5)),
     /** Pieces that come with something else. */ less: num(0, 1e4) }),
   /** Kinds of surface that it keeps dry by itself, such as a ready tray or curb. */ dry: list(oneOf(...GROUPS)),
+  /** A plumbing fixture, glass or fitting: which place it fills (fixtures.ts), its finish in the maker's words, and what its sheet asks of the wall (mm), copied from the catalog. */
+  fixture: obj({ slot: str(/^[a-z][a-z-]{0,39}$/), finish: str(), hole: nullable(pair(positive)), plate: nullable(positive), depth: nullable(pair(num(-500, 2000))), opening: nullable(pair(positive)),
+    /** What else its sheet says about setting it, in its words. */ notes: str(),
+    /** Products of the catalog of which one has to be bought too. */ needs: list(str()) }),
 });
 
 /** What was chosen for the build-up behind the tile, to open it again as it was left. The products are in `materials` and `parts`. */
@@ -525,9 +530,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 25) return d; // version 26 added real fixtures, and what they need
   if (from === 24) return d; // version 25 added the build-up behind the tile
   if (from === 23) return d; // version 24 added labor, options, tax and terms to the offer
   if (from === 22) return d; // version 23 added parts bought by the piece, and item numbers

@@ -19,12 +19,15 @@ export const SHELVES: { id: string; name: string; kinds: Kind[] }[] = [
   { id: 'waterproofing', name: 'Waterproofing and backing', kinds: ['waterproof-sheet', 'waterproof-liquid', 'band', 'corner', 'seal', 'board', 'fastener', 'uncoupling'] },
   { id: 'shower', name: 'Drains, pans and niches', kinds: ['kit', 'tray', 'curb', 'drain', 'grate', 'niche', 'bench'] },
   { id: 'floor', name: 'Floor prep and warming', kinds: ['primer', 'leveler', 'heat', 'heat-control'] },
+  { id: 'fixtures', name: 'Fixtures and glass', kinds: ['shower-set', 'valve-trim', 'valve', 'shower-head', 'shower-arm', 'hand-shower', 'hand-shower-part', 'tub-spout', 'shower-door', 'tub', 'toilet', 'basin', 'faucet', 'sink', 'kitchen-faucet', 'bath-accessory'] },
   { id: 'tools', name: 'Tools and care', kinds: ['spacer', 'leveling', 'trowel', 'blade', 'bit', 'tool', 'sealer', 'cleaner'] },
 ];
 export const KIND_NAMES: Record<Kind, string> = {
   tile: 'Tile', mosaic: 'Mosaic', 'tile-trim': 'Bullnose or trim tile', mortar: 'Mortar', 'epoxy-mortar': 'Epoxy mortar', grout: 'Grout', 'epoxy-grout': 'Epoxy grout', sealant: 'Caulk or sealant', sealer: 'Sealer', cleaner: 'Cleaner', primer: 'Primer', leveler: 'Self-leveler or patch',
   'waterproof-sheet': 'Sheet waterproofing', 'waterproof-liquid': 'Liquid waterproofing', uncoupling: 'Uncoupling membrane', board: 'Backer board', band: 'Seam band', corner: 'Waterproof corner', seal: 'Pipe or valve seal', tray: 'Shower tray', curb: 'Curb', drain: 'Drain', grate: 'Drain grate', niche: 'Niche', bench: 'Bench', kit: 'Whole kit',
   heat: 'Floor warming', 'heat-control': 'Thermostat or sensor', 'edge-profile': 'Edge trim', 'transition-profile': 'Transition', 'movement-profile': 'Movement joint', 'cove-profile': 'Cove', 'stair-profile': 'Stair nosing', 'profile-part': 'Corner or end cap', fastener: 'Screws and washers', spacer: 'Spacers', leveling: 'Leveling clips', trowel: 'Trowel', blade: 'Blade', bit: 'Bit', tool: 'Tool',
+  valve: 'Valve behind the wall', 'valve-trim': 'Shower valve trim', 'shower-set': 'Shower set', 'shower-head': 'Shower head', 'shower-arm': 'Shower arm', 'hand-shower': 'Hand shower', 'hand-shower-part': 'Hand shower part', 'tub-spout': 'Tub spout', 'shower-door': 'Glass shower door', tub: 'Bathtub', toilet: 'Toilet',
+  basin: 'Wash basin', faucet: 'Bathroom faucet', sink: 'Kitchen sink', 'kitchen-faucet': 'Kitchen faucet', 'bath-accessory': 'Bath accessory',
 };
 
 export type Query = { /** Words, sizes ("12 x 24") or an item number, in any order. */ text?: string; shelf?: string; kind?: Kind; maker?: string;
@@ -74,7 +77,8 @@ export function materialType(p: Product, i: Item): Material['type'] | null {
   const type = TYPES[p.kind] ?? null;
   return type === 'strip' && !i.size ? null : type;
 }
-export const itemName = (p: Product, i: Item): string => i.name && i.name !== p.name ? `${p.name}, ${i.name}` : p.name;
+/** Product and item, without what both say: "Keystones, 2 in hexagon mosaic" in "Arctic White, 2 in hexagon mosaic". */
+export const itemName = (p: Product, i: Item): string => { const said = new Set(p.name.split(', ')); return [p.name, ...i.name.split(', ').filter(x => x && !said.has(x))].join(', '); };
 
 /** 5/16 in: only used, and said, where the source gives no thickness. */
 const ASSUMED = 7.9375;

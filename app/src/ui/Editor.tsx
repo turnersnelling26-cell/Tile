@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { isDrawing, isTile, cutFrom, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
 import { bounds, rect, type Ring } from '../core/geometry.ts';
-import { narrowPieces, suggestStarts, type Start } from '../core/checks.ts';
+import { narrowPieces, allStarts, type Start } from '../core/checks.ts';
 import { findings, laidOn, tryLayout } from '../core/findings.ts';
 import { movedBy, moveOpening, toJoint, wayOf } from '../core/openings.ts';
 import { runOn, type Axis } from '../core/place.ts';
@@ -80,6 +80,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [picking, setPicking] = useState<'inlay' | 'mosaic' | 'border' | null>(null); // choosing a design
   const [redrawing, setRedrawing] = useState<{ design: InlayDesign; /** The layer it is in, or the kind to make of it. */ of: InlayLayer | MosaicLayer | 'inlay' | 'mosaic' | BorderLayer; /** Which drawing of a border it is. */ panel?: Panel } | null>(null); // the drawing being changed
   const [system, setSystem] = useState(false); // the build-up behind the tile is open, on the Setting step
+  const [fitting, setFitting] = useState(false); // choosing fixtures is open, on the Materials step
   const [starts, setStarts] = useState<{ layer: Layer; list: Start[] } | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const dirty = saved !== job;
@@ -332,8 +333,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     </aside>}
     <section className="stage">
       {building ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><Preview job={preview} /></Suspense> : <>
-      {tab === 'materials' && !drawing ? <MaterialsView job={job} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'estimate' && !drawing ? <EstimateView job={job} onEdit={edit} onBuying={() => goTo('buying')} /> : tab === 'setting' && system && !drawing ? <BuildView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && surface && !drawing ? <SettingView onSystem={() => setSystem(true)} job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} /> : tab === 'install' && !drawing ? <InstallView job={job} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
-        : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} surfaceId={surface.id} onEdit={edit} /></Suspense> : surface || drawing
+      {tab === 'materials' && !drawing ? <MaterialsView job={job} fixtures={fitting} onFixtures={() => setFitting(!fitting)} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'estimate' && !drawing ? <EstimateView job={job} onEdit={edit} onBuying={() => goTo('buying')} /> : tab === 'setting' && system && !drawing ? <BuildView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && surface && !drawing ? <SettingView onSystem={() => setSystem(true)} job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} /> : tab === 'install' && !drawing ? <InstallView job={job} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
+        : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} surfaceId={surface.id} onFixtures={() => { setFitting(true); goTo('materials'); }} onEdit={edit} /></Suspense> : surface || drawing
         ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={job} moving={moving} onMoving={on => { setMoving(on); if (on) setPainting(null); }} onStart={(id, origin) => setLayer(id, { origin })} onRunOn={goRound} onMeet={meetJoint}
             onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} painting={brush && !drawing ? brush.id : null} onTile={p => paint(brush!, p)} tracing={!drawing && tracing !== null}
             onDrawn={outline => { if (tracing && !drawing) { setLayer(tracing, { region: outline }); setTracing(null); } else addSurface(outline); }} />
@@ -381,7 +382,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           <Row label="Start, from left"><LengthInput label="Start across" units={units} value={l.origin[0]} onChange={x => setLayer(l.id, { origin: [x, l.origin[1]] })} /></Row>
           <Row label="Start, from bottom"><LengthInput label="Start up" units={units} value={l.origin[1]} onChange={y => setLayer(l.id, { origin: [l.origin[0], y] })} /></Row>
           <Row label="Rotation"><NumberInput label="Rotation" unit="°" value={l.rotationDeg} onChange={rotationDeg => setLayer(l.id, { rotationDeg })} /></Row>
-          <button disabled={!layout} onClick={() => setStarts({ layer: l, list: suggestStarts(job, l) })}>Suggest a start</button>
+          <button disabled={!layout} onClick={() => setStarts({ layer: l, list: allStarts(job, l) })}>Suggest a start</button>
           {/* Only while the layer is as it was when these were worked out. */}
           {starts?.layer === l && layout && <ul className="starts">{starts.list.map(s => <li key={s.name}>
             <button onClick={() => setLayer(l.id, { origin: [tidy(s.origin[0]), tidy(s.origin[1])] })}>{s.name}<span>{s.narrow} narrow, {s.cuts} cut{s.sheets !== null && `, ${s.sheets} sheets`}</span></button></li>)}</ul>}</>}

@@ -206,7 +206,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
 
   for (const t of job.things) {
     const at = placement(backOf(t));
-    for (const { name, geometry, metal, chrome, dark, mirror, clear } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: '#8d9092', roughness: 0.3, metalness: 1 })
+    for (const { name, geometry, metal, chrome, dark, mirror, clear } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: t.metal ?? '#8d9092', roughness: 0.3, metalness: 1 })
       : chrome ? new MeshPhysicalMaterial({ color: t.color, roughness: t.finish === 'gloss' ? 0.08 : ROUGHNESS[t.finish], metalness: 1 }) : mirror ? new MeshPhysicalMaterial({ color: '#eef1f1', roughness: 0.01, metalness: 1 }) : dark ? plain('#0d0e10', 0.08)
       : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.1, transparent: true }) : plain(t.color, ROUGHNESS[t.finish]), at);
   }

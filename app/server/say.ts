@@ -3,6 +3,7 @@ import { assemble } from '../src/core/assembly.ts';
 import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
 import { bounds, type Ring } from '../src/core/geometry.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
+import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { cutFrom, isTile, type Job, type Layer, type Material, type Part } from '../src/core/job.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
@@ -36,6 +37,19 @@ export function builtUp({ job, lines, warnings }: ReturnType<typeof assemble>): 
     ...warnings.length ? ['', 'TO SETTLE', ...warnings.map(w => `- ${w}`)] : [], '', 'What each maker says about its product was read on the page named in the job. Which product goes where is this app’s reading of it: the makers’ instructions and the local code decide.'].join('\n');
 }
 
+/** Other products first, each once, then the other finishes of the one that was taken. */
+const swapsFor = (l: FixturePlan['lines'][number]): string => {
+  const other = [...new Map(l.others.filter(o => o.product !== l.product?.id).toReversed().map(o => [o.product, o])).values()].reverse().slice(0, 6), same = l.others.filter(o => o.product === l.product?.id).slice(0, 8);
+  return `${other.length ? `\n    others: ${other.map(o => `${o.product} / ${o.item} (${o.name})`).join('; ')}` : ''}${same.length ? `\n    also as item ${same.map(o => o.item).join(', ')}` : ''}`;
+};
+/** The fixtures that were chosen, each with its reason, what to check, and others to swap in; then where the holes are. */
+export function fitted({ job, lines, warnings, more }: FixturePlan): string {
+  const problems = fixtureProblems(job), rows = schedule(job);
+  return [...lines.map(l => `- ${l.slot}: ${l.does}\n    ${l.inBox ? `in the box of ${l.inBox}` : l.skipped ? 'left out' : !l.product ? `NOTHING FOUND. ${l.check}` : `${l.product.maker} ${l.product.name}, ${l.finish}, ${l.item!.sku ? `item ${l.item!.sku}` : 'no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''} Read: ${l.source}`}${swapsFor(l)}`),
+    ...rows.some(r => r.where || r.depth || r.notes) ? ['', 'WHERE', ...rows.filter(r => r.where || r.depth || r.notes).map(r => `- ${r.slot}: ${[r.where, r.hole && `hole ${r.hole}`, r.depth && `depth from the finished tile ${r.depth}`, r.notes].filter(Boolean).join('. ')}`)] : [],
+    ...warnings.length || problems.length ? ['', 'TO SETTLE', ...warnings.map(x => `- ${x}`), ...problems.map(x => `- ${x.text}`)] : [], ...more.length ? ['', `Can be added: ${more.map(s => `${s} (${SLOTS[s].does.toLowerCase()})`).join(', ')}. Finishes: ${Object.entries(FAMILIES).map(([k, v]) => `${k} (${v.toLowerCase()})`).join(', ')}.`] : []].join('\n');
+}
+
 export function summary(job: Job): string {
   const used = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout, l.mortar])), lines = [
     `${job.name} (id ${job.id})${job.client ? `, for ${job.client}` : ''}. Units: ${job.units}. ${plural(job.surfaces.length, 'surface')}.`, ...job.notes ? [`Notes: ${job.notes}`] : [], '', 'SURFACES'];
@@ -67,6 +81,8 @@ export function checked(job: Job): string {
   }
   if (bareOnes.length) lines.push(`Nothing is laid on: ${bareOnes.join(', ')}`);
   if (unsure.size) lines.push('To check', ...[...unsure].map(([x, on]) => `  ${x} (${on.length > 4 ? `${on.slice(0, 3).join(', ')} and ${on.length - 3} more` : on.join(', ')})`));
+  const loose = fixtureProblems(job).filter(x => x.surface === null); wrong += loose.length;
+  if (loose.length) lines.push('Fixtures', ...loose.map(x => `  PROBLEM: ${x.text}`));
   const { gaps } = jobTakeoff(job);
   if (gaps.length) lines.push('Missing from the buying list', ...gaps.map(g => `  ${g}`));
   return !job.surfaces.length ? 'The job has no surfaces yet.' : lines.length ? `${plural(wrong, 'problem')}.\n${lines.join('\n')}` : 'Nothing found to correct.';

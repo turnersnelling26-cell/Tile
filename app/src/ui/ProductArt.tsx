@@ -1,5 +1,6 @@
 // A small drawing of a product, made from its kind, size and color. Makers' photos are theirs, so none are used.
-import { lengthMm, type Item, type Product } from '../core/catalog.ts';
+import { useId } from 'react';
+import { FIXTURES, lengthMm, type Item, type Product } from '../core/catalog.ts';
 
 const W = 160, H = 100;
 /** Lighter or darker, for the sides of things. */
@@ -62,9 +63,35 @@ function Thing({ kind, name, color }: { kind: Product['kind']; name: string; col
   }
 }
 
+/** Fixtures from the front or side, in the color of the finish, with a soft light across the metal. */
+function Fixture({ kind, name, color }: { kind: Product['kind']; name: string; color: string }) {
+  const id = useId(), dark = shade(color, -0.35), metal = `url(#${id})`, m = { fill: metal, stroke: dark, strokeWidth: 0.8, strokeLinejoin: 'round' } as const, tube = (d: string, w: number) => <><path d={d} fill="none" stroke={dark} strokeWidth={w + 1.4} strokeLinecap="round" strokeLinejoin="round" /><path d={d} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" /><path d={d} fill="none" stroke={shade(color, 0.45)} strokeWidth={w / 4} strokeLinecap="round" strokeLinejoin="round" opacity=".7" /></>;
+  const wall = <path d="M0 0H160V100H0Z" fill="var(--tone-l)" opacity=".35" />, square = /square|trinsic|modern/i.test(name), plate = (x: number, y: number, r: number) => square ? <rect x={x - r} y={y - r} width={2 * r} height={2 * r} rx="5" {...m} /> : <circle cx={x} cy={y} r={r} {...m} />;
+  const head = (x: number, y: number, r: number) => <><path d={`M${x - r} ${y}q0-${r * 0.45} ${r}-${r * 0.6}q${r} ${r * 0.15} ${r} ${r * 0.6}Z`} {...m} /><rect x={x - r - 1} y={y} width={2 * r + 2} height="4.5" rx="2" {...m} />{[-0.6, -0.2, 0.2, 0.6].map(k => <path key={k} d={`M${x + r * k} ${y + 9}l${k * 5} 13`} stroke="#8fb0bd" strokeWidth="1.2" strokeDasharray="4 3" opacity=".8" />)}</>;
+  const handle = (x: number, y: number) => <><circle cx={x} cy={y} r="9" {...m} /><path d={`M${x - 3.4} ${y}l1 25q2.400 3 4.800 0l1-25Z`} {...m} /></>;
+  const body = () => { switch (kind) {
+    case 'valve-trim': return <>{plate(80, 47, 34)}{handle(80, 47)}</>;
+    case 'shower-set': return <>{plate(112, 58, 24)}{handle(112, 58)}{tube('M14 16h30q12 0 12 12', 5)}<circle cx="13" cy="16" r="8" {...m} />{head(56, 38, 23)}</>;
+    case 'valve': return <>{tube('M80 8V92M34 52H126', 9)}<rect x="60" y="33" width="40" height="38" rx="5" {...m} /><circle cx="80" cy="52" r="11" {...m} /><circle cx="80" cy="52" r="5" fill={dark} />{[[74, 4], [74, 88]].map(([x, y]) => <rect key={y} x={x} y={y} width="12" height="8" {...m} />)}{[30, 122].map(x => <rect key={x} x={x} y="46" width="8" height="12" {...m} />)}</>;
+    case 'shower-head': return <>{tube('M80 6v28', 6)}{head(80, 52, 38)}</>;
+    case 'shower-arm': return <><circle cx="34" cy="34" r="20" {...m} />{tube('M34 34H92q16 0 24 14l12 22', 9)}</>;
+    case 'hand-shower': return <>{tube('M58 10V90', 5)}<path d="M96 88C120 96 126 40 104 44S60 70 66 34" fill="none" stroke={dark} strokeWidth="2.400" strokeDasharray="2.400 1.600" />{[14, 86].map(y => <circle key={y} cx="58" cy={y} r="6" {...m} />)}<path d="M62 48 88 24l6 6-26 24Z" {...m} /><ellipse cx="97" cy="22" rx="17" ry="9" transform="rotate(42 97 22)" {...m} /></>;
+    case 'hand-shower-part': return <><circle cx="80" cy="42" r="24" {...m} /><circle cx="80" cy="42" r="10" {...m} /><path d="M73 48h14v26H73Z" {...m} />{[78, 83, 88].map(y => <path key={y} d={`M74 ${y}h12`} stroke={dark} strokeWidth="2.400" />)}</>;
+    case 'tub-spout': return <><path d="M36 30h12v36H36Z" {...m} /><path d="M48 34h58q20 0 20 22v14h-20V60H48Z" {...m} /><path d="M88 24h7v10h-7Z" {...m} /></>;
+    case 'faucet': case 'kitchen-faucet': { const tall = kind === 'kitchen-faucet'; return <>{tube(tall ? 'M66 84V36q0-26 22-26t22 26v14' : 'M66 84V46q0-20 20-20t18 18v5', tall ? 8 : 9)}<rect x="52" y="83" width="28" height="6" rx="2" {...m} />{tall ? <><path d="M105 46h10l2 16h-14Z" {...m} /><path d="M70 64h20l3 5H70Z" {...m} /></> : /widespread|two|2.handle/i.test(name) ? [28, 118].map(x => <g key={x}><rect x={x - 8} y="83" width="16" height="6" rx="2" {...m} /><path d={`M${x - 4} 83v-14h8v14Z`} {...m} /><path d={`M${x - 14} 63h28v6h-28Z`} {...m} /></g>) : <path d="M63 40l-20-9 2-5 22 9Z" {...m} />}<path d="M20 89.500h122" stroke="var(--line)" strokeWidth="2" /></>; }
+    case 'shower-door': return <><path d="M34 6h92v86H34Z" fill="#b9d2cc" opacity=".42" stroke="#7fa396" strokeWidth="1.500" />{/slid|bypass/i.test(name) ? <>{tube('M28 12H132', 4)}<path d="M82 14v78" stroke="#7fa396" strokeWidth="1.500" /></> : /panel|screen|walk/i.test(name) ? null : [20, 74].map(y => <rect key={y} x="30" y={y} width="12" height="9" rx="1" {...m} />)}{/fixed|screen/i.test(name) ? null : tube(/slid|bypass/i.test(name) ? 'M90 40v24' : 'M116 38v24', 3.500)}<path d="M50 80 96 18M62 84 100 32" stroke="#fff" strokeWidth="2" opacity=".6" /></>;
+    case 'tub': return <><path d="M16 38h128l-5 38q-1 8-10 8H31q-9 0-10-8Z" {...m} /><rect x="10" y="32" width="140" height="8" rx="4" {...m} /></>;
+    case 'toilet': return <><rect x="38" y="12" width="26" height="42" rx="3" {...m} /><path d="M58 50h60q6 0 5 7-3 17-26 21l2 13H60V54Z" {...m} /><rect x="56" y="46" width="68" height="6" rx="3" {...m} /></>;
+    case 'basin': return <><ellipse cx="80" cy="50" rx="56" ry="32" {...m} /><ellipse cx="80" cy="52" rx="46" ry="24" fill={shade(color, -0.1)} /><circle cx="80" cy="56" r="4" fill={dark} /></>;
+    case 'sink': return <><rect x="20" y="16" width="120" height="68" rx="8" {...m} /><rect x="27" y="23" width="106" height="54" rx="6" fill={shade(color, -0.18)} /><circle cx="80" cy="50" r="6" fill={dark} /></>;
+    default: return /hook/i.test(name) ? <><circle cx="80" cy="34" r="17" {...m} />{tube('M80 34v34q0 12 12 12t12-12', 6)}</> : /paper|tissue/i.test(name) ? <><circle cx="42" cy="32" r="13" {...m} /><rect x="58" y="26" width="64" height="44" rx="4" fill="#f6f5f1" stroke="var(--line)" />{tube('M42 32v16H128', 5)}</> : <>{tube('M26 48H134', 7)}{[26, 134].map(x => <circle key={x} cx={x} cy="48" r="13" {...m} />)}</>;
+  } };
+  return <><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={shade(color, 0.3)} /><stop offset=".45" stopColor={color} /><stop offset="1" stopColor={shade(color, -0.22)} /></linearGradient></defs>{wall}{body()}</>;
+}
+
 const NEUTRAL: Partial<Record<Product['kind'], string>> = { 'waterproof-sheet': '#f08a3c', band: '#f08a3c', corner: '#f08a3c', seal: '#f08a3c', uncoupling: '#e8833a', board: '#e59a5c', drain: '#aeb4b8', grate: '#aeb4b8', trowel: '#aeb4b8' };
 /** Orange is one maker's color, so the membranes of others are drawn grey. */
 export function ProductArt({ p, items }: { p: Product; items: Item[] }) {
   const tile = (p.kind === 'tile' || p.kind === 'mosaic') && items[0].size, own = items[0].color ?? (p.maker === 'Schluter' ? NEUTRAL[p.kind] : undefined) ?? '#b4b9bc';
-  return <svg className="drawn" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">{tile ? <Laid p={p} items={items} /> : <Thing kind={p.kind} name={p.name} color={own} />}</svg>;
+  return <svg className="drawn" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">{tile ? <Laid p={p} items={items} /> : FIXTURES.includes(p.kind) ? <Fixture kind={p.kind} name={p.name} color={own} /> : <Thing kind={p.kind} name={p.name} color={own} />}</svg>;
 }

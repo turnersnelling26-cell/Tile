@@ -63,6 +63,7 @@ What follows from it for the screens:
 | Under the stage | Areas and counts on the left, what was found on the right |
 | Shelves of products | Materials, "Find real products": shelves on the left in the order of a shop, search and cards in the middle, the chosen product on the right at 372 px with sizes as buttons, finishes as swatches, one filled button to use it, then what its source says and the link to it. Profiles are drawn as a cut through the tile edge, because that is how the trade tells them apart |
 | Build-up | Setting, "Choose a system". On the left whose system and what is there now, with one filled button that puts it all into the job. On the right each kind of surface cut back layer by layer with numbers, then one line for each product: what it does, name and item number, why, what to check, how much, swap, and a tick to leave it out |
+| Fixtures | Materials, "Choose fixtures and glass", also from *In the room* on 3D. Metals as round swatches on the left; on the right one line for each place with a drawing, product, where it goes, hole and depth. *Swap* opens a tray of pictures below the line, never a list of words |
 | Estimate | What is entered on the left, the paper the client gets on the right, changing with it. The total and Print stay at the bottom. An estimate starts with one button that adds all the work in the drawing, so nothing is forgotten; a rate that is missing is said, on the paper too |
 | Over the 3D view | Loose buttons and panels with a shadow and no border |
 

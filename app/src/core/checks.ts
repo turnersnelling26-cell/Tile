@@ -12,6 +12,7 @@ import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
 import { findSurface, surfaceProblems } from './surface.ts';
 import { fittingProblems } from './things.ts';
+import { fixtureProblems } from './fixtures.ts';
 import { shapeFor } from './tileShape.ts';
 import { formatLength } from './units.ts';
 
@@ -82,12 +83,12 @@ export function trimProblems(job: Job, surface: Surface): string[] {
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface),
+  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
     ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.sheets && l.pieces.some(p => red.has(p))) ? ', or half a tile for tile on sheets' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
 
-export type Start = { name: string; origin: Point; narrow: number; cuts: number; /** Area of the smallest piece (mm²). */ smallest: number; /** For tile laid in sheets: how many it takes. */ sheets: number | null };
+export type Start = { name: string; origin: Point; narrow: number; cuts: number; /** Of the narrow ones, those under a fifth of a tile. */ slivers: number; /** Area of the smallest piece (mm²). */ smallest: number; /** For tile laid in sheets: how many it takes. */ sheets: number | null };
 
 /** Tries the pattern centred on a tile and on a joint, each way, and where it is now.
  *  Tile on sheets is also tried with whole sheets from the lower left. The one with the fewest narrow pieces comes first, then the fewest sheets, so a good start the user already has is not talked down. */
@@ -104,15 +105,34 @@ export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
   }));
   // From the corner of the area, a gap inside it. A hexagon is placed by its middle.
   const [dx, dy] = hex ? [tile.size[0] / 2, tile.size[0] / Math.sqrt(3)] : [0, 0], corner = tile.sheet && !whyLoose(layer, tile) && layer.rotationDeg === 0 ? [{ name: 'whole sheets from the lower left', origin: [b.x0 + layer.edgeJoint + dx, b.y0 + layer.edgeJoint + dy] as Point }] : [];
-  return [{ name: 'where it is now', origin: layer.origin }, ...corner, ...centred].map(({ name, origin }): Start => {
-    const tried = { ...job, layers: job.layers.map(l => l === layer ? { ...l, origin } : l) };
-    const { pieces, sheets } = layoutSurface(tried, layer.surface).layers.find(l => l.layer.id === layer.id)!;
-    return {
-      name, origin, sheets: sheets?.length ?? null, cuts: pieces.filter(p => p.cut).length,
-      narrow: pieces.filter(p => isNarrow(p, leastCut(job, p.material))).length,
-      smallest: pieces.reduce((least, p) => Math.min(least, p.area), Infinity),
-    };
-  }).sort((p, q) => p.narrow - q.narrow || (p.sheets ?? 0) - (q.sheets ?? 0) || q.smallest - p.smallest);
+  return [{ name: 'where it is now', origin: layer.origin }, ...corner, ...centred].map(tryAt(job, layer)).sort(better);
+}
+const better = (p: Start, q: Start) => p.narrow - q.narrow || (p.sheets ?? 0) - (q.sheets ?? 0) || q.smallest - p.smallest;
+const tryAt = (job: Job, layer: FieldLayer) => ({ name, origin }: { name: string; origin: Point }): Start => {
+  const tried = { ...job, layers: job.layers.map(l => l === layer ? { ...l, origin } : l) };
+  const { pieces, sheets } = layoutSurface(tried, layer.surface).layers.find(l => l.layer.id === layer.id)!;
+  return {
+    name, origin, sheets: sheets?.length ?? null, cuts: pieces.filter(p => p.cut).length,
+    narrow: pieces.filter(p => isNarrow(p, leastCut(job, p.material))).length, slivers: pieces.filter(p => isNarrow(p, Math.min(leastCut(job, p.material), Math.min(...p.material.size) / 5))).length,
+    smallest: pieces.reduce((least, p) => Math.min(least, p.area), Infinity),
+  };
+};
+
+/** mm: tile up to this size is also tried off the centre, in this many steps each way, on surfaces of fewer tiles than this. Cuts of a quarter tile or more can always be had from side to side. */
+const SMALL = 110, STEPS = 8, MANY = 4000;
+/** The same starts, and for small hexagons and the like one off the centre when that leaves fewer slivers. Every other row starts half a tile on, so centred rows
+ *  often end in slivers on both sides. Nobody sees that a small tile is a little off the middle, and everybody sees the slivers. */
+export function allStarts(job: Job, layer: FieldLayer): Start[] {
+  const starts = suggestStarts(job, layer), tile = job.materials.find(m => m.id === layer.material)!, size = stepSize(layer.pattern, tile, layer.joint), b = bounds([layer.region ?? findSurface(job, layer.surface).outline]);
+  if (!starts[0].slivers || ['rectangle', 'triangle'].includes(shapeFor(layer.pattern.type)) || Math.max(...size) > SMALL || (b.x1 - b.x0) * (b.y1 - b.y0) / (size[0] * size[1]) > MANY) return starts;
+  const at = tryAt(job, layer), worth = (p: Start) => p.narrow + 2 * p.slivers, first = (p: Start, q: Start) => worth(p) - worth(q) || better(p, q); // a sliver counts three times
+  let best = starts[0];
+  for (const axis of [0, 1]) for (let i = 1, from = best.origin; i < STEPS && best.narrow; i++) {
+    const way: Point = [0, 0]; way[axis] = (size[axis] + layer.joint) * i / STEPS;
+    const [x, y] = rotate(way, layer.rotationDeg), next = at({ name: 'off the centre, against slivers', origin: [from[0] + x, from[1] + y] });
+    if (first(next, best) < 0) best = next;
+  }
+  return best === starts[0] ? starts : [best, ...starts];
 }
 
 export type Suitability = { material: Material; /** False when it is only not known. */ unsuitable: boolean; text: string };

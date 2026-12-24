@@ -2,6 +2,7 @@
 // Made from the job alone, like the job package; the day it was made is handed in.
 import { bounds, type Ring } from '../core/geometry.ts';
 import { cutFrom, isTile, type Job, type Material, type Picture, type Surface } from '../core/job.ts';
+import { schedule } from '../core/fixtures.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { sceneMark } from '../core/marks.ts';
 import { priceOf, type Price } from '../core/price.ts';
@@ -70,9 +71,10 @@ export function presentationHtml(job: Job, day: string, list: Sheet[] = sheets(j
   });
   const materials = `<section><h2>Materials</h2><table><tr><th>Material</th><th>Size</th><th>Finish</th><th>Where</th></tr>${[...used].sort(([a], [b]) => Number(isTile(b)) - Number(isTile(a))).map(([m, where]) => materialRow(job, m, [...where])).join('')}</table>
 <p class="soft">Pictures and drawings are made by computer from the colors entered for each material, and screens and paper change colors. Real tile and stone differ from piece to piece. Judge color, finish and grout from real samples in the light of the room.</p></section>`;
+  const chosen = schedule(job).filter(r => !r.hidden), fixtures = chosen.length ? `<section><h2>Fixtures and glass</h2><table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th></tr>${chosen.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}<br><span class="soft">${e([r.part.maker, r.part.sku && `item ${r.part.sku}`].filter(Boolean).join(', '))}</span></td><td>${e(r.finish)}</td></tr>`).join('')}</table></section>` : '';
   const p = job.offer.showPrice ? priceOf(job) : null, price = p ? `<h2>Price</h2>${priceTable(job, p)}` : '';
   const agreed = agreedHtml(job), line = '<span class="write" style="min-width:55mm"></span>';
   const end = `<section>${price}<h2>Approval</h2>${agreed}<p>I approve the design${p ? ' and the price' : ''} as shown here, for: ${e(shown.map(s => s.surface.name).join(', '))}.</p><p style="margin-top:9mm">Name ${line} &nbsp; Signature ${line} &nbsp; Date <span class="write"></span></p></section>`;
   const missing = list.filter(s => !s.layout).map(s => s.surface.name);
-  return page(`${job.name}: presentation`, [front, ...(missing.length ? [`<p class="bad">Not shown yet: ${e(missing.join(', '))}.</p>`] : []), ...(others.length ? [`<section>${others.join('')}</section>`] : []), ...drawings, materials, end].join('\n'));
+  return page(`${job.name}: presentation`, [front, ...(missing.length ? [`<p class="bad">Not shown yet: ${e(missing.join(', '))}.</p>`] : []), ...(others.length ? [`<section>${others.join('')}</section>`] : []), ...drawings, materials, ...fixtures ? [fixtures] : [], end].join('\n'));
 }

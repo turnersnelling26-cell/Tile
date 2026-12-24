@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { readJob, type FieldLayer } from '../src/core/job.ts';
+import { isTile, readJob, type FieldLayer } from '../src/core/job.ts';
 import { readMaterials, writeMaterials } from '../src/core/library.ts';
 import { newMaterial } from '../src/core/starter.ts';
 import { Client as App } from '../server/client.ts';
@@ -33,7 +33,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'check_job', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'check_job', 'choose_fixtures', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -51,6 +51,20 @@ test('a shower and a backsplash are built up behind the tile from one maker’s 
   now = await kept(job); assert.equal(now.parts.find(p => p.role === 'wall-board')!.product, 'usg-durock'); assert.deepEqual(now.build!.skip, ['corner-band']);
   const wrong = await call('build_up', { job, leave_out: ['roof'] }); assert.ok(wrong.failed); assert.match(wrong.text, /no role “roof”.*wall-board/);
   await good('undo', { job }); assert.equal((await kept(job)).parts.find(p => p.role === 'wall-board')!.product, 'custom-wonderboard-lite');
+});
+
+test('fixtures are chosen in one metal, swapped, checked and scheduled', async () => {
+  const { text } = await good('create_job', { name: 'Fixtures' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  const none = await call('choose_fixtures', { job }); assert.ok(none.failed); assert.match(none.text, /Nothing in this job calls for fixtures yet/);
+  await good('add_space', { job, space: { kind: 'shower', width: '60 in', depth: '36 in' } }); await good('lay_tile', { job, surfaces: 'all', tile: 'white-gloss-3x6' });
+  assert.match((await good('choose_fixtures', { job, finish: 'black', preview: true })).text, /Only a preview/); assert.equal((await kept(job)).parts.length, 0);
+  const put = await good('choose_fixtures', { job, finish: 'black' }); assert.match(put.text, /- valve: .*\n.*item .*Read: /); assert.match(put.text, /WHERE\n- .*above the floor line/);
+  let now = await kept(job); const trim = now.parts.find(p => p.fixture?.slot === 'valve')!, valve = now.things.find(t => t.kind === 'shower-valve')!; assert.ok(trim.sku); assert.equal(valve.part, trim.id); assert.ok(now.surfaces.some(s => s.openings.some(o => o.id === `for-${valve.id}`)));
+  assert.match((await good('buying_list', { job })).text, new RegExp(trim.sku.replace(/[^A-Za-z0-9]/g, '\\$&')));
+  const other = /- valve: .*\n.*\n    others: ([a-z0-9-]+) \/ (\S+) /.exec(put.text)!; await good('choose_fixtures', { job, swap: [{ place: 'valve', product: other[1], item: other[2] }], leave_out: ['shower-door'] });
+  now = await kept(job); assert.equal(now.parts.find(p => p.fixture?.slot === 'valve')!.product, other[1]); assert.equal(now.parts.some(p => p.fixture?.slot === 'shower-door'), false);
+  const wrong = await call('choose_fixtures', { job, swap: [{ place: 'shower-head', product: other[1] }] }); assert.ok(wrong.failed); assert.match(wrong.text, /is no shower head/);
+  await good('edit_job', { job, changes: [{ at: `parts/${now.parts.find(p => p.fixture?.slot === 'rough-valve')?.id ?? now.parts[0].id}`, remove: true }] }); assert.match((await good('check_job', { job })).text, /needs a valve behind the wall/);
 });
 
 test('the tile is moved to the cuts that are wanted, and runs on round the corners', async () => {
@@ -129,6 +143,12 @@ test('every wall of a shower is laid with rows that meet, and its pan falls to t
   await good('lay_tile', { job, surfaces: 'floors', tile: 'white-hex-2' });
   const now = await kept(job), pan = now.surfaces.find(s => s.type === 'floor' && s.openings.some(o => o.type === 'drain'))!;
   assert.ok(pan);
+  // Without an offset long tile keeps to the limit of the job, a second tile can be mixed in with the same call, and what is not there is said.
+  await good('lay_tile', { job, surfaces: ['bath-back-wall'], tile: 'charcoal-matte-12x24', joint: '3 mm' }); assert.deepEqual(((await kept(job)).layers.find(l => l.surface === 'bath-back-wall') as FieldLayer).pattern, { type: 'running-bond', offset: 0.33 });
+  const hex = now.materials.find(m => m.id === 'white-hex-2')!, dark = /^(\S+) \(/m.exec((await good('set_material', { job, type: 'tile', shape: 'hexagon', size: isTile(hex) ? hex.size : [], name: 'Dark hexagon', color: '#554433' })).text.replace('Added.\n', ''))![1];
+  await good('lay_tile', { job, surfaces: [pan.id], tile: 'white-hex-2', mix: { type: 'flowers', material: dark } }); assert.deepEqual(((await kept(job)).layers.find(l => l.surface === pan.id) as FieldLayer).mix, { type: 'flowers', material: dark, middle: null, apart: 4 });
+  assert.match((await call('lay_tile', { job, surfaces: [pan.id], tile: 'white-hex-2', mix: { type: 'flowers', material: 'nope' } })).text, /mix: “nope” is not a tile/);
+  await good('edit_job', { job, changes: [{ at: 'lighting', set: { daylight: 250 } }] }); assert.equal((await kept(job)).lighting.daylight, 250);
   assert.ok(Math.abs(Math.max(...pan.outline.map(p => p[0])) - 1150) < 1, 'the bench leaves 1150 mm');
   assert.equal((now.layers.find(l => l.surface === pan.id) as FieldLayer).pattern.type, 'hexagon');
   assert.doesNotMatch((await good('check_job', { job })).text, /rows? .*(do not|does not) meet/i);

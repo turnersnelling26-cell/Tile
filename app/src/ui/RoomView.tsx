@@ -15,7 +15,7 @@ const SIZES = [['1920x1080', 'Full HD, 1920 Ã— 1080'], ['3840x2160', '4K, 3840 Ã
 type Still = { state: 'working'; part: number; /** Seconds, once it can be judged. */ left: number | null } | { state: 'done'; url: string; name: string; png: Blob; look: Look; walls: boolean; of: Job; kept: boolean } | { state: 'failed'; why: string };
 
 /** The job in 3D, with its saved cameras, its lighting, and still pictures. */
-export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surfaceId: string; onEdit: (patch: Partial<Job>) => void }) {
+export default function RoomView({ job, surfaceId, onFixtures, onEdit }: { job: Job; surfaceId: string; onFixtures: () => void; onEdit: (patch: Partial<Job>) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null), live = useRef<LiveView | null>(null), paper = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState(''), [failed, setFailed] = useState<string[]>([]), [walls, setWalls] = useState(true);
   const [name, setName] = useState('');
@@ -111,7 +111,7 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
         <button onClick={addLamp}>Add light</button>
         <p className="hint">Lights shine straight down. The live view has no shadows; pictures do.</p>
       </details>
-      <ThingsPart job={job} surface={surface} chosen={chosen} onChoose={setChosen} onEdit={onEdit} />
+      <ThingsPart onFixtures={onFixtures} job={job} surface={surface} chosen={chosen} onChoose={setChosen} onEdit={onEdit} />
       <details><summary>Realistic picture</summary>
         <Row label="Size"><select aria-label="Picture size" value={size} onChange={e => setSize(e.target.value)}>{SIZES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Row>
         {size === 'own' && <>

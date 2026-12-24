@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { FieldLayer, Job, Material } from '../src/core/job.ts';
 import { rect } from '../src/core/geometry.ts';
-import { isNarrow, suggestStarts } from '../src/core/checks.ts';
+import { allStarts, isNarrow, suggestStarts } from '../src/core/checks.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
 import { jobTakeoff, takeoff } from '../src/core/takeoff.ts';
@@ -70,6 +70,13 @@ test('the suggested start gets rid of the slivers', () => {
   assert.equal(starts[0].cuts, 10);
   near(starts[0].smallest, 55 * 100, 0.01);
   assert.ok(starts.at(-1)!.narrow > 0);
+});
+
+test('small hexagons move off the centre when centred rows end in slivers, and large tile stays centred', () => {
+  // 1548 mm of 50 mm hexagons with 3 mm joints: one of two centred rows ends in slivers on both sides.
+  const h = grid(1548, 1000, [50, 50], { pattern: { type: 'hexagon' }, joint: 3 }), centred = suggestStarts(h, h.layers[0])[0], [best] = allStarts(h, h.layers[0]);
+  assert.ok(centred.slivers > 10 && best.slivers === 0, `${best.slivers} instead of ${centred.slivers}`);
+  const wide = grid(1010, 500, [100, 100]); assert.deepEqual(allStarts(wide, wide.layers[0]), suggestStarts(wide, wide.layers[0]));
 });
 
 test('suggestions work for a turned pattern, hexagons and the sample', () => {

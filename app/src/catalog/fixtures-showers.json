@@ -1,0 +1,5733 @@
+{
+ "kind": "tile-catalog",
+ "sources": [
+  {
+   "id": "as-flash-ru10",
+   "title": "American Standard, Flash Rough Valve Bodies specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/172917_as_us_bath_spec__RU10%20(8420)_original.pdf",
+   "by": "maker",
+   "dated": "4/20",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-trim",
+   "title": "American Standard, Delancey Water-Saving Bath/Shower Trim specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/166524_spec_TU052507-508-500_Delancey_Bath_Shw_Trim_original.pdf",
+   "by": "maker",
+   "dated": "3/23",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-trim-page",
+   "title": "American Standard, Delancey Trim Kits",
+   "url": "https://www.americanstandard-us.com/products/delancey-trim-kits",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-studio-s-trim-page",
+   "title": "American Standard, Studio S Trim Kits",
+   "url": "https://www.americanstandard-us.com/products/studio-s-trim-kits",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-studio-s-head",
+   "title": "American Standard, 1660528 Water-Saving Showerheads specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/168918_spec_1660528_StudioS_shwhead_original.pdf",
+   "by": "maker",
+   "dated": "3/23",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-studio-s-head-page",
+   "title": "American Standard, Studio S 8-Inch Water-Saving Rain Showerhead",
+   "url": "https://www.americanstandard-us.com/products/studio-r-s-8-inch-1-8-gpm-6-8-l-min-water-saving-rain-showerhead",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-spectra-kit",
+   "title": "American Standard, Spectra Handheld Kit 1660774 specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/168952_spec_1660774_Spectra_handheld_4_function_shwr_kit__original.pdf",
+   "by": "maker",
+   "dated": "3/23",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-spectra-kit-page",
+   "title": "American Standard, Spectra Handheld 30-Inch 4-Function Slide Bar Kit",
+   "url": "https://www.americanstandard-us.com/products/spectra-r-handheld-1-8-gpm-6-8-l-min-30-inch-4-function-slide-bar-kit",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-wall-supply",
+   "title": "American Standard, Wall Supplies & Wall Brackets specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/168950_specs_8888.036_037_038_068-069_Shower_system_kits__1_original.pdf",
+   "by": "maker",
+   "dated": "7/26",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-round-supply-page",
+   "title": "American Standard, Round Wall Supply",
+   "url": "https://www.americanstandard-us.com/products/round-wall-supply",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-spout",
+   "title": "American Standard, Delancey Tub Spout specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/168913_spec_8888104-107_Delancey_tub_spout_original.pdf",
+   "by": "maker",
+   "dated": "1/23",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-spout-page",
+   "title": "American Standard, Delancey 8-1/8-Inch Slip-On Diverter Tub Spout",
+   "url": "https://www.americanstandard-us.com/products/delancey-r-8-1-8-inch-slip-on-diverter-tub-spout",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-ws",
+   "title": "American Standard, Delancey Two-Handle Widespread Lavatory Faucet specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/168904_spec_7052807-827_Delancey_2H_ws_lav_faucet_original.pdf",
+   "by": "maker",
+   "dated": "3/23",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-ws-page",
+   "title": "American Standard, Delancey 8-Inch Widespread 2-Handle Bathroom Faucet",
+   "url": "https://www.americanstandard-us.com/products/delancey-r-8-inch-widespread-2-handle-bathroom-faucet-1-2-gpm-4-5-l-min-with-lever-handles",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-sc",
+   "title": "American Standard, Delancey Single Control Lavatory Faucet specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/168905_spec_7052107_Delancey_sc_lav_faucet_0_original.pdf",
+   "by": "maker",
+   "dated": "3/23",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-sc-page",
+   "title": "American Standard, Delancey Single Hole Single-Handle Bathroom Faucet",
+   "url": "https://www.americanstandard-us.com/products/delancey-r-single-hole-single-handle-bathroom-faucet-1-2-gpm-4-5-l-min-with-lever-handle",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-studio-s-ws",
+   "title": "American Standard, Studio S 8-Inch Widespread 2-Handle Bathroom Faucet specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/252025_spec_7105801-Studio%C2%AE%20S%208-Inch%20Widespread%202-Handle%20Bathroom%20Faucet%201_2%20gpm_4_5%20L_min%20With%20Lever%20Handles_original.pdf",
+   "by": "maker",
+   "dated": "12-05-2024",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-towel",
+   "title": "American Standard, Delancey Towel Bars specification sheet",
+   "url": "https://lixil.cdn.celum.cloud/166527_spec_7052018-024_Delancey_towel_bar_original.pdf",
+   "by": "maker",
+   "dated": "1/23",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-delancey-towel-page",
+   "title": "American Standard, Delancey 24-Inch Towel Bar",
+   "url": "https://www.americanstandard-us.com/products/delancey-r-24-inch-towel-bar",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kingston-kb363al",
+   "title": "Kingston Brass KB363xAL specification sheet",
+   "url": "https://media.kingstonbrass.com/pdf/technical/specs/kingston-brass-KB3635AL-spec-sheet.pdf",
+   "by": "maker",
+   "dated": "2024-08-B",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kingston-kb3635al",
+   "title": "Kingston Brass KB3635AL, Oil Rubbed Bronze",
+   "url": "https://www.kingstonbrass.com/products/kingston-brass-kb3635al-oil-rubbed-bronze",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kingston-kb3631al",
+   "title": "Kingston Brass KB3631AL, Polished Chrome",
+   "url": "https://www.kingstonbrass.com/products/kingston-brass-kb3631al-polished-chrome",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kingston-kb3638al",
+   "title": "Kingston Brass KB3638AL, Brushed Nickel",
+   "url": "https://www.kingstonbrass.com/products/kingston-brass-kb3638al-brushed-nickel",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "as-studio-s-trim-install",
+   "title": "American Standard, Studio S Pressure Balance Bath and Shower Trim Kit, installation instructions M965930 (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/5245a965-0412-447c-8b80-f6b9cb3eccdb/11656009.pdf",
+   "by": "seller",
+   "dated": "3/20",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-8304-ksl",
+   "title": "KOHLER Rite-Temp K-8304-KSL specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/7ef87b89-de32-478b-abac-bee46b0b9c51/08895667.pdf",
+   "by": "seller",
+   "dated": "2-3-2018",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-8304-k",
+   "title": "KOHLER Rite-Temp K-8304-K specification sheet (hosted by The Home Depot)",
+   "url": "https://images.thdstatic.com/catalog/pdfImages/9b/9b1a78a7-9753-4456-8717-099dbd657c67.pdf",
+   "by": "seller",
+   "dated": "3-18-2017",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-8304-px",
+   "title": "KOHLER Rite-Temp K-8304-PX specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/70fcb0a5-9e5e-49af-b0fa-8d2344afc089/10037824.pdf",
+   "by": "seller",
+   "dated": "8-27-2018",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-ts14422-4",
+   "title": "KOHLER Purist K-TS14422-4 specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/ba916e05-f1de-4bfc-9c45-58e5eaf4d94c/88392070.pdf",
+   "by": "seller",
+   "dated": "5-30-2026",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-ts72767-4",
+   "title": "KOHLER Artifacts K-TS72767-4 specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/0deef4fb-e10e-44c1-aa3e-1d796664ecbf/86109966.pdf",
+   "by": "seller",
+   "dated": "3-27-2026",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-13688-g",
+   "title": "KOHLER Contemporary K-13688-G rainhead specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/a82fa2c8-cd3a-4c40-a67b-c65c4f5dd9e1/88075269.pdf",
+   "by": "seller",
+   "dated": "5-30-2026",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-7395",
+   "title": "KOHLER K-7395 Shower Arm and Flange specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/2696c8b4-e3dd-4fd0-a3d4-1c719caa287d/76638802.pdf",
+   "by": "seller",
+   "dated": "11-7-2025",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-98354",
+   "title": "KOHLER Exhale K-98354 specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/eb78abd0-20a0-4d36-8149-434f2b641b0a/90021721.pdf",
+   "by": "seller",
+   "dated": "3-27-2026",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-14427",
+   "title": "KOHLER Purist K-14427 specification sheet (hosted by AF Supply)",
+   "url": "https://www.afsupply.com/pub/media/catalog/product/matridtech/kohler/spec/14427-BL.pdf",
+   "by": "seller",
+   "dated": "5-29-2023",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-14402-4a",
+   "title": "KOHLER Purist K-14402-4A specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/6177043c-c04c-4a9b-b43b-dc3d2b286bc8/86089426.pdf",
+   "by": "seller",
+   "dated": "3-27-2026",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "kohler-11892",
+   "title": "KOHLER Purist K-11892 specification sheet (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/f6ede0f0-bc79-4554-848a-3d54fde83fac/91664112.pdf",
+   "by": "seller",
+   "dated": "5-28-2026",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "symmons-262",
+   "title": "Symmons Temptrol 262BODY and 162BODY specification submittal ZV-1774 REV E (hosted by Salsify)",
+   "url": "https://images.salsify.com/image/upload/s--Sk2mZ0hw--/yglkjloniri3hbxidi4q.pdf",
+   "by": "seller",
+   "dated": "020223",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "symmons-262x",
+   "title": "Symmons Temptrol 262XBODY & 162XBODY specification submittal ZV-3865 REV B (hosted by Wholesale Plumbing)",
+   "url": "https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents3/162_262_XBODY_Spec_Sheet.pdf",
+   "by": "seller",
+   "dated": "020626",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "symmons-261x",
+   "title": "Symmons Temptrol 261XBODY specification submittal ZV-1777 (hosted by The Home Depot)",
+   "url": "https://images.thdstatic.com/catalog/pdfImages/41/41dbe3cb-2c93-4255-874c-bb379b9941dd.pdf",
+   "by": "seller",
+   "dated": "120619",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "symmons-temptrol-install",
+   "title": "Symmons Temptrol 262BODY, 262XBODY, 261XBODY installation instructions (hosted by Aquifer Distribution)",
+   "url": "https://res.cloudinary.com/aquifer-distribution/raw/upload/Aquifer/Documents/6464_1287_Symmons_262BODY_Instruction-InstallationManual.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "symmons-s3591b",
+   "title": "Symmons Dia S3591BTRM Shower Trim specification submittal ZV-3963 (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/3b687eb7-dcb0-451d-8eb1-b4d7800afd88/68494372.pdf",
+   "by": "seller",
+   "dated": "051424",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "symmons-3592b",
+   "title": "Symmons Dia 3592BTRM Tub/Shower Trim specification submittal ZV-3919 (hosted by Lowe's)",
+   "url": "https://pdf.lowes.com/productdocuments/8b93ed4d-25d4-430c-93c9-0d57e647913b/68494377.pdf",
+   "by": "seller",
+   "dated": "051424",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "symmons-sls3512",
+   "title": "Symmons Dia SLS-3512-1.5 Single Handle Lavatory Faucet specification submittal ZV-1136 REV N (hosted by Aquifer Distribution)",
+   "url": "https://res.cloudinary.com/aquifer-distribution/raw/upload/Aquifer/Documents/6529_1287_Symmons_SLS-3512-MB_SpecificationSheet.pdf",
+   "by": "seller",
+   "dated": "050422",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "moen-accessories-2024",
+   "title": "Moen Accessories Guide 2024 (hosted by Zen Supply)",
+   "url": "https://zensupply.com/content/moen/Moen_AccessoriesGuide_2024_pages.pdf",
+   "by": "seller",
+   "dated": "2024",
+   "read": "2026-12-24"
+  }
+ ],
+ "products": [
+  {
+   "id": "american-standard-flash-valve",
+   "maker": "American Standard",
+   "name": "Flash rough valve body",
+   "kind": "valve",
+   "about": "Pressure balance shower valve that goes in the wall behind American Standard TU trims; the cartridge comes with the trim.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Hole, standard wall",
+     "value": "4 in"
+    },
+    {
+     "label": "Hole, thin wall",
+     "value": "3-1/2 in"
+    },
+    {
+     "label": "Finished wall to back of valve",
+     "value": "1-3/4 in to 2-3/4 in"
+    },
+    {
+     "label": "Outlets",
+     "value": "Do not use PEX connections on any of the outlets"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "as-flash-ru10",
+     "page": "1",
+     "says": "For use with TU series trim kits with cartridges.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "as-flash-ru10",
+     "page": "1",
+     "says": "Wide Rough-in Range: From 1-3/4\" to 2-3/4\" from finished wall to the back of the valve.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "as-flash-ru10",
+     "page": "2",
+     "says": "7/8\" MIN",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "as-flash-ru10",
+     "page": "2",
+     "says": "HOLE SIZE",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "RU101",
+     "seen": "RU101",
+     "name": "Universal inlets and outlets",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU101SS",
+     "seen": "RU101SS",
+     "name": "Universal inlets and outlets, screwdriver stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU102",
+     "seen": "RU102",
+     "name": "Stub-outs",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU102SS",
+     "seen": "RU102SS",
+     "name": "Stub-outs, screwdriver stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU107",
+     "seen": "RU107",
+     "name": "PEX crimp inlets",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU107SS",
+     "seen": "RU107SS",
+     "name": "PEX crimp inlets, screwdriver stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU107E",
+     "seen": "RU107E",
+     "name": "PEX crimp elbow inlets",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU107ESS",
+     "seen": "RU107ESS",
+     "name": "PEX crimp elbow inlets, screwdriver stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU108",
+     "seen": "RU108",
+     "name": "PEX cold expansion inlets",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU108SS",
+     "seen": "RU108SS",
+     "name": "PEX cold expansion inlets, screwdriver stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU108E",
+     "seen": "RU108E",
+     "name": "PEX cold expansion elbow inlets",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU108ESS",
+     "seen": "RU108ESS",
+     "name": "PEX cold expansion elbow inlets, screwdriver stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU109",
+     "seen": "RU109",
+     "name": "CPVC inlets",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "RU109SS",
+     "seen": "RU109SS",
+     "name": "CPVC inlets, screwdriver stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": [
+     "3-1/2 in",
+     "4 in"
+    ],
+    "plate": null,
+    "depth": [
+     "7/8 in",
+     "2 in"
+    ],
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "american-standard-delancey-shower-trim",
+   "maker": "American Standard",
+   "name": "Delancey shower trim kit",
+   "kind": "shower-set",
+   "about": "Traditional round shower trim with lever, showerhead and arm; needs a Flash rough valve.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Valve in the box",
+     "value": "No; the cartridge is, the rough valve is not"
+    },
+    {
+     "label": "Showerhead",
+     "value": "7-1/4 in wide, 1.8 gpm"
+    },
+    {
+     "label": "Finished wall to center of showerhead",
+     "value": "7-7/16 in"
+    },
+    {
+     "label": "Handle",
+     "value": "Metal lever"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Flash rough valve body (RU10 series)",
+     "must": true,
+     "why": "Trim and rough valve are ordered separately"
+    }
+   ],
+   "proof": [
+    {
+     "source": "as-delancey-trim-page",
+     "page": "",
+     "says": "Shower Trim / Polished Chrome",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-delancey-trim",
+     "page": "1",
+     "says": "American Standard - Trim Kit Model # TU05250_.___ and Flash Valve Body Model # RU10___.",
+     "for": [
+      "goesWith",
+      "facts"
+     ]
+    },
+    {
+     "source": "as-delancey-trim",
+     "page": "1",
+     "says": "maximum 1.8 gpm/6.8 L/min. flow rate",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    },
+    {
+     "source": "as-delancey-trim",
+     "page": "1",
+     "says": "7-13/16\" DIA.",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TU052507.002",
+     "seen": "TU052507.002; Shower Trim / Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU052507.295",
+     "seen": "TU052507.295; Shower Trim / Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU052507.013",
+     "seen": "TU052507.013; Shower Trim / Polished Nickel",
+     "name": "Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU052507.278",
+     "seen": "TU052507.278; Shower Trim / Legacy Bronze",
+     "name": "Legacy Bronze",
+     "color": "#4a3a30",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU052507.GN0",
+     "seen": "TU052507.GN0; Shower Trim / Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "7-13/16 in",
+    "depth": null,
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": 1.8,
+    "holes": null
+   },
+   "needs": [
+    "american-standard-flash-valve"
+   ],
+   "has": [
+    "valve-trim",
+    "shower-head",
+    "shower-arm"
+   ]
+  },
+  {
+   "id": "american-standard-delancey-tub-shower-trim",
+   "maker": "American Standard",
+   "name": "Delancey tub and shower trim kit",
+   "kind": "shower-set",
+   "about": "Traditional tub and shower trim with lever, showerhead, arm and slip-on diverter spout; needs a Flash rough valve.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Valve in the box",
+     "value": "No; the cartridge is, the rough valve is not"
+    },
+    {
+     "label": "Showerhead",
+     "value": "7-1/4 in wide, 1.8 gpm"
+    },
+    {
+     "label": "Finished wall to center of showerhead",
+     "value": "7-7/16 in"
+    },
+    {
+     "label": "Handle",
+     "value": "Metal lever"
+    },
+    {
+     "label": "Tub spout",
+     "value": "Slip-on with diverter, for 1/2 in copper"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Flash rough valve body (RU10 series)",
+     "must": true,
+     "why": "Trim and rough valve are ordered separately"
+    }
+   ],
+   "proof": [
+    {
+     "source": "as-delancey-trim-page",
+     "page": "",
+     "says": "Tub & Shower Trim / Polished Chrome",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-delancey-trim",
+     "page": "1",
+     "says": "American Standard - Trim Kit Model # TU05250_.___ and Flash Valve Body Model # RU10___.",
+     "for": [
+      "goesWith",
+      "facts"
+     ]
+    },
+    {
+     "source": "as-delancey-trim",
+     "page": "1",
+     "says": "maximum 1.8 gpm/6.8 L/min. flow rate",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    },
+    {
+     "source": "as-delancey-trim",
+     "page": "1",
+     "says": "7-13/16\" DIA.",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TU052508.002",
+     "seen": "TU052508.002; Tub & Shower Trim / Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU052508.295",
+     "seen": "TU052508.295; Tub & Shower Trim / Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU052508.013",
+     "seen": "TU052508.013; Tub & Shower Trim / Polished Nickel",
+     "name": "Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU052508.278",
+     "seen": "TU052508.278; Tub & Shower Trim / Legacy Bronze",
+     "name": "Legacy Bronze",
+     "color": "#4a3a30",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU052508.GN0",
+     "seen": "TU052508.GN0; Tub & Shower Trim / Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "7-13/16 in",
+    "depth": null,
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": 1.8,
+    "holes": null
+   },
+   "needs": [
+    "american-standard-flash-valve"
+   ],
+   "has": [
+    "valve-trim",
+    "shower-head",
+    "shower-arm",
+    "tub-spout"
+   ]
+  },
+  {
+   "id": "american-standard-studio-s-shower-trim",
+   "maker": "American Standard",
+   "name": "Studio S shower trim kit",
+   "kind": "shower-set",
+   "about": "Modern round shower trim with showerhead and arm; needs a Flash rough valve.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Valve in the box",
+     "value": "No; the maker's page lists the Flash rough valve as a required part"
+    },
+    {
+     "label": "Showerheads it works with",
+     "value": "Rated at 1.3 gpm or higher"
+    },
+    {
+     "label": "Finished wall to center of showerhead",
+     "value": "About 11-7/8 in"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Flash rough valve body (RU10 series)",
+     "must": true,
+     "why": "Trim and rough valve are ordered separately"
+    }
+   ],
+   "proof": [
+    {
+     "source": "as-studio-s-trim-page",
+     "page": "",
+     "says": "Shower Trim / Matte Black",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-studio-s-trim-page",
+     "page": "",
+     "says": "Required parts for this product",
+     "for": [
+      "goesWith",
+      "facts"
+     ]
+    },
+    {
+     "source": "as-studio-s-trim-install",
+     "page": "1",
+     "says": "7-1/2\" DIA.",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-studio-s-trim-install",
+     "page": "1",
+     "says": "For use with shower heads rated at 4.9 L/min (1.3 gpm) or higher.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TU105507.002",
+     "seen": "TU105507.002; Shower Trim / Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU105507.295",
+     "seen": "TU105507.295; Shower Trim / Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU105507.243",
+     "seen": "TU105507.243; Shower Trim / Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU105507.GN0",
+     "seen": "TU105507.GN0; Shower Trim / Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "7-1/2 in",
+    "depth": null,
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   },
+   "needs": [
+    "american-standard-flash-valve"
+   ],
+   "has": [
+    "valve-trim",
+    "shower-head",
+    "shower-arm"
+   ]
+  },
+  {
+   "id": "american-standard-studio-s-tub-shower-trim",
+   "maker": "American Standard",
+   "name": "Studio S tub and shower trim kit",
+   "kind": "shower-set",
+   "about": "Modern tub and shower trim with showerhead, arm and spout; needs a Flash rough valve.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Valve in the box",
+     "value": "No; the maker's page lists the Flash rough valve as a required part"
+    },
+    {
+     "label": "Showerheads it works with",
+     "value": "Rated at 1.3 gpm or higher"
+    },
+    {
+     "label": "Finished wall to center of showerhead",
+     "value": "About 11-7/8 in"
+    },
+    {
+     "label": "Tub spout",
+     "value": "For 1/2 in copper, about 6-1/8 in out from the wall"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Flash rough valve body (RU10 series)",
+     "must": true,
+     "why": "Trim and rough valve are ordered separately"
+    }
+   ],
+   "proof": [
+    {
+     "source": "as-studio-s-trim-page",
+     "page": "",
+     "says": "Tub & Shower Trim / Matte Black",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-studio-s-trim-page",
+     "page": "",
+     "says": "Required parts for this product",
+     "for": [
+      "goesWith",
+      "facts"
+     ]
+    },
+    {
+     "source": "as-studio-s-trim-install",
+     "page": "1",
+     "says": "7-1/2\" DIA.",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-studio-s-trim-install",
+     "page": "1",
+     "says": "For use with shower heads rated at 4.9 L/min (1.3 gpm) or higher.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TU105508.002",
+     "seen": "TU105508.002; Tub & Shower Trim / Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU105508.295",
+     "seen": "TU105508.295; Tub & Shower Trim / Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU105508.243",
+     "seen": "TU105508.243; Tub & Shower Trim / Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TU105508.GN0",
+     "seen": "TU105508.GN0; Tub & Shower Trim / Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "7-1/2 in",
+    "depth": null,
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   },
+   "needs": [
+    "american-standard-flash-valve"
+   ],
+   "has": [
+    "valve-trim",
+    "shower-head",
+    "shower-arm",
+    "tub-spout"
+   ]
+  },
+  {
+   "id": "american-standard-studio-s-rain-showerhead",
+   "maker": "American Standard",
+   "name": "Studio S 8 in rain showerhead",
+   "kind": "shower-head",
+   "about": "Round single-spray rain showerhead, 8 in across; its sheet mentions no arm in the box.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Spray",
+     "value": "Single function, full spray pattern"
+    },
+    {
+     "label": "Connection",
+     "value": "1/2 in NPT"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "as-studio-s-head-page",
+     "page": "",
+     "says": "1.8 GPM / Matte Black",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-studio-s-head",
+     "page": "1",
+     "says": "1.8 gpm / 6.8L/min. maximum flow rate.",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-studio-s-head",
+     "page": "1",
+     "says": "(200 mm)",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-studio-s-head",
+     "page": "1",
+     "says": "Single function showerhead. Full spray pattern. Brass ball joint.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "1660528.002",
+     "seen": "1660528.002; 1.8 GPM / Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "1660528.295",
+     "seen": "1660528.295; 1.8 GPM / Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "1660528.243",
+     "seen": "1660528.243; 1.8 GPM / Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "1660528.GN0",
+     "seen": "1660528.GN0; 1.8 GPM / Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "8 in",
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": 1.8,
+    "holes": null
+   }
+  },
+  {
+   "id": "american-standard-spectra-slide-bar-kit",
+   "maker": "American Standard",
+   "name": "Spectra Handheld 4-function kit with 30 in slide bar",
+   "kind": "hand-shower",
+   "about": "Hand shower on a 30 in slide bar, with hose and wall supply elbow.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "In the box",
+     "value": "Hand shower, 30 in slide bar, 60 in hose, wall supply"
+    },
+    {
+     "label": "Slide bar brackets",
+     "value": "30 in center to center, each 1-9/16 in across"
+    },
+    {
+     "label": "Slide bar off the wall",
+     "value": "1-3/4 in to its center"
+    },
+    {
+     "label": "Wall supply",
+     "value": "1/2 in NPT, 48 in to 60 in above the floor (optional)"
+    },
+    {
+     "label": "Check valves",
+     "value": "Built in"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "as-spectra-kit-page",
+     "page": "",
+     "says": "Handheld 1.8 gpm/6.8 L/min 30-Inch 4-Function Slide Bar Kit",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "as-spectra-kit",
+     "page": "1",
+     "says": "Complete shower system kit includes: a wall supply with",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "as-spectra-kit",
+     "page": "1",
+     "says": "Kit includes double check valves to prevent cross flow of hot and cold water.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "1660774.002",
+     "seen": "1660774.002; Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "1660774.013",
+     "seen": "1660774.013; Polished Nickel",
+     "name": "Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "1660774.278",
+     "seen": "1660774.278; Legacy Bronze",
+     "name": "Legacy Bronze",
+     "color": "#4a3a30",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "1660774.295",
+     "seen": "1660774.295; Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "1660774.243",
+     "seen": "1660774.243; Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "1660774.GN0",
+     "seen": "1660774.GN0; Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": 1.8,
+    "holes": null
+   }
+  },
+  {
+   "id": "american-standard-round-wall-supply",
+   "maker": "American Standard",
+   "name": "Round wall supply elbow",
+   "kind": "hand-shower-part",
+   "about": "Outlet on the wall for a hand shower hose, with a check valve.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Inlet",
+     "value": "1/2 in NPT female"
+    },
+    {
+     "label": "Outlet",
+     "value": "1/2 in NPSM male, for the hose"
+    },
+    {
+     "label": "Check valve",
+     "value": "Included"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "as-round-supply-page",
+     "page": "",
+     "says": "Round Wall Supply",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-wall-supply",
+     "page": "1",
+     "says": "Includes check valve",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "as-wall-supply",
+     "page": "1",
+     "says": "(2-1/4\")",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "8888068.002",
+     "seen": "8888068.002; Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "8888068.243",
+     "seen": "8888068.243; Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "8888068.295",
+     "seen": "8888068.295; Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "8888068.GN0",
+     "seen": "8888068.GN0; Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "2-1/4 in",
+    "depth": null,
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "american-standard-delancey-tub-spout",
+   "maker": "American Standard",
+   "name": "Delancey slip-on diverter tub spout",
+   "kind": "tub-spout",
+   "about": "Traditional tub spout with diverter that slips over 1/2 in copper pipe.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Connection",
+     "value": "Slip-on, 1/2 in copper pipe"
+    },
+    {
+     "label": "Finished wall to center of outlet",
+     "value": "7 in"
+    },
+    {
+     "label": "Diverter",
+     "value": "Yes"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "as-delancey-spout-page",
+     "page": "",
+     "says": "8-1/8-Inch Slip-On Diverter Tub Spout",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-delancey-spout",
+     "page": "1",
+     "says": "Slip-On Diverter Tub Spout",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "as-delancey-spout",
+     "page": "1",
+     "says": "7\" length to center of outlet",
+     "for": [
+      "facts",
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "8888105.002",
+     "seen": "8888105.002; Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "8888105.295",
+     "seen": "8888105.295; Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "8888105.013",
+     "seen": "8888105.013; Polished Nickel",
+     "name": "Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "8888105.278",
+     "seen": "8888105.278; Legacy Bronze",
+     "name": "Legacy Bronze",
+     "color": "#4a3a30",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "8888105.GN0",
+     "seen": "8888105.GN0; Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     "8 in",
+     "3-1/4 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "american-standard-delancey-widespread",
+   "maker": "American Standard",
+   "name": "Delancey widespread faucet, lever handles",
+   "kind": "faucet",
+   "about": "Traditional three-hole bathroom faucet with lever handles and push drain.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Handle spread",
+     "value": "6 in to 12 in"
+    },
+    {
+     "label": "Spout reach",
+     "value": "4-13/16 in"
+    },
+    {
+     "label": "Outlet above counter",
+     "value": "5-1/4 in"
+    },
+    {
+     "label": "Shank",
+     "value": "1-1/16 in across"
+    },
+    {
+     "label": "Thickest counter",
+     "value": "1-1/4 in at the handles, 1-1/2 in at the spout"
+    },
+    {
+     "label": "Drain",
+     "value": "Push pop-up, included"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "as-delancey-ws-page",
+     "page": "",
+     "says": "Lever / Legacy Bronze",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-delancey-ws",
+     "page": "1",
+     "says": "1.2 gpm/4.5 L/min. maximum flow rate",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-delancey-ws",
+     "page": "1",
+     "says": "7-3/4\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-delancey-ws",
+     "page": "1",
+     "says": "Two-handle widespread lavatory faucet shall feature integrated flexible hose connections for 6\" to 12\" installations.",
+     "for": [
+      "facts",
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "7052807.002",
+     "seen": "7052807.002; Lever / Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052807.295",
+     "seen": "7052807.295; Lever / Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052807.013",
+     "seen": "7052807.013; Lever / Polished Nickel",
+     "name": "Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052807.278",
+     "seen": "7052807.278; Lever / Legacy Bronze",
+     "name": "Legacy Bronze",
+     "color": "#4a3a30",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052807.GN0",
+     "seen": "7052807.GN0; Lever / Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "2-5/8 in",
+    "depth": null,
+    "body": [
+     null,
+     "6-5/8 in",
+     "7-3/4 in"
+    ],
+    "opening": null,
+    "gpm": 1.2,
+    "holes": 3
+   }
+  },
+  {
+   "id": "american-standard-delancey-single-hole",
+   "maker": "American Standard",
+   "name": "Delancey single hole faucet",
+   "kind": "faucet",
+   "about": "Traditional one-hole bathroom faucet with lever handle and push drain.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Spout reach",
+     "value": "4-13/16 in"
+    },
+    {
+     "label": "Outlet above counter",
+     "value": "5-1/4 in"
+    },
+    {
+     "label": "Thickest counter",
+     "value": "1-1/2 in"
+    },
+    {
+     "label": "Supply hoses",
+     "value": "24 in, 3/8 in compression, included"
+    },
+    {
+     "label": "Drain",
+     "value": "Push pop-up, included"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "as-delancey-sc-page",
+     "page": "",
+     "says": "Single Hole Single-Handle Bathroom Faucet",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "as-delancey-sc",
+     "page": "1",
+     "says": "1.2 gpm/4.5 L/min maximum flow rate",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-delancey-sc",
+     "page": "1",
+     "says": "9-1/16\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-delancey-sc",
+     "page": "1",
+     "says": "Integrated 24\" braided supply hoses with 3/8\"",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "7052107.002",
+     "seen": "7052107.002; Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052107.295",
+     "seen": "7052107.295; Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052107.013",
+     "seen": "7052107.013; Polished Nickel",
+     "name": "Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052107.278",
+     "seen": "7052107.278; Legacy Bronze",
+     "name": "Legacy Bronze",
+     "color": "#4a3a30",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052107.GN0",
+     "seen": "7052107.GN0; Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "2-3/8 in",
+    "depth": null,
+    "body": [
+     null,
+     "6-5/8 in",
+     "9-1/16 in"
+    ],
+    "opening": null,
+    "gpm": 1.2,
+    "holes": 1
+   }
+  },
+  {
+   "id": "american-standard-studio-s-widespread",
+   "maker": "American Standard",
+   "name": "Studio S widespread faucet, lever handles",
+   "kind": "faucet",
+   "about": "Modern three-hole bathroom faucet with lever handles and push drain.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Handle spread",
+     "value": "6 in to 12 in"
+    },
+    {
+     "label": "Spout reach",
+     "value": "4.88 in"
+    },
+    {
+     "label": "Shank",
+     "value": "1-1/16 in across"
+    },
+    {
+     "label": "Thickest counter",
+     "value": "1-1/4 in at the handles, 1-1/2 in at the spout"
+    },
+    {
+     "label": "Drain",
+     "value": "Push pop-up, included"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "as-studio-s-ws",
+     "page": "1",
+     "says": "7105801.243",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-studio-s-ws",
+     "page": "2",
+     "says": "Fitting No of Holes Required",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-studio-s-ws",
+     "page": "1",
+     "says": "1.2 gpm (4.5 L/min) flow rate meets WaterSense certification requirements",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "as-studio-s-ws",
+     "page": "1",
+     "says": "Valve bodies with integrated flexible hose connections for 6\"-12\" (152-305 mm) installation",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "7105801.002",
+     "seen": "7105801.002",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7105801.295",
+     "seen": "7105801.295",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7105801.243",
+     "seen": "7105801.243",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7105801.GN0",
+     "seen": "7105801.GN0",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "2 in",
+    "depth": null,
+    "body": [
+     "13.38 in",
+     "6.31 in",
+     "8.69 in"
+    ],
+    "opening": null,
+    "gpm": 1.2,
+    "holes": 3
+   }
+  },
+  {
+   "id": "american-standard-delancey-towel-bar-24",
+   "maker": "American Standard",
+   "name": "Delancey 24 in towel bar",
+   "kind": "bath-accessory",
+   "about": "Traditional towel bar, 24 in between post centers.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Post centers",
+     "value": "24 in"
+    },
+    {
+     "label": "Mounting",
+     "value": "Concealed, no exposed set screws"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "as-delancey-towel-page",
+     "page": "",
+     "says": "24 in / Legacy Bronze",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "as-delancey-towel",
+     "page": "1",
+     "says": "24\" Towel Bar",
+     "for": [
+      "facts",
+      "fit"
+     ]
+    },
+    {
+     "source": "as-delancey-towel",
+     "page": "1",
+     "says": "Concealed Mounting: No exposed set screws.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "7052024.002",
+     "seen": "7052024.002; 24 in / Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052024.295",
+     "seen": "7052024.295; 24 in / Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052024.013",
+     "seen": "7052024.013; 24 in / Polished Nickel",
+     "name": "Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052024.278",
+     "seen": "7052024.278; 24 in / Legacy Bronze",
+     "name": "Legacy Bronze",
+     "color": "#4a3a30",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "7052024.GN0",
+     "seen": "7052024.GN0; 24 in / Brushed Cool Sunrise",
+     "name": "Brushed Cool Sunrise",
+     "color": "#c2a878",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "2-3/16 in",
+    "depth": null,
+    "body": [
+     "26 in",
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "kohler-rite-temp-valve",
+   "maker": "Kohler",
+   "name": "Rite-Temp K-8304 valve body and cartridge kit",
+   "kind": "valve",
+   "about": "Pressure balance shower valve with cartridge that goes in the wall behind Kohler Rite-Temp trims.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Hole, finished wall under 3/4 in",
+     "value": "4 in, with a 1 in notch each side, 4-1/2 in overall"
+    },
+    {
+     "label": "Hole, finished wall over 3/4 in",
+     "value": "5 in"
+    },
+    {
+     "label": "Finished wall to back of valve",
+     "value": "2-3/4 in to 3-1/2 in"
+    },
+    {
+     "label": "Dimensions",
+     "value": "Read from the K-8304-KSL sheet"
+    },
+    {
+     "label": "In the box",
+     "value": "Valve body, cartridge, rough-in guide and mud guard; trim is separate"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kohler-8304-k",
+     "page": "1",
+     "says": "Includes valve body, pressure balance cartridge, rough-in guide and mud guard",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-8304-ksl",
+     "page": "1",
+     "says": "Service stops supplied loose (not factory installed in valve body)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kohler-8304-px",
+     "page": "1",
+     "says": "1/2\" PEX Crimp (F1807 style) inlets",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kohler-8304-ksl",
+     "page": "2",
+     "says": "Cutout for finished walls",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-8304-ksl",
+     "page": "2",
+     "says": "2-15/16\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-8304-ksl",
+     "page": "1",
+     "says": "5.0 gpm (18.9 l/min) maximum flow rate at 45 psi",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-8304-K",
+     "seen": "K-8304-K",
+     "name": "Valve body and cartridge kit",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-8304-KSL",
+     "seen": "K-8304-KSL",
+     "name": "NPT and sweat, stops supplied loose",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-8304-PX",
+     "seen": "K-8304-PX",
+     "name": "PEX crimp inlets",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": [
+     "4 in",
+     "5 in"
+    ],
+    "plate": null,
+    "depth": [
+     "2-3/16 in",
+     "2-15/16 in"
+    ],
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": 5,
+    "holes": null
+   }
+  },
+  {
+   "id": "kohler-purist-shower-trim",
+   "maker": "Kohler",
+   "name": "Purist Rite-Temp shower trim kit, lever handle, 2.5 gpm",
+   "kind": "shower-set",
+   "about": "Modern round shower trim with lever, showerhead, arm and flange; needs a Rite-Temp valve.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Valve in the box",
+     "value": "No, sold separately"
+    },
+    {
+     "label": "Finished wall to center of showerhead",
+     "value": "10-5/8 in typical"
+    },
+    {
+     "label": "Shower arm flange",
+     "value": "4 in"
+    },
+    {
+     "label": "Deep valve",
+     "value": "From 3-1/2 in to 4-1/4 in, use the deep roughing-in kit"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "K-8304 Series Rite-Temp valve and cartridge kit",
+     "must": true,
+     "why": "Sold separately"
+    }
+   ],
+   "proof": [
+    {
+     "source": "kohler-ts14422-4",
+     "page": "1",
+     "says": "Includes single-function 2.5 gpm (9.5 lpm) showerhead",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-ts14422-4",
+     "page": "1",
+     "says": "Includes shower arm and flange",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-ts14422-4",
+     "page": "2",
+     "says": "K-8304 Series Rite-Temp® Valve & Cartridge Kits",
+     "for": [
+      "goesWith"
+     ]
+    },
+    {
+     "source": "kohler-ts14422-4",
+     "page": "3",
+     "says": "6-1/2\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-ts14422-4",
+     "page": "3",
+     "says": "Trim only; requires valve to complete installation (sold separately)",
+     "for": [
+      "goesWith",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-TS14422-4-CP",
+     "seen": "K-TS14422-4; CP Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS14422-4-SN",
+     "seen": "K-TS14422-4; SN Vibrant Polished Nickel",
+     "name": "Vibrant Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS14422-4-AF",
+     "seen": "K-TS14422-4; AF Vibrant French Gold",
+     "name": "Vibrant French Gold",
+     "color": "#c7a86a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS14422-4-BN",
+     "seen": "K-TS14422-4; BN Vibrant Brushed Nickel",
+     "name": "Vibrant Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS14422-4-BV",
+     "seen": "K-TS14422-4; BV Vibrant Brushed Bronze",
+     "name": "Vibrant Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS14422-4-BL",
+     "seen": "K-TS14422-4; BL Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS14422-4-2MB",
+     "seen": "K-TS14422-4; 2MB Vibrant Brushed Moderne Brass",
+     "name": "Vibrant Brushed Moderne Brass",
+     "color": "#b99a5e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS14422-4-TT",
+     "seen": "K-TS14422-4; TT Vibrant Titanium",
+     "name": "Vibrant Titanium",
+     "color": "#77736e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS14422-4-BGP",
+     "seen": "K-TS14422-4; BGP Vibrant Brushed Graphite",
+     "name": "Vibrant Brushed Graphite",
+     "color": "#55534f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "6-1/2 in",
+    "depth": null,
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": 2.5,
+    "holes": null
+   },
+   "needs": [
+    "kohler-rite-temp-valve"
+   ],
+   "has": [
+    "valve-trim",
+    "shower-head",
+    "shower-arm"
+   ]
+  },
+  {
+   "id": "kohler-artifacts-valve-trim",
+   "maker": "Kohler",
+   "name": "Artifacts Rite-Temp valve trim, lever handle",
+   "kind": "valve-trim",
+   "about": "Traditional round valve plate with lever handle; showerhead and arm are bought separately.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Valve in the box",
+     "value": "No, sold separately"
+    },
+    {
+     "label": "Deep valve",
+     "value": "From 3-1/2 in to 4-1/4 in, use the deep roughing-in kit"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Kohler Rite-Temp valve, K-8300 series",
+     "must": true,
+     "why": "Sold separately"
+    }
+   ],
+   "proof": [
+    {
+     "source": "kohler-ts72767-4",
+     "page": "1",
+     "says": "Includes faceplate with handle",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kohler-ts72767-4",
+     "page": "3",
+     "says": "6-9/16\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-ts72767-4",
+     "page": "3",
+     "says": "K-8300 Valve",
+     "for": [
+      "goesWith"
+     ]
+    },
+    {
+     "source": "kohler-ts72767-4",
+     "page": "3",
+     "says": "Trim only; requires valve to complete installation (sold separately)",
+     "for": [
+      "goesWith",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-TS72767-4-CP",
+     "seen": "K-TS72767-4; CP Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS72767-4-SN",
+     "seen": "K-TS72767-4; SN Vibrant Polished Nickel",
+     "name": "Vibrant Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS72767-4-AF",
+     "seen": "K-TS72767-4; AF Vibrant French Gold",
+     "name": "Vibrant French Gold",
+     "color": "#c7a86a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS72767-4-BN",
+     "seen": "K-TS72767-4; BN Vibrant Brushed Nickel",
+     "name": "Vibrant Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS72767-4-BV",
+     "seen": "K-TS72767-4; BV Vibrant Brushed Bronze",
+     "name": "Vibrant Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS72767-4-BL",
+     "seen": "K-TS72767-4; BL Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS72767-4-2MB",
+     "seen": "K-TS72767-4; 2MB Vibrant Brushed Moderne Brass",
+     "name": "Vibrant Brushed Moderne Brass",
+     "color": "#b99a5e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS72767-4-TT",
+     "seen": "K-TS72767-4; TT Vibrant Titanium",
+     "name": "Vibrant Titanium",
+     "color": "#77736e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-TS72767-4-DR",
+     "seen": "K-TS72767-4; DR Deep Bronze",
+     "name": "Deep Bronze",
+     "color": "#45372e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "6-9/16 in",
+    "depth": null,
+    "body": [
+     "6-9/16 in",
+     "5 in",
+     "6-9/16 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   },
+   "needs": [
+    "kohler-rite-temp-valve"
+   ]
+  },
+  {
+   "id": "kohler-contemporary-rainhead-8",
+   "maker": "Kohler",
+   "name": "Contemporary round 8 in rainhead, 1.75 gpm",
+   "kind": "shower-head",
+   "about": "Round single-spray rainhead, 8 in across; its sheet mentions no arm in the box.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Connection",
+     "value": "1/2-14 NPT"
+    },
+    {
+     "label": "Material",
+     "value": "Solid brass"
+    },
+    {
+     "label": "Valve",
+     "value": "For automatic compensating valves rated at 1.5 gpm or less"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kohler-13688-g",
+     "page": "1",
+     "says": "1.75 gpm (6.6 lpm) maximum flow rate",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-13688-g",
+     "page": "3",
+     "says": "8\" (203 mm)",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-13688-g",
+     "page": "2",
+     "says": "Solid-brass construction for durability and reliability",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-13688-g",
+     "page": "3",
+     "says": "For use with automatic compensating valves rated at 1.5 gal/min (5.7 l/min) or less.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-13688-G-CP",
+     "seen": "K-13688-G; CP Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-13688-G-AF",
+     "seen": "K-13688-G; AF Vibrant French Gold",
+     "name": "Vibrant French Gold",
+     "color": "#c7a86a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-13688-G-BV",
+     "seen": "K-13688-G; BV Vibrant Brushed Bronze",
+     "name": "Vibrant Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-13688-G-BL",
+     "seen": "K-13688-G; BL Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-13688-G-TT",
+     "seen": "K-13688-G; TT Vibrant Titanium",
+     "name": "Vibrant Titanium",
+     "color": "#77736e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-13688-G-BGP",
+     "seen": "K-13688-G; BGP Vibrant Brushed Graphite",
+     "name": "Vibrant Brushed Graphite",
+     "color": "#55534f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-13688-G-DR",
+     "seen": "K-13688-G; DR Deep Bronze",
+     "name": "Deep Bronze",
+     "color": "#45372e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": null,
+    "depth": null,
+    "body": [
+     "8 in",
+     null,
+     "2-13/16 in"
+    ],
+    "opening": null,
+    "gpm": 1.75,
+    "holes": null
+   }
+  },
+  {
+   "id": "kohler-shower-arm-7395",
+   "maker": "Kohler",
+   "name": "Shower arm and flange, 5-3/8 in",
+   "kind": "shower-arm",
+   "about": "Wall-mount shower arm with its flange.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Connection",
+     "value": "1/2 in NPT"
+    },
+    {
+     "label": "Reach",
+     "value": "5-3/8 in"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kohler-7395",
+     "page": "1",
+     "says": "1/2\" NPT connection",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-7395",
+     "page": "2",
+     "says": "5-3/8\" (137 mm) Typical",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-7395-CP",
+     "seen": "K-7395; CP Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-7395-SN",
+     "seen": "K-7395; SN Vibrant Polished Nickel",
+     "name": "Vibrant Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-7395-AF",
+     "seen": "K-7395; AF Vibrant French Gold",
+     "name": "Vibrant French Gold",
+     "color": "#c7a86a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-7395-BN",
+     "seen": "K-7395; BN Vibrant Brushed Nickel",
+     "name": "Vibrant Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-7395-BV",
+     "seen": "K-7395; BV Vibrant Brushed Bronze",
+     "name": "Vibrant Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-7395-BL",
+     "seen": "K-7395; BL Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-7395-2MB",
+     "seen": "K-7395; 2MB Vibrant Brushed Moderne Brass",
+     "name": "Vibrant Brushed Moderne Brass",
+     "color": "#b99a5e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-7395-BGP",
+     "seen": "K-7395; BGP Vibrant Brushed Graphite",
+     "name": "Vibrant Brushed Graphite",
+     "color": "#55534f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-7395-DR",
+     "seen": "K-7395; DR Deep Bronze",
+     "name": "Deep Bronze",
+     "color": "#45372e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "2-1/2 in",
+    "depth": null,
+    "body": [
+     "2-1/2 in",
+     "5-3/8 in",
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "kohler-exhale-supply-elbow",
+   "maker": "Kohler",
+   "name": "Exhale supply elbow with hand shower holder and check valve",
+   "kind": "hand-shower-part",
+   "about": "Wall outlet for a hand shower hose that also holds the hand shower.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Finished wall to 1/2 in NPT elbow",
+     "value": "1-13/16 in to 2-5/16 in with the adapter in the box; other depths need another adapter"
+    },
+    {
+     "label": "Check valve",
+     "value": "Included"
+    },
+    {
+     "label": "Hose connection",
+     "value": "G1/2"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kohler-98354",
+     "page": "1",
+     "says": "Includes check valve for backflow prevention",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-98354",
+     "page": "3",
+     "says": "Includes 1218069 supply adapter",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kohler-98354",
+     "page": "3",
+     "says": "2-15/16\" (75 mm)",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-98354-CP",
+     "seen": "K-98354; CP Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-98354-SN",
+     "seen": "K-98354; SN Vibrant Polished Nickel",
+     "name": "Vibrant Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-98354-AF",
+     "seen": "K-98354; AF Vibrant French Gold",
+     "name": "Vibrant French Gold",
+     "color": "#c7a86a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-98354-BN",
+     "seen": "K-98354; BN Vibrant Brushed Nickel",
+     "name": "Vibrant Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-98354-BV",
+     "seen": "K-98354; BV Vibrant Brushed Bronze",
+     "name": "Vibrant Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-98354-BL",
+     "seen": "K-98354; BL Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-98354-2MB",
+     "seen": "K-98354; 2MB Vibrant Brushed Moderne Brass",
+     "name": "Vibrant Brushed Moderne Brass",
+     "color": "#b99a5e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-98354-TT",
+     "seen": "K-98354; TT Vibrant Titanium",
+     "name": "Vibrant Titanium",
+     "color": "#77736e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-98354-BGP",
+     "seen": "K-98354; BGP Vibrant Brushed Graphite",
+     "name": "Vibrant Brushed Graphite",
+     "color": "#55534f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "2 in",
+    "depth": null,
+    "body": [
+     "2-15/16 in",
+     "2-11/16 in",
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "kohler-purist-tub-spout",
+   "maker": "Kohler",
+   "name": "Purist wall-mount bath spout",
+   "kind": "tub-spout",
+   "about": "Modern tub spout; its sheet mentions no diverter.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kohler-14427",
+     "page": "1",
+     "says": "Wall-mount bath spout",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kohler-14427",
+     "page": "2",
+     "says": "7-3/4\" (197 mm)",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-14427-CP",
+     "seen": "K-14427; CP Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14427-SN",
+     "seen": "K-14427; SN Vibrant Polished Nickel",
+     "name": "Vibrant Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14427-AF",
+     "seen": "K-14427; AF Vibrant French Gold",
+     "name": "Vibrant French Gold",
+     "color": "#c7a86a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14427-BN",
+     "seen": "K-14427; BN Vibrant Brushed Nickel",
+     "name": "Vibrant Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14427-BV",
+     "seen": "K-14427; BV Vibrant Brushed Bronze",
+     "name": "Vibrant Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14427-BL",
+     "seen": "K-14427; BL Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14427-2MB",
+     "seen": "K-14427; 2MB Vibrant Brushed Moderne Brass",
+     "name": "Vibrant Brushed Moderne Brass",
+     "color": "#b99a5e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "4 in",
+    "depth": null,
+    "body": [
+     null,
+     "7-3/4 in",
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "kohler-purist-single-hole",
+   "maker": "Kohler",
+   "name": "Purist single-handle bathroom faucet, straight lever",
+   "kind": "faucet",
+   "about": "Modern one-hole bathroom faucet with lever handle and pop-up drain.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Spout reach",
+     "value": "5-1/2 in"
+    },
+    {
+     "label": "Drain",
+     "value": "Metal pop-up, included"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kohler-14402-4a",
+     "page": "1",
+     "says": "1.2 gpm (4.5 lpm) maximum flow rate at 60 psi (4.14 bar)",
+     "for": [
+      "sku",
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-14402-4a",
+     "page": "3",
+     "says": "For single-hole installation",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-14402-4a",
+     "page": "3",
+     "says": "7-3/4\"",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-14402-4a",
+     "page": "1",
+     "says": "Includes metal pop-up drain with 1-1/4\" (32 mm) tailpiece",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-14402-4A-CP",
+     "seen": "K-14402-4A; CP Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14402-4A-SN",
+     "seen": "K-14402-4A; SN Vibrant Polished Nickel",
+     "name": "Vibrant Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14402-4A-AF",
+     "seen": "K-14402-4A; AF Vibrant French Gold",
+     "name": "Vibrant French Gold",
+     "color": "#c7a86a",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14402-4A-BN",
+     "seen": "K-14402-4A; BN Vibrant Brushed Nickel",
+     "name": "Vibrant Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14402-4A-BV",
+     "seen": "K-14402-4A; BV Vibrant Brushed Bronze",
+     "name": "Vibrant Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14402-4A-BL",
+     "seen": "K-14402-4A; BL Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14402-4A-2MB",
+     "seen": "K-14402-4A; 2MB Vibrant Brushed Moderne Brass",
+     "name": "Vibrant Brushed Moderne Brass",
+     "color": "#b99a5e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14402-4A-TT",
+     "seen": "K-14402-4A; TT Vibrant Titanium",
+     "name": "Vibrant Titanium",
+     "color": "#77736e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-14402-4A-BGP",
+     "seen": "K-14402-4A; BGP Vibrant Brushed Graphite",
+     "name": "Vibrant Brushed Graphite",
+     "color": "#55534f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "2-1/4 in",
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "7-3/4 in"
+    ],
+    "opening": null,
+    "gpm": 1.2,
+    "holes": 1
+   }
+  },
+  {
+   "id": "kohler-purist-grab-bar-18",
+   "maker": "Kohler",
+   "name": "Purist 18 in grab bar",
+   "kind": "bath-accessory",
+   "about": "Modern grab bar, 18 in between post centers; needs a brace between the studs.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Post centers",
+     "value": "18 in"
+    },
+    {
+     "label": "Blocking",
+     "value": "Wall plates must be mounted to a brace between the wall studs"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kohler-11892",
+     "page": "1",
+     "says": "Coordinates with other products in the Purist collection",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kohler-11892",
+     "page": "3",
+     "says": "20-3/8\" (518 mm)",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kohler-11892",
+     "page": "3",
+     "says": "The wall plates on the grab bar must be mounted to a brace between the wall studs.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "K-11892-SN",
+     "seen": "K-11892; SN Vibrant Polished Nickel",
+     "name": "Vibrant Polished Nickel",
+     "color": "#cfc8bc",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-11892-BN",
+     "seen": "K-11892; BN Vibrant Brushed Nickel",
+     "name": "Vibrant Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-11892-BV",
+     "seen": "K-11892; BV Vibrant Brushed Bronze",
+     "name": "Vibrant Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-11892-BL",
+     "seen": "K-11892; BL Matte Black",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-11892-BGP",
+     "seen": "K-11892; BGP Vibrant Brushed Graphite",
+     "name": "Vibrant Brushed Graphite",
+     "color": "#55534f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "K-11892-DR",
+     "seen": "K-11892; DR Deep Bronze",
+     "name": "Deep Bronze",
+     "color": "#45372e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "2-7/16 in",
+    "depth": null,
+    "body": [
+     "20-3/8 in",
+     "2-11/16 in",
+     "2-7/16 in"
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "symmons-temptrol-262-valve",
+   "maker": "Symmons",
+   "name": "Temptrol 262 tub and shower valve body",
+   "kind": "valve",
+   "about": "Pressure balance valve body with tub and shower outlets that goes in the wall behind Symmons trims.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Rough-in",
+     "value": "2-3/8 in, plus or minus 1/2 in, pipe centerline to front of finished wall"
+    },
+    {
+     "label": "Wall cavity",
+     "value": "2x3 at least"
+    },
+    {
+     "label": "Connections",
+     "value": "1/2 in IPS and 1/2 in sweat"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "symmons-262",
+     "page": "1",
+     "says": "4 port valve body in common plane",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "symmons-262x",
+     "page": "1",
+     "says": "valve body with service stops",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "symmons-262",
+     "page": "2",
+     "says": "2-3/8\" ± 1/2\"",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    },
+    {
+     "source": "symmons-temptrol-install",
+     "page": "",
+     "says": "3-1/2\" (89 mm) min",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "symmons-temptrol-install",
+     "page": "",
+     "says": "4\" (102 mm) max",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "262BODY",
+     "seen": "262BODY",
+     "name": "Without service stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "262XBODY",
+     "seen": "262XBODY",
+     "name": "With service stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": [
+     "3-1/2 in",
+     "4 in"
+    ],
+    "plate": null,
+    "depth": [
+     "1-7/8 in",
+     "2-7/8 in"
+    ],
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "symmons-temptrol-261-valve",
+   "maker": "Symmons",
+   "name": "Temptrol 261X shower valve body with service stops",
+   "kind": "valve",
+   "about": "Pressure balance valve body with a shower outlet only that goes in the wall behind Symmons trims.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Rough-in",
+     "value": "2-3/8 in, plus or minus 1/2 in, pipe centerline to front of finished wall"
+    },
+    {
+     "label": "Connections",
+     "value": "1/2 in IPS and 1/2 in sweat"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "symmons-261x",
+     "page": "1",
+     "says": "3 port valve body in common plane",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "symmons-261x",
+     "page": "1",
+     "says": "2-3/8\" ± 1/2\"",
+     "for": [
+      "fit",
+      "facts"
+     ]
+    },
+    {
+     "source": "symmons-temptrol-install",
+     "page": "",
+     "says": "3-1/2\" (89 mm) min",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "symmons-temptrol-install",
+     "page": "",
+     "says": "4\" (102 mm) max",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "261XBODY",
+     "seen": "261XBODY",
+     "name": "With service stops",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": [
+     "3-1/2 in",
+     "4 in"
+    ],
+    "plate": null,
+    "depth": [
+     "1-7/8 in",
+     "2-7/8 in"
+    ],
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": null,
+    "holes": null
+   }
+  },
+  {
+   "id": "symmons-dia-shower-trim",
+   "maker": "Symmons",
+   "name": "Dia shower trim",
+   "kind": "shower-set",
+   "about": "Modern round shower trim with lever, showerhead and arm; needs a Temptrol valve.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Order number",
+     "value": "Series, finish, options and TRM written together, like S3591BSTN15TRM; without a finish it is chrome"
+    },
+    {
+     "label": "Valve in the box",
+     "value": "No"
+    },
+    {
+     "label": "Showerhead",
+     "value": "7 modes, 2.0 gpm; 1.5 and 1.75 gpm as an option"
+    },
+    {
+     "label": "Finished wall to front of showerhead",
+     "value": "6-3/4 in"
+    },
+    {
+     "label": "Rough-in",
+     "value": "2-3/8 in, plus or minus 1/2 in, pipe centerline to front of finished wall"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Temptrol 261 series valve",
+     "must": true,
+     "why": "Valve body is not included"
+    }
+   ],
+   "proof": [
+    {
+     "source": "symmons-s3591b",
+     "page": "1",
+     "says": "S3591BSTN15TRM",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "symmons-s3591b",
+     "page": "1",
+     "says": "2.0 gpm (7.6 L/min) flow restrictor",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "symmons-s3591b",
+     "page": "1",
+     "says": "S261 Series Temptrol Shower Valve used with TRM modifiers",
+     "for": [
+      "goesWith"
+     ]
+    },
+    {
+     "source": "symmons-s3591b",
+     "page": "2",
+     "says": "7- 1/2\" [191mm]",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "S3591BTRM",
+     "seen": "S3591BTRM",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "S3591B STN TRM",
+     "seen": "S3591B; STN Satin Nickel finish; TRM",
+     "name": "Satin Nickel",
+     "color": "#b3ada3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "S3591B MB TRM",
+     "seen": "S3591B; MB Matte Black finish; TRM",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "S3591B BBZ TRM",
+     "seen": "S3591B; BBZ Brushed Bronze finish; TRM",
+     "name": "Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "7-1/2 in",
+    "depth": null,
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": 2,
+    "holes": null
+   },
+   "needs": [
+    "symmons-temptrol-261-valve"
+   ],
+   "has": [
+    "valve-trim",
+    "shower-head",
+    "shower-arm"
+   ]
+  },
+  {
+   "id": "symmons-dia-tub-shower-trim",
+   "maker": "Symmons",
+   "name": "Dia tub and shower trim",
+   "kind": "shower-set",
+   "about": "Modern tub and shower trim with lever, showerhead, arm and diverter spout; needs a Temptrol valve.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Order number",
+     "value": "Series, finish, options and TRM written together, like 3592BMBL1TRMTC; without a finish it is chrome"
+    },
+    {
+     "label": "Valve in the box",
+     "value": "No"
+    },
+    {
+     "label": "Tub spout",
+     "value": "Diverter, 7 in out from the wall; the 1/2-14 NPT male fitting must stand out 5-1/2 in from the finished wall"
+    },
+    {
+     "label": "Rough-in",
+     "value": "2-3/8 in, plus or minus 1/2 in, pipe centerline to front of finished wall"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Temptrol 262 series valve",
+     "must": true,
+     "why": "Valve body is not included"
+    }
+   ],
+   "proof": [
+    {
+     "source": "symmons-3592b",
+     "page": "1",
+     "says": "3592BMBL1TRMTC",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "symmons-3592b",
+     "page": "1",
+     "says": "Diverter slip-on tub spout.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "symmons-3592b",
+     "page": "1",
+     "says": "flow restrictor",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "symmons-3592b",
+     "page": "1",
+     "says": "262 Series Temptrol Shower Valve with TRM modifier.",
+     "for": [
+      "goesWith"
+     ]
+    },
+    {
+     "source": "symmons-3592b",
+     "page": "2",
+     "says": "7-1/2\" [191 mm]",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "3592BTRM",
+     "seen": "3592BTRM",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "3592B STN TRM",
+     "seen": "3592B; STN Satin Nickel finish; TRM",
+     "name": "Satin Nickel",
+     "color": "#b3ada3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "3592B MB TRM",
+     "seen": "3592B; MB Matte Black finish; TRM",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "3592B BBZ TRM",
+     "seen": "3592B; BBZ Brushed Bronze finish; TRM",
+     "name": "Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "7-1/2 in",
+    "depth": null,
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": 2,
+    "holes": null
+   },
+   "needs": [
+    "symmons-temptrol-262-valve"
+   ],
+   "has": [
+    "valve-trim",
+    "shower-head",
+    "shower-arm",
+    "tub-spout"
+   ]
+  },
+  {
+   "id": "symmons-dia-single-hole",
+   "maker": "Symmons",
+   "name": "Dia single handle faucet",
+   "kind": "faucet",
+   "about": "Modern one-hole bathroom faucet with lift rod and metal drain.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Drain",
+     "value": "Lift rod and metal drain, included"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "symmons-sls3512",
+     "page": "1",
+     "says": "Append appropriate -suffix to model number.",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "symmons-sls3512",
+     "page": "1",
+     "says": "Single hole mount configuration",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "symmons-sls3512",
+     "page": "1",
+     "says": "1-1/4\" (32 mm) min",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "symmons-sls3512",
+     "page": "1",
+     "says": "Standard 1.5 gpm (5.7 L/min) flow rate",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "symmons-sls3512",
+     "page": "1",
+     "says": "7-1/8\" height",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "symmons-sls3512",
+     "page": "1",
+     "says": "Lift rod and metal drain assembly (SLS-3512-1.5)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "SLS-3512-1.5",
+     "seen": "SLS-3512-1.5",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SLS-3512-1.5-STN",
+     "seen": "SLS-3512-1.5; -STN Satin Nickel finish",
+     "name": "Satin Nickel",
+     "color": "#b3ada3",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SLS-3512-1.5-MB",
+     "seen": "SLS-3512-1.5; -MB Matte Black finish",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SLS-3512-1.5-BBZ",
+     "seen": "SLS-3512-1.5; -BBZ Brushed Bronze finish",
+     "name": "Brushed Bronze",
+     "color": "#8a6f52",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": [
+     "1-1/4 in",
+     "1-1/2 in"
+    ],
+    "plate": null,
+    "depth": null,
+    "body": [
+     null,
+     null,
+     "7-1/8 in"
+    ],
+    "opening": null,
+    "gpm": 1.5,
+    "holes": 1
+   }
+  },
+  {
+   "id": "moen-brantford-towel-bar-24",
+   "maker": "Moen",
+   "name": "Brantford 24 in towel bar",
+   "kind": "bath-accessory",
+   "about": "Traditional towel bar, 24 in long.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Length",
+     "value": "24 in"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "moen-accessories-2024",
+     "page": "49",
+     "says": "24\" Towel Bar",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "YB2224CH",
+     "seen": "YB2224CH",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB2224BN",
+     "seen": "YB2224BN",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB2224ORB",
+     "seen": "YB2224ORB",
+     "name": "Oil Rubbed Bronze",
+     "color": "#3a2c25",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "moen-brantford-robe-hook",
+   "maker": "Moen",
+   "name": "Brantford double robe hook",
+   "kind": "bath-accessory",
+   "about": "Traditional double robe hook.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "moen-accessories-2024",
+     "page": "49",
+     "says": "Double Robe Hook",
+     "for": [
+      "sku"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "YB2203CH",
+     "seen": "YB2203CH",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB2203BN",
+     "seen": "YB2203BN",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB2203ORB",
+     "seen": "YB2203ORB",
+     "name": "Oil Rubbed Bronze",
+     "color": "#3a2c25",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "moen-brantford-paper-holder",
+   "maker": "Moen",
+   "name": "Brantford paper holder",
+   "kind": "bath-accessory",
+   "about": "Traditional toilet paper holder.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "moen-accessories-2024",
+     "page": "49",
+     "says": "Paper Holder",
+     "for": [
+      "sku"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "YB2208CH",
+     "seen": "YB2208CH",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB2208BN",
+     "seen": "YB2208BN",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB2208ORB",
+     "seen": "YB2208ORB",
+     "name": "Oil Rubbed Bronze",
+     "color": "#3a2c25",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "moen-align-towel-bar-24",
+   "maker": "Moen",
+   "name": "Align 24 in towel bar",
+   "kind": "bath-accessory",
+   "about": "Modern towel bar, 24 in long.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Length",
+     "value": "24 in"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "moen-accessories-2024",
+     "page": "32",
+     "says": "24\" Towel Bar",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "YB0424CH",
+     "seen": "YB0424CH",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB0424BN",
+     "seen": "YB0424BN",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB0424BL",
+     "seen": "YB0424BL",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB0424BG",
+     "seen": "YB0424BG",
+     "name": "Brushed Gold",
+     "color": "#c0a062",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "moen-align-paper-holder",
+   "maker": "Moen",
+   "name": "Align pivoting paper holder",
+   "kind": "bath-accessory",
+   "about": "Modern toilet paper holder with a pivoting arm.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "moen-accessories-2024",
+     "page": "32",
+     "says": "Pivoting Paper Holder",
+     "for": [
+      "sku"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "YB0408CH",
+     "seen": "YB0408CH",
+     "name": "Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB0408BN",
+     "seen": "YB0408BN",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB0408BL",
+     "seen": "YB0408BL",
+     "name": "Matte Black",
+     "color": "#1f1f20",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YB0408BG",
+     "seen": "YB0408BG",
+     "name": "Brushed Gold",
+     "color": "#c0a062",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "moen-brantford-grab-bar",
+   "maker": "Moen",
+   "name": "Brantford designer grab bar",
+   "kind": "bath-accessory",
+   "about": "Traditional grab bar in three lengths, matching the Brantford accessories.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Lengths",
+     "value": "12 in, 18 in and 24 in"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "moen-accessories-2024",
+     "page": "49",
+     "says": "18\" Designer Grab Bar",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "YG2212CH",
+     "seen": "YG2212CH",
+     "name": "12 in, Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YG2218CH",
+     "seen": "YG2218CH",
+     "name": "18 in, Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YG2224CH",
+     "seen": "YG2224CH",
+     "name": "24 in, Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YG2212BN",
+     "seen": "YG2212BN",
+     "name": "12 in, Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YG2218BN",
+     "seen": "YG2218BN",
+     "name": "18 in, Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YG2224BN",
+     "seen": "YG2224BN",
+     "name": "24 in, Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YG2212ORB",
+     "seen": "YG2212ORB",
+     "name": "12 in, Oil Rubbed Bronze",
+     "color": "#3a2c25",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YG2218ORB",
+     "seen": "YG2218ORB",
+     "name": "18 in, Oil Rubbed Bronze",
+     "color": "#3a2c25",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "YG2224ORB",
+     "seen": "YG2224ORB",
+     "name": "24 in, Oil Rubbed Bronze",
+     "color": "#3a2c25",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "kingston-brass-restoration-tub-shower",
+   "maker": "Kingston Brass",
+   "name": "Restoration single-handle tub and shower faucet",
+   "kind": "shower-set",
+   "about": "Traditional tub and shower set with lever, showerhead, arm and diverter spout; the pressure balance valve is in the box.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Valve in the box",
+     "value": "Yes, pressure balance"
+    },
+    {
+     "label": "Connections",
+     "value": "1/2-14 NPT"
+    },
+    {
+     "label": "Tub spout reach",
+     "value": "4-13/16 in, with diverter"
+    },
+    {
+     "label": "Shower arm reach with showerhead",
+     "value": "7-1/8 in"
+    },
+    {
+     "label": "Tub spout flow",
+     "value": "7.0 gpm at 80 psi"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "kingston-kb3631al",
+     "page": "",
+     "says": "KB3631AL - Restoration Single-Handle Pressure Balanced Tub and Shower Faucet, Polished Chrome",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kingston-kb3638al",
+     "page": "",
+     "says": "KB3638AL - Restoration Single-Handle Pressure Balanced Tub and Shower Faucet, Brushed Nickel",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kingston-kb3635al",
+     "page": "",
+     "says": "KB3635AL - Restoration Single-Handle Pressure Balanced Tub and Shower Faucet, Oil Rubbed Bronze",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "kingston-kb3635al",
+     "page": "",
+     "says": "A pressure balanced valve is included",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "kingston-kb3635al",
+     "page": "",
+     "says": "1.8 GPM/6.8 LPM showerhead flow rate at 80 PSI",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kingston-kb3635al",
+     "page": "",
+     "says": "7-1/2\" faceplate diameter",
+     "for": [
+      "fit"
+     ]
+    },
+    {
+     "source": "kingston-kb363al",
+     "page": "1",
+     "says": "Max:1-5/8\"",
+     "for": [
+      "fit"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "KB3631AL",
+     "seen": "KB3631AL - Restoration Single-Handle Pressure Balanced Tub and Shower Faucet, Polished Chrome",
+     "name": "Polished Chrome",
+     "color": "#c9ccd0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "KB3638AL",
+     "seen": "KB3638AL - Restoration Single-Handle Pressure Balanced Tub and Shower Faucet, Brushed Nickel",
+     "name": "Brushed Nickel",
+     "color": "#b5afa5",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "KB3635AL",
+     "seen": "KB3635AL - Restoration Single-Handle Pressure Balanced Tub and Shower Faucet, Oil Rubbed Bronze",
+     "name": "Oil Rubbed Bronze",
+     "color": "#3a2c25",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ],
+   "fit": {
+    "hole": null,
+    "plate": "7-1/2 in",
+    "depth": [
+     "1 in",
+     "1-5/8 in"
+    ],
+    "body": [
+     null,
+     null,
+     null
+    ],
+    "opening": null,
+    "gpm": 1.8,
+    "holes": null
+   },
+   "has": [
+    "valve-trim",
+    "shower-head",
+    "shower-arm",
+    "tub-spout"
+   ]
+  }
+ ]
+}

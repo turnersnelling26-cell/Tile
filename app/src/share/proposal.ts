@@ -42,12 +42,13 @@ function scope(job: Job, list: Sheet[]): string {
 export function proposalHtml(job: Job, day: string, list: Sheet[] = sheets(job), p: Price = priceOf(job)): string {
   const { offer } = job, amount = (n: number) => e(money(n, job.currency)), holds = until(day, offer.validDays), picture = job.pictures.find(x => isCurrent(job, x));
   const behind = new Set(list.flatMap(s => settingOf(job, s.surface))), system = job.materials.filter(m => behind.has(m.id)).sort((a, b) => a.type.localeCompare(b.type)), standIn = (m: Material) => m.verified || m.product ? '' : ' <span class="soft">(product to be confirmed)</span>';
-  const parts = liveParts(job).filter(x => x.count > 0), paragraphs = (title: string, text: string) => text.trim() ? `<h2>${title}</h2><p class="lines">${e(text.trim())}</p>` : '';
+  const live = liveParts(job).filter(x => x.count > 0), parts = live.filter(x => !x.fixture), fixtures = live.filter(x => x.fixture), paragraphs = (title: string, text: string) => text.trim() ? `<h2>${title}</h2><p class="lines">${e(text.trim())}</p>` : '';
   const line = '<span class="write" style="min-width:50mm"></span>';
   return page(`${job.name}: proposal`, `${STYLE}<div class="head"><div class="who">${e(offer.from.trim() || 'Proposal')}</div><div class="when">${offer.from.trim() ? '<b>Proposal</b><br>' : ''}${e(day)}${holds ? `<br>Good until ${e(holds)}` : ''}</div></div>
 <h1>${e(job.name)}</h1>${job.client ? `<p>For ${e(job.client)}</p>` : ''}${offer.intro.trim() ? `<p class="lines">${e(offer.intro.trim())}</p>` : ''}${picture ? `<img class="work" src="${picture.jpeg}" alt="${e(picture.name)}">` : ''}
 <h2>The work</h2>${scope(job, list)}
 ${system.length || parts.length ? `<h2>Behind and around the tile</h2><ul>${system.map(m => `<li>${KIND_WORDS[m.type]}: ${e(m.name)}${madeBy(m) ? `, ${e(madeBy(m))}` : ''}${standIn(m)}</li>`).join('')}${parts.map(x => `<li>${e(x.name)}${madeBy(x) ? `, ${e(madeBy(x))}` : ''}: ${plural(x.count, x.unit)}</li>`).join('')}</ul>` : ''}
+${fixtures.length ? `<h2>Fixtures and glass</h2><ul>${fixtures.map(x => `<li>${e(x.name)}${madeBy(x) ? `, ${e(madeBy(x))}` : ''}: ${plural(x.count, x.unit)}</li>`).join('')}</ul>` : ''}
 <h2>Price</h2>${priceTable(job, p)}
 ${p.options.length ? `<h2>You can add</h2><table>${p.options.map(o => `<tr><td><span class="box"></span>${e(o.text)}${o.detail ? `, ${e(o.detail)}` : ''}</td><td class="n">+ ${amount(o.amount)}</td></tr>`).join('')}</table>${offer.taxPercent ? `<p class="soft">${offer.taxOn === 'everything' ? 'Tax is in these amounts.' : 'No tax is added to these amounts.'}</p>` : ''}` : ''}
 ${p.deposit ? `<p style="margin-top:4mm">To pay when the work is agreed: <b>${amount(p.deposit)}</b> (${offer.depositPercent}% of the total).</p>` : ''}

@@ -8,7 +8,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 test('a reading with the level is recorded, leans the wall when asked, and the next wall is cut to it', async () => {
   const page = await app(), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
   page.setDefaultTimeout(20000);
-  await page.getByRole('button', { name: /shower sample/ }).click();
+  await page.getByRole('button', { name: /walk-in shower sample/ }).click();
   await save(page);
   const before = readJob(await stored(page));
   await page.getByRole('button', { name: /^Shower back wall/ }).first().click();
@@ -38,7 +38,7 @@ test('a reading with the level is recorded, leans the wall when asked, and the n
 test('a hand shower and a hinged door are added, and the door is turned open', async () => {
   const page = await app();
   page.setDefaultTimeout(20000);
-  await page.getByRole('button', { name: /shower sample/ }).click();
+  await page.getByRole('button', { name: /walk-in shower sample/ }).click();
   await page.getByRole('button', { name: /^Shower left wall/ }).first().click();
   await page.getByRole('button', { name: '3D view' }).click();
   await page.locator('canvas.live[data-drawn]').waitFor();

@@ -8,6 +8,7 @@ import { formatArea, formatLength, formatRun, type Units } from '../core/units.t
 import { KIND_WORDS, money, perWords } from '../core/words.ts';
 import { AreaInput, Choice, CountInput, DecimalInput, LengthInput, MaybeLengthInput, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
 import { CatalogView } from './CatalogView.tsx';
+import { FixturesView } from './FixturesView.tsx';
 import { FacePreview } from './FacePreview.tsx';
 import { download, openText } from './files.ts';
 import { atHome } from './home.ts';
@@ -78,7 +79,7 @@ function describe(m: Material, units: Units, currency: string): string {
 }
 
 /** The job's materials and the user's library side by side, with the chosen material to edit. */
-export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
+export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job; /** Choosing fixtures is open. */ fixtures: boolean; onFixtures: () => void; onEdit: (patch: Partial<Job>) => void }) {
   const [id, setId] = useState((job.layers[0] && cutFrom(job.layers[0])[0]) ?? job.materials[0]?.id ?? ''), [library, setLibrary] = useState<Library>({ materials: [], problem: '' }), [home, setHome] = useState(false), [message, setMessage] = useState(''), [shop, setShop] = useState<{ replace: Material | null } | null>(null);
   useEffect(() => { let here = true; const load = () => void loadLibrary().then(l => { if (here) setLibrary(l); }), stop = onOthersChange(load); load(); void atHome().then(h => { if (here) setHome(h); }); return () => { here = false; stop(); }; }, []);
   const units = job.units, m = job.materials.find(x => x.id === id), kept = library.materials.find(x => x.id === id);
@@ -104,6 +105,7 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
     } catch (e) { setMessage(`Nothing was added. ${(e as Error).message}`); }
   };
 
+  if (fixtures) return <FixturesView job={job} onEdit={onEdit} onClose={onFixtures} />;
   if (shop) return <CatalogView job={job} replace={shop.replace} onEdit={onEdit} onClose={chosen => { setShop(null); if (chosen) { setId(chosen); setMessage(''); } }} />;
 
   const item = (x: Material, action: React.ReactNode = null, chosen = false) => <li key={x.id}>
@@ -113,6 +115,7 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
   return <div className="materials">
     <section aria-label="Material lists">
       <button className="main shop" onClick={() => setShop({ replace: null })}>Find real products</button>
+      <button className="shop" onClick={onFixtures}>{job.parts.some(p => p.fixture) ? 'Change the fixtures' : 'Choose fixtures and glass'}</button>
       <h2>In this job</h2>
       <ul>{[...job.materials.filter(isTile), ...job.materials.filter(x => !isTile(x))].map(x => item(x, null, x === m))}</ul>
       <div className="actions">{ADD.map(([type, words]) => <button key={type} onClick={() => setJobMaterial(newMaterial(type))}>{words}</button>)}</div>

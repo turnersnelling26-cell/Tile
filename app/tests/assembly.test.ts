@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { liveParts, workGroups } from '../src/core/amounts.ts';
 import { assemble, fitDrain, startBuild, type Plan } from '../src/core/assembly.ts';
 import { describeChanges } from '../src/core/changes.ts';
-import { readJob, SYSTEMS, writeJob, type Build, type Job } from '../src/core/job.ts';
+import { readJob, SCHEMA_VERSION, SYSTEMS, writeJob, type Build, type Job } from '../src/core/job.ts';
 import { buildShower, newShower } from '../src/core/shower.ts';
 import { newField, newSurface, startedJob } from '../src/core/starter.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
@@ -119,5 +119,5 @@ test('the installer reads what is behind the tile, and is not sent to waterproof
 
 test('jobs of version 24 open as they were', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v24.json', import.meta.url), 'utf8')); assert.equal(old.schemaVersion, 24);
-  assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: 25 });
+  assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: SCHEMA_VERSION });
 });

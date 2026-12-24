@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { recordSave } from '../src/core/approve.ts';
 import { describeChanges } from '../src/core/changes.ts';
-import { suggestStarts } from '../src/core/checks.ts';
+import { allStarts } from '../src/core/checks.ts';
+import { misfit } from '../src/core/mix.ts';
 import { withPattern } from '../src/core/companions.ts';
 import { isWall, lineUp } from '../src/core/courses.ts';
 import { bounds, rect } from '../src/core/geometry.ts';
@@ -32,7 +33,8 @@ import { catalog } from './catalog.ts';
 import { coverageChoices, enoughFor, findProducts, KIND_NAMES, SHELVES, sourcesOf, useProduct, type Found } from '../src/core/products.ts';
 import type { Item, Product } from '../src/core/catalog.ts';
 import { assemble, fitDrain, startBuild } from '../src/core/assembly.ts';
-import { builtUp, buying, checked, laidLine, materialLine, partLine, priced, summary } from './say.ts';
+import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
+import { builtUp, buying, checked, fitted, laidLine, materialLine, partLine, priced, summary } from './say.ts';
 import { learn, noUsual, PER_WORDS, readUsual, startOffer, usualUnit, WORK_WORDS, writeUsual } from '../src/core/price.ts';
 
 export type Reply = { text: string; jpeg?: Buffer };
@@ -128,6 +130,7 @@ function fresh(job: Job, list: string, own: Record<string, any>, units: Units): 
     if (tile && grout) return put(newBorder(id(own.name ?? 'border', job.layers), own.name ?? 'Border', need('surface'), tile, job.materials, grout).layer, rest) as Record<string, unknown>;
   }
   if (list === 'parts') { const { verified: _, ...rest } = own; return { id: id(String(need('name')), job.parts), maker: '', sku: '', product: '', count: 1, unit: 'piece', note: '', price: null, source: '', ...rest, verified: false }; }
+  if (list === 'views') return { id: id(String(need('name')), job.views), fovDeg: 45, ...own, from: need('from'), to: need('to') };
   if (list === 'things') {
     const { preset, surface, ...rest } = own;
     if (!preset || !Object.hasOwn(PRESETS, preset)) throw new ToolError(`Adding to things: “preset” must be one of ${Object.keys(PRESETS).join(', ')}. “surface” is the wall or floor it goes on.`);
@@ -157,6 +160,8 @@ export function applyChanges(start: Job, changes: Change[]): Job {
       if (lists.length) throw new ToolError(`${where}: ${lists.join(', ')} cannot be set as a whole. Change single items, such as ${LISTS.includes(lists[0]) ? lists[0] : 'surfaces'}/<id>.`);
       job = put(job, values) as Job; return;
     }
+    // One field of the job itself, named as if it were a list: it is clear what is meant.
+    if (['rules', 'lighting', 'offer'].includes(list) && !id && c.set) { job = put(job, { [list]: values }) as Job; return; }
     if (!LISTS.includes(list)) throw new ToolError(`${where}: there is no list “${list}”. There are: ${LISTS.join(', ')}. For name, client, notes, rules, lighting or offer leave “at” empty.`);
     const all = (job as unknown as Record<string, { id: string; name?: string }[]>)[list], swap = (next: unknown[]) => { job = { ...job, [list]: next } as Job; }, item = id ? all.find(x => x.id === id) : undefined;
     if (id && !item) throw new ToolError(`${where}: there is no “${id}” in ${list}. ${listed(all)}`);
@@ -187,7 +192,10 @@ export function applyChanges(start: Job, changes: Change[]): Job {
 
 // ---- Tile ----
 const PATTERNS = ['grid', 'running-bond', 'random-bond', 'herringbone', 'double-herringbone', 'basketweave', 'basketweave-dot', 'chevron', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star-cross', 'octagon-dot', 'pinwheel', 'windmill', 'four-sizes', 'cubes', 'courses'] as const satisfies readonly Pattern['type'][];
-type Lay = { surfaces: string[] | 'all' | 'walls' | 'floors' | 'bare'; tile: string; pattern?: Pattern['type']; offset?: number; joint?: string | number; grout?: string; mortar?: string; turned?: number; start?: 'best' | 'corner'; area?: { left: string | number; up: string | number; width: string | number; height: string | number }; over?: boolean };
+type LayMix = { type: 'flowers'; material: string; middle?: string; apart?: number } | { type: 'alternate'; material: string } | { type: 'spaced'; material: string; across: number; up: number; first?: [number, number] } | { type: 'scatter'; shares: { material: string; percent: number }[]; seed?: number };
+/** The mix as the job keeps it, with what was left out filled in: flowers four apart have one row of the field's own tile between them. */
+const mixOf = (m: LayMix): NonNullable<FieldLayer['mix']> => m.type === 'flowers' ? { ...m, middle: m.middle ?? null, apart: m.apart ?? 4 } : m.type === 'spaced' ? { ...m, first: m.first ?? [0, 0] } : m.type === 'scatter' ? { ...m, seed: m.seed ?? 1 } : m;
+type Lay = { surfaces: string[] | 'all' | 'walls' | 'floors' | 'bare'; tile: string; pattern?: Pattern['type']; offset?: number; joint?: string | number; grout?: string; mortar?: string; turned?: number; start?: 'best' | 'corner'; area?: { left: string | number; up: string | number; width: string | number; height: string | number }; over?: boolean; mix?: LayMix };
 export function layTile(start: Job, a: Lay): { job: Job; layers: string[]; added: Material[] } {
   const tile = start.materials.find(m => m.id === a.tile), grout = a.grout ?? start.layers.at(-1)?.grout ?? start.materials.find(m => m.type === 'grout')?.id;
   if (!tile || !isTile(tile)) throw new ToolError(`“${a.tile}” is not a tile of this job. ${listed(start.materials.filter(isTile))} Add another with set_material.`);
@@ -205,11 +213,17 @@ export function layTile(start: Job, a: Lay): { job: Job; layers: string[]; added
     if (!made) throw new ToolError(`${tile.name} does not fit the pattern ${a.pattern}. Choose another pattern, or a tile of the shape it needs.`);
     l = made.layer;
     if (a.offset !== undefined) { if (!('offset' in l.pattern)) throw new ToolError(`“offset” is for running-bond and courses, not for ${l.pattern.type}.`); l = { ...l, pattern: { ...l.pattern, offset: a.offset } }; }
+    else if (l.pattern.type === 'running-bond' && Math.max(...tile.size) > job.rules.longTile + 0.01 && l.pattern.offset > job.rules.longOffset) l = { ...l, pattern: { ...l.pattern, offset: job.rules.longOffset } }; // long tile is bowed, so its rows move no further than the job's own limit
+    if (a.mix) {
+      const none = (a.mix.type === 'scatter' ? a.mix.shares.map(x => x.material) : [a.mix.material, ...a.mix.type === 'flowers' && a.mix.middle ? [a.mix.middle] : []]).find(id => !job.materials.some(m => m.id === id && isTile(m)));
+      if (none) throw new ToolError(`mix: “${none}” is not a tile of this job. ${listed(start.materials.filter(isTile))}`);
+      l = { ...l, mix: mixOf(a.mix) }; const every = [...job.materials, ...made.added], wrong = misfit(l, id => every.find(m => m.id === id)!); if (wrong) throw new ToolError(`mix: ${wrong}`);
+    }
     extra.push(...made.added);
     // New field tile goes behind the inlays and borders already on the surface, and an accent in front.
     const first = kept.findIndex(x => x.surface === s.id), list: Layer[] = a.area || a.over || first < 0 ? [...kept, l] : [...kept.slice(0, first), l, ...kept.slice(first)];
     job = { ...job, materials: [...job.materials, ...made.added], layers: list };
-    if (a.start !== 'corner') { const [best] = suggestStarts(job, l), at = l; l = { ...l, origin: [tidy(best.origin[0]), tidy(best.origin[1])] }; job = { ...job, layers: job.layers.map(x => x === at ? l : x) }; }
+    if (a.start !== 'corner') { const [best] = allStarts(job, l), at = l; l = { ...l, origin: [tidy(best.origin[0]), tidy(best.origin[1])] }; job = { ...job, layers: job.layers.map(x => x === at ? l : x) }; }
     layers.push(l.id);
   }
   // Rows meet round the corners of a room, starting from the widest wall.
@@ -263,7 +277,7 @@ export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; sai
   const both = (one: string, more: number, names: End[]) => { if (ends.filter(([e]) => names.includes(e)).length + more > 1) throw new ToolError(`Give only one of ${one}: the tile can meet only one of them, and the other follows from the size of the wall.`); };
   both('across, cut.left, cut.right and beside', Number(!!a.across) + beside.filter(b => level(b.side)).length, ['left', 'right']); both('up, cut.bottom, cut.top and beside', Number(!!a.up) + beside.filter(b => !level(b.side)).length, ['bottom', 'top']);
   let l: FieldLayer = was;
-  if (a.fewest) { const { origin: [x, y] } = suggestStarts(start, l)[0]; l = { ...l, origin: [tidy(x), tidy(y)] }; }
+  if (a.fewest) { const { origin: [x, y] } = allStarts(start, l)[0]; l = { ...l, origin: [tidy(x), tidy(y)] }; }
   const { room } = layerAreas(start, l.surface).get(was)!, box = roomBox(room), need = (axis: 0 | 1) => {
     const r = repeatOf(start, l);
     if (!r || !box || !r.even[axis]) throw new ToolError(`${l.name}: this pattern has no even cuts ${axis ? 'up and down' : 'side to side'} to choose. Use “fewest”, or set its “origin” with edit_job.`);
@@ -499,9 +513,15 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }),
 
     tool('lay_tile', 'Lay tile', 'Lays field tile on one or more surfaces, in place of the field tile there, and finds the starting point with the fewest narrow cuts; rows meet round the corners of a room. With “area”, only on a part, in front of what is there: an accent band or panel. Patterns that need other sizes or shapes get them made as stand-ins to replace with real products.', {
-      job: jobId, surfaces: z.union([z.enum(['all', 'walls', 'floors', 'bare']), z.array(z.string()).min(1)]).describe('Ids of surfaces, or: all; walls, everything upright, also curb and niche sides; floors; bare, everything with nothing on it yet'), tile: z.string().describe('Id of a tile of the job'), pattern: z.enum(PATTERNS).optional().describe('running-bond when left out, or the pattern of the tile’s own shape'), offset: z.number().min(0).max(1).optional().describe('For running-bond: how far each row moves, 0.5 is half a tile'),
+      job: jobId, surfaces: z.union([z.enum(['all', 'walls', 'floors', 'bare']), z.array(z.string()).min(1)]).describe('Ids of surfaces, or: all; walls, everything upright, also curb and niche sides; floors; bare, everything with nothing on it yet'), tile: z.string().describe('Id of a tile of the job'), pattern: z.enum(PATTERNS).optional().describe('running-bond when left out, or the pattern of the tile’s own shape'), offset: z.number().min(0).max(1).optional().describe('For running-bond: how far each row moves, 0.5 is half a tile. When left out it is half, or the limit of the job for long tile (a third)'),
       joint: length.optional().describe('Grout joint; 1/8 in when left out'), grout: z.string().optional(), mortar: z.string().optional(), turned: z.number().min(-360).max(360).optional().describe('Degrees; 90 stands the tile up, 45 lays it on the diagonal'), start: z.enum(['best', 'corner']).default('best').describe('corner: a whole tile in the lower left'),
       area: z.strictObject({ left: length, up: length, width: length, height: length }).optional(),
+      mix: z.discriminatedUnion('type', [
+        z.strictObject({ type: z.literal('flowers'), material: z.string(), middle: z.string().optional(), apart: z.number().int().min(3).max(1000).optional() }),
+        z.strictObject({ type: z.literal('alternate'), material: z.string() }),
+        z.strictObject({ type: z.literal('spaced'), material: z.string(), across: z.number().int().min(1).max(1000), up: z.number().int().min(1).max(1000), first: z.tuple([z.number().int(), z.number().int()]).optional() }),
+        z.strictObject({ type: z.literal('scatter'), shares: z.array(z.strictObject({ material: z.string(), percent: z.number().min(0).max(100) })).min(1), seed: z.number().optional() }),
+      ]).optional().describe('Other tile of the same size laid in place of some of it. flowers, for hexagons: rings of six of “material”, with “middle” in the middle (the field’s own tile when left out), the middles “apart” tiles from each other (4). alternate: every other tile. spaced: one in every “across” and “up”. scatter: percents at random'),
     }, async a => {
       const { more, job } = await change(a.job, was => { const { job, ...more } = layTile(was, a as Lay); return { job, more }; });
       return { text: [`Laid:`, ...more.layers.map(id => laidLine(job, id)), ...more.added.length ? [`Made as stand-ins, to replace with real products: ${more.added.map(m => `${m.name} (${m.id})`).join(', ')}.`] : []].join('\n') };
@@ -539,6 +559,24 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       };
       const plan = a.preview ? make(readJob((await known(a.job)).text)) : (await change(a.job, was => { const plan = make(was); return { job: plan.job, more: plan }; })).more;
       return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${builtUp(plan)}` };
+    }),
+
+    tool('choose_fixtures', 'Choose fixtures and glass', 'Picks the plumbing fixtures and glass the space calls for as real products in one finish: valve trim with the valve that fits behind it, shower head, arm, spout, glass door that fits the opening over the curb, and tub, toilet, basin, faucet or sink where they stand in the room. Puts them on the buying list with item numbers, draws them, and cuts the holes for the shower at the size the maker’s sheet gives. Answers with the reason and alternates for each, the schedule of heights, holes and depths, and what does not fit. Run it again with other choices to replace what it put in; “preview” changes nothing. Lay the tile first, so its thickness counts. Move a fitting afterwards with edit_job (at things/<id>), then run this again to move its hole along.', {
+      job: jobId, finish: z.enum(Object.keys(FAMILIES) as [Family, ...Family[]]).optional().describe('The metal; what the job has when left out, or chrome'), maker: z.string().optional().describe('Whose, where there is a choice'), like: z.string().optional().describe('Words for the style, looked for in what the catalog says: "traditional", "round", "rain"'), add: z.array(z.enum(SLOT_IDS as [SlotId, ...SlotId[]])).optional().describe('Places besides those the space calls for'), leave_out: z.array(z.enum(SLOT_IDS as [SlotId, ...SlotId[]])).optional(),
+      swap: z.array(z.strictObject({ place: z.enum(SLOT_IDS as [SlotId, ...SlotId[]]), product: z.string().describe('Id, from the answer or find_products'), item: z.string().optional().describe('Item number, or words that fit only one of its items; the one in the job’s metal when left out') })).optional(), wall: z.string().optional().describe('Id of the wet wall for the valve; the narrowest one without a niche when left out'), holes: z.boolean().optional().describe('false leaves the tile uncut'), preview: z.boolean().optional(),
+    }, async a => {
+      const make = (was: Job) => {
+        const start = startWish(was), swaps = (a.swap ?? []).map(x => {
+          const p = catalog().products.find(p => p.id === x.product) ?? chosen(x.product).p;
+          if (!(SLOTS[x.place].kinds as readonly string[]).includes(p.kind)) throw new ToolError(`${p.id} is no ${SLOTS[x.place].does.toLowerCase()}. Look for one with find_products, shelf “fixtures”.`);
+          return { slot: x.place, product: p.id, item: x.item ? keyOf(chosen(p.id, x.item).i) : '' };
+        }), anew = a.finish !== undefined && a.finish !== start.finish || a.maker !== undefined || a.like !== undefined;
+        const plan = chooseFixtures(was, catalog(), { finish: a.finish ?? start.finish, maker: a.maker ?? '', like: a.like ?? '', add: [...new Set([...start.add, ...a.add ?? [], ...swaps.map(x => x.slot)])], without: a.leave_out ?? start.without.filter(x => !a.add?.includes(x)), picks: [...anew ? [] : start.picks.filter(x => !swaps.some(s => s.slot === x.slot)), ...swaps], wall: a.wall ?? '', holes: a.holes ?? true });
+        if (!plan.lines.length) throw new ToolError(`Nothing in this job calls for fixtures yet. Add a shower or tub surround, put a sink or toilet in the room, or name places in “add”: ${SLOT_IDS.join(', ')}.`);
+        return plan;
+      };
+      const plan = a.preview ? make(readJob((await known(a.job)).text)) : (await change(a.job, was => { const plan = make(was); return { job: plan.job, more: plan }; })).more;
+      return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${fitted(plan)}` };
     }),
 
     tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Examples: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 3/4 in","height":"4 1/2 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}}; {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}. Read an item first to see its fields.', {

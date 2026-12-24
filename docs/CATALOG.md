@@ -38,8 +38,28 @@ goes with, and where every one of those was read. The app shows it under Materia
 maker's system. When a product is added that belongs in one, add its id there. `FIXING` holds how far apart each maker has its board fastened, with the
 document and page; a board without an entry gets no screw count. What the catalog lacks is said in the plan, never replaced by a guess.
 
+## Fixtures
+
+`core/fixtures.ts` lists the places a space can have (`SLOTS`) and chooses for each: first what fits (the opening of a door, the valve a trim needs), then the metal, the
+style words, the maker, the collection of the trim. Finishes are grouped into families by name (`familyOf`): two makers' "brushed nickel" are one family, and the plan says that they
+seldom match. A part keeps what its sheet asks of the wall in `fixture`, so the checks and the schedule work without the catalog. The hole is drawn in the middle of the range the
+sheet gives, in steps of 1/8 in, and never wider than the plate covers.
+
 ## Adding products
 
 Add to a file or make a new one (one item a line, see the others), then run `node tools/check-catalog.ts src/catalog/<file>.json` in
 `app/`. Write lengths and areas as the source prints them, with their unit: `"2.5 m"`, `"98 1/2 in"`, `"54 sqft"`. A profile whose list
 gives no width has `null` there.
+
+### Fixtures and glass
+
+`fixtures-*.json`: valves, trims, shower heads, tub spouts, faucets, basins, sinks, tubs, toilets, glass doors, towel bars. One product per model; its finishes
+are items, each with its own number, `name` the finish as the maker calls it, and a `color`. Rough valves are products of their own.
+
+- `needs` lists ids of which one has to be bought too: a trim names every rough valve in the catalog that fits it. Left out when nothing is needed. Proof for `goesWith`.
+- `has`, for a set, says what is in the box. A rough valve that is in the box is said in `facts`.
+- `fit`, all or part of it `null` where the sheet does not say: `hole` in the finished wall, counter or floor, smallest and largest (the same twice if one is given);
+  `plate`, the width of the escutcheon that covers it; `depth`, from the finished wall to where the sheet measures, least and most, with a fact "Depth is measured" that says where that is (Delta's R10000 goes to the stringer, not to the middle of the valve); `body`, overall width, depth out from the
+  wall or front to back, and height; `opening`, for glass doors, the finished opening it fits; `gpm`; `holes`, how many a faucet needs in the counter. Proof for `fit`.
+  A door sold for several openings is one product for each.
+- `size` and `thickness` of the items stay `null`, `pack` is one piece, `wet`, `floors` and `exterior` are `"unknown"`, `body`, `shape` and `face` are `""`.

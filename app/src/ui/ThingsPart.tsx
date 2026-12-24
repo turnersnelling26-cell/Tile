@@ -17,15 +17,16 @@ function Hole({ job, t, onEdit }: { job: Job; t: Thing; onEdit: (patch: Partial<
 }
 
 /** Cabinets, a hood, a door and the like, to make the room around the tile readable. */
-export default function ThingsPart({ job, surface, chosen, onChoose, onEdit }: {
-  job: Job; surface?: Surface; /** The one that is open and can be dragged: '' for none, and null while this part is closed. */ chosen: string | null; onChoose: (id: string | null) => void; onEdit: (patch: Partial<Job>) => void;
+export default function ThingsPart({ job, surface, chosen, onChoose, onFixtures, onEdit }: {
+  job: Job; surface?: Surface; /** The one that is open and can be dragged: '' for none, and null while this part is closed. */ chosen: string | null; onChoose: (id: string | null) => void; /** Opens the choice of real fixtures. */ onFixtures: () => void; onEdit: (patch: Partial<Job>) => void;
 }) {
   const [preset, setPreset] = useState<Preset>('wall-cabinets'), open = chosen ?? '', setOpen = onChoose;
   const { units, things } = job, put = (t: Thing, patch: Partial<Thing>) => onEdit({ things: things.map(x => x === t ? { ...t, ...patch } : x) });
   const boards = preset === 'baseboard' ? baseboards(job).filter(b => !things.some(t => t.name === b.name && t.at.x === b.at.x && t.at.y === b.at.y)) : [];
   const add = (t: Thing) => { onEdit({ things: [...things, t] }); setOpen(t.id); };
   return <details onToggle={e => { if (e.target === e.currentTarget) onChoose((e.target as HTMLDetailsElement).open ? open : null); }}><summary>In the room</summary>
-    <p className="hint">Cabinets, a tub, a faucet: only for the 3D view and pictures. They are on no list, and tile is cut only for the holes you ask for. Click one in the 3D view to choose it, then drag it: along the wall if it hangs there, over the floor otherwise. What tile has to go round is an opening of the surface.</p>
+    <p className="hint">Cabinets, a tub, a faucet: only for the 3D view and pictures. They are on no list unless a real product was chosen for them, and tile is cut only for the holes you ask for. Click one in the 3D view to choose it, then drag it: along the wall if it hangs there, over the floor otherwise. What tile has to go round is an opening of the surface.</p>
+    <button onClick={onFixtures}>Choose real fixtures</button>
     {things.map(t => <details key={t.id} open={open === t.id} onToggle={e => { const on = (e.target as HTMLDetailsElement).open; if (on) setOpen(t.id); else if (open === t.id) setOpen(''); }}><summary>{t.name}</summary>{open === t.id && <>
       <Row label="Name"><TextInput label="Name in the room" value={t.name} onChange={name => put(t, { name })} /></Row>
       <Row label="Kind"><Choice label="Kind of thing" value={t.kind} options={Object.entries(KINDS) as [Thing['kind'], string][]} onChange={kind => put(t, { kind })} /></Row>
@@ -36,6 +37,7 @@ export default function ThingsPart({ job, surface, chosen, onChoose, onEdit }: {
       <Row label="Finish"><Choice label="Thing finish" value={t.finish} options={FINISHES} onChange={finish => put(t, { finish })} /></Row>
       <button onClick={() => put(t, turned(t, 90))}>Turn a quarter</button>
       {(t.kind === 'sink' || PIPES[t.kind]) && <Hole job={job} t={t} onEdit={onEdit} />}
+      {job.parts.some(p => p.id === t.part) && <p className="hint">It is {job.parts.find(p => p.id === t.part)!.name}{job.parts.find(p => p.id === t.part)!.sku && `, item ${job.parts.find(p => p.id === t.part)!.sku}`}, on the buying list.</p>}
       <button onClick={() => add({ ...t, id: newId(t.id.replace(/-\d+$/, ''), things.map(x => x.id)) })}>Copy</button> <button className="remove" onClick={() => onEdit({ things: things.filter(x => x !== t) })}>Remove it</button>
       <p className="hint">The place is that of its lower left corner at the back, seen from its front.</p>
     </>}</details>)}

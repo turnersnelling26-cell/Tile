@@ -327,6 +327,23 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 - Our own starting values, said as such on the screen: trowel by tile size, and 1-1/4 in of mortar bed at the drain. Fastener spacing comes from the makers' guides.
 - Which product goes where is our reading of the makers' sheets, not a warranty: the plan points out parts of other makers.
 
+## Fixtures and glass
+
+`core/fixtures.ts`. `calledFor` reads from the drawing and the room what a space needs: a shower floor asks for valve, trim, head and arm, and a door when there is a curb; wet walls without a
+shower floor are a tub surround and get a spout and a tub; a sink, toilet or basin that stands in the room gets a real product. `chooseFixtures` returns a changed copy of the job, a line with a reason for each
+place, and what to settle, like the build-up does, so the screen, MCP and the tests share it.
+
+- **A fixture is a part** with `fixture`: its place, finish, and what the maker's sheet asks for (hole, plate, depth, opening, which valve), in mm and copied, so nothing depends on the catalog later.
+- **A thing in the room can be a picture of one** through `part`. Taking the part off the list leaves the picture as a stand-in. `part` does not count in `sceneMark`.
+- **Holes** are ordinary round openings (`cutHole` in `things.ts`), so cuts, membrane seals and the installer's sheet follow. Only fittings on the shower wall are cut by themselves; counters and floors are left to the user.
+- **The opening for a door** is the length of the curb less tile and mortar on the walls at its ends (`doorway`).
+- `fixtureProblems` reports a trim without its valve, a hole outside the sheet's range and a door that does not fit, on the surface it belongs to. `schedule` is the table in the job package.
+
+A set (trim and head in one box) is one part drawn as several things: `drawsAs` matches them by kind, so choosing again changes nothing.
+
+The start of small hexagons and other mosaics (`allStarts` in `core/checks.ts`) is also searched off the centre, where a sliver under a fifth of a tile counts three times:
+rows that start half a tile on often leave slivers at both walls when they are centred.
+
 ## Cut files
 
 - `make/nest.ts` numbers every inlay piece in the job and arranges the pieces of each stone: first on the stone on hand (`stock`), the smallest

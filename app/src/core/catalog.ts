@@ -3,15 +3,18 @@
 // It is data to choose from, not advice. A value nobody read is left out (null, "unknown"), and `faults` refuses a file that states an item number,
 // coverage, limit or rating without saying where it was read. Lengths and areas are written the way the source prints them ("98 1/2 in", "2.5 m",
 // "54 sqft"), so they can be compared with it; they are turned into millimetres here.
-import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, type Infer } from './schema.ts';
+import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, triple, type Infer } from './schema.ts';
 import { parseLength } from './units.ts';
 
 export const KINDS = ['tile', 'mosaic', 'tile-trim', 'mortar', 'epoxy-mortar', 'grout', 'epoxy-grout', 'sealant', 'sealer', 'cleaner', 'primer', 'leveler',
   'waterproof-sheet', 'waterproof-liquid', 'uncoupling', 'board', 'band', 'corner', 'seal', 'tray', 'curb', 'drain', 'grate', 'niche', 'bench', 'kit', 'heat', 'heat-control',
-  'edge-profile', 'transition-profile', 'movement-profile', 'cove-profile', 'stair-profile', 'profile-part', 'fastener', 'spacer', 'leveling', 'trowel', 'blade', 'bit', 'tool'] as const;
+  'edge-profile', 'transition-profile', 'movement-profile', 'cove-profile', 'stair-profile', 'profile-part', 'fastener', 'spacer', 'leveling', 'trowel', 'blade', 'bit', 'tool',
+  'valve', 'valve-trim', 'shower-set', 'shower-head', 'shower-arm', 'hand-shower', 'hand-shower-part', 'tub-spout', 'shower-door', 'tub', 'toilet', 'basin', 'faucet', 'sink', 'kitchen-faucet', 'bath-accessory'] as const;
+/** Plumbing fixtures, glass and fittings: what is seen when the tile is done, and the valve behind it. */
+export const FIXTURES = KINDS.slice(KINDS.indexOf('valve')) as readonly Kind[];
 export type Kind = typeof KINDS[number];
 /** What a proof can stand for. */
-const CLAIMS = ['sku', 'size', 'thickness', 'pack', 'coverage', 'joint', 'wet', 'floors', 'exterior', 'dcof', 'facts', 'goesWith'] as const;
+const CLAIMS = ['sku', 'size', 'thickness', 'pack', 'coverage', 'joint', 'wet', 'floors', 'exterior', 'dcof', 'facts', 'goesWith', 'fit'] as const;
 
 const slug = str(/^[a-z0-9][a-z0-9-]{0,79}$/), text = str(/\S/), answer = oneOf('yes', 'no', 'unknown');
 const day = str(/^\d{4}-\d\d-\d\d$/);
@@ -56,6 +59,18 @@ const product = obj({
 }, {
   /** Tile only: whether its maker lists it for shower floors. Good for floors and for wet walls is not the same. Left out when the source does not name them. */
   showerFloor: oneOf('yes', 'no'),
+  /** Fixtures only: what the tile and the framing have to allow for. */
+  fit: obj({
+    /** Smallest and largest hole in the finished wall, counter or floor. */ hole: nullable(pair(length)),
+    /** How wide the plate is that covers it (the narrower way). */ plate: nullable(length),
+    /** How deep it is set, from the finished wall to where its sheet measures: least and most. A fact labelled "Depth is measured" says where that is. */ depth: nullable(pair(length)),
+    /** Overall width, depth out from the wall, and height, for drawings. */ body: triple(nullable(length)),
+    /** Glass doors: narrowest and widest finished opening. */ opening: nullable(pair(length)),
+    /** Largest flow in gallons a minute. */ gpm: nullable(num(0.1, 100)),
+    /** Faucets: how many holes the counter needs. */ holes: nullable(num(1, 5)),
+  }),
+  /** Fixtures only: ids of catalog products of which one has to be bought with it, such as the valve behind a trim. */ needs: list(slug, 1),
+  /** A shower set: what is in the box. */ has: list(oneOf('valve-trim', 'shower-head', 'shower-arm', 'hand-shower', 'tub-spout'), 1),
 });
 const file = obj({ kind: oneOf('tile-catalog'), sources: list(source, 1), products: list(product, 1) });
 
@@ -98,6 +113,10 @@ export function faults(f: CatalogFile): string[] {
     need('pack', p.items.some(i => i.pack.area !== null || i.pack.litres !== null || i.pack.kg !== null || (i.pack.pieces ?? 1) > 1));
     need('coverage', p.coverage.length > 0); need('joint', p.joint !== null); need('dcof', p.dcof !== null);
     for (const k of ['wet', 'floors', 'exterior'] as const) need(k, p[k] !== 'unknown');
+    const f = p.fit; need('fit', !!f && (f.hole ?? f.plate ?? f.depth ?? f.opening ?? f.gpm ?? f.holes ?? null) !== null || !!f?.body.some(x => x !== null)); need('goesWith', !!p.needs);
+    if (!FIXTURES.includes(p.kind) && (f || p.needs || p.has)) say('only a fixture has fit, needs or has');
+    if (p.kind === 'shower-set' && !p.has) say('a shower set has to say what is in the box ("has")');
+    for (const [k, r] of [['hole', f?.hole], ['depth', f?.depth], ['opening', f?.opening]] as const) if (r && lengthMm(r[0]) > lengthMm(r[1])) say(`its ${k} runs from large to small`);
     need('facts', p.facts.length > 0 || p.showerFloor !== undefined); need('goesWith', p.goesWith.some(g => g.must));
     // A quoted rating or limit has to hold its number.
     if (p.dcof !== null && !p.proof.some(x => x.for.includes('dcof') && x.says.replace(/(^|\D)\./g, '$10.').includes(String(p.dcof)))) say(`the proof for its DCOF does not say ${p.dcof}`);
