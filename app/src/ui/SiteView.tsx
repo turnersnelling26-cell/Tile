@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { cutFrom, newId, settingOf, type Job, type Site, type Surface } from '../core/job.ts';
-import { formatLength } from '../core/units.ts';
+import { flatLimit, judge, stepLimit } from '../core/flat.ts';
+import { formatLength, inches } from '../core/units.ts';
 import { siteHtml } from '../install/package.ts';
+import { correct, refit } from '../install/refit.ts';
 import { siteSizes } from '../install/setout.ts';
 import { print } from './print.ts';
-import { DayInput, MaybeLengthInput, TextInput } from './fields.tsx';
-import { today, todayWords } from './today.ts';
+import { DayInput, LengthInput, MaybeLengthInput, TextInput } from './fields.tsx';
+import { shrink } from './photo.ts';
+import { dayOf, today, todayWords } from './today.ts';
 
 const WORK = ['Surface checked and flat', 'Waterproofing put on', 'Waterproofing tested', 'Tile set', 'Grouted', 'Sealant put in', 'Sealed', 'Cleaned and handed over'];
 
@@ -13,8 +16,8 @@ const WORK = ['Surface checked and flat', 'Waterproofing put on', 'Waterproofing
 export function SiteView({ job, surface, onEdit }: { job: Job; surface: Surface | undefined; onEdit: (patch: Partial<Job>) => void }) {
   const { site, units } = job, set = (patch: Partial<Site>) => onEdit({ site: { ...site, ...patch } });
   const [who, setWho] = useState(site.work.at(-1)?.by ?? ''), [doing, setDoing] = useState(''), [open, setOpen] = useState('');
-  const change = <K extends 'work' | 'lots' | 'punch'>(list: K, id: string, patch: Partial<Site[K][number]>) => set({ [list]: (site[list] as { id: string }[]).map(x => x.id === id ? { ...x, ...patch } : x) });
-  const drop = (list: 'work' | 'lots' | 'punch', id: string) => set({ [list]: (site[list] as { id: string }[]).filter(x => x.id !== id) });
+  const change = <K extends 'work' | 'lots' | 'punch' | 'photos'>(list: K, id: string, patch: Partial<Site[K][number]>) => set({ [list]: (site[list] as { id: string }[]).map(x => x.id === id ? { ...x, ...patch } : x) });
+  const drop = (list: 'work' | 'lots' | 'punch' | 'level' | 'photos', id: string) => set({ [list]: (site[list] as { id: string }[]).filter(x => x.id !== id) });
   const next = (what: string, list: { id: string }[]) => newId(what, list.map(x => x.id));
   const places = <><option value="">Whole job</option>{job.surfaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</>;
   const used = new Set([...job.layers.flatMap(l => [...cutFrom(l), l.grout]), ...job.surfaces.flatMap(s => settingOf(job, s))]);
@@ -24,7 +27,7 @@ export function SiteView({ job, surface, onEdit }: { job: Job; surface: Surface 
 
     <h2>Measured on site{surface && `: ${surface.name}`}</h2>
     {!surface ? <p className="hint">Add a surface first.</p> : <>
-      <p className="hint">Type what the tape says. The drawing does not change by itself: if a size is off, correct the surface at the left, and the cuts follow.</p>
+      <p className="hint">Type what the tape says. The drawing does not change by itself. With every side and enough diagonals measured, the button below corrects it, and the cuts follow.</p>
       <table aria-label="Measured sizes"><thead><tr><th>Size</th><th>In the drawing</th><th>Measured</th><th>Difference</th></tr></thead><tbody>{siteSizes(surface).map(s => {
         const mine = site.sizes.find(x => x.surface === surface.id && x.check === s.check), off = mine ? mine.measured - s.size : 0;
         return <tr key={s.check}><td>{s.what}</td><td>{formatLength(s.size, units)}</td>
@@ -33,7 +36,10 @@ export function SiteView({ job, surface, onEdit }: { job: Job; surface: Surface 
             set({ sizes: v === null ? others : [...others, { surface: surface.id, check: s.check, drawn: s.size, measured: v }] });
           }} /></td>
           <td>{mine && (Math.abs(off) < 0.05 ? 'none' : `${formatLength(Math.abs(off), units)} ${off > 0 ? 'more' : 'less'}`)}{mine && Math.abs(mine.drawn - s.size) > 0.05 && <small className="caution">The drawing said {formatLength(mine.drawn, units)} when this was measured.</small>}</td></tr>;
-      })}</tbody></table></>}
+      })}</tbody></table>
+      <Correct key={surface.id} job={job} surface={surface} onEdit={onEdit} />
+
+      <Level key={`level ${surface.id}`} job={job} surface={surface} onAdd={r => set({ level: [...site.level, { ...r, id: next(r.type, site.level), surface: surface.id, on: today() }] })} onDrop={id => drop('level', id)} /></>}
 
     <h2>Work done</h2>
     <form className="actions" onSubmit={e => {
@@ -70,5 +76,55 @@ export function SiteView({ job, surface, onEdit }: { job: Job; surface: Surface 
       <td><TextInput label="Point" value={p.text} onChange={text => change('punch', p.id, { text })} /></td><td><select aria-label="Point where" value={p.surface ?? ''} onChange={e => change('punch', p.id, { surface: e.target.value || null })}>{places}</select></td>
       <td><TextInput optional label="Point for" value={p.by} onChange={by => change('punch', p.id, { by })} /></td><td>{p.found}</td>
       <td>{p.done && <DayInput label="Done on" value={p.done} onChange={done => change('punch', p.id, { done })} />}</td><td><button aria-label={`Remove point ${p.text}`} onClick={() => drop('punch', p.id)}>×</button></td></tr>)}</tbody></table>}
+
+    <h2>Photos</h2>
+    <Photos site={site} here={surface} places={places} onAdd={made => set({ photos: made.reduce((all, p) => [...all, { ...p, id: next('photo', all), surface: surface?.id ?? null, note: '' }], site.photos) })} onChange={(id, patch) => change('photos', id, patch)} onDrop={id => drop('photos', id)} />
   </div>;
+}
+
+/** Turns the measured sizes into a corrected surface, and says what else moved in the room and what no longer meets. */
+function Correct({ job, surface, onEdit }: { job: Job; surface: Surface; onEdit: (patch: Partial<Job>) => void }) {
+  const [done, setDone] = useState(''), { surface: next, missing, problem } = useMemo(() => refit(job, surface), [job.site.sizes, surface, job.units]);
+  if (!job.site.sizes.some(x => x.surface === surface.id)) return null;
+  return <div>
+    {problem ? <p className="problem" role="alert">{problem}</p> : <>
+      {missing.length > 0 && <p className="hint">To correct the outline, also measure: {missing.join(', ')}.</p>}
+      {next !== surface && <p><button className="main" onClick={() => {
+        const { patch, moved, apart } = correct(job, next);
+        onEdit(patch);
+        setDone([`${surface.name} now has the measured sizes.`, moved.length ? `Moved along with it: ${moved.join(', ')}.` : '', apart.length ? `These no longer meet: ${apart.join('; ')}. Measure and correct them too.` : ''].filter(Boolean).join(' '));
+      }}>Correct the drawing to these sizes</button></p>}</>}
+    {done && next === surface && <p role="status">{done}</p>}
+    <p className="hint">Corner 1 and the direction of side 1 to 2 stay where they are. Inlay, borders and starting points stay at their distance from there, so look at the layout again.</p>
+  </div>;
+}
+
+type Found = { type: 'flat'; length: number; gap: number } | { type: 'step'; step: number };
+/** How flat the bare surface is, and how even the finished tile. */
+function Level({ job, surface, onAdd, onDrop }: { job: Job; surface: Surface; onAdd: (r: Found) => void; onDrop: (id: string) => void }) {
+  const u = job.units, [length, setLength] = useState(u === 'in' ? inches(72) : 2000), [gap, setGap] = useState<number | null>(null), [step, setStep] = useState<number | null>(null), len = (n: number) => formatLength(n, u), mine = job.site.level.filter(r => r.surface === surface.id);
+  return <><h2>Flat and level: {surface.name}</h2>
+    <p className="hint">Before tile: the widest gap under a straightedge, laid in several directions. For the tile on this surface your limits give {len(flatLimit(job, surface.id, length))} under one {len(length)} long. After: the most one tile edge stands above the next; your limit is {len(stepLimit(job, surface.id))}. Both are set under Setting.</p>
+    <div className="actions level"><label>Straightedge <LengthInput label="Straightedge" units={u} min={100} max={10000} value={length} onChange={setLength} /></label><label>Widest gap <MaybeLengthInput label="Widest gap" units={u} value={gap} onChange={setGap} /></label>
+      <button disabled={gap === null || gap > 1000} onClick={() => { onAdd({ type: 'flat', length, gap: gap! }); setGap(null); }}>Add gap</button>
+      <label>Highest step <MaybeLengthInput label="Highest step" units={u} value={step} onChange={setStep} /></label><button disabled={step === null || step > 100} onClick={() => { onAdd({ type: 'step', step: step! }); setStep(null); }}>Add step</button></div>
+    {mine.length > 0 && <table aria-label="Flat and level"><tbody>{mine.map(r => { const j = judge(job, r); return <tr key={r.id}><td>{r.on}</td><td>{j.what}</td><td className={j.over ? 'problem' : ''}>{j.over ? `over your limit of ${len(j.limit)}` : `within your limit of ${len(j.limit)}`}</td><td><button aria-label={`Remove: ${j.what}`} onClick={() => onDrop(r.id)}>×</button></td></tr>; })}</tbody></table>}</>;
+}
+
+type Photo = Site['photos'][number];
+function Photos({ site, here, places, onAdd, onChange, onDrop }: { site: Site; here: Surface | undefined; places: React.ReactNode; onAdd: (made: Pick<Photo, 'on' | 'width' | 'height' | 'jpeg'>[]) => void; onChange: (id: string, patch: Partial<Photo>) => void; onDrop: (id: string) => void }) {
+  const [problem, setProblem] = useState(''), [busy, setBusy] = useState(false), latest = useRef(onAdd);
+  latest.current = onAdd; // the job may be edited while photos are read
+  const read = async (files: File[]) => {
+    const made: Parameters<typeof onAdd>[0] = [], bad: string[] = [];
+    setBusy(true); setProblem('');
+    for (const f of files) try { made.push({ on: dayOf(new Date(f.lastModified)), ...await shrink(f) }); } catch (e) { bad.push((e as Error).message); }
+    if (made.length) latest.current(made);
+    setBusy(false); setProblem(bad.join(' '));
+  };
+  return <><p className="hint">What is behind the tile, before it is covered: framing, pipes, wires, waterproofing. Photos are made smaller, lose the place written into them, and are kept in the job file, which grows by up to about 0.5 MB for each. The day is that of the file; correct it if it is wrong.</p>
+    <div className="photos">{site.photos.map(p => <figure key={p.id}><img src={p.jpeg} alt={p.note || 'Photo from the site'} /><TextInput optional label="Photo note" placeholder="What it shows" value={p.note} onChange={note => onChange(p.id, { note })} />
+      <span className="actions"><select aria-label="Photo where" value={p.surface ?? ''} onChange={e => onChange(p.id, { surface: e.target.value || null })}>{places}</select><DayInput label="Photo date" value={p.on} onChange={on => onChange(p.id, { on })} /><button aria-label="Remove photo" onClick={() => onDrop(p.id)}>×</button></span></figure>)}</div>
+    {problem && <p className="problem" role="alert">{problem}</p>}
+    <label className="file">{busy ? 'Reading…' : `Add photos${here ? `, for ${here.name}` : ''}`} <input type="file" aria-label="Add photos" accept="image/*" multiple disabled={busy} onChange={e => { const files = [...e.target.files ?? []]; e.target.value = ''; if (files.length) read(files); }} /></label></>;
 }

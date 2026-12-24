@@ -1,6 +1,6 @@
 // The sides of surfaces and openings, where they touch in the room, and how tile stops in the corners between them.
 import { planBorder } from './border.ts';
-import { area, intersect, poly, signedArea, subtract, union, type Point, type Poly, type Ring } from './geometry.ts';
+import { area, intersect, offset, poly, signedArea, subtract, union, type Point, type Poly, type Ring } from './geometry.ts';
 import { inlayOutline } from './inlay.ts';
 import { cutFrom, isDrawing, type BorderLayer, type Edge, type Job, type Layer, type Opening, type Surface } from './job.ts';
 import { findSurface, tileable, toRoom, type Vec3 } from './surface.ts';
@@ -201,10 +201,37 @@ function inFront(c: Outside, inner: Corner[]): Poly {
   return beside(c.one, -c.face, -Math.max(0, c.under), a, b);
 }
 
+export type FreeEnd = { side: Side; /** Along that side (mm). */ from: number; to: number };
+/** Where the area of a field ends in the middle of the surface, with nothing laid past it, such as along the top of tile half way up a wall. The
+ *  sides are those of its area. */
+export function freeEnds(job: Job, l: Layer): FreeEnd[] {
+  if (l.type !== 'field' || !l.region) return [];
+  const s = findSurface(job, l.surface), bare = tileable(s), own = job.layers.filter(x => x.surface === s.id), at = own.indexOf(l);
+  const areas = (list: Layer[]) => list.flatMap(x => { try { return regionOf(job, x) ?? bare; } catch { return []; } });
+  const others = areas(own.filter(x => x !== l)), later = areas(own.slice(at + 1)), out: FreeEnd[] = [];
+  for (const side of sidesOf({ ...s, outline: l.region, openings: [], edges: [] })) {
+    const way = [(side.b[0] - side.a[0]) / side.length, (side.b[1] - side.a[1]) / side.length], along = (p: Poly) => { const d = p.outer.map(([x, y]) => (x - side.a[0]) * way[0] + (y - side.a[1]) * way[1]); return [Math.min(...d), Math.max(...d)]; };
+    // Bare just past the side, and tile just inside it. Another layer that is within a joint of it counts as next to it.
+    const past = subtract(intersect([beside(side, -1, -0.5)], bare), offset(others, l.joint + 1)).map(along), inside = subtract(intersect([beside(side, 0.5, 1)], bare), later).map(along);
+    for (const [a, b] of past) for (const [c, d] of inside) { const from = Math.max(0, a, c), to = Math.min(side.length, b, d); if (to - from > 1) out.push({ side, from, to }); }
+  }
+  return out;
+}
+/** Lengths of trim for these ends: round a corner each side is a piece of its own, along a curve it runs on. */
+export function endRuns(ends: FreeEnd[]): number[] {
+  const runs: number[] = [];
+  let before: FreeEnd | null = null;
+  const smooth = (p: FreeEnd, q: FreeEnd) => p.to > p.side.length - 0.5 && q.from < 0.5 && q.side.side === p.side.side + 1 && p.side.inward[0] * q.side.inward[0] + p.side.inward[1] * q.side.inward[1] > 0.87;
+  for (const e of ends) { if (before && smooth(before, e)) runs[runs.length - 1] += e.to - e.from; else runs.push(e.to - e.from); before = e; }
+  return runs;
+}
+/** The trim itself, on the surface: just inside the end of the area. */
+export const endTrim = (job: Job, l: Layer): Poly[] => l.type !== 'field' || !l.trim?.shows ? [] : union(freeEnds(job, l).map(e => beside(e.side, 0, l.trim!.shows, e.from, e.to)));
+
 /** The area the tile of a layer can cover, before its gap at the edges is taken off: the bare surface, less what tile in inside corners takes
  *  up, and more where tile runs on in outside corners. With `end` 0 it stops at the face of the next tile, where nothing comes off. */
 export function reachOf(job: Job, l: Layer, all = meetings(job), end = l.type === 'field' ? l.edgeJoint : 0): Poly[] {
-  const s = findSurface(job, l.surface), bare = tileable(s), taken = takenByCorners(job, s, all), region = l.type === 'field' ? regionOf(job, l) : null, own = region ? intersect(bare, region) : bare;
+  const s = findSurface(job, l.surface), bare = tileable(s), taken = takenByCorners(job, s, all), region = l.type === 'field' ? regionOf(job, l) : null, own = region ? subtract(intersect(bare, region), endTrim(job, l)) : bare;
   const mine = l.type !== 'field' ? [] : outsides(job, all).filter(c => c.one.surface === s && settled(c)); // a border or a drawing ends where it was drawn
   if (!mine.length) return subtract(own, taken);
   const inner = corners(job, all);

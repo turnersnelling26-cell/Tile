@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 13,
+  "schemaVersion": 14,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -19,7 +19,10 @@
     "jointPerSpread": 3,
     "longTile": 381,
     "longOffset": 0.33,
-    "maxStep": 0.79375
+    "maxStep": 0.79375,
+    "flatGap": 6.35,
+    "flatGapLong": 3.175,
+    "flatNear": 1.5875
   },
   "surfaces": [
     {
@@ -1734,6 +1737,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         674.6875,
@@ -1757,6 +1761,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1780,6 +1785,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1803,6 +1809,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1826,6 +1833,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1849,6 +1857,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1872,6 +1881,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1894,6 +1904,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1916,6 +1927,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1938,6 +1950,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1960,6 +1973,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -1982,6 +1996,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -2005,6 +2020,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "trim": null,
       "groutRecess": 1,
       "origin": [
         0,
@@ -2119,7 +2135,9 @@
     "sizes": [],
     "work": [],
     "lots": [],
-    "punch": []
+    "punch": [],
+    "level": [],
+    "photos": []
   },
   "history": []
 }

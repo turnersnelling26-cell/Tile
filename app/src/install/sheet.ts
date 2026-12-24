@@ -1,6 +1,6 @@
 // Drawings for the installer, as SVG text: a surface with its sizes, layout lines and cut numbers, and a small one of each cut.
 import { bounds, intersect, poly, signedArea, type Point, type Ring } from '../core/geometry.ts';
-import { edgeAt, sidesOf } from '../core/sides.ts';
+import { edgeAt, freeEnds, sidesOf } from '../core/sides.ts';
 import { hasMap, type Job, type Surface } from '../core/job.ts';
 import { movementArea } from '../core/surface.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
@@ -9,6 +9,7 @@ import { formatLength, type Units } from '../core/units.ts';
 import { escape, fixed, path } from '../make/cutfile.ts';
 import type { SurfaceCuts, TileCut } from '../make/cutlist.ts';
 import { labelPoint, letterOf } from '../make/nest.ts';
+import type { LevelLine } from './levelLine.ts';
 import { setOut, stations } from './setout.ts';
 
 /** A length without its unit or rounding mark: the sheet says once what they are. */
@@ -25,7 +26,7 @@ export function spread(at: number[], gap: number, high: number): number[] {
 }
 
 /** The surface as it will be tiled, seen from the front, with everything needed to set it out. */
-export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts }: SurfaceCuts): string {
+export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts }: SurfaceCuts, level: LevelLine | null = null): string {
   const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = 24, below = 25, spare = 8;
   const k = Math.max(w / (PAGE[0] - left - spare), h / (PAGE[1] - below - spare)); // surface mm for one on paper
   const n = (v: number) => fixed(v), all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
@@ -53,6 +54,10 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     if (e.sealant) beside(0.6, '#3b7fc4', 'sealant');
     if (e.strips.length) beside(-0.6, '#3f8f4f', 'strip');
   }
+  for (const { layer: l } of layout.layers) if (l.type === 'field' && l.trim) for (const { side: x, from, to } of freeEnds(job, l)) {
+    const at = (d: number): Point => [x.a[0] + (x.b[0] - x.a[0]) * d / x.length - x.inward[0] * 0.6 * k, x.a[1] + (x.b[1] - x.a[1]) * d / x.length - x.inward[1] * 0.6 * k];
+    out.push(`<path data-edge="end" fill="none" stroke="#3f8f4f" stroke-width="${n(0.7 * k)}" d="${path([at(from), at(to)], false)}"/>`);
+  }
   for (const c of cuts) for (const p of c.pieces) {
     const { at, room } = labelPoint(p.shape), size = Math.max(1.3, Math.min(2.6, 1.6 * room / k, 3.2 * room / k / String(c.number).length));
     out.push(text(at[0], at[1], size, String(c.number), `${middle} data-cut="${c.number}"`));
@@ -73,6 +78,10 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     }
     if (s.at) out.push(`<circle cx="${n(s.at[0])}" cy="${n(-s.at[1])}" r="${n(0.9 * k)}" fill="#c0281c"/>`);
   });
+  if (level) { // past the right edge, where no other line has words
+    const p = level.line.a.at, q = level.line.b.at;
+    out.push(`<path data-level="" fill="none" stroke="#7a3db8" stroke-width="${n(0.45 * k)}" stroke-dasharray="${n(5 * k)} ${n(1 * k)} ${n(1 * k)} ${n(1 * k)}" d="${path([[p[0] - 3 * k, p[1]], [q[0] + 3 * k, q[1]]], false)}"/>`, text(q[0] + 3.4 * k, q[1], 2.2, 'level', 'dominant-baseline="central" fill="#7a3db8"'));
+  }
   const turn = signedArea(surface.outline) < 0 ? -1 : 1, r = surface.outline, c = r.length;
   r.forEach((p, i) => { // outside the corner, halfway between its two sides
     const unit = ([x, y]: Point, [x1, y1]: Point): Point => { const d = Math.hypot(x1 - x, y1 - y) || 1; return [(y1 - y) / d * turn, (x - x1) / d * turn]; };

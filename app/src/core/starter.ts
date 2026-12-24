@@ -1,6 +1,6 @@
 // Things a new job starts with. Generic sizes only: no manufacturer's data. All are marked unverified so the app keeps
 // asking for the real product's measurements.
-import { BARE, BED, CLAY_TOOLING, CUT_RULES, GROUT_RECESS, isTile, LEVEL_RULES, MIN_FALL, newLighting, newRecords, newPack, plainLook, plainMake, plainStone, SCHEMA_VERSION, SETTING_RULES, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type MosaicLayer, type Opening, type Surface } from './job.ts';
+import { BARE, BED, CLAY_TOOLING, CUT_RULES, GROUT_RECESS, isTile, LEVEL_RULES, FLAT_RULES, MIN_FALL, newLighting, newRecords, newPack, plainLook, plainMake, plainStone, SCHEMA_VERSION, SETTING_RULES, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type MosaicLayer, type Opening, type Surface } from './job.ts';
 import { borderStones, type BorderDesign } from './borderDesign.ts';
 import { designSize, stoneCodes, type InlayDesign } from './inlayDesign.ts';
 import { MAT } from './inlay-engine.js';
@@ -51,7 +51,7 @@ export const starterMaterials = (): Material[] => [
 export const newJob = (id: string, name: string, units: Units): Job => ({
   kind: 'tile-job', schemaVersion: SCHEMA_VERSION, id, name, client: '', notes: '', units, currency: '$',
   // Starting values for the user to change, not from any standard.
-  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES, ...SETTING_RULES, ...LEVEL_RULES },
+  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES, ...SETTING_RULES, ...LEVEL_RULES, ...FLAT_RULES },
   surfaces: [], materials: starterMaterials(), layers: [], stock: [], clay: structuredClone(CLAY_TOOLING), views: [], lighting: newLighting(), ...newRecords(),
 });
 
@@ -66,7 +66,7 @@ export const newOpening = (id: string, name: string, type: Opening['type'], x: n
 
 export const newField = (id: string, name: string, surface: string, material = 'white-gloss-3x6', grout = 'grout-white'): FieldLayer => ({
   type: 'field', id, name, surface, region: null, material, grout, mortar: null, bed: BED,
-  pattern: { type: 'running-bond', offset: 0.5 }, joint: inches(1 / 8), edgeJoint: inches(1 / 8), groutRecess: GROUT_RECESS, origin: [0, 0], rotationDeg: 0,
+  pattern: { type: 'running-bond', offset: 0.5 }, joint: inches(1 / 8), edgeJoint: inches(1 / 8), trim: null, groutRecess: GROUT_RECESS, origin: [0, 0], rotationDeg: 0,
 });
 
 /** Rock to start from for a stone of the inlay engine: its name and colors, with a generic size. An existing one is used again. */

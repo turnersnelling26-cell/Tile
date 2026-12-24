@@ -1,5 +1,5 @@
 // Recording an approval, and what changed since.
-import { checkJob, newId, readJob, type Approval, type Job } from './job.ts';
+import { checkJob, newId, readJob, siteWithout, type Approval, type Job } from './job.ts';
 import { describeChanges, designOnly } from './changes.ts';
 import { jobMarks } from './marks.ts';
 
@@ -18,6 +18,14 @@ export function approve(job: Job, what: Pick<Approval, 'by' | 'role' | 'on' | 'n
 }
 /** The job as it was approved. */
 export const approvedJob = (a: Approval): Job => readJob(a.job);
+/** Puts the design and prices that were approved back into the job. Its name, client, notes, views, light, pictures, approvals and site record stay as
+ *  they are now; what was recorded for a surface that did not exist then is kept for the whole job. */
+export function backTo(job: Job, a: Approval): Partial<Job> {
+  const { surfaces, layers, materials, stock, rules, clay, currency, offer } = approvedJob(a), site = siteWithout(job.site, job.surfaces.filter(s => !surfaces.some(x => x.id === s.id)));
+  // A lot number may belong to a material that was added later.
+  const later = job.materials.filter(m => !materials.some(x => x.id === m.id) && site.lots.some(l => l.material === m.id));
+  return { surfaces, layers, materials: [...materials, ...later], stock, rules, clay, currency, offer, site };
+}
 /** Everything about the design and its price that differs from what was approved. Saved views and light are not part of either. */
 export function changesSince(job: Job, a: Approval): string[] {
   const { views, lighting } = job;

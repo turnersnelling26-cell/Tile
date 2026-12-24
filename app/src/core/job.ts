@@ -4,7 +4,7 @@ import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -136,6 +136,8 @@ const layer = variant({
     joint: num(0, 100),
     /** Gap left at the edge of the area and around openings, for the movement joint or trim. */
     edgeJoint: num(0, 100),
+    /** Where its area ends in the middle of the surface, with nothing laid past it: the trim there, and how much of it shows (mm). Null for none. */
+    trim: nullable(obj({ strip: id, shows: num(0, 100) })),
     /** How far the finished grout sits below the tile face. */
     groutRecess: num(0, 100),
     origin: point, rotationDeg: num(-360, 360),
@@ -237,6 +239,14 @@ const site = obj({
   /** What was really used: lot, shade or batch numbers from the packs. */
   lots: list(obj({ id, material: id, lot: str(), note: str() })),
   punch: list(obj({ id, surface: nullable(id), text: str(), by: str(), found: day, done: nullable(day) })),
+  /** How flat and even it was found to be (mm). `flat`: the widest gap under a straightedge this long, laid on the bare surface. `step`: how far
+   *  one tile edge stood above the next. `core/flat.ts` holds them against the user's limits. */
+  level: list(variant({
+    flat: obj({ type: oneOf('flat'), id, surface: id, on: day, length: num(100, 10000), gap: num(0, 1000) }),
+    step: obj({ type: oneOf('step'), id, surface: id, on: day, step: num(0, 100) }),
+  })),
+  /** Photos from the site, made smaller, without the place and camera a phone writes into them. */
+  photos: list(obj({ id, surface: nullable(id), on: day, note: str(), width: num(1, 20000), height: num(1, 20000), jpeg })),
 });
 
 const offer = obj({
@@ -278,9 +288,11 @@ const jobShape = obj({
    *  than this without a movement joint is flagged (mm), indoors and dry, and `jointSpacingExposed` where it is wet or outdoors.
    *  `minDcof`: wet floors with less slip resistance than this are flagged. `jointPerSpread`: a joint narrower than this many times the
    *  difference in size between tiles is flagged. `longTile` (mm) and `longOffset`: longer tile than this whose rows move by more than this
-   *  share of a tile is flagged. `maxStep`: tile edges expected to stand further apart than this are flagged (mm). */
+   *  share of a tile is flagged. `maxStep`: tile edges expected to stand further apart than this are flagged (mm).
+   *  `flatGap`: the widest gap under a 10 ft straightedge on the bare surface, `flatGapLong` the same where long tile goes, and `flatNear`
+   *  the widest within 12 in, or within 24 in for long tile (mm). */
   rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200), jointSpacing: num(100, 1e6), jointSpacingExposed: num(100, 1e6), minDcof: num(0, 2),
-    jointPerSpread: num(0, 20), longTile: num(10, 1e5), longOffset: num(0, 0.5), maxStep: num(0, 50) }),
+    jointPerSpread: num(0, 20), longTile: num(10, 1e5), longOffset: num(0, 0.5), maxStep: num(0, 50), flatGap: num(0, 100), flatGapLong: num(0, 100), flatNear: num(0, 100) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
   stock: list(stock),
   clay: tooling,
@@ -319,7 +331,7 @@ export const cutFrom = (l: Layer): string[] => {
 /** What a surface is covered with, as opposed to what holds, fills or trims it. */
 export const isTile = (m: Material): boolean => m.type === 'tile' || m.type === 'stone' || m.type === 'glass';
 /** Everything a job uses on a surface besides its tile and grout, by id. */
-export const settingOf = (job: Job, s: Surface): string[] => [...new Set([s.waterproofing, ...job.layers.filter(l => l.surface === s.id).map(l => l.mortar), ...s.movementJoints.map(j => j.sealant), ...s.edges.flatMap(e => [e.sealant, ...e.strips])].filter(id => id !== null))];
+export const settingOf = (job: Job, s: Surface): string[] => [...new Set([s.waterproofing, ...job.layers.filter(l => l.surface === s.id).flatMap(l => [l.mortar, l.type === 'field' && l.trim ? l.trim.strip : null]), ...s.movementJoints.map(j => j.sealant), ...s.edges.flatMap(e => [e.sealant, ...e.strips])].filter(id => id !== null))];
 export type View = Infer<typeof view>;
 export type Picture = Infer<typeof picture>;
 export type Approval = Infer<typeof approval>;
@@ -349,12 +361,17 @@ export const SETTING_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6
  *  plus the bow of the tile, at joints from 1/16 to under 1/4 in (stoneworld.com/articles/95175, ceramictilefoundation.org/blog/how-acceptable-is-warped-tile).
  *  A joint of three times the difference in size is quoted from it in a trade presentation only, so that one is the least certain. */
 export const LEVEL_RULES = { jointPerSpread: 3, longTile: 381, longOffset: 0.33, maxStep: 0.79375 };
+/** 1/4 in, 1/8 in and 1/16 in: starting values for the user to confirm; the standard itself has not been checked. Trade articles quote ANSI A108.02
+ *  as allowing the surface behind tile with all edges under 15 in to vary by 1/4 in in 10 ft and 1/16 in in 12 in
+ *  (digitaledition.floortrendsmag.com/august-2024/tile-tip), and with an edge of 15 in or more by 1/8 in in 10 ft
+ *  (stoneworld.com/articles/95181). 1/16 in in 24 in for large tile comes from constructioncanada.net/what-lurks-beneath/2. */
+export const FLAT_RULES = { flatGap: 6.35, flatGapLong: 3.175, flatNear: 1.5875 };
 /** 1/8 in (mm): a starting value of our own for the mortar behind a tile. */
 export const BED = 3.175;
 export const newLighting = (): Lighting => ({ daylight: 400, daylightFromDeg: -60, brightness: 1, whiteBalance: 5500, lamps: [] });
 
 export const newOffer = (): Offer => ({ intro: '', showPrice: false, materials: true, markupPercent: 0, lines: [] });
-export const newSite = (): Site => ({ sizes: [], work: [], lots: [], punch: [] });
+export const newSite = (): Site => ({ sizes: [], work: [], lots: [], punch: [], level: [], photos: [] });
 /** Everything a job has besides its design. */
 export const newRecords = (): Pick<Job, 'pictures' | 'offer' | 'approvals' | 'site' | 'history'> => ({ pictures: [], offer: newOffer(), approvals: [], site: newSite(), history: [] });
 
@@ -384,8 +401,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(from)) return data;
-  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from === 12 ? data.stock : [], clay: structuredClone(CLAY_TOOLING) };
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(from)) return data;
+  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING) };
+  d.rules = { ...d.rules, ...FLAT_RULES }; d.site = { ...d.site, level: [], photos: [] }; // version 14
+  d.layers = add(d.layers, l => l.type === 'field' ? { trim: null } : {});
   if (from >= 11) return d; // version 12 added the stone on hand
   d.rules = { ...d.rules, ...LEVEL_RULES };
   if (from >= 9) return d; // version 10 added a kind of layer
@@ -454,6 +473,7 @@ export function checkJob(data: unknown): Job {
     if (!surfaces.has(l.surface)) throw new FormatError(`layers.${l.id}: there is no surface "${l.surface}"`);
     for (const m of [...cutFrom(l), l.grout]) if (!materials.has(m)) throw new FormatError(`layers.${l.id}: there is no material "${m}"`);
     typed(l.mortar, 'mortar', `layers.${l.id}`);
+    if (l.type === 'field' && l.trim) typed(l.trim.strip, 'strip', `layers.${l.id}.trim`);
     const find = (id: string) => job.materials.find(m => m.id === id)!, grout = find(l.grout);
     for (const m of cutFrom(l).map(find)) if (!isTile(m)) throw new FormatError(`layers.${l.id}: "${m.name}" is ${m.type === 'waterproofing' ? m.type : `a ${m.type}`}, not a tile`);
     if (grout.type !== 'grout') throw new FormatError(`layers.${l.id}: "${grout.name}" is not a grout`);
@@ -479,17 +499,22 @@ export function checkJob(data: unknown): Job {
     if (!Number.isInteger(s.count)) throw new FormatError(`stock.${s.id}.count: must be a whole number`);
   }
   unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.offer.lines, 'offer.lines');
-  for (const k of ['work', 'lots', 'punch'] as const) unique(job.site[k], `site.${k}`);
+  for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');
-  for (const x of [...job.site.sizes, ...job.site.work, ...job.site.punch]) if (x.surface !== null && !surfaces.has(x.surface)) throw new FormatError(`site: there is no surface "${x.surface}"`);
+  for (const x of [...job.site.sizes, ...job.site.work, ...job.site.punch, ...job.site.level, ...job.site.photos]) if (x.surface !== null && !surfaces.has(x.surface)) throw new FormatError(`site: there is no surface "${x.surface}"`);
   for (const x of job.site.lots) if (!materials.has(x.material)) throw new FormatError(`site.lots: there is no material "${x.material}"`);
   return job;
 }
 
-/** Takes a surface out with everything laid on it. Records of work and open points are kept, for the whole job. */
+/** The site record when these surfaces are gone. What was measured on them goes too; work, open points and photos are kept, for the whole job. */
+export const siteWithout = (site: Site, gone: Surface[]): Site => {
+  const was = (id: string | null) => gone.find(s => s.id === id), loose = <T extends { surface: string | null }>(items: T[], key: 'note' | 'text'): T[] => items.map(x => was(x.surface) ? { ...x, surface: null, [key]: [(x as any)[key], `(was: ${was(x.surface)!.name})`].filter(Boolean).join(' ') } : x);
+  return { ...site, sizes: site.sizes.filter(x => !was(x.surface)), level: site.level.filter(x => !was(x.surface)), work: loose(site.work, 'note'), punch: loose(site.punch, 'text'), photos: loose(site.photos, 'note') };
+};
+/** Takes a surface out with everything laid on it. */
 export const withoutSurface = (job: Job, id: string): Partial<Job> => {
-  const s = job.surfaces.find(x => x.id === id)!, loose = <T extends { surface: string | null }>(items: T[], key: 'note' | 'text'): T[] => items.map(x => x.surface === id ? { ...x, surface: null, [key]: [(x as any)[key], `(was: ${s.name})`].filter(Boolean).join(' ') } : x);
-  return { surfaces: job.surfaces.filter(x => x !== s), layers: job.layers.filter(l => l.surface !== id), site: { ...job.site, sizes: job.site.sizes.filter(x => x.surface !== id), work: loose(job.site.work, 'note'), punch: loose(job.site.punch, 'text') } };
+  const s = job.surfaces.find(x => x.id === id)!;
+  return { surfaces: job.surfaces.filter(x => x !== s), layers: job.layers.filter(l => l.surface !== id), site: siteWithout(job.site, [s]) };
 };
 /** Takes a material out that nothing is made of, with the lot numbers entered for it. */
 export const withoutMaterial = (job: Job, id: string): Partial<Job> => ({ materials: job.materials.filter(m => m.id !== id), site: { ...job.site, lots: job.site.lots.filter(l => l.material !== id) } });

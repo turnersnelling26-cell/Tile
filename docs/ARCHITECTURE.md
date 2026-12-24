@@ -24,7 +24,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `clay` | Tool sizes for making tile from clay: cutter, slab, spares, and the limits for shapes. Shrinkage sits with each material | Built |
 | `approvals`, `history` | Who agreed to which surfaces and when, with the job as it was; what changed at each save | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
-| `site` | Sizes measured on site, work done, lots used, punch list | Built |
+| `site` | Sizes measured on site, how flat and level it was found, work done, lots used, punch list, photos | Built |
 
 `app/src/core/job.ts` is the definition. It refuses fields it does not know instead of dropping them, so a job is never
 saved back with something missing. To change the format, raise `SCHEMA_VERSION`, convert older files in `upgrade`, and
@@ -33,7 +33,7 @@ Version 3 added brand, pack and price to materials, wet and outdoors to surfaces
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
-tool sizes in `clay` on the job, and `'miter'` as a value of `laps`.
+tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile.
 
 ### Units and directions
 
@@ -63,7 +63,7 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), joints and level faces (`core/level.ts`), rows that meet at corners (`core/courses.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (whole tiles or slabs, less what is on hand), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
 | 8. Make it | `make/nest.ts`, `make/pack.ts`, `make/arcs.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `make/clay.ts`, `make/mesh.ts`, `ui/ClayPart.tsx` for tile made from clay; `fabrication/` for plaster molds and glaze | Inlay: fitted together on stone on hand and new tiles or slabs, DXF with arcs, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Clay: printed cutters (STL) and slab outlines (DXF, SVG) built for inlay pieces. Python side built, not connected |
-| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
+| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, one level line for the walls of a room (`install/levelLine.ts`), correcting a surface from its measured sizes (`install/refit.ts`), punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
 | 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
 
 `core/` is plain TypeScript with no browser or React code, so Node runs its tests directly.
@@ -191,7 +191,8 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - `core/level.ts` compares the joint with how much tiles differ in size, long tile in running bond with the most offset, and the faces of layers that touch. The step from
   bowed tile is our own estimate: an even curve from end to end. "Bed them all level" makes the mortar behind thinner tile thicker.
 - The limits are starting values in `core/job.ts`, with where they come from. The "three times the difference in size" rule is the least certain.
-- Nothing is said about size and flatness while they are not entered. Whether a wall or floor is flat enough is not looked at.
+- Nothing is said about size and flatness while they are not entered. 
+- `core/flat.ts` holds what was measured with a straightedge, and steps between tiles, against the limits. Between the quoted 12 or 24 in and 10 ft the limit is taken in proportion, our own estimate.
 - `core/courses.ts`: tile and level strips laid on another wall keep their height in the room. Where two walls with the same rows share an upright corner, rows more
   than 1 mm apart are reported (our own choice), for every pair of fields along the corner, and "Line up the rows round the corners" moves the others the shorter way. Hexagons, herringbone and basketweave are not compared.
 
@@ -256,6 +257,9 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - Tests compare five cutters with those `fabrication/` makes from the same outlines. The starting tool sizes are placeholders of ours, the same as in `fabrication/config`.
 - **Unproven.** No cutter was printed and no tile was formed or fired. Every file says so.
 
+- **Trim where tile stops.** `freeEnds` in `core/sides.ts` finds where the area of a field ends with bare surface past it. A `trim` on the layer stands there, with its
+  outside on the end of the area, and the tile stops short of it by what shows of the trim and the edge gap. Without one, the buying list says how much edge shows.
+
 ## Cut list and job package
 
 - `make/cutlist.ts` numbers the cut tiles of each surface from 1. **A number is a kind of cut, not a place**: tiles whose corners are all
@@ -271,6 +275,17 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   each join; empty pages are left out, and the paper is turned if that takes fewer. Every page has a 100 mm line, because a printer that
   fits the page to its paper would make every template wrong.
 
+## Measured sizes
+
+- `siteChecks` in `install/setout.ts` lists every side, and the diagonals that settle the shape: both for four corners, one of them as a check, and for up to 12
+  corners those that cut the outline into triangles. Older files keep their measurements, because the names sizes are filed under did not change.
+- `install/refit.ts` finds the outline with the measured lengths that lies nearest the one drawn (Gauss-Newton). Corner 1 and the direction of side 1 to 2
+  stay. It never fills in a size that was not measured, and refuses sizes that disagree by more than 1/4 in (our own choice). Up to that they are shared out.
+- `correct` then moves what touches the surface in the room, as far as that keeps more tiled corners together, and names those that no longer meet. The size of
+  other surfaces never changes. In a closed room a wall often has to wait until the floor is corrected too.
+- `install/levelLine.ts` finds walls that share upright corners and puts one line on them where a row of tile starts, near 1.2 m up (our own choice).
+  Walls under 400 mm either way, such as niche sides, are left out.
+
 ## Approvals and history
 
 - **An approval covers chosen surfaces.** `surfaceMark` in `core/marks.ts` makes a fingerprint of each from its finished pieces, what every piece
@@ -282,6 +297,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - It is the user's note of what was said, not a signature, and the fingerprint does not prove that a file was not tampered with. The app says so.
 - `describeChanges` also writes the history, at each save. A test fails when a new part of the job file is missing from it. The editor keeps the
   history apart from the job being edited, so undo cannot remove entries. It holds words only: old versions cannot be brought back from it.
+- `backTo` in `core/approve.ts` puts an approved design back into the job. Site records stay; those of a surface that did not exist then are kept for the whole job.
 - **The presentation** (`share/presentation.ts`) is made from the job alone, like the job package, and holds no cut lists. Unchecked materials are
   called stand-ins, and materials without a cost are named next to the price. The percentage added to materials shows only in the app.
 - Pictures are kept at up to 1920 pixels. `sceneMark` tells when the design, its materials or the light changed after one was made.

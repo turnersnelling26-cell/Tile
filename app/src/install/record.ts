@@ -1,6 +1,7 @@
 // The as-built record on paper: approvals, sizes measured on site, work done, lots used, and the punch list. All of it as the user entered it.
 import type { Approval, Job } from '../core/job.ts';
 import { jobMarks, standing, type Standing } from '../core/marks.ts';
+import { judge } from '../core/flat.ts';
 import { plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
 import { siteSizes } from './setout.ts';
@@ -27,11 +28,12 @@ export const measuredSizes = (job: Job): SizeRow[] => job.surfaces.flatMap(s => 
 export const isRecorded = (job: Job): boolean => Object.values(job.site).some(l => l.length > 0);
 
 export function recordHtml(job: Job): string {
-  const u = job.units, { work, lots, punch } = job.site, sizes = measuredSizes(job), where = (id: string | null) => e(id === null ? 'Whole job' : job.surfaces.find(s => s.id === id)!.name);
+  const u = job.units, { work, lots, punch, level, photos } = job.site, sizes = measuredSizes(job), where = (id: string | null) => e(id === null ? 'Whole job' : job.surfaces.find(s => s.id === id)!.name);
   const table = (head: string[], rows: string[][], none: string) => rows.length ? `<table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>` : `<p>${none}</p>`;
   const open = punch.filter(p => p.done === null).length, difference = (d: number) => Math.abs(d) < 0.05 ? 'none' : `${short(Math.abs(d), u)} ${d > 0 ? 'more' : 'less'}`;
   return `<h3>Measured on site (${u})</h3>${table(['Surface', 'Size', 'In the drawing', 'Measured', 'Difference'], sizes.map(s => [e(s.surface), `${e(s.what)}${s.moved ? ' <span class="bad">drawing changed since</span>' : ''}`, s.drawn === null ? '' : short(s.drawn, u), short(s.measured, u), s.drawn === null ? '' : difference(s.measured - s.drawn)]), 'Nothing measured yet.')}
+${level.length ? `<h3>Flat and level</h3>${table(['Date', 'Where', 'Found', `Your limit (${u})`, ''], level.map(r => { const j = judge(job, r); return [r.on, where(r.surface), e(j.what), short(j.limit, u), j.over ? '<span class="bad">over the limit</span>' : 'within it']; }), '')}` : ''}
 <h3>Work done</h3>${table(['Date', 'Where', 'What', 'By', 'Note'], work.toSorted((a, b) => a.on < b.on ? -1 : a.on > b.on ? 1 : 0).map(w => [w.on, where(w.surface), e(w.what), e(w.by), e(w.note)]), 'Nothing entered yet.')}
 <h3>Materials used</h3>${table(['Material', 'Lot or shade', 'Note'], lots.map(l => [e(job.materials.find(m => m.id === l.material)!.name), e(l.lot), e(l.note)]), 'No lot numbers entered yet.')}
-<h3>Punch list${punch.length ? `: ${open ? `${plural(open, 'point')} open` : 'all done'}` : ''}</h3>${table(['Where', 'What', 'For', 'Found', 'Done'], punch.map(p => [where(p.surface), e(p.text), e(p.by), p.found, p.done ?? '<span class="write"></span>']), 'Nothing on it.')}`;
+<h3>Punch list${punch.length ? `: ${open ? `${plural(open, 'point')} open` : 'all done'}` : ''}</h3>${table(['Where', 'What', 'For', 'Found', 'Done'], punch.map(p => [where(p.surface), e(p.text), e(p.by), p.found, p.done ?? '<span class="write"></span>']), 'Nothing on it.')}${photos.length ? `\n<h3>Photos</h3><div class="photos">${photos.map(p => `<figure><img src="${p.jpeg}" alt=""><figcaption>${p.on}. ${where(p.surface)}.${p.note ? ` ${e(p.note)}` : ''}</figcaption></figure>`).join('')}</div>` : ''}`;
 }

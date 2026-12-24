@@ -3,10 +3,10 @@ import { newId, type Edge, type Job, type Material, type MovementJoint, type Sur
 import { bounds, signedArea } from '../core/geometry.ts';
 import { dealtWith, groutLine, movementProblems, needsJoint, sealAll, spreadJoints } from '../core/edges.ts';
 import { levelled, levelProblems } from '../core/level.ts';
-import { cornerProblems, corners, decideCorners, openLap, outsides, sameSide, setCorner, setLap, edgeAt, meetings, metBy, sidesOf, withEdge, type Side } from '../core/sides.ts';
+import { cornerProblems, corners, decideCorners, freeEnds, openLap, outsides, sameSide, setCorner, setLap, edgeAt, meetings, metBy, sidesOf, withEdge, type Side } from '../core/sides.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { newMaterial } from '../core/starter.ts';
-import { formatLength, tidy } from '../core/units.ts';
+import { formatLength, formatRun, tidy } from '../core/units.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 type Kind = 'mortar' | 'waterproofing' | 'sealant' | 'strip';
@@ -51,6 +51,7 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
     const b = bounds([s.outline]), middle = runs === 'up' ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2;
     onEdit({ surfaces: setSurface({ movementJoints: [...s.movementJoints, { id: newId(runs, s.movementJoints.map(j => j.id)), runs, width: Math.max(0.5, layers[0]?.joint ?? 3), sealant: of('sealant')[0]?.id ?? null, at: tidy(middle), ...groutLine(job, s, runs, middle) }] }) });
   };
+  const stops = useMemo(() => layers.flatMap(l => { const ends = freeEnds(job, l); return l.type === 'field' && ends.length ? [{ l, ends }] : []; }), [job, s]);
   const wet = job.surfaces.filter(x => x.wet), exposed = s.wet || s.outdoors, rule = exposed ? 'jointSpacingExposed' : 'jointSpacing';
   return <div className="setting">
     <h2>For the whole job</h2>
@@ -95,6 +96,12 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
           <td><input type="checkbox" aria-label={`No sealant needed, ${x.name}`} checked={e.free} disabled={e.sealant !== null} onChange={v => setEdge(x, { free: v.target.checked })} /></td></tr>;
       })}</tbody></table>
 
+    {stops.length > 0 && <><h3>Where the tile stops</h3>
+      {stops.map(({ l, ends }) => <div key={l.id} className="row"><span>{l.name}: {ends.length === 1 ? 'one end' : `${ends.length} ends`} in the middle of the surface, {formatRun(ends.reduce((n, e) => n + e.to - e.from, 0), units)}</span>
+        <span>{pick('strip', `Trim where ${l.name} stops`, l.trim?.strip ?? null, 'No trim: the edge of the tile shows', id => using('strip', id, strip => ({ layers: job.layers.map(x => x === l ? { ...l, trim: strip ? { strip, shows: l.trim?.shows ?? (units === 'in' ? 3.175 : 3) } : null } : x) })))}
+          {l.trim && <label className="lap">Trim shows <LengthInput label={`Trim shows, ${l.name}`} units={units} min={0} max={100} value={l.trim.shows} onChange={shows => onEdit({ layers: job.layers.map(x => x === l ? { ...l, trim: { ...l.trim!, shows } } : x) })} /></label>}</span></div>)}
+      <p className="hint">The outside of the trim is where the area of the tile ends. The tile stops short of it by what shows of the trim and the edge gap.</p></>}
+
     <h3>Movement joints through the tile</h3>
     {s.movementJoints.map((j, i) => { const b = bounds([s.outline]), zero = j.runs === 'across' ? b.y0 : b.x0, line = groutLine(job, s, j.runs, j.at); return <div key={j.id} className="joint">
       <Choice label={`Joint ${i + 1} runs`} value={j.runs} options={[['across', 'Across, this far up'], ['up', 'Up, this far from the left']]} onChange={runs => setJoint(j.id, { runs })} />
@@ -114,6 +121,10 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
     <Row label="Tile is long over"><LengthInput label="Long tile" units={units} min={10} value={job.rules.longTile} onChange={longTile => onEdit({ rules: { ...job.rules, longTile } })} /></Row>
     <Row label="Most row offset of long tile"><NumberInput label="Long tile offset" unit="%" min={0} max={50} value={job.rules.longOffset * 100} onChange={n => onEdit({ rules: { ...job.rules, longOffset: n / 100 } })} /></Row>
     <Row label="Most step between tile edges"><LengthInput label="Most step" units={units} min={0} max={50} value={job.rules.maxStep} onChange={maxStep => onEdit({ rules: { ...job.rules, maxStep } })} /></Row>
+    <Row label="Most out of flat in 10 ft"><LengthInput label="Out of flat" units={units} min={0} max={100} value={job.rules.flatGap} onChange={flatGap => onEdit({ rules: { ...job.rules, flatGap } })} /></Row>
+    <Row label="The same, under long tile"><LengthInput label="Out of flat, long tile" units={units} min={0} max={100} value={job.rules.flatGapLong} onChange={flatGapLong => onEdit({ rules: { ...job.rules, flatGapLong } })} /></Row>
+    <Row label="Most within 12 in (24 in under long tile)"><LengthInput label="Out of flat, close by" units={units} min={0} max={100} value={job.rules.flatNear} onChange={flatNear => onEdit({ rules: { ...job.rules, flatNear } })} /></Row>
+    <p className="hint">The limits for flatness are about the bare wall or floor, measured under On site. Trade articles quote them from ANSI A108.02 (Floor Trends, August 2024; Stone World, “Out of flat floors”; Construction Canada, “What lurks beneath”, for the 24 in).</p>
     <p className="hint">Trade articles quote ANSI A108.02 as limiting tile over 15 in (one says 18) to an offset of 33% unless its maker says otherwise, and a step of 1/32 in plus the bow of the tile at joints from 1/16 to under 1/4 in.
       A joint of three times the difference in size comes from a trade presentation only. Confirm them all with the standard and the tile’s maker.</p>
     <p className="hint">Starting values to confirm, not checked against the standards themselves. Trade articles quote section EJ171 of the TCNA Handbook as about 24 to 25 ft for dry indoor tile, 12 ft in sun or where it gets wet, and 8 to 12 ft outdoors.

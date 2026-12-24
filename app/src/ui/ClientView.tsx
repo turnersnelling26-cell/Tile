@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { approve, approvedJob, changesSince } from '../core/approve.ts';
+import { approve, approvedJob, backTo, changesSince } from '../core/approve.ts';
 import { newId, writeJob, type Approval, type Job, type Offer, type Picture } from '../core/job.ts';
 import { jobMarks, sceneMark, standing } from '../core/marks.ts';
 import { money, plural } from '../core/words.ts';
@@ -51,7 +51,7 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
 
       <h2>Approvals</h2>
       {job.approvals.map(a => <ApprovalCard key={a.id} job={job} approval={a} marks={marks} total={price.total} onRemove={() => { if (confirm(`Remove the approval by ${a.by}?`)) onEdit({ approvals: job.approvals.filter(x => x !== a) }); }}
-        onSave={() => download(writeJob({ ...approvedJob(a), name: `${job.name}, approved ${a.on}` }), name(`approved-${a.on}`, 'json'))} />)}
+        onSave={() => download(writeJob({ ...approvedJob(a), name: `${job.name}, approved ${a.on}` }), name(`approved-${a.on}`, 'json'))} onBack={() => onEdit(backTo(job, a))} />)}
       <NewApproval key={job.approvals.length} job={job} marks={marks} total={offer.showPrice ? price.total : null} onAdd={a => onEdit({ approvals: [...job.approvals, a] })} />
 
       <h2>History</h2>
@@ -108,7 +108,7 @@ function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch:
   </>;
 }
 
-function ApprovalCard({ job, approval: a, marks, total, onRemove, onSave }: { job: Job; approval: Approval; marks: Map<string, string | null>; total: number; onRemove: () => void; onSave: () => void }) {
+function ApprovalCard({ job, approval: a, marks, total, onRemove, onSave, onBack }: { job: Job; approval: Approval; marks: Map<string, string | null>; total: number; onRemove: () => void; onSave: () => void; onBack: () => void }) {
   const lines = standingLines(standing(job, a, marks)), changed = lines.some(l => l.state !== 'same' && l.state !== 'new');
   const { changes, currency, problem } = useMemo(() => {
     try { return { changes: changesSince(job, a), currency: approvedJob(a).currency, problem: '' }; } catch (e) { return { changes: [], currency: job.currency, problem: (e as Error).message }; }
@@ -118,7 +118,7 @@ function ApprovalCard({ job, approval: a, marks, total, onRemove, onSave }: { jo
     {a.total !== null && <p className={Math.abs(a.total - total) < 0.005 && currency === job.currency ? '' : 'caution'}>Price approved: {money(a.total, currency)}{Math.abs(a.total - total) >= 0.005 && `. It is now ${money(total, job.currency)}`}.</p>}
     {problem ? <p className="problem">The approved version could not be read. {problem}</p> : changes.length > 0 ? <details><summary>{plural(changes.length, 'change')} in the job since</summary><ul className="changes">{changes.map((c, i) => <li key={i}>{c}</li>)}</ul></details>
       : changed && <p className="hint">Nothing in the job was edited: this version of the app works the pieces out a little differently.</p>}
-    <button disabled={!!problem} onClick={onSave}>Save the approved version</button> <button aria-label={`Remove approval by ${a.by}`} onClick={onRemove}>Remove</button>
+    <button disabled={!!problem} onClick={onSave}>Save the approved version</button> {!problem && changes.length > 0 && <button title="Surfaces, tile, materials, limits and prices as they were. The site record stays, and Undo takes it back." onClick={onBack}>Go back to this design</button>} <button aria-label={`Remove approval by ${a.by}`} onClick={onRemove}>Remove</button>
   </div>;
 }
 

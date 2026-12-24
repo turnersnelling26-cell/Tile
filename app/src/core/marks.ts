@@ -33,7 +33,7 @@ const productOf = (job: Job, id: string | null) => { const m = job.materials.fin
 export function surfaceMark(job: Job, s: Surface, layout: SurfaceLayout): string {
   const made = new Map<Material, string>(), of = (m: Material) => made.get(m) ?? (made.set(m, fingerprint(JSON.stringify(product(m)))), made.get(m)!);
   const pieces = layout.layers.flatMap(l => l.pieces.map(p => `${of(p.material)} ${[p.shape.outer, ...p.shape.holes].map(ringText).join('/')}`)).sort();
-  const layers = layout.layers.map(({ layer: l }) => JSON.stringify([productOf(job, l.grout), productOf(job, l.mortar), l.joint, l.bed, l.groutRecess])).sort();
+  const layers = layout.layers.map(({ layer: l }) => JSON.stringify([productOf(job, l.grout), productOf(job, l.mortar), l.joint, l.bed, l.groutRecess, ...(l.type === 'field' && l.trim ? [productOf(job, l.trim.strip), l.trim.shows] : [])])).sort();
   const setting = [s.type, s.substrate, productOf(job, s.waterproofing), s.movementJoints.map(j => [j.runs, j.at, j.width, productOf(job, j.sealant)]),
     s.edges.map(e => JSON.stringify([e.opening, e.side, productOf(job, e.sealant), e.strips.map(id => productOf(job, id)), e.free, e.against, e.laps])).sort()];
   return fingerprint(JSON.stringify([ringText(s.outline), s.openings.map(o => ringText(o.outline)).sort(), setting, layers, pieces]));
@@ -50,7 +50,7 @@ export function jobMarks(job: Job): Map<string, string | null> {
 /** The fingerprint of everything a picture shows. It is taken from what was entered, not from the pieces, so it is quick. */
 export function sceneMark(job: Job): string {
   const surfaces = job.surfaces.map(({ outline, openings, place, color, edges, movementJoints, type }) => ({ type, outline, openings: openings.map(o => [o.type, o.outline]), place, color, corners: edges.filter(e => e.against || e.laps !== null).map(e => [e.opening, e.side, e.against, e.laps]), movementJoints }));
-  const layers = job.layers.map(({ name: _, ...l }) => l), named = JSON.stringify(layers);
+  const layers = job.layers.map(({ name: _, ...l }) => 'trim' in l && !l.trim ? { ...l, trim: undefined } : l), named = JSON.stringify(layers);
   return fingerprint(JSON.stringify([surfaces, named, job.materials.filter(m => named.includes(`"${m.id}"`)).map(({ name: _, maker: __, ...look }) => [look.id, look.shape, look.size, look.thickness, look.color, look.finish, look.variation, look.veins, look.relief]),
     { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }]));
 }

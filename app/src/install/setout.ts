@@ -1,5 +1,5 @@
 // Where an installer measures from: layout lines with a mark at both ends, the first tile, and the sizes to check on site.
-import { bounds, type Point, type Ring } from '../core/geometry.ts';
+import { bounds, signedArea, type Point, type Ring } from '../core/geometry.ts';
 import type { FieldLayer, Surface } from '../core/job.ts';
 import { contains, type LayerPieces, type Piece } from '../core/layout.ts';
 import type { LaidSheet } from '../core/sheets.ts';
@@ -59,19 +59,38 @@ export function setOut(surface: Surface, { layer, pieces, sheets }: LayerPieces)
   return { first, at, lowest, sheet: starts.get(first) ?? null, lowerLeft: rotationDeg === 0 && at === first.whole[0], lines: at ? [guide(surface.outline, at, rotationDeg), guide(surface.outline, at, rotationDeg + 90)] : [null, null] };
 }
 
-export type Check = { what: string; size: number };
-/** What to measure on the real surface before anything is cut: every side, and the two diagonals of a four-sided one. */
+export type Check = { what: string; size: number; /** What a measurement is filed under. */ check: string; /** The two corners it runs between, from 0; not for openings. */ ends?: [number, number] };
+/** Outlines with more corners than this, such as arches, are only given their sides. */
+const MOST_CORNERS = 12;
+/** Diagonals that cut an outline into triangles, all inside it, so that with the sides its shape is certain. */
+function braces(r: Ring): [number, number][] {
+  const turn = Math.sign(signedArea(r)), cross = (a: Point, b: Point, c: Point) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * turn;
+  const left = r.map((_, i) => i), found: [number, number][] = [];
+  while (left.length > 3) {
+    // Cut off the corner with the least flat triangle that no other corner lies in: flat ones make small errors of the tape large.
+    const best = left.map((b, k) => {
+      const a = left[(k + left.length - 1) % left.length], c = left[(k + 1) % left.length], size = cross(r[a], r[b], r[c]);
+      const clear = size > 1 && !left.some(d => d !== a && d !== b && d !== c && cross(r[a], r[b], r[d]) >= -1e-6 && cross(r[b], r[c], r[d]) >= -1e-6 && cross(r[c], r[a], r[d]) >= -1e-6);
+      const d = (p: number, q: number) => Math.hypot(r[p][0] - r[q][0], r[p][1] - r[q][1]);
+      return { k, a, c, good: clear ? size / Math.max(d(a, b), d(b, c), d(a, c)) ** 2 : 0 };
+    }).reduce((x, y) => y.good > x.good + 1e-9 ? y : x);
+    if (!best.good) return []; // corners in a straight line, or an outline that crosses itself
+    found.push([Math.min(best.a, best.c), Math.max(best.a, best.c)]); left.splice(best.k, 1);
+  }
+  return found.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+}
+/** What to measure on the real surface before anything is cut: every side, and the diagonals that settle its shape. A four-sided one gets both of
+ *  its diagonals, so that one checks the other. */
 export function siteChecks({ outline: r }: Surface): Check[] {
-  const d = (i: number, j: number) => Math.hypot(r[i][0] - r[j][0], r[i][1] - r[j][1]);
-  const sides = r.map((_, i): Check => ({ what: `Corner ${i + 1} to ${(i + 1) % r.length + 1}`, size: d(i, (i + 1) % r.length) }));
-  return r.length === 4 ? [...sides, { what: 'Diagonal 1 to 3', size: d(0, 2) }, { what: 'Diagonal 2 to 4', size: d(1, 3) }] : sides;
+  const n = r.length, d = (i: number, j: number) => Math.hypot(r[i][0] - r[j][0], r[i][1] - r[j][1]);
+  const sides = r.map((_, i): Check => { const j = (i + 1) % n; return { what: `Corner ${i + 1} to ${j + 1}`, size: d(i, j), check: `side ${i + 1}`, ends: [i, j] }; });
+  const across: [number, number][] = n === 4 ? [[0, 2], [1, 3]] : n > 4 && n <= MOST_CORNERS ? braces(r) : [];
+  return [...sides, ...across.map(([i, j], k): Check => ({ what: `Diagonal ${i + 1} to ${j + 1}`, size: d(i, j), check: n === 4 ? `diagonal ${k + 1}` : `diagonal ${i + 1} to ${j + 1}`, ends: [i, j] }))];
 }
 
-/** Every size that can be entered as measured on site: those to check first, then where each opening is and how big. `check` is what a
- *  measurement is filed under. */
-export function siteSizes(surface: Surface): (Check & { check: string })[] {
-  const n = surface.outline.length, outer = siteChecks(surface).map((c, i) => ({ ...c, check: i < n ? `side ${i + 1}` : `diagonal ${i - n + 1}` }));
-  return [...outer, ...surface.openings.flatMap(o => {
+/** Every size that can be entered as measured on site: those to check first, then where each opening is and how big. */
+export function siteSizes(surface: Surface): Check[] {
+  return [...siteChecks(surface), ...surface.openings.flatMap(o => {
     const p = placed(surface, o.outline);
     return ([['left', 'from the left', p.left], ['bottom', 'from the bottom', p.bottom], ['width', 'width', p.width], ['height', 'height', p.height]] as const)
       .flatMap(([key, words, size]) => size === null ? [] : [{ check: `${o.id} ${key}`, what: `${o.name}, ${words}`, size }]);

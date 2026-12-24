@@ -1,7 +1,7 @@
 // What to buy, counted from the real pieces.
 import { sealantAt, sealantThrough, stripsNeeded } from './edges.ts';
 import { showing } from './courses.ts';
-import { edgeAt, miters, outsides, sidesOf } from './sides.ts';
+import { endRuns, freeEnds, edgeAt, miters, outsides, sidesOf } from './sides.ts';
 import { cutFrom, inlayOf, isTile, type Job, type Layer, type Material, type Surface } from './job.ts';
 import { area } from './geometry.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
@@ -191,6 +191,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
         stones.set(c.material, { layers: [...before.layers, name], used: before.used + c.area });
       }
       add(layer.grout, name, groutCm3);
+      if (layer.type === 'field' && layer.trim) for (const run of endRuns(freeEnds(job, layer))) add(layer.trim.strip, name, run);
       if (layer.mortar) add(layer.mortar, name, bedded); else if (bedded > 0) bare.push(name);
     }
     setting(s, layout);
@@ -201,15 +202,18 @@ export function jobTakeoff(job: Job): JobTakeoff {
   // Tile that laps over the next in an outside corner shows its own end, unless a trim covers it.
   const ends = new Map<string, number>();
   for (const c of outsides(job)) if (c.square && edgeAt(c.one).laps === 0 && edgeAt(c.other).laps === null) for (const x of showing(job, c.one, c.from, c.length)) if (x.layer.type === 'field') ends.set(x.layer.material, (ends.get(x.layer.material) ?? 0) + x.length);
+  const stops = new Map<string, number>();
+  for (const l of job.layers) if (l.type === 'field' && !l.trim) for (const run of endRuns(freeEnds(job, l))) stops.set(l.material, (stops.get(l.material) ?? 0) + run);
   const beveled = new Map<string, number>();
   for (const s of job.surfaces) for (const c of miters(job, s)) for (const x of showing(job, c.one, c.from, c.length)) if (x.layer.type === 'field') beveled.set(x.layer.material, (beveled.get(x.layer.material) ?? 0) + x.length);
   const miterNotes = (m: Material): string[] => { const n = beveled.get(m.id); return n && n > 1 ? [`It is mitered along ${formatRun(n, job.units)} of its edge. That suits only tile that is the same all through, and thin edges chip: allow spares.`] : []; };
   const endNotes = (m: Material): string[] => { const n = ends.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} of outside corners. Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. Such tile is not counted apart.`] : []; };
+  const stopNotes = (m: Material): string[] => { const n = stops.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} where the tile stops in the middle of a surface. Order tile with a finished edge for there, polish it, or choose a trim under Setting.`] : []; };
   const plans = stones.size ? cutPlan(job).stones : [];
   const items = [...sums].map(([id, s]): Purchase => {
     const m = find(id);
     const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste) : null;
-    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...chipNotes(m), ...endNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units)
+    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...chipNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units)
       : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste) : areaPurchase(m, s.layers, s.used, waste);
   }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);

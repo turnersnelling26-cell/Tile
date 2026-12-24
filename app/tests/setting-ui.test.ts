@@ -148,3 +148,25 @@ test('which tile laps over an outside corner is chosen in the app, with or witho
   const job = readJob(await stored(page)), laps = (id: string, opening: string | null, side: number) => job.surfaces.find(s => s.id === id)!.edges.find(e => e.opening === opening && e.side === side)?.laps ?? null;
   assert.deepEqual([laps('shower-back-wall', 'niche', 3), laps('shower-niche-left', null, 3)], [null, 0]);
 });
+
+test('tile that covers part of a wall gets a trim where it stops', async () => {
+  const page = await app(), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  page.setDefaultTimeout(10000);
+  await page.getByLabel('Job name').fill('Wainscot');
+  await page.getByRole('button', { name: 'Create job' }).click();
+  await page.getByRole('button', { name: 'Add rectangle' }).click();
+  await page.getByRole('button', { name: 'Add field tile' }).click();
+  await tab('Setting');
+  assert.equal(await page.getByRole('heading', { name: 'Where the tile stops' }).count(), 0);
+  await tab('Drawing');
+  await page.getByLabel('Covers').selectOption('part');
+  await tab('Setting');
+  await page.getByText(/4 ends in the middle of the surface, 12\.0 ft/).waitFor(); // the middle half of 96 x 48 in: 48 + 24 + 48 + 24
+  await page.getByLabel('Trim where Field tile 1 stops').selectOption('add-new-one');
+  await type(page, 'Trim shows, Field tile 1', '1/4');
+  await shot(page, 'setting-ends');
+  await save(page);
+  const job = readJob(await stored(page)), l = job.layers[0];
+  assert.ok(l.type === 'field' && l.trim); assert.deepEqual([job.materials.find(m => m.id === l.trim!.strip)!.type, l.trim.shows], ['strip', inches(1 / 4)]);
+  await tab('3D view'); await page.locator('canvas').first().waitFor(); await page.waitForTimeout(1500); await shot(page, 'ends-3d');
+});

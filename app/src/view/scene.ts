@@ -4,7 +4,7 @@ import { BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFil
 import { cutFrom, type Job, type Layer, type Material, type Opening, type Surface } from '../core/job.ts';
 import { area, bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
-import { meetings, miters, reachOf, regionOf, trimsOf, type Outside } from '../core/sides.ts';
+import { endTrim, meetings, miters, reachOf, regionOf, trimsOf, type Outside } from '../core/sides.ts';
 import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, windowGlow } from './light.ts';
@@ -169,9 +169,11 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       const region = regionOf(job, layer), own = region ? intersect(base, region) : base;
       // Where tile laps over the next, the gap before its trim lies past the bare edge.
       const reach = layer.type === 'field' && s.edges.some(e => e.laps !== null) ? union([...own, ...reachOf(job, layer, met, 0)]) : own;
+      const ends = endTrim(job, layer), strip = layer.type === 'field' ? job.materials.find(m => m.id === layer.trim?.strip) : undefined;
+      if (ends.length) put(`${s.id}/${layer.id}/trim`, solids(flat(subtract(ends, grouted)), 0, bed + Math.max(...all.map(m => m.thickness)), 0.3), plain(strip?.color ?? '#b9bcbd', strip ? ROUGHNESS[strip.finish] : 0.4), at);
       const above = layout!.layers.slice(layout!.layers.findIndex(l => l.layer === layer) + 1).flatMap(l => l.grouted);
       // Grown by a hair first, so no sliver is left along the edge of the grout.
-      const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005)]);
+      const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005), ...ends]);
       put(`${s.id}/${layer.id}/edge`, solids(flat(gap), bed, level, 0, leaning(0)), plain(grout.color, 0.6), at);
       if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed, 0, leaning(0)), plain('#a3a19b', 0.95), at);
       grouted.push(...filled);

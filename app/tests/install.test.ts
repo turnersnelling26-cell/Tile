@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { area, bounds, intersect, poly, rect, rotate, type Point, type Ring } from '../src/core/geometry.ts';
 import { inlayOf, type FieldLayer, type Job } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
+import { toRoom } from '../src/core/surface.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
+import { levelLines } from '../src/install/levelLine.ts';
 import { labelsHtml, packageHtml, sheets } from '../src/install/package.ts';
 import { guide, placed, setOut, siteChecks, stations, type Guide } from '../src/install/setout.ts';
 import { spread } from '../src/install/sheet.ts';
@@ -182,4 +184,28 @@ test('templates for shaped cuts are at full size, each once', () => {
   assert.equal(tiles.length, own.length);
   tiles.forEach((b, i) => { near(b.x1 - b.x0, 304.8, 0.01); tiles.slice(i + 1).forEach(c => assert.ok(b.x1 < c.x0 || c.x1 < b.x0 || b.y1 < c.y0 || c.y1 < b.y0, 'they do not overlap')); });
   for (const c of own) assert.ok(templateDxf(job, surface.name, own).includes(`\n${c.label}: cut ${c.pieces.length} from`) );
+});
+
+test('the walls of a room share one level line, at a row that starts at a handy height', () => {
+  // Three walls 2400 high in a U, in tile 300 high with joints of 3: a row starts every 303. The third wall starts 40 lower in the room, and its tile 100 off
+  // the others'. 1200 up is nearest to the row at 4 x 303 = 1212.
+  const job = newJob('u', 'U', 'mm'), put = (id: string, x: number, y: number, z: number, turnDeg: number, h = 2400) => ({ ...newSurface(id, id.toUpperCase(), 'wall', 1000, h), place: { x, y, z, turnDeg, tiltDeg: 90 } });
+  job.surfaces = [put('a', 0, 0, 0, 0), put('b', 0, -1000, 0, 90), put('c', 1000, 0, -40, -90, 2440), put('low', 0, -3000, 0, 0)];
+  job.materials.find(m => m.type === 'tile' && m.shape === 'rectangle')!.size = [300, 300];
+  const tile = job.materials.find(m => m.type === 'tile' && m.shape === 'rectangle')!.id;
+  job.layers = job.surfaces.map(s => ({ ...newField(s.id, `Tile ${s.id}`, s.id, tile), joint: 3, pattern: { type: 'grid' as const }, origin: [0, s.id === 'c' ? 140 : 0] as [number, number] }));
+  const list = sheets(job), lines = levelLines(job, list), at = (id: string) => lines.get(id)!;
+  assert.deepEqual([...lines.keys()].sort(), ['a', 'b', 'c'], 'a wall that stands alone has no line to share');
+  assert.deepEqual(at('a').others, ['B', 'C']);
+  for (const [id, up] of [['a', 1212], ['b', 1212], ['c', 1252]] as const) for (const m of [at(id).line.a, at(id).line.b]) near(m.at[1], up, 0.001);
+  // On C rows start 100 higher than on the others.
+  assert.deepEqual([at('a').rows, at('b').rows.map(r => r.above)], [[{ name: 'Tile a', above: 0 }], [0]]); near(at('c').rows[0].above, 100, 0.001);
+  const html = packageHtml(job, 'today');
+  assert.match(html, /Mark one level line at the same height on this wall and on B, C, .*Here it runs from 1188 mm from corner 4 towards corner 1, to 1188 mm from corner 3 towards corner 2\. Tile a: a row starts on it/);
+  assert.match(html, /on A, B, .*Tile c: the next row starts 100 mm above it/); assert.equal(html.split('data-level=""').length - 1, 3);
+
+  // In the sample shower the three walls share it; the bench front, bench end and niche do not. It lies at one height in the room.
+  const job2 = shower(), found = levelLines(job2, sheets(job2)), name = (id: string) => job2.surfaces.find(s => s.id === id)!;
+  assert.deepEqual([...found.keys()].map(id => name(id).name).sort(), ['Shower back wall', 'Shower left wall', 'Shower right wall']);
+  const z = [...found].flatMap(([id, l]) => [l.line.a, l.line.b].map(m => toRoom(name(id), m.at)[2])); z.forEach(v => near(v, z[0], 0.001)); assert.ok([...found.values()].every(l => l.rows.every(r => r.above === 0)));
 });

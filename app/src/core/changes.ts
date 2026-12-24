@@ -30,13 +30,14 @@ const SURFACE: Fields = {
 const OPENING: Fields = { name: ['name', text], type: ['kind', plain], outline: ['size', box] };
 const LAYER: Fields = {
   name: ['name', text], surface: ['surface', (id, job) => job.surfaces.find(s => s.id === id)?.name ?? id], region: ['area', box], material: ['tile', material], grout: ['grout', material], mortar: ['mortar', material], bed: ['mortar thickness', len],
-  pattern: ['pattern', v => v.type === 'running-bond' ? `running bond, ${+(v.offset * 100).toFixed(1)}%` : v.type], joint: ['joint', len], edgeJoint: ['edge gap', len], groutRecess: ['grout set back', len], origin: ['start', spot], rotationDeg: ['rotation', degrees],
+  pattern: ['pattern', v => v.type === 'running-bond' ? `running bond, ${+(v.offset * 100).toFixed(1)}%` : v.type], joint: ['joint', len], edgeJoint: ['edge gap', len], trim: ['trim where the tile stops', (v, job) => v === null ? 'none' : `${material(v.strip, job)}, showing ${len(v.shows, job)}`], groutRecess: ['grout set back', len], origin: ['start', spot], rotationDeg: ['rotation', degrees],
   design: ['drawing'], scale: ['size of the drawing', v => percent(v * 100, {} as Job)], center: ['place', spot], stones: ['stones'], minWidth: ['least width of a piece', len], maxPiece: ['longest piece', len], chip: ['size of the chips', len], minChip: ['narrowest chip', len], rows: ['rows of the background that follow the drawing', v => v === null ? 'all' : String(v)], section: ['size of the sections', len], strip: ['straight strip', (v, job) => v ? `${v.upright ? 'upright' : 'level'}, ${len(v.at, job)} ${v.upright ? 'from the left' : 'up'}, ${v.span ? `${len(v.span[0], job)} to ${len(v.span[1], job)}` : 'from edge to edge'}` : 'none'], inset: ['distance from the edge', len], width: ['width', len], fill: ['tile or drawing'],
 };
 const RULES: Fields = {
   minPiece: ['flag cuts under', len], wastePercent: ['waste', percent], minFall: ['least fall', percent], cutGap: ['space between pieces on a slab', len], cutMargin: ['space at the edge of a slab', len],
   jointSpacing: ['most tile without a joint, dry', len], jointSpacingExposed: ['most tile without a joint, wet or outdoors', len], minDcof: ['least wet slip resistance', plain],
   jointPerSpread: ['least joint, as times the difference in size', plain], longTile: ['tile counts as long over', len], longOffset: ['most offset of long tile', v => `${+(v * 100).toFixed(1)}%`], maxStep: ['most step between tiles', len],
+  flatGap: ['most out of flat in 10 ft', len], flatGapLong: ['most out of flat in 10 ft, long tile', len], flatNear: ['most out of flat close by', len],
 };
 const TOOLING: Fields = {
   way: ['formed with', v => v === 'cutters' ? 'printed cutters' : 'a machine that cuts a slab'], bed: ['printer', size], wall: ['wall of a cutter', len], plate: ['plate of a cutter', len], vent: ['air holes', len], slab: ['clay slab', size], gap: ['space between tiles on it', len],
@@ -88,7 +89,7 @@ export function describeChanges(before: Job, after: Job): string[] {
   lists(before.pictures, after.pictures, p => `Picture ${p.name}`, (_, y) => out.push(`Picture ${y.name}: made again`));
   fields('Presentation', before.offer, after.offer, OFFER);
   lists(before.approvals.map(a => ({ ...a, name: a.by })), after.approvals.map(a => ({ ...a, name: a.by })), a => `Approval by ${a.name}, ${a.on}`, (_, y) => out.push(`Approval by ${y.name}: changed`));
-  for (const [k, words] of [['sizes', 'sizes measured on site'], ['work', 'work done'], ['lots', 'lot numbers'], ['punch', 'punch list']] as const) if (!same(before.site[k], after.site[k])) out.push(`Site record: ${words} changed`);
+  for (const [k, words] of [['sizes', 'sizes measured on site'], ['work', 'work done'], ['lots', 'lot numbers'], ['punch', 'punch list'], ['level', 'flatness and steps'], ['photos', 'photos']] as const) if (!same(before.site[k], after.site[k])) out.push(`Site record: ${words} changed`);
   return out;
 }
 
