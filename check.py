@@ -16,7 +16,7 @@ INLAY_SHARDS = 4
 # Half the cores, so the PC stays usable while this runs.
 WORKERS = max(2, (os.cpu_count() or 4) // 2)
 # The slowest parts start first, so none of them is left running alone at the end. Only affects speed.
-SLOW = ("test_segment", "test_cutters", "test_drawing", "test_cnc", "inlay")
+SLOW = ("test_segment", "test_video", "test_cutters", "test_drawing", "test_cnc", "inlay")
 
 # Checks must not depend on each other or write to the same files: the long suites are split into parts that run at the
 # same time. Parts are found by listing the folder, so a new test file is picked up without editing this.
@@ -36,6 +36,9 @@ CHECKS = [
     ("fabrication " + f.name, [str(PY), "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/" + f.name],
      ROOT / "fabrication", PY.exists(), {})
     for f in sorted((ROOT / "fabrication" / "tests").glob("test_*.py"))
+] + [
+    ("scan " + f.name, [str(PY), "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/" + f.name], ROOT / "scan", PY.exists(), {})
+    for f in sorted((ROOT / "scan" / "tests").glob("test_*.py"))
 ]
 CHECKS.sort(key=lambda c: next((i for i, s in enumerate(SLOW) if s in c[0]), len(SLOW)))
 

@@ -1,0 +1,39 @@
+# What the app can do today
+
+Kept honest: **yes** means built and tested, with the test named; **partly** says what is missing; **no** means not built. Tests are in `app/tests/` unless a folder is given.
+**No person has used any of this on a real job yet**, no tool has cut from its files, and no contractor has checked a plan. State of 2026-12-24.
+
+## By material
+
+| Material | Design (drawn) | Cut sheet | Buying list | Estimate | Installer's sheet | MCP |
+|---|---|---|---|---|---|---|
+| Field tile, straight rows | yes (`layout`, `courses`, `largest`) | yes (`cutting`, `saw`) | yes, in boxes, with waste (`takeoff`) | yes (`price`) | yes (`install`) | yes (`lay_tile`, `move_tile`, `change_look`) |
+| Herringbone, hexagon and other shapes | yes (`shapes`, `lantern`) | partly: listed, no best start and no live cut sizes | yes | yes | yes | yes |
+| Trim and edge profiles | yes (`setting`, `sides`) | partly: lengths, no list of trim cuts | yes, whole lengths (`setting`) | yes | yes | yes |
+| Grout and matching sealant | color shown | not needed | yes, bags and tubes (`grouts`, `setting`); two-part grout counts one part only | yes | yes | yes |
+| **HardieBacker, cement board, foam board** | **no**: nothing shows where sheets go | **no** | partly: by area with waste, with screws and tape by the maker's spacing (`assembly`); HardieBacker has no item numbers | partly: material, no labor line of its own | partly: named with its thickness and fastening | partly (`build_up`) |
+| **Waterproofing, sheet** (KERDI and others) | **no**: strips, corners and seals are not drawn | **no** | yes: area, bands, corners, seals (`assembly`) | partly: no line of its own | partly: named, in the order of work | partly (`build_up`) |
+| **Waterproofing, liquid** | **no** | not needed | partly: by area and coats of the data sheet (`assembly`), no wet thickness | partly | partly | partly |
+| Uncoupling mat, floor board | counted only | no | yes (`assembly`) | partly | partly | partly |
+| Mortar | not drawn | not needed | yes, by trowel (`setting`, `assembly`); layers that share a mortar are rounded up one by one | yes | yes | yes |
+| Pan, curb, drain | yes (`shower`) | ready trays: trimming not drawn | yes for Schluter and LATICRETE; Custom and MAPEI lack a drain | yes | yes | yes |
+| Spacers, leveling clips, primer, self-leveler | no | no | partly: chosen and counted by hand | by hand | no | partly |
+| Floor warming | no | no | by hand, if in the catalog | by hand | no | no |
+| Fixtures and glass | yes (`fixtures`) | holes in the tile | yes, with item numbers | yes | yes | yes (`choose_fixtures`) |
+| Inlay, mosaic, borders (set aside) | yes | yes: DXF, SVG, maps; never cut | yes | yes | yes | partly, through `edit_job` |
+
+## By step
+
+| Step | State | Proof |
+|---|---|---|
+| Type sizes, or measure step by step | yes; no real laser tried | `spaces`, `walk` |
+| **Scan a room from a video** | partly: works from a command line on made-up videos (`docs/SCAN.md`); no screen, no MCP tool, no real video tried | `scan/tests/test_video.py` |
+| Scan file of a phone app (OBJ, PLY) | partly: command line only, made-up files; USDZ and DXF not read | `scan/tests/test_mesh.py` |
+| Real products | yes; no prices, some numbers missing (`docs/CATALOG.md`) | `catalog`, `daltile`, `grouts` |
+| Products kept up to date | partly: Daltile renews itself; for others the app only says that a page changed | `keeper` |
+| 3D and realistic pictures | yes | `view`, `still` |
+| Checks | yes | `takeoff`, `level`, `courses`, `wear` |
+| Several designs side by side | yes; sheets cover the open one only | `choices` |
+| Proposal, approvals, history | yes; no change orders | `price`, `share` |
+| Plan by day, Spanish sheets, floor plan from a PDF | no | |
+| Copies of the jobs folder | no: copy `jobs/` yourself | |

@@ -1,0 +1,20 @@
+[project]
+name = "tilescan"
+version = "0.1.0"
+description = "Finds walls, floor and corners in a phone video of a room, or in a room scan"
+requires-python = ">=3.11"
+dependencies = ["numpy", "opencv-python-headless", "pycolmap"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -65,7 +65,7 @@ Read on 2026-12-24. An item without a number is in the catalog all the same, wit
 ### Daltile
 
 `node tools/read-daltile.ts` in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json`, and what it read of each page into `server/readers/known/`. `--kept` uses only the
-pages that are there, `--tell` names what was left out. DALTILE_COUNT
+pages that are there, `--tell` names what was left out. Read on 2026-12-24: 547 products with 3346 items.
 
 - Newer series have a page and an item number for each size. Older ones have a page for each color and **no item number**: there the color code and the size stand for it ("K711 3X6"), which is how Daltile's sales sheets list them.
 - **Not on the pages**: what is in a box, DCOF, and full numbers of trim (they are the color code with the shape number). The 29 items that were read from sales sheets have their boxes and stay in `tile.json`.
