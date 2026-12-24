@@ -3,6 +3,7 @@
 import type { Listed, Version } from '../../server/store.ts';
 import type { Hello, KeeperState, Told } from '../../server/server.ts';
 
+import type { ScanState } from '../../server/scans.ts';
 import { readJob } from '../core/job.ts';
 import type { Opened } from './files.ts';
 
@@ -50,6 +51,14 @@ export const takeIn = (maker: string, full: boolean) => json<KeeperState>(`catal
 export const setKeeping = (on: boolean) => json<KeeperState>('catalog/on', { method: 'PUT', body: String(on) });
 /** A maker's products as the app has read them since, or null when there is nothing newer than what came with it. */
 export const newerFile = async (maker: string): Promise<unknown> => { try { return await json<unknown>(`catalog/${maker}`); } catch { return null; } };
+export type { ScanState };
+/** Films and room scans in the jobs folder, newest first (server/scans.ts). */
+export const listScans = () => json<ScanState[]>('scans');
+export const addScan = (file: File) => json<ScanState>(`scans/new/${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+export const scanAgain = (id: string) => json<ScanState>(`scans/${id}/again`, { method: 'POST' });
+export const removeScan = (id: string) => json(`scans/${id}`, { method: 'DELETE' });
+export const scanResult = (id: string) => json<unknown>(`scans/${id}/result`);
+export const scanPictureUrl = (id: string, name: string) => `/api/scans/${id}/pictures/${name}`;
 export const pictureUrl = (j: Listed) => j.picture && `/api/jobs/${j.id}/picture?${j.picture}`;
 
 const hearing = new Set<(t: Told) => void>();

@@ -1,5 +1,5 @@
 """Compares scans of the made-up videos with the true rooms.  python scan/tools/compare.py <folder> [name-kind ...]   Writes compare.txt there.
-Width: between the side walls at the back. Camera: how far its places are from the true ones, after the two paths are laid on each other. Tile: read off the walls, sized by the true width."""
+Width: between the side walls at the back. Camera: how far its places are from the true ones, after the two paths are laid on each other. Everything: how much too large or small the whole scan is, by how far the camera went; it tells also where no side wall was found. Tile: read off the walls, sized by the true width."""
 import json
 import sys
 import time
@@ -29,10 +29,11 @@ def one(job):
     x, y = a - a.mean(0), b - b.mean(0)
     u, s, v = np.linalg.svd(y.T @ x)
     turn = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ v))]) @ v
-    off = np.linalg.norm((x @ turn.T) * (s.sum() / (x ** 2).sum()) - y, axis=1)
+    by = s.sum() / (x ** 2).sum()
+    off = np.linalg.norm((x @ turn.T) * by - y, axis=1)
     w = r["sizes"]["width"]
     t = truth["tile"].get("wall") or [0, 0]
-    return (f"{video:14} {time.time() - start:4.0f} s  width {w['mm']:6.0f} of {width:6.0f} mm ({w['mm'] / width - 1:+6.1%}, says {r['about']:.1%}, sized by {r['sizedBy']}, {w['between']})"
+    return (f"{video:14} {time.time() - start:4.0f} s  width {w['mm']:6.0f} of {width:6.0f} mm ({w['mm'] / width - 1:+6.1%}, says {r['about']:.1%}, sized by {r['sizedBy']}, {w['between']}; everything {1 / by - 1:+.1%} by the camera's path)"
             f"  tile {r['tile']['across']} x {r['tile']['up']} of {t[0]} x {t[1]}  camera {np.median(off):.0f} mm, worst {off.max():.0f}  {len(r['pictures'])} pictures  {' '.join(r['warnings'])}")
 
 

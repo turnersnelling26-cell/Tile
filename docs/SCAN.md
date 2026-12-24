@@ -1,13 +1,13 @@
 # Scanning a room
 
-From a phone video of a shower to its walls, floor and corners, on this PC and without a paid service. Code in `scan/` (Python). **Tried on made-up videos and made-up scan files only.** No video of a real room
+From a phone video of a shower to its walls, floor and corners, on this PC and without a paid service. Code in `scan/` (Python), used from **Scan a room** on the start page and the MCP tool `scan_space`. **Tried on made-up videos and made-up scan files only.** No video of a real room
 has been through it, so every number below is a best case until one has.
 
 ## What was tried, and what it is good for
 
 | Route | Result | Use |
 |---|---|---|
-| **Follow points through the video, work out where the camera was, fit flat walls** (`track.py`, `cameras.py`, `room.py`, `flatten.py`) | On tiled walls the width was 0.1 to 1.1% off with no glass in the way, see the table | The main route |
+| **Follow points through the video, work out where the camera was, fit flat walls** (`track.py`, `cameras.py`, `room.py`, `flatten.py`) | On tiled walls the width was 0.0 to 0.8% off with no glass in the way, see the table | The main route |
 | **The old tile as a ruler** (`scale.py`) | Each wall is put together straight on from the video; the spacing of the joints is read off it, within 0.3% in proportion and the same on all walls within 0.5 to 2% | Sets the size: a video alone has none. The user only says which tile it is |
 | **Room scans from phone apps** (`mesh.py`), OBJ and PLY | A made-up scan of a box with 8 mm of noise comes back within 10 mm | Has its own size. Best where the phone has a depth sensor. USDZ and DXF are not read yet |
 | **A depth model that looks at single pictures** (`tools/try_depth.py`): Depth Anything V2 Small on this PC's graphics card, 0.2 s a picture | Depth 1 to 3% off (worst picture 10%), walls turned by 2 to 8 degrees (worst 66), and that with scale and shift set from the true room, which a real scan does not have | Not for sizes. Worth adding for **bare painted walls**, where the main route fails and this was at its best (1.1%, 2 degrees) |
@@ -25,20 +25,24 @@ tile behind a glass panel; *open*, the same without the glass; *plain*, painted 
 
 "Says" is how far off the scan itself says it may be.
 
-| Video | Width found | True (between tile faces) | Off | Says | Camera places, middle (worst) | Remarks |
-|---|---|---|---|---|---|---|
-| alcove easy | 1507 mm | 1509 mm | 0.1% | 2.6% | 1 (3) mm | tile read as 155.5 x 79.2, true 155.4 x 79.2 |
-| alcove usual | 1502 | 1509 | 0.5% | 3.0% | 5 (9) mm | |
-| alcove hard | no side walls | 1509 | - | 5% | 14 (104) mm | 39% of the video usable; it says to film again |
-| open easy | 1508 | 1513 | 0.3% | 2.7% | 2 (9) mm | |
-| open usual | 1496 | 1513 | 1.1% | 3.1% | 5 (11) mm | |
-| tub easy (glass) | 1486 | 1513 | 1.7% | 4.4% | 12 (34) mm | |
-| tub usual (glass) | 1468 | 1513 | 2.9% | 4.1% | 7 (25) mm | |
-| tub hard (glass) | refused | 1513 | - | - | - | no walls found |
-| plain easy, plain usual | refused | 2417 | - | - | - | no walls found, after 4 minutes; plain hard was not run to the end |
+| Video | Width found | True (between tile faces) | Off | Says | Everything, by the camera's path | Camera places, middle (worst) | Remarks |
+|---|---|---|---|---|---|---|---|
+| alcove easy | 1509 mm | 1509 mm | 0.0% | 2.2% | -0.5% | 1 (2) mm | tile read as 155.4 x 79.2, true 155.4 x 79.2 |
+| alcove usual | 1505 | 1509 | 0.2% | 2.8% | -1.1% | 5 (9) mm | |
+| alcove hard | refused | 1509 | - | - | - | - | about 40% of the video usable, one wall found |
+| open usual | 1500 | 1513 | 0.8% | 3.1% | -2.8% | 5 (11) mm | no floor found |
+| tub usual (glass) | 1487 | 1513 | 1.7% | 3.9% | -1.9% | 6 (24) mm | no floor found |
+| tub hard (glass) | refused | 1513 | - | - | - | - | no walls found. Not run again since the first version |
+| plain easy, plain usual | refused | 2417 | - | - | - | - | no walls found, after 4 minutes. Not run again since the first version |
 
-The width is the only size compared so far. Every width that was given lies within what the scan said. But these are one run for each video, in rooms whose look was known while the program was being written.
+"Everything" is how much too large or small the whole scan is, by how far the camera went. It is the harder test, and still within what the scan says of itself.
+Every width that was given lies within what the scan said. But these are one run for each video, in rooms whose look was known while the program was being written.
 One earlier version was up to 1.7% off while claiming 1.4%, which is why it now never claims better than 2%.
+
+**Two faults of the first version, found on 2026-12-24.** (1) Whether a point was seen from far enough apart was judged against whichever sighting came first, and their order is a matter of chance. Up to half the points of
+the side walls were lost that way, in some runs a whole wall. Now the widest angle between any two counts. Reading one short test video 14 times on a busy PC gave the same walls every time and the width within 0.1%;
+only the upper corners moved, by up to 1.9% of the width. (2) A tile seen clearly in one direction only
+(the dark alcove) could be miscounted: the scan was four times too large and said 5%. Now the tile has to be seen both ways to set the size, and a video of which less than half can be used and that shows one wall is refused.
 
 ## What this means for filming
 
@@ -55,11 +59,23 @@ One earlier version was up to 1.7% off while claiming 1.4%, which is why it now 
 - Rooms are taken to be boxes with corners within 8 degrees of square. A neo-angle shower, a curved wall or a sloped ceiling is not understood yet. The walls are taken where the *tile face* is, not the board behind it.
 - "between walls" means both sides were seen. "Seen to here" is only as far as points were found: the top of the tile and the front edge of the side walls are too short that way (alcove: 2058 mm of 2143, 958 of 958), so they have to be confirmed on the picture.
 - Without a tile or a known size, it guesses from a phone held at 1.5 m and says 20%.
-- `steps` in the result are flat faces in front of or behind a wall: hints for a niche, bench or tub, not yet sorted out from noise.
+- `steps` in the result are flat faces in front of or behind a wall. `scanHints` in the app makes suggestions of them: a niche (alcove usual: 13 1/4 x 10 3/4 in, 3 1/2 in deep; true 14 x 12 x 3 1/2), a curb, the rim of a tub. Benches, windows, doors,
+  drains, valves and shower heads are not found: the user, or an LLM looking at the pictures, marks them.
 - It never claims better than 2% (`LEAST` in `scan.py`). A width of 60 in is then right within about 1 1/4 in: enough to design and estimate, **not to cut or order**.
-- It takes 1 to 3 minutes on this PC, on the processor.
+- It takes 1 to 3 minutes on this PC, on the processor. Only one is read at a time.
+- Photos cannot be used in place of a video: following points needs the pictures between.
 
-## Trying it
+## In the app
+
+- `app/server/scans.ts` keeps each video in `jobs/_scans/<id>/`, runs `python -m tilescan --progress` on it and tells the windows how far it is. Deleting a scan deletes its video. A video of several GB goes straight to the disk.
+- `app/src/core/scanned.ts` makes the job. The scan stays in its own measure; a **ruler** (the tile on the wall, or one measured size) turns it into mm, and can be changed at any time. **Nothing is built on a guessed size.**
+- The room is a box with square corners there: a video cannot tell a wall that leans from its own error. Its sides are dragged on the straight-on pictures of the walls (which show 20% more than was found, for the top and the front), its corners on the video.
+- Sizes from the video are rounded to 1/4 in or 5 mm. A typed one stays as typed.
+- The notes of the job say the sizes are from a video, how far off they may be, and to measure before cutting; the installer's package prints that first.
+- The job gets up to two saved views, **As in the video**, from where the phone was. In the alcove the new design seen from there matched the video in corners, drain, niche and valve.
+- Sizes are to the face of the tile that is there now. Taking it out with its board makes the space larger; the app does not reckon with that yet.
+
+## Trying it without the app
 
 ```powershell
 .venv\Scripts\python.exe -m tilescan room.mp4 --tile 155.4x79.2 --out room.json --pictures folder

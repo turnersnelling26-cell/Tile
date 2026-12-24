@@ -27,8 +27,8 @@ Kept honest: **yes** means built and tested, with the test named; **partly** say
 | Step | State | Proof |
 |---|---|---|
 | Type sizes, or measure step by step | yes; no real laser tried | `spaces`, `walk` |
-| **Scan a room from a video** | partly: works from a command line on made-up videos (`docs/SCAN.md`); no screen, no MCP tool, no real video tried | `scan/tests/test_video.py` |
-| Scan file of a phone app (OBJ, PLY) | partly: command line only, made-up files; USDZ and DXF not read | `scan/tests/test_mesh.py` |
+| **Scan a room from a video** | partly: works in the app and through MCP (`scan_space`) for showers, tubs and rooms, on made-up videos only; **no real video tried**. Bare walls and dark videos are refused; windows, valves and drains are marked by hand (`docs/SCAN.md`) | `scan/tests/test_video.py`, `scanned`, `scan-ui` |
+| Scan file of a phone app (OBJ, PLY) | partly: read by the same screen, made-up files only; has no pictures to correct it on; USDZ and DXF not read | `scan/tests/test_mesh.py`, `scan-ui` |
 | Real products | yes; no prices, some numbers missing (`docs/CATALOG.md`) | `catalog`, `daltile`, `grouts` |
 | Products kept up to date | partly: Daltile renews itself; for others the app only says that a page changed | `keeper` |
 | 3D and realistic pictures | yes | `view`, `still` |

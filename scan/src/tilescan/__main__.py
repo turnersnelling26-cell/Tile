@@ -1,5 +1,6 @@
 """python -m tilescan room.mp4 --tile 155.4x79.2 --out room.json --pictures folder"""
 import argparse
+import json
 import sys
 
 from . import mesh
@@ -14,11 +15,21 @@ def main():
     a.add_argument("--unit", choices=list(mesh.UNITS), help="unit of a room scan, if you know it")
     a.add_argument("--out", help="where to write the result (JSON)")
     a.add_argument("--pictures", help="folder for a straight-on picture of each wall, and the room drawn over six pictures of the video")
+    a.add_argument("--progress", action="store_true", help="say on the output how far it is, one line of JSON at a time, as the app reads it")
     o = a.parse_args()
+    if o.progress:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+
+    def tell(stage, share):
+        if o.progress:
+            print(json.dumps({"stage": stage, "share": round(share, 3)}), flush=True)
+
     try:
-        r = mesh.scan(o.file, o.unit) if o.file.lower().endswith((".obj", ".ply")) else scan(o.file, tuple(float(v) for v in o.tile.lower().split("x")) if o.tile else None, ("width", o.width) if o.width else None, o.pictures)
+        r = mesh.scan(o.file, o.unit) if o.file.lower().endswith((".obj", ".ply")) else scan(o.file, tuple(float(v) for v in o.tile.lower().split("x")) if o.tile else None, ("width", o.width) if o.width else None, o.pictures, tell)
     except ValueError as e:
-        print(e, file=sys.stderr)
+        # The libraries that read videos write to the error output too, so the app hears it apart from that.
+        print(json.dumps({"error": str(e)}) if o.progress else e, file=sys.stdout if o.progress else sys.stderr, flush=True)
         return 1
     if o.out:
         save(r, o.out)

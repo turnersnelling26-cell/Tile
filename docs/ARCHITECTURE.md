@@ -95,7 +95,7 @@ The material library and the ratings given in the app and the contractor's usual
 
 **Driving it with an LLM** is described in `MCP.md`. `core/findings.ts` holds the list of problems that the screen and the tools share.
 
-**Calling Python.** Cutters and clay slabs are made in the app itself. Plaster molds, glaze measuring and design checks are only in `fabrication/`, which works from its command line, on files the app exports. The app's server could start it; that is not built. The same goes for `scan/`, which finds a room in a phone video (`SCAN.md`).
+**Calling Python.** Cutters and clay slabs are made in the app itself. Plaster molds, glaze measuring and design checks are only in `fabrication/`, which works from its command line, on files the app exports. The app's server could start it; that is not built. `scan/`, which finds a room in a phone video, is started by the server (`server/scans.ts`), which reads its progress line by line and keeps its files in `jobs/_scans/`; `core/scanned.ts` makes surfaces of the result (`SCAN.md`).
 
 ## Backsplashes, rooms, fireplaces, tubs, steps and panels
 

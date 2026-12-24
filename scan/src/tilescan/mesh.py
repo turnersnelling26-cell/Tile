@@ -102,19 +102,18 @@ def scan(path, unit=None):
     if len(v) < 8:
         raise ValueError("There is hardly anything in this file.")
     points = _spread(v, f, 20000, np.random.default_rng(1))
-    # Phone apps write y up or z up. The floor is the side with a large flat face at the very bottom, square to up.
-    best = None
+    # Phone apps write y up or z up. At the bottom there is a large flat face, the floor; but where the front was left open the back wall looks the same from its side, and can be larger.
+    # So it also counts how close to an ordinary height the room would be, and that y up is written more often. The weights are our own.
+    ways = []
     for up in ([0, 1, 0], [0, 0, 1]):
         up = np.array(up, float)
         level = points @ up
-        low = np.percentile(level, 1)
-        flat = np.mean(np.abs(level - low) < 0.02 * np.ptp(level))
-        if best is None or flat > best[0]:
-            best = (flat, up)
-    up = best[1]
+        size = np.ptp(np.percentile(level, [1, 99]))
+        by = UNITS[unit] if unit else min(UNITS.values(), key=lambda m: abs(np.log(size * m / 2200)) + (0 if m == 1000 else 0.4))
+        ways.append((up, by, np.mean(np.abs(level - np.percentile(level, 1)) < 0.02 * np.ptp(level)), abs(np.log(size * by / 2300))))
+    most = max(w[2] for w in ways)
+    up, by, _, _ = max(ways, key=lambda w: w[2] / most - w[3] + 0.15 * w[0][1])
     middle = np.median(points, 0)
-    size = np.ptp(np.percentile(points @ up, [1, 99]))
-    by = UNITS[unit] if unit else min(UNITS.values(), key=lambda m: abs(np.log(size * m / 2200)) + (0 if m == 1000 else 0.4))
     # As if somebody stood in the middle and looked at the longest wall.
     side = np.linalg.svd(np.cov(((points - middle) - np.outer((points - middle) @ up, up)).T))[0]
     away = side[:, 1] / np.linalg.norm(side[:, 1])

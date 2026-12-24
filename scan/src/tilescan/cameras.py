@@ -13,6 +13,7 @@ REACH = 12  # pictures: how far apart two may be and still be compared, through 
 LEAST = 25
 LONGEST = 150  # s: a video that can be used is done long before; one of bare walls would go on for many minutes
 ANGLE = 4  # degrees between the lines of sight to a point: with less, its distance is a guess
+SEED = 1
 
 
 @dataclass
@@ -32,14 +33,15 @@ class Views:
 
 
 def _spread(p, eye):
-    """The largest angle between the first line of sight to a point and the others."""
+    """The largest angle between any two lines of sight to a point. They come in no fixed order, so none of them may be taken as the first."""
     ways = np.array([eye[e.image_id] for e in p.track.elements if e.image_id in eye]) - p.xyz
     ways /= np.linalg.norm(ways, axis=1, keepdims=True)
-    return np.degrees(np.arccos(np.clip(ways @ ways[0], -1, 1).min()))
+    return np.degrees(np.arccos(np.clip(ways @ ways.T, -1, 1).min()))
 
 
-def solve(t: Tracks) -> Views:
+def solve(t: Tracks, tell=lambda part: None) -> Views:
     pycolmap.logging.minloglevel = 2
+    pycolmap.set_random_seed(SEED)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         (tmp / "img").mkdir()
@@ -62,20 +64,29 @@ def solve(t: Tracks) -> Views:
                         db.write_matches(number[i], number[j], np.stack([a, b], 1).astype(np.uint32))
                         pairs.append(f"{i:05d}.jpg {j:05d}.jpg")
         (tmp / "pairs.txt").write_text("\n".join(pairs))
-        pycolmap.verify_matches(tmp / "db", tmp / "pairs.txt")
+        check = pycolmap.TwoViewGeometryOptions()
+        check.ransac.random_seed = SEED
+        pycolmap.verify_matches(tmp / "db", tmp / "pairs.txt", check)
         (tmp / "out").mkdir()
         how = pycolmap.IncrementalPipelineOptions()
         how.extract_colors = False
         how.multiple_models = True
-        how.random_seed = 1
+        # The same video has to give the same room every time, so nothing is left to chance here. What is left is the order in which threads finish.
+        how.random_seed = how.mapper.random_seed = how.triangulation.random_seed = SEED
         how.max_runtime_seconds = LONGEST
-        found = pycolmap.incremental_mapping(tmp / "db", tmp / "img", tmp / "out", options=how)
+        placed = [0]
+
+        def step():
+            placed[0] += 1
+            tell(min(1, placed[0] / len(t.pictures)))
+
+        found = pycolmap.incremental_mapping(tmp / "db", tmp / "img", tmp / "out", options=how, next_image_callback=step)
         if not found:
             raise ValueError("No way through the video was found: too little to see on the walls, or the camera only turned without moving.")
         best = max(found.values(), key=lambda r: r.num_reg_images())
         images = sorted((im for im in best.images.values() if im.has_pose), key=lambda im: im.name)
         eye = {im.image_id: im.projection_center() for im in images}
-        points = [p for p in best.points3D.values() if p.error < 1.5 and p.track.length() >= 4 and _spread(p, eye) > ANGLE]
+        points = [p for _, p in sorted(best.points3D.items()) if p.error < 1.5 and p.track.length() >= 4 and _spread(p, eye) > ANGLE]
         lens = next(iter(best.cameras.values()))
         pose = [im.cam_from_world() for im in images]
         row = {im.image_id: i for i, im in enumerate(images)}

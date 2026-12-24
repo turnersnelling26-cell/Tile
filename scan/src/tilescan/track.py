@@ -42,12 +42,12 @@ def _more(gray, have):
     return found[:, 0][np.array(keep[len(have):], bool)][:want]
 
 
-def follow(path) -> Tracks:
+def follow(path, tell=lambda part: None) -> Tracks:
     cap = cv2.VideoCapture(str(path))  # turns the picture upright by itself where the phone noted how it was held
     if not cap.isOpened():
         raise ValueError("This file could not be opened as a video.")
     fps = cap.get(cv2.CAP_PROP_FPS) or 30
-    skip = max(1, round(fps / 30))
+    skip, count = max(1, round(fps / 30)), max(1, cap.get(cv2.CAP_PROP_FRAME_COUNT))
     out, before, ids, pts, was, kept, next_id, i = Tracks(), None, np.zeros(0, int), np.zeros((0, 2), np.float32), np.zeros((0, 2), np.float32), {}, 0, -1
     lk = dict(winSize=(21, 21), maxLevel=4, criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 30, 0.01))
     while True:
@@ -57,6 +57,8 @@ def follow(path) -> Tracks:
         i += 1
         if i % skip:
             continue
+        if i % 30 == 0:
+            tell(min(1, i / count))
         s = LONG / max(img.shape[:2])
         if s < 1:
             img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)

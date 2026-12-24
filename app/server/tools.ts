@@ -1,7 +1,8 @@
 // What an LLM can do with the app, one tool each. mcp.ts offers them through MCP; this file knows nothing of that, so tests can call them directly.
 //
 // Every change goes the same way: read the job as it is now, change it, check it, write it back. The open app shows it at once, and either side can undo it.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, openAsBlob, readdirSync, readFileSync, statSync } from 'node:fs';
+import { basename, extname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { addChoice, changeChoice, openChoice, removeChoice, settleOn, takeSizes } from '../src/core/choices.ts';
@@ -30,8 +31,10 @@ import { formatLength, inches, parseLength, tidy, type Units } from '../src/core
 import { plural } from '../src/core/words.ts';
 import { buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
 import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
+import { boxSize, buildScan, MARKS, onWall, readScan, SCAN_KINDS, scaleOf, scanHints, scanNote, roundScan, startScanPlan, wallWidth, type BoxSize, type Mark, type MarkType, type ScanKind, type ScanPlan, type ScanWall } from '../src/core/scanned.ts';
 import { Refused, type Client } from './client.ts';
 import type { Eyes } from './eyes.ts';
+import { FILMS, MESHES } from './scans.ts';
 import { catalog } from './catalog.ts';
 import { newsOf } from '../src/core/news.ts';
 import { findGrouts, groutMake, isGroutLine, matchingSealants, sealantToMatch, takesJoint } from '../src/core/grouts.ts';
@@ -512,6 +515,72 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       const { more, job } = await change(a.job, was => { const made = buildWalk(walk, was); if (made.problems.length) throw new ToolError(made.problems.join(' ')); return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces] }, more: made }; });
       return { text: [`Added ${plural(more.surfaces.length, 'surface')} as measured:`, ...more.surfaces.map(s => { const b = bounds([s.outline]); return `- ${s.id} “${s.name}”: ${s.type}, ${formatLength(b.x1 - b.x0, job.units)} x ${formatLength(b.y1 - b.y0, job.units)}${s.openings.length ? `, with ${s.openings.map(o => o.id).join(', ')}` : ''}`; }),
         ...more.found, ...open.length ? [`Not given, so taken: ${open.map(s => `${s.key} ${s.type === 'choice' ? s.usual : s.usual === null ? 'not measured' : formatLength(s.usual, units)}`).join(', ')}.`] : [], ...doubts, ...more.notes].join('\n') };
+    }),
+
+    tool('scan_space', 'Build a space from a video or room scan', `For a renovation: reads a phone video of a shower, tub or room (walked slowly from side to side, all corners in view), or a room scan from a phone app (${MESHES.join(', ')}), on this PC. Steps: (1) call with “file”; it takes 1 to 3 minutes, so call again with the “scan” id until it is done. (2) The answer has the box it found, hints, and a picture with that box in red over the video. Ask for “picture” to look closer: wall-back, wall-left, wall-right, floor (straight on), frame-1 to frame-8, or box-1 to box-6. Judge whether the lines follow the real corners, and correct with “box”. (3) Give a size that is known: “tile” or “known”. Without one nothing is built. Ask the user; do not guess it. (4) Mark what you see in the walls and give “build”: true with a job. Sizes are good enough to design and estimate with, never to cut or order: say so to the user.`, {
+      file: z.string().optional().describe('Full path of the video or room scan on this PC'), scan: z.string().optional().describe('The id of a scan that was started. Without “file” and “scan”, the scans there are'), again: z.boolean().default(false).describe('Reads the file of this scan once more'),
+      picture: z.string().optional().describe('wall-back, wall-left, wall-right, floor, frame-1 … frame-8, box-1 … box-6'),
+      kind: z.enum(SCAN_KINDS.map(([k]) => k) as [ScanKind, ...ScanKind[]]).default('shower'), name: z.string().optional(),
+      tile: z.strictObject({ width: length, height: length, joint: length.default(0) }).optional().describe('A tile on the walls as it is laid: its width along the wall, its height, and the joint. It sets the size of everything'),
+      known: z.strictObject({ size: z.enum(['width', 'depth', 'height']), is: length }).optional().describe('Instead of a tile: one size of the box that was measured by tape'),
+      box: z.strictObject({ width: length, depth: length, height: length }).partial().optional().describe('Corrections, once the size is set: the right wall, the front and the top move, the back left corner stays. For what the scan says is only “seen to here”, and where the red lines miss'),
+      walls: z.strictObject({ back: z.boolean(), left: z.boolean(), right: z.boolean(), front: z.boolean() }).partial().optional().describe('Which walls get tile; those that were found when left out'),
+      marks: z.array(z.strictObject({ type: z.enum(Object.keys(MARKS) as [MarkType, ...MarkType[]]), wall: anyWall, across: length.describe('From the left end of that wall, seen from in front of it, to the left side'), up: length.describe('From the floor to the underside'), width: length.optional(), height: length.optional(), depth: length.optional() })).default([]).describe('What is in the walls and stays, or is wanted again'),
+      drain: z.strictObject({ fromLeft: length, fromBack: length }).optional().describe('Middle of the drain of a shower'), curb: z.strictObject({ height: length, width: length }).nullable().optional().describe('null for none'), bench: z.strictObject({ along: wall, depth: length, height: length }).optional(), rim: length.optional().describe('Height of the tub'),
+      build: z.boolean().default(false).describe('Adds the surfaces to the job. Left out: only says what would be built'), job: jobId.optional(),
+    }, async a => {
+      const pictures = 'Pictures to ask for: wall-back, wall-left, wall-right, floor, frame-1 to frame-8, box-1 to box-6.';
+      let id = a.scan as string | undefined;
+      if (a.file) {
+        const type = extname(a.file).toLowerCase();
+        if (![...FILMS, ...MESHES].includes(type)) throw new ToolError(`“${a.file}” is not a video or room scan that can be read. Videos: ${FILMS.join(' ')}. Room scans: ${MESHES.join(' ')}.`);
+        if (!isAbsolute(a.file) || !existsSync(a.file) || !statSync(a.file).isFile()) throw new ToolError(`There is no file ${a.file}. Give its full path on this PC.`);
+        id = (await client.scanNew(basename(a.file), await openAsBlob(a.file))).id;
+      } else if (id && a.again) await client.scanAgain(id);
+      if (!id) { const all = await client.scans(); return { text: all.length ? `Scans, newest first:\n${all.map(s => `- ${s.id}: ${s.name}, ${s.at.slice(0, 16).replace('T', ' ')} UTC, ${s.state === 'reading' ? `${Math.round(s.share * 100)}% read` : s.state}${s.error ? `. ${s.error}` : ''}`).join('\n')}` : 'There are no scans yet. Give “file”, the full path of a video or room scan on this PC.' }; }
+      // Programs that call tools give up after a minute, so this answers before that.
+      let s = await client.scan(id);
+      for (const until = Date.now() + 40000; (s.state === 'waiting' || s.state === 'reading') && Date.now() < until;) { await new Promise(done => setTimeout(done, 700)); s = await client.scan(id); }
+      if (s.state === 'waiting' || s.state === 'reading') return { text: `Scan ${id} is ${s.state === 'waiting' ? 'waiting for another one to finish' : `${Math.round(s.share * 100)}% done`}. Call scan_space again with “scan”: "${id}".` };
+      if (s.state === 'failed') throw new ToolError(`Scan ${id} of ${s.name} failed. ${s.error}`);
+      const jpeg = async (name: string) => s.files.includes(name) ? await client.scanPicture(id!, name) : undefined;
+      if (a.picture) {
+        const m = /^(?:wall-(back|left|right|front)|(floor)|frame-(\d)|box-(\d))$/.exec(a.picture), name = m && (m[1] ?? m[2] ?? (m[3] ? `frame-${m[3]}` : `over-${m[4]}`)), got = name ? await jpeg(`${name}.jpg`) : undefined;
+        if (!got) throw new ToolError(`This scan has no picture “${a.picture}”. It has: ${s.files.filter(f => f !== 'over-all.jpg').map(f => f.slice(0, -4).replace(/^over/, 'box').replace(/^(back|left|right|front)$/, 'wall-$1')).join(', ') || 'none'}.`);
+        const { units } = a.job ? readJob((await known(a.job)).text) : { units: 'in' as Units }, r = readScan(await client.scanResult(id)), sheet = r.sheets?.[name!], p = planOf(units), f = scaleOf(r, p).factor;
+        return { text: sheet ? `The ${name} straight on, ${formatLength(roundScan(sheet.width * sheet.step * f, units), units)} wide and ${formatLength(roundScan(sheet.height * sheet.step * f, units), units)} high at ${scaleOf(r, p).known ? 'the size given' : 'a size that is only guessed'}. Black was not seen. ${name === 'floor' ? '' : (() => { const wallName = name as ScanWall, o = onWall(p.box, wallName, 0, 0), from = (o[0] - sheet.start[0]) * sheet.right[0] + (o[1] - sheet.start[1]) * sheet.right[1], down = sheet.start[2] - o[2]; return `The left end of the wall is ${Math.round(from / sheet.width / sheet.step * 100)}% across the picture and its right end ${Math.round((from + wallWidth(p.box, wallName)) / sheet.width / sheet.step * 100)}%; the floor is ${Math.round(down / sheet.height / sheet.step * 100)}% down it and the top of the box ${Math.round((down - boxSize(p.box).height) / sheet.height / sheet.step * 100)}%.`; })()}` : `${a.picture} of scan ${id}.`, jpeg: got };
+
+        function planOf(u: Units): ScanPlan { return { ...startScanPlan(r, a.kind, u), ruler: ruler(u) }; }
+      }
+      function ruler(u: Units): ScanPlan['ruler'] {
+        if (a.tile && a.known) throw new ToolError('Give “tile” or “known”, not both: one of them sets the size.');
+        if (a.known) { const v = mm(a.known.is, u, 'known.is'); if (!(v > 0)) throw new ToolError('known.is must be more than zero.'); return { by: a.known.size as BoxSize, mm: v }; }
+        if (!a.tile) return { by: 'scan' };
+        const j = mm(a.tile.joint, u, 'tile.joint'); return { by: 'tile', width: mm(a.tile.width, u, 'tile.width') + j, height: mm(a.tile.height, u, 'tile.height') + j };
+      }
+      if (a.build && !a.job) throw new ToolError('Give the job to build it in. create_job makes one.');
+      const before = a.job ? readJob((await known(a.job)).text) : newJob('scan', 'Scan', 'in'), { units } = before, r = readScan(await client.scanResult(id)), len = (v: number) => formatLength(v, units), size = (v: string | number, what: string) => mm(v, units, what);
+      const plan: ScanPlan = { ...startScanPlan(r, a.kind, units), ruler: ruler(units) }, { factor, known: sure } = scaleOf(r, plan);
+      if (a.name) plan.name = a.name;
+      if (a.walls) plan.walls = { ...plan.walls, ...a.walls };
+      if (a.box && sure) { const b = plan.box; plan.box = { ...b, ...a.box.width !== undefined ? { right: b.left + size(a.box.width, 'box.width') / factor } : {}, ...a.box.depth !== undefined ? { front: b.back - size(a.box.depth, 'box.depth') / factor } : {}, ...a.box.height !== undefined ? { top: b.floor + size(a.box.height, 'box.height') / factor } : {} };
+        // A box that is given in real sizes must not change the scale it was given in.
+        if (a.known && a.box[a.known.size as BoxSize] !== undefined) throw new ToolError(`“known” and “box” both give the ${a.known.size}. Leave it out of “box”.`); }
+      plan.marks = a.marks.map((m: { type: MarkType; wall: ScanWall; across: string | number; up: string | number; width?: string | number; height?: string | number; depth?: string | number }): Mark => { const [w, h, d] = MARKS[m.type].size.map(inches), at = (v: string | number | undefined, or: number, what: string) => (v === undefined ? or : size(v, `marks.${what}`)) / factor; return { type: m.type, wall: m.wall, across: at(m.across, 0, 'across'), up: at(m.up, 0, 'up'), width: at(m.width, w, 'width'), height: at(m.height, h, 'height'), depth: at(m.depth, d, 'depth') }; });
+      if (a.drain) plan.drain = { x: plan.box.left + size(a.drain.fromLeft, 'drain.fromLeft') / factor, y: plan.box.back - size(a.drain.fromBack, 'drain.fromBack') / factor };
+      if (a.curb !== undefined) plan.curb = a.curb && { height: size(a.curb.height, 'curb.height'), width: size(a.curb.width, 'curb.width') };
+      if (a.bench) plan.bench = { along: a.bench.along, depth: size(a.bench.depth, 'bench.depth'), height: size(a.bench.height, 'bench.height') };
+      if (a.rim !== undefined) plan.rim = size(a.rim, 'rim');
+      const could = buildScan(r, plan, before), hints = scanHints(r, plan, units), says = [
+        sure ? `Scan ${id} of ${s.name}: ${len(could.sizes.width)} wide, ${len(could.sizes.depth)} deep, ${len(could.sizes.height)} high, to the face of the tile that is there. May be off by about ${Math.round(could.about * 100)}%.` : `Scan ${id} of ${s.name} has a shape but no size yet. As a rough guess it is ${len(could.sizes.width)} wide. Ask the user for the size of a tile on the wall (“tile”) or one size measured by tape (“known”).`,
+        `Found: ${r.walls.join(', ')}.${(['width', 'depth', 'height'] as const).filter(k => r.sizes[k].between !== 'walls').map(k => ` The ${k} was only seen to here, so check it on a picture and correct it with “box”.`).join('')}`, ...r.warnings, ...hints.map(h => `Perhaps: ${h.words}`), ...r.tile?.across || r.tile?.up ? [] : ['No regular tile was found on the walls, so “tile” cannot set the size here.']];
+      if (!a.build) return { text: [...says, ...could.problems, ...could.notes, 'Nothing was built yet: give “job” and “build”: true when it is right.', pictures].join('\n'), jpeg: await jpeg('over-all.jpg') };
+      const { more, job } = await change(a.job!, was => {
+        const made = buildScan(r, plan, was); if (made.problems.length) throw new ToolError(made.problems.join(' '));
+        const note = scanNote(s.name, s.at.slice(0, 10), made.about);
+        return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces], things: [...was.things, ...made.things], views: [...was.views, ...made.views], notes: was.notes.includes(note) ? was.notes : [was.notes, note].filter(Boolean).join('\n') }, more: made };
+      });
+      return { text: [`Added ${plural(more.surfaces.length, 'surface')} from the scan${more.things.length ? ` and ${more.things.map(t => t.name.toLowerCase()).join(', ')}` : ''}:`, ...more.surfaces.map(x => { const b = bounds([x.outline]); return `- ${x.id} “${x.name}”: ${x.type}, ${formatLength(b.x1 - b.x0, job.units)} x ${formatLength(b.y1 - b.y0, job.units)}`; }), ...more.notes, ...more.views.length ? [`Saved views from where the phone was, to compare the new design with the video: ${more.views.map(v => v.id).join(', ')} (look with “view”).`] : [], `Sizes are from a video and may be off by about ${Math.round(more.about * 100)}%. The notes of the job say so. Before a cut list, glass or an order, have them measured (measure_space lists what to take).`].join('\n') };
     }),
 
     tool('find_products', 'Find real products', 'Searches the app’s catalog of real tile-installation products: tile, trim, profiles, mortar, grout, waterproofing, drains, tools and more, each with its maker’s item number, sizes, limits and the page it was read on. Search by words, size, item number, shelf, maker, or profile height to match a tile. With few results, or with “product”, all that is known is given: coverage by trowel, cure times, what it needs beside it. Then use_product puts one into the job. It holds a part of what is sold, and no prices.', {

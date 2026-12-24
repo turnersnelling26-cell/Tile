@@ -1,5 +1,6 @@
 // Talks to the running app from another program on this PC: the launcher and the MCP server.
 import { HOST, type Hello, type KeeperState } from './server.ts';
+import type { ScanState } from './scans.ts';
 import type { Listed, SharedName, Version } from './store.ts';
 
 export class Refused extends Error {
@@ -44,5 +45,12 @@ export class Client {
   catalogOn = (on: boolean) => this.#json<KeeperState>('catalog/on', { method: 'PUT', body: String(on) });
   catalogLook = () => this.#json<KeeperState>('catalog/look', { method: 'POST' });
   catalogTake = (maker: string, full: boolean) => this.#json<KeeperState>(`catalog/${encodeURIComponent(maker)}/take`, { method: 'POST', body: full ? 'full' : '' });
+  /** Films and room scans that were read, or are being read. */
+  scans = () => this.#json<ScanState[]>('scans');
+  scan = (id: string) => this.#json<ScanState>(`scans/${encodeURIComponent(id)}`);
+  scanNew = (name: string, data: Blob) => this.#json<ScanState>(`scans/new/${encodeURIComponent(name)}`, { method: 'POST', body: data });
+  scanAgain = (id: string) => this.#json<ScanState>(`scans/${encodeURIComponent(id)}/again`, { method: 'POST' });
+  scanResult = (id: string) => this.#json<unknown>(`scans/${encodeURIComponent(id)}/result`);
+  scanPicture = async (id: string, name: string) => Buffer.from(await (await this.#ask(`scans/${encodeURIComponent(id)}/pictures/${encodeURIComponent(name)}`)).arrayBuffer());
   stop = () => this.#json('stop', { method: 'POST' });
 }

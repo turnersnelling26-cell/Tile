@@ -9,6 +9,7 @@ import { bundledFiles, CATALOG_FOLDER } from './catalog.ts';
 import { Keeper, type KeeperState } from './readers/keeper.ts';
 import { MAKERS } from './readers/makers.ts';
 import { join } from 'node:path';
+import { Scans } from './scans.ts';
 import { Store, StoreError, pictureType } from './store.ts';
 
 export const HOST = '127.0.0.1';
@@ -16,22 +17,23 @@ export const HOST = '127.0.0.1';
 const LARGEST = 300 * 1024 * 1024;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 /** What the windows hear. `by` is whoever did it, as they named themselves. */
-export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog'; /** Of the job, or the name of what is shared. */ id: string; rev?: string; by: string };
+export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan'; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
 export type Hello = { app: 'tile'; version: string; jobs: string; /** App windows that are open. */ windows: number };
 export type Running = { url: string; port: number; store: Store; close: () => Promise<void> };
 
 export type { KeeperState };
 
-export async function startServer({ port, jobs, dist, version, idle, onStop, keeper: given, renew = false }: {
+export async function startServer({ port, jobs, dist, version, idle, onStop, keeper: given, renew = false, scanner }: {
   port: number; /** The folder of jobs. */ jobs: string; /** The built app. */ dist: string; version: string;
   /** Stops by itself after this long (ms) without an open window or a question; never when left out. */ idle?: number; onStop?: () => void;
-  /** Another keeper of the catalog, for tests. */ keeper?: (tell: () => void) => Keeper; /** Looks for changes at the makers by itself when they are due. */ renew?: boolean;
+  /** Another keeper of the catalog, for tests. */ keeper?: (tell: () => void) => Keeper; /** Looks for changes at the makers by itself when they are due. */ renew?: boolean; /** Another program to read videos with, for tests. */ scanner?: string[];
 }): Promise<Running> {
   const store = new Store(jobs), root = resolve(dist), windows = new Set<ServerResponse>();
   let own = 0, asked = Date.now();
   const tell = (t: Told) => { for (const w of windows) w.write(`data: ${JSON.stringify(t)}\n\n`); };
   const news = () => tell({ type: 'catalog', id: '', by: 'keeper' }), keeper = given?.(news) ?? new Keeper({ folder: join(jobs, CATALOG_FOLDER), makers: MAKERS, bundled: bundledFiles, tell: news });
   if (renew) keeper.start();
+  const scans = new Scans(jobs, id => tell({ type: 'scan', id, by: 'scanner' }), scanner);
 
   const body = (req: IncomingMessage) => new Promise<Buffer>((done, fail) => {
     const parts: Buffer[] = [];
@@ -82,6 +84,14 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
       if (!keeper.state().makers.some(m => m.id === id)) return json(res, { error: `There is no reader for “${id}”.` }, 404);
       void keeper.take(id, (await body(req)).toString('utf8') === 'full'); return json(res, keeper.state(), 202);
     }
+    if (is('GET', 'scans')) return json(res, scans.list());
+    // The film goes straight to the disk: it can be far larger than what is held in memory.
+    if (is('POST', 'scans', 'new', true)) return json(res, await scans.add(path[2], req), 201);
+    if (is('GET', 'scans', true)) return json(res, scans.get(id));
+    if (is('DELETE', 'scans', true)) { scans.remove(id); return json(res, { id }); }
+    if (is('POST', 'scans', true, 'again')) return json(res, scans.again(id), 202);
+    if (is('GET', 'scans', true, 'result')) return send(res, 200, scans.result(id));
+    if (is('GET', 'scans', true, 'pictures', true)) return send(res, 200, scans.picture(id, which), 'image/jpeg');
     if (what === 'jobs' && id) {
       if (is('GET', 'jobs', true)) { const { rev, text } = store.read(id); return send(res, 200, text, 'application/json', { 'X-Tile-Rev': rev, 'X-Tile-Last': store.lastBy(id) }); }
       if (is('PUT', 'jobs', true)) {
@@ -129,11 +139,11 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
 
   const beat = setInterval(() => {
     for (const w of windows) w.write(': still here\n\n'); // a window that is gone is noticed when it is written to
-    if (idle !== undefined && !windows.size && Date.now() - asked > idle) void close().then(onStop);
+    if (idle !== undefined && !windows.size && !scans.list().some(s => s.state === 'waiting' || s.state === 'reading') && Date.now() - asked > idle) void close().then(onStop);
   }, Math.min(25000, idle ?? 25000));
   let closing: Promise<void> | null = null;
   const close = () => closing ??= new Promise<void>(done => {
-    clearInterval(beat); keeper.stop();
+    clearInterval(beat); keeper.stop(); scans.close();
     for (const w of windows) w.end();
     server.close(() => done());
     server.closeAllConnections();

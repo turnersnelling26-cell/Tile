@@ -31,9 +31,9 @@ def test_a_bare_wall_has_no_grid():
     assert g.across is None and g.up is None
 
 
-def test_half_and_double_tiles_are_told_apart():
+def test_parts_and_several_tiles_are_told_from_one():
     # 100 mm for each unit; the tile is 155 x 79.
-    for a, b in ((1, 1), (0.5, 1), (2, 1), (1, 2), (0.5, 0.5)):
+    for a, b in ((1, 1), (0.5, 1), (2, 1), (1, 2), (0.5, 0.5), (3, 1), (1, 3), (1 / 3, 1)):
         by, apart = by_tile(Grid(1.55 * a, 0.79 * b, (1, 1), 0), (155, 79), 112)
         assert abs(by - 100) < 0.01 and apart < 0.001
 

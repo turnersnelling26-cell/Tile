@@ -31,7 +31,8 @@ def project(views, i, x):
     return f * a * bend + cx, f * b * bend + cy, np.where(wide < 2 * (cx * cx + cy * cy) / (f * f), c[..., 2], -1)
 
 
-def straighten(views, pictures, room, name) -> Sheet:
+def straighten(views, pictures, room, name, beyond=0.0) -> Sheet:
+    """`beyond`: how much more to show, as a share, at each end that has no corner. The top of the tile may lie higher than the last point that was followed."""
     wall, (across, away, up) = room.walls[name], room.axes
     right, high = {"back": (across, up), "front": (-across, up), "left": (away, up), "right": (-away, up), "floor": (across, away), "ceiling": (across, -away)}[name]
     n = wall.normal
@@ -41,7 +42,7 @@ def straighten(views, pictures, room, name) -> Sheet:
     # As far as points were found on it, and on to the corners it has.
     a, b = wall.points @ right, wall.points @ high
     (a0, a1), (b0, b1) = np.percentile(a, [0.5, 99.5]), np.percentile(b, [0.5, 99.5])
-    foot = n * wall.at
+    foot, ends = n * wall.at, set()
     for other in room.walls.values():
         for d, low, top in ((right, a0, a1), (high, b0, b1)):
             slope = other.normal @ d
@@ -52,6 +53,10 @@ def straighten(views, pictures, room, name) -> Sheet:
                 a0, a1 = (at, a1) if slope > 0 else (a0, at)
             else:
                 b0, b1 = (at, b1) if slope > 0 else (b0, at)
+            ends.add((d is right, bool(slope > 0)))
+    more_a, more_b = beyond * (a1 - a0), beyond * (b1 - b0)
+    a0, a1 = a0 - more_a * ((True, True) not in ends), a1 + more_a * ((True, False) not in ends)
+    b0, b1 = b0 - more_b * ((False, True) not in ends), b1 + more_b * ((False, False) not in ends)
     middle = np.median(views.places, 0)
     step = np.median(np.linalg.norm(np.concatenate([p.points for p in room.walls.values()]) - middle, axis=1)) / FINE
     w, h = int(min(4000, (a1 - a0) / step)), int(min(4000, (b1 - b0) / step))
@@ -160,15 +165,15 @@ def grid(sheets) -> Grid:
 
 
 def by_tile(g: Grid, tile, guess):
-    """mm for one unit of the scan, from the size of a tile, and how far its two directions disagree. Where a half or a double tile was taken for one, the proportions of the tile
+    """mm for one unit of the scan, from the size of a tile, and how far its two directions disagree. Where a third (rows moved by a third), a half, two or three tiles were taken for one, the proportions of the tile
     and a rough guess of the size (mm for one unit) tell."""
-    ways = [(1.0, 1.0), (0.5, 1), (2, 1), (1, 0.5), (1, 2), (0.5, 0.5), (2, 2)]
+    ways = [(1.0, 1.0), (0.5, 1), (2, 1), (1, 0.5), (1, 2), (0.5, 0.5), (2, 2), (1 / 3, 1), (1, 1 / 3), (3, 1), (1, 3)]
     best = None
     for a, b in ways:
         each = [t / (n * f) for t, n, f in zip(tile, (g.across, g.up), (a, b)) if n]
         apart = max(each) / min(each) - 1
         by = float(np.mean(each))
-        cost = 5 * apart + abs(np.log(by / guess)) + (0.1 if (a, b) != (1, 1) else 0)
+        cost = 5 * apart + abs(np.log(by / guess)) + (0 if (a, b) == (1, 1) else 0.1 if 1 / 3 not in (a, b) and 3 not in (a, b) else 0.2)
         if best is None or cost < best[0]:
             best = (cost, by, apart)
     return best[1:]

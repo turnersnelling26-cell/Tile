@@ -61,3 +61,14 @@ def test_ply_text(tmp_path):
 def test_others_are_refused(tmp_path):
     with pytest.raises(ValueError, match="OBJ or PLY"):
         mesh.scan(tmp_path / "a.usdz")
+
+
+def test_a_room_open_at_the_front_is_not_laid_on_its_back(tmp_path):
+    """Its back wall is larger than its floor, and both lie at the end of the room."""
+    w, d, h = 2.4, 1.7, 2.3
+    for name, turn in (("y", lambda x, y, z: (x, z, y)), ("z", lambda x, y, z: (x, -y, z))):
+        v = [turn(*p) for p in ((0, 0, 0), (w, 0, 0), (w, d, 0), (0, d, 0), (0, 0, h), (w, 0, h), (w, d, h), (0, d, h))]
+        f = [(1, 2, 3, 4), (1, 2, 6, 5), (1, 4, 8, 5), (2, 3, 7, 6)]
+        (tmp_path / f"{name}.obj").write_text("\n".join([f"v {a} {b} {c}" for a, b, c in v] + ["f " + " ".join(map(str, q)) for q in f]))
+        s = mesh.scan(tmp_path / f"{name}.obj")["sizes"]
+        assert abs(s["width"]["mm"] - 2400) < 25 and abs(s["depth"]["mm"] - 1700) < 25 and abs(s["height"]["mm"] - 2300) < 25, name
