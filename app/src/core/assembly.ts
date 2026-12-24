@@ -5,6 +5,7 @@
 // product comes from the catalog with its page. What the catalog does not hold is said to be missing, never made up.
 import { areaMm2, lengthMm, type Item, type Product } from './catalog.ts';
 import { GROUP_WORDS, inGroups, packsFor, workGroups } from './amounts.ts';
+import { BOARD_RULES } from './boards.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
 import { sealAll } from './edges.ts';
 import { cutFrom, newId, withoutMaterial, type Build, type Counts, type Group, type Job, type Material, type Opening, type Part, type Surface } from './job.ts';
@@ -58,14 +59,11 @@ const LIQUID: Record<Exclude<System, 'schluter'>, string> = { laticrete: 'laticr
 const BANDS: Record<Exclude<System, 'schluter'>, Want> = { laticrete: ['laticrete-waterproofing-fabric', i => i.size?.[1] === '6 in'], custom: ['custom-membrane-mesh'], mapei: ['mapei-reinforcing-fabric', i => i.size?.[1] === '6 in'] };
 const TAPES = ['fibatape-cement-board', 'usg-durock-tape'];
 const BOARD_SCREWS: Want[] = [['backer-on-rock-on-screws', i => /1-1\/4/.test(i.name)], ['buildex-rock-on-screws', i => /1-1\/4/.test(i.name)], ['usg-durock-screws-wood', i => /1-1\/4/.test(i.name)], ['buildex-backer-on-screws']];
-/** How far apart each maker has its board fastened on walls and on floors (inches), read from its instructions on 2026-12-24, and the widest stud spacing it names there for the thickness used here. */
-const FIXING: Record<string, { wall: number; floor: number; studs?: number; says: string }> = {
-  'schluter-kerdi-board': { wall: 12, floor: 12, studs: 16, says: 'Schluter’s Shower System Installation Handbook (04/2026, page 22) allows at most 12 in on walls. A washer on a seam holds both boards.' },
-  'laticrete-hydro-ban-board': { wall: 12, floor: 12, studs: 16, says: 'LATICRETE data sheet DS-40 (page 3): 12 in, heads flush, no washers on walls.' },
-  'usg-durock': { wall: 8, floor: 8, studs: 16, says: 'USG installation guide CB237EG (pages 4 and 5): 8 in on walls and floors.' },
-  'custom-wonderboard-lite': { wall: 8, floor: 6, says: 'Custom data sheet TDS-266 (page 2): 8 in on walls, 4 to 6 in on floors.' },
-  'hardie-backer': { wall: 8, floor: 8, says: 'James Hardie guide HB1710 (pages 1 and 2): at most 8 in on walls and floors.' },
-};
+/** Cement boards that can go on studs or a wood floor whatever the system, because its membrane goes over them: product of the catalog, thickness on walls, thickness on floors. */
+export const CEMENT_BOARDS: Record<string, [string, RegExp, RegExp]> = { 'hardie-backer': ['HardieBacker', /^500/, /^1\/4 in/], 'usg-durock': ['USG Durock', /^1\/2 in/, /^1\/4 in/], 'custom-wonderboard-lite': ['WonderBoard Lite', /^7\/16 in/, /^1\/4 in/] };
+/** All boards that can be asked for by name. GoBoard is foam and waterproof itself once its joints and screws are sealed, so no membrane goes over it. */
+export const BOARDS: typeof CEMENT_BOARDS = { ...CEMENT_BOARDS, 'jm-goboard': ['GoBoard', /^1\/2 in/, /^1\/4 in/] };
+const BOARD_ORDER = (system: System): string[] => system === 'custom' ? ['custom-wonderboard-lite', 'usg-durock', 'hardie-backer'] : ['usg-durock', 'custom-wonderboard-lite', 'hardie-backer'];
 
 /** Sorts packs for a need: the one that leaves the least over with up to three of it comes first, then the larger ones. */
 const packFor = (need: number, holds: (i: Item) => number | null) => {
@@ -107,8 +105,8 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     return line.id;
   }
   const membrane = (on: Group[], id: string | null) => { if (id) { const ids = new Set(inGroups(w, on).map(s => s.id)); job = { ...job, surfaces: job.surfaces.map(s => ids.has(s.id) ? { ...s, waterproofing: id } : s) }; } };
-  /** A board that is waterproof by itself is counted by the area it covers, like a membrane. */
-  const board = (line: ReturnType<typeof choose>) => { if (!line) return null; const [a, b] = sizeMm(line.item), i = { ...line.item, pack: { ...line.item.pack, area: `${+(a * b / 304.8 ** 2).toFixed(4)} sqft` } }; const id = material({ ...line, product: { ...line.product, kind: 'waterproof-sheet' }, item: i }, undefined, m => ({ ...m, thickness: line.item.thickness ? lengthMm(line.item.thickness) : 0, pack: { ...m.pack, kind: 'sheet' } })); line.id = id!; return id; };
+  /** Boards are laid out sheet by sheet, and counted from that. */
+  const laid = (line: Line & { product: Product; item: Item }): NonNullable<Counts['board']> => ({ product: line.product.id, sheet: sizeMm(line.item) });
   const cover = (p: Product, i: Item, how: RegExp): Product['coverage'][number] | undefined => coverageOf(p, i).find(x => how.test(x.how));
   /** Of the packs that cover by a certain line of their table, the one that does the job with the least left over. */
   const byArea = (id: string, how: RegExp, on: Group[], more = 0): [((i: Item) => boolean) | undefined, (a: Item, b: Item) => number] => { const p = c.products.find(x => x.id === id), need = count({ by: 'area', on, step: [0, 0] }, 1) + more; return [i => !!i.pack.area || !p || !!cover(p, i, how), packFor(need, i => i.pack.area ? areaMm2(i.pack.area) : p && cover(p, i, how) ? areaMm2(cover(p, i, how)!.least) : null)]; };
@@ -186,40 +184,57 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
 
   // ---- Walls ----
   const behind = [...wetWalls, ...readyCurb ? [] : only('curb')], sheets: Group[] = [...readyPan ? [] : only('pan'), ...readyCurb ? [] : only('curb')];
-  const screws = (role: string, on: Group[], id: string, floor = false) => {
-    const at = FIXING[id], every = at && (floor ? at.floor : at.wall), step: [number, number] = [floor ? inches(every ?? 8) : build.studs, inches(every ?? 8)], own = id === 'schluter-kerdi-board', each = (i: Item) => (i.pack.pieces ?? 1) / (i.name.includes('washers') ? 2 : 1);
-    const need = count({ by: 'screws', on, step }), better = packFor(need, each), what = own ? 'Screws and washers' : 'Screws', where = at ? `One every ${every} in ${floor ? 'both ways' : `on studs ${len(build.studs)} apart`}. ${at.says}` : 'How far apart they go is for the maker’s instructions.';
-    const line = choose(role, what, on, own ? [['schluter-kerdi-board-zt-zs', undefined, better]] : id === 'laticrete-hydro-ban-board' ? [] : BOARD_SCREWS.map(([p, fits]): Want => [p, fits, better]), where, at ? own || floor ? '' : 'For wood studs. Steel studs need the self-tapping kind.' : 'The spacing was not read, so they are not counted.');
-    if (at?.studs && !floor && build.studs > inches(at.studs) + 1) warnings.push(`${c.products.find(p => p.id === id)?.name} in this thickness is for studs up to ${at.studs} in apart, and these are ${len(build.studs)}. Choose a thicker board or add studs.`);
+  const screws = (role: string, on: Group[], board: Line & { product: Product; item: Item }, floor = false) => {
+    const { id } = board.product, at = BOARD_RULES[id], every = at && (floor ? at.floor : at.wall), own = id === 'schluter-kerdi-board', each = (i: Item) => (i.pack.pieces ?? 1) / (i.name.includes('washers') ? 2 : 1), by = { by: 'board-screws' as const, on, step: [0, 0] as [number, number], board: laid(board) };
+    const need = count(by), better = packFor(need, each), what = own ? 'Screws and washers' : 'Screws', where = at ? `One every ${every} in ${floor ? 'both ways' : `on studs ${len(build.studs)} apart`}, as drawn on the board sheets. ${at.says}` : 'How far apart they go is for the maker’s instructions. Drawn and counted every 8 in.';
+    const line = choose(role, what, on, own ? [['schluter-kerdi-board-zt-zs', undefined, better]] : id === 'laticrete-hydro-ban-board' ? [] : BOARD_SCREWS.map(([p, fits]): Want => [p, fits, better]), where, at ? own || floor ? '' : 'For wood studs. Steel studs need the self-tapping kind.' : 'The spacing was not read: check it with the maker.');
+    if (at?.studs && !floor && build.studs > inches(at.studs) + 1) warnings.push(`${board.product.name} in this thickness is for studs up to ${at.studs} in apart, and these are ${len(build.studs)}. Choose a thicker board or add studs.`);
     if (id === 'laticrete-hydro-ban-board' && !line) lines.at(-1)!.check = `The catalog has no item number for the HYDRO BAN Board Screws. You need about ${need} of them, 1-5/8 in long.`;
-    if (line) part(line, at ? { by: 'screws', on, per: each(line.item), step } : 1, at ? `Every ${every} in` : 'Count them by the maker’s spacing');
+    if (line) part(line, { ...by, per: each(line.item) }, `Every ${every ?? 8} in`);
   };
-  const cement = (on: Group[], role: string, floor = false) => {
-    const thick = floor ? /^1\/4 in/ : /^(1\/2|7\/16) in/, order: Want[] = system === 'custom' ? [['custom-wonderboard-lite', i => thick.test(i.name)], ['usg-durock', i => thick.test(i.name)], ['hardie-backer', i => floor ? /1\/4/.test(i.name) : true]] : [['usg-durock', i => thick.test(i.name)], ['custom-wonderboard-lite', i => thick.test(i.name)], ['hardie-backer', i => floor ? /1\/4/.test(i.name) : true]];
-    const line = choose(`${role}-board`, 'Cement board', on, order, floor ? 'A firm base for tile over the subfloor. It does not make the floor stiffer.' : 'Takes the tile and stands up to moisture. It is not waterproof by itself' + (on[0] === 'dry-walls' ? ', which a dry wall does not need.' : ', so the membrane goes over it.'));
+  /** The cement board that was asked for by name, before those the app would take. */
+  const cement = (on: Group[], role: string, floor = false, own?: string) => {
+    const fits = (id: string) => (i: Item) => (floor ? BOARDS[id][2] : BOARDS[id][1]).test(i.name), smaller = (a: Item, b: Item) => sizeMm(a)[0] - sizeMm(b)[0], ids = BOARD_ORDER(system);
+    const line = choose(`${role}-board`, own === 'jm-goboard' ? 'Foam board' : 'Cement board', on, [...own ? [own] : [], ...ids.filter(x => x !== own)].map((id): Want => [id, fits(id), smaller]), `${own ? 'The board you asked for. ' : ''}${floor ? 'A firm base for tile over the subfloor. It does not make the floor stiffer.' : own === 'jm-goboard' ? 'Light foam board that takes the tile.' : 'Takes the tile and stands up to moisture. It is not waterproof by itself' + (on[0] === 'dry-walls' ? ', which a dry wall does not need.' : ', so the membrane goes over it.')}`);
     if (!line) return;
-    const [a, b] = sizeMm(line.item);
-    part(line, { by: 'area', on, per: a * b }, floor ? 'Over the subfloor' : 'On the studs'); if (floor) under(`${role}-mortar`, 'Mortar under the boards', on, /1\/4 x 1\/4/, 'a 1/4 x 1/4 in trowel. It fills the hollows; the screws hold the board'); screws(`${role}-screws`, on, line.product.id, floor);
-    part(choose(`${role}-tape`, 'Mesh tape for the seams', on, TAPES.map((id): Want => [id, undefined, packFor(count({ by: 'joints', on, step: [b, a] }), i => i.size ? lengthMm(i.size[0]) : null)]), 'Alkali-resistant tape, bedded in mortar over every seam and corner.'), tapeLength(lines.at(-1)!) ? { by: 'joints', on, per: tapeLength(lines.at(-1)!)!, step: [b, a] } : 1, 'Seams and inside corners');
+    const board = laid(line), tape = { by: 'board-joints' as const, on, step: [0, 0] as [number, number], board };
+    part(line, { by: 'boards', on, per: 1, step: [0, 0], board }, floor ? 'Over the subfloor, cut as on the board sheets' : 'On the studs, cut as on the board sheets'); if (floor) under(`${role}-mortar`, 'Mortar under the boards', on, /1\/4 x 1\/4/, 'a 1/4 x 1/4 in trowel. It fills the hollows; the screws hold the board'); screws(`${role}-screws`, on, line, floor);
+    part(choose(`${role}-tape`, 'Mesh tape for the seams', on, TAPES.map((id): Want => [id, undefined, packFor(count(tape), i => i.size ? lengthMm(i.size[0]) : null)]), 'Alkali-resistant tape, bedded in mortar over every seam and corner.'), tapeLength(lines.at(-1)!) ? { ...tape, per: tapeLength(lines.at(-1)!)! } : 1, 'Seams and inside corners');
     if (!lines.at(-1)!.product) lines.at(-1)!.check = 'Not in the catalog yet. Use alkali-resistant mesh tape, 2 in or wider.';
   };
+  /** A foam board that is waterproof by itself: what it covers needs no membrane. */
+  const foam = (line: ReturnType<typeof choose>) => { if (line) part(line, { by: 'boards', on: behind, per: 1, step: [0, 0], board: laid(line) }, 'On the studs, cut as on the board sheets', behind); };
+  // Swapping the foam board for a cement one comes to the same as asking for cement board: it needs the membrane.
+  const wished = build.picks.find(x => x.role === 'wall-board')?.product ?? build.wallBoard, wallBoard = wished && BOARDS[wished] ? wished : undefined, floorBoard = build.floor === 'wood' && build.floorBoard && BOARDS[build.floorBoard] ? build.floorBoard : undefined;
+  const sealed = behind.length > 0 && panelsOn && wallBoard === 'jm-goboard';
+  if (sealed) {
+    const line = choose('wall-board', 'Waterproof foam board', behind, [['jm-goboard', i => BOARDS['jm-goboard'][1].test(i.name), (a, b) => sizeMm(a)[0] - sizeMm(b)[0]]], 'The board you asked for. It goes straight on the studs and is waterproof by itself once its joints and screws are sealed.');
+    foam(line);
+    if (line) {
+      screws('wall-screws', behind, line);
+      const run = count({ by: 'board-joints', on: behind, step: [0, 0], board: laid(line) }); choose('joint-sealant', 'Sealant for joints and screws', behind, [], 'Johns Manville wants every joint, edge, corner and screw of the board sealed, also where it meets the pan or tub. Sealed so, it needs no membrane, except in a steam shower.', `Not in the catalog yet. Use a polyurethane sealant: a continuous bead in about ${job.units === 'in' ? `${Math.ceil(run / 304.8)} ft` : `${Math.ceil(run / 1000)} m`} of seams and corners, waste included, 1 in wide on each side, and a patch over every screw.`);
+    }
+  }
   if (behind.length) {
     if (S) {
-      if (panelsOn) {
-        const line = choose('wall-board', 'Waterproof foam board', behind, [['schluter-kerdi-board', i => i.thickness === '12.5 mm' && sizeMm(i)[0] > 2400], ['schluter-kerdi-board', i => /^(12.5|15) mm$/.test(i.thickness ?? '')]], 'Goes straight on the studs and is waterproof by itself, so no sheet membrane is needed on it.'), id = board(line);
-        membrane(behind, id);
-        if (line) { screws('wall-screws', behind, 'schluter-kerdi-board'); const [a, b] = sizeMm(line.item), step: [number, number] = [b, a], need = count({ by: 'seams', on: behind, step }, 1); part(choose('seam-band', 'Band over the board seams', behind, [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(need, i => lengthMm(i.size![0]))]], 'Seals the seams between boards and the screw heads on them.'), need ? { by: 'seams', on: behind, step, per: lengthMm(lines.at(-1)!.item!.size![0]) } : 0, 'Seams between boards'); }
-      } else sheets.unshift(...wetWalls);
+      if (sealed) { /* It needs no sheet membrane. */ } else if (panelsOn && !wallBoard) {
+        const line = choose('wall-board', 'Waterproof foam board', behind, [['schluter-kerdi-board', i => i.thickness === '12.5 mm' && sizeMm(i)[0] > 2400], ['schluter-kerdi-board', i => /^(12.5|15) mm$/.test(i.thickness ?? '')]], 'Goes straight on the studs and is waterproof by itself, so no sheet membrane is needed on it.');
+        foam(line);
+        if (line) { screws('wall-screws', behind, line); const seams = { by: 'board-seams' as const, on: behind, step: [0, 0] as [number, number], board: laid(line) }, need = count(seams, 1); part(choose('seam-band', 'Band over the board seams', behind, [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(need, i => lengthMm(i.size![0]))]], 'Seals the seams between boards and the screw heads on them.'), need ? { ...seams, per: lengthMm(lines.at(-1)!.item!.size![0]) } : 0, 'Seams between boards'); }
+      } else {
+        if (panelsOn) cement(behind, 'wall', false, wallBoard);
+        sheets.unshift(...wetWalls);
+      }
       if (sheets.length) {
         const [fits, better] = byArea('schluter-kerdi', /./, sheets), line = choose('membrane', 'Sheet membrane', sheets, [['schluter-kerdi', i => fits!(i) && i.size![1] === '1 m', better], ['schluter-kerdi-ds']], 'Set in thin-set, then tiled over directly.');
         membrane(sheets, material(line)); if (line) under('membrane-mortar', 'Mortar under the membrane', sheets, /^KERDI-TROWEL/, 'the 1/8 x 1/8 in trowel made for it');
       }
-    } else if (system === 'laticrete' && panelsOn) {
+    } else if (system === 'laticrete' && panelsOn && !wallBoard) {
       const line = choose('wall-board', 'Waterproof foam board', behind, [['laticrete-hydro-ban-board', i => /^1\/2 in, 4 x 8/.test(i.name)], ['laticrete-hydro-ban-board', i => /^(1\/2|5\/8) in/.test(i.name)]], 'Goes straight on the studs and is waterproof by itself once its joints and screws are sealed.');
-      membrane(behind, board(line));
-      if (line) { screws('wall-screws', behind, 'laticrete-hydro-ban-board'); const [a, b] = sizeMm(line.item); part(choose('joint-sealant', 'Sealant for joints and screws', behind, [['laticrete-hydro-ban-adhesive-sealant']], 'LATICRETE wants every joint and fastener of the board sealed. One tube fills 25 ft of 1/4 x 1/4 in joint.'), { by: 'joints', on: behind, step: [b, a], per: 25 * 304.8 }, 'Seams, corners and screw heads'); }
+      foam(line);
+      if (line) { screws('wall-screws', behind, line); part(choose('joint-sealant', 'Sealant for joints and screws', behind, [['laticrete-hydro-ban-adhesive-sealant']], 'LATICRETE wants every joint and fastener of the board sealed. One tube fills 25 ft of 1/4 x 1/4 in joint.'), { by: 'board-joints', on: behind, step: [0, 0], board: laid(line), per: 25 * 304.8 }, 'Seams, corners and screw heads'); }
       if (sheets.length) liquid('membrane', sheets);
-    } else { if (panelsOn) cement(behind, 'wall'); liquid('membrane', [...new Set([...behind, ...readyPan ? [] : only('pan')])]); }
+    } else if (sealed) { if (sheets.length) liquid('membrane', sheets); } else { if (panelsOn) cement(behind, 'wall', false, wallBoard); liquid('membrane', [...new Set([...behind, ...readyPan ? [] : only('pan')])]); }
   } else if (sheets.length) S ? membrane(sheets, material(choose('membrane', 'Sheet membrane', sheets, [['schluter-kerdi']], 'Set in thin-set, then tiled over directly.'))) : liquid('membrane', sheets);
   function liquid(role: string, on: Group[]): void {
     // RedGard has a table of its own for shower pans: more of it goes on there.
@@ -228,7 +243,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     membrane(on, material(line, line ? cover(line.product, line.item, how)?.how : undefined));
   }
   // The seams between the surfaces, and what goes through them.
-  const wetAll = only('pan', 'curb', 'wet-walls', 'niches', 'seats');
+  const wetAll = only('pan', 'curb', 'wet-walls', 'niches', 'seats').filter(g => !sealed || g === 'pan' || sheets.includes(g)); // sealed boards have sealant there
   if (wetAll.length) {
     const corner = count({ by: 'corner-lengths', on: wetAll, step: [0, 0] }), band = choose('corner-band', S ? 'Band in the corners' : 'Fabric or band in the corners', wetAll, S ? [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(corner, i => lengthMm(i.size![0]))]] : [BANDS[system as Exclude<System, 'schluter'>]], 'Runs down every inside corner and along the floor, where a building moves most.', S ? '' : 'Some makers let their membrane go without it. Read the data sheet.');
     const id = material(band);
@@ -241,13 +256,14 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     piece('pipe-seals', 'Pipe seals', 'pipes', S ? [['schluter-kerdi-seal-ps', i => i.pack.pieces === 1]] : system === 'laticrete' ? [['laticrete-hydro-ban-seals', i => i.name.startsWith('Pipe collar')]] : [], 'For the shower arm, hand shower or tub spout.', kit ? 1 : 0);
     piece('valve-seals', 'Valve seal', 'valves', S ? [['schluter-kerdi-seal-mv', i => i.pack.pieces === 1]] : system === 'laticrete' ? [['laticrete-hydro-ban-seals', i => i.name.startsWith('Mixing valve')]] : [], 'For the opening of the mixing valve.', kit ? 1 : 0);
   }
-  if (has('dry-walls') && build.dryWalls === 'studs') cement(['dry-walls'], 'dry-wall');
+  if (has('dry-walls') && build.dryWalls === 'studs') cement(['dry-walls'], 'dry-wall', false, wallBoard);
 
   // ---- Floors and outdoors ----
   const mats: Record<System, Want[]> = { schluter: [['schluter-ditra'], ['schluter-ditra-xl']], laticrete: [['laticrete-strata-mat']], custom: [['custom-redgard-uncoupling-mat']], mapei: [] };
   if (has('floors')) {
     const wants = mats[system].map(([id]): Want => { const [, better] = byArea(id, /./, ['floors']); return [id, i => !/full pallets only/.test(i.name), better]; });
-    if (wants.length) {
+    if (floorBoard) cement(['floors'], 'floor', true, floorBoard);
+    else if (wants.length) {
       const line = choose('floor-mat', 'Uncoupling mat', ['floors'], wants, `Lets ${build.floor === 'wood' ? 'the wood floor' : 'the slab'} move a little without cracking the tile.`), small = line && factOf(line.product, 'Smallest tile'), least = small ? lengthMm(small.split(/ ?x/)[0].replace('"', ' in')) : 0;
       membrane(['floors'], material(line, line ? coverageOf(line.product, line.item)[0]?.how : undefined));
       if (line) under('mat-mortar', 'Mortar under the mat', ['floors'], S ? /^DITRA-TROWEL/ : /1\/4 x 1\/4/, S ? 'the 11/64 in trowel made for DITRA' : 'a 1/4 x 1/4 in trowel, for you to check with the mat’s sheet');

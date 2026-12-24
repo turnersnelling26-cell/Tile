@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { narrowPieces } from '../core/checks.ts';
 import { tryLayout } from '../core/findings.ts';
 import { newId, readJob, type Job, type Picture, type Surface } from '../core/job.ts';
+import { boardsOf, boardSvg } from '../install/boardSheet.ts';
 import { straightOn, wholeRoom, type Look } from '../view/camera.ts';
 import { keptPicture } from '../view/keep.ts';
 import { LiveView } from '../view/live.ts';
@@ -12,13 +13,13 @@ import { QUALITY } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
 import { SurfaceView } from './SurfaceView.tsx';
 
-export type Ask = { what: 'drawing' | '3d' | 'picture'; /** A surface: its drawing, or square on to it. */ surface?: string; /** A saved view. */ view?: string; look?: Look; width: number; height: number; /** Hand back what the client's presentation keeps. */ keep?: boolean };
+export type Ask = { what: 'drawing' | 'boards' | '3d' | 'picture'; /** A surface: its drawing, its backer board, or square on to it. */ surface?: string; /** A saved view. */ view?: string; look?: Look; width: number; height: number; /** Hand back what the client's presentation keeps. */ keep?: boolean };
 /** `jpeg` is a data URL; a drawing or 3D view is instead photographed off the page. */
 export type Answer = { look?: Look; jpeg?: string; picture?: Picture; failed: string[] };
 declare global { interface Window { shot?: (job: string, ask: Ask) => Promise<Answer> } }
 
 export default function Shot() {
-  const [drawn, setDrawn] = useState<{ job: Job; surface: Surface; key: number } | null>(null), [size, setSize] = useState<[number, number]>([800, 600]), box = useRef<HTMLDivElement>(null), live = useRef<LiveView | null>(null);
+  const [drawn, setDrawn] = useState<{ job: Job; surface: Surface; key: number; boards?: string } | null>(null), [size, setSize] = useState<[number, number]>([800, 600]), box = useRef<HTMLDivElement>(null), live = useRef<LiveView | null>(null);
   useEffect(() => {
     document.documentElement.dataset.theme = 'light';
     window.shot = async (text, ask) => {
@@ -26,6 +27,7 @@ export default function Shot() {
       live.current?.close(); live.current = null; box.current!.replaceChildren();
       setSize([ask.width, ask.height]);
       if (ask.what === 'drawing') { setDrawn({ job, surface: surface!, key: Date.now() }); await new Promise(d => setTimeout(d, 250)); return { failed: [] }; }
+      if (ask.what === 'boards') { const face = boardsOf(job).flatMap(p => p.surfaces).find(x => x.surface === surface); if (!face) throw new Error('This surface has no backer board.'); setDrawn({ job, surface: surface!, key: Date.now(), boards: boardSvg(job, face) }); await new Promise(d => setTimeout(d, 150)); return { failed: [] }; }
       setDrawn(null);
       const look: Look = ask.look ?? view ?? (surface ? straightOn(surface, aspect) : wholeRoom(job, aspect)), canvas = document.createElement('canvas');
       if (ask.what === '3d') {
@@ -47,10 +49,11 @@ export default function Shot() {
     };
     return () => { delete window.shot; };
   }, []);
-  const layout = drawn && tryLayout(drawn.job, drawn.surface).layout, none = () => {};
+  const layout = drawn && !drawn.boards ? tryLayout(drawn.job, drawn.surface).layout : null, none = () => {};
   return <div id="shot" style={{ width: size[0], height: size[1], overflow: 'hidden' }}>
     <div ref={box} style={drawn ? { display: 'none' } : undefined} />
-    {drawn && <div className="shot-drawing" style={{ width: size[0], height: size[1], display: 'grid' }}><SurfaceView key={drawn.key} surface={drawn.surface} layout={layout} narrow={layout ? narrowPieces(drawn.job, layout) : []} job={drawn.job} tracing={false} painting={null} moving={false} onMoving={() => {}} onStart={() => {}} onRunOn={() => {}} onMeet={() => {}} onLargest={() => {}}
+    {drawn?.boards && <div className="shot-boards" style={{ width: size[0], height: size[1] }} dangerouslySetInnerHTML={{ __html: drawn.boards }} />}
+    {drawn && !drawn.boards && <div className="shot-drawing" style={{ width: size[0], height: size[1], display: 'grid' }}><SurfaceView key={drawn.key} surface={drawn.surface} layout={layout} narrow={layout ? narrowPieces(drawn.job, layout) : []} job={drawn.job} tracing={false} painting={null} moving={false} onMoving={() => {}} onStart={() => {}} onRunOn={() => {}} onMeet={() => {}} onLargest={() => {}}
       onTile={none} onOutline={none} onOpening={none} onInlay={none} onDrawn={none} /></div>}
   </div>;
 }

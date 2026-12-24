@@ -10,8 +10,10 @@ import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
 import { roundOf } from '../src/core/round.ts';
 import { amountOf, jobTakeoff } from '../src/core/takeoff.ts';
-import { formatArea, formatLength } from '../src/core/units.ts';
+import { formatArea, formatCut, formatLength, inches } from '../src/core/units.ts';
 import { KIND_WORDS, madeBy, money, perWords, plural, SYSTEM_NAMES } from '../src/core/words.ts';
+import { boardProblems } from '../src/core/boards.ts';
+import { BOARD_NOTES, boardsOf, pieceRows, planLine, sheetsApart } from '../src/install/boardSheet.ts';
 import { LEFT_OUT } from '../src/install/buying.ts';
 
 const boxOf = (job: Job, r: Ring) => { const b = bounds([r]), len = (n: number) => formatLength(n, job.units, false); return `${len(b.x1 - b.x0)} x ${len(b.y1 - b.y0)} ${job.units}`; };
@@ -36,6 +38,15 @@ export function builtUp({ job, lines, warnings }: ReturnType<typeof assemble>): 
   const t = jobTakeoff(job), amount = (id: string, part: boolean) => { if (part) { const p = t.parts.find(x => x.part.id === id)!.part; return plural(p.count, p.unit); } const p = t.items.find(x => x.material.id === id); return !p ? 'nothing to buy' : p.packs === null ? amountOf(p, 'need', job.units) : plural(p.packs, p.material.pack.kind); };
   return [`BUILD-UP with ${SYSTEM_NAMES[job.build!.system]}`, ...lines.map(l => `- ${l.role}: ${l.does}, ${l.on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}\n    ${l.skipped ? 'left out' : !l.product ? `NOT IN THE CATALOG. ${l.check}` : `${amount(l.id, l.part)} of ${l.product.maker} ${l.product.name}${l.item!.name !== l.product.name ? `, ${l.item!.name}` : ''}${l.item!.sku ? `, item ${l.item!.sku}` : ', no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''}`}${l.others.length ? `\n    Or: ${l.others.slice(0, 4).map(o => `${o.name} (${o.product})`).join('; ')}${l.others.length > 4 ? `; and ${l.others.length - 4} more` : ''}` : ''}`),
     ...warnings.length ? ['', 'TO SETTLE', ...warnings.map(w => `- ${w}`)] : [], '', 'What each maker says about its product was read on the page named in the job. Which product goes where is this app’s reading of it: the makers’ instructions and the local code decide.'].join('\n');
+}
+
+/** The boards of a job as someone would read them out: what to buy, each surface, each piece, and how the sheets are cut. */
+export function boarded(job: Job): string {
+  const plans = boardsOf(job), len = (n: number) => formatCut(n, job.units);
+  if (!plans.length) return 'This job has no backer board. Run build_up with walls “studs”, or floor “wood” and a floor_board.';
+  return plans.flatMap(plan => { const problems = boardProblems(plan, job.build?.studs ?? inches(16)), { whole } = sheetsApart(plan); return [`BOARD: ${plan.part.name}. ${planLine(job, plan)}.`, ...problems.map(p => `- TO SETTLE: ${p}`),
+    ...plan.surfaces.map(x => `- ${x.surface.id} (${x.surface.name}): ${plural(x.pieces.length, 'piece')}, sheets ${x.way === 'across' ? 'lying' : 'standing'}${x.studs.length ? `, first stud ${len(x.studs[0] - bounds([x.surface.outline]).x0)} from the left` : ''}`), 'PIECES, width x height as they stand', ...pieceRows(job, plan).map(r => `- ${r.piece.label}: ${r.piece.surface.name}, ${len(r.piece.size[0])} x ${len(r.piece.size[1])}, sheet ${r.sheet}${r.about ? `; ${r.about}` : ''}`),
+    ...whole.length ? [`Without a cut: ${whole.join(', ')}.`] : [], `Rules used: screws every ${plan.rule.wall} in on walls, ${plan.rule.floor} in on floors. ${plan.rule.says} ${plan.rule.layout}`]; }).concat(BOARD_NOTES).join('\n');
 }
 
 /** Other products first, each once, then the other finishes of the one that was taken. */

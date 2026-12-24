@@ -6,6 +6,7 @@ import { cutPlan, isWeak, placedOf, type StonePlan } from '../make/nest.ts';
 import { mapSvg, patternSvg, stoneDxf, stoneSvg } from '../make/cutfile.ts';
 import { printMap, printPattern } from '../make/paper.ts';
 import { patterns } from '../make/sections.ts';
+import { BoardsPart, useBoards } from './BoardsPart.tsx';
 import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
@@ -44,8 +45,17 @@ function StockTable({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) =
   </>;
 }
 
+/** Everything that is cut before it goes on the wall: backer board first, then inlay and mosaic where there is any. */
+export function CutView({ job, onEdit, onSystem }: { job: Job; onEdit: (patch: Partial<Job>) => void; onSystem: () => void }) {
+  const plans = useBoards(job), art = job.layers.some(l => inlayOf(l) || l.type === 'mosaic');
+  return <div className="buying">
+    {plans.length > 0 ? <BoardsPart job={job} plans={plans} onEdit={onEdit} /> : <div className="boards"><div className="lead"><div><h2>Backer board</h2><p>{job.parts.some(p => /-board$/.test(p.role ?? '')) ? 'The board in this job was chosen before the app could lay sheets out. Open the build-up and put it into the job again.' : 'No board in this job yet. Choose what goes on the studs or the subfloor, such as HardieBacker, and every sheet is laid out here with a cut list.'}</p></div><button className="main" onClick={onSystem}>Choose the board</button></div></div>}
+    {art && <InlayCuts job={job} onEdit={onEdit} />}
+  </div>;
+}
+
 /** Inlay arranged on its stone, with files for the shop. */
-export function CutView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
+function InlayCuts({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
   const { stones, clays, maps, failed } = useMemo(() => cutPlan(job), [job.surfaces, job.materials, job.layers, job.stock, job.rules]), units = job.units;
   const [shown, setShown] = useState(''), [paper, setPaper] = usePaper(job);
   const prints = useMemo(() => maps.map(m => printMap(job, m, paper)), [job, maps, paper]);
@@ -76,8 +86,8 @@ export function CutView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job
     {maps.map((m, i) => <p key={m.layer.id}><button onClick={() => download(mapSvg(job, m), name(`${m.surface} ${m.layer.name} map`, 'svg'), 'image/svg+xml')}>{m.letter}: {m.surface}, {m.layer.name} ({m.pieces.length})</button> <PaperButton plan={prints[i]} what={`map ${m.letter}`} /></p>)}
     <p className="hint">Each map is the layer at full size with every piece numbered. The same numbers are on the cut files. The button saves it as one large SVG; Print spreads it over pages of ordinary paper, with marks to join them and a line on each to check the scale.</p>
   </>;
-  if (!stones.length && !failed.length) return <div className="buying">{patternsPart}{clayPart}{mapsPart}</div>;
-  return <div className="buying">
+  if (!stones.length && !failed.length) return <div className="inlay-cuts">{patternsPart}{clayPart}{mapsPart}</div>;
+  return <div className="inlay-cuts">
     {patternsPart}
     {clayPart}
     <h2>Inlay, arranged for cutting</h2>

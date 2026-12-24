@@ -77,8 +77,8 @@ pages that are there, `--tell` names what was left out. Read on 2026-12-24: 547 
 ## The build-up
 
 `core/assembly.ts` chooses products for a whole job from tables of ids near its top: which membrane, board, drain, curb, band and mortar make up each
-maker's system. When a product is added that belongs in one, add its id there. `FIXING` holds how far apart each maker has its board fastened, with the
-document and page; a board without an entry gets no screw count. What the catalog lacks is said in the plan, never replaced by a guess.
+maker's system. When a product is added that belongs in one, add its id there. `BOARD_RULES` in `core/boards.ts` holds how far apart each maker has its board
+fastened and the gaps it wants, with the document; a board without an entry is laid with our starting values, and the sheet says so. What the catalog lacks is said in the plan, never replaced by a guess.
 
 ## Fixtures
 

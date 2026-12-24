@@ -22,6 +22,7 @@ import { letterOf } from '../make/nest.ts';
 import { patterns } from '../make/sections.ts';
 import { byMiddle, faceWords } from '../core/tileShape.ts';
 import { buyingTable } from './buying.ts';
+import { boardSection, boardsOf } from './boardSheet.ts';
 import { flatLimit, longOn } from '../core/flat.ts';
 import { leanOf } from './plumb.ts';
 import { levelLines, type LevelLine } from './levelLine.ts';
@@ -78,6 +79,8 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   if (layout.layers.some(l => l.pieces.length)) { const long = longOn(job, surface.id); out.push(`Check the bare surface with a straightedge in several directions. Your limits for this tile: no gap wider than ${len(flatLimit(job, surface.id, 3048))} in ${job.units === 'in' ? '10 ft' : '3 m'}, or ${len(job.rules.flatNear)} in ${job.units === 'in' ? long ? '24 in' : '12 in' : long ? '600 mm' : '300 mm'}. Level it first where it is worse.`); }
   const lean = isWall(surface) ? leanOf(surface, 1) : 0, b = bounds([surface.outline]), high = b.y1 - b.y0;
   if (Math.abs(lean * high) >= 0.5) out.push(`This wall is drawn as it was found, out of plumb: its top leans ${len(Math.abs(lean * high))} ${lean > 0 ? 'into the room' : 'away from the room'} over ${len(high)}. Its cuts and those beside it are made for that. Check it with a level, and do not make it plumb after cutting.`);
+  const boards = boardsOf(job).flatMap(p => p.surfaces.filter(x => x.surface.id === surface.id).map(x => ({ p, x })));
+  for (const { p, x } of boards) out.push(`Put up the backer board, ${p.part.name}: ${x.pieces.length > 1 ? `${x.pieces[0].label} to ${x.pieces.at(-1)!.label}` : x.pieces[0].label} on the board sheets, with screws every ${x.floor ? p.rule.floor : p.rule.wall} in.`);
   if (behind) out.push(`Waterproof the surface with ${behind.name}, by its maker’s instructions, and test it before any tile.`);
   else if (surface.wet && keptDry(job).has(surface)) out.push(`The ${keptDry(job).get(surface)!.name} is waterproof itself. Set it and seal its joints by its maker’s instructions, and test it before any tile.`);
   else if (surface.wet) out.push('This surface gets wet, and no waterproofing is chosen for it. That has to be settled and in place before any tile.');
@@ -192,7 +195,7 @@ export function packageHtml(job: Job, day: string, list = sheets(job)): string {
 ${behind.length ? `<h3>Behind the tile</h3><table data-behind=""><tr><th>Part</th><th class="n">How many</th><th>Where</th></tr>${behind.map(p => `<tr><td>${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td><td class="n">${plural(p.count, p.unit)}</td><td>${e(p.note)}</td></tr>`).join('')}</table>` : ''}
 ${fixtures.length ? `<h3>Fixtures and glass</h3>${loose.map(x => `<p class="bad">${e(x.text)}</p>`).join('')}<table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th><th class="n">How many</th><th>Where, measured to the finished wall</th><th>Hole in the wall</th><th>Depth from the finished tile</th></tr>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}${madeBy(r.part) ? `, ${e(madeBy(r.part))}` : ''}${r.notes ? `<br><span class="soft">${e(r.notes)}</span>` : ''}</td><td>${e(r.finish)}</td><td class="n">${r.part.count}</td><td>${e(r.where)}</td><td>${e(r.hole)}</td><td>${e(r.depth)}</td></tr>`).join('')}</table><p class="soft">Holes and depths are from the makers’ sheets named on the buying list. Heights are from the drawing. Hold the real parts against them before the wall is closed.</p>` : ''}
 <h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${e(find(l.grout).name)}</td></tr>`).join('')}</table>${buyingTable(job)}</section>`;
-  return page(`${job.name}: job package`, [front, materials, sawSection(job, list, all), ...list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
+  return page(`${job.name}: job package`, [front, materials, boardSection(job), sawSection(job, list, all), ...list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
 }
 
 /** One label for every cut tile, to print, cut apart and stick on. */
@@ -200,6 +203,9 @@ export function labelsHtml(job: Job, list = sheets(job)): string {
   const all = meetings(job), labels = list.flatMap(s => { const bevels = s.layout ? miterCuts(job, s.surface, s.layout, all) : [], ends = (p: Piece) => bevels.filter(m => m.pieces.includes(p)).map(m => m.side.name).join(', '); return s.cuts.cuts.flatMap(c => c.pieces.map((p, i) => `<div class="label"><b>${c.label}</b> &nbsp;${i + 1} of ${c.pieces.length}<br>${e(s.surface.name)}<br>${e(c.material.name)}<br>${short(c.size[0], job.units)} × ${short(c.size[1], job.units)} ${job.units}${ends(p) ? `<br>Miter: ${e(ends(p))}` : ''}</div>`)); });
   return page(`${job.name}: labels`, `<div class="labels">${labels.join('')}</div>`);
 }
+
+/** The board sheets alone, for whoever cuts and hangs them. */
+export const boardHtml = (job: Job, day: string): string => page(`${job.name}: backer board`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Backer board, ${e(day)}.</p>${boardSection(job).replace("<section", "<section style=\"break-before:auto\"")}`);
 
 /** What was measured, done and used, and what is still open, to print or hand over. */
 export const siteHtml = (job: Job, day: string): string => page(`${job.name}: as-built record`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}As-built record and punch list, ${e(day)}.</p><h3>Agreed</h3>${agreedHtml(job) || '<p>No approval is recorded.</p>'}${recordHtml(job)}<p>Handed over by ${blank} &nbsp; Received by ${blank} &nbsp; Date ${blank}</p>`);

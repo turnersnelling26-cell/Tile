@@ -360,7 +360,12 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 - **Parts follow the drawing.** A part with `counts` (area, seams, screws, bed, corners, pipes, drains ...) has its number worked out whenever it is read:
   use `liveParts(job)`, not `job.parts`. Typing a count on the buying list ends that. Waste of the job is added to what is cut, not to pieces.
 - A tray or curb that is waterproof itself has `dry`, the kinds of surface it covers. They then need no membrane (`keptDry`). Foam board counts as the waterproofing material of its walls.
-- Seams are counted for whole boards side by side, screws on a grid of studs. Studs, backing and plumbing are not counted.
+- **Backer board** is laid sheet by sheet in `core/boards.ts`: `layBoards` tries rows of lying and standing sheets with their joints on studs, keeps seams, where it can, off the
+  corners of openings, and weighs sheets against pieces for all surfaces together (one more piece has to save a third of a sheet, our own choice). Offcuts are used again; every cut
+  goes straight through, as when scoring and snapping. Sheets, screws and seams on the buying list come from that layout (counts `boards`, `board-screws`, `board-seams`, `board-joints`).
+  `BOARD_RULES` holds each maker's spacing and gaps with the document they were read in, and says which numbers are ours. Version 28 of the job file added `wallBoard`, `floorBoard`
+  and `boards` (how sheets run on a surface, where its first stud is) to `build`. The layout itself is never kept in the job. `install/boardSheet.ts` draws it for the screen, the installer and MCP.
+- The studs are one spacing apart from the left end of a wall until the first one is typed in. The studs themselves, blocking and plumbing are not counted. Joists and the joints of the subfloor are not known.
 - Our own starting values, said as such on the screen: trowel by tile size, and 1-1/4 in of mortar bed at the drain. Fastener spacing comes from the makers' guides.
 - Which product goes where is our reading of the makers' sheets, not a warranty: the plan points out parts of other makers.
 

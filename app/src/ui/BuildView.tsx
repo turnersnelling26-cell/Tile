@@ -1,7 +1,7 @@
 // The build-up behind the tile: choose what is there and whose system goes on it, see every layer with its product and amount, and put it into the job at once.
 import { useMemo, useState } from 'react';
 import { GROUP_WORDS, workGroups } from '../core/amounts.ts';
-import { assemble, BASE_WORDS, fitDrain, FLOOR_WORDS, GROUT_WORDS, PAN_WORDS, startBuild, SYSTEM_ABOUT, type Line, type Plan } from '../core/assembly.ts';
+import { assemble, BASE_WORDS, BOARDS, fitDrain, FLOOR_WORDS, GROUT_WORDS, PAN_WORDS, startBuild, SYSTEM_ABOUT, type Line, type Plan } from '../core/assembly.ts';
 import { cutFrom, SYSTEMS, type Build, type Group, type Job } from '../core/job.ts';
 import { amountOf, jobTakeoff, type JobTakeoff } from '../core/takeoff.ts';
 import { formatLength } from '../core/units.ts';
@@ -59,6 +59,9 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
   /** Lines that belong to the same surfaces stand together. */
   const parts = [...Map.groupBy(plan.lines, l => /^(tile-mortar|grout|sealant)/.test(l.role) ? 'tile' : l.on.every(g => g === 'floors') ? 'floors' : l.on.every(g => g === 'dry-walls') ? 'dry' : l.on.every(g => g === 'outdoors') ? 'out' : l.on.every(g => g === 'pan' || g === 'curb') ? 'pan' : 'wet')], names: Record<string, string> = { tile: 'Mortar, grout and sealant', floors: 'Floor', dry: 'Dry walls', out: 'Outdoors', pan: 'Shower floor', wet: has('pan') ? 'Shower walls and corners' : 'Wet walls and corners' };
   const pick = (l: Line, key: string) => { const o = l.others.find(x => `${x.product}/${x.item}` === key), rest = build.picks.filter(x => x.role !== l.role); set({ picks: o ? [...rest, { role: l.role, product: o.product, item: o.item }] : rest }); };
+  const boards = Object.entries(BOARDS).map(([id, [name]]) => [id, name] as [string, string]);
+  /** Another board: what was swapped in for the last one goes with it. */
+  const setBoard = (key: 'wallBoard' | 'floorBoard', id: string, roles: RegExp) => { const { [key]: _, ...rest } = build; setBuild({ ...rest, ...id ? { [key]: id } : {}, picks: build.picks.filter(p => !roles.test(p.role)) }); };
   return <div className="build">
     <section aria-label="What is there">
       <button className="bare" onClick={onClose}>← Setting</button>
@@ -70,6 +73,8 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
       {has('pan', 'floors') && <Row label="Floor"><Choice label="Under the floor" value={build.floor} options={options(FLOOR_WORDS)} onChange={floor => set({ floor })} /></Row>}
       {(build.walls === 'studs' && has('wet-walls') || build.dryWalls === 'studs' && has('dry-walls')) && <Row label="Studs, middle to middle"><LengthInput label="Studs apart" units={job.units} min={100} max={1500} value={build.studs} onChange={studs => set({ studs })} /></Row>}
       <h2>How you want it</h2>
+      {(build.walls === 'studs' && has('wet-walls', 'niches', 'seats', 'curb') || build.dryWalls === 'studs' && has('dry-walls')) && <Row label="Board on the studs"><Choice label="Board on the studs" value={build.wallBoard ?? ''} options={[['', ['schluter', 'laticrete'].includes(build.system) && has('wet-walls') ? `${SYSTEM_NAMES[build.system]} foam board` : 'The usual of the system'], ...boards]} onChange={id => setBoard('wallBoard', id, /^wall-board$|^wall-screws$|^dry-wall-/)} /></Row>}
+      {build.floor === 'wood' && has('floors') && <Row label="On the wood floor"><Choice label="On the wood floor" value={build.floorBoard ?? ''} options={[['', build.system === 'mapei' ? 'The usual of the system' : 'Uncoupling mat'], ...boards]} onChange={id => setBoard('floorBoard', id, /^floor-/)} /></Row>}
       {plan.trays && <Row label="Shower floor"><Choice label="Shower floor" value={build.pan} options={options(PAN_WORDS)} onChange={pan => set({ pan })} /></Row>}
       <Row label="Grout"><Choice label="Grout" value={build.grout} options={options(GROUT_WORDS)} onChange={grout => set({ grout })} /></Row>
       <p className="hint">Products and their facts are from the makers’ sheets in the catalog. Which goes where is this app’s reading of them. It does not replace the makers’ instructions, the local code or an inspection.</p>
@@ -86,7 +91,7 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
         <b className="number">{l.skipped ? 'Left out' : amount(l, plan, bought)}</b>
         {l.others.length > 0 && !l.skipped ? <select aria-label={`Swap: ${l.does}`} value="" onChange={e => pick(l, e.target.value)}><option value="" disabled>Swap</option>{build.picks.some(x => x.role === l.role) && <option value="*">Let the app choose</option>}{l.others.map(o => <option key={`${o.product}/${o.item}`} value={`${o.product}/${o.item}`}>{o.name}</option>)}</select> : <span />}
       </div>)}</div>] : []; })}
-      <p className="hint">Amounts are for the whole job with {job.rules.wastePercent}% waste, and follow the drawing after this. A line is rounded up to whole packs by itself. Studs, joists, backing and plumbing are not counted. Seams are counted for whole boards side by side{build.walls === 'studs' ? `, and screws on studs ${formatLength(build.studs, job.units)} apart` : ''}.</p>
+      <p className="hint">Amounts are for the whole job with {job.rules.wastePercent}% waste, and follow the drawing after this. A line is rounded up to whole packs by itself. Studs, joists, backing and plumbing are not counted. Boards, their screws and seams are counted from the sheets laid out under Cutting{build.walls === 'studs' ? `, on studs ${formatLength(build.studs, job.units)} apart` : ''}, without a spare sheet.</p>
     </section>
   </div>;
 }

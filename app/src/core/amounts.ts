@@ -2,6 +2,7 @@
 // they have. Parts that are counted this way follow the drawing: when a wall grows, so does the number of boards on the buying list.
 import { area, bounds, type Point } from './geometry.ts';
 import type { Counts, Group, Job, Part, Surface } from './job.ts';
+import { layBoards } from './boards.ts';
 import { insideOf } from './openings.ts';
 import { roundOf } from './round.ts';
 import { meetings, type Meeting } from './sides.ts';
@@ -16,7 +17,7 @@ const VALVE = 65;
 const flat = (s: Surface) => Math.abs(s.place.tiltDeg) < 45, box = (s: Surface) => { const b = bounds([s.outline]); return [b.x1 - b.x0, b.y1 - b.y0]; };
 const low = (s: Surface) => Math.min(...s.outline.map(p => toRoom(s, p)[2]));
 
-export type Work = { groups: Map<Group, Surface[]>; all: Meeting[] };
+export type Work = { job: Job; groups: Map<Group, Surface[]>; all: Meeting[] };
 /** Every surface that is tiled or gets wet, by what it is for the work behind the tile. Counters and other dry tops are not in it. */
 export function workGroups(job: Job): Work {
   const all = meetings(job), of = new Map<Surface, Group>(), around = (s: Surface, corner: Meeting['corner']) => all.flatMap(m => m.corner !== corner ? [] : m.one.surface === s ? [m.other.surface] : m.other.surface === s ? [m.one.surface] : []);
@@ -33,7 +34,7 @@ export function workGroups(job: Job): Work {
   for (const s of live) if (!of.has(s)) of.set(s, s.outdoors ? 'outdoors' : s.wet ? s.type === 'other' || flat(s) && s.type !== 'floor' ? 'seats' : flat(s) ? 'floors' : 'wet-walls' : flat(s) ? s.type === 'floor' ? 'floors' : 'seats' : 'dry-walls');
   const groups = new Map<Group, Surface[]>();
   for (const s of live) { const g = of.get(s)!; if (g === 'seats' && !s.wet) continue; groups.set(g, [...groups.get(g) ?? [], s]); }
-  return { groups, all };
+  return { job, groups, all };
 }
 export const inGroups = (w: Work, on: readonly Group[]): Surface[] => on.flatMap(g => w.groups.get(g) ?? []);
 
@@ -57,9 +58,11 @@ export function cornerPoints(w: Work, on: Surface[]): { inside: number; outside:
 }
 
 /** What the drawing holds of one thing, in mm², mm, mm³ or pieces, without waste. */
-export function measure(w: Work, { by, on, step }: Pick<Counts, 'by' | 'on' | 'step'>): number {
+export function measure(w: Work, { by, on, step, board }: Pick<Counts, 'by' | 'on' | 'step' | 'board'>): number {
   const here = inGroups(w, on), sum = (f: (s: Surface) => number) => here.reduce((t, s) => t + f(s), 0), corners = () => w.all.filter(m => m.corner === 'inside' && here.includes(m.one.surface) && here.includes(m.other.surface)).reduce((t, m) => t + m.length, 0);
   const pipes = (big: boolean) => here.reduce((n, s) => n + s.openings.filter(o => { const r = roundOf(o); return o.type === 'pipe' && r !== null && r.d > VALVE === big; }).length, 0);
+  const laid = () => layBoards(w.job, w, { on, ...board! });
+  if (by.startsWith('board') && !board) return 0;
   switch (by) {
     case 'area': return sum(s => area(tileable(s)));
     case 'seams': return sum(s => seamsOf(s, step));
@@ -74,11 +77,15 @@ export function measure(w: Work, { by, on, step }: Pick<Counts, 'by' | 'on' | 's
     case 'outside-corners': return cornerPoints(w, here).outside;
     case 'pipes': return pipes(false);
     case 'valves': return pipes(true);
+    case 'boards': return laid().sheets.length;
+    case 'board-screws': return laid().screws;
+    case 'board-seams': return laid().seamLength;
+    case 'board-joints': return laid().seamLength + corners();
     case 'drains': return here.reduce((n, s) => n + s.openings.filter(o => o.type === 'drain').length, 0);
   }
 }
-/** What is cut to fit needs the job's waste; what is a piece in itself does not. */
-const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed']);
+/** What is cut to fit needs the job's waste; what is a piece in itself does not, nor do boards, whose cuts are laid out. */
+const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'board-screws', 'board-seams', 'board-joints']);
 /** Whole packs of it for the drawing as it is now. */
 export function packsFor(job: Job, c: Counts, w = workGroups(job)): number {
   const n = Math.max(0, measure(w, c) * (CUT.has(c.by) ? 1 + job.rules.wastePercent / 100 : 1) - c.less);

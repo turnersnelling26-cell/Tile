@@ -42,8 +42,8 @@ test('a backsplash on bare studs: board, screws and tape are counted as by hand,
 
 test('a floor of 10 x 10 ft, on wood and on concrete, in each system', () => {
   const floor = one('floor', 120, 120), m = plan(floor, { system: 'mapei', floor: 'wood' });
-  assert.equal(product(m, 'floor-board'), 'usg-durock'); assert.equal(buy(m, 'floor-board'), 8); // 110 on 15 sqft
-  assert.equal(buy(m, 'floor-screws'), 2); // 16 x 16 every 8 in = 256 + 10% on boxes of 185
+  assert.equal(product(m, 'floor-board'), 'usg-durock'); assert.equal(buy(m, 'floor-board'), 7); // three rows of 3 ft take two sheets each, and the last row of 1 ft is cut from one more
+  assert.equal(buy(m, 'floor-screws'), 3); // every board has a row along each of its edges: 9 x 6 on a whole one, 387 in all + 10% on boxes of 185
   assert.equal(buy(m, 'floor-tape'), 1); // 3 seams one way and 1 the other = 40 ft + 10%
   assert.ok(buy(m, 'floor-board-mortar') === undefined && m.lines.some(l => l.role === 'floor-mortar'), 'boards on a floor lie in mortar');
   assert.equal(plan(floor, { system: 'mapei', floor: 'concrete' }).lines.some(l => /board|screws/.test(l.role)), false);

@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 27,
+  "schemaVersion": 28,
   "id": "sample-hill-country-shower",
   "name": "Sample: Hill Country shower",
   "client": "",
@@ -201,7 +201,7 @@
       "wet": true,
       "outdoors": false,
       "substrate": "Bare studs, then KERDI-BOARD",
-      "waterproofing": "schluter-kb-12-1220-2440",
+      "waterproofing": null,
       "edges": [
         {
           "opening": null,
@@ -910,7 +910,7 @@
       "wet": true,
       "outdoors": false,
       "substrate": "Bare studs, then KERDI-BOARD",
-      "waterproofing": "schluter-kb-12-1220-2440",
+      "waterproofing": null,
       "edges": [
         {
           "opening": null,
@@ -997,7 +997,7 @@
       "wet": true,
       "outdoors": false,
       "substrate": "Bare studs, then KERDI-BOARD",
-      "waterproofing": "schluter-kb-12-1220-2440",
+      "waterproofing": null,
       "edges": [
         {
           "opening": null,
@@ -1259,7 +1259,7 @@
       "wet": true,
       "outdoors": false,
       "substrate": "Bare studs, then KERDI-BOARD",
-      "waterproofing": "schluter-kb-12-1220-2440",
+      "waterproofing": null,
       "edges": [
         {
           "opening": null,
@@ -1342,7 +1342,7 @@
       "wet": true,
       "outdoors": false,
       "substrate": "Bare studs, then KERDI-BOARD",
-      "waterproofing": "schluter-kb-12-1220-2440",
+      "waterproofing": null,
       "edges": [
         {
           "opening": null,
@@ -1423,7 +1423,7 @@
       "wet": true,
       "outdoors": false,
       "substrate": "Bare studs, then KERDI-BOARD",
-      "waterproofing": "schluter-kb-12-1220-2440",
+      "waterproofing": null,
       "edges": [
         {
           "opening": null,
@@ -1493,7 +1493,7 @@
       "wet": true,
       "outdoors": false,
       "substrate": "Bare studs, then KERDI-BOARD",
-      "waterproofing": "schluter-kb-12-1220-2440",
+      "waterproofing": null,
       "edges": [
         {
           "opening": null,
@@ -1559,7 +1559,7 @@
       "wet": true,
       "outdoors": false,
       "substrate": "Bare studs, then KERDI-BOARD",
-      "waterproofing": "schluter-kb-12-1220-2440",
+      "waterproofing": null,
       "edges": [
         {
           "opening": null,
@@ -2254,54 +2254,6 @@
       ]
     },
     {
-      "id": "schluter-kb-12-1220-2440",
-      "name": "KERDI-BOARD, 1/2 in thick, 48 x 96 in",
-      "maker": "Schluter",
-      "type": "waterproofing",
-      "shape": "none",
-      "size": [
-        0,
-        0
-      ],
-      "point": 0,
-      "thickness": 12.5,
-      "color": "#c9c5bc",
-      "finish": "matte",
-      "variation": 0,
-      "veins": {
-        "amount": 0,
-        "clouds": 0,
-        "spacing": 60,
-        "color": "#8a8d90"
-      },
-      "relief": {
-        "height": 0,
-        "spacing": 40
-      },
-      "wetAreas": "yes",
-      "floors": "unknown",
-      "exterior": "unknown",
-      "dcof": null,
-      "spread": {
-        "size": null,
-        "bow": null
-      },
-      "sheet": null,
-      "clay": null,
-      "grain": "any",
-      "verified": false,
-      "source": "Schluter Illustrated Price List USA (2023-04-01), page 98, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
-      "pack": {
-        "kind": "sheet",
-        "pieces": null,
-        "area": 2972897.28,
-        "litres": null
-      },
-      "price": null,
-      "sku": "KB 12 1220 2440",
-      "product": "schluter-kerdi-board"
-    },
-    {
       "id": "schluter-kerdi-200-5m",
       "name": "KERDI, 1 m wide roll, 54 sq ft",
       "maker": "Schluter",
@@ -2977,6 +2929,44 @@
       ]
     },
     {
+      "id": "wall-board-kb-12-1220-2440",
+      "name": "KERDI-BOARD, 1/2 in thick, 48 x 96 in",
+      "maker": "Schluter",
+      "sku": "KB 12 1220 2440",
+      "product": "schluter-kerdi-board",
+      "count": 4,
+      "unit": "piece",
+      "note": "On the studs, cut as on the board sheets",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 98, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "wall-board",
+      "counts": {
+        "by": "boards",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 1,
+        "step": [
+          0,
+          0
+        ],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [
+            2438.4,
+            1219.2
+          ]
+        }
+      },
+      "dry": [
+        "wet-walls",
+        "niches"
+      ]
+    },
+    {
       "id": "wall-screws-kb-zs-35-gt-32-z-100",
       "name": "KERDI-BOARD-ZT/-ZS washer and screw set, 100 screws and 100 washers",
       "maker": "Schluter",
@@ -2990,24 +2980,31 @@
       "verified": false,
       "role": "wall-screws",
       "counts": {
-        "by": "screws",
+        "by": "board-screws",
         "on": [
           "wet-walls",
           "niches"
         ],
         "per": 100,
         "step": [
-          406.4,
-          304.8
+          0,
+          0
         ],
-        "less": 0
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [
+            2438.4,
+            1219.2
+          ]
+        }
       }
     },
     {
-      "id": "seam-band-keba-100-125-5m",
-      "name": "KERDI-BAND, 5 in x 16 ft 5 in",
+      "id": "seam-band-keba-100-125-10m",
+      "name": "KERDI-BAND, 5 in x 33 ft",
       "maker": "Schluter",
-      "sku": "KEBA 100/125/5M",
+      "sku": "KEBA 100/125/10M",
       "product": "schluter-kerdi-band",
       "count": 1,
       "unit": "roll",
@@ -3017,17 +3014,24 @@
       "verified": false,
       "role": "seam-band",
       "counts": {
-        "by": "seams",
+        "by": "board-seams",
         "on": [
           "wet-walls",
           "niches"
         ],
-        "per": 5000,
+        "per": 10000,
         "step": [
-          1219.2,
-          2438.4
+          0,
+          0
         ],
-        "less": 0
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [
+            2438.4,
+            1219.2
+          ]
+        }
       }
     },
     {
