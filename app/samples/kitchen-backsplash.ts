@@ -2,10 +2,11 @@
 // `node samples/kitchen-backsplash.ts` rewrites kitchen-backsplash.json. All sizes are made up for the sample.
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { writeJob, type Job, type Material } from '../src/core/job.ts';
+import { writeJob, type Job, type Thing } from '../src/core/job.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
+import { PRESETS } from '../src/core/things.ts';
 import { parseArea, parseLength, tidy } from '../src/core/units.ts';
-import { addSetting, addTrim } from './setting.ts';
+import { addSetting, addTrim, sell } from './setting.ts';
 import type { Ring } from '../src/core/geometry.ts';
 
 const len = (text: string): number => {
@@ -52,14 +53,10 @@ export function backsplash(): Job {
   accent.origin = [len('60'), len('15')];
   job.layers = [field, accent, { ...newField('window-field', 'White running bond', 'window-wall'), grout: 'grout-grey' }];
   // Packs and prices so the buying list has something to add up. No real product or shop.
-  const sold = (id: string, pack: Partial<Material['pack']>, amount: number, per: NonNullable<Material['price']>['per']) => {
-    const m = job.materials.find(x => x.id === id)!;
-    Object.assign(m, { pack: { ...m.pack, ...pack }, price: { amount, per }, source: 'Made up for the sample job.' });
-  };
-  sold('white-gloss-3x6', { pieces: 80, area: parseArea('10 sq ft', 'in') }, 6.5, 'sqft');
-  sold('sage-gloss-2x8', { pieces: 50 }, 1.85, 'piece');
-  sold('grout-grey', { litres: 6 }, 24, 'pack');
-  sold('grout-white', { litres: 6 }, 24, 'pack');
+  sell(job, 'white-gloss-3x6', { pieces: 80, area: parseArea('10 sq ft', 'in') }, 6.5, 'sqft');
+  sell(job, 'sage-gloss-2x8', { pieces: 50 }, 1.85, 'piece');
+  sell(job, 'grout-grey', { litres: 6 }, 24, 'pack');
+  sell(job, 'grout-white', { litres: 6 }, 24, 'pack');
   addSetting(job, 'Cement board on studs');
   addTrim(job, 'range-wall', [1]); // the end that no wall covers
   const above = (inches: string) => tidy(len('36') + len(inches));
@@ -68,6 +65,19 @@ export function backsplash(): Job {
     { ...strip, id: 'under-cabinet-left', name: 'Under-cabinet strip, left', at: { x: len('24'), y: len('-6'), z: above('17 1/2') } },
     { ...strip, id: 'under-cabinet-right', name: 'Under-cabinet strip, right', at: { x: len('97'), y: len('-6'), z: above('17 1/2') } },
     { id: 'ceiling', name: 'Ceiling panel', at: { x: len('66'), y: len('-60'), z: len('96') }, size: [600, 600], turnDeg: 0, lumens: 3500, kelvin: 4500 },
+  ];
+  // For the pictures only: what the backsplash runs up to. The tile was laid out first; nothing here changes a cut.
+  const stand = (id: string, name: string, preset: keyof typeof PRESETS, at: [string, string], size: [string, string, string]): Thing => {
+    const { kind, color, finish } = PRESETS[preset];
+    return { id, name, kind, at: { x: len(at[0]), y: 0, z: len(at[1]) }, size: [len(size[0]), len(size[1]), len(size[2])], turnDeg: 0, color, finish };
+  };
+  job.things = [
+    stand('cabinets-left', 'Wall cabinets, left', 'wall-cabinets', ['0', '54'], ['42', '13', '36']),
+    stand('cabinets-right', 'Wall cabinets, right', 'wall-cabinets', ['78', '54 1/4'], ['42', '13', '35 3/4']),
+    stand('hood', 'Range hood', 'hood', ['45', '66'], ['30', '20', '30']),
+    { ...stand('base', 'Base cabinets', 'base-cabinets', ['25 1/2', '0'], ['94 1/2', '24', '34 3/4']), color: '#6f7f78' },
+    // Under the counter along the window wall, turned like that wall.
+    { ...stand('base-window', 'Base cabinets, window', 'base-cabinets', ['0', '0'], ['48', '24', '34 3/4']), at: { x: 0, y: len('-48'), z: 0 }, turnDeg: 90, color: '#6f7f78' },
   ];
   job.views = [
     { id: 'range', name: 'Range, from the left', from: { x: 650, y: -2300, z: 1400 }, to: { x: 1500, y: 0, z: 1230 }, fovDeg: 34 },

@@ -19,6 +19,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `layers` | What is laid on each surface, bottom to top | Field tile, inlay, borders and mosaic built. A mural is an inlay or a mosaic at its size |
 | `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor, space between pieces on a slab, most tile without a movement joint, least wet DCOF, and those for even joints and level faces | Built |
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
+| `things` | Cabinets, a hood, a door, a glass screen or a plain box, for the 3D view and pictures only | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
 | `stock` | Tiles, slabs and offcuts on hand for cutting inlay, each with its own size | Built. Boxes of field tile on hand are planned |
 | `clay` | Tool sizes for making tile from clay: cutter, slab, spares, and the limits for shapes. Shrinkage sits with each material | Built |
@@ -33,7 +34,7 @@ Version 3 added brand, pack and price to materials, wet and outdoors to surfaces
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
-tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile.
+tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`.
 
 ### Units and directions
 
@@ -340,6 +341,9 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - Relief changes how light falls on a face, not its shape: tile edges stay straight, and cuts, lippage and grout take it as flat.
 - Grout set flush is drawn 0.25 mm below the tile faces, because it also lies under the tiles in the scene.
 - A niche whose inside exists as surfaces is drawn from them; otherwise it gets a stand-in. A window pane or firebox with a tiled inside stands at the back of it.
+- **Things in the room** (`things`, `core/things.ts`, `view/things.ts`, "In the room" on the 3D tab) stand with their back to a wall and make a picture readable. They are in no list, sheet or
+  approval, and no tile is cut round them: what tile goes round is an opening. Doors, handles and panels are drawn from the size entered, to our own taste. One that stands against a wall seen from
+  behind is left out with it. Clear glass is drawn as a pane that mirrors a tenth of what falls on it, with solid edges; it does not bend or tint what is behind it.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
 - Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
   RX 6700 XT), the backsplash at 4K takes 15 seconds and the shower 23 with "Clean, fast", the starting choice; "Good" takes about 70 for the backsplash.

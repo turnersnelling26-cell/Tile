@@ -14,6 +14,7 @@ export const keep = (name: string, png: Buffer) => { if (process.env.SCREENSHOTS
 /** The sample, plus one view of each kind of tile that is close enough to see the joints. */
 export function job(): Job {
   const j = backsplash(), [range, side] = j.surfaces;
+  j.things = []; // joints are found by how light they are next to the tile, and glossy tile mirrors the edges of a hood and cabinets
   j.views = [
     { id: 'field', name: 'Field', ...straightOn(side, 1.2) },
     { id: 'accent', name: 'Accent', ...straightOn({ ...range, outline: (j.layers[1] as FieldLayer).region! }, 1.2) },

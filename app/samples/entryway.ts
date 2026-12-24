@@ -6,8 +6,11 @@ import { readBorders } from '../src/core/borderDesign.ts';
 import { readDesigns } from '../src/core/inlayDesign.ts';
 import { writeJob, type FieldLayer, type Job } from '../src/core/job.ts';
 import { LOOKS, newBorder, newField, newInlay, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
-import { inches } from '../src/core/units.ts';
-import { addSetting } from './setting.ts';
+import { newThing } from '../src/core/things.ts';
+import { suggestStarts } from '../src/core/checks.ts';
+import { wallsRound } from '../src/core/spaces.ts';
+import { inches, SQFT_MM2, tidy } from '../src/core/units.ts';
+import { addSetting, sell, sellStones } from './setting.ts';
 
 const inlay = (path: string) => readFileSync(new URL(`../../inlay/${path}`, import.meta.url), 'utf8');
 
@@ -20,7 +23,9 @@ export function entryway(): Job {
   floor.outline = [[0, 0], [n(144), 0], [n(144), n(84)], [n(102), n(84)], [n(102), n(126)], [0, n(126)]];
   job.surfaces = [floor];
 
-  const field: FieldLayer = { ...newField('field', 'Limestone, laid diagonally', floor.id, 'limestone-12x12', 'grout-grey'), pattern: { type: 'grid' }, rotationDeg: 45, origin: [n(60), n(67)] };
+  job.materials.push({ ...newMaterial('tile'), id: 'dark-marble-3x3', name: 'Dark marble 3 x 3', type: 'stone', size: [n(3), n(3)], thickness: n(3 / 8), color: '#5a4336', finish: 'satin', variation: 6, veins: { ...LOOKS.marble.look.veins, amount: 35, color: '#a08a78' } });
+  // Octagons with small dark squares between them: two tiles in one pattern.
+  const field: FieldLayer = { ...newField('field', 'Limestone octagons with dark squares', floor.id, 'limestone-12x12', 'grout-grey'), pattern: { type: 'octagon-dot', others: ['dark-marble-3x3'] } };
   const vine = newBorder('border', 'Vine border', floor.id, readBorders(inlay('borders/borders.json')).find(b => b.id === 'flower-vine')!, job.materials, 'grout-grey');
   job.materials.push(...vine.materials);
   vine.layer.inset = n(6);
@@ -33,10 +38,30 @@ export function entryway(): Job {
   for (const m of job.materials) if (m.id.startsWith('stone-')) m.size = [n(24), n(24)];
   job.layers = [field, vine.layer, art.layer];
 
+  const start = suggestStarts(job, field)[0];
+  field.origin = start.origin.map(tidy) as FieldLayer['origin']; // the fewest narrow cuts, as the app suggests it
+
+  // Painted walls, a front door behind the camera, another in the back wall, and baseboards: for the pictures.
+  const walls = wallsRound(job, floor, n(96)).map(w => ({ ...w, color: '#cfd0c6' }));
+  job.surfaces = [floor, ...walls];
   addSetting(job, 'Concrete slab');
-  job.lighting = { ...job.lighting, daylight: 700, daylightFromDeg: -90, brightness: 1.5, lamps: [{ id: 'hall', name: 'Hall light', at: { x: n(54), y: n(54), z: n(100) }, size: [500, 500], turnDeg: 0, lumens: 3000, kelvin: 4000 }] };
+  // Packs and prices so the buying list has something to add up. No real product or shop.
+  sell(job, 'limestone-12x12', { pieces: 10, area: 10 * SQFT_MM2 }, 9.5, 'sqft'); sell(job, 'dark-marble-3x3', { pieces: 32 }, 1.4, 'piece'); sell(job, 'grout-grey', { litres: 6 }, 24, 'pack'); sellStones(job);
+  const back = walls.find(w => w.place.y === n(126) && w.place.turnDeg === 0)!, door = newThing(job, 'door', back);
+  door.at.z = n(3 / 8);
+  job.things = [door];
+  for (const w of walls) {
+    const board = newThing(job, 'baseboard', w);
+    if (w.place.x === n(102) && w.place.turnDeg === -90) board.size[0] += board.size[1]; // round the corner of the closet
+    if (w !== back) { job.things.push(board); continue; }
+    const side = door.at.x - board.at.x; // on both sides of the door
+    job.things.push({ ...board, size: [side, board.size[1], board.size[2]] });
+    const right = newThing(job, 'baseboard', w);
+    job.things.push({ ...right, at: { ...right.at, x: door.at.x + door.size[0] }, size: [board.size[0] - side - door.size[0], board.size[1], board.size[2]] });
+  }
+  job.lighting = { ...job.lighting, daylight: 350, daylightFromDeg: -90, brightness: 1.35, lamps: [{ id: 'hall', name: 'Hall light', at: { x: n(54), y: n(54), z: n(100) }, size: [500, 500], turnDeg: 0, lumens: 2600, kelvin: 4000 }] };
   job.views = [
-    { id: 'door', name: 'From the front door', from: { x: 1370, y: -1500, z: 1650 }, to: { x: 1500, y: 1350, z: 0 }, fovDeg: 55 },
+    { id: 'door', name: 'From the front door', from: { x: 1500, y: -900, z: 1650 }, to: { x: 1700, y: 1500, z: 250 }, fovDeg: 58 },
     { id: 'corner', name: 'Closet corner', from: { x: 1900, y: 700, z: 1300 }, to: { x: 2650, y: 2050, z: 0 }, fovDeg: 45 },
   ];
   return job;

@@ -8,6 +8,7 @@ import { LiveView } from '../view/live.ts';
 import { keptPicture } from '../view/keep.ts';
 import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
+import ThingsPart from './ThingsPart.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 const SIZES = [['1920x1080', 'Full HD, 1920 × 1080'], ['3840x2160', '4K, 3840 × 2160'], ['2160x2700', 'Portrait, 2160 × 2700'], ['own', 'Another size']] as const;
@@ -27,7 +28,7 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
     view.look(wholeRoom(job, view.aspect));
     return () => { view.close(); live.current = null; stop.current?.abort(); };
   }, []);
-  useEffect(() => { setFailed(live.current!.show(job, walls)); }, [job.surfaces, job.materials, job.layers, job.lighting, walls]);
+  useEffect(() => { setFailed(live.current!.show(job, walls)); }, [job.surfaces, job.materials, job.layers, job.lighting, job.things, walls]);
   const url = still?.state === 'done' ? still.url : '';
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
@@ -106,6 +107,7 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
         <button onClick={addLamp}>Add light</button>
         <p className="hint">Lights shine straight down. The live view has no shadows; pictures do.</p>
       </details>
+      <ThingsPart job={job} surface={surface} onEdit={onEdit} />
       <details><summary>Realistic picture</summary>
         <Row label="Size"><select aria-label="Picture size" value={size} onChange={e => setSize(e.target.value)}>{SIZES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Row>
         {size === 'own' && <>

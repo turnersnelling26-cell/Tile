@@ -3,9 +3,9 @@
 import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
-import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
+import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -239,6 +239,11 @@ const lighting = obj({
   lamps: list(obj({ id, name: str(), at: place3, size: pair(num(1, 10000)), turnDeg: num(-360, 360), lumens: num(0, 1e6), kelvin: num(1700, 20000) })),
 });
 
+/** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
+ *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
+const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
+  color, finish: oneOf('gloss', 'satin', 'matte', 'textured') });
+
 /** A calendar day where the user is, such as 2026-12-23. */
 const day = str(/^\d{4}-\d\d-\d\d$/);
 /** Made by `fingerprint` in marks.ts. */
@@ -328,7 +333,7 @@ const jobShape = obj({
   surfaces: list(surface), materials: list(material), layers: list(layer),
   stock: list(stock),
   clay: tooling,
-  views: list(view), lighting,
+  views: list(view), lighting, things: list(thing),
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
@@ -366,6 +371,7 @@ export const isTile = (m: Material): boolean => m.type === 'tile' || m.type === 
 /** Everything a job uses on a surface besides its tile and grout, by id. */
 export const settingOf = (job: Job, s: Surface): string[] => [...new Set([s.waterproofing, ...job.layers.filter(l => l.surface === s.id).flatMap(l => [l.mortar, l.type === 'field' && l.trim ? l.trim.strip : null]), ...s.movementJoints.map(j => j.sealant), ...s.edges.flatMap(e => [e.sealant, ...e.strips])].filter(id => id !== null))];
 export type View = Infer<typeof view>;
+export type Thing = Infer<typeof thing>;
 export type Picture = Infer<typeof picture>;
 export type Approval = Infer<typeof approval>;
 export type Site = Infer<typeof site>;
@@ -434,8 +440,9 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].includes(from)) return data;
-  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING) };
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(from)) return data;
+  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: [] };
+  if (from === 15) return d; // version 16 added the things in the room
   d.layers = add(d.layers, l => l.type === 'field' ? { mix: null, soldAs: null, swaps: [] } : {}); // version 15
   if (from === 14) return d;
   d.rules = { ...d.rules, ...FLAT_RULES }; d.site = { ...d.site, level: [], photos: [] };
@@ -486,6 +493,7 @@ export function checkJob(data: unknown): Job {
   unique(job.layers, 'layers');
   unique(job.views, 'views');
   unique(job.lighting.lamps, 'lamps');
+  unique(job.things, 'things');
   const typed = (id: string | null, type: Material['type'], where: string) => {
     const m = job.materials.find(x => x.id === id);
     if (id !== null && !m) throw new FormatError(`${where}: there is no material "${id}"`);

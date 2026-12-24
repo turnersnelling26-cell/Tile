@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 15,
+  "schemaVersion": 16,
   "id": "sample-mosaic-panel",
   "name": "Sample: mosaic panel",
   "client": "",
@@ -16129,6 +16129,7 @@
     "whiteBalance": 5500,
     "lamps": []
   },
+  "things": [],
   "pictures": [],
   "offer": {
     "intro": "",

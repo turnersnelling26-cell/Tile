@@ -11,6 +11,14 @@ const make = (type: 'mortar' | 'sealant' | 'waterproofing' | 'strip', id: string
   return { ...m, id, name, pack: { ...m.pack, ...pack }, price: { amount, per: 'pack' }, source, ...more };
 };
 
+/** What a pack of a material holds and costs. */
+export function sell(job: Job, id: string, pack: Partial<Material['pack']>, amount: number, per: NonNullable<Material['price']>['per']): void {
+  const m = job.materials.find(x => x.id === id)!;
+  Object.assign(m, { pack: { ...m.pack, ...pack }, price: { amount, per }, source });
+}
+/** Prices for the stones of an inlay, all sold by the 24 x 24 in tile. */
+export const sellStones = (job: Job): void => job.materials.filter(m => m.id.startsWith('stone-')).forEach((m, i) => sell(job, m.id, { pieces: 1 }, 48 + 6 * (i % 5), 'pack'));
+
 /** Beds all tile, waterproofs what gets wet, seals every corner, and adds a trim material to use. */
 export function addSetting(job: Job, substrate: string): void {
   job.materials.push(make('mortar', 'sample-mortar', 'Tile mortar', { area: 60 * SQFT_MM2 }, 32), make('sealant', 'sample-sealant', 'Matching sealant', { litres: 0.3 }, 14),

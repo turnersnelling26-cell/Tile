@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 15,
+  "schemaVersion": 16,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -1151,14 +1151,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
-        "area": null,
+        "pieces": 8,
+        "area": 1486448.6400000001,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 5.5,
+        "per": "sqft"
+      }
     },
     {
       "id": "sand-matte-12x12",
@@ -1246,14 +1249,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 12,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 11,
+        "per": "piece"
+      }
     },
     {
       "id": "marble-1x2",
@@ -1381,14 +1387,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "bag",
         "pieces": null,
         "area": null,
-        "litres": null
+        "litres": 6
       },
-      "price": null
+      "price": {
+        "amount": 24,
+        "per": "pack"
+      }
     },
     {
       "id": "grout-charcoal",
@@ -1426,14 +1435,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "bag",
         "pieces": null,
         "area": null,
-        "litres": null
+        "litres": 6
       },
-      "price": null
+      "price": {
+        "amount": 24,
+        "per": "pack"
+      }
     },
     {
       "id": "marble-look-12x24",
@@ -1471,14 +1483,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
-        "area": null,
+        "pieces": 6,
+        "area": 1114836.48,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 14,
+        "per": "sqft"
+      }
     },
     {
       "id": "sample-mortar",
@@ -2161,6 +2176,26 @@
       }
     ]
   },
+  "things": [
+    {
+      "id": "glass-screen",
+      "name": "Glass screen",
+      "kind": "glass",
+      "at": {
+        "x": 914.4,
+        "y": -1066.8,
+        "z": 0
+      },
+      "size": [
+        762,
+        9.525,
+        1981.2
+      ],
+      "turnDeg": 0,
+      "color": "#7fa396",
+      "finish": "gloss"
+    }
+  ],
   "pictures": [],
   "offer": {
     "intro": "",

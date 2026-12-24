@@ -28,6 +28,9 @@ export const list = <T>(check: Check<T>, min = 0): Check<T[]> => (v, path) =>
 export const pair = <T>(check: Check<T>): Check<[T, T]> => (v, path) =>
   Array.isArray(v) && v.length === 2 ? [check(v[0], `${path}[0]`), check(v[1], `${path}[1]`)] : fail(path, 'must be a pair');
 
+export const triple = <T>(check: Check<T>): Check<[T, T, T]> => (v, path) =>
+  Array.isArray(v) && v.length === 3 ? [check(v[0], `${path}[0]`), check(v[1], `${path}[1]`), check(v[2], `${path}[2]`)] : fail(path, 'must be three numbers');
+
 /** `extra` holds the fields that may be left out. */
 export const obj = <S extends Record<string, Check<unknown>>, O extends Record<string, Check<unknown>> = {}>(shape: S, extra: O = {} as O): Check<{ [K in keyof S]: Infer<S[K]> } & { [K in keyof O]?: Infer<O[K]> }> => (v, path) => {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return fail(path, 'must be an object');

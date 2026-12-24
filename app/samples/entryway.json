@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 15,
+  "schemaVersion": 16,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -124,6 +124,234 @@
           "laps": null
         }
       ],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-1",
+      "name": "Entry floor, wall 1",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          3657.6,
+          0
+        ],
+        [
+          3657.6,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 3657.6,
+        "y": 0,
+        "z": 0,
+        "turnDeg": 180,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-2",
+      "name": "Entry floor, wall 2",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          2133.6,
+          0
+        ],
+        [
+          2133.6,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 3657.6,
+        "y": 2133.6,
+        "z": 0,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-3",
+      "name": "Entry floor, wall 3",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1066.8,
+          0
+        ],
+        [
+          1066.8,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 2590.8,
+        "y": 2133.6,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-4",
+      "name": "Entry floor, wall 4",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1066.8,
+          0
+        ],
+        [
+          1066.8,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 2590.8,
+        "y": 3200.4,
+        "z": 0,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-5",
+      "name": "Entry floor, wall 5",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          2590.8,
+          0
+        ],
+        [
+          2590.8,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": 3200.4,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-6",
+      "name": "Entry floor, wall 6",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          3200.4,
+          0
+        ],
+        [
+          3200.4,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "turnDeg": 90,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
       "movementJoints": []
     }
   ],
@@ -479,14 +707,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "bag",
         "pieces": null,
         "area": null,
-        "litres": null
+        "litres": 6
       },
-      "price": null
+      "price": {
+        "amount": 24,
+        "per": "pack"
+      }
     },
     {
       "id": "grout-charcoal",
@@ -569,14 +800,65 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 10,
+        "area": 929030.4000000001,
+        "litres": null
+      },
+      "price": {
+        "amount": 9.5,
+        "per": "sqft"
+      }
+    },
+    {
+      "id": "dark-marble-3x3",
+      "name": "Dark marble 3 x 3",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        76.2,
+        76.2
+      ],
+      "thickness": 9.525,
+      "color": "#5a4336",
+      "finish": "satin",
+      "variation": 6,
+      "veins": {
+        "amount": 35,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#a08a78"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 32,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 1.4,
+        "per": "piece"
+      }
     },
     {
       "id": "stone-bardiglio",
@@ -614,14 +896,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 48,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-verde",
@@ -659,14 +944,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 54,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-sage",
@@ -704,14 +992,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 60,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-emperador",
@@ -749,14 +1040,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 66,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-thassos",
@@ -794,14 +1088,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 72,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-onyx",
@@ -839,14 +1136,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 48,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-rosa",
@@ -884,14 +1184,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 54,
+        "per": "pack"
+      }
     },
     {
       "id": "sample-mortar",
@@ -1042,7 +1345,7 @@
     {
       "type": "field",
       "id": "field",
-      "name": "Limestone, laid diagonally",
+      "name": "Limestone octagons with dark squares",
       "surface": "entry-floor",
       "region": null,
       "material": "limestone-12x12",
@@ -1050,17 +1353,20 @@
       "mortar": "sample-mortar",
       "bed": 3.175,
       "pattern": {
-        "type": "grid"
+        "type": "octagon-dot",
+        "others": [
+          "dark-marble-3x3"
+        ]
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        1524,
-        1701.8
+        1830.3875,
+        1601.7875
       ],
-      "rotationDeg": 45,
+      "rotationDeg": 0,
       "mix": null,
       "soldAs": null,
       "swaps": []
@@ -1920,16 +2226,16 @@
       "id": "door",
       "name": "From the front door",
       "from": {
-        "x": 1370,
-        "y": -1500,
+        "x": 1500,
+        "y": -900,
         "z": 1650
       },
       "to": {
-        "x": 1500,
-        "y": 1350,
-        "z": 0
+        "x": 1700,
+        "y": 1500,
+        "z": 250
       },
-      "fovDeg": 55
+      "fovDeg": 58
     },
     {
       "id": "corner",
@@ -1948,9 +2254,9 @@
     }
   ],
   "lighting": {
-    "daylight": 700,
+    "daylight": 350,
     "daylightFromDeg": -90,
-    "brightness": 1.5,
+    "brightness": 1.35,
     "whiteBalance": 5500,
     "lamps": [
       {
@@ -1966,11 +2272,157 @@
           500
         ],
         "turnDeg": 0,
-        "lumens": 3000,
+        "lumens": 2600,
         "kelvin": 4000
       }
     ]
   },
+  "things": [
+    {
+      "id": "door",
+      "name": "Door",
+      "kind": "door",
+      "at": {
+        "x": 838.2,
+        "y": 3200.4,
+        "z": 9.525
+      },
+      "size": [
+        914.4,
+        19.05,
+        2082.8
+      ],
+      "turnDeg": 0,
+      "color": "#f2f0ea",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 3657.6,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        3657.6,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 180,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-2",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 3657.6,
+        "y": 2133.6,
+        "z": 0
+      },
+      "size": [
+        2133.6,
+        15.875,
+        139.7
+      ],
+      "turnDeg": -90,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-3",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 2590.8,
+        "y": 2133.6,
+        "z": 0
+      },
+      "size": [
+        1066.8,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 0,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-4",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 2590.8,
+        "y": 3200.4,
+        "z": 0
+      },
+      "size": [
+        1082.675,
+        15.875,
+        139.7
+      ],
+      "turnDeg": -90,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-5",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 0,
+        "y": 3200.4,
+        "z": 0
+      },
+      "size": [
+        838.2,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 0,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-6",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 1752.6,
+        "y": 3200.4,
+        "z": 0
+      },
+      "size": [
+        838.2000000000002,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 0,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-7",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        3200.4,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 90,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    }
+  ],
   "pictures": [],
   "offer": {
     "intro": "",

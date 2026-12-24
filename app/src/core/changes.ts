@@ -1,6 +1,7 @@
 // Says in words what differs between two versions of a job: for the change history, and for what changed since an approval.
 import { bounds, type Ring } from './geometry.ts';
-import { newRecords, type Job, type Layer, type Material, type Mix } from './job.ts';
+import { newRecords, type Job, type Layer, type Material, type Mix, type Thing } from './job.ts';
+import { KINDS } from './things.ts';
 import { formatLength } from './units.ts';
 import { KIND_WORDS, money, perWords } from './words.ts';
 
@@ -48,6 +49,7 @@ const TOOLING: Fields = {
   bit: ['bit', len], spares: ['spare tiles', percent], least: ['name tiles narrower than', len], longest: ['name tiles longer than', len], slender: ['name tiles longer for their width than', plain],
 };
 const STOCK: Fields = { name: ['name', text], material: ['material', material], size: ['size', size], count: ['how many', plain] };
+const THING: Fields = { name: ['name', text], kind: ['kind', v => KINDS[v as Thing['kind']]], at: ['place'], size: ['size', (v, job) => v.map((n: number) => len(n, job)).join(' × ')], turnDeg: ['turned', degrees], color: ['color', plain], finish: ['finish', plain] };
 const JOB: Fields = { name: ['name', text], client: ['client', text], notes: ['notes'], units: ['units', plain], currency: ['currency', plain] };
 const OFFER: Fields = { intro: ['introduction'], showPrice: ['shows the price', yes], materials: ['includes materials', yes], markupPercent: ['added to materials', percent], lines: ['lines of the price'] };
 
@@ -90,6 +92,7 @@ export function describeChanges(before: Job, after: Job): string[] {
   fields('Limits', before.rules, after.rules, RULES);
   lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));
   if (!same(before.lighting, after.lighting)) out.push('Light in the 3D view: changed');
+  lists(before.things, after.things, t => `In the room, ${t.name}`, (x, y) => fields(`In the room, ${y.name}`, x, y, THING));
   lists(before.pictures, after.pictures, p => `Picture ${p.name}`, (_, y) => out.push(`Picture ${y.name}: made again`));
   fields('Presentation', before.offer, after.offer, OFFER);
   lists(before.approvals.map(a => ({ ...a, name: a.by })), after.approvals.map(a => ({ ...a, name: a.by })), a => `Approval by ${a.name}, ${a.on}`, (_, y) => out.push(`Approval by ${y.name}: changed`));

@@ -53,7 +53,7 @@ export function sceneMark(job: Job): string {
   // Fields that say nothing are left out, so that pictures from before there were such fields stay up to date. How tile is bought does not show.
   const layers = job.layers.map(({ name: _, ...l }) => l.type !== 'field' ? l : { ...l, trim: l.trim ?? undefined, mix: l.mix ?? undefined, swaps: l.swaps.length ? l.swaps : undefined, soldAs: undefined }), named = JSON.stringify(layers);
   return fingerprint(JSON.stringify([surfaces, named, job.materials.filter(m => named.includes(`"${m.id}"`)).map(({ name: _, maker: __, ...look }) => [look.id, look.shape, look.size, look.thickness, look.color, look.finish, look.variation, look.veins, look.relief]),
-    { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }]));
+    { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }, ...job.things.length ? [job.things.map(({ name: _, id: __, ...t }) => t)] : []]));
 }
 
 export type Standing = { surface: string; name: string; /** new: laid after the approval, or not part of it. broken: it cannot be laid out now. */ state: 'same' | 'changed' | 'gone' | 'new' | 'broken' };

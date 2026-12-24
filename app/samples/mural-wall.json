@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 15,
+  "schemaVersion": 16,
   "id": "sample-mural-wall",
   "name": "Sample: mural wall",
   "client": "",
@@ -416,14 +416,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "bag",
         "pieces": null,
         "area": null,
-        "litres": null
+        "litres": 6
       },
-      "price": null
+      "price": {
+        "amount": 24,
+        "per": "pack"
+      }
     },
     {
       "id": "grout-charcoal",
@@ -506,14 +509,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
-        "area": null,
+        "pieces": 33,
+        "area": 1021933.4400000001,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 7.25,
+        "per": "sqft"
+      }
     },
     {
       "id": "stone-bardiglio",
@@ -551,14 +557,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 48,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-travertine",
@@ -596,14 +605,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 54,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-thassos",
@@ -641,14 +653,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 60,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-crema",
@@ -686,14 +701,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 66,
+        "per": "pack"
+      }
     },
     {
       "id": "stone-emperador",
@@ -731,14 +749,17 @@
       "clay": null,
       "grain": "any",
       "verified": false,
-      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "source": "Made up for the sample job.",
       "pack": {
         "kind": "box",
-        "pieces": null,
+        "pieces": 1,
         "area": null,
         "litres": null
       },
-      "price": null
+      "price": {
+        "amount": 72,
+        "per": "pack"
+      }
     },
     {
       "id": "sample-mortar",
@@ -18357,6 +18378,7 @@
       }
     ]
   },
+  "things": [],
   "pictures": [],
   "offer": {
     "intro": "",

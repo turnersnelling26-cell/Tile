@@ -10,6 +10,8 @@ import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, windowGlow } from './light.ts';
 import { COARSE, hash, randoms, slabOf, type Skin, type Slab } from './slab.ts';
 import { solids, type Solid } from './solid.ts';
+import { partsOf } from './things.ts';
+import { backOf } from '../core/things.ts';
 
 /** How shiny each finish is: 0 is a mirror, 1 is chalk. For pictures, not a measured value. */
 const ROUGHNESS: Record<Material['finish'], number> = { gloss: 0.06, satin: 0.35, matte: 0.75, textured: 0.95 };
@@ -198,6 +200,12 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     put('floor', solids(flat([poly(rect(b.x0 - 4000, b.y0 - 4000, b.x1 - b.x0 + 8000, b.y1 - b.y0 + 8000))]), -10, 0), plain('#9b948a', 0.8), placement(floor));
   }
 
+  for (const t of job.things) {
+    const at = placement(backOf(t));
+    for (const { name, geometry, metal, clear } of partsOf(t)) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: '#8d9092', roughness: 0.3, metalness: 1 })
+      : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.1, transparent: true }) : plain(t.color, ROUGHNESS[t.finish]), at);
+  }
+
   const sky = daylight(job.lighting);
   textures.push(sky);
   scene.environment = scene.background = sky;
@@ -212,11 +220,19 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
   };
 }
 
-/** Leaves out the walls that are seen from behind, so a room with walls all round can be looked into from outside. */
+/** Stands with its back against a wall, or in an opening of it: within 150 mm of its face, and somewhere along it. */
+function against(s: Surface, t: Job['things'][number]): boolean {
+  const o = toRoom(s, [0, 0]), axes = [toRoom(s, [1, 0]), toRoom(s, [0, 1]), toRoom(s, [0, 0], 1)], back = backOf(t), b = bounds([s.outline]);
+  const [p, q] = [[0, 0], [t.size[0], 0]].map(c => axes.map(a => toRoom(back, c as Point).reduce((sum, v, i) => sum + (v - o[i]) * (a[i] - o[i]), 0)));
+  return [p, q].every(c => Math.abs(c[2]) < 150) && Math.min(p[0], q[0]) < b.x1 && Math.max(p[0], q[0]) > b.x0;
+}
+
+/** Leaves out the walls that are seen from behind, with what stands against them, so a room with walls all round can be looked into from outside. */
 export function openTowards(scene: Scene, job: Job, { x, y, z }: Look['from']): void {
-  const behind = new Set(job.surfaces.filter(s => {
+  const hidden = job.surfaces.filter(s => {
     const o = toRoom(s, s.outline[0]), n = toRoom(s, s.outline[0], 1);
     return s.type === 'wall' && [x, y, z].reduce((t, v, i) => t + (v - o[i]) * (n[i] - o[i]), 0) < -BEHIND.wall;
-  }).map(s => s.id));
+  });
+  const behind = new Set([...hidden.map(s => s.id), ...job.things.filter(t => hidden.some(s => against(s, t))).map(t => `thing:${t.id}`)]);
   for (const o of scene.children) if (o instanceof Mesh) o.visible = !behind.has(o.name.split('/')[0]);
 }

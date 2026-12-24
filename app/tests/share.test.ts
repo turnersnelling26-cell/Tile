@@ -127,7 +127,7 @@ test('changes are told in words, with the old and the new value', () => {
 test('every part of a job file is covered by the history', () => {
   // Changing any top-level part has to give at least one line, so a new part of the format cannot be forgotten here.
   const job = entryway(), other: Partial<Record<keyof Job, unknown>> = {
-    name: 'x', client: 'x', notes: 'x', units: 'mm', currency: '€', rules: { ...job.rules, minPiece: 1 }, surfaces: [], materials: [], layers: [], stock: [{ id: 's', name: 'S' }], clay: { ...job.clay, wall: 2 }, views: [], lighting: { ...job.lighting, daylight: 1 },
+    name: 'x', client: 'x', notes: 'x', units: 'mm', currency: '€', rules: { ...job.rules, minPiece: 1 }, surfaces: [], materials: [], layers: [], stock: [{ id: 's', name: 'S' }], clay: { ...job.clay, wall: 2 }, views: [], lighting: { ...job.lighting, daylight: 1 }, things: [{ id: 't', name: 'T' }],
     pictures: [{ id: 'p', name: 'P' }], offer: { ...job.offer, showPrice: true }, approvals: [{ id: 'a', by: 'B', on: '2026-01-01' }], site: { ...job.site, punch: [{ id: 'x' }] },
   };
   for (const key of Object.keys(job) as (keyof Job)[]) {

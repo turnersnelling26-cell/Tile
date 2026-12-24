@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 15,
+  "schemaVersion": 16,
   "id": "sample-kitchen-backsplash",
   "name": "Sample: kitchen backsplash",
   "client": "",
@@ -1093,6 +1093,98 @@
       }
     ]
   },
+  "things": [
+    {
+      "id": "cabinets-left",
+      "name": "Wall cabinets, left",
+      "kind": "wall-cabinets",
+      "at": {
+        "x": 0,
+        "y": 0,
+        "z": 1371.6
+      },
+      "size": [
+        1066.8,
+        330.2,
+        914.4
+      ],
+      "turnDeg": 0,
+      "color": "#e8e6e0",
+      "finish": "satin"
+    },
+    {
+      "id": "cabinets-right",
+      "name": "Wall cabinets, right",
+      "kind": "wall-cabinets",
+      "at": {
+        "x": 1981.2,
+        "y": 0,
+        "z": 1377.95
+      },
+      "size": [
+        1066.8,
+        330.2,
+        908.05
+      ],
+      "turnDeg": 0,
+      "color": "#e8e6e0",
+      "finish": "satin"
+    },
+    {
+      "id": "hood",
+      "name": "Range hood",
+      "kind": "hood",
+      "at": {
+        "x": 1143,
+        "y": 0,
+        "z": 1676.4
+      },
+      "size": [
+        762,
+        508,
+        762
+      ],
+      "turnDeg": 0,
+      "color": "#b9bcbe",
+      "finish": "satin"
+    },
+    {
+      "id": "base",
+      "name": "Base cabinets",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 647.7,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        2400.3,
+        609.6,
+        882.65
+      ],
+      "turnDeg": 0,
+      "color": "#6f7f78",
+      "finish": "satin"
+    },
+    {
+      "id": "base-window",
+      "name": "Base cabinets, window",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 0,
+        "y": -1219.2,
+        "z": 0
+      },
+      "size": [
+        1219.2,
+        609.6,
+        882.65
+      ],
+      "turnDeg": 90,
+      "color": "#6f7f78",
+      "finish": "satin"
+    }
+  ],
   "pictures": [],
   "offer": {
     "intro": "",
