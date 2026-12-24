@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { formatLength, parseLength, type Units } from '../core/units.ts';
+import { bounds, type Point, type Ring } from '../core/geometry.ts';
+import { formatLength, parseLength, tidy, type Units } from '../core/units.ts';
 
 export const Row = ({ label, children }: { label: string; children: ReactNode }) => <label className="row"><span>{label}</span>{children}</label>;
 
@@ -35,6 +36,30 @@ export const NumberInput = ({ value, onChange, label, min = -360, max = 360, uni
 
 export const TextInput = ({ value, onChange, label }: { value: string; onChange: (s: string) => void; label: string }) =>
   <Typed value={value} label={label} onChange={onChange} show={v => v} read={t => t.trim() || null} />;
+
+/** The corners of an outline, to type. `name` is what the boxes are called: "Corner 1 across". */
+export const Corners = ({ ring, units, name, onChange }: { ring: Ring; units: Units; name: string; onChange: (r: Ring) => void }) =>
+  <ol className="corners">{ring.map((p, i) => {
+    const put = (q: Point) => onChange(ring.map((o, k) => k === i ? q : o));
+    return <li key={i}>
+      <LengthInput label={`${name} ${i + 1} across`} units={units} value={p[0]} onChange={x => put([x, p[1]])} />
+      <LengthInput label={`${name} ${i + 1} up`} units={units} value={p[1]} onChange={y => put([p[0], y])} />
+      <button aria-label={`Remove ${name.toLowerCase()} ${i + 1}`} disabled={ring.length <= 3} onClick={() => onChange(ring.filter((_, k) => k !== i))}>×</button>
+    </li>;
+  })}</ol>;
+
+/** Position and size of an outline of any shape. Changing the size stretches the shape. */
+export function BoxFields({ ring, units, name, onChange }: { ring: Ring; units: Units; name: string; onChange: (r: Ring) => void }) {
+  const b = bounds([ring]), w = tidy(b.x1 - b.x0), h = tidy(b.y1 - b.y0);
+  const move = (x: number, y: number, width: number, height: number) =>
+    onChange(ring.map(([px, py]) => [tidy(x + (px - b.x0) * width / (b.x1 - b.x0)), tidy(y + (py - b.y0) * height / (b.y1 - b.y0))]));
+  return <>
+    <Row label="From left"><LengthInput label={`${name} from left`} units={units} value={b.x0} onChange={v => move(v, b.y0, w, h)} /></Row>
+    <Row label="From bottom"><LengthInput label={`${name} from bottom`} units={units} value={b.y0} onChange={v => move(b.x0, v, w, h)} /></Row>
+    <Row label="Width"><LengthInput label={`${name} width`} units={units} min={1} value={w} onChange={v => move(b.x0, b.y0, v, h)} /></Row>
+    <Row label="Height"><LengthInput label={`${name} height`} units={units} min={1} value={h} onChange={v => move(b.x0, b.y0, w, v)} /></Row>
+  </>;
+}
 
 export function Choice<T extends string>({ value, options, onChange, label }: {
   value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string;

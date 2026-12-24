@@ -1,44 +1,9 @@
-// Drives the real app in the Edge or Chrome installed on this PC. SCREENSHOTS=<folder> keeps pictures of it.
-import test, { after, before } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright-core';
-import { createServer, type ViteDevServer } from 'vite';
-import { readJob, writeJob } from '../src/core/job.ts';
+import { readJob, writeJob, type Layer } from '../src/core/job.ts';
 import { inches } from '../src/core/units.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
-
-let server: ViteDevServer, browser: Browser, url: string;
-before(async () => {
-  server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), logLevel: 'error', server: { port: 0, host: '127.0.0.1' } });
-  await server.listen();
-  url = server.resolvedUrls!.local[0];
-  browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
-});
-after(async () => { await browser?.close(); await server?.close(); });
-
-/** Opens the app. The file pickers, which a script cannot click, hand back a real file in the browser's private storage. */
-async function app(): Promise<Page> {
-  const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
-  page.on('pageerror', e => { throw e; });
-  page.on('dialog', d => d.accept());
-  await page.addInitScript(() => {
-    const file = async (name: string) => (await navigator.storage.getDirectory()).getFileHandle(name, { create: true });
-    const w = window as any;
-    w.pickName = 'job.json';
-    w.showSaveFilePicker = () => file(w.pickName);
-    w.showOpenFilePicker = async () => [await file(w.pickName)];
-    w.stored = async (name: string) => (await (await file(name)).getFile()).text();
-    w.store = async (name: string, text: string) => { const out = await (await file(name)).createWritable(); await out.write(text); await out.close(); };
-  });
-  await page.goto(url);
-  return page;
-}
-const stored = (page: Page, name = 'job.json') => page.evaluate(n => (window as any).stored(n) as Promise<string>, name);
-const type = async (page: Page, label: string, text: string) => { await page.getByLabel(label, { exact: true }).fill(text); await page.keyboard.press('Enter'); };
-const shot = (page: Page, name: string) => process.env.SCREENSHOTS ? page.screenshot({ path: join(process.env.SCREENSHOTS, name + '.png') }) : null;
-const save = async (page: Page) => { await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.getByText('Saved.').waitFor(); };
+import { app, save, shot, stored, type } from './browser.ts';
 
 test('a job entered by hand saves, and reopens identically', async () => {
   const page = await app();
@@ -51,8 +16,8 @@ test('a job entered by hand saves, and reopens identically', async () => {
   await type(page, 'Corner 4 up', '457.2 mm');
   await page.getByRole('button', { name: 'Add opening' }).click();
   await page.locator('summary', { hasText: 'Opening 1' }).click();
-  await type(page, 'From left', '14 1/2');
-  await type(page, 'From bottom', '7');
+  await type(page, 'Opening from left', '14 1/2');
+  await type(page, 'Opening from bottom', '7');
   await page.getByRole('button', { name: 'Add field tile' }).click();
   await page.getByLabel('Pattern', { exact: true }).selectOption('herringbone');
   await type(page, 'Rotation', '45');
@@ -148,4 +113,55 @@ test('a file changed by something else is not overwritten, and a damaged one is 
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.getByText(/could not be opened.*not valid JSON/).waitFor();
+});
+
+test('the herringbone panel of the sample can be entered from scratch', async () => {
+  const want = backsplash(), bare = { ...want, layers: want.layers.filter(l => l.surface !== 'range-wall') };
+  const page = await app();
+  await page.evaluate(t => (window as any).store('job.json', t), writeJob(bare));
+  await page.getByRole('button', { name: 'Open a job file' }).click();
+  // The panel first and the field second, so the order has to be put right too.
+  await page.getByRole('button', { name: 'Add field tile' }).click();
+  await page.getByLabel('Covers').selectOption('part');
+  await type(page, 'Area from left', '45');
+  await type(page, 'Area from bottom', '3');
+  await type(page, 'Area width', '30');
+  await type(page, 'Area height', '24');
+  await page.getByLabel('Pattern', { exact: true }).selectOption('herringbone');
+  await page.getByLabel('Tile', { exact: true }).selectOption('sage-gloss-2x8');
+  await type(page, 'Start across', '60');
+  await type(page, 'Start up', '15');
+  await type(page, 'Rotation', '45');
+  await page.getByRole('button', { name: 'Add field tile' }).click();
+  const last = (label: string) => page.getByLabel(label, { exact: true }).last();
+  await last('Covers').selectOption('all');
+  await page.getByText(/Field tile 1 has nowhere to go/).waitFor();
+  await last('Grout').selectOption('grout-grey');
+  await last('Start across').fill('60');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Send back' }).last().click();
+  assert.equal(await page.getByText(/nowhere to go/).count(), 0);
+  await shot(page, 'panel');
+  await save(page);
+  const plain = (layers: Layer[]) => layers.filter(l => l.surface === 'range-wall').map(({ id, name, ...rest }) => rest);
+  assert.deepEqual(plain(readJob(await stored(page)).layers), plain(want.layers));
+});
+
+test('an area can be drawn on the surface, and one that crosses itself is reported', async () => {
+  const page = await app();
+  await page.getByRole('button', { name: /sample/ }).click();
+  const before = await page.locator('path.outline').getAttribute('d');
+  await page.getByRole('button', { name: 'Draw the area' }).click();
+  const box = (await page.locator('svg.drawing').boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+  for (const [dx, dy] of [[-90, 60], [90, 60], [0, -40], [-90, 60]]) await page.mouse.click(x + dx, y + dy);
+  await page.locator('summary', { hasText: 'Corners of the area' }).click();
+  assert.equal(await page.locator('.area .corners li').count(), 3);
+  await shot(page, 'traced');
+  await page.locator('path.tiles').nth(1).waitFor({ state: 'attached' });
+  assert.equal(await page.locator('path.outline').getAttribute('d'), before); // drawing did not move the wall
+  await page.getByRole('button', { name: 'Undo' }).click();
+  assert.equal(await page.locator('.area .corners li').count(), 4);
+  await type(page, 'Area corner 1 across', '80');
+  await type(page, 'Area corner 1 up', '10');
+  await page.getByText(/its area crosses itself/).waitFor();
 });

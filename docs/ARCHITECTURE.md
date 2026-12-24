@@ -18,12 +18,13 @@ fingerprint of the pieces at that moment, so a later change shows up as "changed
 | `materials` | Tile, stone, glass, grout: real size, thickness, color, finish, suitability, source | Basic version built |
 | `layers` | What is laid on each surface, bottom to top | Field tile built; `mosaic`, `inlay` and `mural` are new layer types |
 | `rules` | The user's own limits: narrowest cut, waste allowance | Built |
-| `views`, `lights` | Saved cameras and room lighting | Planned |
+| `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `prices`, `stock` | Prices the user enters, slabs and boxes on hand | Planned |
 | `approvals`, `asBuilt` | Sign-offs, punch list, measured results | Planned |
 
 `app/src/core/job.ts` is the definition. It refuses fields it does not know instead of dropping them, so a job is never
-saved back with something missing. To change the format, raise `SCHEMA_VERSION` and convert older files when they are read.
+saved back with something missing. To change the format, raise `SCHEMA_VERSION`, convert older files in `upgrade`, and
+keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 
 ### Units and directions
 
@@ -48,8 +49,8 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`. Shower pans, niches and benches will be builders that produce ordinary surfaces | Flat surfaces built |
 | 2. Materials | `core/starter.ts` now; `core/library.ts` for the editable library | Placeholders only |
 | 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/mosaic.ts`, `core/mural.ts` | Field tile built |
-| 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom` | Planned |
-| 5. Render it | `view/render.ts` path-traces that same scene, so tile positions cannot differ | Planned |
+| 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
+| 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built; no veining or surface relief yet |
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts and starting points built |
 | 7. Buy it | `core/takeoff.ts` | Tile count and grout volume built |
 | 8. Make it | `make/` for cut lists, DXF, nesting and labels; `fabrication/` for ceramic tooling | Python side built, not connected |
@@ -60,7 +61,7 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 
 ## Stack
 
-TypeScript, React and Vite, with three.js to come for steps 4 and 5. Clipper does the polygon work; it is the same library
+TypeScript, React and Vite, with three.js for steps 4 and 5. Clipper does the polygon work; it is the same library
 the inlay engine uses. No accounts, no paid services, nothing loaded from the internet while running.
 
 **Saving.** The app opens and saves job files through the browser's own file picker, straight to the file the user chose.
@@ -70,6 +71,19 @@ instead. There is no server, so there is also no job list and no automatic histo
 **Calling Python.** A web page cannot start a Python program, so step 8 needs a small server on this PC. It is not built:
 Autopilot's safety guard stopped the first attempt, and the owner has to decide (see the questions list). Until then
 `fabrication/` works from its command line, on files the app exports.
+
+## The 3D scene
+
+- The scene is in metres with y up, as three.js expects. `toScene` in `view/camera.ts` is the only conversion.
+- `view/scene.ts` needs no browser, so tests measure its solids against the drawing's pieces and areas. Browser tests then
+  check that joints and tiles appear at the right pixels, in both the live view and a finished picture.
+- **Drawn, not recorded:** wall and counter thickness, eased tile edges, outlet plates, the window pane, the plain walls and
+  floor around the job, and sealant in the grout's color. They only make the picture readable. Never take a size from them.
+- Tile backs all sit on the surface, so tiles of different thickness show a step. An installer would normally bed them flush.
+- Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
+- Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
+  RX 6700 XT), the sample at 4K and "Good" takes about 70 seconds.
+- `three`, `three-mesh-bvh` and `three-gpu-pathtracer` have exact versions, as the path tracer's authors advise. Upgrade them together.
 
 ## Connecting the older projects
 

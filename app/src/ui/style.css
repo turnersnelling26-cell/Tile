@@ -34,3 +34,16 @@ details { border-top: 1px solid var(--line); padding: 7px 0; } summary { cursor:
 .corner { fill: #fff; stroke: var(--accent); cursor: move; } .dimension { fill: var(--ink); text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
 .narrow { fill: #d9482b88; stroke: var(--bad); fill-rule: evenodd; pointer-events: none; } .buy { margin: 0 0 6px; }
 .starts { margin: 6px 0; } .starts button { width: 100%; text-align: left; margin-bottom: 4px; } .starts span { display: block; color: var(--soft); font-size: 12px; }
+.stage nav { display: flex; gap: 6px; padding: 8px 14px; background: var(--paper); border-bottom: 1px solid var(--line); }
+input[type=color] { padding: 2px; height: 30px; width: 100%; }
+.room { flex: 1; min-height: 0; position: relative; } .live { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.views { position: absolute; top: 10px; left: 12px; right: 270px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .views form, .saved { display: flex; } .views form input { width: 130px; }
+.saved button:first-child, .views form input { border-radius: 5px 0 0 5px; border-right: 0; } .saved button:last-child, .views form button { border-radius: 0 5px 5px 0; }
+.check { background: var(--paper); padding: 4px 9px; border-radius: 5px; border: 1px solid var(--line); }
+.panels { position: absolute; top: 10px; right: 12px; width: 246px; max-height: calc(100% - 20px); overflow-y: auto; padding: 0 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; } .panels > details:first-child { border: 0; }
+.note { position: absolute; left: 12px; bottom: 8px; margin: 0; padding: 4px 9px; background: var(--paper); border-radius: 5px; }
+.still { position: absolute; inset: 0; background: #1f2426; display: flex; flex-direction: column; } .still[hidden], .paper[hidden] { display: none; }
+.paper { flex: 1; min-height: 0; display: grid; } .paper canvas, .still img { min-height: 0; flex: 1; width: 100%; height: 100%; object-fit: contain; }
+.still p { margin: 0; padding: 8px 14px; background: var(--paper); display: flex; gap: 10px; align-items: center; }
+a.button { background: var(--accent); color: #fff; border-radius: 5px; padding: 5px 10px; text-decoration: none; }
+.behind { pointer-events: none; opacity: .55; } .area { border-left: 2px solid var(--line); padding-left: 8px; margin-bottom: 8px; } .area details { border: 0; } .order { display: flex; gap: 4px; } .order button { padding: 4px 6px; }

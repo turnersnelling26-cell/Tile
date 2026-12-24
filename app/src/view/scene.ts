@@ -1,0 +1,163 @@
+// Builds the one 3D scene that both the live view and the still pictures use, from the same pieces as the drawing.
+// Nothing here needs a browser, so tests can measure it.
+import { BufferGeometry, Color, DataTexture, Matrix4, Mesh, MeshPhysicalMaterial, NearestFilter, RGBAFormat, Scene, SRGBColorSpace } from 'three';
+import type { Job, Material, Opening, Surface } from '../core/job.ts';
+import { area, bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import { layoutSurface, type SurfaceLayout } from '../core/layout.ts';
+import { tileable, toRoom, type Vec3 } from '../core/surface.ts';
+import { toScene } from './camera.ts';
+import { daylight, fixtures, windowGlow } from './light.ts';
+import { solids } from './solid.ts';
+
+/** How shiny each finish is: 0 is a mirror, 1 is chalk. For pictures, not a measured value. */
+const ROUGHNESS: Record<Material['finish'], number> = { gloss: 0.06, satin: 0.35, matte: 0.75, textured: 0.95 };
+/** Tile edges are drawn this much rounded (mm), so they catch the light. */
+const EASE = 0.8;
+const SHADES = 16;
+/** Drawn thickness behind the tile (mm). Pictures only: the job does not record how the wall is built. */
+const BEHIND: Record<Surface['type'], number> = { wall: 120, floor: 20, countertop: 30, panel: 12, other: 12 };
+const NICHE = 90;
+
+/** Same tile, same shade, every time. */
+function shadeOf(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ h >>> 15, 2246822507);
+  return ((h ^ h >>> 13) >>> 0) % SHADES;
+}
+
+/** A strip of lighter and darker versions of the tile's color. Each tile points at one of them. */
+function palette(m: Material): DataTexture {
+  const data = new Uint8Array(SHADES * 4), c = new Color();
+  for (let i = 0; i < SHADES; i++) {
+    c.set(m.color).multiplyScalar(1 + m.variation / 100 * (i / (SHADES - 1) * 2 - 1)).convertLinearToSRGB();
+    data.set([c.r, c.g, c.b, 1].map(v => Math.round(Math.min(1, v) * 255)), i * 4);
+  }
+  const t = new DataTexture(data, SHADES, 1, RGBAFormat);
+  t.colorSpace = SRGBColorSpace;
+  t.minFilter = t.magFilter = NearestFilter;
+  t.needsUpdate = true;
+  return t;
+}
+const plain = (color: string, roughness: number) => new MeshPhysicalMaterial({ color, roughness });
+
+/** Places a mesh made in the surface's own directions into the room. */
+function placement(s: Surface): Matrix4 {
+  const o = toScene(toRoom(s, [0, 0])), along = (p: Point, out: number) => toScene(toRoom(s, p, out)).sub(o).normalize();
+  return new Matrix4().makeBasis(along([1000, 0], 0), along([0, 1000], 0), along([0, 0], 1000)).setPosition(o);
+}
+
+/** `other`'s outline in `s`'s own directions, when both lie in the same plane. */
+function inPlaneOf(s: Surface, other: Surface): Point[] | null {
+  const o = toRoom(s, [0, 0]), dot = (a: Vec3, b: Vec3) => a.reduce((t, v, i) => t + (v - o[i]) * (b[i] - o[i]), 0);
+  const [u, v, n] = [toRoom(s, [1, 0]), toRoom(s, [0, 1]), toRoom(s, [0, 0], 1)];
+  const points = other.outline.map(p => toRoom(other, p));
+  return points.every(p => Math.abs(dot(p, n)) < 5) ? points.map(p => [dot(p, u), dot(p, v)]) : null;
+}
+
+/** The part of a convex ring where `ahead`, which changes evenly across the plane, is positive. */
+const keep = (r: Ring, ahead: (p: Point) => number): Ring => r.flatMap((p, i) => {
+  const q = r[(i + 1) % r.length], a = ahead(p), b = ahead(q), cut: Ring = a >= 0 ? [p] : [];
+  if (a >= 0 !== b >= 0) cut.push([p[0] + (q[0] - p[0]) * a / (a - b), p[1] + (q[1] - p[1]) * a / (a - b)]);
+  return cut;
+});
+
+/** Plain wall around a large wall surface, from the floor to a drawn ceiling line, so tile does not float in the air. */
+function plainWall(job: Job, s: Surface): Poly[] {
+  const rise = Math.sin(s.place.tiltDeg * Math.PI / 180);
+  if (s.type !== 'wall' || rise < 0.9 || area([poly(s.outline)]) < 5e5) return [];
+  const b = bounds([s.outline]), low = Math.min(b.y0, -s.place.z / rise), high = Math.max(b.y1, (2600 - s.place.z) / rise);
+  const others = job.surfaces.filter(o => o !== s), inPlane = others.map(o => inPlaneOf(s, o)).filter(r => r !== null);
+  let wall: Ring = rect(b.x0 - 1500, low, b.x1 - b.x0 + 3000, high - low);
+  // Stop at the corner with another wall, so the plain wall does not run on outside the room.
+  for (const o of others.filter(x => x.type === 'wall')) {
+    const from = toRoom(o, [0, 0]), out = toRoom(o, [0, 0], 1);
+    const ahead = (p: Point) => toRoom(s, p).reduce((t, v, i) => t + (v - from[i]) * (out[i] - from[i]), 0);
+    const side = s.outline.map(ahead);
+    if (side.every(d => Math.abs(d) < 5)) continue; // the same plane
+    if (side.every(d => d > -5)) wall = keep(wall, ahead);
+    else if (side.every(d => d < 5)) wall = keep(wall, p => -ahead(p));
+  }
+  return wall.length < 3 ? [] : subtract([poly(wall)], union([s.outline, ...inPlane].map(poly)));
+}
+
+/** Stand-ins for what fills an opening. Doors stay open; windows get a bright pane. */
+function filling(o: Opening, face: number): { low: number; high: number; color: string; roughness: number } | null {
+  switch (o.type) {
+    case 'outlet': return { low: 0, high: face + 3, color: '#f4f3ef', roughness: 0.3 };
+    case 'drain': return { low: 0, high: Math.max(face, 1), color: '#8f9396', roughness: 0.25 };
+    case 'fixture': return { low: 0, high: face + 5, color: '#1b1c1e', roughness: 0.15 };
+    case 'obstacle': return { low: 0, high: face + 5, color: '#a9adab', roughness: 0.6 };
+    case 'niche': return { low: -NICHE - 5, high: -NICHE, color: '#d5d3cc', roughness: 0.7 };
+    default: return null;
+  }
+}
+
+export type Built = { scene: Scene; layouts: Map<string, SurfaceLayout>; /** Surfaces that could not be laid out; the drawing says why. */ failed: string[]; dispose: () => void };
+
+/** Every mesh is named `surface/layer/part` or `surface/part`. */
+export function buildScene(job: Job, surroundings = true): Built {
+  const scene = new Scene(), layouts = new Map<string, SurfaceLayout>(), failed: string[] = [], textures: DataTexture[] = [];
+  const put = (name: string, geometry: BufferGeometry, material: MeshPhysicalMaterial, matrix?: Matrix4) => {
+    if (!geometry.index?.count) { geometry.dispose(); material.dispose(); return; }
+    const mesh = new Mesh(geometry, material);
+    mesh.name = name;
+    if (matrix) { mesh.matrixAutoUpdate = false; mesh.matrix.copy(matrix); }
+    scene.add(mesh);
+  };
+  const flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
+
+  for (const s of job.surfaces) {
+    if ([s, ...s.openings].some(o => crossesItself(o.outline))) { failed.push(s.name); continue; }
+    const at = placement(s), base = tileable(s);
+    let layout: SurfaceLayout | null = null, face = 0;
+    try {
+      if (job.layers.some(l => l.surface === s.id && l.region && crossesItself(l.region))) throw new Error('crossed');
+      layout = layoutSurface(job, s.id); layouts.set(s.id, layout);
+    } catch { failed.push(s.name); }
+    put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(s.color, 0.7), at);
+
+    const grouted: Poly[] = [];
+    for (const { layer, material: m, pieces, grouted: filled } of layout?.layers ?? []) {
+      face = Math.max(face, m.thickness);
+      const map = palette(m), grout = job.materials.find(x => x.id === layer.grout)!;
+      textures.push(map);
+      const tiles = pieces.map(p => ({ shape: p.shape, shade: (shadeOf(`${layer.id}:${p.tile}`) + 0.5) / SHADES }));
+      put(`${s.id}/${layer.id}/tile`, solids(tiles, 0, m.thickness, Math.min(EASE, m.thickness / 4)), new MeshPhysicalMaterial({ map, roughness: ROUGHNESS[m.finish] }), at);
+      const level = Math.max(0.1, m.thickness - layer.groutRecess);
+      put(`${s.id}/${layer.id}/grout`, solids(flat(filled), 0, level), plain(grout.color, 0.95), at);
+      // The gap at the edges takes sealant, drawn in the grout's color.
+      const reach = layer.region ? intersect(base, [poly(layer.region)]) : base;
+      const above = layout!.layers.slice(layout!.layers.findIndex(l => l.layer === layer) + 1).flatMap(l => l.grouted);
+      // Grown by a hair first, so no sliver is left along the edge of the grout.
+      const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005)]);
+      put(`${s.id}/${layer.id}/edge`, solids(flat(gap), 0, level), plain(grout.color, 0.6), at);
+      grouted.push(...filled);
+    }
+    for (const o of s.openings) {
+      const f = filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
+      if (o.type === 'window') put(name, solids(hole, -BEHIND[s.type] + 10, -BEHIND[s.type] + 15), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: windowGlow(job.lighting) }), at);
+    }
+    if (surroundings) put(`${s.id}/plain-wall`, solids(flat(plainWall(job, s)), -BEHIND.wall, 0), plain('#e6e3dc', 0.85), at);
+  }
+  if (surroundings && job.surfaces.length) {
+    const corners = job.surfaces.flatMap(s => s.outline.map(p => toRoom(s, p))), b = bounds([corners.map(([x, y]) => [x, y] as Point)]);
+    const low = Math.min(0, ...corners.map(p => p[2])) - 25; // under a tiled floor and its drawn thickness
+    const floor: Surface = { ...job.surfaces[0], place: { x: 0, y: 0, z: low, turnDeg: 0, tiltDeg: 0 } };
+    put('floor', solids(flat([poly(rect(b.x0 - 4000, b.y0 - 4000, b.x1 - b.x0 + 8000, b.y1 - b.y0 + 8000))]), -10, 0), plain('#9b948a', 0.8), placement(floor));
+  }
+
+  const sky = daylight(job.lighting);
+  textures.push(sky);
+  scene.environment = scene.background = sky;
+  for (const light of fixtures(job.lighting)) scene.add(light);
+  scene.updateMatrixWorld(true);
+  return {
+    scene, layouts, failed,
+    dispose: () => {
+      scene.traverse(o => { if (o instanceof Mesh) { o.geometry.dispose(); o.material.dispose(); } });
+      for (const t of textures) t.dispose();
+    },
+  };
+}

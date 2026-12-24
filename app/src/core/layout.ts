@@ -13,7 +13,8 @@ export type Piece = {
   area: number;
   cut: boolean;
 };
-export type LayerPieces = { layer: Layer; material: Material; pieces: Piece[]; note: string | null; /** The area the pieces are cut to; what they leave bare is joint. */ room: Poly[] };
+export type LayerPieces = { layer: Layer; material: Material; pieces: Piece[]; note: string | null; /** The area the pieces are cut to; what they leave bare is joint. */ room: Poly[];
+  /** `room` and the joint between it and the layers above, which belongs to the lower layer: all that grout fills. */ grouted: Poly[] };
 export type SurfaceLayout = {
   layers: LayerPieces[];
   /** Area to be tiled, outline minus openings (mm²). */ net: number;
@@ -75,22 +76,22 @@ export function cutToArea(layer: Layer, material: Material, room: Poly[], cells 
 }
 
 /** The area each layer's pieces may cover, from the first layer to the last. Later layers win; earlier ones stop a joint away. */
-export function layerAreas(job: Job, surfaceId: string): Map<Layer, Poly[]> {
+export function layerAreas(job: Job, surfaceId: string): Map<Layer, { room: Poly[]; grouted: Poly[] }> {
   const base = tileable(findSurface(job, surfaceId)), above: Poly[][] = [];
-  const result = new Map<Layer, Poly[]>();
+  const result = new Map<Layer, { room: Poly[]; grouted: Poly[] }>();
   for (const layer of job.layers.filter(l => l.surface === surfaceId).reverse()) {
-    let room = offset(layer.region ? intersect(base, [poly(layer.region)]) : base, -layer.edgeJoint);
-    for (const other of above) room = subtract(room, offset(other, layer.joint));
+    let room = offset(layer.region ? intersect(base, [poly(layer.region)]) : base, -layer.edgeJoint), grouted = room;
+    for (const other of above) { room = subtract(room, offset(other, layer.joint)); grouted = subtract(grouted, other); }
     above.push(room);
-    result.set(layer, room);
+    result.set(layer, { room, grouted });
   }
   return new Map([...result].reverse());
 }
 
 export function layoutSurface(job: Job, surfaceId: string): SurfaceLayout {
-  const layers = [...layerAreas(job, surfaceId)].map(([layer, room]) => {
+  const layers = [...layerAreas(job, surfaceId)].map(([layer, { room, grouted }]) => {
     const material = job.materials.find(m => m.id === layer.material)!;
-    return { layer, material, room, ...cutToArea(layer, material, room) };
+    return { layer, material, room, grouted, ...cutToArea(layer, material, room) };
   });
   return {
     layers, net: area(tileable(findSurface(job, surfaceId))),

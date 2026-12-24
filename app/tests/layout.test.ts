@@ -103,7 +103,7 @@ test('the edge joint keeps tile off the edges and openings', () => {
 test('a later layer sits inside an earlier one, one joint apart', () => {
   const j = job({ type: 'grid' }, [97, 97], { edgeJoint: 5 }, rect(0, 0, 1000, 700));
   j.layers.push({ ...j.layers[0], id: 'accent', region: rect(300, 200, 400, 300), edgeJoint: 0, joint: 2, pattern: { type: 'herringbone' } });
-  const [[, field], [, accent]] = [...layerAreas(j, 's')];
+  const [[, { room: field }], [, { room: accent }]] = [...layerAreas(j, 's')];
   near(area(accent), 400 * 300, 0.01);
   near(area(field), 990 * 690 - 406 * 306, 0.01);
   const [a, b] = layoutSurface(j, 's').layers.map(l => l.pieces.map(p => p.shape));
@@ -117,7 +117,8 @@ test('a surface with no room left gives no pieces, and absurd layouts are refuse
 
 test('the backsplash sample lays out on both walls', () => {
   const j = backsplash();
-  for (const s of j.surfaces) {
+  assert.deepEqual([...new Set(j.layers.map(l => l.surface))], ['range-wall', 'window-wall']);
+  for (const s of j.surfaces.slice(0, 2)) { // the third is the bare countertop
     const { layers, net, tiled } = layoutSurface(j, s.id);
     assert.ok(layers.every(l => l.pieces.length > 20), 'every layer has pieces');
     const share = tiled / net;

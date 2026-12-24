@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "sample-kitchen-backsplash",
   "name": "Sample: kitchen backsplash",
   "client": "",
@@ -103,7 +103,8 @@
         "z": 914.4,
         "turnDeg": 0,
         "tiltDeg": 90
-      }
+      },
+      "color": "#e9e5dc"
     },
     {
       "id": "window-wall",
@@ -181,7 +182,72 @@
         "z": 914.4,
         "turnDeg": 90,
         "tiltDeg": 90
-      }
+      },
+      "color": "#e9e5dc"
+    },
+    {
+      "id": "counter",
+      "name": "Countertop",
+      "type": "countertop",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          647.7,
+          0
+        ],
+        [
+          647.7,
+          571.5
+        ],
+        [
+          3048,
+          571.5
+        ],
+        [
+          3048,
+          1219.2
+        ],
+        [
+          0,
+          1219.2
+        ]
+      ],
+      "openings": [
+        {
+          "id": "cooktop",
+          "name": "Cooktop",
+          "type": "fixture",
+          "outline": [
+            [
+              1143,
+              635
+            ],
+            [
+              1905,
+              635
+            ],
+            [
+              1905,
+              1143
+            ],
+            [
+              1143,
+              1143
+            ]
+          ]
+        }
+      ],
+      "place": {
+        "x": 0,
+        "y": -1219.2,
+        "z": 914.4,
+        "turnDeg": 0,
+        "tiltDeg": 0
+      },
+      "color": "#8d8a84"
     }
   ],
   "materials": [
@@ -197,6 +263,7 @@
       "thickness": 7.9375,
       "color": "#f1f0ea",
       "finish": "gloss",
+      "variation": 3,
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -215,6 +282,7 @@
       "thickness": 7.9375,
       "color": "#8fa58c",
       "finish": "gloss",
+      "variation": 3,
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -233,6 +301,7 @@
       "thickness": 7.9375,
       "color": "#4a4c4f",
       "finish": "matte",
+      "variation": 3,
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -251,6 +320,7 @@
       "thickness": 7.9375,
       "color": "#cdbfa6",
       "finish": "matte",
+      "variation": 3,
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -269,6 +339,7 @@
       "thickness": 6.35,
       "color": "#ecebe6",
       "finish": "matte",
+      "variation": 3,
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -287,6 +358,7 @@
       "thickness": 9.525,
       "color": "#e4e4e0",
       "finish": "satin",
+      "variation": 8,
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -305,6 +377,7 @@
       "thickness": 0,
       "color": "#e6e4dd",
       "finish": "matte",
+      "variation": 0,
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -323,6 +396,7 @@
       "thickness": 0,
       "color": "#a7a39b",
       "finish": "matte",
+      "variation": 0,
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -341,6 +415,7 @@
       "thickness": 0,
       "color": "#3f4042",
       "finish": "matte",
+      "variation": 0,
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -363,6 +438,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "groutRecess": 1,
       "origin": [
         1524,
         0
@@ -399,6 +475,7 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "groutRecess": 1,
       "origin": [
         1524,
         381
@@ -419,11 +496,100 @@
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
+      "groutRecess": 1,
       "origin": [
         0,
         0
       ],
       "rotationDeg": 0
     }
-  ]
+  ],
+  "views": [
+    {
+      "id": "range",
+      "name": "Range, from the left",
+      "from": {
+        "x": 650,
+        "y": -2300,
+        "z": 1400
+      },
+      "to": {
+        "x": 1500,
+        "y": 0,
+        "z": 1230
+      },
+      "fovDeg": 34
+    },
+    {
+      "id": "corner",
+      "name": "Corner and window",
+      "from": {
+        "x": 1750,
+        "y": -1650,
+        "z": 1560
+      },
+      "to": {
+        "x": 130,
+        "y": -330,
+        "z": 1110
+      },
+      "fovDeg": 38
+    }
+  ],
+  "lighting": {
+    "daylight": 400,
+    "daylightFromDeg": -60,
+    "brightness": 1,
+    "whiteBalance": 5500,
+    "lamps": [
+      {
+        "id": "under-cabinet-left",
+        "name": "Under-cabinet strip, left",
+        "at": {
+          "x": 609.6,
+          "y": -152.4,
+          "z": 1358.9
+        },
+        "size": [
+          914.4,
+          25.4
+        ],
+        "turnDeg": 0,
+        "lumens": 300,
+        "kelvin": 4000
+      },
+      {
+        "id": "under-cabinet-right",
+        "name": "Under-cabinet strip, right",
+        "at": {
+          "x": 2463.8,
+          "y": -152.4,
+          "z": 1358.9
+        },
+        "size": [
+          914.4,
+          25.4
+        ],
+        "turnDeg": 0,
+        "lumens": 300,
+        "kelvin": 4000
+      },
+      {
+        "id": "ceiling",
+        "name": "Ceiling panel",
+        "at": {
+          "x": 1676.4,
+          "y": -1524,
+          "z": 2438.4
+        },
+        "size": [
+          600,
+          600
+        ],
+        "turnDeg": 0,
+        "lumens": 3500,
+        "kelvin": 4500
+      }
+    ]
+  }
 }

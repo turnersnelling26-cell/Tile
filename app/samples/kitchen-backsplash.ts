@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { writeJob, type Job } from '../src/core/job.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
-import { parseLength } from '../src/core/units.ts';
+import { parseLength, tidy } from '../src/core/units.ts';
 import type { Ring } from '../src/core/geometry.ts';
 
 const len = (text: string): number => {
@@ -34,7 +34,14 @@ export function backsplash(): Job {
     newOpening('window', 'Window', 'window', len('6'), len('6'), len('30'), len('12')),
     newOpening('outlet-window', 'Outlet by the window', 'outlet', len('41'), len('6 3/4'), len('2 3/4'), len('4 1/2')),
   ];
-  job.surfaces = [main, side];
+  // The counter goes round the corner. Nothing is laid on it: it is here for the 3D view and pictures.
+  const counter = newSurface('counter', 'Countertop', 'countertop', len('120'), len('48'));
+  counter.outline = at([['0', '0'], ['25 1/2', '0'], ['25 1/2', '22 1/2'], ['120', '22 1/2'], ['120', '48'], ['0', '48']]);
+  counter.place = { x: 0, y: len('-48'), z: len('36'), turnDeg: 0, tiltDeg: 0 };
+  counter.color = '#8d8a84';
+  counter.openings = [newOpening('cooktop', 'Cooktop', 'fixture', len('45'), len('25'), len('30'), len('20'))];
+  main.color = side.color = '#e9e5dc';
+  job.surfaces = [main, side, counter];
 
   const field = newField('range-field', 'White running bond', 'range-wall');
   field.origin = [len('60'), 0];
@@ -43,6 +50,17 @@ export function backsplash(): Job {
   accent.region = at([['45', '3'], ['75', '3'], ['75', '27'], ['45', '27']]);
   accent.origin = [len('60'), len('15')];
   job.layers = [field, accent, { ...newField('window-field', 'White running bond', 'window-wall'), grout: 'grout-grey' }];
+  const above = (inches: string) => tidy(len('36') + len(inches));
+  const strip = { size: [len('36'), len('1')] as [number, number], turnDeg: 0, lumens: 300, kelvin: 4000 };
+  job.lighting.lamps = [
+    { ...strip, id: 'under-cabinet-left', name: 'Under-cabinet strip, left', at: { x: len('24'), y: len('-6'), z: above('17 1/2') } },
+    { ...strip, id: 'under-cabinet-right', name: 'Under-cabinet strip, right', at: { x: len('97'), y: len('-6'), z: above('17 1/2') } },
+    { id: 'ceiling', name: 'Ceiling panel', at: { x: len('66'), y: len('-60'), z: len('96') }, size: [600, 600], turnDeg: 0, lumens: 3500, kelvin: 4500 },
+  ];
+  job.views = [
+    { id: 'range', name: 'Range, from the left', from: { x: 650, y: -2300, z: 1400 }, to: { x: 1500, y: 0, z: 1230 }, fovDeg: 34 },
+    { id: 'corner', name: 'Corner and window', from: { x: 1750, y: -1650, z: 1560 }, to: { x: 130, y: -330, z: 1110 }, fovDeg: 38 },
+  ];
   return job;
 }
 

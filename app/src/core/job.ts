@@ -2,7 +2,7 @@
 // drawings are computed from the job, so they can never disagree with it. See docs/ARCHITECTURE.md.
 import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -25,6 +25,8 @@ const surface = obj({
   openings: list(opening),
   /** Where the surface's (0, 0) sits in the room (x, y on the floor, z up), which way it runs, and its tilt: 0 flat, 90 plumb. */
   place: obj({ x: num(-1e6, 1e6), y: num(-1e6, 1e6), z: num(-1e6, 1e6), turnDeg: num(-360, 360), tiltDeg: num(-180, 180) }),
+  /** The paint, counter or bare material that shows wherever nothing is laid. */
+  color,
 });
 
 const answer = oneOf('yes', 'no', 'unknown');
@@ -35,6 +37,8 @@ const material = obj({
   /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats. */
   size: pair(num(0, 1e5)), thickness: num(0, 1000),
   color, finish: oneOf('gloss', 'satin', 'matte', 'textured'),
+  /** How much lighter or darker one tile can be than the next, in percent. For pictures only. */
+  variation: num(0, 100),
   wetAreas: answer, floors: answer, exterior: answer,
   /** False until a person has checked these values against the real product. */
   verified: bool, source: str(),
@@ -59,8 +63,25 @@ const layer = variant({
     joint: num(0, 100),
     /** Gap left at the edge of the area and around openings, for the movement joint or trim. */
     edgeJoint: num(0, 100),
+    /** How far the finished grout sits below the tile face. */
+    groutRecess: num(0, 100),
     origin: point, rotationDeg: num(-360, 360),
   }),
+});
+
+const place3 = obj({ x: num(-1e6, 1e6), y: num(-1e6, 1e6), z: num(-1e6, 1e6) });
+/** A saved camera, in room millimetres. `fovDeg` is the angle seen from the bottom to the top of the picture. */
+const view = obj({ id, name: str(), from: place3, to: place3, fovDeg: num(5, 120) });
+
+const lighting = obj({
+  /** Light from the sky and windows (lux on something facing it), and the direction it mostly comes from: 0 is along x, 90 along y. */
+  daylight: num(0, 200000), daylightFromDeg: num(-360, 360),
+  /** Makes the whole picture lighter or darker, like a camera's exposure. */
+  brightness: num(0.05, 20),
+  /** The color of light (kelvin) that a white tile looks neutral under. */
+  whiteBalance: num(2000, 10000),
+  /** Flat fixtures that shine straight down: a ceiling panel, or a strip under a cabinet. */
+  lamps: list(obj({ id, name: str(), at: place3, size: pair(num(1, 10000)), turnDeg: num(-360, 360), lumens: num(0, 1e6), kelvin: num(1700, 20000) })),
 });
 
 const jobShape = obj({
@@ -70,6 +91,7 @@ const jobShape = obj({
   /** The user's own limits. `minPiece`: cut pieces narrower than this (mm) are flagged. `wastePercent`: extra tile to buy. */
   rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
+  views: list(view), lighting,
 });
 
 export type Job = Infer<typeof jobShape>;
@@ -78,6 +100,25 @@ export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
 export type Pattern = Infer<typeof pattern>;
 export type Layer = Infer<typeof layer>;
+export type View = Infer<typeof view>;
+export type Lighting = Infer<typeof lighting>;
+export type Lamp = Lighting['lamps'][number];
+
+// What older files did not have yet. Used by new jobs too, so both start the same.
+export const BARE = '#dfe3e2';
+export const GROUT_RECESS = 1;
+export const newLighting = (): Lighting => ({ daylight: 400, daylightFromDeg: -60, brightness: 1, whiteBalance: 5500, lamps: [] });
+
+/** Converts a file from an earlier version. Anything malformed is left for the check that follows to report. */
+function upgrade(data: any): unknown {
+  if (data?.schemaVersion !== 1) return data;
+  const add = (items: unknown, more: object) => Array.isArray(items) ? items.map(x => typeof x === 'object' && x !== null ? { ...x, ...more } : x) : items;
+  return {
+    ...data, schemaVersion: 2,
+    surfaces: add(data.surfaces, { color: BARE }), materials: add(data.materials, { variation: 0 }), layers: add(data.layers, { groutRecess: GROUT_RECESS }),
+    views: [], lighting: newLighting(),
+  };
+}
 
 function unique(items: { id: string }[], what: string) {
   const seen = new Set<string>();
@@ -92,10 +133,12 @@ function unique(items: { id: string }[], what: string) {
 export function checkJob(data: unknown): Job {
   const version = (data as { schemaVersion?: unknown } | null)?.schemaVersion;
   if (typeof version === 'number' && version > SCHEMA_VERSION) throw new FormatError('This job was saved by a newer version of the app.');
-  const job = jobShape(data, '');
+  const job = jobShape(upgrade(data), '');
   const surfaces = unique(job.surfaces, 'surfaces');
   const materials = unique(job.materials, 'materials');
   unique(job.layers, 'layers');
+  unique(job.views, 'views');
+  unique(job.lighting.lamps, 'lamps');
   for (const s of job.surfaces) unique(s.openings, `openings of ${s.id}`);
   for (const l of job.layers) {
     if (!surfaces.has(l.surface)) throw new FormatError(`layers.${l.id}: there is no surface "${l.surface}"`);
