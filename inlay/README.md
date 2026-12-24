@@ -10,6 +10,7 @@ An AI design system for stone and tile inlay (waterjet and opus sectile): it des
   - `rating-app.html`: keep, almost or reject candidate designs. Its database only works in the published copy on claude.ai.
 - `engine/`: the shared geometry and shop-rule engine (`engine.js`), stone materials, and the Clipper polygon library (6.4.2, Boost license).
 - `designs/`: candidate batches with their generator, the ratings, and findings.
+- `borders/`: border drawings for the app, with their generator: a repeat, a corner, and a corner that points into the room. Not rated yet.
 - `docs/`: the part format specification and the training plan.
 - `tools/check-designs.js`: runs a batch through the shop rules. Needs Node.js: `node tools/check-designs.js designs/batch-001/candidates.json`
 

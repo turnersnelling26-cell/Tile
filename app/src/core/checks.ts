@@ -1,25 +1,26 @@
 // Looks for pieces that are too narrow to cut or that would look poor, and for a better place to start the pattern.
-import { cutFrom, type FieldLayer, type Job, type Layer, type Material } from './job.ts';
-import { area, bounds, offset, rotate, sides, subtract, type Point } from './geometry.ts';
+import { cutFrom, inlayOf, type FieldLayer, type Job, type Layer, type Material } from './job.ts';
+import { area, bounds, rotate, sides, type Point } from './geometry.ts';
+import { ENGINE_SLACK, narrowParts } from './inlay.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
 import { findSurface } from './surface.ts';
 
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
 export function isNarrow(piece: Piece, width: number): boolean {
   if (!piece.cut || width <= 0) return false;
-  // Shrink by half the width and grow back: whatever does not return was too narrow.
-  const kept = offset(offset([piece.shape], -width / 2), width / 2);
-  return area(subtract([piece.shape], kept)) > 1;
+  return area(narrowParts([piece.shape], width)) > 1;
 }
 
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
-export const narrowPieces = (job: Job, layout: SurfaceLayout): Piece[] => layout.layers.flatMap(({ layer, pieces }) => pieces.filter(p =>
-  layer.type === 'inlay' ? p.thin || isNarrow(p, layer.minWidth) : isNarrow(p, job.rules.minPiece)));
+export const narrowPieces = (job: Job, layout: SurfaceLayout): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
+  const shop = inlayOf(layer);
+  return pieces.filter(p => shop ? p.thin || isNarrow(p, shop.minWidth * ENGINE_SLACK) : isNarrow(p, job.rules.minPiece));
+});
 
 /** Things about an inlay to settle before it is cut, in words for the user. */
 export function inlayProblems(layout: SurfaceLayout): string[] {
   return layout.layers.flatMap(({ layer, pieces }) => {
-    if (layer.type !== 'inlay') return [];
+    if (!inlayOf(layer)) return [];
     const problems: string[] = [], stones = [...new Set(pieces.map(p => p.material))];
     for (const m of stones) {
       const [long, short] = sides([[0, 0], [m.size[0], 0], m.size]);

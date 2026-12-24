@@ -27,7 +27,7 @@ test('a job entered by hand saves, and reopens identically', async () => {
   assert.deepEqual(s.outline, [[0, 0], [3048, 0], [inches(120.125), inches(18.25)], [0, 457.2]]);
   assert.deepEqual(s.openings[0].outline[0], [inches(14.5), inches(7)]);
   assert.equal((job.layers[0] as FieldLayer).pattern.type, 'herringbone');
-  assert.equal(job.layers[0].rotationDeg, 45);
+  assert.equal((job.layers[0] as FieldLayer).rotationDeg, 45);
 
   await page.reload();
   await page.getByRole('button', { name: 'Open a job file' }).click();

@@ -1,17 +1,24 @@
 // Runs the inlay engine on a layer's design, at the size it will really be cut, and puts the pieces on the surface.
 import ClipperLib from 'clipper-lib';
 import type { InlayLayer } from './job.ts';
-import { offset, poly, rect, rotate, type Point, type Poly, type Ring } from './geometry.ts';
+import { area, intersect, offset, poly, rect, rotate, subtract, type Point, type Poly, type Ring } from './geometry.ts';
 import { makeEngine, type EnginePiece, type Fixes } from './inlay-engine.js';
-import { designSize, scaleDesign, type InlayDesign } from './inlayDesign.ts';
+import { designSize, scaleDesign, stretchDesign, type InlayDesign } from './inlayDesign.ts';
 import { MM_PER_IN } from './units.ts';
 
 const UNITS = 1000; // Clipper units per inch, as in the engine's own tools
+/** The engine rounds tips to a little under the shop's limit, and only calls a piece too thin below this share of it. */
+export const ENGINE_SLACK = 0.9;
+/** What is lost when an area is shrunk by half of `width` and grown back: every part narrower than that. */
+export const narrowParts = (a: Poly[], width: number): Poly[] => subtract(a, offset(offset(a, -width / 2), width / 2));
+/** Smaller than this (mm²) is not a piece. */
+const SPECK = 0.01;
 /** The engine cuts seams with half planes 60 in long, so nothing may reach further than that from the middle. */
 const REACH_IN = 60;
 
-export type InlayPiece = { id: string; code: string; shape: Poly; /** Thinner than the shop's limit all over. */ thin: boolean };
-type Cut = { pieces: { id: string; code: string; thin: boolean; rings: Ring[] }[]; fixes: Fixes };
+export type InlayPiece = { id: string; code: string; shape: Poly; /** Thinner than the shop's limit all over. */ thin: boolean; /** Cutting its panel off straight, after the shop rules, left it a part narrower than the shop's limit. */ trimmed: boolean };
+type Cut = { pieces: { id: string; code: string; thin: boolean; trimmed: boolean; rings: Ring[] }[]; fixes: Fixes };
+type Shop = Pick<InlayLayer, 'joint' | 'minWidth' | 'maxPiece'>;
 export type Inlay = { pieces: InlayPiece[]; fixes: Fixes };
 
 /** Engine units to millimetres, and y down to y up. The only place where the inlay project's directions are converted. */
@@ -20,28 +27,42 @@ const fromEngine = (p: { X: number; Y: number }): Point => [p.X / UNITS * MM_PER
 // The engine takes about half a second for a detailed design, so its result is kept until something it depends on changes.
 // Moving, turning or giving another stone does not.
 const done = new WeakMap<InlayDesign, Map<string, Cut>>();
-const KEEP = 6;
+const KEEP = 24; // a border needs one for each length of side
 
-function cut({ design, scale, joint, minWidth, maxPiece }: InlayLayer): Cut {
-  const kept = done.get(design) ?? new Map<string, Cut>(), key = [scale, joint, minWidth, maxPiece].join();
+/** Cuts a drawing. A `panel` is one section of a border: it can be stretched, and what touches its sides is cut off straight there. */
+function cut(design: InlayDesign, scale: number, { joint, minWidth, maxPiece }: Shop, panel: { stretch: number } | null): Cut {
+  const kept = done.get(design) ?? new Map<string, Cut>(), key = [scale, joint, minWidth, maxPiece, panel?.stretch].join();
   done.set(design, kept);
   const before = kept.get(key);
   if (before) return before;
-  const d = scaleDesign(design, scale), [w, h] = designSize(d);
-  if ('circle' in d.canvas ? w / 2 > REACH_IN : Math.hypot(w, h) / 2 > REACH_IN) throw new Error(`This inlay is too big for the inlay engine: more than ${2 * REACH_IN} in (${Math.round(2 * REACH_IN * MM_PER_IN)} mm) corner to corner. Make it smaller, or split it into panels.`);
-  const { pieces, fixes } = makeEngine(ClipperLib, UNITS, joint / MM_PER_IN).compose(d, minWidth / MM_PER_IN, maxPiece / MM_PER_IN);
-  const result: Cut = { fixes, pieces: pieces.map((p: EnginePiece) => ({ id: p.id, code: p.s, thin: p.fragile, rings: p.ps.map(r => r.map(fromEngine)) })) };
+  const d = stretchDesign(scaleDesign(design, scale), panel?.stretch ?? 1), [w, h] = designSize(d);
+  // The engine rounds every corner, also where a line only runs on into the next panel. So a panel is worked out with some
+  // drawing to spare all round, and then trimmed.
+  const spare = panel ? 2 * minWidth / MM_PER_IN : 0, W = w + 2 * spare, H = h + 2 * spare;
+  if ('circle' in d.canvas ? w / 2 > REACH_IN : Math.hypot(W, H) / 2 > REACH_IN) throw new Error(`This inlay is too big for the inlay engine: more than ${2 * REACH_IN} in (${Math.round(2 * REACH_IN * MM_PER_IN)} mm) corner to corner. Make it smaller, or split it into panels.`);
+  const { pieces, fixes } = makeEngine(ClipperLib, UNITS, joint / MM_PER_IN).compose(panel ? { ...d, canvas: { rect: [W, H] } } : d, minWidth / MM_PER_IN, maxPiece / MM_PER_IN + 2 * spare);
+  let result: Cut['pieces'] = pieces.map((p: EnginePiece) => ({ id: p.id, code: p.s, thin: p.fragile, trimmed: false, rings: p.ps.map(r => r.map(fromEngine)) }));
+  if (panel) {
+    const limit = minWidth * ENGINE_SLACK, mm = [w * MM_PER_IN - joint, h * MM_PER_IN - joint], edge = [poly(rect(-mm[0] / 2, -mm[1] / 2, mm[0], mm[1]))];
+    result = result.flatMap(p => {
+      const whole = [{ outer: p.rings[0], holes: p.rings.slice(1) }], size = area(whole), before = narrowParts(whole, limit);
+      return intersect(whole, edge).filter(s => area([s]) > SPECK).map(s => ({ ...p, rings: [s.outer, ...s.holes], trimmed: size - area([s]) > 0.5 && area(subtract(narrowParts([s], limit), offset(before, 0.1))) > 1, thin: !offset([s], -limit / 2).length }));
+    }).map((p, i) => ({ ...p, id: 'P' + String(i + 1).padStart(3, '0') }));
+  }
   if (kept.size >= KEEP) kept.delete(kept.keys().next().value!);
-  kept.set(key, result);
-  return result;
+  const made = { pieces: result, fixes };
+  kept.set(key, made);
+  return made;
 }
 
-/** The pieces of an inlay where they lie on the surface (mm, y up). */
-export function placeInlay(layer: InlayLayer): Inlay {
-  const { pieces, fixes } = cut(layer), [x, y] = layer.center;
-  const at = (r: Ring): Ring => r.map(p => { const [a, b] = rotate(p, layer.rotationDeg); return [a + x, b + y]; });
+const place = ({ pieces, fixes }: Cut, [x, y]: Point, deg: number): Inlay => {
+  const at = (r: Ring): Ring => r.map(p => { const [a, b] = rotate(p, deg); return [a + x, b + y]; });
   return { fixes, pieces: pieces.map(({ rings, ...p }) => ({ ...p, shape: { outer: at(rings[0]), holes: rings.slice(1).map(at) } })) };
-}
+};
+/** The pieces of an inlay where they lie on the surface (mm, y up). */
+export const placeInlay = (layer: InlayLayer): Inlay => place(cut(layer.design, layer.scale, layer, null), layer.center, layer.rotationDeg);
+/** One section of a border, with its middle at `center`. */
+export const placePanel = (design: InlayDesign, scale: number, stretch: number, shop: Shop, center: Point, deg: number): Inlay => place(cut(design, scale, shop, { stretch }), center, deg);
 
 /** The outside of an inlay without running the engine. */
 export function inlayOutline({ design, scale, center: [x, y], rotationDeg }: InlayLayer): Ring {

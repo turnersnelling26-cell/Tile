@@ -147,7 +147,7 @@ test('light color: daylight at 6500 K is close to white, and lower is warmer', (
 test('a job saved by the first version opens with nothing lost', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v1.json', import.meta.url), 'utf8')), job = readJob(JSON.stringify(old));
   assert.equal(old.schemaVersion, 1);
-  assert.equal(job.schemaVersion, 5);
+  assert.equal(job.schemaVersion, 6);
   assert.equal(job.currency, '$');
   assert.deepEqual(job.layers.map(({ groutRecess, ...l }) => (assert.equal(groutRecess, 1), l)), old.layers);
   assert.deepEqual(job.surfaces.map(({ color, wet, outdoors, ...s }) => (assert.match(color, /^#/), assert.ok(!wet && !outdoors), s)), old.surfaces);

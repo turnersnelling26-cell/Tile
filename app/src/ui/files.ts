@@ -15,8 +15,8 @@ async function pick<T>(ask: () => Promise<T>): Promise<T | null> {
   try { return await ask(); } catch (e) { if ((e as Error).name === 'AbortError') return null; throw e; }
 }
 
-export function download(text: string, name: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export function download(text: string, name: string, type = 'application/json'): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }

@@ -1,0 +1,92 @@
+import { useMemo, useState } from 'react';
+import type { BorderLayer, Job, Material } from '../core/job.ts';
+import { borderStones, plainBlock, readBorders, type BorderDesign } from '../core/borderDesign.ts';
+import { placePanel } from '../core/inlay.ts';
+import { designSize } from '../core/inlayDesign.ts';
+import type { LayerPieces } from '../core/layout.ts';
+import { newBorder } from '../core/starter.ts';
+import { formatLength, inches } from '../core/units.ts';
+import BORDERS from '../../../inlay/borders/borders.json?raw';
+import { openText } from './files.ts';
+import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
+import { changes, plural, Stones } from './InlayFields.tsx';
+import { shapes } from './SurfaceView.tsx';
+
+/** The settings that only a border has. */
+export function BorderFields({ layer: l, laid, job, listed, onChange }: {
+  layer: BorderLayer; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void;
+}) {
+  const units = job.units, { fill } = l, tiles = job.materials.filter(m => m.type !== 'grout' && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
+  const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
+    <Row label={label}><LengthInput label={label} units={units} min={min} max={max} value={value} onChange={set} /></Row>;
+  const setFill = (patch: object) => onChange({ fill: { ...fill, ...patch } as BorderLayer['fill'] });
+  const tile = fill.type === 'tile' ? job.materials.find(m => m.id === fill.material)! : null, row = tile && fill.type === 'tile' ? tile.size[fill.across ? 0 : 1] : 0;
+  /** The band that whole rows make: the number nearest to its width now, but at least one. */
+  const rows = tile ? Math.max(1, Math.round((l.width + l.joint) / (row + l.joint))) : 0, exact = rows * (row + l.joint) - l.joint;
+  return <>
+    {length('Width of the band', l.width, 5, 1e4, width => onChange({ width }))}
+    {tile && Math.abs(exact - l.width) > 0.01 && <button onClick={() => onChange({ width: Math.max(5, exact) })}>Make it {plural(rows, 'whole row')} ({formatLength(exact, units)})</button>}
+    {length('In from the edge', l.inset, 0, 1e5, inset => onChange({ inset }))}
+    <Row label="Corners"><Choice label="Corners" value={fill.type === 'tile' ? fill.corner ? 'block' : 'miter' : fill.miter ? 'miter' : 'block'} options={[['block', 'Square block'], ['miter', 'Cut on the diagonal']]}
+      onChange={v => setFill(fill.type === 'tile' ? { corner: v === 'block' ? fill.material : null } : { miter: v === 'miter' })} /></Row>
+    {fill.type === 'tile' ? <>
+      <Row label="Tile"><Choice label="Border tile" value={fill.material} options={tiles.map(listed)} onChange={material => setFill({ material })} /></Row>
+      {fill.corner && <Row label="Corner tile"><Choice label="Corner tile" value={fill.corner} options={tiles.map(listed)} onChange={corner => setFill({ corner })} /></Row>}
+      <Row label="Tiles run"><Choice label="Tiles run" value={fill.across ? 'across' : 'along'} options={[['along', 'Along the band'], ['across', 'Across the band']]} onChange={v => setFill({ across: v === 'across' })} /></Row>
+      <Row label="Row offset"><NumberInput label="Border row offset" min={0} max={100} unit="%" value={fill.offset * 100} onChange={n => setFill({ offset: n / 100 })} /></Row>
+    </> : <>
+      <p className="hint">{fill.design.id}: {laid ? `${plural(laid.pieces.length, 'piece')}. ${laid.fixes ? changes(laid.fixes) : ''}` : 'not laid out'}</p>
+      {sides.length > 0 && <details><summary>Repeats on each side</summary><ol className="hint">{sides.map((s, i) => {
+        const by = (s.stretch - 1) * 100;
+        return <li key={i}>{plural(s.repeats, 'repeat')} of {formatLength((s.end - s.start) / s.repeats, units)}, {Math.abs(by) < 0.05 ? 'as drawn' : `${Math.abs(by).toFixed(1)}% ${by > 0 ? 'longer' : 'shorter'} than drawn`}</li>;
+      })}</ol></details>}
+      <Stones stones={fill.stones} names={Object.fromEntries(borderStones(fill.design))} options={tiles.map(listed)} onChange={stones => setFill({ stones })} />
+    </>}
+    <Row label="Grout"><Choice label="Border grout" value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} /></Row>
+    <details><summary>{fill.type === 'inlay' ? 'Shop limits and gaps' : 'Gaps'}</summary>
+      {length('Border joint', l.joint, 0, fill.type === 'inlay' ? 10 : 100, joint => onChange({ joint }))}
+      {fill.type === 'inlay' && <>{length('Narrowest part', fill.minWidth, 1, 200, minWidth => setFill({ minWidth }))}{length('Longest piece', fill.maxPiece, 20, 3000, maxPiece => setFill({ maxPiece }))}</>}
+      {length('Border edge gap', l.edgeJoint, 0, 100, edgeJoint => onChange({ edgeJoint }))}
+      {length('Border grout set back', l.groutRecess, 0, 100, groutRecess => onChange({ groutRecess }))}
+      {fill.type === 'inlay' && <p className="hint">These start at the values of the inlay shop rules. Ask the shop that will cut it for theirs.</p>}
+    </details>
+    {fill.type === 'inlay' && <p className="hint">Unproven until a test piece has been cut and measured.</p>}
+  </>;
+}
+
+/** Two repeats and a corner, in the drawing's own colors. */
+function Preview({ design }: { design: BorderDesign }) {
+  const drawn = useMemo(() => {
+    const { layer, materials } = newBorder('preview', '', '', design, [], ''), fill = layer.fill;
+    if (fill.type !== 'inlay') return null;
+    const [w, h] = designSize(design.repeat).map(inches), shop = { ...fill, joint: layer.joint }, color = new Map(fill.stones.map(s => [s.code, materials.find(m => m.id === s.material)!.color]));
+    const at = (d: typeof design.repeat, x: number) => placePanel(d, 1, 1, shop, [x, 0], 0).pieces;
+    try { return { color, pieces: [...at(design.repeat, -1.5 * w), ...at(design.repeat, -w / 2), ...at(design.corner ?? plainBlock(design.repeat), h / 2)], box: `${-2 * w} ${-h / 2} ${2 * w + h} ${h}` }; } catch { return null; }
+  }, [design]);
+  if (!drawn) return <p className="problem">This border cannot be cut at its own size.</p>;
+  return <svg className="design" role="img" aria-label={`Preview of ${design.id}`} viewBox={drawn.box}>
+    {[...drawn.color].map(([code, fill]) => <path key={code} fill={fill} fillRule="evenodd" d={shapes(drawn.pieces.filter(p => p.code === code).map(p => p.shape))} />)}</svg>;
+}
+
+/** Choosing what a border is made of. Null means rows of plain tile. */
+export function BorderPicker({ units, onPick, onCancel }: { units: Job['units']; onPick: (d: BorderDesign | null) => void; onCancel: () => void }) {
+  const [designs, setDesigns] = useState(() => readBorders(BORDERS)), [chosen, setChosen] = useState<BorderDesign | null>(null), [error, setError] = useState('');
+  const read = async () => {
+    try {
+      const file = await openText();
+      if (!file) return;
+      const found = readBorders(file.text);
+      setError(''); setDesigns([...found, ...designs]); setChosen(found[0]);
+    } catch (e) { setError(`That file could not be used. ${(e as Error).message}`); }
+  };
+  const [w, h] = chosen ? designSize(chosen.repeat).map(inches) : [0, 0];
+  return <div className="area">
+    {error && <p className="problem" role="alert">{error}</p>}
+    <select aria-label="Border made of" value={chosen ? designs.indexOf(chosen) : -1} onChange={e => setChosen(designs[Number(e.target.value)] ?? null)}>
+      <option value={-1}>Rows of tile</option>{designs.map((d, i) => <option key={i} value={i}>{d.id}</option>)}
+    </select>
+    {chosen && <><Preview design={chosen} /><p className="hint">{formatLength(h, units)} wide, repeats every {formatLength(w, units)}. {chosen.request ?? ''}{chosen.corner ? '' : ' It has no corner drawing, so the corners are plain blocks.'}</p></>}
+    <button className="main" onClick={() => onPick(chosen)}>Place it</button>
+    <button onClick={read}>Open a design file</button><button onClick={onCancel}>Cancel</button>
+  </div>;
+}

@@ -56,3 +56,6 @@ small { display: block; font-size: 12px; } small:not(.caution) { color: var(--so
 table { width: 100%; border-collapse: collapse; margin-bottom: 14px; } th, td { text-align: right; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); } th:first-child, td:first-child { text-align: left; padding-left: 0; } thead th { color: var(--soft); font-weight: 400; }
 .materials .face { display: block; margin: 6px 0 10px; max-width: 100%; box-shadow: 0 0 0 1px #0002; }
 .shower details { border-top: 1px solid var(--line); }
+.sheets { display: flex; flex-wrap: wrap; gap: 10px; } .sheet { width: 260px; } .cut-rules { max-width: 420px; }
+.weak { stroke: #c0392b; }
+.buying small.problem { color: #a5281b; }

@@ -1,0 +1,97 @@
+// Writes cut files: DXF for the machine, SVG to look at or print. Both are in real millimetres, y up on the sheet, face up.
+import { bounds, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import type { Job } from '../core/job.ts';
+import { labelPoint, type LayerMap, type StonePlan } from './nest.ts';
+
+/** Space between two sheets in one file (mm). */
+const BETWEEN = 60;
+const RULER = 100;
+type Text = { layer: 'LABEL' | 'NOTE'; at: Point; height: number; text: string; middle: boolean };
+type Line = { layer: 'SHEET' | 'CUT' | 'NOTE'; ring: Ring; closed: boolean };
+type Page = { lines: Line[]; texts: Text[] };
+
+export const UNPROVEN = 'UNPROVEN until a test piece has been cut and measured.';
+const fixed = (v: number): string => { const s = v.toFixed(3).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
+const plain = (s: string) => s.normalize('NFKD').replace(/[×]/g, 'x').replace(/[^\x20-\x7e]/g, '').trim();
+
+/** As large as fits in the piece, up to 6 mm. */
+function label(text: string, shape: Poly): Text {
+  const { at, room } = labelPoint(shape);
+  return { layer: 'LABEL', at, text, middle: true, height: Math.max(1, Math.min(6, room, 2 * room / (0.7 * text.length))) };
+}
+const outlines = (layer: Line['layer'], shape: Poly): Line[] => [shape.outer, ...shape.holes].map(ring => ({ layer, ring, closed: true }));
+
+/** All the sheets of one stone, side by side, with what the shop has to know written underneath. */
+function stonePage(job: Job, { material: m, sheet: [w, h], sheets }: StonePlan): Page {
+  const lines: Line[] = [], texts: Text[] = [];
+  sheets.forEach((placed, i) => {
+    const x = i * (w + BETWEEN), move = (r: Ring): Ring => r.map(([a, b]) => [a + x, b]);
+    lines.push({ layer: 'SHEET', closed: true, ring: move([[0, 0], [w, 0], [w, h], [0, h]]) });
+    texts.push({ layer: 'NOTE', at: [x, h + 6], height: 8, middle: false, text: `Sheet ${i + 1} of ${sheets.length}` });
+    for (const p of placed) {
+      const shape = { outer: move(p.shape.outer), holes: p.shape.holes.map(move) };
+      lines.push(...outlines('CUT', shape)); texts.push(label(p.label, shape));
+    }
+  });
+  const notes = [`${job.name}: ${m.name}`, UNPROVEN, `Millimetres, full size, face up. Sheet ${fixed(w)} x ${fixed(h)}, ${fixed(m.thickness)} thick.`, 'Outlines are the finished size: allow for the width of the cut in the machine.',
+    ...m.verified ? [] : ['The size of this stone has not been checked against the real tile or slab.'], `Check the scale: this line is ${RULER} mm long.`];
+  notes.forEach((text, i) => texts.push({ layer: 'NOTE', at: [0, -16 - i * 12], height: 7, middle: false, text }));
+  const y = -16 - notes.length * 12;
+  lines.push({ layer: 'NOTE', closed: false, ring: [[0, y], [RULER, y]] });
+  return { lines, texts };
+}
+
+const COLORS = { SHEET: 8, CUT: 7, LABEL: 3, NOTE: 5 } as const;
+/** DXF R12, as in fabrication/src/opus_sectile/dxf.py: every cutting program reads it. Not all of them read its field for units,
+ *  so those are written on the sheet too. */
+function dxf({ lines, texts }: Page): string {
+  const out: string[] = [], g = (code: number, value: string | number) => out.push(String(code), typeof value === 'number' ? fixed(value) : value);
+  for (const t of texts) if (t.layer === 'NOTE' && t.at[1] < 0) g(999, plain(t.text));
+  g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$INSUNITS'); g(70, '4'); g(9, '$MEASUREMENT'); g(70, '1');
+  const b = bounds(lines.map(l => l.ring));
+  g(9, '$EXTMIN'); g(10, b.x0); g(20, b.y0); g(30, 0); g(9, '$EXTMAX'); g(10, b.x1); g(20, b.y1); g(30, 0); g(0, 'ENDSEC');
+  g(0, 'SECTION'); g(2, 'TABLES');
+  g(0, 'TABLE'); g(2, 'LTYPE'); g(70, '1'); g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, '0'); g(3, 'Solid line'); g(72, '65'); g(73, '0'); g(40, 0); g(0, 'ENDTAB');
+  g(0, 'TABLE'); g(2, 'LAYER'); g(70, '4');
+  for (const [name, color] of Object.entries(COLORS)) { g(0, 'LAYER'); g(2, name); g(70, '0'); g(62, String(color)); g(6, 'CONTINUOUS'); }
+  g(0, 'ENDTAB'); g(0, 'ENDSEC');
+  g(0, 'SECTION'); g(2, 'ENTITIES');
+  for (const { layer, ring, closed } of lines) {
+    g(0, 'POLYLINE'); g(8, layer); g(66, '1'); g(10, 0); g(20, 0); g(30, 0); g(70, closed ? '1' : '0');
+    for (const [x, y] of ring) { g(0, 'VERTEX'); g(8, layer); g(10, x); g(20, y); g(30, 0); }
+    g(0, 'SEQEND'); g(8, layer);
+  }
+  for (const { layer, at: [x, y], height, text, middle } of texts) {
+    g(0, 'TEXT'); g(8, layer); g(10, x); g(20, y); g(30, 0); g(40, height); g(1, plain(text));
+    if (middle) { g(72, '1'); g(73, '2'); g(11, x); g(21, y); g(31, 0); }
+  }
+  g(0, 'ENDSEC'); g(0, 'EOF');
+  return out.join('\n') + '\n';
+}
+
+const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const path = (r: Ring, closed = true) => 'M' + r.map(([x, y]) => `${fixed(x)} ${fixed(-y)}`).join('L') + (closed ? 'Z' : '');
+const words = ({ at: [x, y], height, text, middle }: Text) => `<text x="${fixed(x)}" y="${fixed(-y)}" font-size="${fixed(height * 1.4)}"${middle ? ' text-anchor="middle" dominant-baseline="central"' : ''}>${escape(text)}</text>`;
+/** Its width and height are in millimetres, so it prints and imports at full size. */
+function svg(body: string, points: Ring, textWidth: number): string {
+  const b = bounds([points]), pad = 10, w = Math.max(b.x1 - b.x0, textWidth) + 2 * pad, h = b.y1 - b.y0 + 2 * pad;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${fixed(w)}mm" height="${fixed(h)}mm" viewBox="${fixed(b.x0 - pad)} ${fixed(-b.y1 - pad)} ${fixed(w)} ${fixed(h)}" font-family="Arial, sans-serif">\n${body}\n</svg>\n`;
+}
+const reach = (texts: Text[]) => Math.max(0, ...texts.filter(t => !t.middle).map(t => t.text.length * t.height * 0.8));
+
+export const stoneDxf = (job: Job, plan: StonePlan): string => dxf(stonePage(job, plan));
+export function stoneSvg(job: Job, plan: StonePlan): string {
+  const { lines, texts } = stonePage(job, plan), color = { SHEET: '#999', CUT: '#000', NOTE: '#25c' };
+  const body = (['SHEET', 'CUT', 'NOTE'] as const).map(k => `<g id="${k}" fill="none" stroke="${color[k]}" stroke-width="0.2">${lines.filter(l => l.layer === k).map(l => `<path d="${path(l.ring, l.closed)}"/>`).join('')}</g>`)
+    .concat((['LABEL', 'NOTE'] as const).map(k => `<g fill="${k === 'LABEL' ? '#080' : '#25c'}">${texts.filter(t => t.layer === k).map(words).join('')}</g>`)).join('\n');
+  return svg(body, [...lines.flatMap(l => l.ring), ...texts.filter(t => !t.middle).map((t): Point => [t.at[0], t.at[1] + t.height])], reach(texts));
+}
+
+/** A layer as it is laid, seen from the front, with every piece numbered: which piece goes where. */
+export function mapSvg(job: Job, { layer, surface, pieces, letter }: LayerMap): string {
+  const texts = pieces.map(p => label(p.label.slice(letter.length + 1), p.piece.shape)), b = bounds(pieces.map(p => p.piece.shape.outer));
+  const notes = [`${job.name}: ${surface}, ${layer.name}`, `Full size, seen from the front. Every number starts with ${letter}-, as on the cut files.`, UNPROVEN];
+  const under = notes.map((text, i): Text => ({ layer: 'NOTE', at: [b.x0, b.y0 - 24 - i * 16], height: 9, text, middle: false }));
+  const body = `<g stroke="#000" stroke-width="0.2" fill-rule="evenodd">${pieces.map(({ piece: { shape, material } }) => `<path fill="${material.color}" fill-opacity="0.35" d="${[shape.outer, ...shape.holes].map(r => path(r)).join('')}"/>`).join('')}</g>\n<g>${[...texts, ...under].map(words).join('')}</g>`;
+  return svg(body, [...pieces.flatMap(p => p.piece.shape.outer), ...under.map(t => t.at)], reach(under));
+}

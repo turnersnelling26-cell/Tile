@@ -214,5 +214,5 @@ test('flush grout is drawn below every tile face, so it does not show through', 
 test('a job saved by the fourth version opens with nothing lost', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v4.json', import.meta.url), 'utf8'));
   assert.equal(old.schemaVersion, 4);
-  assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: 5 });
+  assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: 6, rules: { ...old.rules, cutGap: 6.35, cutMargin: 12.7 } });
 });

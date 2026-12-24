@@ -28,7 +28,7 @@ test('a job saved by the second version opens with nothing lost', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v2.json', import.meta.url), 'utf8')), job = readJob(JSON.stringify(old));
   assert.equal(old.schemaVersion, 2);
   const { schemaVersion, currency, surfaces, materials, ...rest } = job, { schemaVersion: _, surfaces: s2, materials: m2, ...before } = old;
-  assert.deepEqual(rest, { ...before, rules: { ...old.rules, minFall: 2 } });
+  assert.deepEqual(rest, { ...before, rules: { ...old.rules, minFall: 2, cutGap: 6.35, cutMargin: 12.7 } });
   assert.deepEqual(surfaces.map(({ wet, outdoors, ...s }) => s), s2);
   assert.deepEqual(materials.map(({ maker, pack, price, veins, relief, ...m }) => m), m2);
   assert.deepEqual(materials.map(m => m.pack.kind).filter(k => k === 'bag').length, 3); // the three grouts
@@ -38,7 +38,7 @@ test('a job saved by the third version opens with nothing lost, and its tiles st
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v3.json', import.meta.url), 'utf8')), job = readJob(JSON.stringify(old));
   assert.equal(old.schemaVersion, 3);
   const { schemaVersion, materials, ...rest } = job, { schemaVersion: _, materials: m3, ...before } = old;
-  assert.deepEqual(rest, { ...before, rules: { ...old.rules, minFall: 2 } });
+  assert.deepEqual(rest, { ...before, rules: { ...old.rules, minFall: 2, cutGap: 6.35, cutMargin: 12.7 } });
   assert.deepEqual(materials.map(({ veins, relief, ...m }) => (assert.deepEqual([veins.amount, veins.clouds, relief.height], [0, 0, 0]), m)), m3);
   // A library file of that version, too.
   assert.deepEqual(readMaterials(JSON.stringify({ kind: 'tile-materials', schemaVersion: 3, materials: m3 })), materials);

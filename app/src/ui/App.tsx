@@ -3,6 +3,8 @@ import { newId, readJob } from '../core/job.ts';
 import { newJob } from '../core/starter.ts';
 import type { Units } from '../core/units.ts';
 import backsplash from '../../samples/kitchen-backsplash.json?raw';
+import entryway from '../../samples/entryway.json?raw';
+import mural from '../../samples/mural-wall.json?raw';
 import shower from '../../samples/walk-in-shower.json?raw';
 import { Editor } from './Editor.tsx';
 import { openJob, type Opened } from './files.ts';
@@ -31,6 +33,8 @@ function Start({ onOpen }: { onOpen: (o: Opened) => void }) {
       <button onClick={open}>Open a job file</button>
       <button onClick={() => onOpen({ job: readJob(backsplash), file: null, saved: false })}>Open the kitchen backsplash sample</button>
       <button onClick={() => onOpen({ job: readJob(shower), file: null, saved: false })}>Open the walk-in shower sample</button>
+      <button onClick={() => onOpen({ job: readJob(entryway), file: null, saved: false })}>Open the entryway floor sample</button>
+      <button onClick={() => onOpen({ job: readJob(mural), file: null, saved: false })}>Open the mural wall sample</button>
     </p>
   </main>;
 }

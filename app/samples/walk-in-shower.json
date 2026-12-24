@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -10,7 +10,9 @@
   "rules": {
     "minPiece": 25.4,
     "wastePercent": 10,
-    "minFall": 2
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7
   },
   "surfaces": [
     {

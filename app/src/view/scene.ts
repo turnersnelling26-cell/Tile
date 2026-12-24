@@ -114,7 +114,7 @@ function filling(o: Opening, face: number): { low: number; high: number; color: 
 
 export type Built = { scene: Scene; layouts: Map<string, SurfaceLayout>; /** Surfaces that could not be laid out; the drawing says why. */ failed: string[]; dispose: () => void };
 
-/** Every mesh is named `surface/layer/part` (for inlay, `surface/layer/tile/stone`) or `surface/part`. `slabPixels` sets how sharp veins and relief are. */
+/** Every mesh is named `surface/layer/part` (for inlay and borders, `surface/layer/tile/stone`) or `surface/part`. `slabPixels` sets how sharp veins and relief are. */
 export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): Built {
   const scene = new Scene(), layouts = new Map<string, SurfaceLayout>(), failed: string[] = [], textures: DataTexture[] = [];
   const put = (name: string, geometry: BufferGeometry, material: MeshPhysicalMaterial, matrix?: Matrix4) => {
@@ -145,12 +145,12 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
         const look = new MeshPhysicalMaterial({ vertexColors: true, roughness: ROUGHNESS[m.finish] });
         if (slab.color) textures.push(look.map = skinTexture(slab.color, true));
         if (slab.relief) { textures.push(look.normalMap = skinTexture(slab.relief, false)); look.normalScale.setScalar(slab.relief.steepest); }
-        put(`${s.id}/${layer.id}/tile${layer.type === 'inlay' ? `/${m.id}` : ''}`, solids(tileSolids(layer, m, own, slab), 0, m.thickness, Math.min(EASE, m.thickness / 4)), look, at);
+        put(`${s.id}/${layer.id}/tile${layer.type === 'field' ? '' : `/${m.id}`}`, solids(tileSolids(layer, m, own, slab), 0, m.thickness, Math.min(EASE, m.thickness / 4)), look, at);
       }
       const level = Math.max(0.1, Math.min(...all.map(m => m.thickness)) - Math.max(layer.groutRecess, FLUSH));
       put(`${s.id}/${layer.id}/grout`, solids(flat(filled), 0, level), plain(grout.color, 0.95), at);
       // The gap at the edges takes sealant, drawn in the grout's color.
-      const region = regionOf(layer), reach = region ? intersect(base, [poly(region)]) : base;
+      const region = regionOf(job, layer), reach = region ? intersect(base, region) : base;
       const above = layout!.layers.slice(layout!.layers.findIndex(l => l.layer === layer) + 1).flatMap(l => l.grouted);
       // Grown by a hair first, so no sliver is left along the edge of the grout.
       const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005)]);

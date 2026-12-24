@@ -1,15 +1,18 @@
 // What to buy, counted from the real pieces.
-import type { Job, Layer, Material } from './job.ts';
+import { inlayOf, type Job, type Layer, type Material } from './job.ts';
 import { area, sides } from './geometry.ts';
 import { layoutSurface } from './layout.ts';
 import { faceArea } from './library.ts';
 import { crossed } from './surface.ts';
-import { SQFT_MM2 } from './units.ts';
+import { formatLength, SQFT_MM2, type Units } from './units.ts';
+import { cutPlan, type StonePlan } from '../make/nest.ts';
 
 export type StoneUse = { material: Material; pieces: number; /** Finished area (mm²). */ area: number;
   /** Area of the smallest rectangle around each piece (mm²): what it takes when offcuts are not reused. */ blanks: number };
+export type TileUse = { material: Material; tiles: number; order: number };
 export type LayerTakeoff = {
   layer: Layer;
+  /** Each tile it is made of. A border can have another one for its corners. */ kinds: TileUse[];
   /** Inlay stone, which is cut from tiles or slabs. Then the two tile counts are 0. */ stones: StoneUse[];
   /** Tiles used, counting a whole tile for every cut one: offcuts are not reused. */ tiles: number;
   /** With the job's waste allowance, rounded up. */ order: number;
@@ -19,13 +22,14 @@ export type LayerTakeoff = {
 };
 
 export function takeoff(job: Job, surfaceId: string): LayerTakeoff[] {
-  const { layers } = layoutSurface(job, surfaceId);
+  const { layers } = layoutSurface(job, surfaceId), waste = 1 + job.rules.wastePercent / 100;
   return layers.map(({ layer, depth, pieces, grouted }) => {
-    const inlay = layer.type === 'inlay', tiles = inlay ? 0 : new Set(pieces.map(p => p.tile)).size, tileArea = pieces.reduce((s, p) => s + p.area, 0);
+    const inlay = inlayOf(layer) !== null;
+    const kinds = inlay ? [] : [...Map.groupBy(pieces, p => p.material)].map(([material, own]): TileUse => { const tiles = new Set(own.map(p => p.tile)).size; return { material, tiles, order: up(tiles * waste) }; });
+    const tiles = kinds.reduce((s, k) => s + k.tiles, 0), tileArea = pieces.reduce((s, p) => s + p.area, 0);
     const jointArea = Math.max(0, area(grouted) - tileArea);
     return {
-      // Rounded first, so 70 tiles plus 10% is 77 and not 78 from a stray 0.0000001.
-      layer, tiles, order: Math.ceil(+(tiles * (1 + job.rules.wastePercent / 100)).toFixed(6)),
+      layer, kinds, tiles, order: kinds.reduce((s, k) => s + k.order, 0),
       tileArea, jointArea, groutCm3: jointArea * depth / 1000,
       stones: inlay ? [...Map.groupBy(pieces, p => p.material)].map(([material, own]) => ({
         material, pieces: own.length, area: own.reduce((s, p) => s + p.area, 0),
@@ -76,8 +80,10 @@ function purchase(material: Material, layers: string[], used: number, cells: num
 }
 
 /** Stone for inlay goes by area: how many tiles or slabs it takes depends on how the pieces are arranged on them. */
-function stonePurchase(material: Material, layers: string[], used: number, blanks: number, waste: number): Purchase {
-  const { pack, price } = material, need = blanks * waste, packs = pack.area ? up(need / pack.area) : null, notes = ['Cut into inlay. Pieces are not arranged on real slabs yet, so ask the cutting shop before ordering.'];
+function stonePurchase(material: Material, layers: string[], used: number, blanks: number, waste: number, plan: StonePlan | undefined, units: Units): Purchase {
+  const { pack, price } = material, need = blanks * waste, packs = pack.area ? up(need / pack.area) : null, notes = ['Cut into inlay. Ask the cutting shop how much stone it needs before ordering.'];
+  if (plan?.sheets.length) notes.push(`Arranged under Cutting, the pieces take ${plan.sheets.length} ${plan.sheets.length === 1 ? 'tile or slab' : 'tiles or slabs'} of ${formatLength(plan.sheet[0], units)} × ${formatLength(plan.sheet[1], units)}, with nothing added for breakage.`);
+  if (plan?.tooBig.length) notes.push(`${plan.tooBig.length} of its pieces ${plan.tooBig.length === 1 ? 'is' : 'are'} too big for one tile or slab of this size.`);
   if (packs === null) notes.push(`Enter the area one ${pack.kind} covers to count ${plural(pack.kind)}.`);
   let cost: number | null = null;
   if (!price) notes.push('No price entered.');
@@ -101,9 +107,9 @@ export function jobTakeoff(job: Job): JobTakeoff {
     let rows: LayerTakeoff[];
     if (crossed(job, s)) { failed.push(s.name); continue; }
     try { rows = takeoff(job, s.id); } catch { failed.push(s.name); continue; }
-    for (const { layer, tiles, groutCm3, stones: cut } of rows) {
+    for (const { layer, kinds, groutCm3, stones: cut } of rows) {
       const name = `${s.name}: ${layer.name}`;
-      if (layer.type === 'field') add(layer.material, name, tiles, tiles * faceArea(job.materials.find(x => x.id === layer.material)!, layer.joint));
+      for (const { material, tiles } of kinds) add(material.id, name, tiles, tiles * faceArea(material, layer.joint));
       for (const c of cut) {
         const before = stones.get(c.material) ?? { layers: [], used: 0, blanks: 0 };
         stones.set(c.material, { layers: [...before.layers, name], used: before.used + c.area, blanks: before.blanks + c.blanks });
@@ -111,8 +117,9 @@ export function jobTakeoff(job: Job): JobTakeoff {
       add(layer.grout, name, groutCm3 / 1000);
     }
   }
+  const plans = stones.size ? cutPlan(job).stones : [];
   const items = job.materials.filter(m => sums.has(m.id)).map(m => { const s = sums.get(m.id)!; return purchase(m, s.layers, s.used, s.cells, waste); })
-    .concat(job.materials.filter(m => stones.has(m)).map(m => { const s = stones.get(m)!; return stonePurchase(m, s.layers, s.used, s.blanks, waste); }))
+    .concat(job.materials.filter(m => stones.has(m)).map(m => { const s = stones.get(m)!; return stonePurchase(m, s.layers, s.used, s.blanks, waste, plans.find(p => p.material === m), job.units); }))
     .sort((a, b) => Number(a.material.type === 'grout') - Number(b.material.type === 'grout'));
   return { items, failed, total: Math.round(items.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: items.filter(i => i.cost === null).length };
 }

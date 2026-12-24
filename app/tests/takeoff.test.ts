@@ -14,7 +14,7 @@ type FieldJob = Job & { layers: FieldLayer[] };
 function grid(w: number, h: number, tile: [number, number], more: Partial<FieldLayer> = {}): FieldJob {
   const j = newJob('t', 'T', 'mm') as FieldJob, m = j.materials[0];
   m.size = tile; m.thickness = 8;
-  j.rules = { minPiece: 25, wastePercent: 10, minFall: 2 };
+  j.rules = { ...j.rules, minPiece: 25, wastePercent: 10, minFall: 2 };
   j.surfaces = [newSurface('s', 'S', 'wall', w, h)];
   j.layers = [{ ...newField('l', 'L', 's'), pattern: { type: 'grid' }, joint: 0, edgeJoint: 0, ...more }];
   return j;

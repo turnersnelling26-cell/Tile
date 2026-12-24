@@ -111,3 +111,27 @@ export function scaleDesign(d: InlayDesign, k: number): InlayDesign {
   });
   return { ...d, canvas: 'circle' in d.canvas ? { circle: d.canvas.circle * k } : { rect: at(d.canvas.rect) }, parts: parts(d.parts) };
 }
+
+/** Makes a drawing longer or shorter without squashing what is in it: leaves, dots and flowers keep their shape and move apart,
+ *  ribbons keep their width, and outlines are pulled. A turned or enlarged group moves as one. */
+export function stretchDesign(d: InlayDesign, k: number): InlayDesign {
+  if (k === 1 || 'circle' in d.canvas) return d;
+  type P = [number, number];
+  const at = ([x, y]: P): P => [x * k, y];
+  const parts = (list: Part[]): Part[] => list.map((p): Part => {
+    const flat = (q: P): P => 'polar' in p && p.polar ? [q[0] * Math.cos(q[1] * Math.PI / 180), q[0] * Math.sin(q[1] * Math.PI / 180)] : q;
+    /** Moves a part by as much as its middle moves. */
+    const shift = (c: P) => { const dx = c[0] * (k - 1); return (q: P): P => { const [x, y] = flat(q); return [x + dx, y]; }; };
+    switch (p.t) {
+      case 'radial': return p; // it turns around the middle of the drawing, which stays
+      case 'mirror': return { ...p, items: parts(p.items) };
+      case 'group': return p.rot || (p.sc ?? 1) !== 1 || p.at ? { ...p, at: at(p.at ?? [0, 0]) } : { ...p, items: parts(p.items) };
+      case 'rib': return { ...p, polar: 0, p: p.p.map(q => 'sp' in q ? { sp: [at(flat(q.sp[0])), q.sp[1], q.sp[2]] } : at(flat(q))) };
+      case 'leaf': { const b = flat(p.b), to = shift(b); return { ...p, polar: 0, b: to(p.b), e: to(p.e) }; } // it hangs on its base
+      case 'flower': case 'blob': case 'disc': return { ...p, polar: 0, c: at(flat(p.c)) };
+      case 'shape': return { ...p, polar: 0, p: p.p.map(q => at(flat(q))), ...p.holes && { holes: p.holes.map(h => h.map(at)) } };
+      case 'ring': return { ...p, c: at(p.c) };
+    }
+  });
+  return { ...d, canvas: { rect: at(d.canvas.rect) }, parts: parts(d.parts) };
+}

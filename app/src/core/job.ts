@@ -1,9 +1,10 @@
 // The job file: everything a person decided, and nothing that can be worked out from it. Tile pieces, takeoffs and
 // drawings are computed from the job, so they can never disagree with it. See docs/ARCHITECTURE.md.
+import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -69,6 +70,11 @@ const pattern = variant({
   hexagon: obj({ type: oneOf('hexagon') }),
 });
 
+/** The material each stone letter of a design is cut from. */
+const stones = list(obj({ code: str(/^[A-Za-z0-9]{1,4}$/), material: id }));
+/** The shop's limits: no part narrower than `minWidth`, and no piece longer than `maxPiece` without a seam. */
+const minWidth = num(1, 200), maxPiece = num(20, 3000);
+
 /** Work laid on a surface. Later layers sit on top: earlier ones are cut around them. */
 const layer = variant({
   field: obj({
@@ -90,14 +96,28 @@ const layer = variant({
     design: inlayDesign, scale: num(0.02, 50),
     /** Where the middle of the drawing sits on the surface, and how it is turned. */
     center: point, rotationDeg: num(-360, 360),
-    /** The material each stone letter of the design is cut from. */
-    stones: list(obj({ code: str(/^[A-Za-z0-9]{1,4}$/), material: id })), grout: id,
+    stones, grout: id,
     /** Between its own pieces. Around the outside, the joint of the tile it sits in applies. */
     joint: num(0, 10),
-    /** The shop's limits: no part narrower than `minWidth`, and no piece longer than `maxPiece` without a seam. */
-    minWidth: num(1, 200), maxPiece: num(20, 3000),
+    minWidth, maxPiece,
     /** Gap left at the edge of the surface and around openings. */
     edgeJoint: num(0, 100), groutRecess: num(0, 100),
+  }),
+  /** A band that runs all the way round, inside an outline, and turns its corners. */
+  border: obj({
+    type: oneOf('border'), id, name: str(), surface: id,
+    /** The outline it follows; null is the edge of the surface. */
+    region: nullable(ring),
+    /** From that outline to the band, and across the band. */
+    inset: num(0, 1e5), width: num(5, 1e4),
+    fill: variant({
+      /** Rows of tile along the band, set out from its inner edge. `across` stands the tiles across it. Each row moves by
+       *  `offset` of a tile. A corner is a block cut from `corner`; null cuts the sides on the diagonal instead. */
+      tile: obj({ type: oneOf('tile'), material: id, across: bool, offset: num(0, 1), corner: nullable(id) }),
+      /** A drawing that repeats a whole number of times on each side. It is enlarged so its height is the width of the band. */
+      inlay: obj({ type: oneOf('inlay'), design: borderDesign, stones, miter: bool, minWidth, maxPiece }),
+    }),
+    grout: id, joint: num(0, 100), edgeJoint: num(0, 100), groutRecess: num(0, 100),
   }),
 });
 
@@ -123,8 +143,9 @@ const jobShape = obj({
   /** Written in front of prices. Nothing is converted. */
   currency: str(/^\S{1,4}$/),
   /** The user's own limits. `minPiece`: cut pieces narrower than this (mm) are flagged. `wastePercent`: extra tile to buy.
-   *  `minFall`: wet floors that drop less than this, in percent, are flagged. */
-  rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20) }),
+   *  `minFall`: wet floors that drop less than this, in percent, are flagged. `cutGap` and `cutMargin`: the least space between
+   *  pieces of inlay on a slab, and from its edge (mm). */
+  rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
   views: list(view), lighting,
 });
@@ -137,8 +158,15 @@ export type Pattern = Infer<typeof pattern>;
 export type Layer = Infer<typeof layer>;
 export type FieldLayer = Extract<Layer, { type: 'field' }>;
 export type InlayLayer = Extract<Layer, { type: 'inlay' }>;
+export type BorderLayer = Extract<Layer, { type: 'border' }>;
+/** The stones and shop limits of anything made by the inlay engine: an inlay, or a border drawn as one. */
+export const inlayOf = (l: Layer) => l.type === 'inlay' ? l : l.type === 'border' && l.fill.type === 'inlay' ? l.fill : null;
 /** Everything a layer is cut from, without the grout. */
-export const cutFrom = (l: Layer): string[] => l.type === 'field' ? [l.material] : [...new Set(l.stones.map(s => s.material))];
+export const cutFrom = (l: Layer): string[] => {
+  const art = inlayOf(l);
+  return art ? [...new Set(art.stones.map(s => s.material))] : l.type === 'field' ? [l.material]
+    : l.type === 'border' && l.fill.type === 'tile' ? [...new Set([l.fill.material, l.fill.corner ?? l.fill.material])] : [];
+};
 export type View = Infer<typeof view>;
 export type Lighting = Infer<typeof lighting>;
 export type Lamp = Lighting['lamps'][number];
@@ -149,6 +177,8 @@ export const GROUT_RECESS = 1;
 /** Percent, or about 1/4 in per foot. Several secondary sources quote this least fall from section P2709 of the International
  *  Residential Code; the official text has not been checked, and local codes differ. A starting value for the user to confirm. */
 export const MIN_FALL = 2;
+/** 1/4 in and 1/2 in: starting values of our own, for the user to replace with those of the shop that cuts. */
+export const CUT_RULES = { cutGap: 6.35, cutMargin: 12.7 };
 export const newLighting = (): Lighting => ({ daylight: 400, daylightFromDeg: -60, brightness: 1, whiteBalance: 5500, lamps: [] });
 
 /** One flat color and a flat face. The other numbers are where the settings start when they are turned on. */
@@ -168,8 +198,9 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (from === 4) return { ...data, schemaVersion: SCHEMA_VERSION }; // inlay layers are new, and nothing else changed
-  if (from !== 1 && from !== 2 && from !== 3) return data;
+  if (![1, 2, 3, 4, 5].includes(from)) return data;
+  data = { ...data, rules: { ...data.rules, ...CUT_RULES } };
+  if (from === 4 || from === 5) return { ...data, schemaVersion: SCHEMA_VERSION }; // new kinds of layer
   let d = { ...data, schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from) };
   if (from === 1) d = { ...d, surfaces: add(d.surfaces, () => ({ color: BARE })), layers: add(d.layers, () => ({ groutRecess: GROUT_RECESS })), views: [], lighting: newLighting() };
   if (from !== 3) d = { ...d, currency: '$', surfaces: add(d.surfaces, () => ({ wet: false, outdoors: false })) };
@@ -206,9 +237,11 @@ export function checkJob(data: unknown): Job {
     const find = (id: string) => job.materials.find(m => m.id === id)!, grout = find(l.grout);
     for (const m of cutFrom(l).map(find)) if (m.type === 'grout') throw new FormatError(`layers.${l.id}: "${m.name}" is a grout, not a tile`);
     if (grout.type !== 'grout') throw new FormatError(`layers.${l.id}: "${grout.name}" is not a grout`);
-    if (l.type === 'inlay') {
-      for (const m of cutFrom(l).map(find)) if (m.shape !== 'rectangle') throw new FormatError(`layers.${l.id}: "${m.name}" is not a rectangular tile or slab, so inlay cannot be cut from it`);
-      for (const c of stoneCodes(l.design)) if (l.stones.filter(s => s.code === c).length !== 1) throw new FormatError(`layers.${l.id}: stone "${c}" needs one material`);
+    if (l.type !== 'field') {
+      for (const m of cutFrom(l).map(find)) if (m.shape !== 'rectangle') throw new FormatError(`layers.${l.id}: "${m.name}" is not a rectangular tile or slab, so ${l.type === 'inlay' ? 'inlay' : 'a border'} cannot be cut from it`);
+      const art = inlayOf(l), codes = l.type === 'inlay' ? stoneCodes(l.design) : l.fill.type === 'inlay' ? [...borderStones(l.fill.design).keys()] : [];
+      if (l.type === 'border' && art && l.joint > 10) throw new FormatError(`layers.${l.id}.joint: must be at most 10 for inlay`);
+      for (const c of codes) if (art!.stones.filter(s => s.code === c).length !== 1) throw new FormatError(`layers.${l.id}: stone "${c}" needs one material`);
       continue;
     }
     const tile = find(l.material);

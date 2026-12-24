@@ -41,7 +41,7 @@ export const usedBy = (job: Job, id: string): Layer[] => job.layers.filter(l => 
 /** Why a changed material cannot go into the job, in words for the user, or null when it can. */
 export function conflict(job: Job, next: Material): string | null {
   for (const l of job.layers) {
-    const wrong = l.type === 'inlay' && cutFrom(l).includes(next.id) ? next.type === 'grout' || next.shape !== 'rectangle' ? 'cuts its inlay from this, which takes a rectangular tile or slab' : null
+    const wrong = l.type !== 'field' && cutFrom(l).includes(next.id) ? next.type === 'grout' || next.shape !== 'rectangle' ? `cuts its ${l.type} from this, which takes a rectangular tile or slab` : null
       : l.type === 'field' && l.material === next.id ? next.type === 'grout' ? 'uses this as its tile'
       : (l.pattern.type === 'hexagon') !== (next.shape === 'hexagon') ? `lays this in a ${l.pattern.type.replace('-', ' ')} pattern` : null
       : l.grout === next.id && next.type !== 'grout' ? 'uses this as its grout' : null;

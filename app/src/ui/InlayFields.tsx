@@ -11,14 +11,23 @@ import { openText } from './files.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
 import { shapes } from './SurfaceView.tsx';
 
-const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 /** What the engine changed so the drawing can be cut, in words. */
-function changes(f: Fixes): string {
+export function changes(f: Fixes): string {
   const list = [f.thick && `widened thin ribbons in ${plural(f.thick, 'place')}`, f.tips && `rounded ${plural(f.tips, 'thin tip')}`, f.merged && `joined ${plural(f.merged, 'sliver')} to a neighbor`,
     f.dropped && `left out ${plural(f.dropped, 'speck')}`, f.seams && `split big pieces with ${plural(f.seams, 'seam')}`].filter(x => x);
   return list.length ? `So it can be cut, the shop rules ${list.join(', ')}.` : '';
 }
 const middleOf = (s: Surface): Point => { const b = bounds([s.outline]); return [tidy((b.x0 + b.x1) / 2), tidy((b.y0 + b.y1) / 2)]; };
+
+/** Which material each stone of a drawing is cut from. */
+export const Stones = ({ stones, names, options, onChange }: { stones: InlayLayer['stones']; names: Record<string, string>; options: (readonly [string, string])[]; onChange: (s: InlayLayer['stones']) => void }) =>
+  <details open><summary>Stones</summary>{stones.map(s => {
+    const name = (code: string) => MAT[names[code]]?.n ?? names[code] ?? code;
+    // A design can use one stone for several things, such as petals and leaves. Its own letter tells them apart.
+    const drawn = stones.some(x => x !== s && name(x.code) === name(s.code)) ? `${name(s.code)}, ${s.code}` : name(s.code);
+    return <Row key={s.code} label={drawn}><Choice label={`Stone for ${drawn}`} value={s.material} options={options} onChange={material => onChange(stones.map(x => x === s ? { ...s, material } : x))} /></Row>;
+  })}</details>;
 
 /** The settings that only an inlay has. */
 export function InlayFields({ layer: l, laid, job, surface, listed, onChange }: {
@@ -35,12 +44,7 @@ export function InlayFields({ layer: l, laid, job, surface, listed, onChange }: 
     <Row label="Middle, from bottom"><LengthInput label="Middle up" units={units} value={l.center[1]} onChange={y => onChange({ center: [l.center[0], y] })} /></Row>
     <button onClick={() => onChange({ center: middleOf(surface) })}>Center on the surface</button>
     <Row label="Rotation"><NumberInput label="Rotation" unit="°" value={l.rotationDeg} onChange={rotationDeg => onChange({ rotationDeg })} /></Row>
-    <details open><summary>Stones</summary>{l.stones.map(s => {
-      const name = (code: string) => MAT[l.design.stones[code]]?.n ?? l.design.stones[code] ?? code;
-      // A design can use one stone for several things, such as petals and leaves. Its own letter tells them apart.
-      const drawn = l.stones.some(x => x !== s && name(x.code) === name(s.code)) ? `${name(s.code)}, ${s.code}` : name(s.code);
-      return <Row key={s.code} label={drawn}><Choice label={`Stone for ${drawn}`} value={s.material} options={stone} onChange={material => onChange({ stones: l.stones.map(x => x === s ? { ...s, material } : x) })} /></Row>;
-    })}</details>
+    <Stones stones={l.stones} names={l.design.stones} options={stone} onChange={stones => onChange({ stones })} />
     <Row label="Grout"><Choice label="Grout" value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} /></Row>
     <details><summary>Shop limits and gaps</summary>
       {length('Joint inside', l.joint, 0, 10, joint => onChange({ joint }))}

@@ -1,6 +1,7 @@
 // Things a new job starts with. Generic sizes only: no manufacturer's data. All are marked unverified so the app keeps
 // asking for the real product's measurements.
-import { BARE, GROUT_RECESS, MIN_FALL, newLighting, newPack, plainLook, SCHEMA_VERSION, type FieldLayer, type InlayLayer, type Job, type Material, type Opening, type Surface } from './job.ts';
+import { BARE, CUT_RULES, GROUT_RECESS, MIN_FALL, newLighting, newPack, plainLook, SCHEMA_VERSION, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type Opening, type Surface } from './job.ts';
+import { borderStones, type BorderDesign } from './borderDesign.ts';
 import { designSize, stoneCodes, type InlayDesign } from './inlayDesign.ts';
 import { MAT } from './inlay-engine.js';
 import { rect, type Point } from './geometry.ts';
@@ -48,7 +49,7 @@ export const starterMaterials = (): Material[] => [
 export const newJob = (id: string, name: string, units: Units): Job => ({
   kind: 'tile-job', schemaVersion: SCHEMA_VERSION, id, name, client: '', notes: '', units, currency: '$',
   // Starting values for the user to change, not from any standard.
-  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL },
+  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES },
   surfaces: [], materials: starterMaterials(), layers: [], views: [], lighting: newLighting(),
 });
 
@@ -75,14 +76,29 @@ function inlayStone(name: string, have: Material[]): Material {
 /** An inlay in the middle of an area, shrunk if it has to be to fit in it, and the stones it needs that the job does not have.
  *  The limits are the inlay project's own shop rules: 1/4 in least width, 12 in longest piece, 1/32 in joints. */
 export function newInlay(id: string, name: string, surface: string, design: InlayDesign, center: Point, room: Point, have: Material[], grout: string): { layer: InlayLayer; materials: Material[] } {
-  const materials: Material[] = [], stones = stoneCodes(design).map(code => {
-    const m = inlayStone(design.stones[code], [...have, ...materials]);
-    if (!have.includes(m) && !materials.includes(m)) materials.push(m);
-    return { code, material: m.id };
-  });
+  const { stones, materials } = stonesFor(stoneCodes(design).map(c => [c, design.stones[c]]), have);
   const [w, h] = designSize(design).map(inches), fits = Math.min(1, room[0] / w, room[1] / h);
   return { materials, layer: {
     type: 'inlay', id, name, surface, design, scale: Math.max(0.02, Math.floor(fits * 100) / 100), center, rotationDeg: 0, stones, grout,
-    joint: inches(1 / 32), minWidth: inches(1 / 4), maxPiece: inches(12), edgeJoint: inches(1 / 8), groutRecess: 0,
+    joint: INLAY_JOINT, ...SHOP, edgeJoint: inches(1 / 8), groutRecess: 0,
   } };
+}
+
+/** Finds the materials for the stones of a design, and makes the ones the job does not have. */
+function stonesFor(names: Iterable<[string, string]>, have: Material[]): { stones: InlayLayer['stones']; materials: Material[] } {
+  const materials: Material[] = [], stones = [...names].map(([code, name]) => {
+    const m = inlayStone(name, [...have, ...materials]);
+    if (!have.includes(m) && !materials.includes(m)) materials.push(m);
+    return { code, material: m.id };
+  });
+  return { stones, materials };
+}
+const SHOP = { minWidth: inches(1 / 4), maxPiece: inches(12) }, INLAY_JOINT = inches(1 / 32);
+
+/** A border round the edge of a surface: one row of tile, or a drawing at the size it was drawn. */
+export function newBorder(id: string, name: string, surface: string, of: Material | BorderDesign, have: Material[], grout: string): { layer: BorderLayer; materials: Material[] } {
+  const layer = { type: 'border' as const, id, name, surface, region: null, inset: inches(4), edgeJoint: inches(1 / 8), grout };
+  if ('size' in of) return { materials: [], layer: { ...layer, width: Math.max(5, of.size[1]), joint: inches(1 / 8), groutRecess: GROUT_RECESS, fill: { type: 'tile', material: of.id, across: false, offset: 0, corner: of.id } } };
+  const { stones, materials } = stonesFor(borderStones(of), have);
+  return { materials, layer: { ...layer, width: inches(designSize(of.repeat)[1]), joint: INLAY_JOINT, groutRecess: 0, fill: { type: 'inlay', design: of, stones, miter: false, ...SHOP } } };
 }
