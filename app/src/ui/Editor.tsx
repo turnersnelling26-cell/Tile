@@ -4,8 +4,10 @@ import { bounds, rect, type Ring } from '../core/geometry.ts';
 import { narrowPieces, allStarts, type Start } from '../core/checks.ts';
 import { findings, laidOn, tryLayout } from '../core/findings.ts';
 import { movedBy, moveOpening, toJoint, wayOf } from '../core/openings.ts';
+import { largestCuts } from '../core/largest.ts';
 import { runOn, type Axis } from '../core/place.ts';
 import { reshape } from '../core/sides.ts';
+import { designs, openChoice } from '../core/choices.ts';
 import { recordSave } from '../core/approve.ts';
 import type { Piece } from '../core/layout.ts';
 import { panelOf, withPanel, type BorderDesign, type Panel } from '../core/borderDesign.ts';
@@ -35,6 +37,7 @@ import { sendPicture } from './home.ts';
 import { switchTheme } from './theme.ts';
 import { BorderFields, BorderPicker } from './BorderFields.tsx';
 import { BuildView } from './BuildView.tsx';
+import { ChoicesView } from './ChoicesView.tsx';
 import { BuyingView } from './BuyingView.tsx';
 import { ClientView } from './ClientView.tsx';
 import { CutView } from './CutView.tsx';
@@ -62,7 +65,7 @@ const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door',
 /** The steps of a job, in the groups they are done in: design it, prepare it, build it, show it. */
 const STEPS = [[['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials']], [['setting', 'Setting'], ['buying', 'Buying list'], ['estimate', 'Estimate'], ['cutting', 'Cutting']], [['install', 'Install'], ['site', 'On site']], [['client', 'Client']]] as const;
 const TABS = STEPS.flat();
-type Tab = typeof TABS[number][0];
+type Tab = typeof TABS[number][0] | /** Not a step of its own: opened from the bar at the top. */ 'choices';
 /** Steps that are about one surface show the list of them; those that change its tile also show the fields for it. The others get the whole width. */
 const LISTS: Tab[] = ['drawing', 'room', 'setting', 'site'], FIELDS: Tab[] = ['drawing', 'room'];
 const OPEN = 'tile-checks-open', FINE = 'tile-all-settings';
@@ -270,6 +273,11 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   /** Moves the rows of the walls round this one to meet its own. */
   const meet = (l: Layer) => { const next = lineUp(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(n ? `Moved the rows on ${n === 1 ? '1 other wall' : `${n} other walls`}.` : 'The rows round this wall already meet, or are not of the same height.'); };
   /** Lets the tile seem to run on round the corners from this wall. */
+  const setLargest = (l: FieldLayer, everywhere: boolean) => {
+    const best = largestCuts(job, everywhere ? job.layers.filter(x => x.type === 'field').map(x => x.id) : [l.id]), len = (n: number) => n < 1 ? 'next to nothing' : formatLength(Math.round(n / 1.5875) * 1.5875, units);
+    if (best?.moved.length) edit({ layers: best.job.layers });
+    setMessage(!best ? 'Only tile in straight rows has even cuts to choose.' : !best.moved.length ? `It lies in the best place already. Smallest cut: ${len(best.now)}.` : `Smallest cut now ${len(best.now)}, it was ${len(best.was)}.${best.moved.length > 1 ? ` ${best.moved.length} surfaces moved, with their rows level.` : ''}`);
+  };
   const goRound = (l: FieldLayer) => { const next = runOn(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(`The tile runs on to ${n === 1 ? '1 other wall' : `${n} other walls`}. Look at the narrow cuts there.`); };
   const setPattern = (l: FieldLayer, type: Pattern['type']) => {
     const next = withPattern(job, l, type);
@@ -290,6 +298,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const tray = wearing && surface && FIELDS.includes(tab) && !drawing && !building && <PickTray job={job} surface={surface} layer={field} what={wearing.what} onWhat={what => pick(what, wearing.layer)} onTry={next => setTrial(next && { of: job, job: next })}
     onUse={(next, words) => { setTrial(null); if (next !== job) { edit({ layers: next.layers, materials: next.materials }); setMessage(words); } }} />;
   const [walking, setWalking] = useState<WalkKind | null>(null), walkRound = (kind: WalkKind | null) => { setWalking(kind); build('walk'); };
+  const named = useMemo(() => job.choices ? designs(job) : [], [job.choices, job.openChoice, job.layers, job.materials]);
   const form = { job, onWalk: walkRound, onPreview: setPlanned, onCancel: () => build(null), onBuild: (made: Surface[]) => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); } };
   const close = async () => {
     if (home && dirty && !started && !await keeping.now() && !confirm('The last changes could not be saved. Close all the same?')) return;
@@ -301,12 +310,14 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       <button className="bare home" aria-label="Close" title="Close, back to the start page" onClick={close} disabled={!!redrawing}><Icon name="back" /><Mark /></button>
       <TextInput label="Job name" value={job.name} onChange={name => edit({ name })} />
       <Choice label="Units" value={units} options={[['in', 'inches'], ['mm', 'millimetres']]} onChange={u => edit({ units: u })} />
+      <span className="letters" role="group" aria-label="Designs to choose from">{named.map(d => <button key={d.id} aria-pressed={d.open} aria-label={`Design ${d.letter}, ${d.name}`} title={d.open ? `${d.letter}. ${d.name} is open` : `Open ${d.letter}. ${d.name}`} disabled={!!redrawing || !!building} onClick={() => { if (!d.open) { edit(openChoice(job, d.id)); setMessage(`${d.letter}. ${d.name} is open.`); } }}>{d.letter}</button>)}
+        <button className="bare" aria-pressed={tab === 'choices' && !building && !drawing} title="Several designs of this space side by side, each with its price" disabled={!!redrawing || !!building || drawing} onClick={() => goTo('choices')}><Icon name="choices" />{named.length ? 'Compare' : 'Compare designs'}</button></span>
       <span className="pair"><button className="bare" aria-label="Undo" title="Undo (Ctrl+Z)" onClick={undo} disabled={!past.length || !!redrawing}><Icon name="undo" /></button>
         <button className="bare" aria-label="Redo" title="Redo (Ctrl+Y)" onClick={redo} disabled={!future.length || !!redrawing}><Icon name="redo" /></button></span>
       <span className={keeping.problem ? 'status failed' : 'status'} role="status">{keeping.problem || message || (home ? started ? '' : dirty ? 'Saving' : 'All changes saved' : dirty ? `Unsaved changes${unkept ? '. This browser cannot keep a copy of them, so save often.' : ''}` : '')}</span>
       <button className="bare" aria-label="Side panels" title="Show or hide the side panels (Ctrl+\)" aria-pressed={!wide} onClick={() => setWide(!wide)} disabled={!!redrawing}><Icon name="panels" /></button>
       <button className="bare theme" aria-label="Light or dark" title="Light or dark" onClick={switchTheme}><Icon name="light" /><Icon name="dark" /></button>
-      {home ? <>{keeping.kept && <Versions id={keeping.kept.id} rev={keeping.kept.rev} onPick={(old, words) => { edit({ ...old, id: job.id }); setMessage(words); }} />}
+      {home ? <>{keeping.kept && <Versions id={keeping.kept.id} rev={keeping.kept.rev} onPick={(old, words) => { edit({ build: undefined, choices: undefined, openChoice: undefined, ...old, id: job.id }); setMessage(words); }} />}
         <button id="save" title="Every change is saved by itself. This saves a file to send or keep elsewhere." onClick={() => download(writeJob({ ...job, history }), `${keeping.kept?.id ?? job.id}.json`)} disabled={!!redrawing}>Save a copy</button></>
       : <><button onClick={() => save(null)} disabled={busy || !!redrawing}>Save as</button>
       <button id="save" className="main" title="Save (Ctrl+S)" onClick={() => save()} disabled={busy || !dirty || !!redrawing}>Save</button></>}
@@ -350,10 +361,10 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     </aside>}
     <section className="stage">
       {building ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><Preview job={preview} /></Suspense> : <>
-      {tab === 'materials' && !drawing ? <MaterialsView job={job} fixtures={fitting} onFixtures={() => setFitting(!fitting)} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'estimate' && !drawing ? <EstimateView job={job} onEdit={edit} onBuying={() => goTo('buying')} /> : tab === 'setting' && system && !drawing ? <BuildView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && surface && !drawing ? <SettingView onSystem={() => setSystem(true)} job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} /> : tab === 'install' && !drawing ? <InstallView job={job} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
+      {tab === 'choices' && !drawing ? <ChoicesView job={job} onEdit={(next, words) => { if (next !== job) edit(next); setMessage(words); }} onWork={() => goTo('drawing')} onEstimate={() => goTo('estimate')} /> : tab === 'materials' && !drawing ? <MaterialsView job={job} fixtures={fitting} onFixtures={() => setFitting(!fitting)} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'estimate' && !drawing ? <EstimateView job={job} onEdit={edit} onBuying={() => goTo('buying')} onChoices={() => goTo('choices')} /> : tab === 'setting' && system && !drawing ? <BuildView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && surface && !drawing ? <SettingView onSystem={() => setSystem(true)} job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} /> : tab === 'install' && !drawing ? <InstallView job={job} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
         : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} shown={seen} surfaceId={surface.id} onSurface={setSurfaceId} onFixtures={() => { setFitting(true); goTo('materials'); }} onEdit={edit}>
           <b>{surface.name}</b><Wearing job={job} layer={field} picking={wearing?.what ?? null} onPick={pick} /></RoomView></Suspense> : surface || drawing
-        ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={drawing ? job : seen} moving={moving} onMoving={on => { setMoving(on); if (on) setPainting(null); }} onStart={(id, origin) => setLayer(id, { origin })} onRunOn={goRound} onMeet={meetJoint}
+        ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={drawing ? job : seen} moving={moving} onMoving={on => { setMoving(on); if (on) setPainting(null); }} onStart={(id, origin) => setLayer(id, { origin })} onRunOn={goRound} onMeet={meetJoint} onLargest={setLargest}
             onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} painting={brush && !drawing ? brush.id : null} onTile={p => paint(brush!, p)} tracing={!drawing && tracing !== null}
             onDrawn={outline => { if (tracing && !drawing) { setLayer(tracing, { region: outline }); setTracing(null); } else addSurface(outline); }} />
         : <div className="empty"><SpaceArt kind="room" /><h2>Add a surface to start</h2><p>Build a shower or another space from its measurements, or draw the outline of a wall or floor.</p></div>}

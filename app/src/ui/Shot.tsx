@@ -7,6 +7,7 @@ import { newId, readJob, type Job, type Picture, type Surface } from '../core/jo
 import { straightOn, wholeRoom, type Look } from '../view/camera.ts';
 import { keptPicture } from '../view/keep.ts';
 import { LiveView } from '../view/live.ts';
+import { settled } from '../view/quick.ts';
 import { QUALITY } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
 import { SurfaceView } from './SurfaceView.tsx';
@@ -15,12 +16,6 @@ export type Ask = { what: 'drawing' | '3d' | 'picture'; /** A surface: its drawi
 /** `jpeg` is a data URL; a drawing or 3D view is instead photographed off the page. */
 export type Answer = { look?: Look; jpeg?: string; picture?: Picture; failed: string[] };
 declare global { interface Window { shot?: (job: string, ask: Ask) => Promise<Answer> } }
-
-const settled = async (canvas: HTMLCanvasElement) => {
-  // Drawn at least once, and then not again for a while: textures come after the first frame.
-  for (let last = '', still = 0, i = 0; i < 600 && still < 5; i++) { await new Promise(d => setTimeout(d, 60)); const now = canvas.dataset.drawn ?? ''; still = now && now === last ? still + 1 : 0; last = now; }
-  if (!canvas.dataset.drawn) throw new Error('The 3D view did not start in this browser.');
-};
 
 export default function Shot() {
   const [drawn, setDrawn] = useState<{ job: Job; surface: Surface; key: number } | null>(null), [size, setSize] = useState<[number, number]>([800, 600]), box = useRef<HTMLDivElement>(null), live = useRef<LiveView | null>(null);
@@ -55,7 +50,7 @@ export default function Shot() {
   const layout = drawn && tryLayout(drawn.job, drawn.surface).layout, none = () => {};
   return <div id="shot" style={{ width: size[0], height: size[1], overflow: 'hidden' }}>
     <div ref={box} style={drawn ? { display: 'none' } : undefined} />
-    {drawn && <div className="shot-drawing" style={{ width: size[0], height: size[1], display: 'grid' }}><SurfaceView key={drawn.key} surface={drawn.surface} layout={layout} narrow={layout ? narrowPieces(drawn.job, layout) : []} job={drawn.job} tracing={false} painting={null} moving={false} onMoving={() => {}} onStart={() => {}} onRunOn={() => {}} onMeet={() => {}}
+    {drawn && <div className="shot-drawing" style={{ width: size[0], height: size[1], display: 'grid' }}><SurfaceView key={drawn.key} surface={drawn.surface} layout={layout} narrow={layout ? narrowPieces(drawn.job, layout) : []} job={drawn.job} tracing={false} painting={null} moving={false} onMoving={() => {}} onStart={() => {}} onRunOn={() => {}} onMeet={() => {}} onLargest={() => {}}
       onTile={none} onOutline={none} onOpening={none} onInlay={none} onDrawn={none} /></div>}
   </div>;
 }

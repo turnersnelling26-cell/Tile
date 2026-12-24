@@ -13,7 +13,7 @@ const AXES = ['Side to side', 'Up and down'], NAMES: Record<End, string> = { lef
 const HOW: [Balance, IconName, [string, string]][] = [['first', 'first', ['Full tile at the left', 'Full tile at the bottom']], ['tile', 'tile', ['Tile in the middle', 'Tile in the middle']], ['joint', 'joint', ['Joint in the middle', 'Joint in the middle']], ['last', 'last', ['Full tile at the right', 'Full tile at the top']]];
 
 /** Moves the tile of a layer: balanced starts, the cut wanted at an edge, or the start with the fewest narrow cuts. `now` is the layer as it is being dragged. */
-export function PlaceBar({ job, layers, now, room, onChoose, onMove, onRunOn, onMeet }: { job: Job; layers: FieldLayer[]; now: FieldLayer; room: Poly[]; onChoose: (id: string) => void; onMove: (origin: Point) => void; onRunOn: () => void; /** Moves an opening to the nearest joint instead of the tile. */ onMeet: (opening: string, axis: Axis) => void }) {
+export function PlaceBar({ job, layers, now, room, onChoose, onMove, onRunOn, onMeet, onLargest }: { job: Job; layers: FieldLayer[]; now: FieldLayer; room: Poly[]; onChoose: (id: string) => void; onMove: (origin: Point) => void; onRunOn: () => void; /** Moves an opening to the nearest joint instead of the tile. */ onMeet: (opening: string, axis: Axis) => void; /** The start with the largest cuts, here or on every surface. */ onLargest: (everywhere: boolean) => void }) {
   const r = repeatOf(job, now), saved = layers.find(l => l.id === now.id)!, follows = useMemo(() => { try { return canRunOn(job, saved); } catch { return false; } }, [job, saved]);
   const best = () => { const { origin: [x, y] } = allStarts(job, saved)[0]; onMove([tidy(x), tidy(y)]); };
   const meet = toMeet(findSurface(job, now.surface), now, room), box = roomBox(room);
@@ -27,6 +27,7 @@ export function PlaceBar({ job, layers, now, room, onChoose, onMove, onRunOn, on
     {r && meet.length > 0 && <select aria-label="Whole tile beside" title="Puts a joint along one side of an opening: moves the tile, or a niche" value="" onChange={e => { const [id, side] = e.target.value.split('/'); if (side === '0' || side === '1') onMeet(id, side === '1' ? 1 : 0); else onMove(startBeside(now, r, meet.find(m => m.opening.id === id)!, side as End)); }}>
       <option value="" disabled>Whole tile beside</option>{meet.map(({ opening: o }) => <optgroup key={o.id} label={o.name}>{ENDS.flatMap((ends, i) => r.even[i as Axis] ? ends : []).map(side => <option key={side} value={`${o.id}/${side}`}>{SIDES[side]} {o.name}</option>)}
         {o.type === 'niche' && ([1, 0] as const).filter(i => r.even[i]).map(i => <option key={i} value={`${o.id}/${i}`}>Move {o.name} {i ? 'up or down' : 'sideways'} to a joint</option>)}</optgroup>)}</select>}
-    <button onClick={best} title="Tries the balanced starts and takes the one with the fewest narrow cuts">Fewest narrow cuts</button>
+    {r ? <span className="largest"><button onClick={() => onLargest(false)} title="Looks at every start and takes the one whose smallest cut is largest, at every wall, the ceiling, bench and niche. Rows stay level round the corners">Largest cuts</button><button onClick={() => onLargest(true)} title="The same for every surface of the job at once">Everywhere</button></span> :
+    <button onClick={best} title="Tries the balanced starts and takes the one with the fewest narrow cuts">Fewest narrow cuts</button>}
   </div>;
 }

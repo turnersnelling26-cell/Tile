@@ -137,7 +137,7 @@ test('which tile laps over an outside corner is chosen in the app, with or witho
   const choice = page.getByLabel('Outside corner, Niche 1, left', { exact: true });
   assert.equal(await choice.inputValue(), 'over');
   await type(page, 'Trim shows, Niche 1, left', '0');
-  await page.getByText(/^Runs 3\/8 in past the corner\. Its end shows$/).first().waitFor();
+  await page.getByText(/^Runs 1\/2 in past the corner\. Its end shows$/).first().waitFor();
   await shot(page, 'setting-lap');
   await choice.selectOption('open');
   await page.getByText(/^Neither tile covers the edge of the other at: Niche 1, left \(Shower niche, left\)/).first().waitFor();

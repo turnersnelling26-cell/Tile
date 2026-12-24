@@ -18,9 +18,9 @@ test('tile, pattern and grout are tried on by pointing and laid by a click, ever
   await facts.getByText(/Antico, Ivory/).waitFor(); // seen on the drawing and counted, but not in the job
   assert.ok(await button(page, 'Undo').isDisabled());
   await page.locator('svg.drawing').hover(); await facts.getByText(/Marble 12 x 24/).waitFor(); assert.equal(await cut.textContent(), was);
-  await card(page, 'Ivory, 12 x 24').click(); await page.locator('header .status').getByText('Ivory, 12 x 24 on 6 surfaces.').waitFor(); await shot(page, 'picks-tile');
+  await card(page, 'Ivory, 12 x 24').click(); await page.locator('header .status').getByText('Ivory, 12 x 24 on 10 surfaces.').waitFor(); await shot(page, 'picks-tile');
   let job = await now(page); const tile = job.materials.find(m => m.name.includes('Ivory, 12 x 24'))!;
-  assert.ok(tile.sku && tile.product); assert.equal(job.layers.filter(l => field(l) && l.material === tile.id).length, 6);
+  assert.ok(tile.sku && tile.product); assert.equal(job.layers.filter(l => field(l) && l.material === tile.id).length, 10);
 
   await button(page, 'Pattern').click(); await button(page, 'Only here').click(); await card(page, 'Herringbone').click(); await page.locator('header .status').getByText(/Herringbone on Shower back wall/).waitFor();
   job = await now(page); assert.deepEqual(job.layers.filter(l => field(l) && l.pattern.type === 'herringbone').map(l => l.surface), ['shower-back-wall']);
@@ -47,7 +47,7 @@ test('in 3D a surface is chosen by a click, tried on and changed there; a drag o
   await button(page, 'Shower back wall').click(); await page.locator('.wearing').getByRole('button', { name: 'Choose tile from pictures' }).click();
   await page.getByLabel('Search tile').fill('antico 12 x 24'); await page.waitForTimeout(300); const drawn = await canvas.getAttribute('data-drawn');
   await card(page, 'Ivory, 12 x 24').hover(); await page.waitForFunction(n => document.querySelector<HTMLElement>('canvas.live')!.dataset.drawn !== n, drawn); await shot(page, 'picks-3d');
-  await card(page, 'Ivory, 12 x 24').click(); assert.equal((await now(page)).layers.filter(l => field(l) && l.name.startsWith('Antico')).length, 6);
+  await card(page, 'Ivory, 12 x 24').click(); assert.equal((await now(page)).layers.filter(l => field(l) && l.name.startsWith('Antico')).length, 10);
 });
 
 test('a bare wall gets its first tile from the pictures, with the grout of the job nearest to it', async () => {

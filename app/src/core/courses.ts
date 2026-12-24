@@ -73,9 +73,14 @@ function pairs(job: Job, all: Meeting[]): Step[] {
 export const courseProblems = (job: Job, s: Surface, all = meetings(job)): string[] => [...new Set(pairs(job, all).filter(p => p.here.surface === s.id && p.move).map(p =>
   `${p.here.name}: its rows do not meet those on ${findSurface(job, p.there.surface).name}. They are ${formatLength(Math.abs(p.move), job.units)} apart in height at the corner.`))];
 
-/** The layers of the job with the rows on the walls round this one moved up or down, the shorter way, to meet its own; then those next to them, and so on. */
-export function lineUp(job: Job, start: Layer): Layer[] {
+/** The layers whose rows run on round the corners into those of this one, itself first: they can only be moved up or down together. `up` is how far each has to go to meet it (mm on its own wall). */
+export function rowsWith(job: Job, start: Layer): { layer: Layer; up: number }[] {
   const steps = pairs(job, meetings(job)), moved = new Map<string, number>([[start.id, 0]]), queue = [start.id];
   for (let id = queue.shift(); id !== undefined; id = queue.shift()) for (const p of steps) if (p.here.id === id && !moved.has(p.there.id)) { moved.set(p.there.id, moved.get(id)! + p.move); queue.push(p.there.id); }
-  return job.layers.map(l => { const up = moved.get(l.id); return up && l.type === 'field' ? { ...l, origin: [l.origin[0], tidy(l.origin[1] + up / climb(findSurface(job, l.surface)))] } : l; });
+  return [...moved].map(([id, z]) => { const layer = job.layers.find(l => l.id === id)!, s = findSurface(job, layer.surface); return { layer, up: isWall(s) ? z / climb(s) : z }; });
+}
+/** The layers of the job with the rows on the walls round this one moved up or down, the shorter way, to meet its own; then those next to them, and so on. */
+export function lineUp(job: Job, start: Layer): Layer[] {
+  const moved = new Map(rowsWith(job, start).map(x => [x.layer.id, x.up]));
+  return job.layers.map(l => { const up = moved.get(l.id); return up && l.type === 'field' ? { ...l, origin: [l.origin[0], tidy(l.origin[1] + up)] } : l; });
 }

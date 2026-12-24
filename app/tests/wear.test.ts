@@ -26,12 +26,12 @@ test('colors are compared the way they look', () => {
 
 test('another tile goes wherever the first one was, keeps joint and area, and is set out again', () => {
   const job = shower(), back = on(job, 'shower-back-wall'), all = alikeLayers(job, back, 'material'), before = writeJob(job);
-  assert.equal(all.length, 6);
+  assert.equal(all.length, 10);
   const same = mat(job, back.material), other = { ...same, id: 'cream', name: 'Cream 12 x 24', color: '#e8dcc0' };
   // The same size: only the tile changes, not one starting point.
   const a = wear(job, all.map(l => l.id), { tile: other });
   assert.deepEqual(a.job.layers.map(l => l.type === 'field' ? [l.origin, l.joint, l.pattern] : l), job.layers.map(l => l.type === 'field' ? [l.origin, l.joint, l.pattern] : l));
-  assert.equal(a.job.layers.filter(l => l.type === 'field' && l.material === 'cream').length, 6); assert.equal(a.job.materials.length, job.materials.length + 1);
+  assert.equal(a.job.layers.filter(l => l.type === 'field' && l.material === 'cream').length, 10); assert.equal(a.job.materials.length, job.materials.length + 1);
   assert.equal(on(a.job, 'shower-floor').material, on(job, 'shower-floor').material);
   // Another size: fewer narrow cuts than the old start would leave, and rows that meet round the corners.
   const small = { ...same, id: 'brick', name: 'Brick 4 x 8', size: [inches(8), inches(4)] as [number, number] }, b = wear(job, all.map(l => l.id), { tile: small }), kept = wear(job, all.map(l => l.id), { tile: small }, false);

@@ -1,18 +1,18 @@
 // The proposal: one or two pages that say what will be done, with what, for how much, what is not included, and room to accept. Made from the job alone.
 import { liveParts } from '../core/amounts.ts';
+import { designs, traits, type Design } from '../core/choices.ts';
 import { area } from '../core/geometry.ts';
 import { cutFrom, settingOf, type Job, type Material } from '../core/job.ts';
 import { priceOf, type Price } from '../core/price.ts';
 import { faceWords } from '../core/tileShape.ts';
 import { formatLength, SQFT_MM2 } from '../core/units.ts';
-import { grouped, KIND_WORDS, madeBy, money, plural } from '../core/words.ts';
+import { grouped, KIND_WORDS, madeBy, money, patternWords, plural } from '../core/words.ts';
 import { page, sheets, type Sheet } from '../install/package.ts';
 import { escape as e } from '../make/cutfile.ts';
 import { isCurrent, priceTable } from './presentation.ts';
 
 const STYLE = `<style>@page { size: portrait; margin: 14mm } body { max-width: 182mm } .head { display: flex; justify-content: space-between; gap: 10mm; border-bottom: 2px solid #1d2224; padding-bottom: 4mm; margin-bottom: 5mm } .head .who { white-space: pre-line } .head .who::first-line { font-size: 14pt; font-weight: 600 } .head .when { text-align: right; white-space: nowrap }
-h2 { margin: 7mm 0 1.5mm; font-size: 13pt; break-after: avoid } img.work { display: block; width: 100%; max-height: 95mm; object-fit: cover; margin: 4mm 0 } .lines { white-space: pre-line } table.price { max-width: none } table.price td, table.price th { padding: 1.6mm 2mm 1.6mm 0 } table.price tr:last-child th { font-size: 13pt; border-bottom: 2px solid #1d2224 } .box { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #1d2224; vertical-align: -0.5mm; margin-right: 2mm } .sign { break-inside: avoid }</style>`;
-const PATTERNS: Record<string, string> = { grid: 'straight joints', 'running-bond': 'rows', 'random-bond': 'uneven rows', 'fish-scale': 'fish scales', 'star-cross': 'star and cross', 'octagon-dot': 'octagon and dot', 'four-sizes': 'four sizes', courses: 'rows of different tile' };
+h2 { margin: 7mm 0 1.5mm; font-size: 13pt; break-after: avoid } img.work { display: block; width: 100%; max-height: 95mm; object-fit: cover; margin: 4mm 0 } .lines { white-space: pre-line } table.price { max-width: none } table.price td, table.price th { padding: 1.6mm 2mm 1.6mm 0 } table.price tr:last-child th { font-size: 13pt; border-bottom: 2px solid #1d2224 } .box { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #1d2224; vertical-align: -0.5mm; margin-right: 2mm } .sign { break-inside: avoid } .choose { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6mm } .choose > div { break-inside: avoid; border-top: 2px solid #1d2224; padding-top: 2mm } .choose img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover } .choose h3 { margin: 2.5mm 0 0.5mm; font-size: 12pt } .choose p { margin: 1.5mm 0 } .choose .sum { font-size: 13pt; font-weight: 600 } section.one { break-before: page } section.one > h2 { font-size: 16pt; margin-top: 0 }</style>`;
 
 /** A date some days on, in the same words as `day`. Null when the day cannot be read. */
 export function until(day: string, days: number): string | null {
@@ -30,7 +30,7 @@ function scope(job: Job, list: Sheet[]): string {
   return grouped(list.map(s => ({ name: s.surface.name, sheet: s }))).reduce<{ title: string; items: { item: { sheet: Sheet }; short: string }[] }[]>((all, g) => g.title || !all.length || all.at(-1)!.title ? [...all, { ...g }] : [...all.slice(0, -1), { title: '', items: [...all.at(-1)!.items, ...g.items] }], []).map(g => {
     const rows = new Map<string, { where: string[]; size: number; text: string }>();
     for (const { item: { sheet }, short } of g.items) for (const { layer: l, grouted } of sheet.layout?.layers ?? []) {
-      const tiles = cutFrom(l).map(find), main = tiles[0], how = l.type === 'field' ? `${PATTERNS[l.pattern.type] ?? l.pattern.type.replaceAll('-', ' ')}${l.pattern.type === 'running-bond' ? `, each moved ${Math.round(l.pattern.offset * 100)}%` : ''}` : l.type === 'border' ? `border ${len(l.width)} wide` : l.type === 'inlay' ? `inlay “${l.name}”` : `mosaic “${l.name}”`;
+      const tiles = cutFrom(l).map(find), main = tiles[0], how = l.type === 'field' ? patternWords(l.pattern) : l.type === 'border' ? `border ${len(l.width)} wide` : l.type === 'inlay' ? `inlay “${l.name}”` : `mosaic “${l.name}”`;
       const faced = l.type === 'field' ? faceWords(main, len) : '', text = `<b>${e(tiles.length > 3 ? `${main.name} and ${tiles.length - 1} more` : tiles.map(t => t.name).join(', '))}</b>${madeBy(main) ? `, ${e(madeBy(main))}` : ''}${faced ? `, ${e(faced)}` : ''}${faced.includes(how) ? '' : `, ${e(how)}`}. ${e(find(l.grout).name)}, ${len(l.joint)} joints.`;
       const place = short.replace(/,.*/, ''), r = rows.get(text) ?? { where: [], size: 0, text };
       rows.set(text, { ...r, where: r.where.includes(place) ? r.where : [...r.where, place], size: r.size + area(grouted) });
@@ -39,19 +39,39 @@ function scope(job: Job, list: Sheet[]): string {
   }).join('');
 }
 
-export function proposalHtml(job: Job, day: string, list: Sheet[] = sheets(job), p: Price = priceOf(job)): string {
-  const { offer } = job, amount = (n: number) => e(money(n, job.currency)), holds = until(day, offer.validDays), picture = job.pictures.find(x => isCurrent(job, x));
+/** What is laid, what holds and trims it, the fixtures, and the price of one design. */
+function design(job: Job, list: Sheet[], p: Price, h: 'h2' | 'h3' = 'h2'): string {
+  const { offer } = job, amount = (n: number) => e(money(n, job.currency)), title = (words: string) => `<${h}>${words}</${h}>`;
   const behind = new Set(list.flatMap(s => settingOf(job, s.surface))), system = job.materials.filter(m => behind.has(m.id)).sort((a, b) => a.type.localeCompare(b.type)), standIn = (m: Material) => m.verified || m.product ? '' : ' <span class="soft">(product to be confirmed)</span>';
-  const live = liveParts(job).filter(x => x.count > 0), parts = live.filter(x => !x.fixture), fixtures = live.filter(x => x.fixture), paragraphs = (title: string, text: string) => text.trim() ? `<h2>${title}</h2><p class="lines">${e(text.trim())}</p>` : '';
-  const line = '<span class="write" style="min-width:50mm"></span>';
+  const live = liveParts(job).filter(x => x.count > 0), parts = live.filter(x => !x.fixture), fixtures = live.filter(x => x.fixture);
+  return `${title('The work')}${scope(job, list)}
+${system.length || parts.length ? `${title('Behind and around the tile')}<ul>${system.map(m => `<li>${KIND_WORDS[m.type]}: ${e(m.name)}${madeBy(m) ? `, ${e(madeBy(m))}` : ''}${standIn(m)}</li>`).join('')}${parts.map(x => `<li>${e(x.name)}${madeBy(x) ? `, ${e(madeBy(x))}` : ''}: ${plural(x.count, x.unit)}</li>`).join('')}</ul>` : ''}
+${fixtures.length ? `${title('Fixtures and glass')}<ul>${fixtures.map(x => `<li>${e(x.name)}${madeBy(x) ? `, ${e(madeBy(x))}` : ''}: ${plural(x.count, x.unit)}</li>`).join('')}</ul>` : ''}
+${title('Price')}${priceTable(job, p)}
+${p.options.length ? `${title('You can add')}<table>${p.options.map(o => `<tr><td><span class="box"></span>${e(o.text)}${o.detail ? `, ${e(o.detail)}` : ''}</td><td class="n">+ ${amount(o.amount)}</td></tr>`).join('')}</table>${offer.taxPercent ? `<p class="soft">${offer.taxOn === 'everything' ? 'Tax is in these amounts.' : 'No tax is added to these amounts.'}</p>` : ''}` : ''}
+${p.deposit ? `<p style="margin-top:4mm">To pay when the work is agreed: <b>${amount(p.deposit)}</b> (${offer.depositPercent}% of the total).</p>` : ''}`;
+}
+
+/** One design as it is offered: with its drawings and price, and a picture (a data URL) where there is one. */
+export type Offered = Design & { list: Sheet[]; price: Price; picture?: string };
+/** The designs that go on the proposal: all that are ticked, or the open one when none is. */
+export function offered(job: Job): Offered[] {
+  const all = designs(job), shown = all.filter(d => d.shown);
+  return (shown.length ? shown : all.filter(d => d.open)).map(d => ({ ...d, list: sheets(d.job), price: priceOf(d.job), picture: d.job.pictures.find(x => isCurrent(d.job, x))?.jpeg }));
+}
+
+/** The first page of a proposal with several designs: side by side, with only what tells them apart, then what they have in common. */
+function compare(of: Offered[]): string {
+  const facts = of.map(d => traits(d.job)), what = [...new Set(facts.flatMap(f => f.map(t => t.what)))], is = (i: number, w: string) => facts[i].find(t => t.what === w)?.is ?? '', alike = what.filter(w => of.every((_, i) => is(i, w) === is(0, w)));
+  return `<h2>Choose one</h2><div class="choose" style="--n:${Math.min(3, of.length)}">${of.map((d, i) => `<div data-choice="${e(d.letter)}">${d.picture ? `<img src="${d.picture}" alt="${e(d.name)}">` : ''}<h3>${d.letter}. ${e(d.name)}</h3><p class="sum">${d.price.total ? e(money(d.price.total, d.job.currency)) : 'No price yet'}</p>${d.price.total && (d.price.missing.length || d.price.gaps.length) ? '<p class="bad">Not everything is in this price yet.</p>' : ''}${d.note.trim() ? `<p class="lines">${e(d.note.trim())}</p>` : ''}${what.filter(w => !alike.includes(w)).map(w => `<p><span class="soft">${e(w)}</span><br>${e(is(i, w) || 'None')}</p>`).join('')}</div>`).join('')}</div>
+${alike.length ? `<h3>The same in ${of.length === 2 ? 'both' : 'all'}</h3><ul>${alike.map(w => `<li>${e(w)}: ${e(is(0, w))}</li>`).join('')}</ul>` : ''}`;
+}
+
+export function proposalHtml(job: Job, day: string, of: Offered[] = offered(job)): string {
+  const { offer } = job, holds = until(day, offer.validDays), paragraphs = (title: string, text: string) => text.trim() ? `<h2>${title}</h2><p class="lines">${e(text.trim())}</p>` : '', line = '<span class="write" style="min-width:50mm"></span>', [one] = of, several = of.length > 1;
   return page(`${job.name}: proposal`, `${STYLE}<div class="head"><div class="who">${e(offer.from.trim() || 'Proposal')}</div><div class="when">${offer.from.trim() ? '<b>Proposal</b><br>' : ''}${e(day)}${holds ? `<br>Good until ${e(holds)}` : ''}</div></div>
-<h1>${e(job.name)}</h1>${job.client ? `<p>For ${e(job.client)}</p>` : ''}${offer.intro.trim() ? `<p class="lines">${e(offer.intro.trim())}</p>` : ''}${picture ? `<img class="work" src="${picture.jpeg}" alt="${e(picture.name)}">` : ''}
-<h2>The work</h2>${scope(job, list)}
-${system.length || parts.length ? `<h2>Behind and around the tile</h2><ul>${system.map(m => `<li>${KIND_WORDS[m.type]}: ${e(m.name)}${madeBy(m) ? `, ${e(madeBy(m))}` : ''}${standIn(m)}</li>`).join('')}${parts.map(x => `<li>${e(x.name)}${madeBy(x) ? `, ${e(madeBy(x))}` : ''}: ${plural(x.count, x.unit)}</li>`).join('')}</ul>` : ''}
-${fixtures.length ? `<h2>Fixtures and glass</h2><ul>${fixtures.map(x => `<li>${e(x.name)}${madeBy(x) ? `, ${e(madeBy(x))}` : ''}: ${plural(x.count, x.unit)}</li>`).join('')}</ul>` : ''}
-<h2>Price</h2>${priceTable(job, p)}
-${p.options.length ? `<h2>You can add</h2><table>${p.options.map(o => `<tr><td><span class="box"></span>${e(o.text)}${o.detail ? `, ${e(o.detail)}` : ''}</td><td class="n">+ ${amount(o.amount)}</td></tr>`).join('')}</table>${offer.taxPercent ? `<p class="soft">${offer.taxOn === 'everything' ? 'Tax is in these amounts.' : 'No tax is added to these amounts.'}</p>` : ''}` : ''}
-${p.deposit ? `<p style="margin-top:4mm">To pay when the work is agreed: <b>${amount(p.deposit)}</b> (${offer.depositPercent}% of the total).</p>` : ''}
+<h1>${e(job.name)}</h1>${job.client ? `<p>For ${e(job.client)}</p>` : ''}${offer.intro.trim() ? `<p class="lines">${e(offer.intro.trim())}</p>` : ''}${!several && one.picture ? `<img class="work" src="${one.picture}" alt="${e(one.name)}">` : ''}
+${several ? `${compare(of)}${of.map(d => `<section class="one"><h2>${d.letter}. ${e(d.name)}</h2>${design(d.job, d.list, d.price, 'h3')}</section>`).join('')}` : design(one.job, one.list, one.price)}
 ${paragraphs('Not included', offer.excludes)}${paragraphs('Conditions', offer.terms)}
-<div class="sign"><h2>Accepted</h2><p style="margin-top:8mm">Name ${line} &nbsp; Signature ${line} &nbsp; Date <span class="write"></span></p></div>`);
+<div class="sign"><h2>Accepted</h2>${several ? `<p>Mark one:</p>${of.map(d => `<p><span class="box"></span><b>${d.letter}. ${e(d.name)}</b>${d.price.total ? `, ${e(money(d.price.total, d.job.currency))}` : ''}</p>`).join('')}` : ''}<p style="margin-top:8mm">Name ${line} &nbsp; Signature ${line} &nbsp; Date <span class="write"></span></p></div>`);
 }

@@ -2,22 +2,27 @@ import { useEffect, useMemo, useState } from 'react';
 import { newId, WORK_UNITS, type Job, type Labor, type Offer, type WorkOf } from '../core/job.ts';
 import { amountOfWork, learn, noUsual, PER_WORDS, priceOf, readUsual, startOffer, usualUnit, workIn, WORK_WORDS, writeUsual, type Usual } from '../core/price.ts';
 import { money } from '../core/words.ts';
-import { sheets } from '../install/package.ts';
-import { proposalHtml } from '../share/proposal.ts';
+import { changeChoice, designs } from '../core/choices.ts';
+import { offered, proposalHtml } from '../share/proposal.ts';
 import { Choice, MoneyInput, NumberInput, Row, TextInput, Words } from './fields.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
 import { shared } from './shared.ts';
+import { useShots } from './shots.ts';
 import { todayWords } from './today.ts';
 
 /** The contractor's rates and conditions, kept for the next job. */
 const usual = shared<Usual>('usual', 'tile-usual', noUsual, readUsual, writeUsual, here => here);
 
 /** What the job costs the client, worked out beside the proposal that says so. */
-export function EstimateView({ job, onEdit, onBuying }: { job: Job; onEdit: (patch: Partial<Job>) => void; onBuying: () => void }) {
+export function EstimateView({ job, onEdit, onBuying, onChoices }: { job: Job; onEdit: (patch: Partial<Job>) => void; onBuying: () => void; /** To the designs side by side. */ onChoices: () => void }) {
   const design = [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units];
-  const work = useMemo(() => workIn(job), design), list = useMemo(() => sheets(job), design), price = useMemo(() => priceOf(job, work), [...design, job.offer, job.currency]);
-  const html = useMemo(() => proposalHtml(job, todayWords(), list, price), [job, list, price]);
+  const work = useMemo(() => workIn(job), design), several = !!job.choices, price = useMemo(() => priceOf(job, work), [...design, job.offer, job.currency, job.choices]);
+  // The drawings of every design take a while; rates and words change often, and change none of them.
+  const drawn = useMemo(() => offered(job), [...design, job.choices, job.openChoice, job.pictures, job.lighting, job.things, job.views]), shots = useShots(several ? drawn : []), list = drawn.find(d => d.open)?.list ?? drawn[0].list;
+  const offers = useMemo(() => drawn.map(d => { const j = { ...d.job, offer: job.offer, currency: job.currency }; return { ...d, job: j, price: d.open ? price : priceOf(j), picture: d.picture ?? shots.of[d.id] }; }), [drawn, price, Object.keys(shots.of).join(), shots.of[drawn[0].id]]);
+  const html = useMemo(() => proposalHtml(job, todayWords(), offers), [job, offers]);
+  const now = several ? designs(job).find(d => d.open)! : null, own = job.choices?.find(c => c.id === job.openChoice)?.lines ?? [], setOwn = (lines: typeof own) => onEdit(changeChoice(job, job.openChoice!, { lines }));
   const [known, setKnown] = useState<Usual>(noUsual), [said, setSaid] = useState('');
   useEffect(() => { const read = () => void usual.read().then(setKnown, e => setSaid(`Your usual rates could not be read. ${(e as Error).message}`)); read(); return usual.hear(read); }, []);
   const { offer } = job, set = (patch: Partial<Offer>) => onEdit({ offer: { ...offer, ...patch } }), cash = (n: number) => n < 0 ? `−${money(-n, job.currency)}` : money(n, job.currency);
@@ -29,6 +34,7 @@ export function EstimateView({ job, onEdit, onBuying }: { job: Job; onEdit: (pat
   return <div className="estimate">
     <section aria-label="Estimate">
       <div className="form">
+        {now && <p className="of-designs">These numbers are for <b>{now.letter}. {now.name}</b>. Your rates count for every design. <button className="bare link" onClick={onChoices}>Compare them</button></p>}
         {!offer.labor.length && <div className="begin"><h3>Start with what is in the drawing</h3><p>The areas, trim, niches and holes are counted for you. You enter what you charge, once: your rates can be kept for the next job.</p>
           <button className="main" onClick={() => onEdit({ offer: startOffer(job, known) })}>Start the estimate</button></div>}
         <h2>Materials</h2>
@@ -59,8 +65,11 @@ export function EstimateView({ job, onEdit, onBuying }: { job: Job; onEdit: (pat
             <input type="checkbox" aria-label={`Option: ${l.text}`} checked={l.optional} onChange={e => put({ optional: e.target.checked })} />
             <button className="bare" aria-label={`Remove ${l.text}`} onClick={() => set({ lines: offer.lines.filter(x => x !== l) })}>×</button></div>;
         })}
+        {own.map(l => <div key={l.id} className="work-line" title={`Only in the price of ${now!.letter}. ${now!.name}`}><TextInput label="Line of this design" value={l.text} onChange={text => setOwn(own.map(x => x === l ? { ...x, text } : x))} /><span className="only">only {now!.letter}</span><span /><span />
+          <NumberInput label={`Amount for ${l.text}`} min={-1e8} max={1e8} value={l.amount} onChange={amount => setOwn(own.map(x => x === l ? { ...x, amount } : x))} /><span />
+          <button className="bare" aria-label={`Remove ${l.text}`} onClick={() => setOwn(own.filter(x => x !== l))}>×</button></div>)}
         <div className="adding"><select aria-label="Add work" value="" onChange={e => add(e.target.value as WorkOf)}><option value="" disabled>Add work</option>{(Object.keys(WORK_WORDS) as WorkOf[]).map(k => <option key={k} value={k}>{WORK_WORDS[k]}</option>)}</select>
-          <button onClick={() => set({ lines: [...offer.lines, { id: newId('line', offer.lines.map(l => l.id)), text: 'Other', amount: 0, optional: false }] })}>Add an amount</button></div>
+          <button onClick={() => set({ lines: [...offer.lines, { id: newId('line', offer.lines.map(l => l.id)), text: 'Other', amount: 0, optional: false }] })}>Add an amount</button>{now && <button title="Such as more labor for its pattern. The other designs do not have it" onClick={() => setOwn([...own, { id: newId('line', own.map(l => l.id)), text: 'Extra work', amount: 0 }])}>Add an amount only to {now.letter}</button>}</div>
         <p className="hint">Areas include the joints and leave out openings; waste is only in the materials. An option stands beside the price, for the client to add.</p>
 
         <h2>Tax and payment</h2>
@@ -79,9 +88,9 @@ export function EstimateView({ job, onEdit, onBuying }: { job: Job; onEdit: (pat
       </div>
       <div className="total">
         {(price.tax > 0) && <><span>Before tax</span><span>{cash(price.subtotal)}</span><span>Tax</span><span>{cash(price.tax)}</span></>}
-        <span className="sum">Total</span><span className="sum">{cash(price.total)}</span>
+        <span className="sum">Total{now && ` of ${now.letter}`}</span><span className="sum">{cash(price.total)}</span>
         {price.missing.length > 0 && <span className="caution">Without {price.missing.length} {price.missing.length === 1 ? 'thing' : 'things'} that {price.missing.length === 1 ? 'has' : 'have'} no price yet</span>}
-        <span className="actions"><button className="main" onClick={() => print(html)}>Print the proposal</button><button onClick={() => download(html, name, 'text/html')}>Save it as a web page</button></span>
+        <span className="actions"><button className="main" onClick={() => print(html)}>Print the proposal</button><button onClick={() => download(html, name, 'text/html')}>Save it as a web page</button>{!several && <button onClick={onChoices}>Offer a second design</button>}</span>
       </div>
     </section>
     <iframe title="Proposal" srcDoc={html} sandbox="allow-same-origin" />

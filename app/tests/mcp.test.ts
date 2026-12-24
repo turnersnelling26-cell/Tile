@@ -33,7 +33,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'change_look', 'check_job', 'choose_fixtures', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -67,6 +67,23 @@ test('fixtures are chosen in one metal, swapped, checked and scheduled', async (
   await good('edit_job', { job, changes: [{ at: `parts/${now.parts.find(p => p.fixture?.slot === 'rough-valve')?.id ?? now.parts[0].id}`, remove: true }] }); assert.match((await good('check_job', { job })).text, /needs a valve behind the wall/);
 });
 
+test('a job holds several designs, each changed, looked at, priced and offered on its own', async () => {
+  const { text } = await good('create_job', { name: 'Options' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  await good('add_space', { job, space: { kind: 'backsplash', width: '96 in', height: '18 in' } }); await good('lay_tile', { job, surfaces: 'all', tile: 'white-gloss-3x6' });
+  const one = await good('choices', { job }); assert.match(one.text, /^A\. “White gloss 3 x 6”, OPEN|^A\. “White gloss 3 x 6”: /); assert.equal((await kept(job)).choices, undefined);
+  const two = await good('choices', { job, add: { name: 'Sage', note: 'More color.' } }); assert.match(two.text, /B\. “Sage” \(id choice-2\), OPEN/);
+  const wall = (await kept(job)).surfaces[0].id; await good('change_look', { job, surface: wall, tile: 'sage-gloss-2x8' });
+  await good('edit_job', { job, changes: [{ at: 'materials/white-gloss-3x6', set: { price: { amount: 1, per: 'piece' } } }, { at: 'materials/sage-gloss-2x8', set: { price: { amount: 2, per: 'piece' } } }] });
+  const side = await good('choices', { job, change: [{ choice: 'choice-2', amounts: [{ text: 'Extra layout', amount: 75 }] }] }); assert.match(side.text, /Walls: White gloss 3 x 6/); assert.match(side.text, /Walls: Sage gloss 2 x 8/); assert.match(side.text, /Only in this one: Extra layout, \$75\.00/);
+  // The other design is looked at without opening it, and the one that is open differs.
+  const a = await good('look', { job, choice: 'choice-1', width: 400, height: 300 }), b = await good('look', { job, width: 400, height: 300 }); assert.notEqual(a.picture!.data, b.picture!.data); assert.equal((await kept(job)).openChoice, 'choice-2');
+  await good('save_package', { job }); const paper = readFileSync(join(jobs, job, 'package', 'proposal.html'), 'utf8'); assert.match(paper, /Choose one/); assert.equal(paper.match(/data-choice="[AB]"><img src="data:image\/jpeg/g)?.length, 2);
+  const wrong = await call('choices', { job, open: 'choice-7' }); assert.ok(wrong.failed); assert.match(wrong.text, /There are: choice-1, choice-2/);
+  const whole = await call('edit_job', { job, changes: [{ at: '', set: { openChoice: 'choice-1' } }] }); assert.ok(whole.failed); assert.match(whole.text, /tool “choices”/);
+  await good('choices', { job, client_chose: 'choice-1' }); let now = await kept(job); assert.equal((now.layers[0] as FieldLayer).material, 'white-gloss-3x6'); assert.deepEqual(now.choices!.map(c => c.shown), [true, false]);
+  await good('undo', { job }); now = await kept(job); assert.equal(now.openChoice, 'choice-2'); await good('choices', { job, remove: 'choice-1' }); assert.equal((await kept(job)).choices, undefined);
+});
+
 test('the tile is moved to the cuts that are wanted, and runs on round the corners', async () => {
   const { text } = await good('create_job', { name: 'Tub' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
   await good('add_space', { job, space: { kind: 'tub', width: '60 in', depth: '32 in' } });
@@ -82,8 +99,11 @@ test('the tile is moved to the cuts that are wanted, and runs on round the corne
   const level = await good('move_tile', { job, layer: back.id, opening_to_joint: { opening: 'niche', way: 'up-down' } });
   assert.match(level.text, /Niche moved .* in (up|down), with its inside/); assert.match(level.text, /(below|above) it full tile/);
   assert.match((await good('move_tile', { job, layer: back.id, opening_to_joint: { opening: 'niche', way: 'up-down' } })).text, /at a joint already/);
+  await good('move_tile', { job, layer: back.id, cut: { left: '1/4 in' } });
+  assert.match((await good('move_tile', { job, layer: back.id, largest: 'everywhere' })).text, /smallest cut at an edge was .* and is now .* in/);
+  assert.match((await good('move_tile', { job, layer: back.id, largest: 'everywhere' })).text, /best place already/);
   const now = (await kept(job)).layers;
-  for (const [args, says] of [[{ opening_to_joint: { opening: 'x', way: 'both' } }, /no niche, window.*niche/], [{ beside: [{ opening: 'x', side: 'top' }] }, /no niche, window.*niche/], [{ up: 'full-first', beside: [{ opening: 'niche', side: 'top' }] }, /only one of up/], [{ layer: 'x' }, /no layer .x.*There are/s], [{}, /Say where/], [{ across: 'tile-centered', cut: { right: 3 } }, /only one of across/], [{ cut: { top: '9 in' } }, /a tile is 3 in in that direction/]] as [Record<string, unknown>, RegExp][]) {
+  for (const [args, says] of [[{ largest: 'here', up: 'full-first' }, /“largest” alone/], [{ opening_to_joint: { opening: 'x', way: 'both' } }, /no niche, window.*niche/], [{ beside: [{ opening: 'x', side: 'top' }] }, /no niche, window.*niche/], [{ up: 'full-first', beside: [{ opening: 'niche', side: 'top' }] }, /only one of up/], [{ layer: 'x' }, /no layer .x.*There are/s], [{}, /Say where/], [{ across: 'tile-centered', cut: { right: 3 } }, /only one of across/], [{ cut: { top: '9 in' } }, /a tile is 3 in in that direction/]] as [Record<string, unknown>, RegExp][]) {
     const a = await call('move_tile', { job, layer: back.id, ...args }); assert.ok(a.failed); assert.match(a.text, says);
   }
   assert.deepEqual((await kept(job)).layers, now);

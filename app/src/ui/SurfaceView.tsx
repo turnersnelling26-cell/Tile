@@ -17,10 +17,10 @@ const path = (rings: Ring[]) => rings.map(r => 'M' + r.map(p => `${+p[0].toFixed
 export const shapes = (polys: Poly[]) => path(polys.flatMap(p => [p.outer, ...p.holes]));
 
 /** The drawing of one surface. Surface y runs up; the drawing flips it. With no surface, or while tracing, it lets the user draw an outline. */
-export function SurfaceView({ surface, layout, narrow, job, tracing, painting, moving, onMoving, onStart, onRunOn, onMeet, onOutline, onOpening, onInlay, onDrawn, onTile }: {
+export function SurfaceView({ surface, layout, narrow, job, tracing, painting, moving, onMoving, onStart, onRunOn, onMeet, onLargest, onOutline, onOpening, onInlay, onDrawn, onTile }: {
   surface: Surface | null; layout: SurfaceLayout | null; narrow: Piece[]; job: Job; /** Draw an area on top of the surface instead of moving things. */ tracing: boolean;
   /** The layer whose tiles are changed by clicking them. */ painting: string | null; onTile: (p: Piece) => void;
-  /** Dragging moves the tile, not the view. */ moving: boolean; onMoving: (on: boolean) => void; onStart: (id: string, origin: Point) => void; onRunOn: (l: FieldLayer) => void; onMeet: (l: FieldLayer, opening: string, axis: Axis) => void;
+  /** Dragging moves the tile, not the view. */ moving: boolean; onMoving: (on: boolean) => void; onStart: (id: string, origin: Point) => void; onRunOn: (l: FieldLayer) => void; onMeet: (l: FieldLayer, opening: string, axis: Axis) => void; onLargest: (l: FieldLayer, everywhere: boolean) => void;
   onOutline: (r: Ring) => void; onOpening: (id: string, r: Ring) => void; onInlay: (id: string, center: Point) => void; onDrawn: (r: Ring) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null), moved = useRef(false);
@@ -151,7 +151,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
   });
 
   const taken: Box[] = surface?.openings.map(o => bounds([o.outline])) ?? []; // what the labels of the cuts keep clear of
-  return <>{placing && <PlaceBar job={job} layers={fields} now={dragged ?? own} room={layout!.layers.find(l => l.layer.id === (dragged ?? own).id)?.room ?? []} onChoose={setChosen} onMove={o => onStart(own.id, o)} onRunOn={() => onRunOn(own)} onMeet={(id, axis) => onMeet(own, id, axis)} />}
+  return <>{placing && <PlaceBar job={job} layers={fields} now={dragged ?? own} room={layout!.layers.find(l => l.layer.id === (dragged ?? own).id)?.room ?? []} onChoose={setChosen} onMove={o => onStart(own.id, o)} onRunOn={() => onRunOn(own)} onMeet={(id, axis) => onMeet(own, id, axis)} onLargest={all => onLargest(own, all)} />}
   <div className="board">
     {surface && !tracing && fields.length > 0 && <div className="pick-tool" role="group" aria-label="Tools"><button className="bare" aria-pressed={!placing} title="Drag to look round, and drag corners and openings (V)" onClick={() => onMoving(false)}><Icon name="hand" />Look round</button>
       <button className="bare" aria-pressed={placing} title="Drag the tile and watch the cuts at every edge (M)" onClick={() => onMoving(true)}><Icon name="move" />Move tile</button></div>}
@@ -183,13 +183,20 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
         if (c.opening && !placing) return null; // beside a niche or window they matter while the tile is being moved
         // A small label just inside the edge, where a setter would write the size on the wall.
         // At an upright edge several sizes stand under each other, which leaves the drawing in sight.
-        const level = c.end === 'bottom' || c.end === 'top', words = cutWords(c, job.units), lines = level ? [words] : words.split(/(?<=, )/), along = Math.hypot(c.to[0] - c.from[0], c.to[1] - c.from[1]);
-        const wide = (Math.max(...lines.map(l => l.trim().length)) * 6.4 + 14) * px, high = (lines.length * 14 + 5) * px;
-        if (along < (level ? wide * 1.15 : high * 1.3)) return null;
-        // In the middle of the edge, or beside it where an opening or another label is in the way.
-        const spot = (t: number): Point => [c.from[0] + (c.to[0] - c.from[0]) * t + c.inward[0] * (wide / 2 + 7 * px), c.from[1] + (c.to[1] - c.from[1]) * t + c.inward[1] * (high / 2 + 7 * px)];
-        const free = ([x, y]: Point) => !taken.some(b => x + wide / 2 > b.x0 && x - wide / 2 < b.x1 && y + high / 2 > b.y0 && y - high / 2 < b.y1);
-        const at = [0.5, 0.35, 0.65, 0.2, 0.8].map(spot).find(free) ?? spot(0.5), [x] = at, y = -at[1];
+        const level = c.end === 'bottom' || c.end === 'top', words = cutWords(c, job.units), along = Math.hypot(c.to[0] - c.from[0], c.to[1] - c.from[1]);
+        const place = (lines: string[]) => {
+          const wide = (Math.max(...lines.map(l => l.trim().length)) * 6.4 + 14) * px, high = (lines.length * 14 + 5) * px;
+          // In the middle of the edge, or beside it where an opening or another label is in the way.
+          const spot = (t: number): Point => [c.from[0] + (c.to[0] - c.from[0]) * t + c.inward[0] * (wide / 2 + 7 * px), c.from[1] + (c.to[1] - c.from[1]) * t + c.inward[1] * (high / 2 + 7 * px)];
+          const free = ([x, y]: Point) => !(c.opening && (x - wide / 2 < Math.min(...outline.map(p => p[0])) || x + wide / 2 > Math.max(...outline.map(p => p[0])))) && !taken.some(b => x + wide / 2 > b.x0 && x - wide / 2 < b.x1 && y + high / 2 > b.y0 && y - high / 2 < b.y1);
+          const fits = along >= (level ? wide * 1.15 : high * 1.3) * (c.opening ? 0.75 : 1); // beside a niche there is room past its corners
+          return { lines, wide, high, fits, at: [0.5, 0.35, 0.65, 0.2, 0.8].map(spot).find(free), middle: spot(0.5) };
+        };
+        // Where all sizes do not fit, the smallest alone: it is the one that matters.
+        const all = place(level ? [words] : words.split(/(?<=, )/)), least = c.sizes.length > 1 ? place([`from ${cutWords({ ...c, full: false, sizes: [Math.min(...c.sizes)] }, job.units)}`]) : all;
+        const label = [all, least].find(l => l.fits && l.at) ?? (c.opening ? undefined : [least, all].find(l => l.fits));
+        if (!label) return null;
+        const { lines, wide, high } = label, at = label.at ?? label.middle, [x] = at, y = -at[1];
         taken.push({ x0: x - wide / 2, x1: x + wide / 2, y0: at[1] - high / 2, y1: at[1] + high / 2 });
         return <g key={i} className={c.small ? 'cut small' : 'cut'} data-end={c.end} data-opening={c.opening || undefined}><rect x={x - wide / 2} y={y - high / 2} width={wide} height={high} rx={5 * px} strokeWidth={px} /><text fontSize={11.5 * px}>{lines.map((l, k) => <tspan key={k} x={x} y={y + (k - (lines.length - 1) / 2) * 14 * px}>{l}</tspan>)}</text></g>;
       })}

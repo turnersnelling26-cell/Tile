@@ -1,4 +1,5 @@
 // Says in words what differs between two versions of a job: for the change history, and for what changed since an approval.
+import { designs, ownLines } from './choices.ts';
 import { bounds, type Ring } from './geometry.ts';
 import { newRecords, type Job, type Layer, type Material, type Mix, type MosaicLayer, type Thing } from './job.ts';
 import { RUNS } from './shades.ts';
@@ -58,8 +59,29 @@ const OFFER: Fields = { intro: ['introduction'], showPrice: ['shows the price', 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 type Named = { id: string };
 
-export function describeChanges(before: Job, after: Job): string[] {
-  const out: string[] = [];
+/** Between two jobs with choices: what became of the choices, and the design that `after` has to be compared with, which is the same one as it was before. */
+function choiceChanges(before: Job, after: Job): { said: string[]; was: Job } {
+  if (same(before.choices, after.choices) && before.openChoice === after.openChoice) return { said: [], was: before };
+  const [a, b] = [before, after].map(j => j.choices ? designs(j) : []), called = (d: { letter: string; name: string }) => `Choice ${d.letter}, ${d.name}`, said: string[] = [];
+  if (!a.length && b.length) said.push('The job has several designs to choose from now');
+  for (const d of a) if (!b.some(x => x.id === d.id) && b.length) said.push(`${called(d)}: removed`);
+  if (a.length && !b.length) said.push('The job has one design again');
+  for (const d of b) {
+    const old = a.find(x => x.id === d.id), [x, y] = [before.choices?.find(c => c.id === d.id), after.choices!.find(c => c.id === d.id)!];
+    if (!old) { if (a.length || d.open) said.push(`${called(d)}: added`); continue; } // the one that is added is open, too
+    if (x!.name !== y.name) said.push(`${called(d)}: was called ${old.name}`);
+    if (x!.note !== y.note) said.push(`${called(d)}: note for the client changed`);
+    if (x!.shown !== y.shown) said.push(`${called(d)}: ${y.shown ? 'on' : 'off'} the proposal`);
+    if (!same(x!.lines, y.lines)) said.push(`${called(d)}: amounts of its own changed`);
+    if (x!.design && y.design && x!.design !== y.design) said.push(`${called(d)}: changed`);
+  }
+  if (after.openChoice && before.openChoice !== after.openChoice && a.some(x => x.id === after.openChoice)) { const d = b.find(x => x.open)!; said.push(`${called(d)}: opened`); }
+  const alike = (j: Job) => same(j.surfaces, after.surfaces) && same(j.layers, after.layers) && same(j.materials, after.materials);
+  return { said, was: before.openChoice === after.openChoice || !a.length ? before : after.openChoice ? a.find(x => x.id === after.openChoice)?.job ?? before : a.find(x => alike(x.job))?.job ?? before };
+}
+
+export function describeChanges(first: Job, after: Job): string[] {
+  const { said: out, was: before } = choiceChanges(first, after);
   const fields = (where: string, a: object, b: object, known: Fields, skip: string[] = []) => {
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
       const [x, y] = [(a as any)[k], (b as any)[k]];
@@ -105,5 +127,6 @@ export function describeChanges(before: Job, after: Job): string[] {
   return out;
 }
 
-/** The job without its pictures, approvals, site records and history: what is kept with an approval. The offer stays, for its price. */
-export const designOnly = (job: Job): Job => ({ ...job, ...newRecords(), offer: job.offer });
+/** The job without its pictures, approvals, site records and history, and without the designs that are not open: what is kept with an approval. The offer stays, for its
+ *  price, with the amounts that only this design has. */
+export const designOnly = ({ choices, openChoice, ...job }: Job): Job => ({ ...job, ...newRecords(), offer: choices ? { ...job.offer, lines: [...job.offer.lines, ...ownLines({ ...job, choices, openChoice })] } : job.offer });

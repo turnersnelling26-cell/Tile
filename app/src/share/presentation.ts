@@ -2,6 +2,7 @@
 // Made from the job alone, like the job package; the day it was made is handed in.
 import { bounds, type Ring } from '../core/geometry.ts';
 import { cutFrom, isTile, type Job, type Material, type Picture, type Surface } from '../core/job.ts';
+import { otherPictures } from '../core/choices.ts';
 import { schedule } from '../core/fixtures.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { sceneMark } from '../core/marks.ts';
@@ -41,7 +42,7 @@ export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room
 /** Whether the design still looks as it did when the picture was made. */
 export const isCurrent = (job: Job, p: Picture, now = sceneMark(job)): boolean => p.made === now;
 
-const figure = (p: Picture, current: boolean) => `<figure><img src="${p.jpeg}" alt="${e(p.name)}"><figcaption>${e(p.name)}${current ? '' : ' <span class="bad">Made before the last change of the design.</span>'}</figcaption></figure>`;
+const figure = (p: Picture, current: boolean, other?: string) => `<figure><img src="${p.jpeg}" alt="${e(p.name)}"><figcaption>${e(p.name)}${other ? `, design ${e(other)}` : current ? '' : ' <span class="bad">Made before the last change of the design.</span>'}</figcaption></figure>`;
 const STYLE = `<style>figure { margin: 0 0 4mm; break-inside: avoid } figure img { display: block; max-width: 100%; max-height: 150mm; margin: 0 auto } figcaption { text-align: center; color: #5d676b; margin-top: 1.5mm } .swatch { display: inline-block; width: 9mm; height: 9mm; border: 1px solid #c9cfd0; vertical-align: middle; margin-right: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact } .cover { font-size: 12pt } .intro { white-space: pre-line } table.price { max-width: 130mm }</style>`;
 
 function materialRow(job: Job, m: Material, where: string[]): string {
@@ -57,7 +58,7 @@ export function priceTable(job: Job, p: Price): string {
 }
 
 export function presentationHtml(job: Job, day: string, list: Sheet[] = sheets(job)): string {
-  const now = sceneMark(job), [first, ...others] = job.pictures.map(p => figure(p, isCurrent(job, p, now)));
+  const now = sceneMark(job), other = otherPictures(job), [first, ...others] = job.pictures.toSorted((a, b) => Number(!isCurrent(job, a, now) && other.has(a.made)) - Number(!isCurrent(job, b, now) && other.has(b.made))).map(p => figure(p, isCurrent(job, p, now), isCurrent(job, p, now) ? undefined : other.get(p.made)));
   const shown = list.filter(s => s.layout), layers = job.layers.filter(l => list.some(s => s.surface.id === l.surface)), len = (v: number) => formatLength(v, job.units);
   const used = new Map<Material, Set<string>>();
   for (const l of layers) for (const id of [...cutFrom(l), l.grout]) {

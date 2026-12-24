@@ -6,6 +6,7 @@ import { writeJob, type Job, type FieldLayer } from '../src/core/job.ts';
 import { buildShower, newShower } from '../src/core/shower.ts';
 import { LOOKS, newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { suggestStarts } from '../src/core/checks.ts';
+import { largestCuts } from '../src/core/largest.ts';
 import { lineUp } from '../src/core/courses.ts';
 import { cutHole, newThing } from '../src/core/things.ts';
 import { inches, SQFT_MM2, tidy } from '../src/core/units.ts';
@@ -32,7 +33,7 @@ export function shower(): Job {
   const lay = (surface: string, more: Partial<FieldLayer>): FieldLayer => ({ ...newField(`${surface}-tile`, 'Tile', surface), grout: 'grout-grey', ...more });
   const large: Partial<FieldLayer> = { name: 'Marble 12 x 24', material: 'marble-look-12x24', pattern: { type: 'running-bond', offset: 0.333 } };
   const small: Partial<FieldLayer> = { name: '2 in hexagon', material: 'white-hex-2', pattern: { type: 'hexagon' } };
-  job.layers = job.surfaces.map(s => s.id.includes('niche') || s.id === 'shower-floor' ? lay(s.id, small)
+  job.layers = job.surfaces.map(s => s.id === 'shower-niche-back' || s.id === 'shower-floor' ? lay(s.id, small)
     // Full tiles start at the top of the bathroom floor, so the rows line up round the corners.
     : s === bathroom ? lay(s.id, { name: 'Charcoal 12 x 24', material: 'charcoal-matte-12x24', grout: 'grout-charcoal', pattern: { type: 'running-bond', offset: 0.333 } })
     : lay(s.id, s.type === 'wall' ? { ...large, origin: [0, -s.place.z] } : large));
@@ -49,6 +50,7 @@ export function shower(): Job {
   sell(job, 'marble-look-12x24', { pieces: 6, area: 12 * SQFT_MM2 }, 14, 'sqft'); sell(job, 'charcoal-matte-12x24', { pieces: 8, area: 16 * SQFT_MM2 }, 5.5, 'sqft'); sell(job, 'white-hex-2', { pieces: 12 }, 11, 'piece');
   for (const id of ['grout-grey', 'grout-charcoal']) sell(job, id, { litres: 6 }, 24, 'pack');
   addTrim(job, 'shower-back-wall', [0, 1, 2, 3], job.surfaces.find(s => s.id === 'shower-back-wall')!.openings[0].id); // round the niche
+  job.layers = largestCuts(job, job.layers.filter(l => l.type === 'field').map(l => l.id))!.job.layers;
   job.lighting = { ...job.lighting, daylight: 250, daylightFromDeg: -110, whiteBalance: 4800, lamps: [
     { id: 'ceiling', name: 'Shower light', at: { x: n(30), y: n(-22), z: n(94) }, size: [300, 300], turnDeg: 0, lumens: 1800, kelvin: 4000 },
     { id: 'room', name: 'Bathroom light', at: { x: n(33), y: n(-75), z: n(94) }, size: [500, 500], turnDeg: 0, lumens: 2500, kelvin: 4000 },

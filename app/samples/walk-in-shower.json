@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 26,
+  "schemaVersion": 27,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -2196,8 +2196,8 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        0,
-        21.336
+        125.29185,
+        3.175
       ],
       "rotationDeg": 0,
       "mix": null,
@@ -2223,8 +2223,8 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        0,
-        21.336
+        -84.1375,
+        3.175
       ],
       "rotationDeg": 0,
       "mix": null,
@@ -2250,8 +2250,8 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        0,
-        -464.82
+        -275.491575,
+        -482.981
       ],
       "rotationDeg": 0,
       "mix": null,
@@ -2277,8 +2277,8 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        0,
-        0
+        15.875,
+        -130.0125
       ],
       "rotationDeg": 0,
       "mix": null,
@@ -2304,8 +2304,8 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        0,
-        21.336
+        15.875,
+        3.175
       ],
       "rotationDeg": 0,
       "mix": null,
@@ -2331,8 +2331,8 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        0,
-        0
+        -207.9625,
+        -18.161
       ],
       "rotationDeg": 0,
       "mix": null,
@@ -2368,15 +2368,16 @@
     {
       "type": "field",
       "id": "shower-niche-sill-tile",
-      "name": "2 in hexagon",
+      "name": "Marble 12 x 24",
       "surface": "shower-niche-sill",
       "region": null,
-      "material": "white-hex-2",
+      "material": "marble-look-12x24",
       "grout": "grout-grey",
       "mortar": "sample-mortar",
       "bed": 3.175,
       "pattern": {
-        "type": "hexagon"
+        "type": "running-bond",
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
@@ -2384,7 +2385,7 @@
       "groutRecess": 1,
       "origin": [
         0,
-        0
+        -120.5165
       ],
       "rotationDeg": 0,
       "mix": null,
@@ -2394,15 +2395,16 @@
     {
       "type": "field",
       "id": "shower-niche-top-tile",
-      "name": "2 in hexagon",
+      "name": "Marble 12 x 24",
       "surface": "shower-niche-top",
       "region": null,
-      "material": "white-hex-2",
+      "material": "marble-look-12x24",
       "grout": "grout-grey",
       "mortar": "sample-mortar",
       "bed": 3.175,
       "pattern": {
-        "type": "hexagon"
+        "type": "running-bond",
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
@@ -2420,15 +2422,16 @@
     {
       "type": "field",
       "id": "shower-niche-left-tile",
-      "name": "2 in hexagon",
+      "name": "Marble 12 x 24",
       "surface": "shower-niche-left",
       "region": null,
-      "material": "white-hex-2",
+      "material": "marble-look-12x24",
       "grout": "grout-grey",
       "mortar": "sample-mortar",
       "bed": 3.175,
       "pattern": {
-        "type": "hexagon"
+        "type": "running-bond",
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
@@ -2436,7 +2439,7 @@
       "groutRecess": 1,
       "origin": [
         0,
-        0
+        96.139
       ],
       "rotationDeg": 0,
       "mix": null,
@@ -2446,15 +2449,16 @@
     {
       "type": "field",
       "id": "shower-niche-right-tile",
-      "name": "2 in hexagon",
+      "name": "Marble 12 x 24",
       "surface": "shower-niche-right",
       "region": null,
-      "material": "white-hex-2",
+      "material": "marble-look-12x24",
       "grout": "grout-grey",
       "mortar": "sample-mortar",
       "bed": 3.175,
       "pattern": {
-        "type": "hexagon"
+        "type": "running-bond",
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
@@ -2462,7 +2466,7 @@
       "groutRecess": 1,
       "origin": [
         0,
-        0
+        96.139
       ],
       "rotationDeg": 0,
       "mix": null,
@@ -2488,8 +2492,8 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        0,
-        0
+        -79.375,
+        -12.7
       ],
       "rotationDeg": 0,
       "mix": null,

@@ -1,5 +1,6 @@
 // Recording an approval, and what changed since.
 import { checkJob, newId, readJob, siteWithout, type Approval, type Job } from './job.ts';
+import { ownLines } from './choices.ts';
 import { describeChanges, designOnly } from './changes.ts';
 import { jobMarks } from './marks.ts';
 
@@ -21,10 +22,12 @@ export const approvedJob = (a: Approval): Job => readJob(a.job);
 /** Puts the design and prices that were approved back into the job. Its name, client, notes, views, light, things in the room, pictures, approvals and site record stay as
  *  they are now; what was recorded for a surface that did not exist then is kept for the whole job. */
 export function backTo(job: Job, a: Approval): Partial<Job> {
-  const { surfaces, layers, materials, stock, onHand, parts, rules, clay, currency, offer } = approvedJob(a), site = siteWithout(job.site, job.surfaces.filter(s => !surfaces.some(x => x.id === s.id)));
+  const { surfaces, layers, materials, stock, onHand, parts, build, rules, clay, currency, offer } = approvedJob(a), site = siteWithout(job.site, job.surfaces.filter(s => !surfaces.some(x => x.id === s.id)));
   // A lot number may belong to a material that was added later.
   const later = job.materials.filter(m => !materials.some(x => x.id === m.id) && site.lots.some(l => l.material === m.id));
-  return { surfaces, layers, materials: [...materials, ...later], stock, onHand, parts, rules, clay, currency, offer, site };
+  // What only this choice costs is kept with the choice, and was written into the approved offer.
+  const own = ownLines(job).map(l => l.id);
+  return { surfaces, layers, materials: [...materials, ...later], stock, onHand, parts, build, rules, clay, currency, offer: { ...offer, lines: offer.lines.filter(l => !own.includes(l.id)) }, site };
 }
 /** Everything about the design and its price that differs from what was approved. Saved views, light and the things in the room are not part of either. */
 export function changesSince(job: Job, a: Approval): string[] {

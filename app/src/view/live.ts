@@ -171,6 +171,14 @@ export class LiveView {
     });
   }
 
+  /** What is seen now, as a JPEG in a data URL. Drawn at that moment, because a canvas may be empty again after its frame. */
+  capture(): string {
+    if (!this.#ready || !this.#built) throw new Error('The 3D view has not started yet.');
+    openTowards(this.#built.scene, this.#job!, fromScene(this.#camera.position));
+    this.#renderer.render(this.#built.scene, this.#camera);
+    return this.canvas.toDataURL('image/jpeg', 0.88);
+  }
+
   close() {
     this.#closed = true;
     cancelAnimationFrame(this.#frame);

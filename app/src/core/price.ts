@@ -1,6 +1,7 @@
 // What a job costs the client: materials from the buying list, labor by what is counted in the drawing at the contractor's own rates, other lines, and tax.
 // The app knows no rates. A rate that was not entered is said to be missing, never guessed.
 import { keptDry } from './amounts.ts';
+import { ownLines } from './choices.ts';
 import { area } from './geometry.ts';
 import { newId, newOffer, WORK_UNITS, type Job, type Labor, type Offer, type WorkOf } from './job.ts';
 import { layoutSurface } from './layout.ts';
@@ -61,7 +62,7 @@ export function priceOf(job: Job, work = job.offer.labor.some(l => l.of !== 'typ
     if (l.rate === null) { missing.push(`${l.text} (no rate)`); continue; }
     (l.optional ? options : lines).push({ text: l.text, amount: cents(n * l.rate), detail: l.per === 'job' && n === 1 ? undefined : many(n, l.per) });
   }
-  for (const l of offer.lines) (l.optional ? options : lines).push({ text: l.text, amount: cents(l.amount) });
+  for (const l of [...offer.lines, ...ownLines(job)]) (l.optional ? options : lines).push({ text: l.text, amount: cents(l.amount) });
   const subtotal = cents(lines.reduce((s, l) => s + l.amount, 0)), all = offer.taxOn === 'everything', tax = cents((all ? subtotal : taxed) * offer.taxPercent / 100), total = cents(subtotal + tax);
   // An option is told with its tax, so that the client can add it to the total as it stands.
   return { lines, options: all && offer.taxPercent ? options.map(o => ({ ...o, amount: cents(o.amount * (1 + offer.taxPercent / 100)) })) : options, subtotal, tax, total, deposit: cents(total * offer.depositPercent / 100), cost, missing, gaps };

@@ -41,7 +41,7 @@ export const obj = <S extends Record<string, Check<unknown>>, O extends Record<s
     if (!Object.hasOwn(v, key)) fail(at(key), 'is missing');
     out[key] = shape[key]((v as Record<string, unknown>)[key], at(key));
   }
-  for (const key of Object.keys(extra)) if (Object.hasOwn(v, key)) out[key] = extra[key]((v as Record<string, unknown>)[key], at(key));
+  for (const key of Object.keys(extra)) if ((v as Record<string, unknown>)[key] !== undefined) out[key] = extra[key]((v as Record<string, unknown>)[key], at(key));
   return out as { [K in keyof S]: Infer<S[K]> } & { [K in keyof O]?: Infer<O[K]> };
 };
 

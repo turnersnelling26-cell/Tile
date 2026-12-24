@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { addChoice, changeChoice, openChoice, removeChoice, settleOn, takeSizes } from '../src/core/choices.ts';
 import { recordSave } from '../src/core/approve.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { allStarts } from '../src/core/checks.ts';
@@ -17,6 +18,7 @@ import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
 import { moveOpening, toJoint, wayOf } from '../src/core/openings.ts';
 import { repeatOf, roomBox, runOn, startBeside, startFor, startForCut, toMeet, type Balance, type End } from '../src/core/place.ts';
+import { largestCuts } from '../src/core/largest.ts';
 import { circle } from '../src/core/round.ts';
 import { buildShower, newShower, type Shower, type Side as Wall } from '../src/core/shower.ts';
 import { buildSpace, freePlace, newShape, type Shape } from '../src/core/spaces.ts';
@@ -26,7 +28,7 @@ import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, ty
 import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
 import { formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { plural } from '../src/core/words.ts';
-import { buyingCsv, buyingHtml, labelsHtml, packageHtml, presentationHtml, proposalHtml } from './papers.ts';
+import { buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
 import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
 import { Refused, type Client } from './client.ts';
 import type { Eyes } from './eyes.ts';
@@ -36,7 +38,7 @@ import type { Item, Product } from '../src/core/catalog.ts';
 import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usualPattern, wear, type GroutLook, type Worn } from '../src/core/wear.ts';
 import { assemble, fitDrain, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
-import { builtUp, buying, checked, fitted, laidLine, materialLine, partLine, priced, summary } from './say.ts';
+import { builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, priced, summary } from './say.ts';
 import { learn, noUsual, PER_WORDS, readUsual, startOffer, usualUnit, WORK_WORDS, writeUsual } from '../src/core/price.ts';
 
 export type Reply = { text: string; jpeg?: Buffer };
@@ -179,6 +181,7 @@ export function applyChanges(start: Job, changes: Change[]): Job {
     if (more.length || sub && sub !== 'openings') throw new ToolError(`${where}: “at” goes to a list or to one item, such as surfaces/back-wall or surfaces/back-wall/openings/outlet. Deeper fields go in “set”, for example {"at": "layers/field", "set": {"pattern": {"type": "grid"}}}.`);
     if (!list) {
       if (!c.set) throw new ToolError(`${where}: the job itself can only be “set”. To add or remove, name a list: ${LISTS.join(', ')}.`);
+      if ('choices' in values || 'openChoice' in values) throw new ToolError(`${where}: designs to choose from are added, opened and changed with the tool “choices”.`);
       const lists = Object.keys(values).filter(k => LISTS.includes(k) || ['id', 'kind', 'schemaVersion', 'history', 'approvals'].includes(k));
       if (lists.length) throw new ToolError(`${where}: ${lists.join(', ')} cannot be set as a whole. Change single items, such as ${LISTS.includes(lists[0]) ? lists[0] : 'surfaces'}/<id>.`);
       job = put(job, values) as Job; return;
@@ -326,16 +329,22 @@ export function setBehind(start: Job, a: Setting): Job {
 
 // ---- Where the tile starts ----
 const BALANCE = { 'tile-centered': 'tile', 'joint-centered': 'joint', 'full-first': 'first', 'full-last': 'last' } as const satisfies Record<string, Balance>;
-type Move = { layer: string; across?: keyof typeof BALANCE; up?: keyof typeof BALANCE; cut?: Partial<Record<End, string | number>>; beside?: { opening: string; side: End }[]; fewest?: boolean; round_corners?: boolean; opening_to_joint?: { opening: string; way: 'up-down' | 'side-to-side' | 'both' } };
+type Move = { layer: string; across?: keyof typeof BALANCE; up?: keyof typeof BALANCE; cut?: Partial<Record<End, string | number>>; beside?: { opening: string; side: End }[]; fewest?: boolean; largest?: 'here' | 'everywhere'; round_corners?: boolean; opening_to_joint?: { opening: string; way: 'up-down' | 'side-to-side' | 'both' } };
 /** Moves the tile of a layer, and what follows it round the corners. Gives the ids of all layers that moved, with the one asked for first. */
 export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; said: string[] } {
   const was = start.layers.find(l => l.id === a.layer), ends = Object.entries(a.cut ?? {}).filter(([, v]) => v !== undefined) as [End, string | number][];
   if (!was) throw new ToolError(`There is no layer “${a.layer}”. ${listed(start.layers)}`);
   if (was.type !== 'field') throw new ToolError(`${was.id} is a ${was.type}, and only field tile has a start to move. ${was.type === 'border' ? 'Change its place' : 'Change its “center”'} with edit_job.`);
   const beside = a.beside ?? [], level = (e: End) => e === 'left' || e === 'right';
-  if (!ends.length && !beside.length && !a.across && !a.up && !a.fewest && !a.round_corners && !a.opening_to_joint) throw new ToolError('Say where the tile goes: across, up, cut, beside, fewest, round_corners or opening_to_joint.');
+  if (!ends.length && !beside.length && !a.across && !a.up && !a.fewest && !a.largest && !a.round_corners && !a.opening_to_joint) throw new ToolError('Say where the tile goes: across, up, cut, beside, fewest, largest, round_corners or opening_to_joint.');
   const both = (one: string, more: number, names: End[]) => { if (ends.filter(([e]) => names.includes(e)).length + more > 1) throw new ToolError(`Give only one of ${one}: the tile can meet only one of them, and the other follows from the size of the wall.`); };
   both('across, cut.left, cut.right and beside', Number(!!a.across) + beside.filter(b => level(b.side)).length, ['left', 'right']); both('up, cut.bottom, cut.top and beside', Number(!!a.up) + beside.filter(b => !level(b.side)).length, ['bottom', 'top']);
+  if (a.largest) {
+    if (ends.length || beside.length || a.across || a.up || a.fewest || a.round_corners || a.opening_to_joint) throw new ToolError('Give “largest” alone: it decides every start by itself. Move one layer afterwards if you want something else there.');
+    const best = largestCuts(start, a.largest === 'here' ? [was.id] : start.layers.filter(x => x.type === 'field').map(x => x.id)), len = (n: number) => n < 1 ? 'next to nothing' : formatLength(Math.round(n / 1.5875) * 1.5875, start.units);
+    if (!best) throw new ToolError(`${was.name}: only tile in straight rows has even cuts to choose. Use “fewest” for this pattern.`);
+    return { job: best.job, layers: best.moved.length ? best.moved : [was.id], said: [best.moved.length ? `The smallest cut at an edge was ${len(best.was)} and is now ${len(best.now)}. Rows still meet round the corners.` : 'It lies in the best place already.'] };
+  }
   let l: FieldLayer = was;
   if (a.fewest) { const { origin: [x, y] } = allStarts(start, l)[0]; l = { ...l, origin: [tidy(x), tidy(y)] }; }
   const { room } = layerAreas(start, l.surface).get(was)!, box = roomBox(room), need = (axis: 0 | 1) => {
@@ -439,9 +448,16 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
   }
   const told = (changes: string[]) => changes.length ? `Changed:\n${changes.slice(0, 14).map(c => `- ${c}`).join('\n')}${changes.length > 14 ? `\n- and ${changes.length - 14} more` : ''}` : 'That changed nothing.';
   const library = async () => { const { text } = await client.shared('materials'); try { return text === null ? [] : readMaterials(text); } catch (e) { throw new ToolError(`The user’s library cannot be read. ${(e as Error).message}`); } };
+  const opened = (job: Job, id: string) => { try { return openChoice(job, id); } catch (e) { throw new ToolError((e as Error).message); } };
   const jobId = z.string().describe('The id of the job, from list_jobs or create_job');
 
   const tool = <S extends z.ZodRawShape>(name: string, title: string, about: string, shape: S, run: (a: z.infer<z.ZodObject<S>>) => Promise<Reply>, reads = false): Tool => ({ name, title, about, input: z.strictObject(shape) as unknown as z.ZodObject, reads, run });
+  /** With several designs each has a picture on the proposal: one from the 3D view where no realistic one was kept. */
+  const proposal = async (job: Job, day: string) => {
+    const of = offered(job);
+    if (of.length > 1) for (const d of of) if (!d.picture && d.job.layers.length) d.picture = await eyes.look(writeJob(d.job), { what: '3d', view: d.job.views[0]?.id, width: 1080, height: 720 }).then(s => `data:image/jpeg;base64,${s.jpeg.toString('base64')}`, () => undefined);
+    return proposalHtml(job, day, of);
+  };
   return [
     tool('list_jobs', 'List jobs', 'Lists the tile jobs on this PC, newest first, and the finished samples a job can start from.', {}, async () => {
       const jobs = await client.list();
@@ -614,6 +630,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       job: jobId, layer: z.string().describe('Id of a field layer'), across: z.enum(['tile-centered', 'joint-centered', 'full-first', 'full-last']).optional().describe('Side to side; full-first is a whole tile at the left'), up: z.enum(['tile-centered', 'joint-centered', 'full-first', 'full-last']).optional().describe('Up and down; full-first is a whole tile at the bottom, full-last at the top'),
       cut: z.strictObject({ left: length, right: length, bottom: length, top: length }).partial().optional().describe('The size a cut tile should have at one end; at most one of left and right, and one of bottom and top. With rows that are offset it is that of the row at the starting point'),
       beside: z.array(z.strictObject({ opening: z.string(), side: z.enum(['left', 'right', 'bottom', 'top']).describe('The side of the opening that whole tile ends at') })).max(2).optional().describe('Whole tile at a side of a niche, window or door; one side across and one up and down'),
+      largest: z.enum(['here', 'everywhere']).optional().describe('The best first step for tile in straight rows: looks at every start and takes the one whose smallest cut is largest, at walls, ceiling, floor, bench and niche together, with rows level round the corners. everywhere: all surfaces of the job at once. Use it after set_behind_and_edges'),
       fewest: z.boolean().optional().describe('Tries the balanced starts and takes the one with the fewest narrow cuts'), round_corners: z.boolean().optional().describe('Lets the tile seem to run on round the corners: the next wall with the same tile begins with the rest of the tile cut at the end of this one, at the same height'),
       opening_to_joint: z.strictObject({ opening: z.string(), way: z.enum(['up-down', 'side-to-side', 'both']) }).optional().describe('Moves a niche (or another opening) with its inside, and not the tile, the shortest way to a joint. Side to side the studs often decide, so ask first'),
     }, async a => {
@@ -685,17 +702,37 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${priced(job)}${keep_as_usual ? '\nKept as the usual rates and conditions.' : ''}` };
     }),
 
+    tool('choices', 'Designs to choose from', 'Several designs of the same space in one job, each with its own tile, layout, system and fixtures, its own price and picture; the client marks one on the proposal. Good for “show me two or three options” or “good, better, best”. One design is open, and every other tool works on that one. The usual way: finish the first design, add the next (a copy, then open), change it with change_look, build_up or choose_fixtures, look, and compare. Without changes it only compares. Client, rates, conditions and the prices of products are shared.', {
+      job: jobId, add: z.strictObject({ name: z.string().optional().describe('What the client reads, such as “Warm limestone”; called after its main tile when left out'), note: z.string().optional(), from: z.string().optional().describe('Id of the design to copy; the open one when left out') }).optional(),
+      open: z.string().optional().describe('Id of the design to work on from now'),
+      change: z.array(z.strictObject({ choice: z.string(), name: z.string().optional(), note: z.string().optional().describe('For the client: what speaks for it, in a sentence or two'), on_proposal: z.boolean().optional(), amounts: z.array(z.strictObject({ text: z.string().min(1), amount: z.number() })).optional().describe('Amounts that only this design has, in place of those it had. Only what the contractor told you') })).optional(),
+      same_sizes: z.string().optional().describe('Id of a design that takes over sizes, openings and places of the open one, after a wall was measured again'), remove: z.string().optional(), client_chose: z.string().optional().describe('Opens this one and takes the others off the proposal. Only when the user says so. It is not an approval'),
+    }, async ({ job: id, ...a }) => {
+      if (!Object.values(a).some(v => v !== undefined)) return { text: compared(readJob((await known(id)).text)) };
+      const { job, changes } = await change(id, was => {
+        let now = was;
+        if (a.add) { now = addChoice(now, a.add.name ?? '', a.add.from); if (a.add.note) now = changeChoice(now, now.openChoice!, { note: a.add.note }); }
+        if (a.open) now = openChoice(now, a.open);
+        for (const c of a.change ?? []) now = changeChoice(now, c.choice, { ...c.name === undefined ? {} : { name: c.name }, ...c.note === undefined ? {} : { note: c.note }, ...c.on_proposal === undefined ? {} : { shown: c.on_proposal }, ...c.amounts ? { lines: c.amounts.reduce<{ id: string; text: string; amount: number }[]>((l, x) => [...l, { id: newId(x.text, l.map(y => y.id)), ...x }], []) } : {} });
+        if (a.same_sizes) now = takeSizes(now, a.same_sizes);
+        if (a.remove) now = removeChoice(now, a.remove);
+        if (a.client_chose) now = settleOn(now, a.client_chose);
+        return { job: now, more: null };
+      });
+      return { text: `${told(changes)}\n\n${compared(job)}` };
+    }),
+
     tool('look', 'Look at the job', 'Returns a picture, so you can judge your own work: “drawing” is one surface flat with sizes and cuts, narrow cuts in red; “3d” is the room, quick; “picture” is a realistic one with light and shadow, which takes up to a few minutes. Look after every visible change, and put right what does not look good.', {
-      job: jobId, what: z.enum(['drawing', '3d', 'picture']).default('3d'), surface: z.string().optional().describe('Needed for a drawing. In 3d and picture: straight on to this surface'), view: z.string().optional().describe('A saved view'),
+      job: jobId, what: z.enum(['drawing', '3d', 'picture']).default('3d'), surface: z.string().optional().describe('Needed for a drawing. In 3d and picture: straight on to this surface'), view: z.string().optional().describe('A saved view'), choice: z.string().optional().describe('Id of another design of the job to look at, without opening it'),
       from: z.tuple([length, length, length]).optional().describe('Where the camera stands in the room, [right, away, up]'), to: z.tuple([length, length, length]).optional().describe('What it looks at'), width: z.number().int().min(200).max(1920).default(1200), height: z.number().int().min(200).max(1440).default(800), keep: z.boolean().default(false).describe('For a picture: put it in the client’s presentation'),
     }, async a => {
-      const { text } = await known(a.job), job = readJob(text), xyz = (p: (string | number)[]) => { const [x, y, z] = p.map((n, i) => mm(n, job.units, `camera ${'xyz'[i]}`)); return { x, y, z }; };
+      const { text: kept } = await known(a.job), was = readJob(kept), job = a.choice === undefined ? was : opened(was, a.choice), text = job === was ? kept : writeJob(job), xyz = (p: (string | number)[]) => { const [x, y, z] = p.map((n, i) => mm(n, job.units, `camera ${'xyz'[i]}`)); return { x, y, z }; };
       if (!job.surfaces.length) throw new ToolError('The job has no surfaces yet, so there is nothing to see. Use add_space first.');
       if (a.surface !== undefined && !job.surfaces.some(s => s.id === a.surface) || a.what === 'drawing' && !a.surface) throw new ToolError(`${a.surface ? `There is no surface “${a.surface}”.` : 'Say which surface to draw.'} ${listed(job.surfaces)}`);
       if (a.view !== undefined && !job.views.some(v => v.id === a.view)) throw new ToolError(`There is no saved view “${a.view}”. ${listed(job.views)}`);
       if ((a.from === undefined) !== (a.to === undefined)) throw new ToolError('Give both “from” and “to”, or neither.');
       const seen = await eyes.look(text, { what: a.what, surface: a.surface, view: a.view, width: a.width, height: a.height, keep: a.keep, ...a.from && a.to ? { look: { from: xyz(a.from), to: xyz(a.to), fovDeg: 50 } } : {} });
-      if (a.what !== 'drawing') await client.setPicture(a.job, new Uint8Array(seen.jpeg)).catch(() => {}); // for the start page
+      if (a.what !== 'drawing' && job === was) await client.setPicture(a.job, new Uint8Array(seen.jpeg)).catch(() => {}); // for the start page
       if (seen.picture) { const p = seen.picture; await change(a.job, was => ({ job: { ...was, pictures: [...was.pictures, { ...p, id: newId(p.id, was.pictures.map(x => x.id)) }] }, more: null })); }
       const camera = seen.look && ([seen.look.from, seen.look.to].map(p => `[${[p.x, p.y, p.z].map(n => `"${formatLength(n, job.units).replace('≈ ', '')}"`).join(', ')}]`));
       return { jpeg: seen.jpeg, text: [`${job.name}, ${a.what === '3d' ? '3D view' : a.what}${a.surface ? ` of ${job.surfaces.find(s => s.id === a.surface)!.name}` : ''}.`, ...camera ? [`Camera from ${camera[0]} to ${camera[1]}.`] : [], ...seen.failed.length ? [`Could not be laid out: ${seen.failed.join(', ')}.`] : [], ...seen.picture ? ['Put in the client’s presentation.'] : []].join(' ') };
@@ -724,10 +761,10 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: windows ? 'The app is open. It shows the job, or offers to if the user is working on something else.' : 'Opened the app with this job.' };
     }),
 
-    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines and cut lists, labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
+    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
       const job = readJob((await known(a.job)).text), day = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
       if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
-      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length ? [{ name: 'proposal.html', text: proposalHtml(job, day) }] : []];
+      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
       const { folder } = await client.setFiles(a.job, 'package', files);
       return { text: `Saved in ${folder}: ${files.map(f => f.name).join(', ')}.\n\n${checked(job)}` };
     }),

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { approve, approvedJob, backTo, changesSince } from '../core/approve.ts';
+import { openName, otherPictures } from '../core/choices.ts';
 import { newId, writeJob, type Approval, type Job, type Offer, type Picture } from '../core/job.ts';
 import { jobMarks, sceneMark, standing } from '../core/marks.ts';
 import { priceOf } from '../core/price.ts';
@@ -26,6 +27,7 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
   const name = (what: string, type: string) => `${newId(job.name, [])}-${what}.${type}`;
   return <div className="client">
     <section aria-label="For the client">
+      {openName(job) && <p className="hint">For the design that is open: {openName(job)!.letter}. {openName(job)!.name}. The proposal, under Estimate, has them all.</p>}
       <div className="actions"><button className="main" disabled={!list.length} onClick={() => print(html)}>Print the presentation</button><button disabled={!list.length} onClick={() => download(html, name('presentation', 'html'), 'text/html')}>Save it as a web page</button></div>
       <Row label="Client"><TextInput optional label="Client" value={job.client} onChange={client => onEdit({ client })} /></Row>
       <label className="long">Words at the start<Words label="Words at the start" value={offer.intro} onChange={intro => setOffer({ intro })} /></label>
@@ -76,12 +78,13 @@ function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch:
     } catch (e) { setProblem((e as Error).message); }
     setWorking(null);
   };
-  const old = job.pictures.filter(p => !isCurrent(job, p, now)), again = (p: Picture) => ({ id: p.id, name: p.name, look: p, surroundings: p.surroundings });
+  const other = useMemo(() => otherPictures(job), [job.pictures, job.choices, job.openChoice, job.lighting, job.materials]);
+  const old = job.pictures.filter(p => !isCurrent(job, p, now) && !other.has(p.made)), again = (p: Picture) => ({ id: p.id, name: p.name, look: p, surroundings: p.surroundings });
   const views = job.views.filter(v => !job.pictures.some(p => p.name === v.name));
   return <>
     {job.pictures.map((p, i) => <div key={p.id} className="picture"><img src={p.jpeg} alt={p.name} /><div>
       <TextInput label="Picture name" value={p.name} onChange={n => set(job.pictures.map(x => x === p ? { ...x, name: n } : x))} />
-      {old.includes(p) && <small className="caution">Made before the last change of the design.</small>}
+      {other.has(p.made) && !isCurrent(job, p, now) && <small>Shows {other.get(p.made)}</small>}{old.includes(p) && <small className="caution">Made before the last change of the design.</small>}
       <button disabled={i === 0} onClick={() => set(job.pictures.map((x, k) => k === i - 1 ? p : k === i ? job.pictures[i - 1] : x))}>Move up</button> <button aria-label={`Remove picture ${p.name}`} onClick={() => set(job.pictures.filter(x => x !== p))}>Remove</button></div></div>)}
     {working ? <p role="status">Working on {working.name}: {Math.round(working.part * 100)}% <button onClick={() => stop.current?.abort()}>Stop</button></p> : <>
       {old.length > 0 && <button onClick={() => make(old.map(again))}>Make {plural(old.length, 'old picture')} again</button>}

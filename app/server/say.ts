@@ -4,6 +4,7 @@ import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
 import { bounds, type Ring } from '../src/core/geometry.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
 import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
+import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
 import { cutFrom, isTile, type Job, type Layer, type Material, type Part } from '../src/core/job.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
@@ -50,9 +51,17 @@ export function fitted({ job, lines, warnings, more }: FixturePlan): string {
     ...warnings.length || problems.length ? ['', 'TO SETTLE', ...warnings.map(x => `- ${x}`), ...problems.map(x => `- ${x.text}`)] : [], ...more.length ? ['', `Can be added: ${more.map(s => `${s} (${SLOTS[s].does.toLowerCase()})`).join(', ')}. Finishes: ${Object.entries(FAMILIES).map(([k, v]) => `${k} (${v.toLowerCase()})`).join(', ')}.`] : []].join('\n');
 }
 
+/** The designs of a job side by side: price, what each is made of, and how they differ in size. */
+export function compared(job: Job): string {
+  const all = designs(job), open = all.find(d => d.open)!, cash = (n: number) => money(n, job.currency);
+  return all.map((d, i) => { const p = priceOf(d.job), own = job.choices?.[i].lines ?? [], apart = d.open ? [] : sizesApart(job, d.job);
+    return [`${d.letter}. “${d.name}”${d.id ? ` (id ${d.id})` : ''}${d.open && d.id ? ', OPEN: every other tool works on this one' : ''}${d.shown ? '' : ', not on the proposal'}: ${p.total ? cash(p.total) : 'no price yet'}${p.missing.length ? `, without ${p.missing.length} things that have no price` : ''}`,
+      ...traits(d.job).map(t => `    ${t.what}: ${t.is}`), ...own.map(l => `    Only in this one: ${l.text}, ${cash(l.amount)}`), ...d.note ? [`    For the client: ${d.note}`] : [], ...apart.length ? [`    Drawn in another size than ${open.letter}: ${apart.join(', ')}. If that is not meant, use same_sizes.`] : []].join('\n'); }).join('\n');
+}
+
 export function summary(job: Job): string {
   const used = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout, l.mortar])), lines = [
-    `${job.name} (id ${job.id})${job.client ? `, for ${job.client}` : ''}. Units: ${job.units}. ${plural(job.surfaces.length, 'surface')}.`, ...job.notes ? [`Notes: ${job.notes}`] : [], '', 'SURFACES'];
+    `${job.name} (id ${job.id})${job.client ? `, for ${job.client}` : ''}. Units: ${job.units}. ${plural(job.surfaces.length, 'surface')}.`, ...job.choices ? [`One of ${job.choices.length} designs to choose from. Open is ${openName(job)!.letter}. “${openName(job)!.name}”, and this is that one. See the tool choices.`] : [], ...job.notes ? [`Notes: ${job.notes}`] : [], '', 'SURFACES'];
   for (const s of job.surfaces) {
     lines.push(`- ${s.id} “${s.name}”: ${s.type}, ${boxOf(job, s.outline)}${s.wet ? ', wet' : ''}${s.outdoors ? ', outdoors' : ''}${s.waterproofing ? `, waterproofed with ${nameOf(job, s.waterproofing)}` : ''}`);
     for (const o of s.openings) { const r = roundOf(o); lines.push(`    opening ${o.id} (${o.type}): ${r ? `round, ${formatLength(r.d, job.units)} wide` : boxOf(job, o.outline)}, ${at(job, o.outline)}`); }

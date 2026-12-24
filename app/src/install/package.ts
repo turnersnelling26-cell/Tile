@@ -5,7 +5,7 @@ import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type 
 import { keptDry, liveParts } from '../core/amounts.ts';
 import { fixtureProblems, schedule } from '../core/fixtures.ts';
 import { spacingFor } from '../core/edges.ts';
-import { corners, edgeAt, endOf, freeEnds, outsides, sameSide, meetings, metBy, sidesOf, type Side } from '../core/sides.ts';
+import { corners, edgeAt, endOf, freeEnds, outsides, sameSide, meetings, metBy, sidesOf, type Meeting, type Side } from '../core/sides.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { area, bounds } from '../core/geometry.ts';
 import { roundOf } from '../core/round.ts';
@@ -27,6 +27,7 @@ import { leanOf } from './plumb.ts';
 import { levelLines, type LevelLine } from './levelLine.ts';
 import { placed, setOut, siteChecks, type Mark } from './setout.ts';
 import { agreedHtml, isRecorded, recordHtml } from './record.ts';
+import { sawCuts } from './saw.ts';
 import { cutSvg, hatched, hatchKey, partsOf, partSvg, short, surfaceSvg, unlabelled } from './sheet.ts';
 
 export type Sheet = { surface: Surface; /** Its place in the job, from 1. */ number: number; layout: SurfaceLayout | null; cuts: SurfaceCuts; problems: string[] };
@@ -166,6 +167,16 @@ ${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.le
 ${parts.map(p => `<div class="part"><h3>${number}. ${e(s.name)}, part ${p.name}</h3><p class="soft">From ${len(p.from[0] - low.x0)} to ${len(p.to[0] - low.x0)} from the left, and from ${len(p.from[1] - low.y0)} to ${len(p.to[1] - low.y0)} from the bottom.</p>${partSvg(job, s, p)}</div>`).join('\n')}</section>`;
 }
 
+/** All straight cuts of the job by size, so that the saw is set once for each. Nothing when there are none. */
+function sawSection(job: Job, list: Sheet[], all: Meeting[]): string {
+  const rows = sawCuts(list.map(s => ({ cuts: s.cuts, miters: s.layout ? miterCuts(job, s.surface, s.layout, all) : [] }))), u = job.units, others = list.flatMap(s => s.cuts.cuts).reduce((n, c) => n + c.pieces.length, 0);
+  if (!rows.length) return '';
+  const straight = new Set(rows.flatMap(r => r.pieces)), left = others - [...straight].reduce((n, p) => n + p.count, 0), square = (m: Material) => Math.abs(m.size[0] - m.size[1]) < 0.05;
+  return `<section data-saw=""><h2>At the saw</h2><p>Every straight cut of the job, by size: set the fence once and cut all pieces of a line. The size is the part that is kept. Write the number on each piece; it is on the drawing of its surface, with the surface first (2-7 is cut 7 on surface 2).</p><p class="bad">Measure on site first. Leave the cuts along the last wall and round the niche until the tile beside them is set.</p>
+${[...Map.groupBy(rows, r => r.material)].map(([m, own]) => `<h3>${e(m.name)}, ${tileSize(m, job)}</h3><table><tr><th>Cut</th><th class="n">Keep</th><th class="n">Pieces</th><th>Numbers</th><th>Done</th></tr>${own.map(r => `<tr><td>${square(m) ? 'Straight across' : r.way === 'length' ? 'To length' : 'To width'}</td><td class="n"><b>${short(r.size, u)} ${u}</b></td><td class="n">${r.count}</td><td>${r.pieces.map(p => `<span class="kind">${p.label}${p.count > 1 ? ` × ${p.count}` : ''}${p.twice ? ' †' : ''}${p.miters ? ` (${p.miters === p.count ? '' : `${p.miters} `}miter)` : ''}</span>`).join(' ')}</td><td>☐</td></tr>`).join('')}</table>`).join('')}
+<p class="soft">${rows.some(r => r.pieces.some(p => p.twice)) ? '† is cut both ways, so it stands in two lines. ' : ''}Pieces in one line differ by less than ${u === 'in' ? 'about 1/32 in' : `${2 * SAME} mm`}.${left ? ` ${left === 1 ? 'One other piece needs' : `${left} other pieces need`} a notch, a hole, an angle or a template: see the sheet of each surface.` : ''}</p></section>`;
+}
+
 /** Everything on paper. `day` is written on the front. */
 export function packageHtml(job: Job, day: string, list = sheets(job)): string {
   const layers = job.layers.filter(l => list.some(s => s.surface.id === l.surface)), find = (id: string) => job.materials.find(m => m.id === id)!;
@@ -181,7 +192,7 @@ export function packageHtml(job: Job, day: string, list = sheets(job)): string {
 ${behind.length ? `<h3>Behind the tile</h3><table data-behind=""><tr><th>Part</th><th class="n">How many</th><th>Where</th></tr>${behind.map(p => `<tr><td>${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td><td class="n">${plural(p.count, p.unit)}</td><td>${e(p.note)}</td></tr>`).join('')}</table>` : ''}
 ${fixtures.length ? `<h3>Fixtures and glass</h3>${loose.map(x => `<p class="bad">${e(x.text)}</p>`).join('')}<table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th><th class="n">How many</th><th>Where, measured to the finished wall</th><th>Hole in the wall</th><th>Depth from the finished tile</th></tr>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}${madeBy(r.part) ? `, ${e(madeBy(r.part))}` : ''}${r.notes ? `<br><span class="soft">${e(r.notes)}</span>` : ''}</td><td>${e(r.finish)}</td><td class="n">${r.part.count}</td><td>${e(r.where)}</td><td>${e(r.hole)}</td><td>${e(r.depth)}</td></tr>`).join('')}</table><p class="soft">Holes and depths are from the makers’ sheets named on the buying list. Heights are from the drawing. Hold the real parts against them before the wall is closed.</p>` : ''}
 <h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${e(find(l.grout).name)}</td></tr>`).join('')}</table>${buyingTable(job)}</section>`;
-  return page(`${job.name}: job package`, [front, materials, ...list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
+  return page(`${job.name}: job package`, [front, materials, sawSection(job, list, all), ...list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
 }
 
 /** One label for every cut tile, to print, cut apart and stick on. */

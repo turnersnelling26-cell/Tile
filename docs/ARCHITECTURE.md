@@ -129,6 +129,21 @@ The material library and the ratings given in the app and the contractor's usual
   ordinary opening with an id made from that of the thing. When the thing is moved the app says that its hole was not, and moves it on request with the size and name it had. The starting sizes are our own; the app sends the user to the maker's sheet.
   `fittingProblems` warns, on the screen and on the installer's sheet, about a hole left behind and about a plate that does not cover its hole, with the gap of the tile round it, by 1/8 in (our own choice).
 
+## Designs to choose from
+
+`core/choices.ts` keeps several designs of one space in one job: another tile, layout, system or set of fixtures, each with its price and picture. Version 27 of the job file added `choices` and `openChoice`, both left out in a job with one design.
+
+- **One design is open, and it is the job itself**, so every step and every tool works as before and knows nothing of the others. The others are kept whole in `choices`, as the text of a job file that is upgraded when it is read, as approvals are.
+- **What belongs to a design** is `DESIGN` in that file: surfaces, materials, layers, stock, what is on hand, parts, things in the room and the build-up. Client, offer, limits, views, light, pictures, approvals and site records belong to the job and are there once.
+- **`openChoice(job, id)` gives the job with another design open.** Pricing, drawing or comparing a closed design is done by opening it in memory; nothing else can work one out, so they cannot disagree.
+- **Prices go along.** What was entered for a product in the open design holds in all others with the same item number, or, without one, the same id, name and maker. A stand-in that became another product under its old id is not the same product.
+- `lines` of a choice are amounts only it has. `ownLines` puts them into its price, and into the offer when they are kept with an approval or when only one design is left.
+- **Sizes can differ on purpose** (a niche in one design only), so they are never made equal unasked: `sizesApart` names the surfaces, `takeSizes` copies sizes, openings and places from the open one. The start of the tile stays, so its cuts have to be looked at again.
+- Site records about a surface or material that the other design does not have wait in the closed design (`splitSite`). A surface removed in one design takes its measured sizes out of the job, also for the others.
+- **Two at once** (`core/merge.ts`): when one opened another design while the other changed the first, all are brought to the same design before they are put together, so a change stays in the design it was made in.
+- `describeChanges` compares the same design before and after, so opening another is one line of the history and not a hundred.
+- The proposal (`share/proposal.ts`) starts with all ticked designs side by side, only what differs under each, then has a page for each and one place to mark. Pictures are the realistic ones kept for the client where they still show that design (`sceneMark`), or else from the live 3D view (`view/quick.ts`), all from the first saved view. The presentation, buying list and installer's package are for the open design.
+
 ## Showers
 
 - `buildShower` turns measurements into ordinary surfaces (pan, walls, curb, bench, the inside of each niche). The job does not
@@ -293,6 +308,10 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 - `core/place.ts`: where a field starts. `edgeCuts` measures the laid pieces along each edge of its area, for tile in straight rows; `cutAt` works out the same for one row without laying it, and
   `startForCut` and `startFor` turn it round, for a cut that is wanted or a balanced start. `runOn` lets the next wall begin with the rest of the tile cut at this one, less 2 mm for the blade (our own choice).
   `toMeet` and `startBeside` put whole tile at one side of a niche, window, door or fixture. Its sides are taken from the hole in the tile area, not from the opening: trims and the tile inside a niche move them.
+- `core/largest.ts`: `largestCuts` looks at every start (steps of 1/16 in, and the exact balanced ones) for tile in straight rows and takes the one whose smallest cut is largest. Smallest cuts are compared
+  first, as shares of a tile; half a tile or more counts as good. Where starts are about alike (2 % of a tile), one that leaves no edge inside a joint and shaves nothing thinner than a blade wins, then the full size decides. Rows that run round corners (`rowsWith` in `core/courses.ts`) move up and down
+  as one. Edges of the area shorter than 60 mm, and sides of openings shorter than 150 mm, do not count (as in `place.ts`). Herringbone and hexagon are left where they are.
+- `install/saw.ts`: the straight cuts of all surfaces by tile, direction and size, printed as "At the saw" in the job package. Pieces of a line are at most 0.4 mm (`SAME`) off the size printed.
 - `core/openings.ts`: `moveOpening` moves an opening along its wall with the surfaces that hang together with it alone (`insideOf`, also used when a wall is leaned) and the things standing in it. The app uses it for dragging,
   typed positions and `toJoint`, the shortest way to a joint. Changing the *size* of a niche still does not change its inside.
   While tile is dragged (`ui/SurfaceView.tsx`) only its layer is laid again with `cutToArea`: its area does not depend on the start. 7,000 tiles take about 25 ms.

@@ -45,17 +45,18 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 | `set_material` | For what the catalog does not have: adds or changes a tile, stone, grout, mortar, sealant, waterproofing or trim |
 | `lay_tile` | Lays a tile in a pattern on one or more surfaces, finds the start with the fewest narrow cuts, and lines rows up round corners; also accent bands and panels, and a second tile mixed in (flowers in hexagons, every other tile, scattered) |
 | `change_look` | Changes laid tile into another tile, pattern or grout, straight from the catalog, wherever the same tile is or on one surface; sets it out again when the size changes. Grout can be asked for by look: blend, soft or strong beside the tile |
-| `move_tile` | Moves laid tile: balanced, a whole tile at one end, a cut of the size you want, the fewest narrow cuts, whole tile at one side of a niche, window or door, or running on round the corners. Can also move a niche with its inside to the nearest joint (`opening_to_joint`). Answers with the cut at every edge and round openings |
+| `move_tile` | Moves laid tile: balanced, a whole tile at one end, a cut of the size you want, the largest cuts that can be had on one surface or the whole job (`largest`), the fewest narrow cuts, whole tile at one side of a niche, window or door, or running on round the corners. Can also move a niche with its inside to the nearest joint (`opening_to_joint`). Answers with the cut at every edge and round openings |
 | `build_up` | Everything between the framing and the joint from one maker's system (Schluter, LATICRETE, Custom, MAPEI), with real products counted from the drawing: boards, screws, tape, membrane, tray or bed, drain, curb, bands, mortar, grout, sealant. Gives the reason and what to check for each; `swap`, `leave_out`, `preview` |
 | `choose_fixtures` | Valve trim with the valve that fits behind it, shower head, arm, spout, glass that fits the opening, and tub, toilet, basin, faucet or sink where they stand in the room: real products in one metal, drawn, with their holes cut and a schedule of heights, hole sizes and depths. `finish`, `maker`, `like`, `add`, `leave_out`, `swap`, `wall`, `holes`, `preview` |
 | `set_behind_and_edges` | For the whole job at once: mortar, waterproofing, corner band, trim, sealant, and which tile runs behind or laps over in each corner |
 | `edit_job` | Changes, adds or removes anything else: openings, borders, things in the room, edges, movement joints, rules, lighting, the offer |
 | `check_job`, `buying_list` | What is wrong or not known yet; what to buy |
 | `price_job` | The estimate and proposal: labor counted in the drawing at your rates, markup, tax, options, deposit and conditions. It never makes up a rate |
-| `look` | A picture of the drawing, the 3D view, or a realistic picture |
+| `choices` | Several designs of the space in one job, for the client to choose from: adds one as a copy, opens, names, compares with prices, gives one the sizes of another, or keeps only the one the client took. Every other tool works on the design that is open |
+| `look` | A picture of the drawing, the 3D view, or a realistic picture; also of a design that is not open (`choice`) |
 | `undo` | Takes back its own changes one by one, or puts an earlier version back |
 | `show_job` | Opens the job on your screen |
-| `save_package` | Writes the installer's package, labels, buying list, client presentation and, once priced, the proposal into the job's folder |
+| `save_package` | Writes the installer's package (with every straight cut of the job by size, for the saw), labels, buying list, client presentation and, once priced, the proposal into the job's folder |
 
 There is no tool to save: every change is kept at once. There is none to approve a job or to mark a material as checked: only a person can do that.
 Not possible through MCP yet: placing designs from the library, drawing inlay and mosaic, cutting and clay files, and the sizes of a drawing that is there already and the punch list in an easy form.
