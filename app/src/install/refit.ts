@@ -95,7 +95,7 @@ export function refit(job: Job, s: Surface): Refit {
 }
 
 /** An area that was drawn up to the edge of the surface still reaches it: its corners go with those of the surface, and points on a side stay on it. */
-function follow(region: Ring, was: Ring, now: Ring): Ring {
+export function follow(region: Ring, was: Ring, now: Ring): Ring {
   return region.map((p): Point => {
     const corner = was.findIndex(q => dist(p, q) < 0.5);
     if (corner >= 0) return now[corner];
@@ -106,7 +106,7 @@ function follow(region: Ring, was: Ring, now: Ring): Ring {
 }
 
 const place = ({ surface: s, opening, side }: Side) => `${s.id}/${opening?.id ?? ''}/${side}`;
-const pairOf = (m: Meeting) => [place(m.one), place(m.other)].sort().join('|');
+export const pairOf = (m: Meeting) => [place(m.one), place(m.other)].sort().join('|');
 const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
 export type Corrected = { patch: Partial<Job>; /** Surfaces that moved along in the room. */ moved: string[]; /** Pairs that touched before and do not now, by name. */ apart: string[] };

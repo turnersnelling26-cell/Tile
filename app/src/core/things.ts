@@ -1,13 +1,13 @@
 // Things that stand in the room for pictures: cabinets, a range hood, a door, a tub, a shower head. They are in no list or sheet, and nothing is cut round
 // them until the user asks for the holes a sink or a fitting needs, which are then ordinary openings of the surface. Each stands with its back against a wall, like a drawing on it: across, up, and out into the room.
 import { bounds, type Point } from './geometry.ts';
-import { cutFrom, newId, type Job, type Opening, type Surface, type Thing } from './job.ts';
+import { cutFrom, isDrawing, newId, type Job, type Opening, type Surface, type Thing } from './job.ts';
 import { contains } from './layout.ts';
-import { circle } from './round.ts';
+import { circle, roundOf } from './round.ts';
 import { reshape, sidesOf } from './sides.ts';
 import { newSurface } from './starter.ts';
 import { toRoom, type Vec3 } from './surface.ts';
-import { inches, tidy } from './units.ts';
+import { formatLength, inches, tidy } from './units.ts';
 
 /** What can be added, with starting sizes of our own (in: width, depth, height, and how high it stands; `on`: how high above a counter or floor it is put on).
  *  The width of a baseboard is that of its wall. */
@@ -28,15 +28,17 @@ export const PRESETS = {
   'shower-valve': { words: 'Shower valve', kind: 'shower-valve', size: [7, 3, 7], up: 44, color: '#b9bcbe', finish: 'gloss' },
   'tub-spout': { words: 'Tub spout', kind: 'tub-spout', size: [2.5, 6, 3], up: 24, color: '#b9bcbe', finish: 'gloss' },
   'towel-bar': { words: 'Towel bar', kind: 'towel-bar', size: [24, 3, 1.5], up: 48, color: '#b9bcbe', finish: 'gloss' },
+  'hand-shower': { words: 'Hand shower on a bar', kind: 'hand-shower', size: [5, 6.5, 33], up: 40, color: '#b9bcbe', finish: 'gloss' },
+  'glass-door': { words: 'Shower door, hinged glass', kind: 'glass-door', size: [28, 0.375, 78], up: 0.5, on: 0.5, color: '#7fa396', finish: 'gloss' },
   mirror: { words: 'Mirror', kind: 'mirror', size: [24, 1, 36], up: 42, color: '#3a3b3c', finish: 'satin' },
   baseboard: { words: 'Baseboard', kind: 'box', size: [96, 0.625, 5.5], up: 0, color: '#f4f2ec', finish: 'satin' },
   box: { words: 'Plain box', kind: 'box', size: [24, 18, 18], up: 0, color: '#c9c5bc', finish: 'matte' },
 } as const satisfies Record<string, { words: string; kind: Thing['kind']; size: readonly [number, number, number]; up: number; on?: number; color: string; finish: Thing['finish'] }>;
 export type Preset = keyof typeof PRESETS;
 export const KINDS: Record<Thing['kind'], string> = { 'wall-cabinets': 'Wall cabinets', 'base-cabinets': 'Base cabinets', hood: 'Range hood', door: 'Door', glass: 'Glass screen', box: 'Plain box', range: 'Range', sink: 'Sink', basin: 'Wash basin', faucet: 'Faucet', tub: 'Bathtub', toilet: 'Toilet',
-  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror' };
+  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door' };
 /** Things that hang on the wall. The others stand on something. */
-export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror']);
+export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower']);
 
 /** The upright plane at the back of a thing, from its lower left corner, seen from its front. */
 export const backOf = (t: Pick<Thing, 'at' | 'turnDeg' | 'size'>): Surface => ({ ...newSurface('back', 'Back', 'wall', t.size[0], t.size[2]), place: { ...t.at, turnDeg: t.turnDeg, tiltDeg: 90 } });
@@ -51,7 +53,7 @@ const groundOf = (job: Job): number => Math.min(0, ...job.surfaces.filter(x => x
 export function newThing(job: Job, preset: Preset, s?: Surface): Thing {
   const p: { words: string; kind: Thing['kind']; size: readonly number[]; up: number; on?: number; color: string; finish: Thing['finish'] } = PRESETS[preset];
   const [w, d, h] = p.size.map(inches), b = s && bounds([s.outline]), wall = s !== undefined && s.place.tiltDeg > 45, wide = preset === 'baseboard' && wall ? tidy(b!.x1 - b!.x0) : w;
-  const out = wall && s && HANGS.has(p.kind) && p.kind !== 'wall-cabinets' && p.kind !== 'hood' ? faceOf(job, s) : 0;
+  const out = s && (wall ? HANGS.has(p.kind) && p.kind !== 'wall-cabinets' && p.kind !== 'hood' : true) ? faceOf(job, s) : 0;
   const [x, y, z] = s ? toRoom(s, [(b!.x0 + b!.x1) / 2 - wide / 2, wall ? 0 : (b!.y0 + b!.y1) / 2 + d / 2], out) : [0, 0, 0], ground = wall || !s ? groundOf(job) : z;
   return { id: newId(p.words, job.things.map(t => t.id)), name: p.words, kind: p.kind, at: { x: tidy(x), y: tidy(y), z: tidy(ground + inches(wall || !s ? p.up : p.on ?? p.up)) }, size: [wide, d, h], turnDeg: s?.place.turnDeg ?? 0, color: p.color, finish: p.finish };
 }
@@ -76,9 +78,11 @@ export function baseboards(job: Job): Thing[] {
 /** A wall that ends this near the floor stands on it, and a piece shorter than this is left out (mm). */
 const FOOT = 50;
 
-/** Where pipes come out of the wall behind a fitting, as parts of its width and height, and starting sizes of our own for their holes (in). */
-export const PIPES: Partial<Record<Thing['kind'], { x: number; y: number; d: number }>> = {
-  'shower-head': { x: 0.5, y: 230 / 260, d: 1.25 }, 'shower-valve': { x: 0.5, y: 0.5, d: 4 }, 'tub-spout': { x: 0.5, y: 0.6, d: 1.25 },
+/** Where pipes come out of the wall behind a fitting, as parts of its width and height, and starting sizes of our own for their holes (in). With `out`, they come
+ *  up through the counter or floor it stands on, that part of its depth from the back. `plate`: how wide the part is that covers the hole, as a part of its width. */
+export const PIPES: Partial<Record<Thing['kind'], { x: number; y: number; out?: number; d: number; plate?: number }>> = {
+  'shower-head': { x: 0.5, y: 230 / 260, d: 1.25, plate: 60 / 203 }, 'shower-valve': { x: 0.5, y: 0.5, d: 4, plate: 1 }, 'tub-spout': { x: 0.5, y: 0.6, d: 1.25, plate: 1 },
+  'hand-shower': { x: 51 / 122, y: 115 / 837, d: 1.25, plate: 60 / 122 }, faucet: { x: 28 / 95.3, y: 0, out: 28 / 202, d: 1.375, plate: 56 / 95.3 }, toilet: { x: 0.5, y: 0, out: 305 / 711, d: 4 },
 };
 /** How much of the rim of a sink lies on the counter (mm). */
 const RIM = 12;
@@ -93,10 +97,10 @@ export function onSurface(s: Surface, q: Vec3): Vec3 {
 export function holeFor(job: Job, t: Thing, d?: number): { surface: Surface; opening: Opening } | null {
   const back = backOf(t), [w, deep, h] = t.size, pipe = PIPES[t.kind], front = facing(back);
   if (!pipe && t.kind !== 'sink') return null;
-  // A sink hangs in a counter that lies between its bottom and its rim. A fitting stands on the face of the tile, or on the bare wall.
-  const spot = pipe ? toRoom(back, [w * pipe.x, h * pipe.y]) : toRoom(back, [w / 2, h], deep / 2), near = job.surfaces.flatMap(s => {
+  // A sink hangs in a counter that lies between its bottom and its rim. A fitting stands on the face of the tile, or on the bare wall, counter or floor.
+  const down = !pipe || pipe.out !== undefined, spot = pipe ? toRoom(back, [w * pipe.x, h * pipe.y], deep * (pipe.out ?? 0)) : toRoom(back, [w / 2, h], deep / 2), near = job.surfaces.flatMap(s => {
     const [x, y, off] = onSurface(s, spot), n = facing(s);
-    const along = pipe ? n.reduce((sum, v, i) => sum + v * front[i], 0) : n[2];
+    const along = down ? n[2] : n.reduce((sum, v, i) => sum + v * front[i], 0);
     return along > 0.99 && (pipe ? off > -10 && off < 80 : off > -5 && off < h) && contains([s.outline], [x, y]) ? [{ s, at: [x, y] as Point, off: Math.abs(off) }] : [];
   });
   if (!near.length) return null;
@@ -137,10 +141,33 @@ export function dragged(t: Thing, from: Vec3, to: Vec3, step: number): Thing['at
   return { x: at[0], y: at[1], z: at[2] };
 }
 
-/** Where sinks hang in base cabinets: from and to across them, and how low they reach. */
-export const sinksIn = (cabinets: Thing, things: Thing[]): { from: number; to: number; low: number }[] => things.flatMap(t => {
+/** What is wrong between the fittings and the holes of a surface, in words for the user: a plate that leaves its hole open to view, and a hole left behind. */
+export function fittingProblems(job: Job, s: Surface): string[] {
+  const len = (n: number) => formatLength(n, job.units);
+  return job.things.flatMap(t => {
+    const o = s.openings.find(o => o.id === holeId(t)), size = sizeOf(o), part = PIPES[t.kind]?.plate;
+    if (!o) return [];
+    if (holeState(job, t) === 'elsewhere') return [`${t.name} was moved or changed, and its hole here was not. Under 3D view, In the room, move the hole or remove it.`];
+    if (size === undefined || part === undefined) return [];
+    // The tile stops short of the hole by the gap left at openings.
+    const x = roundOf(o)?.at, gap = !x ? 0 : Math.max(0, ...job.layers.filter(l => l.surface === s.id && (isDrawing(l) || l.region === null || contains([l.region], x))).map(l => l.edgeJoint)), plate = t.size[0] * part;
+    return plate < size + 2 * gap + 2 * COVER ? [`${t.name}: its plate is about ${len(plate)} across, and the hole in the tile ${len(size + 2 * gap)} with the gap round it. The plate has to cover it by at least ${len(COVER)} all round.`] : [];
+  });
+}
+/** 1/8 in (mm): how far a plate should reach over the tile round a hole. A choice of our own. */
+const COVER = 3.175;
+
+/** A thing turned about the middle of where it stands, or a glass door about its hinges. */
+export function turned(t: Thing, deg: number): Thing {
+  const mid = (x: Thing) => toRoom(backOf(x), t.kind === 'glass-door' ? [0, 0] : [x.size[0] / 2, 0], x.size[1] / 2), turnDeg = ((t.turnDeg + deg) % 360 + 360) % 360, a = mid(t), b = mid({ ...t, turnDeg });
+  return { ...t, turnDeg, at: { x: tidy(t.at.x + a[0] - b[0]), y: tidy(t.at.y + a[1] - b[1]), z: t.at.z } };
+}
+
+/** Where sinks hang in base cabinets or in a countertop: from and to across it, how low they reach, how high their rim is, and from and to out from the wall. */
+export type SinkIn = { from: number; to: number; low: number; rim: number; near: number; far: number };
+export const sinksIn = (cabinets: Thing, things: Thing[]): SinkIn[] => things.flatMap(t => {
   if (t.kind !== 'sink') return [];
   const back = backOf(cabinets), own = backOf(t), corners = [0, t.size[0]].flatMap(x => [0, t.size[1]].map(out => onSurface(back, toRoom(own, [x, 0], out))));
   const [a, b] = [0, 2].map(i => [Math.min(...corners.map(c => c[i])), Math.max(...corners.map(c => c[i]))]), low = corners[0][1];
-  return a[1] > 0 && a[0] < cabinets.size[0] && b[1] > 0 && b[0] < cabinets.size[1] && low < cabinets.size[2] ? [{ from: a[0], to: a[1], low }] : [];
+  return a[1] > 0 && a[0] < cabinets.size[0] && b[1] > 0 && b[0] < cabinets.size[1] && low < cabinets.size[2] ? [{ from: a[0], to: a[1], low, rim: low + t.size[2], near: b[0], far: b[1] }] : [];
 });

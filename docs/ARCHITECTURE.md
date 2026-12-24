@@ -34,7 +34,7 @@ Version 3 added brand, pack and price to materials, wet and outdoors to surfaces
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
-tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`.
+tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`.
 
 ### Units and directions
 
@@ -58,13 +58,13 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 |---|---|---|
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/build.ts`, `core/shower.ts`, `core/spaces.ts`, `ui/ShowerForm.tsx`, `ui/SpaceForm.tsx`, `ui/Preview.tsx` | Flat surfaces, and builders for showers, backsplashes, rooms, fireplaces, tub surrounds, steps and freestanding panels built, seen in 3D while typing |
 | 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts`; `core/sheets.ts` for tile on sheets | Built |
-| 3. Design | `core/patterns.ts`, `core/tileShape.ts`, `core/mix.ts`, `core/companions.ts`, `core/layout.ts` and `ui/TileFields.tsx` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
+| 3. Design | `core/patterns.ts`, `core/tileShape.ts`, `core/mix.ts`, `core/companions.ts`, `core/layout.ts` and `ui/TileFields.tsx` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts`, `core/shades.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), joints and level faces (`core/level.ts`), rows that meet at corners (`core/courses.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (whole tiles or slabs, less what is on hand), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
 | 8. Make it | `make/nest.ts`, `make/pack.ts`, `make/arcs.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `make/clay.ts`, `make/mesh.ts`, `ui/ClayPart.tsx` for tile made from clay; `fabrication/` for plaster molds and glaze | Inlay: fitted together on stone on hand and new tiles or slabs, DXF with arcs, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Clay: printed cutters (STL) and slab outlines (DXF, SVG) built for inlay pieces. Python side built, not connected |
-| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, one level line for the walls of a room (`install/levelLine.ts`), correcting a surface from its measured sizes (`install/refit.ts`), punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
+| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, one level line for the walls of a room (`install/levelLine.ts`), correcting a surface from its measured sizes (`install/refit.ts`), leaning a wall found out of plumb (`install/plumb.ts`), punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
 | 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
 
 `core/` is plain TypeScript with no browser or React code, so Node runs its tests directly.
@@ -101,8 +101,9 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   finds its middle and size again. Its sides are not offered for sealant or trim.
 - It is measured to its middle: in the editor, on the installer's sheet, under On site, and when a drawing is corrected from measured sizes, where it also grows round its middle.
 - A tile that a hole reaches into is a cut of the kind `round`: the cut list gives the size of the hole as it is cut (with the edge gap all round) and where its middle is on the whole tile, also when that lies past its edge. No template is needed.
-- **Things that need a hole** (`PIPES` and `holeFor` in `core/things.ts`): a shower head, a valve and a tub spout in the wall behind them, a sink in a counter that is a surface of the job. The hole is cut only when the user asks, and is then an
+- **Things that need a hole** (`PIPES` and `holeFor` in `core/things.ts`): a shower head, a hand shower, a valve and a tub spout in the wall behind them, a sink or a faucet in a counter that is a surface of the job, a toilet in the floor. The hole is cut only when the user asks, and is then an
   ordinary opening with an id made from that of the thing. When the thing is moved the app says that its hole was not, and moves it on request with the size and name it had. The starting sizes are our own; the app sends the user to the maker's sheet.
+  `fittingProblems` warns, on the screen and on the installer's sheet, about a hole left behind and about a plate that does not cover its hole, with the gap of the tile round it, by 1/8 in (our own choice).
 
 ## Showers
 
@@ -207,6 +208,8 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   are lost; when a stone loses over a quarter of its area, the user is told (`lostStones`).
 - **Chips never overlap.** Small parts go first. Each new chip is clipped by straight lines, as with nippers, to stay a joint away from those already there. One that
   would get narrower than allowed, or lose over 70%, is left out. Last, open places are filled with chips where one still fits, and the rest is grout.
+- **Shades** (`core/shades.ts`): a stone can be laid in several shades, scattered, or passing from one to the next up, down, across, or between rim and middle of each part. Only the material of a chip
+  changes, never its shape or place. Shares are exact to the chip: chips are put in order by where they lie, with some chance mixed in so that the shades run into each other, and dealt out in that order.
 - The background can follow the drawing all the way, or for a number of rows (`rows`) and then run straight.
 - Where an opening or another layer takes part of the area, the rows run round it. An inlay is trimmed there instead.
 - Chips can stand over a curved line of the drawing by up to 4% of a chip, but never over the edge of the layer's area.
@@ -321,6 +324,11 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   stay. It never fills in a size that was not measured, and refuses sizes that disagree by more than 1/4 in (our own choice). Up to that they are shared out.
 - `correct` then moves what touches the surface in the room, as far as that keeps more tiled corners together, and names those that no longer meet. The size of
   other surfaces never changes. In a closed room a wall often has to wait until the floor is corrected too.
+- `install/plumb.ts` leans a wall by what a level showed, about its foot. The sides of the surfaces that stop at it are brought to its new plane, each corner along the other side that ends there, so
+  heights stay and the cuts beside the wall taper. Niches in it and things on it go along whole. Side walls already corrected from their own sizes fit without a change. A surface is always flat: a wall
+  that leans differently along its length is twisted, and the drawing can follow only one reading. There is no limit for being out of plumb; whether to true a wall up is the user's decision.
+- **Drawings in parts** (`partsOf` in `install/sheet.ts`): where more than one in ten cut numbers would come out under 1.7 mm high, up to 12 larger parts follow the sheet, a page each. They show the
+  same drawing again (`<use>`), so nothing can differ.
 - `install/levelLine.ts` finds walls that share upright corners and puts one line on them where a row of tile starts, near 1.2 m up (our own choice).
   Walls under 400 mm either way, such as niche sides, are left out.
 

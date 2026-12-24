@@ -64,3 +64,24 @@ test('the mosaic panel sample opens, and every tab shows it', async () => {
   await page.locator('canvas.live[data-drawn]').waitFor();
   await shot(page, 'mosaic-sample-room');
 });
+
+test('a stone is given more shades, which are drawn, bought and lettered', async () => {
+  const page = await app();
+  page.setDefaultTimeout(60000);
+  await page.getByRole('button', { name: 'Open the mosaic panel sample' }).click();
+  await page.getByText(/1\d{4} chips/).first().waitFor();
+  await page.getByText('Shades: 3 stones').waitFor();
+  await page.getByLabel('Shade a stone').selectOption({ value: 'C' });
+  await page.getByText('Shades: 4 stones').waitFor();
+  await page.getByLabel(/^How .*, C runs$/).selectOption('From the top down');
+  await type(page, 'Share 1 of C', '60');
+  await page.getByRole('button', { name: 'Add a shade' }).last().click();
+  await type(page, 'Share 2 of C', '30');
+  await shot(page, 'mosaic-shades');
+  await save(page);
+  const job = readJob(await stored(page)), layer = job.layers[0] as MosaicLayer, own = layer.shades.find(s => s.code === 'C')!, made = own.steps.map(s => job.materials.find(m => m.id === s.material)!);
+  assert.deepEqual([own.run, own.steps.map(s => s.percent)], ['down', [60, 30]]); assert.deepEqual(made.map(m => [m.name.replace(/^.*, /, ''), m.verified]), [['shade 1', false], ['shade 2', false]]);
+  const { pieces } = layoutSurface(job, 'panel').layers[0]; for (const m of made) assert.ok(pieces.some(p => p.material === m));
+  await page.getByRole('button', { name: 'Remove shade 2' }).last().click(); await page.getByRole('button', { name: 'Remove shade 1' }).last().click();
+  await page.getByText('Shades: 3 stones').waitFor();
+});

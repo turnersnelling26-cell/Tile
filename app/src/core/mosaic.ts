@@ -8,7 +8,7 @@ import { drawnAreas } from './inlay.ts';
 import type { MosaicLayer } from './job.ts';
 import { MM_PER_IN } from './units.ts';
 
-export type Chip = { code: string; /** Finished outline, anticlockwise. */ ring: Ring; /** The square it is nipped from. */ whole: Ring; /** It has to be nipped. */ nipped: boolean };
+export type Chip = { code: string; /** Finished outline, anticlockwise. */ ring: Ring; /** The square it is nipped from. */ whole: Ring; /** It has to be nipped. */ nipped: boolean; /** The part of the drawing it is in, see `partsLaid`. */ part: number };
 type Line = { /** Points with n · p <= d are kept. */ n: Point; d: number };
 
 /** The most chips the app can draw. */
@@ -71,9 +71,10 @@ class Laid {
     for (const k of this.keys(b, grow)) for (const i of this.cells.get(k) ?? []) found.add(i);
     return found;
   }
-  add(chip: Chip) {
+  /** Set to the part being filled. */ part = 0;
+  add(chip: Omit<Chip, 'part'>) {
     for (const k of this.keys(boxOf(chip.ring), 0)) { const c = this.cells.get(k); if (c) c.push(this.chips.length); else this.cells.set(k, [this.chips.length]); }
-    this.chips.push(chip); this.lines.push(sidesOf(chip.ring));
+    this.chips.push({ ...chip, part: this.part }); this.lines.push(sidesOf(chip.ring));
     if (this.chips.length > MAX_CHIPS) throw new Error(tooMany(this.chips.length));
   }
   /** Nips a chip clear of its neighbors: for each, along the side of it that costs the least. */
@@ -248,6 +249,8 @@ type Sizes = Pick<MosaicLayer, 'chip' | 'joint' | 'minChip'>;
 // A big mosaic takes a second or more, and the app asks for the same one many times.
 const done = new WeakMap<InlayDesign, Map<string, Chip[]>>();
 const KEEP = 6;
+/** The outlines of the parts that chips were laid in, by the list `layMosaic` gave. */
+export const partsLaid = new WeakMap<Chip[], Poly[]>();
 
 /** Lays a mosaic in the drawing's own position: its middle at 0, 0, not turned. `room` is what is left for it there; null is all of it. */
 export function layMosaic(l: MosaicLayer, room: Poly[] | null): Chip[] {
@@ -261,7 +264,8 @@ export function layMosaic(l: MosaicLayer, room: Poly[] | null): Chip[] {
   const laid = new Laid(l.chip + l.joint, l.joint), ground = l.design.ground;
   // Small parts first, so the details get the whole chips and the background is nipped around them.
   parts.sort((a, b) => Number(a.code === ground) - Number(b.code === ground) || a.size - b.size);
-  for (const { code, shape } of parts) fill(laid, code, shape, l, code === ground ? l.rows : null);
+  for (const [i, { code, shape }] of parts.entries()) { laid.part = i; fill(laid, code, shape, l, code === ground ? l.rows : null); }
+  partsLaid.set(laid.chips, parts.map(p => p.shape));
   if (kept.size >= KEEP) kept.delete(kept.keys().next().value!);
   kept.set(key, laid.chips);
   return laid.chips;

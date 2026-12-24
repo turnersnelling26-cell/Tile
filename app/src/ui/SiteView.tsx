@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { cutFrom, newId, settingOf, type Job, type Site, type Surface } from '../core/job.ts';
-import { flatLimit, judge, stepLimit } from '../core/flat.ts';
+import { isWall } from '../core/courses.ts';
+import { flatLimit, judge, leanWords, stepLimit } from '../core/flat.ts';
 import { formatLength, inches } from '../core/units.ts';
 import { siteHtml } from '../install/package.ts';
 import { correct, refit } from '../install/refit.ts';
+import { leanOf, leanTo, MOST_LEAN } from '../install/plumb.ts';
 import { siteSizes } from '../install/setout.ts';
 import { print } from './print.ts';
 import { DayInput, LengthInput, MaybeLengthInput, TextInput } from './fields.tsx';
@@ -39,7 +41,7 @@ export function SiteView({ job, surface, onEdit }: { job: Job; surface: Surface 
       })}</tbody></table>
       <Correct key={surface.id} job={job} surface={surface} onEdit={onEdit} />
 
-      <Level key={`level ${surface.id}`} job={job} surface={surface} onAdd={r => set({ level: [...site.level, { ...r, id: next(r.type, site.level), surface: surface.id, on: today() }] })} onDrop={id => drop('level', id)} /></>}
+      <Level key={`level ${surface.id}`} job={job} surface={surface} onAdd={r => set({ level: [...site.level, { ...r, id: next(r.type, site.level), surface: surface.id, on: today() }] })} onDrop={id => drop('level', id)} onEdit={onEdit} /></>}
 
     <h2>Work done</h2>
     <form className="actions" onSubmit={e => {
@@ -99,16 +101,36 @@ function Correct({ job, surface, onEdit }: { job: Job; surface: Surface; onEdit:
   </div>;
 }
 
-type Found = { type: 'flat'; length: number; gap: number } | { type: 'step'; step: number };
+type Found = { type: 'flat'; length: number; gap: number } | { type: 'step'; step: number } | { type: 'plumb'; length: number; lean: number };
+/** Out of plumb: read off a level, and carried into the drawing when asked. */
+function Plumb({ job, surface, onAdd }: { job: Job; surface: Surface; onAdd: (r: Found) => void }) {
+  const u = job.units, len = (n: number) => formatLength(n, u), [length, setLength] = useState(u === 'in' ? inches(72) : 2000), [off, setOff] = useState<number | null>(null), [way, setWay] = useState<'in' | 'away'>('in'), far = off !== null && off > MOST_LEAN * length;
+  return <><p className="hint">Hold a level upright against the wall until its bubble says plumb. If the top touches first, the wall leans into the room; measure the gap at the other end. In the drawing: {leanWords(leanOf(surface, length), len).toLowerCase()} over {len(length)}.</p>
+    <div className="actions level"><label>Level <LengthInput label="Length of the level" units={u} min={100} max={10000} value={length} onChange={setLength} /></label><label>Gap at one end <MaybeLengthInput label="Out of plumb" units={u} value={off} onChange={setOff} /></label>
+      <label>The top leans <select aria-label="Which way it leans" value={way} onChange={e => setWay(e.target.value as 'in' | 'away')}><option value="in">into the room</option><option value="away">away from the room</option></select></label>
+      <button disabled={off === null || far} onClick={() => { onAdd({ type: 'plumb', length, lean: way === 'in' || !off ? off! : -off }); setOff(null); }}>Add reading</button></div>
+    {far && <p className="problem" role="alert">That is too far to be a wall out of plumb. Change its tilt under Drawing instead.</p>}</>;
+}
+
 /** How flat the bare surface is, and how even the finished tile. */
-function Level({ job, surface, onAdd, onDrop }: { job: Job; surface: Surface; onAdd: (r: Found) => void; onDrop: (id: string) => void }) {
+function Level({ job, surface, onAdd, onDrop, onEdit }: { job: Job; surface: Surface; onAdd: (r: Found) => void; onDrop: (id: string) => void; onEdit: (patch: Partial<Job>) => void }) {
+  const [said, setSaid] = useState('');
+  const use = (r: { lean: number; length: number }) => {
+    const done = leanTo(job, surface.id, r.lean, r.length);
+    if (!done) { setSaid('This surface is not upright enough to be leaned this way.'); return; }
+    onEdit(done.patch);
+    setSaid([`${surface.name} now stands as it was found.`, done.cut.length ? `Cut to it where they meet: ${done.cut.join(', ')}.` : '', done.moved.length ? `Moved along with it: ${done.moved.join(', ')}.` : '', done.apart.length ? `These no longer meet: ${done.apart.join('; ')}. Measure and correct them too.` : ''].filter(Boolean).join(' '));
+  };
   const u = job.units, [length, setLength] = useState(u === 'in' ? inches(72) : 2000), [gap, setGap] = useState<number | null>(null), [step, setStep] = useState<number | null>(null), len = (n: number) => formatLength(n, u), mine = job.site.level.filter(r => r.surface === surface.id);
   return <><h2>Flat and level: {surface.name}</h2>
     <p className="hint">Before tile: the widest gap under a straightedge, laid in several directions. For the tile on this surface your limits give {len(flatLimit(job, surface.id, length))} under one {len(length)} long. After: the most one tile edge stands above the next; your limit is {len(stepLimit(job, surface.id))}. Both are set under Setting.</p>
     <div className="actions level"><label>Straightedge <LengthInput label="Straightedge" units={u} min={100} max={10000} value={length} onChange={setLength} /></label><label>Widest gap <MaybeLengthInput label="Widest gap" units={u} value={gap} onChange={setGap} /></label>
       <button disabled={gap === null || gap > 1000} onClick={() => { onAdd({ type: 'flat', length, gap: gap! }); setGap(null); }}>Add gap</button>
       <label>Highest step <MaybeLengthInput label="Highest step" units={u} value={step} onChange={setStep} /></label><button disabled={step === null || step > 100} onClick={() => { onAdd({ type: 'step', step: step! }); setStep(null); }}>Add step</button></div>
-    {mine.length > 0 && <table aria-label="Flat and level"><tbody>{mine.map(r => { const j = judge(job, r); return <tr key={r.id}><td>{r.on}</td><td>{j.what}</td><td className={j.over ? 'problem' : ''}>{j.over ? `over your limit of ${len(j.limit)}` : `within your limit of ${len(j.limit)}`}</td><td><button aria-label={`Remove: ${j.what}`} onClick={() => onDrop(r.id)}>×</button></td></tr>; })}</tbody></table>}</>;
+    {isWall(surface) && <Plumb job={job} surface={surface} onAdd={onAdd} />}
+    {mine.length > 0 && <table aria-label="Flat and level"><tbody>{mine.map(r => { const j = judge(job, r); return <tr key={r.id}><td>{r.on}</td><td>{j.what}</td><td className={j.over ? 'problem' : ''}>{r.type === 'plumb' ? Math.abs(leanOf(surface, r.length) - r.lean) < 0.05 ? 'as in the drawing' : <button onClick={() => use(r)}>Lean the wall in the drawing</button> : `${j.over ? 'over' : 'within'} your limit of ${len(j.limit!)}`}</td><td><button aria-label={`Remove: ${j.what}`} onClick={() => onDrop(r.id)}>×</button></td></tr>; })}</tbody></table>}
+    {said && <p role="status">{said}</p>}
+    {mine.some(r => r.type === 'plumb') && <p className="hint">Leaning the drawing makes the cuts beside this wall taper to fit it. If the wall will be made plumb first, leave the drawing as it is. A wall that leans by different amounts along its length is twisted: the drawing can only follow one reading.</p>}</>;
 }
 
 type Photo = Site['photos'][number];

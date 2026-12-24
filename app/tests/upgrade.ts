@@ -1,10 +1,10 @@
-// What versions 7 to 18 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
+// What versions 7 to 19 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
 const add = (list: any[], more: object) => list.map(x => ({ ...x, ...more }));
 export const NEW_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6, minDcof: 0.42 };
 /** Version 11: how much tiles differ, sheets, and the limits for joints and level edges. */
 const LEVEL = { jointPerSpread: 3, longTile: 381, longOffset: 0.33, maxStep: 0.79375 };
-/** Version 18: how long the points of a picket are. */
-export const addPoint = (job: any) => ({ ...job, schemaVersion: 18, materials: job.materials.map((m: any) => ({ ...m, point: 0 })) });
+/** Version 19 only added kinds of things and of readings on site. Version 18: how long the points of a picket are. */
+export const addPoint = (job: any) => ({ ...job, schemaVersion: 19, materials: job.materials.map((m: any) => ({ ...m, point: 0 })) });
 /** Version 17 only added kinds of things and round holes. Version 16: things in the room. Version 15: other tile mixed into field tile, and single tiles changed by hand. */
 export const addThings = (job: any) => ({ ...addPoint(job), things: [] });
 export const addMix = (job: any) => ({ ...addThings(job), layers: job.layers.map((l: any) => l.type === 'field' ? { ...l, mix: null, soldAs: null, swaps: [] } : l) });

@@ -91,14 +91,14 @@ export function newInlay(id: string, name: string, surface: string, design: Inla
 /** The same drawing as a mosaic: 3/8 in chips, 1/16 in apart, in sections of about 12 in. These are starting values of our own. */
 export function newMosaic(id: string, name: string, surface: string, design: InlayDesign, center: Point, room: Point, have: Material[], grout: string): { layer: MosaicLayer; materials: Material[] } {
   const { layer: { design: d, scale, stones, edgeJoint }, materials } = newInlay(id, name, surface, design, center, room, have, grout);
-  return { materials, layer: { type: 'mosaic', id, name, surface, design: d, scale, center, rotationDeg: 0, stones, grout, mortar: null, bed: BED, joint: inches(1 / 16), chip: inches(3 / 8), minChip: inches(1 / 8), rows: 2, section: inches(12), edgeJoint, groutRecess: GROUT_RECESS } };
+  return { materials, layer: { type: 'mosaic', id, name, surface, design: d, scale, center, rotationDeg: 0, stones, shades: [], grout, mortar: null, bed: BED, joint: inches(1 / 16), chip: inches(3 / 8), minChip: inches(1 / 8), rows: 2, section: inches(12), edgeJoint, groutRecess: GROUT_RECESS } };
 }
 
 /** What changes when a layer gets another version of its drawing. Stones that are the same as before keep the material chosen for them. */
-export function redrawn(l: InlayLayer | MosaicLayer, design: InlayDesign, have: Material[]): { patch: Pick<InlayLayer, 'design' | 'stones'>; materials: Material[] } {
+export function redrawn(l: InlayLayer | MosaicLayer, design: InlayDesign, have: Material[]): { patch: Pick<InlayLayer, 'design' | 'stones'> & Partial<Pick<MosaicLayer, 'shades'>>; materials: Material[] } {
   const kept = new Map(l.stones.filter(s => l.design.stones[s.code] === design.stones[s.code]).map(s => [s.code, s])), codes = stoneCodes(design);
   const made = stonesFor(codes.filter(c => !kept.has(c)).map(c => [c, design.stones[c]]), have), fresh = new Map(made.stones.map(s => [s.code, s]));
-  return { patch: { design, stones: codes.map(c => kept.get(c) ?? fresh.get(c)!) }, materials: made.materials };
+  return { patch: { design, stones: codes.map(c => kept.get(c) ?? fresh.get(c)!), ...l.type === 'mosaic' ? { shades: l.shades.filter(s => kept.has(s.code) && codes.includes(s.code)) } : {} }, materials: made.materials };
 }
 
 /** Finds the materials for the stones of a design, and makes the ones the job does not have. */

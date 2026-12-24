@@ -25,6 +25,15 @@ export function inColor(m: Material, have: Material[]): Material {
   return copy(m, { name: `${m.name}, color ${n}`, color });
 }
 
+/** The same stone, lighter or darker than those it has already: every second one the other way. For a mosaic, where a little is enough. */
+export function inShade(m: Material, have: Material[]): Material {
+  let n = 1;
+  while (have.some(x => x.name === `${m.name}, shade ${n}`)) n++;
+  const rgb = [1, 3, 5].map(i => parseInt(m.color.slice(i, i + 2), 16)), bright = (rgb[0] * 3 + rgb[1] * 6 + rgb[2]) / 10 > 128, by = 0.16 * Math.ceil(n / 2), darker = (n % 2 === 1) === bright;
+  const shift = (hex: string) => '#' + [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).map(v => Math.round(Math.max(0, darker ? v * (1 - by) : 255 - (255 - v) * (1 - by))).toString(16).padStart(2, '0')).join('');
+  return copy(m, { name: `${m.name}, shade ${n}`, color: shift(m.color), veins: { ...m.veins, color: shift(m.veins.color) } });
+}
+
 /** A tile of another shape, about as wide as this one's short side: a picket three times as long with points of 90 degrees, or a diamond of 60. */
 function inShape(m: Material, shape: Shape, units: Units): Material {
   const w = Math.min(...m.size), size: [number, number] = oneSize(shape) ? [w, w] : shape === 'picket' ? [w, Math.max(...m.size, 3 * w)] : [w, w * Math.sqrt(3)], made = inSize({ ...m, shape, point: 0 }, size, units);

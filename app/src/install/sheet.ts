@@ -49,10 +49,57 @@ const hatch = (name: string, style: number, step: number): string => { const siz
 export const hatchKey = (layout: SurfaceLayout, name: string): string => hatched(layout).map(({ material: m, style, whole, cut }) =>
   `<span class="kind"><svg xmlns="http://www.w3.org/2000/svg" width="9mm" height="5mm" viewBox="0 0 9 5">${style ? `<defs>${hatch(`${name}-key-${style}`, style, 1.6)}</defs>` : ''}<rect x=".2" y=".2" width="8.6" height="4.6" fill="${style ? `url(#${name}-key-${style})` : '#fff'}" stroke="#333" stroke-width=".25"/></svg> ${escape(m.name)}: ${whole} whole${cut ? `, ${cut} cut` : ''}</span>`).join(' ');
 
-/** The surface as it will be tiled, seen from the front, with everything needed to set it out. */
-export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts }: SurfaceCuts, level: LevelLine | null = null): string {
-  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = 24, below = 25, spare = 8;
-  const k = Math.max(w / (PAGE[0] - left - spare), h / (PAGE[1] - below - spare)); // surface mm for one on paper
+/** Room beside the drawing for its sizes (mm on paper). */
+const LEFT = 24, BELOW = 25, SPARE = 8;
+const scaleOf = (surface: Surface): number => { const b = bounds([surface.outline]); return Math.max((b.x1 - b.x0) / (PAGE[0] - LEFT - SPARE), (b.y1 - b.y0) / (PAGE[1] - BELOW - SPARE)); }; // surface mm for one on paper
+/** Numbers of cuts smaller than this (mm on paper), about 5 point type, are hard to read. A choice of our own. */
+const LEGIBLE = 1.7;
+/** Where the number of every cut piece goes, and its size (mm on paper): as large as the piece has room for, up to a size that reads well. On a slip of tile
+ *  it runs past the edges to stay legible, as long as it does not touch the next number. */
+function numerals(cuts: TileCut[], k: number): { cut: TileCut; at: Point; size: number; /** Larger than its piece. */ past: boolean }[] {
+  const all = cuts.flatMap(cut => cut.pieces.map(p => ({ cut, ...labelPoint(p.shape), long: String(cut.number).length })));
+  return all.map(({ cut, at, room, long }) => {
+    const fits = Math.min(2.6, 1.6 * room / k, 3.2 * room / k / long);
+    if (fits >= LEGIBLE) return { cut, at, size: fits, past: false };
+    // Two numbers stay apart when there is room between them either way: a digit is about 0.6 as wide as it is high.
+    const free = all.reduce((least, q) => q.at === at ? least : Math.min(least, Math.max(Math.abs(q.at[0] - at[0]) / (0.65 * (long + q.long) / 2), Math.abs(q.at[1] - at[1]) / 1.1) / k), LEGIBLE);
+    return { cut, at, size: Math.max(fits, free), past: free > fits };
+  });
+}
+
+/** A part of a drawing, to print larger on a page of its own. */
+export type Part = { /** Rows are A, B, C from the top, columns 1, 2, 3 from the left. */ name: string; /** Lower left and upper right corner. */ from: Point; to: Point; /** Numbers of the cuts in it. */ cuts: number[] };
+/** One in FEW numbers may be too small: two slips of tile side by side have no room at any scale. Never more than MOST parts. Choices of our own. */
+const FEW = 10, MOST = 12;
+/** The room for a part on its page (mm), and how far past its edges it shows. */
+const PART: Point = [250, 150], PAST = 4;
+/** The parts a drawing is divided in when the numbers of its cuts come out too small to read. Parts without any number are left out. Empty when it can be read as it is. */
+export function partsOf(surface: Surface, { cuts }: SurfaceCuts): Part[] {
+  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = scaleOf(surface);
+  const spots = numerals(cuts, k).sort((p, q) => p.size - q.size);
+  const least = spots[Math.floor(spots.length / FEW)]?.size;
+  if (!least || least >= LEGIBLE - 1e-9) return [];
+  const grid = (times: number): Point => [w, h].map((n, i) => Math.max(1, Math.ceil(n / k * times / (PART[i] - 2 * PAST) - 1e-9))) as Point;
+  let times = LEGIBLE / least;
+  while (grid(times)[0] * grid(times)[1] > MOST) times *= 0.97;
+  const [columns, rows] = grid(times), wide = w / columns, high = h / rows;
+  if (columns * rows === 1) return [];
+  return Array.from({ length: rows * columns }, (_, i): Part => {
+    const row = Math.floor(i / columns), column = i % columns, from: Point = [b.x0 + column * wide, b.y1 - (row + 1) * high], to: Point = [from[0] + wide, from[1] + high];
+    // A number on the line between two parts is in both.
+    return { name: `${String.fromCharCode(65 + row)}${column + 1}`, from, to, cuts: [...new Set(spots.filter(({ at: [x, y] }) => x >= from[0] && x <= to[0] && y >= from[1] && y <= to[1]).map(s => s.cut.number))].sort((p, q) => p - q) };
+  }).filter(p => p.cuts.length);
+}
+const drawingId = (job: Job, surface: Surface) => `drawing-${job.surfaces.indexOf(surface) + 1}`;
+/** One part, larger. It shows the drawing of the whole surface again, which has to be on the same page of the browser. */
+export function partSvg(job: Job, surface: Surface, { name, from: [x0, y0], to: [x1, y1] }: Part): string {
+  const k = Math.max((x1 - x0) / (PART[0] - 2 * PAST), (y1 - y0) / (PART[1] - 2 * PAST)), W = x1 - x0 + 2 * PAST * k, H = y1 - y0 + 2 * PAST * k, n = (v: number) => fixed(v);
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" role="img" aria-label="${escape(surface.name)}, part ${name}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(x0 - PAST * k)} ${n(-y1 - PAST * k)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif"><use href="#${drawingId(job, surface)}"/><path fill="none" stroke="#2f5d62" stroke-width="${n(0.3 * k)}" stroke-dasharray="${n(k)} ${n(k)}" d="${path([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])}"/></svg>`;
+}
+
+/** The surface as it will be tiled, seen from the front, with everything needed to set it out. With `parts`, it shows where they are. */
+export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts }: SurfaceCuts, level: LevelLine | null = null, parts: Part[] = []): string {
+  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = LEFT, below = BELOW, spare = SPARE, k = scaleOf(surface);
   const n = (v: number) => fixed(v), all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
   const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${escape(words)}</text>`;
   const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [], kinds = hatched(layout);
@@ -87,9 +134,8 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     const at = (d: number): Point => [x.a[0] + (x.b[0] - x.a[0]) * d / x.length - x.inward[0] * 0.6 * k, x.a[1] + (x.b[1] - x.a[1]) * d / x.length - x.inward[1] * 0.6 * k];
     out.push(`<path data-edge="end" fill="none" stroke="#3f8f4f" stroke-width="${n(0.7 * k)}" d="${path([at(from), at(to)], false)}"/>`);
   }
-  for (const c of cuts) for (const p of c.pieces) {
-    const { at, room } = labelPoint(p.shape), size = Math.max(1.3, Math.min(2.6, 1.6 * room / k, 3.2 * room / k / String(c.number).length));
-    out.push(text(at[0], at[1], size, String(c.number), `${middle} data-cut="${c.number}"${kinds.some(x => x.style && x.material === c.material) ? ` stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"` : ''}`));
+  for (const { cut: c, at, size, past } of numerals(cuts, k)) {
+    out.push(text(at[0], at[1], Math.max(size, 0.4), String(c.number), `${middle} data-cut="${c.number}"${past || kinds.some(x => x.style && x.material === c.material) ? ` stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"` : ''}`));
   }
   // An inlay's pieces have a map of their own; here only its letter.
   for (const { layer, pieces } of layout.layers) if (hasMap(layer) && pieces.length) {
@@ -123,7 +169,9 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   across.forEach((v, i) => { const y = b.y0 - 11 * k; out.push(line([[b.x0 + v, b.y0 - 7 * k], [b.x0 + v, b.y0 - 8 * k], [b.x0 + xs[i], y]]), text(b.x0 + xs[i], y - 0.5 * k, 2.4, short(v, job.units), `text-anchor="end" dominant-baseline="central" fill="#2f5d62" data-across="${n(v)}" transform="rotate(-90 ${n(b.x0 + xs[i])} ${n(-(y - 0.5 * k))})"`)); });
   up.forEach((v, i) => { const x = b.x0 - 11 * k; out.push(line([[b.x0 - 7 * k, b.y0 + v], [b.x0 - 8 * k, b.y0 + v], [x, b.y0 + ys[i]]]), text(x - 0.5 * k, b.y0 + ys[i], 2.4, short(v, job.units), `text-anchor="end" dominant-baseline="central" fill="#2f5d62" data-up="${n(v)}"`)); });
   const W = w + (left + spare) * k, H = h + (below + spare) * k;
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" role="img" aria-label="${escape(surface.name)}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - left * k)} ${n(-b.y1 - spare * k)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif">${out.join('')}</svg>`;
+  // Outside the group, so that the parts, which show the group again, do not repeat it.
+  const map = parts.map(({ name, from: [x0, y0], to: [x1, y1] }) => `<path data-part="${name}" fill="none" stroke="#2f5d62" stroke-width="${n(0.4 * k)}" stroke-dasharray="${n(k)} ${n(k)}" d="${path([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])}"/>${text((x0 + x1) / 2, (y0 + y1) / 2, 9, name, `${middle} fill="#2f5d62" fill-opacity="0.55" font-weight="700" stroke="#fff" stroke-width="${n(0.8 * k)}" stroke-opacity="0.7" paint-order="stroke"`)}`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" role="img" aria-label="${escape(surface.name)}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - left * k)} ${n(-b.y1 - spare * k)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif"><g id="${drawingId(job, surface)}">${out.join('')}</g>${map}</svg>`;
 }
 
 /** One cut: the finished piece on its tile, face up, with the length of each side. */

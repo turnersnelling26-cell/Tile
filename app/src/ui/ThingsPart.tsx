@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { newId, type Job, type Surface, type Thing } from '../core/job.ts';
-import { baseboards, cutHole, holeFor, holeState, KINDS, newThing, PIPES, PRESETS, type Preset } from '../core/things.ts';
+import { baseboards, cutHole, holeFor, holeState, KINDS, newThing, PIPES, PRESETS, turned, type Preset } from '../core/things.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 const FINISHES = [['gloss', 'Gloss'], ['satin', 'Satin'], ['matte', 'Matte'], ['textured', 'Textured']] as const;
@@ -12,7 +12,7 @@ function Hole({ job, t, onEdit }: { job: Job; t: Thing; onEdit: (patch: Partial<
   return <>
     <button disabled={state === 'here'} onClick={() => onEdit({ surfaces: cutHole(job, t) })}>{state === 'elsewhere' ? 'Move its hole here' : `Cut its hole in ${want.surface.name}`}</button>
     <p className={state === 'elsewhere' ? 'caution' : 'hint'}>{state === 'here' ? `Its hole is an opening of ${want.surface.name}, called “${want.surface.openings.find(o => o.id === want.opening.id)!.name}”. Change its size under Drawing. Removing this leaves the hole.`
-      : state === 'elsewhere' ? 'It was moved, and its hole was not.' : `This changes the ${sink ? 'counter' : 'tile'}. The starting size is ours: go by the maker’s sheet.`}</p>
+      : state === 'elsewhere' ? 'It was moved, and its hole was not.' : `This changes the ${sink || PIPES[t.kind]?.out !== undefined ? want.surface.type === 'floor' ? 'floor' : 'counter' : 'tile'}. The starting size is ours: go by the maker’s sheet.`}</p>
   </>;
 }
 
@@ -34,6 +34,7 @@ export default function ThingsPart({ job, surface, chosen, onChoose, onEdit }: {
       <Row label="Turned"><NumberInput label="Thing turned" unit="°" value={t.turnDeg} onChange={turnDeg => put(t, { turnDeg })} /></Row>
       <Row label="Color"><input type="color" aria-label="Thing color" value={t.color} onChange={e => put(t, { color: e.target.value })} /></Row>
       <Row label="Finish"><Choice label="Thing finish" value={t.finish} options={FINISHES} onChange={finish => put(t, { finish })} /></Row>
+      <button onClick={() => put(t, turned(t, 90))}>Turn a quarter</button>
       {(t.kind === 'sink' || PIPES[t.kind]) && <Hole job={job} t={t} onEdit={onEdit} />}
       <button onClick={() => add({ ...t, id: newId(t.id.replace(/-\d+$/, ''), things.map(x => x.id)) })}>Copy</button> <button className="remove" onClick={() => onEdit({ things: things.filter(x => x !== t) })}>Remove it</button>
       <p className="hint">The place is that of its lower left corner at the back, seen from its front.</p>

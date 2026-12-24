@@ -8,7 +8,8 @@ import { hasSpur, inlayArea, placeInlay, placePanel, type Inlay } from './inlay.
 import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
 import { chooser, othersOf } from './mix.ts';
-import { layMosaic, lostStones, narrowest } from './mosaic.ts';
+import { layMosaic, lostStones, narrowest, partsLaid } from './mosaic.ts';
+import { shadesOf } from './shades.ts';
 import { patternTiles } from './patterns.ts';
 import { laidSheets, whyLoose, type LaidSheet } from './sheets.ts';
 import { lineOf, meetings, reachOf } from './sides.ts';
@@ -121,12 +122,13 @@ function trimInlay(job: Job, layer: InlayLayer, room: Poly[]): { pieces: Piece[]
 /** The chips of a mosaic. Where the area is smaller than the drawing, the rows run round what is in the way. */
 function layChips(job: Job, layer: MosaicLayer, room: Poly[]): { pieces: Piece[]; note: string | null } {
   if (!room.length) return { pieces: [], note: null };
-  const { center: [cx, cy], rotationDeg: deg, chip } = layer, stone = new Map(layer.stones.map(s => [s.code, job.materials.find(m => m.id === s.material)!]));
+  const { center: [cx, cy], rotationDeg: deg, chip } = layer, find = (id: string) => job.materials.find(m => m.id === id)!, stone = new Map(layer.stones.map(s => [s.code, job.materials.find(m => m.id === s.material)!]));
   const trimmed = area(inlayArea(layer)) - area(room) > NOTHING * 100, home = (r: Ring): Ring => r.map(([x, y]) => rotate([x - cx, y - cy], -deg)), out = (r: Ring): Ring => r.map(p => { const [x, y] = rotate(p, deg); return [x + cx, y + cy]; });
   const chips = layMosaic(layer, trimmed ? room.map(p => ({ outer: home(p.outer), holes: p.holes.map(home) })) : null);
+  const own = shadesOf(layer, chips, partsLaid.get(chips) ?? []), used = new Map([...new Set(own)].map(id => [id, find(id)]));
   const rings = room.flatMap(p => [p.outer, ...p.holes]), edges = rings.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]] as [Point, Point])), pieces: Piece[] = [];
-  chips.forEach(({ code, ring, whole, nipped }, i) => {
-    const shape = out(ring), add = (p: Poly, cut: boolean) => pieces.push({ tile: String(i + 1), material: stone.get(code)!, whole: out(whole), shape: p, area: area([p]), cut });
+  chips.forEach(({ ring, whole, nipped }, i) => {
+    const shape = out(ring), add = (p: Poly, cut: boolean) => pieces.push({ tile: String(i + 1), material: used.get(own[i])!, whole: out(whole), shape: p, area: area([p]), cut });
     if (clearOfEdges(bounds([shape]), edges)) { if (contains(rings, shape[0])) add(poly(shape), nipped); return; }
     // A chip may stand a little over a curve of the drawing, but never over the edge of its area.
     for (const p of intersect([poly(shape)], room)) if (area([p]) > 0.2 * chip * chip && narrowest(p.outer) > layer.minChip * 0.8) add(p, nipped || ringArea(shape) - area([p]) > 0.02 * chip * chip);

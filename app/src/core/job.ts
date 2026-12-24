@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -209,7 +209,10 @@ const layer = variant({
   mosaic: obj({
     type: oneOf('mosaic'), id, name: str(), surface: id,
     design: inlayDesign, scale: num(0.02, 50), center: point, rotationDeg: num(-360, 360),
-    stones, grout: id, mortar: nullable(id), bed,
+    stones,
+    /** Stones laid in more than one shade. The drawn stone takes what the steps leave of 100 percent. `run` is how it passes into them, in their order. */
+    shades: list(obj({ code: str(/^[A-Za-z0-9]{1,4}$/), run: oneOf('scatter', 'up', 'down', 'right', 'left', 'in', 'out'), seed: num(0, 1e6), steps: list(obj({ material: id, percent: num(0, 100) }), 1) })),
+    grout: id, mortar: nullable(id), bed,
     /** The least joint between chips. It is wider wherever chips do not meet square. */
     joint: num(0, 20),
     /** Side of a whole chip. No chip is nipped narrower than `minChip`; what is left is grout. */
@@ -258,7 +261,7 @@ const lighting = obj({
 
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
  *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
-const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
+const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
   color, finish: oneOf('gloss', 'satin', 'matte', 'textured') });
 
 /** A calendar day where the user is, such as 2026-12-23. */
@@ -298,6 +301,8 @@ const site = obj({
   level: list(variant({
     flat: obj({ type: oneOf('flat'), id, surface: id, on: day, length: num(100, 10000), gap: num(0, 1000) }),
     step: obj({ type: oneOf('step'), id, surface: id, on: day, step: num(0, 100) }),
+    /** How far an upright level this long stood off the wall at one end: above 0 when the wall leans into the room. */
+    plumb: obj({ type: oneOf('plumb'), id, surface: id, on: day, length: num(100, 10000), lean: num(-1000, 1000) }),
   })),
   /** Photos from the site, made smaller, without the place and camera a phone writes into them. */
   photos: list(obj({ id, surface: nullable(id), on: day, note: str(), width: num(1, 20000), height: num(1, 20000), jpeg })),
@@ -380,7 +385,7 @@ export const hasMap = (l: Layer): boolean => l.type === 'mosaic' || inlayOf(l) !
 /** Everything a layer is cut from, without the grout. */
 export const cutFrom = (l: Layer): string[] => {
   const art = l.type === 'mosaic' ? l : inlayOf(l);
-  return art ? [...new Set(art.stones.map(s => s.material))] : l.type === 'field' ? tilesOf(l)
+  return art ? [...new Set([...art.stones.map(s => s.material), ...l.type === 'mosaic' ? l.shades.flatMap(s => s.steps.map(x => x.material)) : []])] : l.type === 'field' ? tilesOf(l)
     : l.type === 'border' && l.fill.type === 'tile' ? [...new Set([l.fill.material, l.fill.corner ?? l.fill.material])] : [];
 };
 /** What a surface is covered with, as opposed to what holds, fills or trims it. */
@@ -458,8 +463,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [] };
+  if (from >= 10) d.layers = add(d.layers, l => l.type === 'mosaic' ? { shades: [] } : {}); // version 19, with walls found out of plumb, and more kinds of things
+  if (from === 18) return d;
   if (from === 17) return d; // version 18 added shapes of tile, in the materials
   if (from === 16) return d; // version 17 added round holes and more kinds of things
   if (from === 15) return d; // version 16 added the things in the room
@@ -547,6 +554,13 @@ export function checkJob(data: unknown): Job {
       for (const m of cutFrom(l).map(find)) if (m.shape !== 'rectangle') throw new FormatError(`layers.${l.id}: "${m.name}" is not a rectangular tile or slab, so ${l.type === 'inlay' ? 'inlay' : `a ${l.type}`} cannot be cut from it`);
       const art = l.type === 'mosaic' ? l : inlayOf(l), codes = isDrawing(l) ? stoneCodes(l.design) : l.type === 'border' && l.fill.type === 'inlay' ? [...borderStones(l.fill.design).keys()] : [];
       if (l.type === 'mosaic' && l.minChip > l.chip) throw new FormatError(`layers.${l.id}.minChip: must not be more than the chip`);
+      if (l.type === 'mosaic') {
+        unique(l.shades.map(s => ({ id: s.code })), `layers.${l.id}.shades`);
+        for (const s of l.shades) {
+          if (!l.stones.some(x => x.code === s.code)) throw new FormatError(`layers.${l.id}.shades: there is no stone "${s.code}" in the drawing`);
+          if (s.steps.reduce((n, x) => n + x.percent, 0) > 100.001) throw new FormatError(`layers.${l.id}.shades: "${s.code}" has more than 100 percent together`);
+        }
+      }
       if (l.type === 'mosaic' && l.rows !== null && !Number.isInteger(l.rows)) throw new FormatError(`layers.${l.id}.rows: must be a whole number`);
       if (l.type === 'border' && l.strip?.span && l.strip.span[1] - l.strip.span[0] < 5) throw new FormatError(`layers.${l.id}.strip.span: must be at least 5 long`);
       if (l.type === 'border' && art && l.joint > 10) throw new FormatError(`layers.${l.id}.joint: must be at most 10 for inlay`);

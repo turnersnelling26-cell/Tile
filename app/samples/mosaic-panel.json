@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 18,
+  "schemaVersion": 19,
   "id": "sample-mosaic-panel",
   "name": "Sample: mosaic panel",
   "client": "",
@@ -683,6 +683,190 @@
         "clouds": 20,
         "spacing": 90,
         "color": "#f3cf98"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "stone-rosa-pale",
+      "name": "Rosa, pale",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#ecc7b8",
+      "finish": "satin",
+      "variation": 10,
+      "veins": {
+        "amount": 15,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#f3d3c4"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "stone-rosa-deep",
+      "name": "Rosa, deep",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#b9705c",
+      "finish": "satin",
+      "variation": 10,
+      "veins": {
+        "amount": 15,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#f3d3c4"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "stone-verde-light",
+      "name": "Verde, light",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#5f8a66",
+      "finish": "satin",
+      "variation": 10,
+      "veins": {
+        "amount": 15,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#9cc7ab"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "stone-crema-warm",
+      "name": "Crema, warm",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#e2d2b4",
+      "finish": "satin",
+      "variation": 10,
+      "veins": {
+        "amount": 15,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#c9b28c"
       },
       "relief": {
         "height": 0,
@@ -16063,7 +16247,7 @@
         },
         {
           "code": "F",
-          "material": "stone-rosa"
+          "material": "stone-rosa-deep"
         },
         {
           "code": "I",
@@ -16072,6 +16256,45 @@
         {
           "code": "C",
           "material": "stone-onyx"
+        }
+      ],
+      "shades": [
+        {
+          "code": "F",
+          "run": "in",
+          "seed": 1,
+          "steps": [
+            {
+              "material": "stone-rosa",
+              "percent": 40
+            },
+            {
+              "material": "stone-rosa-pale",
+              "percent": 30
+            }
+          ]
+        },
+        {
+          "code": "L",
+          "run": "in",
+          "seed": 1,
+          "steps": [
+            {
+              "material": "stone-verde-light",
+              "percent": 45
+            }
+          ]
+        },
+        {
+          "code": "G",
+          "run": "scatter",
+          "seed": 1,
+          "steps": [
+            {
+              "material": "stone-crema-warm",
+              "percent": 25
+            }
+          ]
         }
       ],
       "grout": "grout-grey",

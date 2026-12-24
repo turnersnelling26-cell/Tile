@@ -44,7 +44,7 @@ test('a wall is measured, corrected, recorded with a photo, and the design taken
   const job = readJob(await stored(page)), now = job.surfaces.find(s => s.id === wall.id)!;
   now.outline.forEach((p, i) => [[0, 0], [w, 0], [w, h + 25.4], [0, h]][i].forEach((v, k) => assert.ok(Math.abs(p[k] - v) < 0.01, `${p}`)));
   assert.equal(siteChecks(now).length, 6);
-  assert.deepEqual(job.site.level.map(r => [r.type, r.surface, r.type === 'flat' ? r.gap : r.step]), [['flat', wall.id, inches(0.5)], ['step', wall.id, inches(1 / 64)]]);
+  assert.deepEqual(job.site.level.map(r => [r.type, r.surface, r.type === 'flat' ? r.gap : r.type === 'step' ? r.step : 0]), [['flat', wall.id, inches(0.5)], ['step', wall.id, inches(1 / 64)]]);
   assert.deepEqual(job.site.photos.map(p => [p.surface, p.width, p.height, p.note]), [[wall.id, 1280, 500, 'Pipes behind the sink']]);
 
   await tab('Client');

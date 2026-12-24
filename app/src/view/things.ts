@@ -1,6 +1,7 @@
 // The shapes of the things that stand in the room. They only make a picture readable: doors, handles and panels are drawn to our own taste.
 import { Box3, CatmullRomCurve3, LatheGeometry, Matrix4, TubeGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
 import type { Thing } from '../core/job.ts';
+import type { SinkIn } from '../core/things.ts';
 import { poly, rect, subtract, union, type Poly, type Point, type Ring } from '../core/geometry.ts';
 import { solids } from './solid.ts';
 
@@ -8,7 +9,7 @@ import { solids } from './solid.ts';
  *  `clear` lets most light through and mirrors the rest. */
 export type Part = { name: string; geometry: BufferGeometry; metal?: boolean; chrome?: boolean; dark?: boolean; mirror?: boolean; clear?: boolean };
 /** mm */
-const GAP = 3, RAIL = 57, FRONT = 20, TOE = 100, DOOR = 460;
+const RIM = 12, GAP = 3, RAIL = 57, FRONT = 20, TOE = 100, DOOR = 460;
 
 /** A front with a sunken panel, or a flat one when it is too small for that. */
 const front = (x: number, y: number, w: number, h: number, rail = RAIL): { frame: Poly; panel: Poly[] } => {
@@ -44,7 +45,7 @@ function hollow(w: number, d: number, h: number, rim: number, floor: number, rou
 }
 
 /** Shapes drawn at one size of their own (mm) and then stretched to the size entered. Null for those that are drawn at any size. */
-function drawn(kind: Thing['kind']): Omit<Part, 'name'>[] | null {
+export function drawn(kind: Thing['kind']): Omit<Part, 'name'>[] | null {
   const chrome = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry, chrome: true })), own = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry })), slab = (r: Ring, low: number, high: number, ease = 1) => solids([{ shape: poly(r) }], low, high, ease);
   switch (kind) {
     case 'tub': return [...own(...hollow(1524, 813, 508, 75, 110, 170, 30)), ...chrome(turned(disc(30, 110, 114), [1300, 0, 406], 'up'))];
@@ -61,6 +62,10 @@ function drawn(kind: Thing['kind']): Omit<Part, 'name'>[] | null {
     case 'shower-valve': return chrome(turned(disc(89, 0, 7, 3), [89, 89, 0], 'out'), turned(disc(27, 7, 62, 4), [89, 89, 0], 'out'), slab(soft(80, 14, 18, 76, 8.9), 48, 76, 4));
     case 'tub-spout': return chrome(turned([[0, 0], [31, 0], [31, 6], [27, 10], [26, 140], [20, 150], [0, 152]], [31, 45, 0], 'out'), turned(disc(17, 0, 40), [31, 0, 126], 'up'));
     case 'towel-bar': return chrome(...[19, 591].flatMap(x => [turned(disc(19, 0, 8, 2), [x, 19, 0], 'out'), turned(disc(9, 8, 62), [x, 19, 0], 'out')]), tube([[19, 19, 62], [200, 19, 62], [400, 19, 62], [591, 19, 62]], 8));
+    // The hose hangs from the elbow under the bar, and turns up again to the head.
+    case 'hand-shower': return chrome(turned(disc(30, 0, 8, 3), [75, 130, 0], 'out'), turned(disc(13, 8, 45, 4), [75, 130, 0], 'out'), tube([[75, 126, 34], [77, 80, 36], [100, 24, 40], [128, 30, 55], [138, 110, 75], [128, 400, 95], [92, 600, 105], [76, 660, 108]], 7),
+      ...[205, 830].flatMap(y => [turned(disc(20, 0, 8, 2), [75, y, 0], 'out'), turned(disc(10, 8, 56), [75, y, 0], 'out')]), tube([[75, 190, 56], [75, 400, 56], [75, 620, 56], [75, 850, 56]], 10), turned(disc(17, 700, 745, 3), [75, 0, 56], 'up'), turned(disc(12, 0, 50, 3), [75, 722, 56], 'out'),
+      tube([[75, 655, 108], [75, 700, 106], [75, 760, 112], [75, 800, 122]], 11.5), turned([[0, 0], [48, 0], [51, 3], [51, 12], [40, 22], [14, 30], [0, 30]], [0, 0, 0], 'up').rotateX(-1.95).translate(0.075, 0.806, 0.145));
     case 'range': {
       const knobs = [110, 220, 330, 432, 542, 652].map(x => turned(disc(20, 632, 660, 3), [x, 840, 0], 'out'));
       return [...own(slab(rect(0, 90, 762, 814), 0, 600), slab(rect(4, 250, 754, 520), 600, 625, 2), slab(rect(4, 96, 754, 148), 600, 625, 2), slab(rect(4, 780, 754, 120), 600, 632, 2)), { geometry: slab(rect(20, 0, 722, 90), 0, 560, 0), dark: true }, { geometry: slab(rect(110, 330, 542, 300), 625, 627, 0.5), dark: true },
@@ -76,8 +81,8 @@ function fitted(parts: Omit<Part, 'name'>[], size: Spot): Part[] {
   return parts.map((p, i) => ({ ...p, name: `part-${i + 1}`, geometry: p.geometry.applyMatrix4(put) }));
 }
 
-/** In the thing's own directions: across, up, and out from the wall behind it. `sinks`: how far across base cabinets a sink hangs in them, and how low. */
-export function partsOf({ kind, size: [w, d, h] }: Pick<Thing, 'kind' | 'size'>, sinks: { from: number; to: number; low: number }[] = []): Part[] {
+/** In the thing's own directions: across, up, and out from the wall behind it. `sinks`: where sinks hang in base cabinets, or in a countertop. */
+export function partsOf({ kind, size: [w, d, h] }: Pick<Thing, 'kind' | 'size'>, sinks: SinkIn[] = []): Part[] {
   const shape = drawn(kind);
   if (shape) return fitted(shape, [w, h, d]);
   const block = (name: string, shapes: Poly[], low: number, high: number, ease = 1, metal = false): Part => ({ name, geometry: solids(shapes.map(shape => ({ shape })), low, high, ease), metal });
@@ -114,10 +119,20 @@ export function partsOf({ kind, size: [w, d, h] }: Pick<Thing, 'kind' | 'size'>,
     const rim = Math.min(12, w / 4, h / 4), pane = rect(rim, rim, w - 2 * rim, h - 2 * rim);
     return [{ ...block('pane', [poly(pane)], 0, d * 0.7, 0), mirror: true }, block('rim', [{ outer: rect(0, 0, w, h), holes: [[...pane].reverse()] }], 0, d, 1)];
   }
-  if (kind === 'glass') {
+  if (kind === 'glass' || kind === 'glass-door') {
     // Its edges are what one sees of clear glass, so they are drawn solid.
     const rim = Math.min(5, w / 4, h / 4), pane = rect(rim, rim, w - 2 * rim, h - 2 * rim);
-    return [{ ...block('pane', [poly(pane)], d * 0.4, d * 0.6, 0), clear: true }, block('rim', [{ outer: rect(0, 0, w, h), holes: [[...pane].reverse()] }], 0, d, 0)];
+    const glass = [{ ...block('pane', [poly(pane)], d * 0.4, d * 0.6, 0), clear: true }, block('rim', [{ outer: rect(0, 0, w, h), holes: [[...pane].reverse()] }], 0, d, 0)];
+    if (kind === 'glass') return glass;
+    // Hinges on the left, seen from the front, and a pull on both faces at the right.
+    const plate = (y: number) => poly(rect(0, y - Math.min(45, h / 12), Math.min(55, w / 4), Math.min(90, h / 6))), x = w - Math.min(60, w / 6), long = Math.min(200, h / 5), up = Math.min(1000, h * 0.5) - long / 2, pull = poly(rect(x - 9, up, 18, long)), posts = [up + long * 0.1, up + long * 0.9 - 14].map(y => poly(rect(x - 7, y, 14, 14)));
+    return [...glass, block('handles-hinges', [plate(h * 0.12), plate(h * 0.88)], -7, d + 7, 1.5, true), block('handles-front', [pull], d + 32, d + 50, 4, true), block('handles-back', [pull], -50, -32, 4, true), block('handles-posts', posts, -34, d + 34, 0, true)];
+  }
+  // A countertop is open where a sink hangs in it with its rim on top.
+  const holes = sinks.filter(s => Math.abs(s.rim - h) < 30);
+  if (holes.length) {
+    const plan = subtract([poly(rect(0, -d, w, d))], union(holes.map(s => poly(rect(s.from + RIM, -s.far + RIM, s.to - s.from - 2 * RIM, s.far - s.near - 2 * RIM)))));
+    return [{ name: 'box', geometry: solids(plan.map(shape => ({ shape })), 0, h, Math.min(1.5, h / 4)).applyMatrix4(new Matrix4().makeRotationX(-Math.PI / 2)) }];
   }
   return [block('box', [poly(rect(0, 0, w, h))], 0, d, Math.min(1.5, d / 4))];
 }

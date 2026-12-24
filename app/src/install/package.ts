@@ -8,6 +8,7 @@ import { inlayOutline } from '../core/inlay.ts';
 import { area, bounds } from '../core/geometry.ts';
 import { roundOf } from '../core/round.ts';
 import { layoutSurface, type LayerPieces, type Piece, type SurfaceLayout } from '../core/layout.ts';
+import { isWall } from '../core/courses.ts';
 import { crossed, tileable } from '../core/surface.ts';
 import { evenness } from '../core/level.ts';
 import { perSheet, sheetCuts, sheetSize } from '../core/sheets.ts';
@@ -20,10 +21,11 @@ import { patterns } from '../make/sections.ts';
 import { byMiddle, faceWords } from '../core/tileShape.ts';
 import { buyingTable } from './buying.ts';
 import { flatLimit, longOn } from '../core/flat.ts';
+import { leanOf } from './plumb.ts';
 import { levelLines, type LevelLine } from './levelLine.ts';
 import { placed, setOut, siteChecks, type Mark } from './setout.ts';
 import { agreedHtml, isRecorded, recordHtml } from './record.ts';
-import { cutSvg, hatched, hatchKey, short, surfaceSvg, unlabelled } from './sheet.ts';
+import { cutSvg, hatched, hatchKey, partsOf, partSvg, short, surfaceSvg, unlabelled } from './sheet.ts';
 
 export type Sheet = { surface: Surface; /** Its place in the job, from 1. */ number: number; layout: SurfaceLayout | null; cuts: SurfaceCuts; problems: string[] };
 
@@ -44,7 +46,7 @@ h1 { font-size: 20pt; margin: 0 0 2mm } h2 { font-size: 15pt; margin: 0 0 1mm } 
 section { break-before: page; border-top: 1px solid #d5dadb; padding-top: 5mm; margin-top: 8mm } @media screen { body { padding: 4mm 6mm } } @media print { section { border: 0; padding: 0; margin: 0 } body { padding: 0 } }
 table { border-collapse: collapse; width: 100%; font-size: 9.5pt } th, td { text-align: left; vertical-align: top; padding: 1mm 2mm 1mm 0; border-bottom: 1px solid #d5dadb } th { font-weight: 600 } tr { break-inside: avoid } .n { text-align: right; white-space: nowrap }
 .write { border-bottom: 1px solid #1d2224; display: inline-block; min-width: 24mm; height: 5mm } ol, ul { margin: 0 0 2mm; padding-left: 6mm } li { margin-bottom: 1mm; break-inside: avoid } svg.surface { display: block; max-width: 100%; height: auto }
-.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; align-items: start } .cuts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm } .cut { border: 1px solid #c9cfd0; border-radius: 1mm; padding: 1.5mm; break-inside: avoid; font-size: 8.5pt } .cut svg { display: block; margin: 0 auto; max-width: 100% } .cut b { font-size: 12pt }
+.part { break-before: page } .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; align-items: start } .cuts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm } .cut { border: 1px solid #c9cfd0; border-radius: 1mm; padding: 1.5mm; break-inside: avoid; font-size: 8.5pt } .cut svg { display: block; margin: 0 auto; max-width: 100% } .cut b { font-size: 12pt }
 .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm } .photos figure { margin: 0; break-inside: avoid } .photos img { display: block; max-width: 100%; max-height: 80mm } .photos figcaption { font-size: 8.5pt }
 .labels { display: flex; flex-wrap: wrap } .label { width: 50mm; height: 25mm; border: 1px dashed #aaa; padding: 2mm; font-size: 8pt; line-height: 1.25; overflow: hidden; break-inside: avoid } .label b { font-size: 17pt; line-height: 1.1 }`;
 export const page = (title: string, body: string) => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${e(title)}</title><style>${STYLE}</style></head><body>\n${body}\n</body></html>\n`;
@@ -71,6 +73,8 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   const len = (mm: number) => `${short(mm, job.units)} ${job.units}`, wall = Math.abs(surface.place.tiltDeg) >= 45, out = ['Measure the surface and fill in the sizes on this sheet. If one is off, enter them all under On site, correct the drawing there and print again: the cuts change with it.'];
   const behind = job.materials.find(m => m.id === surface.waterproofing);
   if (layout.layers.some(l => l.pieces.length)) { const long = longOn(job, surface.id); out.push(`Check the bare surface with a straightedge in several directions. Your limits for this tile: no gap wider than ${len(flatLimit(job, surface.id, 3048))} in ${job.units === 'in' ? '10 ft' : '3 m'}, or ${len(job.rules.flatNear)} in ${job.units === 'in' ? long ? '24 in' : '12 in' : long ? '600 mm' : '300 mm'}. Level it first where it is worse.`); }
+  const lean = isWall(surface) ? leanOf(surface, 1) : 0, b = bounds([surface.outline]), high = b.y1 - b.y0;
+  if (Math.abs(lean * high) >= 0.5) out.push(`This wall is drawn as it was found, out of plumb: its top leans ${len(Math.abs(lean * high))} ${lean > 0 ? 'into the room' : 'away from the room'} over ${len(high)}. Its cuts and those beside it are made for that. Check it with a level, and do not make it plumb after cutting.`);
   if (behind) out.push(`Waterproof the surface with ${behind.name}, by its maker’s instructions, and test it before any tile.`);
   else if (surface.wet) out.push('This surface gets wet, and no waterproofing is chosen for it. That has to be settled and in place before any tile.');
   const low = bounds([surface.outline]);
@@ -141,11 +145,12 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
   const bands = (layout?.layers ?? []).flatMap(({ layer: l }) => l.type === 'border' ? [`${l.name}${inlayOf(l) ? ` (map ${letterOf(job, l)})` : ''}: ${l.strip ? `a straight ${l.strip.upright ? 'upright' : 'level'} strip ${len(l.width)} wide. Its place is under Places.` : `a band ${len(l.width)} wide, ${l.inset ? `${len(l.inset)} inside` : 'just inside'} ${l.region ? 'an outline of its own' : 'the edge of the surface'}.`}`] : []);
   const places = [...s.openings.map(o => spot(o.name, o, o.id)), ...areas];
   const chips = layout?.layers.some(l => l.layer.type === 'mosaic') ? patterns(job, s.id).patterns : [];
-  const cut = cuts.cuts.reduce((n, c) => n + c.pieces.length, 0);
+  const cut = cuts.cuts.reduce((n, c) => n + c.pieces.length, 0), parts = layout ? partsOf(s, cuts) : [], low = bounds([s.outline]);
   return `<section data-surface="${e(s.id)}"><h2>${number}. ${e(s.name)}</h2>
 <p class="soft">${layout ? `${formatArea(layout.net, u)} to tile. ` : ''}Seen from ${Math.abs(s.place.tiltDeg) < 45 ? 'above' : 'the front'}. Sizes in ${u === 'in' ? 'inches, to the nearest 1/32' : 'millimetres, to the nearest 0.1'}. Not drawn to a set scale: go by the numbers.</p>
 ${problems.length ? `<ul class="bad">${problems.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}
-${layout ? surfaceSvg(job, s, layout, cuts, level) : ''}
+${layout ? surfaceSvg(job, s, layout, cuts, level, parts) : ''}
+${parts.length ? `<p data-parts=""><b>The numbers of the cuts are too small to read here.</b> The dotted parts ${parts.map(p => p.name).join(', ')} follow at the end of this sheet, larger. Where no part is marked, there are no numbered cuts.</p>` : ''}
 ${layout && hatched(layout).length ? `<p data-key="">${hatchKey(layout, `s${number}`)}</p>` : ''}
 <p class="soft">Yellow: cut tiles, with the number of the cut. Pink: cuts with a very narrow part. Red dashes: layout lines. Red outline: the first tile${layout?.layers.some(l => l.sheets) ? ' or sheet. Tile on sheets has no numbers: see the list of sheets' : ''}. Numbers in circles: corners.${level ? ' Purple: the level line of the room.' : ''}${s.movementJoints.length || s.edges.some(x => x.sealant) ? ' Blue: sealant, no grout.' : ''}${s.edges.some(x => x.strips.length) || layout?.layers.some(({ layer: l }) => l.type === 'field' && l.trim && freeEnds(job, l).length) ? ' Green: trim or band.' : ''}</p>
 <div class="columns"><div><h3>Check on site first</h3><table><tr><th>Size</th><th class="n">In the drawing</th><th>Measured</th></tr>${siteChecks(s).map(c => `<tr><td>${c.what}</td><td class="n">${short(c.size, u)}</td><td>${measured(c.check) ?? blank}</td></tr>`).join('')}</table>
@@ -154,7 +159,8 @@ ${places.length ? `<h3>Places</h3><table><tr><th></th><th class="n">From the lef
 ${behindTile(job, sheet, all)}
 ${chips.map(p => `<h3>${e(p.layer.name)}, pattern ${p.letter}: chips for each section</h3><p class="soft">Nipped chips are counted too. Sections are numbered from the upper left, row by row.</p><table><tr><th>Section</th>${[...p.keys].map(([m, k]) => `<th class="n">${k}: ${e(m.name)}</th>`).join('')}</tr>${p.sections.map(x => `<tr><td>${x.label}</td>${[...p.keys].map(([m]) => `<td class="n">${x.counts.get(m) ?? ''}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
 ${(layout?.layers ?? []).map(l => sheetsHtml(job, l)).join('')}
-${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.length, 'kind')}</h3><p class="soft">Face up, on the outline of the whole tile. Some are used turned round. Cuts that differ by less than ${u === 'in' ? 'about 1/64 in' : `${SAME} mm`} share a number. ${INSIDE} Whole tiles: ${[...cuts.whole].map(([l, n]) => `${e(l.name)} ${n}`).join(', ')}.</p><div class="cuts">${cuts.cuts.map(c => cutCard(c, job)).join('')}</div>` : ''}</section>`;
+${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.length, 'kind')}</h3><p class="soft">Face up, on the outline of the whole tile. Some are used turned round. Cuts that differ by less than ${u === 'in' ? 'about 1/64 in' : `${SAME} mm`} share a number. ${INSIDE} Whole tiles: ${[...cuts.whole].map(([l, n]) => `${e(l.name)} ${n}`).join(', ')}.</p><div class="cuts">${cuts.cuts.map(c => cutCard(c, job)).join('')}</div>` : ''}
+${parts.map(p => `<div class="part"><h3>${number}. ${e(s.name)}, part ${p.name}</h3><p class="soft">From ${len(p.from[0] - low.x0)} to ${len(p.to[0] - low.x0)} from the left, and from ${len(p.from[1] - low.y0)} to ${len(p.to[1] - low.y0)} from the bottom.</p>${partSvg(job, s, p)}</div>`).join('\n')}</section>`;
 }
 
 /** Everything on paper. `day` is written on the front. */

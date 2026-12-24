@@ -51,7 +51,7 @@ export function jobMarks(job: Job): Map<string, string | null> {
 export function sceneMark(job: Job): string {
   const surfaces = job.surfaces.map(({ outline, openings, place, color, edges, movementJoints, type }) => ({ type, outline, openings: openings.map(o => [o.type, o.outline]), place, color, corners: edges.filter(e => e.against || e.laps !== null).map(e => [e.opening, e.side, e.against, e.laps]), movementJoints }));
   // Fields that say nothing are left out, so that pictures from before there were such fields stay up to date. How tile is bought does not show.
-  const layers = job.layers.map(({ name: _, ...l }) => l.type !== 'field' ? l : { ...l, trim: l.trim ?? undefined, mix: l.mix ?? undefined, swaps: l.swaps.length ? l.swaps : undefined, soldAs: undefined }), named = JSON.stringify(layers);
+  const layers = job.layers.map(({ name: _, ...l }) => l.type !== 'field' ? l.type === 'mosaic' && !l.shades.length ? { ...l, shades: undefined } : l : { ...l, trim: l.trim ?? undefined, mix: l.mix ?? undefined, swaps: l.swaps.length ? l.swaps : undefined, soldAs: undefined }), named = JSON.stringify(layers);
   return fingerprint(JSON.stringify([surfaces, named, job.materials.filter(m => named.includes(`"${m.id}"`)).map(({ name: _, maker: __, ...look }) => [look.id, look.shape, look.size, look.thickness, look.color, look.finish, look.variation, look.veins, look.relief, ...look.point ? [look.point] : []]),
     { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }, ...job.things.length ? [job.things.map(({ name: _, id: __, ...t }) => t)] : []]));
 }

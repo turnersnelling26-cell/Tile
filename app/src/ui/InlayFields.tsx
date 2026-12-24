@@ -5,6 +5,8 @@ import { inlayOutline, placeInlay } from '../core/inlay.ts';
 import { MAT, type Fixes } from '../core/inlay-engine.js';
 import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
 import type { LayerPieces } from '../core/layout.ts';
+import { inShade } from '../core/companions.ts';
+import { RUNS, type Shading } from '../core/shades.ts';
 import { newInlay } from '../core/starter.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
@@ -46,10 +48,33 @@ function DrawingFields({ layer: l, job, surface, listed, onChange, onRedraw }: {
   </>;
 }
 
+/** Which stones are laid in more than one shade, and how one passes into the next. */
+function Shades({ layer: l, job, listed, onChange }: { layer: MosaicLayer; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<MosaicLayer>, added?: Material[]) => void }) {
+  const tiles = job.materials.filter(m => isTile(m) && m.shape === 'rectangle'), find = (id: string) => job.materials.find(m => m.id === id)!, free = l.stones.filter(s => !l.shades.some(x => x.code === s.code));
+  const called = (code: string) => { const n = l.design.stones[code]; return `${MAT[n]?.n ?? n ?? code}, ${code}`; }, put = (code: string, patch: Partial<Shading>, added?: Material[]) => onChange({ shades: l.shades.map(s => s.code === code ? { ...s, ...patch } : s) }, added);
+  /** Another shade of the stone drawn, made up until the user picks a real one. */
+  const another = (code: string) => inShade(find(l.stones.find(s => s.code === code)!.material), job.materials);
+  return <details open={l.shades.length > 0}><summary>Shades{l.shades.length ? `: ${plural(l.shades.length, 'stone')}` : ''}</summary>
+    <p className="hint">Real mosaics rarely use one color for a petal or a sky. Give a stone more shades, scattered or passing from one to the next in each part of the drawing.</p>
+    {l.shades.map(s => { const left = Math.max(0, 100 - s.steps.reduce((n, x) => n + x.percent, 0)), set = (steps: Shading['steps'], added?: Material[]) => steps.length ? put(s.code, { steps }, added) : onChange({ shades: l.shades.filter(x => x !== s) }); return <div key={s.code} className="area">
+      <Row label={called(s.code)}><Choice label={`How ${called(s.code)} runs`} value={s.run} options={Object.entries(RUNS) as [Shading['run'], string][]} onChange={run => put(s.code, { run })} /></Row>
+      <p className="hint">{find(l.stones.find(x => x.code === s.code)!.material).name}: {+left.toFixed(1)}%{s.run !== 'scatter' && ', where it starts'}. Then:</p>
+      {s.steps.map((x, i) => <div key={i}>
+        <Row label={`Shade ${i + 1}`}><Choice label={`Shade ${i + 1} of ${s.code}`} value={x.material} options={tiles.map(listed)} onChange={material => set(s.steps.map(y => y === x ? { ...x, material } : y))} /></Row>
+        <Row label="Share"><NumberInput label={`Share ${i + 1} of ${s.code}`} min={0} max={x.percent + left} unit="%" value={x.percent} onChange={percent => set(s.steps.map(y => y === x ? { ...x, percent } : y))} /></Row>
+        <button className="remove" onClick={() => set(s.steps.filter(y => y !== x))}>Remove shade {i + 1}</button></div>)}
+      <span className="order"><button disabled={left < 1} onClick={() => { const m = another(s.code); set([...s.steps, { material: m.id, percent: Math.round(left / 2) }], [m]); }}>Add a shade</button>
+        <button onClick={() => put(s.code, { seed: (s.seed + 1) % 1e6 })}>Mix again</button></span></div>; })}
+    {free.length > 0 && <Row label="Shade a stone"><select aria-label="Shade a stone" value="" onChange={e => { const code = e.target.value, m = another(code); onChange({ shades: [...l.shades, { code, run: code === l.design.ground ? 'scatter' : 'in', seed: 1, steps: [{ material: m.id, percent: 40 }] }] }, [m]); }}>
+      <option value="" disabled>Choose</option>{free.map(s => <option key={s.code} value={s.code}>{called(s.code)}</option>)}</select></Row>}
+    {l.shades.length > 0 && <p className="hint">New shades are stand-ins, made lighter or darker by the app: set them to real stone under Materials. Shares count chips, and the working pattern gives each shade its own letter.</p>}
+  </details>;
+}
+
 /** The settings that only a mosaic has. */
 export function MosaicFields({ layer: l, laid, job, surface, listed, onChange, onRedraw }: {
   onRedraw: () => void;
-  layer: MosaicLayer; laid: LayerPieces | undefined; job: Job; surface: Surface; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<MosaicLayer>) => void;
+  layer: MosaicLayer; laid: LayerPieces | undefined; job: Job; surface: Surface; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<MosaicLayer>, added?: Material[]) => void;
 }) {
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
     <Row label={label}><LengthInput label={label} units={job.units} min={min} max={max} value={value} onChange={set} /></Row>;
@@ -60,6 +85,7 @@ export function MosaicFields({ layer: l, laid, job, surface, listed, onChange, o
     <Row label="Background"><Choice label="Background" value={l.rows === null ? 'all' : 'some'} options={[['some', 'Straight rows'], ['all', 'Follows the drawing']]} onChange={v => onChange({ rows: v === 'all' ? null : 2 })} /></Row>
     {l.rows !== null && <Row label="Rows around the drawing first"><NumberInput label="Rows around the drawing" min={0} max={1000} value={l.rows} onChange={n => onChange({ rows: Math.round(n) })} /></Row>}
     <DrawingFields layer={l} job={job} surface={surface} listed={listed} onChange={onChange as (p: Partial<Drawn>) => void} onRedraw={onRedraw} />
+    <Shades layer={l} job={job} listed={listed} onChange={onChange} />
     <details><summary>Limits, sections and gaps</summary>
       {length('Narrowest chip', l.minChip, 1, l.chip, minChip => onChange({ minChip }))}
       {length('Sections of about', l.section, 50, 5000, section => onChange({ section }))}

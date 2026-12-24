@@ -18,6 +18,11 @@ export function mosaicPanel(): Job {
   Object.assign(layer, { scale: 2, rows: null, edgeJoint: 0 }); // twice the size it was drawn, which fills the panel
   for (const m of materials) Object.assign(m, { variation: 10 });
   job.materials.push(...materials);
+  // Petals pass from deep pink at the rim to pale pink, and the leaves and the background are mixed. The shades are made up.
+  const shade = (stone: string, id: string, name: string, color: string) => { const m = materials.find(m => m.id === stone)!; job.materials.push({ ...m, id, name, color, veins: { ...m.veins, amount: 15 } }); return id; };
+  const pale = shade('stone-rosa', 'stone-rosa-pale', 'Rosa, pale', '#ecc7b8'), deep = shade('stone-rosa', 'stone-rosa-deep', 'Rosa, deep', '#b9705c'), moss = shade('stone-verde', 'stone-verde-light', 'Verde, light', '#5f8a66'), sand = shade('stone-crema', 'stone-crema-warm', 'Crema, warm', '#e2d2b4');
+  layer.stones = layer.stones.map(s => s.code === 'F' ? { ...s, material: deep } : s);
+  layer.shades = [{ code: 'F', run: 'in', seed: 1, steps: [{ material: 'stone-rosa', percent: 40 }, { material: pale, percent: 30 }] }, { code: 'L', run: 'in', seed: 1, steps: [{ material: moss, percent: 45 }] }, { code: 'G', run: 'scatter', seed: 1, steps: [{ material: sand, percent: 25 }] }];
   job.layers = [layer];
   addSetting(job, 'Tile backer panel on a steel frame');
   job.lighting = { ...job.lighting, daylight: 600 };
