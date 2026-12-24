@@ -29,7 +29,7 @@ import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, ty
 import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
 import { formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { plural } from '../src/core/words.ts';
-import { boardHtml, boardsOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
+import { boardHtml, boardsOf, wetHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
 import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
 import { boxSize, buildScan, MARKS, onWall, readScan, SCAN_KINDS, scaleOf, scanHints, scanNote, roundScan, startScanPlan, wallWidth, type BoxSize, type Mark, type MarkType, type ScanKind, type ScanPlan, type ScanWall } from '../src/core/scanned.ts';
 import { Refused, type Client } from './client.ts';
@@ -43,7 +43,8 @@ import type { Item, Product } from '../src/core/catalog.ts';
 import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usualPattern, wear, type GroutLook, type Worn } from '../src/core/wear.ts';
 import { assemble, BOARDS, fitDrain, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
-import { boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, priced, summary } from './say.ts';
+import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
+import { spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, priced, summary, waterproofed } from './say.ts';
 import { learn, noUsual, PER_WORDS, readUsual, startOffer, usualUnit, WORK_WORDS, writeUsual } from '../src/core/price.ts';
 
 export type Reply = { text: string; jpeg?: Buffer };
@@ -781,6 +782,36 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${told(changes)}\n\n${boarded(job)}` };
     }),
 
+    tool('waterproofing', 'Waterproofing, strip by strip', 'How the showers and other wet surfaces of the job are kept dry: strips of a sheet membrane with laps and how they are cut from the roll, or the coats of a liquid one with gallons for each surface and coat; bands over corners, edges, seams and rows of screws; ready corners, pipes, valve and drain; the order to work in, the waiting time and the water test, from the maker’s own sheet. The system itself is chosen with build_up. Without changes it only reads. Say how the strips run on a surface, and everything is laid out and counted again. See it with look, what “waterproofing”.', {
+      job: jobId, surfaces: z.array(z.strictObject({ surface: z.string(), way: z.enum(['best', 'up', 'across']).describe('up: strips upright; across: level, the upper over the lower; best: what takes the least off the roll') })).optional(),
+    }, async a => {
+      if (!a.surfaces?.length) return { text: waterproofed(readJob((await known(a.job)).text)) };
+      const { job, changes } = await change(a.job, was => {
+        const plan = wetOf(was), faces = plan.sheets.flatMap(s => s.faces.map(f => f.face)); let membrane = was.build?.membrane ?? [];
+        if (!was.build || !faces.length) throw new ToolError(`This job has no sheet membrane whose strips could be turned.${plan.coats.length ? ' Its membrane is rolled on.' : ' Run build_up first.'}`);
+        for (const x of a.surfaces!) {
+          const face = faces.find(f => f.surfaces.some(s => s.id === x.surface)); if (!face) throw new ToolError(`There is no sheet membrane on “${x.surface}”. There is on: ${faces.map(f => f.id).join(', ')}.`);
+          membrane = [...membrane.filter(m => !face.surfaces.some(s => s.id === m.surface)), ...x.way === 'best' ? [] : [{ surface: face.id, way: x.way }]];
+        }
+        const { membrane: _, ...build } = was.build;
+        return { job: { ...was, build: { ...build, ...membrane.length ? { membrane } : {} } }, more: null };
+      });
+      return { text: `${told(changes)}\n\n${waterproofed(job)}` };
+    }),
+
+    tool('spacers_and_clips', 'Spacers and leveling clips', 'Puts tile spacers, leveling clips and their wedges on the buying list as real products, counted from the tiles as drawn: clips by the maker’s own table for the size of the tile, the right clip for joint and thickness, spacers where the corners of tiles meet. The numbers then follow every change of the drawing. Without choices it only reads. Lay the tile first.', {
+      job: jobId, leveling: z.enum(['none', 'lash', 'rls', 'nothing']).optional().describe('lash: QEP LASH; rls: Raimondi R.L.S.; none: spacers only; nothing: take spacers and clips off the list'), from: length.optional().describe('Clips for tile whose longest side is at least this, such as "15 in"; what the job calls long tile when left out'),
+    }, async a => {
+      if (a.leveling === undefined && a.from === undefined) return { text: spacedOut(readJob((await known(a.job)).text)) };
+      const { job, changes } = await change(a.job, was => {
+        if (a.leveling === 'nothing') return { job: withoutSpacing(was), more: null };
+        const start = startSpacing(was), from = a.from === undefined ? start.from : mm(a.from, was.units, 'from');
+        if (!spacingLines(was).length) throw new ToolError('There is no tile to count yet. Lay some with lay_tile first.');
+        return { job: putSpacing(was, catalog(), { system: a.leveling ?? start.system, from }), more: null };
+      });
+      return { text: `${told(changes)}\n\n${spacedOut(job)}` };
+    }),
+
     tool('choose_fixtures', 'Choose fixtures and glass', 'Picks the plumbing fixtures and glass the space calls for as real products in one finish: valve trim with the valve that fits behind it, shower head, arm, spout, glass door that fits the opening over the curb, and tub, toilet, basin, faucet or sink where they stand in the room. Puts them on the buying list with item numbers, draws them, and cuts the holes for the shower at the size the maker’s sheet gives. Answers with the reason and alternates for each, the schedule of heights, holes and depths, and what does not fit. Run it again with other choices to replace what it put in; “preview” changes nothing. Lay the tile first, so its thickness counts. Move a fitting afterwards with edit_job (at things/<id>), then run this again to move its hole along.', {
       job: jobId, finish: z.enum(Object.keys(FAMILIES) as [Family, ...Family[]]).optional().describe('The metal; what the job has when left out, or chrome'), maker: z.string().optional().describe('Whose, where there is a choice'), like: z.string().optional().describe('Words for the style, looked for in what the catalog says: "traditional", "round", "rain"'), add: z.array(z.enum(SLOT_IDS as [SlotId, ...SlotId[]])).optional().describe('Places besides those the space calls for'), leave_out: z.array(z.enum(SLOT_IDS as [SlotId, ...SlotId[]])).optional(),
       swap: z.array(z.strictObject({ place: z.enum(SLOT_IDS as [SlotId, ...SlotId[]]), product: z.string().describe('Id, from the answer or find_products'), item: z.string().optional().describe('Item number, or words that fit only one of its items; the one in the job’s metal when left out') })).optional(), wall: z.string().optional().describe('Id of the wet wall for the valve; the narrowest one without a niche when left out'), holes: z.boolean().optional().describe('false leaves the tile uncut'), preview: z.boolean().optional(),
@@ -842,18 +873,19 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${told(changes)}\n\n${compared(job)}` };
     }),
 
-    tool('look', 'Look at the job', 'Returns a picture, so you can judge your own work: “drawing” is one surface flat with sizes and cuts, narrow cuts in red; “boards” is the backer board behind it with seams, studs and screws; “3d” is the room, quick; “picture” is a realistic one with light and shadow, which takes up to a few minutes. Look after every visible change, and put right what does not look good.', {
-      job: jobId, what: z.enum(['drawing', 'boards', '3d', 'picture']).default('3d'), surface: z.string().optional().describe('Needed for a drawing and for boards. In 3d and picture: straight on to this surface'), view: z.string().optional().describe('A saved view'), choice: z.string().optional().describe('Id of another design of the job to look at, without opening it'),
+    tool('look', 'Look at the job', 'Returns a picture, so you can judge your own work: “drawing” is one surface flat with sizes and cuts, narrow cuts in red; “boards” is the backer board behind it with seams, studs and screws; “waterproofing” is the membrane on it with laps, bands, corners and seals; “3d” is the room, quick; “picture” is a realistic one with light and shadow, which takes up to a few minutes. Look after every visible change, and put right what does not look good.', {
+      job: jobId, what: z.enum(['drawing', 'boards', 'waterproofing', '3d', 'picture']).default('3d'), surface: z.string().optional().describe('Needed for a drawing, boards and waterproofing. In 3d and picture: straight on to this surface'), view: z.string().optional().describe('A saved view'), choice: z.string().optional().describe('Id of another design of the job to look at, without opening it'),
       from: z.tuple([length, length, length]).optional().describe('Where the camera stands in the room, [right, away, up]'), to: z.tuple([length, length, length]).optional().describe('What it looks at'), width: z.number().int().min(200).max(1920).default(1200), height: z.number().int().min(200).max(1440).default(800), keep: z.boolean().default(false).describe('For a picture: put it in the client’s presentation'),
     }, async a => {
       const { text: kept } = await known(a.job), was = readJob(kept), job = a.choice === undefined ? was : opened(was, a.choice), text = job === was ? kept : writeJob(job), xyz = (p: (string | number)[]) => { const [x, y, z] = p.map((n, i) => mm(n, job.units, `camera ${'xyz'[i]}`)); return { x, y, z }; };
       if (!job.surfaces.length) throw new ToolError('The job has no surfaces yet, so there is nothing to see. Use add_space first.');
-      if (a.surface !== undefined && !job.surfaces.some(s => s.id === a.surface) || (a.what === 'drawing' || a.what === 'boards') && !a.surface) throw new ToolError(`${a.surface ? `There is no surface “${a.surface}”.` : 'Say which surface to draw.'} ${listed(job.surfaces)}`);
+      if (a.surface !== undefined && !job.surfaces.some(s => s.id === a.surface) || (a.what === 'drawing' || a.what === 'boards' || a.what === 'waterproofing') && !a.surface) throw new ToolError(`${a.surface ? `There is no surface “${a.surface}”.` : 'Say which surface to draw.'} ${listed(job.surfaces)}`);
       if (a.what === 'boards' && !boardsOf(job).some(p => p.surfaces.some(x => x.surface.id === a.surface))) throw new ToolError(`There is no backer board on “${a.surface}”. cut_boards tells where there is.`);
+      if (a.what === 'waterproofing' && !wetOf(job).faces.some(f => f.face.surfaces.some(s => s.id === a.surface))) throw new ToolError(`“${a.surface}” does not get wet and has no membrane. The tool waterproofing tells where there is one.`);
       if (a.view !== undefined && !job.views.some(v => v.id === a.view)) throw new ToolError(`There is no saved view “${a.view}”. ${listed(job.views)}`);
       if ((a.from === undefined) !== (a.to === undefined)) throw new ToolError('Give both “from” and “to”, or neither.');
       const seen = await eyes.look(text, { what: a.what, surface: a.surface, view: a.view, width: a.width, height: a.height, keep: a.keep, ...a.from && a.to ? { look: { from: xyz(a.from), to: xyz(a.to), fovDeg: 50 } } : {} });
-      if (a.what !== 'drawing' && a.what !== 'boards' && job === was) await client.setPicture(a.job, new Uint8Array(seen.jpeg)).catch(() => {}); // for the start page
+      if (a.what !== 'drawing' && a.what !== 'boards' && a.what !== 'waterproofing' && job === was) await client.setPicture(a.job, new Uint8Array(seen.jpeg)).catch(() => {}); // for the start page
       if (seen.picture) { const p = seen.picture; await change(a.job, was => ({ job: { ...was, pictures: [...was.pictures, { ...p, id: newId(p.id, was.pictures.map(x => x.id)) }] }, more: null })); }
       const camera = seen.look && ([seen.look.from, seen.look.to].map(p => `[${[p.x, p.y, p.z].map(n => `"${formatLength(n, job.units).replace('≈ ', '')}"`).join(', ')}]`));
       return { jpeg: seen.jpeg, text: [`${job.name}, ${a.what === '3d' ? '3D view' : a.what === 'boards' ? 'backer board' : a.what}${a.surface ? ` of ${job.surfaces.find(s => s.id === a.surface)!.name}` : ''}.`, ...camera ? [`Camera from ${camera[0]} to ${camera[1]}.`] : [], ...seen.failed.length ? [`Could not be laid out: ${seen.failed.join(', ')}.`] : [], ...seen.picture ? ['Put in the client’s presentation.'] : []].join(' ') };
@@ -882,10 +914,10 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: windows ? 'The app is open. It shows the job, or offers to if the user is working on something else.' : 'Opened the app with this job.' };
     }),
 
-    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, backer board sheets, labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
+    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, backer board sheets, waterproofing sheets, labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
       const job = readJob((await known(a.job)).text), day = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
       if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
-      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
+      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
       const { folder } = await client.setFiles(a.job, 'package', files);
       return { text: `Saved in ${folder}: ${files.map(f => f.name).join(', ')}.\n\n${checked(job)}` };
     }),

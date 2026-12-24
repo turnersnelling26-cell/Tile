@@ -1,6 +1,8 @@
 // What to buy, counted from the real pieces.
 import { keptDry, liveParts } from './amounts.ts';
 import { sealantAt, sealantThrough, stripsNeeded } from './edges.ts';
+import { spacingGaps } from './spacing.ts';
+import { wetPlan } from './wet.ts';
 import { showing } from './courses.ts';
 import { endRuns, freeEnds, edgeAt, miters, outsides, sidesOf } from './sides.ts';
 import { cutFrom, inlayOf, isTile, type Job, type Layer, type Material, type Part, type Surface } from './job.ts';
@@ -10,7 +12,7 @@ import { unitArea } from './library.ts';
 import { sameFace } from './mix.ts';
 import { perSheet } from './sheets.ts';
 import { crossed, tileable } from './surface.ts';
-import { formatArea, formatLength, formatRun, SQFT_MM2, type Units } from './units.ts';
+import { formatArea, formatLength, formatRun, inches, SQFT_MM2, type Units } from './units.ts';
 import { plural as count } from './words.ts';
 import { cutPlan, toBuy, type StonePlan } from '../make/nest.ts';
 
@@ -120,8 +122,9 @@ function volumePurchase(material: Material, layers: string[], used: number, wast
 }
 
 /** What goes by area: mortar, waterproofing, and tile sold in sets. */
-function areaPurchase(material: Material, layers: string[], used: number, waste: number, have: number): Purchase {
-  const { pack, price } = material, need = used * waste, { packs, notes, enough } = packsLeft(material, pack.area ? up(need / pack.area) : null, have);
+function areaPurchase(material: Material, layers: string[], used: number, waste: number, have: number, laid?: { need: number; packs: number; note: string }): Purchase {
+  const { pack, price } = material, need = laid?.need ?? used * waste, { packs, notes, enough } = packsLeft(material, laid?.packs ?? (pack.area ? up(need / pack.area) : null), have);
+  if (laid) notes.unshift(laid.note);
   if (packs === null) notes.push(`Enter the area one ${pack.kind} covers${material.type === 'mortar' ? ' with your trowel' : material.type === 'waterproofing' ? ' with all its coats' : material.type === 'set' ? ', joints included,' : ''} to count ${plural(pack.kind)}.`);
   if (enough) return { material, layers, unit: 'area', used, need, have, packs, cost: 0, notes };
   let cost: number | null = null;
@@ -245,15 +248,17 @@ export function jobTakeoff(job: Job): JobTakeoff {
     const p = areaPurchase(m, s.layers, s.used, waste, have(m)), inside = [...sets.get(m.id) ?? []];
     return { ...p, notes: [`Holds ${names(inside.map(x => x.name))}, which are not listed apart. Check that it holds them in the numbers the pattern takes.`, ...inside.flatMap(x => [...about.get(x) ?? [], ...endNotes(x), ...stopNotes(x), ...miterNotes(x)]), ...p.notes] };
   };
+  /** A sheet membrane is counted from its strips, laps and offcuts included, instead of by area with waste. */
+  const strips = (m: Material) => { const x = m.pack.kind === 'roll' ? wetPlan(job).sheets.find(x => x.material.id === m.id) : undefined; return x && { need: x.cut, packs: x.rolls.length, note: `${count(x.strips.length, 'strip')} laid out on the waterproofing sheets, with laps of ${formatLength(inches(x.rule.lap), job.units)}. No spare is counted: ${formatRun(x.roll[0] * x.rolls.length - x.rolls.reduce((t, r) => t + r.used, 0), job.units)} is left on the ${x.rolls.length > 1 ? 'rolls' : 'roll'}.` }; };
   const items = [...sums].map(([id, s]): Purchase => {
     const m = find(id);
     const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste, have(m)) : null;
     return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units, have(m))
-      : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste, have(m)) : areaPurchase(m, s.layers, s.used, waste, have(m));
+      : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste, have(m)) : areaPurchase(m, s.layers, s.used, waste, have(m), m.type === 'waterproofing' ? strips(m) : undefined);
   }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
   items.sort((a, b) => rank(a) - rank(b));
-  const gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : [])];
+  const gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : []), ...spacingGaps(job)];
   const parts = liveParts(job).map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) })), all = [...items, ...parts];
   return { items, parts, failed, gaps, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
 }

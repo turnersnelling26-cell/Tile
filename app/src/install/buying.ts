@@ -4,7 +4,7 @@ import { amountOf, jobTakeoff } from '../core/takeoff.ts';
 import { KIND_WORDS, madeBy, money, perWords, plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
 
-export const LEFT_OUT = 'Not counted, unless added by the piece: backer rod, primer, wall board and what holds it, drains, corners, spacers and tools. Tax, delivery and labor are never in this list.';
+export const LEFT_OUT = 'Not counted, unless added by the piece: backer rod, primer, wall board and what holds it, drains, corners, spacers, leveling clips and tools. Tax, delivery and labor are never in this list.';
 
 /** The table of the list, to put in a page. */
 export function buyingTable(job: Job, notes = false): string {

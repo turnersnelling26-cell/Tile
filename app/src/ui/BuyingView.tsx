@@ -5,6 +5,8 @@ import { buyingCsv, LEFT_OUT } from '../install/buying.ts';
 import { buyingHtml } from '../install/package.ts';
 import { standing } from '../core/library.ts';
 import { madeBy, money, perWords, plural } from '../core/words.ts';
+import { spacingGaps } from '../core/spacing.ts';
+import { SpacingPart } from './SpacingPart.tsx';
 import { MoneyInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
@@ -13,6 +15,7 @@ import { print } from './print.ts';
 export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
   const { items, parts, total, unpriced, failed, gaps } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units]);
   if (!items.length && !failed.length && !parts.length) return <p className="empty">Lay some tile first. This list is counted from it.</p>;
+  const loose = spacingGaps(job);
   const put = (material: string, count: number) => onEdit({ onHand: [...job.onHand.filter(x => x.material !== material), ...count ? [{ material, count }] : []] });
   const change = (p: Part, patch: Partial<Part>) => onEdit({ parts: job.parts.map(x => x.id === p.id ? { ...x, ...patch } : x) });
   return <div className="buying">
@@ -20,7 +23,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
     <div className="actions"><button onClick={() => print(buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' })))}>Print the list</button>
       <button onClick={() => download(buyingCsv(job), `${newId(job.name, [])}-buying-list.csv`, 'text/csv')}>Save for a spreadsheet (CSV)</button></div>
     {failed.length > 0 && <p className="problem">Not counted, because {failed.length === 1 ? 'it has' : 'they have'} a problem to fix first: {failed.join(', ')}.</p>}
-    {gaps.map(g => <p key={g} className="caution">{g} Choose it under Setting.</p>)}
+    {gaps.map(g => <p key={g} className="caution">{g} {loose.includes(g) ? 'Choose other clips below, or change the joint.' : 'Choose it under Setting.'}</p>)}
     <table>
       <thead><tr><th>Material</th><th>Used</th><th>With {job.rules.wastePercent}% waste</th><th>On hand</th><th>Buy</th><th>Price</th><th>Cost</th></tr></thead>
       <tbody>{items.map(p => {
@@ -37,6 +40,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
         <td className="have"><MoneyInput label={`Price: ${p.name}`} currency={job.currency} value={p.price} onChange={price => change(p, { price })} /><small>per {p.unit}</small></td><td>{cost !== null && money(cost, job.currency)}</td></tr>)}</tbody>
       <tfoot><tr><th colSpan={6}>{unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}</th><td><b>{money(total, job.currency)}</b></td></tr></tfoot>
     </table>
+    <SpacingPart job={job} onEdit={onEdit} />
     <Row label="Currency sign"><TextInput label="Currency" value={job.currency} onChange={c => { if (/^\S{1,4}$/.test(c)) onEdit({ currency: c }); }} /></Row>
     <p className="hint">{LEFT_OUT}</p>
     <p className="hint">Every cut tile is counted whole. Waste is added once per material, so this can be a tile or two under the surfaces added together. Grout and sealant are for joints filled to the back of the tile. Mortar is for the tile and its joints; waterproofing for the surface, without overlaps or what goes up the next one.</p>

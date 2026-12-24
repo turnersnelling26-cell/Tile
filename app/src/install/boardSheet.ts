@@ -12,19 +12,19 @@ export const boardsOf = (job: Job): BoardPlan[] => boardPlans(job, workGroups(jo
 const all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
 /** To the nearest 1/16 in or mm, without its unit: nobody cuts board closer. */
 const say = (mm: number, job: Job) => formatCut(mm, job.units, false);
-const span = (from: string[]) => from.length > 2 && from.every((l, i) => !i || +l.slice(1) === +from[i - 1].slice(1) + 1) ? `${from[0]} to ${from.at(-1)}` : from.join(', ');
+export const span = (from: string[]) => from.length > 2 && from.every((l, i) => !i || +l.slice(1) === +from[i - 1].slice(1) + 1) ? `${from[0]} to ${from.at(-1)}` : from.join(', ');
 
 /** Small faces, such as the sides of a niche, are one plain piece each: the list says all there is to say. */
 export const isDrawn = (x: BoardSurface): boolean => { const b = bounds([x.surface.outline]); return x.pieces.length > 1 || x.pieces.some(p => p.cutOuts.length) || Math.min(b.x1 - b.x0, b.y1 - b.y0) >= inches(24); };
 
 /** Where there is most room for the words on a piece, as a box round that place. */
-function roomIn(shape: Poly, box: Box): Box {
+export function roomIn(shape: Poly, box: Box): Box {
   if (!shape.holes.length && shape.outer.length === 4) return box;
   const { at: [x, y], room } = labelPoint(shape), half = Math.min(x - box.x0, box.x1 - x), up = Math.min(y - box.y0, box.y1 - y), wide = half >= up;
   return { x0: x - (wide ? Math.min(half, room * 2) : room), x1: x + (wide ? Math.min(half, room * 2) : room), y0: y - (wide ? room : Math.min(up, room * 2)), y1: y + (wide ? room : Math.min(up, room * 2)) };
 }
 /** The label of a piece and its size, as large as it fits. */
-function named(p: { label: string; size: Point }, b: Box, k: number, job: Job, most = 4): string {
+export function named(p: { label: string; size: Point }, b: Box, k: number, job: Job, most = 4): string {
   const wide = (b.x1 - b.x0) / k, high = (b.y1 - b.y0) / k, words = `${say(p.size[0], job)} × ${say(p.size[1], job)}`, up = wide < 16 && high > wide * 1.4, [along, across] = up ? [high, wide] : [wide, high];
   const big = Math.min(most, across * 0.4, along / (0.75 * p.label.length)), little = Math.min(2.8, big * 0.75, across * 0.28, along / (0.56 * words.length)), [x, y] = [(b.x0 + b.x1) / 2, -(b.y0 + b.y1) / 2], two = little >= 1.3;
   return `<g transform="translate(${n(x)} ${n(y)})${up ? ' rotate(-90)' : ''}" text-anchor="middle" stroke="#fff" stroke-width="${n(0.7 * k)}" stroke-linejoin="round" paint-order="stroke"><text y="${n((two ? 0 : 0.35 * big) * k)}" font-size="${n(big * k)}" font-weight="700">${p.label}</text>${two ? `<text y="${n((little * 1.25) * k)}" font-size="${n(little * k)}">${e(words)}</text>` : ''}</g>`;

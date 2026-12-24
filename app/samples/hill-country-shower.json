@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 28,
+  "schemaVersion": 29,
   "id": "sample-hill-country-shower",
   "name": "Sample: Hill Country shower",
   "client": "",
@@ -90,7 +90,7 @@
           "side": 0,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -101,7 +101,7 @@
           "side": 1,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -112,7 +112,7 @@
           "side": 2,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -123,18 +123,7 @@
           "side": 3,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
-          ],
-          "free": false,
-          "against": false,
-          "laps": null
-        },
-        {
-          "opening": "drain",
-          "side": 0,
-          "sealant": null,
-          "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -208,7 +197,7 @@
           "side": 1,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -219,7 +208,7 @@
           "side": 3,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -917,7 +906,7 @@
           "side": 0,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -928,7 +917,7 @@
           "side": 1,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1004,7 +993,7 @@
           "side": 1,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1015,7 +1004,7 @@
           "side": 2,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1266,7 +1255,7 @@
           "side": 0,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1277,7 +1266,7 @@
           "side": 1,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1288,7 +1277,7 @@
           "side": 2,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1299,7 +1288,7 @@
           "side": 3,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1349,7 +1338,7 @@
           "side": 1,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1360,7 +1349,7 @@
           "side": 3,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1430,7 +1419,7 @@
           "side": 1,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -1441,7 +1430,7 @@
           "side": 3,
           "sealant": "custom-building-products-ccsc380",
           "strips": [
-            "schluter-keba-100-125-10m"
+            "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
@@ -2302,13 +2291,13 @@
       "product": "schluter-kerdi"
     },
     {
-      "id": "schluter-keba-100-125-10m",
-      "name": "KERDI-BAND, 5 in x 33 ft",
+      "id": "schluter-keba-100-125-5m",
+      "name": "KERDI-BAND, 5 in x 16 ft 5 in",
       "maker": "Schluter",
       "type": "strip",
       "shape": "none",
       "size": [
-        10000,
+        5000,
         125
       ],
       "point": 0,
@@ -2346,7 +2335,7 @@
         "litres": null
       },
       "price": null,
-      "sku": "KEBA 100/125/10M",
+      "sku": "KEBA 100/125/5M",
       "product": "schluter-kerdi-band"
     },
     {
@@ -3001,25 +2990,26 @@
       }
     },
     {
-      "id": "seam-band-keba-100-125-10m",
-      "name": "KERDI-BAND, 5 in x 33 ft",
+      "id": "seam-band-keba-100-125",
+      "name": "KERDI-BAND, 5 in x 98 ft 5 in",
       "maker": "Schluter",
-      "sku": "KEBA 100/125/10M",
+      "sku": "KEBA 100/125",
       "product": "schluter-kerdi-band",
-      "count": 1,
+      "count": 2,
       "unit": "roll",
-      "note": "Seams between boards",
+      "note": "Seams, rows of screws and outside edges",
       "price": null,
       "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
       "verified": false,
       "role": "seam-band",
       "counts": {
-        "by": "board-seams",
+        "by": "band-seams",
         "on": [
+          "pan",
           "wet-walls",
           "niches"
         ],
-        "per": 10000,
+        "per": 30000,
         "step": [
           0,
           0

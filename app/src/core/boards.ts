@@ -250,6 +250,20 @@ function relinked(plan: Omit<BoardPlan, 'part'>, here: Surface[]): Omit<BoardPla
   return { ...plan, surfaces: plan.surfaces.map((x, i) => ({ ...x, surface: here[i], pieces: x.pieces.map(p => now.get(p)!) })), pieces: plan.pieces.map(p => now.get(p)!), sheets: plan.sheets.map(s => ({ ...s, pieces: s.pieces.map(p => ({ ...p, piece: now.get(p.piece)! })) })) };
 }
 
+/** Upright rows of screws that no seam and no inside corner covers: where screws have to be sealed too, a band goes over each. Rows of boards above each other are one. */
+export function screwRows(work: Work, x: Pick<BoardSurface, 'surface' | 'pieces' | 'seams'>): Seam[] {
+  const b = bounds([x.surface.outline]), met = (at: number) => work.all.some(m => m.corner === 'inside' && [m.one, m.other].some(q => q.surface === x.surface && !q.opening && Math.abs(q.a[0] - q.b[0]) < 50 && Math.abs((q.a[0] + q.b[0]) / 2 - at) < 30)), rows: Seam[] = [];
+  const seamAt = (u: number, y0: number, y1: number) => x.seams.some(s => Math.abs(s.a[0] - s.b[0]) < 1 && Math.abs(s.a[0] - u) < 30 && Math.min(s.a[1], s.b[1]) < y1 - 1 && Math.max(s.a[1], s.b[1]) > y0 + 1);
+  for (const p of x.pieces) for (const [u, on] of Map.groupBy(p.screws, q => +q[0].toFixed(1))) {
+    const ys = on.map(q => q[1]), [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+    if (seamAt(u, y0, y1) || (u < b.x0 + 30 || u > b.x1 - 30) && met(u < b.x0 + 30 ? b.x0 : b.x1)) continue;
+    rows.push({ a: [u, Math.max(p.box.y0, y0 - inches(2.5))], b: [u, Math.min(p.box.y1, y1 + inches(2.5))] });
+  }
+  rows.sort((p, q) => p.a[0] - q.a[0] || p.a[1] - q.a[1]);
+  return rows.reduce<Seam[]>((out, r) => { const last = out.at(-1); if (last && Math.abs(last.a[0] - r.a[0]) < 1 && r.a[1] - last.b[1] < inches(3)) out[out.length - 1] = { a: last.a, b: r.b }; else out.push(r); return out; }, []);
+}
+export const lengthOf = (all: Seam[]): number => all.reduce((n, x) => n + Math.hypot(x.a[0] - x.b[0], x.a[1] - x.b[1]), 0);
+
 /** Every kind of board in the job, laid out. A second kind goes on counting where the first one stopped, so that no number is there twice. */
 export function boardPlans(job: Job, work: Work): BoardPlan[] {
   let before = 0;

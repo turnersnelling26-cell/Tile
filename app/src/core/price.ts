@@ -85,12 +85,15 @@ const alike = (a: Omit<Labor, 'id'>, b: Omit<Labor, 'id'>) => a.of === b.of && a
 /** The terms of a job as the usual ones, and its rates in the place of older ones for the same work. */
 export const learn = (was: Usual, o: Offer): Usual => { const now = o.labor.filter(l => l.rate !== null).map(({ id: _, ...l }) => ({ ...l, optional: false })); return { ...noUsual(), ...Object.fromEntries((['markupPercent', 'taxPercent', 'taxOn', 'depositPercent', 'validDays', 'from', 'excludes', 'terms'] as const).map(k => [k, o[k]])), labor: [...was.labor.filter(l => !now.some(n => alike(l, n))), ...now] } as Usual; };
 
+const WATER_TEST = 'Water test of the shower floor';
 /** Lines to start from: the work that is easily forgotten, then all that the drawing counts. */
-const START: [WorkOf, string, Labor['per']?][] = [['typed', 'Tear out and haul away', 'job'], ['typed', 'Prep walls and floor', 'hour'], ['boards', 'Hang backer board'], ['waterproofing', 'Waterproofing'], ['wet-floors', 'Set shower floor tile'], ['floors', 'Set floor tile'], ['walls', 'Set wall tile'], ['tops', 'Tile benches, curbs and sills'], ['niches', 'Build and tile niches'], ['trim', 'Set trim'], ['holes', 'Holes for pipes and outlets'], ['typed', 'Protect and clean up', 'job']];
+const START: [WorkOf, string, Labor['per']?][] = [['typed', 'Tear out and haul away', 'job'], ['typed', 'Prep walls and floor', 'hour'], ['boards', 'Hang backer board'], ['waterproofing', 'Waterproofing'], ['typed', WATER_TEST, 'job'], ['wet-floors', 'Set shower floor tile'], ['floors', 'Set floor tile'], ['walls', 'Set wall tile'], ['tops', 'Tile benches, curbs and sills'], ['niches', 'Build and tile niches'], ['trim', 'Set trim'], ['holes', 'Holes for pipes and outlets'], ['typed', 'Protect and clean up', 'job']];
 /** Labor for a job that has none yet, at the usual rates where there are any. Work that is on it already stays as it is. */
 export function startLabor(job: Job, usual: Usual, work = workIn(job)): Labor[] {
   const out = [...job.offer.labor], add = (l: Omit<Labor, 'id'>) => out.push({ ...l, id: newId(l.text, out.map(x => x.id)) });
+  const pan = workGroups(job).groups.has('pan');
   for (const [of, text, per] of START) {
+    if (text === WATER_TEST && !pan) continue;
     if (of !== 'typed' && !(work[of] > 0) || out.some(l => of === 'typed' ? l.text === text : l.of === of)) continue;
     const known = usual.labor.find(l => of === 'typed' ? alike(l, { of, text } as Labor) : l.of === of && (l.per === 'piece' || l.per === usualUnit(of, job.units)));
     add(known ? { ...known } : { text, of, count: 1, per: per ?? usualUnit(of, job.units), rate: null, optional: false });

@@ -2,9 +2,10 @@
 // they have. Parts that are counted this way follow the drawing: when a wall grows, so does the number of boards on the buying list.
 import { area, bounds, type Point } from './geometry.ts';
 import type { Counts, Group, Job, Part, Surface } from './job.ts';
-import { layBoards } from './boards.ts';
+import { layBoards, lengthOf, screwRows } from './boards.ts';
 import { insideOf } from './openings.ts';
 import { roundOf } from './round.ts';
+import { countSpacing } from './spacing.ts';
 import { meetings, type Meeting } from './sides.ts';
 import { crossed, tileable, toRoom, type Vec3 } from './surface.ts';
 
@@ -13,6 +14,9 @@ export const GROUP_WORDS: Record<Group, string> = { pan: 'Shower floor', 'wet-wa
 const CURB = { wide: 230, high: 260 };
 /** mm: a hole for a pipe wider than this is taken for the opening of a mixing valve. */
 const VALVE = 65;
+
+/** Groups that get wet. */
+const WET: Group[] = ['pan', 'curb', 'wet-walls', 'niches', 'seats'];
 
 const flat = (s: Surface) => Math.abs(s.place.tiltDeg) < 45, box = (s: Surface) => { const b = bounds([s.outline]); return [b.x1 - b.x0, b.y1 - b.y0]; };
 const low = (s: Surface) => Math.min(...s.outline.map(p => toRoom(s, p)[2]));
@@ -43,49 +47,54 @@ const seamsOf = (s: Surface, [wide, long]: readonly [number, number]) => { const
 /** Rows of screws on studs this far apart, one more at the end of each. */
 const screwsIn = (s: Surface, [studs, apart]: readonly [number, number]) => { const [w, h] = box(s); return (Math.ceil(w / studs - 0.01) + 1) * (Math.ceil(h / apart - 0.01) + 1); };
 
+/** A linear drain against a wall touches it too, but the corner there is that of the floor, and counts once. */
+export const atDrain = (m: Meeting): boolean => m.one.opening?.type === 'drain' || m.other.opening?.type === 'drain';
+export type CornerSpot = { at: Vec3; kind: 'inside' | 'outside'; surfaces: Surface[] };
 /** Places where three wet surfaces meet, which take a ready corner: inside, or outside when one of them turns away there. */
-export function cornerPoints(w: Work, on: Surface[]): { inside: number; outside: number } {
+export function cornerSpots(w: Work, on: Surface[]): CornerSpot[] {
   type Spot = { at: Vec3; surfaces: Set<Surface> };
   const spots: Spot[] = [], near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 3;
   for (const s of on) for (const p of [...s.outline, ...s.openings.filter(o => o.type === 'niche').flatMap(o => o.outline)] as Point[]) { const at = toRoom(s, p), had = spots.find(x => near(x.at, at)); if (had) had.surfaces.add(s); else spots.push({ at, surfaces: new Set([s]) }); }
-  let inside = 0, outside = 0;
-  for (const { at, surfaces } of spots) {
+  return spots.flatMap(({ at, surfaces }): CornerSpot[] => {
     const here = w.all.filter(m => m.corner !== 'flat' && surfaces.has(m.one.surface) && surfaces.has(m.other.surface) && [m.one, m.other].every(x => { const [a, b] = [toRoom(x.surface, x.a), toRoom(x.surface, x.b)], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = ((at[0] - a[0]) * d[0] + (at[1] - a[1]) * d[1] + (at[2] - a[2]) * d[2]) / x.length ** 2; return t > -0.01 && t < 1.01 && Math.hypot(a[0] + d[0] * t - at[0], a[1] + d[1] * t - at[1], a[2] + d[2] * t - at[2]) < 3; }));
-    if (new Set(here.flatMap(m => [m.one.surface, m.other.surface])).size < 3) continue;
-    if (here.every(m => m.corner === 'inside')) inside++; else outside++;
-  }
-  return { inside, outside };
+    const met = [...new Set(here.flatMap(m => [m.one.surface, m.other.surface]))];
+    return met.length < 3 ? [] : [{ at, kind: here.every(m => m.corner === 'inside') ? 'inside' : 'outside', surfaces: met }];
+  });
 }
+const corners = (w: Work, on: Surface[], kind: CornerSpot['kind']) => cornerSpots(w, on).filter(x => x.kind === kind).length;
 
 /** What the drawing holds of one thing, in mm², mm, mm³ or pieces, without waste. */
-export function measure(w: Work, { by, on, step, board }: Pick<Counts, 'by' | 'on' | 'step' | 'board'>): number {
-  const here = inGroups(w, on), sum = (f: (s: Surface) => number) => here.reduce((t, s) => t + f(s), 0), corners = () => w.all.filter(m => m.corner === 'inside' && here.includes(m.one.surface) && here.includes(m.other.surface)).reduce((t, m) => t + m.length, 0);
+export function measure(w: Work, { by, on, step, board, tile }: Pick<Counts, 'by' | 'on' | 'step' | 'board' | 'tile'>): number {
+  const here = inGroups(w, on), sum = (f: (s: Surface) => number) => here.reduce((t, s) => t + f(s), 0), insides = () => w.all.filter(m => m.corner === 'inside' && !atDrain(m) && here.includes(m.one.surface) && here.includes(m.other.surface)).reduce((t, m) => t + m.length, 0);
   const pipes = (big: boolean) => here.reduce((n, s) => n + s.openings.filter(o => { const r = roundOf(o); return o.type === 'pipe' && r !== null && r.d > VALVE === big; }).length, 0);
   const laid = () => layBoards(w.job, w, { on, ...board! });
   if (by.startsWith('board') && !board) return 0;
   switch (by) {
     case 'area': return sum(s => area(tileable(s)));
     case 'seams': return sum(s => seamsOf(s, step));
-    case 'corner-lengths': return corners();
-    case 'joints': return corners() + sum(s => seamsOf(s, step));
+    case 'corner-lengths': return insides();
+    case 'joints': return insides() + sum(s => seamsOf(s, step));
     case 'screws': return sum(s => screwsIn(s, step));
     case 'bed': { // each part is flat, so its middle has its mean height
       const floor = Math.min(...here.map(low));
       return sum(s => { const b = bounds([s.outline]), mid = s.outline.length === 3 ? [0, 1].map(k => s.outline.reduce((t, p) => t + p[k], 0) / 3) as Point : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as Point; return area(tileable(s)) * (toRoom(s, mid)[2] - floor + step[0]); });
     }
-    case 'inside-corners': return cornerPoints(w, here).inside;
-    case 'outside-corners': return cornerPoints(w, here).outside;
+    case 'inside-corners': return corners(w, here, 'inside');
+    case 'outside-corners': return corners(w, here, 'outside');
     case 'pipes': return pipes(false);
     case 'valves': return pipes(true);
     case 'boards': return laid().sheets.length;
     case 'board-screws': return laid().screws;
     case 'board-seams': return laid().seamLength;
-    case 'board-joints': return laid().seamLength + corners();
+    case 'board-joints': return laid().seamLength + insides();
+    // Band over the seams and rows of screws of a board that is waterproof itself, and folded over every outside edge between wet surfaces of which one is in these groups.
+    case 'band-seams': { const wet = new Set(inGroups(w, WET)), mine = new Set(here); const plan = board && layBoards(w.job, w, { on: on.filter(g => g !== 'pan'), ...board }); return (plan ? plan.seamLength + plan.surfaces.reduce((t, x) => t + lengthOf(screwRows(w, x)), 0) : 0) + w.all.reduce((t, m) => t + (m.corner === 'outside' && wet.has(m.one.surface) && wet.has(m.other.surface) && (mine.has(m.one.surface) || mine.has(m.other.surface)) ? m.length : 0), 0); }
+    case 'clips': case 'wedges': case 'spacers': return tile ? countSpacing(w.job, by, tile) : 0;
     case 'drains': return here.reduce((n, s) => n + s.openings.filter(o => o.type === 'drain').length, 0);
   }
 }
 /** What is cut to fit needs the job's waste; what is a piece in itself does not, nor do boards, whose cuts are laid out. */
-const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'board-screws', 'board-seams', 'board-joints']);
+const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'spacers']);
 /** Whole packs of it for the drawing as it is now. */
 export function packsFor(job: Job, c: Counts, w = workGroups(job)): number {
   const n = Math.max(0, measure(w, c) * (CUT.has(c.by) ? 1 + job.rules.wastePercent / 100 : 1) - c.less);

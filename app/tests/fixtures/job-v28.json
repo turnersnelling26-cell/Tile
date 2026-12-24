@@ -1,0 +1,3533 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 28,
+  "id": "sample-hill-country-shower",
+  "name": "Sample: Hill Country shower",
+  "client": "",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/hill-country-shower.json. Sizes are made up. Check every product with its maker before ordering.",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375,
+    "flatGap": 6.35,
+    "flatGapLong": 3.175,
+    "flatNear": 1.5875
+  },
+  "surfaces": [
+    {
+      "id": "shower-floor",
+      "name": "Shower floor",
+      "type": "floor",
+      "outline": [
+        [
+          1524,
+          1067.013339
+        ],
+        [
+          0,
+          1067.013339
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1524,
+          0
+        ]
+      ],
+      "openings": [
+        {
+          "id": "drain",
+          "name": "Linear drain",
+          "type": "drain",
+          "outline": [
+            [
+              61.9125,
+              0
+            ],
+            [
+              1462.0874999999999,
+              0
+            ],
+            [
+              1462.0874999999999,
+              73.81875
+            ],
+            [
+              61.9125,
+              73.81875
+            ]
+          ]
+        }
+      ],
+      "place": {
+        "x": 1524,
+        "y": 0,
+        "z": -21.336,
+        "turnDeg": -180,
+        "tiltDeg": 1.1457628381751035
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Plywood or OSB, then SpeedSlope Rapid Setting Sloping Mortar, then KERDI",
+      "waterproofing": "schluter-kerdi-200-5m",
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": "drain",
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-back-wall",
+      "name": "Shower back wall",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1524,
+          0
+        ],
+        [
+          1524,
+          2459.736
+        ],
+        [
+          0,
+          2459.736
+        ]
+      ],
+      "openings": [
+        {
+          "id": "niche",
+          "name": "Niche 1",
+          "type": "niche",
+          "outline": [
+            [
+              762,
+              1189.736
+            ],
+            [
+              1371.6,
+              1189.736
+            ],
+            [
+              1371.6,
+              1519.9360000000001
+            ],
+            [
+              762,
+              1519.9360000000001
+            ]
+          ]
+        }
+      ],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": -21.336,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": "niche",
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-abgb"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": "niche",
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-abgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": "niche",
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-abgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-left-wall",
+      "name": "Shower left wall",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          125.476
+        ],
+        [
+          127,
+          122.936
+        ],
+        [
+          127,
+          21.336
+        ],
+        [
+          1193.8,
+          0
+        ],
+        [
+          1193.8,
+          2459.736
+        ],
+        [
+          0,
+          2459.736
+        ]
+      ],
+      "openings": [
+        {
+          "id": "for-shower-valve",
+          "name": "Shower valve trim",
+          "type": "pipe",
+          "outline": [
+            [
+              647.7,
+              1215.136
+            ],
+            [
+              647.2654,
+              1221.7667
+            ],
+            [
+              645.969,
+              1228.284
+            ],
+            [
+              643.8331,
+              1234.5763
+            ],
+            [
+              640.8941,
+              1240.536
+            ],
+            [
+              637.2023,
+              1246.0611
+            ],
+            [
+              632.821,
+              1251.057
+            ],
+            [
+              627.8251,
+              1255.4383
+            ],
+            [
+              622.3,
+              1259.1301
+            ],
+            [
+              616.3403,
+              1262.0691
+            ],
+            [
+              610.048,
+              1264.205
+            ],
+            [
+              603.5307,
+              1265.5014
+            ],
+            [
+              596.9,
+              1265.936
+            ],
+            [
+              590.2693,
+              1265.5014
+            ],
+            [
+              583.752,
+              1264.205
+            ],
+            [
+              577.4597,
+              1262.0691
+            ],
+            [
+              571.5,
+              1259.1301
+            ],
+            [
+              565.9749,
+              1255.4383
+            ],
+            [
+              560.979,
+              1251.057
+            ],
+            [
+              556.5977,
+              1246.0611
+            ],
+            [
+              552.9059,
+              1240.536
+            ],
+            [
+              549.9669,
+              1234.5763
+            ],
+            [
+              547.831,
+              1228.284
+            ],
+            [
+              546.5346,
+              1221.7667
+            ],
+            [
+              546.1,
+              1215.136
+            ],
+            [
+              546.5346,
+              1208.5053
+            ],
+            [
+              547.831,
+              1201.988
+            ],
+            [
+              549.9669,
+              1195.6957
+            ],
+            [
+              552.9059,
+              1189.736
+            ],
+            [
+              556.5977,
+              1184.2109
+            ],
+            [
+              560.979,
+              1179.215
+            ],
+            [
+              565.9749,
+              1174.8337
+            ],
+            [
+              571.5,
+              1171.1419
+            ],
+            [
+              577.4597,
+              1168.2029
+            ],
+            [
+              583.752,
+              1166.067
+            ],
+            [
+              590.2693,
+              1164.7706
+            ],
+            [
+              596.9,
+              1164.336
+            ],
+            [
+              603.5307,
+              1164.7706
+            ],
+            [
+              610.048,
+              1166.067
+            ],
+            [
+              616.3403,
+              1168.2029
+            ],
+            [
+              622.3,
+              1171.1419
+            ],
+            [
+              627.8251,
+              1174.8337
+            ],
+            [
+              632.821,
+              1179.215
+            ],
+            [
+              637.2023,
+              1184.2109
+            ],
+            [
+              640.8941,
+              1189.736
+            ],
+            [
+              643.8331,
+              1195.6957
+            ],
+            [
+              645.969,
+              1201.988
+            ],
+            [
+              647.2654,
+              1208.5053
+            ]
+          ]
+        },
+        {
+          "id": "for-shower-head",
+          "name": "Shower head",
+          "type": "pipe",
+          "outline": [
+            [
+              612.775,
+              2053.336
+            ],
+            [
+              612.6392,
+              2055.4081
+            ],
+            [
+              612.2341,
+              2057.4448
+            ],
+            [
+              611.5666,
+              2059.4111
+            ],
+            [
+              610.6482,
+              2061.2735
+            ],
+            [
+              609.4945,
+              2063.0001
+            ],
+            [
+              608.1253,
+              2064.5613
+            ],
+            [
+              606.5641,
+              2065.9305
+            ],
+            [
+              604.8375,
+              2067.0842
+            ],
+            [
+              602.9751,
+              2068.0026
+            ],
+            [
+              601.0088,
+              2068.6701
+            ],
+            [
+              598.9721,
+              2069.0752
+            ],
+            [
+              596.9,
+              2069.211
+            ],
+            [
+              594.8279,
+              2069.0752
+            ],
+            [
+              592.7912,
+              2068.6701
+            ],
+            [
+              590.8249,
+              2068.0026
+            ],
+            [
+              588.9625,
+              2067.0842
+            ],
+            [
+              587.2359,
+              2065.9305
+            ],
+            [
+              585.6747,
+              2064.5613
+            ],
+            [
+              584.3055,
+              2063.0001
+            ],
+            [
+              583.1518,
+              2061.2735
+            ],
+            [
+              582.2334,
+              2059.4111
+            ],
+            [
+              581.5659,
+              2057.4448
+            ],
+            [
+              581.1608,
+              2055.4081
+            ],
+            [
+              581.025,
+              2053.336
+            ],
+            [
+              581.1608,
+              2051.2639
+            ],
+            [
+              581.5659,
+              2049.2272
+            ],
+            [
+              582.2334,
+              2047.2609
+            ],
+            [
+              583.1518,
+              2045.3985
+            ],
+            [
+              584.3055,
+              2043.6719
+            ],
+            [
+              585.6747,
+              2042.1107
+            ],
+            [
+              587.2359,
+              2040.7415
+            ],
+            [
+              588.9625,
+              2039.5878
+            ],
+            [
+              590.8249,
+              2038.6694
+            ],
+            [
+              592.7912,
+              2038.0019
+            ],
+            [
+              594.8279,
+              2037.5968
+            ],
+            [
+              596.9,
+              2037.461
+            ],
+            [
+              598.9721,
+              2037.5968
+            ],
+            [
+              601.0088,
+              2038.0019
+            ],
+            [
+              602.9751,
+              2038.6694
+            ],
+            [
+              604.8375,
+              2039.5878
+            ],
+            [
+              606.5641,
+              2040.7415
+            ],
+            [
+              608.1253,
+              2042.1107
+            ],
+            [
+              609.4945,
+              2043.6719
+            ],
+            [
+              610.6482,
+              2045.3985
+            ],
+            [
+              611.5666,
+              2047.2609
+            ],
+            [
+              612.2341,
+              2049.2272
+            ],
+            [
+              612.6392,
+              2051.2639
+            ]
+          ]
+        },
+        {
+          "id": "for-hand-shower-on-a-bar",
+          "name": "Hand shower",
+          "type": "pipe",
+          "outline": [
+            [
+              307.975,
+              1138.936
+            ],
+            [
+              307.8392,
+              1141.0081
+            ],
+            [
+              307.4341,
+              1143.0448
+            ],
+            [
+              306.7666,
+              1145.0111
+            ],
+            [
+              305.8482,
+              1146.8735
+            ],
+            [
+              304.6945,
+              1148.6001
+            ],
+            [
+              303.3253,
+              1150.1613
+            ],
+            [
+              301.7641,
+              1151.5305
+            ],
+            [
+              300.0375,
+              1152.6842
+            ],
+            [
+              298.1751,
+              1153.6026
+            ],
+            [
+              296.2088,
+              1154.2701
+            ],
+            [
+              294.1721,
+              1154.6752
+            ],
+            [
+              292.1,
+              1154.811
+            ],
+            [
+              290.0279,
+              1154.6752
+            ],
+            [
+              287.9912,
+              1154.2701
+            ],
+            [
+              286.0249,
+              1153.6026
+            ],
+            [
+              284.1625,
+              1152.6842
+            ],
+            [
+              282.4359,
+              1151.5305
+            ],
+            [
+              280.8747,
+              1150.1613
+            ],
+            [
+              279.5055,
+              1148.6001
+            ],
+            [
+              278.3518,
+              1146.8735
+            ],
+            [
+              277.4334,
+              1145.0111
+            ],
+            [
+              276.7659,
+              1143.0448
+            ],
+            [
+              276.3608,
+              1141.0081
+            ],
+            [
+              276.225,
+              1138.936
+            ],
+            [
+              276.3608,
+              1136.8639
+            ],
+            [
+              276.7659,
+              1134.8272
+            ],
+            [
+              277.4334,
+              1132.8609
+            ],
+            [
+              278.3518,
+              1130.9985
+            ],
+            [
+              279.5055,
+              1129.2719
+            ],
+            [
+              280.8747,
+              1127.7107
+            ],
+            [
+              282.4359,
+              1126.3415
+            ],
+            [
+              284.1625,
+              1125.1878
+            ],
+            [
+              286.0249,
+              1124.2694
+            ],
+            [
+              287.9912,
+              1123.6019
+            ],
+            [
+              290.0279,
+              1123.1968
+            ],
+            [
+              292.1,
+              1123.061
+            ],
+            [
+              294.1721,
+              1123.1968
+            ],
+            [
+              296.2088,
+              1123.6019
+            ],
+            [
+              298.1751,
+              1124.2694
+            ],
+            [
+              300.0375,
+              1125.1878
+            ],
+            [
+              301.7641,
+              1126.3415
+            ],
+            [
+              303.3253,
+              1127.7107
+            ],
+            [
+              304.6945,
+              1129.2719
+            ],
+            [
+              305.8482,
+              1130.9985
+            ],
+            [
+              306.7666,
+              1132.8609
+            ],
+            [
+              307.4341,
+              1134.8272
+            ],
+            [
+              307.8392,
+              1136.8639
+            ]
+          ]
+        }
+      ],
+      "place": {
+        "x": 0,
+        "y": -1193.8,
+        "z": -21.336,
+        "turnDeg": 90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-right-wall",
+      "name": "Shower right wall",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1066.8,
+          21.336
+        ],
+        [
+          1066.8,
+          122.936
+        ],
+        [
+          1193.8,
+          125.476
+        ],
+        [
+          1193.8,
+          2459.736
+        ],
+        [
+          0,
+          2459.736
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1524,
+        "y": 0,
+        "z": -21.336,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 5,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-curb-inside",
+      "name": "Shower curb, inside",
+      "type": "other",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1524,
+          0
+        ],
+        [
+          1524,
+          101.6
+        ],
+        [
+          0,
+          101.6
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1524,
+        "y": -1066.8,
+        "z": 0,
+        "turnDeg": -180,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD-SC",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-curb-top",
+      "name": "Shower curb, top",
+      "type": "other",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1524,
+          0
+        ],
+        [
+          1524,
+          127.025397
+        ],
+        [
+          0,
+          127.025397
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1524,
+        "y": -1066.8,
+        "z": 101.6,
+        "turnDeg": -180,
+        "tiltDeg": 1.1457628381751035
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD-SC",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-abgb"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-abgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-curb-outside",
+      "name": "Shower curb, outside",
+      "type": "other",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1524,
+          0
+        ],
+        [
+          1524,
+          104.14
+        ],
+        [
+          0,
+          104.14
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": -1193.8,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD-SC",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-back",
+      "name": "Shower niche, back",
+      "type": "other",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          609.6,
+          0
+        ],
+        [
+          609.6,
+          328.422
+        ],
+        [
+          0,
+          328.422
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 762,
+        "y": 88.9,
+        "z": 1170.178,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-sill",
+      "name": "Shower niche, sill",
+      "type": "other",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          609.6,
+          0
+        ],
+        [
+          609.6,
+          88.917778
+        ],
+        [
+          0,
+          88.917778
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 762,
+        "y": 0,
+        "z": 1168.4,
+        "turnDeg": 0,
+        "tiltDeg": 1.1457628381751035
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-abgb"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-top",
+      "name": "Shower niche, top",
+      "type": "other",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          609.6,
+          0
+        ],
+        [
+          609.6,
+          88.9
+        ],
+        [
+          0,
+          88.9
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 762,
+        "y": 88.9,
+        "z": 1498.6,
+        "turnDeg": 0,
+        "tiltDeg": 180
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [
+            "schluter-keba-100-125-10m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-left",
+      "name": "Shower niche, left",
+      "type": "other",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          88.9,
+          1.778
+        ],
+        [
+          88.9,
+          330.2
+        ],
+        [
+          0,
+          330.2
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 762,
+        "y": 0,
+        "z": 1168.4,
+        "turnDeg": 90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "shower-niche-right",
+      "name": "Shower niche, right",
+      "type": "other",
+      "outline": [
+        [
+          0,
+          1.778
+        ],
+        [
+          88.9,
+          0
+        ],
+        [
+          88.9,
+          330.2
+        ],
+        [
+          0,
+          330.2
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 1371.6,
+        "y": 88.9,
+        "z": 1168.4,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": true,
+      "outdoors": false,
+      "substrate": "Bare studs, then KERDI-BOARD",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        152.4,
+        76.2
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        203.2,
+        50.8
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [
+        50.8,
+        50.8
+      ],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        50.8,
+        25.4
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Charcoal grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#3f4042",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "anatolia-4500-0040-0",
+      "name": "Antico, travertine-look porcelain, Ivory, 12 x 24",
+      "maker": "Anatolia",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        600,
+        300
+      ],
+      "point": 0,
+      "thickness": 8.4,
+      "color": "#e3d2b8",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 45,
+        "spacing": 40,
+        "color": "#bfa57e"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "unknown",
+      "dcof": 0.5,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Anatolia Antico brochure (September 2021), page 11, https://images.salsify.com/image/upload/s--oFKodW1g--/ajezx9x9gfjnwygqvpqb.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "box",
+        "pieces": 8,
+        "area": 1486448.64,
+        "litres": null
+      },
+      "price": null,
+      "sku": "4500-0040-0",
+      "product": "anatolia-antico"
+    },
+    {
+      "id": "daltile-d617-2-hexagon",
+      "name": "Keystones, 2 in hexagon mosaic, Arctic White",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [
+        50.8,
+        50.8
+      ],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#dfdfda",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": 0.55,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Keystones sales sheet (10/24), page 10, https://digitalassets.daltile.com/content/dam/Daltile/website/resources/products/sales-sheets/keystones/DAL_Keystones_SS.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": 2251969.6896,
+        "litres": null
+      },
+      "price": null,
+      "sku": "D617 2\" Hexagon",
+      "product": "daltile-keystones-hex",
+      "showerFloor": "yes"
+    },
+    {
+      "id": "daltile-d161-2-hexagon",
+      "name": "Keystones, 2 in hexagon mosaic, Urban Putty",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [
+        50.8,
+        50.8
+      ],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#afa48c",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": 0.55,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Keystones sales sheet (10/24), page 10, https://digitalassets.daltile.com/content/dam/Daltile/website/resources/products/sales-sheets/keystones/DAL_Keystones_SS.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": 2251969.6896,
+        "litres": null
+      },
+      "price": null,
+      "sku": "D161 2\" Hexagon",
+      "product": "daltile-keystones-hex",
+      "showerFloor": "yes"
+    },
+    {
+      "id": "schluter-j-100-abgb",
+      "name": "JOLLY, anodized aluminum, Brushed antique bronze anodized aluminum, 3/8 in",
+      "maker": "Schluter",
+      "type": "strip",
+      "shape": "none",
+      "size": [
+        2500,
+        3.571875
+      ],
+      "point": 0,
+      "thickness": 10,
+      "color": "#5a4a3e",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 24, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "piece",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "sku": "J 100 ABGB",
+      "product": "schluter-jolly-anodized"
+    },
+    {
+      "id": "custom-building-products-pg38017t",
+      "name": "Prism Ultimate Performance Grout, #380 Haystack",
+      "maker": "Custom Building Products",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#b79a7d",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Prism Ultimate Performance Grout, TDS-128 (January 9, 2026), page 2, https://www.custombuildingproducts.com/wp-content/uploads/Prism%C2%AE-Ultimate-Performance-Grout-1-9-26-1.pdf, read 2026-12-24. One box fills 6.3 litres of joint, worked out from its coverage table",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": 6.3
+      },
+      "price": null,
+      "sku": "PG38017T",
+      "product": "custom-prism",
+      "joints": [
+        1.5875,
+        12.7
+      ]
+    },
+    {
+      "id": "schluter-kerdi-200-5m",
+      "name": "KERDI, 1 m wide roll, 54 sq ft",
+      "maker": "Schluter",
+      "type": "waterproofing",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0.2032,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 108, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "roll",
+        "pieces": null,
+        "area": 5016764.16,
+        "litres": null
+      },
+      "price": null,
+      "sku": "KERDI 200/5M",
+      "product": "schluter-kerdi"
+    },
+    {
+      "id": "schluter-keba-100-125-10m",
+      "name": "KERDI-BAND, 5 in x 33 ft",
+      "maker": "Schluter",
+      "type": "strip",
+      "shape": "none",
+      "size": [
+        10000,
+        125
+      ],
+      "point": 0,
+      "thickness": 0.1016,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "roll",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "sku": "KEBA 100/125/10M",
+      "product": "schluter-kerdi-band"
+    },
+    {
+      "id": "schluter-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 2787091.2,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/2 x 1/2 in trowel, tile over DITRA or DITRA-HEAT"
+    },
+    {
+      "id": "schluter-seta50g-2",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5574182.4,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/4 x 1/4 in trowel, tile over DITRA or DITRA-HEAT"
+    },
+    {
+      "id": "custom-building-products-ccsc380",
+      "name": "Commercial 100% Silicone Sealant, #380 Haystack",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#b79a7d",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC380",
+      "product": "custom-silicone"
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "shower-back-wall-tile",
+      "name": "Field tile",
+      "surface": "shower-back-wall",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        763.5875,
+        1079.868
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-left-wall-tile",
+      "name": "Field tile",
+      "surface": "shower-left-wall",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        598.4875,
+        1079.868
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-right-wall-tile",
+      "name": "Field tile",
+      "surface": "shower-right-wall",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        296.9,
+        1079.868
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-curb-inside-tile",
+      "name": "Field tile",
+      "surface": "shower-curb-inside",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        462,
+        -154.168
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-curb-outside-tile",
+      "name": "Field tile",
+      "surface": "shower-curb-outside",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        462,
+        -97.93
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-curb-top-tile",
+      "name": "Field tile",
+      "surface": "shower-curb-top",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        462,
+        -86.487301
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-sill-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-sill",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        4.8,
+        -105.541111
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-top-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-top",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        4.8,
+        -105.55
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-left-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-left",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        -255.55,
+        193.307
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-right-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-right",
+      "region": null,
+      "material": "anatolia-4500-0040-0",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.33
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        -255.55,
+        193.307
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-floor-tile",
+      "name": "Field tile",
+      "surface": "shower-floor",
+      "region": null,
+      "material": "daltile-d617-2-hexagon",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g-2",
+      "bed": 3.175,
+      "pattern": {
+        "type": "hexagon"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        829.46875,
+        547.00042
+      ],
+      "rotationDeg": 0,
+      "mix": {
+        "type": "flowers",
+        "material": "daltile-d161-2-hexagon",
+        "middle": null,
+        "apart": 4
+      },
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "shower-niche-back-tile",
+      "name": "Field tile",
+      "surface": "shower-niche-back",
+      "region": null,
+      "material": "daltile-d617-2-hexagon",
+      "grout": "custom-building-products-pg38017t",
+      "mortar": "schluter-seta50g-2",
+      "bed": 3.175,
+      "pattern": {
+        "type": "hexagon"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "rotationDeg": 0,
+      "mix": {
+        "type": "flowers",
+        "material": "daltile-d161-2-hexagon",
+        "middle": null,
+        "apart": 4
+      },
+      "soldAs": null,
+      "swaps": []
+    }
+  ],
+  "stock": [],
+  "onHand": [],
+  "parts": [
+    {
+      "id": "bed-speedslope-rapid-setting-sloping-mortar",
+      "name": "SpeedSlope Rapid Setting Sloping Mortar, 50 lb bag",
+      "maker": "Custom Building Products",
+      "sku": "",
+      "product": "custom-speedslope",
+      "count": 7,
+      "unit": "bag",
+      "note": "Shower floor",
+      "price": null,
+      "source": "Custom SpeedSlope Rapid Setting Sloping Mortar, TDS-311 (March 12, 2026), page 1, https://www.custombuildingproducts.com/product-pdf?id=643, read 2026-12-24",
+      "verified": false,
+      "role": "bed",
+      "counts": {
+        "by": "bed",
+        "on": [
+          "pan"
+        ],
+        "per": 11798686.080000002,
+        "step": [
+          31.75,
+          0
+        ],
+        "less": 0
+      }
+    },
+    {
+      "id": "drain-kl1v-60-e-140",
+      "name": "KERDI-LINE channel body, center outlet, 55-1/8 in long (57-1/8 in overall)",
+      "maker": "Schluter",
+      "sku": "KL1V 60 E 140",
+      "product": "schluter-kerdi-line-center",
+      "count": 1,
+      "unit": "piece",
+      "note": "At the low side of the shower floor",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 143, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "drain",
+      "counts": {
+        "by": "drains",
+        "on": [
+          "pan"
+        ],
+        "per": 1,
+        "step": [
+          0,
+          0
+        ],
+        "less": 0
+      }
+    },
+    {
+      "id": "grate-kl1ar-19-eb-140",
+      "name": "KERDI-LINE SOLID grate, 3/4 in frame, Brushed stainless steel, 55-1/8 in",
+      "maker": "Schluter",
+      "sku": "KL1AR 19 EB 140",
+      "product": "schluter-kerdi-line-solid-19",
+      "count": 1,
+      "unit": "piece",
+      "note": "Shower floor",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 144, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "grate",
+      "counts": {
+        "by": "drains",
+        "on": [
+          "pan"
+        ],
+        "per": 1,
+        "step": [
+          0,
+          0
+        ],
+        "less": 0
+      }
+    },
+    {
+      "id": "curb-kbsc-115-150-1524",
+      "name": "KERDI-BOARD-SC, 60 in long, 4-1/2 in wide, 6 in high",
+      "maker": "Schluter",
+      "sku": "KBSC 115 150 1524",
+      "product": "schluter-kerdi-board-sc",
+      "count": 1,
+      "unit": "piece",
+      "note": "Entrance",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 100, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "curb",
+      "dry": [
+        "curb"
+      ]
+    },
+    {
+      "id": "wall-board-kb-12-1220-2440",
+      "name": "KERDI-BOARD, 1/2 in thick, 48 x 96 in",
+      "maker": "Schluter",
+      "sku": "KB 12 1220 2440",
+      "product": "schluter-kerdi-board",
+      "count": 4,
+      "unit": "piece",
+      "note": "On the studs, cut as on the board sheets",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 98, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "wall-board",
+      "counts": {
+        "by": "boards",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 1,
+        "step": [
+          0,
+          0
+        ],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [
+            2438.4,
+            1219.2
+          ]
+        }
+      },
+      "dry": [
+        "wet-walls",
+        "niches"
+      ]
+    },
+    {
+      "id": "wall-screws-kb-zs-35-gt-32-z-100",
+      "name": "KERDI-BOARD-ZT/-ZS washer and screw set, 100 screws and 100 washers",
+      "maker": "Schluter",
+      "sku": "KB ZS 35 GT 32 Z 100",
+      "product": "schluter-kerdi-board-zt-zs",
+      "count": 2,
+      "unit": "box",
+      "note": "Every 12 in",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 103, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "wall-screws",
+      "counts": {
+        "by": "board-screws",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 100,
+        "step": [
+          0,
+          0
+        ],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [
+            2438.4,
+            1219.2
+          ]
+        }
+      }
+    },
+    {
+      "id": "seam-band-keba-100-125-10m",
+      "name": "KERDI-BAND, 5 in x 33 ft",
+      "maker": "Schluter",
+      "sku": "KEBA 100/125/10M",
+      "product": "schluter-kerdi-band",
+      "count": 1,
+      "unit": "roll",
+      "note": "Seams between boards",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "seam-band",
+      "counts": {
+        "by": "board-seams",
+        "on": [
+          "wet-walls",
+          "niches"
+        ],
+        "per": 10000,
+        "step": [
+          0,
+          0
+        ],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [
+            2438.4,
+            1219.2
+          ]
+        }
+      }
+    },
+    {
+      "id": "membrane-mortar-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "count": 1,
+      "unit": "bag",
+      "note": "KERDI-TROWEL 1/8 x 1/8 in, KERDI to wall or floor",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "membrane-mortar",
+      "counts": {
+        "by": "area",
+        "on": [
+          "pan"
+        ],
+        "per": 18580608,
+        "step": [
+          0,
+          0
+        ],
+        "less": 0
+      }
+    },
+    {
+      "id": "inside-corners-kereck-fi-2",
+      "name": "KERDI-KERECK-F, 90 degree inside corners, 2-pack",
+      "maker": "Schluter",
+      "sku": "KERECK/FI 2",
+      "product": "schluter-kerdi-kereck-f",
+      "count": 2,
+      "unit": "box",
+      "note": "Besides those boxed with the drain",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "inside-corners",
+      "counts": {
+        "by": "inside-corners",
+        "on": [
+          "pan",
+          "curb",
+          "wet-walls",
+          "niches"
+        ],
+        "per": 2,
+        "step": [
+          0,
+          0
+        ],
+        "less": 4
+      }
+    },
+    {
+      "id": "outside-corners-kereck-fa-2",
+      "name": "KERDI-KERECK-F, 90 degree outside corners, 2-pack",
+      "maker": "Schluter",
+      "sku": "KERECK/FA 2",
+      "product": "schluter-kerdi-kereck-f",
+      "count": 3,
+      "unit": "box",
+      "note": "Besides those boxed with the drain",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 109, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "outside-corners",
+      "counts": {
+        "by": "outside-corners",
+        "on": [
+          "pan",
+          "curb",
+          "wet-walls",
+          "niches"
+        ],
+        "per": 2,
+        "step": [
+          0,
+          0
+        ],
+        "less": 2
+      }
+    },
+    {
+      "id": "delta-t17297-rb",
+      "name": "Cassidy Monitor 17 Series shower trim, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "T17297-RB",
+      "product": "delta-cassidy-t17297",
+      "count": 1,
+      "unit": "piece",
+      "note": "Shower valve trim. In the box: shower head, shower arm and flange.",
+      "price": null,
+      "source": "ShopGPS product page, Delta T17297, https://shopgps.com/products/t17297, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "valve",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": 177.8,
+        "depth": null,
+        "opening": null,
+        "notes": "Plasterguard of the rough valve: Face of plasterguard should be flush with finished wall line. Thicker wall: stem extension kit RP77992 allows for an additional 1 3/4\" wall thickness",
+        "needs": [
+          "delta-r10000",
+          "delta-r10000-stops",
+          "delta-r10000-hf"
+        ]
+      }
+    },
+    {
+      "id": "delta-r10000-un",
+      "name": "MultiChoice Universal rough valve body, without stops, Universal Inlets/Outlets",
+      "maker": "Delta",
+      "sku": "R10000-UN",
+      "product": "delta-r10000",
+      "count": 1,
+      "unit": "piece",
+      "note": "Valve behind the wall",
+      "price": null,
+      "source": "Delta specification sheet DSP-B-R10000 Rev. K (hosted by Lowe's) (2023), page 1, https://pdf.lowes.com/productdocuments/23f86af3-082c-4368-85ee-1ccd6031ade0/66074908.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "rough-valve",
+        "finish": "Universal Inlets/Outlets",
+        "hole": null,
+        "plate": null,
+        "depth": [
+          63.5,
+          76.2
+        ],
+        "opening": null,
+        "notes": "Depth is measured: from the finished wall to the face of the stringer behind the valve, not to the middle of the valve. Plasterguard: 4\" (102 mm) by 4\" (102 mm). Tub spout drop: no less than 8\" (203 mm) but no more than 18\" (457 mm) long. Thicker wall: extension kits: RP77991 (13/14 Series), RP77992 (17 Series), RP75136 (17T Series). Thin wall: RP47202 might be needed",
+        "needs": []
+      }
+    },
+    {
+      "id": "delta-51308-rb",
+      "name": "Cassidy hand shower with 29\" slide bar, 3 settings, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "51308-RB",
+      "product": "delta-51308",
+      "count": 1,
+      "unit": "piece",
+      "note": "Hand shower",
+      "price": null,
+      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 137 (printed 135), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "hand-shower",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": null,
+        "depth": null,
+        "opening": null,
+        "notes": "",
+        "needs": []
+      }
+    },
+    {
+      "id": "delta-t11894-rb",
+      "name": "Linden 3-setting diverter trim, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "T11894-RB",
+      "product": "delta-linden-t11894",
+      "count": 1,
+      "unit": "piece",
+      "note": "Diverter trim, between head and hand shower",
+      "price": null,
+      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 82-83 (printed 80-81), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "diverter",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": 114.3,
+        "depth": [
+          50.8,
+          69.85
+        ],
+        "opening": null,
+        "notes": "Thicker wall: RP75137 Available Extension Kit",
+        "needs": [
+          "delta-r11000"
+        ]
+      }
+    },
+    {
+      "id": "delta-r11000",
+      "name": "Diverter rough valve body, three port",
+      "maker": "Delta",
+      "sku": "R11000",
+      "product": "delta-r11000",
+      "count": 1,
+      "unit": "piece",
+      "note": "Diverter behind the wall",
+      "price": null,
+      "source": "Delta specification sheet DSP-B-R11000 Rev. F (hosted by a plumbing wholesaler) (2018), page 1, https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_R11000_Specification_Sheet.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "diverter-valve",
+        "finish": "Diverter rough valve body, three port",
+        "hole": null,
+        "plate": null,
+        "depth": [
+          50.8,
+          69.85
+        ],
+        "opening": null,
+        "notes": "Rough-in: 1/2\" Rough-In. Finished wall to the back of the mounting bracket: 2 3/4 +/-1/8\" (70 mm). Thicker wall: RP75137 Available Extension Kit",
+        "needs": []
+      }
+    },
+    {
+      "id": "delta-50560-rb",
+      "name": "Wall elbow for a hand shower, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "50560-RB",
+      "product": "delta-50560",
+      "count": 1,
+      "unit": "piece",
+      "note": "Supply elbow for the hand shower",
+      "price": null,
+      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 139 (printed 137), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "elbow",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": 55.5625,
+        "depth": null,
+        "opening": null,
+        "notes": "",
+        "needs": []
+      }
+    },
+    {
+      "id": "dreamline-shdr-1660760-06",
+      "name": "Encore bypass shower door, 56 to 60 in x 76 in, Oil Rubbed Bronze",
+      "maker": "DreamLine",
+      "sku": "SHDR-1660760-06",
+      "product": "dreamline-encore-56-60x76",
+      "count": 1,
+      "unit": "piece",
+      "note": "Glass door or screen",
+      "price": null,
+      "source": "Kitchen and Bath Authority, DreamLine SHDR-1660760 Encore, https://www.kbauthority.com/dreamline-shdr-1660760-06-encore-56-60-w-x-76-h-frameless-bypass-sliding-shower-door-with-clear-glass-oil-rubbed-bronze.html, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "shower-door",
+        "finish": "Oil Rubbed Bronze",
+        "hole": null,
+        "plate": null,
+        "depth": null,
+        "opening": [
+          1422.4,
+          1524
+        ],
+        "notes": "Curb width needed: 2-1/4” minimum threshold. Out of plumb: up to 3/8 in. Threshold: must be level",
+        "needs": []
+      }
+    },
+    {
+      "id": "delta-79735-rb",
+      "name": "Cassidy double robe hook, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "79735-RB",
+      "product": "delta-cassidy-79735",
+      "count": 1,
+      "unit": "piece",
+      "note": "Robe hook",
+      "price": null,
+      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 62-63 (printed 60-61), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "hook",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": 63.5,
+        "depth": null,
+        "opening": null,
+        "notes": "Without blocking in tile: Tile/Masonry-Plastic Anchors",
+        "needs": []
+      }
+    }
+  ],
+  "clay": {
+    "way": "cutters",
+    "bed": [
+      256,
+      256
+    ],
+    "wall": 1.2,
+    "plate": 2,
+    "vent": 5,
+    "slab": [
+      400,
+      300
+    ],
+    "gap": 8,
+    "bit": 3.175,
+    "spares": 20,
+    "least": 8,
+    "longest": 150,
+    "slender": 4
+  },
+  "views": [
+    {
+      "id": "from-the-room",
+      "name": "From the room",
+      "from": {
+        "x": 560,
+        "y": -3300,
+        "z": 1600
+      },
+      "to": {
+        "x": 800,
+        "y": 0,
+        "z": 1050
+      },
+      "fovDeg": 45
+    },
+    {
+      "id": "floor",
+      "name": "Floor and drain",
+      "from": {
+        "x": 1050,
+        "y": -1900,
+        "z": 1750
+      },
+      "to": {
+        "x": 740,
+        "y": -450,
+        "z": 0
+      },
+      "fovDeg": 45
+    }
+  ],
+  "lighting": {
+    "daylight": 400,
+    "daylightFromDeg": -60,
+    "brightness": 1,
+    "whiteBalance": 4300,
+    "lamps": [
+      {
+        "id": "ceiling",
+        "name": "Shower light",
+        "at": {
+          "x": 762,
+          "y": -533,
+          "z": 2387
+        },
+        "size": [
+          300,
+          300
+        ],
+        "turnDeg": 0,
+        "lumens": 1500,
+        "kelvin": 4000
+      },
+      {
+        "id": "room",
+        "name": "Bathroom light",
+        "at": {
+          "x": 762,
+          "y": -2100,
+          "z": 2387
+        },
+        "size": [
+          500,
+          500
+        ],
+        "turnDeg": 0,
+        "lumens": 2200,
+        "kelvin": 4000
+      }
+    ]
+  },
+  "things": [
+    {
+      "id": "shower-valve",
+      "name": "Shower valve trim",
+      "kind": "shower-valve",
+      "at": {
+        "x": 11.575,
+        "y": -685.8,
+        "z": 1104.9
+      },
+      "size": [
+        177.8,
+        68.2625,
+        177.8
+      ],
+      "turnDeg": 90,
+      "color": "#3d302a",
+      "finish": "satin",
+      "part": "delta-t17297-rb"
+    },
+    {
+      "id": "shower-head",
+      "name": "Shower head",
+      "kind": "shower-head",
+      "at": {
+        "x": 11.575,
+        "y": -698.5,
+        "z": 1807.307692
+      },
+      "size": [
+        203.2,
+        406.4,
+        254
+      ],
+      "turnDeg": 90,
+      "color": "#3d302a",
+      "finish": "satin",
+      "part": "delta-t17297-rb"
+    },
+    {
+      "id": "hand-shower-on-a-bar",
+      "name": "Hand shower",
+      "kind": "hand-shower",
+      "at": {
+        "x": 11.575,
+        "y": -954.790164,
+        "z": 1016.394504
+      },
+      "size": [
+        127,
+        165.1,
+        736.6
+      ],
+      "turnDeg": 90,
+      "color": "#3d302a",
+      "finish": "satin",
+      "part": "delta-51308-rb"
+    },
+    {
+      "id": "shower-door-hinged-glass",
+      "name": "Glass door or screen",
+      "kind": "glass-slider",
+      "at": {
+        "x": 1512.425,
+        "y": -1134.830094,
+        "z": 127.237917
+      },
+      "size": [
+        1500.85,
+        63.5,
+        1930.4
+      ],
+      "turnDeg": -180,
+      "color": "#7fa396",
+      "finish": "gloss",
+      "part": "dreamline-shdr-1660760-06",
+      "metal": "#4a372b"
+    }
+  ],
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": [],
+    "labor": [],
+    "taxPercent": 0,
+    "taxOn": "materials",
+    "itemized": true,
+    "depositPercent": 0,
+    "validDays": 30,
+    "from": "",
+    "excludes": "",
+    "terms": ""
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": [],
+    "level": [],
+    "photos": []
+  },
+  "history": [],
+  "build": {
+    "system": "schluter",
+    "walls": "studs",
+    "dryWalls": "drywall",
+    "floor": "wood",
+    "pan": "tray",
+    "studs": 406.4,
+    "grout": "keep",
+    "picks": [],
+    "skip": []
+  }
+}

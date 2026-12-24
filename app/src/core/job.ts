@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 28;
+export const SCHEMA_VERSION = 29;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -351,7 +351,7 @@ const onHand = obj({ material: id, count: num(0, 1e6) });
 
 /** What a surface is for the work behind its tile, as amounts.ts tells them apart. */
 export const GROUPS = ['pan', 'wet-walls', 'curb', 'niches', 'seats', 'floors', 'dry-walls', 'outdoors'] as const;
-export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'boards', 'board-screws', 'board-seams', 'board-joints'] as const;
+export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers'] as const;
 export const SYSTEMS = ['schluter', 'laticrete', 'custom', 'mapei'] as const;
 
 /** Something bought by the piece that the app does not count from the drawing: a drain, a corner, a pipe seal, a tray, spacers, a trowel. */
@@ -367,7 +367,9 @@ const part = obj({
     /** How much of that one pack does: mm², mm, mm³ or pieces. */ per: num(0.001, 1e12),
     /** For seams the width and length of a board; for screws how far apart studs and screws are; for a sloped bed its least thickness (mm). */ step: pair(num(0, 1e5)),
     /** Pieces that come with something else. */ less: num(0, 1e4) }, {
-    /** Backer board, laid out sheet by sheet (boards.ts): its product in the catalog, and the width and length of a sheet (mm). */ board: obj({ product: str(), sheet: pair(positive) }) }),
+    /** Backer board, laid out sheet by sheet (boards.ts): its product in the catalog, and the width and length of a sheet (mm). */ board: obj({ product: str(), sheet: pair(positive) }),
+    /** Clips, wedges and spacers, counted from the tiles themselves on every surface (spacing.ts): the leveling system, the least length of tile that is leveled, the joint this item makes, and tile over and up to how thick it holds (mm). */
+    tile: obj({ system: oneOf('none', 'lash', 'rls'), from: num(0, 1e5), joint: num(0, 50), thick: pair(num(0, 1000)) }) }),
   /** Kinds of surface that it keeps dry by itself, such as a ready tray or curb. */ dry: list(oneOf(...GROUPS)),
   /** A plumbing fixture, glass or fitting: which place it fills (fixtures.ts), its finish in the maker's words, and what its sheet asks of the wall (mm), copied from the catalog. */
   fixture: obj({ slot: str(/^[a-z][a-z-]{0,39}$/), finish: str(), hole: nullable(pair(positive)), plate: nullable(positive), depth: nullable(pair(num(-500, 2000))), opening: nullable(pair(positive)),
@@ -385,6 +387,7 @@ const build = obj({
   /** Cement board the user wants on studs or a wood floor in place of what the system uses there: a product of the catalog. */ wallBoard: str(), floorBoard: str(),
   /** Surfaces whose boards run another way than the app would lay them, or whose first stud is somewhere else than one spacing from the left (mm). */
   boards: list(obj({ surface: id }, { way: oneOf('across', 'up'), first: num(0, 1500) })),
+  /** Surfaces whose strips of sheet membrane run another way than the app would lay them. */ membrane: list(obj({ surface: id, way: oneOf('across', 'up') })),
 });
 
 /** One of several designs of the same space, for the client to choose from. One of them is open: that is the job itself. The others are kept whole (choices.ts). */
@@ -544,9 +547,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 28) return d; // version 29 added waterproofing laid strip by strip
   if (from === 27) return d; // version 28 added board laid sheet by sheet
   if (from === 26) return d; // version 27 added choices
   if (from === 25) return d; // version 26 added real fixtures, and what they need

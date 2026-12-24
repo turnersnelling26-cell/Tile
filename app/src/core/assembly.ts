@@ -4,7 +4,7 @@
 // Which product goes where is our reading of what each maker says about it, kept in one place (`lay` below) so that it can be checked. Every fact about a
 // product comes from the catalog with its page. What the catalog does not hold is said to be missing, never made up.
 import { areaMm2, lengthMm, type Item, type Product } from './catalog.ts';
-import { GROUP_WORDS, inGroups, packsFor, workGroups } from './amounts.ts';
+import { atDrain, GROUP_WORDS, inGroups, packsFor, workGroups } from './amounts.ts';
 import { BOARD_RULES } from './boards.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
 import { sealAll } from './edges.ts';
@@ -13,6 +13,7 @@ import { matchingSealants } from './grouts.ts';
 import { asMaterial, asPart, coverageOf, groutLitres, itemName, sourceLine, type Catalog } from './products.ts';
 import { edgeAt, sidesOf, withEdge } from './sides.ts';
 import { jobTakeoff } from './takeoff.ts';
+import { facesOf, laySheets, WET_RULES } from './wet.ts';
 import { usedBy } from './library.ts';
 import { SYSTEM_NAMES } from './words.ts';
 import { formatLength, inches, tidy } from './units.ts';
@@ -215,18 +216,25 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
       const run = count({ by: 'board-joints', on: behind, step: [0, 0], board: laid(line) }); choose('joint-sealant', 'Sealant for joints and screws', behind, [], 'Johns Manville wants every joint, edge, corner and screw of the board sealed, also where it meets the pan or tub. Sealed so, it needs no membrane, except in a steam shower.', `Not in the catalog yet. Use a polyurethane sealant: a continuous bead in about ${job.units === 'in' ? `${Math.ceil(run / 304.8)} ft` : `${Math.ceil(run / 1000)} m`} of seams and corners, waste included, 1 in wide on each side, and a patch over every screw.`);
     }
   }
+  /** KERDI-BAND over seams and rows of screws of the foam board, and folded over the outside edges of niches, benches and curbs. */
+  const overSeams = (board?: Line & { product: Product; item: Item }) => {
+    const rule = { by: 'band-seams' as const, on: [...only('pan'), ...behind], step: [0, 0] as [number, number], ...board ? { board: laid(board) } : {} }, need = rule.on.length ? count(rule) : 0;
+    if (need) part(choose('seam-band', board ? 'Band over seams, screws and edges' : 'Band over the outside edges', rule.on, [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(need, i => lengthMm(i.size![0]))]], `${board ? 'Seals the seams between boards and every row of screws, and folds' : 'Folds'} over the outside edges of niches, bench and curb.`), { ...rule, per: lengthMm(lines.at(-1)!.item?.size?.[0] ?? '5 m') }, board ? 'Seams, rows of screws and outside edges' : 'Outside edges');
+  };
   if (behind.length) {
     if (S) {
       if (sealed) { /* It needs no sheet membrane. */ } else if (panelsOn && !wallBoard) {
         const line = choose('wall-board', 'Waterproof foam board', behind, [['schluter-kerdi-board', i => i.thickness === '12.5 mm' && sizeMm(i)[0] > 2400], ['schluter-kerdi-board', i => /^(12.5|15) mm$/.test(i.thickness ?? '')]], 'Goes straight on the studs and is waterproof by itself, so no sheet membrane is needed on it.');
         foam(line);
-        if (line) { screws('wall-screws', behind, line); const seams = { by: 'board-seams' as const, on: behind, step: [0, 0] as [number, number], board: laid(line) }, need = count(seams, 1); part(choose('seam-band', 'Band over the board seams', behind, [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(need, i => lengthMm(i.size![0]))]], 'Seals the seams between boards and the screw heads on them.'), need ? { ...seams, per: lengthMm(lines.at(-1)!.item!.size![0]) } : 0, 'Seams between boards'); }
+        if (line) { screws('wall-screws', behind, line); overSeams(line); }
       } else {
         if (panelsOn) cement(behind, 'wall', false, wallBoard);
-        sheets.unshift(...wetWalls);
+        sheets.unshift(...wetWalls); overSeams();
       }
       if (sheets.length) {
-        const [fits, better] = byArea('schluter-kerdi', /./, sheets), line = choose('membrane', 'Sheet membrane', sheets, [['schluter-kerdi', i => fits!(i) && i.size![1] === '1 m', better], ['schluter-kerdi-ds']], 'Set in thin-set, then tiled over directly.');
+        // The rolls that its strips really take, laps and offcuts included.
+        const faces = facesOf(w, inGroups(w, sheets)), taken = new Map<Item, number>(), rolls = (i: Item) => { if (!taken.has(i)) taken.set(i, laySheets(faces, sizeMm(i), inches(WET_RULES['schluter-kerdi'].lap), build.membrane).rolls.length); return taken.get(i)!; }, better = (a: Item, b: Item) => { const rank = (i: Item) => [rolls(i) <= 3 ? 0 : 1, rolls(i) * sizeMm(i)[0], rolls(i)], [p, q] = [rank(a), rank(b)]; return p[0] - q[0] || p[1] - q[1] || p[2] - q[2]; };
+        const line = choose('membrane', 'Sheet membrane', sheets, [['schluter-kerdi', i => i.size![1] === '1 m', better], ['schluter-kerdi-ds']], 'Set in thin-set, then tiled over directly. The roll that its strips take with the least left over.');
         membrane(sheets, material(line)); if (line) under('membrane-mortar', 'Mortar under the membrane', sheets, /^KERDI-TROWEL/, 'the 1/8 x 1/8 in trowel made for it');
       }
     } else if (system === 'laticrete' && panelsOn && !wallBoard) {
@@ -247,7 +255,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   if (wetAll.length) {
     const corner = count({ by: 'corner-lengths', on: wetAll, step: [0, 0] }), band = choose('corner-band', S ? 'Band in the corners' : 'Fabric or band in the corners', wetAll, S ? [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(corner, i => lengthMm(i.size![0]))]] : [BANDS[system as Exclude<System, 'schluter'>]], 'Runs down every inside corner and along the floor, where a building moves most.', S ? '' : 'Some makers let their membrane go without it. Read the data sheet.');
     const id = material(band);
-    if (id) job = { ...job, surfaces: job.surfaces.map(s => { const was = s; if (!wet.has([...wet].find(x => x.id === s.id)!)) return s; return sidesOf(s).filter(x => w.all.some(m => m.corner === 'inside' && m.one.surface.id === s.id && m.one.side === x.side && (m.one.opening?.id ?? null) === (x.opening?.id ?? null) && [...wet].includes(m.other.surface))).reduce((now, x) => { const at = { ...x, surface: now }, e = edgeAt(at); return { ...now, edges: withEdge(at, { strips: e.strips.includes(id) ? e.strips : [...e.strips, id] }) }; }, was); }) };
+    if (id) job = { ...job, surfaces: job.surfaces.map(s => { const was = s; if (!wet.has([...wet].find(x => x.id === s.id)!)) return s; return sidesOf(s).filter(x => w.all.some(m => m.corner === 'inside' && !atDrain(m) && m.one.surface.id === s.id && m.one.side === x.side && (m.one.opening?.id ?? null) === (x.opening?.id ?? null) && [...wet].includes(m.other.surface))).reduce((now, x) => { const at = { ...x, surface: now }, e = edgeAt(at); return { ...now, edges: withEdge(at, { strips: e.strips.includes(id) ? e.strips : [...e.strips, id] }) }; }, was); }) };
     else if (!band && !lines.at(-1)!.product) lines.pop();
     const n = (by: Counts['by'], less = 0) => count({ by, on: wetAll, step: [0, 0], less }), piece = (role: string, does: string, by: Counts['by'], wants: Want[], why: string, less: number) => { if (!wants.length || !n(by, less)) return; const line = choose(role, does, wetAll, wants, why); part(line, { by, on: wetAll, per: line?.item.pack.pieces ?? 1, less }, less ? 'Besides those boxed with the drain' : ''); };
     const [inside, outside] = [kit ? 4 : 0, kit ? 2 : 0], packs = (re: RegExp, need: number): Want => ['schluter-kerdi-kereck-f', i => re.test(i.name), packFor(need, i => i.pack.pieces)];

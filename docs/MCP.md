@@ -56,7 +56,9 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 | `check_job`, `buying_list` | What is wrong or not known yet; what to buy |
 | `price_job` | The estimate and proposal: labor counted in the drawing at your rates, markup, tax, options, deposit and conditions. It never makes up a rate |
 | `choices` | Several designs of the space in one job, for the client to choose from: adds one as a copy, opens, names, compares with prices, gives one the sizes of another, or keeps only the one the client took. Every other tool works on the design that is open |
-| `look` | A picture of the drawing, the 3D view, the backer board of a surface, or a realistic picture; also of a design that is not open (`choice`) |
+| `waterproofing` | How the wet surfaces are kept dry: strips of a sheet membrane with laps and how they come off the roll, or gallons for each surface and coat of a liquid one; bands, corners, pipes and drain; the order to work in, the waiting time and the water test. Also turns the strips on a surface |
+| `spacers_and_clips` | Tile spacers, leveling clips (QEP LASH or Raimondi R.L.S.) and wedges on the buying list, counted from the tiles as drawn; says what each layer takes and where the numbers come from |
+| `look` | A picture of the drawing, the 3D view, the backer board or waterproofing of a surface, or a realistic picture; also of a design that is not open (`choice`) |
 | `undo` | Takes back its own changes one by one, or puts an earlier version back |
 | `show_job` | Opens the job on your screen |
 | `save_package` | Writes the installer's package (with every straight cut of the job by size, for the saw), labels, buying list, client presentation and, once priced, the proposal into the job's folder |

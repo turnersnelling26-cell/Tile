@@ -10,10 +10,13 @@ import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
 import { roundOf } from '../src/core/round.ts';
 import { amountOf, jobTakeoff } from '../src/core/takeoff.ts';
-import { formatArea, formatCut, formatLength, inches } from '../src/core/units.ts';
+import { formatArea, formatCut, formatLength, formatRun, inches } from '../src/core/units.ts';
 import { KIND_WORDS, madeBy, money, perWords, plural, SYSTEM_NAMES } from '../src/core/words.ts';
 import { boardProblems } from '../src/core/boards.ts';
 import { BOARD_NOTES, boardsOf, pieceRows, planLine, sheetsApart } from '../src/install/boardSheet.ts';
+import { hasWet, runRows } from '../src/core/wet.ts';
+import { pailWords, runWords, stripRows, WET_NOTES, wetLines, wetOf, wetSteps } from '../src/install/wetSheet.ts';
+import { spacingGaps, spacingLines, spacingOf, spacingRules, startSpacing } from '../src/core/spacing.ts';
 import { LEFT_OUT } from '../src/install/buying.ts';
 
 const boxOf = (job: Job, r: Ring) => { const b = bounds([r]), len = (n: number) => formatLength(n, job.units, false); return `${len(b.x1 - b.x0)} x ${len(b.y1 - b.y0)} ${job.units}`; };
@@ -38,6 +41,24 @@ export function builtUp({ job, lines, warnings }: ReturnType<typeof assemble>): 
   const t = jobTakeoff(job), amount = (id: string, part: boolean) => { if (part) { const p = t.parts.find(x => x.part.id === id)!.part; return plural(p.count, p.unit); } const p = t.items.find(x => x.material.id === id); return !p ? 'nothing to buy' : p.packs === null ? amountOf(p, 'need', job.units) : plural(p.packs, p.material.pack.kind); };
   return [`BUILD-UP with ${SYSTEM_NAMES[job.build!.system]}`, ...lines.map(l => `- ${l.role}: ${l.does}, ${l.on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}\n    ${l.skipped ? 'left out' : !l.product ? `NOT IN THE CATALOG. ${l.check}` : `${amount(l.id, l.part)} of ${l.product.maker} ${l.product.name}${l.item!.name !== l.product.name ? `, ${l.item!.name}` : ''}${l.item!.sku ? `, item ${l.item!.sku}` : ', no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''}`}${l.others.length ? `\n    Or: ${l.others.slice(0, 4).map(o => `${o.name} (${o.product})`).join('; ')}${l.others.length > 4 ? `; and ${l.others.length - 4} more` : ''}` : ''}`),
     ...warnings.length ? ['', 'TO SETTLE', ...warnings.map(w => `- ${w}`)] : [], '', 'What each maker says about its product was read on the page named in the job. Which product goes where is this app’s reading of it: the makers’ instructions and the local code decide.'].join('\n');
+}
+
+/** The waterproofing of a job in words: what goes where, the strips and rolls or coats, what is sealed, and the order. */
+export function waterproofed(job: Job): string {
+  const p = wetOf(job), len = (n: number) => formatCut(n, job.units);
+  if (!hasWet(p)) return 'No surface of this job gets wet or has a membrane. Mark one as wet with edit_job (surfaces/<id>/wet), then run build_up.';
+  return ['WATERPROOFING', ...wetLines(job, p).map(t => `- ${t}`), ...p.problems.map(t => `- TO SETTLE: ${t}`), 'SURFACES', ...p.faces.map(x => `- ${x.face.id} (${x.face.name}): ${x.how === 'open' ? 'nothing chosen' : x.how === 'ready' ? `${x.by}, waterproof itself` : x.by}`),
+    ...p.sheets.flatMap(s => [`STRIPS of ${s.material.name}, width x height as they hang`, ...stripRows(s).map(({ strip, roll }) => `- ${strip.label}: ${strip.face.name}, ${len(strip.size[0])} x ${len(strip.size[1])}, roll ${roll}${strip.cut ? ', cut to the drawing' : ''}`), ...s.rolls.map((r, i) => `Roll ${i + 1}: ${formatRun(r.used, job.units)} of ${formatRun(s.roll[0], job.units)} used.`)]),
+    ...p.coats.flatMap(c => [`COATS of ${c.material.name}`, ...c.faces.map(f => `- ${f.face.name}: ${formatArea(f.area, job.units)}${f.litres === null ? '' : `, ${pailWords(f.litres / Math.max(1, c.rule.coats), job)} each coat`}`)]),
+    ...p.runs.length ? ['CORNERS, EDGES AND SEAMS', ...runRows(p).map(r => `- ${r.label}: ${r.count > 1 ? `${r.count} x ` : ''}${runWords(r)}, ${r.where}, ${formatRun(r.length, job.units)}`)] : [], 'IN THIS ORDER', ...wetSteps(job, p).map((t, i) => `${i + 1}. ${t}`), ...p.rule?.source ? [`${p.rule.height} Read in: ${p.rule.source}.`] : [], ...WET_NOTES].join('\n');
+}
+
+/** Spacers, clips and wedges: what is on the list, and what each layer takes. */
+export function spacedOut(job: Job): string {
+  const on = spacingOf(job), lines = spacingLines(job), parts = liveParts(job).filter(p => p.counts?.tile), units = job.units;
+  if (!lines.length) return 'This job has no tile laid in a pattern, so there is nothing to space or level.';
+  return [...on ? ['SPACERS AND LEVELING CLIPS on the buying list', ...parts.map(p => `- ${partLine(p)}`), ...on.system === 'none' ? [] : [`Clips are for tile from ${formatLength(on.from, units)} long.`], ...spacingGaps(job).map(g => `- TO SETTLE: ${g}`)] : ['No spacers or leveling clips are counted. Choose with “leveling”.'],
+    `EACH LAYER, before waste${on ? '' : ', with spacers only'}`, ...lines.map(l => `- ${l}`), 'HOW IT IS COUNTED', ...spacingRules(startSpacing(job).system).map(r => `- ${r}`)].join('\n');
 }
 
 /** The boards of a job as someone would read them out: what to buy, each surface, each piece, and how the sheets are cut. */

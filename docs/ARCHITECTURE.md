@@ -359,12 +359,19 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
   wet, outdoors, kind, slope, drain and what they touch.
 - **Parts follow the drawing.** A part with `counts` (area, seams, screws, bed, corners, pipes, drains ...) has its number worked out whenever it is read:
   use `liveParts(job)`, not `job.parts`. Typing a count on the buying list ends that. Waste of the job is added to what is cut, not to pieces.
+- Leveling clips, wedges and spacers (`core/spacing.ts`, `ui/SpacingPart.tsx`, MCP `spacers_and_clips`) are parts with `counts.tile`. `spacedLayers` finds, from the laid pieces, the sides with a tile across the joint and the places where corners meet;
+  `LEVELERS` turns the length of a side into clips by each maker's table. `spacingGaps` says when a changed joint or tile no longer has a fitting clip or spacer on the list.
 - A tray or curb that is waterproof itself has `dry`, the kinds of surface it covers. They then need no membrane (`keptDry`). Foam board counts as the waterproofing material of its walls.
 - **Backer board** is laid sheet by sheet in `core/boards.ts`: `layBoards` tries rows of lying and standing sheets with their joints on studs, keeps seams, where it can, off the
   corners of openings, and weighs sheets against pieces for all surfaces together (one more piece has to save a third of a sheet, our own choice). Offcuts are used again; every cut
   goes straight through, as when scoring and snapping. Sheets, screws and seams on the buying list come from that layout (counts `boards`, `board-screws`, `board-seams`, `board-joints`).
   `BOARD_RULES` holds each maker's spacing and gaps with the document they were read in, and says which numbers are ours. Version 28 of the job file added `wallBoard`, `floorBoard`
   and `boards` (how sheets run on a surface, where its first stud is) to `build`. The layout itself is never kept in the job. `install/boardSheet.ts` draws it for the screen, the installer and MCP.
+- **Waterproofing** is worked out in `core/wet.ts` (`wetPlan`), never kept in the job: faces (the parts of a floor that falls from several sides are one), strips of a sheet membrane
+  with their laps, both ways tried and the one taken that uses the least of the rolls all together (`laySheets`, `offRolls`), litres and wet film of a liquid from the coverage of its pail, and
+  every corner, edge, board seam, row of screws, pipe and drain to be sealed. A sheet membrane is bought by its strips (`takeoff.ts`), and band over foam board by `band-seams`:
+  its seams, the rows of screws no seam or corner covers (`screwRows` in `boards.ts`) and the outside edges. Version 29 of the job file added that count and `membrane` in `build`
+  (how strips run on a surface). `install/wetSheet.ts` draws and words it for the screen, the installer and MCP.
 - The studs are one spacing apart from the left end of a wall until the first one is typed in. The studs themselves, blocking and plumbing are not counted. Joists and the joints of the subfloor are not known.
 - Our own starting values, said as such on the screen: trowel by tile size, and 1-1/4 in of mortar bed at the drain. Fastener spacing comes from the makers' guides.
 - Which product goes where is our reading of the makers' sheets, not a warranty: the plan points out parts of other makers.

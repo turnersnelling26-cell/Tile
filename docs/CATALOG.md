@@ -79,6 +79,9 @@ pages that are there, `--tell` names what was left out. Read on 2026-12-24: 547 
 `core/assembly.ts` chooses products for a whole job from tables of ids near its top: which membrane, board, drain, curb, band and mortar make up each
 maker's system. When a product is added that belongs in one, add its id there. `BOARD_RULES` in `core/boards.ts` holds how far apart each maker has its board
 fastened and the gaps it wants, with the document; a board without an entry is laid with our starting values, and the sheet says so. What the catalog lacks is said in the plan, never replaced by a guess.
+`WET_RULES` in `core/wet.ts` does the same for membranes: laps, corners, coats, film, waiting time and the page of the maker's sheet each was read on. KERDI is read in the
+04/2026 Shower System Installation Handbook as Lowe's publishes it (https://pdf.lowes.com/productdocuments/bad0d60a-abad-45e3-aecc-7e450eec7bc6/87539346.pdf), RedGard in
+https://www.custombuildingproducts.com/wp-content/uploads/TDS-104-021425.pdf, HYDRO BAN and AquaDefense in the sheets already listed as sources in the catalog. A membrane without an entry is drawn with our starting values, and the sheet says so.
 
 ## Fixtures
 

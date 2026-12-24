@@ -33,7 +33,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -76,11 +76,21 @@ test('HardieBacker is hung on the studs and laid on a wood floor, read sheet by 
   assert.ok((await call('look', { job, what: 'boards', surface: 'roof' })).failed);
   assert.match((await good('save_package', { job })).text, /backer-board\.html/); assert.match(readFileSync(join(jobs, job, 'package', 'backer-board.html'), 'utf8'), /Hardie ?Backer[\s\S]*B1/);
 
+  // The same shower with KERDI over cement board: read, turned, looked at and printed.
+  await good('build_up', { job, system: 'schluter', wall_board: 'hardie-backer' }); const wet = (await good('waterproofing', { job })).text, held = JSON.stringify(await kept(job)); assert.match(wet, /STRIPS of KERDI[\s\S]*- M1: [\s\S]*Roll 1: [\s\S]*IN THIS ORDER[\s\S]*24 hours/); assert.equal(JSON.stringify(await kept(job)), held);
+  const turned2 = async (way: string) => (await good('waterproofing', { job, surfaces: [{ surface: walls[0], way }] })).text, ways = [await turned2('up'), await turned2('across')]; assert.notEqual(ways[0], ways[1]); await good('waterproofing', { job, surfaces: [{ surface: walls[0], way: 'best' }] }); assert.equal((await good('waterproofing', { job })).text, wet);
+  const off = await call('waterproofing', { job, surfaces: [{ surface: 'roof', way: 'up' }] }); assert.ok(off.failed); assert.match(off.text, /no sheet membrane on “roof”/);
+  const film = await good('look', { job, what: 'waterproofing', surface: walls[0], width: 500, height: 400 }); assert.deepEqual(sizeOf(Buffer.from(film.picture!.data!, 'base64')), [500, 400]); assert.ok((await call('look', { job, what: 'waterproofing', surface: 'roof' })).failed);
+  assert.match((await good('save_package', { job })).text, /waterproofing\.html/);
+
   // A 10 x 10 ft wood floor: three rows of two sheets and one ripped, as worked out by hand in boards.test.ts.
   const floor = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Floor' })).text)![1];
   await good('add_space', { job: floor, space: { kind: 'room', width: '10 ft', depth: '10 ft', height: '8 ft' } });
   const flat = (await kept(floor)).surfaces.find(s => s.type === 'floor')!.id; await good('lay_tile', { job: floor, surfaces: [flat], tile: 'white-gloss-3x6' });
   await good('build_up', { job: floor, system: 'custom', floor: 'wood', floor_board: 'hardie-backer' }); assert.match((await good('cut_boards', { job: floor })).text, /7 sheets of 36 in × 60 in.*387 screws/);
+  // Spacers and clips: read without changes, put on the list, changed and taken off again.
+  assert.match((await good('spacers_and_clips', { job: floor })).text, /No spacers or leveling clips are counted/); assert.match((await good('spacers_and_clips', { job: floor, leveling: 'lash', from: '5 in' })).text, /clip, 1\/16 in joint[\s\S]*Wedges[\s\S]*1\/8 in joint[\s\S]*QEP’s sheet/);
+  assert.match((await good('buying_list', { job: floor })).text, /LASH/); await good('spacers_and_clips', { job: floor, leveling: 'none' }); assert.doesNotMatch((await good('buying_list', { job: floor })).text, /LASH/); await good('spacers_and_clips', { job: floor, leveling: 'nothing' }); assert.ok(!(await kept(floor)).parts.some(p => p.counts?.tile));
   await good('build_up', { job: floor, floor_board: 'system' }); assert.match((await good('cut_boards', { job: floor })).text, /no backer board/);
 });
 
