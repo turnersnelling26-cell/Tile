@@ -4,7 +4,8 @@ import { OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
 import type { Job } from '../core/job.ts';
 import { aim, type Look } from './camera.ts';
-import { buildScene } from './scene.ts';
+import { Mesh } from 'three';
+import { buildScene, openTowards } from './scene.ts';
 import { FINE } from './slab.ts';
 
 export type StillOptions = { width: number; height: number; /** Light paths per pixel: more is smoother and slower. */ samples: number;
@@ -37,6 +38,8 @@ export async function renderStill(job: Job, look: Look, options: StillOptions, s
     renderer.setSize(width, height, false);
     renderer.toneMapping = NeutralToneMapping;
     built = buildScene(job, surroundings, FINE);
+    openTowards(built.scene, job, look.from); // as in the live view
+    for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
     const camera = new PerspectiveCamera();
     aim(camera, look, width / height);
     tracer = new WebGPUPathTracer(renderer);

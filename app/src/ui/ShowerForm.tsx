@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Job, Surface } from '../core/job.ts';
 import { buildShower, newShower, type Niche, type Shower, type Side, type Wall } from '../core/shower.ts';
+import { freePlace } from '../core/spaces.ts';
 import { formatLength, inches } from '../core/units.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
@@ -8,11 +9,12 @@ const WALLS = [['back', 'Back wall'], ['left', 'Left wall'], ['right', 'Right wa
 const SIDES = [['back', 'Back wall'], ['front', 'Entrance'], ['left', 'Left wall'], ['right', 'Right wall']] as const;
 
 /** Measurements of a shower, turned into surfaces when the user is happy with them. */
-export function ShowerForm({ job, onBuild, onCancel }: { job: Job; onBuild: (surfaces: Surface[]) => void; onCancel: () => void }) {
+export function ShowerForm({ job, onBuild, onPreview, onCancel }: { job: Job; onBuild: (surfaces: Surface[]) => void; onPreview: (surfaces: Surface[]) => void; onCancel: () => void }) {
   const { units } = job, u = (inch: number, mm: number) => units === 'in' ? inches(inch) : mm;
-  const [s, setS] = useState<Shower>(() => newShower(units, job.rules.minFall));
+  const [s, setS] = useState<Shower>(() => ({ ...newShower(units, job.rules.minFall), place: freePlace(job) }));
   const set = (patch: Partial<Shower>) => setS(resize({ ...s, ...patch }, s)), { drain, curb, bench } = s;
   const built = buildShower(s, job.surfaces.map(x => x.id));
+  useEffect(() => onPreview(built.surfaces), [s]);
   const drop = Math.max(0, ...built.surfaces.map(x => s.place.z - x.place.z));
   const size = (label: string, value: number, onChange: (mm: number) => void, name = label) => <Row label={label}><LengthInput label={name} units={units} min={1} value={value} onChange={onChange} /></Row>;
   const setNiche = (i: number, patch: Partial<Niche>) => set({ niches: s.niches.map((n, k) => k === i ? { ...n, ...patch } : n) });

@@ -53,7 +53,7 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 
 | Step | Module (`app/src/`) | State |
 |---|---|---|
-| 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/shower.ts`, `ui/ShowerForm.tsx` | Flat surfaces and the shower builder built |
+| 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/build.ts`, `core/shower.ts`, `core/spaces.ts`, `ui/ShowerForm.tsx`, `ui/SpaceForm.tsx`, `ui/Preview.tsx` | Flat surfaces, and builders for showers, backsplashes, rooms, fireplaces, tub surrounds, steps and freestanding panels built, seen in 3D while typing |
 | 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts`; `core/sheets.ts` for tile on sheets | Built |
 | 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
@@ -73,11 +73,23 @@ the inlay engine uses. No accounts, no paid services, nothing loaded from the in
 
 **Saving.** The app opens and saves job files through the browser's own file picker, straight to the file the user chose.
 It refuses to overwrite a file that something else has changed. This needs Edge or Chrome; other browsers download a copy
-instead. There is no server, so there is also no job list. The history is a list in the job file, written at each save (see Approvals and history).
+instead. There is no server, so there is also no job list.
+**Unsaved work** is kept by the browser (`ui/drafts.ts`, IndexedDB) a moment after each change, with a link to the job's own file, and offered on the start page after a crash or a closed
+window. Saving, or closing on purpose, removes it. A drawing open in the drawing editor is not in it until "Use this drawing". The history is a list in the job file, written at each save (see Approvals and history).
 
 **Calling Python.** A web page cannot start a Python program, so step 8 needs a small server on this PC. It is not built:
 Autopilot's safety guard stopped the first attempt, and the owner has to decide (see the questions list). Until then
 `fabrication/` works from its command line, on files the app exports.
+
+## Backsplashes, rooms, fireplaces, tubs, steps and panels
+
+- `buildSpace` in `core/spaces.ts` turns measurements into ordinary surfaces, as the shower builder does; both use `core/build.ts`. Nothing remembers the measurements,
+  so the job file did not change, and each surface can be corrected to what was really built.
+- Windows, doors, outlets, a firebox and a mantel are openings in the wall, cut off where the tile stops. A window or door, and the firebox, can have tiled insides, which are surfaces too.
+- A room can leave out one corner. For a floor of any other shape, "Add walls round it" (`wallsRound`) stands plumb walls on its sides, also when it is sloped or turned.
+- `tests/spaces.test.ts` checks areas and places by hand, how every pair of faces joins, and that no two tiles overlap at the outside corners.
+- The starting sizes are our own. Heat near a fireplace, and the sizes of steps, are not checked, and the app says so.
+- **Walls seen from behind are left out** of the live view and of pictures (`openTowards` in `view/scene.ts`), so a room with walls all round can be looked into. Light then comes in there too.
 
 ## Showers
 
@@ -267,7 +279,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   match. Everything is in millimetres, so the finer slab used for pictures shows the same veins as the live view.
 - Relief changes how light falls on a face, not its shape: tile edges stay straight, and cuts, lippage and grout take it as flat.
 - Grout set flush is drawn 0.25 mm below the tile faces, because it also lies under the tiles in the scene.
-- A niche whose inside exists as surfaces is drawn from them; otherwise it gets a stand-in.
+- A niche whose inside exists as surfaces is drawn from them; otherwise it gets a stand-in. A window pane or firebox with a tiled inside stands at the back of it.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
 - Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
   RX 6700 XT), the backsplash at 4K takes 15 seconds and the shower 23 with "Clean, fast", the starting choice; "Good" takes about 70 for the backsplash.

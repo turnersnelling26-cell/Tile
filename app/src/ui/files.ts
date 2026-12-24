@@ -4,7 +4,7 @@ import { readJob, writeJob, type Job } from '../core/job.ts';
 
 /** The file a job came from, and exactly what it held when we last read or wrote it. */
 export type JobFile = { handle: FileSystemFileHandle; text: string };
-export type Opened = { job: Job; file: JobFile | null; saved: boolean };
+export type Opened = { job: Job; file: JobFile | null; saved: boolean; /** Where its unsaved changes are kept. */ draft?: string };
 
 type Picker = (options: object) => Promise<FileSystemFileHandle[] | FileSystemFileHandle>;
 const picker = (name: 'showOpenFilePicker' | 'showSaveFilePicker') => (window as unknown as Record<string, Picker | undefined>)[name];
@@ -52,6 +52,9 @@ export async function saveJob(job: Job, file: JobFile | null): Promise<JobFile |
   }
   const handle = file?.handle ?? await pick(() => show({ types, suggestedName })) as FileSystemFileHandle | null;
   if (!handle) return null;
+  // A file that comes from an earlier visit, with a draft, needs the user's leave again.
+  const may = handle as unknown as { requestPermission?: (o: object) => Promise<string> };
+  if (file && may.requestPermission && await may.requestPermission({ mode: 'readwrite' }) !== 'granted') throw new Error('The browser was not allowed to change the file. Try again, or use Save as.');
   if (file && await (await handle.getFile()).text() !== file.text) {
     throw new Error('The file was changed somewhere else since you opened it. Use Save as to keep both.');
   }

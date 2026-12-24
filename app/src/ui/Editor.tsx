@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { isDrawing, isTile, cutFrom, inlayOf, newId, withoutSurface, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { isDrawing, isTile, cutFrom, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, rect, type Ring } from '../core/geometry.ts';
 import { materialWarnings, narrowPieces, openProblems, suggestStarts, type Start } from '../core/checks.ts';
 import { reshape } from '../core/sides.ts';
@@ -14,8 +14,10 @@ import { outOfSquare } from '../core/surface.ts';
 import { alsoOn, courses, isWall, lineUp } from '../core/courses.ts';
 import { likeSheet } from '../core/sheets.ts';
 import { fallOf } from '../core/shower.ts';
+import { wallsRound } from '../core/spaces.ts';
 import { takeoff, type TileUse } from '../core/takeoff.ts';
 import { formatArea, formatLength, inches, tidy } from '../core/units.ts';
+import { dropDraft, holdDraft, keepDraft } from './drafts.ts';
 import { saveJob, type Opened } from './files.ts';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { BorderFields, BorderPicker } from './BorderFields.tsx';
@@ -29,9 +31,10 @@ import { MaterialsView } from './MaterialsView.tsx';
 import { SettingView } from './SettingView.tsx';
 import { SiteView } from './SiteView.tsx';
 import { ShowerForm } from './ShowerForm.tsx';
+import { SpaceForm, WallsRound } from './SpaceForm.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 
-const RoomView = lazy(() => import('./RoomView.tsx')); // the 3D code is large, so it loads when first shown
+const RoomView = lazy(() => import('./RoomView.tsx')), Preview = lazy(() => import('./Preview.tsx')); // the 3D code is large, so it loads when first shown
 const SURFACES = [['wall', 'Wall'], ['floor', 'Floor'], ['countertop', 'Countertop'], ['panel', 'Panel'], ['other', 'Other']] as const;
 const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door', 'Door'], ['niche', 'Niche'], ['fixture', 'Fixture'], ['drain', 'Drain'], ['obstacle', 'Obstacle']] as const;
 const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['herringbone', 'Herringbone'], ['basketweave', 'Basketweave'], ['hexagon', 'Hexagon']] as const;
@@ -48,7 +51,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [history, setHistory] = useState(opened.job.history);
   const [surfaceId, setSurfaceId] = useState(opened.job.surfaces[0]?.id ?? ''), [drawing, setDrawing] = useState(false), [tab, setTab] = useState<typeof TABS[number][0]>('drawing');
   const [tracing, setTracing] = useState<string | null>(null); // the layer whose area is being drawn
-  const [showering, setShowering] = useState(false); // the shower form is open
+  const [building, setBuilding] = useState<'shower' | 'space' | null>(null), [planned, setPlanned] = useState<Surface[]>([]); // the form for a shower or another space is open, and what it would add
   const [picking, setPicking] = useState<'inlay' | 'mosaic' | 'border' | null>(null); // choosing a design
   const [redrawing, setRedrawing] = useState<{ design: InlayDesign; /** The layer it is in, or the kind to make of it. */ of: InlayLayer | MosaicLayer | 'inlay' | 'mosaic' } | null>(null); // the drawing being changed
   const [starts, setStarts] = useState<{ layer: Layer; list: Start[] } | null>(null);
@@ -61,7 +64,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const save = async (to = file) => {
     setBusy(true);
     try {
-      const next = recordSave(history, saved ?? (history.length ? opened.job : null), job, new Date().toISOString()), done = await saveJob({ ...job, history: next }, to);
+      const next = recordSave(history, saved ?? (opened.file ? readJob(opened.file.text) : history.length ? opened.job : null), job, new Date().toISOString()), done = await saveJob({ ...job, history: next }, to);
       if (done) { setHistory(next); setFile(done === 'downloaded' ? null : done); setSaved(job); setMessage('Saved.'); }
     }
     catch (e) { setMessage(`Not saved. ${(e as Error).message}`); }
@@ -79,6 +82,17 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     addEventListener('keydown', keys); addEventListener('beforeunload', leaving);
     return () => { removeEventListener('keydown', keys); removeEventListener('beforeunload', leaving); };
   });
+  // Unsaved work is kept in this browser a moment after each change. One write at a time, so that a slow one cannot come after a removal.
+  const [draft] = useState(() => opened.draft ?? crypto.randomUUID()), writing = useRef(Promise.resolve()), closing = useRef(false), [unkept, setUnkept] = useState(false);
+  const later = (work: () => Promise<unknown>) => writing.current = writing.current.then(work).then(() => setUnkept(false), () => setUnkept(true));
+  const started = saved === null && job === opened.job && !opened.draft; // a new job or a sample nobody has touched
+  useEffect(() => holdDraft(draft), []);
+  useEffect(() => {
+    if (!dirty) { later(() => dropDraft(draft)); return; }
+    if (started) return;
+    const wait = setTimeout(() => later(async () => closing.current || keepDraft({ key: draft, name: job.name, at: new Date().toISOString(), text: writeJob({ ...job, history }), file })), 700);
+    return () => clearTimeout(wait);
+  }, [job, saved, file]);
   useEffect(() => { if (dirty) setMessage(m => m === 'Saved.' ? '' : m); }, [dirty]);
 
   const surface = job.surfaces.find(s => s.id === surfaceId) ?? job.surfaces[0];
@@ -108,6 +122,9 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     edit({ surfaces: [...job.surfaces, outline ? { ...s, outline } : s] });
     setSurfaceId(s.id); setDrawing(false);
   };
+  const build = (what: typeof building) => { setBuilding(what); setPlanned([]); setDrawing(false); setTracing(null); };
+  const addWalls = (height: number) => { const made = wallsRound(job, surface, height); if (made.length) edit({ surfaces: [...job.surfaces, ...made] }); setMessage(made.length ? `Added ${made.length} ${made.length === 1 ? 'wall' : 'walls'}.` : 'Every side of this floor has a wall already.'); };
+  const preview = useMemo(() => ({ ...job, surfaces: [...job.surfaces.map(s => ({ ...s, color: '#aeb6b8' })), ...planned.map(s => ({ ...s, color: '#dfe3e2' }))], layers: [] }), [job.surfaces, planned]);
   const removeSurface = () => edit(withoutSurface(job, surface.id));
   const addOpening = () => {
     const b = bounds([surface.outline]), w = units === 'in' ? inches(2.75) : 70, h = units === 'in' ? inches(4.5) : 115;
@@ -176,7 +193,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     if (!material) setMessage(`Add a ${type === 'hexagon' ? 'hexagon' : 'rectangular'} tile under Materials first.`);
     else setLayer(l.id, { material, pattern: type === 'running-bond' ? { type, offset: 0.5 } : { type }, ...m?.sheet && material !== l.material ? likeSheet(m) : {} });
   };
-  const close = () => { if (!dirty || confirm('Close without saving your changes?')) onClose(); };
+  const close = () => { if (!dirty || confirm('Close without saving your changes?')) { closing.current = true; void later(() => dropDraft(draft)).then(onClose); } };
 
   return <div className="editor">
     <header>
@@ -184,20 +201,21 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       <TextInput label="Job name" value={job.name} onChange={name => edit({ name })} />
       <Choice label="Units" value={units} options={[['in', 'inches'], ['mm', 'millimetres']]} onChange={u => edit({ units: u })} />
       <button onClick={undo} disabled={!past.length || !!redrawing}>Undo</button><button onClick={redo} disabled={!future.length || !!redrawing}>Redo</button>
-      <span className="status" role="status">{message || (dirty ? 'Unsaved changes' : '')}</span>
+      <span className="status" role="status">{message || (dirty ? `Unsaved changes${unkept ? '. This browser cannot keep a copy of them, so save often.' : ''}` : '')}</span>
       <button onClick={() => save(null)} disabled={busy || !!redrawing}>Save as</button>
       <button id="save" className="main" onClick={() => save()} disabled={busy || !dirty || !!redrawing}>Save</button>
     </header>
     {redrawing ? <DrawingEditor design={redrawing.design} units={units} scale={typeof redrawing.of === 'string' ? 1 : redrawing.of.scale} onDone={useDrawing} onCancel={() => setRedrawing(null)}
       material={code => typeof redrawing.of === 'string' ? null : job.materials.find(m => m.id === (redrawing.of as InlayLayer).stones.find(s => s.code === code)?.material)?.color ?? null} /> : <>
     <aside aria-label="Surfaces">
-      {showering && <ShowerForm job={job} onCancel={() => setShowering(false)}
-        onBuild={made => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); setShowering(false); }} />}
-      {!showering && <><h2>Surfaces</h2>
+      {building && (Form => <Form job={job} onPreview={setPlanned} onCancel={() => build(null)}
+        onBuild={made => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); }} />)(building === 'shower' ? ShowerForm : SpaceForm)}
+      {!building && <><h2>Surfaces</h2>
       <ul>{job.surfaces.map(s => <li key={s.id}><button aria-pressed={s === surface} onClick={() => { setSurfaceId(s.id); setDrawing(false); setTracing(null); }}>{s.name}</button></li>)}</ul>
       <button onClick={() => addSurface()}>Add rectangle</button>
       <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setTab('drawing'); setTracing(null); }}>Draw outline</button>
-      <button onClick={() => { setShowering(true); setDrawing(false); setTracing(null); }}>Add shower</button>
+      <button onClick={() => build('shower')}>Add shower</button>
+      <button onClick={() => build('space')}>Add another space</button>
       {surface && !drawing && <>
         <h2>Details</h2>
         <Row label="Name"><TextInput label="Surface name" value={surface.name} onChange={name => setSurface({ name })} /></Row>
@@ -210,6 +228,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         <Corners ring={surface.outline} units={units} name="Corner" onChange={outline => setSurface({ outline })} />
         {fall !== null && fall > 0 && <p>Falls {fall.toFixed(1)}%.</p>}
         {(outOfSquare(surface) ?? 0) > 0.5 && <p>Out of square: the diagonals differ by {formatLength(outOfSquare(surface)!, units)}.</p>}
+        {(surface.type === 'floor' || surface.type === 'countertop') && Math.abs(surface.place.tiltDeg) < 45 && <WallsRound job={job} onAdd={addWalls} />}
         <h3>Position in the room</h3>
         {(['x', 'y', 'z'] as const).map(k => <Row key={k} label={{ x: 'Along', y: 'Back', z: 'Up' }[k]}>
           <LengthInput label={`Position ${k}`} units={units} value={surface.place[k]} onChange={v => setSurface({ place: { ...surface.place, [k]: v } })} /></Row>)}
@@ -219,6 +238,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       </>}</>}
     </aside>
     <section className="stage">
+      {building ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><Preview job={preview} /></Suspense> : <>
       {!drawing && <nav aria-label="Show as">{TABS.map(([t, words]) =>
         <button key={t} aria-pressed={tab === t} disabled={(t === 'room' || t === 'setting') && !surface} onClick={() => { setTab(t); if (t !== 'drawing') setTracing(null); }}>{words}</button>)}</nav>}
       {tab === 'materials' && !drawing ? <MaterialsView job={job} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'setting' && surface && !drawing ? <SettingView job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} /> : tab === 'install' && !drawing ? <InstallView job={job} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
@@ -234,10 +254,10 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         {unchecked.length > 0 && <span className="caution">Not checked against the real product: {unchecked.map(m => m.name).join(', ')}.</span>}
         {stale.map(a => <span key={a.id} className="problem">Changed since {a.by} approved it on {a.on}. See Client.</span>)}
         {problems.map(p => <span key={p} className="problem">{p}</span>)}
-      </footer>}
+      </footer>}</>}
     </section>
     <aside aria-label="Layout">
-      {surface && !drawing && <>
+      {surface && !drawing && !building && <>
         <h2>Openings</h2>
         {surface.openings.map(o => <details key={o.id}><summary>{o.name}</summary>
             <Row label="Name"><TextInput label="Opening name" value={o.name} onChange={name => setOpening(o.id, { name })} /></Row>

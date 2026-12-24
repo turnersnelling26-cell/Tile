@@ -3,18 +3,19 @@
 //
 // Worked out in the shower's own directions: x runs right along the back wall, y runs towards it, so the shower lies between
 // y = -depth and y = 0. z is up from the pan's edge at the entrance. All sizes are to the faces the tile is set on.
+import { builder, type Place, type Recess } from './build.ts';
 import type { Job, Surface } from './job.ts';
-import { newId } from './job.ts';
-import { rect, type Point, type Ring } from './geometry.ts';
-import { newOpening, newSurface } from './starter.ts';
+import { rect, type Point } from './geometry.ts';
+import { newOpening } from './starter.ts';
 import { surfaceProblems } from './surface.ts';
 import { inches, tidy, type Units } from './units.ts';
 
 export type Side = 'back' | 'front' | 'left' | 'right';
 export type Wall = Exclude<Side, 'front'>;
-export type Niche = { wall: Wall; /** From the left end of that wall, seen from inside, and up from the entrance edge of the pan. */ across: number; up: number; width: number; height: number; depth: number };
+/** `across` is from the left end of that wall, seen from inside; `up` is from the entrance edge of the pan. */
+export type Niche = Recess & { wall: Wall };
 export type Shower = {
-  name: string; place: { x: number; y: number; z: number; turnDeg: number };
+  name: string; place: Place;
   /** Inside the walls and the curb. `height` is the top of the wall tile. */
   width: number; depth: number; height: number;
   walls: Record<Wall, boolean>;
@@ -36,33 +37,12 @@ export const newShower = (units: Units, fall: number): Shower => {
   };
 };
 
-type Spot = [number, number, number];
 export type Built = { surfaces: Surface[]; /** Why it cannot be built as entered. */ problems: string[]; /** Things to know about it. */ notes: string[]; /** Least and most fall of the pan, in percent. */ falls: [number, number] };
 
 /** `taken` holds the ids of surfaces already in the job. */
 export function buildShower(s: Shower, taken: string[] = []): Built {
-  const problems: string[] = [], notes: string[] = [], surfaces: Surface[] = [], ids = [...taken], k = s.fall / 100, { width: W, depth: D, height: H, bench, curb, drain } = s;
-  const turn = s.place.turnDeg * Math.PI / 180, cos = Math.cos(turn), sin = Math.sin(turn);
-  const put = (name: string, type: Surface['type'], [x, y, z]: Spot, turnDeg: number, tiltDeg: number, outline: Ring, wet = true): Surface => {
-    const full = `${s.name} ${name}`, id = newId(full, ids);
-    ids.push(id);
-    const surface: Surface = {
-      ...newSurface(id, full, type, 1, 1), wet, outline: outline.map(([u, v]) => [tidy(u), tidy(v)]),
-      place: { x: tidy(s.place.x + x * cos - y * sin), y: tidy(s.place.y + x * sin + y * cos), z: tidy(s.place.z + z), turnDeg: turnTidy(s.place.turnDeg + turnDeg), tiltDeg },
-    };
-    surfaces.push(surface);
-    return surface;
-  };
-  /** A plumb face standing at `from`. `bottom` and `top` give its height at points along it, left to right. */
-  const upright = (name: string, type: Surface['type'], from: Point, turnDeg: number, bottom: Point[], top: Point[], wet = true) => {
-    const low = Math.min(...bottom.map(p => p[1]));
-    return put(name, type, [...from, low], turnDeg, 90, [...bottom, ...[...top].reverse()].map(([u, z]) => [u, z - low]), wet);
-  };
-  /** A sloped face over part of the floor plan. It rises from `low` in the direction it is turned to: 0 is towards the back. */
-  const sloped = (name: string, type: Surface['type'], plan: Point[], low: Spot, turnDeg: number, fall: number) => {
-    const t = turnDeg * Math.PI / 180, c = Math.cos(t), n = Math.sin(t), stretch = Math.hypot(1, fall);
-    return put(name, type, low, turnDeg, Math.atan(fall) * 180 / Math.PI, plan.map(([x, y]) => [(x - low[0]) * c + (y - low[1]) * n, ((y - low[1]) * c - (x - low[0]) * n) * stretch]));
-  };
+  const problems: string[] = [], notes: string[] = [], k = s.fall / 100, { width: W, depth: D, height: H, bench, curb, drain } = s;
+  const { surfaces, put, upright, sloped, niche } = builder(s.name, s.place, taken, true);
 
   const sizes = [W, D, H, ...(curb ? [curb.height, curb.width] : []), ...(bench ? [bench.depth, bench.height] : []), ...(drain.type === 'linear' ? [drain.length, drain.width] : [drain.size]), ...s.niches.flatMap(n => [n.width, n.height, n.depth])];
   if (sizes.some(n => !(n > 0))) return { surfaces: [], problems: ['Every size must be more than zero.'], notes, falls: [0, 0] };
@@ -145,22 +125,11 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
     const wall = wallOf.get(n.wall), name = s.niches.length > 1 ? `niche ${i + 1}` : 'niche', rise = k * n.depth;
     if (!wall) { problems.push(`There is no ${n.wall} wall for the ${name}.`); return; }
     if (rise >= n.height) { problems.push(`The ${name} is too low for its sill to slope.`); return; }
-    const u = n.across, v = n.up - (wall.place.z - s.place.z), hole = newOpening(newId('niche', wall.openings.map(o => o.id)), `Niche ${i + 1}`, 'niche', tidy(u), tidy(v), n.width, n.height);
-    wall.openings = [...wall.openings, hole];
-    // From the wall's own directions to the shower's: `into` goes back into the wall.
-    const t = { back: 0, left: 90, right: -90 }[n.wall], a = t * Math.PI / 180, start: Point = { back: [0, 0], left: [0, -D - out], right: [W, 0] }[n.wall] as Point;
-    const spot = (across: number, into: number): Point => [start[0] + across * Math.cos(a) - into * Math.sin(a), start[1] + across * Math.sin(a) + into * Math.cos(a)];
-    const { width: w, height: h, depth: d, up } = n;
-    upright(`${name}, back`, 'other', spot(u, d), t, [[0, up + rise], [w, up + rise]], [[0, up + h], [w, up + h]]);
-    sloped(`${name}, sill`, 'other', [spot(u, 0), spot(u + w, 0), spot(u + w, d), spot(u, d)], [...spot(u, 0), up], t, k);
-    put(`${name}, top`, 'other', [...spot(u, d), up + h], t, 180, rect(0, 0, w, d));
-    upright(`${name}, left`, 'other', spot(u, 0), t + 90, [[0, up], [d, up + rise]], [[0, up + h], [d, up + h]]);
-    upright(`${name}, right`, 'other', spot(u + w, d), t - 90, [[0, up + rise], [d, up]], [[0, up + h], [d, up + h]]);
+    niche(wall, { back: [0, 0], left: [0, -D - out], right: [W, 0] }[n.wall] as Point, { back: 0, left: 90, right: -90 }[n.wall], n, name, `Niche ${i + 1}`, k);
   });
   for (const x of surfaces) problems.push(...surfaceProblems(x).map(p => `${x.name}: ${p}`));
   return { surfaces, problems, notes, falls };
 }
-const turnTidy = (deg: number) => tidy(((deg + 180) % 360 + 360) % 360 - 180) || 0;
 
 /** How much a surface drops over its own slope, in percent of the level distance. Null when it is not a floor or close to one. */
 export const fallOf = (s: Surface): number | null => Math.abs(s.place.tiltDeg) < 45 ? Math.tan(Math.abs(s.place.tiltDeg) * Math.PI / 180) * 100 : null;

@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 import type { Job } from '../core/job.ts';
 import { aim, fromScene, toScene, type Look } from './camera.ts';
-import { buildScene, type Built } from './scene.ts';
+import { buildScene, openTowards, type Built } from './scene.ts';
 
 export class LiveView {
   readonly canvas: HTMLCanvasElement;
@@ -12,6 +12,7 @@ export class LiveView {
   #camera = new PerspectiveCamera();
   #controls: OrbitControls;
   #built: Built | null = null;
+  #job: Job | null = null;
   #ready = false;
   #closed = false;
   #frame = 0;
@@ -50,6 +51,7 @@ export class LiveView {
   show(job: Job, surroundings: boolean): string[] {
     const old = this.#built;
     this.#built = buildScene(job, surroundings);
+    this.#job = job;
     old?.dispose();
     this.draw();
     return this.#built.failed;
@@ -72,6 +74,7 @@ export class LiveView {
     this.#frame = requestAnimationFrame(() => {
       this.#frame = 0;
       if (!this.#ready || this.#closed || !this.#built) return;
+      openTowards(this.#built.scene, this.#job!, fromScene(this.#camera.position));
       this.#renderer.render(this.#built.scene, this.#camera);
       this.canvas.dataset.drawn = String(Number(this.canvas.dataset.drawn ?? 0) + 1); // for tests
     });

@@ -6,7 +6,7 @@ import { area, bounds, crossesItself, intersect, offset, poly, rect, subtract, u
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { meetings, reachOf, regionOf, trimsOf } from '../core/sides.ts';
 import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
-import { toScene } from './camera.ts';
+import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, windowGlow } from './light.ts';
 import { COARSE, hash, randoms, slabOf, type Skin, type Slab } from './slab.ts';
 import { solids, type Solid } from './solid.ts';
@@ -92,13 +92,16 @@ function plainWall(job: Job, s: Surface): Poly[] {
   return wall.length < 3 ? [] : subtract([poly(wall)], union([s.outline, ...inPlane].map(poly)));
 }
 
-/** True when the job has the real inside of a niche: a surface that lies behind the opening. */
-const hasInside = (job: Job, s: Surface, o: Opening): boolean => {
+/** How deep the real inside of an opening goes (mm): the surfaces of the job that lie behind it. Null when it has none. */
+const insideOf = (job: Job, s: Surface, o: Opening): number | null => {
   const from = toRoom(s, [0, 0]), axes = [toRoom(s, [1, 0]), toRoom(s, [0, 1]), toRoom(s, [0, 0], 1)], b = bounds([o.outline]);
-  return job.surfaces.some(x => x !== s && x.outline.every(p => {
-    const [u, v, out] = axes.map(a => toRoom(x, p).reduce((t, c, i) => t + (c - from[i]) * (a[i] - from[i]), 0));
-    return u > b.x0 - 1 && u < b.x1 + 1 && v > b.y0 - 1 && v < b.y1 + 1 && out < 1;
-  }));
+  let deep: number | null = null;
+  for (const x of job.surfaces) {
+    if (x === s) continue;
+    const points = x.outline.map(p => axes.map(a => toRoom(x, p).reduce((t, c, i) => t + (c - from[i]) * (a[i] - from[i]), 0)));
+    if (points.every(([u, v, out]) => u > b.x0 - 1 && u < b.x1 + 1 && v > b.y0 - 1 && v < b.y1 + 1 && out < 1)) deep = Math.max(deep ?? 0, ...points.map(p => -p[2]));
+  }
+  return deep;
 };
 
 /** Stand-ins for what fills an opening. Doors stay open; windows get a bright pane. */
@@ -166,9 +169,11 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       put(`${s.id}/trim-${t.side.opening?.id ?? 'edge'}-${t.side.side}`, solids(flat(t.shapes), 0, face, 0.3), plain(m?.color ?? '#b9bcbd', m ? ROUGHNESS[m.finish] : 0.4), at);
     }
     for (const o of s.openings) {
-      const f = o.type === 'niche' && hasInside(job, s, o) ? null : filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      const deep = insideOf(job, s, o), stand = filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      // With a real inside, a niche needs no stand-in, and a firebox or a pane stands at the back of it.
+      const f = !stand || deep === null || o.type === 'drain' ? stand : o.type === 'niche' ? null : { ...stand, low: -deep - 10, high: -deep }, pane = deep ? -deep - 5 : -BEHIND[s.type] + 10;
       if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
-      if (o.type === 'window') put(name, solids(hole, -BEHIND[s.type] + 10, -BEHIND[s.type] + 15), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: windowGlow(job.lighting) }), at);
+      if (o.type === 'window') put(name, solids(hole, pane, pane + 5), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: windowGlow(job.lighting) }), at);
     }
     if (surroundings) put(`${s.id}/plain-wall`, solids(flat(plainWall(job, s)), -BEHIND.wall, 0), plain('#e6e3dc', 0.85), at);
   }
@@ -191,4 +196,13 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       for (const t of textures) t.dispose();
     },
   };
+}
+
+/** Leaves out the walls that are seen from behind, so a room with walls all round can be looked into from outside. */
+export function openTowards(scene: Scene, job: Job, { x, y, z }: Look['from']): void {
+  const behind = new Set(job.surfaces.filter(s => {
+    const o = toRoom(s, s.outline[0]), n = toRoom(s, s.outline[0], 1);
+    return s.type === 'wall' && [x, y, z].reduce((t, v, i) => t + (v - o[i]) * (n[i] - o[i]), 0) < -BEHIND.wall;
+  }).map(s => s.id));
+  for (const o of scene.children) if (o instanceof Mesh) o.visible = !behind.has(o.name.split('/')[0]);
 }
