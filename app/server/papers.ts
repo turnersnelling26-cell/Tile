@@ -1,4 +1,5 @@
 // The printed papers of a job, from the same code the app prints with.
 export { buyingCsv } from '../src/install/buying.ts';
 export { buyingHtml, labelsHtml, packageHtml } from '../src/install/package.ts';
+export { proposalHtml } from '../src/share/proposal.ts';
 export { presentationHtml } from '../src/share/presentation.ts';

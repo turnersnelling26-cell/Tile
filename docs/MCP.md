@@ -43,13 +43,15 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 | `my_library`, `library_material` | Your own materials, kept for all jobs, and your ratings of the inlay designs; puts one of the materials into a job, or saves one from it |
 | `set_material` | For what the catalog does not have: adds or changes a tile, stone, grout, mortar, sealant, waterproofing or trim |
 | `lay_tile` | Lays a tile in a pattern on one or more surfaces, finds the start with the fewest narrow cuts, and lines rows up round corners; also accent bands and panels |
+| `move_tile` | Moves laid tile: balanced, a whole tile at one end, a cut of the size you want, the fewest narrow cuts, whole tile at one side of a niche, window or door, or running on round the corners. Can also move a niche with its inside to the nearest joint (`opening_to_joint`). Answers with the cut at every edge and round openings |
 | `set_behind_and_edges` | For the whole job at once: mortar, waterproofing, corner band, trim, sealant, and which tile runs behind or laps over in each corner |
 | `edit_job` | Changes, adds or removes anything else: openings, borders, things in the room, edges, movement joints, rules, lighting, the offer |
 | `check_job`, `buying_list` | What is wrong or not known yet; what to buy |
+| `price_job` | The estimate and proposal: labor counted in the drawing at your rates, markup, tax, options, deposit and conditions. It never makes up a rate |
 | `look` | A picture of the drawing, the 3D view, or a realistic picture |
 | `undo` | Takes back its own changes one by one, or puts an earlier version back |
 | `show_job` | Opens the job on your screen |
-| `save_package` | Writes the installer's package, labels, buying list and client presentation into the job's folder |
+| `save_package` | Writes the installer's package, labels, buying list, client presentation and, once priced, the proposal into the job's folder |
 
 There is no tool to save: every change is kept at once. There is none to approve a job or to mark a material as checked: only a person can do that.
 Not possible through MCP yet: placing designs from the library, drawing inlay and mosaic, cutting and clay files, and measured sizes and the punch list in an easy form.

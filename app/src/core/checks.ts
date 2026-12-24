@@ -17,10 +17,12 @@ import { formatLength } from './units.ts';
 
 /** Our own choice. */
 const POINT = 3;
+/** mm: a cut of just the limit is not under it, whatever the rounding. */
+const EVEN = 0.05;
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
 export function isNarrow(piece: Piece, width: number): boolean {
   if (!piece.cut || width <= 0) return false;
-  const thin = narrowParts([piece.shape], width);
+  const thin = narrowParts([piece.shape], width - EVEN);
   if (area(thin) <= 1) return false;
   // A tile that comes with sharp points, such as a fish scale, is not flagged for having them. Cut down its middle, half a point stays, which is
   // thin a little further up: up to POINT times the thin part of the whole tile there is let through.

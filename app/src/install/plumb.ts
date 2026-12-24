@@ -3,6 +3,7 @@
 import { isWall } from '../core/courses.ts';
 import { bounds, type Point } from '../core/geometry.ts';
 import type { Job, Surface } from '../core/job.ts';
+import { insideOf } from '../core/openings.ts';
 import { meetings, type Meeting, type Side } from '../core/sides.ts';
 import { onSurface } from '../core/things.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
@@ -52,9 +53,8 @@ export function leanTo(job: Job, id: string, lean: number, length: number): Lean
   }
   // What hangs together with an opening and with no other part of the job, such as the sides and back of a niche, goes along whole.
   for (const o of was.openings) {
-    const at = (m: Meeting, q: string) => m.one.surface.id === q ? m.other : m.other.surface.id === q ? m.one : null, group = [...new Set(before.flatMap(m => { const pair = of(m); return pair?.[0].opening === o ? [pair[1].surface.id] : []; }))];
-    for (const g of group) for (const m of before) { const q = at(m, g); if (q && q.surface !== was && !group.includes(q.surface.id)) group.push(q.surface.id); }
-    if (before.some(m => { const pair = of(m); return pair && pair[0].opening !== o && group.includes(pair[1].surface.id); })) continue;
+    const group = insideOf(was, o, before);
+    if (!group.length) continue;
     const b = bounds([o.outline]), [x, y, z] = shifted([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]);
     for (const g of group) { const s = next.get(g) ?? job.surfaces.find(s => s.id === g)!; next.set(g, { ...s, place: { ...s.place, x: tidy(s.place.x + x), y: tidy(s.place.y + y), z: tidy(s.place.z + z) } }); moved.push(s.name); }
   }

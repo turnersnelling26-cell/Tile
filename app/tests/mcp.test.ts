@@ -33,10 +33,46 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'buying_list', 'check_job', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'my_library', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'buying_list', 'check_job', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
+});
+
+test('the tile is moved to the cuts that are wanted, and runs on round the corners', async () => {
+  const { text } = await good('create_job', { name: 'Tub' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  await good('add_space', { job, space: { kind: 'tub', width: '60 in', depth: '32 in' } });
+  await good('lay_tile', { job, surfaces: 'walls', tile: 'white-gloss-3x6', offset: 0.5 });
+  const all = (await kept(job)).layers, back = all.find(l => /back/.test(l.surface))!, side = all.find(l => /left/.test(l.surface))!;
+  const moved = await good('move_tile', { job, layer: back.id, cut: { left: '4 1/2 in' }, up: 'full-first' });
+  assert.match(moved.text, /cuts at the edges: .*bottom full tile/); assert.match(moved.text, /left (4 1\/2, 1 |1 \d+\/\d+, 4 1\/2|4 1\/2, 1 \d+\/\d+) in/);
+  const round = await good('move_tile', { job, layer: back.id, round_corners: true });
+  assert.ok(round.text.split('\n').filter(x => x.startsWith('- ')).length >= 3, round.text); assert.notDeepEqual((await kept(job)).layers.find(l => l.id === side.id), side);
+  await good('edit_job', { job, changes: [{ at: `surfaces/${back.surface}/openings`, add: { type: 'niche', name: 'Niche', left: '20 in', up: '30 in', width: '14 in', height: '14 in' } }] });
+  assert.match((await good('move_tile', { job, layer: back.id, beside: [{ opening: 'niche', side: 'bottom' }] })).text, /round openings: .*below it full tile/);
+  await good('move_tile', { job, layer: back.id, up: 'tile-centered' });
+  const level = await good('move_tile', { job, layer: back.id, opening_to_joint: { opening: 'niche', way: 'up-down' } });
+  assert.match(level.text, /Niche moved .* in (up|down), with its inside/); assert.match(level.text, /(below|above) it full tile/);
+  assert.match((await good('move_tile', { job, layer: back.id, opening_to_joint: { opening: 'niche', way: 'up-down' } })).text, /at a joint already/);
+  const now = (await kept(job)).layers;
+  for (const [args, says] of [[{ opening_to_joint: { opening: 'x', way: 'both' } }, /no niche, window.*niche/], [{ beside: [{ opening: 'x', side: 'top' }] }, /no niche, window.*niche/], [{ up: 'full-first', beside: [{ opening: 'niche', side: 'top' }] }, /only one of up/], [{ layer: 'x' }, /no layer .x.*There are/s], [{}, /Say where/], [{ across: 'tile-centered', cut: { right: 3 } }, /only one of across/], [{ cut: { top: '9 in' } }, /a tile is 3 in in that direction/]] as [Record<string, unknown>, RegExp][]) {
+    const a = await call('move_tile', { job, layer: back.id, ...args }); assert.ok(a.failed); assert.match(a.text, says);
+  }
+  assert.deepEqual((await kept(job)).layers, now);
+});
+
+test('a job is priced at rates the contractor gives, and the next one starts with them', async () => {
+  const make = async (name: string) => { const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name })).text)![1]; await good('add_space', { job, space: { kind: 'backsplash', width: '10 ft', height: '18 in' } }); await good('lay_tile', { job, surfaces: 'walls', tile: 'white-gloss-3x6' }); return job; };
+  const one = await make('Price one'), read = await good('price_job', { job: one });
+  assert.match(read.text, /NOT IN THE PRICE YET/); assert.match(read.text, /Counted in the drawing: walls 15 sq ft/); // 10 ft x 1 1/2 ft, less the edge gaps
+  assert.equal((await kept(one)).offer.showPrice, false, 'reading changes nothing');
+  assert.match((await good('price_job', { job: one, start: true })).text, /Set wall tile \(no rate\)/);
+  const set = await good('price_job', { job: one, materials: false, labor: [{ of: 'walls', rate: 20 }, { text: 'Tear out and haul away', rate: 250 }, { text: 'Prep walls and floor', remove: true }, { text: 'Protect and clean up', remove: true }, { text: 'Seal the grout', per: 'hour', count: 2, rate: 60, optional: true }], amounts: [{ text: 'Discount', amount: -50 }], taxPercent: 10, taxOn: 'everything', depositPercent: 50, from: 'Hill Tile', keep_as_usual: true });
+  assert.match(set.text, /Set wall tile, 15 sq ft: \$300\.00/); assert.match(set.text, /Total: \$550\.00, of which \$275\.00 is due/); assert.match(set.text, /Option.*Seal the grout, 2 hours: \$132\.00/); // 300 + 250 - 50, and 10%
+  for (const [args, says] of [[{ labor: [{ of: 'walls', per: 'hour' }] }, /walls is counted by sqft/], [{ labor: [{ text: 'x', remove: true }] }, /no line .x.*Set wall tile/], [{ labor: [{ rate: 3 }] }, /give .text/], [{ amounts: [{ text: 'y' }] }, /amount. is missing/]] as [Record<string, unknown>, RegExp][]) { const a = await call('price_job', { job: one, ...args }); assert.ok(a.failed); assert.match(a.text, says); }
+  const two = await make('Price two'), next = await good('price_job', { job: two, start: true, materials: false });
+  assert.match(next.text, /Set wall tile, 15 sq ft: \$300\.00/); assert.match(next.text, /Prep walls and floor \(no rate\)/); assert.equal((await kept(two)).offer.from, 'Hill Tile');
+  assert.match((await good('save_package', { job: two })).text, /proposal\.html/);
 });
 
 test('a tiled backsplash from nothing, with its pictures and papers', async () => {

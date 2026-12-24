@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 23;
+export const SCHEMA_VERSION = 24;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -321,14 +321,25 @@ const site = obj({
   photos: list(obj({ id, surface: nullable(id), on: day, note: str(), width: num(1, 20000), height: num(1, 20000), jpeg })),
 });
 
+/** Work that is priced, and the units its rate can be for: counted in the drawing, or `typed` by the user. */
+export const WORK_UNITS = { floors: ['sqft', 'm2'], 'wet-floors': ['sqft', 'm2'], walls: ['sqft', 'm2'], tops: ['sqft', 'm2'], waterproofing: ['sqft', 'm2'], trim: ['ft', 'm'], niches: ['piece'], holes: ['piece'], typed: ['sqft', 'm2', 'ft', 'm', 'piece', 'hour', 'day', 'job'] } as const;
+export type WorkOf = keyof typeof WORK_UNITS;
+const labor = obj({ id, text: str(), of: oneOf(...Object.keys(WORK_UNITS) as WorkOf[]), /** Only used for `typed`. */ count: num(0, 1e6), per: oneOf(...WORK_UNITS.typed),
+  /** The contractor's own, in the job's currency; null until it is entered. */ rate: nullable(num(0, 1e7)), /** Offered beside the price, not in it. */ optional: bool });
+
 const offer = obj({
   /** Written at the start of the presentation. */
   intro: str(),
   showPrice: bool,
   /** The buying list's total as one line, with this much added. */
   materials: bool, markupPercent: num(-100, 1000),
-  /** Labor, delivery, tax, discounts: whatever the user adds. */
-  lines: list(obj({ id, text: str(), amount: num(-1e8, 1e8) })),
+  /** Delivery, discounts: whatever the user adds as an amount. */
+  lines: list(obj({ id, text: str(), amount: num(-1e8, 1e8), optional: bool })),
+  labor: list(labor),
+  taxPercent: num(0, 100), taxOn: oneOf('materials', 'everything'),
+  /** The client sees every line, or only the total. */ itemized: bool,
+  /** Share of the total to pay when the work is agreed, and how many days the proposal holds; 0 for neither. */ depositPercent: num(0, 100), validDays: num(0, 1000),
+  /** The contractor, as it stands at the head of the proposal; what the price does not include; and the conditions. */ from: str(), excludes: str(), terms: str(),
 });
 
 /** Stone that is there already, for cutting inlay: tiles, slabs or offcuts, each the largest clean rectangle in it (mm). */
@@ -424,6 +435,7 @@ export type Picture = Infer<typeof picture>;
 export type Approval = Infer<typeof approval>;
 export type Site = Infer<typeof site>;
 export type Offer = Infer<typeof offer>;
+export type Labor = Offer['labor'][number];
 export type History = Job['history'];
 export type Lighting = Infer<typeof lighting>;
 export type Lamp = Lighting['lamps'][number];
@@ -457,7 +469,7 @@ export const FLAT_RULES = { flatGap: 6.35, flatGapLong: 3.175, flatNear: 1.5875 
 export const BED = 3.175;
 export const newLighting = (): Lighting => ({ daylight: 400, daylightFromDeg: -60, brightness: 1, whiteBalance: 5500, lamps: [] });
 
-export const newOffer = (): Offer => ({ intro: '', showPrice: false, materials: true, markupPercent: 0, lines: [] });
+export const newOffer = (): Offer => ({ intro: '', showPrice: false, materials: true, markupPercent: 0, lines: [], labor: [], taxPercent: 0, taxOn: 'materials', itemized: true, depositPercent: 0, validDays: 30, from: '', excludes: '', terms: '' });
 export const newSite = (): Site => ({ sizes: [], work: [], lots: [], punch: [], level: [], photos: [] });
 /** Everything a job has besides its design. */
 export const newRecords = (): Pick<Job, 'pictures' | 'offer' | 'approvals' | 'site' | 'history'> => ({ pictures: [], offer: newOffer(), approvals: [], site: newSite(), history: [] });
@@ -489,8 +501,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].includes(from)) return data;
-  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: [] }; // version 20 added what is on hand, and shapes of tile
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23].includes(from)) return data;
+  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
+  if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 23) return d; // version 24 added labor, options, tax and terms to the offer
   if (from === 22) return d; // version 23 added parts bought by the piece, and item numbers
   if (from === 21) return d; // version 22 added a surer way to lay the ground of an inlay
   if (from === 20) return d; // version 21 added a way to place the seams of an inlay
@@ -620,7 +634,8 @@ export function checkJob(data: unknown): Job {
   unique(job.onHand.map(x => ({ id: x.material })), 'onHand');
   for (const x of job.onHand) if (!materials.has(x.material)) throw new FormatError(`onHand: there is no material "${x.material}"`);
   unique(job.parts, 'parts');
-  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.offer.lines, 'offer.lines');
+  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
+  for (const l of job.offer.labor) if (!(WORK_UNITS[l.of] as readonly string[]).includes(l.per)) throw new FormatError(`offer.labor.${l.id}.per: ${l.of} is counted by ${WORK_UNITS[l.of].join(' or ')}, not by ${l.per}`);
   for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');
   for (const x of [...job.site.sizes, ...job.site.work, ...job.site.punch, ...job.site.level, ...job.site.photos]) if (x.surface !== null && !surfaces.has(x.surface)) throw new FormatError(`site: there is no surface "${x.surface}"`);

@@ -59,6 +59,10 @@ export function formatLength(mm: number, units: Units, withUnit = true): string 
   return `${approx}${mm < 0 && total ? '-' : ''}${body}${withUnit ? ' in' : ''}`;
 }
 
+/** The size of a cut as it is marked on a tile: to the nearest 1/16 in or 1 mm. */
+export const roundCut = (mm: number, units: Units): number => units === 'mm' ? Math.round(mm) : inches(Math.round(mm / MM_PER_IN * 16) / 16);
+export const formatCut = (mm: number, units: Units, withUnit = true): string => formatLength(roundCut(mm, units), units, withUnit);
+
 export function formatArea(mm2: number, units: Units): string {
   return units === 'mm' ? `${(mm2 / 1e6).toFixed(3)} m²` : `${(mm2 / SQFT_MM2).toFixed(2)} sq ft`;
 }

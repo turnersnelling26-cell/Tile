@@ -1,0 +1,101 @@
+// What a job costs the client: materials from the buying list, labor by what is counted in the drawing at the contractor's own rates, other lines, and tax.
+// The app knows no rates. A rate that was not entered is said to be missing, never guessed.
+import { area } from './geometry.ts';
+import { newId, newOffer, WORK_UNITS, type Job, type Labor, type Offer, type WorkOf } from './job.ts';
+import { layoutSurface } from './layout.ts';
+import { sidesOf, edgeAt, endRuns, freeEnds } from './sides.ts';
+import { crossed, tileable } from './surface.ts';
+import { jobTakeoff } from './takeoff.ts';
+import { SQFT_MM2 } from './units.ts';
+import { FormatError, list, nullable, num, obj, oneOf, str } from './schema.ts';
+
+/** What the drawing can count, in the words of the trade. */
+export const WORK_WORDS: Record<WorkOf, string> = { floors: 'Floor tile', 'wet-floors': 'Shower and wet floor tile', walls: 'Wall tile', tops: 'Benches, curbs, counters and sills', waterproofing: 'Waterproofed area', trim: 'Trim along edges', niches: 'Niches', holes: 'Holes for pipes and outlets', typed: 'A number you type' };
+export const PER_WORDS: Record<Labor['per'], string> = { sqft: 'sq ft', m2: 'm²', ft: 'ft', m: 'm', piece: 'piece', hour: 'hour', day: 'day', job: 'job' };
+/** The unit that work is first counted in. */
+export const usualUnit = (of: WorkOf, units: Job['units']): Labor['per'] => WORK_UNITS[of].length === 1 ? WORK_UNITS[of][0] : of === 'typed' ? 'hour' : WORK_UNITS[of][units === 'in' ? 0 : 1];
+
+/** How much of each kind of work the drawing holds, in mm², mm or pieces. Surfaces that cannot be laid out are left out; the buying list names them. */
+export function workIn(job: Job): Record<Exclude<WorkOf, 'typed'>, number> {
+  const sum = { floors: 0, 'wet-floors': 0, walls: 0, tops: 0, waterproofing: 0, trim: 0, niches: 0, holes: 0 };
+  for (const s of job.surfaces) {
+    if (crossed(job, s)) continue;
+    if (s.waterproofing) sum.waterproofing += area(tileable(s));
+    if (!job.layers.some(l => l.surface === s.id)) continue;
+    let tiled = 0;
+    // Tile over a whole surface is charged by that surface, not a joint's width less all round.
+    try { const { layers, net } = layoutSurface(job, s.id); tiled = layers.some(({ layer: l }) => l.type === 'field' && !l.region) ? net : layers.reduce((t, l) => t + area(l.grouted), 0); } catch { continue; }
+    sum[Math.abs(s.place.tiltDeg) < 45 ? s.type !== 'floor' ? 'tops' : s.wet ? 'wet-floors' : 'floors' : 'walls'] += tiled;
+    sum.niches += s.openings.filter(o => o.type === 'niche').length;
+    sum.holes += s.openings.filter(o => o.type === 'pipe' || o.type === 'outlet').length;
+    // Trim is on edges that show; a band in an inside corner is not trim.
+    for (const side of sidesOf(s)) { const e = edgeAt(side); if (e.strips.length && (e.free || typeof e.laps === 'number' || side.opening)) sum.trim += side.length; }
+    for (const l of job.layers) if (l.surface === s.id && l.type === 'field' && l.trim) sum.trim += endRuns(freeEnds(job, l)).reduce((a, b) => a + b, 0);
+  }
+  return sum;
+}
+const SIZE: Partial<Record<Labor['per'], number>> = { sqft: SQFT_MM2, m2: 1e6, ft: 304.8, m: 1000 };
+/** How much work a line is for, in its own unit: to one decimal, so that the sum on paper can be done again by hand. */
+export const amountOfWork = (l: Labor, work: ReturnType<typeof workIn>): number => l.of === 'typed' ? l.count : Math.round(work[l.of] / (SIZE[l.per] ?? 1) * 10) / 10;
+
+export type PriceLine = { text: string; amount: number; /** How much of it there is. */ detail?: string };
+export type Price = { lines: PriceLine[]; /** What the client can add, not in the total. */ options: PriceLine[]; /** The lines together. */ subtotal: number; tax: number; total: number; /** To pay when the work is agreed. */ deposit: number; /** What the materials cost, before anything is added. */ cost: number;
+  /** Materials and labor that have no cost yet, so the total leaves them out. */ missing: string[]; /** Other reasons why materials are not all counted. */ gaps: string[] };
+
+const cents = (n: number) => Math.round(n * 100) / 100, many = (n: number, per: Labor['per']) => `${n} ${PER_WORDS[per]}${n !== 1 && ['piece', 'hour', 'day', 'job'].includes(per) ? 's' : ''}`;
+/** The price for the client. */
+export function priceOf(job: Job, work = job.offer.labor.some(l => l.of !== 'typed') ? workIn(job) : null): Price {
+  const { offer } = job, lines: PriceLine[] = [], options: PriceLine[] = [];
+  let missing: string[] = [], gaps: string[] = [], cost = 0, taxed = 0;
+  if (offer.materials) {
+    const t = jobTakeoff(job), amount = cents(t.total * (1 + offer.markupPercent / 100));
+    cost = t.total; taxed = amount;
+    lines.push({ text: 'Materials', amount });
+    missing = [...t.items.filter(i => i.cost === null).map(i => i.material.name), ...t.parts.filter(p => p.cost === null).map(p => p.part.name)];
+    gaps = [...t.failed.map(f => `${f} could not be counted.`), ...t.gaps];
+  }
+  for (const l of offer.labor) {
+    const n = l.of === 'typed' ? l.count : amountOfWork(l, work!);
+    if (l.rate === null) { missing.push(`${l.text} (no rate)`); continue; }
+    (l.optional ? options : lines).push({ text: l.text, amount: cents(n * l.rate), detail: l.per === 'job' && n === 1 ? undefined : many(n, l.per) });
+  }
+  for (const l of offer.lines) (l.optional ? options : lines).push({ text: l.text, amount: cents(l.amount) });
+  const subtotal = cents(lines.reduce((s, l) => s + l.amount, 0)), all = offer.taxOn === 'everything', tax = cents((all ? subtotal : taxed) * offer.taxPercent / 100), total = cents(subtotal + tax);
+  // An option is told with its tax, so that the client can add it to the total as it stands.
+  return { lines, options: all && offer.taxPercent ? options.map(o => ({ ...o, amount: cents(o.amount * (1 + offer.taxPercent / 100)) })) : options, subtotal, tax, total, deposit: cents(total * offer.depositPercent / 100), cost, missing, gaps };
+}
+
+/** What a contractor charges and says on every job, kept for the next one. */
+export type Usual = Pick<Offer, 'markupPercent' | 'taxPercent' | 'taxOn' | 'depositPercent' | 'validDays' | 'from' | 'excludes' | 'terms'> & { labor: Omit<Labor, 'id'>[] };
+const usualShape = obj({ kind: oneOf('tile-usual'), markupPercent: num(-100, 1000), taxPercent: num(0, 100), taxOn: oneOf('materials', 'everything'), depositPercent: num(0, 100), validDays: num(0, 1000), from: str(), excludes: str(), terms: str(),
+  labor: list(obj({ text: str(), of: oneOf(...Object.keys(WORK_UNITS) as WorkOf[]), count: num(0, 1e6), per: oneOf(...Object.keys(PER_WORDS) as Labor['per'][]), rate: nullable(num(0, 1e7)) })) });
+export const noUsual = (): Usual => { const { markupPercent, taxPercent, taxOn, depositPercent, validDays, from, excludes, terms } = newOffer(); return { markupPercent, taxPercent, taxOn, depositPercent, validDays, from, excludes, terms, labor: [] }; };
+export function readUsual(text: string): Usual {
+  let d: unknown;
+  try { d = JSON.parse(text); } catch { throw new FormatError('Your usual rates cannot be read: this is not valid JSON.'); }
+  const { kind: _, labor, ...rest } = usualShape(d, '');
+  return { ...rest, labor: labor.map(l => ({ ...l, optional: false })) };
+}
+export const writeUsual = ({ labor, ...rest }: Usual): string => JSON.stringify({ kind: 'tile-usual', ...rest, labor: labor.map(({ optional: _, ...l }) => l) }, null, 2) + '\n';
+const alike = (a: Omit<Labor, 'id'>, b: Omit<Labor, 'id'>) => a.of === b.of && a.text.trim().toLowerCase() === b.text.trim().toLowerCase();
+/** The terms of a job as the usual ones, and its rates in the place of older ones for the same work. */
+export const learn = (was: Usual, o: Offer): Usual => { const now = o.labor.filter(l => l.rate !== null).map(({ id: _, ...l }) => ({ ...l, optional: false })); return { ...noUsual(), ...Object.fromEntries((['markupPercent', 'taxPercent', 'taxOn', 'depositPercent', 'validDays', 'from', 'excludes', 'terms'] as const).map(k => [k, o[k]])), labor: [...was.labor.filter(l => !now.some(n => alike(l, n))), ...now] } as Usual; };
+
+/** Lines to start from: the work that is easily forgotten, then all that the drawing counts. */
+const START: [WorkOf, string, Labor['per']?][] = [['typed', 'Tear out and haul away', 'job'], ['typed', 'Prep walls and floor', 'hour'], ['waterproofing', 'Waterproofing'], ['wet-floors', 'Set shower floor tile'], ['floors', 'Set floor tile'], ['walls', 'Set wall tile'], ['tops', 'Tile benches, curbs and sills'], ['niches', 'Build and tile niches'], ['trim', 'Set trim'], ['holes', 'Holes for pipes and outlets'], ['typed', 'Protect and clean up', 'job']];
+/** Labor for a job that has none yet, at the usual rates where there are any. Work that is on it already stays as it is. */
+export function startLabor(job: Job, usual: Usual, work = workIn(job)): Labor[] {
+  const out = [...job.offer.labor], add = (l: Omit<Labor, 'id'>) => out.push({ ...l, id: newId(l.text, out.map(x => x.id)) });
+  for (const [of, text, per] of START) {
+    if (of !== 'typed' && !(work[of] > 0) || out.some(l => of === 'typed' ? l.text === text : l.of === of)) continue;
+    const known = usual.labor.find(l => of === 'typed' ? alike(l, { of, text } as Labor) : l.of === of && (l.per === 'piece' || l.per === usualUnit(of, job.units)));
+    add(known ? { ...known } : { text, of, count: 1, per: per ?? usualUnit(of, job.units), rate: null, optional: false });
+  }
+  for (const l of usual.labor) if (l.of === 'typed' && !out.some(x => alike(x, l))) add({ ...l });
+  return out;
+}
+/** An offer that was never touched takes over what is usual. What was entered stays. */
+export function startOffer(job: Job, usual: Usual): Offer {
+  const fresh = newOffer(), o = job.offer, own = Object.fromEntries((['markupPercent', 'taxPercent', 'taxOn', 'depositPercent', 'validDays', 'from', 'excludes', 'terms'] as const).map(k => [k, o[k] === fresh[k] ? usual[k] : o[k]]));
+  return { ...o, ...own, showPrice: true, labor: startLabor(job, usual) };
+}

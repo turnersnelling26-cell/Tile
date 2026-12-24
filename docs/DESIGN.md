@@ -13,6 +13,33 @@ Seen at 1440 x 900 with the shower sample open:
 - 13 surfaces looked alike in the list. Only their names told them apart.
 - In 3D the job stood in a dark blue void.
 
+## How a contractor works, and what the app does at each step
+
+Read on 2026-12-24 from trade articles and the pages of estimating programs; no contractor has been asked yet. Seeing how a screen helps in one of these steps is the test for it.
+
+| Step | What a setter does | The app now | Gap |
+|---|---|---|---|
+| Measure | Walls are often out of plumb and square, so widths are taken at top and bottom, heights on both sides [1] | A space from its sizes, `5' 3 1/2"` anywhere; On site corrects a drawing to measured sides and diagonals | Sizes are typed into many small fields; there is no walk round the space that asks for one size at a time, as a laser gives them |
+| Choose | Tile, grout, trim, and the waterproofing system, which belongs on the quote by name [2] | Catalog with item numbers and sources | The parts of a system are added one by one |
+| Lay out | Holds a story pole, marked with the real tile, on the center line and looks at the cuts in the corners; moves it when a sliver is left. Balanced is not always centered. Bench and niche are set to the courses [1][3] | **Move tile**: drag, or type the cut you want, with the cut at every edge in sight; tile or joint in the middle, whole tile at either end; runs on round the corners; whole tile at a chosen side of a niche, window or door, or the niche moved with its inside to the nearest joint | A niche is not sized to the tile, and a bench or valve is not moved to the joints; a pattern without straight rows shows no sizes |
+| Price | Measured area, tile with waste, trim, pan, board, waterproofing, drain and niche, setting materials, demolition, labor: as separate lines, so the client can compare [2] | **Estimate**: materials with waste and markup, labor counted in the drawing at the contractor's own kept rates, other work, options, tax, deposit; the proposal grows beside it | One price for a job: whole versions of a design cannot be compared side by side |
+| Order | By the box, with everything that is needed the first morning | Buying list with item numbers, boxes and what is on hand | Mortar behind boards and membranes, clips, spacers and screws are not counted |
+| Set | Level line first, lower half before the upper, back wall before the side walls; each cut measured at top and bottom [1] | Installer's sheet with layout lines, dimensions, numbered cuts and one level line round the room | Nothing says how many cuts of one size can be made in one trip to the saw |
+| Finish | Punch list, photos, as-built | On site | No easy form through MCP |
+
+What follows from it for the screens:
+
+- **The cut at the edge is the number a setter thinks in**, not the coordinate of a starting point. It stands on the drawing at all times, white where it is fine, red under the job's limit, and can be typed.
+- **Two tools, not modes in menus.** *Look round* (V) moves the view, *Move tile* (M) moves the tile. Both have a word and a 34 px button, for a finger on a tablet. While tile is dragged it is pulled to balanced starts close by; Alt lets go of them. Arrow keys: 1/8 in, with Shift 1 in.
+- **Cuts are rounded to 1/16 in or 1 mm**, which is as fine as a tile is marked. Sizes of surfaces stay exact.
+- **Rows that take turns show all their sizes**, the most common first; an edge out of square shows from and to.
+- Estimating programs lead with area, waste and cut sheets [4]; none of the pages read shows cuts changing while the tile is dragged on a wall. That is where this app can be better.
+
+[1] [Tiling a walk-in shower, tile layout, JLC](https://www.jlconline.com/how-to/interiors/tiling-a-walk-in-shower-chapter-5-tile-layout_o) ·
+[2] [What a tile shower costs, line by line](https://www.rosenberryrooms.com/?p=353276) ·
+[3] [Story pole for benches and niches, Fine Homebuilding](https://finehomebuilding.com/?p=165353), [balanced or centered, TileLetter](https://www.tileletter.com/tile-layout-tips-and-tricks/) ·
+[4] [MeasureSquare Stone & Tile](https://measuresquare.com/product/stone-tile). Read as search extracts, not in full.
+
 ## Rules
 
 1. **The work is the only strong color.** The frame is neutral grey (no warm or cool tint), because a tinted frame changes how stone and tile look beside it. One accent, cobalt, the
@@ -28,12 +55,14 @@ Seen at 1440 x 900 with the shower sample open:
 | Part | Rule |
 |---|---|
 | Bar, 48 px | Back to the start, name of the job, units, undo and redo, then what was saved, panels, light or dark, Save. Save is the only filled button of the frame |
-| Rail, 76 px | The nine steps in the order of a job, in four groups: design, prepare, build, show. Keys 1 to 9 |
+| Rail, 76 px | The ten steps in the order of a job, in four groups: design, prepare, build, show. Keys 1 to 9, then 0 |
 | Left panel, 244 px | The surfaces and the details of the chosen one. On Drawing, 3D, Setting and On site |
 | Right panel, 288 px | Openings, layers and their fields. On Drawing and 3D only |
+| Over the drawing | The two tools at the top left, zoom at the lower right. With *Move tile* a bar above the drawing: cuts to type, four balanced starts each way as pictures, and *Whole tile beside* a niche or window, where a niche can also be moved to a joint. Several sizes at an upright edge stand under each other, so they cover less |
 | Stage | Middle grey behind drawings. Lists and tables are on paper, at most 1080 px wide, in the middle |
 | Under the stage | Areas and counts on the left, what was found on the right |
 | Shelves of products | Materials, "Find real products": shelves on the left in the order of a shop, search and cards in the middle, the chosen product on the right at 372 px with sizes as buttons, finishes as swatches, one filled button to use it, then what its source says and the link to it. Profiles are drawn as a cut through the tile edge, because that is how the trade tells them apart |
+| Estimate | What is entered on the left, the paper the client gets on the right, changing with it. The total and Print stay at the bottom. An estimate starts with one button that adds all the work in the drawing, so nothing is forgotten; a rate that is missing is said, on the paper too |
 | Over the 3D view | Loose buttons and panels with a shadow and no border |
 
 - **Type.** Segoe UI Variable, which Windows has, so nothing is loaded. 13 px for work, 12 for notes and labels, 11 on the rail, 14 to 15 semibold for headings, 26 for the title of a page. Numbers in tables line up.

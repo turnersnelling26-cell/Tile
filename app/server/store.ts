@@ -14,12 +14,13 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { JOB_ID, newId, readJob, writeJob } from '../src/core/job.ts';
 import { readMaterials, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings, writeAllRatings } from '../src/core/ratings.ts';
+import { readUsual, writeUsual } from '../src/core/price.ts';
 
 export type Listed = { id: string; name: string; client: string; surfaces: number; units: 'in' | 'mm'; /** When it was last changed. */ at: string; /** Changes when the picture does; null without one. */ picture: string | null; /** Why it cannot be opened, or empty. */ problem: string };
 export type Version = { version: string; /** When it stopped being the newest. */ at: string; /** Who changed it then: `app` or `mcp`. */ by: string };
 export type Kept = { id: string; rev: string; text: string };
 /** What is kept for all jobs together, and how it is checked before it is. */
-const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)) };
+const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)) };
 export type SharedName = keyof typeof SHARED;
 /** What went wrong, in words for a person, with the HTTP status that goes with it. */
 export class StoreError extends Error {

@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { approve, approvedJob, backTo, changesSince } from '../core/approve.ts';
 import { newId, writeJob, type Approval, type Job, type Offer, type Picture } from '../core/job.ts';
 import { jobMarks, sceneMark, standing } from '../core/marks.ts';
+import { priceOf } from '../core/price.ts';
 import { money, plural } from '../core/words.ts';
 import { sheets } from '../install/package.ts';
 import { ROLE_WORDS, standingLines } from '../install/record.ts';
-import { isCurrent, presentationHtml, priceOf } from '../share/presentation.ts';
+import { isCurrent, presentationHtml } from '../share/presentation.ts';
 import type { Look } from '../view/camera.ts';
 import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
-import { Choice, DayInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { Choice, DayInput, Row, TextInput, Words } from './fields.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
 import { today, todayWords } from './today.ts';
@@ -27,27 +28,16 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
     <section aria-label="For the client">
       <div className="actions"><button className="main" disabled={!list.length} onClick={() => print(html)}>Print the presentation</button><button disabled={!list.length} onClick={() => download(html, name('presentation', 'html'), 'text/html')}>Save it as a web page</button></div>
       <Row label="Client"><TextInput optional label="Client" value={job.client} onChange={client => onEdit({ client })} /></Row>
-      <label className="long">Words at the start<Words value={offer.intro} onChange={intro => setOffer({ intro })} /></label>
+      <label className="long">Words at the start<Words label="Words at the start" value={offer.intro} onChange={intro => setOffer({ intro })} /></label>
 
       <h2>Pictures</h2>
       <Pictures job={job} now={now} onEdit={onEdit} />
 
       <h2>Price</h2>
       <label className="tick"><input type="checkbox" checked={offer.showPrice} onChange={e => setOffer({ showPrice: e.target.checked })} /> Show a price</label>
-      {offer.showPrice && <>
-        <label className="tick"><input type="checkbox" checked={offer.materials} onChange={e => setOffer({ materials: e.target.checked })} /> Include materials, from the buying list</label>
-        {offer.materials && <Row label="Added to it"><NumberInput label="Added to materials" unit="%" min={-100} max={1000} value={offer.markupPercent} onChange={markupPercent => setOffer({ markupPercent })} /></Row>}
-        {offer.lines.map(l => {
-          const put = (patch: Partial<typeof l>) => setOffer({ lines: offer.lines.map(x => x === l ? { ...x, ...patch } : x) });
-          return <div key={l.id} className="price-line"><TextInput label="Price line" value={l.text} onChange={text => put({ text })} /><NumberInput label={`Amount for ${l.text}`} min={-1e8} max={1e8} value={l.amount} onChange={amount => put({ amount })} />
-            <button aria-label={`Remove ${l.text}`} onClick={() => setOffer({ lines: offer.lines.filter(x => x !== l) })}>×</button></div>;
-        })}
-        <button onClick={() => setOffer({ lines: [...offer.lines, { id: newId('line', offer.lines.map(l => l.id)), text: offer.lines.length ? 'Other' : 'Labor', amount: 0 }] })}>Add a line</button>
-        <p>Total: <b>{money(price.total, job.currency)}</b></p>
-        {price.missing.length > 0 && <p className="caution">No cost for: {price.missing.join(', ')}. The presentation says that they are left out.</p>}
-        {price.gaps.map(g => <p key={g} className="caution">{g}</p>)}
-        <p className="hint">Tax is not worked out. Add it as a line.</p>
-      </>}
+      {offer.showPrice && <p>Total: <b>{money(price.total, job.currency)}</b></p>}
+      {offer.showPrice && price.missing.length > 0 && <p className="caution">No cost for: {price.missing.join(', ')}. The presentation says that they are left out.</p>}
+      <p className="hint">Labor, tax and the lines of the price are under Estimate.</p>
 
       <h2>Approvals</h2>
       {job.approvals.map(a => <ApprovalCard key={a.id} job={job} approval={a} marks={marks} total={price.total} onRemove={() => { if (confirm(`Remove the approval by ${a.by}?`)) onEdit({ approvals: job.approvals.filter(x => x !== a) }); }}
@@ -61,12 +51,6 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
     </section>
     {list.length ? <iframe title="Presentation" srcDoc={html} sandbox="allow-same-origin" /> : <p className="empty">Lay some tile first. The presentation is made from it.</p>}
   </div>;
-}
-
-function Words({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  return <textarea aria-label="Words at the start" rows={3} value={text} onChange={e => setText(e.target.value)} onBlur={() => { if (text !== value) onChange(text); }} />;
 }
 
 function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch: Partial<Job>) => void }) {

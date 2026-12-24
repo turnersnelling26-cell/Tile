@@ -11,12 +11,15 @@ const climb = (s: Surface) => Math.sin(s.place.tiltDeg * Math.PI / 180);
 export const isWall = (s: Surface): boolean => climb(s) > 0.97;
 const height = (s: Surface, up: number) => toRoom(s, [0, up])[2], upTo = (s: Surface, z: number) => (z - s.place.z) / climb(s);
 
+/** The place on one wall that is as high in the room as `up` on another. */
+export const heightOn = (from: Surface, to: Surface, up: number): number => tidy(upTo(to, height(from, up)));
+
 /** A layer as it is laid on other surfaces: over all of each, or in the middle for a drawing. From wall to wall, rows of tile and straight strips
  *  stay at the same height in the room. */
 export function alsoOn(job: Job, l: Layer, targets: Surface[], idFor: (taken: string[]) => string): Layer[] {
   const from = findSurface(job, l.surface), taken = job.layers.map(x => x.id);
   return targets.map(to => {
-    const id = idFor(taken), level = isWall(from) && isWall(to), same = (up: number) => tidy(upTo(to, height(from, up)));
+    const id = idFor(taken), level = isWall(from) && isWall(to), same = (up: number) => heightOn(from, to, up);
     taken.push(id);
     const b = bounds([to.outline]), at = { ...l, id, surface: to.id };
     if (isDrawing(at)) return { ...at, center: [tidy((b.x0 + b.x1) / 2), tidy((b.y0 + b.y1) / 2)] } as Layer;

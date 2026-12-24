@@ -2,6 +2,8 @@
 import { bounds, type Ring } from '../src/core/geometry.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
 import { cutFrom, isTile, type Job, type Layer, type Material, type Part } from '../src/core/job.ts';
+import { cutsLine, edgeCuts } from '../src/core/place.ts';
+import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
 import { roundOf } from '../src/core/round.ts';
 import { amountOf, jobTakeoff } from '../src/core/takeoff.ts';
 import { formatArea, formatLength } from '../src/core/units.ts';
@@ -70,9 +72,18 @@ export function buying(job: Job): string {
     ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, LEFT_OUT].join('\n');
 }
 
+/** The price as it stands, with what every line is worked out from. */
+export function priced(job: Job): string {
+  const work = workIn(job), p = priceOf(job, work), cash = (n: number) => money(n, job.currency), { offer } = job;
+  return ['The price for the client:', ...p.lines.map(l => `- ${l.text}${l.detail ? `, ${l.detail}` : ''}: ${cash(l.amount)}`), ...offer.materials ? [`  Materials cost ${cash(p.cost)}, with ${offer.markupPercent}% added.`] : [], ...p.tax ? [`- Tax, ${offer.taxPercent}% on ${offer.taxOn}: ${cash(p.tax)}`] : [], `Total: ${cash(p.total)}${p.deposit ? `, of which ${cash(p.deposit)} is due when agreed` : ''}`,
+    ...p.options.map(o => `- Option, not in the total: ${o.text}${o.detail ? `, ${o.detail}` : ''}: ${cash(o.amount)}`), ...p.missing.length ? [`NOT IN THE PRICE YET: ${p.missing.join(', ')}.`] : [], ...p.gaps,
+    `Counted in the drawing: ${(Object.keys(work) as (keyof typeof work)[]).filter(k => work[k] > 0).map(k => { const per = usualUnit(k, job.units); return `${k} ${amountOfWork({ id: '', text: '', of: k, count: 0, per, rate: null, optional: false }, work)} ${PER_WORDS[per]}`; }).join(', ') || 'nothing'}.`].join('\n');
+}
+
 /** What was laid on a surface: how many tiles, cuts and narrow ones. */
 export function laidLine(job: Job, layerId: string): string {
   const l = job.layers.find(x => x.id === layerId)!, s = job.surfaces.find(x => x.id === l.surface)!, laid = tryLayout(job, s), own = laid.layout?.layers.find(x => x.layer.id === layerId), { wrong } = findings(job, s, laid);
   if (!own) return `- ${s.name}: layer ${layerId} could not be laid out. ${laid.error}`;
-  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${wrong.length ? `\n    PROBLEM: ${wrong.join('\n    PROBLEM: ')}` : ''}`;
+  const edges = own.layer.type === 'field' ? cutsLine(job, edgeCuts(job, own.layer, own.room, own.pieces)) : '';
+  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${wrong.length ? `\n    PROBLEM: ${wrong.join('\n    PROBLEM: ')}` : ''}`;
 }

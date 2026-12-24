@@ -1,0 +1,1326 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 23,
+  "id": "sample-kitchen-backsplash",
+  "name": "Sample: kitchen backsplash",
+  "client": "",
+  "notes": "Sample job. Sizes are made up. Heights are measured from the countertop, 36 in above the floor.",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375,
+    "flatGap": 6.35,
+    "flatGapLong": 3.175,
+    "flatNear": 1.5875
+  },
+  "surfaces": [
+    {
+      "id": "range-wall",
+      "name": "Range wall",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          3048,
+          0
+        ],
+        [
+          3048,
+          463.55
+        ],
+        [
+          1981.2,
+          460.375
+        ],
+        [
+          1981.2,
+          762
+        ],
+        [
+          1066.8,
+          762
+        ],
+        [
+          1066.8,
+          457.2
+        ],
+        [
+          0,
+          457.2
+        ]
+      ],
+      "openings": [
+        {
+          "id": "outlet-left",
+          "name": "Outlet, left",
+          "type": "outlet",
+          "outline": [
+            [
+              368.3,
+              177.8
+            ],
+            [
+              438.15,
+              177.8
+            ],
+            [
+              438.15,
+              292.1
+            ],
+            [
+              368.3,
+              292.1
+            ]
+          ]
+        },
+        {
+          "id": "outlet-right",
+          "name": "Outlet and switch, right",
+          "type": "outlet",
+          "outline": [
+            [
+              2438.4,
+              177.8
+            ],
+            [
+              2554.2875,
+              177.8
+            ],
+            [
+              2554.2875,
+              292.1
+            ],
+            [
+              2438.4,
+              292.1
+            ]
+          ]
+        }
+      ],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": 914.4,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#e9e5dc",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Cement board on studs",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "sample-trim"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "window-wall",
+      "name": "Window wall",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1219.2,
+          0
+        ],
+        [
+          1219.2,
+          457.2
+        ],
+        [
+          0,
+          457.2
+        ]
+      ],
+      "openings": [
+        {
+          "id": "window",
+          "name": "Window",
+          "type": "window",
+          "outline": [
+            [
+              152.4,
+              152.4
+            ],
+            [
+              914.4,
+              152.4
+            ],
+            [
+              914.4,
+              457.20000000000005
+            ],
+            [
+              152.4,
+              457.20000000000005
+            ]
+          ]
+        },
+        {
+          "id": "outlet-window",
+          "name": "Outlet by the window",
+          "type": "outlet",
+          "outline": [
+            [
+              1041.4,
+              171.45
+            ],
+            [
+              1111.25,
+              171.45
+            ],
+            [
+              1111.25,
+              285.75
+            ],
+            [
+              1041.4,
+              285.75
+            ]
+          ]
+        }
+      ],
+      "place": {
+        "x": 0,
+        "y": -1219.2,
+        "z": 914.4,
+        "turnDeg": 90,
+        "tiltDeg": 90
+      },
+      "color": "#e9e5dc",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Cement board on studs",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "counter",
+      "name": "Countertop",
+      "type": "countertop",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          647.7,
+          0
+        ],
+        [
+          647.7,
+          571.5
+        ],
+        [
+          3048,
+          571.5
+        ],
+        [
+          3048,
+          1219.2
+        ],
+        [
+          0,
+          1219.2
+        ]
+      ],
+      "openings": [
+        {
+          "id": "cooktop",
+          "name": "Cooktop",
+          "type": "fixture",
+          "outline": [
+            [
+              1143,
+              635
+            ],
+            [
+              1905,
+              635
+            ],
+            [
+              1905,
+              1143
+            ],
+            [
+              1143,
+              1143
+            ]
+          ]
+        },
+        {
+          "id": "for-sink",
+          "name": "Sink",
+          "type": "fixture",
+          "outline": [
+            [
+              521.4,
+              240.6
+            ],
+            [
+              521.4,
+              826.2
+            ],
+            [
+              139,
+              826.2
+            ],
+            [
+              139,
+              240.6
+            ]
+          ]
+        }
+      ],
+      "place": {
+        "x": 0,
+        "y": -1219.2,
+        "z": 914.4,
+        "turnDeg": 0,
+        "tiltDeg": 0
+      },
+      "color": "#8d8a84",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        152.4,
+        76.2
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 80,
+        "area": 929030.4,
+        "litres": null
+      },
+      "price": {
+        "amount": 6.5,
+        "per": "sqft"
+      }
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        203.2,
+        50.8
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 50,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 1.85,
+        "per": "piece"
+      }
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [
+        50.8,
+        50.8
+      ],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        50.8,
+        25.4
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": 6
+      },
+      "price": {
+        "amount": 24,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": 6
+      },
+      "price": {
+        "amount": 24,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Charcoal grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#3f4042",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sample-mortar",
+      "name": "Tile mortar",
+      "maker": "",
+      "type": "mortar",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5574182.4,
+        "litres": null
+      },
+      "price": {
+        "amount": 32,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-sealant",
+      "name": "Matching sealant",
+      "maker": "",
+      "type": "sealant",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": {
+        "amount": 14,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-trim",
+      "name": "Metal edge trim",
+      "maker": "",
+      "type": "strip",
+      "shape": "rectangle",
+      "size": [
+        2501.9,
+        9.525
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "piece",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 21,
+        "per": "pack"
+      }
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "range-field",
+      "name": "White running bond",
+      "surface": "range-wall",
+      "region": null,
+      "material": "white-gloss-3x6",
+      "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        1524,
+        0
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "range-accent",
+      "name": "Herringbone behind the range",
+      "surface": "range-wall",
+      "region": [
+        [
+          1173.1625,
+          79.375
+        ],
+        [
+          1874.8375,
+          79.375
+        ],
+        [
+          1874.8375,
+          631.825
+        ],
+        [
+          1173.1625,
+          631.825
+        ]
+      ],
+      "material": "sage-gloss-2x8",
+      "grout": "grout-white",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
+      "pattern": {
+        "type": "herringbone"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        1524,
+        400.05
+      ],
+      "rotationDeg": 45,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "window-field",
+      "name": "White running bond",
+      "surface": "window-wall",
+      "region": null,
+      "material": "white-gloss-3x6",
+      "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        38.1,
+        0
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    }
+  ],
+  "stock": [],
+  "onHand": [],
+  "parts": [],
+  "clay": {
+    "way": "cutters",
+    "bed": [
+      256,
+      256
+    ],
+    "wall": 1.2,
+    "plate": 2,
+    "vent": 5,
+    "slab": [
+      400,
+      300
+    ],
+    "gap": 8,
+    "bit": 3.175,
+    "spares": 20,
+    "least": 8,
+    "longest": 150,
+    "slender": 4
+  },
+  "views": [
+    {
+      "id": "range",
+      "name": "Range, from the left",
+      "from": {
+        "x": 650,
+        "y": -2300,
+        "z": 1400
+      },
+      "to": {
+        "x": 1500,
+        "y": 0,
+        "z": 1230
+      },
+      "fovDeg": 34
+    },
+    {
+      "id": "corner",
+      "name": "Corner and window",
+      "from": {
+        "x": 1750,
+        "y": -1650,
+        "z": 1560
+      },
+      "to": {
+        "x": 130,
+        "y": -330,
+        "z": 1110
+      },
+      "fovDeg": 38
+    }
+  ],
+  "lighting": {
+    "daylight": 400,
+    "daylightFromDeg": -60,
+    "brightness": 1,
+    "whiteBalance": 5500,
+    "lamps": [
+      {
+        "id": "under-cabinet-left",
+        "name": "Under-cabinet strip, left",
+        "at": {
+          "x": 609.6,
+          "y": -152.4,
+          "z": 1358.9
+        },
+        "size": [
+          914.4,
+          25.4
+        ],
+        "turnDeg": 0,
+        "lumens": 300,
+        "kelvin": 4000
+      },
+      {
+        "id": "under-cabinet-right",
+        "name": "Under-cabinet strip, right",
+        "at": {
+          "x": 2463.8,
+          "y": -152.4,
+          "z": 1358.9
+        },
+        "size": [
+          914.4,
+          25.4
+        ],
+        "turnDeg": 0,
+        "lumens": 300,
+        "kelvin": 4000
+      },
+      {
+        "id": "ceiling",
+        "name": "Ceiling panel",
+        "at": {
+          "x": 1676.4,
+          "y": -1524,
+          "z": 2438.4
+        },
+        "size": [
+          600,
+          600
+        ],
+        "turnDeg": 0,
+        "lumens": 3500,
+        "kelvin": 4500
+      }
+    ]
+  },
+  "things": [
+    {
+      "id": "cabinets-left",
+      "name": "Wall cabinets, left",
+      "kind": "wall-cabinets",
+      "at": {
+        "x": 0,
+        "y": 0,
+        "z": 1371.6
+      },
+      "size": [
+        1066.8,
+        330.2,
+        914.4
+      ],
+      "turnDeg": 0,
+      "color": "#e8e6e0",
+      "finish": "satin"
+    },
+    {
+      "id": "cabinets-right",
+      "name": "Wall cabinets, right",
+      "kind": "wall-cabinets",
+      "at": {
+        "x": 1981.2,
+        "y": 0,
+        "z": 1377.95
+      },
+      "size": [
+        1066.8,
+        330.2,
+        908.05
+      ],
+      "turnDeg": 0,
+      "color": "#e8e6e0",
+      "finish": "satin"
+    },
+    {
+      "id": "hood",
+      "name": "Range hood",
+      "kind": "hood",
+      "at": {
+        "x": 1143,
+        "y": 0,
+        "z": 1676.4
+      },
+      "size": [
+        762,
+        508,
+        762
+      ],
+      "turnDeg": 0,
+      "color": "#b9bcbe",
+      "finish": "satin"
+    },
+    {
+      "id": "base",
+      "name": "Base cabinets, left",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 647.7,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        495.3,
+        609.6,
+        882.65
+      ],
+      "turnDeg": 0,
+      "color": "#6f7f78",
+      "finish": "satin"
+    },
+    {
+      "id": "base-right",
+      "name": "Base cabinets, right",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 1905,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        1143,
+        609.6,
+        882.65
+      ],
+      "turnDeg": 0,
+      "color": "#6f7f78",
+      "finish": "satin"
+    },
+    {
+      "id": "oven",
+      "name": "Oven under the cooktop",
+      "kind": "range",
+      "at": {
+        "x": 1143,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        762,
+        635,
+        882.65
+      ],
+      "turnDeg": 0,
+      "color": "#b9bcbe",
+      "finish": "satin"
+    },
+    {
+      "id": "base-window",
+      "name": "Base cabinets, window",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 0,
+        "y": -1219.2,
+        "z": 0
+      },
+      "size": [
+        1219.2,
+        609.6,
+        882.65
+      ],
+      "turnDeg": 90,
+      "color": "#6f7f78",
+      "finish": "satin"
+    },
+    {
+      "id": "sink",
+      "name": "Sink",
+      "kind": "sink",
+      "at": {
+        "x": 127,
+        "y": -990.6,
+        "z": 688.975
+      },
+      "size": [
+        609.6,
+        406.4,
+        228.6
+      ],
+      "turnDeg": 90,
+      "color": "#b9bcbe",
+      "finish": "satin"
+    },
+    {
+      "id": "faucet",
+      "name": "Faucet",
+      "kind": "faucet",
+      "at": {
+        "x": 38.1,
+        "y": -723.9,
+        "z": 914.4
+      },
+      "size": [
+        101.6,
+        203.2,
+        304.8
+      ],
+      "turnDeg": 90,
+      "color": "#b9bcbe",
+      "finish": "gloss"
+    }
+  ],
+  "pictures": [],
+  "offer": {
+    "intro": "Hello",
+    "showPrice": true,
+    "materials": true,
+    "markupPercent": 15,
+    "lines": [
+      {
+        "id": "labor",
+        "text": "Labor",
+        "amount": 1200
+      },
+      {
+        "id": "off",
+        "text": "Discount",
+        "amount": -50
+      }
+    ]
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": [],
+    "level": [],
+    "photos": []
+  },
+  "history": []
+}

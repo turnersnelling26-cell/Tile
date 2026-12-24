@@ -1,0 +1,89 @@
+import { useEffect, useMemo, useState } from 'react';
+import { newId, WORK_UNITS, type Job, type Labor, type Offer, type WorkOf } from '../core/job.ts';
+import { amountOfWork, learn, noUsual, PER_WORDS, priceOf, readUsual, startOffer, usualUnit, workIn, WORK_WORDS, writeUsual, type Usual } from '../core/price.ts';
+import { money } from '../core/words.ts';
+import { sheets } from '../install/package.ts';
+import { proposalHtml } from '../share/proposal.ts';
+import { Choice, MoneyInput, NumberInput, Row, TextInput, Words } from './fields.tsx';
+import { download } from './files.ts';
+import { print } from './print.ts';
+import { shared } from './shared.ts';
+import { todayWords } from './today.ts';
+
+/** The contractor's rates and conditions, kept for the next job. */
+const usual = shared<Usual>('usual', 'tile-usual', noUsual, readUsual, writeUsual, here => here);
+
+/** What the job costs the client, worked out beside the proposal that says so. */
+export function EstimateView({ job, onEdit, onBuying }: { job: Job; onEdit: (patch: Partial<Job>) => void; onBuying: () => void }) {
+  const design = [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units];
+  const work = useMemo(() => workIn(job), design), list = useMemo(() => sheets(job), design), price = useMemo(() => priceOf(job, work), [...design, job.offer, job.currency]);
+  const html = useMemo(() => proposalHtml(job, todayWords(), list, price), [job, list, price]);
+  const [known, setKnown] = useState<Usual>(noUsual), [said, setSaid] = useState('');
+  useEffect(() => { const read = () => void usual.read().then(setKnown, e => setSaid(`Your usual rates could not be read. ${(e as Error).message}`)); read(); return usual.hear(read); }, []);
+  const { offer } = job, set = (patch: Partial<Offer>) => onEdit({ offer: { ...offer, ...patch } }), cash = (n: number) => n < 0 ? `−${money(-n, job.currency)}` : money(n, job.currency);
+  const setLabor = (l: Labor, patch: Partial<Labor>) => set({ labor: offer.labor.map(x => x === l ? { ...x, ...patch } : x) });
+  const add = (of: WorkOf) => { const text = of === 'typed' ? 'Other work' : WORK_WORDS[of]; set({ labor: [...offer.labor, { id: newId(text, offer.labor.map(l => l.id)), text, of, count: 1, per: usualUnit(of, job.units), rate: null, optional: false }] }); };
+  const keep = () => void usual.change(was => learn(was, offer)).then(now => { setKnown(now); setSaid('Kept. The next estimate starts with these rates and conditions.'); }, e => setSaid(`Not kept. ${(e as Error).message}`));
+  const name = `${newId(job.name, [])}-proposal.html`, materials = price.lines[0];
+  if (!list.length) return <p className="empty">Lay some tile first. The estimate counts from it.</p>;
+  return <div className="estimate">
+    <section aria-label="Estimate">
+      <div className="form">
+        {!offer.labor.length && <div className="begin"><h3>Start with what is in the drawing</h3><p>The areas, trim, niches and holes are counted for you. You enter what you charge, once: your rates can be kept for the next job.</p>
+          <button className="main" onClick={() => onEdit({ offer: startOffer(job, known) })}>Start the estimate</button></div>}
+        <h2>Materials</h2>
+        <label className="tick"><input type="checkbox" checked={offer.materials} onChange={e => set({ materials: e.target.checked })} /> Include what is on the buying list</label>
+        {offer.materials && <><Row label="They cost you"><span>{cash(price.cost)} <button className="bare" onClick={onBuying}>Buying list</button></span></Row>
+          <Row label="Added to it"><NumberInput label="Added to materials" unit="%" min={-100} max={1000} value={offer.markupPercent} onChange={markupPercent => set({ markupPercent })} /></Row>
+          <Row label="To the client"><b>{cash(materials.amount)}</b></Row></>}
+        {offer.materials && price.missing.some(m => !m.endsWith('(no rate)')) && <p className="caution">No cost yet for: {price.missing.filter(m => !m.endsWith('(no rate)')).join(', ')}. Enter prices under Materials or on the buying list.</p>}
+        {price.gaps.map(g => <p key={g} className="caution">{g}</p>)}
+
+        <h2>Labor and extras</h2>
+        {(offer.labor.length > 0 || offer.lines.length > 0) && <div className="work-line titles"><span>Work</span><span>How much</span><span>Unit</span><span>Your rate</span><span>Amount</span><span title="Offered beside the price, not in it">Option</span><span /></div>}
+        {offer.labor.map(l => {
+          const n = amountOfWork(l, work);
+          return <div key={l.id} className={l.optional ? 'work-line extra' : 'work-line'} title={l.of === 'typed' ? undefined : `Counted in the drawing: ${WORK_WORDS[l.of].toLowerCase()}`}>
+            <TextInput label={`Work: ${l.text}`} value={l.text} onChange={text => setLabor(l, { text })} />
+            {l.of === 'typed' ? <NumberInput label={`How much: ${l.text}`} min={0} max={1e6} value={l.count} onChange={count => setLabor(l, { count })} /> : <span className="number">{n}</span>}
+            {WORK_UNITS[l.of].length > 1 ? <Choice label={`Unit: ${l.text}`} value={l.per} options={WORK_UNITS[l.of].map(u => [u, PER_WORDS[u]] as const)} onChange={per => setLabor(l, { per })} /> : <span>{PER_WORDS[l.per]}{n === 1 ? '' : 's'}</span>}
+            <MoneyInput label={`Rate: ${l.text}`} currency={job.currency} value={l.rate} onChange={rate => setLabor(l, { rate })} />
+            <b>{l.rate === null ? '' : cash(Math.round(n * l.rate * 100) / 100)}</b>
+            <input type="checkbox" aria-label={`Option: ${l.text}`} checked={l.optional} onChange={e => setLabor(l, { optional: e.target.checked })} />
+            <button className="bare" aria-label={`Remove ${l.text}`} onClick={() => set({ labor: offer.labor.filter(x => x !== l) })}>×</button></div>;
+        })}
+        {offer.lines.map(l => {
+          const put = (patch: Partial<typeof l>) => set({ lines: offer.lines.map(x => x === l ? { ...x, ...patch } : x) });
+          return <div key={l.id} className={l.optional ? 'work-line extra' : 'work-line'}><TextInput label="Price line" value={l.text} onChange={text => put({ text })} /><span /><span /><span />
+            <NumberInput label={`Amount for ${l.text}`} min={-1e8} max={1e8} value={l.amount} onChange={amount => put({ amount })} />
+            <input type="checkbox" aria-label={`Option: ${l.text}`} checked={l.optional} onChange={e => put({ optional: e.target.checked })} />
+            <button className="bare" aria-label={`Remove ${l.text}`} onClick={() => set({ lines: offer.lines.filter(x => x !== l) })}>×</button></div>;
+        })}
+        <div className="adding"><select aria-label="Add work" value="" onChange={e => add(e.target.value as WorkOf)}><option value="" disabled>Add work</option>{(Object.keys(WORK_WORDS) as WorkOf[]).map(k => <option key={k} value={k}>{WORK_WORDS[k]}</option>)}</select>
+          <button onClick={() => set({ lines: [...offer.lines, { id: newId('line', offer.lines.map(l => l.id)), text: 'Other', amount: 0, optional: false }] })}>Add an amount</button></div>
+        <p className="hint">Areas include the joints and leave out openings; waste is only in the materials. An option stands beside the price, for the client to add.</p>
+
+        <h2>Tax and payment</h2>
+        <div className="pair"><Row label="Tax"><NumberInput label="Tax" unit="%" min={0} max={100} value={offer.taxPercent} onChange={taxPercent => set({ taxPercent })} /></Row>
+          <Row label="On"><Choice label="Tax on" value={offer.taxOn} options={[['materials', 'Materials'], ['everything', 'Everything']]} onChange={taxOn => set({ taxOn })} /></Row>
+          <Row label="Due when agreed"><NumberInput label="Due when agreed" unit="%" min={0} max={100} value={offer.depositPercent} onChange={depositPercent => set({ depositPercent })} /></Row>
+          <Row label="Good for, days"><NumberInput label="Good for, days" min={0} max={1000} value={offer.validDays} onChange={validDays => set({ validDays })} /></Row></div>
+        <label className="tick"><input type="checkbox" checked={offer.itemized} onChange={e => set({ itemized: e.target.checked })} /> The client sees every line, not only the total</label>
+        <p className="hint">What is taxed differs from place to place. Ask your accountant.</p>
+
+        <h2>On the proposal</h2>
+        <label className="long">Your business<Words label="Your business" value={offer.from} placeholder={'Name\nAddress, phone, license number'} onChange={from => set({ from })} /></label>
+        <label className="long">Not included<Words label="Not included" value={offer.excludes} placeholder="Plumbing, glass, painting, repair of framing found damaged" onChange={excludes => set({ excludes })} /></label>
+        <label className="long">Conditions<Words label="Conditions" value={offer.terms} placeholder="How extra work is agreed, when the rest is due" onChange={terms => set({ terms })} /></label>
+        <button onClick={keep}>Keep as my usual rates and conditions</button> <span role="status">{said}</span>
+      </div>
+      <div className="total">
+        {(price.tax > 0) && <><span>Before tax</span><span>{cash(price.subtotal)}</span><span>Tax</span><span>{cash(price.tax)}</span></>}
+        <span className="sum">Total</span><span className="sum">{cash(price.total)}</span>
+        {price.missing.length > 0 && <span className="caution">Without {price.missing.length} {price.missing.length === 1 ? 'thing' : 'things'} that {price.missing.length === 1 ? 'has' : 'have'} no price yet</span>}
+        <span className="actions"><button className="main" onClick={() => print(html)}>Print the proposal</button><button onClick={() => download(html, name, 'text/html')}>Save it as a web page</button></span>
+      </div>
+    </section>
+    <iframe title="Proposal" srcDoc={html} sandbox="allow-same-origin" />
+  </div>;
+}

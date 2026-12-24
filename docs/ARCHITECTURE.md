@@ -64,7 +64,7 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), joints and level faces (`core/level.ts`), rows that meet at corners (`core/courses.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
-| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (whole tiles or slabs, less what is on hand), mortar, waterproofing, sealant and trim; what is on hand (`onHand`) is taken off after the waste is added. Prints, and saves as CSV |
+| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts`; `core/price.ts`, `ui/EstimateView.tsx`, `share/proposal.ts` for labor, tax and the proposal | Built for the whole job, in packs and cost: tile, grout, inlay stone (whole tiles or slabs, less what is on hand), mortar, waterproofing, sealant and trim; what is on hand (`onHand`) is taken off after the waste is added. Prints, and saves as CSV |
 | 8. Make it | `make/nest.ts`, `make/pack.ts`, `make/arcs.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `make/clay.ts`, `make/mesh.ts`, `ui/ClayPart.tsx` for tile made from clay; `fabrication/` for plaster molds and glaze | Inlay: fitted together on stone on hand and new tiles or slabs, DXF with arcs, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Clay: printed cutters (STL) and slab outlines (DXF, SVG) built for inlay pieces. Python side built, not connected |
 | 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, one level line for the walls of a room (`install/levelLine.ts`), correcting a surface from its measured sizes (`install/refit.ts`), leaning a wall found out of plumb (`install/plumb.ts`), punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
 | 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
@@ -90,7 +90,7 @@ window, and opens the browser; a server that runs older code is replaced. It sto
 
 **Without the server**, for example under `npm run dev`, the app works as it did before: jobs are files the user picks, saved with a button, straight to that file. It refuses to overwrite a file that something else has changed. This needs Edge or
 Chrome; other browsers download a copy instead. Recent files are then links kept in the browser (`ui/recents.ts`). Both ways use the same editor; `kept` on `Opened` tells them apart.
-The material library and the ratings given in the app are files in the jobs folder, `materials.json` and `ratings.json` (`ui/shared.ts`, `shared` in `store.ts`), or in the browser's storage where there is no folder. Light and dark stay in the browser. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
+The material library and the ratings given in the app and the contractor's usual rates are files in the jobs folder, `materials.json`, `ratings.json` and `usual.json` (`ui/shared.ts`, `shared` in `store.ts`), or in the browser's storage where there is no folder. Light and dark stay in the browser. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
 
 **Driving it with an LLM** is described in `MCP.md`. `core/findings.ts` holds the list of problems that the screen and the tools share.
 
@@ -275,6 +275,12 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 - The limits are starting values in `core/job.ts`, with where they come from. The "three times the difference in size" rule is the least certain.
 - Nothing is said about size and flatness while they are not entered. 
 - `core/flat.ts` holds what was measured with a straightedge, and steps between tiles, against the limits. Between the quoted 12 or 24 in and 10 ft the limit is taken in proportion, our own estimate.
+- `core/place.ts`: where a field starts. `edgeCuts` measures the laid pieces along each edge of its area, for tile in straight rows; `cutAt` works out the same for one row without laying it, and
+  `startForCut` and `startFor` turn it round, for a cut that is wanted or a balanced start. `runOn` lets the next wall begin with the rest of the tile cut at this one, less 2 mm for the blade (our own choice).
+  `toMeet` and `startBeside` put whole tile at one side of a niche, window, door or fixture. Its sides are taken from the hole in the tile area, not from the opening: trims and the tile inside a niche move them.
+- `core/openings.ts`: `moveOpening` moves an opening along its wall with the surfaces that hang together with it alone (`insideOf`, also used when a wall is leaned) and the things standing in it. The app uses it for dragging,
+  typed positions and `toJoint`, the shortest way to a joint. Changing the *size* of a niche still does not change its inside.
+  While tile is dragged (`ui/SurfaceView.tsx`) only its layer is laid again with `cutToArea`: its area does not depend on the start. 7,000 tiles take about 25 ms.
 - `core/courses.ts`: tile and level strips laid on another wall keep their height in the room. Where two walls with the same rows share an upright corner, rows more
   than 1 mm apart are reported (our own choice), for every pair of fields along the corner, and "Line up the rows round the corners" moves the others the shorter way. Only grids, running bond and planks have rows that are compared.
 
@@ -385,6 +391,10 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 - `describeChanges` also writes the history, at each save. A test fails when a new part of the job file is missing from it. The editor keeps the
   history apart from the job being edited, so undo cannot remove entries. It holds words only: old versions cannot be brought back from it.
 - `backTo` in `core/approve.ts` puts an approved design back into the job. Site records stay; those of a surface that did not exist then are kept for the whole job.
+- **The price** (`core/price.ts`, `ui/EstimateView.tsx`). `workIn` counts what labor is charged by: floor, wet floor, wall and other tile, waterproofing, trim on edges that show, niches, holes. A
+  line of labor counts one of these, or a typed number, and has the contractor's own rate; null is named as missing and never guessed. Amounts come from the quantity to one decimal, so the paper adds up by hand.
+  Options stand beside the total. Rates and conditions go to `jobs/usual.json` only when the user presses Keep (`learn`); `startOffer` begins the next estimate with them. Version 24 of the job file added this to `offer`.
+- **The proposal** (`share/proposal.ts`) says what is laid in each space, what is behind it, the price, options, what is left out and the conditions, on portrait pages to sign.
 - **The presentation** (`share/presentation.ts`) is made from the job alone, like the job package, and holds no cut lists. Unchecked materials are
   called stand-ins, and materials without a cost are named next to the price. The percentage added to materials shows only in the app.
 - Pictures are kept at up to 1920 pixels. `sceneMark` tells when the design, its materials or the light changed after one was made.

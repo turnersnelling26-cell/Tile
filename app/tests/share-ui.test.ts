@@ -17,8 +17,11 @@ test('a job is presented, approved, changed, and its site record kept', async ()
   await type(page, 'Client', 'Ann Client');
   await page.getByLabel('Words at the start').fill('First line\nSecond line');
   await page.getByLabel('Show a price').check();
-  await page.getByRole('button', { name: 'Add a line' }).click();
-  await type(page, 'Amount for Labor', '1200');
+  // The lines of the price are made under Estimate.
+  await tab('Estimate');
+  await page.getByRole('button', { name: 'Add an amount' }).click();
+  await type(page, 'Price line', 'Labor'); await type(page, 'Amount for Labor', '1200');
+  await tab('Client');
   await sheet.getByText('1,200.00').first().waitFor();
 
   await page.getByText('Record an approval').click();

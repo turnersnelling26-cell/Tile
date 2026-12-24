@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -2452,7 +2452,16 @@
     "showPrice": false,
     "materials": true,
     "markupPercent": 0,
-    "lines": []
+    "lines": [],
+    "labor": [],
+    "taxPercent": 0,
+    "taxOn": "materials",
+    "itemized": true,
+    "depositPercent": 0,
+    "validDays": 30,
+    "from": "",
+    "excludes": "",
+    "terms": ""
   },
   "approvals": [],
   "site": {

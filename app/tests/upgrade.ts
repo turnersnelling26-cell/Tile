@@ -1,10 +1,13 @@
-// What versions 7 to 23 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
+// What versions 7 to 24 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
 const add = (list: any[], more: object) => list.map(x => ({ ...x, ...more }));
 export const NEW_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6, minDcof: 0.42 };
 /** Version 11: how much tiles differ, sheets, and the limits for joints and level edges. */
 const LEVEL = { jointPerSpread: 3, longTile: 381, longOffset: 0.33, maxStep: 0.79375 };
+/** Version 24: labor, options, tax and terms in the offer. */
+const OFFER = { labor: [], taxPercent: 0, taxOn: 'materials', itemized: true, depositPercent: 0, validDays: 30, from: '', excludes: '', terms: '' };
+export const addOffer = (job: any) => ({ ...job, schemaVersion: 24, ...job.offer ? { offer: { ...job.offer, ...OFFER, lines: add(job.offer.lines, { optional: false }) } } : {} });
 /** Version 23: parts bought by the piece. Item numbers are only there when one is known. */
-export const addParts = (job: any) => ({ ...job, schemaVersion: 23, parts: [] });
+export const addParts = (job: any) => ({ ...addOffer(job), parts: [] });
 /** Version 22 only added a choice for the ground of an inlay, version 21 a way to place its seams. Version 20 added shapes of tile, and what is on hand. */
 export const addOnHand = (job: any) => ({ ...addParts(job), onHand: [] });
 /** Version 19 only added kinds of things and of readings on site. Version 18: how long the points of a picket are. */
@@ -24,7 +27,7 @@ export const addMake = (job: any) => ({ ...addStock(job), rules: { ...addClay(jo
 export const addStrips = (job: any) => ({ ...addMake(job), layers: addMake(job).layers.map((l: any) => l.type === 'border' ? { ...l, strip: null } : l) });
 export const addRecords = (job: any) => ({
   ...addStrips(job), surfaces: job.surfaces.map((s: any) => ({ ...s, ...(s.edges ? { edges: add(s.edges, { laps: null }) } : {}) })), pictures: [], approvals: [], history: [], site: { sizes: [], work: [], lots: [], punch: [], level: [], photos: [] },
-  offer: { intro: '', showPrice: false, materials: true, markupPercent: 0, lines: [] },
+  offer: { intro: '', showPrice: false, materials: true, markupPercent: 0, lines: [], ...OFFER },
 });
 export const addSettingFields = (job: any) => ({
   ...addRecords(job), rules: { ...addMake(job).rules, ...NEW_RULES }, materials: add(addMake(job).materials, { dcof: null }), layers: add(addStrips(job).layers, { mortar: null, bed: 3.175 }),

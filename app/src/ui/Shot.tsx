@@ -55,7 +55,7 @@ export default function Shot() {
   const layout = drawn && tryLayout(drawn.job, drawn.surface).layout, none = () => {};
   return <div id="shot" style={{ width: size[0], height: size[1], overflow: 'hidden' }}>
     <div ref={box} style={drawn ? { display: 'none' } : undefined} />
-    {drawn && <div className="shot-drawing" style={{ width: size[0], height: size[1], display: 'grid' }}><SurfaceView key={drawn.key} surface={drawn.surface} layout={layout} narrow={layout ? narrowPieces(drawn.job, layout) : []} job={drawn.job} tracing={false} painting={null}
+    {drawn && <div className="shot-drawing" style={{ width: size[0], height: size[1], display: 'grid' }}><SurfaceView key={drawn.key} surface={drawn.surface} layout={layout} narrow={layout ? narrowPieces(drawn.job, layout) : []} job={drawn.job} tracing={false} painting={null} moving={false} onMoving={() => {}} onStart={() => {}} onRunOn={() => {}} onMeet={() => {}}
       onTile={none} onOutline={none} onOpening={none} onInlay={none} onDrawn={none} /></div>}
   </div>;
 }

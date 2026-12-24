@@ -4,7 +4,7 @@ import { bounds, type Ring } from '../core/geometry.ts';
 import { cutFrom, isTile, type Job, type Material, type Picture, type Surface } from '../core/job.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { sceneMark } from '../core/marks.ts';
-import { jobTakeoff } from '../core/takeoff.ts';
+import { priceOf, type Price } from '../core/price.ts';
 import { faceWords } from '../core/tileShape.ts';
 import { formatLength } from '../core/units.ts';
 import { KIND_WORDS, money } from '../core/words.ts';
@@ -37,22 +37,6 @@ export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room
   return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" role="img" aria-label="${e(surface.name)}" width="${n(w / k + 1)}mm" height="${n(h / k + 1)}mm" viewBox="${n(b.x0 - pad)} ${n(-b.y1 - pad)} ${n(w + 2 * pad)} ${n(h + 2 * pad)}">${out.join('')}</svg>`;
 }
 
-export type PriceLine = { text: string; amount: number };
-export type Price = { lines: PriceLine[]; total: number; /** Materials that have no cost yet, so the total leaves them out. */ missing: string[]; /** Other reasons why materials are not all counted. */ gaps: string[] };
-/** The price for the client: materials from the buying list, with what the user adds, and the user's own lines. */
-export function priceOf(job: Job): Price {
-  const { offer } = job, lines: PriceLine[] = [], cents = (n: number) => Math.round(n * 100) / 100;
-  let missing: string[] = [], gaps: string[] = [];
-  if (offer.materials) {
-    const t = jobTakeoff(job);
-    lines.push({ text: 'Materials', amount: cents(t.total * (1 + offer.markupPercent / 100)) });
-    missing = [...t.items.filter(i => i.cost === null).map(i => i.material.name), ...t.parts.filter(p => p.cost === null).map(p => p.part.name)];
-    gaps = [...t.failed.map(f => `${f} could not be counted.`), ...t.gaps];
-  }
-  lines.push(...offer.lines.map(l => ({ text: l.text, amount: cents(l.amount) })));
-  return { lines, total: cents(lines.reduce((s, l) => s + l.amount, 0)), missing, gaps };
-}
-
 /** Whether the design still looks as it did when the picture was made. */
 export const isCurrent = (job: Job, p: Picture, now = sceneMark(job)): boolean => p.made === now;
 
@@ -62,6 +46,13 @@ const STYLE = `<style>figure { margin: 0 0 4mm; break-inside: avoid } figure img
 function materialRow(job: Job, m: Material, where: string[]): string {
   const len = (v: number) => formatLength(v, job.units), size = m.shape === 'none' ? KIND_WORDS[m.type] : faceWords(m, len);
   return `<tr><td><span class="swatch" style="background:${m.color}"></span>${e(m.name)}${m.maker ? `<br><span class="soft">${e(m.maker)}</span>` : ''}${m.verified ? '' : '<br><span class="bad">Stand-in: the real product is still to be confirmed</span>'}</td><td>${size}</td><td>${isTile(m) ? m.finish : ''}</td><td>${where.map(e).join('<br>')}</td></tr>`;
+}
+
+/** The price as the client sees it: every line or only the total, tax, and what is still open. */
+export function priceTable(job: Job, p: Price): string {
+  const amount = (n: number) => e(n < 0 ? `−${money(-n, job.currency)}` : money(n, job.currency)), row = (text: string, n: number, detail = '') => `<tr><td>${e(text)}${detail ? `<br><span class="soft">${e(detail)}</span>` : ''}</td><td class="n">${amount(n)}</td></tr>`, { itemized, taxPercent, taxOn } = job.offer;
+  const lines = itemized ? p.lines.map(l => row(l.text, l.amount, l.detail)) : [], tax = p.tax ? [...itemized ? [] : [row('Work and materials', p.subtotal)], row(`Tax, ${taxPercent}%${taxOn === 'materials' ? ' on materials' : ''}`, p.tax)] : [];
+  return `<table class="price">${[...lines, ...tax].join('')}<tr><th>Total</th><th class="n">${amount(p.total)}</th></tr></table>${p.missing.length ? `<p class="bad">Not in this price yet: ${e(p.missing.join(', '))}.</p>` : ''}${p.gaps.length ? '<p class="bad">Some materials are still to be chosen or counted, so this price will change.</p>' : ''}`;
 }
 
 export function presentationHtml(job: Job, day: string, list: Sheet[] = sheets(job)): string {
@@ -79,8 +70,7 @@ export function presentationHtml(job: Job, day: string, list: Sheet[] = sheets(j
   });
   const materials = `<section><h2>Materials</h2><table><tr><th>Material</th><th>Size</th><th>Finish</th><th>Where</th></tr>${[...used].sort(([a], [b]) => Number(isTile(b)) - Number(isTile(a))).map(([m, where]) => materialRow(job, m, [...where])).join('')}</table>
 <p class="soft">Pictures and drawings are made by computer from the colors entered for each material, and screens and paper change colors. Real tile and stone differ from piece to piece. Judge color, finish and grout from real samples in the light of the room.</p></section>`;
-  const p = job.offer.showPrice ? priceOf(job) : null, amount = (n: number) => e(n < 0 ? `−${money(-n, job.currency)}` : money(n, job.currency));
-  const price = p ? `<h2>Price</h2><table class="price">${p.lines.map(l => `<tr><td>${e(l.text)}</td><td class="n">${amount(l.amount)}</td></tr>`).join('')}<tr><th>Total</th><th class="n">${amount(p.total)}</th></tr></table>${p.missing.length ? `<p class="bad">Not in this price yet: ${e(p.missing.join(', '))}.</p>` : ''}${p.gaps.length ? '<p class="bad">Some materials are still to be chosen or counted, so this price will change.</p>' : ''}` : '';
+  const p = job.offer.showPrice ? priceOf(job) : null, price = p ? `<h2>Price</h2>${priceTable(job, p)}` : '';
   const agreed = agreedHtml(job), line = '<span class="write" style="min-width:55mm"></span>';
   const end = `<section>${price}<h2>Approval</h2>${agreed}<p>I approve the design${p ? ' and the price' : ''} as shown here, for: ${e(shown.map(s => s.surface.name).join(', '))}.</p><p style="margin-top:9mm">Name ${line} &nbsp; Signature ${line} &nbsp; Date <span class="write"></span></p></section>`;
   const missing = list.filter(s => !s.layout).map(s => s.surface.name);

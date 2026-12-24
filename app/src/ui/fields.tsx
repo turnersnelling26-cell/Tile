@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { bounds, type Point, type Ring } from '../core/geometry.ts';
 import { circle, type Round } from '../core/round.ts';
 import { formatArea, formatLength, parseArea, parseLength, parseVolume, tidy, type Units } from '../core/units.ts';
@@ -12,7 +12,8 @@ function Typed<T>({ value, show, read, onChange, label, hint = 'Not understood. 
 }) {
   const shown = show(value);
   const [text, setText] = useState(shown), [bad, setBad] = useState(false), before = useRef<string | null>(null); // what stood there when the user began to type
-  useEffect(() => { before.current = null; setText(shown); setBad(false); }, [shown]);
+  // Before the screen is drawn, so a box never shows a size the job no longer has, not even for a moment.
+  useLayoutEffect(() => { before.current = null; setText(shown); setBad(false); }, [shown]);
   const commit = () => {
     // Untouched: keep the exact stored value, not the rounded text. When the box has come to stand for something else, what was typed is not for that.
     if (text === shown || before.current !== shown) { before.current = null; setText(shown); setBad(false); return; }
@@ -39,6 +40,13 @@ export const NumberInput = ({ value, onChange, label, min = -360, max = 360, uni
 
 export const TextInput = ({ value, onChange, label, optional = false, placeholder }: { value: string; onChange: (s: string) => void; label: string; optional?: boolean; placeholder?: string }) =>
   <Typed value={value} label={label} onChange={onChange} show={v => v} read={t => t.trim() || (optional ? '' : undefined)} hint="This cannot be empty." placeholder={placeholder} />;
+
+/** Several lines of text, kept when leaving the box. */
+export function Words({ value, onChange, label, rows = 3, placeholder }: { value: string; onChange: (v: string) => void; label: string; rows?: number; placeholder?: string }) {
+  const [text, setText] = useState(value);
+  useLayoutEffect(() => setText(value), [value]);
+  return <textarea aria-label={label} rows={rows} placeholder={placeholder} value={text} onChange={e => setText(e.target.value)} onBlur={() => { if (text !== value) onChange(text); }} />;
+}
 
 /** A day, kept when leaving the box: while a year is typed the browser reports days in the year 2 and 20. */
 export function DayInput({ value, onChange, label }: { value: string; onChange: (day: string) => void; label: string }) {
