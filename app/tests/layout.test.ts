@@ -5,23 +5,24 @@ import { area, intersect, offset, poly, rect, union, type Ring } from '../src/co
 import { cutToArea, layerAreas, layoutSurface } from '../src/core/layout.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
 import { tileable } from '../src/core/surface.ts';
+import { shapeFor } from '../src/core/tileShape.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
 
 const near = (a: number, b: number, tolerance: number, what = '') => assert.ok(Math.abs(a - b) <= tolerance, `${what} ${a} is not ${b}`);
 
 /** A job with field tile only. */
 type FieldJob = Job & { layers: FieldLayer[] };
-function job(pattern: Pattern, size: [number, number], more: Partial<FieldLayer> = {}, outline: Ring = rect(0, 0, 1000, 700), others: [number, number][] = []): FieldJob {
+function job(pattern: Pattern, size: [number, number], more: Partial<FieldLayer> = {}, outline: Ring = rect(0, 0, 1000, 700), others: [number, number][] = [], point = 0): FieldJob {
   const j = newJob('t', 'T', 'mm') as FieldJob;
   j.surfaces = [{ ...newSurface('s', 'S', 'floor', 1, 1), outline }];
   const tile = j.materials.find(m => m.id === (pattern.type === 'hexagon' ? 'white-hex-2' : 'white-gloss-3x6'))!;
-  tile.size = size;
+  tile.size = size; tile.shape = shapeFor(pattern.type); tile.point = point;
   if ('others' in pattern) j.materials.push(...others.map((s, i) => ({ ...tile, id: pattern.others[i], name: `Other ${i + 1}`, size: s })));
   j.layers = [{ ...newField('l', 'L', 's'), material: tile.id, pattern, joint: 3, edgeJoint: 0, ...more }];
   return j;
 }
 
-const PATTERNS: [string, Pattern, [number, number], [number, number][]?][] = [
+const PATTERNS: [string, Pattern, [number, number], [number, number][]?, number?][] = [
   ['grid', { type: 'grid' }, [97, 97]],
   ['half bond', { type: 'running-bond', offset: 0.5 }, [150, 75]],
   ['third bond', { type: 'running-bond', offset: 1 / 3 }, [600, 100]],
@@ -37,6 +38,12 @@ const PATTERNS: [string, Pattern, [number, number], [number, number][]?][] = [
   ['basketweave, uneven', { type: 'basketweave' }, [152.4, 76.2]],
   ['basketweave of three', { type: 'basketweave' }, [147, 47]],
   ['hexagon', { type: 'hexagon' }, [50.8, 50.8]],
+  ['picket', { type: 'picket' }, [76.2, 304.8], [], 38.1],
+  ['picket with flat points', { type: 'picket' }, [100, 150], [], 20],
+  ['diamond', { type: 'diamond' }, [100, 173.2]],
+  ['diamond, lying', { type: 'diamond' }, [200, 90]],
+  ['cubes', { type: 'cubes', others: ['a', 'b'] }, [100, 173.2], [[100, 173.2], [100, 173.2]]],
+  ['fish scale', { type: 'fish-scale' }, [97, 97]],
   ['chevron', { type: 'chevron', angleDeg: 45 }, [400, 90]],
   ['flat chevron, tile entered upright', { type: 'chevron', angleDeg: 30 }, [75, 300]],
   ['octagon and dot', { type: 'octagon-dot', others: ['a'] }, [97, 97], [[30, 30]]],
@@ -50,10 +57,10 @@ const PATTERNS: [string, Pattern, [number, number], [number, number][]?][] = [
 // An L-shaped, out-of-square floor with a sloping side and two openings.
 const ROOM: Ring = [[0, 0], [1510, 12], [1480, 640], [900, 655], [890, 1210], [-15, 1190]];
 
-for (const [name, pattern, size, others] of PATTERNS) {
+for (const [name, pattern, size, others, point] of PATTERNS) {
   test(`${name}: pieces plus joints equal the surface`, () => {
     for (const [rotationDeg, origin] of [[0, [0, 0]], [45, [733, 212]], [17.3, [-250, 91]]] as [number, [number, number]][]) {
-      const j = job(pattern, size, { rotationDeg, origin }, ROOM, others), s = j.surfaces[0];
+      const j = job(pattern, size, { rotationDeg, origin }, ROOM, others, point), s = j.surfaces[0];
       s.openings = [newOpening('a', 'A', 'outlet', 200, 300, 70, 115), newOpening('b', 'B', 'drain', 1005.5, 100, 100, 100)];
       const net = area(tileable(s)), layer = j.layers[0], tile = j.materials.find(m => m.id === layer.material)!;
       const { pieces } = cutToArea(layer, tile, tileable(s), false, j), cells = cutToArea(layer, tile, tileable(s), true, j).pieces;

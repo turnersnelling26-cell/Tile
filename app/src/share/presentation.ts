@@ -5,6 +5,7 @@ import { cutFrom, isTile, type Job, type Material, type Picture, type Surface } 
 import type { SurfaceLayout } from '../core/layout.ts';
 import { sceneMark } from '../core/marks.ts';
 import { jobTakeoff } from '../core/takeoff.ts';
+import { faceWords } from '../core/tileShape.ts';
 import { formatLength } from '../core/units.ts';
 import { KIND_WORDS, money } from '../core/words.ts';
 import { page, sheets, type Sheet } from '../install/package.ts';
@@ -59,7 +60,7 @@ const figure = (p: Picture, current: boolean) => `<figure><img src="${p.jpeg}" a
 const STYLE = `<style>figure { margin: 0 0 4mm; break-inside: avoid } figure img { display: block; max-width: 100%; max-height: 150mm; margin: 0 auto } figcaption { text-align: center; color: #5d676b; margin-top: 1.5mm } .swatch { display: inline-block; width: 9mm; height: 9mm; border: 1px solid #c9cfd0; vertical-align: middle; margin-right: 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact } .cover { font-size: 12pt } .intro { white-space: pre-line } table.price { max-width: 130mm }</style>`;
 
 function materialRow(job: Job, m: Material, where: string[]): string {
-  const len = (v: number) => formatLength(v, job.units), size = m.shape === 'none' ? KIND_WORDS[m.type] : m.shape === 'hexagon' ? `${len(m.size[0])} hexagon` : `${len(m.size[0])} × ${len(m.size[1])}`;
+  const len = (v: number) => formatLength(v, job.units), size = m.shape === 'none' ? KIND_WORDS[m.type] : faceWords(m, len);
   return `<tr><td><span class="swatch" style="background:${m.color}"></span>${e(m.name)}${m.maker ? `<br><span class="soft">${e(m.maker)}</span>` : ''}${m.verified ? '' : '<br><span class="bad">Stand-in: the real product is still to be confirmed</span>'}</td><td>${size}</td><td>${isTile(m) ? m.finish : ''}</td><td>${where.map(e).join('<br>')}</td></tr>`;
 }
 

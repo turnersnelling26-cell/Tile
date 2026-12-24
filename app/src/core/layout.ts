@@ -13,6 +13,7 @@ import { patternTiles } from './patterns.ts';
 import { laidSheets, whyLoose, type LaidSheet } from './sheets.ts';
 import { lineOf, meetings, reachOf } from './sides.ts';
 import { findSurface, movementArea, tileable } from './surface.ts';
+import { faceArea } from './tileShape.ts';
 import { formatLength, MM_PER_IN } from './units.ts';
 
 export type Piece = {
@@ -76,11 +77,11 @@ export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], c
     return [x - layer.origin[0], y - layer.origin[1]] as Point;
   })));
   const find = (id: string) => job!.materials.find(m => m.id === id)!, others = job ? othersOf(layer.pattern).map(id => find(id).size) : [];
-  const cell = ([w, h]: [number, number]) => (w + layer.joint) * (h + layer.joint), rows = layer.pattern.type === 'courses';
+  const cell = ([w, h]: [number, number]) => (w + layer.joint) * (h + layer.joint), shaped = material.shape !== 'rectangle', rows = layer.pattern.type === 'courses';
   // Rows of small tile between large ones are counted as if all were small; in the other patterns there is about one of each kind for each main tile.
-  const estimate = (local.x1 - local.x0) * (local.y1 - local.y0) / (rows ? Math.min(...[material.size, ...others].map(cell)) : cell(material.size)) * (rows ? 1 : 1 + others.length);
+  const estimate = (local.x1 - local.x0) * (local.y1 - local.y0) / (rows ? Math.min(...[material.size, ...others].map(cell)) : shaped ? faceArea(material, layer.joint) : cell(material.size)) * (rows || shaped ? 1 : 1 + others.length);
   if (estimate > MAX_TILES) throw new Error(`This layout needs about ${Math.round(estimate)} tiles, more than the ${MAX_TILES} the app can draw. Check the tile size.`);
-  const { tiles, note, about } = patternTiles(layer.pattern, material.size, layer.joint, local, others, job && (n => formatLength(n, job.units))), materialOf = job ? chooser(layer, find) : () => material;
+  const { tiles, note, about } = patternTiles(layer.pattern, material.size, layer.joint, local, others, job && (n => formatLength(n, job.units)), material.point), materialOf = job ? chooser(layer, find) : () => material;
   const edges = rings.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]] as [Point, Point]));
   const pieces: Piece[] = [];
   for (const t of tiles) {

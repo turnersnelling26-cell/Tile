@@ -17,6 +17,7 @@ import { escape as e } from '../make/cutfile.ts';
 import { miterCuts, onRound, SAME, surfaceCuts, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
 import { letterOf } from '../make/nest.ts';
 import { patterns } from '../make/sections.ts';
+import { byMiddle, faceWords } from '../core/tileShape.ts';
 import { buyingTable } from './buying.ts';
 import { flatLimit, longOn } from '../core/flat.ts';
 import { levelLines, type LevelLine } from './levelLine.ts';
@@ -50,7 +51,7 @@ export const page = (title: string, body: string) => `<!doctype html>\n<html lan
 
 const KINDS = { straight: 'Straight cut', angled: 'Angled cut', notch: 'Notch', hole: 'Hole', round: 'Round hole', shaped: 'Shaped: use the full-size template' };
 const sizeOf = (m: Material, job: Job) => `${tileSize(m, job)}${m.sheet ? `, on sheets of ${perSheet(m)}, ${sheetSize(m).map(n => formatLength(n, job.units)).join(' × ')}` : ''}${evenness(m, job.units) ? `; ${evenness(m, job.units)}` : ''}`;
-const tileSize = (m: Material, job: Job) => m.shape === 'hexagon' ? `${formatLength(m.size[0], job.units)} hexagon` : `${formatLength(m.size[0], job.units)} × ${formatLength(m.size[1], job.units)}`;
+const tileSize = (m: Material, job: Job) => faceWords(m, n => formatLength(n, job.units));
 const INSIDE = 'Sizes are to the bare surface. In an inside corner, tile that stops against the next surface’s tile is cut to clear it, and in an outside corner tile that laps over or is mitered runs on to its face, both with the mortar thickness entered. Where a corner is not decided, cuts go to the bare surface. Measure the last tile at each corner in place before cutting it.';
 const blank = '<span class="write"></span>';
 
@@ -80,7 +81,7 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
     const s = setOut(surface, l);
     if (!s) continue;
     if (!s.at) { out.push(`${l.layer.name}: every tile loses its corners here, so there are no lines to snap. Lay it by the sizes of the cuts.`); continue; }
-    const hex = s.first.whole.length > 4, turned = l.layer.rotationDeg % 90 !== 0, names = turned ? ['one', 'the other'] : wall ? ['the level one', 'the upright one'] : ['the line across the sheet', 'the line up the sheet'];
+    const hex = byMiddle(s.first.whole), turned = l.layer.rotationDeg % 90 !== 0, names = turned ? ['one', 'the other'] : wall ? ['the level one', 'the upright one'] : ['the line across the sheet', 'the line up the sheet'];
     const lines = s.lines.map((g, i) => g ? `${names[i]} from ${markWords(g.a, job)}, to ${markWords(g.b, job)}` : `${names[i]} is the edge of the surface`);
     out.push(`${l.layer.name}: snap the red lines: ${lines.join('; ')}.`,
       `${l.layer.name}: lay the ${s.sheet ? 'sheet' : 'tile'} outlined in red first, ${s.sheet ? `with the ${hex ? 'middle' : 'marked corner'} of its ${s.lowerLeft || (hex && !l.layer.rotationDeg) ? 'lowest left' : 'marked'} tile` : hex ? 'with its middle' : `with ${s.lowerLeft ? 'its lower left' : 'the marked'} corner`} where the lines cross.${s.sheet ? ' Keep the joint between sheets the same as inside them.' : ''}${s.lowest && !s.sheet && l.pieces.some(p => p.cut && bounds([p.whole]).y0 < bounds([s.first.whole]).y0 - 1) ? ' It is in the lowest row of whole tiles; the cut tiles below that row can follow.' : ''}`);

@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 17,
+  "schemaVersion": 18,
   "id": "sample-mosaic-panel",
   "name": "Sample: mosaic panel",
   "client": "",
@@ -75,6 +75,7 @@
         152.4,
         76.2
       ],
+      "point": 0,
       "thickness": 7.9375,
       "color": "#f1f0ea",
       "finish": "gloss",
@@ -120,6 +121,7 @@
         203.2,
         50.8
       ],
+      "point": 0,
       "thickness": 7.9375,
       "color": "#8fa58c",
       "finish": "gloss",
@@ -165,6 +167,7 @@
         609.6,
         304.8
       ],
+      "point": 0,
       "thickness": 7.9375,
       "color": "#4a4c4f",
       "finish": "matte",
@@ -210,6 +213,7 @@
         304.8,
         304.8
       ],
+      "point": 0,
       "thickness": 7.9375,
       "color": "#cdbfa6",
       "finish": "matte",
@@ -255,6 +259,7 @@
         50.8,
         50.8
       ],
+      "point": 0,
       "thickness": 6.35,
       "color": "#ecebe6",
       "finish": "matte",
@@ -300,6 +305,7 @@
         50.8,
         25.4
       ],
+      "point": 0,
       "thickness": 9.525,
       "color": "#e4e4e0",
       "finish": "satin",
@@ -345,6 +351,7 @@
         0,
         0
       ],
+      "point": 0,
       "thickness": 0,
       "color": "#e6e4dd",
       "finish": "matte",
@@ -390,6 +397,7 @@
         0,
         0
       ],
+      "point": 0,
       "thickness": 0,
       "color": "#a7a39b",
       "finish": "matte",
@@ -435,6 +443,7 @@
         0,
         0
       ],
+      "point": 0,
       "thickness": 0,
       "color": "#3f4042",
       "finish": "matte",
@@ -480,6 +489,7 @@
         304.8,
         304.8
       ],
+      "point": 0,
       "thickness": 9.525,
       "color": "#eee4d1",
       "finish": "satin",
@@ -525,6 +535,7 @@
         304.8,
         304.8
       ],
+      "point": 0,
       "thickness": 9.525,
       "color": "#5a3d2c",
       "finish": "satin",
@@ -570,6 +581,7 @@
         304.8,
         304.8
       ],
+      "point": 0,
       "thickness": 9.525,
       "color": "#2f5a43",
       "finish": "satin",
@@ -615,6 +627,7 @@
         304.8,
         304.8
       ],
+      "point": 0,
       "thickness": 9.525,
       "color": "#d99d86",
       "finish": "satin",
@@ -660,6 +673,7 @@
         304.8,
         304.8
       ],
+      "point": 0,
       "thickness": 9.525,
       "color": "#c98a45",
       "finish": "satin",
@@ -705,6 +719,7 @@
         0,
         0
       ],
+      "point": 0,
       "thickness": 0,
       "color": "#c9c5bc",
       "finish": "matte",
@@ -753,6 +768,7 @@
         0,
         0
       ],
+      "point": 0,
       "thickness": 0,
       "color": "#c9c5bc",
       "finish": "matte",
@@ -801,6 +817,7 @@
         2501.9,
         9.525
       ],
+      "point": 0,
       "thickness": 9.525,
       "color": "#b9bcbd",
       "finish": "satin",

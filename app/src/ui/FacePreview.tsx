@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react';
+import { bounds } from '../core/geometry.ts';
 import type { Material } from '../core/job.ts';
+import { faceRing } from '../core/tileShape.ts';
 import { slabOf, type Skin } from '../view/slab.ts';
 
 const LONG = 260;
 /** One tile's face, lit low from the upper left so relief shows. The live view and pictures light it properly. */
 export function FacePreview({ m }: { m: Material }) {
   const canvas = useRef<HTMLCanvasElement>(null), scale = Math.max(...m.size) / LONG;
-  const hex = m.shape === 'hexagon', wide = Math.max(1, Math.round(m.size[0] / scale)), high = Math.max(1, Math.round(m.size[1] / scale * (hex ? 2 / Math.sqrt(3) : 1)));
-  const look = JSON.stringify([m.id, m.color, m.size, m.finish, m.veins, m.relief]);
+  const ring = m.shape === 'rectangle' || m.shape === 'none' ? null : faceRing(m), b = ring && bounds([ring]), wide = Math.max(1, Math.round((b ? b.x1 - b.x0 : m.size[0]) / scale)), high = Math.max(1, Math.round((b ? b.y1 - b.y0 : m.size[1]) / scale));
+  const look = JSON.stringify([m.id, m.color, m.shape, m.size, m.point, m.finish, m.veins, m.relief]);
   useEffect(() => {
     const slab = slabOf(m, 512), out = new ImageData(wide, high), flat = [1, 3, 5].map(i => parseInt(m.color.slice(i, i + 2), 16));
     // The average of the pixels a dot of the preview covers.
@@ -31,5 +33,5 @@ export function FacePreview({ m }: { m: Material }) {
     canvas.current!.getContext('2d')!.putImageData(out, 0, 0);
   }, [look]);
   return <canvas ref={canvas} className="face" width={wide} height={high} role="img" aria-label="One tile"
-    style={hex ? { clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)' } : undefined} />;
+    style={ring && b ? { clipPath: `polygon(${ring.map(([x, y]) => `${((x - b.x0) / (b.x1 - b.x0) * 100).toFixed(2)}% ${((b.y1 - y) / (b.y1 - b.y0) * 100).toFixed(2)}%`).join(', ')})` } : undefined} />;
 }

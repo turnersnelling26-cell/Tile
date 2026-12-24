@@ -16,10 +16,10 @@ const box: Show = (r: Ring | null, job) => { if (!r) return 'the whole surface';
 const spot: Show = (p: [number, number], job) => `${len(p[0], job)} across, ${len(p[1], job)} up`;
 
 const mixWords: Show = (v: Mix | null, job) => !v ? 'nothing' : v.type === 'scatter' ? `${v.shares.map(s => `${+s.percent.toFixed(1)}% ${material(s.material, job)}`).join(', ')}, scattered (${v.seed})`
-  : v.type === 'alternate' ? `${material(v.material, job)}, every other tile` : `${material(v.material, job)}, one in ${v.across} across and ${v.up} up, from ${v.first.join(', ')}`;
+  : v.type === 'flowers' ? `flowers of ${material(v.material, job)}${v.middle ? ` round ${material(v.middle, job)}` : ''}, ${v.apart} tiles apart` : v.type === 'alternate' ? `${material(v.material, job)}, every other tile` : `${material(v.material, job)}, one in ${v.across} across and ${v.up} up, from ${v.first.join(', ')}`;
 
 const MATERIAL: Fields = {
-  name: ['name', text], maker: ['brand and product', text], type: ['kind', v => KIND_WORDS[v as Material['type']]], shape: ['shape', plain], size: ['size', size], thickness: ['thickness', len], color: ['color', plain], finish: ['finish', plain],
+  name: ['name', text], maker: ['brand and product', text], type: ['kind', v => KIND_WORDS[v as Material['type']]], shape: ['shape', plain], size: ['size', size], point: ['length of the points', len], thickness: ['thickness', len], color: ['color', plain], finish: ['finish', plain],
   variation: ['light-to-dark variation', percent], veins: ['veins'], relief: ['relief'], wetAreas: ['suits wet areas', plain], floors: ['suits floors', plain], exterior: ['suits outdoors', plain], dcof: ['wet slip resistance', v => v === null ? 'not known' : String(v)],
   spread: ['how much tiles differ', (v, job) => `${v.size === null ? 'size not known' : `${len(v.size, job)} in size`}, ${v.bow === null ? 'flatness not known' : `${len(v.bow, job)} out of flat`}`],
   sheet: ['sheets', (v, job) => v === null ? 'none' : `${v.across} × ${v.up} tiles, ${len(v.joint, job)} joints${v.offset ? `, rows moved ${+(v.offset * 100).toFixed(1)}%` : ''}`],

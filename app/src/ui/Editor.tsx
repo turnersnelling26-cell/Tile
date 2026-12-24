@@ -203,7 +203,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const meet = (l: Layer) => { const next = lineUp(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(n ? `Moved the rows on ${n === 1 ? '1 other wall' : `${n} other walls`}.` : 'The rows round this wall already meet, or are not of the same height.'); };
   const setPattern = (l: FieldLayer, type: Pattern['type']) => {
     const next = withPattern(job, l, type);
-    if (!next) { setMessage(`Add a ${type === 'hexagon' ? 'hexagon' : 'rectangular'} tile under Materials first.`); return; }
+    if (!next) { setMessage('Add a tile under Materials first.'); return; }
     edit({ layers: change(job.layers, l.id, next.layer), materials: [...job.materials, ...next.added] });
     if (next.added.length) setMessage(`Added to Materials, to check: ${next.added.map(m => m.name).join(', ')}.`);
   };

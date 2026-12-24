@@ -5,13 +5,14 @@ import { contains, type LayerPieces, type Piece } from '../core/layout.ts';
 import { othersOf } from '../core/mix.ts';
 import { roundOf } from '../core/round.ts';
 import type { LaidSheet } from '../core/sheets.ts';
+import { byMiddle } from '../core/tileShape.ts';
 
 /** A point on the edge of the surface: this far (mm) from one corner, towards the next. Corners count from 1, as in the app's list. */
 export type Mark = { at: Point; from: number; towards: number; distance: number };
 /** A straight line across the surface, to snap between two marks. */
 export type Guide = { a: Mark; b: Mark };
 export type SetOut = {
-  /** The tile to lay first, and the point on it where the two lines cross: its corner, or the middle of a hexagon.
+  /** The tile to lay first, and the point on it where the two lines cross: its corner, or the middle of a hexagon or other shape.
    *  Null where no tile keeps such a point, so there is nothing to snap lines through. */ first: Piece; at: Point | null;
   /** `at` is the lower left corner of a tile that lies straight. */ lowerLeft: boolean;
   /** Along the tile's bottom, and up its left side. Null where the line would run along the edge of the surface itself. */ lines: [Guide | null, Guide | null];
@@ -45,7 +46,7 @@ export function guide(outline: Ring, [x, y]: Point, deg: number): Guide | null {
 }
 
 /** Patterns without a level lowest row to start in. */
-const SCATTERED = ['herringbone', 'double-herringbone', 'basketweave-dot', 'pinwheel', 'windmill', 'four-sizes'];
+const SCATTERED = ['herringbone', 'double-herringbone', 'basketweave-dot', 'pinwheel', 'windmill', 'four-sizes', 'cubes'];
 const mid = (r: Ring): Point => { const b = bounds([r]); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; };
 /** The first tile of a field: on a wall, in the lowest row of whole tiles, nearest its middle; otherwise the whole tile nearest the middle.
  *  Null when nothing is laid. */
@@ -58,7 +59,7 @@ export function setOut(surface: Surface, { layer, pieces, sheets }: LayerPieces)
   const far = (p: Piece) => { const [x, y] = mid(starts.get(p)?.ring ?? p.whole); return Math.hypot(x - c[0], y - c[1]); };
   const near = (from: Piece[]) => from.reduce((best, p) => far(p) < far(best) - 0.01 ? p : best);
   /** Points of a tile that lines can go through, the best first. A cut tile may have lost some of them. */
-  const points = (p: Piece): Point[] => p.whole.length > 4 ? [mid(p.whole)].filter(q => contains([p.shape.outer], q))
+  const points = (p: Piece): Point[] => byMiddle(p.whole) ? [mid(p.whole)].filter(q => contains([p.shape.outer], q))
     : p.whole.filter(q => !p.cut || p.shape.outer.some(v => Math.hypot(v[0] - q[0], v[1] - q[1]) < 0.05));
   const usable = row.filter(p => points(p).length), first = near(usable.length ? usable : row), at = points(first)[0] ?? null;
   return { first, at, lowest, sheet: starts.get(first) ?? null, lowerLeft: rotationDeg === 0 && at === first.whole[0], lines: at ? [guide(surface.outline, at, rotationDeg), guide(surface.outline, at, rotationDeg + 90)] : [null, null] };

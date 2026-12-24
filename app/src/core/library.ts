@@ -5,6 +5,7 @@ import { misfit } from './mix.ts';
 import { FormatError, obj, oneOf } from './schema.ts';
 import { freshId, PLACEHOLDER } from './starter.ts';
 import { sheetArea } from './sheets.ts';
+import { faceArea, oneSize, shapeFor } from './tileShape.ts';
 import { formatArea, formatLength, SQFT_MM2, type Units } from './units.ts';
 
 const shape = obj({ kind: oneOf('tile-materials'), schemaVersion: oneOf(SCHEMA_VERSION), materials: materialList });
@@ -47,7 +48,7 @@ export function conflict(job: Job, next: Material): string | null {
   for (const l of job.layers) {
     const wrong = l.type !== 'field' && cutFrom(l).includes(next.id) ? !isTile(next) || next.shape !== 'rectangle' ? `cuts its ${l.type} from this, which takes a rectangular tile or slab` : null
       : l.type === 'field' && cutFrom(l).includes(next.id) ? !isTile(next) ? 'uses this as its tile'
-      : (l.pattern.type === 'hexagon') !== (next.shape === 'hexagon') ? `lays this in a ${l.pattern.type.replace('-', ' ')} pattern`
+      : shapeFor(l.pattern.type) !== next.shape ? `lays this in a ${l.pattern.type.replace('-', ' ')} pattern`
       : misfit(l, id => id === next.id ? next : job.materials.find(m => m.id === id)!) ? 'lays this together with other tile, and with this size they no longer fit each other' : null
       : l.grout === next.id && next.type !== 'grout' ? 'uses this as its grout' : null;
     if (wrong) return `“${l.name}” ${wrong}. Give that layer another material first.`;
@@ -59,21 +60,22 @@ export function conflict(job: Job, next: Material): string | null {
   return null;
 }
 
-const FACTS = ['type', 'shape', 'size', 'thickness', 'finish', 'wetAreas', 'floors', 'exterior', 'dcof', 'spread', 'sheet', 'pack'] as const;
+const FACTS = ['type', 'shape', 'size', 'point', 'thickness', 'finish', 'wetAreas', 'floors', 'exterior', 'dcof', 'spread', 'sheet', 'pack'] as const;
 /** Applies an edit. Changing something that was checked against the real product means it has to be checked again. */
 export function editMaterial(m: Material, patch: Partial<Material>): Material {
   const next = { ...m, ...patch };
-  if (next.shape === 'hexagon' && next.size[0] !== next.size[1]) next.size = [next.size[0], next.size[0]];
+  if (oneSize(next.shape) && next.size[0] !== next.size[1]) next.size = [next.size[0], next.size[0]];
+  if (next.shape === 'picket') {
+    if (m.shape !== 'picket') { const [short, long] = [...next.size].sort((a, b) => a - b); next.size = [short, Math.max(long, 2 * short)]; next.point = short / 2; } // points of 90 degrees, to correct
+    next.point = Math.min(next.point, next.size[1] * 0.49);
+  } else next.point = 0;
+  if (next.shape !== 'rectangle' && next.shape !== 'hexagon') next.sheet = null;
   if (next.type !== 'tile') next.clay = null;
   const changed = FACTS.some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]));
   if ((changed && patch.verified === undefined) || !hasSource(next)) next.verified = false;
   return next;
 }
 export const hasSource = (m: Material): boolean => m.source.trim() !== '' && m.source !== PLACEHOLDER;
-
-/** Area of one tile's face (mm²), or with a joint, of the tile and its share of the joints around it. */
-export const faceArea = (m: Material, joint = 0): number =>
-  (m.size[0] + joint) * (m.shape === 'hexagon' ? (m.size[0] + joint) * Math.sqrt(3) / 2 : m.size[1] + joint);
 
 /** Area that one of what is bought covers with its joints (mm²): a tile, or a sheet of them. */
 export const unitArea = (m: Material, joint: number): number => m.sheet ? sheetArea(m) : faceArea(m, joint);

@@ -1,9 +1,10 @@
 // Choosing a pattern in the app: finds the other tiles it needs among the job's materials, or makes copies of the main tile in the right sizes for
 // the user to replace with real products.
 import { isTile, newPack, type FieldLayer, type Job, type Material, type Pattern } from './job.ts';
-import { idealSizes, misfit, onlyFitting } from './mix.ts';
+import { idealSizes, misfit, onlyFitting, sameFace } from './mix.ts';
 import { likeSheet } from './sheets.ts';
 import { freshId, PLACEHOLDER } from './starter.ts';
+import { makesCube, oneSize, SHAPE_WORDS, shapeFor, type Shape } from './tileShape.ts';
 import { formatLength, inches, type Units } from './units.ts';
 
 /** Nothing of the real product is known for a copy: not its price, its boxes or whether anyone checked it. */
@@ -11,7 +12,7 @@ const copy = (m: Material, patch: Partial<Material>): Material => ({ ...m, id: f
 /** The same tile in another size. */
 export function inSize(m: Material, size: [number, number], units: Units): Material {
   const step = units === 'in' ? inches(1 / 64) : 0.1, [w, h] = size.map(n => Math.max(step, +(Math.floor(n / step + 0.01) * step).toFixed(6))); // never larger, or it would not fit
-  const name = m.name.replace(/\s+\d[\d\s/.-]*[x×]\s*\d[\d\s/.-]*(in|mm)?$/, '');
+  const name = m.name.replace(/(\s+[≈\d][≈\d\s/.-]*([x×]\s*[≈\d][≈\d\s/.-]*)?(in|mm)?)?\s+(hexagon|picket|diamond|fish scale)$|\s+[≈\d][≈\d\s/.-]*[x×]\s*[≈\d][≈\d\s/.-]*(in|mm)?$/, '') || m.name;
   return copy(m, { size: [w, h], name: `${name} ${formatLength(w, units).replace(/ (in|mm)$/, '')} × ${formatLength(h, units)}` });
 }
 /** The same tile in a color that can be told from it, to set to the real one. */
@@ -24,13 +25,21 @@ export function inColor(m: Material, have: Material[]): Material {
   return copy(m, { name: `${m.name}, color ${n}`, color });
 }
 
+/** A tile of another shape, about as wide as this one's short side: a picket three times as long with points of 90 degrees, or a diamond of 60. */
+function inShape(m: Material, shape: Shape, units: Units): Material {
+  const w = Math.min(...m.size), size: [number, number] = oneSize(shape) ? [w, w] : shape === 'picket' ? [w, Math.max(...m.size, 3 * w)] : [w, w * Math.sqrt(3)], made = inSize({ ...m, shape, point: 0 }, size, units);
+  return { ...made, point: shape === 'picket' ? made.size[0] / 2 : 0, name: `${oneSize(shape) ? made.name.replace(/ × .*$/, units === 'in' ? ' in' : ' mm') : made.name} ${SHAPE_WORDS[shape]}` };
+}
+
 /** mm: an existing tile this close to the size a pattern asks for is taken for it. */
 const CLOSE = 1.5;
-/** A layer in another pattern, with the tiles that needs. Null when the job has no tile of the right shape. */
+/** A layer in another pattern, with the tiles that needs. Null when the job has no tile to start from. */
 export function withPattern(job: Job, l: FieldLayer, type: Pattern['type']): { layer: FieldLayer; added: Material[] } | null {
-  const added: Material[] = [], shape = type === 'hexagon' ? 'hexagon' : 'rectangle', right = (m?: Material) => m !== undefined && isTile(m) && m.shape === shape;
-  const had = job.materials.find(m => m.id === l.material), start = right(had) ? had! : job.materials.find(right);
-  if (!start) return null;
+  const added: Material[] = [], shape = shapeFor(type), right = (m?: Material) => m !== undefined && isTile(m) && m.shape === shape && (type !== 'cubes' || makesCube(m.size));
+  const had = job.materials.find(m => m.id === l.material), from = had && isTile(had) ? had : job.materials.find(isTile);
+  if (!from) return null;
+  let start = right(had) ? had! : job.materials.find(right);
+  if (!start) { start = inShape(from, shape, job.units); added.push(start); }
   const { main, others } = idealSizes(type, start.size, l.joint), off = (m: Material, size: [number, number]) => Math.max(...m.size.map((n, i) => Math.abs(n - size[i])));
   const get = (size: [number, number], from: Material, color = from.color): Material => {
     // Of those that would do, one that looks like the main tile.
@@ -41,12 +50,22 @@ export function withPattern(job: Job, l: FieldLayer, type: Pattern['type']): { l
     return made;
   };
   const one = off(start, main) < 0.01 ? start : get(main, start), small = type === 'four-sizes' || type === 'courses' ? one.color : inColor(one, []).color; // a small square between large tiles shows best in another color
-  const rest = others.map(size => get(size, one, small).id);
+  /** The three sides of a cube are the same tile in three colors. */
+  const shades = (n: number): string[] => {
+    const found: Material[] = [];
+    while (found.length < n) {
+      const have = [...job.materials, ...added], next = have.find(m => isTile(m) && sameFace(m, one) && ![one, ...found].some(x => x.color === m.color));
+      if (next) found.push(next); else { const made = inColor(one, have); added.push(made); found.push(made); }
+    }
+    return found.map(m => m.id);
+  };
+  const rest = type === 'cubes' ? shades(2) : others.map(size => get(size, one, small).id);
   const pattern = ((): Pattern => {
     if (type === 'running-bond') return { type, offset: 0.5 };
     if (type === 'random-bond') return { type, least: 0.15, most: 0.33, seed: 1 }; // our own start, within the usual limit for long tile (`longOffset`)
     if (type === 'chevron') return { type, angleDeg: 45 };
     if (type === 'courses') return { type, others: rest, offset: 0.5 };
+    if (type === 'cubes') return { type, others: rest };
     if (type === 'octagon-dot' || type === 'pinwheel' || type === 'windmill' || type === 'basketweave-dot' || type === 'four-sizes') return { type, others: rest };
     return { type };
   })();

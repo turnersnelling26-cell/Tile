@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cutFrom, isTile, plainLook, withoutMaterial, type Job, type Material } from '../core/job.ts';
+import { faceWords, oneSize, type Shape } from '../core/tileShape.ts';
 import { perSheet, sheetArea, sheetSize } from '../core/sheets.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, usedBy } from '../core/library.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
@@ -11,7 +12,7 @@ import { download, openText } from './files.ts';
 import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOtherWindow } from './libraryStore.ts';
 
 const KINDS = [['tile', 'Tile (ceramic, porcelain, cement)'], ['stone', 'Stone'], ['glass', 'Glass']] as const;
-const SHAPES = [['rectangle', 'Rectangle'], ['hexagon', 'Hexagon']] as const;
+const SHAPES = [['rectangle', 'Rectangle'], ['hexagon', 'Hexagon'], ['picket', 'Picket'], ['diamond', 'Diamond'], ['fish-scale', 'Fish scale']] as const;
 const FINISHES = [['gloss', 'Gloss'], ['satin', 'Satin or honed'], ['matte', 'Matte'], ['textured', 'Textured']] as const;
 const ANSWERS = [['unknown', 'Not known'], ['yes', 'Suitable'], ['no', 'Not suitable']] as const;
 type Packs = readonly (readonly [Material['pack']['kind'], string])[];
@@ -70,7 +71,7 @@ const newSheet = (m: Material): NonNullable<Material['sheet']> => { const joint 
 
 function describe(m: Material, units: Units, currency: string): string {
   const length = (mm: number) => formatLength(mm, units, false);
-  const size = m.type === 'strip' ? `${KIND_WORDS.strip}, ${formatRun(m.size[0], units)} long` : !isTile(m) ? KIND_WORDS[m.type] : m.shape === 'hexagon' ? `${length(m.size[0])} hexagon` : `${length(m.size[0])} × ${length(m.size[1])}`;
+  const size = m.type === 'strip' ? `${KIND_WORDS.strip}, ${formatRun(m.size[0], units)} long` : !isTile(m) ? KIND_WORDS[m.type] : faceWords(m, length);
   return m.price ? `${size}, ${money(m.price.amount, currency)} per ${perWords(m)}` : size;
 }
 
@@ -139,16 +140,21 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
         </>}
         {isTile(m) && <>
           <Row label="Kind"><Choice label="Material kind" value={m.type as (typeof KINDS)[number][0]} options={KINDS} onChange={type => set({ type })} /></Row>
-          <Row label="Shape"><Choice label="Shape" value={m.shape as 'rectangle' | 'hexagon'} options={SHAPES} onChange={shape => set({ shape })} /></Row>
-          {m.shape === 'hexagon' ? <Row label="Across the flats"><LengthInput label="Across the flats" units={units} min={3} max={5000} value={m.size[0]} onChange={n => set({ size: [n, n] })} /></Row> : <>
+          <Row label="Shape"><Choice label="Shape" value={m.shape as Shape} options={SHAPES} onChange={shape => set({ shape })} /></Row>
+          {oneSize(m.shape) ? <Row label={m.shape === 'hexagon' ? 'Across the flats' : 'Width'}><LengthInput label={m.shape === 'hexagon' ? 'Across the flats' : 'Tile width'} units={units} min={3} max={5000} value={m.size[0]} onChange={n => set({ size: [n, n] })} /></Row> : <>
             <Row label="Width"><LengthInput label="Tile width" units={units} min={3} max={5000} value={m.size[0]} onChange={n => set({ size: [n, m.size[1]] })} /></Row>
-            <Row label="Height"><LengthInput label="Tile height" units={units} min={3} max={5000} value={m.size[1]} onChange={n => set({ size: [m.size[0], n] })} /></Row></>}
+            <Row label={m.shape === 'picket' ? 'Point to point' : 'Height'}><LengthInput label="Tile height" units={units} min={3} max={5000} value={m.size[1]} onChange={n => set({ size: [m.size[0], n] })} /></Row></>}
+          {m.shape === 'picket' && <><Row label="Length of a point"><LengthInput label="Length of a point" units={units} min={0.5} max={m.size[1] * 0.49} value={m.point} onChange={point => set({ point })} /></Row>
+            <p className="hint">How much of the length each pointed end takes up: half of what is left when the straight side is taken off the whole length.</p></>}
+          {m.shape === 'diamond' && <p className="hint">Measure from corner to corner, both ways.</p>}
+          {m.shape === 'fish-scale' && <p className="hint">The top is drawn as a half round of this width, and the hollows below so that they follow the scales of the next row.</p>}
           <Row label="Thickness"><LengthInput label="Thickness" units={units} min={0.5} max={300} value={m.thickness} onChange={thickness => set({ thickness })} /></Row>
           <p className="hint">Use measured sizes, not the name on the box: a “3 x 6” tile is often a little smaller.</p>
           <Row label="Sizes differ by up to"><MaybeLengthInput label="Difference in size" units={units} value={m.spread.size} onChange={size => set({ spread: { ...m.spread, size } })} /></Row>
           <Row label="Out of flat by up to"><MaybeLengthInput label="Out of flat" units={units} value={m.spread.bow} onChange={bow => set({ spread: { ...m.spread, bow } })} /></Row>
           <p className="hint">From the data sheet, or measured: compare the longest and shortest of ten tiles, and lay a straight edge along their sides. The app uses them to check joints and level edges.</p>
-          <label className="tick"><input type="checkbox" checked={m.sheet !== null} onChange={e => set({ sheet: e.target.checked ? newSheet(m) : null })} /> Small tile that comes mounted on sheets</label>
+          {m.shape !== 'rectangle' && m.shape !== 'hexagon' ? <p className="hint">If it comes on sheets, add a tile set for the sheet and choose it at “Bought as” in the layer.</p> :
+          <label className="tick"><input type="checkbox" checked={m.sheet !== null} onChange={e => set({ sheet: e.target.checked ? newSheet(m) : null })} /> Small tile that comes mounted on sheets</label>}
           {m.sheet && <>
             <Row label="Tiles across"><NumberInput label="Tiles across a sheet" min={1} max={500} value={m.sheet.across} onChange={n => sheet({ across: Math.round(n) })} /></Row>
             <Row label="Rows"><NumberInput label="Rows on a sheet" min={1} max={500} value={m.sheet.up} onChange={n => sheet({ up: Math.round(n) })} /></Row>

@@ -7,7 +7,7 @@ import type { SurfaceLayout } from '../core/layout.ts';
 import { sheetLines } from '../core/sheets.ts';
 import { formatLength, type Units } from '../core/units.ts';
 import { escape, fixed, path } from '../make/cutfile.ts';
-import { onRound, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
+import { cutSides, onRound, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
 import { roundOf } from '../core/round.ts';
 import { labelPoint, letterOf } from '../make/nest.ts';
 import type { LevelLine } from './levelLine.ts';
@@ -149,5 +149,6 @@ export function cutSvg({ shape, tile, kind, rounds }: TileCut, units: Units): st
 /** Sides too short for their length to be written on the drawing. */
 export const unlabelled = ({ shape, tile, kind, rounds }: TileCut): number[] => {
   const b = bounds([tile]), k = Math.max(b.x1 / 40, b.y1 / 24), r = shape.outer;
-  return kind === 'shaped' || (kind === 'straight' && r.length === 4) ? [] : r.flatMap((p, i) => { const q = r[(i + 1) % r.length]; return onRound(rounds, p, q) ? [] : [Math.hypot(q[0] - p[0], q[1] - p[1])]; }).filter(d => d <= 2.2 * k);
+  const own = tile.length > 8 ? cutSides(shape, tile) : null; // the curves of a fish scale are drawn with many short lines, which are not cut
+  return kind === 'shaped' || (kind === 'straight' && r.length === 4) ? [] : r.flatMap((p, i) => { const q = r[(i + 1) % r.length]; return onRound(rounds, p, q) || own?.every(([a]) => a !== p) ? [] : [Math.hypot(q[0] - p[0], q[1] - p[1])]; }).filter(d => d <= 2.2 * k);
 };

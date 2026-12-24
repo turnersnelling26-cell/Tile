@@ -6,17 +6,25 @@ import { levelProblems } from './level.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { stepSize } from './mix.ts';
-import { area, bounds, rotate, sides, type Point } from './geometry.ts';
+import { area, bounds, intersect, offset, poly, rotate, sides, type Point } from './geometry.ts';
 import { narrowParts } from './inlay.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
 import { findSurface, surfaceProblems } from './surface.ts';
+import { shapeFor } from './tileShape.ts';
 import { formatLength } from './units.ts';
 
+/** Our own choice. */
+const POINT = 3;
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
 export function isNarrow(piece: Piece, width: number): boolean {
   if (!piece.cut || width <= 0) return false;
-  return area(narrowParts([piece.shape], width)) > 1;
+  const thin = narrowParts([piece.shape], width);
+  if (area(thin) <= 1) return false;
+  // A tile that comes with sharp points, such as a fish scale, is not flagged for having them. Cut down its middle, half a point stays, which is
+  // thin a little further up: up to POINT times the thin part of the whole tile there is let through.
+  const own = narrowParts([poly(piece.whole)], width);
+  return !own.length || !offset([piece.shape], -width / 2).length || thin.some(p => area([p]) > Math.max(1, POINT * area(own.filter(o => intersect([o], [p]).length))));
 }
 
 /** The narrowest cut to accept (mm): the user's limit, but for small tile on sheets no more than half a tile, or every cut would be flagged. */
@@ -59,9 +67,9 @@ export type Start = { name: string; origin: Point; narrow: number; cuts: number;
 /** Tries the pattern centred on a tile and on a joint, each way, and where it is now.
  *  Tile on sheets is also tried with whole sheets from the lower left. The one with the fewest narrow pieces comes first, then the fewest sheets, so a good start the user already has is not talked down. */
 export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
-  const tile = job.materials.find(m => m.id === layer.material)!, half = layer.joint / 2, size = stepSize(layer.pattern, tile.size, layer.joint);
+  const tile = job.materials.find(m => m.id === layer.material)!, half = layer.joint / 2, size = stepSize(layer.pattern, tile, layer.joint);
   const b = bounds([layer.region ?? findSurface(job, layer.surface).outline]), centre: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
-  const hex = layer.pattern.type === 'hexagon'; // a hexagon's starting point is its middle, not its corner
+  const hex = shapeFor(layer.pattern.type) !== 'rectangle'; // the starting point of a hexagon, or any other shape, is its middle, not its corner
   const ways = (size: number): [string, number][] => hex ? [['tile', 0], ['joint', (size + layer.joint) / 2]] : [['tile', -size / 2], ['joint', half]];
   const centred = ways(size[0]).flatMap(([across, dx]) => (hex ? ways(size[1]).slice(0, 1) : ways(size[1])).map(([up, dy]) => {
     const [x, y] = rotate([dx, dy], layer.rotationDeg);

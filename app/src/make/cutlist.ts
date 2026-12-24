@@ -6,6 +6,7 @@ import { meetings, miters, sameSide, type Side } from '../core/sides.ts';
 import { hasMap, type Job, type Layer, type Material, type Surface } from '../core/job.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
 import { roundOf, type Round } from '../core/round.ts';
+import { isDiamond } from '../core/tileShape.ts';
 
 /** straight: only cuts from side to side, square to the tile. angled: the same at an angle. notch: a corner or slot taken out.
  *  hole: a hole inside the tile. round: a round hole for a pipe, or the part of one that falls in this tile. shaped: a curve or a long outline, which needs a template. */
@@ -46,10 +47,12 @@ function corners(r: Ring): Ring {
   return keep;
 }
 
-/** Turns a piece and its tile so the tile lies face up with its long side across and its lower left at (0, 0). Never flips it. */
+/** Turns a piece and its tile so the tile lies face up with its long side across (other shapes than rectangles stand upright) and its lower left at (0, 0). Never flips it. */
 export function onTile(piece: Pick<Piece, 'whole' | 'shape'>, rounds: Round[] = []): { shape: Poly; tile: Ring; rounds: Round[] } {
-  const [a, b, c] = piece.whole, up = piece.whole.length === 4 ? gap(a, b) >= gap(b, c) - 1e-6 ? [a, b] : [b, c] : null;
-  const angle = ([p, q]: Point[]) => Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, deg = up ? angle(up) : angle([a, b]) - 90; // a hexagon's first side runs up
+  const [a, b, c, d] = piece.whole, up = isDiamond(piece.whole) ? null : piece.whole.length === 4 ? gap(a, b) >= gap(b, c) - 1e-6 ? [a, b] : [b, c] : null;
+  const angle = ([p, q]: Point[]) => Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, 
+    // A hexagon's or picket's first side runs up, a diamond stands on its sharp point, and a fish scale starts at its top.
+    deg = up ? angle(up) : angle(isDiamond(piece.whole) ? gap(a, c) >= gap(b, d) ? [a, c] : [b, d] : piece.whole.length > 8 ? [piece.whole[piece.whole.length / 2], a] : [a, b]) - 90;
   const box = bounds([piece.whole.map(p => rotate(p, -deg))]), put = (r: Ring): Ring => r.map(p => { const [x, y] = rotate(p, -deg); return [x - box.x0, y - box.y0]; });
   return { tile: put(piece.whole), shape: { outer: corners(put(piece.shape.outer)), holes: piece.shape.holes.map(h => corners(put(h))) }, rounds: rounds.map(r => ({ at: put([r.at])[0], d: r.d })) };
 }
@@ -74,7 +77,8 @@ function kindOf(shape: Poly, tile: Ring, rounds: Round[]): CutKind {
   if (cut.length > MOST_SIDES || shape.holes.some(h => h.length > MOST_SIDES && !onRound(rounds, h[0], h[1]))) return 'shaped';
   if (rounds.length) return 'round';
   if (shape.holes.length) return 'hole';
-  const hollow = r.some((p, i) => { const o = r[(i + r.length - 1) % r.length], q = r[(i + 1) % r.length]; return ((p[0] - o[0]) * (q[1] - p[1]) - (p[1] - o[1]) * (q[0] - p[0])) * turn < -1e-3; });
+  // Only where a cut turns into the piece: the hollows a fish scale has of its own are not cut.
+  const hollow = r.some((p, i) => { const o = r[(i + r.length - 1) % r.length], q = r[(i + 1) % r.length]; return cut.some(([a]) => a === p || a === o) && ((p[0] - o[0]) * (q[1] - p[1]) - (p[1] - o[1]) * (q[0] - p[0])) * turn < -1e-3; });
   if (hollow) return 'notch';
   // Square to the tile: less than ON out over the length of the cut, or along one of its other directions for a hexagon.
   return cut.every(([p, q]) => Math.min(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) < ON) ? 'straight' : 'angled';
@@ -110,8 +114,8 @@ export function surfaceCuts(job: Job, surface: Surface, layout: SurfaceLayout): 
       const same = own.find(c => c.material === p.material && Math.abs(c.area - p.area) <= slack && c.turned.some(t => alikeShapes(shape, t)));
       if (same) { same.pieces.push(p); continue; }
       const b = bounds([shape.outer]), [w, h] = [Math.max(...tile.map(q => q[0])), Math.max(...tile.map(q => q[1]))];
-      const step = tile.length === 6 ? 60 : Math.abs(w - h) < 0.01 ? 90 : 180, number = cuts.length + own.length + 1;
-      const turned = Array.from({ length: 360 / step }, (_, k): Poly => { const by = (r: Ring) => r.map(q => rotate(q, k * step, [w / 2, h / 2])); return { outer: by(shape.outer), holes: shape.holes.map(by) }; });
+      const spin = (by: number) => (r: Ring) => r.map(q => rotate(q, by, [w / 2, h / 2])), step = [60, 90, 180].find(by => alike(spin(by)(tile), tile, 0.01)) ?? 360, number = cuts.length + own.length + 1;
+      const turned = Array.from({ length: 360 / step }, (_, k): Poly => { const by = spin(k * step); return { outer: by(shape.outer), holes: shape.holes.map(by) }; });
       own.push({ number, label: `${index}-${number}`, layer, material: p.material, kind: kindOf(shape, tile, rounds), shape, tile, rounds, size: [b.x1 - b.x0, b.y1 - b.y0], pieces: [p], narrow: isNarrow(p, leastCut(job, p.material)), turned, area: ringArea(shape.outer) - shape.holes.reduce((s, r) => s + ringArea(r), 0) });
     }
     cuts.push(...own.map(({ turned, area, ...c }) => c));

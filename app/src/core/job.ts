@@ -3,9 +3,10 @@
 import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
+import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -74,9 +75,12 @@ const material = obj({
   /** `set` is tile sold together as one product, such as a sheet of octagons with their dots or a box of four sizes; what is in it are materials of
    *  their own. `strip` is anything bought by length: trim, profiles, waterproofing band. Its size is the length and width of one piece. */
   type: oneOf('tile', 'stone', 'glass', 'set', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip'),
-  shape: oneOf('rectangle', 'hexagon', 'none'),
-  /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats. */
-  size: pair(num(0, 1e5)), thickness: num(0, 1000),
+  shape: oneOf('rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'none'),
+  /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats, for a fish
+   *  scale both are its width. A picket is measured across and from point to point, a diamond from corner to corner both ways. */
+  size: pair(num(0, 1e5)),
+  /** Pickets only, and 0 for all others: how much of the length each pointed end takes up (mm). */
+  point: num(0, 1e5), thickness: num(0, 1000),
   color, finish: oneOf('gloss', 'satin', 'matte', 'textured'),
   /** How much lighter or darker one tile can be than the next, in percent. For pictures only. */
   variation: num(0, 100),
@@ -123,6 +127,10 @@ const pattern = variant({
   'double-herringbone': obj({ type: oneOf('double-herringbone') }),
   basketweave: obj({ type: oneOf('basketweave') }),
   hexagon: obj({ type: oneOf('hexagon') }),
+  // Tile of other shapes, upright, in rows that move by half a tile: see tileShape.ts.
+  picket: obj({ type: oneOf('picket') }),
+  diamond: obj({ type: oneOf('diamond') }),
+  'fish-scale': obj({ type: oneOf('fish-scale') }),
   /** Long tile with both ends cut at `angleDeg` from square, in columns that lean to the right and to the left in turn. */
   chevron: obj({ type: oneOf('chevron'), angleDeg: num(15, 65) }),
   // Patterns of more than one tile. `others` are the ones besides the layer's own, in a fixed order: `roleWords` in mix.ts names them.
@@ -134,6 +142,8 @@ const pattern = variant({
   pinwheel: obj({ type: oneOf('pinwheel'), others: list(id, 1) }),
   /** Pairs of long tile, level and upright in turn, with a small square where four pairs meet. */
   'basketweave-dot': obj({ type: oneOf('basketweave-dot'), others: list(id, 1) }),
+  /** Three diamonds, put together as the top, left and right side of a cube (tumbling blocks). */
+  cubes: obj({ type: oneOf('cubes'), others: list(id, 1) }),
   /** Four long tiles round a small square. */
   windmill: obj({ type: oneOf('windmill'), others: list(id, 1) }),
   /** Tile of 3 by 2 modules, with squares of 2, halves of 2 by 1 and small squares of 1. */
@@ -142,10 +152,12 @@ const pattern = variant({
 
 /** Other tile of the same size laid in place of some of the layer's own. */
 const mix = variant({
-  /** Every other tile; in hexagons every third, in herringbone and chevron the ones that lean the other way. */
+  /** Every other tile; in hexagons and pickets every third, in herringbone and chevron the ones that lean the other way. */
   alternate: obj({ type: oneOf('alternate'), material: id }),
   /** One in every `across` and `up`, from the tile that is `first` across and up from the start of the pattern. 1 across makes whole rows. */
   spaced: obj({ type: oneOf('spaced'), material: id, across: num(1, 1000), up: num(1, 1000), first: pair(num(-10000, 10000)) }),
+  /** Hexagons only: a ring of six round one of `middle` (null for the layer's own tile), with the middles `apart` tiles from each other. */
+  flowers: obj({ type: oneOf('flowers'), material: id, middle: nullable(id), apart: num(3, 1000) }),
   /** So many percent of the tiles, scattered. Another `seed` scatters them another way. */
   scatter: obj({ type: oneOf('scatter'), shares: list(obj({ material: id, percent: num(0, 100) }), 1), seed: num(0, 1e6) }),
 });
@@ -423,7 +435,7 @@ export const newRecords = (): Pick<Job, 'pictures' | 'offer' | 'approvals' | 'si
 export const plainLook = (): Pick<Material, 'veins' | 'relief'> => ({ veins: { amount: 0, clouds: 0, spacing: 60, color: '#8a8d90' }, relief: { height: 0, spacing: 40 } });
 
 /** Loose tile, with nothing known yet of how much one differs from the next. */
-export const plainMake = (): Pick<Material, 'spread' | 'sheet'> => ({ spread: { size: null, bow: null }, sheet: null });
+export const plainMake = (): Pick<Material, 'point' | 'spread' | 'sheet'> => ({ point: 0, spread: { size: null, bow: null }, sheet: null });
 
 /** Bought, not made, and with no direction of its own. */
 export const plainStone = (): Pick<Material, 'clay' | 'grain'> => ({ clay: null, grain: 'any' });
@@ -440,13 +452,15 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
   if (typeof version === 'number' && version < 7) items = add(items, () => ({ dcof: null }));
   if (typeof version === 'number' && version < 11) items = add(items, plainMake);
   if (typeof version === 'number' && version < 13) items = add(items, plainStone);
+  if (typeof version === 'number' && version < 18) items = add(items, () => ({ point: 0 }));
   return items;
 }
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [] };
+  if (from === 17) return d; // version 18 added shapes of tile, in the materials
   if (from === 16) return d; // version 17 added round holes and more kinds of things
   if (from === 15) return d; // version 16 added the things in the room
   d.layers = add(d.layers, l => l.type === 'field' ? { mix: null, soldAs: null, swaps: [] } : {}); // version 15
@@ -483,7 +497,10 @@ export function checkSizes(materials: Material[]) {
   for (const m of materials) {
     if (m.shape !== 'none') m.size.forEach((n, i) => positive(n, `materials.${m.id}.size[${i}]`));
     if (m.sheet && !(Number.isInteger(m.sheet.across) && Number.isInteger(m.sheet.up) && m.sheet.across * m.sheet.up > 1)) throw new FormatError(`materials.${m.id}.sheet: must hold a whole number of tiles, more than one`);
+    if (m.shape === 'picket' ? !(m.point > 0 && m.point < m.size[1] / 2) : m.point !== 0) throw new FormatError(`materials.${m.id}.point: ${m.shape === 'picket' ? 'the two points must be shorter than the tile together' : 'only a picket has points'}`);
+    if (oneSize(m.shape) && m.size[0] !== m.size[1]) throw new FormatError(`materials.${m.id}.size: a ${SHAPE_WORDS[m.shape as Shape]} has one size`);
     if (m.sheet && !isTile(m)) throw new FormatError(`materials.${m.id}.sheet: only tile comes on sheets`);
+    if (m.sheet && m.shape !== 'rectangle' && m.shape !== 'hexagon') throw new FormatError(`materials.${m.id}.sheet: a ${SHAPE_WORDS[m.shape as Shape]} on sheets is entered as a set`);
     if (m.clay && m.type !== 'tile') throw new FormatError(`materials.${m.id}.clay: only tile is made of clay`);
     for (const k of ['along', 'across'] as const) if (m.clay?.[k] && (m.clay[k] > m.clay.mark || m.clay[k] < m.clay.mark / 2)) throw new FormatError(`materials.${m.id}.clay.${k}: clay shrinks, but not to less than half`);
   }
@@ -544,6 +561,7 @@ export function checkJob(data: unknown): Job {
     unique(l.swaps.map(s => ({ id: s.tile })), `layers.${l.id}.swaps`);
     if (l.pattern.type === 'random-bond' && l.pattern.least > l.pattern.most) throw new FormatError(`layers.${l.id}.pattern.least: must not be more than the most`);
     if (l.mix?.type === 'spaced' && ![l.mix.across, l.mix.up, ...l.mix.first].every(Number.isInteger)) throw new FormatError(`layers.${l.id}.mix: must count in whole tiles`);
+    if (l.mix?.type === 'flowers' && !Number.isInteger(l.mix.apart)) throw new FormatError(`layers.${l.id}.mix.apart: must count in whole tiles`);
     if (l.mix?.type === 'scatter' && l.mix.shares.reduce((t, s) => t + s.percent, 0) > 100.001) throw new FormatError(`layers.${l.id}.mix.shares: are more than 100 percent together`);
   }
   checkSizes(job.materials);

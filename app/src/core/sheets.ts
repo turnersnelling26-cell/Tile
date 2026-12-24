@@ -3,7 +3,7 @@ import type { FieldLayer, Material } from './job.ts';
 import { area, bounds, intersect, poly, rect, rotate, type Point, type Poly, type Ring } from './geometry.ts';
 import type { Piece } from './layout.ts';
 import { isMixed } from './mix.ts';
-import { faceArea } from './library.ts';
+import { faceArea } from './tileShape.ts';
 
 export type Sheet = NonNullable<Material['sheet']>;
 export type LaidSheet = {

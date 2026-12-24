@@ -1,13 +1,14 @@
 // Field tile patterns. Each tile comes with its "cell": the tile plus its share of the joints around it. The cells of a
 // pattern fill the plane with no gaps or overlaps, whatever the tile size, which is what the area tests check.
 import type { Pattern } from './job.ts';
-import { rect, type Box, type Ring } from './geometry.ts';
+import { bounds, rect, type Box, type Point, type Ring } from './geometry.ts';
+import { cubeSide, laid } from './tileShape.ts';
 
 export type Tile = {
   key: string; ring: Ring; cell: Ring;
   /** Which tile of the pattern it is: 0 for its main one, 1 for the first of `others`, and so on. */ role: number;
   /** Its place among the tiles or blocks of the pattern. */ row: number; col: number;
-  /** One of the two halves of the pattern that can differ in color: every other tile, or for hexagons every third, so that no two touch. */ alt: boolean;
+  /** One of the two halves of the pattern that can differ in color: every other tile, or for hexagons and pickets every third, so that no two touch. In rows of diamonds and scales every other row. */ alt: boolean;
 };
 export type PatternTiles = { tiles: Tile[]; /** Something wrong with the sizes. */ note: string | null; /** What to know when buying and cutting its tile. */ about?: string };
 
@@ -53,8 +54,9 @@ function unevenRows({ least, most, seed }: Extract<Pattern, { type: 'random-bond
 }
 
 /** All tiles touching `box`, in the pattern's own coordinates: a tile's lower-left corner is at (0, 0), except for
- *  hexagons, which have a tile centred there. `others` are the sizes of the pattern's other tiles, and `len` writes a length for a note. */
-export function patternTiles(pattern: Pattern, size: [number, number], joint: number, box: Box, others: [number, number][] = [], len = (mm: number) => `${mm.toFixed(1)} mm`): PatternTiles {
+ *  hexagons and the other shapes, which have a tile centred there. `others` are the sizes of the pattern's other tiles, `len` writes a length for a
+ *  note, and `point` is how tall the points of a picket are. */
+export function patternTiles(pattern: Pattern, size: [number, number], joint: number, box: Box, others: [number, number][] = [], len = (mm: number) => `${mm.toFixed(1)} mm`, point = 0): PatternTiles {
   const [w, h] = size, W = w + joint, H = h + joint, half = joint / 2, tiles: Tile[] = [];
   const near = ({ x0, y0, x1, y1 }: Box) => x0 <= box.x1 && y0 <= box.y1 && x1 >= box.x0 && y1 >= box.y0;
   // A tile whose cell is the rectangle X, Y, CW x CH, sitting in the middle of it.
@@ -134,6 +136,30 @@ export function patternTiles(pattern: Pattern, size: [number, number], joint: nu
         for (let c = c0; c <= c1; c++) tiles.push({ key: `${r}:${c}`, ring: hex(c * W + shift, r * row, w), cell: hex(c * W + shift, r * row, W), role: 0, row: r, col: c, alt: ((c - Math.floor(r / 2) - r) % 3 + 3) % 3 === 1 });
       }
       return { tiles, note: null };
+    }
+    case 'picket':
+    case 'diamond':
+    case 'fish-scale': {
+      const one = laid(pattern.type, size, point, joint), [across, up] = one.step, reach = bounds([one.cell]), put = (r: Ring, x: number, y: number): Ring => r.map(([a, b]): Point => [a + x, b + y]);
+      const [r0, r1] = [Math.floor((box.y0 - reach.y1) / up), Math.ceil((box.y1 - reach.y0) / up)];
+      for (let r = r0; r <= r1; r++) {
+        const shift = r % 2 === 0 ? 0 : across / 2, [c0, c1] = span(box.x0 - shift, box.x1 - shift, across);
+        for (let c = c0; c <= c1; c++) { const x = c * across + shift, y = r * up; tiles.push({ key: `${r}:${c}`, ring: put(one.ring, x, y), cell: put(one.cell, x, y), role: 0, row: r, col: c, alt: pattern.type === 'picket' ? ((c - Math.floor(r / 2) - r) % 3 + 3) % 3 === 1 : r % 2 !== 0 }); }
+      }
+      return { tiles, note: null, ...pattern.type === 'fish-scale' ? { about: `The scales are drawn as a half round ${len(w)} wide, with hollows that leave the same joint all round. Real ones differ in height and in how far their point runs out, so lay a few of the real ones out dry and compare them before relying on the cuts.` } : {} };
+    }
+    case 'cubes': {
+      // Each cube is a hexagon with its points up, as wide as the diamonds are long. Its three diamonds meet in its middle.
+      const p = cubeSide(size), S = p + 2 * joint / Math.sqrt(3), across = S * Math.sqrt(3), up = 1.5 * S, k = p / S, [r0, r1] = span(box.y0, box.y1, up), off = Math.max(w, h) - Math.min(w, h) * Math.sqrt(3);
+      const sides = [90, 210, 330].map((a, role) => {
+        const at = (deg: number): Point => [S * Math.cos(deg * Math.PI / 180), S * Math.sin(deg * Math.PI / 180)], cell: Ring = [at(a - 60), at(a), at(a + 60), [0, 0]], [x, y] = at(a).map(n => n / 2);
+        return { role, cell, ring: cell.map(([u, v]): Point => [x + (u - x) * k, y + (v - y) * k]) };
+      });
+      for (let r = r0; r <= r1; r++) {
+        const shift = r % 2 === 0 ? 0 : across / 2, [c0, c1] = span(box.x0 - shift, box.x1 - shift, across);
+        for (let c = c0; c <= c1; c++) for (const s of sides) { const put = ([a, b]: Point): Point => [a + c * across + shift, b + r * up]; tiles.push({ key: `${r}:${c}:${s.role}`, ring: s.ring.map(put), cell: s.cell.map(put), role: s.role, row: r, col: c, alt: r % 2 !== 0 }); }
+      }
+      return { tiles, note: null, ...Math.abs(off) > 1 ? { about: `These diamonds are ${len(Math.abs(off))} ${off > 0 ? 'longer' : 'shorter'} than ones that fit six round a point exactly, so the joints will not be quite even. They are drawn true to shape.` } : {} };
     }
     case 'courses': {
       // Rows of different tile, one above the other, in the order given and then again from the first.

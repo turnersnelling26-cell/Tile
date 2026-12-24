@@ -34,7 +34,7 @@ Version 3 added brand, pack and price to materials, wet and outdoors to surfaces
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
-tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`.
+tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`.
 
 ### Units and directions
 
@@ -58,7 +58,7 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 |---|---|---|
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/build.ts`, `core/shower.ts`, `core/spaces.ts`, `ui/ShowerForm.tsx`, `ui/SpaceForm.tsx`, `ui/Preview.tsx` | Flat surfaces, and builders for showers, backsplashes, rooms, fireplaces, tub surrounds, steps and freestanding panels built, seen in 3D while typing |
 | 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts`; `core/sheets.ts` for tile on sheets | Built |
-| 3. Design | `core/patterns.ts`, `core/mix.ts`, `core/companions.ts`, `core/layout.ts` and `ui/TileFields.tsx` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
+| 3. Design | `core/patterns.ts`, `core/tileShape.ts`, `core/mix.ts`, `core/companions.ts`, `core/layout.ts` and `ui/TileFields.tsx` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), joints and level faces (`core/level.ts`), rows that meet at corners (`core/courses.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
@@ -134,6 +134,12 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   proportions, so compare the buying list with the set.
 - An octagon is a square tile with clipped corners, and a chevron tile is a plank with both ends cut. How much comes off is worked out from the sizes and the joint (`about` on a
   layer) and told beside the pattern, in the buying list and on the installer's sheet. Such tiles count as whole, not as cuts.
+- **Other shapes** (`core/tileShape.ts`): hexagon, picket, diamond and fish scale. Each shape gives a tile and its cell round its middle, and the pattern lays them in rows. They are placed, and laid first, by their
+  middle. `cubes` puts three diamonds of 60° together; which of its three tiles is the top, left and right side is part of the pattern, not a mix.
+- A fish scale is drawn as a half round with hollows that leave an even joint. That is our own simplification: real scales differ in height and point, and the app says to compare them. Curves are 12 lines per quarter circle.
+- Pickets, diamonds and scales that come on sheets are bought through a `set`; only rectangles and hexagons have sheets of their own.
+- A cut is not called narrow for the sharp point its tile comes with, up to three times the thin part the whole tile has there (our own choice), so a scale halved at the edge of a wall passes and a leftover tip does not.
+- **Flowers** (`mix` of type `flowers`) are rings of six hexagons round a middle one, a whole number of tiles apart, with one at the start of the pattern.
 - Planks in uneven rows (`random-bond`) move each row by a part of a tile between two limits the user sets, and try to keep end joints clear of those two rows back. The starting 15 to 33% are ours, chosen
   to stay within the starting limit for long tile.
 - **Mixed colors**: `mix` puts other tile of the same size in by a rule: every other tile, whole rows or one in so many, or scattered by shares. Scattering goes by a hash of the tile's name in the
