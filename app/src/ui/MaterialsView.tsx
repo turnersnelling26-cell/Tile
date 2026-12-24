@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { cutFrom, isTile, plainLook, type Job, type Material } from '../core/job.ts';
+import { cutFrom, isTile, plainLook, withoutMaterial, type Job, type Material } from '../core/job.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, usedBy } from '../core/library.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
 import { formatLength, formatRun, type Units } from '../core/units.ts';
@@ -70,7 +70,7 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
     if (!why) { onEdit({ materials: put(job.materials, next) }); setId(next.id); }
   };
   const set = (patch: Partial<Material>) => setJobMaterial(editMaterial(m!, patch));
-  const remove = () => { onEdit({ materials: job.materials.filter(x => x !== m) }); setId(''); setMessage(''); };
+  const remove = () => { onEdit(withoutMaterial(job, m!.id)); setId(''); setMessage(''); };
   const read = async () => {
     try {
       const file = await openText();

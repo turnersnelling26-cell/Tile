@@ -2,9 +2,9 @@
 // drawings are computed from the job, so they can never disagree with it. See docs/ARCHITECTURE.md.
 import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
-import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
+import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -31,6 +31,9 @@ const edge = obj({
   free: bool,
   /** In an inside corner, the tile here stops against the face of the tile on the next surface, which runs on behind it. */
   against: bool,
+  /** In an outside corner, the tile here runs on over the edge of the tile on the next surface, until it is flush with its face. The number
+   *  is how much of a trim shows at its end (mm), 0 for none. Null when it does not run on. */
+  laps: nullable(num(0, 100)),
 });
 /** A movement joint through the tile, right across the surface: no tile and no grout, only sealant. */
 const movementJoint = obj({
@@ -169,6 +172,50 @@ const lighting = obj({
   lamps: list(obj({ id, name: str(), at: place3, size: pair(num(1, 10000)), turnDeg: num(-360, 360), lumens: num(0, 1e6), kelvin: num(1700, 20000) })),
 });
 
+/** A calendar day where the user is, such as 2026-12-23. */
+const day = str(/^\d{4}-\d\d-\d\d$/);
+/** Made by `fingerprint` in marks.ts. */
+const mark = str(/^[0-9a-f]{16}$/);
+const JPEG = 'data:image/jpeg;base64,';
+const jpeg: Check<string> = (v, path) => {
+  if (typeof v !== 'string' || !v.startsWith(JPEG) || /[^A-Za-z0-9+/=]/.test(v.slice(JPEG.length))) throw new FormatError(`${path}: must be a JPEG picture`);
+  return v;
+};
+/** A finished picture kept for the client. Unlike the rest of the file it is a result, because it takes minutes to make; `made` tells
+ *  whether the design still looks the same. */
+const picture = obj({ id, name: str(), from: place3, to: place3, fovDeg: num(5, 120), width: num(1, 20000), height: num(1, 20000), surroundings: bool, made: mark, jpeg });
+
+/** What someone agreed to, as the user recorded it. It is a note, not a signature. */
+const approval = obj({
+  id, by: str(), role: oneOf('client', 'designer', 'installer', 'other'), on: day, note: str(),
+  /** The surfaces it covers, each with a fingerprint of its pieces, materials and setting on that day. */
+  surfaces: list(obj({ surface: id, name: str(), mark }), 1),
+  /** The price that was agreed to, in the currency of that day; null when price was not part of it. */
+  total: nullable(num(-1e9, 1e9)),
+  /** The job as it was: the text of a job file, without its records. It is upgraded when it is read. */
+  job: str(),
+});
+
+const site = obj({
+  /** `check` names a size of the surface (see `siteSizes` in install/setout.ts); `drawn` is what the drawing said when it was measured. */
+  sizes: list(obj({ surface: id, check: str(), drawn: num(0, 1e7), measured: num(0, 1e7) })),
+  /** What was done and when. A null surface means the whole job. */
+  work: list(obj({ id, surface: nullable(id), on: day, what: str(), by: str(), note: str() })),
+  /** What was really used: lot, shade or batch numbers from the packs. */
+  lots: list(obj({ id, material: id, lot: str(), note: str() })),
+  punch: list(obj({ id, surface: nullable(id), text: str(), by: str(), found: day, done: nullable(day) })),
+});
+
+const offer = obj({
+  /** Written at the start of the presentation. */
+  intro: str(),
+  showPrice: bool,
+  /** The buying list's total as one line, with this much added. */
+  materials: bool, markupPercent: num(-100, 1000),
+  /** Labor, delivery, tax, discounts: whatever the user adds. */
+  lines: list(obj({ id, text: str(), amount: num(-1e8, 1e8) })),
+});
+
 const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
   id: str(JOB_ID), name: str(), client: str(), notes: str(),
@@ -183,6 +230,9 @@ const jobShape = obj({
   rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200), jointSpacing: num(100, 1e6), jointSpacingExposed: num(100, 1e6), minDcof: num(0, 2) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
   views: list(view), lighting,
+  pictures: list(picture), offer, approvals: list(approval), site,
+  /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
+  history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
 });
 
 export type Job = Infer<typeof jobShape>;
@@ -209,6 +259,11 @@ export const isTile = (m: Material): boolean => m.type === 'tile' || m.type === 
 /** Everything a job uses on a surface besides its tile and grout, by id. */
 export const settingOf = (job: Job, s: Surface): string[] => [...new Set([s.waterproofing, ...job.layers.filter(l => l.surface === s.id).map(l => l.mortar), ...s.movementJoints.map(j => j.sealant), ...s.edges.flatMap(e => [e.sealant, ...e.strips])].filter(id => id !== null))];
 export type View = Infer<typeof view>;
+export type Picture = Infer<typeof picture>;
+export type Approval = Infer<typeof approval>;
+export type Site = Infer<typeof site>;
+export type Offer = Infer<typeof offer>;
+export type History = Job['history'];
 export type Lighting = Infer<typeof lighting>;
 export type Lamp = Lighting['lamps'][number];
 
@@ -229,6 +284,11 @@ export const SETTING_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6
 export const BED = 3.175;
 export const newLighting = (): Lighting => ({ daylight: 400, daylightFromDeg: -60, brightness: 1, whiteBalance: 5500, lamps: [] });
 
+export const newOffer = (): Offer => ({ intro: '', showPrice: false, materials: true, markupPercent: 0, lines: [] });
+export const newSite = (): Site => ({ sizes: [], work: [], lots: [], punch: [] });
+/** Everything a job has besides its design. */
+export const newRecords = (): Pick<Job, 'pictures' | 'offer' | 'approvals' | 'site' | 'history'> => ({ pictures: [], offer: newOffer(), approvals: [], site: newSite(), history: [] });
+
 /** One flat color and a flat face. The other numbers are where the settings start when they are turned on. */
 export const plainLook = (): Pick<Material, 'veins' | 'relief'> => ({ veins: { amount: 0, clouds: 0, spacing: 60, color: '#8a8d90' }, relief: { height: 0, spacing: 40 } });
 
@@ -247,8 +307,9 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6].includes(from)) return data;
-  let d = { ...data, schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), rules: { ...data.rules, ...SETTING_RULES },
+  if (![1, 2, 3, 4, 5, 6, 7].includes(from)) return data;
+  if (from === 7) return { ...data, schemaVersion: SCHEMA_VERSION, ...newRecords(), surfaces: add(data.surfaces, s => ({ edges: add(s.edges, () => ({ laps: null })) })) };
+  let d = { ...data, schemaVersion: SCHEMA_VERSION, ...newRecords(), materials: upgradeMaterials(data.materials, from), rules: { ...data.rules, ...SETTING_RULES },
     surfaces: add(data.surfaces, () => ({ substrate: '', waterproofing: null, edges: [], movementJoints: [] })), layers: add(data.layers, () => ({ mortar: null, bed: BED })) };
   if (from === 6) return d;
   d.rules = { ...d.rules, ...CUT_RULES };
@@ -317,8 +378,21 @@ export function checkJob(data: unknown): Job {
     if ((l.pattern.type === 'hexagon') !== (tile.shape === 'hexagon')) throw new FormatError(`layers.${l.id}: "${tile.name}" does not fit the ${l.pattern.type} pattern`);
   }
   checkSizes(job.materials);
+  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.offer.lines, 'offer.lines');
+  for (const k of ['work', 'lots', 'punch'] as const) unique(job.site[k], `site.${k}`);
+  unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');
+  for (const x of [...job.site.sizes, ...job.site.work, ...job.site.punch]) if (x.surface !== null && !surfaces.has(x.surface)) throw new FormatError(`site: there is no surface "${x.surface}"`);
+  for (const x of job.site.lots) if (!materials.has(x.material)) throw new FormatError(`site.lots: there is no material "${x.material}"`);
   return job;
 }
+
+/** Takes a surface out with everything laid on it. Records of work and open points are kept, for the whole job. */
+export const withoutSurface = (job: Job, id: string): Partial<Job> => {
+  const s = job.surfaces.find(x => x.id === id)!, loose = <T extends { surface: string | null }>(items: T[], key: 'note' | 'text'): T[] => items.map(x => x.surface === id ? { ...x, surface: null, [key]: [(x as any)[key], `(was: ${s.name})`].filter(Boolean).join(' ') } : x);
+  return { surfaces: job.surfaces.filter(x => x !== s), layers: job.layers.filter(l => l.surface !== id), site: { ...job.site, sizes: job.site.sizes.filter(x => x.surface !== id), work: loose(job.site.work, 'note'), punch: loose(job.site.punch, 'text') } };
+};
+/** Takes a material out that nothing is made of, with the lot numbers entered for it. */
+export const withoutMaterial = (job: Job, id: string): Partial<Job> => ({ materials: job.materials.filter(m => m.id !== id), site: { ...job.site, lots: job.site.lots.filter(l => l.material !== id) } });
 
 /** The exact text written to disk. Field order comes from the shape above, so equal jobs give equal files. */
 export const writeJob = (job: Job): string => JSON.stringify(checkJob(job), null, 2) + '\n';

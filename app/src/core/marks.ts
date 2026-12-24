@@ -1,0 +1,72 @@
+// Fingerprints: short texts that change when a design does, so the app can tell that what was approved, or shown in a picture, is
+// no longer what the job says. They find changes; they do not prove that a file was not tampered with.
+import type { Approval, Job, Material, Surface } from './job.ts';
+import { layoutSurface, type SurfaceLayout } from './layout.ts';
+import type { Ring } from './geometry.ts';
+import { crossed } from './surface.ts';
+
+/** 64 bits of the text, by the public-domain cyrb53 method (without cutting its result to 53 bits). */
+export function fingerprint(text: string): string {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909);
+  b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909);
+  return [b, a].map(n => (n >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
+/** To 0.01 mm. Real sizes often end in a round number of hundredths and a half, where noise in the last digit would tip the rounding:
+ *  the small shift keeps them clear of that. */
+const near = (v: number) => Math.round((v + 0.00317) * 100);
+/** An outline from its lowest corner on, so it does not matter where the drawing of it started. */
+function ringText(r: Ring): string {
+  const p = r.map(([x, y]) => [near(x), near(y)]);
+  let first = 0;
+  p.forEach((q, i) => { if (q[0] < p[first][0] || (q[0] === p[first][0] && q[1] < p[first][1])) first = i; });
+  return [...p.slice(first), ...p.slice(0, first)].join(' ');
+}
+
+/** What a material is and looks like, without its price, source and what a pack holds. */
+const product = ({ name, maker, type, shape, size, thickness, color, finish, variation, veins, relief }: Material) => ({ name, maker, type, shape, size, thickness, color, finish, variation, veins, relief });
+const productOf = (job: Job, id: string | null) => { const m = job.materials.find(x => x.id === id); return m ? product(m) : null; };
+
+/** The fingerprint of one surface as it will be built: every piece, what it is made of, and what holds, fills and trims it. */
+export function surfaceMark(job: Job, s: Surface, layout: SurfaceLayout): string {
+  const made = new Map<Material, string>(), of = (m: Material) => made.get(m) ?? (made.set(m, fingerprint(JSON.stringify(product(m)))), made.get(m)!);
+  const pieces = layout.layers.flatMap(l => l.pieces.map(p => `${of(p.material)} ${[p.shape.outer, ...p.shape.holes].map(ringText).join('/')}`)).sort();
+  const layers = layout.layers.map(({ layer: l }) => JSON.stringify([productOf(job, l.grout), productOf(job, l.mortar), l.joint, l.bed, l.groutRecess])).sort();
+  const setting = [s.type, s.substrate, productOf(job, s.waterproofing), s.movementJoints.map(j => [j.runs, j.at, j.width, productOf(job, j.sealant)]),
+    s.edges.map(e => JSON.stringify([e.opening, e.side, productOf(job, e.sealant), e.strips.map(id => productOf(job, id)), e.free, e.against, e.laps])).sort()];
+  return fingerprint(JSON.stringify([ringText(s.outline), s.openings.map(o => ringText(o.outline)).sort(), setting, layers, pieces]));
+}
+
+/** The fingerprint of every surface with something laid on it; null where it cannot be laid out. */
+export function jobMarks(job: Job): Map<string, string | null> {
+  return new Map(job.surfaces.filter(s => job.layers.some(l => l.surface === s.id)).map(s => {
+    if (crossed(job, s)) return [s.id, null];
+    try { return [s.id, surfaceMark(job, s, layoutSurface(job, s.id))]; } catch { return [s.id, null]; }
+  }));
+}
+
+/** The fingerprint of everything a picture shows. It is taken from what was entered, not from the pieces, so it is quick. */
+export function sceneMark(job: Job): string {
+  const surfaces = job.surfaces.map(({ outline, openings, place, color, edges, movementJoints, type }) => ({ type, outline, openings: openings.map(o => [o.type, o.outline]), place, color, corners: edges.filter(e => e.against || e.laps !== null).map(e => [e.opening, e.side, e.against, e.laps]), movementJoints }));
+  const layers = job.layers.map(({ name: _, ...l }) => l), named = JSON.stringify(layers);
+  return fingerprint(JSON.stringify([surfaces, named, job.materials.filter(m => named.includes(`"${m.id}"`)).map(({ name: _, maker: __, ...look }) => [look.id, look.shape, look.size, look.thickness, look.color, look.finish, look.variation, look.veins, look.relief]),
+    { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }]));
+}
+
+export type Standing = { surface: string; name: string; /** new: laid after the approval, or not part of it. broken: it cannot be laid out now. */ state: 'same' | 'changed' | 'gone' | 'new' | 'broken' };
+/** Each surface of the job compared with what was approved. */
+export function standing(job: Job, approval: Approval, marks = jobMarks(job)): Standing[] {
+  const nameOf = (id: string) => job.surfaces.find(s => s.id === id)?.name;
+  return [...approval.surfaces.map(({ surface, name, mark }): Standing => {
+    const now = marks.get(surface);
+    return { surface, name: nameOf(surface) ?? name, state: now === undefined ? 'gone' : now === null ? 'broken' : now === mark ? 'same' : 'changed' };
+  }), ...[...marks.keys()].filter(id => !approval.surfaces.some(s => s.surface === id)).map((id): Standing => ({ surface: id, name: nameOf(id)!, state: 'new' }))];
+}
+/** The latest approval of a surface by each kind of person, when the surface is no longer as they saw it. */
+export function outdated(job: Job, surface: string, mark: string): Approval[] {
+  const latest = new Map<Approval['role'], Approval>();
+  for (const a of job.approvals) if (a.surfaces.some(s => s.surface === surface) && a.on >= (latest.get(a.role)?.on ?? '')) latest.set(a.role, a);
+  return [...latest.values()].filter(a => a.surfaces.find(s => s.surface === surface)!.mark !== mark);
+}

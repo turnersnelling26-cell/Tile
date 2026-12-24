@@ -107,3 +107,24 @@ test('which tile runs behind in a corner is chosen in the app, and the cuts foll
   const job = readJob(await stored(page)), low = Math.min(...layoutSurface(job, job.surfaces[1].id).layers[0].pieces.flatMap(p => p.shape.outer.map(q => q[1])));
   assert.ok(Math.abs(low - inches(5 / 8)) < 0.002, String(low));
 });
+
+test('which tile laps over an outside corner is chosen in the app, with or without a trim', async () => {
+  const page = await app(), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  page.setDefaultTimeout(15000);
+  await page.getByRole('button', { name: /walk-in shower sample/ }).click();
+  await page.getByRole('button', { name: 'Shower back wall', exact: true }).click();
+  await tab('Setting');
+  const choice = page.getByLabel('Outside corner, Niche 1, left', { exact: true });
+  assert.equal(await choice.inputValue(), 'over');
+  await type(page, 'Trim shows, Niche 1, left', '0');
+  await page.getByText(/^Runs 3\/8 in past the corner\. Its end shows$/).first().waitFor();
+  await shot(page, 'setting-lap');
+  await choice.selectOption('open');
+  await page.getByText(/^Neither tile covers the edge of the other at: Niche 1, left \(Shower niche, left\)/).first().waitFor();
+  await page.getByRole('button', { name: 'Shower niche, left', exact: true }).click();
+  await page.getByLabel('Outside corner, Side 4 to 1', { exact: true }).selectOption('over');
+  assert.equal(await page.getByText(/^Neither tile covers/).count(), 0);
+  await save(page);
+  const job = readJob(await stored(page)), laps = (id: string, opening: string | null, side: number) => job.surfaces.find(s => s.id === id)!.edges.find(e => e.opening === opening && e.side === side)?.laps ?? null;
+  assert.deepEqual([laps('shower-back-wall', 'niche', 3), laps('shower-niche-left', null, 3)], [null, 0]);
+});

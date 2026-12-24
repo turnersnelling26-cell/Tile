@@ -65,6 +65,17 @@ export function siteChecks({ outline: r }: Surface): Check[] {
   return r.length === 4 ? [...sides, { what: 'Diagonal 1 to 3', size: d(0, 2) }, { what: 'Diagonal 2 to 4', size: d(1, 3) }] : sides;
 }
 
+/** Every size that can be entered as measured on site: those to check first, then where each opening is and how big. `check` is what a
+ *  measurement is filed under. */
+export function siteSizes(surface: Surface): (Check & { check: string })[] {
+  const n = surface.outline.length, outer = siteChecks(surface).map((c, i) => ({ ...c, check: i < n ? `side ${i + 1}` : `diagonal ${i - n + 1}` }));
+  return [...outer, ...surface.openings.flatMap(o => {
+    const p = placed(surface, o.outline);
+    return ([['left', 'from the left', p.left], ['bottom', 'from the bottom', p.bottom], ['width', 'width', p.width], ['height', 'height', p.height]] as const)
+      .flatMap(([key, words, size]) => size === null ? [] : [{ check: `${o.id} ${key}`, what: `${o.name}, ${words}`, size }]);
+  })];
+}
+
 /** How far a box is from the edge of the surface, level from the middle of its left side and straight down from the middle of its
  *  bottom, the way a tape is held. Null where it touches or passes the edge. */
 export function placed(surface: Surface, ring: Ring): { left: number | null; bottom: number | null; width: number; height: number } {

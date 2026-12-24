@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { newId, type Edge, type Job, type Material, type MovementJoint, type Surface } from '../core/job.ts';
 import { bounds, signedArea } from '../core/geometry.ts';
 import { dealtWith, groutLine, movementProblems, needsJoint, sealAll, spreadJoints } from '../core/edges.ts';
-import { cornerProblems, corners, decideCorners, sameSide, setCorner, edgeAt, meetings, metBy, sidesOf, withEdge, type Side } from '../core/sides.ts';
+import { cornerProblems, corners, decideCorners, openLap, outsides, sameSide, setCorner, setLap, edgeAt, meetings, metBy, sidesOf, withEdge, type Side } from '../core/sides.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { newMaterial } from '../core/starter.ts';
 import { formatLength, tidy } from '../core/units.ts';
@@ -34,7 +34,7 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
   job: Job; surface: Surface; layout: SurfaceLayout | null; listed: (m: Material) => readonly [string, string]; onEdit: (patch: Partial<Job>) => void;
 }) {
   const units = job.units, all = useMemo(() => meetings(job), [job.surfaces]), sides = sidesOf(s), layers = job.layers.filter(l => l.surface === s.id);
-  const open = sides.filter(x => needsJoint(job, x, all) && !dealtWith(x, all)), inside = useMemo(() => corners(job, all), [job, all]), problems = useMemo(() => [...cornerProblems(job, s, inside), ...movementProblems(job, s, layout, all)], [job, s, layout, all, inside]);
+  const open = sides.filter(x => needsJoint(job, x, all) && !dealtWith(x, all)), inside = useMemo(() => corners(job, all), [job, all]), outside = useMemo(() => outsides(job, all), [job, all]), problems = useMemo(() => [...cornerProblems(job, s, inside, outside), ...movementProblems(job, s, layout, all)], [job, s, layout, all, inside, outside]);
   const of = (kind: Kind) => job.materials.filter(m => m.type === kind);
   /** Runs an edit with the chosen material, which is made first if the user asked for a new one. */
   const using = (kind: Kind, id: string, patch: (id: string | null, job: Job) => Partial<Job>) => {
@@ -57,9 +57,9 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
       <Row label="Mortar for all tile">{pick('mortar', 'Mortar for all tile', null, 'Choose to set them all', id => { if (id) using('mortar', id, mortar => ({ layers: job.layers.map(l => ({ ...l, mortar })) })); })}</Row>
       <Row label={`Waterproofing, all ${wet.length} wet surfaces`}>{pick('waterproofing', 'Waterproofing for all wet surfaces', null, wet.length ? 'Choose to set them all' : 'No surface is marked as wet', id => { if (id) using('waterproofing', id, waterproofing => ({ surfaces: job.surfaces.map(x => x.wet ? { ...x, waterproofing } : x) })); })}</Row>
       <Row label="Sealant where joints are missing">{pick('sealant', 'Sealant where joints are missing', null, 'Choose to fill them all', id => { if (id) using('sealant', id, (sealant, now) => ({ surfaces: sealAll(now, sealant!) })); })}</Row>
-      <div className="row"><span>Tile in inside corners</span><button disabled={!inside.some(c => !edgeAt(c.one).against && !edgeAt(c.other).against)} onClick={() => onEdit({ surfaces: decideCorners(job) })}>Decide the corners that are still open</button></div>
+      <div className="row"><span>Tile in corners</span><button disabled={!inside.some(c => !edgeAt(c.one).against && !edgeAt(c.other).against) && !outside.some(openLap)} onClick={() => onEdit({ surfaces: decideCorners(job) })}>Decide the corners that are still open</button></div>
     </div>
-    <p className="hint">The corners button lets the tile of the surface higher in the list go first and run behind; the other stops against it, so its cuts get smaller. That order is a start of ours, not a trade rule.</p>
+    <p className="hint">Inside corners: the button lets the tile of the surface higher in the list go first and run behind; the other stops against it, so its cuts get smaller. Outside corners: tile that faces up, such as a sill or a seat, laps over; otherwise the surface higher in the list does. That is a start of ours, not a trade rule.</p>
     <p className="hint">The sealant choice puts sealant in every inside corner, once, and all round the floors, wherever nothing was decided yet. Then change what does not fit the job.</p>
 
     <h2>{s.name}</h2>
@@ -68,7 +68,7 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
     <Row label="Waterproofing">{pick('waterproofing', 'Waterproofing', s.waterproofing, s.wet ? 'Not chosen' : 'None', id => using('waterproofing', id, waterproofing => ({ surfaces: setSurface({ waterproofing }) })))}</Row>
     {layers.map(l => <Row key={l.id} label={`Mortar: ${l.name}`}>{pick('mortar', `Mortar for ${l.name}`, l.mortar, 'Not chosen', id => using('mortar', id, mortar => ({ layers: job.layers.map(x => x === l ? { ...x, mortar } : x) })))}</Row>)}
     {layers.map(l => <Row key={l.id} label={`Mortar thickness: ${l.name}`}><LengthInput label={`Mortar thickness for ${l.name}`} units={units} min={0} max={100} value={l.bed} onChange={bed => onEdit({ layers: job.layers.map(x => x === l ? { ...x, bed } : x) })} /></Row>)}
-    {layers.length > 0 && <p className="hint">Thickness once the tile is pressed in. It decides how far tile on the next surface stops from the corner.</p>}
+    {layers.length > 0 && <p className="hint">Thickness once the tile is pressed in. It decides how far tile on the next surface stops from the corner, or runs past it.</p>}
     {!layers.length && <p className="hint">Nothing is laid on this surface yet.</p>}
 
     <h3>Edges</h3>
@@ -76,12 +76,15 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
     <p className="hint">Red: a movement joint is missing. Blue: sealant. In a corner, choose the sealant on one of the two surfaces; it counts for both. The gap it fills is the edge gap of the tile.</p>
     <table><thead><tr><th>Side</th><th>Length</th><th>Meets</th><th>Its tile in the corner</th><th>Sealant</th><th>Trim or band</th><th>No sealant needed</th></tr></thead>
       <tbody>{sides.map(x => {
-        const corner = inside.filter(c => sameSide(c.one, x)), e = edgeAt(x), met = metBy(x, all), shared = !e.sealant && met.map(m => m.other).find(o => edgeAt(o).sealant), key = `${x.opening?.id ?? ''}/${x.side}`;
+        const corner = inside.filter(c => sameSide(c.one, x)), turn = outside.filter(c => c.square && sameSide(c.one, x)), e = edgeAt(x), met = metBy(x, all), shared = !e.sealant && met.map(m => m.other).find(o => edgeAt(o).sealant), key = `${x.opening?.id ?? ''}/${x.side}`;
         return <tr key={key} className={open.includes(x) ? 'open' : undefined}>
           <td>{x.name}</td><td>{formatLength(x.length, units)}</td>
           <td>{met.map((m, i) => <small key={i}>{m.other.surface.name}{m.corner === 'flat' ? '' : `, ${m.corner} corner`}</small>)}</td>
           <td>{corner.length > 0 && <><Choice label={`Corner, ${x.name}`} value={e.against ? 'stops' : corner.every(c => edgeAt(c.other).against) ? 'behind' : 'open'} options={[['open', 'Not decided'], ['behind', 'Runs behind'], ['stops', 'Stops at the other tile']]}
-            onChange={does => onEdit({ surfaces: setCorner(job, x, does, inside) })} />{e.against && <small>{formatLength(Math.max(...corner.map(c => c.clear)), units)} from the corner, and the edge gap</small>}</>}</td>
+            onChange={does => onEdit({ surfaces: setCorner(job, x, does, inside) })} />{e.against && <small>{formatLength(Math.max(...corner.map(c => c.clear)), units)} from the corner, and the edge gap</small>}</>}
+            {turn.length > 0 && <><Choice label={`Outside corner, ${x.name}`} value={e.laps !== null ? 'over' : turn.every(c => edgeAt(c.other).laps !== null) ? 'under' : 'open'} options={[['open', 'Not decided'], ['over', 'Laps over'], ['under', 'Stops behind']]}
+              onChange={does => onEdit({ surfaces: setLap(job, x, does, 0, outside) })} />{e.laps !== null && <><small>Runs {formatLength(Math.max(...turn.map(c => c.over)) - e.laps, units)} past the corner{e.laps ? ', less the edge gap' : '. Its end shows'}</small>
+              <label className="lap">Trim shows <LengthInput label={`Trim shows, ${x.name}`} units={units} min={0} max={100} value={e.laps} onChange={laps => onEdit({ surfaces: setLap(job, x, 'over', laps, outside) })} /></label></>}</>}</td>
           <td>{pick('sealant', `Sealant, ${x.name}`, e.sealant, 'None', id => using('sealant', id, sealant => ({ surfaces: setSurface({ edges: withEdge(x, { sealant, free: false }) }) })))}{shared && <small>Done with {shared.surface.name}</small>}</td>
           <td>{e.strips.map(id => <span key={id} className="strip">{job.materials.find(m => m.id === id)!.name} <button aria-label={`Remove ${job.materials.find(m => m.id === id)!.name} from ${x.name}`} onClick={() => setEdge(x, { strips: e.strips.filter(y => y !== id) })}>×</button></span>)}
             <Choice label={`Trim or band, ${x.name}`} value={NONE} options={[[NONE, e.strips.length ? 'Add another' : 'None'], ...of('strip').filter(m => !e.strips.includes(m.id)).map(listed), [NEW, 'Add a new one']]}

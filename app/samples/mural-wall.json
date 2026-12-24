@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "id": "sample-mural-wall",
   "name": "Sample: mural wall",
   "client": "",
@@ -18197,5 +18197,21 @@
         "kelvin": 4000
       }
     ]
-  }
+  },
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": []
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": []
+  },
+  "history": []
 }

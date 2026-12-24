@@ -42,4 +42,4 @@ export async function app(options: BrowserContextOptions = {}): Promise<Page> {
 export const stored = (page: Page, name = 'job.json') => page.evaluate(n => (window as any).stored(n) as Promise<string>, name);
 export const type = async (page: Page, label: string, text: string) => { await page.getByLabel(label, { exact: true }).fill(text); await page.keyboard.press('Enter'); };
 export const shot = (page: Page, name: string) => process.env.SCREENSHOTS ? page.screenshot({ path: join(process.env.SCREENSHOTS, name + '.png') }) : null;
-export const save = async (page: Page) => { await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.getByText('Saved.').waitFor(); };
+export const save = async (page: Page) => { await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.locator('header .status').getByText('Saved.').waitFor(); };

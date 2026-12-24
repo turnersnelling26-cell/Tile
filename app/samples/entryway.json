@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -68,7 +68,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -76,7 +77,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -84,7 +86,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -92,7 +95,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -100,7 +104,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -108,7 +113,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -1791,5 +1797,21 @@
         "kelvin": 4000
       }
     ]
-  }
+  },
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": []
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": []
+  },
+  "history": []
 }

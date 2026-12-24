@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -86,7 +86,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -96,7 +97,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -106,7 +108,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -180,12 +183,46 @@
       "waterproofing": "sample-membrane",
       "edges": [
         {
+          "opening": "niche",
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "sample-trim"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": "niche",
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "sample-trim"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
+          "opening": "niche",
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "sample-trim"
+          ],
+          "free": false,
+          "against": false,
+          "laps": 3.175
+        },
+        {
           "opening": null,
           "side": 0,
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -195,7 +232,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -205,7 +243,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -215,7 +254,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -225,7 +265,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": "niche",
@@ -235,37 +276,8 @@
             "sample-trim"
           ],
           "free": false,
-          "against": false
-        },
-        {
-          "opening": "niche",
-          "side": 1,
-          "sealant": null,
-          "strips": [
-            "sample-trim"
-          ],
-          "free": false,
-          "against": false
-        },
-        {
-          "opening": "niche",
-          "side": 2,
-          "sealant": null,
-          "strips": [
-            "sample-trim"
-          ],
-          "free": false,
-          "against": false
-        },
-        {
-          "opening": "niche",
-          "side": 3,
-          "sealant": null,
-          "strips": [
-            "sample-trim"
-          ],
-          "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -312,7 +324,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -320,7 +333,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -367,7 +381,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -377,7 +392,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -420,11 +436,30 @@
       "edges": [
         {
           "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": 0
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": 0
+        },
+        {
+          "opening": null,
           "side": 3,
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -432,7 +467,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -475,11 +511,21 @@
       "edges": [
         {
           "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": 0
+        },
+        {
+          "opening": null,
           "side": 0,
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -487,7 +533,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -574,7 +621,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -584,7 +632,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -594,7 +643,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -604,7 +654,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -647,11 +698,21 @@
       "edges": [
         {
           "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": 0
+        },
+        {
+          "opening": null,
           "side": 2,
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -661,7 +722,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -671,7 +733,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -718,7 +781,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -728,7 +792,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -738,7 +803,8 @@
             "sample-band"
           ],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -785,7 +851,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -793,7 +860,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -801,7 +869,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -848,7 +917,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -856,7 +926,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -864,7 +935,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -911,7 +983,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -919,7 +992,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -927,7 +1001,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -935,7 +1010,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -1894,5 +1970,21 @@
         "kelvin": 4000
       }
     ]
-  }
+  },
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": []
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": []
+  },
+  "history": []
 }

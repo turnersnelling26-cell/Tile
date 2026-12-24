@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { isTile, cutFrom, inlayOf, newId, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type Opening, type Pattern, type Surface } from '../core/job.ts';
+import { isTile, cutFrom, inlayOf, newId, withoutSurface, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type Opening, type Pattern, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, rect, type Ring } from '../core/geometry.ts';
 import { materialWarnings, narrowPieces, openProblems, suggestStarts, type Start } from '../core/checks.ts';
 import { reshape } from '../core/sides.ts';
+import { recordSave } from '../core/approve.ts';
+import { outdated, surfaceMark } from '../core/marks.ts';
 import { layoutSurface, type SurfaceLayout } from '../core/layout.ts';
 import type { BorderDesign } from '../core/borderDesign.ts';
 import type { InlayDesign } from '../core/inlayDesign.ts';
@@ -15,11 +17,13 @@ import { saveJob, type Opened } from './files.ts';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { BorderFields, BorderPicker } from './BorderFields.tsx';
 import { BuyingView } from './BuyingView.tsx';
+import { ClientView } from './ClientView.tsx';
 import { CutView } from './CutView.tsx';
 import { InstallView } from './InstallView.tsx';
 import { InlayFields, InlayPicker, middleOf } from './InlayFields.tsx';
 import { MaterialsView } from './MaterialsView.tsx';
 import { SettingView } from './SettingView.tsx';
+import { SiteView } from './SiteView.tsx';
 import { ShowerForm } from './ShowerForm.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 
@@ -27,7 +31,7 @@ const RoomView = lazy(() => import('./RoomView.tsx')); // the 3D code is large, 
 const SURFACES = [['wall', 'Wall'], ['floor', 'Floor'], ['countertop', 'Countertop'], ['panel', 'Panel'], ['other', 'Other']] as const;
 const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door', 'Door'], ['niche', 'Niche'], ['fixture', 'Fixture'], ['drain', 'Drain'], ['obstacle', 'Obstacle']] as const;
 const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['herringbone', 'Herringbone'], ['basketweave', 'Basketweave'], ['hexagon', 'Hexagon']] as const;
-const TABS = [['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials'], ['setting', 'Setting'], ['buying', 'Buying list'], ['cutting', 'Cutting'], ['install', 'Install']] as const;
+const TABS = [['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials'], ['setting', 'Setting'], ['buying', 'Buying list'], ['cutting', 'Cutting'], ['install', 'Install'], ['site', 'On site'], ['client', 'Client']] as const;
 const listed = (m: Material) => [m.id, m.verified ? m.name : `${m.name} (not checked)`] as const;
 /** Changes one item of a list by id. */
 const change = <T extends { id: string }>(items: T[], id: string, patch: Partial<T>) => items.map(x => x.id === id ? { ...x, ...patch } : x);
@@ -35,6 +39,8 @@ const change = <T extends { id: string }>(items: T[], id: string, patch: Partial
 export function Editor({ opened, onClose }: { opened: Opened; onClose: () => void }) {
   const [past, setPast] = useState<Job[]>([]), [job, setJob] = useState(opened.job), [future, setFuture] = useState<Job[]>([]);
   const [file, setFile] = useState(opened.file), [saved, setSaved] = useState<Job | null>(opened.saved ? opened.job : null);
+  // Kept apart from the job being edited, so that undo cannot take entries out. It is put into the file when saving.
+  const [history, setHistory] = useState(opened.job.history);
   const [surfaceId, setSurfaceId] = useState(opened.job.surfaces[0]?.id ?? ''), [drawing, setDrawing] = useState(false), [tab, setTab] = useState<typeof TABS[number][0]>('drawing');
   const [tracing, setTracing] = useState<string | null>(null); // the layer whose area is being drawn
   const [showering, setShowering] = useState(false); // the shower form is open
@@ -49,8 +55,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const save = async (to = file) => {
     setBusy(true);
     try {
-      const done = await saveJob(job, to);
-      if (done) { setFile(done === 'downloaded' ? null : done); setSaved(job); setMessage('Saved.'); }
+      const next = recordSave(history, saved ?? (history.length ? opened.job : null), job, new Date().toISOString()), done = await saveJob({ ...job, history: next }, to);
+      if (done) { setHistory(next); setFile(done === 'downloaded' ? null : done); setSaved(job); setMessage('Saved.'); }
     }
     catch (e) { setMessage(`Not saved. ${(e as Error).message}`); }
     setBusy(false);
@@ -86,6 +92,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const suits = useMemo(() => surface ? materialWarnings(job, surface.id) : [], [job.layers, job.materials, surface, job.rules]);
   const used = job.materials.filter(m => layers.some(l => cutFrom(l).includes(m.id) || l.grout === m.id)), unchecked = used.filter(m => !m.verified);
 
+  const stale = useMemo(() => surface && layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [], [layout, job.approvals, job.materials, surface]);
+
   const setSurface = (patch: Partial<Surface>) => edit({ surfaces: job.surfaces.map(s => s === surface ? reshape(s, patch) : s) });
   const setOpening = (id: string, patch: Partial<Opening>) => setSurface({ openings: change(surface.openings, id, patch) });
   const setLayer = (id: string, patch: Partial<Layer>) => edit({ layers: change(job.layers, id, patch) });
@@ -94,7 +102,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     edit({ surfaces: [...job.surfaces, outline ? { ...s, outline } : s] });
     setSurfaceId(s.id); setDrawing(false);
   };
-  const removeSurface = () => edit({ surfaces: job.surfaces.filter(s => s !== surface), layers: job.layers.filter(l => l.surface !== surface.id) });
+  const removeSurface = () => edit(withoutSurface(job, surface.id));
   const addOpening = () => {
     const b = bounds([surface.outline]), w = units === 'in' ? inches(2.75) : 70, h = units === 'in' ? inches(4.5) : 115;
     const id = newId('opening', surface.openings.map(o => o.id));
@@ -186,7 +194,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     <section className="stage">
       {!drawing && <nav aria-label="Show as">{TABS.map(([t, words]) =>
         <button key={t} aria-pressed={tab === t} disabled={(t === 'room' || t === 'setting') && !surface} onClick={() => { setTab(t); if (t !== 'drawing') setTracing(null); }}>{words}</button>)}</nav>}
-      {tab === 'materials' && !drawing ? <MaterialsView job={job} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'setting' && surface && !drawing ? <SettingView job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} /> : tab === 'install' && !drawing ? <InstallView job={job} />
+      {tab === 'materials' && !drawing ? <MaterialsView job={job} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'setting' && surface && !drawing ? <SettingView job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} /> : tab === 'install' && !drawing ? <InstallView job={job} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
         : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} surfaceId={surface.id} onEdit={edit} /></Suspense> : surface || drawing
         ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={job}
             onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} tracing={!drawing && tracing !== null}
@@ -197,6 +205,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         {layout?.layers.map(l => <span key={l.layer.id}>{l.layer.name}: {inlayOf(l.layer) ? <><b>{l.pieces.length}</b> pieces of inlay</> : <><b>{new Set(l.pieces.map(p => p.tile)).size}</b> tiles, {l.pieces.filter(p => p.cut).length} cut pieces</>}</span>)}
         {suits.map(s => <span key={s.text} className={s.unsuitable ? 'problem' : 'caution'}>{s.text}</span>)}
         {unchecked.length > 0 && <span className="caution">Not checked against the real product: {unchecked.map(m => m.name).join(', ')}.</span>}
+        {stale.map(a => <span key={a.id} className="problem">Changed since {a.by} approved it on {a.on}. See Client.</span>)}
         {problems.map(p => <span key={p} className="problem">{p}</span>)}
       </footer>}
     </section>

@@ -158,7 +158,7 @@ test('the package holds every surface, every cut and every warning, and a name c
     const cut = list.reduce((n, s) => n + s.cuts.cuts.reduce((k, c) => k + c.pieces.length, 0), 0);
     assert.equal(html.match(/data-cut="/g)!.length, cut); assert.equal(html.match(/<div class="cut">/g)!.length, list.reduce((n, s) => n + s.cuts.cuts.length, 0));
     assert.equal(labelsHtml(job, list).match(/<div class="label">/g)!.length, cut);
-    assert.match(html, /Unproven until checked on site/); assert.match(html, /Where it is not decided which tile runs behind, cuts go to the bare surface/);
+    assert.match(html, /Unproven until checked on site/); assert.match(html, /Where a corner is not decided, cuts go to the bare surface/);
   }
   const job = wall(1000, 250);
   job.name = '<b>A & B</b>'; job.surfaces[0].name = '<script>'; job.client = '"x"';

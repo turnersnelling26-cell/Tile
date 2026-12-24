@@ -1,0 +1,85 @@
+// Says in words what differs between two versions of a job: for the change history, and for what changed since an approval.
+import { bounds, type Ring } from './geometry.ts';
+import { newRecords, type Job, type Layer, type Material } from './job.ts';
+import { formatLength } from './units.ts';
+import { KIND_WORDS, money, perWords } from './words.ts';
+
+type Show = (v: any, job: Job) => string;
+/** What to call a field, and how to write its value. Without a way to write it, only the fact that it changed is told. */
+type Fields = Record<string, [string, Show?]>;
+
+const len: Show = (v, job) => formatLength(v, job.units), text: Show = v => v === '' ? 'nothing' : `“${v}”`, plain: Show = v => String(v), percent: Show = v => `${+v.toFixed(2)}%`, yes: Show = v => v ? 'yes' : 'no', degrees: Show = v => `${+v.toFixed(2)}°`;
+const size: Show = (v: [number, number], job) => `${len(v[0], job)} × ${len(v[1], job)}`;
+const material: Show = (id, job) => id === null ? 'none' : job.materials.find(m => m.id === id)?.name ?? id;
+const box: Show = (r: Ring | null, job) => { if (!r) return 'the whole surface'; const b = bounds([r]); return size([b.x1 - b.x0, b.y1 - b.y0], job); };
+const spot: Show = (p: [number, number], job) => `${len(p[0], job)} across, ${len(p[1], job)} up`;
+
+const MATERIAL: Fields = {
+  name: ['name', text], maker: ['brand and product', text], type: ['kind', v => KIND_WORDS[v as Material['type']]], shape: ['shape', plain], size: ['size', size], thickness: ['thickness', len], color: ['color', plain], finish: ['finish', plain],
+  variation: ['light-to-dark variation', percent], veins: ['veins'], relief: ['relief'], wetAreas: ['suits wet areas', plain], floors: ['suits floors', plain], exterior: ['suits outdoors', plain], dcof: ['wet slip resistance', v => v === null ? 'not known' : String(v)],
+  verified: ['checked', yes], source: ['source', text], pack: ['pack'],
+  price: ['price', (v, job) => v === null ? 'not entered' : `${money(v.amount, job.currency)} per ${perWords({ pack: { kind: 'pack' } } as unknown as Material, v.per)}`],
+};
+const SURFACE: Fields = {
+  name: ['name', text], type: ['kind', plain], outline: ['outline', box], place: ['position in the room'], color: ['bare color', plain], wet: ['gets wet', yes], outdoors: ['outdoors', yes], substrate: ['tile is set on', text],
+  waterproofing: ['waterproofing', material], edges: ['sealant, trim or corners along the edges'], movementJoints: ['movement joints'],
+};
+const OPENING: Fields = { name: ['name', text], type: ['kind', plain], outline: ['size', box] };
+const LAYER: Fields = {
+  name: ['name', text], surface: ['surface', (id, job) => job.surfaces.find(s => s.id === id)?.name ?? id], region: ['area', box], material: ['tile', material], grout: ['grout', material], mortar: ['mortar', material], bed: ['mortar thickness', len],
+  pattern: ['pattern', v => v.type === 'running-bond' ? `running bond, ${+(v.offset * 100).toFixed(1)}%` : v.type], joint: ['joint', len], edgeJoint: ['edge gap', len], groutRecess: ['grout set back', len], origin: ['start', spot], rotationDeg: ['rotation', degrees],
+  design: ['drawing'], scale: ['size of the drawing', v => percent(v * 100, {} as Job)], center: ['place', spot], stones: ['stones'], minWidth: ['least width of a piece', len], maxPiece: ['longest piece', len], inset: ['distance from the edge', len], width: ['width', len], fill: ['tile or drawing'],
+};
+const RULES: Fields = {
+  minPiece: ['flag cuts under', len], wastePercent: ['waste', percent], minFall: ['least fall', percent], cutGap: ['space between pieces on a slab', len], cutMargin: ['space at the edge of a slab', len],
+  jointSpacing: ['most tile without a joint, dry', len], jointSpacingExposed: ['most tile without a joint, wet or outdoors', len], minDcof: ['least wet slip resistance', plain],
+};
+const JOB: Fields = { name: ['name', text], client: ['client', text], notes: ['notes'], units: ['units', plain], currency: ['currency', plain] };
+const OFFER: Fields = { intro: ['introduction'], showPrice: ['shows the price', yes], materials: ['includes materials', yes], markupPercent: ['added to materials', percent], lines: ['lines of the price'] };
+
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+type Named = { id: string; name: string };
+
+export function describeChanges(before: Job, after: Job): string[] {
+  const out: string[] = [];
+  const fields = (where: string, a: object, b: object, known: Fields, skip: string[] = []) => {
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const [x, y] = [(a as any)[k], (b as any)[k]];
+      if (k === 'id' || skip.includes(k) || same(x, y)) continue;
+      const [words, show] = known[k] ?? [k], from = show && x !== undefined && show(x, before), to = show && y !== undefined && show(y, after);
+      out.push(`${where}: ${words} ${from && to && from !== to ? `${from} → ${to}` : 'changed'}`);
+    }
+  };
+  /** Items taken out, added and changed, in that order. Items that changed are handed to `inside`. */
+  const lists = <T extends Named>(a: T[], b: T[], nameOf: (x: T, job: Job) => string, inside: (x: T, y: T) => void) => {
+    for (const x of a) if (!b.some(y => y.id === x.id)) out.push(`${nameOf(x, before)}: removed`);
+    for (const y of b) { const x = a.find(z => z.id === y.id); if (!x) out.push(`${nameOf(y, after)}: added`); else if (!same(x, y)) inside(x, y); }
+  };
+  fields('Job', Object.fromEntries(Object.keys(JOB).map(k => [k, (before as any)[k]])), Object.fromEntries(Object.keys(JOB).map(k => [k, (after as any)[k]])), JOB);
+  lists(before.surfaces, after.surfaces, s => s.name, (x, y) => {
+    fields(y.name, x, y, SURFACE, ['openings']);
+    lists(x.openings, y.openings, o => `${y.name}, ${o.name}`, (p, q) => {
+      const [a, b] = [p, q].map(o => bounds([o.outline])), moved = same([a.x1 - a.x0, a.y1 - a.y0].map(v => v.toFixed(3)), [b.x1 - b.x0, b.y1 - b.y0].map(v => v.toFixed(3)));
+      if (moved && !same(p.outline, q.outline)) out.push(`${y.name}, ${q.name}: moved from ${spot([a.x0, a.y0], before)} to ${spot([b.x0, b.y0], after)}`);
+      fields(`${y.name}, ${q.name}`, p, q, OPENING, moved ? ['outline'] : []);
+    });
+  });
+  const on = (l: Layer, job: Job) => `${job.surfaces.find(s => s.id === l.surface)?.name ?? l.surface}, ${l.name}`;
+  lists<Layer>(before.layers, after.layers, on, (x, y) => fields(on(y, after), x, y, LAYER, ['type']));
+  for (const s of after.surfaces) { // layers that were there before and still are, in another order
+    const order = (one: Job, other: Job) => one.layers.filter(l => l.surface === s.id && other.layers.some(m => m.id === l.id && m.surface === s.id)).map(l => l.id);
+    if (!same(order(before, after), order(after, before))) out.push(`${s.name}: order of the layers changed`);
+  }
+  lists(before.materials, after.materials, m => `Material ${m.name}`, (x, y) => fields(`Material ${y.name}`, x, y, MATERIAL));
+  fields('Limits', before.rules, after.rules, RULES);
+  lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));
+  if (!same(before.lighting, after.lighting)) out.push('Light in the 3D view: changed');
+  lists(before.pictures, after.pictures, p => `Picture ${p.name}`, (_, y) => out.push(`Picture ${y.name}: made again`));
+  fields('Presentation', before.offer, after.offer, OFFER);
+  lists(before.approvals.map(a => ({ ...a, name: a.by })), after.approvals.map(a => ({ ...a, name: a.by })), a => `Approval by ${a.name}, ${a.on}`, (_, y) => out.push(`Approval by ${y.name}: changed`));
+  for (const [k, words] of [['sizes', 'sizes measured on site'], ['work', 'work done'], ['lots', 'lot numbers'], ['punch', 'punch list']] as const) if (!same(before.site[k], after.site[k])) out.push(`Site record: ${words} changed`);
+  return out;
+}
+
+/** The job without its pictures, approvals, site records and history: what is kept with an approval. The offer stays, for its price. */
+export const designOnly = (job: Job): Job => ({ ...job, ...newRecords(), offer: job.offer });

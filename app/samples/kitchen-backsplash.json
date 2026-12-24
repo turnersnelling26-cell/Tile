@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "id": "sample-kitchen-backsplash",
   "name": "Sample: kitchen backsplash",
   "client": "",
@@ -123,7 +123,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         },
         {
           "opening": null,
@@ -133,7 +134,8 @@
             "sample-trim"
           ],
           "free": true,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -227,7 +229,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": true
+          "against": true,
+          "laps": null
         },
         {
           "opening": null,
@@ -235,7 +238,8 @@
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,
-          "against": false
+          "against": false,
+          "laps": null
         }
       ],
       "movementJoints": []
@@ -964,5 +968,21 @@
         "kelvin": 4500
       }
     ]
-  }
+  },
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": []
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": []
+  },
+  "history": []
 }

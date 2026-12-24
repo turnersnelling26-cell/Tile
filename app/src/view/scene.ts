@@ -4,7 +4,7 @@ import { BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFil
 import { cutFrom, type Job, type Layer, type Material, type Opening, type Surface } from '../core/job.ts';
 import { area, bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
-import { regionOf } from '../core/sides.ts';
+import { meetings, reachOf, regionOf, trimsOf } from '../core/sides.ts';
 import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene } from './camera.ts';
 import { daylight, fixtures, windowGlow } from './light.ts';
@@ -125,7 +125,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     if (matrix) { mesh.matrixAutoUpdate = false; mesh.matrix.copy(matrix); }
     scene.add(mesh);
   };
-  const flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
+  const met = meetings(job), flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
 
   for (const s of job.surfaces) {
     if ([s, ...s.openings].some(o => crossesItself(o.outline))) { failed.push(s.name); continue; }
@@ -151,13 +151,19 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       const bed = layer.bed, level = bed + Math.max(0.1, Math.min(...all.map(m => m.thickness)) - Math.max(layer.groutRecess, FLUSH));
       put(`${s.id}/${layer.id}/grout`, solids(flat(filled), bed, level), plain(grout.color, 0.95), at);
       // The gap at the edges takes sealant, drawn in the grout's color.
-      const region = regionOf(job, layer), reach = region ? intersect(base, region) : base;
+      const region = regionOf(job, layer), own = region ? intersect(base, region) : base;
+      // Where tile laps over the next, the gap before its trim lies past the bare edge.
+      const reach = layer.type === 'field' && s.edges.some(e => e.laps !== null) ? union([...own, ...reachOf(job, layer, met, 0)]) : own;
       const above = layout!.layers.slice(layout!.layers.findIndex(l => l.layer === layer) + 1).flatMap(l => l.grouted);
       // Grown by a hair first, so no sliver is left along the edge of the grout.
       const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005)]);
       put(`${s.id}/${layer.id}/edge`, solids(flat(gap), bed, level), plain(grout.color, 0.6), at);
       if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed), plain('#a3a19b', 0.95), at);
       grouted.push(...filled);
+    }
+    for (const t of layout ? trimsOf(job, s) : []) {
+      const m = job.materials.find(x => x.id === t.material);
+      put(`${s.id}/trim-${t.side.opening?.id ?? 'edge'}-${t.side.side}`, solids(flat(t.shapes), 0, face, 0.3), plain(m?.color ?? '#b9bcbd', m ? ROUGHNESS[m.finish] : 0.4), at);
     }
     for (const o of s.openings) {
       const f = o.type === 'niche' && hasInside(job, s, o) ? null : filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;

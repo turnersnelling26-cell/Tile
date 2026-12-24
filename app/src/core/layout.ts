@@ -8,7 +8,7 @@ import { inlayArea, placeInlay, placePanel, type Inlay } from './inlay.ts';
 import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
 import { patternTiles } from './patterns.ts';
-import { lineOf, takenByCorners } from './sides.ts';
+import { lineOf, meetings, reachOf } from './sides.ts';
 import { findSurface, movementArea, tileable } from './surface.ts';
 import { MM_PER_IN } from './units.ts';
 
@@ -162,10 +162,11 @@ function cutBorder(job: Job, layer: BorderLayer, room: Poly[], plan: BorderPlan)
 
 /** The area each layer's pieces may cover, from the first layer to the last. Later layers win; earlier ones stop a joint away. */
 export function layerAreas(job: Job, surfaceId: string, plans = plansOf(job, surfaceId)): Map<Layer, { room: Poly[]; grouted: Poly[] }> {
-  const surface = findSurface(job, surfaceId), base = subtract(tileable(surface), takenByCorners(job, surface)), gaps = movementArea(surface), above: Poly[][] = [];
+  const surface = findSurface(job, surfaceId), met = meetings(job), gaps = movementArea(surface), above: Poly[][] = [];
   const result = new Map<Layer, { room: Poly[]; grouted: Poly[] }>();
   for (const layer of job.layers.filter(l => l.surface === surfaceId).reverse()) {
-    let room = layer.type === 'inlay' ? inlayRoom(base, layer) : layer.type === 'border' ? borderRoom(base, layer, plans.get(layer)!) : offset(layer.region ? intersect(base, [poly(layer.region)]) : base, -layer.edgeJoint);
+    const base = reachOf(job, layer, met);
+    let room = layer.type === 'inlay' ? inlayRoom(base, layer) : layer.type === 'border' ? borderRoom(base, layer, plans.get(layer)!) : offset(base, -layer.edgeJoint);
     room = subtract(room, gaps); // a movement joint goes through everything, and is not grout
     let grouted = room;
     for (const other of above) { room = subtract(room, offset(other, layer.joint)); grouted = subtract(grouted, other); }

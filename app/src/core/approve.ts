@@ -1,0 +1,33 @@
+// Recording an approval, and what changed since.
+import { checkJob, newId, readJob, type Approval, type Job } from './job.ts';
+import { describeChanges, designOnly } from './changes.ts';
+import { jobMarks } from './marks.ts';
+
+/** Records that someone agreed to these surfaces as they are now. Throws when one of them cannot be laid out. */
+export function approve(job: Job, what: Pick<Approval, 'by' | 'role' | 'on' | 'note' | 'total'> & { surfaces: string[] }): Approval {
+  const marks = jobMarks(job), { surfaces, ...rest } = what;
+  return {
+    id: newId(`${what.role} ${what.on}`, job.approvals.map(a => a.id)), ...rest,
+    surfaces: surfaces.map(id => {
+      const name = job.surfaces.find(s => s.id === id)!.name, mark = marks.get(id);
+      if (!mark) throw new Error(`${name} has nothing on it that can be laid out, so it cannot be approved yet.`);
+      return { surface: id, name, mark };
+    }),
+    job: JSON.stringify(checkJob(designOnly(job))),
+  };
+}
+/** The job as it was approved. */
+export const approvedJob = (a: Approval): Job => readJob(a.job);
+/** Everything about the design and its price that differs from what was approved. Saved views and light are not part of either. */
+export function changesSince(job: Job, a: Approval): string[] {
+  const { views, lighting } = job;
+  return describeChanges({ ...designOnly(approvedJob(a)), views, lighting }, designOnly(job));
+}
+
+/** The most entries kept. The oldest go first. */
+const MOST = 1000;
+/** The history with an entry for this save, or as it was when nothing changed. `before` is null the first time a job is saved. */
+export function recordSave(history: Job['history'], before: Job | null, after: Job, at: string): Job['history'] {
+  const changes = before ? describeChanges(before, after) : ['First saved.'];
+  return changes.length ? [...history, { at, changes }].slice(-MOST) : history;
+}

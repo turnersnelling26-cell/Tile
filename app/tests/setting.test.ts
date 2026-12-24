@@ -188,7 +188,7 @@ test('grout joints are found on turned tile too', () => {
 });
 
 test('edges stay with their sides when corners come and go', () => {
-  const s = newSurface('s', 'S', 'floor', 100, 100), marked: Surface = { ...s, edges: [1, 3].map(i => ({ opening: null, side: i, sealant: 'x', strips: [], free: false, against: false })) };
+  const s = newSurface('s', 'S', 'floor', 100, 100), marked: Surface = { ...s, edges: [1, 3].map(i => ({ opening: null, side: i, sealant: 'x', strips: [], free: false, against: false, laps: null })) };
   const now = (outline: Surface['outline']) => reshape(marked, { outline }).edges.map(e => e.side).sort();
   assert.deepEqual(now([[0, 0], [100, 0], [100, 50], [100, 100], [0, 100]]), [1, 2, 4], 'a corner on side 1 leaves two halves');
   assert.deepEqual(now([[0, 0], [50, 0], [100, 0], [100, 100], [0, 100]]), [2, 4]);
@@ -197,7 +197,7 @@ test('edges stay with their sides when corners come and go', () => {
   assert.deepEqual(now([[100, 0], [100, 100], [0, 100]]), [0, 2]);
   assert.deepEqual(now([[0, 0], [120, 0], [120, 90], [0, 90]]), [1, 3], 'moving corners changes nothing');
   assert.deepEqual(now([[7, 7], [8, 7], [8, 8], [7, 9], [6, 9], [5, 8]]), []);
-  const holed: Surface = { ...s, openings: [newOpening('o', 'O', 'niche', 10, 10, 20, 20)], edges: [{ opening: 'o', side: 2, sealant: null, strips: ['t'], free: false, against: false }] };
+  const holed: Surface = { ...s, openings: [newOpening('o', 'O', 'niche', 10, 10, 20, 20)], edges: [{ opening: 'o', side: 2, sealant: null, strips: ['t'], free: false, against: false, laps: null }] };
   assert.equal(reshape(holed, { openings: [] }).edges.length, 0); assert.equal(edgeAt(side(holed, 2, 'o')).strips.length, 1);
   assert.deepEqual(sidesOf(holed).filter(x => x.opening).map(x => x.name), ['O, bottom', 'O, right', 'O, top', 'O, left']);
 });

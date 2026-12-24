@@ -27,8 +27,8 @@ export function addSetting(job: Job, substrate: string): void {
   const all = meetings(job);
   for (const s of job.surfaces.filter(x => x.wet)) for (const x of sidesOf(s)) if (all.some(m => m.corner === 'inside' && m.one.surface.id === s.id && m.one.opening === null && !x.opening && m.one.side === x.side && m.other.surface.wet)) s.edges = withEdge(x, { strips: [...edgeAt(x).strips, 'sample-band'] });
 }
-/** Trim along some sides of a surface, or all round one of its openings. */
+/** Trim along some sides of a surface, or all round one of its openings. Where tile laps over the next, 1/8 in of the trim shows. */
 export function addTrim(job: Job, surface: string, sides: number[], opening: string | null = null): void {
   const s = job.surfaces.find(x => x.id === surface)!;
-  for (const side of sides) s.edges = withEdge(sidesOf(s).find(x => (x.opening?.id ?? null) === opening && x.side === side)!, { strips: ['sample-trim'], free: metBy(sidesOf(s).find(x => (x.opening?.id ?? null) === opening && x.side === side)!, meetings(job)).length === 0 });
+  for (const side of sides) s.edges = withEdge(sidesOf(s).find(x => (x.opening?.id ?? null) === opening && x.side === side)!, { strips: ['sample-trim'], free: metBy(sidesOf(s).find(x => (x.opening?.id ?? null) === opening && x.side === side)!, meetings(job)).length === 0, ...(edgeAt(sidesOf(s).find(x => (x.opening?.id ?? null) === opening && x.side === side)!).laps === null ? {} : { laps: inches(1 / 8) }) });
 }

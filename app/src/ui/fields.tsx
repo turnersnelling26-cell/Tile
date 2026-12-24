@@ -38,6 +38,13 @@ export const NumberInput = ({ value, onChange, label, min = -360, max = 360, uni
 export const TextInput = ({ value, onChange, label, optional = false, placeholder }: { value: string; onChange: (s: string) => void; label: string; optional?: boolean; placeholder?: string }) =>
   <Typed value={value} label={label} onChange={onChange} show={v => v} read={t => t.trim() || (optional ? '' : undefined)} hint="This cannot be empty." placeholder={placeholder} />;
 
+/** A day, kept when leaving the box: while a year is typed the browser reports days in the year 2 and 20. */
+export function DayInput({ value, onChange, label }: { value: string; onChange: (day: string) => void; label: string }) {
+  const [day, setDay] = useState(value);
+  useEffect(() => setDay(value), [value]);
+  return <input type="date" aria-label={label} value={day} onChange={e => setDay(e.target.value)} onBlur={() => { if (/^\d{4}-\d\d-\d\d$/.test(day)) { if (day !== value) onChange(day); } else setDay(value); }} />;
+}
+
 /** Boxes that may be left empty, for things the user does not know yet. */
 type Maybe = { value: number | null; onChange: (n: number | null) => void; label: string };
 const maybe = (parse: (t: string) => number | null, min: number, max: number) => (t: string) => {
@@ -46,6 +53,7 @@ const maybe = (parse: (t: string) => number | null, min: number, max: number) =>
   return v === null || !(v >= min && v <= max) ? undefined : v;
 };
 export const CountInput = (p: Maybe) => <Typed {...p} placeholder="not entered" hint="Enter a whole number." show={v => v === null ? '' : String(v)} read={maybe(t => /^\d+$/.test(t.trim()) ? Number(t) : null, 1, 1e6)} />;
+export const MaybeLengthInput = ({ units, ...p }: Maybe & { units: Units }) => <Typed {...p} placeholder="not measured" show={v => v === null ? '' : formatLength(v, units)} read={maybe(t => parseLength(t, units), 0, 1e7)} />;
 export const DecimalInput = ({ min, max, ...p }: Maybe & { min: number; max: number }) => <Typed {...p} placeholder="not entered" hint={`Enter a number from ${min} to ${max}.`}
   show={v => v === null ? '' : String(v)} read={maybe(t => /^(\d+\.?\d*|\.\d+)$/.test(t.trim()) ? Number(t) : null, min, max)} />;
 export const AreaInput = ({ units, ...p }: Maybe & { units: Units }) => <Typed {...p} placeholder="not entered" hint="Not understood. Try 10.76 sq ft or 1 m²."

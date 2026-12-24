@@ -5,12 +5,13 @@ import { toRoom } from '../core/surface.ts';
 import { inches, tidy } from '../core/units.ts';
 import { straightOn, wholeRoom, type Look } from '../view/camera.ts';
 import { LiveView } from '../view/live.ts';
+import { keptPicture } from '../view/keep.ts';
 import { renderStill } from '../view/still.ts';
 import { LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 const SIZES = [['1920x1080', 'Full HD, 1920 × 1080'], ['3840x2160', '4K, 3840 × 2160'], ['2160x2700', 'Portrait, 2160 × 2700'], ['own', 'Another size']] as const;
 const QUALITY = [[64, 'Draft'], [200, 'Good'], [1000, 'Best, slow']] as const;
-type Still = { state: 'working'; part: number; /** Seconds, once it can be judged. */ left: number | null } | { state: 'done'; url: string; name: string } | { state: 'failed'; why: string };
+type Still = { state: 'working'; part: number; /** Seconds, once it can be judged. */ left: number | null } | { state: 'done'; url: string; name: string; png: Blob; look: Look; walls: boolean; of: Job; kept: boolean } | { state: 'failed'; why: string };
 
 /** The job in 3D, with its saved cameras, its lighting, and still pictures. */
 export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surfaceId: string; onEdit: (patch: Partial<Job>) => void }) {
@@ -27,7 +28,8 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
     return () => { view.close(); live.current = null; stop.current?.abort(); };
   }, []);
   useEffect(() => { setFailed(live.current!.show(job, walls)); }, [job.surfaces, job.materials, job.layers, job.lighting, walls]);
-  useEffect(() => () => { if (still?.state === 'done') URL.revokeObjectURL(still.url); }, [still]);
+  const url = still?.state === 'done' ? still.url : '';
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
   const go = (make: (aspect: number) => Look) => live.current!.look(make(live.current!.aspect));
   const surface = job.surfaces.find(s => s.id === surfaceId);
@@ -62,9 +64,17 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
     };
     try {
       const png = await renderStill(job, look, { width, height, samples }, walls, c, progress, control.signal);
-      setStill(png && { state: 'done', url: URL.createObjectURL(png), name: `${job.id}-${width}x${height}.png` });
+      setStill(png && { state: 'done', url: URL.createObjectURL(png), name: `${job.id}-${width}x${height}.png`, png, look, walls, of: job, kept: false });
     } catch (e) { setStill({ state: 'failed', why: (e as Error).message }); }
     paper.current?.replaceChildren();
+  };
+
+  const keep = async (s: Extract<Still, { state: 'done' }>) => {
+    try {
+      const title = job.views.find(v => JSON.stringify([v.from, v.to, v.fovDeg]) === JSON.stringify([s.look.from, s.look.to, s.look.fovDeg]))?.name ?? `Picture ${job.pictures.length + 1}`;
+      onEdit({ pictures: [...job.pictures, await keptPicture(s.of, s.png, { id: newId(title, job.pictures.map(p => p.id)), name: title, look: s.look, surroundings: s.walls })] });
+      setStill({ ...s, kept: true });
+    } catch (e) { setStill({ state: 'failed', why: (e as Error).message }); }
   };
 
   return <div className="room">
@@ -113,7 +123,7 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
       {still?.state === 'done' && <img src={still.url} alt="Finished picture" />}
       <p role="status">
         {still?.state === 'working' && <>Working: {Math.round(still.part * 100)}%{still.left !== null && `, about ${still.left < 90 ? `${Math.ceil(still.left / 5) * 5} seconds` : `${Math.ceil(still.left / 60)} minutes`} left`} <progress value={still.part} /> <button onClick={() => stop.current?.abort()}>Stop</button></>}
-        {still?.state === 'done' && <><a className="button" href={still.url} download={still.name}>Save PNG</a> <button onClick={() => setStill(null)}>Back to 3D</button></>}
+        {still?.state === 'done' && <><a className="button" href={still.url} download={still.name}>Save PNG</a> <button disabled={still.kept} onClick={() => keep(still)}>{still.kept ? 'Added to the presentation' : 'Add to the presentation'}</button> <button onClick={() => setStill(null)}>Back to 3D</button></>}
         {still?.state === 'failed' && <><span className="problem">{still.why}</span> <button onClick={() => setStill(null)}>Back to 3D</button></>}
       </p>
     </div>

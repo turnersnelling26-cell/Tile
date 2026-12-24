@@ -1,6 +1,6 @@
 // Things a new job starts with. Generic sizes only: no manufacturer's data. All are marked unverified so the app keeps
 // asking for the real product's measurements.
-import { BARE, BED, CUT_RULES, GROUT_RECESS, isTile, MIN_FALL, newLighting, newPack, plainLook, SCHEMA_VERSION, SETTING_RULES, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type Opening, type Surface } from './job.ts';
+import { BARE, BED, CUT_RULES, GROUT_RECESS, isTile, MIN_FALL, newLighting, newRecords, newPack, plainLook, SCHEMA_VERSION, SETTING_RULES, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type Opening, type Surface } from './job.ts';
 import { borderStones, type BorderDesign } from './borderDesign.ts';
 import { designSize, stoneCodes, type InlayDesign } from './inlayDesign.ts';
 import { MAT } from './inlay-engine.js';
@@ -52,7 +52,7 @@ export const newJob = (id: string, name: string, units: Units): Job => ({
   kind: 'tile-job', schemaVersion: SCHEMA_VERSION, id, name, client: '', notes: '', units, currency: '$',
   // Starting values for the user to change, not from any standard.
   rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES, ...SETTING_RULES },
-  surfaces: [], materials: starterMaterials(), layers: [], views: [], lighting: newLighting(),
+  surfaces: [], materials: starterMaterials(), layers: [], views: [], lighting: newLighting(), ...newRecords(),
 });
 
 export const newSurface = (id: string, name: string, type: Surface['type'], w: number, h: number): Surface => ({

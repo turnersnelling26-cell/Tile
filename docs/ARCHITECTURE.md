@@ -9,8 +9,8 @@ file. This page says what goes in that file, which module does each step, and ho
 Tile pieces, takeoffs, cut lists, drawings and pictures are worked out from it each time, so they cannot disagree with
 it. The same job always gives the same pieces.
 
-The exception is approval. When a client or installer signs something off, the job will store what was approved and a
-fingerprint of the pieces at that moment, so a later change shows up as "changed since approval".
+There are two exceptions. An approval stores a fingerprint of the pieces and a copy of the job at that moment, so a later change
+shows up as "changed since approval". A picture kept for the client is stored because it takes minutes to make.
 
 | Part | Holds | State |
 |---|---|---|
@@ -21,14 +21,16 @@ fingerprint of the pieces at that moment, so a later change shows up as "changed
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
 | `stock` | Slabs and boxes on hand | Planned |
-| `approvals`, `asBuilt` | Sign-offs, punch list, measured results | Planned |
+| `approvals`, `history` | Who agreed to which surfaces and when, with the job as it was; what changed at each save | Built |
+| `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
+| `site` | Sizes measured on site, work done, lots used, punch list | Built |
 
 `app/src/core/job.ts` is the definition. It refuses fields it does not know instead of dropping them, so a job is never
 saved back with something missing. To change the format, raise `SCHEMA_VERSION`, convert older files in `upgrade`, and
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
-Version 7 added everything in "Setting" below.
+Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges.
 
 ### Units and directions
 
@@ -55,11 +57,11 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts`, `core/mural.ts` | Field tile, inlay and borders built |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
-| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints and inside corners (`core/edges.ts`, `core/sides.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
+| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (by area), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
 | 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
-| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, and what is behind the tile and along its edges built. Punch list and as-built record are planned |
-| 10. Share it | `install/package.ts` | Job package to print or save built. Client presentation, approvals and change history are planned |
+| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, punch list and as-built record built. Templates over several small pages are planned |
+| 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
 
 `core/` is plain TypeScript with no browser or React code, so Node runs its tests directly.
 
@@ -70,7 +72,7 @@ the inlay engine uses. No accounts, no paid services, nothing loaded from the in
 
 **Saving.** The app opens and saves job files through the browser's own file picker, straight to the file the user chose.
 It refuses to overwrite a file that something else has changed. This needs Edge or Chrome; other browsers download a copy
-instead. There is no server, so there is also no job list and no automatic history yet.
+instead. There is no server, so there is also no job list. The history is a list in the job file, written at each save (see Approvals and history).
 
 **Calling Python.** A web page cannot start a Python program, so step 8 needs a small server on this PC. It is not built:
 Autopilot's safety guard stopped the first attempt, and the owner has to decide (see the questions list). Until then
@@ -137,7 +139,12 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - **Inside corners.** The user says which tile stops (`against`); the other runs behind to the bare surface. The one that stops is cut back by
   the other's tile and mortar thickness (`takenByCorners`), more in a corner that is not square, and then by its own edge gap. A corner that
   is not decided is cut to the bare surface, as before, and reported. "Decide the corners" lets the surface earlier in the job run behind: our own choice.
-- **Outside corners are not worked out**: both tiles end at the edge of the bare surface, so neither covers the other's edge.
+- **Outside corners** (niche edges, bench, curb, window returns). The user says which tile laps over (`laps` on its edge). It runs past the bare edge until
+  its end is flush with the face of the other tile, or stops an edge gap short of a trim, whose visible width the user enters. The other runs up to its back.
+  `reachOf` in `core/sides.ts` works this out for each field layer, with the inside corners at the ends; `tests/lap.test.ts` checks that no two tiles
+  are in one place round any outside corner of 13 showers. "Decide the corners" lets tile that faces up (a sill, a seat) lap over, otherwise the surface earlier
+  in the job: our own choice. A corner that is not decided is cut to the bare edge and reported.
+- Not worked out in outside corners: mitered edges, corners more than about 15 degrees from square (reported), and borders and inlay, which end where they were drawn.
 - A border still follows the bare edge. Where tile stops short in a corner, a border closer to the edge than that is trimmed, not moved.
 - **Movement joints.** Each inside corner, and each edge of a floor, needs sealant or a note that it does not. A joint through the tile is a strip
   with no tile and no grout, cut out in `layerAreas`, so the drawing, cut list and 3D all show it. Runs are measured along the surface's own
@@ -146,7 +153,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   secondary sources, not the standards, and the app says so. Sun, slope and bare feet are not looked at.
 - **Quantities**: mortar for the tile and its joints; waterproofing for the surface less its openings, with no overlaps; sealant at the full depth
   of the tile; trim cut from whole pieces, where a run longer than a piece gets a joint and other runs do not. Coverage always comes from the user.
-- 3D shows tile standing on its mortar. Trim and band are not drawn, and sealant has the grout's color.
+- 3D shows tile standing on its mortar, and the trim of outside corners as a plain strip. Other trim and band are not drawn, and sealant has the grout's color.
 
 ## Cut files
 
@@ -170,6 +177,23 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   of the surface, measured from its corners, which also works on surfaces out of square. Corner numbers are those in the app's list.
 - `packageHtml` makes one page of text and SVG from the job alone, with no scripts. The Install tab shows, prints and saves that same page.
 - It says what it does not judge: whether mortar, waterproofing, sealant and trim suit the wall behind them and each other. The order of work is a starting point of ours, not a trade standard.
+
+## Approvals and history
+
+- **An approval covers chosen surfaces.** `surfaceMark` in `core/marks.ts` makes a fingerprint of each from its finished pieces, what every piece
+  is made of, the grout, and what is behind the tile and along its edges. Names of surfaces and layers, prices and sources are left out.
+  Coordinates are taken to 0.01 mm, so noise in the last digits does not count.
+- It is made from pieces, not from what was entered. A new version of the app that cuts differently therefore also shows as a change.
+- The approval holds the whole design as the text of a job file, which is upgraded when it is read. `describeChanges` compares it with the
+  job today and says in words what differs. That version can be saved as a file of its own.
+- It is the user's note of what was said, not a signature, and the fingerprint does not prove that a file was not tampered with. The app says so.
+- `describeChanges` also writes the history, at each save. A test fails when a new part of the job file is missing from it. The editor keeps the
+  history apart from the job being edited, so undo cannot remove entries. It holds words only: old versions cannot be brought back from it.
+- **The presentation** (`share/presentation.ts`) is made from the job alone, like the job package, and holds no cut lists. Unchecked materials are
+  called stand-ins, and materials without a cost are named next to the price. The percentage added to materials shows only in the app.
+- Pictures are kept at up to 1920 pixels. `sceneMark` tells when the design, its materials or the light changed after one was made.
+- **Site record:** a measured size is filed under the name of a side, diagonal or opening, with what the drawing said then. It never changes the
+  drawing. When the drawing changes later, the record says so.
 
 ## The 3D scene
 

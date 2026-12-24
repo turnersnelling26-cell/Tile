@@ -65,7 +65,9 @@ test('the sample shows its tile, and dragging a corner is one undo step', async 
   await page.getByLabel('Corner 4 up', { exact: true }).focus();
   await page.getByLabel('Units').selectOption('in');
   await save(page);
-  assert.equal(await stored(page), writeJob(backsplash()));
+  // Saving adds one line to the history, and nothing else.
+  const text = await stored(page), [{ at }] = readJob(text).history;
+  assert.equal(text, writeJob({ ...backsplash(), history: [{ at, changes: ['First saved.'] }] }));
 });
 
 test('narrow cuts are shown, and a suggested start is applied', async () => {
