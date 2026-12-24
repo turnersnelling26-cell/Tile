@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inlay Design Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a designer's bench tool: direct, exact, no fuss
+   IDEA: the drafting table where a stone inlay is laid out part by part
+   PICTURE: the panel itself, live, with handles on the selected part
+   COLOUR and TYPE: white sheet, graphite ink, cut-line red for selection; the stones carry colour; Archivo
+   LAYOUT: canvas left and large with its toolbar; part, design and check panels right; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121413);--ink:light-dark(#1b1d1b,#ebeae6);--mute:light-dark(#62655f,#a3a59f);--line:light-dark(#dcdad4,#2e312f);--panel:light-dark(#f3f2ee,#1b1e1c);--red:light-dark(#cf3b25,#ff6c55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,36px) max(3vw,14px)}
+.wrap{max-width:1300px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:18px;font-weight:600;margin:0 0 8px}
+.lede{color:var(--mute);max-width:70ch;margin:0}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.left{position:sticky;top:10px}@media(max-width:900px){.left{position:static}}
+.stage{position:relative;aspect-ratio:1;width:100%;border-radius:6px;background:var(--panel);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.busy{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--panel) 70%,transparent);font-size:15px}
+.busy[hidden]{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;min-height:40px;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button{font:500 15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:40px;padding:0 12px;cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.add{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.add button{min-height:44px;padding:0 6px}
+.chk{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 4px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.card{border-top:2px solid var(--ink);padding:12px 0 14px}
+.card+.card{border-top-width:1px;border-top-color:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}
+@media(max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 8px}
+input[type=number],select,input[type=text]{display:block;width:100%;font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:42px;padding:0 8px;margin-top:3px}
+textarea{display:block;width:100%;font:16px/1.4 Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:3px;resize:vertical}
+textarea.code{font:12px/1.4 ui-monospace,Menlo,monospace;height:150px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.empty{color:var(--mute);font-size:15px;margin:0}
+.tag{display:inline-block;font-size:13px;color:var(--mute);margin-left:6px;font-weight:400}
+.layers{list-style:none;margin:6px 0 0;padding:0;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.layers li{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:40px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.layers li:last-child{border-bottom:0}
+.layers li[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.layers i{flex:none;width:14px;height:14px;border-radius:3px;border:1px solid var(--line)}
+.layers span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layers small{color:inherit;opacity:.7}
+.stones{display:grid;grid-template-columns:2.2em minmax(0,1fr) 40px;gap:6px;align-items:center;margin-top:6px}
+.stones b{font-weight:600;text-align:center}
+.rules{list-style:none;margin:6px 0 0;padding:0}
+.rules li{display:grid;grid-template-columns:3em minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rules b{text-align:right;font-variant-numeric:tabular-nums}.rules .r b{color:var(--red)}
+.figs{display:flex;gap:22px;margin:4px 0}
+.figs b{display:block;font-size:24px;font-weight:600;line-height:1.1}.figs span{font-size:13px;color:var(--mute)}
+.small{font-size:13px;color:var(--mute)}
+.toast{font-size:14px;color:var(--mute);min-height:18px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid var(--line)}
+</style></head><body>
+<header class="band" style="padding-bottom:6px"><div class="wrap">
+<h1>Inlay design editor</h1>
+<p class="lede">Lay out a stone inlay from tile parts. Tap a part to select it, drag its handles to shape it, and set a repeat to get symmetry for free. Check runs the shop rules, and every finished design saves as one training example: a description plus the parts.</p>
+</div></header>
+
+<main class="band" style="padding-top:10px"><div class="wrap main">
+<div class="left">
+  <div class="stage" id="stage"><svg id="cv" role="img" aria-label="Design canvas"></svg><div class="busy" id="busy" hidden>Running shop rules…</div></div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="View"><button data-v="edit" aria-pressed="true">Edit</button><button data-v="stone" aria-pressed="false">Stone</button><button data-v="draw" aria-pressed="false">Drawing</button></div>
+    <button id="undo" aria-label="Undo">Undo</button><button id="redo" aria-label="Redo">Redo</button>
+    <label class="chk" style="margin:0"><input type="checkbox" id="snap"> Snap ¼ in</label>
+  </div>
+  <div class="add" id="add">
+    <button data-t="rib">+ Ribbon</button><button data-t="leaf">+ Leaf</button><button data-t="flower">+ Flower</button><button data-t="blob">+ Blob</button>
+    <button data-t="shape">+ Shape</button><button data-t="disc">+ Disc</button><button data-t="ring">+ Ring</button><button id="dup">Duplicate</button>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<div>
+  <section class="card" id="partCard"><h2>Selected part <span class="tag" id="partTag"></span></h2><div id="partBody"></div></section>
+  <section class="card"><h2>Layers <span class="tag">top of list sits on top</span></h2><ul class="layers" id="layers"></ul></section>
+  <section class="card"><h2>Shop check</h2>
+    <div class="grid"><label>Thinnest piece (in)<input type="number" id="minW" step="0.0625" min="0.125" max="1"></label><label>Largest piece (in)<input type="number" id="maxP" step="1" min="4" max="24"></label><label>Seams<select id="seams"><option value="radial">Radial</option><option value="bisect">Straight</option></select></label></div>
+    <div class="row"><button class="pri" id="check">Check and cut</button><label class="chk" style="margin:0"><input type="checkbox" id="fixes"> Show fixes</label></div>
+    <div id="report"><p class="empty">Run the check to see pieces, fixes and anything that still needs a look.</p></div>
+  </section>
+  <section class="card"><h2>Design</h2>
+    <label>Description, as someone would ask for it<textarea id="req" rows="3" placeholder="Example: cactus garden medallion, 30 in round, desert greens on travertine"></textarea></label>
+    <div class="grid">
+      <label>Canvas<select id="ctype"><option value="circle">Round</option><option value="rect">Rectangle</option></select></label>
+      <label id="lw">Diameter (in)<input type="number" id="cw" step="1" min="6" max="96"></label>
+      <label id="lh">Height (in)<input type="number" id="ch" step="1" min="6" max="96"></label>
+    </div>
+    <label>Repeat for new parts<select id="defsym"><option value="1,0">None</option><option value="1,1">Mirror</option><option value="4,1">4-way, mirrored</option><option value="6,1">6-way, mirrored</option><option value="8,1">8-way, mirrored</option><option value="12,1">12-way, mirrored</option><option value="8,0">8-way</option></select></label>
+    <h2 style="margin-top:6px;font-size:16px">Stones</h2>
+    <div class="stones" id="stones"></div>
+    <div class="row" style="margin-top:8px"><button id="addStone">+ Stone</button></div>
+    <label>Ground stone<select id="ground"></select></label>
+  </section>
+  <section class="card"><h2>Save and load</h2>
+    <div class="row"><button class="pri" id="export">Copy training example</button><select id="tpl" aria-label="Start from" style="width:auto;flex:1;margin:0"><option value="">Start from…</option><option value="blank">Blank canvas</option><option value="0">Acanthus medallion</option><option value="1">Desert at dusk</option></select></div>
+    <div class="toast" id="msg"></div>
+    <label>Paste a design to load it<textarea class="code" id="io" placeholder='{"request": "...", "canvas": {"circle": 15}, "parts": [...]}'></textarea></label>
+    <div class="row"><button id="load">Load pasted design</button></div>
+    <p class="small">Your work saves in this browser as you go. Copy the training example to keep it anywhere else.</p>
+  </section>
+</div>
+</div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!window.ClipperLib){$('busy').hidden=false;$('busy').textContent='The geometry library did not load. Reload the page to try again.'}
+else{
+const CL=ClipperLib,SC=1000,KERF=.035,GI=.03125;
+const MAT={
+ crema:{n:'Crema Marfil',c:'#eee4d1',v:'#c9b28c',o:.45,f:.07},
+ sodalite:{n:'Sodalite blue',c:'#3b5ca6',v:'#c9d6f2',o:.35,f:.5,sp:1},
+ rosso:{n:'Rosso Levanto',c:'#7b2d26',v:'#d3a38f',o:.5,f:.08},
+ bardiglio:{n:'Bardiglio',c:'#aeb5bd',v:'#eef1f4',o:.5,f:.07},
+ onyx:{n:'Honey onyx',c:'#c98a45',v:'#f3cf98',o:.55,f:.09},
+ giallo:{n:'Giallo Siena',c:'#e2ad3d',v:'#f6dd97',o:.45,f:.08},
+ verde:{n:'Verde Guatemala',c:'#2f5a43',v:'#9cc7ab',o:.45,f:.08},
+ sage:{n:'Green onyx',c:'#9fbb7e',v:'#e3f0cf',o:.45,f:.09},
+ thassos:{n:'Thassos white',c:'#fafaf7',v:'#cfd2d4',o:.35,f:.08},
+ emperador:{n:'Emperador dark',c:'#5a3d2c',v:'#c7a585',o:.45,f:.08},
+ macaubas:{n:'Azul Macaubas',c:'#7fa8c8',v:'#e4eef5',o:.45,f:.06},
+ rosa:{n:'Rosa Portogallo',c:'#d99d86',v:'#f3d3c4',o:.45,f:.08},
+ terracotta:{n:'Rosso Verona',c:'#a8553a',v:'#d79574',o:.4,f:.08},
+ travertine:{n:'Noce travertine',c:'#c8a77e',v:'#e6d2b3',o:.4,f:.12}};
+
+
+const DESIGNS=[
+{id:'acanthus',name:'Acanthus medallion',prompt:'Baroque acanthus medallion, 30 in round. Cobalt and oxblood scrollwork with silver leaves on a cream ground, fleur-de-lis points, beaded border.',
+ canvas:{circle:15},ground:'W',seams:'radial',
+ stones:{W:'crema',B:'sodalite',R:'rosso',G:'bardiglio',A:'onyx'},
+ parts:[
+  {t:'flower',c:[0,0],n:8,r:3.4,w:1.5,rot:22.5,s:'G',s2:'B',inner:'A',center:'R',cr:.8},
+  {t:'radial',n:8,
+   items:[
+    {t:'rib',polar:1,p:[[3.6,0],[8.5,0]],w:.4,s:'B'},
+    {t:'leaf',polar:1,b:[8.6,0],e:[12.9,0],w:1.6,lobes:3,deep:.3,s:'R',s2:'A'},
+    {t:'blob',polar:1,c:[8.6,0],rx:.36,ry:1.0,s:'R'},
+    {t:'leaf',polar:1,b:[5.1,22.5],e:[8.0,22.5],w:1.0,s:'R',s2:'A'},
+    {t:'disc',polar:1,c:[4.75,22.5],r:.32,s:'A'}],
+   half:[
+    {t:'rib',polar:1,p:[[8.8,2.5],[9.8,7.5],[10.8,11.5],{sp:[[9.9,15.5],.4,330]}],w:[.5,.3],bead:.3,s:'B'},
+    {t:'rib',polar:1,p:[[4.6,1.5],[5.5,6],[6.4,9.5],{sp:[[5.6,13],.3,320]}],w:[.42,.28],bead:.27,s:'B'},
+    {t:'leaf',polar:1,b:[9.0,3],e:[11.9,12.5],w:1.25,bend:-.22,lobes:4,deep:.4,s:'G',s2:'B'},
+    {t:'leaf',polar:1,b:[5.8,.6],e:[7.1,6],w:.6,bend:.2,lobes:2,deep:.25,s:'G'},
+    {t:'leaf',polar:1,b:[10.5,9.2],e:[8.1,14.5],w:.8,bend:.25,s:'A',s2:'R'}]},
+  {t:'ring',c:[0,0],r0:13.15,r1:13.5,s:'A'},
+  {t:'ring',c:[0,0],r0:13.7,r1:15,s:'B'},
+  {t:'radial',n:32,items:[{t:'disc',polar:1,c:[14.35,0],r:.36,s:'W'}]}]},
+{id:'desert',name:'Desert at dusk',prompt:'Desert at dusk, 30 in round. A saguaro and a prickly pear in bloom, a low sun behind mesas, warm sunset stones.',
+ canvas:{circle:15},ground:'S',seams:'bisect',
+ stones:{S:'macaubas',A:'onyx',T:'rosa',Y:'giallo',M:'terracotta',R:'rosso',W:'crema',O:'travertine',V:'verde',L:'sage',X:'thassos',E:'emperador'},
+ parts:[
+  {t:'blob',c:[-6.5,-8.2],rx:3.2,ry:.55,rot:-4,wob:.1,s:'T'},
+  {t:'blob',c:[6.8,-10.4],rx:2.4,ry:.42,rot:3,wob:.1,s:'T'},
+  {t:'rib',p:[[6.2,-6.4],[6.9,-6.0],[7.6,-6.5]],w:.22,s:'E'},
+  {t:'rib',p:[[8.3,-7.6],[8.85,-7.25],[9.4,-7.65]],w:.2,s:'E'},
+  {t:'shape',smooth:1,p:[[-17,-3.6],[-6,-5.0],[6,-4.6],[17,-3.8],[17,9],[-17,9]],s:'A'},
+  {t:'shape',smooth:1,p:[[-17,-0.4],[-7,-1.2],[5,-0.5],[17,-1.3],[17,9],[-17,9]],s:'T'},
+  {t:'disc',c:[3.4,-1.0],r:3.2,s:'Y'},
+  {t:'shape',p:[[6.2,4.5],[7.4,0.4],[8.5,-0.2],[12.4,-0.4],[13.2,0.3],[17,2.0],[17,6],[6.2,6]],s:'M'},
+  {t:'shape',p:[[-17,6],[-17,-0.5],[-13.8,-1.2],[-12.9,-3.6],[-8.1,-3.9],[-7.3,-2.8],[-6.4,-2.6],[-4.4,1.9],[-1.6,4.9],[-17,6]],s:'R'},
+  {t:'shape',smooth:1,p:[[-17,4.2],[-8,3.5],[0,4.3],[8,3.3],[17,4.0],[17,17],[-17,17]],s:'W'},
+  {t:'shape',smooth:1,p:[[-17,9.4],[-6,8.2],[4,9.6],[17,8.4],[17,17],[-17,17]],s:'O'},
+  {t:'rib',p:[[-3.2,12.2],[-3.2,2],[-3.2,-5.2]],w:2.1,s:'V'},
+  {t:'rib',p:[[-3.2,3.0],[-5.0,3.05],[-5.75,2.0],[-5.85,-0.6],[-5.85,-2.2]],w:1.4,s:'V'},
+  {t:'rib',p:[[-3.2,5.6],[-1.4,5.65],[-.7,4.6],[-.6,2.4],[-.6,1.3]],w:1.3,s:'V'},
+  {t:'rib',p:[[-3.7,12.2],[-3.7,-4.7]],w:.26,s:'L'},
+  {t:'rib',p:[[-2.7,12.2],[-2.7,-4.7]],w:.26,s:'L'},
+  {t:'rib',p:[[-5.85,2.2],[-5.85,-1.9]],w:.25,s:'L'},
+  {t:'rib',p:[[-.6,4.9],[-.6,1.6]],w:.25,s:'L'},
+  {t:'flower',c:[-3.2,-5.65],n:5,r:.95,w:.7,rot:-90,s:'X',center:'Y',cr:.26},
+  {t:'flower',c:[-5.85,-2.6],n:5,r:.7,w:.55,rot:-90,s:'X',center:'Y',cr:.2},
+  {t:'blob',c:[10.4,2.6],rx:1.0,ry:1.4,rot:20,s:'V'},
+  {t:'blob',c:[3.6,3.1],rx:.9,ry:1.2,rot:-15,s:'V'},
+  {t:'blob',c:[9.0,5.4],rx:1.5,ry:2.0,rot:35,s:'L'},
+  {t:'blob',c:[4.8,5.8],rx:1.4,ry:1.9,rot:-28,s:'L'},
+  {t:'blob',c:[6.9,8.7],rx:2.0,ry:2.6,rot:8,s:'V'},
+  {t:'blob',c:[10.7,1.0],rx:.45,ry:.62,rot:20,s:'R'},
+  {t:'blob',c:[3.35,1.75],rx:.42,ry:.56,rot:-15,s:'R'},
+  {t:'flower',c:[8.3,3.1],n:6,r:.75,w:.55,rot:-60,s:'Y',center:'R',cr:.2},
+  {t:'disc',c:[6.2,7.6],r:.17,s:'Y'},{t:'disc',c:[7.6,9.2],r:.17,s:'Y'},{t:'disc',c:[6.5,10.0],r:.17,s:'Y'},{t:'disc',c:[7.4,7.0],r:.17,s:'Y'},
+  {t:'disc',c:[9.2,4.7],r:.16,s:'Y'},{t:'disc',c:[4.5,5.1],r:.16,s:'Y'},
+  {t:'blob',c:[-8.6,8.9],rx:1.9,ry:1.6,s:'V'},
+  {t:'rib',p:[[-9.75,7.9],[-10.05,8.9],[-9.75,9.9]],w:.25,s:'L'},
+  {t:'rib',p:[[-8.6,7.4],[-8.6,10.4]],w:.25,s:'L'},
+  {t:'rib',p:[[-7.45,7.9],[-7.15,8.9],[-7.45,9.9]],w:.25,s:'L'},
+  {t:'flower',c:[-8.6,7.25],n:6,r:.85,w:.62,rot:-90,s:'R',center:'Y',cr:.22},
+  {t:'blob',c:[-6.0,11.9],rx:.7,ry:.42,s:'E'},{t:'blob',c:[2.3,11.4],rx:.55,ry:.36,rot:10,s:'E'},{t:'blob',c:[11.4,9.6],rx:.6,ry:.4,s:'M'},
+  {t:'ring',c:[0,0],r0:13.95,r1:15,s:'E'}]}
+];
+
+
+/* ===== geometry helpers ===== */
+const P=pts=>{const p=pts.map(([x,y])=>({X:Math.round(x*SC),Y:Math.round(y*SC)}));if(!CL.Clipper.Orientation(p))p.reverse();return p};
+const PFT=CL.PolyFillType.pftNonZero;
+function op(type,subj,clip,tree){const c=new CL.Clipper();c.AddPaths(subj,CL.PolyType.ptSubject,true);if(clip&&clip.length)c.AddPaths(clip,CL.PolyType.ptClip,true);const out=tree?new CL.PolyTree():new CL.Paths();c.Execute(type,out,PFT,PFT);return tree?CL.JS.PolyTreeToExPolygons(out):out}
+const inter=(a,b,t)=>op(CL.ClipType.ctIntersection,a,b,t),diff=(a,b,t)=>op(CL.ClipType.ctDifference,a,b,t),uni=(a,t)=>op(CL.ClipType.ctUnion,a,[],t);
+function offs(paths,d,tree,jt){const co=new CL.ClipperOffset(2,6);co.AddPaths(paths,jt||CL.JoinType.jtRound,CL.EndType.etClosedPolygon);const out=tree?new CL.PolyTree():new CL.Paths();co.Execute(out,d*SC);return tree?CL.JS.PolyTreeToExPolygons(out):out}
+function offOpen(path,d){const co=new CL.ClipperOffset(2,6);co.AddPath(path,CL.JoinType.jtRound,CL.EndType.etOpenRound);const out=new CL.Paths();co.Execute(out,d*SC);return out}
+const exP=e=>[e.outer,...e.holes];
+const areaP=ps=>ps.reduce((a,p)=>a+CL.Clipper.Area(p),0)/(SC*SC);
+function bb(ps){let a=1e18,b=1e18,c=-1e18,d=-1e18;for(const p of ps)for(const q of p){if(q.X<a)a=q.X;if(q.Y<b)b=q.Y;if(q.X>c)c=q.X;if(q.Y>d)d=q.Y}return[a/SC,b/SC,c/SC,d/SC]}
+const dOf=ps=>ps.map(p=>'M'+p.map(q=>(q.X/SC).toFixed(3)+' '+(q.Y/SC).toFixed(3)).join('L')+'Z').join('');
+const thin=(ps,w)=>offs(ps,-w/2,0,CL.JoinType.jtMiter).length===0;
+function inside(ps){const[x0,y0,x1,y1]=bb(ps);let lo=0,hi=Math.min(x1-x0,y1-y0)/2,best=null;for(let i=0;i<6;i++){const m=(lo+hi)/2,o=offs(ps,-m,0,CL.JoinType.jtMiter);if(o.length){best=o.reduce((a,b)=>Math.abs(CL.Clipper.Area(b))>Math.abs(CL.Clipper.Area(a))?b:a);lo=m}else hi=m}const p=best||ps[0];let x=0,y=0;for(const q of p){x+=q.X;y+=q.Y}return[x/p.length/SC,y/p.length/SC]}
+const circ=(cx,cy,r)=>{const n=Math.max(28,Math.ceil(2*Math.PI*r/.08)),a=[];for(let i=0;i<n;i++){const t=2*Math.PI*i/n;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}return a};
+const D2R=Math.PI/180,pol=([r,t])=>[r*Math.cos(t*D2R),r*Math.sin(t*D2R)];
+function cr(pts,closed,step=.07){const n=pts.length;if(n<3&&!closed){const o=[];const[a,b]=pts,m=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let k=0;k<=m;k++)o.push([a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m]);return o}
+ const out=[],segs=closed?n:n-1;
+ for(let i=0;i<segs;i++){const p0=pts[closed?(i-1+n)%n:Math.max(i-1,0)],p1=pts[i],p2=pts[(i+1)%n],p3=pts[closed?(i+2)%n:Math.min(i+2,n-1)];
+  const m=Math.max(2,Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/step));
+  for(let k=0;k<m;k++){const t=k/m,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);out.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
+ if(!closed)out.push(pts[n-1]);return out}
+
+/* ===== part builders: each returns [{ps (clipper paths), s}] in local coordinates ===== */
+let ST;
+function expandPath(p,polar){const out=[];for(const it of p){
+  if(Array.isArray(it)){out.push(polar?pol(it):it);continue}
+  const[c0,r1,sweep]=it.sp,c=polar?pol(c0):c0,prev=out[out.length-1],pp=out[out.length-2]||prev;
+  const vx=prev[0]-c[0],vy=prev[1]-c[1],r0=Math.hypot(vx,vy),a0=Math.atan2(vy,vx),dx=prev[0]-pp[0],dy=prev[1]-pp[1],dir=(dx*-vy+dy*vx)>=0?1:-1;
+  const sw=sweep*D2R,n=Math.ceil(sweep/5);for(let k=1;k<=n;k++){const f=k/n,a=a0+dir*sw*f,r=r0+(r1-r0)*f;out.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)])}}
+ return out}
+function rib(e){
+ const raw=expandPath(e.p,e.polar),pts=cr(raw,false),w=Array.isArray(e.w)?e.w:[e.w,e.w];
+ const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+ const tot=L[L.length-1]||1,parts=[];let i=0;
+ while(i<pts.length-1){let j=i+1;while(j<pts.length-1&&L[j]-L[i]<.35)j++;
+  const t=(L[i]+L[j])/2/tot;let ww=w[0]+(w[1]-w[0])*t;if(ww<ST.minW){ww=ST.minW;ST.thick++}
+  parts.push(...offOpen(P(pts.slice(i,j+1)).map(q=>q),ww/2));i=j}
+ if(e.bead){const end=pts[pts.length-1];parts.push(P(circ(end[0],end[1],Math.max(e.bead,ST.minW/2))))}
+ return[{ps:uni(parts),s:e.s}]}
+function leafPolys(b,e,w,bend,lobes,deep){
+ const dx=e[0]-b[0],dy=e[1]-b[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,nx=-uy,ny=ux,cx=(b[0]+e[0])/2+nx*bend*len,cy=(b[1]+e[1])/2+ny*bend*len,N=70,ax=[],L=[],R=[];
+ for(let k=0;k<=N;k++){const t=k/N,x=(1-t)*(1-t)*b[0]+2*(1-t)*t*cx+t*t*e[0],y=(1-t)*(1-t)*b[1]+2*(1-t)*t*cy+t*t*e[1];
+  const tx=2*(1-t)*(cx-b[0])+2*t*(e[0]-cx),ty=2*(1-t)*(cy-b[1])+2*t*(e[1]-cy),tl=Math.hypot(tx,ty)||1,qx=-ty/tl,qy=tx/tl;
+  let h=w/2*Math.pow(Math.sin(Math.PI*Math.pow(t,.78)),1.25)*1.12;if(lobes)h*=1-deep*(1-Math.abs(Math.cos(Math.PI*lobes*t)));
+  ax.push([x,y]);L.push([x+qx*h,y+qy*h]);R.push([x-qx*h,y-qy*h])}
+ return{ax,L,R}}
+function leaf(e){const b=e.polar?pol(e.b):e.b,t=e.polar?pol(e.e):e.e,{ax,L,R}=leafPolys(b,t,e.w,e.bend||0,e.lobes||0,e.deep||0);
+ if(e.s2&&e.s2!==e.s)return[{ps:uni([P([...ax,...L.slice().reverse()])]),s:e.s},{ps:uni([P([...ax,...R.slice().reverse()])]),s:e.s2}];
+ return[{ps:uni([P([...L,...R.slice().reverse()])]),s:e.s}]}
+function flower(e){const c=e.polar?pol(e.c):e.c,out=[],n=e.n,cr0=e.cr||e.r*.25;
+ for(let i=0;i<n;i++){const a=(e.rot||0)+i*360/n,d=[Math.cos(a*D2R),Math.sin(a*D2R)];out.push(...leaf({b:[c[0]+d[0]*cr0*.5,c[1]+d[1]*cr0*.5],e:[c[0]+d[0]*e.r,c[1]+d[1]*e.r],w:e.w,s:e.s,s2:e.s2}))}
+ if(e.inner)for(let i=0;i<n;i++){const a=(e.rot||0)+(i+.5)*360/n,d=[Math.cos(a*D2R),Math.sin(a*D2R)];out.push(...leaf({b:[c[0]+d[0]*cr0*.5,c[1]+d[1]*cr0*.5],e:[c[0]+d[0]*e.r*.66,c[1]+d[1]*e.r*.66],w:e.w*.72,s:e.inner}))}
+ if(e.center)out.push({ps:[P(circ(c[0],c[1],cr0))],s:e.center});return out}
+function blob(e){const c=e.polar?pol(e.c):e.c,r=(e.rot||0)*D2R,n=12,pts=[];let h=(e.seed||7)*9301;
+ for(let i=0;i<n;i++){h=(h*9301+49297)%233280;const a=2*Math.PI*i/n,k=1+(e.wob||.04)*(h/233280-.5)*2,x=e.rx*k*Math.cos(a),y=e.ry*k*Math.sin(a);pts.push([c[0]+x*Math.cos(r)-y*Math.sin(r),c[1]+x*Math.sin(r)+y*Math.cos(r)])}
+ return[{ps:uni([P(cr(pts,true))]),s:e.s}]}
+function build(e){switch(e.t){
+ case'rib':return rib(e);case'leaf':return leaf(e);case'flower':return flower(e);case'blob':return blob(e);
+ case'shape':{const p=e.p.map(q=>e.polar?pol(q):q);return[{ps:uni([P(e.smooth?cr(p,true):p)]),s:e.s}]}
+ case'disc':{const c=e.polar?pol(e.c):e.c;return[{ps:[P(circ(c[0],c[1],Math.max(e.r,ST.minW/2)))],s:e.s}]}
+ case'ring':return[{ps:diff([P(circ(e.c[0],e.c[1],e.r1))],[P(circ(e.c[0],e.c[1],e.r0))]),s:e.s}];
+ default:return[]}}
+/* transforms: 2x3 matrices */
+const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+const rotM=d=>{const a=d*D2R;return[Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0]},I=[1,0,0,1,0,0];
+function tf(ps,M){if(M===I)return ps;const o=ps.map(p=>p.map(q=>({X:Math.round(M[0]*q.X+M[2]*q.Y+M[4]*SC),Y:Math.round(M[1]*q.X+M[3]*q.Y+M[5]*SC)})));if(M[0]*M[3]-M[1]*M[2]<0)o.forEach(p=>p.reverse());return o}
+function flatten(parts,M,out){for(const e of parts){
+ if(e.t==='radial'){for(let i=0;i<e.n;i++){const R=mul(M,rotM(i*360/e.n));if(e.items)flatten(e.items,R,out);if(e.half){flatten(e.half,R,out);flatten(e.half,mul(R,[1,0,0,-1,0,0]),out)}}}
+ else if(e.t==='mirror'){flatten(e.items,M,out);flatten(e.items,mul(M,e.axis==='x'?[-1,0,0,1,0,0]:[1,0,0,-1,0,0]),out)}
+ else if(e.t==='group'){let G=[e.sc||1,0,0,e.sc||1,(e.at||[0,0])[0],(e.at||[0,0])[1]];if(e.rot)G=mul(G,rotM(e.rot));flatten(e.items,mul(M,G),out)}
+ else for(const r of build(e))out.push({ps:tf(CL.JS.Lighten(r.ps,6),M),s:r.s})}return out}
+
+/* ===== the rule engine ===== */
+function compose(d,minW,maxP){
+ ST={minW,thick:0};
+ const R=d.canvas.circle,canvas=R?[P(circ(0,0,R))]:[P([[-d.canvas.rect[0]/2,-d.canvas.rect[1]/2],[d.canvas.rect[0]/2,-d.canvas.rect[1]/2],[d.canvas.rect[0]/2,d.canvas.rect[1]/2],[-d.canvas.rect[0]/2,d.canvas.rect[1]/2]])],layers=flatten(d.parts,I,[]);
+ const vis={};let cov=[],pend=[];
+ for(let k=layers.length-1;k>=0;k--){const sh=inter(layers[k].ps,canvas);if(!sh.length)continue;const v=diff(sh,cov.concat(pend));if(v.length)(vis[layers[k].s]=vis[layers[k].s]||[]).push(...v);pend.push(...sh);if(pend.length>40){cov=uni(cov.concat(pend));pend=[]}}
+ cov=uni(cov.concat(pend));
+ vis[d.ground]=[...(vis[d.ground]||[]),...diff(canvas,cov)];
+ const raw=[];for(const s in vis)uni(vis[s],true).forEach(e=>raw.push({ps:exP(e),s}));
+ // rule: round fragile tips and necks (opening) on every motif piece
+ const r=minW/2*.98;let tips=0,dropped=0;const removed=[];let pieces=[];
+ for(const p of raw){if(p.s===d.ground)continue;const op1=offs(offs(p.ps,-r),r);const lost=diff(p.ps,op1);const la=areaP(lost);if(la>.004){tips++;removed.push(...lost)}
+  uni(op1,true).forEach(e=>{const ps=exP(e);if(areaP(ps)<.05){dropped++;removed.push(...ps);return}pieces.push({ps,s:p.s})})}
+ // ground fills the rest; thin ground slivers are absorbed into the neighbour they touch most
+ let ground=diff(canvas,uni(pieces.flatMap(p=>p.ps)),true).map(e=>({ps:exP(e),s:d.ground}));let merged=0;const absorbed=[];
+ const keep=[],add=new Map();pieces.forEach(p=>p.b=bb(p.ps));
+ for(const g of ground){const ga=areaP(g.ps);if(ga>.15&&!thin(g.ps,minW)){keep.push(g);continue}
+  const halo=offs(g.ps,.06,0,CL.JoinType.jtMiter),gb=bb(halo);let best=null,ba=0;
+  for(const p of pieces){const b=p.b;if(b[0]>gb[2]||b[2]<gb[0]||b[1]>gb[3]||b[3]<gb[1])continue;const a=areaP(inter(halo,p.ps));if(a>ba){ba=a;best=p}}
+  if(best){(add.get(best)||add.set(best,[]).get(best)).push(...g.ps);if(ga>.02){merged++;absorbed.push(...g.ps)}}else keep.push(g)}
+ for(const[p,extra]of add)p.ps=uni([...p.ps,...extra]);
+ pieces=[...keep,...pieces];
+ // rule: split pieces bigger than the handling limit with seams
+ let seams=0;const big=ps=>{const[a,b,c,e]=bb(ps);return Math.max(c-a,e-b)>maxP};
+ function cut(ps,depth){if(!big(ps)||depth>6)return[ps];const[a,b,c,e]=bb(ps),mx=(a+c)/2,my=(b+e)/2;let ang;
+  if(d.seams==='radial'){const m=Math.hypot(mx,my);ang=m<1?0:Math.atan2(my,mx)}else ang=(c-a)>(e-b)?Math.PI/2:0;
+  const ox=d.seams==='radial'?0:mx,oy=d.seams==='radial'?0:my,ux=Math.cos(ang),uy=Math.sin(ang),nx=-uy,ny=ux,F=60;
+  const h1=P([[ox-ux*F,oy-uy*F],[ox+ux*F,oy+uy*F],[ox+ux*F+nx*F,oy+uy*F+ny*F],[ox-ux*F+nx*F,oy-uy*F+ny*F]]),h2=P([[ox-ux*F,oy-uy*F],[ox+ux*F,oy+uy*F],[ox+ux*F-nx*F,oy+uy*F-ny*F],[ox-ux*F-nx*F,oy-uy*F-ny*F]]);
+  const parts=[...inter(ps,[h1],true),...inter(ps,[h2],true)].map(exP);if(parts.length<2)return[ps];seams++;return parts.flatMap(q=>cut(q,depth+1))}
+ pieces=pieces.flatMap(p=>cut(p.ps,0).map(ps=>({ps,s:p.s})));
+ // rule: open every joint to 1/32 in
+ const fin=[];for(const p of pieces)offs(p.ps,-GI/2,true,CL.JoinType.jtMiter).forEach(e=>{const ps=CL.JS.Lighten(exP(e),4);if(areaP(ps)<.01)return;fin.push({ps,s:p.s,area:areaP(ps),fragile:thin(ps,minW*.85)})});
+ fin.forEach(p=>{if(p.area>1.2)p.lp=inside(p.ps);else{const b=bb(p.ps);p.lp=[(b[0]+b[2])/2,(b[1]+b[3])/2]}p.rr=Math.hypot(...p.lp);p.t=(Math.atan2(p.lp[1],p.lp[0])+2*Math.PI)%(2*Math.PI)});
+ fin.sort((a,b)=>Math.round(a.rr*2)-Math.round(b.rr*2)||a.t-b.t);fin.forEach((p,i)=>p.id='P'+String(i+1).padStart(3,'0'));
+ return{raw,pieces:fin,fixes:{thick:ST.thick,tips,dropped,merged,seams},removed:uni(removed),absorbed:uni(absorbed),layers:layers.length}}
+
+function filt(id,m,seed){const band=m.sp?'0 0 0 0 0 0 0 0 .9 0':'0 0 0 0 0 0 0 0 0 0 .95 0 0 0 0 0 0 0 0 0 0';
+ return`<filter id="f-${id}" filterUnits="userSpaceOnUse" x="-16" y="-16" width="32" height="32" color-interpolation-filters="sRGB"><feTurbulence type="${m.sp?'turbulence':'fractalNoise'}" baseFrequency="${(m.sp?m.f:m.f*2.4).toFixed(3)} ${(m.sp?m.f*1.6:m.f*1.6).toFixed(3)}" numOctaves="${m.sp?2:4}" seed="${seed}" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0"/><feComponentTransfer result="b"><feFuncA type="table" tableValues="${band}"/></feComponentTransfer><feFlood flood-color="${m.v}" flood-opacity="${m.o}"/><feComposite in2="b" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="vm"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="vm"/></feMerge></filter>`}
+
+
+/* ===================== editor ===================== */
+const TYPES={rib:'Ribbon',leaf:'Leaf',flower:'Flower',blob:'Blob',shape:'Shape',disc:'Disc',ring:'Ring'};
+let uid=1;
+const E={doc:null,sel:-1,view:'edit',res:null,stale:true,snap:false,fixes:false,minW:.25,maxP:12,defsym:'1,0',undo:[],redo:[]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const R0=()=>E.doc.canvas.circle||Math.max(...E.doc.canvas.rect)/2;
+function blank(){return{request:'',canvas:{circle:15},ground:'W',seams:'radial',stones:{W:'crema',B:'sodalite',R:'rosso',G:'bardiglio',A:'onyx'},parts:[]}}
+function fromDesign(d){
+ const parts=[];
+ const conv=e=>{const o=clone(e);if(o.polar){for(const k of['b','e','c'])if(o[k])o[k]=pol(o[k]);if(o.p)o.p=o.p.map(q=>Array.isArray(q)?pol(q):{sp:[pol(q.sp[0]),q.sp[1],q.sp[2]]});delete o.polar}return o};
+ const walk=(list,sym)=>{for(const e of list){
+  if(e.t==='radial'){if(e.items)walk(e.items,{n:e.n,m:0});if(e.half)walk(e.half,{n:e.n,m:1})}
+  else if(e.t==='mirror')walk(e.items,{n:1,m:1});
+  else if(e.t!=='group'){const o=conv(e);o.sym=sym||{n:1,m:0};o.id=uid++;parts.push(o)}}};
+ walk(d.parts||[]);
+ return{request:d.request||d.prompt||'',canvas:d.canvas&&(d.canvas.circle||d.canvas.rect)?clone(d.canvas):{circle:15},ground:d.ground||Object.keys(d.stones||{W:0})[0],seams:d.seams||'radial',stones:clone(d.stones||{W:'crema'}),parts}}
+function partOut(p){const{id,sym,...o}=p;const s=sym||{n:1,m:0};if(s.n<=1&&!s.m)return o;return s.m?{t:'radial',n:s.n,half:[o]}:{t:'radial',n:s.n,items:[o]}}
+function toDesign(){const d=E.doc;return{request:d.request,canvas:d.canvas,ground:d.ground,seams:d.seams,stones:d.stones,parts:d.parts.map(partOut)}}
+
+/* --- undo --- */
+function commit(){E.undo.push(JSON.stringify(E.doc));if(E.undo.length>80)E.undo.shift();E.redo=[];E.stale=true;save();syncBtns()}
+function restore(js){E.doc=JSON.parse(js);uid=Math.max(uid,...E.doc.parts.map(p=>p.id+1),1);cache.clear();if(E.sel>=E.doc.parts.length)E.sel=-1;E.stale=true;if(E.view!=='edit')E.view='edit';save();all()}
+$('undo').onclick=()=>{if(E.undo.length<2)return;E.redo.push(E.undo.pop());restore(E.undo[E.undo.length-1])};
+$('redo').onclick=()=>{if(!E.redo.length)return;const s=E.redo.pop();E.undo.push(s);restore(s)};
+function syncBtns(){$('undo').disabled=E.undo.length<2;$('redo').disabled=!E.redo.length}
+function save(){try{localStorage.setItem('inlayEditor',JSON.stringify({doc:E.doc,minW:E.minW,maxP:E.maxP,defsym:E.defsym,snap:E.snap}))}catch(e){}}
+
+/* --- fast preview: build each part once, cache by content --- */
+const cache=new Map();
+function partLayers(p){const key=JSON.stringify(p)+E.minW;const c=cache.get(p.id);if(c&&c.key===key)return c.layers;ST={minW:E.minW,thick:0};let layers=[];try{layers=flatten([partOut(p)],I,[])}catch(e){layers=[]}cache.set(p.id,{key,layers});return layers}
+function viewBox(){const c=E.doc.canvas;if(c.circle){const r=c.circle+1;return[-r,-r,2*r,2*r]}const[w,h]=c.rect,m=Math.max(w,h)/2+1;return[-m,-m,2*m,2*m]}
+function canvasEl(attrs){const c=E.doc.canvas;return c.circle?`<circle r="${c.circle}" ${attrs}/>`:`<rect x="${-c.rect[0]/2}" y="${-c.rect[1]/2}" width="${c.rect[0]}" height="${c.rect[1]}" ${attrs}/>`}
+const col=s=>(MAT[E.doc.stones[s]]||{c:'#ccc'}).c;
+const svg=$('cv');
+function drawEdit(){
+ const vb=viewBox(),u=vb[2]/600;svg.setAttribute('viewBox',vb.join(' '));
+ let h=`<defs><clipPath id="clip">${canvasEl('')}</clipPath></defs>`+canvasEl(`fill="${col(E.doc.ground)}" data-bg="1"`)+'<g clip-path="url(#clip)">';
+ E.doc.parts.forEach((p,i)=>{const L=partLayers(p);const n=L.length;L.forEach((l,j)=>{h+=`<path d="${dOf(l.ps)}" fill="${col(l.s)}" fill-rule="nonzero" data-i="${i}" data-c="${j}" stroke="rgba(0,0,0,.18)" stroke-width="${u*.8}"/>`})});
+ h+='</g>';
+ const p=E.doc.parts[E.sel];
+ if(p){
+  const s=p.sym||{n:1,m:0};
+  if(s.n>1){const R=R0()+.5;for(const a of[-180/s.n,180/s.n]){const t=a*D2R;h+=`<line x1="0" y1="0" x2="${(R*Math.cos(t)).toFixed(2)}" y2="${(R*Math.sin(t)).toFixed(2)}" stroke="var(--red)" stroke-width="${u*1.5}" stroke-dasharray="${u*8} ${u*6}"/>`}}
+  else if(s.m){const R=R0()+.5;h+=`<line x1="${-R}" y1="0" x2="${R}" y2="0" stroke="var(--red)" stroke-width="${u*1.5}" stroke-dasharray="${u*8} ${u*6}"/>`}
+  const L=partLayers(p);h+=`<path d="${dOf(L.flatMap(l=>l.ps))}" fill="none" stroke="var(--red)" stroke-width="${u*2.2}" pointer-events="none"/>`;
+  const H=handles(p);
+  if(p.t==='rib'||p.t==='shape'){const pts=p.p.map(q=>Array.isArray(q)?q:q.sp[0]);h+=`<polyline points="${pts.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--red)" stroke-width="${u*1.2}" stroke-dasharray="${u*4} ${u*4}" pointer-events="none"/>`}
+  H.forEach((q,k)=>{h+=`<circle cx="${q.x}" cy="${q.y}" r="${u*15}" fill="transparent" data-h="${k}"/><circle cx="${q.x}" cy="${q.y}" r="${u*(q.k?5:6.5)}" fill="${q.k==='r'?'var(--bg)':'var(--red)'}" stroke="${q.k==='r'?'var(--red)':'#fff'}" stroke-width="${u*2}" pointer-events="none"/>`});
+ }
+ h+=canvasEl(`fill="none" stroke="var(--mute)" stroke-width="${u}" pointer-events="none"`);
+ svg.innerHTML=h}
+
+/* --- handles for each part type --- */
+function handles(p){const H=[],c=p.c;
+ const at=(x,y,set,k)=>H.push({x:+x.toFixed(3),y:+y.toFixed(3),set,k});
+ switch(p.t){
+  case'rib':p.p.forEach((q,i)=>{if(Array.isArray(q))at(q[0],q[1],(x,y)=>p.p[i]=[x,y]);else at(q.sp[0][0],q.sp[0][1],(x,y)=>q.sp[0]=[x,y],'c')});break;
+  case'shape':p.p.forEach((q,i)=>at(q[0],q[1],(x,y)=>p.p[i]=[x,y]));break;
+  case'leaf':at(p.b[0],p.b[1],(x,y)=>p.b=[x,y]);at(p.e[0],p.e[1],(x,y)=>p.e=[x,y]);break;
+  case'flower':{const a=(p.rot||0)*D2R;at(c[0],c[1],(x,y)=>p.c=[x,y]);at(c[0]+p.r*Math.cos(a),c[1]+p.r*Math.sin(a),(x,y)=>{p.r=r2(Math.hypot(x-p.c[0],y-p.c[1]));p.rot=Math.round(Math.atan2(y-p.c[1],x-p.c[0])/D2R)},'r');break}
+  case'blob':{const a=(p.rot||0)*D2R;at(c[0],c[1],(x,y)=>p.c=[x,y]);at(c[0]+p.rx*Math.cos(a),c[1]+p.rx*Math.sin(a),(x,y)=>{p.rx=r2(Math.max(.15,Math.hypot(x-p.c[0],y-p.c[1])));p.rot=Math.round(Math.atan2(y-p.c[1],x-p.c[0])/D2R)},'r');
+   at(c[0]-p.ry*Math.sin(a),c[1]+p.ry*Math.cos(a),(x,y)=>{p.ry=r2(Math.max(.15,Math.hypot(x-p.c[0],y-p.c[1])))},'r');break}
+  case'disc':at(c[0],c[1],(x,y)=>p.c=[x,y]);at(c[0]+p.r,c[1],(x,y)=>p.r=r2(Math.max(.1,Math.hypot(x-p.c[0],y-p.c[1]))),'r');break;
+  case'ring':at(c[0]+p.r0,c[1],(x,y)=>p.r0=r2(Math.min(p.r1-.1,Math.hypot(x-p.c[0],y-p.c[1]))),'r');at(c[0]+p.r1,c[1],(x,y)=>p.r1=r2(Math.max(p.r0+.1,Math.hypot(x-p.c[0],y-p.c[1]))),'r');break}
+ return H}
+const r2=v=>Math.round(v*100)/100;
+function translate(p,dx,dy){const mv=q=>[r2(q[0]+dx),r2(q[1]+dy)];
+ if(p.p)p.p=p.p.map(q=>Array.isArray(q)?mv(q):{sp:[mv(q.sp[0]),q.sp[1],q.sp[2]]});
+ if(p.b)p.b=mv(p.b);if(p.e)p.e=mv(p.e);if(p.c)p.c=mv(p.c)}
+
+/* --- pointer interaction --- */
+function svgPt(ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return[q.x,q.y]}
+const snapv=v=>E.snap?Math.round(v*4)/4:r2(v);
+let drag=null,raf=0;
+svg.addEventListener('pointerdown',ev=>{
+ if(E.view!=='edit')return;const t=ev.target,[x,y]=svgPt(ev);
+ if(t.dataset.h!==undefined){const p=E.doc.parts[E.sel];drag={k:'h',h:+t.dataset.h,p,moved:false}}
+ else if(t.dataset.i!==undefined){const i=+t.dataset.i;if(i!==E.sel){E.sel=i;all();return}drag={k:'m',p:E.doc.parts[i],x,y,moved:false,copy:+t.dataset.c}}
+ else{if(E.sel!==-1){E.sel=-1;all()}return}
+ svg.setPointerCapture(ev.pointerId);ev.preventDefault()});
+svg.addEventListener('pointermove',ev=>{if(!drag)return;const[x,y]=svgPt(ev);
+ if(drag.k==='h'){const H=handles(drag.p)[drag.h];if(!H)return;H.set(snapv(x),snapv(y))}
+ else{let dx=x-drag.x,dy=y-drag.y;const L=partLayers(drag.p),s=drag.p.sym||{n:1,m:0};
+  // dragging a repeated copy: map the motion back into the original copy's frame
+  const per=L.length/((s.n||1)*(s.m?2:1))||1,ci=Math.floor(drag.copy/per),rot=Math.floor(ci/(s.m?2:1)),mir=s.m&&ci%2===1;
+  let a=-rot*2*Math.PI/(s.n||1),qx=dx*Math.cos(a)-dy*Math.sin(a),qy=dx*Math.sin(a)+dy*Math.cos(a);if(mir)qy=-qy;
+  if(E.snap){qx=Math.round(qx*4)/4;qy=Math.round(qy*4)/4}if(!qx&&!qy)return;
+  translate(drag.p,qx,qy);const b=Math.cos(-a),c=Math.sin(-a),my=mir?-qy:qy;drag.x+=qx*b-my*c;drag.y+=qx*c+my*b}
+ drag.moved=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{drawEdit();partPanel(true)})});
+const end=()=>{if(drag&&drag.moved){commit();partPanel()}drag=null};
+svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+
+/* --- adding parts --- */
+function newPart(t){const sym=E.defsym.split(',').map(Number),R=R0(),off=sym[0]>1?R*.45:0,ds=Object.keys(E.doc.stones),s=ds.find(k=>k!==E.doc.ground)||ds[0],s2=ds.filter(k=>k!==E.doc.ground)[1]||s;
+ const x=off,y=sym[0]>1?0:(sym[1]?-R*.3:0);let p;
+ switch(t){
+  case'rib':p={t,p:[[x-R*.15,y+R*.1],[x,y-R*.08],[x+R*.15,y+R*.1]],w:[.6,.4],s};break;
+  case'leaf':p={t,b:[x,y+R*.12],e:[x,y-R*.15],w:1.4,bend:0,lobes:0,deep:0,s,s2};break;
+  case'flower':p={t,c:[x,y],n:6,r:Math.min(2.4,R*.16),w:1.1,rot:-90,s,s2,center:s2,cr:.5};break;
+  case'blob':p={t,c:[x,y],rx:2,ry:1.4,rot:0,wob:.04,s};break;
+  case'shape':p={t,p:[[x-2,y+1.5],[x,y-2],[x+2,y+1.5],[x,y+.8]],smooth:1,s};break;
+  case'disc':p={t,c:[x,y],r:1,s};break;
+  case'ring':p={t,c:[0,0],r0:R*.85,r1:R*.92,s};break}
+ p.sym=t==='ring'?{n:1,m:0}:{n:sym[0],m:sym[1]};p.id=uid++;E.doc.parts.push(p);E.sel=E.doc.parts.length-1;commit();all()}
+$('add').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='dup'){const p=E.doc.parts[E.sel];if(!p)return;const q=clone(p);q.id=uid++;translate(q,.75,.75);E.doc.parts.splice(E.sel+1,0,q);E.sel++;commit();all();return}newPart(b.dataset.t)});
+
+/* --- part property panel --- */
+const F={
+ rib:[['w0','Start width',.1,4,.05],['w1','End width',.1,4,.05],['bead','Ball end',0,2,.05]],
+ leaf:[['w','Width',.2,8,.05],['bend','Bend',-.6,.6,.02],['lobes','Lobes',0,8,1],['deep','Lobe depth',0,.6,.05]],
+ flower:[['n','Petals',3,16,1],['r','Radius',.3,12,.05],['w','Petal width',.2,6,.05],['cr','Center radius',.1,4,.05],['rot','Rotation',-180,180,1]],
+ blob:[['rx','Width',.15,20,.05],['ry','Height',.15,20,.05],['rot','Rotation',-180,180,1],['wob','Wobble',0,.3,.01]],
+ shape:[],disc:[['r','Radius',.1,20,.05]],ring:[['r0','Inner radius',.1,60,.05],['r1','Outer radius',.2,60,.05]]};
+function getF(p,k){if(p.t==='rib'){const w=Array.isArray(p.w)?p.w:[p.w,p.w];if(k==='w0')return w[0];if(k==='w1')return w[1];if(k==='bead')return p.bead||0}return p[k]??0}
+function setF(p,k,v){if(p.t==='rib'){const w=Array.isArray(p.w)?p.w.slice():[p.w,p.w];if(k==='w0'){w[0]=v;p.w=w;return}if(k==='w1'){w[1]=v;p.w=w;return}if(k==='bead'){if(v>0)p.bead=v;else delete p.bead;return}}p[k]=v}
+function stoneSel(id,val,none){return`<select id="${id}">${none?'<option value="">None</option>':''}${Object.keys(E.doc.stones).map(k=>`<option value="${k}" ${k===val?'selected':''}>${k} · ${(MAT[E.doc.stones[k]]||{n:'?'}).n}</option>`).join('')}</select>`}
+function partPanel(valuesOnly){
+ const p=E.doc.parts[E.sel];
+ if(!p){$('partTag').textContent='';$('partBody').innerHTML='<p class="empty">Tap a part on the canvas or in the layer list. New parts appear in the middle, or in the repeat\'s base slice.</p>';return}
+ if(valuesOnly){for(const[k]of F[p.t]){const el=$('f-'+k);if(el&&document.activeElement!==el)el.value=+(+getF(p,k)).toFixed(2)}return}
+ $('partTag').textContent=TYPES[p.t]+' · layer '+(E.sel+1);
+ const s=p.sym||{n:1,m:0};let h='<div class="grid">';
+ h+=`<label>Stone${stoneSel('f-s',p.s)}</label>`;
+ if(p.t==='leaf'||p.t==='flower')h+=`<label>Second stone${stoneSel('f-s2',p.s2||'',1)}</label>`;
+ if(p.t==='flower')h+=`<label>Inner petals${stoneSel('f-inner',p.inner||'',1)}</label><label>Center${stoneSel('f-center',p.center||'',1)}</label>`;
+ for(const[k,l,mn,mx,st]of F[p.t])h+=`<label>${l}<input type="number" id="f-${k}" min="${mn}" max="${mx}" step="${st}" value="${+(+getF(p,k)).toFixed(2)}"></label>`;
+ h+=`<label>Repeat<input type="number" id="f-n" min="1" max="64" step="1" value="${s.n}"></label>`;
+ h+='</div><div class="row">';
+ h+=`<label class="chk"><input type="checkbox" id="f-m" ${s.m?'checked':''}> Mirror</label>`;
+ if(p.t==='shape')h+=`<label class="chk"><input type="checkbox" id="f-smooth" ${p.smooth?'checked':''}> Smooth</label>`;
+ if(p.t==='rib'){const cur=p.p.some(q=>!Array.isArray(q));h+=`<label class="chk"><input type="checkbox" id="f-curl" ${cur?'checked':''}> Curl the end</label>`;
+  if(cur){const sp=p.p.find(q=>!Array.isArray(q)).sp;h+=`</div><div class="grid"><label>Curl turn (°)<input type="number" id="f-sweep" min="30" max="900" step="10" value="${sp[2]}"></label><label>Curl end radius<input type="number" id="f-cend" min="0" max="4" step=".05" value="${sp[1]}"></label></div><div class="row">`}}
+ if(p.t==='rib'||p.t==='shape')h+=`<button id="f-addpt">+ Point</button><button id="f-delpt">− Point</button>`;
+ h+='</div><div class="row"><button id="f-up">Bring forward</button><button id="f-down">Send back</button><button id="f-del">Delete</button></div>';
+ $('partBody').innerHTML=h;
+ const on=(id,fn,evn='change')=>{const el=$(id);if(el)el.addEventListener(evn,fn)};
+ const upd=()=>{cache.delete(p.id);commit();drawEdit();layersList()};
+ on('f-s',e=>{p.s=e.target.value;upd()});on('f-s2',e=>{if(e.target.value)p.s2=e.target.value;else delete p.s2;upd()});
+ on('f-inner',e=>{if(e.target.value)p.inner=e.target.value;else delete p.inner;upd()});on('f-center',e=>{if(e.target.value)p.center=e.target.value;else delete p.center;upd()});
+ for(const[k,,mn,mx]of F[p.t])on('f-'+k,e=>{const v=parseFloat(e.target.value);if(!isFinite(v))return;setF(p,k,Math.min(mx,Math.max(mn,v)));upd()});
+ on('f-n',e=>{const v=Math.round(+e.target.value);if(!(v>=1))return;p.sym={...s,n:Math.min(64,v)};upd();partPanel()});
+ on('f-m',e=>{p.sym={...s,m:e.target.checked?1:0};upd();partPanel()});
+ on('f-smooth',e=>{p.smooth=e.target.checked?1:0;upd()});
+ on('f-curl',e=>{if(e.target.checked){const a=p.p[p.p.length-1],b=p.p[p.p.length-2]||a,dx=a[0]-b[0],dy=a[1]-b[1],l=Math.hypot(dx,dy)||1;p.p.push({sp:[[r2(a[0]-dy/l*1.1),r2(a[1]+dx/l*1.1)],.35,300]});if(!p.bead)p.bead=Math.max(.3,(Array.isArray(p.w)?p.w[1]:p.w)*.6)}else p.p=p.p.filter(q=>Array.isArray(q));upd();partPanel()});
+ on('f-sweep',e=>{const sp=p.p.find(q=>!Array.isArray(q));if(sp){sp.sp[2]=Math.max(30,Math.min(900,+e.target.value||300));upd()}});
+ on('f-cend',e=>{const sp=p.p.find(q=>!Array.isArray(q));if(sp){sp.sp[1]=Math.max(0,Math.min(4,+e.target.value||0));upd()}});
+ on('f-addpt',()=>{const pts=p.p.filter(q=>Array.isArray(q)),idx=pts.length,a=pts[idx-1],b=pts[idx-2]||[a[0]-1,a[1]];const np=[r2(a[0]+(a[0]-b[0])*.6),r2(a[1]+(a[1]-b[1])*.6)];p.p.splice(idx,0,np);upd()},'click');
+ on('f-delpt',()=>{const pts=p.p.filter(q=>Array.isArray(q));if(pts.length<=(p.t==='shape'?3:2))return;p.p.splice(pts.length-1,1);upd()},'click');
+ on('f-up',()=>{if(E.sel>=E.doc.parts.length-1)return;const a=E.doc.parts;[a[E.sel],a[E.sel+1]]=[a[E.sel+1],a[E.sel]];E.sel++;commit();all()},'click');
+ on('f-down',()=>{if(E.sel<=0)return;const a=E.doc.parts;[a[E.sel],a[E.sel-1]]=[a[E.sel-1],a[E.sel]];E.sel--;commit();all()},'click');
+ on('f-del',()=>{E.doc.parts.splice(E.sel,1);E.sel=-1;commit();all()},'click')}
+function layersList(){
+ const a=E.doc.parts;$('layers').innerHTML=a.length?a.map((p,i)=>i).reverse().map(i=>{const p=a[i],s=p.sym||{n:1,m:0};return`<li data-i="${i}" role="option" aria-selected="${i===E.sel}"><i style="background:${col(p.s)}"></i><span>${TYPES[p.t]}</span><small>${s.n>1?'×'+s.n:''}${s.m?' mirrored':''}</small></li>`}).join(''):'<li style="cursor:default;color:var(--mute)">No parts yet. Add one above the canvas.</li>'}
+$('layers').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li)return;E.sel=+li.dataset.i;if(E.view!=='edit')E.view='edit';all()});
+
+/* --- design panel --- */
+function designPanel(){
+ const d=E.doc;$('req').value=d.request||'';
+ const circ=!!d.canvas.circle;$('ctype').value=circ?'circle':'rect';
+ $('lw').firstChild.textContent=circ?'Diameter (in)':'Width (in)';$('cw').value=circ?d.canvas.circle*2:d.canvas.rect[0];$('lh').style.visibility=circ?'hidden':'visible';$('ch').value=circ?d.canvas.circle*2:d.canvas.rect[1];
+ $('defsym').value=E.defsym;$('seams').value=d.seams||'radial';$('minW').value=E.minW;$('maxP').value=E.maxP;$('snap').checked=E.snap;$('fixes').checked=E.fixes;
+ const mats=Object.entries(MAT).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('');
+ $('stones').innerHTML=Object.keys(d.stones).map(k=>`<b>${k}</b><select data-k="${k}" aria-label="Stone ${k}">${mats}</select><i style="display:block;height:32px;border-radius:5px;border:1px solid var(--line);background:${col(k)}"></i>`).join('');
+ $('stones').querySelectorAll('select').forEach(s=>s.value=d.stones[s.dataset.k]);
+ $('ground').innerHTML=Object.keys(d.stones).map(k=>`<option value="${k}">${k} · ${(MAT[d.stones[k]]||{n:'?'}).n}</option>`).join('');$('ground').value=d.ground;
+ $('legend').innerHTML=Object.keys(d.stones).map(k=>`<span><i style="background:${col(k)}"></i>${k} ${(MAT[d.stones[k]]||{n:''}).n}</span>`).join('')}
+$('req').addEventListener('change',e=>{E.doc.request=e.target.value;commit()});
+$('ctype').addEventListener('change',e=>{const c=E.doc.canvas,size=c.circle?c.circle*2:Math.max(...c.rect);E.doc.canvas=e.target.value==='circle'?{circle:size/2}:{rect:[size,size]};if(e.target.value==='rect')E.doc.seams='bisect';cache.clear();commit();all()});
+for(const k of['cw','ch'])$(k).addEventListener('change',e=>{const v=Math.min(96,Math.max(6,+e.target.value||30)),c=E.doc.canvas;if(c.circle)c.circle=v/2;else c.rect[k==='cw'?0:1]=v;commit();all()});
+$('defsym').addEventListener('change',e=>{E.defsym=e.target.value;save()});
+$('seams').addEventListener('change',e=>{E.doc.seams=e.target.value;commit()});
+$('minW').addEventListener('change',e=>{E.minW=Math.min(1,Math.max(.125,+e.target.value||.25));cache.clear();E.stale=true;save();all()});
+$('maxP').addEventListener('change',e=>{E.maxP=Math.min(24,Math.max(4,+e.target.value||12));E.stale=true;save()});
+$('snap').addEventListener('change',e=>{E.snap=e.target.checked;save()});
+$('fixes').addEventListener('change',e=>{E.fixes=e.target.checked;if(E.view!=='edit'&&E.res)drawResult()});
+$('stones').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;E.doc.stones[k]=e.target.value;commit();all()});
+$('ground').addEventListener('change',e=>{E.doc.ground=e.target.value;commit();all()});
+$('addStone').addEventListener('click',()=>{const used=Object.keys(E.doc.stones),code='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(c=>!used.includes(c));if(!code)return;const free=Object.keys(MAT).find(m=>!Object.values(E.doc.stones).includes(m))||'crema';E.doc.stones[code]=free;commit();all()});
+
+/* --- check: run the shop rules --- */
+function runCheck(then){$('busy').hidden=false;setTimeout(()=>{try{E.res=compose(toDesign(),E.minW,E.maxP);E.stale=false;report()}catch(err){$('report').innerHTML='<p class="empty">The rules could not finish on this design: '+String(err.message||err)+'</p>';E.res=null}$('busy').hidden=true;then&&then()},30)}
+function report(){const r=E.res,f=r.fixes,fr=r.pieces.filter(p=>p.fragile).length;
+ const rows=[[f.thick,'thin ribbon sections thickened'],[f.tips,'sharp tips or narrow necks rounded'],[f.merged,'ground slivers absorbed into a neighbour'],[f.dropped,'specks too small to cut removed'],[f.seams,'seams added to keep pieces under '+E.maxP+' in'],[fr,fr?'pieces still thinner than the minimum: shown in pink':'pieces fail the thinnest-piece check',fr>0]];
+ $('report').innerHTML=`<div class="figs"><div><b>${r.pieces.length}</b><span>Pieces</span></div><div><b>${new Set(r.pieces.map(p=>p.s)).size}</b><span>Stones used</span></div><div><b>${r.layers}</b><span>Parts after repeats</span></div></div><ul class="rules">${rows.map(([n,t,b])=>`<li class="${b?'r':''}"><b>${n}</b><span>${t}</span></li>`).join('')}</ul>`}
+let filtersFor='';
+function drawResult(){
+ const r=E.res,d=E.doc,vb=viewBox(),u=vb[2]/600;svg.setAttribute('viewBox',vb.join(' '));const codes=Object.keys(d.stones);let h='';
+ if(E.view==='draw'){h+=canvasEl('fill="#fff"')+`<path d="${dOf(r.pieces.flatMap(p=>p.ps))}" fill="#fff" stroke="#1b1d1b" stroke-width="${u*1.4}" fill-rule="evenodd"/>`;
+  r.pieces.forEach(p=>{if(p.area>1.2)h+=`<text x="${p.lp[0].toFixed(2)}" y="${p.lp[1].toFixed(2)}" font-size="${(p.area>6?.62:.42)*R0()/15}" font-family="Archivo,sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1b1d1b">S${codes.indexOf(p.s)+1}</text>`})}
+ else{const by={};r.pieces.forEach(p=>(by[p.s]=by[p.s]||[]).push(...p.ps));
+  h+='<defs>'+Object.keys(by).map((s,i)=>filt(s,MAT[d.stones[s]],i*5+2).replace(/x="-16" y="-16" width="32" height="32"/,`x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}"`)).join('')+'</defs>';
+  h+=canvasEl('fill="#6f6a62"');for(const s in by)h+=`<g filter="url(#f-${s})"><path d="${dOf(by[s])}" fill="${col(s)}" fill-rule="evenodd"/></g>`}
+ if(E.fixes)h+=`<path d="${dOf(r.removed)}" fill="#ff2d6f" fill-opacity=".9" fill-rule="evenodd"/><path d="${dOf(r.absorbed)}" fill="#00c2ff" fill-opacity=".95" fill-rule="evenodd"/>`;
+ const fr=r.pieces.filter(p=>p.fragile).flatMap(p=>p.ps);if(fr.length)h+=`<path d="${dOf(fr)}" fill="#ff2d6f" fill-opacity=".35" stroke="#ff2d6f" stroke-width="${u*3}" fill-rule="evenodd"/>`;
+ svg.innerHTML=h}
+$('check').addEventListener('click',()=>runCheck(()=>{if(E.view==='edit')E.view='stone';views()}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{E.view=b.dataset.v;if(E.view!=='edit'&&(E.stale||!E.res))runCheck(views);else views()}));
+function views(){document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===E.view));if(E.view==='edit'||!E.res)drawEdit();else drawResult()}
+
+/* --- save / load --- */
+function exampleText(){return pretty(toDesign())}
+function pretty(d){return'{\n "request": '+JSON.stringify(d.request||'')+',\n "canvas": '+JSON.stringify(d.canvas)+',\n "ground": '+JSON.stringify(d.ground)+',\n "seams": '+JSON.stringify(d.seams)+',\n "stones": '+JSON.stringify(d.stones)+',\n "parts": [\n'+d.parts.map(p=>'  '+JSON.stringify(p)).join(',\n')+'\n ]\n}'}
+$('export').addEventListener('click',async()=>{const t=exampleText();if(!E.doc.request){$('msg').textContent='Add a description first: a training example needs the words as well as the parts.';$('req').focus();return}
+ try{await navigator.clipboard.writeText(t);$('msg').textContent='Training example copied ('+t.length.toLocaleString()+' characters).'}catch(e){$('io').value=t;$('msg').textContent='Copying was blocked here, so the example is in the box below. Select it and copy.'}});
+$('load').addEventListener('click',()=>{try{const d=JSON.parse($('io').value);if(!d.parts)throw new Error('no parts');E.doc=fromDesign(d);E.sel=-1;cache.clear();E.view='edit';commit();all();$('msg').textContent='Design loaded with '+E.doc.parts.length+' parts.'}catch(e){$('msg').textContent='That text is not a design this editor can read. It needs at least a "parts" list.'}});
+$('tpl').addEventListener('change',e=>{const v=e.target.value;if(!v)return;E.doc=v==='blank'?blank():fromDesign(DESIGNS[+v]);if(v!=='blank')E.defsym=E.doc.parts.some(p=>p.sym.n>1)?'8,1':'1,0';E.sel=-1;cache.clear();E.view='edit';commit();all();e.target.value='';$('msg').textContent=v==='blank'?'Blank canvas ready.':'Loaded '+DESIGNS[+v].name+'. Every part is editable.'});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;const z=e.key.toLowerCase()==='z'&&(e.metaKey||e.ctrlKey);if(z&&e.shiftKey){e.preventDefault();$('redo').click()}else if(z){e.preventDefault();$('undo').click()}else if((e.key==='Delete'||e.key==='Backspace')&&E.sel>=0){e.preventDefault();E.doc.parts.splice(E.sel,1);E.sel=-1;commit();all()}});
+
+function all(){designPanel();partPanel();layersList();views();syncBtns()}
+/* --- start --- */
+try{const s=JSON.parse(localStorage.getItem('inlayEditor')||'null');if(s&&s.doc&&Array.isArray(s.doc.parts)){E.doc=s.doc;['minW','maxP','defsym','snap'].forEach(k=>{if(s[k]!==undefined)E[k]=s[k]});uid=Math.max(1,...E.doc.parts.map(p=>(p.id||0)+1));E.doc.parts.forEach(p=>{if(!p.id)p.id=uid++;if(!p.sym)p.sym={n:1,m:0}})}}catch(e){}
+if(!E.doc){E.doc=fromDesign(DESIGNS[1]);E.defsym='1,0'}
+E.undo=[JSON.stringify(E.doc)];
+all();
+}}
+</script>
+</body></html>

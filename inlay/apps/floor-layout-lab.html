@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shower Tile Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tile setter's shop drawing: exact, calm, practical
+   IDEA: the layout sheet a setter tapes to the wall before the first cut
+   PICTURE: the floor itself, stone by stone, with red cut marks
+   COLOUR and TYPE: white sheet, graphite ink, cut-line red; Archivo throughout
+   LAYOUT: floor large on the left, controls beside it; stacks title, floor, controls on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121413);--ink:light-dark(#1b1d1b,#ebeae6);--mute:light-dark(#62655f,#a3a59f);--line:light-dark(#dcdad4,#2e312f);--panel:light-dark(#f3f2ee,#1b1e1c);--red:light-dark(#cf3b25,#ff6c55);--wall:light-dark(#d9d6cf,#2a2d2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:700;margin:0 0 8px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:19px;font-weight:600;margin:0 0 10px}
+.lede{color:var(--mute);max-width:66ch;margin:0}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.stagebox{position:sticky;top:12px}
+@media(max-width:900px){.stagebox{position:static}}
+.stage{position:relative;aspect-ratio:1;width:100%;perspective:1600px;overflow:hidden;border-radius:6px;background:var(--panel)}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;transition:transform .6s ease;transform-origin:50% 50%}
+.stage.persp svg{transform:rotateX(54deg) rotateZ(-32deg) scale(.7)}
+@media(prefers-reduced-motion:reduce){.stage svg{transition:none}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;min-height:40px;padding:0 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 6px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:14px}
+.figs div{padding:10px 8px 10px 0}
+.figs b{display:block;font-size:clamp(22px,3vw,30px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--mute)}
+.figs .bad b{color:var(--red)}
+@media(max-width:520px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+.ctl section{border-top:1px solid var(--line);padding:14px 0 6px}
+.ctl section:first-child{border-top:2px solid var(--ink)}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 12px}
+label>span.v{float:right;color:var(--ink);font-variant-numeric:tabular-nums}
+select,input[type=number]{display:block;width:100%;font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 10px;margin-top:4px}
+input[type=range]{display:block;width:100%;min-height:36px;accent-color:var(--ink);margin:2px 0 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+button{font:500 15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.sw{display:flex;gap:8px;align-items:center}.sw i{flex:none;width:22px;height:22px;border-radius:4px;border:1px solid var(--line);margin-top:4px}.sw select{flex:1}
+.notes{margin:16px 0 0;padding:0;list-style:none}
+.notes li{padding:9px 0 9px 26px;border-top:1px solid var(--line);position:relative;font-size:15px}
+.notes li::before{content:"";position:absolute;left:4px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.notes li.warn::before{background:var(--red)}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px;margin-top:14px}
+.sheet{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--panel)}
+.sheet h3{font-size:15px;font-weight:600;margin:0 0 2px}.sheet p{margin:0 0 8px;font-size:13px;color:var(--mute)}
+.sheet svg{display:block;width:100%;height:auto;background:var(--bg);border-radius:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600}td.n,th.n{text-align:right}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;height:160px;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px}
+.toast{font-size:14px;color:var(--mute);min-height:20px}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band" style="padding-bottom:12px"><div class="wrap">
+<h1>Shower floor tile lab</h1>
+<p class="lede">A 48 × 48 in shower floor with a 4 in center drain. Pick a field pattern and a waterjet inlay. The layout, cut tiles, order counts and waterjet cut sheets all come from the same exact geometry.</p>
+</div></header>
+
+<main class="band" style="padding-top:8px"><div class="wrap main">
+<div class="stagebox">
+  <div class="stage" id="stage"><svg id="plan" viewBox="-26.5 -26.5 53 53" role="img" aria-label="Tile layout of the shower floor"></svg></div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="View"><button id="vPlan" aria-pressed="true">Plan</button><button id="vPersp" aria-pressed="false">Perspective</button></div>
+    <label class="chk"><input type="checkbox" id="cuts" checked> Mark cuts</label>
+    <label class="chk"><input type="checkbox" id="labels"> Piece numbers</label>
+  </div>
+  <div class="figs" id="figs"></div>
+  <div class="legend" id="legend"></div>
+  <ul class="notes" id="notes"></ul>
+</div>
+
+<div class="ctl">
+<section><h2>Field tile</h2>
+  <label>Pattern<select id="pattern">
+    <option value="grid">Straight grid</option><option value="running">Running bond</option><option value="herringbone">Herringbone</option>
+    <option value="basket">Basketweave</option><option value="hex">Hexagon</option><option value="hopscotch">Hopscotch (two sizes)</option></select></label>
+  <div class="two"><label id="lL">Length<input type="number" id="L" step="0.25" min="0.5" max="24"></label><label id="lS">Width<input type="number" id="S" step="0.25" min="0.5" max="24"></label></div>
+  <div class="two">
+  <label>Layout angle<select id="rot"><option value="0">Square to walls</option><option value="45">45° diagonal</option></select></label>
+  <label>Grout joint<select id="g"><option value="0.0625">1/16 in</option><option value="0.125">1/8 in</option><option value="0.1875">3/16 in</option></select></label></div>
+  <label>Shift left / right <span class="v" id="sxv"></span><input type="range" id="sx" min="-3" max="3" step="0.0625"></label>
+  <label>Shift up / down <span class="v" id="syv"></span><input type="range" id="sy" min="-3" max="3" step="0.0625"></label>
+  <div class="btns"><button id="center">Center on drain</button><button id="balance" class="pri">Auto-balance cuts</button></div>
+  <div class="toast" id="balmsg"></div>
+</section>
+<section><h2>Waterjet inlay</h2>
+  <label>Design<select id="med"><option value="none">None</option><option value="rosette">Rosette (curved pieces)</option><option value="compass">Compass rose</option><option value="quatrefoil">Quatrefoil</option></select></label>
+  <label>Diameter <span class="v" id="Dv"></span><input type="range" id="D" min="12" max="36" step="1"></label>
+  <label>Rotate <span class="v" id="mrotv"></span><input type="range" id="mrot" min="0" max="45" step="1"></label>
+  <div class="two">
+  <label>Inlay joint<select id="gi"><option value="0.015625">1/64 in</option><option value="0.03125">1/32 in</option><option value="0.0625">1/16 in</option></select></label>
+  <label>Waterjet kerf<select id="kerf"><option value="0.03">0.030 in</option><option value="0.035">0.035 in</option><option value="0.04">0.040 in</option></select></label></div>
+</section>
+<section><h2>Materials</h2>
+  <label>Field tile<div class="sw"><i id="sw-field"></i><select id="field" class="mat"></select></div></label>
+  <label>Accent tile<div class="sw"><i id="sw-accent"></i><select id="accent" class="mat"></select></div></label>
+  <label>Accent blend <span class="v" id="accv"></span><input type="range" id="acc" min="0" max="50" step="5"></label>
+  <label>Grout<div class="sw"><i id="sw-grout"></i><select id="grout"></select></div></label>
+  <label>Inlay ground<div class="sw"><i id="sw-mA"></i><select id="mA" class="mat"></select></div></label>
+  <label>Inlay main<div class="sw"><i id="sw-mB"></i><select id="mB" class="mat"></select></div></label>
+  <label>Inlay trim<div class="sw"><i id="sw-mC"></i><select id="mC" class="mat"></select></div></label>
+</section>
+<section><h2>Shop checks</h2>
+  <div class="two">
+  <label>Smallest field cut (in)<input type="number" id="minCut" step="0.125" min="0.25" max="6"></label>
+  <label>Thinnest inlay piece (in)<input type="number" id="minW" step="0.0625" min="0.0625" max="2"></label></div>
+  <label>Largest inlay piece (in)<input type="number" id="maxP" step="1" min="4" max="24"></label>
+  <p class="small">Thin field cuts break or pop loose. Very thin inlay points snap on the cutting table. Large inlay areas get split along the design's own symmetry lines.</p>
+</section>
+</div>
+</div></main>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2 style="font-size:clamp(24px,3vw,32px);line-height:1.1">Waterjet cut sheets</h2>
+<p class="lede" id="sheetlede">Each inlay piece, grouped by stone and rotated to pack tight. Black is the finished piece, red is the cutter path offset by half the kerf.</p>
+<div class="btns" style="margin-top:14px"><button id="copyCut" class="pri">Copy cut file (SVG)</button><button id="copyPlan">Copy layout (SVG)</button></div>
+<div class="toast" id="copymsg"></div>
+<div class="sheets" id="sheets"></div>
+<details><summary>Inlay piece list</summary><div id="ptable"></div></details>
+<details id="fallback" hidden><summary>Copied text</summary><textarea id="fbtext" readonly></textarea></details>
+<p class="small" style="margin-top:18px">Prototype: stone colors and veining are simulated, and measurements assume a perfectly square 48 × 48 in floor. Check the real floor and slope before cutting.</p>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!window.ClipperLib){$('notes').innerHTML='<li class="warn">The geometry library did not load. Reload the page to try again.</li>';}
+else{
+const CL=ClipperLib,SC=1000,HALF=24,RD=2.125;
+const MAT={
+ carrara:{n:'Carrara marble',c:'#e4e4e0',v:'#868d95',o:.55,f:.07},
+ calacatta:{n:'Calacatta gold',c:'#f4f0e7',v:'#a5895a',o:.6,f:.05},
+ thassos:{n:'Thassos white',c:'#fafaf7',v:'#c9ccce',o:.4,f:.08},
+ nero:{n:'Nero Marquina',c:'#1e1e20',v:'#e6e6e6',o:.5,f:.06},
+ emperador:{n:'Emperador dark',c:'#5c3f2e',v:'#c7a585',o:.5,f:.08},
+ verde:{n:'Verde Alpi',c:'#2b4a3a',v:'#a3c7b1',o:.5,f:.07},
+ celeste:{n:'Celeste glazed porcelain',c:'#6c9ab4',v:'#eaf3f7',o:.2,f:.9,sp:1},
+ terracotta:{n:'Terracotta',c:'#b25d3a',v:'#77361d',o:.3,f:.8,sp:1},
+ charcoal:{n:'Charcoal porcelain',c:'#45474a',v:'#85888b',o:.3,f:.9,sp:1},
+ sage:{n:'Sage glaze',c:'#9bb097',v:'#e7efe4',o:.22,f:.9,sp:1}};
+const GROUT={white:{n:'Bright white',c:'#efede7'},warm:{n:'Warm gray',c:'#b3ada2'},charcoal:{n:'Charcoal',c:'#4b4c4a'}};
+const PRE={grid:[2,2],running:[4,2],herringbone:[3,1],basket:[2,1],hex:[2,2],hopscotch:[4,2]};
+const LBL={grid:['Tile width (in)','Tile height (in)'],running:['Tile length (in)','Tile height (in)'],herringbone:['Tile length (in)','Tile width (in)'],basket:['Strip length (in)','Strip width (in)'],hex:['Across flats (in)',''],hopscotch:['Large square (in)','Small square (in)']};
+const SPLIT={rosette:{ns:[6,12,24],off:30},compass:{ns:[8,16,32],off:0},quatrefoil:{ns:[4,8,16,32],off:0}};
+const s={pattern:'hex',L:2,S:2,rot:0,g:.125,sx:0,sy:0,field:'carrara',accent:'nero',acc:0,grout:'warm',med:'rosette',D:24,mrot:0,gi:.03125,kerf:.035,mA:'nero',mB:'calacatta',mC:'verde',minCut:.75,minW:.25,maxP:10,view:'plan',cuts:true,labels:false};
+try{const o=JSON.parse(localStorage.getItem('tilelab')||'{}');for(const k in o)if(k in s&&typeof o[k]===typeof s[k]&&(typeof o[k]!=='number'||isFinite(o[k])))s[k]=o[k]}catch(e){}
+
+/* ---------- geometry helpers (Clipper works in integer thousandths of an inch) ---------- */
+const P=pts=>{const p=pts.map(([x,y])=>({X:Math.round(x*SC),Y:Math.round(y*SC)}));if(!CL.Clipper.Orientation(p))p.reverse();return p};
+const circ=(cx,cy,r,st=.12)=>{const n=Math.max(40,Math.ceil(2*Math.PI*r/st)),a=[];for(let i=0;i<n;i++){const t=2*Math.PI*i/n;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}return a};
+const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+const PFT=CL.PolyFillType.pftNonZero;
+function op(type,subj,clip,tree){const c=new CL.Clipper();c.AddPaths(subj,CL.PolyType.ptSubject,true);if(clip&&clip.length)c.AddPaths(clip,CL.PolyType.ptClip,true);const out=tree?new CL.PolyTree():new CL.Paths();c.Execute(type,out,PFT,PFT);return tree?CL.JS.PolyTreeToExPolygons(out):out}
+const inter=(a,b,t)=>op(CL.ClipType.ctIntersection,a,b,t),diff=(a,b,t)=>op(CL.ClipType.ctDifference,a,b,t),uni=(a,t)=>op(CL.ClipType.ctUnion,a,[],t);
+function offs(paths,d,tree){const co=new CL.ClipperOffset(2,8);co.AddPaths(paths,CL.JoinType.jtMiter,CL.EndType.etClosedPolygon);const out=tree?new CL.PolyTree():new CL.Paths();co.Execute(out,d*SC);return tree?CL.JS.PolyTreeToExPolygons(out):out}
+const exP=e=>[e.outer,...e.holes];
+const areaP=ps=>ps.reduce((a,p)=>a+CL.Clipper.Area(p),0)/(SC*SC);
+const areaE=e=>Math.abs(CL.Clipper.Area(e.outer))/(SC*SC)-e.holes.reduce((a,h)=>a+Math.abs(CL.Clipper.Area(h)),0)/(SC*SC);
+function bb(ps){let a=1e18,b=1e18,c=-1e18,d=-1e18;for(const p of ps)for(const q of p){if(q.X<a)a=q.X;if(q.Y<b)b=q.Y;if(q.X>c)c=q.X;if(q.Y>d)d=q.Y}return[a/SC,b/SC,c/SC,d/SC]}
+const dOf=ps=>ps.map(p=>'M'+p.map(q=>(q.X/SC).toFixed(3)+' '+(q.Y/SC).toFixed(3)).join('L')+'Z').join('');
+const thin=(ps,w)=>offs(ps,-w/2).length===0;
+function inside(ps){let lo=0,hi=8,best=null;for(let i=0;i<8;i++){const m=(lo+hi)/2,o=offs(ps,-m);if(o.length){best=o[0];lo=m}else hi=m}const p=best||ps[0];let x=0,y=0;for(const q of p){x+=q.X;y+=q.Y}return[x/p.length/SC,y/p.length/SC]}
+function rnd(i,j,k){let h=(i*73856093)^(j*19349663)^(k*83492791);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+const frac=x=>{const n=Math.round(Math.abs(x)*16),w=Math.floor(n/16),f=n%16;let t='';if(f){let a=f,b=16;while(a%2===0){a/=2;b/=2}t=a+'/'+b}return(x<0&&n?'−':'')+(w&&t?w+' '+t:w?String(w):t||'0')+' in'};
+
+/* ---------- field patterns as a lattice + motif of cells (cell = tile + one grout joint) ---------- */
+function patternDef(){
+ const g=s.g,L=s.L,S=s.S;
+ switch(s.pattern){
+  case'grid':{const W=L+g,H=S+g;return{u:[W,0],v:[0,H],m:[{p:rect(-W/2,-H/2,W,H)}]}}
+  case'running':{const W=L+g,H=S+g;return{u:[W,0],v:[W/2,H],m:[{p:rect(-W/2,-H/2,W,H)}]}}
+  case'herringbone':{const l=Math.max(L,S)+g,w=Math.min(L,S)+g;return{u:[w,w],v:[l,-l],m:[{p:rect(-l/2,-w/2,l,w)},{p:rect(l/2,w/2-l,w,l)}]}}
+  case'basket':{const B=L+g,k=Math.max(2,Math.round((L+g)/(S+g))),st=B/k,m=[];for(let t=0;t<k;t++){m.push({p:rect(-B/2,-B/2+t*st,B,st)});m.push({p:rect(B/2+t*st,-B/2,st,B)})}return{u:[B,B],v:[B,-B],m,k,adj:st-g}}
+  case'hex':{const F=L+g,r=F/Math.sqrt(3),p=[];for(let i=0;i<6;i++)p.push([r*Math.cos(i*Math.PI/3),r*Math.sin(i*Math.PI/3)]);return{u:[1.5*r,F/2],v:[0,F],m:[{p}]}}
+  case'hopscotch':{const A=Math.max(L,S)+g,b=Math.min(L,S)+g;return{u:[A,b],v:[-b,A],m:[{p:rect(-A/2,-A/2,A,A)},{p:rect(A/2-b,A/2,b,b),acc:1}]}}
+ }}
+function cells(def,sx,sy){
+ const{u,v,m}=def,det=Math.abs(u[0]*v[1]-u[1]*v[0]),alt=det/Math.max(Math.hypot(...u),Math.hypot(...v));
+ const Rc=HALF*Math.SQRT2+Math.hypot(...u)+Math.hypot(...v),N=Math.ceil(Rc/alt)+2,a=s.rot*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),out=[];
+ for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const tx=i*u[0]+j*v[0],ty=i*u[1]+j*v[1];if(Math.hypot(tx,ty)>Rc)continue;
+  m.forEach((c,k)=>{const pts=c.p.map(([x,y])=>{x+=tx;y+=ty;return[x*ca-y*sa+sx,x*sa+y*ca+sy]});
+   const mx=pts.reduce((q,p)=>q+p[0],0)/pts.length,my=pts.reduce((q,p)=>q+p[1],0)/pts.length;
+   if(Math.abs(mx)>HALF+4||Math.abs(my)>HALF+4)return;
+   out.push({pts,acc:c.acc?1:(rnd(i,j,k)<s.acc/100?1:0)})})}
+ return out}
+
+function computeField(sx,sy,lite){
+ const g=s.g,def=patternDef(),inner=[P(rect(-HALF+g,-HALF+g,2*(HALF-g),2*(HALF-g)))];
+ const holeR=s.med!=='none'?s.D/2+g:RD+.0625,hole=[P(circ(0,0,holeR,lite?.5:.12))],region=diff(inner,hole);
+ const lim=HALF-g,pieces=[],used={};let full=0,cut=0,sliv=0,small=0;
+ const S2=Math.min(s.L,s.S)/2;
+ for(const c of cells(def,sx,sy)){
+  if(lite){let a=1e9,b=1e9,e=-1e9,d=-1e9;for(const[x,y]of c.pts){a=Math.min(a,x);b=Math.min(b,y);e=Math.max(e,x);d=Math.max(d,y)}
+   if(a>=-lim&&b>=-lim&&e<=lim&&d<=lim&&Math.hypot(Math.max(a,-e,0),Math.max(b,-d,0))>holeR){full++;continue}}
+  const tile=offs([P(c.pts)],-g/2);if(!tile.length)continue;
+  const[x0,y0,x1,y1]=bb(tile),dx=Math.max(x0,-x1,0),dy=Math.max(y0,-y1,0);
+  let ex;const mat=c.acc?s.accent:s.field;
+  if(x0>=-lim&&y0>=-lim&&x1<=lim&&y1<=lim&&Math.hypot(dx,dy)>holeR){ex=[{outer:tile[0],holes:[]}];full++;if(!lite)pieces.push({ps:exP(ex[0]),mat,kind:'full'});used[mat]=(used[mat]||0)+1;continue}
+  ex=inter(tile,region,true).filter(e=>areaE(e)>.004);if(!ex.length)continue;
+  used[mat]=(used[mat]||0)+1;
+  const ta=areaP(tile),tot=ex.reduce((q,e)=>q+areaE(e),0);
+  if(ex.length===1&&tot>=ta*.995){full++;if(!lite)pieces.push({ps:exP(ex[0]),mat,kind:'full'});continue}
+  for(const e of ex){const ps=exP(e);cut++;let kind='cut';
+   if(thin(ps,s.minCut)){kind='sliver';sliv++}else if(thin(ps,S2))small++;
+   if(!lite)pieces.push({ps,mat,kind})}}
+ return{pieces,full,cut,sliv,small,used,def,area:areaP(region)/144}}
+
+/* ---------- inlay designs: ordered layers, later layers sit on top (painter) ---------- */
+function design(){
+ const R=s.D/2,a0=s.mrot*Math.PI/180,rot=pts=>pts.map(([x,y])=>[x*Math.cos(a0)-y*Math.sin(a0),x*Math.sin(a0)+y*Math.cos(a0)]);
+ const Q=pts=>P(rot(pts)),C=(x,y,r)=>Q(circ(x,y,r)),pol=(r,t)=>[r*Math.cos(t),r*Math.sin(t)],rc=Math.max(.12*R,RD+.6);
+ const ring=w=>diff([C(0,0,R)],[C(0,0,w*R)]),L=[];
+ const lay=(ps,m)=>L.push({ps:uni(ps),m});
+ lay([C(0,0,R)],'A');
+ if(s.med==='rosette'){
+  const sc=[];for(let i=0;i<24;i++){const[x,y]=pol(.9*R,i*Math.PI/12+Math.PI/24);sc.push(C(x,y,.035*R))}
+  lay([...ring(.9),...sc],'C');
+  const petals=(tip,off)=>{const r=tip/Math.sqrt(3),o=[];for(let i=0;i<6;i++){const[a,b]=pol(r,off+i*Math.PI/3),[c,d]=pol(r,off+(i+1)*Math.PI/3);o.push(...inter([C(a,b,r)],[C(c,d,r)]))}return o};
+  lay(petals(.86*R,0),'B');
+  const dots=[];for(let i=0;i<6;i++){const[x,y]=pol(.74*R,i*Math.PI/3);dots.push(C(x,y,.055*R))}
+  lay([...petals(.5*R,-Math.PI/6),...dots],'C');
+  lay([C(0,0,rc)],'A');
+ }else if(s.med==='compass'){
+  lay(ring(.9),'C');
+  const pts=(n,off,tip,half,base,side)=>{const o=[];for(let i=0;i<n;i++){const t=off+i*2*Math.PI/n;o.push(Q([[0,0],pol(tip,t),pol(base,t+side*half)]))}return o};
+  [[8,Math.PI/8,.44*R,Math.PI/8],[4,Math.PI/4,.64*R,Math.PI/8],[4,0,.86*R,Math.PI/4]].forEach(([n,off,tip,half])=>{lay(pts(n,off,tip,half,.19*R,-1),'C');lay(pts(n,off,tip,half,.19*R,1),'B')});
+  lay([C(0,0,rc)],'B');
+ }else{
+  lay(ring(.9),'C');
+  const dia=k=>Q([[k*R,0],[0,k*R],[-k*R,0],[0,-k*R]]);
+  lay([dia(.88)],'B');lay([dia(.74)],'A');
+  const q=.27*R,qf=[C(q,0,.25*R),C(-q,0,.25*R),C(0,q,.25*R),C(0,-q,.25*R),Q(rect(-q,-q,2*q,2*q))];
+  for(let i=0;i<4;i++){const[x,y]=pol(.78*R,Math.PI/4+i*Math.PI/2);qf.push(C(x,y,.07*R))}
+  lay(qf,'C');lay([C(0,0,rc)],'A');
+ }
+ return L}
+
+function computeInlay(){
+ if(s.med==='none')return[];
+ const R=s.D/2,disk=[P(circ(0,0,R))],L=design(),raw=[];let cov=[];
+ for(let k=L.length-1;k>=0;k--){const sh=inter(L[k].ps,disk);diff(sh,cov,true).forEach(e=>raw.push({ps:exP(e),m:L[k].m}));cov=uni([...cov,...sh])}
+ const sp=SPLIT[s.med],big=ps=>{const[a,b,c,d]=bb(ps);return Math.max(c-a,d-b)>s.maxP};
+ const wedge=(n,i)=>{const t0=(sp.off+s.mrot)*Math.PI/180+i*2*Math.PI/n,t1=t0+2*Math.PI/n,r=R*3;return P([[0,0],[r*Math.cos(t0),r*Math.sin(t0)],[r*Math.cos((t0+t1)/2),r*Math.sin((t0+t1)/2)],[r*Math.cos(t1),r*Math.sin(t1)]])};
+ const split=[];
+ for(const p of raw){if(!big(p.ps)){split.push(p);continue}let best=null;
+  for(const n of sp.ns){const parts=[];for(let i=0;i<n;i++)inter(p.ps,[wedge(n,i)],true).forEach(e=>parts.push(exP(e)));best=parts;if(!parts.some(big))break}
+  best.forEach(ps=>split.push({ps,m:p.m}))}
+ const drain=[P(circ(0,0,RD+.0625))],out=[];
+ for(const p of split){offs(p.ps,-s.gi/2,true).forEach(e=>{diff(exP(e),drain,true).forEach(f=>{const ps=exP(f),a=areaE(f);if(a<.01)return;out.push({ps,m:p.m,mat:s['m'+p.m],area:a,fragile:thin(ps,s.minW)})})})}
+ out.forEach(p=>{p.lp=inside(p.ps);p.r=Math.hypot(...p.lp);p.t=(Math.atan2(p.lp[1],p.lp[0])+2*Math.PI)%(2*Math.PI)});
+ out.sort((a,b)=>Math.round(a.r)-Math.round(b.r)||a.t-b.t);
+ out.forEach((p,i)=>p.id='P'+String(i+1).padStart(2,'0'));
+ return out}
+
+/* ---------- nesting for the waterjet cut sheets ---------- */
+function rotPs(ps,t){const c=Math.cos(t),n=Math.sin(t);return ps.map(p=>p.map(q=>({X:Math.round(q.X*c-q.Y*n),Y:Math.round(q.X*n+q.Y*c)})))}
+function nest(pieces){
+ const W=24,gap=.25,groups={};
+ for(const p of pieces){(groups[p.mat]=groups[p.mat]||[]).push(p)}
+ return Object.entries(groups).map(([mat,list])=>{
+  const items=list.map(p=>{const tool=offs(p.ps,s.kerf/2);let best=null;
+   for(let d=0;d<180;d+=15){const t=d*Math.PI/180,tp=rotPs(tool,t),b=bb(tp),w=b[2]-b[0],h=b[3]-b[1];if(w>W)continue;if(!best||w*h<best.w*best.h-1e-6)best={t,b,w,h}}
+   if(!best){const b=bb(tool);best={t:0,b,w:b[2]-b[0],h:b[3]-b[1]}}
+   return{p,tool,...best}}).sort((a,b)=>b.h-a.h);
+  let x=gap,y=gap,rowH=0;
+  for(const it of items){if(x+it.w+gap>W&&x>gap){x=gap;y+=rowH+gap;rowH=0}it.x=x-it.b[0];it.y=y-it.b[1];x+=it.w+gap;rowH=Math.max(rowH,it.h)}
+  return{mat,items,W,H:y+rowH+gap,area:list.reduce((q,p)=>q+p.area,0)}})}
+const moved=(ps,t,dx,dy)=>rotPs(ps,t).map(p=>p.map(q=>({X:q.X+dx*SC,Y:q.Y+dy*SC})));
+
+/* ---------- drawing ---------- */
+function filt(id,m,seed){const band=m.sp?'0 0 0 0 0 0 0 0 .9 0':'0 0 0 0 0 0 0 0 0 0 .95 0 0 0 0 0 0 0 0 0 0';
+ return`<filter id="f-${id}" filterUnits="userSpaceOnUse" x="-27" y="-27" width="54" height="54" color-interpolation-filters="sRGB"><feTurbulence type="${m.sp?'turbulence':'fractalNoise'}" baseFrequency="${(m.sp?m.f:m.f*2.2).toFixed(3)} ${(m.sp?m.f*1.6:m.f*1.5).toFixed(3)}" numOctaves="${m.sp?2:4}" seed="${seed}" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0"/><feComponentTransfer result="b"><feFuncA type="table" tableValues="${band}"/></feComponentTransfer><feFlood flood-color="${m.v}" flood-opacity="${m.o}"/><feComposite in2="b" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="vm"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="vm"/></feMerge></filter>`}
+let last=null;
+function drawPlan(F,I){
+ const mats={};F.pieces.forEach(p=>{(mats[p.mat]=mats[p.mat]||[]).push(p.ps)});
+ const imats={};I.forEach(p=>{(imats[p.mat]=imats[p.mat]||[]).push(p.ps)});
+ const all=[...new Set([...Object.keys(mats),...Object.keys(imats)])];
+ let defs=all.map((m,i)=>filt(m,MAT[m],i*7+3)).join('');
+ defs+=`<radialGradient id="steel"><stop offset="0" stop-color="#d9dcdf"/><stop offset=".8" stop-color="#9aa0a6"/><stop offset="1" stop-color="#6d7379"/></radialGradient><linearGradient id="light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>`;
+ let h=`<defs>${defs}</defs><rect x="-26.5" y="-26.5" width="53" height="53" fill="var(--wall)"/><rect x="-24" y="-24" width="48" height="48" fill="${GROUT[s.grout].c}"/>`;
+ for(const m in mats)h+=`<g filter="url(#f-${m})"><path d="${dOf(mats[m].flat())}" fill="${MAT[m].c}" fill-rule="evenodd"/></g>`;
+ for(const m in imats)h+=`<g filter="url(#f-${m})"><path d="${dOf(imats[m].flat())}" fill="${MAT[m].c}" fill-rule="evenodd"/></g>`;
+ h+=`<rect x="-24" y="-24" width="48" height="48" fill="url(#light)" pointer-events="none"/>`;
+ h+=`<circle r="${RD}" fill="url(#steel)" stroke="#5b6066" stroke-width=".06"/>`;
+ for(const[rr,n]of[[.55,6],[1.1,12],[1.65,18]])for(let i=0;i<n;i++){const t=2*Math.PI*i/n;h+=`<circle cx="${(rr*Math.cos(t)).toFixed(3)}" cy="${(rr*Math.sin(t)).toFixed(3)}" r=".16" fill="#4a4f55"/>`}
+ if(s.cuts){const cut=F.pieces.filter(p=>p.kind!=='full').flatMap(p=>p.ps),sl=F.pieces.filter(p=>p.kind==='sliver').flatMap(p=>p.ps),fr=I.filter(p=>p.fragile).flatMap(p=>p.ps);
+  if(cut.length)h+=`<path d="${dOf(cut)}" fill="none" stroke="var(--red)" stroke-width=".09" fill-rule="evenodd"/>`;
+  if(sl.length)h+=`<path d="${dOf(sl)}" fill="var(--red)" fill-opacity=".75" fill-rule="evenodd"/>`;
+  if(fr.length)h+=`<path d="${dOf(fr)}" fill="var(--red)" fill-opacity=".75" stroke="var(--red)" stroke-width=".08" fill-rule="evenodd"/>`}
+ if(s.labels)I.forEach(p=>{const dark=['nero','emperador','verde','charcoal'].includes(p.mat);h+=`<text x="${p.lp[0].toFixed(2)}" y="${p.lp[1].toFixed(2)}" font-size=".62" font-family="Archivo,sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${dark?'#fff':'#1b1d1b'}">${p.id.slice(1)}</text>`});
+ h+=`<text x="0" y="-25.1" font-size="1.05" text-anchor="middle" fill="var(--mute)" font-family="Archivo,sans-serif">48 in</text><text x="-25.1" y="0" font-size="1.05" text-anchor="middle" fill="var(--mute)" font-family="Archivo,sans-serif" transform="rotate(-90 -25.1 0)">48 in</text>`;
+ $('plan').innerHTML=h}
+
+function drawSheets(I){
+ const sh=nest(I);last.sheets=sh;
+ if(!I.length){$('sheets').innerHTML='<p class="small">Choose an inlay design to see its cut sheets.</p>';$('ptable').innerHTML='';return}
+ $('sheets').innerHTML=sh.map(g=>{let b='';
+  for(const it of g.items){const part=moved(it.p.ps,it.t,it.x,it.y),tool=moved(it.tool,it.t,it.x,it.y),[x0,y0,x1,y1]=bb(part);
+   b+=`<path d="${dOf(part)}" fill="${MAT[g.mat].c}" fill-rule="evenodd" stroke="#1b1d1b" stroke-width=".035"/><path d="${dOf(tool)}" fill="none" stroke="#cf3b25" stroke-width=".03" stroke-dasharray=".2 .12"/>`;
+   const lp=inside(part),dark=['nero','emperador','verde','charcoal'].includes(g.mat);if(x1-x0>.9&&y1-y0>.6)b+=`<text x="${lp[0].toFixed(2)}" y="${lp[1].toFixed(2)}" font-size=".55" text-anchor="middle" dominant-baseline="central" font-family="Archivo,sans-serif" font-weight="600" fill="${dark?'#fff':'#1b1d1b'}">${it.p.id.slice(1)}</text>`}
+  return`<div class="sheet"><h3>${MAT[g.mat].n}</h3><p>${g.items.length} pieces · ${(g.area).toFixed(0)} sq in of stone · uses ${g.W} × ${g.H.toFixed(1)} in of slab</p><svg viewBox="0 0 ${g.W} ${g.H.toFixed(2)}" role="img" aria-label="Cut sheet for ${MAT[g.mat].n}"><rect width="${g.W}" height="${g.H.toFixed(2)}" fill="none" stroke="var(--line)" stroke-width=".06"/>${b}</svg></div>`}).join('');
+ $('ptable').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Piece</th><th>Stone</th><th class="n">Size (in)</th><th class="n">Area (sq in)</th><th>Check</th></tr></thead><tbody>${I.map(p=>{const[a,b,c,d]=bb(p.ps);return`<tr><td>${p.id}</td><td>${MAT[p.mat].n}</td><td class="n">${(c-a).toFixed(2)} × ${(d-b).toFixed(2)}</td><td class="n">${p.area.toFixed(1)}</td><td>${p.fragile?'Too thin to cut safely':'OK'}</td></tr>`}).join('')}</tbody></table></div>`}
+
+function report(F,I){
+ const fr=I.filter(p=>p.fragile).length,over=(s.pattern==='herringbone'||s.rot==45)?1.15:1.1;
+ const order=Object.entries(F.used).map(([m,n])=>({m,n,o:Math.ceil(n*over)}));
+ $('figs').innerHTML=[[F.full,'Full tiles'],[F.cut,'Cut pieces'],[F.sliv,'Slivers',F.sliv>0],[I.length,'Inlay pieces'],[order.reduce((q,o)=>q+o.o,0),'Tiles to order']].map(([v,l,bad])=>`<div class="${bad?'bad':''}"><b>${v}</b><span>${l}</span></div>`).join('');
+ const lg=[];order.forEach(o=>lg.push(`<span><i style="background:${MAT[o.m].c}"></i>${MAT[o.m].n}: ${o.n} used, order ${o.o}</span>`));
+ [...new Set(I.map(p=>p.mat))].forEach(m=>{if(!F.used[m])lg.push(`<span><i style="background:${MAT[m].c}"></i>${MAT[m].n} (inlay)</span>`)});
+ if(s.cuts)lg.push(`<span><i style="background:transparent;border:2px solid var(--red)"></i>Cut tile</span><span><i style="background:var(--red)"></i>Too thin</span>`);
+ $('legend').innerHTML=lg.join('');
+ const n=[];
+ n.push(F.sliv?`<li class="warn">${F.sliv} field cut${F.sliv>1?'s are':' is'} thinner than ${frac(s.minCut)}. Try Auto-balance cuts, or shift the pattern by hand.</li>`:`<li>No field cut is thinner than ${frac(s.minCut)}.</li>`);
+ if(s.med!=='none')n.push(fr?`<li class="warn">${fr} inlay piece${fr>1?'s are':' is'} thinner than ${frac(s.minW)} somewhere and may snap during cutting. Rotate the design, change its size or raise the inlay joint.</li>`:`<li>All ${I.length} inlay pieces are at least ${frac(s.minW)} across at their thinnest.</li>`);
+ if(Math.max(s.L,s.S)>4)n.push(`<li class="warn">Tiles over about 4 in are hard to bed flat on a four-way slope to a center drain. A mosaic size or a linear drain suits larger tiles.</li>`);
+ if(F.def.adj!==undefined&&Math.abs(F.def.adj-s.S)>.01)n.push(`<li>Basketweave needs ${F.def.k} strips per block, so each strip is ${F.def.adj.toFixed(3)} in wide instead of ${s.S} in.</li>`);
+ n.push(`<li>Order counts add ${Math.round((over-1)*100)}% for breakage and waste. Field coverage is ${F.area.toFixed(1)} sq ft.</li>`);
+ $('notes').innerHTML=n.join('')}
+
+function render(){
+ const F=computeField(s.sx,s.sy,false),I=computeInlay();last={F,I};
+ drawPlan(F,I);report(F,I);drawSheets(I);
+ try{localStorage.setItem('tilelab',JSON.stringify(s))}catch(e){}}
+
+/* ---------- controls ---------- */
+const matOpts=Object.entries(MAT).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('');
+document.querySelectorAll('select.mat').forEach(e=>e.innerHTML=matOpts);
+$('grout').innerHTML=Object.entries(GROUT).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('');
+const NUM=['L','S','rot','g','sx','sy','acc','D','mrot','gi','kerf','minCut','minW','maxP'],SEL=['pattern','field','accent','grout','med','mA','mB','mC'];
+function sync(){
+ for(const k of NUM)$(k).value=s[k];for(const k of SEL)$(k).value=s[k];
+ const lb=LBL[s.pattern];$('lL').firstChild.textContent=lb[0];$('lS').firstChild.textContent=lb[1];$('lS').style.visibility=lb[1]?'visible':'hidden';
+ $('sxv').textContent=frac(s.sx);$('syv').textContent=frac(s.sy);$('Dv').textContent=s.D+' in';$('mrotv').textContent=s.mrot+'°';$('accv').textContent=s.acc+'%';
+ for(const k of['field','accent','mA','mB','mC'])$('sw-'+k).style.background=MAT[s[k]].c;$('sw-grout').style.background=GROUT[s.grout].c;
+ const off=s.med==='none';for(const k of['D','mrot','gi','kerf'])$(k).disabled=off;
+ $('cuts').checked=s.cuts;$('labels').checked=s.labels;$('stage').classList.toggle('persp',s.view==='persp');
+ $('vPlan').setAttribute('aria-pressed',s.view==='plan');$('vPersp').setAttribute('aria-pressed',s.view==='persp')}
+let raf=0;const later=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{sync();render()})};
+for(const k of NUM)$(k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(!isFinite(v))return;const mn=parseFloat(e.target.min),mx=parseFloat(e.target.max);s[k]=isFinite(mn)?Math.min(mx,Math.max(mn,v)):v;later()});
+for(const k of SEL)$(k).addEventListener('change',e=>{s[k]=e.target.value;if(k==='pattern'){[s.L,s.S]=PRE[s.pattern];s.sx=s.sy=0}later()});
+$('cuts').addEventListener('change',e=>{s.cuts=e.target.checked;later()});
+$('labels').addEventListener('change',e=>{s.labels=e.target.checked;later()});
+$('vPlan').addEventListener('click',()=>{s.view='plan';sync()});
+$('vPersp').addEventListener('click',()=>{s.view='persp';sync()});
+$('center').addEventListener('click',()=>{s.sx=s.sy=0;$('balmsg').textContent='';later()});
+$('balance').addEventListener('click',()=>{
+ const b=$('balance');if(b.disabled)return;b.disabled=true;
+ const def=patternDef(),span=Math.min(3,Math.max(Math.hypot(...def.u),Math.hypot(...def.v))/2),n=7,cand=[];
+ const q=v=>Math.round(v*16)/16;for(let i=0;i<n;i++)for(let j=0;j<n;j++)cand.push([q(-span+2*span*i/(n-1)),q(-span+2*span*j/(n-1))]);
+ cand.unshift([s.sx,s.sy]);let best=null,idx=0;
+ const score=r=>r.sliv*1000+r.small*10+r.cut;
+ const step=()=>{const t0=performance.now();
+  while(idx<cand.length&&performance.now()-t0<40){const[x,y]=cand[idx++],r=computeField(x,y,true),sc=score(r)+(Math.abs(x)+Math.abs(y))*.01;if(!best||sc<best.sc)best={x,y,sc,r}}
+  $('balmsg').textContent=`Testing layouts… ${Math.round(idx/cand.length*100)}%`;
+  if(idx<cand.length)setTimeout(step,0);
+  else{s.sx=best.x;s.sy=best.y;b.disabled=false;
+   $('balmsg').textContent=`Tested ${cand.length} positions. Best: ${best.r.sliv} sliver${best.r.sliv===1?'':'s'}, ${best.r.small} cut${best.r.small===1?'':'s'} under half a tile.`;later()}};
+ step()});
+async function copy(text,what){
+ try{await navigator.clipboard.writeText(text);$('copymsg').textContent=what+' copied. Paste it into a .svg file to open it in CAD or nesting software.';$('fallback').hidden=true}
+ catch(e){$('fbtext').value=text;$('fallback').hidden=false;$('fallback').open=true;$('copymsg').textContent='Copying was blocked here, so the text is below. Select it and copy.'}}
+$('copyPlan').addEventListener('click',()=>{const svg=$('plan').outerHTML.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="53in" height="53in"').replace(/var\(--wall\)/g,'#d9d6cf').replace(/var\(--red\)/g,'#cf3b25').replace(/var\(--mute\)/g,'#62655f');copy(svg,'Layout')});
+$('copyCut').addEventListener('click',()=>{
+ const sh=last&&last.sheets;if(!sh||!sh.length){$('copymsg').textContent='There is no inlay to cut. Choose a design first.';return}
+ let y=0,b='';
+ for(const g of sh){b+=`<g id="${g.mat}"><text x="0.25" y="${(y+.6).toFixed(2)}" font-size=".5" font-family="sans-serif">${MAT[g.mat].n}</text>`;const oy=y+1;
+  for(const it of g.items){b+=`<path id="${it.p.id}-part" d="${dOf(moved(it.p.ps,it.t,it.x,it.y+oy))}" fill="none" stroke="#000" stroke-width=".01"/><path id="${it.p.id}-tool" d="${dOf(moved(it.tool,it.t,it.x,it.y+oy))}" fill="none" stroke="#f00" stroke-width=".01"/>`}
+  b+='</g>';y=oy+g.H+.5}
+ copy(`<svg xmlns="http://www.w3.org/2000/svg" width="24in" height="${y.toFixed(2)}in" viewBox="0 0 24 ${y.toFixed(2)}"><!-- units: inches. black = finished part, red = cutter path offset ${s.kerf/2} in --> ${b}</svg>`,'Cut file')});
+sync();render();
+}}
+</script>
+</body></html>

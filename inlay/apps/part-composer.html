@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tile Part Composer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a stone workshop's design desk: crafted, exact, quietly proud of the work
+   IDEA: the inlay panel on the bench, with its shop drawing pinned beside it
+   PICTURE: the finished stone panel, large, with a switch to its drawing and its raw intent
+   COLOUR and TYPE: white sheet, graphite ink, cut-line red; the stones carry the colour; Archivo
+   LAYOUT: panel left and large, request + rule report right; source and cut sheets below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121413);--ink:light-dark(#1b1d1b,#ebeae6);--mute:light-dark(#62655f,#a3a59f);--line:light-dark(#dcdad4,#2e312f);--panel:light-dark(#f3f2ee,#1b1e1c);--red:light-dark(#cf3b25,#ff6c55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:700;margin:0 0 8px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:600;margin:0 0 10px}
+h3{font-size:17px;font-weight:600;margin:0 0 6px}
+.lede{color:var(--mute);max-width:68ch;margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;aspect-ratio:1;width:100%;border-radius:6px;background:var(--panel);overflow:hidden}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.busy[hidden]{display:none}.busy{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;min-height:40px;padding:0 13px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 6px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+button{font:500 15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.req{border-top:2px solid var(--ink);padding-top:12px}
+.req q{display:block;font-size:clamp(19px,2.2vw,23px);line-height:1.3;font-weight:500;quotes:"“" "”";margin:2px 0 10px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0}
+.figs div{padding:10px 8px 10px 0}
+.figs b{display:block;font-size:clamp(22px,2.8vw,28px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--mute)}
+.rules{list-style:none;margin:0;padding:0}
+.rules li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rules b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.rules .r b{color:var(--red)}
+.stones{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:12px}
+.stones i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 0}
+label span{float:right;color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{display:block;width:100%;min-height:36px;accent-color:var(--ink)}
+pre{overflow:auto;max-height:420px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;font:12.5px/1.45 ui-monospace,Menlo,monospace;margin:10px 0 0}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;margin-top:14px}
+.sheet{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--bg)}
+.sheet p{margin:0 0 8px;font-size:13px;color:var(--mute)}
+.sheet svg{display:block;width:100%;height:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.vocab{list-style:none;padding:0;margin:0}.vocab li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.vocab code{font-weight:600;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.small{font-size:13px;color:var(--mute)}
+.toast{font-size:14px;color:var(--mute);min-height:20px;margin-top:6px}
+textarea{width:100%;height:140px;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px;margin-top:8px}
+</style></head><body>
+
+<header class="band" style="padding-bottom:10px"><div class="wrap">
+<h1>Tile part composer</h1>
+<p class="lede">A test of designing in tile parts instead of pixels. Each design below is a short description written in a vocabulary of cuttable parts: ribbons, scrolls, leaves, flowers, organic shapes. Claude composed them here, standing in for a trained model. The same rule engine turns any of them into joints, seams and cut sheets.</p>
+<div class="tabs" id="tabs"></div>
+</div></header>
+
+<main class="band" style="padding-top:12px"><div class="wrap main">
+<div>
+  <div class="stage"><svg id="art" viewBox="-16 -16 32 32" role="img" aria-label="Inlay panel"></svg><div class="busy" id="busy">Composing…</div></div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="View"><button data-v="stone" aria-pressed="true">Stone</button><button data-v="draw" aria-pressed="false">Shop drawing</button><button data-v="raw" aria-pressed="false">Before rules</button></div>
+    <label class="chk" style="margin:0"><input type="checkbox" id="fixes"> Show fixes</label>
+  </div>
+  <div class="stones" id="stones"></div>
+</div>
+<div>
+  <div class="req"><span class="small">Written request</span><q id="prompt"></q></div>
+  <div class="figs" id="figs"></div>
+  <h3>What the shop rules did</h3>
+  <ul class="rules" id="rules"></ul>
+  <label>Thinnest piece allowed <span id="minWv"></span><input type="range" id="minW" min="0.1875" max="0.5" step="0.0625"></label>
+  <label>Largest piece before a seam <span id="maxPv"></span><input type="range" id="maxP" min="6" max="16" step="1"></label>
+  <p class="small" style="margin-top:12px">Raise the thinnest-piece setting and watch the engine round more tips and absorb more slivers, without anyone redrawing the design.</p>
+</div>
+</div></main>
+
+<section class="band" style="background:var(--panel)"><div class="wrap two">
+<div>
+  <h2>What the model writes</h2>
+  <p class="lede" id="srcinfo"></p>
+  <pre id="src"></pre>
+</div>
+<div>
+  <h2>The part vocabulary</h2>
+  <p class="lede">General enough for scrollwork, cacti or anything else. Nothing in it is floral or desert-specific: a saguaro is three thick ribbons with thin ribbons for ribs.</p>
+  <ul class="vocab" style="margin-top:10px">
+    <li><code>rib</code> a ribbon along a smooth path, with tapering width, spiral curls and ball ends. Stems, scrolls, trunks, outlines.</li>
+    <li><code>leaf</code> base to tip with bend, lobes and an optional two-stone split. Leaves, petals, acanthus, flames, feathers.</li>
+    <li><code>flower</code> rings of petals around a center.</li>
+    <li><code>blob</code> an organic oval. Pads, pebbles, fruit, clouds, fish bodies.</li>
+    <li><code>shape</code> any smooth or sharp outline. Mountains, horizons, bands.</li>
+    <li><code>disc</code>, <code>ring</code> circles, beads and borders.</li>
+    <li><code>radial</code>, <code>mirror</code>, <code>group</code> repeat, reflect, move and scale parts. Symmetry costs nothing.</li>
+  </ul>
+  <p class="small" style="margin-top:10px">Parts listed later sit on top. Touching parts of the same stone become one piece.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Waterjet cut sheets</h2>
+<p class="lede">Every piece grouped by stone and packed onto 24 in wide slab. Red is the cutter path, offset by half the 0.035 in kerf.</p>
+<div class="bar"><button id="copyCut" class="pri">Copy cut file (SVG)</button><button id="copySrc">Copy design source</button></div>
+<div class="toast" id="copymsg"></div><textarea id="fb" hidden readonly></textarea>
+<div class="sheets" id="sheets"></div>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!window.ClipperLib){$('busy').textContent='The geometry library did not load. Reload the page to try again.'}
+else{
+const CL=ClipperLib,SC=1000,KERF=.035,GI=.03125;
+const MAT={
+ crema:{n:'Crema Marfil',c:'#eee4d1',v:'#c9b28c',o:.45,f:.07},
+ sodalite:{n:'Sodalite blue',c:'#3b5ca6',v:'#c9d6f2',o:.35,f:.5,sp:1},
+ rosso:{n:'Rosso Levanto',c:'#7b2d26',v:'#d3a38f',o:.5,f:.08},
+ bardiglio:{n:'Bardiglio',c:'#aeb5bd',v:'#eef1f4',o:.5,f:.07},
+ onyx:{n:'Honey onyx',c:'#c98a45',v:'#f3cf98',o:.55,f:.09},
+ giallo:{n:'Giallo Siena',c:'#e2ad3d',v:'#f6dd97',o:.45,f:.08},
+ verde:{n:'Verde Guatemala',c:'#2f5a43',v:'#9cc7ab',o:.45,f:.08},
+ sage:{n:'Green onyx',c:'#9fbb7e',v:'#e3f0cf',o:.45,f:.09},
+ thassos:{n:'Thassos white',c:'#fafaf7',v:'#cfd2d4',o:.35,f:.08},
+ emperador:{n:'Emperador dark',c:'#5a3d2c',v:'#c7a585',o:.45,f:.08},
+ macaubas:{n:'Azul Macaubas',c:'#7fa8c8',v:'#e4eef5',o:.45,f:.06},
+ rosa:{n:'Rosa Portogallo',c:'#d99d86',v:'#f3d3c4',o:.45,f:.08},
+ terracotta:{n:'Rosso Verona',c:'#a8553a',v:'#d79574',o:.4,f:.08},
+ travertine:{n:'Noce travertine',c:'#c8a77e',v:'#e6d2b3',o:.4,f:.12}};
+
+/* ===== The designs: this is the part a trained model would write ===== */
+const DESIGNS=[
+{id:'acanthus',name:'Acanthus medallion',prompt:'Baroque acanthus medallion, 30 in round. Cobalt and oxblood scrollwork with silver leaves on a cream ground, fleur-de-lis points, beaded border.',
+ canvas:{circle:15},ground:'W',seams:'radial',
+ stones:{W:'crema',B:'sodalite',R:'rosso',G:'bardiglio',A:'onyx'},
+ parts:[
+  {t:'flower',c:[0,0],n:8,r:3.4,w:1.5,rot:22.5,s:'G',s2:'B',inner:'A',center:'R',cr:.8},
+  {t:'radial',n:8,
+   items:[
+    {t:'rib',polar:1,p:[[3.6,0],[8.5,0]],w:.4,s:'B'},
+    {t:'leaf',polar:1,b:[8.6,0],e:[12.9,0],w:1.6,lobes:3,deep:.3,s:'R',s2:'A'},
+    {t:'blob',polar:1,c:[8.6,0],rx:.36,ry:1.0,s:'R'},
+    {t:'leaf',polar:1,b:[5.1,22.5],e:[8.0,22.5],w:1.0,s:'R',s2:'A'},
+    {t:'disc',polar:1,c:[4.75,22.5],r:.32,s:'A'}],
+   half:[
+    {t:'rib',polar:1,p:[[8.8,2.5],[9.8,7.5],[10.8,11.5],{sp:[[9.9,15.5],.4,330]}],w:[.5,.3],bead:.3,s:'B'},
+    {t:'rib',polar:1,p:[[4.6,1.5],[5.5,6],[6.4,9.5],{sp:[[5.6,13],.3,320]}],w:[.42,.28],bead:.27,s:'B'},
+    {t:'leaf',polar:1,b:[9.0,3],e:[11.9,12.5],w:1.25,bend:-.22,lobes:4,deep:.4,s:'G',s2:'B'},
+    {t:'leaf',polar:1,b:[5.8,.6],e:[7.1,6],w:.6,bend:.2,lobes:2,deep:.25,s:'G'},
+    {t:'leaf',polar:1,b:[10.5,9.2],e:[8.1,14.5],w:.8,bend:.25,s:'A',s2:'R'}]},
+  {t:'ring',c:[0,0],r0:13.15,r1:13.5,s:'A'},
+  {t:'ring',c:[0,0],r0:13.7,r1:15,s:'B'},
+  {t:'radial',n:32,items:[{t:'disc',polar:1,c:[14.35,0],r:.36,s:'W'}]}]},
+{id:'desert',name:'Desert at dusk',prompt:'Desert at dusk, 30 in round. A saguaro and a prickly pear in bloom, a low sun behind mesas, warm sunset stones.',
+ canvas:{circle:15},ground:'S',seams:'bisect',
+ stones:{S:'macaubas',A:'onyx',T:'rosa',Y:'giallo',M:'terracotta',R:'rosso',W:'crema',O:'travertine',V:'verde',L:'sage',X:'thassos',E:'emperador'},
+ parts:[
+  {t:'blob',c:[-6.5,-8.2],rx:3.2,ry:.55,rot:-4,wob:.1,s:'T'},
+  {t:'blob',c:[6.8,-10.4],rx:2.4,ry:.42,rot:3,wob:.1,s:'T'},
+  {t:'rib',p:[[6.2,-6.4],[6.9,-6.0],[7.6,-6.5]],w:.22,s:'E'},
+  {t:'rib',p:[[8.3,-7.6],[8.85,-7.25],[9.4,-7.65]],w:.2,s:'E'},
+  {t:'shape',smooth:1,p:[[-17,-3.6],[-6,-5.0],[6,-4.6],[17,-3.8],[17,9],[-17,9]],s:'A'},
+  {t:'shape',smooth:1,p:[[-17,-0.4],[-7,-1.2],[5,-0.5],[17,-1.3],[17,9],[-17,9]],s:'T'},
+  {t:'disc',c:[3.4,-1.0],r:3.2,s:'Y'},
+  {t:'shape',p:[[6.2,4.5],[7.4,0.4],[8.5,-0.2],[12.4,-0.4],[13.2,0.3],[17,2.0],[17,6],[6.2,6]],s:'M'},
+  {t:'shape',p:[[-17,6],[-17,-0.5],[-13.8,-1.2],[-12.9,-3.6],[-8.1,-3.9],[-7.3,-2.8],[-6.4,-2.6],[-4.4,1.9],[-1.6,4.9],[-17,6]],s:'R'},
+  {t:'shape',smooth:1,p:[[-17,4.2],[-8,3.5],[0,4.3],[8,3.3],[17,4.0],[17,17],[-17,17]],s:'W'},
+  {t:'shape',smooth:1,p:[[-17,9.4],[-6,8.2],[4,9.6],[17,8.4],[17,17],[-17,17]],s:'O'},
+  {t:'rib',p:[[-3.2,12.2],[-3.2,2],[-3.2,-5.2]],w:2.1,s:'V'},
+  {t:'rib',p:[[-3.2,3.0],[-5.0,3.05],[-5.75,2.0],[-5.85,-0.6],[-5.85,-2.2]],w:1.4,s:'V'},
+  {t:'rib',p:[[-3.2,5.6],[-1.4,5.65],[-.7,4.6],[-.6,2.4],[-.6,1.3]],w:1.3,s:'V'},
+  {t:'rib',p:[[-3.7,12.2],[-3.7,-4.7]],w:.26,s:'L'},
+  {t:'rib',p:[[-2.7,12.2],[-2.7,-4.7]],w:.26,s:'L'},
+  {t:'rib',p:[[-5.85,2.2],[-5.85,-1.9]],w:.25,s:'L'},
+  {t:'rib',p:[[-.6,4.9],[-.6,1.6]],w:.25,s:'L'},
+  {t:'flower',c:[-3.2,-5.65],n:5,r:.95,w:.7,rot:-90,s:'X',center:'Y',cr:.26},
+  {t:'flower',c:[-5.85,-2.6],n:5,r:.7,w:.55,rot:-90,s:'X',center:'Y',cr:.2},
+  {t:'blob',c:[10.4,2.6],rx:1.0,ry:1.4,rot:20,s:'V'},
+  {t:'blob',c:[3.6,3.1],rx:.9,ry:1.2,rot:-15,s:'V'},
+  {t:'blob',c:[9.0,5.4],rx:1.5,ry:2.0,rot:35,s:'L'},
+  {t:'blob',c:[4.8,5.8],rx:1.4,ry:1.9,rot:-28,s:'L'},
+  {t:'blob',c:[6.9,8.7],rx:2.0,ry:2.6,rot:8,s:'V'},
+  {t:'blob',c:[10.7,1.0],rx:.45,ry:.62,rot:20,s:'R'},
+  {t:'blob',c:[3.35,1.75],rx:.42,ry:.56,rot:-15,s:'R'},
+  {t:'flower',c:[8.3,3.1],n:6,r:.75,w:.55,rot:-60,s:'Y',center:'R',cr:.2},
+  {t:'disc',c:[6.2,7.6],r:.17,s:'Y'},{t:'disc',c:[7.6,9.2],r:.17,s:'Y'},{t:'disc',c:[6.5,10.0],r:.17,s:'Y'},{t:'disc',c:[7.4,7.0],r:.17,s:'Y'},
+  {t:'disc',c:[9.2,4.7],r:.16,s:'Y'},{t:'disc',c:[4.5,5.1],r:.16,s:'Y'},
+  {t:'blob',c:[-8.6,8.9],rx:1.9,ry:1.6,s:'V'},
+  {t:'rib',p:[[-9.75,7.9],[-10.05,8.9],[-9.75,9.9]],w:.25,s:'L'},
+  {t:'rib',p:[[-8.6,7.4],[-8.6,10.4]],w:.25,s:'L'},
+  {t:'rib',p:[[-7.45,7.9],[-7.15,8.9],[-7.45,9.9]],w:.25,s:'L'},
+  {t:'flower',c:[-8.6,7.25],n:6,r:.85,w:.62,rot:-90,s:'R',center:'Y',cr:.22},
+  {t:'blob',c:[-6.0,11.9],rx:.7,ry:.42,s:'E'},{t:'blob',c:[2.3,11.4],rx:.55,ry:.36,rot:10,s:'E'},{t:'blob',c:[11.4,9.6],rx:.6,ry:.4,s:'M'},
+  {t:'ring',c:[0,0],r0:13.95,r1:15,s:'E'}]}
+];
+
+/* ===== geometry helpers ===== */
+const P=pts=>{const p=pts.map(([x,y])=>({X:Math.round(x*SC),Y:Math.round(y*SC)}));if(!CL.Clipper.Orientation(p))p.reverse();return p};
+const PFT=CL.PolyFillType.pftNonZero;
+function op(type,subj,clip,tree){const c=new CL.Clipper();c.AddPaths(subj,CL.PolyType.ptSubject,true);if(clip&&clip.length)c.AddPaths(clip,CL.PolyType.ptClip,true);const out=tree?new CL.PolyTree():new CL.Paths();c.Execute(type,out,PFT,PFT);return tree?CL.JS.PolyTreeToExPolygons(out):out}
+const inter=(a,b,t)=>op(CL.ClipType.ctIntersection,a,b,t),diff=(a,b,t)=>op(CL.ClipType.ctDifference,a,b,t),uni=(a,t)=>op(CL.ClipType.ctUnion,a,[],t);
+function offs(paths,d,tree,jt){const co=new CL.ClipperOffset(2,6);co.AddPaths(paths,jt||CL.JoinType.jtRound,CL.EndType.etClosedPolygon);const out=tree?new CL.PolyTree():new CL.Paths();co.Execute(out,d*SC);return tree?CL.JS.PolyTreeToExPolygons(out):out}
+function offOpen(path,d){const co=new CL.ClipperOffset(2,6);co.AddPath(path,CL.JoinType.jtRound,CL.EndType.etOpenRound);const out=new CL.Paths();co.Execute(out,d*SC);return out}
+const exP=e=>[e.outer,...e.holes];
+const areaP=ps=>ps.reduce((a,p)=>a+CL.Clipper.Area(p),0)/(SC*SC);
+function bb(ps){let a=1e18,b=1e18,c=-1e18,d=-1e18;for(const p of ps)for(const q of p){if(q.X<a)a=q.X;if(q.Y<b)b=q.Y;if(q.X>c)c=q.X;if(q.Y>d)d=q.Y}return[a/SC,b/SC,c/SC,d/SC]}
+const dOf=ps=>ps.map(p=>'M'+p.map(q=>(q.X/SC).toFixed(3)+' '+(q.Y/SC).toFixed(3)).join('L')+'Z').join('');
+const thin=(ps,w)=>offs(ps,-w/2,0,CL.JoinType.jtMiter).length===0;
+function inside(ps){const[x0,y0,x1,y1]=bb(ps);let lo=0,hi=Math.min(x1-x0,y1-y0)/2,best=null;for(let i=0;i<6;i++){const m=(lo+hi)/2,o=offs(ps,-m,0,CL.JoinType.jtMiter);if(o.length){best=o.reduce((a,b)=>Math.abs(CL.Clipper.Area(b))>Math.abs(CL.Clipper.Area(a))?b:a);lo=m}else hi=m}const p=best||ps[0];let x=0,y=0;for(const q of p){x+=q.X;y+=q.Y}return[x/p.length/SC,y/p.length/SC]}
+const circ=(cx,cy,r)=>{const n=Math.max(28,Math.ceil(2*Math.PI*r/.08)),a=[];for(let i=0;i<n;i++){const t=2*Math.PI*i/n;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}return a};
+const D2R=Math.PI/180,pol=([r,t])=>[r*Math.cos(t*D2R),r*Math.sin(t*D2R)];
+function cr(pts,closed,step=.07){const n=pts.length;if(n<3&&!closed){const o=[];const[a,b]=pts,m=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let k=0;k<=m;k++)o.push([a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m]);return o}
+ const out=[],segs=closed?n:n-1;
+ for(let i=0;i<segs;i++){const p0=pts[closed?(i-1+n)%n:Math.max(i-1,0)],p1=pts[i],p2=pts[(i+1)%n],p3=pts[closed?(i+2)%n:Math.min(i+2,n-1)];
+  const m=Math.max(2,Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/step));
+  for(let k=0;k<m;k++){const t=k/m,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);out.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}
+ if(!closed)out.push(pts[n-1]);return out}
+
+/* ===== part builders: each returns [{ps (clipper paths), s}] in local coordinates ===== */
+let ST;
+function expandPath(p,polar){const out=[];for(const it of p){
+  if(Array.isArray(it)){out.push(polar?pol(it):it);continue}
+  const[c0,r1,sweep]=it.sp,c=polar?pol(c0):c0,prev=out[out.length-1],pp=out[out.length-2]||prev;
+  const vx=prev[0]-c[0],vy=prev[1]-c[1],r0=Math.hypot(vx,vy),a0=Math.atan2(vy,vx),dx=prev[0]-pp[0],dy=prev[1]-pp[1],dir=(dx*-vy+dy*vx)>=0?1:-1;
+  const sw=sweep*D2R,n=Math.ceil(sweep/5);for(let k=1;k<=n;k++){const f=k/n,a=a0+dir*sw*f,r=r0+(r1-r0)*f;out.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)])}}
+ return out}
+function rib(e){
+ const raw=expandPath(e.p,e.polar),pts=cr(raw,false),w=Array.isArray(e.w)?e.w:[e.w,e.w];
+ const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+ const tot=L[L.length-1]||1,parts=[];let i=0;
+ while(i<pts.length-1){let j=i+1;while(j<pts.length-1&&L[j]-L[i]<.35)j++;
+  const t=(L[i]+L[j])/2/tot;let ww=w[0]+(w[1]-w[0])*t;if(ww<ST.minW){ww=ST.minW;ST.thick++}
+  parts.push(...offOpen(P(pts.slice(i,j+1)).map(q=>q),ww/2));i=j}
+ if(e.bead){const end=pts[pts.length-1];parts.push(P(circ(end[0],end[1],Math.max(e.bead,ST.minW/2))))}
+ return[{ps:uni(parts),s:e.s}]}
+function leafPolys(b,e,w,bend,lobes,deep){
+ const dx=e[0]-b[0],dy=e[1]-b[1],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,nx=-uy,ny=ux,cx=(b[0]+e[0])/2+nx*bend*len,cy=(b[1]+e[1])/2+ny*bend*len,N=70,ax=[],L=[],R=[];
+ for(let k=0;k<=N;k++){const t=k/N,x=(1-t)*(1-t)*b[0]+2*(1-t)*t*cx+t*t*e[0],y=(1-t)*(1-t)*b[1]+2*(1-t)*t*cy+t*t*e[1];
+  const tx=2*(1-t)*(cx-b[0])+2*t*(e[0]-cx),ty=2*(1-t)*(cy-b[1])+2*t*(e[1]-cy),tl=Math.hypot(tx,ty)||1,qx=-ty/tl,qy=tx/tl;
+  let h=w/2*Math.pow(Math.sin(Math.PI*Math.pow(t,.78)),1.25)*1.12;if(lobes)h*=1-deep*(1-Math.abs(Math.cos(Math.PI*lobes*t)));
+  ax.push([x,y]);L.push([x+qx*h,y+qy*h]);R.push([x-qx*h,y-qy*h])}
+ return{ax,L,R}}
+function leaf(e){const b=e.polar?pol(e.b):e.b,t=e.polar?pol(e.e):e.e,{ax,L,R}=leafPolys(b,t,e.w,e.bend||0,e.lobes||0,e.deep||0);
+ if(e.s2&&e.s2!==e.s)return[{ps:uni([P([...ax,...L.slice().reverse()])]),s:e.s},{ps:uni([P([...ax,...R.slice().reverse()])]),s:e.s2}];
+ return[{ps:uni([P([...L,...R.slice().reverse()])]),s:e.s}]}
+function flower(e){const c=e.polar?pol(e.c):e.c,out=[],n=e.n,cr0=e.cr||e.r*.25;
+ for(let i=0;i<n;i++){const a=(e.rot||0)+i*360/n,d=[Math.cos(a*D2R),Math.sin(a*D2R)];out.push(...leaf({b:[c[0]+d[0]*cr0*.5,c[1]+d[1]*cr0*.5],e:[c[0]+d[0]*e.r,c[1]+d[1]*e.r],w:e.w,s:e.s,s2:e.s2}))}
+ if(e.inner)for(let i=0;i<n;i++){const a=(e.rot||0)+(i+.5)*360/n,d=[Math.cos(a*D2R),Math.sin(a*D2R)];out.push(...leaf({b:[c[0]+d[0]*cr0*.5,c[1]+d[1]*cr0*.5],e:[c[0]+d[0]*e.r*.66,c[1]+d[1]*e.r*.66],w:e.w*.72,s:e.inner}))}
+ if(e.center)out.push({ps:[P(circ(c[0],c[1],cr0))],s:e.center});return out}
+function blob(e){const c=e.polar?pol(e.c):e.c,r=(e.rot||0)*D2R,n=12,pts=[];let h=(e.seed||7)*9301;
+ for(let i=0;i<n;i++){h=(h*9301+49297)%233280;const a=2*Math.PI*i/n,k=1+(e.wob||.04)*(h/233280-.5)*2,x=e.rx*k*Math.cos(a),y=e.ry*k*Math.sin(a);pts.push([c[0]+x*Math.cos(r)-y*Math.sin(r),c[1]+x*Math.sin(r)+y*Math.cos(r)])}
+ return[{ps:uni([P(cr(pts,true))]),s:e.s}]}
+function build(e){switch(e.t){
+ case'rib':return rib(e);case'leaf':return leaf(e);case'flower':return flower(e);case'blob':return blob(e);
+ case'shape':{const p=e.p.map(q=>e.polar?pol(q):q);return[{ps:uni([P(e.smooth?cr(p,true):p)]),s:e.s}]}
+ case'disc':{const c=e.polar?pol(e.c):e.c;return[{ps:[P(circ(c[0],c[1],Math.max(e.r,ST.minW/2)))],s:e.s}]}
+ case'ring':return[{ps:diff([P(circ(e.c[0],e.c[1],e.r1))],[P(circ(e.c[0],e.c[1],e.r0))]),s:e.s}];
+ default:return[]}}
+/* transforms: 2x3 matrices */
+const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+const rotM=d=>{const a=d*D2R;return[Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0]},I=[1,0,0,1,0,0];
+function tf(ps,M){if(M===I)return ps;const o=ps.map(p=>p.map(q=>({X:Math.round(M[0]*q.X+M[2]*q.Y+M[4]*SC),Y:Math.round(M[1]*q.X+M[3]*q.Y+M[5]*SC)})));if(M[0]*M[3]-M[1]*M[2]<0)o.forEach(p=>p.reverse());return o}
+function flatten(parts,M,out){for(const e of parts){
+ if(e.t==='radial'){for(let i=0;i<e.n;i++){const R=mul(M,rotM(i*360/e.n));if(e.items)flatten(e.items,R,out);if(e.half){flatten(e.half,R,out);flatten(e.half,mul(R,[1,0,0,-1,0,0]),out)}}}
+ else if(e.t==='mirror'){flatten(e.items,M,out);flatten(e.items,mul(M,e.axis==='x'?[-1,0,0,1,0,0]:[1,0,0,-1,0,0]),out)}
+ else if(e.t==='group'){let G=[e.sc||1,0,0,e.sc||1,(e.at||[0,0])[0],(e.at||[0,0])[1]];if(e.rot)G=mul(G,rotM(e.rot));flatten(e.items,mul(M,G),out)}
+ else for(const r of build(e))out.push({ps:tf(CL.JS.Lighten(r.ps,6),M),s:r.s})}return out}
+
+/* ===== the rule engine ===== */
+function compose(d,minW,maxP){
+ ST={minW,thick:0};
+ const R=d.canvas.circle,canvas=[P(circ(0,0,R))],layers=flatten(d.parts,I,[]);
+ const vis={};let cov=[],pend=[];
+ for(let k=layers.length-1;k>=0;k--){const sh=inter(layers[k].ps,canvas);if(!sh.length)continue;const v=diff(sh,cov.concat(pend));if(v.length)(vis[layers[k].s]=vis[layers[k].s]||[]).push(...v);pend.push(...sh);if(pend.length>40){cov=uni(cov.concat(pend));pend=[]}}
+ cov=uni(cov.concat(pend));
+ vis[d.ground]=[...(vis[d.ground]||[]),...diff(canvas,cov)];
+ const raw=[];for(const s in vis)uni(vis[s],true).forEach(e=>raw.push({ps:exP(e),s}));
+ // rule: round fragile tips and necks (opening) on every motif piece
+ const r=minW/2*.98;let tips=0,dropped=0;const removed=[];let pieces=[];
+ for(const p of raw){if(p.s===d.ground)continue;const op1=offs(offs(p.ps,-r),r);const lost=diff(p.ps,op1);const la=areaP(lost);if(la>.004){tips++;removed.push(...lost)}
+  uni(op1,true).forEach(e=>{const ps=exP(e);if(areaP(ps)<.05){dropped++;removed.push(...ps);return}pieces.push({ps,s:p.s})})}
+ // ground fills the rest; thin ground slivers are absorbed into the neighbour they touch most
+ let ground=diff(canvas,uni(pieces.flatMap(p=>p.ps)),true).map(e=>({ps:exP(e),s:d.ground}));let merged=0;const absorbed=[];
+ const keep=[],add=new Map();pieces.forEach(p=>p.b=bb(p.ps));
+ for(const g of ground){const ga=areaP(g.ps);if(ga>.15&&!thin(g.ps,minW)){keep.push(g);continue}
+  const halo=offs(g.ps,.06,0,CL.JoinType.jtMiter),gb=bb(halo);let best=null,ba=0;
+  for(const p of pieces){const b=p.b;if(b[0]>gb[2]||b[2]<gb[0]||b[1]>gb[3]||b[3]<gb[1])continue;const a=areaP(inter(halo,p.ps));if(a>ba){ba=a;best=p}}
+  if(best){(add.get(best)||add.set(best,[]).get(best)).push(...g.ps);if(ga>.02){merged++;absorbed.push(...g.ps)}}else keep.push(g)}
+ for(const[p,extra]of add)p.ps=uni([...p.ps,...extra]);
+ pieces=[...keep,...pieces];
+ // rule: split pieces bigger than the handling limit with seams
+ let seams=0;const big=ps=>{const[a,b,c,e]=bb(ps);return Math.max(c-a,e-b)>maxP};
+ function cut(ps,depth){if(!big(ps)||depth>6)return[ps];const[a,b,c,e]=bb(ps),mx=(a+c)/2,my=(b+e)/2;let ang;
+  if(d.seams==='radial'){const m=Math.hypot(mx,my);ang=m<1?0:Math.atan2(my,mx)}else ang=(c-a)>(e-b)?Math.PI/2:0;
+  const ox=d.seams==='radial'?0:mx,oy=d.seams==='radial'?0:my,ux=Math.cos(ang),uy=Math.sin(ang),nx=-uy,ny=ux,F=60;
+  const h1=P([[ox-ux*F,oy-uy*F],[ox+ux*F,oy+uy*F],[ox+ux*F+nx*F,oy+uy*F+ny*F],[ox-ux*F+nx*F,oy-uy*F+ny*F]]),h2=P([[ox-ux*F,oy-uy*F],[ox+ux*F,oy+uy*F],[ox+ux*F-nx*F,oy+uy*F-ny*F],[ox-ux*F-nx*F,oy-uy*F-ny*F]]);
+  const parts=[...inter(ps,[h1],true),...inter(ps,[h2],true)].map(exP);if(parts.length<2)return[ps];seams++;return parts.flatMap(q=>cut(q,depth+1))}
+ pieces=pieces.flatMap(p=>cut(p.ps,0).map(ps=>({ps,s:p.s})));
+ // rule: open every joint to 1/32 in
+ const fin=[];for(const p of pieces)offs(p.ps,-GI/2,true,CL.JoinType.jtMiter).forEach(e=>{const ps=CL.JS.Lighten(exP(e),4);if(areaP(ps)<.01)return;fin.push({ps,s:p.s,area:areaP(ps),fragile:thin(ps,minW*.85)})});
+ fin.forEach(p=>{if(p.area>1.2)p.lp=inside(p.ps);else{const b=bb(p.ps);p.lp=[(b[0]+b[2])/2,(b[1]+b[3])/2]}p.rr=Math.hypot(...p.lp);p.t=(Math.atan2(p.lp[1],p.lp[0])+2*Math.PI)%(2*Math.PI)});
+ fin.sort((a,b)=>Math.round(a.rr*2)-Math.round(b.rr*2)||a.t-b.t);fin.forEach((p,i)=>p.id='P'+String(i+1).padStart(3,'0'));
+ return{raw,pieces:fin,fixes:{thick:ST.thick,tips,dropped,merged,seams},removed:uni(removed),absorbed:uni(absorbed),layers:layers.length}}
+
+/* ===== drawing ===== */
+function filt(id,m,seed){const band=m.sp?'0 0 0 0 0 0 0 0 .9 0':'0 0 0 0 0 0 0 0 0 0 .95 0 0 0 0 0 0 0 0 0 0';
+ return`<filter id="f-${id}" filterUnits="userSpaceOnUse" x="-16" y="-16" width="32" height="32" color-interpolation-filters="sRGB"><feTurbulence type="${m.sp?'turbulence':'fractalNoise'}" baseFrequency="${(m.sp?m.f:m.f*2.4).toFixed(3)} ${(m.sp?m.f*1.6:m.f*1.6).toFixed(3)}" numOctaves="${m.sp?2:4}" seed="${seed}" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0"/><feComponentTransfer result="b"><feFuncA type="table" tableValues="${band}"/></feComponentTransfer><feFlood flood-color="${m.v}" flood-opacity="${m.o}"/><feComposite in2="b" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="vm"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="vm"/></feMerge></filter>`}
+const cur={d:0,view:'stone',fixes:false,minW:.25,maxP:12,res:null};
+try{Object.assign(cur,JSON.parse(localStorage.getItem('composer')||'{}'))}catch(e){}
+function stoneOf(d,s){return MAT[d.stones[s]]}
+function draw(){
+ const d=DESIGNS[cur.d],res=cur.res,R=d.canvas.circle;let h='';
+ const codes=Object.keys(d.stones);
+ if(cur.view==='draw'){
+  h+=`<rect x="-16" y="-16" width="32" height="32" fill="#fff"/><path d="${dOf(res.pieces.flatMap(p=>p.ps))}" fill="#fff" stroke="#1b1d1b" stroke-width=".045" fill-rule="evenodd"/>`;
+  res.pieces.forEach(p=>{if(p.area>1.2)h+=`<text x="${p.lp[0].toFixed(2)}" y="${p.lp[1].toFixed(2)}" font-size="${p.area>6?.62:.42}" font-family="Archivo,sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1b1d1b">S${codes.indexOf(p.s)+1}</text>`});
+ }else{
+  const by={},src=cur.view==='raw'?res.raw:res.pieces;src.forEach(p=>{(by[p.s]=by[p.s]||[]).push(...p.ps)});
+  h+='<defs>'+Object.keys(by).map((s,i)=>filt(s,stoneOf(d,s),i*5+2)).join('')+'</defs>';
+  h+=`<circle r="${R}" fill="${cur.view==='raw'?'none':'#6f6a62'}"/>`;
+  for(const s in by)h+=`<g filter="url(#f-${s})"><path d="${dOf(by[s])}" fill="${stoneOf(d,s).c}" fill-rule="evenodd"/></g>`;
+  if(cur.view==='raw')h+=`<path d="${dOf(res.raw.flatMap(p=>p.ps))}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width=".03"/>`;
+ }
+ if(cur.fixes){h+=`<path d="${dOf(res.removed)}" fill="#ff2d6f" fill-opacity=".9" fill-rule="evenodd"/><path d="${dOf(res.absorbed)}" fill="#00c2ff" fill-opacity=".95" fill-rule="evenodd"/>`}
+ const fr=res.pieces.filter(p=>p.fragile).flatMap(p=>p.ps);if(fr.length&&cur.view!=='raw')h+=`<path d="${dOf(fr)}" fill="#ff2d6f" fill-opacity=".35" stroke="#ff2d6f" stroke-width=".12" fill-rule="evenodd"/>`;
+ $('art').innerHTML=h;
+ $('stones').innerHTML=codes.map((s,i)=>`<span><i style="background:${stoneOf(d,s).c}"></i>S${i+1} ${stoneOf(d,s).n}</span>`).join('')+(cur.fixes?'<span><i style="background:#ff2d6f"></i>Trimmed by rules</span><span><i style="background:#00c2ff"></i>Sliver absorbed</span>':'');
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cur.view));$('fixes').checked=cur.fixes}
+function report(){
+ const d=DESIGNS[cur.d],res=cur.res,f=res.fixes,fr=res.pieces.filter(p=>p.fragile).length;
+ $('prompt').textContent=d.prompt;
+ const src=JSON.stringify(d.parts),kb=(src.length/1024).toFixed(1);
+ $('figs').innerHTML=[[res.pieces.length,'Pieces'],[Object.keys(d.stones).length,'Stones'],[kb+' KB','Design source']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+ const rows=[[f.thick,'stroke sections drawn thinner than the minimum were thickened'],[f.tips,'pieces had sharp tips or narrow necks rounded off'],[f.merged,'ground slivers between parts were absorbed into a neighbour'],[f.dropped,'specks too small to cut were removed'],[f.seams,'seams were added to keep pieces under '+cur.maxP+' in'],[fr,fr?'pieces still need a look (thinner than the minimum)':'pieces fail the thinnest-piece check',fr>0]];
+ $('rules').innerHTML=rows.map(([n,t,bad])=>`<li class="${bad?'r':''}"><b>${n}</b><span>${t}</span></li>`).join('');
+ $('srcinfo').textContent=`${res.layers} parts after repeats, from ${src.length.toLocaleString()} characters. A raster image of the same panel is millions of pixels that still have to be traced.`;
+ $('src').textContent=pretty(d);
+ $('minWv').textContent=frac(cur.minW);$('maxPv').textContent=cur.maxP+' in';$('minW').value=cur.minW;$('maxP').value=cur.maxP;
+ document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-pressed',i===cur.d))}
+function pretty(d){const o={request:d.prompt,canvas:d.canvas,ground:d.ground,stones:d.stones};return JSON.stringify(o,null,1).slice(0,-2)+',\n "parts":[\n'+d.parts.map(p=>p.t==='radial'?' {"t":"radial","n":'+p.n+(p.items?',\n  "items":[\n'+p.items.map(q=>'   '+JSON.stringify(q)).join(',\n')+']':'')+(p.half?',\n  "half":[\n'+p.half.map(q=>'   '+JSON.stringify(q)).join(',\n')+']':'')+'}':' '+JSON.stringify(p)).join(',\n')+']\n}'}
+const frac=x=>{const n=Math.round(x*16);let a=n,b=16;while(a%2===0&&b>1){a/=2;b/=2}return a+'/'+b+' in'};
+function rotPs(ps,t){const c=Math.cos(t),n=Math.sin(t);return ps.map(p=>p.map(q=>({X:Math.round(q.X*c-q.Y*n),Y:Math.round(q.X*n+q.Y*c)})))}
+const moved=(ps,t,dx,dy)=>rotPs(ps,t).map(p=>p.map(q=>({X:q.X+dx*SC,Y:q.Y+dy*SC})));
+function nest(){const d=DESIGNS[cur.d],W=24,gap=.2,g={};cur.res.pieces.forEach(p=>(g[p.s]=g[p.s]||[]).push(p));
+ return Object.entries(g).map(([s,list])=>{const items=list.map(p=>{const tool=offs(p.ps,KERF/2);let best=null;
+   for(let a=0;a<180;a+=15){const t=a*D2R,b=bb(rotPs(tool,t)),w=b[2]-b[0],h=b[3]-b[1];if(w>W)continue;if(!best||w*h<best.w*best.h-1e-6)best={t,b,w,h}}
+   if(!best){const b=bb(tool);best={t:0,b,w:b[2]-b[0],h:b[3]-b[1]}}return{p,tool,...best}}).sort((a,b)=>b.h-a.h);
+  let x=gap,y=gap,rh=0;for(const it of items){if(x+it.w+gap>W&&x>gap){x=gap;y+=rh+gap;rh=0}it.x=x-it.b[0];it.y=y-it.b[1];x+=it.w+gap;rh=Math.max(rh,it.h)}
+  return{s,m:stoneOf(d,s),items,W,H:y+rh+gap,area:list.reduce((q,p)=>q+p.area,0)}})}
+function sheets(){const sh=nest();cur.sheets=sh;
+ $('sheets').innerHTML=sh.map(g=>{let b='';for(const it of g.items)b+=`<path d="${dOf(moved(it.p.ps,it.t,it.x,it.y))}" fill="${g.m.c}" fill-rule="evenodd" stroke="#1b1d1b" stroke-width=".03"/><path d="${dOf(moved(it.tool,it.t,it.x,it.y))}" fill="none" stroke="#cf3b25" stroke-width=".025"/>`;
+  return`<div class="sheet"><h3>${g.m.n}</h3><p>${g.items.length} pieces · ${g.area.toFixed(0)} sq in · 24 × ${g.H.toFixed(1)} in of slab</p><svg viewBox="0 0 ${g.W} ${g.H.toFixed(2)}" role="img" aria-label="Cut sheet for ${g.m.n}"><rect width="${g.W}" height="${g.H.toFixed(2)}" fill="none" stroke="#bbb" stroke-width=".05"/>${b}</svg></div>`}).join('')}
+function run(){$('busy').hidden=false;setTimeout(()=>{const d=DESIGNS[cur.d];cur.res=compose(d,cur.minW,cur.maxP);draw();report();sheets();$('busy').hidden=true;
+ try{const{res,sheets:_,...keep}=cur;localStorage.setItem('composer',JSON.stringify(keep))}catch(e){}},30)}
+$('tabs').innerHTML=DESIGNS.map((d,i)=>`<button data-i="${i}">${d.name}</button>`).join('');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.d=+b.dataset.i;run()});
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{cur.view=b.dataset.v;draw()}));
+$('fixes').addEventListener('change',e=>{cur.fixes=e.target.checked;draw()});
+let tm=0;for(const k of['minW','maxP'])$(k).addEventListener('input',e=>{cur[k]=parseFloat(e.target.value);$(k+'v').textContent=k==='minW'?frac(cur[k]):cur[k]+' in';clearTimeout(tm);tm=setTimeout(run,250)});
+async function copy(text,what){try{await navigator.clipboard.writeText(text);$('copymsg').textContent=what+' copied.';$('fb').hidden=true}catch(e){$('fb').value=text;$('fb').hidden=false;$('copymsg').textContent='Copying was blocked here, so the text is below. Select it and copy.'}}
+$('copySrc').addEventListener('click',()=>copy(pretty(DESIGNS[cur.d]),'Design source'));
+$('copyCut').addEventListener('click',()=>{let y=0,b='';for(const g of cur.sheets){b+=`<g id="${g.s}"><text x=".25" y="${(y+.6).toFixed(2)}" font-size=".5" font-family="sans-serif">${g.m.n}</text>`;const oy=y+1;
+ for(const it of g.items)b+=`<path id="${it.p.id}-part" d="${dOf(moved(it.p.ps,it.t,it.x,it.y+oy))}" fill="none" stroke="#000" stroke-width=".01"/><path id="${it.p.id}-tool" d="${dOf(moved(it.tool,it.t,it.x,it.y+oy))}" fill="none" stroke="#f00" stroke-width=".01"/>`;b+='</g>';y=oy+g.H+.5}
+ copy(`<svg xmlns="http://www.w3.org/2000/svg" width="24in" height="${y.toFixed(2)}in" viewBox="0 0 24 ${y.toFixed(2)}"><!-- inches; black = part, red = cutter path --> ${b}</svg>`,'Cut file')});
+if(cur.d>=DESIGNS.length)cur.d=0;
+run();
+}}
+</script>
+</body></html>
