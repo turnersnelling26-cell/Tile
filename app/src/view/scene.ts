@@ -63,6 +63,8 @@ function skinTexture({ px, world, data }: Skin, isColor: boolean): DataTexture {
   t.needsUpdate = true;
   return t;
 }
+/** What the camera sees where the job ends. */
+const BACKDROP = '#e4e4e2';
 const plain = (color: string, roughness: number) => new MeshPhysicalMaterial({ color, roughness });
 
 /** Places a mesh made in the surface's own directions into the room. */
@@ -211,7 +213,9 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
 
   const sky = daylight(job.lighting);
   textures.push(sky);
-  scene.environment = scene.background = sky;
+  // What is past the walls is an even studio grey, not the daylight picture: seen directly, that is a dark void with a bright spot.
+  scene.environment = sky;
+  scene.background = new Color(BACKDROP);
   for (const light of fixtures(job.lighting)) scene.add(light);
   scene.updateMatrixWorld(true);
   return {

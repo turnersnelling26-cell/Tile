@@ -32,6 +32,7 @@ test('a tile entered by the user is laid out, marked until it is checked, and us
   assert.equal(await page.getByLabel('Pieces in a pack').getAttribute('aria-invalid'), 'true');
   await type(page, 'Pieces in a pack', '25');
 
+  await tab(page, 'Drawing');
   await page.getByRole('button', { name: 'Add field tile' }).click();
   const id = await page.getByLabel('Tile', { exact: true }).locator('option', { hasText: 'Slate 8 x 8 (not checked)' }).getAttribute('value');
   await page.getByLabel('Tile', { exact: true }).selectOption(id!);

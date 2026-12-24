@@ -17,8 +17,8 @@ function Outline({ s, open }: { s: Surface; open: Side[] }) {
   const b = bounds([s.outline]), w = b.x1 - b.x0 || 1, h = b.y1 - b.y0 || 1, k = Math.max(w / 300, h / 170), at = (p: readonly [number, number]) => `${p[0]},${-p[1]}`, turn = signedArea(s.outline) < 0 ? -1 : 1;
   const line = (x: Side, color: string, key: string) => <line key={key} x1={x.a[0]} y1={-x.a[1]} x2={x.b[0]} y2={-x.b[1]} stroke={color} strokeWidth={4 * k} />;
   return <svg className="sides" role="img" aria-label={`Sides of ${s.name}`} viewBox={`${b.x0 - 18 * k} ${-b.y1 - 18 * k} ${w + 36 * k} ${h + 36 * k}`} style={{ width: w / k + 36, height: h / k + 36 }}>
-    <polygon points={s.outline.map(at).join(' ')} fill="#eef1f1" stroke="#22282b" strokeWidth={1.2 * k} />
-    {s.openings.map(o => <polygon key={o.id} points={o.outline.map(at).join(' ')} fill="#fff" stroke="#22282b" strokeWidth={k} />)}
+    <polygon points={s.outline.map(at).join(' ')} className="face-of" strokeWidth={1.2 * k} />
+    {s.openings.map(o => <polygon key={o.id} points={o.outline.map(at).join(' ')} className="hole-in" strokeWidth={k} />)}
     {s.movementJoints.map(j => <line key={j.id} {...(j.runs === 'across' ? { x1: b.x0, x2: b.x1, y1: -j.at, y2: -j.at } : { x1: j.at, x2: j.at, y1: -b.y0, y2: -b.y1 })} stroke="#3b7fc4" strokeWidth={2 * k} />)}
     {open.map(x => line(x, '#d9482b', `open ${x.name} ${x.side}`))}
     {sidesOf(s).filter(x => edgeAt(x).sealant).map(x => line(x, '#3b7fc4', `${x.name} ${x.side}`))}

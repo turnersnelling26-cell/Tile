@@ -31,6 +31,7 @@ export async function app(options: BrowserContextOptions = {}): Promise<Page> {
     const file = async (name: string) => (await navigator.storage.getDirectory()).getFileHandle(name, { create: true });
     const w = window as any;
     w.pickName = 'job.json';
+    localStorage.setItem('tile-checks-open', '1'); // what was found stays listed, as for a user who opened the list once
     w.showSaveFilePicker = () => file(w.pickName);
     w.showOpenFilePicker = async () => [await file(w.pickName)];
     w.stored = async (name: string) => (await (await file(name)).getFile()).text();

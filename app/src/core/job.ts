@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 21;
+export const SCHEMA_VERSION = 22;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -473,8 +473,9 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [] }; // version 20 added what is on hand, and shapes of tile
+  if (from === 21) return d; // version 22 added a surer way to lay the ground of an inlay
   if (from === 20) return d; // version 21 added a way to place the seams of an inlay
   if (from === 19) return d;
   if (from >= 10) d.layers = add(d.layers, l => l.type === 'mosaic' ? { shades: [] } : {}); // version 19, with walls found out of plumb, and more kinds of things

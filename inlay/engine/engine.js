@@ -127,9 +127,17 @@ function compose(d,minW,maxP){
  for(const p of raw){if(p.s===d.ground)continue;const op1=offs(offs(p.ps,-r),r);const lost=diff(p.ps,op1);const la=areaP(lost);if(la>.004){tips++;removed.push(...lost)}
   uni(op1,true).forEach(e=>{const ps=exP(e);if(areaP(ps)<.05){dropped++;removed.push(...ps);return}pieces.push({ps,s:p.s})})}
  // ground fills the rest; what is too thin of it goes to the neighbours, as far as they stay sound
- let ground=diff(canvas,uni(pieces.flatMap(p=>p.ps)),true).map(e=>({ps:exP(e),s:d.ground}));let merged=0;const absorbed=[],keep=[],bits=[];
+ // Clipper can lose a whole piece when it joins hundreds that share edges, and the ground would then be laid over it. No piece lies on another, so the
+ // areas have to add up. When they do not, the pieces are taken off one by one, which is slower and sure. Only for a design that asks for it with
+ // sure:1, because it moves edges a little in designs that were judged as they are.
+ let bare=diff(canvas,uni(pieces.flatMap(p=>p.ps)),true).map(exP);const open0=areaP(canvas)-pieces.reduce((a,p)=>a+areaP(p.ps),0);
+ if(d.sure&&Math.abs(areaP(bare.flat())-open0)>.01){let rest=canvas;for(const p of pieces)rest=diff(rest,p.ps);bare=uni(rest,true).map(exP)}
+ let ground=bare.map(ps=>({ps,s:d.ground}));let merged=0;const absorbed=[],keep=[],bits=[];
  for(const g of ground){if(areaP(g.ps)<=.15||thin(g.ps,minW)){bits.push(g.ps);continue}
-  const op2=open(g.ps);uni(op2,true).forEach(e=>keep.push({ps:exP(e),s:d.ground}));diff(g.ps,op2,true).forEach(e=>bits.push(exP(e)))}
+  let op2=open(g.ps);
+  // a crumb can grow back past its own outline, over the piece beside it: such a crumb is no piece, and the neighbours share it
+  const over=!d.sure?[]:uni(op2,true).map(exP).filter(c=>areaP(c)<.5&&areaP(diff(c,g.ps))>TINY);if(over.length)op2=diff(op2,over.flat());
+  uni(op2,true).forEach(e=>keep.push({ps:exP(e),s:d.ground}));diff(g.ps,op2,true).forEach(e=>bits.push(exP(e)))}
  for(const b of bits)if(areaP(b)>.02){merged++;absorbed.push(...b)}
  pieces=[...keep,...pieces];let gaps=share(pieces,bits);
  // rule: split pieces bigger than the handling limit with seams

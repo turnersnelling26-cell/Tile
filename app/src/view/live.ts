@@ -6,7 +6,15 @@ import type { Job, Thing } from '../core/job.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, fromScene, toScene, type Look } from './camera.ts';
+import { bounced } from './light.ts';
 import { buildScene, openTowards, type Built } from './scene.ts';
+
+/** Square metres round the room a job stands in: the box about its surfaces, at least 2.4 m each way. */
+function roomArea(job: Job): number {
+  const points = job.surfaces.flatMap(s => s.outline.map(p => toRoom(s, p)));
+  const [w, d, h] = [0, 1, 2].map(i => Math.max(2.4, points.length ? (Math.max(...points.map(p => p[i])) - Math.min(...points.map(p => p[i]))) / 1000 : 0));
+  return 2 * (w * d + w * h + d * h);
+}
 
 export class LiveView {
   readonly canvas: HTMLCanvasElement;
@@ -61,6 +69,7 @@ export class LiveView {
   show(job: Job, surroundings: boolean): string[] {
     const old = this.#built;
     this.#built = buildScene(job, surroundings);
+    this.#built.scene.add(bounced(job.lighting, roomArea(job)));
     this.#job = job;
     old?.dispose();
     this.draw();

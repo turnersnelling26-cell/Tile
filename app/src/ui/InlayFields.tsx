@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isTile, type InlayLayer, type Job, type Material, type MosaicLayer, type Surface } from '../core/job.ts';
 import { bounds, type Point } from '../core/geometry.ts';
 import { MAT, type Fixes } from '../core/inlay-engine.js';
 import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
 import type { LayerPieces } from '../core/layout.ts';
+import { floorArt } from '../core/floorArt.ts';
 import { inShade } from '../core/companions.ts';
 import { RUNS, type Shading } from '../core/shades.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
@@ -24,6 +25,9 @@ const middleOf = (s: Surface): Point => { const b = bounds([s.outline]); return 
 export const Stones = ({ stones, names, options, onChange }: { stones: InlayLayer['stones']; names: Record<string, string>; options: (readonly [string, string])[]; onChange: (s: InlayLayer['stones']) => void }) =>
   <details open><summary>Stones</summary>{stones.map(s => {
     const name = (code: string) => MAT[names[code]]?.n ?? names[code] ?? code;
+    // O1, O2 and O3 are one stone with letters of their own only so that touching pieces stay apart: one choice for all of them.
+    const base = /^([A-Za-z]+)\d+$/.exec(s.code)?.[1], same = base ? stones.filter(x => x.code.replace(/\d+$/, '') === base && /\d$/.test(x.code) && names[x.code] === names[s.code] && x.material === s.material) : [s];
+    if (same.length > 1) return same[0] === s && <Row key={s.code} label={name(s.code)}><Choice label={`Stone for ${name(s.code)}`} value={s.material} options={options} onChange={material => onChange(stones.map(x => same.includes(x) ? { ...x, material } : x))} /></Row>;
     // A design can use one stone for several things, such as petals and leaves. Its own letter tells them apart.
     const drawn = stones.some(x => x !== s && name(x.code) === name(s.code)) ? `${name(s.code)}, ${s.code}` : name(s.code);
     return <Row key={s.code} label={drawn}><Choice label={`Stone for ${drawn}`} value={s.material} options={options} onChange={material => onChange(stones.map(x => x === s ? { ...s, material } : x))} /></Row>;
@@ -115,6 +119,17 @@ export function InlayFields({ layer: l, laid, job, surface, listed, onChange, on
     </details>
     <p className="hint">Unproven until a test piece has been cut and measured.</p>
   </>;
+}
+
+/** Floors drawn for the very pan they lie in, as pictures. */
+export function FloorPicker({ size, onPick }: { size: [number, number]; onPick: (d: InlayDesign) => void }) {
+  const made = useMemo(() => floorArt(size), [size[0], size[1]]), words = (d: InlayDesign) => d.id[0].toUpperCase() + d.id.slice(1).replaceAll('-', ' ');
+  return <details className="floors" open><summary>Stone floors made for this drain</summary>
+    <p className="hint">Drawn to the size of this pan and ending at its drain, in pieces of up to about 5 in for the fall and for grip. Pictured looking across the floor to the drain.</p>
+    {made.map(d => { const [w, h] = designSize(d); return <button key={d.id} className="card" onClick={() => onPick(d)}>
+      <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} aria-hidden="true"><g transform="rotate(180)">{d.parts.map((p, i) => p.t === 'shape' && <path key={i} fill={MAT[d.stones[p.s]].c} d={'M' + p.p.map(q => q.join(' ')).join('L') + 'Z'} />)}</g></svg>
+      <b>{words(d)}</b><small>{d.request![0].toUpperCase() + d.request!.slice(1)}.</small></button>; })}
+  </details>;
 }
 
 /** Choosing a design to lay: one of the inlay project's, or from a file. */

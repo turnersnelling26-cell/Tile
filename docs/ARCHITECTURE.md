@@ -35,7 +35,7 @@ Version 3 added brand, pack and price to materials, wet and outdoors to surfaces
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
-tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`. Version 20 added `onHand`, the shapes `lantern`, `triangle`, `star` and `cross`, and the patterns `lantern`, `triangle` and `star-cross`. Version 21 added `clear` seams to inlay designs.
+tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`. Version 20 added `onHand`, the shapes `lantern`, `triangle`, `star` and `cross`, and the patterns `lantern`, `triangle` and `star-cross`. Version 21 added `clear` seams to inlay designs. Version 22 added `sure` to them (see Shower floors).
 
 ### Units and directions
 
@@ -77,7 +77,8 @@ the inlay engine uses. No accounts, no paid services, nothing loaded from the in
 
 **Saving.** The app opens and saves job files through the browser's own file picker, straight to the file the user chose.
 It refuses to overwrite a file that something else has changed. This needs Edge or Chrome; other browsers download a copy
-instead. There is no server, so there is also no job list.
+instead. There is no server. The start page (`ui/Start.tsx`) lists recent jobs: the browser keeps
+the link to each file and a small picture of it (`ui/recents.ts`, IndexedDB), and asks before it opens the file again. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
 **Unsaved work** is kept by the browser (`ui/drafts.ts`, IndexedDB) a moment after each change, with a link to the job's own file, and offered on the start page after a crash or a closed
 window. Saving, or closing on purpose, removes it. A drawing open in the drawing editor is not in it until "Use this drawing". The history is a list in the job file, written at each save (see Approvals and history).
 
@@ -178,6 +179,18 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   choice of the design, not a new rule for all, so that jobs and approvals from before keep their pieces.
 - **Rating** (`ui/RatingView.tsx`, `core/ratings.ts`, "Rate the designs" on the start page): keep, almost or reject, with reasons and notes. Ratings stay in the browser, count before those in the folder, and are
   saved as a `ratings.json` for the batch's folder. The app never writes to `inlay/designs` by itself.
+
+### Shower floors drawn for their drain
+
+`core/floorArt.ts` draws three floors (River stones, Shoreline, Ridges) for a pan that falls one way to a drain along its whole low side, one flat slope. `drainFloor` finds the free rectangle and returns nothing for any other floor, such
+as four slopes to a center drain, a drain shorter than its side, or a pan out of square. The drawing is made by rule from that size, so it is never stretched or cut off, and it ends at the drain. Changing the pan later does not redraw it: choose the floor again.
+
+- Pieces are cells between two lines, at most 5 in long with 1/16 in joints. Those sizes are our own choice, for many joints on the fall and for grip. Nothing here is a measured slip rating.
+- The engine joins touching pieces with the same letter, so one stone has several letters (`O1`, `O2`). `InlayFields.tsx` shows them as one choice. The ground has a letter no piece uses.
+- They use `sure: 1` in the design. In designs of hundreds of pieces that share edges the engine could lay ground over a piece. With `sure` it compares areas and lays the ground again. Designs without it are cut exactly as before, because the
+  owner judged them that way. They have not been searched for the same fault.
+- 72 combinations of size and design were tried (36 to 72 in wide, 30 to 41 in deep). None had overlapping pieces, and one had a fragile piece: Shoreline on 48 x 41 in, which the findings report.
+- Cutting a floor takes 2 to 7 s and the screen waits for it. One known size takes about a minute: Ridges on a pan of 72 x 38.9 in.
 
 ### Changing a drawing
 
@@ -382,6 +395,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   approval, and no tile is cut round them unless the user asks for the hole of a sink or fitting (see Holes for pipes). Doors, handles and panels are drawn from the size entered, to our own taste. One that stands against a wall seen from
   behind is left out with it. While that part of the panel is open, a thing that is clicked is chosen, and can then be dragged (`dragged`): over its wall if it hangs there, else over the floor, staying at its wall until pulled
   100 mm away. Tubs, taps and the like are drawn at one size and stretched to the one entered. "Add along every dry wall" puts baseboards on the walls that stand on the floor, up to the doors. Clear glass is drawn as a pane that mirrors a tenth of what falls on it, with solid edges; it does not bend or tint what is behind it.
+- The live view adds soft light to all sides, more in a small room, for the light that walls throw back (`bounced` in `view/light.ts`). It is our own estimate. Realistic pictures work that light out and do not use it. Behind a job is an even backdrop, not a sky.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
 - Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
   RX 6700 XT), the backsplash at 4K takes 15 seconds and the shower 23 with "Clean, fast", the starting choice; "Good" takes about 70 for the backsplash.

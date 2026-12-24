@@ -19,6 +19,7 @@ export default function Preview({ job }: { job: Job }) {
   }, [job]);
   return <div className="room">
     <canvas ref={canvas} className="live" aria-label="3D preview" />
+    {!problem && <p className="loading">Building the 3D view</p>}
     <div className="views"><button onClick={whole}>Whole space</button></div>
     {problem && <p className="problem note" role="alert">{problem}</p>}
   </div>;

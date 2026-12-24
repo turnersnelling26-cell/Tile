@@ -83,6 +83,7 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
 
   return <div className="room">
     <canvas ref={canvas} className="live" aria-label="3D view" />
+    {!problem && <p className="loading">Building the 3D view</p>}
     <div className="views" role="group" aria-label="Views">
       <button onClick={() => go(a => wholeRoom(job, a))}>Whole room</button>
       {surface && <button onClick={() => go(a => straightOn(surface, a))}>Straight on: {surface.name}</button>}

@@ -1,6 +1,6 @@
 // The light in the 3D scene: daylight all round, and the fixtures the user adds. Amounts are real units (lux, lumens),
 // scaled so that a normally lit room comes out as a normal picture.
-import { Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat } from 'three';
+import { AmbientLight, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat } from 'three';
 import type { Lighting } from '../core/job.ts';
 import { toScene } from './camera.ts';
 
@@ -53,6 +53,14 @@ export function daylight(l: Lighting): DataTexture {
   t.minFilter = t.magFilter = LinearFilter;
   t.needsUpdate = true;
   return t;
+}
+
+/** Light that has bounced round the room, for the live view, which follows no paths: what the fixtures give, spread evenly over a room of this many square
+ *  metres of walls, floor and ceiling. A closed room with grey surfaces that send back half of what they get holds lumens / area once more (the rule of the integrating sphere). */
+export function bounced(l: Lighting, area: number): AmbientLight {
+  const sum = new Color(0, 0, 0);
+  for (const lamp of l.lamps) sum.add(seen(lamp.kelvin, l.whiteBalance).multiplyScalar(lamp.lumens / area * EXPOSURE * l.brightness));
+  return new AmbientLight(sum, 1);
 }
 
 /** What a window shows: daylight three times as bright as the wall it lights, so it looks lit from outside. */

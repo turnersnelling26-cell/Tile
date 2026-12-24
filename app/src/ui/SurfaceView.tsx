@@ -6,6 +6,7 @@ import { contains, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { sheetLines } from '../core/sheets.ts';
 import { movementArea } from '../core/surface.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
+import { Icon } from './icons.tsx';
 
 type View = { x: number; y: number; scale: number }; // the surface point at the middle of the drawing, and pixels per mm
 type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'corner'; index: number } | { kind: 'opening'; id: string; from: Point } | { kind: 'inlay'; layer: InlayLayer | MosaicLayer; from: Point; to: Point };
@@ -50,6 +51,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, o
     return () => el.removeEventListener('wheel', wheel);
   }, []);
 
+  const zoom = (by: number) => setView(v => v && { ...v, scale: Math.min(50, Math.max(0.005, v.scale * by)) });
   const v = view ?? { x: 0, y: 0, scale: 1 }, px = 1 / v.scale;
   const at = (e: { clientX: number; clientY: number }): Point => {
     const r = svg.current!.getBoundingClientRect();
@@ -112,7 +114,11 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, o
     return <text key={i} className="dimension" x={x} y={y} fontSize={12 * px} transform={`rotate(${turn} ${x} ${y})`}>{formatLength(len, job.units)}</text>;
   });
 
-  return <svg ref={svg} className={painting ? 'drawing painting' : 'drawing'} role="img" aria-label={surface && !tracing ? `Drawing of ${surface.name}` : 'Draw an outline'}
+  return <div className="board">
+    <div className="zoom" role="group" aria-label="Zoom"><button className="bare" aria-label="Zoom in" title="Zoom in (or turn the wheel)" onClick={() => zoom(1.3)}><Icon name="plus" /></button>
+      <button className="bare" aria-label="Zoom out" title="Zoom out" onClick={() => zoom(1 / 1.3)}><Icon name="minus" /></button>
+      <button className="bare" aria-label="Show all of it" title="Show all of it" onClick={() => fit(...size)}><Icon name="fit" /></button></div>
+    <svg ref={svg} className={painting ? 'drawing painting' : 'drawing'} role="img" aria-label={surface && !tracing ? `Drawing of ${surface.name}` : 'Draw an outline'}
     viewBox={`${v.x - size[0] * px / 2} ${-v.y - size[1] * px / 2} ${size[0] * px || 1} ${size[1] * px || 1}`}
     onPointerDown={press} onPointerMove={move} onPointerUp={end} onPointerCancel={() => { setDrag(null); setGhost(null); }}>
     {surface && <g className={tracing ? 'behind' : undefined}>
@@ -144,5 +150,5 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, o
       {[...drawn, cursor].map((p, i) => <circle key={i} className="corner" cx={p[0]} cy={-p[1]} r={5.5 * px} strokeWidth={2 * px} />)}
       <text className="dimension" x={v.x} y={-v.y - size[1] * px / 2 + 28 * px} fontSize={14 * px}>Click each corner. Click the first one again to finish.</text>
     </>}
-  </svg>;
+  </svg></div>;
 }

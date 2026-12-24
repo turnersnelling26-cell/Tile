@@ -1,0 +1,57 @@
+# How the app looks and why
+
+The rules for every screen. Change them here first, then in `app/src/ui/style.css`, which holds every color and size once.
+
+## What was wrong before (2026-12-24)
+
+Seen at 1440 x 900 with the shower sample open:
+
+- Every part was a bordered white box of the same weight, so nothing led the eye. A first look said "form", not "studio".
+- The start page was a column of nine text buttons with no picture of any work.
+- The same two side panels (544 px) stood beside every step, also beside lists and prints that have nothing to do with one surface.
+- Two rows of buttons on top and up to six lines of warnings below took a third of the drawing's height. Every warning shouted equally.
+- 13 surfaces looked alike in the list. Only their names told them apart.
+- In 3D the job stood in a dark blue void.
+
+## Rules
+
+1. **The work is the only strong color.** The frame is neutral grey (no warm or cool tint), because a tinted frame changes how stone and tile look beside it. One accent, cobalt, the
+   blue of glazed tile: hardly any stone has it, so a selection is never mistaken for material. Red is only for what is wrong, ochre only for what is not known yet.
+2. **The canvas gets the room.** One bar, one narrow rail of steps, panels only where a step needs them. `Ctrl+\` puts the panels away.
+3. **Show it, then say it.** Things that can be pictured are (surfaces by outline and tile color, spaces and samples by picture). Icons always come with a word, or a title where a button
+   is known everywhere (undo).
+4. **Quiet until it matters.** What is found about a surface is counted in the bar under the drawing, worst first, and listed when asked. The choice to list is kept.
+5. **Nothing is only a color.** Red and ochre come with words and an icon; bare surfaces are dashed.
+
+## The parts
+
+| Part | Rule |
+|---|---|
+| Bar, 48 px | Back to the start, name of the job, units, undo and redo, then what was saved, panels, light or dark, Save. Save is the only filled button of the frame |
+| Rail, 76 px | The nine steps in the order of a job, in four groups: design, prepare, build, show. Keys 1 to 9 |
+| Left panel, 244 px | The surfaces and the details of the chosen one. On Drawing, 3D, Setting and On site |
+| Right panel, 288 px | Openings, layers and their fields. On Drawing and 3D only |
+| Stage | Middle grey behind drawings. Lists and tables are on paper, at most 1080 px wide, in the middle |
+| Under the stage | Areas and counts on the left, what was found on the right |
+| Over the 3D view | Loose buttons and panels with a shadow and no border |
+
+- **Type.** Segoe UI Variable, which Windows has, so nothing is loaded. 13 px for work, 12 for notes and labels, 11 on the rail, 14 to 15 semibold for headings, 26 for the title of a page. Numbers in tables line up.
+- **Space.** Steps of 2, mostly 6, 10, 14 and 20. Fields are 30 px high.
+- **Corners.** 6 px on controls, 8 on cards.
+- **Buttons.** Filled: the one thing to do next. Bordered: everything else. Bare: icons and lists. Red words: takes something away.
+- **Icons.** Own drawings in `ui/icons.tsx`: 20 x 20, one line of 1.4, no fill.
+- **Drawings of spaces.** `ui/SpaceArt.tsx`: made by rule from flat faces at one angle, glaze blue where the tile goes. No bought or traced pictures.
+- **Pictures of samples.** Realistic ones from the app itself. After a change to a sample or to how pictures are made: `node tools/sample-pictures.ts` in `app/`.
+- **Dark.** The same names with other values. Paper (prints, cutting maps, the presentation) stays white in both, because it is a picture of paper.
+- **Words.** Plain, in the user's terms. A button says what happens.
+
+## Looking at it
+
+`node tools/screens.ts <folder> 1440x900 light "walk-in shower"` in `app/` takes a picture of every step. Do it before and after a change, also at `1024x700` and in `dark`.
+
+## Known gaps
+
+- The panels of the Drawing screen show every field at once. Fields only for what is chosen, and tools as icons, are still to come.
+- Tile, pattern, stone and grout are still chosen from lists of words.
+- "Not checked" is repeated on every line of Materials and the buying list.
+- The room around a job in 3D is only plain walls and a floor.

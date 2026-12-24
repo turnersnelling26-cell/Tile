@@ -16,9 +16,9 @@ const HELP: Record<Shape['kind'], string> = {
 };
 
 /** Measurements of a space, turned into surfaces when the user is happy with them. */
-export function SpaceForm({ job, onBuild, onPreview, onCancel }: { job: Job; onBuild: (surfaces: Surface[]) => void; onPreview: (surfaces: Surface[]) => void; onCancel: () => void }) {
+export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCancel }: { job: Job; /** What it starts as. */ kind?: Shape['kind']; onBuild: (surfaces: Surface[]) => void; onPreview: (surfaces: Surface[]) => void; onCancel: () => void }) {
   const { units } = job, u = (inch: number, mm: number) => units === 'in' ? inches(inch) : mm;
-  const [space, setSpace] = useState<Space>(() => ({ name: 'Backsplash', place: freePlace(job), shape: newShape('backsplash', units) }));
+  const [space, setSpace] = useState<Space>(() => ({ name: SPACES.find(([k]) => k === kind)![1], place: freePlace(job), shape: newShape(kind, units) }));
   const s = space.shape, built = buildSpace(space, job.surfaces.map(x => x.id));
   useEffect(() => onPreview(built.surfaces), [space]);
   const put = <T extends Shape>(shape: T) => setSpace({ ...space, shape });

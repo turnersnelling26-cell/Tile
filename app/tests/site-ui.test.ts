@@ -16,8 +16,8 @@ test('a wall is measured, corrected, recorded with a photo, and the design taken
   await page.getByText('Record an approval').click();
   await page.getByLabel('Approved by').fill('Ann');
   await page.getByRole('button', { name: 'Record approval' }).click();
-  await page.getByRole('button', { name: /^Window wall/ }).first().click();
   await tab('On site');
+  await page.getByRole('button', { name: /^Window wall/ }).first().click();
 
   // The far corner is 1 in further up and nothing else is off, so two sides and one diagonal differ.
   await type(page, 'Measured, Corner 1 to 2', `${w} mm`);

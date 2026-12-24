@@ -8,6 +8,7 @@ A design is a JSON object. A trained model writes this; the rule engine turns it
   "canvas": {"circle": 15} or {"rect": [36, 24]},
   "ground": "W",
   "seams": "radial" | "bisect" | "clear",
+  "sure": 0 | 1,
   "stones": {"W": "crema", "B": "sodalite", ...},
   "parts": [ ... ]
 }
@@ -35,6 +36,6 @@ Any part may set `polar: 1` to give its points as `[radius, degrees]`.
 ## Shop rules (engine/engine.js `compose`)
 1. Ribbons are never drawn thinner than the minimum piece width.
 2. Every piece gets an opening at half the minimum width, so sharp tips and narrow necks are rounded.
-3. Ground slivers are shared out among the neighboring pieces, each taking only what does not stick out of it as a thin tongue. What none can take is filled with grout.
+3. Ground slivers are shared out among the neighboring pieces, each taking only what does not stick out of it as a thin tongue. What none can take is filled with grout. With `sure: 1` the ground is also checked against the pieces and laid again where it would cover one. Use it for designs of hundreds of pieces that share edges. It is a choice of the design because it moves edges a little, and older designs were judged without it.
 4. Pieces larger than the handling limit are split with seams (radial or straight). `clear` seams are straight ones that also keep off the leaves and petals they would only graze; use it for murals.
 5. Joints are opened to 1/32 in. Anything still thinner than the minimum is flagged.

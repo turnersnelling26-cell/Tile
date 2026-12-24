@@ -1,10 +1,13 @@
 // Opening and saving job files. In Edge and Chrome the app writes straight back to the file the user picked. Other
 // browsers cannot do that, so there a save is a download.
 import { readJob, writeJob, type Job } from '../core/job.ts';
+import type { Shape } from '../core/spaces.ts';
 
 /** The file a job came from, and exactly what it held when we last read or wrote it. */
 export type JobFile = { handle: FileSystemFileHandle; text: string };
-export type Opened = { job: Job; file: JobFile | null; saved: boolean; /** Where its unsaved changes are kept. */ draft?: string };
+/** What a new job opens with: the form for a kind of space, or the pen to draw an outline. */
+export type Beginning = 'shower' | Shape['kind'] | 'draw';
+export type Opened = { job: Job; file: JobFile | null; saved: boolean; /** Where its unsaved changes are kept. */ draft?: string; begin?: Beginning };
 
 type Picker = (options: object) => Promise<FileSystemFileHandle[] | FileSystemFileHandle>;
 const picker = (name: 'showOpenFilePicker' | 'showSaveFilePicker') => (window as unknown as Record<string, Picker | undefined>)[name];
@@ -52,6 +55,13 @@ export async function openText(): Promise<{ text: string; handle: FileSystemFile
 export async function openJob(): Promise<Opened | null> {
   const got = await openText();
   return got && { job: readJob(got.text), file: got.handle && { handle: got.handle, text: got.text }, saved: true };
+}
+/** Opens a job again from the link kept to its file. Null when the user does not let the browser read it. */
+export async function reopenJob(handle: FileSystemFileHandle): Promise<Opened | null> {
+  const may = handle as unknown as { requestPermission?: (o: object) => Promise<string> };
+  if (may.requestPermission && await may.requestPermission({ mode: 'read' }) !== 'granted') return null;
+  const text = await (await handle.getFile()).text();
+  return { job: readJob(text), file: { handle, text }, saved: true };
 }
 
 /** Saves to the job's own file, or asks where the first time. Null when the user cancels; 'downloaded' without file access. */

@@ -7,3 +7,21 @@ export const money = (n: number, currency: string) => `${currency}${n.toLocaleSt
 export const perWords = (m: Material, per = m.price?.per): string => ({ piece: m.sheet ? 'sheet' : 'piece', pack: m.pack.kind, sqft: 'sq ft', m2: 'm²', ft: 'ft', m: 'm' })[per ?? 'pack'];
 /** What each kind of material is called. */
 export const KIND_WORDS: Record<Material['type'], string> = { tile: 'Tile', stone: 'Stone', glass: 'Glass', set: 'Tile set or sheet', grout: 'Grout', mortar: 'Mortar', sealant: 'Sealant', waterproofing: 'Waterproofing', strip: 'Trim or band' };
+
+/** Sorts names that follow each other and start with the same words into groups of at least three, as a long list of surfaces is easier to read:
+ *  "Shower floor", "Shower back wall", "Shower niche, sill" become Shower: floor, back wall, niche, sill. `title` is empty for a name on its own. */
+export function grouped<T extends { name: string }>(items: T[]): { title: string; items: { item: T; short: string }[] }[] {
+  const words = (x: T) => x.name.split(' '), out: { title: string; items: { item: T; short: string }[] }[] = [];
+  for (let i = 0; i < items.length;) {
+    let n = i + 1;
+    while (n < items.length && words(items[n])[0] === words(items[i])[0]) n++;
+    const run = items.slice(i, n);
+    i = n;
+    if (run.length < 3) { out.push(...run.map(item => ({ title: '', items: [{ item, short: item.name }] }))); continue; }
+    let same = 0;
+    while (run.every(x => words(x).length > same && words(x)[same].replace(/,$/, '') === words(run[0])[same].replace(/,$/, ''))) same++;
+    const rest = (x: T) => { const w = words(x).slice(same).join(' '); return w ? w[0].toUpperCase() + w.slice(1) : x.name; };
+    out.push({ title: words(run[0]).slice(0, same).join(' ').replace(/,$/, ''), items: run.map(item => ({ item, short: rest(item) })) });
+  }
+  return out;
+}

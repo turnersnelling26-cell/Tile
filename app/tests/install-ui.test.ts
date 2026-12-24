@@ -38,6 +38,8 @@ test('the job package is shown, follows the job, and is saved and printed', asyn
   assert.equal(await page.locator('iframe').count(), 1, 'nothing is left behind after printing');
 
   // A change in the job is on the sheet at once.
+  await page.getByRole('button', { name: 'Drawing', exact: true }).click();
   await type(page, 'Surface name', 'Front hall');
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
   await sheet.getByRole('heading', { name: '1. Front hall' }).waitFor();
 });
