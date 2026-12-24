@@ -4,7 +4,7 @@ import { cutFrom } from './job.ts';
 import { plainBlock } from './borderDesign.ts';
 import { borderScale, planBorder, type BorderPlan } from './border.ts';
 import { area, bounds, intersect, offset, poly, ringArea, rotate, smallestRect, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
-import { inlayArea, placeInlay, placePanel, type Inlay } from './inlay.ts';
+import { hasSpur, inlayArea, placeInlay, placePanel, type Inlay } from './inlay.ts';
 import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
 import { patternTiles } from './patterns.ts';
@@ -24,6 +24,8 @@ export type Piece = {
   cut: boolean;
   /** Inlay only: the shop rules could not make it as wide as the shop's limit. */
   thin?: boolean;
+  /** Inlay only: a part of it is narrower than the shop's limit. */
+  weak?: boolean;
 };
 export type LayerPieces = { layer: Layer; pieces: Piece[]; /** How far the highest tile face stands off the surface (mm). */ depth: number; /** Inlay only: what the shop rules changed. */ fixes?: Fixes; /** Border only. */ plan?: BorderPlan; note: string | null; /** The area the pieces are cut to; what they leave bare is joint. */ room: Poly[];
   /** `room` and the joint between it and the layers above, which belongs to the lower layer: all that grout fills. */ grouted: Poly[] };
@@ -95,9 +97,9 @@ function trimInlay(job: Job, layer: InlayLayer, room: Poly[]): { pieces: Piece[]
   const { pieces, fixes } = placeInlay(layer), stone = new Map(layer.stones.map(s => [s.code, job.materials.find(m => m.id === s.material)!]));
   const trimmed = area(inlayArea(layer)) - area(room) > NOTHING * 100;
   const near = trimmed ? offset(room, 0.1) : []; // the engine rounds to 1/1000 in, so its rim is never exactly ours
-  const list = !room.length ? [] : pieces.flatMap(({ id, code, shape, thin }): Piece[] => {
+  const list = !room.length ? [] : pieces.flatMap(({ id, code, shape, thin, weak }): Piece[] => {
     const cut = trimmed && area(subtract([shape], near)) > 0.5; // mm²
-    return (cut ? intersect([shape], room) : [shape]).filter(p => area([p]) > NOTHING).map(p => ({ tile: id, material: stone.get(code)!, whole: smallestRect(p.outer), shape: p, area: area([p]), cut, thin }));
+    return (cut ? intersect([shape], room) : [shape]).filter(p => area([p]) > NOTHING).map(p => ({ tile: id, material: stone.get(code)!, whole: smallestRect(p.outer), shape: p, area: area([p]), cut, thin, weak: cut ? hasSpur(p, layer.minWidth) : weak }));
   });
   return { pieces: list, fixes, note: null };
 }
@@ -137,14 +139,14 @@ function cutBorder(job: Job, layer: BorderLayer, room: Poly[], plan: BorderPlan)
     return { pieces, note, plan };
   }
   const { design, stones } = fill, stone = new Map(stones.map(s => [s.code, find(s.material)])), scale = borderScale(layer);
-  const shop = { joint, minWidth: fill.minWidth, maxPiece: fill.maxPiece }, fixes: Fixes = { thick: 0, tips: 0, dropped: 0, merged: 0, seams: 0 };
+  const shop = { joint, minWidth: fill.minWidth, maxPiece: fill.maxPiece }, fixes: Fixes = { thick: 0, tips: 0, dropped: 0, merged: 0, seams: 0, spots: 0 };
   const covered = area(room) < area(offset([plan.band], -joint / 2)) - NOTHING * 100;
   const put = (name: string, panel: Inlay, region: Ring, trim: boolean) => {
     for (const k of Object.keys(fixes) as (keyof Fixes)[]) fixes[k] += panel.fixes[k];
     const into = trim || covered ? intersect(room, [poly(region)]) : [], rings = into.flatMap(p => [p.outer, ...p.holes]);
     const edges = rings.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]] as [Point, Point]));
-    for (const { id, code, shape, thin, trimmed } of panel.pieces) {
-      const add = (p: Poly, cut: boolean) => pieces.push({ tile: `${name} ${id}`, material: stone.get(code)!, whole: smallestRect(p.outer), shape: p, area: area([p]), cut, thin });
+    for (const { id, code, shape, thin, weak, trimmed } of panel.pieces) {
+      const add = (p: Poly, cut: boolean) => pieces.push({ tile: `${name} ${id}`, material: stone.get(code)!, whole: smallestRect(p.outer), shape: p, area: area([p]), cut, thin, weak: cut ? hasSpur(p, fill.minWidth) : weak });
       if (!(trim || covered)) add(shape, trimmed);
       else if (clearOfEdges(bounds([shape.outer]), edges)) { if (contains(rings, shape.outer[0])) add(shape, trimmed); }
       else for (const p of intersect([shape], into)) if (area([p]) > NOTHING) add(p, trimmed || area([shape]) - area([p]) > 0.5);

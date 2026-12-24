@@ -27,7 +27,7 @@ test('render.js draws a design as a PNG with its stones and grout', () => {
 test('stats.js counts the pieces of a batch', () => {
   const one = path.join(temp, 'one.json');
   fs.writeFileSync(one, JSON.stringify(readDesigns(file).filter(d => d.id === id)));
-  assert.match(run('stats.js', one), /designs 1 pieces [1-9]\d* under 0\.5 sq in \d+ [\d.]+% fragile \d+ [\d.]+%/);
+  assert.match(run('stats.js', one), /designs 1 pieces [1-9]\d* under 0\.5 sq in \d+ [\d.]+% fragile \d+ [\d.]+% with a spur \d+ [\d.]+%/);
 });
 
 test('a wrong design name or no file is an error', () => {

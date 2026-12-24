@@ -39,6 +39,12 @@ export function offset(a: Poly[], distance: number): Poly[] {
   return C.JS.PolyTreeToExPolygons(tree).map((e: { outer: Path; holes: Path[] }) => ({ outer: toRing(e.outer), holes: e.holes.map(toRing) }));
 }
 
+/** Takes out corners that make no difference of more than `distance`. A ring so small that this would change it stays as it is. */
+export const tidy = (a: Poly[], distance: number): Poly[] => {
+  const clean = (r: Ring): Ring => { const c = toRing(C.Clipper.CleanPolygon(toPath(r), distance * SCALE)); return ringArea(c) > 0.9 * ringArea(r) ? c : r; };
+  return a.map(p => ({ outer: clean(p.outer), holes: p.holes.map(clean) }));
+};
+
 /** Positive when the ring runs anticlockwise (y up). */
 export function signedArea(r: Ring): number {
   let s = 0;

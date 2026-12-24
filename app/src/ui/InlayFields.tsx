@@ -15,7 +15,7 @@ import { shapes } from './SurfaceView.tsx';
 /** What the engine changed so the drawing can be cut, in words. */
 export function changes(f: Fixes): string {
   const list = [f.thick && `widened thin ribbons in ${plural(f.thick, 'place')}`, f.tips && `rounded ${plural(f.tips, 'thin tip')}`, f.merged && `joined ${plural(f.merged, 'sliver')} to a neighbor`,
-    f.dropped && `left out ${plural(f.dropped, 'speck')}`, f.seams && `split big pieces with ${plural(f.seams, 'seam')}`].filter(x => x);
+    f.dropped && `left out ${plural(f.dropped, 'speck')}`, f.seams && `split big pieces with ${plural(f.seams, 'seam')}`, f.spots && `left ${plural(f.spots, 'small spot')} between pieces to fill with grout`].filter(x => x);
   return list.length ? `So it can be cut, the shop rules ${list.join(', ')}.` : '';
 }
 const middleOf = (s: Surface): Point => { const b = bounds([s.outline]); return [tidy((b.x0 + b.x1) / 2), tidy((b.y0 + b.y1) / 2)]; };

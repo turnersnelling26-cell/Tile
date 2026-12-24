@@ -130,6 +130,17 @@ test('a spur too thin to cut is found, and a rounded corner is not', () => {
   assert.equal(isWeak(piece('b', [[0, 0], [50, 0], [50, 50], [25, 50], [25, 60], [23, 60], [23, 50], [0, 50]])), true);
 });
 
+test('the inlay of the entryway has no spurs, and the Drawing and Cutting tabs count the same pieces', () => {
+  const job = entryway(), inlay = (j: Job) => layoutSurface(j, 'entry-floor').layers.slice(1).flatMap(l => l.pieces);
+  assert.deepEqual(cutPlan(job).maps.flatMap(m => m.pieces.filter(isWeak).map(p => p.label)), []);
+  // Cutting it off after the shop rules leaves thin parts, and both tabs show them.
+  const off: Job = { ...job, surfaces: job.surfaces.map(s => ({ ...s, openings: [...s.openings, { ...opening, outline: rect(700, 700, 333, 420) }] })) };
+  const layout = layoutSurface(off, 'entry-floor'), red = new Set(narrowPieces(off, layout)), drawn = inlay(off).filter(p => p.weak).length;
+  assert.ok(drawn > 0);
+  assert.equal(cutPlan(off).maps.flatMap(m => m.pieces.filter(isWeak)).length, drawn);
+  assert.ok(layout.layers.slice(1).flatMap(l => l.pieces).filter(p => p.weak).every(p => red.has(p)));
+});
+
 test('the buying list says how many tiles or slabs the arranged pieces take', () => {
   const job = mural(), { stones } = cutPlan(job), { items } = jobTakeoff(job);
   for (const s of stones) assert.ok(items.find(i => i.material === s.material)!.notes.some(n => n.includes(`take ${s.sheets.length} tiles or slabs of 24 in × 24 in`)), s.material.name);
@@ -140,6 +151,7 @@ test('the mural sample is up to date, clean and complete', () => {
   const job = mural(), layout = layoutSurface(job, 'mural-wall');
   assert.equal(readFileSync(new URL('../samples/mural-wall.json', import.meta.url), 'utf8'), writeJob(job), 'run: node samples/mural-wall.ts');
   assert.deepEqual(narrowPieces(job, layout), []); assert.deepEqual(inlayProblems(layout), []);
+  assert.deepEqual(cutPlan(job).maps.flatMap(m => m.pieces.filter(isWeak).map(p => p.label)), []);
   assert.deepEqual(layout.layers.map(l => l.note), [null, null, null]);
   const [field, frame, art] = layout.layers.map(l => l.pieces.map(p => p.shape));
   assert.deepEqual([area(intersect(field, frame)), area(intersect(field, art)), area(intersect(frame, art))], [0, 0, 0]);

@@ -1,15 +1,15 @@
 // Arranges the pieces of every inlay and drawn border on real tiles or slabs of their stone.
 import { area, offset, sides, type Point, type Poly, type Ring } from '../core/geometry.ts';
-import { ENGINE_SLACK, narrowParts } from '../core/inlay.ts';
+import { hasSpur } from '../core/inlay.ts';
 import { inlayOf, type Job, type Layer, type Material } from '../core/job.ts';
 import { layoutSurface, type Piece } from '../core/layout.ts';
 import { crossed } from '../core/surface.ts';
 
 /** A piece with the number that is on its cut file and on the map of its layer. */
 export type Numbered = { label: string; piece: Piece; /** The narrowest part its layer allows (mm). */ limit: number };
-/** Whether a piece has a part narrower than the shop's limit, such as a spur where the shop rules joined a sliver to it.
- *  Under 2 mm² is only the point of a corner. Takes about a millisecond, so ask only when it is shown. */
-export const isWeak = ({ piece, limit }: Numbered): boolean => area(narrowParts([piece.shape], limit * ENGINE_SLACK)) > 2;
+/** Whether a piece has a part narrower than the shop's limit, such as a spur.
+ *  The layout has already looked at every inlay piece. */
+export const isWeak = ({ piece, limit }: Numbered): boolean => piece.weak ?? hasSpur(piece.shape, limit);
 /** `shape` is where it lies on the sheet, in mm from the lower left corner. Pieces are turned, never flipped, so all are face up. */
 export type Placed = Numbered & { shape: Poly };
 export type StonePlan = {

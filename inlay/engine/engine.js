@@ -94,21 +94,42 @@ function compose(d,minW,maxP){
  // each part keeps its own pieces (a joint between neighbours); parts marked merge:1 fuse with touching parts of the same stone; merge:'key' fuses only parts sharing that key
  const mg={};for(const v of visL){if(v.m){const k=v.s+'|'+(v.m===1||v.m===true?'':v.m);(mg[k]=mg[k]||[]).push(...v.ps);continue}uni(v.ps,true).forEach(e=>raw.push({ps:exP(e),s:v.s}))}
  for(const k in mg){const s=k.split('|')[0];uni(mg[k],true).forEach(e=>raw.push({ps:exP(e),s}))}
+ // what is left of a shape without the parts too thin to cut; square corners stay square
+ const r=(minW+GI)/2*.99,ro=r*.93,MIT=CL.JoinType.jtMiter,// shrinking leaves tiny edges in some corners, which would grow back in a wrong direction
+  tidy=p=>{const c=CL.Clipper.CleanPolygon(p,3);return CL.Clipper.Area(c)/CL.Clipper.Area(p)>.9?c:p},open=(ps,h=ro)=>offs(offs(ps,-h,0,MIT).map(tidy),h,0,MIT),fuse=ps=>offs(offs(ps,.008),-.008); // not uni: Clipper can hang on shapes that share edges
+ // rule: a bit too thin to be a piece joins a neighbour, but only the part of it that does not stick out as a thin tongue. The rest
+ // is offered to the other neighbours. What nobody can take is returned: it stays open and is filled with grout.
+ const TINY=2e-3; // sq in: smaller bits are left to the grout
+ function share(pieces,bits){
+  const m=4*r,queue=[...bits],left=[],apart=(a,b)=>a[0]>b[2]||a[2]<b[0]||a[1]>b[3]||a[3]<b[1];
+  for(const p of pieces){p.b=bb(p.ps);p.more=[]}
+  const meets=(p,h)=>{const[x0,y0,x1,y1]=h.map(v=>v*SC);for(const q of p.ps)for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a.X>x0||b.X>x0)&&(a.X<x1||b.X<x1)&&(a.Y>y0||b.Y>y0)&&(a.Y<y1||b.Y<y1))return true}return false};
+  while(queue.length){const f=queue.pop(),fa=areaP(f);if(fa<TINY){left.push(f);continue}
+   const halo=offs(f,.02,0,MIT),h=bb(halo),near=[],w=[h[0]-m,h[1]-m,h[2]+m,h[3]+m],box=[P([[w[0],w[1]],[w[2],w[1]],[w[2],w[3]],[w[0],w[3]]])];
+   for(const p of pieces){if(apart(p.b,h)||!p.more.length&&!meets(p,h))continue;
+    const here=[...inter(p.ps,box),...p.more.flatMap(e=>apart(e.b,w)?[]:inter(e,box))],a=areaP(inter(halo,here));if(a>0)near.push([a,p,here])}
+   // the one it touches most is tried first; one that only touches a corner has to wait for the second try
+   near.sort((a,b)=>b[0]-a[0]);let best=null,gain=[],ga=TINY/2;
+   for(const[a,p,here]of near){if(a<near[0][0]*.1&&!f.again)break;
+    const sound=uni(open(fuse([...here,...f])),true).map(exP).filter(c=>areaP(inter(c,here))>.001).flat(),g=sound.length?inter(sound,f):[],n=areaP(g);
+    if(n>ga*1.03){best=p;gain=g;ga=n;if(n>fa*.97)break}}
+   // a bigger bit is tried once more at the end, when its neighbours have grown
+   if(!best){if(fa>.005&&!f.again){f.again=true;queue.unshift(f)}else left.push(f);continue}
+   const n=gain.b=bb(gain),o=best.b;best.more.push(gain);best.b=[Math.min(n[0],o[0]),Math.min(n[1],o[1]),Math.max(n[2],o[2]),Math.max(n[3],o[3])];
+   // Clipper can return a shape unchanged when all of it is taken away: hence a little more is taken, and the rest must really be smaller
+   if(fa-ga<TINY/2)continue;const rest=diff(f,offs(gain,.002),true).map(exP);if(areaP(rest.flat())<fa-ga/2)queue.push(...rest);else left.push(...rest)}
+  for(const p of pieces){if(p.more.length){p.ps=fuse([...p.ps,...p.more.flat()]);p.ok=false}delete p.more}
+  return left}
  // rule: round fragile tips and necks (opening) on every motif piece
- const r=(minW+GI)/2*.99;let tips=0,dropped=0;const removed=[];let pieces=[];
+ let tips=0,dropped=0;const removed=[];let pieces=[];
  for(const p of raw){if(p.s===d.ground)continue;const op1=offs(offs(p.ps,-r),r);const lost=diff(p.ps,op1);const la=areaP(lost);if(la>.004){tips++;removed.push(...lost)}
   uni(op1,true).forEach(e=>{const ps=exP(e);if(areaP(ps)<.05){dropped++;removed.push(...ps);return}pieces.push({ps,s:p.s})})}
- // ground fills the rest; thin ground slivers are absorbed into the neighbour they touch most
- let ground=diff(canvas,uni(pieces.flatMap(p=>p.ps)),true).map(e=>({ps:exP(e),s:d.ground}));let merged=0;const absorbed=[];
- const keep=[],add=new Map();pieces.forEach(p=>p.b=bb(p.ps));
- const gq=[];for(const g of ground){const ga=areaP(g.ps);if(ga>.15&&!thin(g.ps,minW)){const op2=offs(offs(g.ps,-r),r);const lost=diff(g.ps,op2,true);if(!lost.length){gq.push(g);continue}
-  uni(op2,true).forEach(e=>gq.push({ps:exP(e),s:d.ground}));lost.forEach(e=>gq.push({ps:exP(e),s:d.ground,frag:1}))}else gq.push(g)}
- for(const g of gq){const ga=areaP(g.ps);if(!g.frag&&ga>.15&&!thin(g.ps,minW)){keep.push(g);continue}
-  const halo=offs(g.ps,.06,0,CL.JoinType.jtMiter),gb=bb(halo);let best=null,ba=0;
-  for(const p of pieces){const b=p.b;if(b[0]>gb[2]||b[2]<gb[0]||b[1]>gb[3]||b[3]<gb[1])continue;const a=areaP(inter(halo,p.ps));if(a>ba){ba=a;best=p}}
-  if(best){(add.get(best)||add.set(best,[]).get(best)).push(...g.ps);if(ga>.02){merged++;absorbed.push(...g.ps)}}else keep.push(g)}
- for(const[p,extra]of add)p.ps=offs(offs(uni([...p.ps,...extra]),.04),-.04); // closing: an absorbed bit fuses with its piece instead of floating beside it
- pieces=[...keep,...pieces];
+ // ground fills the rest; what is too thin of it goes to the neighbours, as far as they stay sound
+ let ground=diff(canvas,uni(pieces.flatMap(p=>p.ps)),true).map(e=>({ps:exP(e),s:d.ground}));let merged=0;const absorbed=[],keep=[],bits=[];
+ for(const g of ground){if(areaP(g.ps)<=.15||thin(g.ps,minW)){bits.push(g.ps);continue}
+  const op2=open(g.ps);uni(op2,true).forEach(e=>keep.push({ps:exP(e),s:d.ground}));diff(g.ps,op2,true).forEach(e=>bits.push(exP(e)))}
+ for(const b of bits)if(areaP(b)>.02){merged++;absorbed.push(...b)}
+ pieces=[...keep,...pieces];let gaps=share(pieces,bits);
  // rule: split pieces bigger than the handling limit with seams
  let seams=0;const big=ps=>{const[a,b,c,e]=bb(ps);return Math.max(c-a,e-b)>maxP};
  function cut(ps,depth){if(!big(ps)||depth>6)return[ps];const[a,b,c,e]=bb(ps),mx=(a+c)/2,my=(b+e)/2;let ang;
@@ -125,11 +146,19 @@ function compose(d,minW,maxP){
   if(good.length&&bad.length){for(const q of bad){const halo=offs(q,.05,0,CL.JoinType.jtMiter);let bi=0,ba=-1;good.forEach((g,i)=>{const a=areaP(inter(halo,g));if(a>ba){ba=a;bi=i}});good[bi]=uni([...good[bi],...q])}parts=good}
   if(parts.length<2)return[ps];seams++;return parts.flatMap(q=>cut(q,depth+1))}
  pieces=pieces.flatMap(p=>cut(p.ps,0).map(ps=>({ps,s:p.s})));
+ // a seam that meets an edge at a sharp angle leaves a point: the piece beside it takes that
+ for(let k=0;k<6;k++){const points=[];pieces=pieces.flatMap(p=>{if(p.ok)return[p];const o=open(p.ps),l=diff(p.ps,o,true).map(exP).filter(b=>areaP(b)>TINY);if(!l.length){p.ok=true;return[p]}const parts=uni(diff(p.ps,l.flat()),true).map(exP);points.push(...l);return parts.map(ps=>({ps,s:p.s}))});
+  if(!points.length)break;gaps.push(...share(pieces,points))}
  // rule: open every joint to 1/32 in
- const fin=[];for(const p of pieces)offs(p.ps,-GI/2,true,CL.JoinType.jtMiter).forEach(e=>{const ps=CL.JS.Lighten(exP(e),4);if(areaP(ps)<.03)return;fin.push({ps,s:p.s,area:areaP(ps),fragile:thin(ps,minW*.9)})});
+ const fin=[];for(const p of pieces)offs(p.ps,-GI/2,true,CL.JoinType.jtMiter).forEach(e=>{let ps=CL.JS.Lighten(exP(e),4);if(areaP(ps)<.03)return;
+  // a last sharp point the size of a joint is blunted; anything bigger stays and is reported
+  const tips=diff(ps,open(ps,minW*.46),true).map(exP).filter(b=>{const a=areaP(b);return a>TINY&&a<.01});if(tips.length){const cut=uni(diff(ps,tips.flat()),true).map(exP);if(cut.length===1)ps=cut[0]}
+  fin.push({ps,s:p.s,area:areaP(ps),fragile:thin(ps,minW*.9)})});
  fin.forEach(p=>{if(p.area>1.2)p.lp=inside(p.ps);else{const b=bb(p.ps);p.lp=[(b[0]+b[2])/2,(b[1]+b[3])/2]}p.rr=Math.hypot(...p.lp);p.t=(Math.atan2(p.lp[1],p.lp[0])+2*Math.PI)%(2*Math.PI)});
  fin.sort((a,b)=>Math.round(a.rr*2)-Math.round(b.rr*2)||a.t-b.t);fin.forEach((p,i)=>p.id='P'+String(i+1).padStart(3,'0'));
- return{raw,pieces:fin,fixes:{thick:ST.thick,tips,dropped,merged,seams},removed:uni(removed),absorbed:uni(absorbed),layers:layers.length}}
+ // spots nobody could take that show as more than a joint: over 1/8 in across
+ const spots=gaps.length?offs(offs(gaps.flat(),-.0625),.0625,true).length:0;
+ return{raw,pieces:fin,fixes:{thick:ST.thick,tips,dropped,merged,seams,spots},gaps:uni(gaps.flat()),removed:uni(removed),absorbed:uni(absorbed),layers:layers.length}}
 
 function filt(id,m,seed){const band=m.sp?'0 0 0 0 0 0 0 0 .9 0':'0 0 0 0 0 0 0 0 0 0 .95 0 0 0 0 0 0 0 0 0 0';
  return`<filter id="f-${id}" filterUnits="userSpaceOnUse" x="-16" y="-16" width="32" height="32" color-interpolation-filters="sRGB"><feTurbulence type="${m.sp?'turbulence':'fractalNoise'}" baseFrequency="${(m.sp?m.f:m.f*2.4).toFixed(3)} ${(m.sp?m.f*1.6:m.f*1.6).toFixed(3)}" numOctaves="${m.sp?2:4}" seed="${seed}" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0"/><feComponentTransfer result="b"><feFuncA type="table" tableValues="${band}"/></feComponentTransfer><feFlood flood-color="${m.v}" flood-opacity="${m.o}"/><feComposite in2="b" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="vm"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="vm"/></feMerge></filter>`}
