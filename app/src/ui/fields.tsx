@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { bounds, type Point, type Ring } from '../core/geometry.ts';
 import { formatArea, formatLength, parseArea, parseLength, parseVolume, tidy, type Units } from '../core/units.ts';
+import { money } from '../core/words.ts';
 
 export const Row = ({ label, children }: { label: string; children: ReactNode }) => <label className="row"><span>{label}</span>{children}</label>;
 
@@ -51,7 +52,6 @@ export const VolumeInput = (p: Maybe) => <Typed {...p} placeholder="not entered"
   show={v => v === null ? '' : `${+v.toFixed(3)} litres`} read={maybe(parseVolume, 0.001, 1e5)} />;
 export const MoneyInput = ({ currency, ...p }: Maybe & { currency: string }) => <Typed {...p} placeholder="not entered" hint="Enter an amount, such as 4.99."
   show={v => v === null ? '' : money(v, currency)} read={maybe(t => { const n = t.replace(currency, '').replace(/,(?=\d{3})/g, '').trim(); return /^(\d+\.?\d*|\.\d+)$/.test(n) ? Number(n) : null; }, 0, 1e7)} />;
-export const money = (n: number, currency: string) => `${currency}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
 
 /** The corners of an outline, to type. `name` is what the boxes are called: "Corner 1 across". */
 export const Corners = ({ ring, units, name, onChange }: { ring: Ring; units: Units; name: string; onChange: (r: Ring) => void }) =>

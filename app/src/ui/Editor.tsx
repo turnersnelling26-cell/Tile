@@ -1,13 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { cutFrom, inlayOf, newId, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type Opening, type Pattern, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, rect, type Ring } from '../core/geometry.ts';
-import { inlayProblems, narrowPieces, suggestStarts, suitability, type Start } from '../core/checks.ts';
+import { narrowPieces, openProblems, suggestStarts, suitability, type Start } from '../core/checks.ts';
 import { layoutSurface, type SurfaceLayout } from '../core/layout.ts';
 import type { BorderDesign } from '../core/borderDesign.ts';
 import type { InlayDesign } from '../core/inlayDesign.ts';
 import { newBorder, newField, newInlay, newOpening, newSurface } from '../core/starter.ts';
-import { outOfSquare, surfaceProblems } from '../core/surface.ts';
-import { fallOf, tooLevel } from '../core/shower.ts';
+import { outOfSquare } from '../core/surface.ts';
+import { fallOf } from '../core/shower.ts';
 import { takeoff } from '../core/takeoff.ts';
 import { formatArea, formatLength, inches, tidy } from '../core/units.ts';
 import { saveJob, type Opened } from './files.ts';
@@ -15,6 +15,7 @@ import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } 
 import { BorderFields, BorderPicker } from './BorderFields.tsx';
 import { BuyingView } from './BuyingView.tsx';
 import { CutView } from './CutView.tsx';
+import { InstallView } from './InstallView.tsx';
 import { InlayFields, InlayPicker, middleOf } from './InlayFields.tsx';
 import { MaterialsView } from './MaterialsView.tsx';
 import { ShowerForm } from './ShowerForm.tsx';
@@ -24,7 +25,7 @@ const RoomView = lazy(() => import('./RoomView.tsx')); // the 3D code is large, 
 const SURFACES = [['wall', 'Wall'], ['floor', 'Floor'], ['countertop', 'Countertop'], ['panel', 'Panel'], ['other', 'Other']] as const;
 const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door', 'Door'], ['niche', 'Niche'], ['fixture', 'Fixture'], ['drain', 'Drain'], ['obstacle', 'Obstacle']] as const;
 const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['herringbone', 'Herringbone'], ['basketweave', 'Basketweave'], ['hexagon', 'Hexagon']] as const;
-const TABS = [['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials'], ['buying', 'Buying list'], ['cutting', 'Cutting']] as const;
+const TABS = [['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials'], ['buying', 'Buying list'], ['cutting', 'Cutting'], ['install', 'Install']] as const;
 const listed = (m: Material) => [m.id, m.verified ? m.name : `${m.name} (not checked)`] as const;
 /** Changes one item of a list by id. */
 const change = <T extends { id: string }>(items: T[], id: string, patch: Partial<T>) => items.map(x => x.id === id ? { ...x, ...patch } : x);
@@ -76,16 +77,9 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     try { return { layout: layoutSurface(job, surface.id), error: '' }; } catch (e) { return { layout: null, error: (e as Error).message }; }
   }, [job.layers, job.materials, surface]);
   const narrow = useMemo(() => layout ? narrowPieces(job, layout) : [], [layout, job.rules]);
-  const thin = useMemo(() => {
-    const red = new Set(narrow), count = { field: 0, inlay: 0 };
-    for (const l of layout?.layers ?? []) count[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-    return count;
-  }, [layout, narrow]);
   const buy = useMemo(() => layout ? takeoff(job, surface.id) : [], [layout, job.rules]);
-  const level = surface && tooLevel(job, surface), fall = surface && fallOf(surface);
-  const problems = surface ? [...surfaceProblems(surface), ...(level ? [level] : []), ...(error ? [error] : []),
-    ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, units)} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
-    ...(layout ? inlayProblems(layout) : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])] : [];
+  const fall = surface && fallOf(surface);
+  const problems = useMemo(() => surface ? [...(error ? [error] : []), ...openProblems(job, surface, layout, narrow)] : [], [layout, narrow, error, surface, job.units]);
 
   const suits = useMemo(() => surface ? suitability(job, surface.id) : [], [job.layers, job.materials, surface]);
   const used = job.materials.filter(m => layers.some(l => cutFrom(l).includes(m.id) || l.grout === m.id)), unchecked = used.filter(m => !m.verified);
@@ -189,7 +183,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     <section className="stage">
       {!drawing && <nav aria-label="Show as">{TABS.map(([t, words]) =>
         <button key={t} aria-pressed={tab === t} disabled={t === 'room' && !surface} onClick={() => { setTab(t); if (t !== 'drawing') setTracing(null); }}>{words}</button>)}</nav>}
-      {tab === 'materials' && !drawing ? <MaterialsView job={job} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} />
+      {tab === 'materials' && !drawing ? <MaterialsView job={job} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} /> : tab === 'install' && !drawing ? <InstallView job={job} />
         : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} surfaceId={surface.id} onEdit={edit} /></Suspense> : surface || drawing
         ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={job}
             onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} tracing={!drawing && tracing !== null}

@@ -3,7 +3,8 @@ import { cutFrom, plainLook, type Job, type Material } from '../core/job.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, usedBy } from '../core/library.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
 import { formatLength, type Units } from '../core/units.ts';
-import { AreaInput, Choice, CountInput, LengthInput, money, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
+import { money, perWords } from '../core/words.ts';
+import { AreaInput, Choice, CountInput, LengthInput, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
 import { FacePreview } from './FacePreview.tsx';
 import { download, openText } from './files.ts';
 import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOtherWindow } from './libraryStore.ts';
@@ -41,7 +42,6 @@ function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Parti
   </>;
 }
 
-export const perWords = (m: Material, per = m.price?.per): string => ({ piece: 'piece', pack: m.pack.kind, sqft: 'sq ft', m2: 'm²' })[per ?? 'pack'];
 function describe(m: Material, units: Units, currency: string): string {
   const length = (mm: number) => formatLength(mm, units, false);
   const size = m.type === 'grout' ? 'Grout' : m.shape === 'hexagon' ? `${length(m.size[0])} hexagon` : `${length(m.size[0])} × ${length(m.size[1])}`;

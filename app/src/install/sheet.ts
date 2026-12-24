@@ -1,0 +1,102 @@
+// Drawings for the installer, as SVG text: a surface with its sizes, layout lines and cut numbers, and a small one of each cut.
+import { bounds, signedArea, type Point, type Ring } from '../core/geometry.ts';
+import { inlayOf, type Job, type Surface } from '../core/job.ts';
+import type { SurfaceLayout } from '../core/layout.ts';
+import { formatLength, type Units } from '../core/units.ts';
+import { escape, fixed, path } from '../make/cutfile.ts';
+import type { SurfaceCuts, TileCut } from '../make/cutlist.ts';
+import { labelPoint, letterOf } from '../make/nest.ts';
+import { setOut, stations } from './setout.ts';
+
+/** A length without its unit or rounding mark: the sheet says once what they are. */
+export const short = (mm: number, units: Units) => formatLength(mm, units, false).replace('≈ ', '');
+/** The room for a drawing on a landscape page, letter or A4 (mm). */
+const PAGE: Point = [250, 132];
+
+/** Moves labels along a line apart until none are closer than `gap`, as little as possible, and keeps them below `high`. */
+export function spread(at: number[], gap: number, high: number): number[] {
+  const out = [...at];
+  for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + gap);
+  for (let i = out.length - 1, limit = high; i >= 0; i--, limit = out[i + 1] - gap) out[i] = Math.min(out[i], limit);
+  return out;
+}
+
+/** The surface as it will be tiled, seen from the front, with everything needed to set it out. */
+export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts }: SurfaceCuts): string {
+  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = 24, below = 25, spare = 8;
+  const k = Math.max(w / (PAGE[0] - left - spare), h / (PAGE[1] - below - spare)); // surface mm for one on paper
+  const n = (v: number) => fixed(v), all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
+  const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${escape(words)}</text>`;
+  const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [];
+
+  for (const { layer, pieces, grouted } of layout.layers) {
+    out.push(`<path fill="#d3d3d0" fill-rule="evenodd" d="${grouted.map(all).join('')}"/>`);
+    if (inlayOf(layer)) {
+      for (const [m, own] of Map.groupBy(pieces, p => p.material)) out.push(`<path fill="${m.color}" fill-rule="evenodd" stroke="#555" stroke-width="${n(0.05 * k)}" d="${own.map(p => all(p.shape)).join('')}"/>`);
+      continue;
+    }
+    for (const cut of [false, true]) out.push(`<path data-tiles="${cut ? 'cut' : 'whole'}" fill="${cut ? '#fdedc4' : '#fff'}" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.12 * k)}" d="${pieces.filter(p => p.cut === cut).map(p => all(p.shape)).join('')}"/>`);
+  }
+  out.push(`<path data-tiles="narrow" fill="#f3b3a2" fill-rule="evenodd" stroke="#a3341f" stroke-width="${n(0.2 * k)}" d="${cuts.filter(c => c.narrow).flatMap(c => c.pieces).map(p => all(p.shape)).join('')}"/>`);
+  for (const o of surface.openings) {
+    const q = bounds([o.outline]), size = Math.min(2.4, 1.6 * (q.x1 - q.x0) / k / Math.max(1, o.name.length));
+    out.push(`<path fill="#fff" stroke="#000" stroke-width="${n(0.3 * k)}" d="${path(o.outline)}"/>`, size > 0.9 ? text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, size, o.name, middle) : '');
+  }
+  out.push(`<path fill="none" stroke="#000" stroke-width="${n(0.5 * k)}" d="${path(surface.outline)}"/>`);
+  for (const c of cuts) for (const p of c.pieces) {
+    const { at, room } = labelPoint(p.shape), size = Math.max(1.3, Math.min(2.6, 1.6 * room / k, 3.2 * room / k / String(c.number).length));
+    out.push(text(at[0], at[1], size, String(c.number), `${middle} data-cut="${c.number}"`));
+  }
+  // An inlay's pieces have a map of their own; here only its letter.
+  for (const { layer, pieces } of layout.layers) if (inlayOf(layer) && pieces.length) {
+    const box = bounds(pieces.map(p => p.shape.outer)), [x, y] = layer.type === 'border' ? labelPoint(pieces[0].shape).at : [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
+    out.push(`<circle cx="${n(x)}" cy="${n(-y)}" r="${n(3 * k)}" fill="#fff" stroke="#000" stroke-width="${n(0.3 * k)}"/>`, text(x, y, 3.4, letterOf(job, layer), `${middle} font-weight="700"`));
+  }
+  // Layout lines run a little past the surface, so they are not taken for joints.
+  layout.layers.filter(l => l.layer.type === 'field').forEach(l => {
+    const s = setOut(surface, l);
+    if (!s) return;
+    out.push(`<path data-first="${l.layer.id}" fill="none" stroke="#c0281c" stroke-width="${n(0.6 * k)}" d="${path(s.first.shape.outer)}"/>`);
+    for (const g of s.lines) if (g) {
+      const [p, q] = [g.a.at, g.b.at], len = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = (q[0] - p[0]) / len * 3 * k, dy = (q[1] - p[1]) / len * 3 * k;
+      out.push(`<path data-guide="${l.layer.id}" fill="none" stroke="#c0281c" stroke-width="${n(0.35 * k)}" stroke-dasharray="${n(3 * k)} ${n(1.2 * k)}" d="${path([[p[0] - dx, p[1] - dy], [q[0] + dx, q[1] + dy]], false)}"/>`);
+    }
+    if (s.at) out.push(`<circle cx="${n(s.at[0])}" cy="${n(-s.at[1])}" r="${n(0.9 * k)}" fill="#c0281c"/>`);
+  });
+  const turn = signedArea(surface.outline) < 0 ? -1 : 1, r = surface.outline, c = r.length;
+  r.forEach((p, i) => { // outside the corner, halfway between its two sides
+    const unit = ([x, y]: Point, [x1, y1]: Point): Point => { const d = Math.hypot(x1 - x, y1 - y) || 1; return [(y1 - y) / d * turn, (x - x1) / d * turn]; };
+    const [ax, ay] = unit(r[(i + c - 1) % c], p), [bx, by] = unit(p, r[(i + 1) % c]), d = Math.hypot(ax + bx, ay + by) || 1, x = p[0] + (ax + bx) / d * 4 * k, y = p[1] + (ay + by) / d * 4 * k;
+    out.push(`<circle cx="${n(x)}" cy="${n(-y)}" r="${n(2 * k)}" fill="#fff" stroke="#2f5d62" stroke-width="${n(0.25 * k)}"/>`, text(x, y, 2.6, String(i + 1), `${middle} fill="#2f5d62"`));
+  });
+  // Running dimensions from the lowest and the leftmost point.
+  const line = (a: Ring) => `<path fill="none" stroke="#2f5d62" stroke-width="${n(0.18 * k)}" d="${path(a, false)}"/>`;
+  const across = stations(surface, 0), up = stations(surface, 1), xs = spread(across, 3.2 * k, w + 5 * k), ys = spread(up, 3.2 * k, h + 5 * k);
+  across.forEach((v, i) => { const y = b.y0 - 11 * k; out.push(line([[b.x0 + v, b.y0 - 7 * k], [b.x0 + v, b.y0 - 8 * k], [b.x0 + xs[i], y]]), text(b.x0 + xs[i], y - 0.5 * k, 2.4, short(v, job.units), `text-anchor="end" dominant-baseline="central" fill="#2f5d62" data-across="${n(v)}" transform="rotate(-90 ${n(b.x0 + xs[i])} ${n(-(y - 0.5 * k))})"`)); });
+  up.forEach((v, i) => { const x = b.x0 - 11 * k; out.push(line([[b.x0 - 7 * k, b.y0 + v], [b.x0 - 8 * k, b.y0 + v], [x, b.y0 + ys[i]]]), text(x - 0.5 * k, b.y0 + ys[i], 2.4, short(v, job.units), `text-anchor="end" dominant-baseline="central" fill="#2f5d62" data-up="${n(v)}"`)); });
+  const W = w + (left + spare) * k, H = h + (below + spare) * k;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" role="img" aria-label="${escape(surface.name)}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - left * k)} ${n(-b.y1 - spare * k)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif">${out.join('')}</svg>`;
+}
+
+/** One cut: the finished piece on its tile, face up, with the length of each side. */
+export function cutSvg({ shape, tile, kind }: TileCut, units: Units): string {
+  const b = bounds([tile]), k = Math.max(b.x1 / 40, b.y1 / 24), n = (v: number) => fixed(v), r = shape.outer, W = 54, H = 36, out: string[] = [];
+  out.push(`<path fill="#eee" stroke="#999" stroke-width="${n(0.2 * k)}" stroke-dasharray="${n(k)} ${n(0.7 * k)}" d="${path(tile)}"/>`, `<path fill="#fdedc4" fill-rule="evenodd" stroke="#000" stroke-width="${n(0.35 * k)}" d="${[r, ...shape.holes].map(x => path(x)).join('')}"/>`);
+  const turn = signedArea(r) < 0 ? -1 : 1, box = bounds([r]);
+  const label = (x: number, y: number, words: string, deg = 0) => out.push(`<text x="${n(x)}" y="${n(-y)}" font-size="${n(2.7 * k)}" text-anchor="middle" dominant-baseline="central"${deg ? ` transform="rotate(${n(deg)} ${n(x)} ${n(-y)})"` : ''}>${escape(words)}</text>`);
+  if (kind === 'shaped' || (kind === 'straight' && r.length === 4)) { // two sizes say it all, or the template does
+    label((box.x0 + box.x1) / 2, box.y0 - 2.2 * k, short(box.x1 - box.x0, units)); label(box.x0 - 2.2 * k, (box.y0 + box.y1) / 2, short(box.y1 - box.y0, units), -90);
+  } else r.forEach((p, i) => {
+    const q = r[(i + 1) % r.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]), out = [(q[1] - p[1]) / len * turn, (p[0] - q[0]) / len * turn];
+    let deg = -Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI;
+    if (deg > 90.01) deg -= 180; else if (deg <= -90.01) deg += 180;
+    if (len > 2.2 * k) label((p[0] + q[0]) / 2 + out[0] * 2 * k, (p[1] + q[1]) / 2 + out[1] * 2 * k, short(len, units), Math.abs(deg) < 0.01 ? 0 : deg);
+  });
+  const cx = b.x1 / 2, cy = b.y1 / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="${n(cx - W / 2 * k)} ${n(-cy - H / 2 * k)} ${n(W * k)} ${n(H * k)}" font-family="Arial, sans-serif">${out.join('')}</svg>`;
+}
+/** Sides too short for their length to be written on the drawing. */
+export const unlabelled = ({ shape, tile, kind }: TileCut): number[] => {
+  const b = bounds([tile]), k = Math.max(b.x1 / 40, b.y1 / 24), r = shape.outer;
+  return kind === 'shaped' || (kind === 'straight' && r.length === 4) ? [] : r.map((p, i) => { const q = r[(i + 1) % r.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }).filter(d => d <= 2.2 * k);
+};

@@ -6,10 +6,11 @@ import { designSize } from '../core/inlayDesign.ts';
 import type { LayerPieces } from '../core/layout.ts';
 import { newBorder } from '../core/starter.ts';
 import { formatLength, inches } from '../core/units.ts';
+import { plural } from '../core/words.ts';
 import BORDERS from '../../../inlay/borders/borders.json?raw';
 import { openText } from './files.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
-import { changes, plural, Stones } from './InlayFields.tsx';
+import { changes, Stones } from './InlayFields.tsx';
 import { shapes } from './SurfaceView.tsx';
 
 /** The settings that only a border has. */

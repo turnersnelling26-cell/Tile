@@ -8,7 +8,7 @@ floors and murals.
 | `fabrication/` | Python. Turns an opus sectile drawing into ceramic tooling: checks, printed cutters, CNC files, assembly maps, bill of materials. Was `OpusSectile`; its Git history is kept here. |
 | `inlay/` | JavaScript. Designs waterjet stone inlay in cuttable parts, with shop rules, four browser tools, rated design batches, and border drawings (`borders/`). Was `TileAI`. |
 | `docs/` | Decisions for the suite as a whole. Start with `ARCHITECTURE.md`. |
-| `app/` | The suite itself. So far: job files, surfaces with openings, a shower builder, field tile layout, stone inlay and borders set into it, checks for narrow cuts, suitability and floor slope, a material library, a whole-job buying list with cost, cut files and numbered maps for inlay (DXF and SVG), a live 3D view, and realistic pictures up to 4K and beyond. |
+| `app/` | The suite itself. So far: job files, surfaces with openings, a shower builder, field tile layout, stone inlay and borders set into it, checks for narrow cuts, suitability and floor slope, a material library, a whole-job buying list with cost, cut files and numbered maps for inlay (DXF and SVG), a cut list for field tile, a printable job package with layout lines for the installer, a live 3D view, and realistic pictures up to 4K and beyond. |
 
 ## Setup
 

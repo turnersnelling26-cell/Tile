@@ -33,6 +33,8 @@ export type SurfaceLayout = {
 };
 
 const NOTHING = 0.01; // mm²: smaller than this is rounding, not a piece
+/** mm²: a chip smaller than this is left to the grout, and a tile that would lose less than this is laid whole. Our own choice. */
+const CHIP = 1;
 export const MAX_TILES = 60000;
 
 /** Whether an outline is clear of the edges of an area; false when unsure, which only costs time. */
@@ -47,7 +49,8 @@ function clearOfEdges(b: Box, edges: [Point, Point][]): boolean {
   }
   return true;
 }
-function contains(rings: Ring[], [x, y]: Point): boolean {
+/** Whether a point is inside an area given by its outlines and holes. */
+export function contains(rings: Ring[], [x, y]: Point): boolean {
   let inside = false;
   for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
     const [xi, yi] = r[i], [xj, yj] = r[j];
@@ -80,7 +83,7 @@ export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], c
     }
     for (const shape of intersect([poly(whole)], room)) {
       const a = area([shape]);
-      if (a > NOTHING) pieces.push({ tile: t.key, material, whole, shape, area: a, cut: full - a > NOTHING * 10 });
+      if (a > (cells ? NOTHING : CHIP)) pieces.push({ tile: t.key, material, whole, shape, area: a, cut: full - a > CHIP });
     }
   }
   return { pieces, note };

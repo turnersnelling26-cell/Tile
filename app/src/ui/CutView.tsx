@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { newId, type Job } from '../core/job.ts';
 import { formatLength } from '../core/units.ts';
+import { plural } from '../core/words.ts';
 import { cutPlan, isWeak, type StonePlan } from '../make/nest.ts';
 import { mapSvg, stoneDxf, stoneSvg } from '../make/cutfile.ts';
 import { LengthInput, Row } from './fields.tsx';
 import { download } from './files.ts';
-import { plural } from './InlayFields.tsx';
 import { shapes } from './SurfaceView.tsx';
 
 /** One tile or slab with its pieces. */

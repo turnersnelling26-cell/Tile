@@ -2,10 +2,8 @@ import { useMemo } from 'react';
 import type { Job } from '../core/job.ts';
 import { jobTakeoff } from '../core/takeoff.ts';
 import { formatArea } from '../core/units.ts';
-import { money, Row, TextInput } from './fields.tsx';
-import { perWords } from './MaterialsView.tsx';
-
-const plural = (n: number, word: string) => `${n} ${n === 1 ? word : word === 'box' ? 'boxes' : word + 's'}`;
+import { money, perWords, plural } from '../core/words.ts';
+import { Row, TextInput } from './fields.tsx';
 
 /** What to buy for the whole job, and what it costs at the prices the user entered. */
 export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {

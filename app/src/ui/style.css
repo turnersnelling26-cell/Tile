@@ -59,3 +59,4 @@ table { width: 100%; border-collapse: collapse; margin-bottom: 14px; } th, td { 
 .sheets { display: flex; flex-wrap: wrap; gap: 10px; } .sheet { width: 260px; } .cut-rules { max-width: 420px; }
 .weak { stroke: #c0392b; }
 .buying small.problem { color: #a5281b; }
+.install { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--paper); } .install .actions { padding: 8px 14px; border-bottom: 1px solid var(--line); } .install iframe { flex: 1; border: 0; width: 100%; background: #fff; }

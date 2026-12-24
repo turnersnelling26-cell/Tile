@@ -54,11 +54,11 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts`, `core/mural.ts` | Field tile, inlay and borders built |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
-| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall of wet floors, and inlay pieces too big for their stone built |
+| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall of wet floors, and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx` | Tile, grout and inlay stone (by area) for the whole job, in packs and cost, built |
-| 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Cut lists for field tile are planned. Python side built, not connected |
-| 9. Install it | `install/` for elevations, layout lines, templates, maps and sequence | Planned |
-| 10. Share it | `share/` for the presentation and the job package | Planned |
+| 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
+| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx` | Dimensioned drawings, layout lines, first tile, site checks and an order of work built. Substrate and waterproofing plan, punch list and as-built record are planned |
+| 10. Share it | `install/package.ts` | Job package to print or save built. Client presentation, approvals and change history are planned |
 
 `core/` is plain TypeScript with no browser or React code, so Node runs its tests directly.
 
@@ -140,6 +140,18 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   to check the scale, and says that it is unproven. The DXF is R12, the same kind as `fabrication/` writes, whose reader reads it.
 - **Known weakness:** where the engine joins a sliver to a piece it can leave a thin spur. The Cutting tab counts those pieces and shows them in red.
 - The two starting distances (1/4 in between pieces, 1/2 in at the edge) are our own, not from a shop.
+
+## Cut list and job package
+
+- `make/cutlist.ts` numbers the cut tiles of each surface from 1. **A number is a kind of cut, not a place**: tiles whose corners are all
+  within 0.4 mm of each other, also after turning the tile, share one. Mirror images do not. On a label the surface comes first: `2-7`.
+- A cut is drawn on the outline of its whole tile, face up, long side across, so it shows which edges are the factory's.
+- Pieces under 1 mm² are left to the grout, and a tile that would lose less than that is laid whole. That is our own choice.
+- `install/setout.ts` gives each field a first tile and two lines through its corner. The lines are described by marks on the edges
+  of the surface, measured from its corners, which also works on surfaces out of square. Corner numbers are those in the app's list.
+- `packageHtml` makes one page of text and SVG from the job alone, with no scripts. The Install tab shows, prints and saves that same page.
+- It says what it does not cover: mortar, movement joints, sealant, trim, waterproofing, and tile thickness at inside corners.
+  Take each line out only when the app really works it out. The order of work is a starting point of ours, not a trade standard.
 
 ## The 3D scene
 

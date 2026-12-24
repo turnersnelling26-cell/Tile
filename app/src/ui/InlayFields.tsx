@@ -7,11 +7,11 @@ import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.t
 import type { LayerPieces } from '../core/layout.ts';
 import { newInlay } from '../core/starter.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
+import { plural } from '../core/words.ts';
 import { openText } from './files.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
 import { shapes } from './SurfaceView.tsx';
 
-export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 /** What the engine changed so the drawing can be cut, in words. */
 export function changes(f: Fixes): string {
   const list = [f.thick && `widened thin ribbons in ${plural(f.thick, 'place')}`, f.tips && `rounded ${plural(f.tips, 'thin tip')}`, f.merged && `joined ${plural(f.merged, 'sliver')} to a neighbor`,

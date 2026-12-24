@@ -25,6 +25,9 @@ export type CutPlan = { stones: StonePlan[]; maps: LayerMap[]; /** Surfaces that
 /** A to Z, then AA. */
 const letters = (n: number): string => n < 26 ? String.fromCharCode(65 + n) : letters(Math.floor(n / 26) - 1) + letters(n % 26);
 
+/** The letter of an inlay or drawn border, by its place in the job, so one failing surface does not rename the others. */
+export const letterOf = (job: Job, layer: Layer): string => letters(job.layers.filter(l => inlayOf(l)).indexOf(layer));
+
 /** Short numbers for a layer's pieces: A-12 in an inlay; A-2.3.12 is side 2, repeat 3 of a border; A-C1.12 is its first corner. */
 function number(letter: string, pieces: Piece[], limit: number): Numbered[] {
   const seen = new Map<string, number>(), often = new Map<string, number>();
@@ -75,7 +78,7 @@ export function cutPlan(job: Job): CutPlan {
     try {
       if (crossed(job, s)) throw new Error('crossed');
       for (const { layer, pieces } of layoutSurface(job, s.id).layers) if (own.includes(layer)) {
-        const letter = letters(art.indexOf(layer)); // by its place in the job, so one failing surface does not rename the others
+        const letter = letterOf(job, layer);
         maps.push({ layer, surface: s.name, letter, pieces: number(letter, pieces, inlayOf(layer)!.minWidth) });
       }
     } catch { failed.push(s.name); }
