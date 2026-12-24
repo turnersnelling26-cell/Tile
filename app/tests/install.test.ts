@@ -9,6 +9,7 @@ import { labelsHtml, packageHtml, sheets } from '../src/install/package.ts';
 import { guide, placed, setOut, siteChecks, stations, type Guide } from '../src/install/setout.ts';
 import { spread } from '../src/install/sheet.ts';
 import { templateDxf, templateSvg } from '../src/make/cutfile.ts';
+import { sheetCuts } from '../src/core/sheets.ts';
 import { SAME, surfaceCuts, toLine, type TileCut } from '../src/make/cutlist.ts';
 import { entryway } from '../samples/entryway.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
@@ -76,8 +77,11 @@ test('a turned tile is listed as it lies on the saw', () => {
 
 const samples: [string, () => Job][] = [['backsplash', backsplash], ['entryway', entryway], ['mural', mural], ['shower', shower]];
 test('every cut tile of the samples has one number, and its drawing is the tile that goes there', () => {
-  for (const [name, make] of samples) for (const { surface, layout, cuts: { cuts, whole }, problems } of sheets(make())) {
-    const field = layout!.layers.filter(l => !inlayOf(l.layer)).flatMap(l => l.pieces), listed = cuts.flatMap(c => c.pieces);
+  // The shower's hexagons come on sheets, which are listed by the sheet. Taken off them, every cut one has to be listed.
+  const loose = (): Job => { const job = shower(); return { ...job, materials: job.materials.map(m => ({ ...m, sheet: null })) }; };
+  for (const [name, make] of [...samples, ['shower without sheets', loose] as const]) for (const { surface, layout, cuts: { cuts, whole }, problems } of sheets(make())) {
+    for (const l of layout!.layers) if (l.sheets) assert.equal(sheetCuts(l.layer as FieldLayer, l.sheets).reduce((n, c) => n + c.count, 0), l.sheets.filter(s => s.pieces.some(p => p.cut) || s.pieces.length < 36).length);
+    const field = layout!.layers.filter(l => !inlayOf(l.layer) && !l.sheets).flatMap(l => l.pieces), listed = cuts.flatMap(c => c.pieces);
     assert.equal(new Set(listed).size, listed.length); assert.equal(listed.length, field.filter(p => p.cut).length, `${name} ${surface.name}`);
     assert.equal([...whole.values()].reduce((a, b) => a + b, 0) + listed.length, field.length);
     assert.deepEqual(cuts.map(c => c.number), cuts.map((_, i) => i + 1));

@@ -3,6 +3,7 @@ import { isDrawing, type InlayLayer, type Job, type MosaicLayer, type Surface } 
 import { bounds, intersect, poly, signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
+import { sheetLines } from '../core/sheets.ts';
 import { movementArea } from '../core/surface.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 
@@ -118,6 +119,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
           {/* Grout first, then all tiles of a material as one path: thousands of separate shapes would be slow. */}
           <path fill={grout.color} d={shapes(l.grouted)} />
           {[...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <path key={m.id} className="tiles" data-material={m.id} fill={m.color} fillRule="evenodd" d={shapes(own.map(p => p.shape))} />)}
+          {l.sheets && <path className="sheets" strokeWidth={1.2 * px} d={shapes(sheetLines(l.sheets, l.room))} />}
         </g>;
       })}
       <path className="movement" d={shapes(intersect(movementArea(surface), [poly(outline)]))} />

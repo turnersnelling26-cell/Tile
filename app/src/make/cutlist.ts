@@ -1,6 +1,6 @@
 // The cut list for field tile and rows of border tile: which tiles have to be cut, how, and how many of each.
-// Inlay is numbered in nest.ts instead, because every piece of it is cut. Mosaic chips are nipped by hand on their pattern (sections.ts).
-import { isNarrow } from '../core/checks.ts';
+// Small tile on sheets is listed by the sheet (core/sheets.ts). Inlay is numbered in nest.ts instead, because every piece of it is cut. Mosaic chips are nipped by hand on their pattern (sections.ts).
+import { isNarrow, leastCut } from '../core/checks.ts';
 import { bounds, ringArea, rotate, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { hasMap, type Job, type Layer, type Material, type Surface } from '../core/job.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
@@ -70,8 +70,8 @@ function kindOf(shape: Poly, tile: Ring): CutKind {
 /** Numbers the cuts of one surface, layer by layer, from the bottom row up and from left to right. `index` is its place in the job. */
 export function surfaceCuts(job: Job, surface: Surface, layout: SurfaceLayout): SurfaceCuts {
   const cuts: TileCut[] = [], whole = new Map<Layer, number>(), index = job.surfaces.indexOf(surface) + 1;
-  for (const { layer, pieces } of layout.layers) {
-    if (hasMap(layer)) continue;
+  for (const { layer, pieces, sheets } of layout.layers) {
+    if (hasMap(layer) || sheets) continue; // sheets are trimmed in place: see sheetCuts
     whole.set(layer, pieces.filter(p => !p.cut).length);
     const own: (TileCut & { turned: Poly[]; area: number })[] = [];
     const rows = pieces.filter(p => p.cut).map(p => { const b = bounds([p.whole]); return { p, row: Math.round((b.y0 + b.y1) / 2 / (Math.min(...p.material.size) / 2)), x: b.x0 }; });
@@ -82,7 +82,7 @@ export function surfaceCuts(job: Job, surface: Surface, layout: SurfaceLayout): 
       const b = bounds([shape.outer]), [w, h] = [Math.max(...tile.map(q => q[0])), Math.max(...tile.map(q => q[1]))];
       const step = tile.length === 6 ? 60 : Math.abs(w - h) < 0.01 ? 90 : 180, number = cuts.length + own.length + 1;
       const turned = Array.from({ length: 360 / step }, (_, k): Poly => { const by = (r: Ring) => r.map(q => rotate(q, k * step, [w / 2, h / 2])); return { outer: by(shape.outer), holes: shape.holes.map(by) }; });
-      own.push({ number, label: `${index}-${number}`, layer, material: p.material, kind: kindOf(shape, tile), shape, tile, size: [b.x1 - b.x0, b.y1 - b.y0], pieces: [p], narrow: isNarrow(p, job.rules.minPiece), turned, area: ringArea(shape.outer) - shape.holes.reduce((s, r) => s + ringArea(r), 0) });
+      own.push({ number, label: `${index}-${number}`, layer, material: p.material, kind: kindOf(shape, tile), shape, tile, size: [b.x1 - b.x0, b.y1 - b.y0], pieces: [p], narrow: isNarrow(p, leastCut(job, p.material)), turned, area: ringArea(shape.outer) - shape.holes.reduce((s, r) => s + ringArea(r), 0) });
     }
     cuts.push(...own.map(({ turned, area, ...c }) => c));
   }

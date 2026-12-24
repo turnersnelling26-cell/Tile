@@ -1,6 +1,6 @@
 // Things a new job starts with. Generic sizes only: no manufacturer's data. All are marked unverified so the app keeps
 // asking for the real product's measurements.
-import { BARE, BED, CUT_RULES, GROUT_RECESS, isTile, MIN_FALL, newLighting, newRecords, newPack, plainLook, SCHEMA_VERSION, SETTING_RULES, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type MosaicLayer, type Opening, type Surface } from './job.ts';
+import { BARE, BED, CUT_RULES, GROUT_RECESS, isTile, LEVEL_RULES, MIN_FALL, newLighting, newRecords, newPack, plainLook, plainMake, SCHEMA_VERSION, SETTING_RULES, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type MosaicLayer, type Opening, type Surface } from './job.ts';
 import { borderStones, type BorderDesign } from './borderDesign.ts';
 import { designSize, stoneCodes, type InlayDesign } from './inlayDesign.ts';
 import { MAT } from './inlay-engine.js';
@@ -9,12 +9,12 @@ import { inches, type Units } from './units.ts';
 
 export const PLACEHOLDER = 'Placeholder. Measure the real product and check its data sheet.';
 const tile = (id: string, name: string, w: number, h: number, color: string, finish: Material['finish'], more: Partial<Material> = {}): Material => ({
-  id, name, maker: '', type: 'tile', shape: 'rectangle', size: [inches(w), inches(h)], thickness: inches(5 / 16), color, finish, variation: 3, ...plainLook(),
+  id, name, maker: '', type: 'tile', shape: 'rectangle', size: [inches(w), inches(h)], thickness: inches(5 / 16), color, finish, variation: 3, ...plainLook(), ...plainMake(),
   wetAreas: 'unknown', floors: 'unknown', exterior: 'unknown', dcof: null, verified: false, source: PLACEHOLDER,
   pack: newPack(), price: null, ...more,
 });
 const grout = (id: string, name: string, color: string): Material => ({
-  id, name, maker: '', type: 'grout', shape: 'none', size: [0, 0], thickness: 0, color, finish: 'matte', variation: 0, ...plainLook(),
+  id, name, maker: '', type: 'grout', shape: 'none', size: [0, 0], thickness: 0, color, finish: 'matte', variation: 0, ...plainLook(), ...plainMake(),
   wetAreas: 'unknown', floors: 'unknown', exterior: 'unknown', dcof: null, verified: false, source: PLACEHOLDER,
   pack: newPack('bag'), price: null,
 });
@@ -51,7 +51,7 @@ export const starterMaterials = (): Material[] => [
 export const newJob = (id: string, name: string, units: Units): Job => ({
   kind: 'tile-job', schemaVersion: SCHEMA_VERSION, id, name, client: '', notes: '', units, currency: '$',
   // Starting values for the user to change, not from any standard.
-  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES, ...SETTING_RULES },
+  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES, ...SETTING_RULES, ...LEVEL_RULES },
   surfaces: [], materials: starterMaterials(), layers: [], views: [], lighting: newLighting(), ...newRecords(),
 });
 

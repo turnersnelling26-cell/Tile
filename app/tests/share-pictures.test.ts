@@ -10,7 +10,7 @@ test('pictures of the saved views are made for the presentation, and made again 
   await page.getByRole('button', { name: /kitchen backsplash sample/ }).click();
   const views = (await save(page), readJob(await stored(page)).views);
   await tab('Client');
-  await page.getByLabel('Picture quality').selectOption('64');
+  await page.getByLabel('Picture quality').selectOption('draft');
   await page.getByRole('button', { name: /^Make (a picture|pictures) of/ }).click();
   await page.waitForFunction(n => document.querySelectorAll('.picture img').length === n && !document.querySelector('.picture ~ p[role=status]'), views.length);
   const front = page.frameLocator('iframe[title="Presentation"]').locator('figure img').first();
@@ -31,7 +31,7 @@ test('pictures of the saved views are made for the presentation, and made again 
   await page.getByLabel('Picture size').selectOption('own');
   await page.getByLabel('Pixels wide').fill('320'); await page.keyboard.press('Enter');
   await page.getByLabel('Pixels high').fill('200'); await page.keyboard.press('Enter');
-  await page.getByLabel('Quality', { exact: true }).selectOption('64');
+  await page.getByLabel('Quality', { exact: true }).selectOption('draft');
   await page.getByRole('button', { name: 'Make picture' }).click();
   await page.getByRole('button', { name: 'Add to the presentation' }).click();
   assert.ok(await page.getByRole('button', { name: 'Added to the presentation' }).isDisabled());

@@ -7,13 +7,13 @@ import { sheets } from '../install/package.ts';
 import { ROLE_WORDS, standingLines } from '../install/record.ts';
 import { isCurrent, presentationHtml, priceOf } from '../share/presentation.ts';
 import type { Look } from '../view/camera.ts';
+import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
 import { Choice, DayInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
 import { today, todayWords } from './today.ts';
 
 const ROLES = Object.entries(ROLE_WORDS) as [Approval['role'], string][];
-const QUALITY = [['64', 'Draft'], ['200', 'Good'], ['1000', 'Best, slow']] as const;
 
 /** What the client gets to see and agrees to: the presentation, approvals, and the history of the job. */
 export function ClientView({ job, history, onEdit }: { job: Job; history: Job['history']; onEdit: (patch: Partial<Job>) => void }) {
@@ -70,7 +70,7 @@ function Words({ value, onChange }: { value: string; onChange: (v: string) => vo
 }
 
 function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch: Partial<Job>) => void }) {
-  const [quality, setQuality] = useState<typeof QUALITY[number][0]>('200'), [working, setWorking] = useState<{ name: string; part: number } | null>(null), [problem, setProblem] = useState('');
+  const [quality, setQuality] = useState<QualityKey>('clean'), [working, setWorking] = useState<{ name: string; part: number } | null>(null), [problem, setProblem] = useState('');
   const stop = useRef<AbortController | null>(null), latest = useRef({ job, onEdit });
   latest.current = { job, onEdit }; // a picture takes a while, and the job may be edited meanwhile
   useEffect(() => () => stop.current?.abort(), []);
@@ -83,7 +83,7 @@ function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch:
       const { makePicture } = await import('../view/keep.ts');
       for (const w of wanted) {
         setWorking({ name: w.name, part: 0 });
-        const made = await makePicture(latest.current.job, { ...w, id: w.id ?? newId(w.name, latest.current.job.pictures.map(p => p.id)), width: 1920, height: 1080, samples: Number(quality) }, part => setWorking({ name: w.name, part }), control.signal);
+        const made = await makePicture(latest.current.job, { ...w, id: w.id ?? newId(w.name, latest.current.job.pictures.map(p => p.id)), width: 1920, height: 1080, ...QUALITY[quality] }, part => setWorking({ name: w.name, part }), control.signal);
         if (!made || control.signal.aborted) break;
         const { job: j, onEdit: edit } = latest.current;
         edit({ pictures: j.pictures.some(p => p.id === made.id) ? j.pictures.map(p => p.id === made.id ? made : p) : [...j.pictures, made] });
@@ -102,7 +102,7 @@ function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch:
     {working ? <p role="status">Working on {working.name}: {Math.round(working.part * 100)}% <button onClick={() => stop.current?.abort()}>Stop</button></p> : <>
       {old.length > 0 && <button onClick={() => make(old.map(again))}>Make {plural(old.length, 'old picture')} again</button>}
       {views.length > 0 && <button onClick={() => make(views.map(v => ({ id: null, name: v.name, look: v, surroundings: true })))}>Make {views.length === 1 ? `a picture of ${views[0].name}` : `pictures of ${views.length} saved views`}</button>}
-      {(old.length > 0 || views.length > 0) && <Row label="Quality"><Choice label="Picture quality" value={quality} options={QUALITY} onChange={setQuality} /></Row>}</>}
+      {(old.length > 0 || views.length > 0) && <Row label="Quality"><Choice label="Picture quality" value={quality} options={QUALITIES} onChange={setQuality} /></Row>}</>}
     {problem && <p className="problem" role="alert">{problem}</p>}
     <p className="hint">{job.views.length ? 'The first one goes on the front.' : 'Save a view under 3D view first, then make a picture of it here.'} Pictures are kept in the job file, which grows by up to 1 MB for each.</p>
   </>;

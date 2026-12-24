@@ -8,6 +8,7 @@ import { readDesigns } from '../src/core/inlayDesign.ts';
 import { writeJob, type FieldLayer, type Job } from '../src/core/job.ts';
 import { newBorder, newField, newInlay, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { inches } from '../src/core/units.ts';
+import { levelled } from '../src/core/level.ts';
 import { addSetting } from './setting.ts';
 
 const inlay = (path: string) => readFileSync(new URL(`../../inlay/${path}`, import.meta.url), 'utf8');
@@ -32,6 +33,7 @@ export function mural(): Job {
   job.layers = [field, frame.layer, art.layer];
 
   addSetting(job, 'Cement board on studs');
+  job.layers = levelled(job, wall); // the stone is thicker than the tile
   job.lighting = { ...job.lighting, daylight: 500, lamps: [{ id: 'wash', name: 'Wall washer', at: { x: n(66), y: n(-30), z: n(108) }, size: [2400, 100], turnDeg: 0, lumens: 4500, kelvin: 4000 }] };
   job.views = [{ id: 'front', name: 'Whole wall', from: { x: 1000, y: -4200, z: 1500 }, to: { x: 1676, y: 0, z: 1180 }, fovDeg: 40 }];
   return job;

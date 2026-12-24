@@ -9,6 +9,7 @@ import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
 import { layMosaic, lostStones, narrowest } from './mosaic.ts';
 import { patternTiles } from './patterns.ts';
+import { laidSheets, whyLoose, type LaidSheet } from './sheets.ts';
 import { lineOf, meetings, reachOf } from './sides.ts';
 import { findSurface, movementArea, tileable } from './surface.ts';
 import { MM_PER_IN } from './units.ts';
@@ -28,7 +29,7 @@ export type Piece = {
   /** Inlay only: a part of it is narrower than the shop's limit. */
   weak?: boolean;
 };
-export type LayerPieces = { layer: Layer; pieces: Piece[]; /** How far the highest tile face stands off the surface (mm). */ depth: number; /** Inlay only: what the shop rules changed. */ fixes?: Fixes; /** Border only. */ plan?: BorderPlan; note: string | null; /** The area the pieces are cut to; what they leave bare is joint. */ room: Poly[];
+export type LayerPieces = { layer: Layer; pieces: Piece[]; /** How far the highest tile face stands off the surface (mm). */ depth: number; /** Inlay only: what the shop rules changed. */ fixes?: Fixes; /** Border only. */ plan?: BorderPlan; /** Field tile that comes on sheets, and is laid that way. */ sheets?: LaidSheet[]; note: string | null; /** The area the pieces are cut to; what they leave bare is joint. */ room: Poly[];
   /** `room` and the joint between it and the layers above, which belongs to the lower layer: all that grout fills. */ grouted: Poly[] };
 export type SurfaceLayout = {
   layers: LayerPieces[];
@@ -91,6 +92,13 @@ export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], c
     }
   }
   return { pieces, note };
+}
+
+/** Field tile, with the sheets it comes on if it can be laid in them. */
+function layField(layer: FieldLayer, m: Material, room: Poly[]): Pick<LayerPieces, 'pieces' | 'note' | 'sheets'> {
+  const { pieces, note } = cutToArea(layer, m, room), sheets = laidSheets(layer, m, pieces);
+  const uneven = sheets && Math.abs(layer.joint - m.sheet!.joint) > 0.05 ? `Its joint is not the one inside the sheets of ${m.name}, so every sheet would show. Use the joint of the sheet.` : null;
+  return { pieces, note: [note, whyLoose(layer, m), uneven].filter(n => n !== null).join(' ') || null, ...sheets ? { sheets } : {} };
 }
 
 /** An inlay's pieces, trimmed where the area is smaller than the drawing. */
@@ -212,7 +220,7 @@ export function layoutSurface(job: Job, surfaceId: string): SurfaceLayout {
   const layers = [...layerAreas(job, surfaceId, plans)].map(([layer, { room, grouted }]): LayerPieces => {
     const find = (id: string) => job.materials.find(m => m.id === id)!;
     const depth = Math.max(...cutFrom(layer).map(id => find(id).thickness));
-    return { layer, depth, room, grouted, ...layer.type === 'inlay' ? trimInlay(job, layer, room) : layer.type === 'mosaic' ? layChips(job, layer, room) : layer.type === 'border' ? cutBorder(job, layer, room, plans.get(layer)!) : cutToArea(layer, find(layer.material), room) };
+    return { layer, depth, room, grouted, ...layer.type === 'inlay' ? trimInlay(job, layer, room) : layer.type === 'mosaic' ? layChips(job, layer, room) : layer.type === 'border' ? cutBorder(job, layer, room, plans.get(layer)!) : layField(layer, find(layer.material), room) };
   });
   return {
     layers, net: area(tileable(findSurface(job, surfaceId))),

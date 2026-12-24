@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { addMake } from './upgrade.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { openProblems } from '../src/core/checks.ts';
 import { area, bounds, intersect, poly, rect } from '../src/core/geometry.ts';
@@ -88,5 +89,5 @@ test('a mosaic is saved, told in the history, and refused when it cannot be', ()
   assert.throws(() => writeJob({ ...job, layers: [{ ...layer, minChip: 11 }] }), /minChip/); assert.throws(() => writeJob({ ...job, layers: [{ ...layer, rows: 1.5 }] }), /rows/);
   assert.throws(() => layoutSurface({ ...job, layers: [{ ...layer, scale: 3, chip: 3, minChip: 1, joint: 1 }] }, 's'), /more than the 60000/);
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v9.json', import.meta.url), 'utf8'));
-  assert.equal(old.schemaVersion, 9); assert.ok(old.layers.some((l: any) => l.strip)); assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: 10 });
+  assert.equal(old.schemaVersion, 9); assert.ok(old.layers.some((l: any) => l.strip)); assert.deepEqual(readJob(JSON.stringify(old)), addMake(old));
 });

@@ -17,6 +17,8 @@ const spot: Show = (p: [number, number], job) => `${len(p[0], job)} across, ${le
 const MATERIAL: Fields = {
   name: ['name', text], maker: ['brand and product', text], type: ['kind', v => KIND_WORDS[v as Material['type']]], shape: ['shape', plain], size: ['size', size], thickness: ['thickness', len], color: ['color', plain], finish: ['finish', plain],
   variation: ['light-to-dark variation', percent], veins: ['veins'], relief: ['relief'], wetAreas: ['suits wet areas', plain], floors: ['suits floors', plain], exterior: ['suits outdoors', plain], dcof: ['wet slip resistance', v => v === null ? 'not known' : String(v)],
+  spread: ['how much tiles differ', (v, job) => `${v.size === null ? 'size not known' : `${len(v.size, job)} in size`}, ${v.bow === null ? 'flatness not known' : `${len(v.bow, job)} out of flat`}`],
+  sheet: ['sheets', (v, job) => v === null ? 'none' : `${v.across} × ${v.up} tiles, ${len(v.joint, job)} joints${v.offset ? `, rows moved ${+(v.offset * 100).toFixed(1)}%` : ''}`],
   verified: ['checked', yes], source: ['source', text], pack: ['pack'],
   price: ['price', (v, job) => v === null ? 'not entered' : `${money(v.amount, job.currency)} per ${perWords({ pack: { kind: 'pack' } } as unknown as Material, v.per)}`],
 };
@@ -33,6 +35,7 @@ const LAYER: Fields = {
 const RULES: Fields = {
   minPiece: ['flag cuts under', len], wastePercent: ['waste', percent], minFall: ['least fall', percent], cutGap: ['space between pieces on a slab', len], cutMargin: ['space at the edge of a slab', len],
   jointSpacing: ['most tile without a joint, dry', len], jointSpacingExposed: ['most tile without a joint, wet or outdoors', len], minDcof: ['least wet slip resistance', plain],
+  jointPerSpread: ['least joint, as times the difference in size', plain], longTile: ['tile counts as long over', len], longOffset: ['most offset of long tile', v => `${+(v * 100).toFixed(1)}%`], maxStep: ['most step between tiles', len],
 };
 const JOB: Fields = { name: ['name', text], client: ['client', text], notes: ['notes'], units: ['units', plain], currency: ['currency', plain] };
 const OFFER: Fields = { intro: ['introduction'], showPrice: ['shows the price', yes], materials: ['includes materials', yes], markupPercent: ['added to materials', percent], lines: ['lines of the price'] };

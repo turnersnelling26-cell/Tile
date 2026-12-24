@@ -3,7 +3,8 @@
 import { checkSizes, cutFrom, isTile, materialList, readJob, SCHEMA_VERSION, unique, upgradeMaterials, type Job, type Material } from './job.ts';
 import { FormatError, obj, oneOf } from './schema.ts';
 import { freshId, PLACEHOLDER } from './starter.ts';
-import { formatArea, type Units } from './units.ts';
+import { sheetArea } from './sheets.ts';
+import { formatArea, formatLength, SQFT_MM2, type Units } from './units.ts';
 
 const shape = obj({ kind: oneOf('tile-materials'), schemaVersion: oneOf(SCHEMA_VERSION), materials: materialList });
 
@@ -55,7 +56,7 @@ export function conflict(job: Job, next: Material): string | null {
   return null;
 }
 
-const FACTS = ['type', 'shape', 'size', 'thickness', 'finish', 'wetAreas', 'floors', 'exterior', 'dcof', 'pack'] as const;
+const FACTS = ['type', 'shape', 'size', 'thickness', 'finish', 'wetAreas', 'floors', 'exterior', 'dcof', 'spread', 'sheet', 'pack'] as const;
 /** Applies an edit. Changing something that was checked against the real product means it has to be checked again. */
 export function editMaterial(m: Material, patch: Partial<Material>): Material {
   const next = { ...m, ...patch };
@@ -70,14 +71,18 @@ export const hasSource = (m: Material): boolean => m.source.trim() !== '' && m.s
 export const faceArea = (m: Material, joint = 0): number =>
   (m.size[0] + joint) * (m.shape === 'hexagon' ? (m.size[0] + joint) * Math.sqrt(3) / 2 : m.size[1] + joint);
 
+/** Area that one of what is bought covers with its joints (mm²): a tile, or a sheet of them. */
+export const unitArea = (m: Material, joint: number): number => m.sheet ? sheetArea(m) : faceArea(m, joint);
+
 /** Entries that look like a slip or are still missing. */
 export function materialNotes(m: Material, units: Units): string[] {
   const notes: string[] = [];
   if (!hasSource(m)) notes.push('Say where these values come from: a data sheet, or your own measurements.');
-  if (m.pack.pieces && m.pack.area && isTile(m)) {
+  if (m.pack.pieces && m.pack.area && isTile(m) && !(m.sheet && m.pack.kind === 'sheet')) {
     // Printed coverage includes joints and nominal sizes, so only a clear mismatch is worth a question.
-    const tiles = m.pack.pieces * faceArea(m), ratio = m.pack.area / tiles;
-    if (ratio < 0.85 || ratio > 1.3) notes.push(`${m.pack.pieces} pieces of this size make ${formatArea(tiles, units)}, but one ${m.pack.kind} is entered as covering ${formatArea(m.pack.area, units)}. Check the size and the ${m.pack.kind}.`);
+    const tiles = m.pack.pieces * unitArea(m, 0), ratio = m.pack.area / tiles;
+    if (ratio < 0.85 || ratio > 1.3) notes.push(`${m.pack.pieces} ${m.sheet ? 'sheets' : 'pieces'} of this size make ${formatArea(tiles, units)}, but one ${m.pack.kind} is entered as covering ${formatArea(m.pack.area, units)}. Check the size and the ${m.pack.kind}.`);
   }
+  if (m.sheet && sheetArea(m) > 4 * SQFT_MM2) notes.push(`One sheet would cover ${formatArea(sheetArea(m), units)}, with tiles of ${formatLength(m.size[0], units)}. Sheets are usually about 1 sq ft: check how many tiles one holds.`);
   return notes;
 }

@@ -22,7 +22,7 @@ export function buyingCsv(job: Job): string {
     const text = typeof v === 'number' ? String(v) : /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
     return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
   };
-  const size: Record<string, [string, number]> = { tiles: ['tiles', 1], litres: ['litres', 1], area: metric ? ['m2', 1e6] : ['sq ft', 304.8 ** 2], length: metric ? ['m', 1000] : ['ft', 304.8] };
+  const size: Record<string, [string, number]> = { tiles: ['tiles', 1], sheets: ['sheets', 1], litres: ['litres', 1], area: metric ? ['m2', 1e6] : ['sq ft', 304.8 ** 2], length: metric ? ['m', 1000] : ['ft', 304.8] };
   const rows = items.map(p => {
     const m = p.material, [unit, per] = size[p.unit], n = (v: number) => +(v / per).toFixed(3);
     return [m.name, m.maker, KIND_WORDS[m.type], n(p.used), unit, p.unit === 'length' ? p.need : n(p.need), p.unit === 'length' ? 'pieces' : unit, p.packs ?? '', p.packs === null ? '' : m.pack.kind,

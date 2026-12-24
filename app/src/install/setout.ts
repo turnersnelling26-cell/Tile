@@ -2,6 +2,7 @@
 import { bounds, type Point, type Ring } from '../core/geometry.ts';
 import type { FieldLayer, Surface } from '../core/job.ts';
 import { contains, type LayerPieces, type Piece } from '../core/layout.ts';
+import type { LaidSheet } from '../core/sheets.ts';
 
 /** A point on the edge of the surface: this far (mm) from one corner, towards the next. Corners count from 1, as in the app's list. */
 export type Mark = { at: Point; from: number; towards: number; distance: number };
@@ -13,6 +14,7 @@ export type SetOut = {
   /** `at` is the lower left corner of a tile that lies straight. */ lowerLeft: boolean;
   /** Along the tile's bottom, and up its left side. Null where the line would run along the edge of the surface itself. */ lines: [Guide | null, Guide | null];
   /** It is in the lowest row of whole tiles on a wall. */ lowest: boolean;
+  /** For tile on sheets: the whole sheet to lay first. `first` is then its lowest tile on the left. */ sheet: LaidSheet | null;
 };
 
 const markOn = (r: Ring, i: number, at: Point): Mark => {
@@ -43,18 +45,18 @@ export function guide(outline: Ring, [x, y]: Point, deg: number): Guide | null {
 const mid = (r: Ring): Point => { const b = bounds([r]); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; };
 /** The first tile of a field: on a wall, in the lowest row of whole tiles, nearest its middle; otherwise the whole tile nearest the middle.
  *  Null when nothing is laid. */
-export function setOut(surface: Surface, { layer, pieces }: LayerPieces): SetOut | null {
+export function setOut(surface: Surface, { layer, pieces, sheets }: LayerPieces): SetOut | null {
   if (!pieces.length) return null;
-  const { rotationDeg, pattern } = layer as FieldLayer, whole = pieces.filter(p => !p.cut), list = whole.length ? whole : pieces;
+  const { rotationDeg, pattern } = layer as FieldLayer, starts = new Map((sheets ?? []).flatMap(s => s.whole ? [[s.first!, s] as const] : [])), whole = starts.size ? [...starts.keys()] : pieces.filter(p => !p.cut), list = whole.length ? whole : pieces;
   const c = mid(pieces.flatMap(p => p.shape.outer)), lowest = whole.length > 0 && Math.abs(surface.place.tiltDeg) >= 45 && rotationDeg % 90 === 0 && pattern.type !== 'herringbone';
   const low = Math.min(...list.map(p => bounds([p.whole]).y0)), row = lowest ? list.filter(p => bounds([p.whole]).y0 < low + 1) : list;
-  const far = (p: Piece) => { const [x, y] = mid(p.whole); return Math.hypot(x - c[0], y - c[1]); };
+  const far = (p: Piece) => { const [x, y] = mid(starts.get(p)?.ring ?? p.whole); return Math.hypot(x - c[0], y - c[1]); };
   const near = (from: Piece[]) => from.reduce((best, p) => far(p) < far(best) - 0.01 ? p : best);
   /** Points of a tile that lines can go through, the best first. A cut tile may have lost some of them. */
   const points = (p: Piece): Point[] => p.whole.length === 6 ? [mid(p.whole)].filter(q => contains([p.shape.outer], q))
     : p.whole.filter(q => !p.cut || p.shape.outer.some(v => Math.hypot(v[0] - q[0], v[1] - q[1]) < 0.05));
   const usable = row.filter(p => points(p).length), first = near(usable.length ? usable : row), at = points(first)[0] ?? null;
-  return { first, at, lowest, lowerLeft: rotationDeg === 0 && at === first.whole[0], lines: at ? [guide(surface.outline, at, rotationDeg), guide(surface.outline, at, rotationDeg + 90)] : [null, null] };
+  return { first, at, lowest, sheet: starts.get(first) ?? null, lowerLeft: rotationDeg === 0 && at === first.whole[0], lines: at ? [guide(surface.outline, at, rotationDeg), guide(surface.outline, at, rotationDeg + 90)] : [null, null] };
 }
 
 export type Check = { what: string; size: number };

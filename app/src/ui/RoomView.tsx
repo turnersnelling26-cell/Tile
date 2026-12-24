@@ -6,11 +6,11 @@ import { inches, tidy } from '../core/units.ts';
 import { straightOn, wholeRoom, type Look } from '../view/camera.ts';
 import { LiveView } from '../view/live.ts';
 import { keptPicture } from '../view/keep.ts';
+import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
-import { LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 const SIZES = [['1920x1080', 'Full HD, 1920 × 1080'], ['3840x2160', '4K, 3840 × 2160'], ['2160x2700', 'Portrait, 2160 × 2700'], ['own', 'Another size']] as const;
-const QUALITY = [[64, 'Draft'], [200, 'Good'], [1000, 'Best, slow']] as const;
 type Still = { state: 'working'; part: number; /** Seconds, once it can be judged. */ left: number | null } | { state: 'done'; url: string; name: string; png: Blob; look: Look; walls: boolean; of: Job; kept: boolean } | { state: 'failed'; why: string };
 
 /** The job in 3D, with its saved cameras, its lighting, and still pictures. */
@@ -18,7 +18,7 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
   const canvas = useRef<HTMLCanvasElement>(null), live = useRef<LiveView | null>(null), paper = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState(''), [failed, setFailed] = useState<string[]>([]), [walls, setWalls] = useState(true);
   const [name, setName] = useState('');
-  const [size, setSize] = useState<string>('1920x1080'), [own, setOwn] = useState<[number, number]>([3000, 2000]), [samples, setSamples] = useState(200);
+  const [size, setSize] = useState<string>('1920x1080'), [own, setOwn] = useState<[number, number]>([3000, 2000]), [quality, setQuality] = useState<QualityKey>('clean');
   const [still, setStill] = useState<Still | null>(null), stop = useRef<AbortController | null>(null);
   const units = job.units;
 
@@ -63,7 +63,7 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
       setStill(s => s?.state === 'working' ? { state: 'working', part, left } : s);
     };
     try {
-      const png = await renderStill(job, look, { width, height, samples }, walls, c, progress, control.signal);
+      const png = await renderStill(job, look, { width, height, ...QUALITY[quality] }, walls, c, progress, control.signal);
       setStill(png && { state: 'done', url: URL.createObjectURL(png), name: `${job.id}-${width}x${height}.png`, png, look, walls, of: job, kept: false });
     } catch (e) { setStill({ state: 'failed', why: (e as Error).message }); }
     paper.current?.replaceChildren();
@@ -112,8 +112,9 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
           <Row label="Pixels wide"><NumberInput label="Pixels wide" min={16} max={16384} value={own[0]} onChange={w => setOwn([Math.round(w), own[1]])} /></Row>
           <Row label="Pixels high"><NumberInput label="Pixels high" min={16} max={16384} value={own[1]} onChange={h => setOwn([own[0], Math.round(h)])} /></Row>
         </>}
-        <Row label="Quality"><select aria-label="Quality" value={samples} onChange={e => setSamples(Number(e.target.value))}>{QUALITY.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Row>
+        <Row label="Quality"><Choice label="Quality" value={quality} options={QUALITIES} onChange={setQuality} /></Row>
         <button className="main" disabled={still?.state === 'working'} onClick={make}>Make picture</button>
+        <p className="hint">“Clean, fast” smooths the grain away at the end, and keeps joints and veins. Compare with “Best” when a picture has to be beyond doubt, such as fine detail seen in a mirror.</p>
         <p className="hint">Taken from where the view is now. Colors, shine and tile-to-tile variation come from the material list, so they are only as true as what was entered there.</p>
       </details>
     </div>

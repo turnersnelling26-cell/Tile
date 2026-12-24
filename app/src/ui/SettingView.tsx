@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { newId, type Edge, type Job, type Material, type MovementJoint, type Surface } from '../core/job.ts';
 import { bounds, signedArea } from '../core/geometry.ts';
 import { dealtWith, groutLine, movementProblems, needsJoint, sealAll, spreadJoints } from '../core/edges.ts';
+import { levelled, levelProblems } from '../core/level.ts';
 import { cornerProblems, corners, decideCorners, openLap, outsides, sameSide, setCorner, setLap, edgeAt, meetings, metBy, sidesOf, withEdge, type Side } from '../core/sides.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { newMaterial } from '../core/starter.ts';
@@ -34,7 +35,7 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
   job: Job; surface: Surface; layout: SurfaceLayout | null; listed: (m: Material) => readonly [string, string]; onEdit: (patch: Partial<Job>) => void;
 }) {
   const units = job.units, all = useMemo(() => meetings(job), [job.surfaces]), sides = sidesOf(s), layers = job.layers.filter(l => l.surface === s.id);
-  const open = sides.filter(x => needsJoint(job, x, all) && !dealtWith(x, all)), inside = useMemo(() => corners(job, all), [job, all]), outside = useMemo(() => outsides(job, all), [job, all]), problems = useMemo(() => [...cornerProblems(job, s, inside, outside), ...movementProblems(job, s, layout, all)], [job, s, layout, all, inside, outside]);
+  const open = sides.filter(x => needsJoint(job, x, all) && !dealtWith(x, all)), inside = useMemo(() => corners(job, all), [job, all]), outside = useMemo(() => outsides(job, all), [job, all]), problems = useMemo(() => [...cornerProblems(job, s, inside, outside), ...movementProblems(job, s, layout, all), ...(layout ? levelProblems(job, layout) : [])], [job, s, layout, all, inside, outside]);
   const of = (kind: Kind) => job.materials.filter(m => m.type === kind);
   /** Runs an edit with the chosen material, which is made first if the user asked for a new one. */
   const using = (kind: Kind, id: string, patch: (id: string | null, job: Job) => Partial<Job>) => {
@@ -69,6 +70,8 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
     {layers.map(l => <Row key={l.id} label={`Mortar: ${l.name}`}>{pick('mortar', `Mortar for ${l.name}`, l.mortar, 'Not chosen', id => using('mortar', id, mortar => ({ layers: job.layers.map(x => x === l ? { ...x, mortar } : x) })))}</Row>)}
     {layers.map(l => <Row key={l.id} label={`Mortar thickness: ${l.name}`}><LengthInput label={`Mortar thickness for ${l.name}`} units={units} min={0} max={100} value={l.bed} onChange={bed => onEdit({ layers: job.layers.map(x => x === l ? { ...x, bed } : x) })} /></Row>)}
     {layers.length > 0 && <p className="hint">Thickness once the tile is pressed in. It decides how far tile on the next surface stops from the corner, or runs past it.</p>}
+    {layers.length > 1 && <div className="row"><span>Faces of the layers</span><button disabled={levelled(job, s).every((l, i) => Math.abs(l.bed - job.layers[i].bed) < 0.01)} onClick={() => onEdit({ layers: levelled(job, s) })}>Bed them all level</button></div>}
+    {layers.length > 1 && <p className="hint">This makes the mortar behind thinner tile thicker, until its face is level with the thickest. Check that your mortar may be laid that thick.</p>}
     {!layers.length && <p className="hint">Nothing is laid on this surface yet.</p>}
 
     <h3>Edges</h3>
@@ -107,6 +110,12 @@ export function SettingView({ job, surface: s, layout, listed, onEdit }: {
     <h3>Your limits</h3>
     <Row label={exposed ? 'Most tile without a joint, wet or outdoors' : 'Most tile without a joint, dry and indoors'}><LengthInput label="Joint spacing" units={units} min={100} value={job.rules[rule]} onChange={n => onEdit({ rules: { ...job.rules, [rule]: n } })} /></Row>
     <Row label="Least wet DCOF, wet floors"><NumberInput label="Least DCOF" min={0} max={2} value={job.rules.minDcof} onChange={minDcof => onEdit({ rules: { ...job.rules, minDcof } })} /></Row>
+    <Row label="Least joint, times the difference in size"><NumberInput label="Joint per difference" min={0} max={20} value={job.rules.jointPerSpread} onChange={jointPerSpread => onEdit({ rules: { ...job.rules, jointPerSpread } })} /></Row>
+    <Row label="Tile is long over"><LengthInput label="Long tile" units={units} min={10} value={job.rules.longTile} onChange={longTile => onEdit({ rules: { ...job.rules, longTile } })} /></Row>
+    <Row label="Most row offset of long tile"><NumberInput label="Long tile offset" unit="%" min={0} max={50} value={job.rules.longOffset * 100} onChange={n => onEdit({ rules: { ...job.rules, longOffset: n / 100 } })} /></Row>
+    <Row label="Most step between tile edges"><LengthInput label="Most step" units={units} min={0} max={50} value={job.rules.maxStep} onChange={maxStep => onEdit({ rules: { ...job.rules, maxStep } })} /></Row>
+    <p className="hint">Trade articles quote ANSI A108.02 as limiting tile over 15 in (one says 18) to an offset of 33% unless its maker says otherwise, and a step of 1/32 in plus the bow of the tile at joints from 1/16 to under 1/4 in.
+      A joint of three times the difference in size comes from a trade presentation only. Confirm them all with the standard and the tile’s maker.</p>
     <p className="hint">Starting values to confirm, not checked against the standards themselves. Trade articles quote section EJ171 of the TCNA Handbook as about 24 to 25 ft for dry indoor tile, 12 ft in sun or where it gets wet, and 8 to 12 ft outdoors.
       A wet DCOF of 0.42 is quoted from ANSI A137.1 and A326.3 for level indoor floors walked on when wet; ramps, outdoor floors and bare feet need more thought.</p>
   </div>;

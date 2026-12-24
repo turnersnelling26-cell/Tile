@@ -4,6 +4,7 @@ import { edgeAt, sidesOf } from '../core/sides.ts';
 import { hasMap, type Job, type Surface } from '../core/job.ts';
 import { movementArea } from '../core/surface.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
+import { sheetLines } from '../core/sheets.ts';
 import { formatLength, type Units } from '../core/units.ts';
 import { escape, fixed, path } from '../make/cutfile.ts';
 import type { SurfaceCuts, TileCut } from '../make/cutlist.ts';
@@ -31,13 +32,14 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${escape(words)}</text>`;
   const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [];
 
-  for (const { layer, pieces, grouted } of layout.layers) {
+  for (const { layer, pieces, grouted, room, sheets } of layout.layers) {
     out.push(`<path fill="#d3d3d0" fill-rule="evenodd" d="${grouted.map(all).join('')}"/>`);
     if (hasMap(layer)) {
       for (const [m, own] of Map.groupBy(pieces, p => p.material)) out.push(`<path fill="${m.color}" fill-rule="evenodd" stroke="#555" stroke-width="${n(0.05 * k)}" d="${own.map(p => all(p.shape)).join('')}"/>`);
       continue;
     }
     for (const cut of [false, true]) out.push(`<path data-tiles="${cut ? 'cut' : 'whole'}" fill="${cut ? '#fdedc4' : '#fff'}" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.12 * k)}" d="${pieces.filter(p => p.cut === cut).map(p => all(p.shape)).join('')}"/>`);
+    if (sheets) out.push(`<path data-sheets="${layer.id}" fill="none" stroke="#1d2224" stroke-width="${n(0.3 * k)}" d="${sheetLines(sheets, room).map(all).join('')}"/>`);
   }
   out.push(`<path data-tiles="narrow" fill="#f3b3a2" fill-rule="evenodd" stroke="#a3341f" stroke-width="${n(0.2 * k)}" d="${cuts.filter(c => c.narrow).flatMap(c => c.pieces).map(p => all(p.shape)).join('')}"/>`);
   for (const o of surface.openings) {
@@ -64,7 +66,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   layout.layers.filter(l => l.layer.type === 'field').forEach(l => {
     const s = setOut(surface, l);
     if (!s) return;
-    out.push(`<path data-first="${l.layer.id}" fill="none" stroke="#c0281c" stroke-width="${n(0.6 * k)}" d="${path(s.first.shape.outer)}"/>`);
+    out.push(`<path data-first="${l.layer.id}" fill="none" stroke="#c0281c" stroke-width="${n(0.6 * k)}" d="${path(s.sheet?.ring ?? s.first.shape.outer)}"/>`);
     for (const g of s.lines) if (g) {
       const [p, q] = [g.a.at, g.b.at], len = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = (q[0] - p[0]) / len * 3 * k, dy = (q[1] - p[1]) / len * 3 * k;
       out.push(`<path data-guide="${l.layer.id}" fill="none" stroke="#c0281c" stroke-width="${n(0.35 * k)}" stroke-dasharray="${n(3 * k)} ${n(1.2 * k)}" d="${path([[p[0] - dx, p[1] - dy], [q[0] + dx, q[1] + dy]], false)}"/>`);

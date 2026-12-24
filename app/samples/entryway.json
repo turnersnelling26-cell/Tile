@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 10,
+  "schemaVersion": 11,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -15,7 +15,11 @@
     "cutMargin": 12.7,
     "jointSpacing": 7315.2,
     "jointSpacingExposed": 3657.6,
-    "minDcof": 0.42
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375
   },
   "surfaces": [
     {
@@ -149,6 +153,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -187,6 +196,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -225,6 +239,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -263,6 +282,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -301,6 +325,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -339,6 +368,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -377,6 +411,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -415,6 +454,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -453,6 +497,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -491,6 +540,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -529,6 +583,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -567,6 +626,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -605,6 +669,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -643,6 +712,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -681,6 +755,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -719,6 +798,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -757,6 +841,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -795,6 +884,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -836,6 +930,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -877,6 +976,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {

@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 10,
+  "schemaVersion": 11,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -15,7 +15,11 @@
     "cutMargin": 12.7,
     "jointSpacing": 7315.2,
     "jointSpacingExposed": 3657.6,
-    "minDcof": 0.42
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375
   },
   "surfaces": [
     {
@@ -1046,6 +1050,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1084,6 +1093,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1122,6 +1136,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1160,6 +1179,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1198,6 +1222,16 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": {
+        "across": 6,
+        "up": 6,
+        "joint": 3.175,
+        "offset": 0
+      },
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1236,6 +1270,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1274,6 +1313,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1312,6 +1356,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1350,6 +1399,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1388,6 +1442,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -1426,6 +1485,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -1467,6 +1531,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -1508,6 +1577,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -1549,6 +1623,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -1590,6 +1669,11 @@
       "floors": "unknown",
       "exterior": "unknown",
       "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -1622,8 +1706,8 @@
       "edgeJoint": 3.175,
       "groutRecess": 1,
       "origin": [
-        0,
-        0
+        674.6875,
+        533.50667
       ],
       "rotationDeg": 0
     },
@@ -1639,7 +1723,7 @@
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
-        "offset": 0.5
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
@@ -1662,7 +1746,7 @@
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
-        "offset": 0.5
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
@@ -1685,7 +1769,7 @@
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
-        "offset": 0.5
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
@@ -1708,7 +1792,7 @@
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
-        "offset": 0.5
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
@@ -1731,14 +1815,14 @@
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
-        "offset": 0.5
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,
       "groutRecess": 1,
       "origin": [
         0,
-        0
+        21.336
       ],
       "rotationDeg": 0
     },
@@ -1754,7 +1838,7 @@
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
-        "offset": 0.5
+        "offset": 0.333
       },
       "joint": 3.175,
       "edgeJoint": 3.175,

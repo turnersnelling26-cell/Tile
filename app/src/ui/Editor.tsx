@@ -11,8 +11,10 @@ import type { InlayDesign } from '../core/inlayDesign.ts';
 import { newBorder, newField, newInlay, newMosaic, newOpening, newSurface, redrawn } from '../core/starter.ts';
 import { blankDesign } from '../core/redraw.ts';
 import { outOfSquare } from '../core/surface.ts';
+import { alsoOn, courses, isWall, lineUp } from '../core/courses.ts';
+import { likeSheet } from '../core/sheets.ts';
 import { fallOf } from '../core/shower.ts';
-import { takeoff } from '../core/takeoff.ts';
+import { takeoff, type TileUse } from '../core/takeoff.ts';
 import { formatArea, formatLength, inches, tidy } from '../core/units.ts';
 import { saveJob, type Opened } from './files.ts';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
@@ -35,6 +37,7 @@ const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door',
 const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['herringbone', 'Herringbone'], ['basketweave', 'Basketweave'], ['hexagon', 'Hexagon']] as const;
 const TABS = [['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials'], ['setting', 'Setting'], ['buying', 'Buying list'], ['cutting', 'Cutting'], ['install', 'Install'], ['site', 'On site'], ['client', 'Client']] as const;
 const listed = (m: Material) => [m.id, m.verified ? m.name : `${m.name} (not checked)`] as const;
+const count = ({ tiles, order, sheets }: TileUse) => sheets ? `${sheets.order} ${sheets.order === 1 ? 'sheet' : 'sheets'} (${sheets.whole ? sheets.used : `${tiles} tiles`} used)` : `${order} tiles (${tiles} used)`;
 /** Changes one item of a list by id. */
 const change = <T extends { id: string }>(items: T[], id: string, patch: Partial<T>) => items.map(x => x.id === id ? { ...x, ...patch } : x);
 
@@ -157,17 +160,21 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     const fill = l.fill.type === 'tile' ? { ...l.fill, corner: line === 'strip' ? null : l.strip ? l.fill.material : l.fill.corner } : l.fill;
     return { fill, region: line === 'part' ? middle() : null, strip: line === 'strip' ? { upright: false, at: tidy(middleOf(surface)[1] - l.width / 2), span: null } : null };
   };
-  /** Lays the same tile, set out the same way, on another surface. */
+  /** Lays the same tile, set out the same way, on another surface, or on all that `to` stands for. */
   const copyLayer = (l: Layer, to: string) => {
-    const target = job.surfaces.find(s => s.id === to)!;
-    edit({ layers: [...job.layers, { ...l, id: newId(l.id, job.layers.map(x => x.id)), surface: to, ...isDrawing(l) ? { center: middleOf(target) } : { region: null } } as Layer] });
-    setMessage(`Also laid on ${target.name}.`);
+    const targets = to === '*bare' ? bare : to === '*walls' ? bare.filter(isWall) : job.surfaces.filter(s => s.id === to);
+    edit({ layers: [...job.layers, ...alsoOn(job, l, targets, taken => newId(l.id, taken))] });
+    setMessage(`Also laid on ${targets.map(s => s.name).join(', ')}.`);
   };
+  const bare = job.surfaces.filter(s => s !== surface && !job.layers.some(l => l.surface === s.id));
+  /** Moves the rows of the walls round this one to meet its own. */
+  const meet = (l: Layer) => { const next = lineUp(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(n ? `Moved the rows on ${n === 1 ? '1 other wall' : `${n} other walls`}.` : 'The rows round this wall already meet, or are not of the same height.'); };
   const setPattern = (l: FieldLayer, type: Pattern['type']) => {
     const fits = (id: string) => (job.materials.find(m => m.id === id)?.shape === 'hexagon') === (type === 'hexagon');
     const material = fits(l.material) ? l.material : job.materials.find(m => isTile(m) && fits(m.id))?.id;
+    const m = job.materials.find(x => x.id === material);
     if (!material) setMessage(`Add a ${type === 'hexagon' ? 'hexagon' : 'rectangular'} tile under Materials first.`);
-    else setLayer(l.id, { material, pattern: type === 'running-bond' ? { type, offset: 0.5 } : { type } });
+    else setLayer(l.id, { material, pattern: type === 'running-bond' ? { type, offset: 0.5 } : { type }, ...m?.sheet && material !== l.material ? likeSheet(m) : {} });
   };
   const close = () => { if (!dirty || confirm('Close without saving your changes?')) onClose(); };
 
@@ -222,7 +229,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         : <p className="empty">Add a surface to start: a wall, a floor or a panel.</p>}
       {surface && !drawing && (tab === 'drawing' || tab === 'room') && <footer>
         {layout && <span>To tile: <b>{formatArea(layout.net, units)}</b></span>}
-        {layout?.layers.map(l => <span key={l.layer.id}>{l.layer.name}: {inlayOf(l.layer) ? <><b>{l.pieces.length}</b> pieces of inlay</> : l.layer.type === 'mosaic' ? <><b>{l.pieces.length}</b> chips, {l.pieces.filter(p => p.cut).length} nipped</> : <><b>{new Set(l.pieces.map(p => p.tile)).size}</b> tiles, {l.pieces.filter(p => p.cut).length} cut pieces</>}</span>)}
+        {layout?.layers.map(l => <span key={l.layer.id}>{l.layer.name}: {inlayOf(l.layer) ? <><b>{l.pieces.length}</b> pieces of inlay</> : l.layer.type === 'mosaic' ? <><b>{l.pieces.length}</b> chips, {l.pieces.filter(p => p.cut).length} nipped</> : <>{l.sheets && <><b>{l.sheets.length}</b> sheets, {l.sheets.filter(s => !s.whole).length} of them cut; </>}<b>{new Set(l.pieces.map(p => p.tile)).size}</b> tiles, {l.pieces.filter(p => p.cut).length} cut pieces</>}</span>)}
         {suits.map(s => <span key={s.text} className={s.unsuitable ? 'problem' : 'caution'}>{s.text}</span>)}
         {unchecked.length > 0 && <span className="caution">Not checked against the real product: {unchecked.map(m => m.name).join(', ')}.</span>}
         {stale.map(a => <span key={a.id} className="problem">Changed since {a.by} approved it on {a.on}. See Client.</span>)}
@@ -256,7 +263,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           {l.type === 'border' && <BorderFields layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => setLayer(l.id, patch)} />}
           {l.type === 'field' && <><Row label="Pattern"><Choice label="Pattern" value={l.pattern.type} options={PATTERNS} onChange={t => setPattern(l, t)} /></Row>
           {l.pattern.type === 'running-bond' && <Row label="Row offset"><NumberInput label="Row offset" min={0} max={100} unit="%" value={l.pattern.offset * 100} onChange={n => setLayer(l.id, { pattern: { type: 'running-bond', offset: n / 100 } })} /></Row>}
-          <Row label="Tile"><Choice label="Tile" value={l.material} onChange={material => setLayer(l.id, { material })}
+          <Row label="Tile"><Choice label="Tile" value={l.material} onChange={material => setLayer(l.id, { material, ...likeSheet(job.materials.find(m => m.id === material)!) })}
             options={job.materials.filter(m => isTile(m) && (m.shape === 'hexagon') === (l.pattern.type === 'hexagon')).map(listed)} /></Row>
           <Row label="Grout"><Choice label="Grout" value={l.grout} onChange={grout => setLayer(l.id, { grout })} options={job.materials.filter(m => m.type === 'grout').map(listed)} /></Row>
           <Row label="Joint"><LengthInput label="Joint" units={units} min={0} value={l.joint} onChange={joint => setLayer(l.id, { joint: Math.min(joint, 100) })} /></Row>
@@ -268,9 +275,11 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           <button disabled={!layout} onClick={() => setStarts({ layer: l, list: suggestStarts(job, l) })}>Suggest a start</button>
           {/* Only while the layer is as it was when these were worked out. */}
           {starts?.layer === l && layout && <ul className="starts">{starts.list.map(s => <li key={s.name}>
-            <button onClick={() => setLayer(l.id, { origin: [tidy(s.origin[0]), tidy(s.origin[1])] })}>{s.name}<span>{s.narrow} narrow, {s.cuts} cut</span></button></li>)}</ul>}</>}
+            <button onClick={() => setLayer(l.id, { origin: [tidy(s.origin[0]), tidy(s.origin[1])] })}>{s.name}<span>{s.narrow} narrow, {s.cuts} cut{s.sheets !== null && `, ${s.sheets} sheets`}</span></button></li>)}</ul>}</>}
           {job.surfaces.length > 1 && <Row label="Also lay it on"><select aria-label="Also lay it on" value="" onChange={e => copyLayer(l, e.target.value)}>
-            <option value="" disabled>Choose a surface</option>{job.surfaces.filter(s => s !== surface).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Row>}
+            <option value="" disabled>Choose a surface</option>
+            {bare.filter(isWall).length > 1 && <option value="*walls">All walls with no tile yet ({bare.filter(isWall).length})</option>}{bare.length > 1 && <option value="*bare">Everything with no tile yet ({bare.length})</option>}{job.surfaces.filter(s => s !== surface).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Row>}
+          {job.surfaces.length > 1 && courses(job, l) && <button onClick={() => meet(l)}>Line up the rows round the corners</button>}
           <button className="remove" onClick={() => edit({ layers: job.layers.filter(x => x !== l) })}>{{ inlay: 'Remove inlay', mosaic: 'Remove mosaic', field: 'Remove tile', border: 'Remove border' }[l.type]}</button>
         </details>)}
         {picking === 'inlay' || picking === 'mosaic' ? <InlayPicker units={units} onPick={d => addDrawing(picking, d)} onNew={() => newDrawing(picking)} onCancel={() => setPicking(null)} /> : picking === 'border' ? <BorderPicker units={units} onPick={addBorder} onCancel={() => setPicking(null)} />
@@ -278,7 +287,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         {layers.length > 1 && <p className="hint">Lower in this list is in front. Tile behind is cut to fit around it.</p>}
         <h2>To buy for this surface</h2>
         {buy.map(b => inlayOf(b.layer) ? <p key={b.layer.id} className="buy">{b.layer.name}: {b.stones.map(s => <span key={s.material.id}>{s.material.name} <b>{formatArea(s.area, units)}</b> in {s.pieces} {s.pieces === 1 ? 'piece' : 'pieces'}, </span>)}{(b.groutCm3 / 1000).toFixed(2)} litres of grout</p>
-          : <p key={b.layer.id} className="buy">{b.layer.name}: {b.kinds.length > 1 ? b.kinds.map(k => <span key={k.material.id}>{k.material.name} <b>{k.order} tiles</b> ({k.tiles} used), </span>) : <><b>{b.order} tiles</b> ({b.tiles} used), </>}{(b.groutCm3 / 1000).toFixed(2)} litres of grout</p>)}
+          : <p key={b.layer.id} className="buy">{b.layer.name}: {b.kinds.length > 1 ? b.kinds.map(k => <span key={k.material.id}>{k.material.name} <b>{count(k)}</b>, </span>) : b.kinds[0]?.sheets ? <b>{count(b.kinds[0])}, </b> : <><b>{b.order} tiles</b> ({b.tiles} used), </>}{(b.groutCm3 / 1000).toFixed(2)} litres of grout</p>)}
         <Row label="Extra for waste"><NumberInput label="Waste" unit="%" min={0} max={200} value={job.rules.wastePercent} onChange={wastePercent => edit({ rules: { ...job.rules, wastePercent } })} /></Row>
         <Row label="Flag cuts under"><LengthInput label="Flag cuts under" units={units} min={0} value={job.rules.minPiece} onChange={n => edit({ rules: { ...job.rules, minPiece: Math.min(n, 1000) } })} /></Row>
         {surface.wet && surface.type === 'floor' && <Row label="Flag falls under"><NumberInput label="Flag falls under" unit="%" min={0} max={20} value={job.rules.minFall} onChange={minFall => edit({ rules: { ...job.rules, minFall } })} /></Row>}

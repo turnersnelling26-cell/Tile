@@ -18,7 +18,7 @@ export async function keptPicture(job: Job, png: Blob, { id, name, look, surroun
 }
 
 /** Makes a picture for the presentation from start to end. Null when stopped. */
-export async function makePicture(job: Job, what: { id: string; name: string; look: Look; surroundings: boolean; width: number; height: number; samples: number }, onProgress: (part: number) => void, signal: AbortSignal): Promise<Picture | null> {
+export async function makePicture(job: Job, what: { id: string; name: string; look: Look; surroundings: boolean; width: number; height: number; samples: number; smooth: boolean }, onProgress: (part: number) => void, signal: AbortSignal): Promise<Picture | null> {
   const png = await renderStill(job, what.look, what, what.surroundings, document.createElement('canvas'), onProgress, signal);
   return png && keptPicture(job, png, what);
 }

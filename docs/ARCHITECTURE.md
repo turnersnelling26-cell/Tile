@@ -15,9 +15,9 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | Part | Holds | State |
 |---|---|---|
 | `surfaces` | Outline, openings (outlets, windows, niches, drains), position in the room, tilt, whether it gets wet or is outdoors; what the tile is set on, waterproofing, what goes along each edge, movement joints through the tile | Built |
-| `materials` | Tile, stone, glass, grout, mortar, sealant, waterproofing, and `strip` (trim or band, sold by length): real size, thickness, look, suitability, wet DCOF, what a pack holds, price, source, checked or not | Built |
+| `materials` | Tile, stone, glass, grout, mortar, sealant, waterproofing, and `strip` (trim or band, sold by length): real size, thickness, how much tiles differ, the sheets small tile comes on, look, suitability, wet DCOF, what a pack holds, price, source, checked or not | Built |
 | `layers` | What is laid on each surface, bottom to top | Field tile, inlay, borders and mosaic built. A mural is an inlay or a mosaic at its size |
-| `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor, space between pieces on a slab, most tile without a movement joint, least wet DCOF | Built |
+| `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor, space between pieces on a slab, most tile without a movement joint, least wet DCOF, and those for even joints and level faces | Built |
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
 | `stock` | Slabs and boxes on hand | Planned |
@@ -31,6 +31,7 @@ keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, 
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
+Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces.
 
 ### Units and directions
 
@@ -53,11 +54,11 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | Step | Module (`app/src/`) | State |
 |---|---|---|
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/shower.ts`, `ui/ShowerForm.tsx` | Flat surfaces and the shower builder built |
-| 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts` | Built. Mosaic sheets are bought by the sheet but not shown as sheets |
+| 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts`; `core/sheets.ts` for tile on sheets | Built |
 | 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
-| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
+| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), joints and level faces (`core/level.ts`), rows that meet at corners (`core/courses.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (by area), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
 | 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
 | 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
@@ -160,6 +161,24 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   mirrored pattern is for gluing chips face down on paper. The chips are not numbered; a letter in each says what it is made of.
 - The starting values (3/8 in chips, 1/16 in joints, 12 in sections) are our own. More than 60,000 chips are refused.
 
+## Tile on sheets
+
+- `sheet` on a material says how many tiles across and up, the joint between them and how the rows move. A layer lies in sheets when its pattern is the
+  sheet's; otherwise its tiles are counted loose, as a share of a sheet, and the user is told. Tile in a border or a mosaic layer is always taken off its sheets.
+- The pieces stay single tiles. `laidSheets` in `core/sheets.ts` says which are on which sheet, from their place in the pattern, so drawings, 3D and checks need nothing new.
+- **Every cut sheet is counted whole**, like cut tiles. Packs hold sheets, and "per piece" means per sheet.
+- The cut list has no numbers for such tile: the installer's sheet lists how many sheets are cut, what is left of each and at which sides.
+- Tile on sheets is flagged as narrow under half a tile, when that is less than the job's own limit. Our own choice.
+
+## Joints, level faces and rows
+
+- `core/level.ts` compares the joint with how much tiles differ in size, long tile in running bond with the most offset, and the faces of layers that touch. The step from
+  bowed tile is our own estimate: an even curve from end to end. "Bed them all level" makes the mortar behind thinner tile thicker.
+- The limits are starting values in `core/job.ts`, with where they come from. The "three times the difference in size" rule is the least certain.
+- Nothing is said about size and flatness while they are not entered. Whether a wall or floor is flat enough is not looked at.
+- `core/courses.ts`: tile and level strips laid on another wall keep their height in the room. Where two walls with the same rows share an upright corner, rows more
+  than 1 mm apart are reported (our own choice), and "Line up the rows round the corners" moves the others the shorter way. Hexagons, herringbone and basketweave are not compared.
+
 ## Setting: mortar, waterproofing, edges and corners
 
 - `core/sides.ts` finds where sides of surfaces and openings touch in the room, and whether the corner is inside, outside or flat (under about
@@ -244,8 +263,11 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - A niche whose inside exists as surfaces is drawn from them; otherwise it gets a stand-in.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
 - Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
-  RX 6700 XT), the sample at 4K and "Good" takes about 70 seconds.
-- `three`, `three-mesh-bvh` and `three-gpu-pathtracer` have exact versions, as the path tracer's authors advise. Upgrade them together.
+  RX 6700 XT), the backsplash at 4K takes 15 seconds and the shower 23 with "Clean, fast", the starting choice; "Good" takes about 70 for the backsplash.
+- **"Clean, fast"** follows 32 light paths per pixel and then smooths the grain with Open Image Denoise (`oidn-webgpu`, MIT; weights in `app/public/oidn`, Apache 2.0, unchanged),
+  on this PC. It is told the color and slope of every point, so joints and veins stay. Against "Best" its error on both samples was about 2.1 of 255, and that of "Good" 2.9. It estimates,
+  so fine detail seen only in a reflection can be softer than in "Best".
+- `three`, `three-mesh-bvh`, `three-gpu-pathtracer` and `oidn-webgpu` have exact versions, as the path tracer's authors advise. Upgrade them together.
 
 ## Connecting the older projects
 

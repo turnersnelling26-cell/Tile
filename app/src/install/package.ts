@@ -6,8 +6,10 @@ import { spacingFor } from '../core/edges.ts';
 import { corners, edgeAt, outsides, sameSide, meetings, metBy, sidesOf } from '../core/sides.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { area, bounds } from '../core/geometry.ts';
-import { layoutSurface, type SurfaceLayout } from '../core/layout.ts';
+import { layoutSurface, type LayerPieces, type SurfaceLayout } from '../core/layout.ts';
 import { crossed, tileable } from '../core/surface.ts';
+import { evenness } from '../core/level.ts';
+import { perSheet, sheetCuts, sheetSize } from '../core/sheets.ts';
 import { formatArea, formatLength, formatRun } from '../core/units.ts';
 import { KIND_WORDS, plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
@@ -43,7 +45,8 @@ table { border-collapse: collapse; width: 100%; font-size: 9.5pt } th, td { text
 export const page = (title: string, body: string) => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${e(title)}</title><style>${STYLE}</style></head><body>\n${body}\n</body></html>\n`;
 
 const KINDS = { straight: 'Straight cut', angled: 'Angled cut', notch: 'Notch', hole: 'Hole', shaped: 'Shaped: use the full-size template' };
-const sizeOf = (m: Material, job: Job) => m.shape === 'hexagon' ? `${formatLength(m.size[0], job.units)} hexagon` : `${formatLength(m.size[0], job.units)} × ${formatLength(m.size[1], job.units)}`;
+const sizeOf = (m: Material, job: Job) => `${tileSize(m, job)}${m.sheet ? `, on sheets of ${perSheet(m)}, ${sheetSize(m).map(n => formatLength(n, job.units)).join(' × ')}` : ''}${evenness(m, job.units) ? `; ${evenness(m, job.units)}` : ''}`;
+const tileSize = (m: Material, job: Job) => m.shape === 'hexagon' ? `${formatLength(m.size[0], job.units)} hexagon` : `${formatLength(m.size[0], job.units)} × ${formatLength(m.size[1], job.units)}`;
 const INSIDE = 'Sizes are to the bare surface. In an inside corner, tile that stops against the next surface’s tile is cut to clear it, and in an outside corner tile that laps over runs on to its face, both with the mortar thickness entered. Where a corner is not decided, cuts go to the bare surface. Measure the last tile at each corner in place before cutting it.';
 const blank = '<span class="write"></span>';
 
@@ -71,7 +74,7 @@ function steps(job: Job, { surface, layout }: Sheet): string[] {
     const hex = s.first.whole.length === 6, turned = l.layer.rotationDeg % 90 !== 0, names = turned ? ['one', 'the other'] : wall ? ['the level line', 'the upright line'] : ['the line across the sheet', 'the line up the sheet'];
     const lines = s.lines.map((g, i) => g ? `${names[i]} from ${markWords(g.a, job)}, to ${markWords(g.b, job)}` : `${names[i]} is the edge of the surface`);
     out.push(`${l.layer.name}: snap the red lines: ${lines.join('; ')}.`,
-      `${l.layer.name}: lay the tile outlined in red first, ${hex ? 'with its middle' : `with ${s.lowerLeft ? 'its lower left' : 'the marked'} corner`} where the lines cross.${s.lowest && l.pieces.some(p => p.cut && bounds([p.whole]).y0 < bounds([s.first.whole]).y0 - 1) ? ' It is in the lowest row of whole tiles; the cut tiles below that row can follow.' : ''}`);
+      `${l.layer.name}: lay the ${s.sheet ? 'sheet' : 'tile'} outlined in red first, ${s.sheet ? `with the ${hex ? 'middle' : 'marked corner'} of its ${s.lowerLeft || (hex && !l.layer.rotationDeg) ? 'lowest left' : 'marked'} tile` : hex ? 'with its middle' : `with ${s.lowerLeft ? 'its lower left' : 'the marked'} corner`} where the lines cross.${s.sheet ? ' Keep the joint between sheets the same as inside them.' : ''}${s.lowest && !s.sheet && l.pieces.some(p => p.cut && bounds([p.whole]).y0 < bounds([s.first.whole]).y0 - 1) ? ' It is in the lowest row of whole tiles; the cut tiles below that row can follow.' : ''}`);
   }
   for (const { layer, pieces } of layout.layers) if (inlayOf(layer) && pieces.length) out.push(`${layer.name}: lay all ${pieces.length} pieces out dry on map ${letterOf(job, layer)} before setting any. The full-size map is under Cutting.`);
   for (const { layer, pieces } of layout.layers) if (layer.type === 'mosaic' && pieces.length) out.push(`${layer.name}: make the sections on pattern ${letterOf(job, layer)}, face up on mesh or face down on the mirrored pattern. Lay all of them out dry in the order of their numbers, then set them with the same joint between sections as inside them. The full-size pattern is under Cutting.`);
@@ -80,6 +83,7 @@ function steps(job: Job, { surface, layout }: Sheet): string[] {
     const bed = job.materials.find(m => m.id === layer.mortar);
     out.push(`${layer.name}: ${bed ? `set in ${bed.name}, ${len(layer.bed)} thick behind the tile, ` : ''}${len(layer.joint)} joints, ${g.name}.${layer.edgeJoint && layer.type === 'field' ? ` Leave ${len(layer.edgeJoint)} open at the edges of the surface and around openings, for sealant or trim.` : ''}`);
   }
+  if (layout.layers.some(l => l.pieces.length)) out.push(`Before the mortar sets, check with a straight edge that no tile edge stands more than your limit of ${len(job.rules.maxStep)} above the next one${layout.layers.some(l => cutFrom(l.layer).some(id => job.materials.find(m => m.id === id)!.spread.bow)) ? ', beyond what the bow of the tile itself makes' : ''}.`);
   return out;
 }
 
@@ -100,6 +104,13 @@ function behindTile(job: Job, s: Surface, all: ReturnType<typeof meetings>): str
   return `<div class="columns"><div><h3>Behind the tile</h3><table>${facts.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div><div><h3>Along the edges</h3>${rows.length + joints.length ? `<table>${rows.join('')}${joints.join('')}</table>` : '<p>Nothing entered yet.</p>'}</div></div>`;
 }
 
+/** Tile on sheets: how many go on whole, and what the others are trimmed to. */
+function sheetsHtml(job: Job, { layer, sheets }: LayerPieces): string {
+  if (!sheets?.length || layer.type !== 'field') return '';
+  const cut = sheetCuts(layer, sheets), whole = sheets.filter(s => s.whole).length, { sheet } = job.materials.find(m => m.id === layer.material)!;
+  return `<h3>${e(layer.name)}: ${plural(whole, 'whole sheet')}${cut.length ? `, ${sheets.length - whole} cut` : ''}</h3><p class="soft">Black lines: the sheets, each ${sheet!.across} tiles across and ${sheet!.up} up. ${cut.length ? 'Trim the others in place, after the whole ones are set out dry. Sizes are what is left of the tile, at its widest, as the pattern lies.' : ''}</p>${cut.length ? `<table data-cut-sheets=""><tr><th class="n">Sheets</th><th class="n">Left of each</th><th>Cut at</th></tr>${cut.map(c => `<tr><td class="n">${c.count}</td><td class="n">${short(c.size[0], job.units)} × ${short(c.size[1], job.units)}</td><td>${[c.sides.length ? c.sides.join(', ') : '', c.notched ? 'a piece out of it, for what is in the way' : ''].filter(Boolean).join('; ') || 'tips of tiles only'}</td></tr>`).join('')}</table>` : ''}`;
+}
+
 function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>): string {
   const { surface: s, number, layout, cuts, problems } = sheet, u = job.units, len = (mm: number) => formatLength(mm, u);
   const sizes = siteSizes(s), measured = (check: string) => { const m = job.site.sizes.find(x => x.surface === s.id && x.check === check); return m ? short(m.measured, u) : null; };
@@ -114,12 +125,13 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
 <p class="soft">${layout ? `${formatArea(layout.net, u)} to tile. ` : ''}Seen from ${Math.abs(s.place.tiltDeg) < 45 ? 'above' : 'the front'}. Sizes in ${u === 'in' ? 'inches, to the nearest 1/32' : 'millimetres, to the nearest 0.1'}. Not drawn to a set scale: go by the numbers.</p>
 ${problems.length ? `<ul class="bad">${problems.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}
 ${layout ? surfaceSvg(job, s, layout, cuts) : ''}
-<p class="soft">Yellow: cut tiles, with the number of the cut. Pink: cuts with a very narrow part. Red dashes: layout lines. Red outline: the first tile. Numbers in circles: corners.${s.movementJoints.length || s.edges.some(x => x.sealant) ? ' Blue: sealant, no grout.' : ''}${s.edges.some(x => x.strips.length) ? ' Green: trim or band.' : ''}</p>
+<p class="soft">Yellow: cut tiles, with the number of the cut. Pink: cuts with a very narrow part. Red dashes: layout lines. Red outline: the first tile${layout?.layers.some(l => l.sheets) ? ' or sheet. Tile on sheets has no numbers: see the list of sheets' : ''}. Numbers in circles: corners.${s.movementJoints.length || s.edges.some(x => x.sealant) ? ' Blue: sealant, no grout.' : ''}${s.edges.some(x => x.strips.length) ? ' Green: trim or band.' : ''}</p>
 <div class="columns"><div><h3>Check on site first</h3><table><tr><th>Size</th><th class="n">In the drawing</th><th>Measured</th></tr>${siteChecks(s).map((c, i) => `<tr><td>${c.what}</td><td class="n">${short(c.size, u)}</td><td>${measured(sizes[i].check) ?? blank}</td></tr>`).join('')}</table>
 ${places.length ? `<h3>Places</h3><table><tr><th></th><th class="n">From the left</th><th class="n">From the bottom</th><th class="n">Size</th><th>Measured</th></tr>${places.join('')}</table>` : ''}${bands.map(b => `<p>${e(b)}</p>`).join('')}</div>
 <div><h3>Setting out, in an order to start from</h3><ol>${steps(job, sheet).map(t => `<li>${e(t)}</li>`).join('')}</ol></div></div>
 ${behindTile(job, s, all)}
 ${chips.map(p => `<h3>${e(p.layer.name)}, pattern ${p.letter}: chips for each section</h3><p class="soft">Nipped chips are counted too. Sections are numbered from the upper left, row by row.</p><table><tr><th>Section</th>${[...p.keys].map(([m, k]) => `<th class="n">${k}: ${e(m.name)}</th>`).join('')}</tr>${p.sections.map(x => `<tr><td>${x.label}</td>${[...p.keys].map(([m]) => `<td class="n">${x.counts.get(m) ?? ''}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
+${(layout?.layers ?? []).map(l => sheetsHtml(job, l)).join('')}
 ${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.length, 'kind')}</h3><p class="soft">Face up, on the outline of the whole tile. Some are used turned round. Cuts that differ by less than ${u === 'in' ? 'about 1/64 in' : `${SAME} mm`} share a number. ${INSIDE} Whole tiles: ${[...cuts.whole].map(([l, n]) => `${e(l.name)} ${n}`).join(', ')}.</p><div class="cuts">${cuts.cuts.map(c => cutCard(c, job)).join('')}</div>` : ''}</section>`;
 }
 

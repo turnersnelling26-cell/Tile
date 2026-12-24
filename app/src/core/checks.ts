@@ -1,6 +1,9 @@
 // Looks for pieces that are too narrow to cut or that would look poor, and for a better place to start the pattern.
 import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type Material, type Surface } from './job.ts';
 import { movementProblems } from './edges.ts';
+import { courseProblems } from './courses.ts';
+import { levelProblems } from './level.ts';
+import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { area, bounds, rotate, sides, type Point } from './geometry.ts';
 import { narrowParts } from './inlay.ts';
@@ -15,11 +18,14 @@ export function isNarrow(piece: Piece, width: number): boolean {
   return area(narrowParts([piece.shape], width)) > 1;
 }
 
+/** The narrowest cut to accept (mm): the user's limit, but for small tile on sheets no more than half a tile, or every cut would be flagged. */
+export const leastCut = (job: Job, m: Material): number => m.sheet ? Math.min(job.rules.minPiece, Math.min(...m.size) / 2) : job.rules.minPiece;
+
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
 export const narrowPieces = (job: Job, layout: SurfaceLayout): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
   const shop = inlayOf(layer);
   if (layer.type === 'mosaic') return []; // no chip is nipped narrower than its own limit
-  return pieces.filter(p => shop ? p.thin || p.weak : isNarrow(p, job.rules.minPiece));
+  return pieces.filter(p => shop ? p.thin || p.weak : isNarrow(p, leastCut(job, p.material)));
 });
 
 /** Things about an inlay to settle before it is cut, in words for the user. */
@@ -41,15 +47,15 @@ export function inlayProblems(layout: SurfaceLayout): string[] {
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...movementProblems(job, surface, layout),
-    ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
-    ...(layout ? inlayProblems(layout) : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
+  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...movementProblems(job, surface, layout),
+    ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.sheets && l.pieces.some(p => red.has(p))) ? ', or half a tile for tile on sheets' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
+    ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
 
-export type Start = { name: string; origin: Point; narrow: number; cuts: number; /** Area of the smallest piece (mm²). */ smallest: number };
+export type Start = { name: string; origin: Point; narrow: number; cuts: number; /** Area of the smallest piece (mm²). */ smallest: number; /** For tile laid in sheets: how many it takes. */ sheets: number | null };
 
 /** Tries the pattern centred on a tile and on a joint, each way, and where it is now.
- *  The one with the fewest narrow pieces comes first, so a good start the user already has is not talked down. */
+ *  Tile on sheets is also tried with whole sheets from the lower left. The one with the fewest narrow pieces comes first, then the fewest sheets, so a good start the user already has is not talked down. */
 export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
   const tile = job.materials.find(m => m.id === layer.material)!, half = layer.joint / 2;
   const b = bounds([layer.region ?? findSurface(job, layer.surface).outline]), centre: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
@@ -59,15 +65,17 @@ export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
     const [x, y] = rotate([dx, dy], layer.rotationDeg);
     return { name: `${across} centred across, ${up} centred up`, origin: [centre[0] + x, centre[1] + y] as Point };
   }));
-  return [{ name: 'where it is now', origin: layer.origin }, ...centred].map(({ name, origin }): Start => {
+  // From the corner of the area, a gap inside it. A hexagon is placed by its middle.
+  const [dx, dy] = hex ? [tile.size[0] / 2, tile.size[0] / Math.sqrt(3)] : [0, 0], corner = tile.sheet && !whyLoose(layer, tile) && layer.rotationDeg === 0 ? [{ name: 'whole sheets from the lower left', origin: [b.x0 + layer.edgeJoint + dx, b.y0 + layer.edgeJoint + dy] as Point }] : [];
+  return [{ name: 'where it is now', origin: layer.origin }, ...corner, ...centred].map(({ name, origin }): Start => {
     const tried = { ...job, layers: job.layers.map(l => l === layer ? { ...l, origin } : l) };
-    const { pieces } = layoutSurface(tried, layer.surface).layers.find(l => l.layer.id === layer.id)!;
+    const { pieces, sheets } = layoutSurface(tried, layer.surface).layers.find(l => l.layer.id === layer.id)!;
     return {
-      name, origin, cuts: pieces.filter(p => p.cut).length,
-      narrow: pieces.filter(p => isNarrow(p, job.rules.minPiece)).length,
+      name, origin, sheets: sheets?.length ?? null, cuts: pieces.filter(p => p.cut).length,
+      narrow: pieces.filter(p => isNarrow(p, leastCut(job, tile))).length,
       smallest: pieces.reduce((least, p) => Math.min(least, p.area), Infinity),
     };
-  }).sort((p, q) => p.narrow - q.narrow || q.smallest - p.smallest);
+  }).sort((p, q) => p.narrow - q.narrow || (p.sheets ?? 0) - (q.sheets ?? 0) || q.smallest - p.smallest);
 }
 
 export type Suitability = { material: Material; /** False when it is only not known. */ unsuitable: boolean; text: string };

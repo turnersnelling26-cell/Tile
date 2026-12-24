@@ -5,13 +5,17 @@ import { pathToFileURL } from 'node:url';
 import { writeJob, type Job, type FieldLayer } from '../src/core/job.ts';
 import { buildShower, newShower } from '../src/core/shower.ts';
 import { LOOKS, newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
-import { inches } from '../src/core/units.ts';
+import { suggestStarts } from '../src/core/checks.ts';
+import { lineUp } from '../src/core/courses.ts';
+import { inches, tidy } from '../src/core/units.ts';
 import { addSetting, addTrim } from './setting.ts';
 
 export function shower(): Job {
   const job = newJob('sample-walk-in-shower', 'Sample: walk-in shower', 'in'), n = inches;
   job.notes = 'Sample job. Sizes are made up. Heights are measured from the bathroom floor.';
   job.materials.push({ ...newMaterial('tile'), id: 'marble-look-12x24', name: 'Veined marble 12 x 24', type: 'stone', size: [n(24), n(12)], thickness: n(3 / 8), color: '#ecebe8', finish: 'satin', variation: 4, ...LOOKS.marble.look });
+
+  job.materials.find(m => m.id === 'white-hex-2')!.sheet = { across: 6, up: 6, joint: n(1 / 8), offset: 0 };
 
   const { surfaces, problems } = buildShower({
     ...newShower('in', job.rules.minFall), width: n(66), depth: n(42), height: n(90),
@@ -25,12 +29,16 @@ export function shower(): Job {
   job.surfaces = [...surfaces, bathroom];
 
   const lay = (surface: string, more: Partial<FieldLayer>): FieldLayer => ({ ...newField(`${surface}-tile`, 'Tile', surface), grout: 'grout-grey', ...more });
-  const large: Partial<FieldLayer> = { name: 'Marble 12 x 24', material: 'marble-look-12x24', pattern: { type: 'running-bond', offset: 0.5 } };
+  const large: Partial<FieldLayer> = { name: 'Marble 12 x 24', material: 'marble-look-12x24', pattern: { type: 'running-bond', offset: 0.333 } };
   const small: Partial<FieldLayer> = { name: '2 in hexagon', material: 'white-hex-2', pattern: { type: 'hexagon' } };
   job.layers = job.surfaces.map(s => s.id.includes('niche') || s.id === 'shower-floor' ? lay(s.id, small)
     // Full tiles start at the top of the bathroom floor, so the rows line up round the corners.
     : s === bathroom ? lay(s.id, { name: 'Charcoal 12 x 24', material: 'charcoal-matte-12x24', grout: 'grout-charcoal', pattern: { type: 'running-bond', offset: 0.333 } })
     : lay(s.id, s.type === 'wall' ? { ...large, origin: [0, -s.place.z] } : large));
+  job.layers = lineUp(job, job.layers.find(l => l.surface === 'shower-back-wall')!); // the bench too
+  // The start with the fewest narrow cuts, as the app suggests it.
+  const floor = job.layers.find(l => l.surface === 'shower-floor') as FieldLayer;
+  floor.origin = suggestStarts(job, floor)[0].origin.map(tidy) as FieldLayer['origin'];
   addSetting(job, 'Made up for the sample: cement board on studs, sloped mortar bed');
   addTrim(job, 'shower-back-wall', [0, 1, 2, 3], job.surfaces.find(s => s.id === 'shower-back-wall')!.openings[0].id); // round the niche
   job.lighting = { ...job.lighting, daylight: 250, daylightFromDeg: -110, whiteBalance: 4800, lamps: [

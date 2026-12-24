@@ -4,7 +4,7 @@ import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -84,9 +84,15 @@ const material = obj({
   wetAreas: answer, floors: answer, exterior: answer,
   /** Wet slip resistance (DCOF) from the data sheet; null when not known. */
   dcof: nullable(num(0, 2)),
+  /** How much the tiles of one delivery differ (mm); null when not known. `size`: the longest less the shortest of the same side. `bow`: how
+   *  far the worst one is from flat. */
+  spread: obj({ size: nullable(num(0, 50)), bow: nullable(num(0, 50)) }),
+  /** Small tile that comes mounted on sheets: how many tiles across and up, the joint between them, and by how much of a tile each row
+   *  moves (0 for hexagons, which have only one way to lie). It is then bought by the sheet. Null when the tiles are loose. */
+  sheet: nullable(obj({ across: num(1, 500), up: num(1, 500), joint: num(0, 20), offset: num(0, 1) })),
   /** False until a person has checked these values against the real product. */
   verified: bool, source: str(),
-  /** What one pack holds, as printed on it; null where that is not known. `area` is mm². `litres` is the mixed grout one pack makes,
+  /** What one pack holds, as printed on it; null where that is not known. `pieces` are sheets for tile that comes on sheets. `area` is mm². `litres` is the mixed grout one pack makes,
    *  or the sealant in it. For mortar and waterproofing `area` is what one pack covers as it will be used: that trowel, all coats. */
   pack: obj({ kind: oneOf('box', 'sheet', 'bag', 'pail', 'tube', 'roll', 'piece'), pieces: nullable(num(1, 1e6)), area: nullable(num(1, 1e10)), litres: nullable(num(0.001, 1e5)) }),
   /** What the user pays, in the job's currency. Null until they enter it: the app never supplies a price. */
@@ -244,8 +250,11 @@ const jobShape = obj({
    *  `minFall`: wet floors that drop less than this, in percent, are flagged. `cutGap` and `cutMargin`: the least space between
    *  pieces of inlay on a slab, and from its edge (mm). `jointSpacing`: tile that runs further
    *  than this without a movement joint is flagged (mm), indoors and dry, and `jointSpacingExposed` where it is wet or outdoors.
-   *  `minDcof`: wet floors with less slip resistance than this are flagged. */
-  rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200), jointSpacing: num(100, 1e6), jointSpacingExposed: num(100, 1e6), minDcof: num(0, 2) }),
+   *  `minDcof`: wet floors with less slip resistance than this are flagged. `jointPerSpread`: a joint narrower than this many times the
+   *  difference in size between tiles is flagged. `longTile` (mm) and `longOffset`: longer tile than this whose rows move by more than this
+   *  share of a tile is flagged. `maxStep`: tile edges expected to stand further apart than this are flagged (mm). */
+  rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200), jointSpacing: num(100, 1e6), jointSpacingExposed: num(100, 1e6), minDcof: num(0, 2),
+    jointPerSpread: num(0, 20), longTile: num(10, 1e5), longOffset: num(0, 0.5), maxStep: num(0, 50) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
   views: list(view), lighting,
   pictures: list(picture), offer, approvals: list(approval), site,
@@ -303,6 +312,11 @@ export const CUT_RULES = { cutGap: 6.35, cutMargin: 12.7 };
  *  0.42 is the least wet DCOF that secondary sources quote from ANSI A137.1 and A326.3 for level indoor floors walked on when wet. It
  *  does not settle ramps, outdoor floors or bare feet. The standards themselves have not been checked. */
 export const SETTING_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6, minDcof: 0.42 };
+/** Starting values for the user to confirm; the standard itself has not been checked. Trade articles quote ANSI A108.02 as allowing rows of tile
+ *  longer than 15 in (one says 18) to move by at most 33% unless the maker says otherwise, and 1/32 in between the edges of neighboring tiles,
+ *  plus the bow of the tile, at joints from 1/16 to under 1/4 in (stoneworld.com/articles/95175, ceramictilefoundation.org/blog/how-acceptable-is-warped-tile).
+ *  A joint of three times the difference in size is quoted from it in a trade presentation only, so that one is the least certain. */
+export const LEVEL_RULES = { jointPerSpread: 3, longTile: 381, longOffset: 0.33, maxStep: 0.79375 };
 /** 1/8 in (mm): a starting value of our own for the mortar behind a tile. */
 export const BED = 3.175;
 export const newLighting = (): Lighting => ({ daylight: 400, daylightFromDeg: -60, brightness: 1, whiteBalance: 5500, lamps: [] });
@@ -315,6 +329,9 @@ export const newRecords = (): Pick<Job, 'pictures' | 'offer' | 'approvals' | 'si
 /** One flat color and a flat face. The other numbers are where the settings start when they are turned on. */
 export const plainLook = (): Pick<Material, 'veins' | 'relief'> => ({ veins: { amount: 0, clouds: 0, spacing: 60, color: '#8a8d90' }, relief: { height: 0, spacing: 40 } });
 
+/** Loose tile, with nothing known yet of how much one differs from the next. */
+export const plainMake = (): Pick<Material, 'spread' | 'sheet'> => ({ spread: { size: null, bow: null }, sheet: null });
+
 export const newPack = (kind: Material['pack']['kind'] = 'box'): Material['pack'] => ({ kind, pieces: null, area: null, litres: null });
 
 const add = (items: unknown, more: (item: any) => object) =>
@@ -325,19 +342,21 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
   if (version === 1 || version === 2) items = add(items, m => ({ maker: '', pack: newPack(m.type === 'grout' ? 'bag' : 'box'), price: null }));
   if (version === 1 || version === 2 || version === 3) items = add(items, plainLook);
   if (typeof version === 'number' && version < 7) items = add(items, () => ({ dcof: null }));
+  if (typeof version === 'number' && version < 11) items = add(items, plainMake);
   return items;
 }
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(from)) return data;
-  if (from === 9) return { ...data, schemaVersion: SCHEMA_VERSION }; // a new kind of layer
-  const d = from === 8 ? data : upgradeTo8(data, from);
-  return { ...d, schemaVersion: SCHEMA_VERSION, layers: add(d.layers, l => l.type === 'border' ? { strip: null } : {}) };
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(from)) return data;
+  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from) };
+  d.rules = { ...d.rules, ...LEVEL_RULES };
+  if (from >= 9) return d; // version 10 added a kind of layer
+  return { ...d, layers: add(d.layers, l => l.type === 'border' ? { strip: null } : {}) };
 }
 function upgradeTo8(data: any, from: number): any {
   if (from === 7) return { ...data, ...newRecords(), surfaces: add(data.surfaces, s => ({ edges: add(s.edges, () => ({ laps: null })) })) };
-  let d = { ...data, ...newRecords(), materials: upgradeMaterials(data.materials, from), rules: { ...data.rules, ...SETTING_RULES },
+  let d = { ...data, ...newRecords(), rules: { ...data.rules, ...SETTING_RULES },
     surfaces: add(data.surfaces, () => ({ substrate: '', waterproofing: null, edges: [], movementJoints: [] })), layers: add(data.layers, () => ({ mortar: null, bed: BED })) };
   if (from === 6) return d;
   d.rules = { ...d.rules, ...CUT_RULES };
@@ -357,7 +376,11 @@ export function unique(items: { id: string }[], what: string) {
 }
 
 export function checkSizes(materials: Material[]) {
-  for (const m of materials) if (m.shape !== 'none') m.size.forEach((n, i) => positive(n, `materials.${m.id}.size[${i}]`));
+  for (const m of materials) {
+    if (m.shape !== 'none') m.size.forEach((n, i) => positive(n, `materials.${m.id}.size[${i}]`));
+    if (m.sheet && !(Number.isInteger(m.sheet.across) && Number.isInteger(m.sheet.up) && m.sheet.across * m.sheet.up > 1)) throw new FormatError(`materials.${m.id}.sheet: must hold a whole number of tiles, more than one`);
+    if (m.sheet && !isTile(m)) throw new FormatError(`materials.${m.id}.sheet: only tile comes on sheets`);
+  }
 }
 
 /** Checks a job read from disk or about to be written. Throws a FormatError that names the field. */

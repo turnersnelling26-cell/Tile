@@ -46,6 +46,11 @@ for (const [name, more] of [
   t.diagnostic(`alike ${same.toFixed(2)}, moved aside ${off.toFixed(2)}`);
   assert.ok(same > 0.6, `only ${same.toFixed(2)} alike`);
   assert.ok(Math.abs(off) < 0.3, `moved aside they are still ${off.toFixed(2)} alike`);
+  // Smoothing the grain away must not take the stone with it.
+  const clean = await still(page, 'Face on', 900, 675, 'Clean, fast'), smoothed = alike(seen, await brightness(page, clean, grid(900, 675)), columns);
+  keep(`look-${name}-clean`, clean);
+  t.diagnostic(`smoothed: alike ${smoothed.toFixed(2)}`);
+  assert.ok(smoothed > same - 0.03, `only ${smoothed.toFixed(2)} alike when smoothed, ${same.toFixed(2)} before`);
 });
 
 test('markings and relief are set in the Materials tab and saved in the job', async () => {

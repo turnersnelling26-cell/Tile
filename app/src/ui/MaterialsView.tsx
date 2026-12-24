@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { cutFrom, isTile, plainLook, withoutMaterial, type Job, type Material } from '../core/job.ts';
+import { perSheet, sheetArea, sheetSize } from '../core/sheets.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, usedBy } from '../core/library.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
-import { formatLength, formatRun, type Units } from '../core/units.ts';
+import { formatArea, formatLength, formatRun, type Units } from '../core/units.ts';
 import { KIND_WORDS, money, perWords } from '../core/words.ts';
-import { AreaInput, Choice, CountInput, DecimalInput, LengthInput, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
+import { AreaInput, Choice, CountInput, DecimalInput, LengthInput, MaybeLengthInput, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
 import { FacePreview } from './FacePreview.tsx';
 import { download, openText } from './files.ts';
 import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOtherWindow } from './libraryStore.ts';
@@ -49,6 +50,9 @@ function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Parti
   </>;
 }
 
+/** About a square foot of a small tile, to correct: counted across and up at its size, with 1/8 in joints. An even number of rows fits any way of laying them. */
+const newSheet = (m: Material): NonNullable<Material['sheet']> => { const joint = 3.175, n = (size: number) => Math.max(1, Math.round(304.8 / (size + joint))); return { across: Math.max(2, n(m.size[0])), up: Math.max(2, 2 * Math.round(n(m.shape === 'hexagon' ? m.size[0] * Math.sqrt(3) / 2 : m.size[1]) / 2)), joint, offset: 0 }; };
+
 function describe(m: Material, units: Units, currency: string): string {
   const length = (mm: number) => formatLength(mm, units, false);
   const size = m.type === 'strip' ? `${KIND_WORDS.strip}, ${formatRun(m.size[0], units)} long` : !isTile(m) ? KIND_WORDS[m.type] : m.shape === 'hexagon' ? `${length(m.size[0])} hexagon` : `${length(m.size[0])} × ${length(m.size[1])}`;
@@ -69,7 +73,7 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
     setMessage(why ?? '');
     if (!why) { onEdit({ materials: put(job.materials, next) }); setId(next.id); }
   };
-  const set = (patch: Partial<Material>) => setJobMaterial(editMaterial(m!, patch));
+  const set = (patch: Partial<Material>) => setJobMaterial(editMaterial(m!, patch)), sheet = (patch: Partial<NonNullable<Material['sheet']>>) => { const next = { ...m!.sheet!, ...patch }; if (next.across * next.up > 1) set({ sheet: next }); else setMessage('A sheet holds more than one tile.'); };
   const remove = () => { onEdit(withoutMaterial(job, m!.id)); setId(''); setMessage(''); };
   const read = async () => {
     try {
@@ -126,6 +130,16 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
             <Row label="Height"><LengthInput label="Tile height" units={units} min={3} max={5000} value={m.size[1]} onChange={n => set({ size: [m.size[0], n] })} /></Row></>}
           <Row label="Thickness"><LengthInput label="Thickness" units={units} min={0.5} max={300} value={m.thickness} onChange={thickness => set({ thickness })} /></Row>
           <p className="hint">Use measured sizes, not the name on the box: a “3 x 6” tile is often a little smaller.</p>
+          <Row label="Sizes differ by up to"><MaybeLengthInput label="Difference in size" units={units} value={m.spread.size} onChange={size => set({ spread: { ...m.spread, size } })} /></Row>
+          <Row label="Out of flat by up to"><MaybeLengthInput label="Out of flat" units={units} value={m.spread.bow} onChange={bow => set({ spread: { ...m.spread, bow } })} /></Row>
+          <p className="hint">From the data sheet, or measured: compare the longest and shortest of ten tiles, and lay a straight edge along their sides. The app uses them to check joints and level edges.</p>
+          <label className="tick"><input type="checkbox" checked={m.sheet !== null} onChange={e => set({ sheet: e.target.checked ? newSheet(m) : null })} /> Small tile that comes mounted on sheets</label>
+          {m.sheet && <>
+            <Row label="Tiles across"><NumberInput label="Tiles across a sheet" min={1} max={500} value={m.sheet.across} onChange={n => sheet({ across: Math.round(n) })} /></Row>
+            <Row label="Rows"><NumberInput label="Rows on a sheet" min={1} max={500} value={m.sheet.up} onChange={n => sheet({ up: Math.round(n) })} /></Row>
+            <Row label="Joint on the sheet"><LengthInput label="Joint on the sheet" units={units} min={0} max={20} value={m.sheet.joint} onChange={joint => sheet({ joint })} /></Row>
+            {m.shape === 'rectangle' && <Row label="Each row moves by"><NumberInput label="Row offset on the sheet" unit="%" min={0} max={100} value={m.sheet.offset * 100} onChange={n => sheet({ offset: n / 100 })} /></Row>}
+            <p className="hint">One sheet holds {perSheet(m)} tiles, is {sheetSize(m).map(n => formatLength(n, units)).join(' × ')} and covers {formatArea(sheetArea(m), units)} with its joints. Compare that with a real one. It is counted and priced by the sheet.</p></>}
         </>}
         <Row label="Color"><input type="color" aria-label="Color" value={m.color} onChange={e => set({ color: e.target.value })} /></Row>
         {isTile(m) && <>
@@ -141,8 +155,8 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
         <h3>How it is sold</h3>
         <Row label="Comes in a"><Choice label="Pack" value={m.pack.kind} options={PACKS[m.type]} onChange={kind => set({ pack: { ...m.pack, kind }, ...(m.type === 'strip' && m.price?.per === 'piece' ? { price: { ...m.price, per: 'pack' } } : {}) })} /></Row>
         {m.type === 'grout' || m.type === 'sealant' ? <Row label={`One ${m.pack.kind} ${m.type === 'grout' ? 'makes' : 'holds'}`}><VolumeInput label={m.type === 'grout' ? 'Pack makes' : 'Pack holds'} value={m.pack.litres} onChange={litres => set({ pack: { ...m.pack, litres } })} /></Row> : m.type === 'strip' && m.pack.kind !== 'box' ? null : <>
-          {(isTile(m) || m.type === 'strip') && <Row label={`Pieces in a ${m.pack.kind}`}><CountInput label="Pieces in a pack" value={m.pack.pieces} onChange={pieces => set({ pack: { ...m.pack, pieces } })} /></Row>}
-          {m.type !== 'strip' && <Row label={`One ${m.pack.kind} covers`}><AreaInput label="Pack covers" units={units} value={m.pack.area} onChange={area => set({ pack: { ...m.pack, area } })} /></Row>}
+          {(isTile(m) || m.type === 'strip') && !(m.sheet && m.pack.kind === 'sheet') && <Row label={`${m.sheet ? 'Sheets' : 'Pieces'} in a ${m.pack.kind}`}><CountInput label="Pieces in a pack" value={m.pack.pieces} onChange={pieces => set({ pack: { ...m.pack, pieces } })} /></Row>}
+          {m.type !== 'strip' && !(m.sheet && m.pack.kind === 'sheet') && <Row label={`One ${m.pack.kind} covers`}><AreaInput label="Pack covers" units={units} value={m.pack.area} onChange={area => set({ pack: { ...m.pack, area } })} /></Row>}
           {m.type === 'mortar' && <p className="hint">Use the coverage the data sheet gives for the trowel you will use, and less if you also butter the backs.</p>}
           {m.type === 'waterproofing' && <p className="hint">For liquids, use the coverage with all the coats the maker asks for.</p>}</>}
         <Row label="Price"><MoneyInput label="Price" currency={job.currency} value={m.price?.amount ?? null}
