@@ -14,6 +14,7 @@ import hillCountryPicture from '../assets/samples/hill-country-shower.webp';
 import muralPicture from '../assets/samples/mural-wall.webp';
 import mosaicPicture from '../assets/samples/mosaic-panel.webp';
 import showerPicture from '../assets/samples/walk-in-shower.webp';
+import { CopiesPart } from './CopiesPart.tsx';
 import { dropDraft, leftDrafts, type Draft } from './drafts.ts';
 import { download, openJob, reopenJob, type Beginning, type Opened } from './files.ts';
 import { Icon, Mark } from './icons.tsx';
@@ -86,6 +87,7 @@ export function Start({ home, problem, onOpen, onRate, onScan }: { home: boolean
       {home && <button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>}
     </section>
     {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
+    {home && <CopiesPart any={jobs.length > 0} />}
     {recent.length > 0 && <section aria-label="Recent jobs"><h2>{home ? 'Files opened before' : 'Recent'}</h2>
       <ul className="recent">{recent.map(r => <li key={r.key}>
         <button className="card" onClick={() => again(r)}><Shown picture={r.picture} /><b>{r.name}</b><small>{r.file}, {day(r.at)}</small></button>

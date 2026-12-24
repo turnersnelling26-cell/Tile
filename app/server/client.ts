@@ -1,6 +1,7 @@
 // Talks to the running app from another program on this PC: the launcher and the MCP server.
 import { HOST, type Hello, type KeeperState } from './server.ts';
 import type { ScanState } from './scans.ts';
+import type { BroughtBack, CopyListed, CopyState } from './copies.ts';
 import type { Listed, SharedName, Version } from './store.ts';
 
 export class Refused extends Error {
@@ -52,5 +53,10 @@ export class Client {
   scanAgain = (id: string) => this.#json<ScanState>(`scans/${encodeURIComponent(id)}/again`, { method: 'POST' });
   scanResult = (id: string) => this.#json<unknown>(`scans/${encodeURIComponent(id)}/result`);
   scanPicture = async (id: string, name: string) => Buffer.from(await (await this.#ask(`scans/${encodeURIComponent(id)}/pictures/${encodeURIComponent(name)}`)).arrayBuffer());
+  /** Copies of the jobs in a second place, which only the user can choose. */
+  copies = () => this.#json<CopyState>('copies');
+  copiesList = () => this.#json<CopyListed[]>('copies/list');
+  copiesNow = () => this.#json<CopyState>('copies/now', { method: 'POST' });
+  copiesBack = (copy: string, jobs: string[] | null) => this.#json<BroughtBack>('copies/back', { method: 'POST', body: JSON.stringify({ copy, jobs }) });
   stop = () => this.#json('stop', { method: 'POST' });
 }

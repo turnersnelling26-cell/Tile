@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 29;
+export const SCHEMA_VERSION = 30;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -352,6 +352,8 @@ const onHand = obj({ material: id, count: num(0, 1e6) });
 /** What a surface is for the work behind its tile, as amounts.ts tells them apart. */
 export const GROUPS = ['pan', 'wet-walls', 'curb', 'niches', 'seats', 'floors', 'dry-walls', 'outdoors'] as const;
 export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers'] as const;
+/** Trowels that the data sheets of mortars give amounts for: square notches, and the 3/4 in U-notch. */
+export const NOTCHES = ['1/4 x 1/4', '1/4 x 3/8', '1/2 x 1/2', '3/4'] as const;
 export const SYSTEMS = ['schluter', 'laticrete', 'custom', 'mapei'] as const;
 
 /** Something bought by the piece that the app does not count from the drawing: a drain, a corner, a pipe seal, a tray, spacers, a trowel. */
@@ -388,6 +390,8 @@ const build = obj({
   /** Surfaces whose boards run another way than the app would lay them, or whose first stud is somewhere else than one spacing from the left (mm). */
   boards: list(obj({ surface: id }, { way: oneOf('across', 'up'), first: num(0, 1500) })),
   /** Surfaces whose strips of sheet membrane run another way than the app would lay them. */ membrane: list(obj({ surface: id, way: oneOf('across', 'up') })),
+  /** A grout of the catalog, by its product, in place of the line `grout` stands for. */ groutLine: str(),
+  /** The setter's own trowels in place of the app's: for tile up to 8 in, up to 15 in, and longer. */ trowels: triple(oneOf(...NOTCHES)),
 });
 
 /** One of several designs of the same space, for the client to choose from. One of them is open: that is the job itself. The others are kept whole (choices.ts). */
@@ -410,6 +414,15 @@ const tooling = obj({
   /** Extra tiles to make, in percent, for those lost in drying, firing or glazing. */ spares: num(0, 300),
   /** Tiles narrower or longer than this, or more than `slender` times as long as they are wide, are named: they break or warp more easily. */
   least: num(0, 100), longest: num(10, 2000), slender: num(1, 100),
+});
+
+/** The work of a job in the order of `days.ts`. */
+export const TASKS = ['prep', 'boards', 'bed', 'wet', 'test', 'mat', 'walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'finish'] as const;
+export type Task = typeof TASKS[number];
+/** When the work is done. Only what the contractor says: the days themselves are worked out from it (days.ts). */
+const workPlan = obj({
+  start: nullable(day), /** Saturday and Sunday are worked too. */ weekends: bool, /** Hours of work in a day. */ hours: num(1, 16),
+  /** How long each task takes them: mm² in a day for work that is counted by area, and hours for the rest. A task that is not here was not entered. */ times: list(obj({ task: oneOf(...TASKS), value: num(0, 1e10) })),
 });
 
 const jobShape = obj({
@@ -436,7 +449,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, plan: workPlan, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -448,6 +461,7 @@ export type Stock = Infer<typeof stock>;
 export type OnHand = Infer<typeof onHand>;
 export type Part = Infer<typeof part>;
 export type Build = Infer<typeof build>;
+export type WorkPlan = Infer<typeof workPlan>;
 export type Choice = Infer<typeof choice>;
 export type Group = typeof GROUPS[number];
 export type Counts = NonNullable<Part['counts']>;
@@ -547,9 +561,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 29) return d; // version 30 added any grout of the catalog and the setter's own trowels to the build-up, and the work plan
   if (from === 28) return d; // version 29 added waterproofing laid strip by strip
   if (from === 27) return d; // version 28 added board laid sheet by sheet
   if (from === 26) return d; // version 27 added choices

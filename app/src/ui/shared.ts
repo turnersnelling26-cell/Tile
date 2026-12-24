@@ -11,7 +11,7 @@ export type Shared<T> = {
 };
 
 /** `join` puts what this browser kept before into what is in the folder already. */
-export function shared<T>(name: 'materials' | 'ratings' | 'usual', key: string, none: () => T, parse: (text: string) => T, write: (what: T) => string, join: (here: T, brought: T) => T): Shared<T> {
+export function shared<T>(name: 'materials' | 'ratings' | 'usual' | 'ways', key: string, none: () => T, parse: (text: string) => T, write: (what: T) => string, join: (here: T, brought: T) => T): Shared<T> {
   const read = (text: string | null) => text === null ? none() : parse(text);
   // One thing at a time, in the order it was asked for.
   let last: Promise<unknown> = Promise.resolve();

@@ -1,4 +1,7 @@
 // A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
+import { daysLine, dayWords, planDays, speedOf, TASK_WORDS, tasksOf, unitOf, workWords } from '../src/core/days.ts';
+import { PLAN_NOTES, planGaps, waitWords } from '../src/install/daySheet.ts';
+import type { WorkPlan } from '../src/core/job.ts';
 import { assemble } from '../src/core/assembly.ts';
 import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
 import { bounds, type Ring } from '../src/core/geometry.ts';
@@ -51,6 +54,16 @@ export function waterproofed(job: Job): string {
     ...p.sheets.flatMap(s => [`STRIPS of ${s.material.name}, width x height as they hang`, ...stripRows(s).map(({ strip, roll }) => `- ${strip.label}: ${strip.face.name}, ${len(strip.size[0])} x ${len(strip.size[1])}, roll ${roll}${strip.cut ? ', cut to the drawing' : ''}`), ...s.rolls.map((r, i) => `Roll ${i + 1}: ${formatRun(r.used, job.units)} of ${formatRun(s.roll[0], job.units)} used.`)]),
     ...p.coats.flatMap(c => [`COATS of ${c.material.name}`, ...c.faces.map(f => `- ${f.face.name}: ${formatArea(f.area, job.units)}${f.litres === null ? '' : `, ${pailWords(f.litres / Math.max(1, c.rule.coats), job)} each coat`}`)]),
     ...p.runs.length ? ['CORNERS, EDGES AND SEAMS', ...runRows(p).map(r => `- ${r.label}: ${r.count > 1 ? `${r.count} x ` : ''}${runWords(r)}, ${r.where}, ${formatRun(r.length, job.units)}`)] : [], 'IN THIS ORDER', ...wetSteps(job, p).map((t, i) => `${i + 1}. ${t}`), ...p.rule?.source ? [`${p.rule.height} Read in: ${p.rule.source}.`] : [], ...WET_NOTES].join('\n');
+}
+
+/** The work plan: the times as entered, then each day. */
+export function planned(job: Job, plan: WorkPlan): string {
+  const tasks = tasksOf(job), p = planDays(job, plan), units = job.units;
+  if (!p.steps.length) return 'There is no work to plan yet. Lay the tile first.';
+  return [daysLine(plan, p), ...planGaps(p).map(t => `- TO SETTLE: ${t}`), `TIMES (first day ${plan.start ?? 'not set'}, ${plan.hours} hours a day${plan.weekends ? ', weekends too' : ''})`,
+    ...[...tasks].map(([t, amount]) => { const v = plan.times.find(x => x.task === t)?.value; return `- ${t} (${TASK_WORDS[t].name}${amount === null ? '' : `, ${formatArea(amount, units)}`}): ${v === undefined ? 'not entered' : `${TASK_WORDS[t].by === 'area' ? speedOf(v, units) : v} ${unitOf(t, units)}`}`; }),
+    'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...d.drying.map(w => `  dries: ${waitWords(w, plan, d.at)}. ${w.says} [${w.source}]`)]),
+    ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...PLAN_NOTES].join('\n');
 }
 
 /** Spacers, clips and wedges: what is on the list, and what each layer takes. */

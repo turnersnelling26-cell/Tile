@@ -1,7 +1,7 @@
 // The job package: one page to print or save, with everything the installer and the buyer need. Made from the job alone, so it
 // always agrees with the drawings; the day it was made is handed in.
 import { materialWarnings, narrowPieces, openProblems } from '../core/checks.ts';
-import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type Material, type Surface } from '../core/job.ts';
+import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type Material, type Surface, type WorkPlan } from '../core/job.ts';
 import { keptDry, liveParts } from '../core/amounts.ts';
 import { fixtureProblems, schedule } from '../core/fixtures.ts';
 import { spacingFor } from '../core/edges.ts';
@@ -24,6 +24,7 @@ import { byMiddle, faceWords } from '../core/tileShape.ts';
 import { buyingTable } from './buying.ts';
 import { boardSection, boardsOf, span } from './boardSheet.ts';
 import { wetOf, wetSection } from './wetSheet.ts';
+import { clientPlan, planSection } from './daySheet.ts';
 import { flatLimit, longOn } from '../core/flat.ts';
 import { leanOf } from './plumb.ts';
 import { levelLines, type LevelLine } from './levelLine.ts';
@@ -197,7 +198,7 @@ export function packageHtml(job: Job, day: string, list = sheets(job)): string {
 ${behind.length ? `<h3>Behind the tile</h3><table data-behind=""><tr><th>Part</th><th class="n">How many</th><th>Where</th></tr>${behind.map(p => `<tr><td>${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td><td class="n">${plural(p.count, p.unit)}</td><td>${e(p.note)}</td></tr>`).join('')}</table>` : ''}
 ${fixtures.length ? `<h3>Fixtures and glass</h3>${loose.map(x => `<p class="bad">${e(x.text)}</p>`).join('')}<table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th><th class="n">How many</th><th>Where, measured to the finished wall</th><th>Hole in the wall</th><th>Depth from the finished tile</th></tr>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}${madeBy(r.part) ? `, ${e(madeBy(r.part))}` : ''}${r.notes ? `<br><span class="soft">${e(r.notes)}</span>` : ''}</td><td>${e(r.finish)}</td><td class="n">${r.part.count}</td><td>${e(r.where)}</td><td>${e(r.hole)}</td><td>${e(r.depth)}</td></tr>`).join('')}</table><p class="soft">Holes and depths are from the makers’ sheets named on the buying list. Heights are from the drawing. Hold the real parts against them before the wall is closed.</p>` : ''}
 <h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${e(find(l.grout).name)}</td></tr>`).join('')}</table>${buyingTable(job)}</section>`;
-  return page(`${job.name}: job package`, [front, materials, boardSection(job), wetSection(job), sawSection(job, list, all), ...list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
+  return page(`${job.name}: job package`, [front, materials, job.plan ? planSection(job, job.plan) : '', boardSection(job), wetSection(job), sawSection(job, list, all), ...list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
 }
 
 /** One label for every cut tile, to print, cut apart and stick on. */
@@ -210,6 +211,11 @@ export function labelsHtml(job: Job, list = sheets(job)): string {
 export const wetHtml = (job: Job, day: string): string => page(`${job.name}: waterproofing`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Waterproofing, ${e(day)}.</p>${wetSection(job).replace("<section", "<section style=\"break-before:auto\"")}`);
 /** The board sheets alone, for whoever cuts and hangs them. */
 export const boardHtml = (job: Job, day: string): string => page(`${job.name}: backer board`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Backer board, ${e(day)}.</p>${boardSection(job).replace("<section", "<section style=\"break-before:auto\"")}`);
+
+/** The work plan alone, for the crew. */
+export const planHtml = (job: Job, plan: WorkPlan, day: string): string => page(`${job.name}: work plan`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Work plan, ${e(day)}.</p>${planSection(job, plan).replace("<section", "<section style=\"break-before:auto\"")}`);
+/** When what happens, for the client: no speeds, no products to bring. */
+export const clientPlanHtml = (job: Job, plan: WorkPlan, day: string): string => page(`${job.name}: when we work`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}${e(day)}.</p>${clientPlan(job, plan)}`);
 
 /** What was measured, done and used, and what is still open, to print or hand over. */
 export const siteHtml = (job: Job, day: string): string => page(`${job.name}: as-built record`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}As-built record and punch list, ${e(day)}.</p><h3>Agreed</h3>${agreedHtml(job) || '<p>No approval is recorded.</p>'}${recordHtml(job)}<p>Handed over by ${blank} &nbsp; Received by ${blank} &nbsp; Date ${blank}</p>`);

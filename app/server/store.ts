@@ -6,7 +6,9 @@
 //   jobs/removed/<id> <when>  jobs taken off the list: nothing is deleted by the app
 //   jobs/materials.json       the user's material library, for all jobs
 //   jobs/ratings.json         what the user thinks of the inlay designs, until it is saved beside them
-//   jobs/earlier/             those two as they were at the start of each day they changed
+//   jobs/usual.json           the contractor's rates and conditions
+//   jobs/ways.json            how the contractor builds: system, boards, grout, trim, by name
+//   jobs/earlier/             those as they were at the start of each day they changed
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,13 +17,15 @@ import { JOB_ID, newId, readJob, writeJob } from '../src/core/job.ts';
 import { readMaterials, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings, writeAllRatings } from '../src/core/ratings.ts';
 import { readUsual, writeUsual } from '../src/core/price.ts';
+import { readWays, writeWays } from '../src/core/ways.ts';
 
 export type Listed = { id: string; name: string; client: string; surfaces: number; units: 'in' | 'mm'; /** When it was last changed. */ at: string; /** Changes when the picture does; null without one. */ picture: string | null; /** Why it cannot be opened, or empty. */ problem: string };
 export type Version = { version: string; /** When it stopped being the newest. */ at: string; /** Who changed it then: `app` or `mcp`. */ by: string };
 export type Kept = { id: string; rev: string; text: string };
 /** What is kept for all jobs together, and how it is checked before it is. */
-const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)) };
+const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)), ways: (text: string) => writeWays(readWays(text)) };
 export type SharedName = keyof typeof SHARED;
+export const SHARED_NAMES = Object.keys(SHARED) as SharedName[];
 /** What went wrong, in words for a person, with the HTTP status that goes with it. */
 export class StoreError extends Error {
   readonly status: number;
@@ -36,7 +40,7 @@ const TOGETHER = 10 * 60 * 1000;
 const NEWEST = 60;
 
 /** Written beside the file and moved over it, so a power cut cannot leave half a job. Windows refuses for a moment while a virus scanner reads the file. */
-function replace(file: string, data: string | Uint8Array): void {
+export function replace(file: string, data: string | Uint8Array): void {
   const fresh = `${file}.new`;
   writeFileSync(fresh, data);
   for (let tries = 0; ; tries++) {

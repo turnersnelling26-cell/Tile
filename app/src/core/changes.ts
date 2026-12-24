@@ -115,6 +115,7 @@ export function describeChanges(first: Job, after: Job): string[] {
   lists(before.onHand.map(x => ({ ...x, id: x.material })), after.onHand.map(x => ({ ...x, id: x.material })), (x, job) => `On hand, ${material(x.id, job)}`, (x, y) => out.push(`On hand, ${material(y.id, after)}: ${x.count} → ${y.count}`));
   lists(before.parts, after.parts, p => `Part ${p.name}`, (x, y) => fields(`Part ${y.name}`, x, y, PART));
   if (!same(before.build, after.build)) out.push(`Build-up behind the tile: ${after.build ? before.build && before.build.system !== after.build.system ? `${SYSTEM_NAMES[before.build.system]} → ${SYSTEM_NAMES[after.build.system]}` : before.build ? 'changed' : SYSTEM_NAMES[after.build.system] : 'removed'}`);
+  if (!same(before.plan, after.plan)) out.push(`Work plan: ${!after.plan ? 'removed' : !before.plan ? 'started' : before.plan.start !== after.plan.start ? `starts ${after.plan.start ?? 'on a day that is not set'}` : 'changed'}`);
   fields('Tiles made in clay', before.clay, after.clay, TOOLING);
   fields('Limits', before.rules, after.rules, RULES);
   lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));

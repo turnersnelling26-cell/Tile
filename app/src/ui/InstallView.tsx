@@ -1,15 +1,17 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { newId, type Job } from '../core/job.ts';
 import { plural } from '../core/words.ts';
 import { labelsHtml, packageHtml, sheets } from '../install/package.ts';
 import { templateDxf, templateSvg } from '../make/cutfile.ts';
 import { printTemplates } from '../make/paper.ts';
+import { DaysPart } from './DaysPart.tsx';
 import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
 
 /** The job package as it will print: drawings with layout lines, cut lists, what to buy, and what to settle first. */
-export function InstallView({ job }: { job: Job }) {
+export function InstallView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
+  const [part, setPart] = useState<'sheets' | 'days'>('sheets');
   const list = useMemo(() => sheets(job), [job.surfaces, job.materials, job.layers, job.rules, job.units]);
   const html = useMemo(() => packageHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), list), [job, list]);
   const [paper, setPaper] = usePaper(job);
@@ -17,8 +19,11 @@ export function InstallView({ job }: { job: Job }) {
   const frame = useRef<HTMLIFrameElement>(null);
   if (!list.length) return <p className="empty">Lay some tile first. The sheets for the installer are made from it.</p>;
   const name = (what: string, type: string) => `${newId(job.name, [])}-${newId(what, [])}.${type}`, cuts = list.reduce((n, s) => n + s.cuts.cuts.reduce((k, c) => k + c.pieces.length, 0), 0);
+  const parts = <div className="parts" role="group" aria-label="What to show">{([['sheets', 'Sheets'], ['days', 'Work plan']] as const).map(([p, text]) => <button key={p} aria-pressed={part === p} onClick={() => setPart(p)}>{text}</button>)}</div>;
+  if (part === 'days') return <DaysPart job={job} onEdit={onEdit} parts={parts} />;
   return <div className="install">
     <div className="actions">
+      {parts}
       <button className="main" onClick={() => print(html)}>Print the package</button>
       <button onClick={() => download(html, name('package', 'html'), 'text/html')}>Save it as a web page</button>
       <button disabled={!cuts} onClick={() => print(labelsHtml(job, list))}>Print {plural(cuts, 'label')}</button>

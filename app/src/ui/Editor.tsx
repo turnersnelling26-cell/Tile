@@ -47,6 +47,8 @@ import { DrawingEditor } from './DrawingEditor.tsx';
 import { FloorPicker, InlayFields, MosaicFields, InlayPicker, middleOf } from './InlayFields.tsx';
 import { MaterialsView } from './MaterialsView.tsx';
 import { SettingView } from './SettingView.tsx';
+import { runWay, WayLine, type Used } from './WaysPart.tsx';
+import type { Way, WayPart } from '../core/ways.ts';
 import { SiteView } from './SiteView.tsx';
 import { ShowerForm } from './ShowerForm.tsx';
 import { SpaceForm, WallsRound } from './SpaceForm.tsx';
@@ -297,6 +299,16 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const pick = (what: Picking | null, layer: string | null = null) => { setWearing(what && { what, layer }); setTrial(null); };
   const tray = wearing && surface && FIELDS.includes(tab) && !drawing && !building && <PickTray job={job} surface={surface} layer={field} what={wearing.what} onWhat={what => pick(what, wearing.layer)} onTry={next => setTrial(next && { of: job, job: next })}
     onUse={(next, words) => { setTrial(null); if (next !== job) { edit({ layers: next.layers, materials: next.materials, surfaces: next.surfaces }); setMessage(words); } }} />;
+  const [used, setUsed] = useState<{ of: Job; what: Used } | null>(null), current = useRef(job); current.current = job; // what the usual way just put in
+  /** Puts the contractor's usual way in and shows what came of it. */
+  const useWay = async (w: Way, parts?: readonly WayPart[]) => {
+    try {
+      // The catalog may still be loading; what was changed meanwhile counts.
+      for (;;) { const from = current.current, made = await runWay(from, w, parts); if (current.current !== from) continue; setPast(p => [...p.slice(-199), from]); setFuture([]); setJob(made.job); setUsed({ of: made.job, what: made.used }); break; }
+      setMessage(`${w.name} is in this job.`); goTo('setting');
+    }
+    catch (e) { setMessage(`Your usual way could not be used. ${(e as Error).message}`); }
+  };
   const [walking, setWalking] = useState<WalkKind | null>(null), walkRound = (kind: WalkKind | null) => { setWalking(kind); build('walk'); };
   const named = useMemo(() => job.choices ? designs(job) : [], [job.choices, job.openChoice, job.layers, job.materials]);
   const form = { job, onWalk: walkRound, onPreview: setPlanned, onCancel: () => build(null), onBuild: (made: Surface[]) => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); } };
@@ -361,7 +373,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     </aside>}
     <section className="stage">
       {building ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><Preview job={preview} /></Suspense> : <>
-      {tab === 'choices' && !drawing ? <ChoicesView job={job} onEdit={(next, words) => { if (next !== job) edit(next); setMessage(words); }} onWork={() => goTo('drawing')} onEstimate={() => goTo('estimate')} /> : tab === 'materials' && !drawing ? <MaterialsView job={job} fixtures={fitting} onFixtures={() => setFitting(!fitting)} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'estimate' && !drawing ? <EstimateView job={job} onEdit={edit} onBuying={() => goTo('buying')} onChoices={() => goTo('choices')} /> : tab === 'setting' && system && !drawing ? <BuildView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && surface && !drawing ? <SettingView onSystem={() => setSystem(true)} job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} onSystem={() => { goTo('setting'); setSystem(true); }} /> : tab === 'install' && !drawing ? <InstallView job={job} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
+      {tab === 'choices' && !drawing ? <ChoicesView job={job} onEdit={(next, words) => { if (next !== job) edit(next); setMessage(words); }} onWork={() => goTo('drawing')} onEstimate={() => goTo('estimate')} /> : tab === 'materials' && !drawing ? <MaterialsView job={job} fixtures={fitting} onFixtures={() => setFitting(!fitting)} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'estimate' && !drawing ? <EstimateView job={job} onEdit={edit} onBuying={() => goTo('buying')} onChoices={() => goTo('choices')} /> : tab === 'setting' && system && !drawing ? <BuildView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && surface && !drawing ? <SettingView used={used && job.build === used.of.build && job.rules === used.of.rules && job.layers === used.of.layers ? used.what : null} onWay={(w, parts) => void useWay(w, parts)} onSystem={() => setSystem(true)} job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} onSystem={() => { goTo('setting'); setSystem(true); }} /> : tab === 'install' && !drawing ? <InstallView job={job} onEdit={edit} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
         : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} shown={seen} surfaceId={surface.id} onSurface={setSurfaceId} onFixtures={() => { setFitting(true); goTo('materials'); }} onEdit={edit}>
           <b>{surface.name}</b><Wearing job={job} layer={field} picking={wearing?.what ?? null} onPick={pick} /></RoomView></Suspense> : surface || drawing
         ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={drawing ? job : seen} moving={moving} onMoving={on => { setMoving(on); if (on) setPainting(null); }} onStart={(id, origin) => setLayer(id, { origin })} onRunOn={goRound} onMeet={meetJoint} onLargest={setLargest}
@@ -369,6 +381,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
             onDrawn={outline => { if (tracing && !drawing) { setLayer(tracing, { region: outline }); setTracing(null); } else addSurface(outline); }} />
         : <div className="empty"><SpaceArt kind="room" /><h2>Add a surface to start</h2><p>Build a shower or another space from its measurements, or draw the outline of a wall or floor.</p></div>}
       {tray}
+      {surface && !drawing && !tray && FIELDS.includes(tab) && <WayLine job={job} onUse={w => void useWay(w)} onLook={() => goTo('setting')} />}
       {surface && !drawing && (tab === 'drawing' || tab === 'room') && <footer>
         <div className="facts">
         {layout && <span>To tile: <b>{formatArea(layout.net, units)}</b></span>}

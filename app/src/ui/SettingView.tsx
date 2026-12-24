@@ -8,6 +8,7 @@ import type { SurfaceLayout } from '../core/layout.ts';
 import { newMaterial } from '../core/starter.ts';
 import { formatLength, formatRun, tidy } from '../core/units.ts';
 import { SYSTEM_NAMES } from '../core/words.ts';
+import { WaysPart, type Used } from './WaysPart.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 type Kind = 'mortar' | 'waterproofing' | 'sealant' | 'strip';
@@ -32,7 +33,7 @@ function Outline({ s, open }: { s: Surface; open: Side[] }) {
 }
 
 /** What holds the tile, keeps water out, and fills or covers its edges: for the job at once, then for the chosen surface. */
-export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem }: { /** Opens the build-up behind the tile. */ onSystem: () => void;
+export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem, used, onWay }: { /** What came of the usual way that was just used. */ used: Used | null; onWay: Parameters<typeof WaysPart>[0]['onUse']; /** Opens the build-up behind the tile. */ onSystem: () => void;
   job: Job; surface: Surface; layout: SurfaceLayout | null; listed: (m: Material) => readonly [string, string]; onEdit: (patch: Partial<Job>) => void;
 }) {
   const units = job.units, all = useMemo(() => meetings(job), [job.surfaces]), sides = sidesOf(s), layers = job.layers.filter(l => l.surface === s.id);
@@ -57,6 +58,7 @@ export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem 
   return <div className="setting">
     <div className="lead"><div><h2>{job.build ? `Built up with ${SYSTEM_NAMES[job.build.system]}` : 'Everything behind the tile, from one system'}</h2><p>{job.build ? 'Boards, membranes, mortar, drain, seals, grout and sealant are in the job, and their amounts follow the drawing.' : 'Say what is there now and whose system you use. Boards, screws, membranes, mortar, drain, seals, grout and sealant are filled in with real products, in the amounts the drawing asks for.'}</p></div>
       <button className={job.build ? '' : 'main'} onClick={onSystem}>{job.build ? 'Look at it or change it' : 'Choose a system'}</button></div>
+    <WaysPart job={job} used={used} onUse={onWay} />
     <h2>For the whole job</h2>
     <div className="whole">
       <Row label="Mortar for all tile">{pick('mortar', 'Mortar for all tile', null, 'Choose to set them all', id => { if (id) using('mortar', id, mortar => ({ layers: job.layers.map(l => ({ ...l, mortar })) })); })}</Row>

@@ -1,0 +1,31 @@
+// The work plan on paper: each day with its work, what to bring and what dries; for the client only which part is when.
+import { dayWords, hourWords, phases, planDays, daysLine, TASK_WORDS, whenWords, workWords, type Days, type Wait } from '../core/days.ts';
+import type { Job, WorkPlan } from '../core/job.ts';
+import { escape as e } from '../make/cutfile.ts';
+
+export const PLAN_NOTES = ['One crew, one thing after the other. The speeds are the ones you entered.', 'Waiting times are the longest that the maker’s sheet names, mostly for about 70 °F. Cold and damp make them longer: the sheet and the feel of the work decide, not this plan.'];
+const day = (t: number) => Math.floor(t / 24 + 1e-6);
+/** Seen from the evening of day `at`. */
+export const waitWords = (w: Wait, plan: WorkPlan, at: number): string => `${w.what}: ${hourWords(w.hours)}, until ${day(w.until) === at ? 'late that evening' : whenWords(plan, day(w.until))}`;
+/** What has to be entered or found out before the plan can be trusted. */
+export const planGaps = (p: Days): string[] => [...p.missing.length ? [`No time is entered for: ${p.missing.map(t => TASK_WORDS[t].name.toLowerCase()).join(', ')}. The plan counts none, so it takes longer than it says.`] : [], ...p.open];
+
+export function planSection(job: Job, plan: WorkPlan): string {
+  const p = planDays(job, plan), gaps = planGaps(p), said = [...new Map([...p.steps.flatMap(s => s.after), ...p.ready].map(w => [`${w.what}/${w.says}`, w])).values()];
+  if (!p.steps.length) return '';
+  return `<section data-plan=""><h2>Work plan</h2><p><b>${e(daysLine(plan, p))}</b></p>${PLAN_NOTES.map(t => `<p class="soft">${e(t)}</p>`).join('')}${gaps.length ? `<ul class="bad">${gaps.map(t => `<li>${e(t)}</li>`).join('')}</ul>` : ''}
+<table data-days=""><tr><th>Day</th><th>Work</th><th>On site that morning</th><th>Dries after it</th><th>Done</th></tr>${p.days.map(d => `<tr><td style="white-space:nowrap;padding-right:5mm"><b>${d.number}</b>${d.date ? `<br>${e(dayWords(d.date)).replace(', ', ',<br>')}` : ''}</td><td>${d.work.map(w => e(workWords(w))).join('<br>') || '<span class="soft">Nothing to do on this job</span>'}</td><td>${d.bring.map(b => `<div style="padding-left:3mm;text-indent:-3mm">${e(b.name)}: <b>${e(b.amount)}</b></div>`).join('')}</td><td>${d.drying.map(w => e(waitWords(w, plan, d.at))).join('<br>')}</td><td>☐</td></tr>`).join('')}</table>
+${said.length ? `<h3>Where the waiting times come from</h3><table data-waits=""><tr><th>What waits</th><th>In the words of the sheet</th><th>Read in</th></tr>${said.map(w => `<tr><td>${e(w.what)}</td><td>${e(w.says)}</td><td>${e(w.source)}</td></tr>`).join('')}</table>` : ''}
+<p class="soft">Amounts are for the whole job, at the day a product is first needed.</p></section>`;
+}
+
+/** Whether the client can be told days: they need a first day, and every time. */
+export const tellable = (plan: WorkPlan, p: Days): boolean => !!plan.start && !p.missing.length && p.days.length > 0;
+export function clientPlan(job: Job, plan: WorkPlan): string {
+  const p = planDays(job, plan);
+  if (!tellable(plan, p)) return '<p class="bad">The days are not set yet.</p>';
+  const from = (t: number) => e(whenWords(plan, t)), still = p.days.filter(d => !d.work.length), water = p.ready[0];
+  return `<h2>When we work</h2><table data-phases=""><tr><th>Work</th><th>Days</th></tr>${phases(p).map(x => `<tr><td>${e(x.name)}</td><td>${from(x.from)}${x.to > x.from ? ` to ${from(x.to)}` : ''}</td></tr>`).join('')}</table>
+${water ? `<p><b>Please keep water out of the shower until ${from(day(water.until))}.</b> The grout and sealant need that time to cure.</p>` : ''}${still.length ? `<p>Something has to dry on ${still.map(d => from(d.at)).join(' and ')}: nobody works then.</p>` : ''}
+<p class="soft">These days are our plan, not a promise: mortar, membrane and grout dry more slowly when it is cold or damp, and what is found behind old tile can take longer.</p>`;
+}

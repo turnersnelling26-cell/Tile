@@ -89,6 +89,14 @@ window, and opens the browser; a server that runs older code is replaced. It sto
 - **Told at once**: every window listens to `/api/events`.
 - While the server does not answer, the browser keeps the changes (`ui/drafts.ts`, IndexedDB) and the app tries again every few seconds. A window that was closed meanwhile offers them on the start page.
 
+**Copies in a second place** (`server/copies.ts`): `<folder>/Tile copies/<PC>/<day>/` with every job as a plain job file, its picture, the library, ratings, rates and ways, and a list with a sum of each file.
+
+- One is made after a change when the last is at least an hour old, and when the app stops; a day has one, the newest. The last 14 days are kept and one of each month before (our own choice).
+- It is written beside its place, read back, and only then takes it. A folder that is missing is never made, because the disk may be out.
+- Nothing is written over on the way back: a job that is still here gets the old one beside it. A file whose sum is wrong is refused. The library, rates and ways only come back where there are none.
+- Only a window of the app may choose the place. A program that drives the app through MCP can make a copy and bring jobs back, but not send the jobs somewhere else.
+- Left out, and said on the screen: videos of scans, and earlier versions.
+
 **Without the server**, for example under `npm run dev`, the app works as it did before: jobs are files the user picks, saved with a button, straight to that file. It refuses to overwrite a file that something else has changed. This needs Edge or
 Chrome; other browsers download a copy instead. Recent files are then links kept in the browser (`ui/recents.ts`). Both ways use the same editor; `kept` on `Opened` tells them apart.
 The material library and the ratings given in the app and the contractor's usual rates are files in the jobs folder, `materials.json`, `ratings.json` and `usual.json` (`ui/shared.ts`, `shared` in `store.ts`), or in the browser's storage where there is no folder. Light and dark stay in the browser. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
@@ -375,6 +383,31 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 - The studs are one spacing apart from the left end of a wall until the first one is typed in. The studs themselves, blocking and plumbing are not counted. Joists and the joints of the subfloor are not known.
 - Our own starting values, said as such on the screen: trowel by tile size, and 1-1/4 in of mortar bed at the drain. Fastener spacing comes from the makers' guides.
 - Which product goes where is our reading of the makers' sheets, not a warranty: the plan points out parts of other makers.
+
+- **Any grout and other trowels** (version 30): `groutLine` names a grout of the catalog in place of the three lines that systems start with, and `trowels` the setter's own notches for three sizes of tile. A data sheet without an
+  amount for that trowel is said on the line, with what it was counted for instead. Grouts of makers without a system get the sealant their maker names in the same color, where the catalog has one.
+
+## My usual
+
+`core/ways.ts` keeps how a contractor builds, by name, in `jobs/ways.json`. A way is learned from a job (`learnWay`) and put into another (`applyWay`); the screen (`ui/WaysPart.tsx`) and the MCP tool `my_usual` share both.
+
+- **It holds choices, never results.** Colors, sizes and amounts are chosen again for each job by the build-up, the trim and the spacers. A swap is kept as a product: `fitPicks` first runs the build-up without swaps, then looks for the same item among
+  what that line offers here, then for the same product in another size or color. Trays, drains, grates, curbs and corners that do not come in a fitting size are not forced in, and that is said.
+- **What was found on site stays.** Walls, floor and studs of a job that has a build-up are kept. Without one, what the contractor usually finds is taken, and named as something to check.
+- **Trim** goes on outside corners where tile laps over and where a field stops in the middle of a wall, in the lowest height that is not under the tile there. Edges that have a trim keep it, so using a way twice changes nothing.
+- Rates and conditions are one set for all ways (`usual.json`, `core/price.ts`).
+
+## Work plan by day
+
+`core/days.ts` (`planDays`) works the days out from the job each time; the job keeps only what the contractor says in `plan` (version 30): first day, hours in a day, weekends, and a time for each task. The screen is `ui/DaysPart.tsx` under Install, the paper
+`install/daySheet.ts`, the MCP tool `work_plan`.
+
+- **Tasks** come from the drawing (`tasksOf`), in a fixed order: prepare, board, bed, membrane, water test, mat, walls, tops, shower floor, floors, grout, seal, fixtures. Work by area has a speed in mm² a day; the rest is hours. Speeds are kept for the next job in
+  `usual.json` (`pace`), hours for one job are not. A task without a time counts as none, is named, and the plan then says "at least".
+- **Waiting times** are never ours. `core/waits.ts` is written by `tools/build-waits.ts` from `facts` in the catalog, with the words of the sheet; a test fails when the two differ, so run it after changing the catalog. Of a range the longest is taken. The time before a
+  water test comes from `WET_RULES`. How long the water stands is entered: the local code decides it. A product whose sheet names no time, or a stand-in, is listed as open.
+- **The clock** runs in hours from midnight of the first day. Work begins at 8, which only decides whether 24 hours are over by the next morning. Things dry through nights and weekends; a new task does not begin in the last hour of a day (our rule).
+- Amounts to bring stand on the day a product is first needed, for the whole job, in packs like the buying list.
 
 ## Fixtures and glass
 

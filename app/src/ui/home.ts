@@ -3,6 +3,7 @@
 import type { Listed, Version } from '../../server/store.ts';
 import type { Hello, KeeperState, Told } from '../../server/server.ts';
 
+import type { BroughtBack, CopyListed, CopyState } from '../../server/copies.ts';
 import type { ScanState } from '../../server/scans.ts';
 import { readJob } from '../core/job.ts';
 import type { Opened } from './files.ts';
@@ -51,6 +52,13 @@ export const takeIn = (maker: string, full: boolean) => json<KeeperState>(`catal
 export const setKeeping = (on: boolean) => json<KeeperState>('catalog/on', { method: 'PUT', body: String(on) });
 /** A maker's products as the app has read them since, or null when there is nothing newer than what came with it. */
 export const newerFile = async (maker: string): Promise<unknown> => { try { return await json<unknown>(`catalog/${maker}`); } catch { return null; } };
+export type { BroughtBack, CopyListed, CopyState };
+/** Copies of the jobs in a second place (server/copies.ts). */
+export const copyState = () => json<CopyState>('copies');
+export const copyTo = (to: string | null) => json<CopyState>('copies', { method: 'PUT', body: JSON.stringify({ to }) });
+export const copyNow = () => json<CopyState>('copies/now', { method: 'POST' });
+export const listCopies = () => json<CopyListed[]>('copies/list');
+export const bringBack = (copy: string, jobs: string[] | null) => json<BroughtBack>('copies/back', { method: 'POST', body: JSON.stringify({ copy, jobs }) });
 export type { ScanState };
 /** Films and room scans in the jobs folder, newest first (server/scans.ts). */
 export const listScans = () => json<ScanState[]>('scans');

@@ -2,12 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { isTile, readJob, type FieldLayer } from '../src/core/job.ts';
+import { isTile, readJob, writeJob, type FieldLayer } from '../src/core/job.ts';
 import { readMaterials, writeMaterials } from '../src/core/library.ts';
 import { newMaterial } from '../src/core/starter.ts';
 import { Client as App } from '../server/client.ts';
@@ -33,7 +35,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'read_job', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -353,4 +355,47 @@ test('the catalog says how old it is, and which products of a job it still has',
   const said = await good('catalog_updates', { job }); assert.match(said.text, /daltile: \d+ items/); assert.match(said.text, /next \d{4}-\d\d-\d\d/); assert.match(said.text, /Every product of this job is in the catalog/);
   assert.match((await good('catalog_updates', { do: 'switch_off' })).text, /switched off/); assert.match((await good('catalog_updates', { do: 'switch_on' })).text, /by itself/);
   const bad = await call('catalog_updates', { do: 'take', maker: 'nobody' }); assert.ok(bad.failed); assert.match(bad.text, /daltile/); assert.ok((await call('catalog_updates', { do: 'take' })).failed);
+});
+
+test('“my usual way”: learned from one job, listed, tried and put into the next, and taken off again', async () => {
+  const make = async (name: string, space: object) => { const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name })).text)![1]; await good('add_space', { job, space }); await good('lay_tile', { job, surfaces: 'all', tile: 'white-gloss-3x6' }); return job; };
+  assert.match((await good('my_usual')).text, /No usual way is kept yet/);
+  const one = await make('Usual one', { kind: 'shower', width: '60 in', depth: '36 in' }), early = await call('my_usual', { job: one, keep: { name: 'Mine' } }); assert.ok(early.failed); assert.match(early.text, /nothing to learn/);
+  assert.match((await call('build_up', { job: one, grout: 'no-such' })).text, /There is no grout “no-such”.*bostik-trucolor/s);
+  const put = await good('build_up', { job: one, system: 'mapei', walls: 'studs', floor: 'concrete', wall_board: 'hardie-backer', grout: 'mapei-kerapoxy-cq', trowels: ['1/4 x 3/8', '1/4 x 3/8', '1/2 x 1/2'] }); assert.match(put.text, /\(mapei-kerapoxy-cq\)/); assert.match(put.text, /1\/4 x 3\/8 in trowel, your own choice/);
+  await good('build_up', { job: one, studs: '24 in' }); assert.equal((await kept(one)).build!.groutLine, 'mapei-kerapoxy-cq', 'what is not named stays');
+  assert.match((await good('my_usual', { job: one, keep: { name: 'Standard shower', for: ['wet'], note: 'For most baths' } })).text, /Kept\.\nStandard shower \(standard-shower\), for showers and tubs\. For most baths[^]*HardieBacker on walls[^]*Kerapoxy CQ/);
+  const two = await make('Usual two', { kind: 'tub', width: '60 in', depth: '32 in' });
+  assert.match((await good('my_usual', { job: two })).text, /^For this job: Standard shower\./);
+  assert.match((await good('my_usual', { job: two, use: 'best', preview: true })).text, /Only a preview/); assert.equal((await kept(two)).build, undefined);
+  const used = await good('my_usual', { job: two, use: 'standard SHOWER' }); assert.match(used.text, /MAPEI: \d+ products put in/); assert.match(used.text, /check on site: bare studs behind wet walls/); assert.match(used.text, /- wall-board: [^]*\(hardie-backer\)/);
+  const job = await kept(two); assert.deepEqual([job.build!.system, job.build!.wallBoard, job.build!.groutLine], ['mapei', 'hardie-backer', 'mapei-kerapoxy-cq']); assert.ok(job.offer.labor.length > 2);
+  await good('undo', { job: two }); assert.equal((await kept(two)).build, undefined);
+  const wrong = await call('my_usual', { job: two, use: 'Premium' }); assert.ok(wrong.failed); assert.match(wrong.text, /Nothing is kept as “Premium”\. There is: Standard shower/);
+  const splash = await call('my_usual', { job: await make('Usual three', { kind: 'backsplash', width: '10 ft', height: '18 in' }), use: 'best' }); assert.ok(splash.failed); assert.match(splash.text, /None of the kept ways is meant/);
+  await good('my_usual', { remove: 'Standard shower' }); assert.match((await good('my_usual')).text, /No usual way/);
+});
+
+test('copies: the LLM can look, copy and bring back, but the user chooses the place', async () => {
+  assert.match((await good('job_copies')).text, /Ask the user to choose a place/); const early = await call('job_copies', { do: 'copy_now' }); assert.ok(early.failed); assert.match(early.text, /No folder for copies/);
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Copied' })).text)![1], to = await mkdtemp(join(tmpdir(), 'tile-copy-'));
+  try {
+    await fetch(`http://127.0.0.1:${port}/api/copies`, { method: 'PUT', headers: { 'X-Tile-By': 'app:1' }, body: JSON.stringify({ to }) });
+    await good('job_copies', { do: 'copy_now' }); const { text } = await good('job_copies'), copy = /^- (\S+): /m.exec(text)![1]; assert.match(text, new RegExp(`Copied \\(${job}\\)`));
+    const none = await call('job_copies', { do: 'bring_back' }); assert.ok(none.failed); assert.match(none.text, /which copy/);
+    assert.match((await good('job_copies', { do: 'bring_back', copy, jobs: [job] })).text, /No job was brought back\.\n- Copied: it is here already/);
+    await app.write(job, writeJob({ ...await kept(job), name: 'Spoiled' }), (await app.read(job)).rev); assert.match((await good('job_copies', { do: 'bring_back', copy, jobs: [job] })).text, /Brought back: Copied \(copy of /);
+  } finally { await fetch(`http://127.0.0.1:${port}/api/copies`, { method: 'PUT', headers: { 'X-Tile-By': 'app:1' }, body: JSON.stringify({ to: null }) }); await rm(to, { recursive: true, force: true }); }
+});
+
+test('the work plan: days from the contractor’s own speeds, kept only when asked', async () => {
+  const create = async (name: string, space: object) => { const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name })).text)![1]; await good('add_space', { job, space }); return job; }, job = await create('Planned bath', { kind: 'shower', width: '60 in', depth: '36 in' });
+  assert.match((await good('work_plan', { job })).text, /Lay the tile first/);
+  await good('lay_tile', { job, surfaces: 'all', tile: 'white-gloss-3x6' }); await good('build_up', { job, system: 'schluter' });
+  assert.match((await good('work_plan', { job })).text, /^At least [^]*TO SETTLE: No time is entered for[^]*- walls \(Set wall tile, [\d.]+ sq ft\): not entered/); assert.equal((await kept(job)).plan, undefined, 'reading changes nothing');
+  const bad = await call('work_plan', { job, times: [{ task: 'floors', value: 50 }] }); assert.ok(bad.failed); assert.match(bad.text, /no work of the kind “floors”/); assert.ok((await call('work_plan', { job, times: [{ task: 'walls', value: 0 }] })).failed); assert.ok((await call('work_plan', { job, start: '2027-02-31' })).failed);
+  const made = await good('work_plan', { job, start: '2027-01-07', times: [{ task: 'walls', value: 50 }, { task: 'test', value: 24 }], keep_speeds: true }); assert.match(made.text, /- walls [^\n]*: 50 sq ft a day[^]*Day 1, Thursday, January 7: [^]*At least 24 hours after the membrane is finished[^]*Kept as the usual speeds/);
+  assert.equal((await kept(job)).plan!.start, '2027-01-07'); assert.match((await good('save_package', { job })).text, /work-plan\.html/);
+  const next = await create('Planned next', { kind: 'backsplash', width: '10 ft', height: '18 in' }); await good('lay_tile', { job: next, surfaces: 'all', tile: 'white-gloss-3x6' });
+  assert.match((await good('work_plan', { job: next })).text, /- walls [^\n]*: 50 sq ft a day/);
 });

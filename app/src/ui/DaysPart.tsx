@@ -1,0 +1,48 @@
+// The work plan under Install: the contractor says how fast they are and when they begin; the days, the waiting and what to bring follow from the drawing.
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { dayWords, newPlan, paceOf, planDays, daysLine, speedFrom, speedOf, TASK_WORDS, tasksOf, unitOf, withTime, workWords } from '../core/days.ts';
+import { newId, type Job, type WorkPlan } from '../core/job.ts';
+import { formatArea } from '../core/units.ts';
+import { noUsual, type Usual } from '../core/price.ts';
+import { planGaps, PLAN_NOTES, tellable, waitWords } from '../install/daySheet.ts';
+import { clientPlanHtml, planHtml } from '../install/package.ts';
+import { DayInput, DecimalInput, NumberInput, Row } from './fields.tsx';
+import { download } from './files.ts';
+import { print } from './print.ts';
+import { todayWords } from './today.ts';
+import { usual } from './usual.ts';
+
+export function DaysPart({ job, onEdit, parts }: { job: Job; onEdit: (patch: Partial<Job>) => void; parts: ReactNode }) {
+  const [known, setKnown] = useState<Usual>(noUsual), [said, setSaid] = useState('');
+  useEffect(() => { const read = () => void usual.read().then(setKnown, e => setSaid(`Your usual speeds could not be read. ${(e as Error).message}`)); read(); return usual.hear(read); }, []);
+  const plan = job.plan ?? newPlan(known), set = (patch: Partial<WorkPlan>) => { setSaid(''); onEdit({ plan: { ...plan, ...patch } }); }, drawn = [job.surfaces, job.materials, job.layers, job.parts, job.build, job.rules, job.stock, job.onHand, job.units];
+  const tasks = useMemo(() => tasksOf(job), drawn), p = useMemo(() => planDays(job, plan), [...drawn, job.plan, known]), gaps = planGaps(p), tell = tellable(plan, p), file = (what: string) => `${newId(job.name, [])}-${what}.html`;
+  const keep = () => void usual.change(was => ({ ...was, pace: paceOf(plan, was.pace) })).then(now => { setKnown(now); setSaid('Kept. The next work plan starts with these speeds.'); }, e => setSaid(`Not kept. ${(e as Error).message}`));
+  return <div className="days">
+    <div className="actions">{parts}<button className="main" onClick={() => print(planHtml(job, plan, todayWords()))}>Print the work plan</button><button onClick={() => download(planHtml(job, plan, todayWords()), file('work-plan'), 'text/html')}>Save as a web page</button>
+      <button disabled={!tell} title={tell ? 'Which part of the work is when, without speeds or products' : 'Set the first day and every time first'} onClick={() => print(clientPlanHtml(job, plan, todayWords()))}>Print the days for the client</button></div>
+    <section className="form" aria-label="How you work">
+      <h2>When you begin</h2>
+      <Row label="First day"><DayInput label="First day" value={plan.start ?? ''} onChange={start => set({ start })} /></Row>
+      <Row label="Hours in a day"><NumberInput label="Hours in a day" min={1} max={16} value={plan.hours} onChange={hours => set({ hours })} /></Row>
+      <label className="tick"><input type="checkbox" checked={plan.weekends} onChange={e => set({ weekends: e.target.checked })} /> We work on weekends too</label>
+      <h2>How long it takes you</h2>
+      <p className="hint">Areas are from the drawing. Enter what your crew does; 0 hours leaves the work out.</p>
+      {[...tasks].map(([task, amount]) => { const area = TASK_WORDS[task].by === 'area', v = plan.times.find(t => t.task === task)?.value ?? null; return <div key={task} className="pace"><span>{TASK_WORDS[task].name}{amount !== null && <small>{formatArea(amount, job.units)}</small>}</span>
+        <DecimalInput label={`Time: ${TASK_WORDS[task].name}`} min={area ? 0.1 : 0} max={area ? 10000 : 1000} value={v === null ? null : area ? speedOf(v, job.units) : v} onChange={n => set({ times: withTime(plan, task, n === null ? null : area ? speedFrom(n, job.units) : n).times })} /><small>{unitOf(task, job.units)}</small></div>; })}
+      {tasks.has('test') && <p className="hint">How long the water has to stand is for your local code and inspector to say.</p>}
+      <div className="adding"><button disabled={!plan.times.length} onClick={keep}>Keep my speeds for the next job</button></div>{said && <p className="hint" role="status">{said}</p>}
+    </section>
+    <section className="calendar" aria-label="Work plan">
+      <h2>{daysLine(plan, p)}</h2>
+      {gaps.map(t => <p key={t} className="caution">{t}</p>)}
+      <ol>{p.days.map(d => <li key={d.at} className={d.work.length ? '' : 'idle'}><h3>Day {d.number}{d.date && <small>{dayWords(d.date)}</small>}</h3><div>
+        {d.work.length ? <ul className="do">{d.work.map(w => <li key={w.step.task}>{workWords(w)}</li>)}</ul> : <p>Nothing to do on this job</p>}
+        {d.drying.map(w => <p key={w.what} className="dries" title={`${w.says} (${w.source})`}>{waitWords(w, plan, d.at)}</p>)}
+        {d.bring.length > 0 && <details><summary>On site that morning: {d.bring.length === 1 ? '1 thing' : `${d.bring.length} things`}</summary><ul>{d.bring.map(b => <li key={b.name}>{b.name}: <b>{b.amount}</b></li>)}</ul></details>}
+      </div></li>)}</ol>
+      {p.ready.length > 0 && <><h3>Before water in the shower</h3>{p.ready.map(w => <p key={w.says} className="hint">{w.says}. {w.source}</p>)}</>}
+      {PLAN_NOTES.map(t => <p key={t} className="hint">{t}</p>)}
+    </section>
+  </div>;
+}

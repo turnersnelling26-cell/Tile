@@ -9,6 +9,7 @@ import { bundledFiles, CATALOG_FOLDER } from './catalog.ts';
 import { Keeper, type KeeperState } from './readers/keeper.ts';
 import { MAKERS } from './readers/makers.ts';
 import { join } from 'node:path';
+import { Copies } from './copies.ts';
 import { Scans } from './scans.ts';
 import { Store, StoreError, pictureType } from './store.ts';
 
@@ -17,7 +18,7 @@ export const HOST = '127.0.0.1';
 const LARGEST = 300 * 1024 * 1024;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 /** What the windows hear. `by` is whoever did it, as they named themselves. */
-export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan'; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
+export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan' | 'copies'; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
 export type Hello = { app: 'tile'; version: string; jobs: string; /** App windows that are open. */ windows: number };
 export type Running = { url: string; port: number; store: Store; close: () => Promise<void> };
 
@@ -34,6 +35,9 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
   const news = () => tell({ type: 'catalog', id: '', by: 'keeper' }), keeper = given?.(news) ?? new Keeper({ folder: join(jobs, CATALOG_FOLDER), makers: MAKERS, bundled: bundledFiles, tell: news });
   if (renew) keeper.start();
   const scans = new Scans(jobs, id => tell({ type: 'scan', id, by: 'scanner' }), scanner);
+
+  const copies = new Copies(store, () => tell({ type: 'copies', id: '', by: 'copies' }));
+  copies.start();
 
   const body = (req: IncomingMessage) => new Promise<Buffer>((done, fail) => {
     const parts: Buffer[] = [];
@@ -92,6 +96,16 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     if (is('POST', 'scans', true, 'again')) return json(res, scans.again(id), 202);
     if (is('GET', 'scans', true, 'result')) return send(res, 200, scans.result(id));
     if (is('GET', 'scans', true, 'pictures', true)) return send(res, 200, scans.picture(id, which), 'image/jpeg');
+    if (is('GET', 'copies')) return json(res, copies.state());
+    if (is('GET', 'copies', 'list')) return json(res, await copies.list());
+    // Where the jobs are copied to is for the person at the screen to say, not for a program that drives the app.
+    if (is('PUT', 'copies')) { if (!by.startsWith('app')) return json(res, { error: 'Only the user can choose where copies go, on the start page of the app.' }, 403); const { to } = JSON.parse((await body(req)).toString('utf8')) as { to: unknown }; copies.set(typeof to === 'string' ? to : null); if (typeof to === 'string') void copies.run().catch(() => {}); return json(res, copies.state()); }
+    if (is('POST', 'copies', 'now')) { await copies.run(); return json(res, copies.state()); }
+    if (is('POST', 'copies', 'back')) {
+      const a = JSON.parse((await body(req)).toString('utf8')) as { copy: unknown; jobs: unknown }, made = await copies.bringBack(String(a.copy), Array.isArray(a.jobs) ? a.jobs.map(String) : null, by);
+      for (const j of made.jobs) tell({ type: 'job', id: j.id, by }); for (const n of made.shared) tell({ type: 'shared', id: n, by });
+      return json(res, made);
+    }
     if (what === 'jobs' && id) {
       if (is('GET', 'jobs', true)) { const { rev, text } = store.read(id); return send(res, 200, text, 'application/json', { 'X-Tile-Rev': rev, 'X-Tile-Last': store.lastBy(id) }); }
       if (is('PUT', 'jobs', true)) {
@@ -142,11 +156,11 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     if (idle !== undefined && !windows.size && !scans.list().some(s => s.state === 'waiting' || s.state === 'reading') && Date.now() - asked > idle) void close().then(onStop);
   }, Math.min(25000, idle ?? 25000));
   let closing: Promise<void> | null = null;
-  const close = () => closing ??= new Promise<void>(done => {
+  const close = () => closing ??= copies.stop().then(() => new Promise<void>(done => {
     clearInterval(beat); keeper.stop(); scans.close();
     for (const w of windows) w.end();
     server.close(() => done());
     server.closeAllConnections();
-  });
+  }));
   return { url: `http://${HOST}:${own}/`, port: own, store, close };
 }

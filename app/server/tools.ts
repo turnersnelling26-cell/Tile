@@ -13,7 +13,7 @@ import { misfit } from '../src/core/mix.ts';
 import { withPattern } from '../src/core/companions.ts';
 import { isWall } from '../src/core/courses.ts';
 import { bounds, rect } from '../src/core/geometry.ts';
-import { isTile, newId, readJob, withoutSurface, writeJob, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
+import { isTile, newId, readJob, withoutSurface, writeJob, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
@@ -29,7 +29,7 @@ import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, ty
 import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
 import { formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { plural } from '../src/core/words.ts';
-import { boardHtml, boardsOf, wetHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
+import { boardHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
 import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
 import { boxSize, buildScan, MARKS, onWall, readScan, SCAN_KINDS, scaleOf, scanHints, scanNote, roundScan, startScanPlan, wallWidth, type BoxSize, type Mark, type MarkType, type ScanKind, type ScanPlan, type ScanWall } from '../src/core/scanned.ts';
 import { Refused, type Client } from './client.ts';
@@ -41,10 +41,13 @@ import { findGrouts, groutMake, isGroutLine, matchingSealants, sealantToMatch, t
 import { coverageChoices, enoughFor, findProducts, KIND_NAMES, materialType, SHELVES, sourcesOf, useProduct, type Found } from '../src/core/products.ts';
 import type { Item, Product } from '../src/core/catalog.ts';
 import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usualPattern, wear, type GroutLook, type Worn } from '../src/core/wear.ts';
-import { assemble, BOARDS, fitDrain, startBuild } from '../src/core/assembly.ts';
+import { assemble, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
-import { spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, priced, summary, waterproofed } from './say.ts';
+import { spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed } from './say.ts';
+import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
+import { newPlan, paceOf, planDays, speedFrom, TASK_WORDS, TASKS, tasksOf, withTime } from '../src/core/days.ts';
+import { tellable } from '../src/install/daySheet.ts';
 import { learn, noUsual, PER_WORDS, readUsual, startOffer, usualUnit, WORK_WORDS, writeUsual } from '../src/core/price.ts';
 
 export type Reply = { text: string; jpeg?: Buffer };
@@ -603,6 +606,21 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: [`${plural(found.length, 'product')}${found.length > a.most ? `, the first ${a.most}` : ''}. For all about one, call again with its id as “product”.`, ...found.slice(0, a.most).map(({ product: p, items }) => `- ${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}). ${p.about}\n    ${plural(items.length, 'item')}: ${items.slice(0, 3).map(itemLine).join('; ')}${items.length > 3 ? '; …' : ''}`)].join('\n') };
     }, true),
 
+    tool('job_copies', 'Copies of the jobs, and the way back', 'The app copies all jobs by itself to a second place that the user chose on the start page (another disk, a synced folder). Without “do”: when the last copy was made, what is in each, and what stands in the way. Use it when a job is lost or was spoiled long ago (for a change made just now, undo is quicker), or to copy before a big change. A job that is brought back never replaces one that is there. Choosing the place is left to the user.', {
+      do: z.enum(['copy_now', 'bring_back']).optional(), copy: z.string().optional().describe('For bring_back: which copy, as named in the answer, such as SHOP-PC/2026-12-24'), jobs: z.array(z.string()).min(1).optional().describe('For bring_back: ids of the jobs, from the answer; everything when left out, also the library, rates and usual ways where there are none'),
+    }, async a => {
+      const said = <T>(work: Promise<T>) => work.catch(e => { throw e instanceof Refused ? new ToolError(e.message) : e; });
+      if (a.do === 'copy_now') await said(client.copiesNow());
+      if (a.do === 'bring_back') {
+        if (!a.copy) throw new ToolError('Say which copy to bring back from: call this without “do” to see them.');
+        const r = await said(client.copiesBack(a.copy, a.jobs ?? null));
+        return { text: [r.jobs.length ? `Brought back: ${r.jobs.map(j => `${j.name} (${j.id})`).join(', ')}.` : 'No job was brought back.', ...r.shared.length ? [`Also: ${r.shared.join(', ')}.`] : [], ...r.left.map(x => `- ${x}`)].join('\n') };
+      }
+      const s = await client.copies(); if (s.to === null) return { text: 'No copies are made yet. Ask the user to choose a place for them: start page of the app, “Keep copies somewhere else”.' };
+      const list = s.problem ? [] : await said(client.copiesList());
+      return { text: [`Copies go to ${s.to}. Last one: ${s.last ?? 'none yet'}${s.behind ? ', and something changed since' : ''}.`, ...s.problem ? [`TO SETTLE: ${s.problem}`] : [], ...s.sameDisk ? ['TO SETTLE: that is the disk the jobs are on, so it does not help when the disk fails.'] : [], ...list.map(c => `- ${c.copy}${c.here ? '' : ' (another PC)'}: ${c.jobs.map(j => `${j.name} (${j.id})`).join(', ')}`)].join('\n') };
+    }),
+
     tool('catalog_updates', 'Keep the catalog up to date', 'How up to date the catalog is: when each maker was last looked at, what its site has changed since, and what was taken in. The app does this by itself, lightly about once a month and completely once a year; “look” does the light part now, “take” reads what a maker changed (or all of it) and takes it in. Both go on in the background for minutes: call again without “do” to see how far. With “job”, says which products of that job are gone or changed since they were chosen, and what could take their place. Jobs never change by themselves: use_product with “replace” does it.', {
       do: z.enum(['look', 'take', 'read_all', 'switch_on', 'switch_off']).optional().describe('read_all reads every page of the maker again, which takes an hour or more'), maker: z.string().optional().describe('For take and read_all: the id from the answer, such as daltile'), job: jobId.optional(),
     }, async a => {
@@ -747,13 +765,14 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     tool('build_up', 'Build up behind the tile', 'Fills in everything between the framing and the finished joint from one maker’s system, with real products: boards, screws, tape, membrane, tray or mortar bed, drain and grate, curb, band, corners, pipe seals, mats, mortar by trowel, grout in the nearest color, sealant. Amounts are counted from the drawing and follow it afterwards. Lay the tile first, so that its size, thickness and color count. Say what is there now: walls and floor differ from job to job. The answer gives the reason for each choice, what to check, what the catalog lacks, and others to swap in. Run it again with other choices to replace what it put in; “preview” changes nothing. It leaves tile, trim and the layout alone, so set_behind_and_edges is then only needed for trim and corners.', {
       job: jobId, system: z.enum(SYSTEMS).optional().describe('schluter when left out, or the last one'), walls: z.enum(['studs', 'drywall', 'cement-board', 'concrete']).optional().describe('What is behind wet walls now; studs when left out'), dryWalls: z.enum(['studs', 'drywall', 'cement-board', 'concrete']).optional().describe('What is behind dry walls, such as a backsplash; drywall when left out'), floor: z.enum(['wood', 'concrete']).optional(), pan: z.enum(['tray', 'mortar']).optional().describe('A ready tray where the maker has one that fits (Schluter; LATICRETE for a point drain), or a mortar bed'), studs: length.optional().describe('Studs, middle to middle; 16 in when left out'),
       wall_board: z.enum(['system', ...Object.keys(BOARDS)] as [string, ...string[]]).optional().describe('Board on bare studs in place of the system’s own; over cement board its membrane then goes, GoBoard is sealed at joints and screws instead. Ask the user which board they hang, if they have not said'), floor_board: z.enum(['system', ...Object.keys(BOARDS)] as [string, ...string[]]).optional().describe('1/4 in board on a wood floor in place of an uncoupling mat'),
-      grout: z.enum(['keep', 'custom', 'laticrete', 'mapei']).optional().describe('Whose grout, in the color nearest to the one in the job; keep leaves it as it is'), swap: z.array(z.strictObject({ role: z.string().describe('As named in the answer'), product: z.string().describe('Id of the product, from the answer or find_products'), item: z.string().optional().describe('Item number, or words that fit only one of its items') })).optional(), leave_out: z.array(z.string()).optional().describe('Roles the job does not need'), fit_drain: z.boolean().optional().describe('Also draws a linear drain in the size of the grate that is chosen, which changes the cuts beside it'), preview: z.boolean().optional(),
+      grout: z.string().optional().describe('Whose grout, in the color nearest to the one in the job: custom, laticrete or mapei for their usual line, the id of any grout from find_products (epoxy too), or keep to leave it as it is'), trowels: z.array(z.enum(NOTCHES)).length(3).optional().describe('The setter’s own notches for tile up to 8 in, up to 15 in, and longer; 3/4 is the U-notch. The app starts with 1/4 x 1/4, 1/4 x 3/8, 1/2 x 1/2'), swap: z.array(z.strictObject({ role: z.string().describe('As named in the answer'), product: z.string().describe('Id of the product, from the answer or find_products'), item: z.string().optional().describe('Item number, or words that fit only one of its items') })).optional(), leave_out: z.array(z.string()).optional().describe('Roles the job does not need'), fit_drain: z.boolean().optional().describe('Also draws a linear drain in the size of the grate that is chosen, which changes the cuts beside it'), preview: z.boolean().optional(),
     }, async a => {
       const make = (was: Job) => {
         const start = startBuild(was), system = a.system ?? start.system, moved = system !== start.system, given = Object.fromEntries((['walls', 'dryWalls', 'floor', 'pan'] as const).flatMap(k => a[k] === undefined ? [] : [[k, a[k]]])) as Partial<Build>;
         const swaps = (a.swap ?? []).map(x => { const { p, i } = chosen(x.product, x.item); return { role: x.role, product: p.id, item: i.sku ?? i.name }; });
-        const { wallBoard, floorBoard, ...plain } = start, board = (asked: string | undefined, had: string | undefined) => asked === undefined ? had : asked === 'system' ? undefined : asked, wall = board(a.wall_board, wallBoard), floor = board(a.floor_board, floorBoard);
-        const build: Build = { ...plain, ...wall ? { wallBoard: wall } : {}, ...floor ? { floorBoard: floor } : {}, ...given, system, ...a.studs === undefined ? {} : { studs: mm(a.studs, was.units, 'studs') }, grout: a.grout ?? (moved && start.grout !== 'keep' ? system === 'schluter' ? 'custom' : system : start.grout), picks: [...(moved ? [] : start.picks).filter(x => !swaps.some(s => s.role === x.role) && !(a.wall_board && /^(dry-)?wall-(board|screws)$/.test(x.role)) && !(a.floor_board && /^floor-(board|screws)$/.test(x.role))), ...swaps], skip: a.leave_out ?? (moved ? [] : start.skip) };
+        if (a.grout !== undefined && !['keep', 'custom', 'laticrete', 'mapei'].includes(a.grout) && !groutLines(catalog()).some(p => p.id === a.grout)) throw new ToolError(`There is no grout “${a.grout}”. Use keep, custom, laticrete, mapei, or one of: ${groutLines(catalog()).map(p => p.id).join(', ')}.`);
+        const { wallBoard, floorBoard, groutLine, ...plain } = start, asked = a.grout as Build['grout'] | undefined, line = asked === undefined ? groutLine : ['keep', 'custom', 'laticrete', 'mapei'].includes(asked) ? undefined : asked, board = (asked: string | undefined, had: string | undefined) => asked === undefined ? had : asked === 'system' ? undefined : asked, wall = board(a.wall_board, wallBoard), floor = board(a.floor_board, floorBoard);
+        const build: Build = { ...plain, ...wall ? { wallBoard: wall } : {}, ...floor ? { floorBoard: floor } : {}, ...given, system, ...a.studs === undefined ? {} : { studs: mm(a.studs, was.units, 'studs') }, ...line ? { groutLine: line } : {}, ...a.trowels ? { trowels: a.trowels as Build['trowels'] } : {}, grout: line ? start.grout : asked ?? (moved && start.grout !== 'keep' ? system === 'schluter' ? 'custom' : system : start.grout), picks: [...(moved ? [] : start.picks).filter(x => !swaps.some(s => s.role === x.role) && !(a.wall_board && /^(dry-)?wall-(board|screws)$/.test(x.role)) && !(a.floor_board && /^floor-(board|screws)$/.test(x.role))), ...swaps], skip: a.leave_out ?? (moved ? [] : start.skip) };
         const plan = assemble(was, catalog(), build), unknown = [...swaps.map(s => s.role), ...a.leave_out ?? []].filter(r => !plan.lines.some(l => l.role === r));
         if (!plan.groups.length) throw new ToolError('There is nothing to build up yet: lay tile first, or mark the surfaces that get wet.');
         if (unknown.length) throw new ToolError(`There is no role “${unknown[0]}” in this build-up. There are: ${plan.lines.map(l => l.role).join(', ')}.`);
@@ -853,6 +872,60 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${priced(job)}${keep_as_usual ? '\nKept as the usual rates and conditions.' : ''}` };
     }),
 
+    tool('work_plan', 'The work plan, day by day', 'Which work is on which day, what has to dry in between, what must be on site each morning, and when the shower can be used. The work and its areas come from the drawing, the waiting times from the makers’ sheets of the products in the job, with their source. How fast the crew works is theirs alone: use what the contractor told you or kept, never a guess; a task without a time is named. Without changes it only reads.', {
+      job: jobId, start: z.string().regex(/^\d{4}-\d\d-\d\d$/).refine(d => !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d), 'There is no such day').nullable().optional().describe('First day of work, such as 2027-01-07; null for days without dates'), hours: z.number().min(1).max(16).optional().describe('Hours of work in a day'), weekends: z.boolean().optional().describe('Saturday and Sunday are worked too'),
+      times: z.array(z.strictObject({ task: z.enum(TASKS), value: z.number().min(0).max(100000).nullable().describe('null: not known') })).optional().describe(`How long the crew takes. By area in a day (sq ft, or m² in a metric job; more than 0): ${TASKS.filter(t => TASK_WORDS[t].by === 'area').join(', ')}. In hours of work, 0 when there is none: ${TASKS.filter(t => TASK_WORDS[t].by === 'hours').join(', ')}. In hours the water stands, as the local inspector wants: test`),
+      keep_speeds: z.boolean().optional().describe('Keep these speeds for later jobs. Only when the contractor asks for it'),
+    }, async a => {
+      const usual = async () => { const { text, rev } = await client.shared('usual'); try { return { usual: text === null ? noUsual() : readUsual(text), rev }; } catch (e) { throw new ToolError((e as Error).message); } };
+      const { usual: kept, rev } = await usual(); let job: Job;
+      if (a.start !== undefined || a.hours !== undefined || a.weekends !== undefined || a.times?.length) ({ job } = await change(a.job, was => {
+        let plan = was.plan ?? newPlan(kept); const there = tasksOf(was);
+        for (const { task, value } of a.times ?? []) {
+          if (!there.has(task)) throw new ToolError(`This job has no work of the kind “${task}”. It has: ${[...there.keys()].join(', ')}.`);
+          const area = TASK_WORDS[task].by === 'area'; if (area && value === 0) throw new ToolError(`${task}: an area in a day has to be more than 0.`);
+          plan = withTime(plan, task, value === null ? null : area ? speedFrom(value, was.units) : value);
+        }
+        return { job: { ...was, plan: { ...plan, ...a.start !== undefined ? { start: a.start } : {}, ...a.hours !== undefined ? { hours: a.hours } : {}, ...a.weekends !== undefined ? { weekends: a.weekends } : {} } }, more: null };
+      }));
+      else job = readJob((await known(a.job)).text);
+      const plan = job.plan ?? newPlan(kept);
+      if (a.keep_speeds) await client.setShared('usual', writeUsual({ ...kept, pace: paceOf(plan, kept.pace) }), rev);
+      return { text: `${planned(job, plan)}${a.keep_speeds ? '\nKept as the usual speeds.' : ''}` };
+    }),
+
+    tool('my_usual', 'The contractor’s usual way', 'How this contractor builds, kept by name: system, boards, trowels, grout line, trim and finish, spacers and clips, waste. When the user says “my usual way” or names one of these, use it after the tile is laid; it does the work of build_up, spacers_and_clips and trim in one call, chosen again for the sizes and colors of this job, and starts the estimate at the kept rates. Without “use”, “keep” or “remove” it lists what is kept. Keep one only when the user asks for it: it is learned from a job that is built the way they like.', {
+      job: z.string().optional().describe('Id of the job to use it in, or to learn from; when listing, says which one is offered for that job'),
+      use: z.string().optional().describe('Name or id of the way, or “best” for the one that goes with this kind of job'), parts: z.array(z.enum(ALL_PARTS as [WayPart, ...WayPart[]])).min(1).optional().describe('Only these; all when left out'), preview: z.boolean().optional().describe('Only says what would happen'),
+      keep: z.strictObject({ name: z.string().trim().min(1).max(80), note: z.string().optional(), for: z.array(z.enum(Object.keys(WAY_KINDS) as [WayKind, ...WayKind[]])).optional().describe('Kinds of job it is offered for first; everything when empty'), rates: z.boolean().optional().describe('Also keep the rates and conditions of this job’s estimate, for all ways') }).optional().describe('Learns the way of this job. The same name replaces what was kept under it'),
+      remove: z.string().optional(),
+    }, async a => {
+      const kept = async () => { const { text, rev } = await client.shared('ways'); try { return { ways: text === null ? [] : readWays(text), rev }; } catch (e) { throw new ToolError((e as Error).message); } };
+      const rated = async () => { const { text, rev } = await client.shared('usual'); try { return { usual: text === null ? noUsual() : readUsual(text), rev }; } catch (e) { throw new ToolError((e as Error).message); } };
+      const { ways, rev } = await kept(), named = (x: string) => { const w = ways.find(w => w.id === x) ?? ways.find(w => w.name.toLowerCase() === x.trim().toLowerCase()); if (!w) throw new ToolError(ways.length ? `Nothing is kept as “${x}”. There is: ${ways.map(w => `${w.name} (${w.id})`).join(', ')}.` : 'Nothing is kept yet. Build one job the way the contractor likes it, then keep it with “keep”.'); return w; };
+      const told = (w: Way, units: Job['units'] = 'in') => `${w.name} (${w.id})${w.for.length ? `, for ${w.for.map(k => WAY_KINDS[k].toLowerCase()).join(' and ')}` : ''}${w.note ? `. ${w.note}` : ''}\n${wayLines(w, catalog(), units).map(l => `- ${l.name}: ${l.text}`).join('\n')}`;
+      if ([a.use, a.keep, a.remove].filter(x => x !== undefined).length > 1) throw new ToolError('Give only one of use, keep and remove.');
+      if (a.remove !== undefined) { const w = named(a.remove); await client.setShared('ways', writeWays(ways.filter(x => x !== w)), rev); return { text: `${w.name} is not kept any more. Jobs built with it stay as they are.` }; }
+      const id = a.job;
+      if (id === undefined) { if (a.use !== undefined || a.keep) throw new ToolError('Give “job”: the id of the job.'); return { text: ways.length ? ways.map(w => told(w)).join('\n\n') : 'No usual way is kept yet. Build one job the way the contractor likes it (build_up, trim, spacers_and_clips), then call this with “keep”.' }; }
+      if (a.keep) {
+        const job = readJob((await known(id)).text), { rates, ...as } = a.keep, w = learnWay(job, catalog(), { id: 'way', name: as.name, note: as.note ?? '', for: as.for ?? [] });
+        if (!w.build && !w.trim && !w.spacing) throw new ToolError('This job has no system, trim or spacers yet, so there is nothing to learn from it. Run build_up first.');
+        const next = keepWay(ways, w); await client.setShared('ways', writeWays(next), rev);
+        if (rates) { const { usual, rev } = await rated(); await client.setShared('usual', writeUsual(learn(usual, job.offer)), rev); }
+        return { text: `Kept${rates ? ', with the rates and conditions' : ''}.\n${told(next.find(x => x.name === w.name)!, job.units)}` };
+      }
+      if (a.use === undefined) { const job = readJob((await known(id)).text), best = wayFor(job, ways); return { text: ways.length ? `${best ? `For this job: ${best.name}.` : 'None is meant for this kind of job, or nothing is laid yet.'}\n\n${ways.map(w => told(w, job.units)).join('\n\n')}` : 'No usual way is kept yet.' }; }
+      const rates = (await rated()).usual, make = (was: Job) => {
+        const best = a.use!.trim().toLowerCase() === 'best', w = best ? wayFor(was, ways) : named(a.use!);
+        if (!w) throw new ToolError(ways.length ? `None of the kept ways is meant for this kind of job. There is: ${ways.map(w => w.name).join(', ')}.` : 'Nothing is kept yet. Build one job the way the contractor likes it, then keep it with “keep”.');
+        return { w, made: applyWay(was, catalog(), w, a.parts ?? ALL_PARTS, rates) };
+      };
+      const { w, made } = a.preview ? make(readJob((await known(id)).text)) : (await change(id, was => { const x = make(was); return { job: x.made.job, more: x }; })).more;
+      const open = made.open.filter(x => !made.plan?.warnings.includes(x) && !x.startsWith('Not in the catalog yet')); // the build-up below says these
+      return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${w.name}:\n${made.said.map(x => `- ${x}`).join('\n') || '- Nothing of it could be put in.'}${open.length ? `\nTo look at:\n${open.map(x => `- ${x}`).join('\n')}` : ''}${made.plan ? `\n\n${builtUp(made.plan)}` : ''}` };
+    }),
+
     tool('choices', 'Designs to choose from', 'Several designs of the same space in one job, each with its own tile, layout, system and fixtures, its own price and picture; the client marks one on the proposal. Good for “show me two or three options” or “good, better, best”. One design is open, and every other tool works on that one. The usual way: finish the first design, add the next (a copy, then open), change it with change_look, build_up or choose_fixtures, look, and compare. Without changes it only compares. Client, rates, conditions and the prices of products are shared.', {
       job: jobId, add: z.strictObject({ name: z.string().optional().describe('What the client reads, such as “Warm limestone”; called after its main tile when left out'), note: z.string().optional(), from: z.string().optional().describe('Id of the design to copy; the open one when left out') }).optional(),
       open: z.string().optional().describe('Id of the design to work on from now'),
@@ -914,10 +987,10 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: windows ? 'The app is open. It shows the job, or offers to if the user is working on something else.' : 'Opened the app with this job.' };
     }),
 
-    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, backer board sheets, waterproofing sheets, labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
+    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, backer board sheets, waterproofing sheets, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
       const job = readJob((await known(a.job)).text), day = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
       if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
-      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
+      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], ...job.plan ? [{ name: 'work-plan.html', text: planHtml(job, job.plan, day) }, ...tellable(job.plan, planDays(job, job.plan)) ? [{ name: 'days-for-the-client.html', text: clientPlanHtml(job, job.plan, day) }] : []] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
       const { folder } = await client.setFiles(a.job, 'package', files);
       return { text: `Saved in ${folder}: ${files.map(f => f.name).join(', ')}.\n\n${checked(job)}` };
     }),

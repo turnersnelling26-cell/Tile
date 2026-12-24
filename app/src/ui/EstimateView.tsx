@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { newId, WORK_UNITS, type Job, type Labor, type Offer, type WorkOf } from '../core/job.ts';
-import { amountOfWork, learn, noUsual, PER_WORDS, priceOf, readUsual, startOffer, usualUnit, workIn, WORK_WORDS, writeUsual, type Usual } from '../core/price.ts';
+import { amountOfWork, learn, noUsual, PER_WORDS, priceOf, startOffer, usualUnit, workIn, WORK_WORDS, type Usual } from '../core/price.ts';
 import { money } from '../core/words.ts';
 import { changeChoice, designs } from '../core/choices.ts';
 import { offered, proposalHtml } from '../share/proposal.ts';
 import { Choice, MoneyInput, NumberInput, Row, TextInput, Words } from './fields.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
-import { shared } from './shared.ts';
+import { usual } from './usual.ts';
 import { useShots } from './shots.ts';
 import { todayWords } from './today.ts';
-
-/** The contractor's rates and conditions, kept for the next job. */
-const usual = shared<Usual>('usual', 'tile-usual', noUsual, readUsual, writeUsual, here => here);
 
 /** What the job costs the client, worked out beside the proposal that says so. */
 export function EstimateView({ job, onEdit, onBuying, onChoices }: { job: Job; onEdit: (patch: Partial<Job>) => void; onBuying: () => void; /** To the designs side by side. */ onChoices: () => void }) {

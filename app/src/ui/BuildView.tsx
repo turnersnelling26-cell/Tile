@@ -1,7 +1,7 @@
 // The build-up behind the tile: choose what is there and whose system goes on it, see every layer with its product and amount, and put it into the job at once.
 import { useMemo, useState } from 'react';
 import { GROUP_WORDS, workGroups } from '../core/amounts.ts';
-import { assemble, BASE_WORDS, BOARDS, fitDrain, FLOOR_WORDS, GROUT_WORDS, PAN_WORDS, startBuild, SYSTEM_ABOUT, type Line, type Plan } from '../core/assembly.ts';
+import { assemble, BASE_WORDS, BOARDS, fitDrain, FLOOR_WORDS, groutLines, groutOf, GROUT_WORDS, NOTCH_WORDS, PAN_WORDS, startTrowels, TROWEL_SIZES, startBuild, SYSTEM_ABOUT, type Line, type Plan } from '../core/assembly.ts';
 import { cutFrom, SYSTEMS, type Build, type Group, type Job } from '../core/job.ts';
 import { amountOf, jobTakeoff, type JobTakeoff } from '../core/takeoff.ts';
 import { formatLength } from '../core/units.ts';
@@ -62,6 +62,8 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
   const boards = Object.entries(BOARDS).map(([id, [name]]) => [id, name] as [string, string]);
   /** Another board: what was swapped in for the last one goes with it. */
   const setBoard = (key: 'wallBoard' | 'floorBoard', id: string, roles: RegExp) => { const { [key]: _, ...rest } = build; setBuild({ ...rest, ...id ? { [key]: id } : {}, picks: build.picks.filter(p => !roles.test(p.role)) }); };
+  /** Another grout: the color that was swapped in for the last one goes with it. */
+  const setGrout = (id: string) => { const { groutLine: _, ...rest } = build; setBuild({ ...rest, ...id === 'keep' ? { grout: 'keep' as const } : { groutLine: id }, picks: build.picks.filter(p => !/^(grout|sealant)/.test(p.role)) }); };
   return <div className="build">
     <section aria-label="What is there">
       <button className="bare" onClick={onClose}>← Setting</button>
@@ -76,7 +78,10 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
       {(build.walls === 'studs' && has('wet-walls', 'niches', 'seats', 'curb') || build.dryWalls === 'studs' && has('dry-walls')) && <Row label="Board on the studs"><Choice label="Board on the studs" value={build.wallBoard ?? ''} options={[['', ['schluter', 'laticrete'].includes(build.system) && has('wet-walls') ? `${SYSTEM_NAMES[build.system]} foam board` : 'The usual of the system'], ...boards]} onChange={id => setBoard('wallBoard', id, /^wall-board$|^wall-screws$|^dry-wall-/)} /></Row>}
       {build.floor === 'wood' && has('floors') && <Row label="On the wood floor"><Choice label="On the wood floor" value={build.floorBoard ?? ''} options={[['', build.system === 'mapei' ? 'The usual of the system' : 'Uncoupling mat'], ...boards]} onChange={id => setBoard('floorBoard', id, /^floor-/)} /></Row>}
       {plan.trays && <Row label="Shower floor"><Choice label="Shower floor" value={build.pan} options={options(PAN_WORDS)} onChange={pan => set({ pan })} /></Row>}
-      <Row label="Grout"><Choice label="Grout" value={build.grout} options={options(GROUT_WORDS)} onChange={grout => set({ grout })} /></Row>
+      <Row label="Grout"><Choice label="Grout" value={groutOf(build) ?? 'keep'} options={[['keep', GROUT_WORDS.keep], ...groutLines(catalog!).map(p => [p.id, `${p.maker}: ${p.name}`] as const)]} onChange={setGrout} /></Row>
+      <details className="trowels" open={!!build.trowels}><summary>Trowels: {build.trowels ? 'my own' : 'as the app starts'}</summary>
+        {TROWEL_SIZES.map((words, i) => <Row key={words} label={words}><Choice label={`Trowel, ${words.toLowerCase()}`} value={(build.trowels ?? startTrowels())[i]} options={options(NOTCH_WORDS)} onChange={n => { const next = [...build.trowels ?? startTrowels()] as NonNullable<Build['trowels']>; next[i] = n; set({ trowels: next }); }} /></Row>)}
+        <p className="hint">Decides how far a bag of mortar goes. Lift a tile now and then and look at its back.</p></details>
       <p className="hint">Products and their facts are from the makers’ sheets in the catalog. Which goes where is this app’s reading of them. It does not replace the makers’ instructions, the local code or an inspection.</p>
       <div className="put"><button className="main" onClick={() => { onEdit(plan.job); onClose(); }}>{job.build ? 'Change the build-up' : 'Put it all into the job'}</button><small>{plural(plan.lines.filter(l => l.product && !l.skipped).length, 'product')}{missing.length ? `, ${missing.length} still to find` : ''}. Undo takes it back.</small></div>
     </section>

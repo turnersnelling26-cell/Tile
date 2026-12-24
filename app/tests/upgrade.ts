@@ -3,9 +3,9 @@ const add = (list: any[], more: object) => list.map(x => ({ ...x, ...more }));
 export const NEW_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6, minDcof: 0.42 };
 /** Version 11: how much tiles differ, sheets, and the limits for joints and level edges. */
 const LEVEL = { jointPerSpread: 3, longTile: 381, longOffset: 0.33, maxStep: 0.79375 };
-/** Version 29 only added what may be left out: waterproofing laid strip by strip. Version 28 only added what may be left out: board laid sheet by sheet. Version 26 only added what may be left out: real fixtures. Version 25 only added what may be left out: the build-up behind the tile. Version 24: labor, options, tax and terms in the offer. */
+/** Version 30 only added what may be left out: any grout and the setter's trowels in the build-up. Version 29 only added what may be left out: waterproofing laid strip by strip. Version 28 only added what may be left out: board laid sheet by sheet. Version 26 only added what may be left out: real fixtures. Version 25 only added what may be left out: the build-up behind the tile. Version 24: labor, options, tax and terms in the offer. */
 const OFFER = { labor: [], taxPercent: 0, taxOn: 'materials', itemized: true, depositPercent: 0, validDays: 30, from: '', excludes: '', terms: '' };
-export const addOffer = (job: any) => ({ ...job, schemaVersion: 29, ...job.offer ? { offer: { ...job.offer, ...OFFER, lines: add(job.offer.lines, { optional: false }) } } : {} });
+export const addOffer = (job: any) => ({ ...job, schemaVersion: 30, ...job.offer ? { offer: { ...job.offer, ...OFFER, lines: add(job.offer.lines, { optional: false }) } } : {} });
 /** Version 23: parts bought by the piece. Item numbers are only there when one is known. */
 export const addParts = (job: any) => ({ ...addOffer(job), parts: [] });
 /** Version 22 only added a choice for the ground of an inlay, version 21 a way to place its seams. Version 20 added shapes of tile, and what is on hand. */
