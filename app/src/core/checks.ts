@@ -1,5 +1,5 @@
 // Looks for pieces that are too narrow to cut or that would look poor, and for a better place to start the pattern.
-import type { Job, Layer } from './job.ts';
+import type { Job, Layer, Material } from './job.ts';
 import { area, bounds, offset, rotate, subtract, type Point } from './geometry.ts';
 import { layoutSurface, type Piece } from './layout.ts';
 import { findSurface } from './surface.ts';
@@ -34,4 +34,22 @@ export function suggestStarts(job: Job, layer: Layer): Start[] {
       smallest: pieces.reduce((least, p) => Math.min(least, p.area), Infinity),
     };
   }).sort((p, q) => p.narrow - q.narrow || q.smallest - p.smallest);
+}
+
+export type Suitability = { material: Material; layer: Layer; /** False when it is only not known. */ unsuitable: boolean; text: string };
+const NEEDS = [['floors', 'floors'], ['wetAreas', 'wet areas'], ['exterior', 'outdoor use']] as const;
+
+/** Compares where each material is used with what the user entered from its data sheet. It holds no rules of its own. */
+export function suitability(job: Job, surfaceId: string): Suitability[] {
+  const s = findSurface(job, surfaceId), needed = { floors: s.type === 'floor', wetAreas: s.wet, exterior: s.outdoors }, found: Suitability[] = [];
+  for (const layer of job.layers.filter(l => l.surface === surfaceId)) for (const id of [layer.material, layer.grout]) {
+    const m = job.materials.find(x => x.id === id)!;
+    if (found.some(f => f.material === m)) continue;
+    for (const [key, words] of NEEDS) {
+      if (!needed[key] || m[key] === 'yes' || (key === 'floors' && m.type === 'grout')) continue;
+      const unsuitable = m[key] === 'no';
+      found.push({ material: m, layer, unsuitable, text: unsuitable ? `${m.name} is marked as not suitable for ${words}.` : `Not known if ${m.name} suits ${words}. Check its data sheet.` });
+    }
+  }
+  return found;
 }

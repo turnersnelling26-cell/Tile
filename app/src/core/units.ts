@@ -7,6 +7,7 @@ export const tidy = (mm: number): number => {
   const r = Math.round(mm * 1e6) / 1e6;
   return r === 0 ? 0 : r; // no negative zero: JSON would not keep it
 };
+export const SQFT_MM2 = 304.8 ** 2;
 export const inches = (n: number): number => tidy(n * MM_PER_IN);
 
 const NUMBER = String.raw`(?:\d+\s*[-\s]\s*\d+\s*/\s*\d+|\d+\s*/\s*\d+|\d*\.\d+|\d+\.?)`;
@@ -59,5 +60,21 @@ export function formatLength(mm: number, units: Units, withUnit = true): string 
 }
 
 export function formatArea(mm2: number, units: Units): string {
-  return units === 'mm' ? `${(mm2 / 1e6).toFixed(3)} m²` : `${(mm2 / 304.8 ** 2).toFixed(2)} sq ft`;
+  return units === 'mm' ? `${(mm2 / 1e6).toFixed(3)} m²` : `${(mm2 / SQFT_MM2).toFixed(2)} sq ft`;
+}
+
+/** Reads "10.76 sq ft" or "1.2 m²" and returns mm², or null. A bare number is square feet or m², by the job's units. */
+export function parseArea(text: string, units: Units): number | null {
+  const m = /^(\d*\.?\d+|\d+\.)\s*(sq\.?\s*ft\.?|sqft|sf|ft2|ft²|m2|m²|sqm|sq\.?\s*m\.?|)$/i.exec(text.trim());
+  if (!m) return null;
+  const metric = m[2] ? /m/i.test(m[2]) : units === 'mm';
+  return tidy(Number(m[1]) * (metric ? 1e6 : SQFT_MM2));
+}
+
+// Exact by definition: 1 in = 25.4 mm, 1 US gallon = 231 cu in.
+const CU_IN = 0.016387064, LITRES: Record<string, number> = { '': 1, l: 1, litre: 1, litres: 1, liter: 1, liters: 1, ml: 0.001, cuin: CU_IN, cuft: CU_IN * 1728, gal: CU_IN * 231 };
+/** Reads "0.22 cu ft", "2.5 gal" or "6 l" and returns litres, or null. A bare number is litres. */
+export function parseVolume(text: string): number | null {
+  const m = /^(\d*\.?\d+|\d+\.)\s*([a-z. ]*)$/i.exec(text.trim()), size = m && LITRES[m[2].toLowerCase().replace(/[. ]/g, '')];
+  return m && size ? tidy(Number(m[1]) * size) : null;
 }

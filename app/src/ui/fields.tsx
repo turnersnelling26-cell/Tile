@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { bounds, type Point, type Ring } from '../core/geometry.ts';
-import { formatLength, parseLength, tidy, type Units } from '../core/units.ts';
+import { formatArea, formatLength, parseArea, parseLength, parseVolume, tidy, type Units } from '../core/units.ts';
 
 export const Row = ({ label, children }: { label: string; children: ReactNode }) => <label className="row"><span>{label}</span>{children}</label>;
 
-/** A text box that only changes the job when the user has typed something valid, on Enter or when leaving it. */
-function Typed<T>({ value, show, read, onChange, label }: {
-  value: T; show: (v: T) => string; read: (text: string) => T | null; onChange: (v: T) => void; label: string;
+/** `read` gives undefined for text it does not understand. A text box that only changes the job when the user has typed something valid, on Enter or when leaving it. */
+function Typed<T>({ value, show, read, onChange, label, hint = 'Not understood. Try 12 3/8, 5\' 6", or 120 mm.', placeholder }: {
+  value: T; show: (v: T) => string; read: (text: string) => T | undefined; onChange: (v: T) => void; label: string; hint?: string; placeholder?: string;
 }) {
   const shown = show(value);
   const [text, setText] = useState(shown), [bad, setBad] = useState(false);
@@ -14,28 +14,44 @@ function Typed<T>({ value, show, read, onChange, label }: {
   const commit = () => {
     if (text === shown) { setBad(false); return; } // untouched: keep the exact stored value, not the rounded text
     const v = read(text);
-    if (v === null) { setBad(true); return; }
+    if (v === undefined) { setBad(true); return; }
     setBad(false);
     onChange(v);
     setText(show(v));
   };
-  return <input aria-label={label} aria-invalid={bad} title={bad ? 'Not understood. Try 12 3/8, 5\' 6", or 120 mm.' : undefined} value={text}
+  return <input aria-label={label} aria-invalid={bad} title={bad ? hint : undefined} placeholder={placeholder} value={text}
     onChange={e => setText(e.target.value)} onBlur={commit}
     onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setText(shown); setBad(false); } }} />;
 }
 
-export const LengthInput = ({ value, units, onChange, label, min = -Infinity }: {
-  value: number; units: Units; onChange: (mm: number) => void; label: string; min?: number;
+export const LengthInput = ({ value, units, onChange, label, min = -Infinity, max = 1e5 }: {
+  value: number; units: Units; onChange: (mm: number) => void; label: string; min?: number; max?: number;
 }) => <Typed value={value} label={label} onChange={onChange} show={v => formatLength(v, units)}
-  read={t => { const v = parseLength(t, units); return v === null || v < min || v > 1e5 ? null : v; }} />;
+  read={t => { const v = parseLength(t, units); return v === null || v < min || v > max ? undefined : v; }} />;
 
 export const NumberInput = ({ value, onChange, label, min = -360, max = 360, unit = '' }: {
   value: number; onChange: (n: number) => void; label: string; min?: number; max?: number; unit?: string;
-}) => <Typed value={value} label={label} onChange={onChange} show={v => `${Math.round(v * 1000) / 1000}${unit}`}
-  read={t => { const v = Number(t.replace(unit, '').trim() || NaN); return Number.isFinite(v) && v >= min && v <= max ? v : null; }} />;
+}) => <Typed value={value} label={label} onChange={onChange} show={v => `${Math.round(v * 1000) / 1000}${unit}`} hint={`Enter a number from ${min} to ${max}.`}
+  read={t => { const v = Number(t.replace(unit, '').trim() || NaN); return Number.isFinite(v) && v >= min && v <= max ? v : undefined; }} />;
 
-export const TextInput = ({ value, onChange, label }: { value: string; onChange: (s: string) => void; label: string }) =>
-  <Typed value={value} label={label} onChange={onChange} show={v => v} read={t => t.trim() || null} />;
+export const TextInput = ({ value, onChange, label, optional = false, placeholder }: { value: string; onChange: (s: string) => void; label: string; optional?: boolean; placeholder?: string }) =>
+  <Typed value={value} label={label} onChange={onChange} show={v => v} read={t => t.trim() || (optional ? '' : undefined)} hint="This cannot be empty." placeholder={placeholder} />;
+
+/** Boxes that may be left empty, for things the user does not know yet. */
+type Maybe = { value: number | null; onChange: (n: number | null) => void; label: string };
+const maybe = (parse: (t: string) => number | null, min: number, max: number) => (t: string) => {
+  if (!t.trim()) return null;
+  const v = parse(t);
+  return v === null || !(v >= min && v <= max) ? undefined : v;
+};
+export const CountInput = (p: Maybe) => <Typed {...p} placeholder="not entered" hint="Enter a whole number." show={v => v === null ? '' : String(v)} read={maybe(t => /^\d+$/.test(t.trim()) ? Number(t) : null, 1, 1e6)} />;
+export const AreaInput = ({ units, ...p }: Maybe & { units: Units }) => <Typed {...p} placeholder="not entered" hint="Not understood. Try 10.76 sq ft or 1 m²."
+  show={v => v === null ? '' : formatArea(v, units)} read={maybe(t => parseArea(t, units), 1, 1e10)} />;
+export const VolumeInput = (p: Maybe) => <Typed {...p} placeholder="not entered" hint="Not understood. Try 6 litres, 0.22 cu ft or 1.5 gal."
+  show={v => v === null ? '' : `${+v.toFixed(3)} litres`} read={maybe(parseVolume, 0.001, 1e5)} />;
+export const MoneyInput = ({ currency, ...p }: Maybe & { currency: string }) => <Typed {...p} placeholder="not entered" hint="Enter an amount, such as 4.99."
+  show={v => v === null ? '' : money(v, currency)} read={maybe(t => { const n = t.replace(currency, '').replace(/,(?=\d{3})/g, '').trim(); return /^(\d+\.?\d*|\.\d+)$/.test(n) ? Number(n) : null; }, 0, 1e7)} />;
+export const money = (n: number, currency: string) => `${currency}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
 
 /** The corners of an outline, to type. `name` is what the boxes are called: "Corner 1 across". */
 export const Corners = ({ ring, units, name, onChange }: { ring: Ring; units: Units; name: string; onChange: (r: Ring) => void }) =>

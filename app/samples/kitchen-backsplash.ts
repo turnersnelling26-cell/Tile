@@ -2,9 +2,9 @@
 // `node samples/kitchen-backsplash.ts` rewrites kitchen-backsplash.json. All sizes are made up for the sample.
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { writeJob, type Job } from '../src/core/job.ts';
+import { writeJob, type Job, type Material } from '../src/core/job.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
-import { parseLength, tidy } from '../src/core/units.ts';
+import { parseArea, parseLength, tidy } from '../src/core/units.ts';
 import type { Ring } from '../src/core/geometry.ts';
 
 const len = (text: string): number => {
@@ -50,6 +50,15 @@ export function backsplash(): Job {
   accent.region = at([['45', '3'], ['75', '3'], ['75', '27'], ['45', '27']]);
   accent.origin = [len('60'), len('15')];
   job.layers = [field, accent, { ...newField('window-field', 'White running bond', 'window-wall'), grout: 'grout-grey' }];
+  // Packs and prices so the buying list has something to add up. No real product or shop.
+  const sold = (id: string, pack: Partial<Material['pack']>, amount: number, per: NonNullable<Material['price']>['per']) => {
+    const m = job.materials.find(x => x.id === id)!;
+    Object.assign(m, { pack: { ...m.pack, ...pack }, price: { amount, per }, source: 'Made up for the sample job.' });
+  };
+  sold('white-gloss-3x6', { pieces: 80, area: parseArea('10 sq ft', 'in') }, 6.5, 'sqft');
+  sold('sage-gloss-2x8', { pieces: 50 }, 1.85, 'piece');
+  sold('grout-grey', { litres: 6 }, 24, 'pack');
+  sold('grout-white', { litres: 6 }, 24, 'pack');
   const above = (inches: string) => tidy(len('36') + len(inches));
   const strip = { size: [len('36'), len('1')] as [number, number], turnDeg: 0, lumens: 300, kelvin: 4000 };
   job.lighting.lamps = [

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Job, Layer } from '../src/core/job.ts';
+import type { Job, Layer, Material } from '../src/core/job.ts';
 import { rect } from '../src/core/geometry.ts';
 import { isNarrow, suggestStarts } from '../src/core/checks.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
-import { takeoff } from '../src/core/takeoff.ts';
+import { jobTakeoff, takeoff } from '../src/core/takeoff.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
 
 const near = (a: number, b: number, tolerance: number) => assert.ok(Math.abs(a - b) <= tolerance, `${a} is not ${b}`);
@@ -78,4 +78,60 @@ test('suggestions work for a turned pattern, hexagons and the sample', () => {
   assert.equal(suggestStarts(h, h.layers[0]).length, 3);
   const b = backsplash();
   for (const l of b.layers) assert.ok(suggestStarts(b, l)[0].narrow <= layoutSurface(b, l.surface).layers.find(x => x.layer === l)!.pieces.filter(p => isNarrow(p, b.rules.minPiece)).length);
+});
+
+/** `grid` with the tile and its grout sold a certain way. */
+const priced = (pack: Partial<Material['pack']>, price: Material['price'], j = grid(1000, 700, [97, 97], { joint: 3 })) => {
+  j.materials = j.materials.map(m => m.id === j.layers[0].material ? { ...m, pack: { ...m.pack, ...pack }, price } : m);
+  return j;
+};
+
+test('boxes and cost match hand-worked numbers', () => {
+  // The wall above: 70 tiles, 77 with waste.
+  // 12 in a box: 77 / 12 = 6.4, so 7 boxes, 84 tiles. By the box 7 x 31.50 = 220.50; by the piece 84 x 2.75 = 231.
+  const one = (j: Job) => jobTakeoff(j).items[0];
+  let i = one(priced({ pieces: 12 }, { amount: 31.5, per: 'pack' }));
+  assert.deepEqual([i.used, i.need, i.packs, i.cost], [70, 77, 7, 220.5]);
+  assert.equal(one(priced({ pieces: 12 }, { amount: 2.75, per: 'piece' })).cost, 231);
+  // Tile and joint are 100 x 100 mm, so 77 tiles are 0.77 m2. At 0.25 m2 a box that is 4 boxes, 1 m2, at 48 per m2.
+  i = one(priced({ area: 250000 }, { amount: 48, per: 'm2' }));
+  assert.deepEqual([i.packs, i.cost], [4, 48]);
+  // 1 m2 is 10.7639 sq ft: at 5 per sq ft, 53.82.
+  assert.equal(one(priced({ area: 250000 }, { amount: 5, per: 'sqft' })).cost, 53.82);
+  // Sold loose: 0.77 m2 x 48 = 36.96, and 77 x 2.
+  assert.equal(one(priced({}, { amount: 48, per: 'm2' })).cost, 36.96);
+  assert.equal(one(priced({}, { amount: 2, per: 'piece' })).cost, 154);
+});
+
+test('the whole job is counted by material, and what is missing is said', () => {
+  // The same wall twice: 140 tiles, 154 with waste. Counted per wall and per box, it would be 14 boxes, not 13.
+  const j = priced({ pieces: 12 }, { amount: 10, per: 'pack' });
+  j.surfaces.push({ ...j.surfaces[0], id: 's2', name: 'S2' });
+  j.layers.push({ ...j.layers[0], id: 'l2', surface: 's2' });
+  let t = jobTakeoff(j);
+  assert.deepEqual(t.items.map(i => [i.used, i.packs, i.cost]).at(0), [140, 13, 130]);
+  assert.deepEqual([t.total, t.unpriced], [130, 1]); // the grout has no price
+  assert.equal(t.items[0].layers.length, 2);
+  // Grout: 2 x 330.96 cm3 + 10% = 0.728 litres. From 0.5 litre bags, two, at 9 each.
+  j.materials = j.materials.map(m => m.id === 'grout-white' ? { ...m, pack: { ...m.pack, litres: 0.5 }, price: { amount: 9, per: 'pack' } } : m);
+  t = jobTakeoff(j);
+  near(t.items[1].need, 0.728112, 1e-6);
+  assert.deepEqual([t.items[1].packs, t.items[1].cost, t.total, t.unpriced], [2, 18, 148, 0]);
+  // A price for a box says nothing until it is known what a box holds.
+  t = jobTakeoff(priced({}, { amount: 10, per: 'pack' }));
+  assert.equal(t.items[0].cost, null);
+  assert.match(t.items[0].notes.join(), /what one box holds/);
+  // A surface that cannot be laid out is named, not left out in silence.
+  j.surfaces[1].outline = [[0, 0], [10, 10], [10, 0], [0, 10]];
+  t = jobTakeoff(j);
+  assert.deepEqual([t.failed, t.items[0].used], [['S2'], 70]);
+});
+
+test('a mosaic sheet is counted by what it covers, joints included', () => {
+  // 50 mm hexagons with 2 mm joints: each takes 52 x 52 x 0.866 = 2341.7 mm2 of sheet, so a 0.09 m2 sheet is 38.4 of them.
+  const j = priced({ kind: 'sheet', area: 90000 }, { amount: 12, per: 'pack' }, grid(900, 600, [50, 50], { pattern: { type: 'hexagon' }, joint: 2 }));
+  j.materials[0].shape = 'hexagon';
+  const [i] = jobTakeoff(j).items;
+  assert.equal(i.packs, Math.ceil(i.need * 2341.7 / 90000));
+  assert.ok(i.packs! * 90000 > 900 * 600, 'enough sheets to cover the wall');
 });

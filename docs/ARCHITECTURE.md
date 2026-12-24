@@ -14,17 +14,19 @@ fingerprint of the pieces at that moment, so a later change shows up as "changed
 
 | Part | Holds | State |
 |---|---|---|
-| `surfaces` | Outline, openings (outlets, windows, niches, drains), position in the room, tilt | Built |
-| `materials` | Tile, stone, glass, grout: real size, thickness, color, finish, suitability, source | Basic version built |
+| `surfaces` | Outline, openings (outlets, windows, niches, drains), position in the room, tilt, whether it gets wet or is outdoors | Built |
+| `materials` | Tile, stone, glass, grout: real size, thickness, color, finish, suitability, what a pack holds, price, source, checked or not | Built; trim, mortar and waterproofing are new types to add |
 | `layers` | What is laid on each surface, bottom to top | Field tile built; `mosaic`, `inlay` and `mural` are new layer types |
 | `rules` | The user's own limits: narrowest cut, waste allowance | Built |
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
-| `prices`, `stock` | Prices the user enters, slabs and boxes on hand | Planned |
+| `currency` | The sign written in front of prices. Prices sit with each material | Built |
+| `stock` | Slabs and boxes on hand | Planned |
 | `approvals`, `asBuilt` | Sign-offs, punch list, measured results | Planned |
 
 `app/src/core/job.ts` is the definition. It refuses fields it does not know instead of dropping them, so a job is never
 saved back with something missing. To change the format, raise `SCHEMA_VERSION`, convert older files in `upgrade`, and
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
+Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 
 ### Units and directions
 
@@ -47,12 +49,12 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | Step | Module (`app/src/`) | State |
 |---|---|---|
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`. Shower pans, niches and benches will be builders that produce ordinary surfaces | Flat surfaces built |
-| 2. Materials | `core/starter.ts` now; `core/library.ts` for the editable library | Placeholders only |
+| 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts` | Built for tile, stone, glass and grout |
 | 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/mosaic.ts`, `core/mural.ts` | Field tile built |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built; no veining or surface relief yet |
-| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts and starting points built |
-| 7. Buy it | `core/takeoff.ts` | Tile count and grout volume built |
+| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points and material suitability built |
+| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx` | Tile and grout for the whole job, in packs and cost, built |
 | 8. Make it | `make/` for cut lists, DXF, nesting and labels; `fabrication/` for ceramic tooling | Python side built, not connected |
 | 9. Install it | `install/` for elevations, layout lines, templates, maps and sequence | Planned |
 | 10. Share it | `share/` for the presentation and the job package | Planned |
@@ -71,6 +73,17 @@ instead. There is no server, so there is also no job list and no automatic histo
 **Calling Python.** A web page cannot start a Python program, so step 8 needs a small server on this PC. It is not built:
 Autopilot's safety guard stopped the first attempt, and the owner has to decide (see the questions list). Until then
 `fabrication/` works from its command line, on files the app exports.
+
+## Materials and the library
+
+- **A job holds its own copy of every material it uses.** Changing the library never changes a job, or the reverse, until the
+  user presses the button that says so. Old quotes stay as they were.
+- The two copies are matched by id. Ids of new materials are random, so two products do not share one by accident. The starter
+  placeholders do share ids between jobs, so replacing one in the library names what is replaced and offers "save as new".
+- The library lives in the browser's own storage for http://127.0.0.1:8317. Another browser, or `npm run dev`, has its own.
+  Clearing the browser's data deletes it, so the app can save it to a file and read it back. A library it cannot read is never overwritten.
+- "Checked" needs a source, and is cleared when a size, finish, suitability or pack entry changes.
+- Suitability and what a bag or box yields come only from what the user enters. The app has no such values of its own.
 
 ## The 3D scene
 

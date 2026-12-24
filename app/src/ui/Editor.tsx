@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { newId, type Job, type Layer, type Opening, type Pattern, type Surface } from '../core/job.ts';
+import { newId, type Job, type Layer, type Material, type Opening, type Pattern, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, rect, type Ring } from '../core/geometry.ts';
-import { isNarrow, suggestStarts, type Start } from '../core/checks.ts';
+import { isNarrow, suggestStarts, suitability, type Start } from '../core/checks.ts';
 import { layoutSurface, type SurfaceLayout } from '../core/layout.ts';
 import { newField, newOpening, newSurface } from '../core/starter.ts';
 import { outOfSquare, surfaceProblems } from '../core/surface.ts';
@@ -9,19 +9,23 @@ import { takeoff } from '../core/takeoff.ts';
 import { formatArea, formatLength, inches, tidy } from '../core/units.ts';
 import { saveJob, type Opened } from './files.ts';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { BuyingView } from './BuyingView.tsx';
+import { MaterialsView } from './MaterialsView.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 
 const RoomView = lazy(() => import('./RoomView.tsx')); // the 3D code is large, so it loads when first shown
 const SURFACES = [['wall', 'Wall'], ['floor', 'Floor'], ['countertop', 'Countertop'], ['panel', 'Panel'], ['other', 'Other']] as const;
 const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door', 'Door'], ['niche', 'Niche'], ['fixture', 'Fixture'], ['drain', 'Drain'], ['obstacle', 'Obstacle']] as const;
 const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['herringbone', 'Herringbone'], ['basketweave', 'Basketweave'], ['hexagon', 'Hexagon']] as const;
+const TABS = [['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials'], ['buying', 'Buying list']] as const;
+const listed = (m: Material) => [m.id, m.verified ? m.name : `${m.name} (not checked)`] as const;
 /** Changes one item of a list by id. */
 const change = <T extends { id: string }>(items: T[], id: string, patch: Partial<T>) => items.map(x => x.id === id ? { ...x, ...patch } : x);
 
 export function Editor({ opened, onClose }: { opened: Opened; onClose: () => void }) {
   const [past, setPast] = useState<Job[]>([]), [job, setJob] = useState(opened.job), [future, setFuture] = useState<Job[]>([]);
   const [file, setFile] = useState(opened.file), [saved, setSaved] = useState<Job | null>(opened.saved ? opened.job : null);
-  const [surfaceId, setSurfaceId] = useState(opened.job.surfaces[0]?.id ?? ''), [drawing, setDrawing] = useState(false), [room, setRoom] = useState(false);
+  const [surfaceId, setSurfaceId] = useState(opened.job.surfaces[0]?.id ?? ''), [drawing, setDrawing] = useState(false), [tab, setTab] = useState<typeof TABS[number][0]>('drawing');
   const [tracing, setTracing] = useState<string | null>(null); // the layer whose area is being drawn
   const [starts, setStarts] = useState<{ layer: Layer; list: Start[] } | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
@@ -67,6 +71,9 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const problems = surface ? [...surfaceProblems(surface), ...(error ? [error] : []),
     ...(narrow.length ? [`${narrow.length} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, units)} (red).`] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])] : [];
 
+  const suits = useMemo(() => surface ? suitability(job, surface.id) : [], [job.layers, job.materials, surface]);
+  const used = job.materials.filter(m => layers.some(l => l.material === m.id || l.grout === m.id)), unchecked = used.filter(m => !m.verified);
+
   const setSurface = (patch: Partial<Surface>) => edit({ surfaces: change(job.surfaces, surface.id, patch) });
   const setOpening = (id: string, patch: Partial<Opening>) => setSurface({ openings: change(surface.openings, id, patch) });
   const setLayer = (id: string, patch: Partial<Layer>) => edit({ layers: change(job.layers, id, patch) });
@@ -84,7 +91,10 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   /** A starting area to adjust: the middle half of the surface. */
   const middle = (): Ring => { const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0; return rect(tidy(b.x0 + w / 4), tidy(b.y0 + h / 4), tidy(w / 2), tidy(h / 2)); };
   const addLayer = () => {
-    const l = newField(newId('field', job.layers.map(x => x.id)), `Field tile ${layers.length + 1}`, surface.id);
+    const pick = (want: string, fits: (m: Material) => boolean) => (job.materials.find(m => m.id === want) ?? job.materials.find(fits))?.id;
+    const tile = pick('white-gloss-3x6', m => m.type !== 'grout' && m.shape === 'rectangle'), grout = pick('grout-white', m => m.type === 'grout');
+    if (!tile || !grout) { setMessage('Add a rectangular tile and a grout under Materials first.'); return; }
+    const l = newField(newId('field', job.layers.map(x => x.id)), `Field tile ${layers.length + 1}`, surface.id, tile, grout);
     // A second one over the whole surface would hide the first.
     edit({ layers: [...job.layers, layers.length ? { ...l, region: middle() } : l] });
   };
@@ -96,7 +106,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const setPattern = (l: Layer, type: Pattern['type']) => {
     const fits = (id: string) => (job.materials.find(m => m.id === id)?.shape === 'hexagon') === (type === 'hexagon');
     const material = fits(l.material) ? l.material : job.materials.find(m => m.type !== 'grout' && fits(m.id))?.id;
-    if (material) setLayer(l.id, { material, pattern: type === 'running-bond' ? { type, offset: 0.5 } : { type } });
+    if (!material) setMessage(`Add a ${type === 'hexagon' ? 'hexagon' : 'rectangular'} tile under Materials first.`);
+    else setLayer(l.id, { material, pattern: type === 'running-bond' ? { type, offset: 0.5 } : { type } });
   };
   const close = () => { if (!dirty || confirm('Close without saving your changes?')) onClose(); };
 
@@ -114,12 +125,14 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       <h2>Surfaces</h2>
       <ul>{job.surfaces.map(s => <li key={s.id}><button aria-pressed={s === surface} onClick={() => { setSurfaceId(s.id); setDrawing(false); setTracing(null); }}>{s.name}</button></li>)}</ul>
       <button onClick={() => addSurface()}>Add rectangle</button>
-      <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setRoom(false); setTracing(null); }}>Draw outline</button>
+      <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setTab('drawing'); setTracing(null); }}>Draw outline</button>
       {surface && !drawing && <>
         <h2>Details</h2>
         <Row label="Name"><TextInput label="Surface name" value={surface.name} onChange={name => setSurface({ name })} /></Row>
         <Row label="Kind"><Choice label="Surface kind" value={surface.type} options={SURFACES} onChange={type => setSurface({ type, place: { ...surface.place, tiltDeg: type === 'floor' || type === 'countertop' ? 0 : 90 } })} /></Row>
         <Row label="Bare color"><input type="color" aria-label="Bare color" value={surface.color} onChange={e => setSurface({ color: e.target.value })} /></Row>
+        <label className="tick"><input type="checkbox" checked={surface.wet} onChange={e => setSurface({ wet: e.target.checked })} /> Gets wet (shower, tub, steam room)</label>
+        <label className="tick"><input type="checkbox" checked={surface.outdoors} onChange={e => setSurface({ outdoors: e.target.checked })} /> Outdoors</label>
         <h3>Corners</h3>
         <p className="hint">Drag a corner, or type where it is. Double-click an edge to add one.</p>
         <Corners ring={surface.outline} units={units} name="Corner" onChange={outline => setSurface({ outline })} />
@@ -133,17 +146,19 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       </>}
     </aside>
     <section className="stage">
-      {surface && !drawing && <nav aria-label="Show as">
-        <button aria-pressed={!room} onClick={() => setRoom(false)}>Drawing</button><button aria-pressed={room} onClick={() => { setRoom(true); setTracing(null); }}>3D view</button>
-      </nav>}
-      {surface && room && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} surfaceId={surface.id} onEdit={edit} /></Suspense> : surface || drawing
+      {!drawing && <nav aria-label="Show as">{TABS.map(([t, words]) =>
+        <button key={t} aria-pressed={tab === t} disabled={t === 'room' && !surface} onClick={() => { setTab(t); if (t !== 'drawing') setTracing(null); }}>{words}</button>)}</nav>}
+      {tab === 'materials' && !drawing ? <MaterialsView job={job} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} />
+        : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} surfaceId={surface.id} onEdit={edit} /></Suspense> : surface || drawing
         ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={job}
             onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} tracing={!drawing && tracing !== null}
             onDrawn={outline => { if (tracing && !drawing) { setLayer(tracing, { region: outline }); setTracing(null); } else addSurface(outline); }} />
         : <p className="empty">Add a surface to start: a wall, a floor or a panel.</p>}
-      {surface && !drawing && <footer>
+      {surface && !drawing && (tab === 'drawing' || tab === 'room') && <footer>
         {layout && <span>To tile: <b>{formatArea(layout.net, units)}</b></span>}
         {layout?.layers.map(l => <span key={l.layer.id}>{l.layer.name}: <b>{new Set(l.pieces.map(p => p.tile)).size}</b> tiles, {l.pieces.filter(p => p.cut).length} cut pieces</span>)}
+        {suits.map(s => <span key={s.material.id + s.text} className={s.unsuitable ? 'problem' : 'caution'}>{s.text}</span>)}
+        {unchecked.length > 0 && <span className="caution">Not checked against the real product: {unchecked.map(m => m.name).join(', ')}.</span>}
         {problems.map(p => <span key={p} className="problem">{p}</span>)}
       </footer>}
     </section>
@@ -164,7 +179,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
             onChange={v => { setTracing(null); setLayer(l.id, { region: v === 'all' ? null : middle() }); }} /></Row>
           {l.region && <div className="area">
             <BoxFields ring={l.region} units={units} name="Area" onChange={region => setLayer(l.id, { region })} />
-            <button aria-pressed={tracing === l.id} onClick={() => { setTracing(tracing === l.id ? null : l.id); setRoom(false); }}>Draw the area</button>
+            <button aria-pressed={tracing === l.id} onClick={() => { setTracing(tracing === l.id ? null : l.id); setTab('drawing'); }}>Draw the area</button>
             <details><summary>Corners of the area</summary><Corners ring={l.region} units={units} name="Area corner" onChange={region => setLayer(l.id, { region })} /></details>
           </div>}
           {layers.length > 1 && <Row label="Order"><span className="order">
@@ -172,8 +187,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           <Row label="Pattern"><Choice label="Pattern" value={l.pattern.type} options={PATTERNS} onChange={t => setPattern(l, t)} /></Row>
           {l.pattern.type === 'running-bond' && <Row label="Row offset"><NumberInput label="Row offset" min={0} max={100} unit="%" value={l.pattern.offset * 100} onChange={n => setLayer(l.id, { pattern: { type: 'running-bond', offset: n / 100 } })} /></Row>}
           <Row label="Tile"><Choice label="Tile" value={l.material} onChange={material => setLayer(l.id, { material })}
-            options={job.materials.filter(m => m.type !== 'grout' && (m.shape === 'hexagon') === (l.pattern.type === 'hexagon')).map(m => [m.id, m.name] as const)} /></Row>
-          <Row label="Grout"><Choice label="Grout" value={l.grout} onChange={grout => setLayer(l.id, { grout })} options={job.materials.filter(m => m.type === 'grout').map(m => [m.id, m.name] as const)} /></Row>
+            options={job.materials.filter(m => m.type !== 'grout' && (m.shape === 'hexagon') === (l.pattern.type === 'hexagon')).map(listed)} /></Row>
+          <Row label="Grout"><Choice label="Grout" value={l.grout} onChange={grout => setLayer(l.id, { grout })} options={job.materials.filter(m => m.type === 'grout').map(listed)} /></Row>
           <Row label="Joint"><LengthInput label="Joint" units={units} min={0} value={l.joint} onChange={joint => setLayer(l.id, { joint: Math.min(joint, 100) })} /></Row>
           <Row label="Edge gap"><LengthInput label="Edge gap" units={units} min={0} value={l.edgeJoint} onChange={edgeJoint => setLayer(l.id, { edgeJoint: Math.min(edgeJoint, 100) })} /></Row>
           <Row label="Grout set back"><LengthInput label="Grout set back" units={units} min={0} value={l.groutRecess} onChange={n => setLayer(l.id, { groutRecess: Math.min(n, 100) })} /></Row>
@@ -193,7 +208,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         <Row label="Extra for waste"><NumberInput label="Waste" unit="%" min={0} max={200} value={job.rules.wastePercent} onChange={wastePercent => edit({ rules: { ...job.rules, wastePercent } })} /></Row>
         <Row label="Flag cuts under"><LengthInput label="Flag cuts under" units={units} min={0} value={job.rules.minPiece} onChange={n => edit({ rules: { ...job.rules, minPiece: Math.min(n, 1000) } })} /></Row>
         <p className="hint">Every cut tile is counted whole. Grout is for full-depth joints, with nothing added for waste.</p>
-        <p className="hint">Tile sizes are placeholders. Measure the real product before ordering or cutting.</p>
+        {unchecked.length > 0 && <p className="hint">Some materials are not checked yet. Measure the real product before ordering or cutting.</p>}
       </>}
     </aside>
   </div>;

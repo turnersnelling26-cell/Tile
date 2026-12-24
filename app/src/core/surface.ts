@@ -14,6 +14,10 @@ export function toRoom(s: Surface, [u, v]: Point, out = 0): Vec3 {
   return [x + u * c - v * n * ct + out * n * st, y + u * n + v * c * ct - out * c * st, z + v * st + out * ct];
 }
 
+/** An outline that crosses itself has no clear inside, so nothing on this surface can be laid out. */
+export const crossed = (job: Job, s: Surface): boolean =>
+  [s, ...s.openings].some(o => crossesItself(o.outline)) || job.layers.some(l => l.surface === s.id && l.region !== null && crossesItself(l.region));
+
 /** Things that stop a surface from being laid out properly, in words for the user. */
 export function surfaceProblems(s: Surface): string[] {
   const problems: string[] = [];

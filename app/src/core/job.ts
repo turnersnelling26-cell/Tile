@@ -2,7 +2,7 @@
 // drawings are computed from the job, so they can never disagree with it. See docs/ARCHITECTURE.md.
 import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -27,11 +27,15 @@ const surface = obj({
   place: obj({ x: num(-1e6, 1e6), y: num(-1e6, 1e6), z: num(-1e6, 1e6), turnDeg: num(-360, 360), tiltDeg: num(-180, 180) }),
   /** The paint, counter or bare material that shows wherever nothing is laid. */
   color,
+  /** Gets wet in normal use, like a shower or steam room; open to the weather. Decides which suitability the materials need. */
+  wet: bool, outdoors: bool,
 });
 
 const answer = oneOf('yes', 'no', 'unknown');
 const material = obj({
   id, name: str(),
+  /** Brand, product and color, as the user would order it. */
+  maker: str(),
   type: oneOf('tile', 'stone', 'glass', 'grout'),
   shape: oneOf('rectangle', 'hexagon', 'none'),
   /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats. */
@@ -42,7 +46,12 @@ const material = obj({
   wetAreas: answer, floors: answer, exterior: answer,
   /** False until a person has checked these values against the real product. */
   verified: bool, source: str(),
+  /** What one pack holds, as printed on it; null where that is not known. `area` is mm². `litres` is the mixed grout one pack makes. */
+  pack: obj({ kind: oneOf('box', 'sheet', 'bag', 'pail'), pieces: nullable(num(1, 1e6)), area: nullable(num(1, 1e10)), litres: nullable(num(0.001, 1e5)) }),
+  /** What the user pays, in the job's currency. Null until they enter it: the app never supplies a price. */
+  price: nullable(obj({ amount: num(0, 1e7), per: oneOf('piece', 'pack', 'sqft', 'm2') })),
 });
+export const materialList = list(material);
 
 const pattern = variant({
   grid: obj({ type: oneOf('grid') }),
@@ -88,6 +97,8 @@ const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
   id: str(JOB_ID), name: str(), client: str(), notes: str(),
   units: oneOf('in', 'mm'),
+  /** Written in front of prices. Nothing is converted. */
+  currency: str(/^\S{1,4}$/),
   /** The user's own limits. `minPiece`: cut pieces narrower than this (mm) are flagged. `wastePercent`: extra tile to buy. */
   rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
@@ -109,24 +120,36 @@ export const BARE = '#dfe3e2';
 export const GROUT_RECESS = 1;
 export const newLighting = (): Lighting => ({ daylight: 400, daylightFromDeg: -60, brightness: 1, whiteBalance: 5500, lamps: [] });
 
-/** Converts a file from an earlier version. Anything malformed is left for the check that follows to report. */
+export const newPack = (kind: Material['pack']['kind'] = 'box'): Material['pack'] => ({ kind, pieces: null, area: null, litres: null });
+
+const add = (items: unknown, more: (item: any) => object) =>
+  Array.isArray(items) ? items.map(x => typeof x === 'object' && x !== null ? { ...x, ...more(x) } : x) : items;
+/** Materials alone, because a library file holds them too. */
+export function upgradeMaterials(items: unknown, version: unknown): unknown {
+  if (version === 1) items = add(items, () => ({ variation: 0 }));
+  if (version === 1 || version === 2) items = add(items, m => ({ maker: '', pack: newPack(m.type === 'grout' ? 'bag' : 'box'), price: null }));
+  return items;
+}
+/** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
-  if (data?.schemaVersion !== 1) return data;
-  const add = (items: unknown, more: object) => Array.isArray(items) ? items.map(x => typeof x === 'object' && x !== null ? { ...x, ...more } : x) : items;
-  return {
-    ...data, schemaVersion: 2,
-    surfaces: add(data.surfaces, { color: BARE }), materials: add(data.materials, { variation: 0 }), layers: add(data.layers, { groutRecess: GROUT_RECESS }),
-    views: [], lighting: newLighting(),
-  };
+  const from = data?.schemaVersion;
+  if (from !== 1 && from !== 2) return data;
+  let d = { ...data, schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from) };
+  if (from === 1) d = { ...d, surfaces: add(d.surfaces, () => ({ color: BARE })), layers: add(d.layers, () => ({ groutRecess: GROUT_RECESS })), views: [], lighting: newLighting() };
+  return { ...d, currency: '$', surfaces: add(d.surfaces, () => ({ wet: false, outdoors: false })) };
 }
 
-function unique(items: { id: string }[], what: string) {
+export function unique(items: { id: string }[], what: string) {
   const seen = new Set<string>();
   for (const { id } of items) {
     if (seen.has(id)) throw new FormatError(`${what}: "${id}" is used twice`);
     seen.add(id);
   }
   return seen;
+}
+
+export function checkSizes(materials: Material[]) {
+  for (const m of materials) if (m.shape !== 'none') m.size.forEach((n, i) => positive(n, `materials.${m.id}.size[${i}]`));
 }
 
 /** Checks a job read from disk or about to be written. Throws a FormatError that names the field. */
@@ -148,7 +171,7 @@ export function checkJob(data: unknown): Job {
     if (grout.type !== 'grout') throw new FormatError(`layers.${l.id}: "${grout.name}" is not a grout`);
     if ((l.pattern.type === 'hexagon') !== (tile.shape === 'hexagon')) throw new FormatError(`layers.${l.id}: "${tile.name}" does not fit the ${l.pattern.type} pattern`);
   }
-  for (const m of job.materials) if (m.shape !== 'none') m.size.forEach((n, i) => positive(n, `materials.${m.id}.size[${i}]`));
+  checkSizes(job.materials);
   return job;
 }
 

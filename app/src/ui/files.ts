@@ -15,7 +15,14 @@ async function pick<T>(ask: () => Promise<T>): Promise<T | null> {
   try { return await ask(); } catch (e) { if ((e as Error).name === 'AbortError') return null; throw e; }
 }
 
-export async function openJob(): Promise<Opened | null> {
+export function download(text: string, name: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/** Asks for a file and reads it. Null when the user cancels; no handle where the browser cannot write back. */
+export async function openText(): Promise<{ text: string; handle: FileSystemFileHandle | null } | null> {
   const show = picker('showOpenFilePicker');
   if (!show) {
     const file = await new Promise<File | null>(done => {
@@ -24,21 +31,23 @@ export async function openJob(): Promise<Opened | null> {
       input.oncancel = () => done(null);
       input.click();
     });
-    return file && { job: readJob(await file.text()), file: null, saved: true };
+    return file && { text: await file.text(), handle: null };
   }
   const picked = await pick(() => show({ types }));
   if (!picked) return null;
-  const handle = (picked as FileSystemFileHandle[])[0], text = await (await handle.getFile()).text();
-  return { job: readJob(text), file: { handle, text }, saved: true };
+  const handle = (picked as FileSystemFileHandle[])[0];
+  return { text: await (await handle.getFile()).text(), handle };
+}
+export async function openJob(): Promise<Opened | null> {
+  const got = await openText();
+  return got && { job: readJob(got.text), file: got.handle && { handle: got.handle, text: got.text }, saved: true };
 }
 
 /** Saves to the job's own file, or asks where the first time. Null when the user cancels; 'downloaded' without file access. */
 export async function saveJob(job: Job, file: JobFile | null): Promise<JobFile | 'downloaded' | null> {
   const text = writeJob(job), show = picker('showSaveFilePicker'), suggestedName = `${job.id}.json`;
   if (!show) {
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    Object.assign(document.createElement('a'), { href: url, download: suggestedName }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    download(text, suggestedName);
     return 'downloaded';
   }
   const handle = file?.handle ?? await pick(() => show({ types, suggestedName })) as FileSystemFileHandle | null;
