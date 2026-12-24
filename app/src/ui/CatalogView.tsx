@@ -2,13 +2,16 @@
 import { useMemo, useState } from 'react';
 import { lengthMm, type Item } from '../core/catalog.ts';
 import { isTile, type Job, type Material } from '../core/job.ts';
-import { asMaterial, calledSize, coverageChoices, enoughFor, findProducts, KIND_NAMES, lengthWords, materialType, SHELVES, sourcesOf, useProduct, type Catalog, type Found } from '../core/products.ts';
+import { asMaterial, calledSize, coverageChoices, enoughFor, findProducts, KIND_NAMES, lengthWords, materialType, ownKey, SHELVES, sourcesOf, useProduct, type Catalog, type Found } from '../core/products.ts';
 import { conflict } from '../core/library.ts';
 import { formatLength, type Units } from '../core/units.ts';
-import { plural } from '../core/words.ts';
+import { oldList, PER_NAMES } from '../core/brand.ts';
+import { money, plural } from '../core/words.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, NumberInput, Row, TextInput } from './fields.tsx';
+import { ListsPart, useLists } from './ListsPart.tsx';
 import { ProductArt } from './ProductArt.tsx';
+import { today } from './today.ts';
 import { UpToDate, useKeeper, waiting } from './UpToDate.tsx';
 
 /** Nobody asks of a trowel whether it suits wet areas. */
@@ -26,20 +29,21 @@ export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdi
   const found = useMemo(() => catalog ? findProducts(catalog, { text, shelf, maker, suits, height }) : [], [catalog, text, shelf, maker, suits, height]);
   const makers = useMemo(() => [...new Set((catalog?.products ?? []).filter(p => SHELVES.find(s => s.id === shelf)!.kinds.includes(p.kind)).map(p => p.maker))].sort(), [catalog, shelf]);
   const used = new Set([...job.materials, ...job.parts].map(x => x.product).filter(Boolean)), chosen = found.find(f => f.product.id === open) ?? null;
-  const keeper = useKeeper(), [keeping, setKeeping] = useState(false);
+  const keeper = useKeeper(), [keeping, setKeeping] = useState(false), [listing, setListing] = useState(false), { kept } = useLists(), stale = kept?.filter(l => oldList(l, today())).length ?? 0;
   if (problem) return <p className="problem empty" role="alert">The catalog could not be read. {problem}</p>;
   if (!catalog) return <p className="empty">Loading the catalog</p>;
-  const go = (id: string) => { setKeeping(false); setShelf(id); setMaker(''); setShown(PAGE); setOpen(''); };
+  const go = (id: string) => { setKeeping(false); setListing(false); setShelf(id); setMaker(''); setShown(PAGE); setOpen(''); };
   return <div className="catalog">
     <nav aria-label="Shelves">
       <button className="bare back" onClick={() => onClose()}>← Materials in this job</button>
-      {SHELVES.map(s => { const n = everywhere.filter(f => s.kinds.includes(f.product.kind)).length; return <button key={s.id} aria-pressed={shelf === s.id} className={n ? 'bare' : 'bare empty-shelf'} title={n ? undefined : 'Nothing here fits the search. Open it without the search.'} onClick={() => { if (!n) { setText(''); setSuits([]); } go(s.id); }}>{s.name}<small>{n}</small></button>; })}
+      {SHELVES.map(s => { const n = everywhere.filter(f => s.kinds.includes(f.product.kind)).length; return <button key={s.id} aria-pressed={shelf === s.id && !listing && !keeping} className={n ? 'bare' : 'bare empty-shelf'} title={n ? undefined : 'Nothing here fits the search. Open it without the search.'} onClick={() => { if (!n) { setText(''); setSuits([]); } go(s.id); }}>{s.name}<small>{n}</small></button>; })}
       <h3>Only what suits</h3>
       {SUITS.map(([k, words]) => <label key={k} className="tick"><input type="checkbox" checked={suits.includes(k)} onChange={e => setSuits(e.target.checked ? [...suits, k] : suits.filter(x => x !== k))} /> {words}</label>)}
       <p className="hint">Leaves out what a source does not state.</p>
-      {keeper && <button className="bare" aria-pressed={keeping} onClick={() => setKeeping(!keeping)}>Up to date?{waiting(keeper) ? <small>{waiting(keeper)} changed</small> : <small>{keeper.makers.some(m => m.busy) || keeper.sheetsBusy ? 'checking' : ''}</small>}</button>}
+      {keeper && <button className="bare" aria-pressed={listing} onClick={() => { setKeeping(false); setListing(!listing); }}>Your price lists<small>{stale ? `${stale} old` : kept?.length || ''}</small></button>}
+      {keeper && <button className="bare" aria-pressed={keeping} onClick={() => { setListing(false); setKeeping(!keeping); }}>Up to date?{waiting(keeper) ? <small>{waiting(keeper)} changed</small> : <small>{keeper.makers.some(m => m.busy) || keeper.sheetsBusy ? 'checking' : ''}</small>}</button>}
     </nav>
-    {keeping && keeper ? <UpToDate state={keeper} onClose={() => setKeeping(false)} /> :
+    {listing ? <ListsPart makers={[...new Set(catalog.products.map(p => p.maker))].sort()} onClose={() => setListing(false)} onShow={m => { const p = catalog.products.find(p => p.maker === m), s = SHELVES.find(s => p && s.kinds.includes(p.kind)); setText(''); setSuits([]); go(s?.id ?? 'tile'); setMaker(m); }} /> : keeping && keeper ? <UpToDate state={keeper} onClose={() => setKeeping(false)} /> :
     <section aria-label="Products">
       <div className="find">
         <input type="search" aria-label="Search products" autoFocus placeholder="Search: white subway 3 x 6, jolly 3/8, an item number" value={text} onChange={e => { setText(e.target.value); setShown(PAGE); }} />
@@ -50,9 +54,9 @@ export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdi
       {!found.length ? <p className="empty">Nothing here fits{text ? ` “${text}”` : ''}. {SHELVES.filter(s => s.id !== shelf && everywhere.some(f => s.kinds.includes(f.product.kind))).map(s => <button key={s.id} onClick={() => go(s.id)}>Look in {s.name}</button>)}</p>
         : <ul className="cards" aria-label="Results">{found.slice(0, shown).map(f => <Card key={f.product.id} f={f} units={job.units} used={used.has(f.product.id)} open={f.product.id === open} onOpen={() => setOpen(f.product.id)} />)}</ul>}
       {found.length > shown && <button onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown})</button>}
-      <p className="hint">Real products, each as read on its maker’s or a seller’s page on the day given. A part of what is sold, without prices. Drawings and colors are ours: judge color from a real sample.</p>
+      <p className="hint">Real products, each as read on its maker’s or a seller’s page on the day given. A part of what is sold, without prices, except those of your own lists. Drawings and colors are ours: judge color from a real sample.</p>
     </section>}
-    {chosen && !keeping && <Detail key={`${chosen.product.id}/${height ?? ''}`} f={chosen} job={job} catalog={catalog} replace={replace} onEdit={onEdit} onClose={onClose} onShut={() => setOpen('')} />}
+    {chosen && !keeping && !listing && <Detail key={`${chosen.product.id}/${height ?? ''}`} f={chosen} job={job} catalog={catalog} replace={replace} onEdit={onEdit} onClose={onClose} onShut={() => setOpen('')} />}
   </div>;
 }
 
@@ -106,6 +110,7 @@ function Detail({ f: { product: p, items }, job, catalog, replace, onEdit, onClo
       {message && <p role="status" className="hint">{message}</p>}
     </div>
     {p.goesWith.length > 0 && <><h3>What goes with it</h3><ul className="with">{p.goesWith.map((g, n) => <li key={n}><b>{g.must ? 'Needs ' : ''}{g.what}</b>{g.why && <small>{g.why}</small>}</li>)}</ul></>}
+    <OwnPrice catalog={catalog} p={p} item={item} currency={job.currency} />
     <h3>What its source says</h3>
     <dl>{SUITS.filter(([k]) => !HAND.includes(p.kind) || p[k] !== 'unknown').map(([k, words]) => <div key={k}><dt>{words}</dt><dd className={p[k] === 'no' ? 'caution' : p[k] === 'unknown' ? 'blank' : ''}>{ANSWER[p[k]]}</dd></div>)}
       {p.showerFloor && <div><dt>Shower floors</dt><dd className={p.showerFloor === 'no' ? 'caution' : ''}>{ANSWER[p.showerFloor]}</dd></div>}
@@ -117,8 +122,12 @@ function Detail({ f: { product: p, items }, job, catalog, replace, onEdit, onClo
       {p.facts.map((x, n) => <div key={n}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}</dl>
     {p.coverage.length > 0 && <><h3>Coverage of one pack</h3><dl>{p.coverage.map(c => <div key={c.how}><dt>{c.how}</dt><dd>{c.least === c.most ? c.least : `${c.least} to ${c.most}`}</dd></div>)}</dl></>}
     <h3>Read on</h3>
-    <ul className="with">{sourcesOf(catalog, p).map(({ source: s, pages }) => <li key={s.id}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a><small>{[s.by === 'seller' ? 'On a seller’s site' : 'On the maker’s site', s.dated && `dated ${s.dated}`, pages.length > 0 && `page ${pages.join(', ')}`, `read ${s.read}`].filter(Boolean).join(', ')}</small></li>)}</ul>
+    <ul className="with">{sourcesOf(catalog, p).map(({ source: s, pages }) => <li key={s.id}>{s.by === 'own' ? <b>{s.title}</b> : <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a>}<small>{[s.by === 'own' ? 'Brought by you' : s.by === 'seller' ? 'On a seller’s site' : 'On the maker’s site', s.dated && `dated ${s.dated}`, pages.length > 0 && (s.by === 'own' ? pages.join(', ') : `page ${pages.join(', ')}`), `read ${s.read}`].filter(Boolean).join(', ')}</small></li>)}</ul>
   </aside>;
+}
+/** What the user's own list says it costs. */
+function OwnPrice({ catalog, p, item, currency }: { catalog: Catalog; p: Found['product']; item: Item; currency: string }) {
+  const own = catalog.own?.get(ownKey(p, item)); return own ? <p className="own-price"><b>{money(own.amount, currency)}</b> per {own.per === 'pack' ? item.pack.kind : PER_NAMES[own.per]}<small>Your price, from {own.from}</small></p> : null;
 }
 const isTileType = (t: Material['type']) => t === 'tile' || t === 'stone' || t === 'glass';
 const packWords = ({ pack: k }: Item) => [k.pieces && k.pieces > 1 && plural(k.pieces, 'piece'), k.area, k.kg && `${k.kg} kg (${(k.kg / 0.45359237).toFixed(k.kg < 5 ? 1 : 0)} lb)`, k.litres && `${k.litres} litres`].filter(Boolean).join(', ');

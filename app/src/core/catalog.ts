@@ -25,7 +25,7 @@ const areaText = (v: unknown, path: string): string => { const s = text(v, path)
 const size = (v: unknown, path: string): [string, string | null] => { const [long, wide] = pair(nullable(length))(v, path); if (long === null) throw new FormatError(`${path}[0]: is missing`); return [long, wide]; };
 
 const source = obj({
-  id: slug, title: text, url: str(/^https:\/\/\S+$/), by: oneOf('maker', 'seller'),
+  id: slug, title: text, /** A page, or “file:” with the name of a list the user brought (brand.ts). */ url: str(/^(?:https:\/\/|file:)\S+$/), by: oneOf('maker', 'seller', 'own'),
   /** Date or edition printed on it; empty when it has none. */ dated: str(), /** The day it was read. */ read: day,
 });
 const proof = obj({
@@ -104,6 +104,7 @@ export const readCatalog = (data: unknown): CatalogFile => file(data, '');
 export function faults(f: CatalogFile): string[] {
   const out: string[] = [], sources = new Set(f.sources.map(s => s.id)), ids = new Set<string>(), skus = new Map<string, string>();
   if (sources.size !== f.sources.length) out.push('two sources have the same id');
+  for (const s of f.sources) if ((s.by === 'own') !== s.url.startsWith('file:')) out.push(`source ${s.id}: only a list the user brought is a file`);
   for (const p of f.products) {
     const say = (s: string) => out.push(`${p.id}: ${s}`), shown = new Set(p.proof.flatMap(x => x.for)), need = (c: typeof CLAIMS[number], states: boolean) => { if (states && !shown.has(c)) say(`states ${c} but no proof is for "${c}"`); };
     if (ids.has(p.id)) say('its id is used twice');

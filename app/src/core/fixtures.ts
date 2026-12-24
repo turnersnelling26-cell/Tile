@@ -6,7 +6,7 @@ import { workGroups, type Work } from './amounts.ts';
 import { lengthMm, type Item, type Product } from './catalog.ts';
 import { bounds } from './geometry.ts';
 import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
-import { asPart, itemName, sourceLine, type Catalog } from './products.ts';
+import { asPart, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
 import { asksOf, backOf, COVER, cutHole, faceOf, gapAt, holeFor, holeId, newThing, onSurface, PIPES, type Preset } from './things.ts';
 import { roundOf } from './round.ts';
 import { toRoom } from './surface.ts';
@@ -161,7 +161,7 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish): FixturePlan 
     const box = p.kind === 'shower-set' ? p.has!.map(x => HAS[x]).filter(x => x !== slot) : [];
     for (const x of box) boxed.set(x, p.name);
     const before = had.find(x => x.product === p.id && x.sku === (i.sku ?? '')), id = newId(`${p.maker} ${i.sku ?? p.name}`, job.parts.map(x => x.id)), at = new Set(start.things.filter(t => drawsAs(t, slot, start)).map(t => t.id)), count = Math.max(1, before?.count ?? 0, slot === 'hook' ? 1 : at.size);
-    const part: Part = { ...asPart(c, p, i, id, count, `${s.does}${several ? `. Order it in ${finish}` : ''}${box.length ? `. In the box: ${box.map(x => SLOTS[x].does.toLowerCase()).join(', ')}.` : ''}`), price: before?.price ?? null, verified: before?.verified ?? false,
+    const part: Part = { ...asPart(c, p, i, id, count, `${s.does}${several ? `. Order it in ${finish}` : ''}${box.length ? `. In the box: ${box.map(x => SLOTS[x].does.toLowerCase()).join(', ')}.` : ''}`), price: before?.price ?? listPartPrice(c, p, i), verified: before?.verified ?? false,
       fixture: { slot, finish, hole: mmPair(f?.hole), plate: f?.plate ? tidy(lengthMm(f.plate)) : null, depth: mmPair(f?.depth), opening: mmPair(f?.opening), notes: p.facts.filter(x => SETS.test(x.label)).map(x => `${x.label}: ${x.value.replace(/\.+$/, '')}`).join('. '), needs: p.needs ?? [] } };
     job = { ...job, parts: [...job.parts, part] }; line.part = id;
     // ---- In the room ----

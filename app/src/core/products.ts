@@ -6,10 +6,71 @@ import { conflict } from './library.ts';
 import { tileable } from './surface.ts';
 import { area } from './geometry.ts';
 import { formatLength, tidy, type Units } from './units.ts';
+import { perWords } from './words.ts';
 
-export type Catalog = { products: Product[]; sources: Map<string, Source> };
+/** A price as the user's own list gives it. A pack is the box, bag, pail or roll. */
+export type OwnPrice = { amount: number; per: 'sqft' | 'm2' | 'piece' | 'sheet' | 'pack' | 'ft' | 'm' };
+export type Catalog = { products: Product[]; sources: Map<string, Source>; /** What the user pays, by `ownKey`, with the list and day it is from. Only on this PC. */ own?: Map<string, OwnPrice & { from: string }> };
+/** Finds the price of an item again: by maker and item number, or by name where it has none. */
+export const ownKey = (p: Pick<Product, 'maker' | 'id'>, i: Pick<Item, 'sku' | 'name'>): string => i.sku ? `${tight(p.maker)}/${tight(i.sku)}` : `${p.id}/${i.name}`;
 /** Puts the files together. Ids are only unique within a file for sources, so those of all files must agree. */
 export const joinCatalog = (files: CatalogFile[]): Catalog => ({ products: files.flatMap(f => f.products), sources: new Map(files.flatMap(f => f.sources.map(s => [s.id, s] as const))) });
+
+/** Adds the price lists the user brought (brand.ts): their products, their prices, and what a box holds where a maker's page did not say. The later list wins. */
+export function withLists(c: Catalog, lists: { maker: string; file: string; read: string; catalog: CatalogFile | null; own: { key: string; price: OwnPrice | null; pieces: number | null; area: string | null }[] }[]): Catalog {
+  if (!lists.length) return c;
+  const own = new Map<string, OwnPrice & { from: string }>(), packs = new Map<string, { pieces: number | null; area: string | null; source: Source }>(), all = joinCatalog(lists.flatMap(l => l.catalog ?? []));
+  for (const [n, l] of [...lists.entries()].sort((a, b) => a[1].read.localeCompare(b[1].read))) for (const o of l.own) {
+    if (o.price) own.set(o.key, { ...o.price, from: `${l.file}, read ${l.read}` });
+    if (o.pieces || o.area) packs.set(o.key, { pieces: o.pieces, area: o.area, source: { id: `own-pack-${n}`, title: `Your list “${l.file}”`, url: `file:${encodeURIComponent(l.file)}`, by: 'own', dated: '', read: l.read } });
+  }
+  const sources = new Map([...c.sources, ...all.sources]), makers = new Set(lists.map(l => l.maker));
+  const products = !packs.size ? c.products : c.products.map(p => {
+    if (!makers.has(p.maker)) return p;
+    const from = new Set<Source>(), items = p.items.map(i => { const k = packs.get(ownKey(p, i)); if (!k || i.pack.area || i.pack.pieces || i.pack.kg || i.pack.litres) return i; from.add(k.source); return { ...i, pack: { ...i.pack, kind: i.pack.kind === 'sheet' && (k.pieces ?? 1) > 1 ? 'box' as const : i.pack.kind, pieces: k.pieces, area: k.area } }; });
+    if (!from.size) return p;
+    for (const s of from) sources.set(s.id, s);
+    return { ...p, items, proof: [...p.proof, ...[...from].map(s => ({ source: s.id, page: '', says: 'What a box holds', for: ['pack' as const] }))] };
+  });
+  return { products: [...products, ...all.products], sources, own };
+}
+/** Its price as the job needs it, or null when there is none or it is for something the drawings do not count. */
+export function listPrice(c: Catalog, p: Product, i: Item, type: Material['type']): Material['price'] {
+  const own = c.own?.get(ownKey(p, i)); if (!own) return null;
+  const { amount, per } = own, k = i.pack, tile = type === 'tile' || type === 'stone' || type === 'glass', times = (n: number) => +(amount * n).toFixed(4);
+  if (per === 'pack') return { amount, per: 'pack' };
+  if (type === 'strip') return per === 'piece' ? { amount, per: k.kind === 'box' ? 'piece' : 'pack' } : per === 'ft' || per === 'm' ? { amount, per } : null;
+  if (per === 'sqft' || per === 'm2') return tile || type === 'mortar' || type === 'waterproofing' ? { amount, per } : null;
+  if (per === 'ft' || per === 'm') return null;
+  // A mosaic is laid by the small piece but sold by the sheet.
+  if (p.kind === 'mosaic') return k.kind === 'sheet' ? { amount, per: 'pack' } : k.pieces ? { amount: times(k.pieces), per: 'pack' } : null;
+  return tile ? per === 'piece' ? { amount, per } : null : { amount: times(k.pieces ?? 1), per: 'pack' };
+}
+/** The same for what is bought by the piece: for one of what the part counts. */
+export function listPartPrice(c: Catalog, p: Product, i: Item): number | null {
+  const own = c.own?.get(ownKey(p, i)); if (!own) return null;
+  const { amount, per } = own, k = i.pack, cents = (n: number) => +(amount * n).toFixed(4);
+  if (per === 'pack') return amount;
+  if (per === 'piece' || per === 'sheet') return cents(k.pieces ?? 1);
+  if (per === 'sqft' || per === 'm2') return k.area ? cents(areaMm2(k.area) / (per === 'sqft' ? 304.8 ** 2 : 1e6)) : null;
+  return i.size ? cents(lengthMm(i.size[0]) / (per === 'ft' ? 304.8 : 1000)) : null;
+}
+/** Whether a material carries just what the user's list says, so nobody typed it. */
+export function isListPrice(c: Catalog, m: Material): boolean {
+  const p = c.own?.size && m.price ? c.products.find(p => p.id === m.product) : undefined, i = p?.items.find(i => m.sku ? i.sku === m.sku : itemName(p, i) === m.name), price = i && listPrice(c, p!, i, m.type);
+  return !!price && price.per === m.price!.per && price.amount === m.price!.amount;
+}
+export type Priced = { id: string; name: string; part: boolean; /** What the job has. */ was: string | null; /** What the list says. */ now: string; from: string; price: Material['price'] | number };
+/** Everything in the job that one of the user's lists has a price for, where it is not the price the job has. */
+export function listPrices(job: Job, c: Catalog): { empty: Priced[]; other: Priced[] } {
+  const out = { empty: [] as Priced[], other: [] as Priced[] }; if (!c.own?.size) return out;
+  const byId = new Map(c.products.map(p => [p.id, p])), byNumber = new Map(c.products.flatMap(p => p.items.flatMap(i => i.sku ? [[ownKey(p, i), { p, i }] as const] : []))), find = (x: { product?: string; sku?: string; name: string; maker: string }) => { const p = byId.get(x.product ?? ''), i = p?.items.find(i => x.sku ? i.sku === x.sku : itemName(p, i) === x.name); return i ? { p: p!, i } : x.sku ? byNumber.get(`${tight(x.maker)}/${tight(x.sku)}`) : undefined; };
+  const say = (amount: number, per: string) => `${job.currency}${amount} per ${per}`;
+  for (const m of job.materials) { const at = find(m), price = at && listPrice(c, at.p, at.i, m.type); if (!price || m.price && m.price.per === price.per && Math.abs(m.price.amount - price.amount) < 0.005) continue; (m.price ? out.other : out.empty).push({ id: m.id, name: m.name, part: false, was: m.price && say(m.price.amount, perWords(m)), now: say(price.amount, perWords(m, price.per)), from: c.own.get(ownKey(at.p, at.i))!.from, price }); }
+  for (const x of job.parts) { const at = find(x), price = at && listPartPrice(c, at.p, at.i); if (price === null || price === undefined || x.price !== null && Math.abs(x.price - price) < 0.005) continue; (x.price !== null ? out.other : out.empty).push({ id: x.id, name: x.name, part: true, was: x.price === null ? null : say(x.price, x.unit), now: say(price, x.unit), from: c.own.get(ownKey(at!.p, at!.i))!.from, price }); }
+  return out;
+}
+export const takePrices = (job: Job, list: Priced[]): Job => ({ ...job, materials: job.materials.map(m => { const p = list.find(x => !x.part && x.id === m.id); return p ? { ...m, price: p.price as Material['price'] } : m; }), parts: job.parts.map(x => { const p = list.find(y => y.part && y.id === x.id); return p ? { ...x, price: p.price as number } : x; }) });
 
 /** The kinds in the order a job is built, as the shelves of a tile shop. */
 export const SHELVES: { id: string; name: string; kinds: Kind[] }[] = [
@@ -63,7 +124,7 @@ export function findProducts({ products }: Catalog, q: Query): Found[] {
 /** Where a fact was read, in one line: the title, page, address and day. */
 export const sourceLine = (c: Catalog, p: Product, claim?: Product['proof'][number]['for'][number]): string => {
   const x = p.proof.find(x => !claim || x.for.includes(claim)) ?? p.proof[0], s = c.sources.get(x.source)!;
-  return `${s.title}${s.dated ? ` (${s.dated})` : ''}${x.page ? `, page ${x.page}` : ''}, ${s.url}, read ${s.read}`;
+  return `${s.title}${s.dated ? ` (${s.dated})` : ''}${x.page ? s.by === 'own' ? `, ${x.page}` : `, page ${x.page}` : ''}${s.by === 'own' ? '' : `, ${s.url}`}, read ${s.read}`;
 };
 /** All pages a product was read on. */
 export const sourcesOf = (c: Catalog, p: Product): { source: Source; pages: string[] }[] =>
@@ -129,13 +190,13 @@ export function asMaterial(c: Catalog, p: Product, i: Item, id: string, coverage
     wetAreas: p.wet, floors: p.floors, exterior: p.exterior, dcof: p.dcof, verified: false,
     source: `${sourceLine(c, p, 'sku')}${noThickness ? `. It gives no thickness: ${formatLength(ASSUMED, 'in')} is assumed` : ''}${filled ? `. One ${i.pack.kind} fills ${filled} litres of joint, worked out from its coverage table` : ''}`,
     // A sheet of mosaic is counted by the area of its box: how many sheets that is, is not how many tiles.
-    pack: { ...newPack(tile ? kind === 'sheet' ? 'sheet' : 'box' : kind === 'piece' && !strip ? 'box' : kind), pieces: (tile && !chips) || strip && kind === 'box' ? i.pack.pieces : null, area: strip ? null : area && tidy(area), litres: type === 'grout' || type === 'sealant' ? i.pack.litres ?? filled : null }, price: null,
+    pack: { ...newPack(tile ? kind === 'sheet' ? 'sheet' : 'box' : kind === 'piece' && !strip ? 'box' : kind), pieces: (tile && !chips) || strip && kind === 'box' ? i.pack.pieces : null, area: strip ? null : area && tidy(area), litres: type === 'grout' || type === 'sealant' ? i.pack.litres ?? filled : null }, price: listPrice(c, p, i, type),
     ...i.sku ? { sku: i.sku } : {}, product: p.id, ...p.showerFloor ? { showerFloor: p.showerFloor } : {}, ...p.joint && (type === 'grout' || type === 'sealant') ? { joints: p.joint.map(s => tidy(lengthMm(s))) as [number, number] } : {}, ...!i.pack.area && line && !tile && !strip ? { packFor: line.how } : {},
   };
 }
 
 export const asPart = (c: Catalog, p: Product, i: Item, id: string, count: number, note = ''): Part =>
-  ({ id, name: itemName(p, i), maker: p.maker, sku: i.sku ?? '', product: p.id, count, unit: i.pack.kind, note, price: null, source: sourceLine(c, p, 'sku'), verified: false });
+  ({ id, name: itemName(p, i), maker: p.maker, sku: i.sku ?? '', product: p.id, count, unit: i.pack.kind, note, price: listPartPrice(c, p, i), source: sourceLine(c, p, 'sku'), verified: false });
 
 /** How many packs of it these surfaces take, with the job's waste, or null when its source gives no coverage. Counted on the whole face behind the tile. */
 export function enoughFor(job: Job, p: Product, i: Item, surfaces: string[], coverage?: string): number | null {
@@ -153,7 +214,7 @@ export function useProduct(job: Job, c: Catalog, p: Product, i: Item, use: Use =
   const mine = (x: { product?: string; sku?: string; name: string }) => x.product === p.id && (x.sku ?? '') === (i.sku ?? '') && x.name === itemName(p, i);
   if (!type) {
     if (use.replace) throw new Error(`${itemName(p, i)} is bought by the piece, so it cannot take the place of a material.`);
-    const had = job.parts.find(mine), id = had?.id ?? newId(`${p.maker} ${i.sku ?? p.name}`, job.parts.map(x => x.id)), next = { ...asPart(c, p, i, id, use.count ?? had?.count ?? 1, use.note ?? had?.note ?? ''), price: had?.price ?? null, verified: had?.verified ?? false };
+    const had = job.parts.find(mine), id = had?.id ?? newId(`${p.maker} ${i.sku ?? p.name}`, job.parts.map(x => x.id)), next = { ...asPart(c, p, i, id, use.count ?? had?.count ?? 1, use.note ?? had?.note ?? ''), verified: had?.verified ?? false }; if (had && had.price !== null) next.price = had.price;
     return { job: { ...job, parts: had ? job.parts.map(x => x === had ? next : x) : [...job.parts, next] }, id, part: true };
   }
   if (use.replace !== undefined) {

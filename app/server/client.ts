@@ -1,6 +1,7 @@
 // Talks to the running app from another program on this PC: the launcher and the MCP server.
 import { HOST, type Hello, type KeeperState } from './server.ts';
 import type { ScanState } from './scans.ts';
+import type { Table } from '../src/core/brand.ts';
 import type { BroughtBack, CopyListed, CopyState } from './copies.ts';
 import type { Listed, SharedName, Version } from './store.ts';
 
@@ -41,6 +42,8 @@ export class Client {
   /** The user's library of materials or ratings of designs; null when there is none yet. */
   async shared(name: SharedName): Promise<{ text: string | null; rev: string }> { const a = await this.#ask(`shared/${name}`), rev = a.headers.get('X-Tile-Rev') ?? ''; return { text: rev ? await a.text() : null, rev }; }
   setShared = (name: SharedName, text: string, rev: string) => this.#json<{ rev: string }>(`shared/${name}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev } });
+  /** What stands in a price list, as tables of words. It is read by the app and not kept. */
+  readList = (name: string, data: Blob) => this.#json<Table[]>(`lists/read/${encodeURIComponent(name)}`, { method: 'POST', body: data });
   /** How up to date the catalog is, and what the makers have changed since. */
   catalog = () => this.#json<KeeperState>('catalog');
   catalogOn = (on: boolean) => this.#json<KeeperState>('catalog/on', { method: 'PUT', body: String(on) });

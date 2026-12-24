@@ -166,4 +166,4 @@ export class Copies {
     if (this.#to !== null && this.#behind()) await Promise.race([this.run().catch(() => {}), new Promise<void>(done => setTimeout(done, 8000).unref())]);
   }
 }
-export const SHARED_WORDS: Record<SharedName, string> = { materials: 'Your material library', ratings: 'Your ratings of designs', usual: 'Your rates and conditions', ways: 'Your usual ways' };
+export const SHARED_WORDS: Record<SharedName, string> = { materials: 'Your material library', ratings: 'Your ratings of designs', usual: 'Your rates and conditions', ways: 'Your usual ways', brands: 'Your price lists' };

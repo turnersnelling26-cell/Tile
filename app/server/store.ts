@@ -8,6 +8,7 @@
 //   jobs/ratings.json         what the user thinks of the inlay designs, until it is saved beside them
 //   jobs/usual.json           the contractor's rates and conditions
 //   jobs/ways.json            how the contractor builds: system, boards, grout, trim, by name
+//   jobs/brands.json          the price lists the user brought, with their prices
 //   jobs/earlier/             those as they were at the start of each day they changed
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -18,12 +19,14 @@ import { readMaterials, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings, writeAllRatings } from '../src/core/ratings.ts';
 import { readUsual, writeUsual } from '../src/core/price.ts';
 import { readWays, writeWays } from '../src/core/ways.ts';
+import { readBrands, writeBrands } from '../src/core/brand.ts';
 
 export type Listed = { id: string; name: string; client: string; surfaces: number; units: 'in' | 'mm'; /** When it was last changed. */ at: string; /** Changes when the picture does; null without one. */ picture: string | null; /** Why it cannot be opened, or empty. */ problem: string };
 export type Version = { version: string; /** When it stopped being the newest. */ at: string; /** Who changed it then: `app` or `mcp`. */ by: string };
 export type Kept = { id: string; rev: string; text: string };
 /** What is kept for all jobs together, and how it is checked before it is. */
-const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)), ways: (text: string) => writeWays(readWays(text)) };
+const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)), ways: (text: string) => writeWays(readWays(text)), brands: (text: string) => writeBrands(readBrands(text)) };
+/** `brands`: price lists the user brought (core/brand.ts). */
 export type SharedName = keyof typeof SHARED;
 export const SHARED_NAMES = Object.keys(SHARED) as SharedName[];
 /** What went wrong, in words for a person, with the HTTP status that goes with it. */

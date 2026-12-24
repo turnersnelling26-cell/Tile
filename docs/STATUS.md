@@ -30,7 +30,8 @@ Kept honest: **yes** means built and tested, with the test named; **partly** say
 | Type sizes, or measure step by step | yes; no real laser tried | `spaces`, `walk` |
 | **Scan a room from a video** | partly: works in the app and through MCP (`scan_space`) for showers, tubs and rooms, on made-up videos only; **no real video tried**. Bare walls and dark videos are refused; windows, valves and drains are marked by hand (`docs/SCAN.md`) | `scan/tests/test_video.py`, `scanned`, `scan-ui` |
 | Scan file of a phone app (OBJ, PLY) | partly: read by the same screen, made-up files only; has no pictures to correct it on; USDZ and DXF not read | `scan/tests/test_mesh.py`, `scan-ui` |
-| Real products | yes; no prices, some numbers missing (`docs/CATALOG.md`) | `catalog`, `daltile`, `grouts` |
+| Real products | yes; prices only from your own lists, some numbers missing (`docs/CATALOG.md`) | `catalog`, `daltile`, `grouts` |
+| Your own price lists (PDF, Excel, CSV) | partly: read, corrected, kept, and filled into jobs, in the app and through MCP. Tried on made-up lists and one real distributor's list; **no list of the owner's tried**. Not read: scans, `.xls`, lists laid out as a grid of sizes and colors; no brand from a web address yet | `brand`, `brand-ui`, `mcp` |
 | Products kept up to date | partly: Daltile renews itself; for others the app only says that a page changed | `keeper` |
 | 3D and realistic pictures | yes | `view`, `still` |
 | Checks | yes | `takeoff`, `level`, `courses`, `wear` |

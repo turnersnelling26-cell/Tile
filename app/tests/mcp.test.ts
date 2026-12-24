@@ -35,7 +35,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'read_job', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -398,4 +398,18 @@ test('the work plan: days from the contractor’s own speeds, kept only when ask
   assert.equal((await kept(job)).plan!.start, '2027-01-07'); assert.match((await good('save_package', { job })).text, /work-plan\.html/);
   const next = await create('Planned next', { kind: 'backsplash', width: '10 ft', height: '18 in' }); await good('lay_tile', { job: next, surfaces: 'all', tile: 'white-gloss-3x6' });
   assert.match((await good('work_plan', { job: next })).text, /- walls [^\n]*: 50 sq ft a day/);
+});
+
+test('a price list of the user: read, put right, kept, laid, and its prices stay out of the answers', async () => {
+  const file = fileURLToPath(new URL('fixtures/lists/cascade.csv', import.meta.url)), none = await good('price_lists'); assert.match(none.text, /No price lists yet/);
+  assert.match((await call('price_lists', { file })).text, /whose products/); assert.match((await call('price_lists', { file: `${file}x`, maker: 'Cascade' })).text, /not a list that can be read/);
+  const seen = await good('price_lists', { file, maker: 'Cascade' }); assert.match(seen.text, /8\. “Net Cost”: my price/); assert.match(seen.text, /What it is made of is not said/); assert.match(seen.text, /Nothing is kept yet/); assert.doesNotMatch(seen.text, /18\.75|9\.85|1,?012/, 'prices are the user’s own'); assert.equal((await app.shared('brands')).text, null);
+  const wrong = await call('price_lists', { file, maker: 'Cascade', columns: { 40: 'price' } }); assert.ok(wrong.failed); assert.match(wrong.text, /from 1 to 9/);
+  const made = await good('price_lists', { file, maker: 'Cascade', where_not_said: { made_of: 'ceramic' }, keep: true }); assert.match(made.text, /Kept as “cascade”/); assert.match(made.text, /10 new items/);
+  assert.match((await good('find_products', { text: 'CS-0104' })).text, /Cascade Zellige Style Sage Gloss[\s\S]*Your list “cascade\.csv”.*a list the user brought/);
+  const job = /“?([a-z0-9-]*sage-bath[a-z0-9-]*)/.exec((await good('create_job', { name: 'Sage bath' })).text)![1], product = /(own-cascade-[a-z0-9-]+): Cascade Zellige/.exec((await good('find_products', { text: 'CS-0104' })).text)![1];
+  await good('use_product', { job, product, item: 'CS-0104' }); const tile = (await kept(job)).materials.find(m => m.sku === 'CS-0104')!; assert.deepEqual(tile.price, { amount: 9.85, per: 'sqft' });
+  const { text, rev } = await app.read(job), was = readJob(text); await app.write(job, writeJob({ ...was, materials: was.materials.map(m => ({ ...m, price: null })) }), rev);
+  assert.match((await good('price_lists', { job })).text, /1 price of the user’s lists that the job lacks/); await good('price_lists', { job, fill: 'empty' }); assert.equal((await kept(job)).materials.find(m => m.sku === 'CS-0104')!.price!.amount, 9.85);
+  assert.match((await good('price_lists')).text, /cascade: Cascade, cascade\.csv/); await good('price_lists', { remove: 'cascade' }); assert.match((await good('find_products', { text: 'CS-0104' })).text, /Nothing in the catalog fits/);
 });

@@ -5,6 +5,8 @@ import { buyingCsv, LEFT_OUT } from '../install/buying.ts';
 import { buyingHtml } from '../install/package.ts';
 import { standing } from '../core/library.ts';
 import { madeBy, money, perWords, plural } from '../core/words.ts';
+import { listPrices, takePrices, type Priced } from '../core/products.ts';
+import { useCatalog } from './catalog.ts';
 import { spacingGaps } from '../core/spacing.ts';
 import { SpacingPart } from './SpacingPart.tsx';
 import { MoneyInput, NumberInput, Row, TextInput } from './fields.tsx';
@@ -18,12 +20,17 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
   const loose = spacingGaps(job);
   const put = (material: string, count: number) => onEdit({ onHand: [...job.onHand.filter(x => x.material !== material), ...count ? [{ material, count }] : []] });
   const change = (p: Part, patch: Partial<Part>) => onEdit({ parts: job.parts.map(x => x.id === p.id ? { ...x, ...patch } : x) });
+  const { catalog } = useCatalog(), offer = useMemo(() => catalog?.own?.size ? listPrices(job, catalog) : null, [job.materials, job.parts, job.currency, catalog]), take = (some: Priced[]) => { const next = takePrices(job, some); onEdit({ materials: next.materials, parts: next.parts }); };
   return <div className="buying">
     <h2>To buy for the whole job</h2>
     <div className="actions"><button onClick={() => print(buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' })))}>Print the list</button>
       <button onClick={() => download(buyingCsv(job), `${newId(job.name, [])}-buying-list.csv`, 'text/csv')}>Save for a spreadsheet (CSV)</button></div>
     {failed.length > 0 && <p className="problem">Not counted, because {failed.length === 1 ? 'it has' : 'they have'} a problem to fix first: {failed.join(', ')}.</p>}
     {gaps.map(g => <p key={g} className="caution">{g} {loose.includes(g) ? 'Choose other clips below, or change the joint.' : 'Choose it under Setting.'}</p>)}
+    {offer && (offer.empty.length > 0 || offer.other.length > 0) && <section className="from-lists" aria-label="Prices from your lists">
+      {offer.empty.length > 0 && <p><span>Your price lists have {plural(offer.empty.length, 'price')} this job lacks.</span><button className="main" onClick={() => take(offer.empty)}>Fill {offer.empty.length === 1 ? 'it' : 'them'} in</button></p>}
+      {offer.other.length > 0 && <details><summary>{plural(offer.other.length, 'price')} here {offer.other.length === 1 ? 'is' : 'are'} not as in your list</summary><ul>{offer.other.map(o => <li key={`${o.part} ${o.id}`}><span><b>{o.name}</b><small>{o.was} here, {o.now} in {o.from}</small></span><button onClick={() => take([o])}>Use the list</button></li>)}</ul></details>}
+    </section>}
     <table>
       <thead><tr><th>Material</th><th>Used</th><th>With {job.rules.wastePercent}% waste</th><th>On hand</th><th>Buy</th><th>Price</th><th>Cost</th></tr></thead>
       <tbody>{items.map(p => {

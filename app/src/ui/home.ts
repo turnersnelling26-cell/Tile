@@ -5,6 +5,7 @@ import type { Hello, KeeperState, Told } from '../../server/server.ts';
 
 import type { BroughtBack, CopyListed, CopyState } from '../../server/copies.ts';
 import type { ScanState } from '../../server/scans.ts';
+import type { Table } from '../core/brand.ts';
 import { readJob } from '../core/job.ts';
 import type { Opened } from './files.ts';
 
@@ -46,6 +47,8 @@ export const readShared = async (name: string): Promise<{ text: string | null; r
 /** Fails with status 409 when somebody else changed it after it was last read. It is finished even if the page is closed meanwhile, when it is small enough. */
 export const writeShared = (name: string, text: string, rev: string) => ask(`shared/${name}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev }, keepalive: text.length < 20000 });
 /** How up to date the catalog is; fails where there is no server of the app. */
+/** What stands in a price list, as tables of words. */
+export const readListFile = async (file: File): Promise<Table[]> => { if (!await atHome()) throw new HomeError(0, 'Lists can be read when Tile was started with Tile.cmd.'); return json<Table[]>(`lists/read/${encodeURIComponent(file.name)}`, { method: 'POST', body: file }); };
 export const catalogState = async (): Promise<KeeperState> => { if (!await atHome()) throw new HomeError(0, 'Only when Tile was started with its own server.'); return json<KeeperState>('catalog'); };
 export const lookNow = () => json<KeeperState>('catalog/look', { method: 'POST' });
 export const takeIn = (maker: string, full: boolean) => json<KeeperState>(`catalog/${maker}/take`, { method: 'POST', body: full ? 'full' : '' });

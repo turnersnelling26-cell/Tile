@@ -4,7 +4,7 @@ import type { Item, Product } from './catalog.ts';
 import { signedArea, type Point, type Ring } from './geometry.ts';
 import { GROUPS, newId, type Counts, type FieldLayer, type Job, type Part, type Surface } from './job.ts';
 import { contains, layoutSurface, type LayerPieces } from './layout.ts';
-import { asPart, type Catalog } from './products.ts';
+import { asPart, listPartPrice, type Catalog } from './products.ts';
 import { crossed } from './surface.ts';
 import { formatLength, inches } from './units.ts';
 import { plural } from './words.ts';
@@ -110,7 +110,7 @@ export function putSpacing(start: Job, c: Catalog, wish: SpacingWish): Job {
   const add = (p: Product, items: Item[], by: 'clips' | 'wedges' | 'spacers', tile: Tile, note: string) => {
     const n = countSpacing(job, by, tile) * (by === 'wedges' ? 1 : waste); if (!n || !items.some(i => i.pack.pieces)) return;
     const i = packOf(items, n), old = start.parts.find(x => x.product === p.id && x.sku === (i.sku ?? '')), counts: Counts = { by, on: [...GROUPS], per: i.pack.pieces!, step: [0, 0], less: 0, tile };
-    const made: Part = { ...asPart(c, p, i, newId(`${p.maker} ${i.sku ?? p.name}`, job.parts.map(x => x.id)), Math.ceil(+(n / i.pack.pieces!).toFixed(6)), note), price: old?.price ?? null, verified: old?.verified ?? false, counts };
+    const made: Part = { ...asPart(c, p, i, newId(`${p.maker} ${i.sku ?? p.name}`, job.parts.map(x => x.id)), Math.ceil(+(n / i.pack.pieces!).toFixed(6)), note), price: old?.price ?? listPartPrice(c, p, i), verified: old?.verified ?? false, counts };
     job = { ...job, parts: [...job.parts, made] };
   };
   const joints = (rows: SpacedLayer[], of: (l: SpacedLayer) => number) => rows.reduce<number[]>((t, l) => t.some(x => near(x, of(l))) ? t : [...t, of(l)], []).sort((a, b) => a - b);

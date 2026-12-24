@@ -99,7 +99,7 @@ window, and opens the browser; a server that runs older code is replaced. It sto
 
 **Without the server**, for example under `npm run dev`, the app works as it did before: jobs are files the user picks, saved with a button, straight to that file. It refuses to overwrite a file that something else has changed. This needs Edge or
 Chrome; other browsers download a copy instead. Recent files are then links kept in the browser (`ui/recents.ts`). Both ways use the same editor; `kept` on `Opened` tells them apart.
-The material library and the ratings given in the app and the contractor's usual rates are files in the jobs folder, `materials.json`, `ratings.json` and `usual.json` (`ui/shared.ts`, `shared` in `store.ts`), or in the browser's storage where there is no folder. Light and dark stay in the browser. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
+The material library and the ratings given in the app and the contractor's usual rates are files in the jobs folder, `materials.json`, `ratings.json`, `usual.json`, `ways.json` and `brands.json` (price lists) (`ui/shared.ts`, `shared` in `store.ts`), or in the browser's storage where there is no folder. Light and dark stay in the browser. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
 
 **Driving it with an LLM** is described in `MCP.md`. `core/findings.ts` holds the list of problems that the screen and the tools share.
 
@@ -386,6 +386,14 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 
 - **Any grout and other trowels** (version 30): `groutLine` names a grout of the catalog in place of the three lines that systems start with, and `trowels` the setter's own notches for three sizes of tile. A data sheet without an
   amount for that trowel is said on the line, with what it was counted for instead. Grouts of makers without a system get the sealant their maker names in the same color, where the catalog has one.
+
+## Your price lists
+
+`core/brand.ts` makes products and prices of a table, `server/readers/table.ts` makes tables of a file (`pdfjs-dist` for PDF, `fflate` for the zip an Excel file is). Kept lists are `jobs/brands.json`; `withLists` lays them over the catalog, on the server and on the screen, so all of the app sees one catalog.
+`CATALOG.md` says how lists are read and what is not.
+
+- **Left out rather than guessed.** A row without a material, a box that does not match its pieces and size, two numbers in one cell, or an unknown unit costs the row or that fact, and the reason is shown.
+- **A price is per what the list says**: the column's heading, then the row's unit, then what the user chose for the list. Without any of them there is no price.
 
 ## My usual
 

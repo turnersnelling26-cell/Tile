@@ -74,6 +74,23 @@ pages that are there, `--tell` names what was left out. Read on 2026-12-24: 547 
 - Colors are the middle color of the site's small picture, worked out and not kept as a picture.
 - **Left out**: slabs, vinyl, the natural stone shelf, shower wall panels (Marvellaire, Luxora), colors the site lists without any size, and the few whose page does not say what they are made of.
 
+## Your price lists
+
+Under Materials, **Your price lists** (MCP: `price_lists`) reads a list from a showroom, dealer or maker: PDF, Excel (.xlsx) or CSV. The screen shows each row as it is on the list beside what was made of it; columns and cells are corrected there, and
+nothing is kept before Keep is pressed. It is also the way for makers whose sites refuse automated reading.
+
+- **What becomes of it.** An item number the catalog has under that maker gets the user's price and what a box holds; its other facts stay the catalog's. Everything else becomes a product of its own, with the page and line as proof. A row that does not say enough is
+  left out with the reason. What a list does not say (wet areas, floors, DCOF) stays "not stated".
+- **Where it is kept**: `jobs/brands.json`, never in Git and never sent anywhere. Copies of the jobs folder include it. MCP answers count prices and never show them.
+- **Prices in jobs.** A product chosen from the catalog brings its price along. A job from before the list is not changed: the buying list says how many prices it lacks or has otherwise, and fills them in when asked.
+- **A newer edition** of a file is read with the columns the user set last time, and the app says how many prices rose or fell. A list a year old is pointed out, because it cannot renew itself.
+- **In the code**: `server/readers/table.ts` turns a file into rows and columns (a PDF by the empty strips between its words), `core/brand.ts` finds what each column is and makes products, `withLists` in `core/products.ts` lays them over the catalog.
+
+**Limits.** One maker for each part of a list that is kept. Not read: scans (pictures without text), old `.xls` files, and illustrated lists where sizes and colors form a grid, such as Schluter's own US list (tried: nothing usable came of it, and nothing false was seen).
+The currency is not kept: a list in Canadian dollars is taken at its numbers. A distributor's list says little about materials, so "Made of" often has to be chosen for the whole part.
+Tried on made-up lists (`tests/fixtures/lists/`) and one real distributor's list of about 270 pages (Centura, 2022; not in the repository). There, in the 100 pages of profiles, about 3,900 items matched the catalog, 1,100 were new and 1,000 were left out; only samples were compared with the pages by eye.
+**No list of the owner's has been tried.**
+
 ## The build-up
 
 `core/assembly.ts` chooses products for a whole job from tables of ids near its top: which membrane, board, drain, curb, band and mortar make up each

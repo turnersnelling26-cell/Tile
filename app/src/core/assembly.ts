@@ -10,7 +10,7 @@ import { bounds, rect, type Ring } from './geometry.ts';
 import { sealAll } from './edges.ts';
 import { cutFrom, newId, withoutMaterial, type Build, type Counts, type Group, type Job, type Material, type NOTCHES, type Opening, type Part, type Surface } from './job.ts';
 import { matchingSealants } from './grouts.ts';
-import { asMaterial, asPart, coverageOf, groutLitres, itemName, sourceLine, type Catalog } from './products.ts';
+import { asMaterial, asPart, coverageOf, groutLitres, isListPrice, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
 import { edgeAt, sidesOf, withEdge } from './sides.ts';
 import { jobTakeoff } from './takeoff.ts';
 import { facesOf, laySheets, WET_RULES } from './wet.ts';
@@ -106,7 +106,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   function part(line: ReturnType<typeof choose>, counts: Omit<Counts, 'less' | 'step'> & Partial<Counts> | number, note: string, dry?: Group[]) {
     if (!line) return;
     const { product: p, item: i, role } = line, id = newId(`${role} ${i.sku ?? p.name}`, job.parts.map(x => x.id)), old = had.get(`${role}/${p.id}/${i.sku ?? ''}`), rule = typeof counts === 'number' ? undefined : { less: 0, step: [0, 0] as [number, number], ...counts };
-    const made: Part = { ...asPart(c, p, i, id, rule ? packsFor(job, rule, w) : counts as number, note), price: old?.price ?? start.parts.find(x => x.product === p.id && x.sku === (i.sku ?? ''))?.price ?? null, verified: old?.verified ?? false, role, ...rule ? { counts: rule } : {}, ...dry ? { dry } : {} };
+    const made: Part = { ...asPart(c, p, i, id, rule ? packsFor(job, rule, w) : counts as number, note), price: old?.price ?? start.parts.find(x => x.product === p.id && x.sku === (i.sku ?? ''))?.price ?? listPartPrice(c, p, i), verified: old?.verified ?? false, role, ...rule ? { counts: rule } : {}, ...dry ? { dry } : {} };
     job = { ...job, parts: [...job.parts, made] }; line.id = id; line.part = true;
   }
   /** Puts it in as a material and gives its id. The same product with the same coverage is there only once. */
@@ -321,7 +321,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     const next = asMaterial(c, line.product, line.item, id), made = line.item.color ? next : { ...next, color: old.color }, wide = tiled.find(l => l.grout === id && made.joints && (l.joint < made.joints[0] - 0.05 || l.joint > made.joints[1] + 0.05));
     if (!line.item.color) line.check = 'The catalog does not hold its colors: choose one from the maker’s chart.';
     if (wide) warnings.push(`${made.name} is for joints of ${len(made.joints![0])} to ${len(made.joints![1])}, and ${wide.name} has ${len(wide.joint)}.`);
-    job = { ...job, materials: job.materials.map(m => m.id === id ? { ...made, price: old.product === made.product && old.sku === made.sku ? old.price : null } : m) }; line.id = id;
+    job = { ...job, materials: job.materials.map(m => m.id === id ? { ...made, price: old.product === made.product && old.sku === made.sku ? old.price ?? made.price : made.price } : m) }; line.id = id;
   });
   if (tiled.length) {
     const grout = tileOf(used[0]), maker = (Object.keys(GROUTS) as (keyof typeof GROUTS)[]).find(k => c.products.find(p => p.id === grout.product)?.maker === SYSTEM_NAMES[k]) ?? (build.grout !== 'keep' ? build.grout : S ? 'custom' : system as keyof typeof GROUTS);
@@ -345,7 +345,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   job = { ...job, surfaces: job.surfaces.map(s => words.has(s.id) ? { ...s, substrate: words.get(s.id)!, edges: s.edges.toSorted((a, b) => (a.opening ?? '').localeCompare(b.opening ?? '') || a.side - b.side) } : s) };
 
   // Materials the build-up replaced, unless they carry a price somebody entered.
-  for (const id of [...before, ...bands]) { const m = job.materials.find(x => x.id === id); if (m && !m.price && !usedBy(job, id).length) job = { ...job, ...withoutMaterial(job, id) }; }
+  for (const id of [...before, ...bands]) { const m = job.materials.find(x => x.id === id); if (m && (!m.price || isListPrice(c, m)) && !usedBy(job, id).length) job = { ...job, ...withoutMaterial(job, id) }; }
   const makers = [...new Set(lines.filter(l => l.product && !l.skipped && !/^(grout|sealant)/.test(l.role)).map(l => l.product!.maker))], boards = new Set(['USG', 'James Hardie', 'Johns Manville', 'Buildex', 'Backer-On', 'Saint-Gobain ADFORS', 'Custom Building Products'].filter(m => m !== 'Custom Building Products' || lines.every(l => l.product?.maker !== m || /-(board|screws|tape)$/.test(l.role)))), mixed = makers.filter(m => !boards.has(m) && m !== name);
   if (mixed.length) warnings.push(`${mixed.join(' and ')} ${mixed.length === 1 ? 'is' : 'are'} mixed into the ${name} system. A system warranty often asks for one maker’s parts throughout: ask ${name} before you count on it.`);
   return { job, lines, warnings, groups, drain: drawnDrain, trays };
