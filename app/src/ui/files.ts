@@ -1,0 +1,54 @@
+// Opening and saving job files. In Edge and Chrome the app writes straight back to the file the user picked. Other
+// browsers cannot do that, so there a save is a download.
+import { readJob, writeJob, type Job } from '../core/job.ts';
+
+/** The file a job came from, and exactly what it held when we last read or wrote it. */
+export type JobFile = { handle: FileSystemFileHandle; text: string };
+export type Opened = { job: Job; file: JobFile | null; saved: boolean };
+
+type Picker = (options: object) => Promise<FileSystemFileHandle[] | FileSystemFileHandle>;
+const picker = (name: 'showOpenFilePicker' | 'showSaveFilePicker') => (window as unknown as Record<string, Picker | undefined>)[name];
+const types = [{ description: 'Tile job', accept: { 'application/json': ['.json'] } }];
+
+/** Runs a file picker; null when the user closes it without choosing. */
+async function pick<T>(ask: () => Promise<T>): Promise<T | null> {
+  try { return await ask(); } catch (e) { if ((e as Error).name === 'AbortError') return null; throw e; }
+}
+
+export async function openJob(): Promise<Opened | null> {
+  const show = picker('showOpenFilePicker');
+  if (!show) {
+    const file = await new Promise<File | null>(done => {
+      const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json' });
+      input.onchange = () => done(input.files?.[0] ?? null);
+      input.oncancel = () => done(null);
+      input.click();
+    });
+    return file && { job: readJob(await file.text()), file: null, saved: true };
+  }
+  const picked = await pick(() => show({ types }));
+  if (!picked) return null;
+  const handle = (picked as FileSystemFileHandle[])[0], text = await (await handle.getFile()).text();
+  return { job: readJob(text), file: { handle, text }, saved: true };
+}
+
+/** Saves to the job's own file, or asks where the first time. Null when the user cancels; 'downloaded' without file access. */
+export async function saveJob(job: Job, file: JobFile | null): Promise<JobFile | 'downloaded' | null> {
+  const text = writeJob(job), show = picker('showSaveFilePicker'), suggestedName = `${job.id}.json`;
+  if (!show) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    Object.assign(document.createElement('a'), { href: url, download: suggestedName }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return 'downloaded';
+  }
+  const handle = file?.handle ?? await pick(() => show({ types, suggestedName })) as FileSystemFileHandle | null;
+  if (!handle) return null;
+  if (file && await (await handle.getFile()).text() !== file.text) {
+    throw new Error('The file was changed somewhere else since you opened it. Use Save as to keep both.');
+  }
+  // The browser writes to a temporary file and swaps it in on close, so a crash cannot leave half a job.
+  const out = await handle.createWritable();
+  await out.write(text);
+  await out.close();
+  return { handle, text };
+}

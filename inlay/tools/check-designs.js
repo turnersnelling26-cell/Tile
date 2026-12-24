@@ -1,13 +1,10 @@
 // Run every design in a candidates file through the shop rules and print a report.
 // Usage: node tools/check-designs.js designs/batch-001/candidates.json [minWidth] [maxPiece]
-const fs = require('fs'), path = require('path');
-global.ClipperLib = require(path.join(__dirname, '../engine/clipper-6.4.2.js'));
-const CL = ClipperLib, SC = 1000, KERF = .035, GI = .03125;
-eval(fs.readFileSync(path.join(__dirname, '../engine/materials.js'), 'utf8'));
-eval(fs.readFileSync(path.join(__dirname, '../engine/engine.js'), 'utf8'));
+const path = require('path');
+const { compose, readDesigns } = require('./load.js');
 const file = process.argv[2] || path.join(__dirname, '../designs/batch-001/candidates.json');
 const minW = +(process.argv[3] || .25), maxP = +(process.argv[4] || 12);
-for (const d of JSON.parse(fs.readFileSync(file, 'utf8'))) {
+for (const d of readDesigns(file)) {
   const t = Date.now();
   try {
     const r = compose(d, minW, maxP), f = r.fixes;

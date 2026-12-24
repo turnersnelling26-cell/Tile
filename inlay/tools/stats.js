@@ -1,4 +1,11 @@
-const fs=require('fs');global.ClipperLib=require('/home/claude/vendor/package/clipper.js');const CL=ClipperLib,SC=1000,KERF=.035,GI=.03125;
-eval(fs.readFileSync(__dirname+'/materials.js','utf8').replace('const MAT=','global.MAT='));eval(fs.readFileSync(__dirname+'/engine.js','utf8'));
-for(const f of process.argv.slice(2)){const D=JSON.parse(fs.readFileSync(f,'utf8'));let n=0,small=0,frag=0;for(const d of D){const r=compose(d,.25,12);for(const p of r.pieces){n++;const a=Math.abs(p.ps.reduce((s,q)=>s+CL.Clipper.Area(q),0))/1e6;if(a<.5)small++;if(p.fragile)frag++}}
-console.log(f,'designs',D.length,'pieces',n,'under 0.5 sq in',small,(100*small/n).toFixed(1)+'%','fragile',frag,(100*frag/n).toFixed(1)+'%')}
+// Counts pieces, small pieces and fragile pieces in whole batches.
+// Usage: node tools/stats.js designs/batch-005/candidates.json designs/batch-006/candidates.json
+const { compose, area, readDesigns } = require('./load.js');
+const files = process.argv.slice(2);
+if (!files.length) { console.error('Usage: node tools/stats.js candidates.json [more.json...]'); process.exit(2); }
+for (const file of files) {
+  const designs = readDesigns(file), pieces = designs.flatMap(d => compose(d, .25, 12).pieces);
+  const small = pieces.filter(p => area(p) < .5).length, fragile = pieces.filter(p => p.fragile).length;
+  const share = n => pieces.length ? (100 * n / pieces.length).toFixed(1) + '%' : '-';
+  console.log(file, 'designs', designs.length, 'pieces', pieces.length, 'under 0.5 sq in', small, share(small), 'fragile', fragile, share(fragile));
+}

@@ -1,10 +1,12 @@
 # Tile
 
-Tile and stonework design suite. README.md has the folder map; `docs/ARCHITECTURE.md` has the design once written.
+Tile and stonework design suite. README.md has the folder map; `docs/ARCHITECTURE.md` has the design.
 
 - Run `python check.py` before finishing. It is the only check Autopilot runs, so add new test suites to it.
+- `check.py` picks up new `app/tests/*.test.ts` and `fabrication/tests/test_*.py` by itself. Each file runs alone and at the same time as the others, so split a slow one.
+- `app/` stores millimetres with y up; `app/src/core/` has no browser code. Do not join (union) many shapes that share edges: Clipper hangs.
 - `fabrication/` output is deterministic and compared byte for byte in tests. Keep LF line endings.
-- `inlay/engine/*.js` are plain browser scripts sharing one scope, not modules. `inlay/tests/engine.test.js` shows how to load them.
+- `inlay/engine/*.js` are plain browser scripts sharing one scope, not modules. `inlay/tools/load.js` loads them in Node.
 - `inlay/` uses inches with y down; `fabrication/` uses millimetres with y up. Convert at the boundary, explicitly.
 - `inlay/designs/*/ratings.json` and `FINDINGS.md` are the owner's judgments. Read them before generating designs; never edit them.
 - Reorganizing or removing old code is allowed when the suite replaces it.

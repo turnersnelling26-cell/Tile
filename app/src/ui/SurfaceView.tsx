@@ -1,0 +1,125 @@
+import { useLayoutEffect, useRef, useState, type PointerEvent as Press } from 'react';
+import type { Job, Surface } from '../core/job.ts';
+import { bounds, signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import type { Piece, SurfaceLayout } from '../core/layout.ts';
+import { formatLength, inches, tidy } from '../core/units.ts';
+
+type View = { x: number; y: number; scale: number }; // the surface point at the middle of the drawing, and pixels per mm
+type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'corner'; index: number } | { kind: 'opening'; id: string; from: Point };
+
+const path = (rings: Ring[]) => rings.map(r => 'M' + r.map(p => `${+p[0].toFixed(3)} ${+(-p[1]).toFixed(3)}`).join('L') + 'Z').join('');
+const shapes = (polys: Poly[]) => path(polys.flatMap(p => [p.outer, ...p.holes]));
+
+/** The drawing of one surface. Surface y runs up; the drawing flips it. With no surface it lets the user draw an outline. */
+export function SurfaceView({ surface, layout, narrow, job, onOutline, onOpening, onDrawn }: {
+  surface: Surface | null; layout: SurfaceLayout | null; narrow: Piece[]; job: Job;
+  onOutline: (r: Ring) => void; onOpening: (id: string, r: Ring) => void; onDrawn: (r: Ring) => void;
+}) {
+  const svg = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState<[number, number]>([0, 0]), [view, setView] = useState<View | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null), [ghost, setGhost] = useState<Ring | null>(null);
+  const [drawn, setDrawn] = useState<Ring>([]), [cursor, setCursor] = useState<Point>([0, 0]);
+  const snap = job.units === 'in' ? inches(1 / 4) : 5, drawSnap = job.units === 'in' ? inches(1) : 10;
+
+  const fit = (w: number, h: number) => {
+    const b = surface ? bounds([surface.outline]) : { x0: 0, y0: 0, x1: 3000, y1: 2400 };
+    setView({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, scale: Math.min(Math.max(w - 130, 50) / (b.x1 - b.x0 || 1), Math.max(h - 110, 50) / (b.y1 - b.y0 || 1)) });
+  };
+  useLayoutEffect(() => {
+    const seen = new ResizeObserver(([e]) => { const { width: w, height: h } = e.contentRect; setSize([w, h]); if (w && h) fit(w, h); });
+    seen.observe(svg.current!);
+    return () => seen.disconnect();
+  }, []);
+  useLayoutEffect(() => { // React's own wheel listener cannot stop the page from scrolling
+    const el = svg.current!, wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setView(v => {
+        if (!v) return v;
+        const r = el.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = r.height / 2 - (e.clientY - r.top);
+        const scale = Math.min(50, Math.max(0.005, v.scale * Math.exp(-e.deltaY * 0.0015)));
+        return { scale, x: v.x + dx / v.scale - dx / scale, y: v.y + dy / v.scale - dy / scale };
+      });
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, []);
+
+  const v = view ?? { x: 0, y: 0, scale: 1 }, px = 1 / v.scale;
+  const at = (e: { clientX: number; clientY: number }): Point => {
+    const r = svg.current!.getBoundingClientRect();
+    return [v.x + (e.clientX - r.left - r.width / 2) / v.scale, v.y - (e.clientY - r.top - r.height / 2) / v.scale];
+  };
+  const snapped = (p: Point, step: number): Point => [tidy(Math.round(p[0] / step) * step), tidy(Math.round(p[1] / step) * step)];
+
+  const start = (e: Press, d: Drag) => { e.stopPropagation(); if (e.button) return; svg.current!.setPointerCapture(e.pointerId); setDrag(d); };
+  const move = (e: Press) => {
+    if (!surface) setCursor(snapped(at(e), drawSnap));
+    if (!drag) return;
+    if (drag.kind === 'pan') setView({ ...drag.view, x: drag.view.x - (e.clientX - drag.from[0]) / drag.view.scale, y: drag.view.y + (e.clientY - drag.from[1]) / drag.view.scale });
+    else if (drag.kind === 'corner') setGhost(surface!.outline.map((p, i) => i === drag.index ? snapped(at(e), snap) : p));
+    else {
+      const o = surface!.openings.find(x => x.id === drag.id)!, b = bounds([o.outline]), p = at(e);
+      const [x, y] = snapped([b.x0 + p[0] - drag.from[0], b.y0 + p[1] - drag.from[1]], snap);
+      setGhost(o.outline.map(q => [tidy(q[0] - b.x0 + x), tidy(q[1] - b.y0 + y)]));
+    }
+  };
+  const end = () => {
+    // One change per drag, so one undo step.
+    if (ghost && drag?.kind === 'corner') onOutline(ghost);
+    if (ghost && drag?.kind === 'opening') onOpening(drag.id, ghost);
+    setDrag(null); setGhost(null);
+  };
+  const press = (e: Press) => {
+    if (surface) return start(e, { kind: 'pan', from: [e.clientX, e.clientY], view: v });
+    if (e.button) return;
+    const p = snapped(at(e), drawSnap), first = drawn[0];
+    if (drawn.length >= 3 && Math.hypot(p[0] - first[0], p[1] - first[1]) * v.scale < 14) {
+      onDrawn(signedArea(drawn) < 0 ? [...drawn].reverse() : drawn);
+    } else if (!drawn.some(q => q[0] === p[0] && q[1] === p[1])) setDrawn([...drawn, p]);
+  };
+  const addCorner = (e: { clientX: number; clientY: number }, i: number) => {
+    const o = surface!.outline, p = o[i], q = o[(i + 1) % o.length], c = at(e), len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    // The new corner lands exactly on the edge, a whole snap step from its start.
+    const along = Math.round(((c[0] - p[0]) * (q[0] - p[0]) + (c[1] - p[1]) * (q[1] - p[1])) / len / snap) * snap;
+    if (along > 0 && along < len) onOutline([...o.slice(0, i + 1), [tidy(p[0] + (q[0] - p[0]) * along / len), tidy(p[1] + (q[1] - p[1]) * along / len)], ...o.slice(i + 1)]);
+  };
+
+  const outline = surface ? drag?.kind === 'corner' && ghost ? ghost : surface.outline : [];
+  const labels = (r: Ring, closed: boolean) => r.slice(0, closed ? undefined : -1).map((p, i) => {
+    const q = r[(i + 1) % r.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (len * v.scale < 34) return null;
+    const side = closed && signedArea(r) < 0 ? -1 : 1, gap = 15 * px * side, nx = (q[1] - p[1]) / len, ny = -(q[0] - p[0]) / len;
+    const x = (p[0] + q[0]) / 2 + nx * gap, y = -((p[1] + q[1]) / 2 + ny * gap);
+    let turn = Math.atan2(-(q[1] - p[1]), q[0] - p[0]) * 180 / Math.PI;
+    if (turn > 90 || turn <= -90) turn += 180;
+    return <text key={i} className="dimension" x={x} y={y} fontSize={12 * px} transform={`rotate(${turn} ${x} ${y})`}>{formatLength(len, job.units)}</text>;
+  });
+
+  return <svg ref={svg} className="drawing" role="img" aria-label={surface ? `Drawing of ${surface.name}` : 'Draw an outline'}
+    viewBox={`${v.x - size[0] * px / 2} ${-v.y - size[1] * px / 2} ${size[0] * px || 1} ${size[1] * px || 1}`}
+    onPointerDown={press} onPointerMove={move} onPointerUp={end} onPointerCancel={() => { setDrag(null); setGhost(null); }}>
+    {surface ? <>
+      <path className="substrate" d={path([outline])} />
+      {layout && layout.layers.map(l => {
+        const grout = job.materials.find(m => m.id === l.layer.grout)!;
+        return <g key={l.layer.id} data-layer={l.layer.id}>
+          {/* Grout first, then every tile as one path: thousands of separate shapes would be slow. */}
+          <path fill={grout.color} d={shapes(l.room)} />
+          <path className="tiles" fill={l.material.color} fillRule="evenodd" d={shapes(l.pieces.map(p => p.shape))} />
+        </g>;
+      })}
+      <path className="narrow" strokeWidth={1.5 * px} d={shapes(narrow.map(p => p.shape))} />
+      {surface.openings.map(o => <path key={o.id} className="opening" strokeWidth={1.5 * px}
+        d={path([drag?.kind === 'opening' && drag.id === o.id && ghost ? ghost : o.outline])} onPointerDown={e => start(e, { kind: 'opening', id: o.id, from: at(e) })}><title>{o.name}</title></path>)}
+      <path className="outline" strokeWidth={2 * px} d={path([outline])} />
+      {outline.map((p, i) => { const q = outline[(i + 1) % outline.length]; return <line key={i} className="edge" x1={p[0]} y1={-p[1]} x2={q[0]} y2={-q[1]} strokeWidth={10 * px} onDoubleClick={e => addCorner(e, i)} />; })}
+      {labels(outline, true)}
+      {outline.map((p, i) => <circle key={i} className="corner" cx={p[0]} cy={-p[1]} r={5.5 * px} strokeWidth={2 * px} onPointerDown={e => start(e, { kind: 'corner', index: i })} />)}
+    </> : <>
+      {drawn.length > 0 && <polyline className="outline" strokeWidth={2 * px} points={[...drawn, cursor].map(p => `${p[0]},${-p[1]}`).join(' ')} />}
+      {labels([...drawn, cursor], false)}
+      {[...drawn, cursor].map((p, i) => <circle key={i} className="corner" cx={p[0]} cy={-p[1]} r={5.5 * px} strokeWidth={2 * px} />)}
+      <text className="dimension" x={v.x} y={-v.y - size[1] * px / 2 + 28 * px} fontSize={14 * px}>Click each corner. Click the first one again to finish.</text>
+    </>}
+  </svg>;
+}

@@ -1,0 +1,41 @@
+import type { Job, Surface } from './job.ts';
+import { area, crossesItself, poly, signedArea, subtract, union, type Point, type Poly } from './geometry.ts';
+
+/** The area to be tiled: the outline without its openings. */
+export const tileable = (s: Surface): Poly[] =>
+  subtract(union([poly(s.outline)]), union(s.openings.map(o => poly(o.outline))));
+
+export type Vec3 = [number, number, number];
+/** Turns a point on the surface (mm, y up the surface) into room coordinates (mm, z up). `out` moves it off the face. */
+export function toRoom(s: Surface, [u, v]: Point, out = 0): Vec3 {
+  const { x, y, z, turnDeg, tiltDeg } = s.place, rad = Math.PI / 180;
+  const c = Math.cos(turnDeg * rad), n = Math.sin(turnDeg * rad), ct = Math.cos(tiltDeg * rad), st = Math.sin(tiltDeg * rad);
+  // Across the surface: (c, n, 0). Up the surface: (-n ct, c ct, st). Out of its face: the cross product of the two.
+  return [x + u * c - v * n * ct + out * n * st, y + u * n + v * c * ct - out * c * st, z + v * st + out * ct];
+}
+
+/** Things that stop a surface from being laid out properly, in words for the user. */
+export function surfaceProblems(s: Surface): string[] {
+  const problems: string[] = [];
+  if (crossesItself(s.outline)) problems.push('The outline crosses itself.');
+  const whole = [poly(s.outline)];
+  for (const o of s.openings) {
+    if (crossesItself(o.outline)) { problems.push(`${o.name}: the outline crosses itself.`); continue; }
+    const outside = area(subtract([poly(o.outline)], whole));
+    if (outside >= area([poly(o.outline)]) - 1) problems.push(`${o.name} is not on the surface.`);
+    else if (outside > 1) problems.push(`${o.name} runs past the edge of the surface.`);
+  }
+  const total = s.openings.reduce((sum, o) => sum + area([poly(o.outline)]), 0);
+  if (total - area(union(s.openings.map(o => poly(o.outline)))) > 1) problems.push('Two openings overlap.');
+  if (Math.abs(signedArea(s.outline)) < 1) problems.push('The surface has no area.');
+  return problems;
+}
+
+/** How far a four-sided surface is out of square: the difference between its diagonals (mm). Null for other shapes. */
+export function outOfSquare(s: Surface): number | null {
+  if (s.outline.length !== 4) return null;
+  const [a, b, c, d] = s.outline;
+  return Math.abs(Math.hypot(a[0] - c[0], a[1] - c[1]) - Math.hypot(b[0] - d[0], b[1] - d[1]));
+}
+
+export const findSurface = (job: Job, id: string): Surface => job.surfaces.find(s => s.id === id)!;

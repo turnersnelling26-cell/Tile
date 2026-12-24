@@ -1,0 +1,94 @@
+// Polygon work in millimetres, on top of Clipper (the same library the inlay engine uses).
+import ClipperLib from 'clipper-lib';
+
+export type Point = [number, number];
+export type Ring = Point[];
+export type Poly = { outer: Ring; holes: Ring[] };
+type Path = { X: number; Y: number }[];
+
+const SCALE = 1000; // Clipper works in whole numbers: 1 micron steps. Finer would make it slow on surfaces over 5 m.
+const C = ClipperLib as any; // the package has no types
+
+const toPath = (r: Ring): Path => {
+  const p = r.map(([x, y]) => ({ X: Math.round(x * SCALE), Y: Math.round(y * SCALE) }));
+  return C.Clipper.Orientation(p) ? p : p.reverse();
+};
+const toRing = (p: Path): Ring => p.map(q => [q.X / SCALE, q.Y / SCALE]);
+const toPaths = (polys: Poly[]): Path[] => polys.flatMap(p => [toPath(p.outer), ...p.holes.map(h => toPath(h).reverse())]);
+
+function run(type: number, subject: Path[], clip: Path[]): Poly[] {
+  const c = new C.Clipper(), tree = new C.PolyTree(), fill = C.PolyFillType.pftNonZero;
+  c.AddPaths(subject, C.PolyType.ptSubject, true);
+  if (clip.length) c.AddPaths(clip, C.PolyType.ptClip, true);
+  c.Execute(type, tree, fill, fill);
+  return C.JS.PolyTreeToExPolygons(tree).map((e: { outer: Path; holes: Path[] }) => ({ outer: toRing(e.outer), holes: e.holes.map(toRing) }));
+}
+
+export const poly = (outer: Ring): Poly => ({ outer, holes: [] });
+export const rect = (x: number, y: number, w: number, h: number): Ring => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+export const intersect = (a: Poly[], b: Poly[]): Poly[] => a.length && b.length ? run(C.ClipType.ctIntersection, toPaths(a), toPaths(b)) : [];
+export const subtract = (a: Poly[], b: Poly[]): Poly[] => !b.length || !a.length ? a : run(C.ClipType.ctDifference, toPaths(a), toPaths(b));
+export const union = (a: Poly[]): Poly[] => a.length ? run(C.ClipType.ctUnion, toPaths(a), []) : [];
+
+/** Grows (or, with a negative distance, shrinks) an area, keeping square corners square. */
+export function offset(a: Poly[], distance: number): Poly[] {
+  if (!distance || !a.length) return a;
+  const co = new C.ClipperOffset(4, 2.5), tree = new C.PolyTree();
+  co.AddPaths(toPaths(a), C.JoinType.jtMiter, C.EndType.etClosedPolygon);
+  co.Execute(tree, distance * SCALE);
+  return C.JS.PolyTreeToExPolygons(tree).map((e: { outer: Path; holes: Path[] }) => ({ outer: toRing(e.outer), holes: e.holes.map(toRing) }));
+}
+
+/** Positive when the ring runs anticlockwise (y up). */
+export function signedArea(r: Ring): number {
+  let s = 0;
+  for (let i = 0; i < r.length; i++) { const [a, b] = r[i], [c, d] = r[(i + 1) % r.length]; s += a * d - b * c; }
+  return s / 2;
+}
+export const ringArea = (r: Ring): number => Math.abs(signedArea(r));
+export const area = (polys: Poly[]): number =>
+  polys.reduce((s, p) => s + ringArea(p.outer) - p.holes.reduce((h, r) => h + ringArea(r), 0), 0);
+
+export type Box = { x0: number; y0: number; x1: number; y1: number };
+export function bounds(rings: Ring[]): Box {
+  const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const r of rings) for (const [x, y] of r) {
+    if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x;
+    if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y;
+  }
+  return b;
+}
+
+export function rotate([x, y]: Point, deg: number, about: Point = [0, 0]): Point {
+  // Exact for quarter turns, so a layout turned by 90 degrees has no rounding noise.
+  const quarter = ((deg / 90) % 4 + 4) % 4;
+  const [c, s] = Number.isInteger(quarter) ? [[1, 0], [0, 1], [-1, 0], [0, -1]][quarter] : [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)];
+  const dx = x - about[0], dy = y - about[1];
+  return [about[0] + dx * c - dy * s, about[1] + dx * s + dy * c];
+}
+
+const cross = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+const onSegment = (a: Point, b: Point, p: Point) =>
+  Math.min(a[0], b[0]) <= p[0] && p[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= p[1] && p[1] <= Math.max(a[1], b[1]);
+function touches(a: Point, b: Point, c: Point, d: Point): boolean {
+  const d1 = Math.sign(cross(c, d, a)), d2 = Math.sign(cross(c, d, b)), d3 = Math.sign(cross(a, b, c)), d4 = Math.sign(cross(a, b, d));
+  if (d1 !== d2 && d3 !== d4) return true;
+  return (d1 === 0 && onSegment(c, d, a)) || (d2 === 0 && onSegment(c, d, b)) || (d3 === 0 && onSegment(a, b, c)) || (d4 === 0 && onSegment(a, b, d));
+}
+
+/** True when the outline crosses or touches itself, so its inside is not one clear area. */
+export function crossesItself(r: Ring): boolean {
+  const n = r.length;
+  for (let i = 0; i < n; i++) {
+    const a = r[i], b = r[(i + 1) % n];
+    if (a[0] === b[0] && a[1] === b[1]) return true;
+    // The next edge shares a corner: it is only wrong when it folds straight back.
+    const c = r[(i + 2) % n];
+    if (cross(a, b, c) === 0 && (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) < 0) return true;
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      if (touches(a, b, r[j], r[(j + 1) % n])) return true;
+    }
+  }
+  return false;
+}

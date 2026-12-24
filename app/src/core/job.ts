@@ -1,0 +1,127 @@
+// The job file: everything a person decided, and nothing that can be worked out from it. Tile pieces, takeoffs and
+// drawings are computed from the job, so they can never disagree with it. See docs/ARCHITECTURE.md.
+import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
+
+export const SCHEMA_VERSION = 1;
+export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
+const color = str(/^#[0-9a-f]{6}$/);
+const point = pair(num(-1e6, 1e6));
+const ring = list(point, 3);
+const positive = num(0.1, 1e6);
+
+/** A hole in the tile work: nothing is laid inside it. */
+const opening = obj({
+  id, name: str(),
+  type: oneOf('outlet', 'window', 'door', 'niche', 'fixture', 'drain', 'obstacle'),
+  outline: ring,
+});
+
+/** A flat area to be tiled. The outline is measured on the surface itself, y up, so out-of-square is just its real corners. */
+const surface = obj({
+  id, name: str(),
+  type: oneOf('floor', 'wall', 'countertop', 'panel', 'other'),
+  outline: ring,
+  openings: list(opening),
+  /** Where the surface's (0, 0) sits in the room (x, y on the floor, z up), which way it runs, and its tilt: 0 flat, 90 plumb. */
+  place: obj({ x: num(-1e6, 1e6), y: num(-1e6, 1e6), z: num(-1e6, 1e6), turnDeg: num(-360, 360), tiltDeg: num(-180, 180) }),
+});
+
+const answer = oneOf('yes', 'no', 'unknown');
+const material = obj({
+  id, name: str(),
+  type: oneOf('tile', 'stone', 'glass', 'grout'),
+  shape: oneOf('rectangle', 'hexagon', 'none'),
+  /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats. */
+  size: pair(num(0, 1e5)), thickness: num(0, 1000),
+  color, finish: oneOf('gloss', 'satin', 'matte', 'textured'),
+  wetAreas: answer, floors: answer, exterior: answer,
+  /** False until a person has checked these values against the real product. */
+  verified: bool, source: str(),
+});
+
+const pattern = variant({
+  grid: obj({ type: oneOf('grid') }),
+  /** Each row moves by this fraction of a tile, for example 0.5 or 0.333. */
+  'running-bond': obj({ type: oneOf('running-bond'), offset: num(0, 1) }),
+  herringbone: obj({ type: oneOf('herringbone') }),
+  basketweave: obj({ type: oneOf('basketweave') }),
+  hexagon: obj({ type: oneOf('hexagon') }),
+});
+
+/** Work laid on a surface. Later layers sit on top: earlier ones are cut around them. */
+const layer = variant({
+  field: obj({
+    type: oneOf('field'), id, name: str(), surface: id,
+    /** The part of the surface it covers; null is all of it. */
+    region: nullable(ring),
+    material: id, grout: id, pattern,
+    joint: num(0, 100),
+    /** Gap left at the edge of the area and around openings, for the movement joint or trim. */
+    edgeJoint: num(0, 100),
+    origin: point, rotationDeg: num(-360, 360),
+  }),
+});
+
+const jobShape = obj({
+  kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
+  id: str(JOB_ID), name: str(), client: str(), notes: str(),
+  units: oneOf('in', 'mm'),
+  /** The user's own limits. `minPiece`: cut pieces narrower than this (mm) are flagged. `wastePercent`: extra tile to buy. */
+  rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200) }),
+  surfaces: list(surface), materials: list(material), layers: list(layer),
+});
+
+export type Job = Infer<typeof jobShape>;
+export type Surface = Infer<typeof surface>;
+export type Opening = Infer<typeof opening>;
+export type Material = Infer<typeof material>;
+export type Pattern = Infer<typeof pattern>;
+export type Layer = Infer<typeof layer>;
+
+function unique(items: { id: string }[], what: string) {
+  const seen = new Set<string>();
+  for (const { id } of items) {
+    if (seen.has(id)) throw new FormatError(`${what}: "${id}" is used twice`);
+    seen.add(id);
+  }
+  return seen;
+}
+
+/** Checks a job read from disk or about to be written. Throws a FormatError that names the field. */
+export function checkJob(data: unknown): Job {
+  const version = (data as { schemaVersion?: unknown } | null)?.schemaVersion;
+  if (typeof version === 'number' && version > SCHEMA_VERSION) throw new FormatError('This job was saved by a newer version of the app.');
+  const job = jobShape(data, '');
+  const surfaces = unique(job.surfaces, 'surfaces');
+  const materials = unique(job.materials, 'materials');
+  unique(job.layers, 'layers');
+  for (const s of job.surfaces) unique(s.openings, `openings of ${s.id}`);
+  for (const l of job.layers) {
+    if (!surfaces.has(l.surface)) throw new FormatError(`layers.${l.id}: there is no surface "${l.surface}"`);
+    for (const m of [l.material, l.grout]) if (!materials.has(m)) throw new FormatError(`layers.${l.id}: there is no material "${m}"`);
+    const tile = job.materials.find(m => m.id === l.material)!, grout = job.materials.find(m => m.id === l.grout)!;
+    if (tile.type === 'grout') throw new FormatError(`layers.${l.id}: "${tile.name}" is a grout, not a tile`);
+    if (grout.type !== 'grout') throw new FormatError(`layers.${l.id}: "${grout.name}" is not a grout`);
+    if ((l.pattern.type === 'hexagon') !== (tile.shape === 'hexagon')) throw new FormatError(`layers.${l.id}: "${tile.name}" does not fit the ${l.pattern.type} pattern`);
+  }
+  for (const m of job.materials) if (m.shape !== 'none') m.size.forEach((n, i) => positive(n, `materials.${m.id}.size[${i}]`));
+  return job;
+}
+
+/** The exact text written to disk. Field order comes from the shape above, so equal jobs give equal files. */
+export const writeJob = (job: Job): string => JSON.stringify(checkJob(job), null, 2) + '\n';
+export const readJob = (text: string): Job => {
+  let data: unknown;
+  try { data = JSON.parse(text); } catch { throw new FormatError('This file is not a job: it is not valid JSON.'); }
+  return checkJob(data);
+};
+
+/** "Smith Kitchen" becomes smith-kitchen, with a number added when that is taken. */
+export function newId(name: string, taken: Iterable<string>): string {
+  const used = new Set(taken);
+  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'item';
+  let result = base;
+  for (let n = 2; used.has(result); n++) result = `${base}-${n}`;
+  return result;
+}

@@ -7,18 +7,27 @@ floors and murals.
 |---|---|
 | `fabrication/` | Python. Turns an opus sectile drawing into ceramic tooling: checks, printed cutters, CNC files, assembly maps, bill of materials. Was `OpusSectile`; its Git history is kept here. |
 | `inlay/` | JavaScript. Designs waterjet stone inlay in cuttable parts, with shop rules, four browser tools, and rated design batches. Was `TileAI`. |
-| `docs/` | Decisions for the suite as a whole. |
-| `app/` | The suite itself. Not started yet. |
+| `docs/` | Decisions for the suite as a whole. Start with `ARCHITECTURE.md`. |
+| `app/` | The suite itself. So far: job files, surfaces with openings, field tile layout, narrow-cut checks, and tile and grout quantities. |
 
 ## Setup
 
-Needs Python 3.11+ and Node.js.
+Needs Python 3.11+, Node.js 24+, and Edge or Chrome.
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e "fabrication[dev]"
+npm install --prefix app
 python check.py
 ```
+
+## Running the app
+
+```powershell
+npm start --prefix app
+```
+
+This opens the app at http://127.0.0.1:8317. Press Ctrl+C in the terminal to stop it. Job files are saved wherever you choose.
 
 `check.py` runs every test. Work is done by Autopilot on the `autopilot/work` branch; its goal and task list are in
 `.autopilot/`, which is not in Git.
