@@ -7,8 +7,8 @@ import { labelPoint, type LayerMap, type StonePlan } from './nest.ts';
 /** Space between two sheets in one file (mm). */
 const BETWEEN = 60;
 const RULER = 100;
-type Text = { layer: 'LABEL' | 'NOTE'; at: Point; height: number; text: string; middle: boolean };
-type Line = { layer: 'SHEET' | 'CUT' | 'NOTE'; ring: Ring; closed: boolean };
+export type Text = { layer: 'LABEL' | 'NOTE'; at: Point; height: number; text: string; middle: boolean };
+export type Line = { layer: 'SHEET' | 'CUT' | 'NOTE'; ring: Ring; closed: boolean };
 type Page = { lines: Line[]; texts: Text[] };
 
 export const UNPROVEN = 'UNPROVEN until a test piece has been cut and measured.';
@@ -16,11 +16,11 @@ export const fixed = (v: number): string => { const s = v.toFixed(3).replace(/\.
 const plain = (s: string) => s.normalize('NFKD').replace(/[×]/g, 'x').replace(/[^\x20-\x7e]/g, '').trim();
 
 /** As large as fits in the piece, up to 6 mm. */
-function label(text: string, shape: Poly): Text {
+export function label(text: string, shape: Poly): Text {
   const { at, room } = labelPoint(shape);
   return { layer: 'LABEL', at, text, middle: true, height: Math.max(1, Math.min(6, room, 2 * room / (0.7 * text.length))) };
 }
-const outlines = (layer: Line['layer'], shape: Poly): Line[] => [shape.outer, ...shape.holes].map(ring => ({ layer, ring, closed: true }));
+export const outlines = (layer: Line['layer'], shape: Poly): Line[] => [shape.outer, ...shape.holes].map(ring => ({ layer, ring, closed: true }));
 
 /** All the sheets of one stone, side by side, with what the shop has to know written underneath. */
 function stonePage(job: Job, { material: m, sheet: [w, h], sheets }: StonePlan): Page {
@@ -72,7 +72,7 @@ function dxf({ lines, texts }: Page): string {
 
 export const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const path = (r: Ring, closed = true) => 'M' + r.map(([x, y]) => `${fixed(x)} ${fixed(-y)}`).join('L') + (closed ? 'Z' : '');
-const words = ({ at: [x, y], height, text, middle }: Text) => `<text x="${fixed(x)}" y="${fixed(-y)}" font-size="${fixed(height * 1.4)}"${middle ? ' text-anchor="middle" dominant-baseline="central"' : ''}>${escape(text)}</text>`;
+export const words = ({ at: [x, y], height, text, middle }: Text) => `<text x="${fixed(x)}" y="${fixed(-y)}" font-size="${fixed(height * 1.4)}"${middle ? ' text-anchor="middle" dominant-baseline="central"' : ''}>${escape(text)}</text>`;
 /** Its width and height are in millimetres, so it prints and imports at full size. */
 function svg(body: string, points: Ring, textWidth: number): string {
   const b = bounds([points]), pad = 10, w = Math.max(b.x1 - b.x0, textWidth) + 2 * pad, h = b.y1 - b.y0 + 2 * pad;

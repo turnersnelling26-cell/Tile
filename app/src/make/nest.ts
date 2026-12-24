@@ -2,14 +2,14 @@
 import { area, offset, sides, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { hasSpur } from '../core/inlay.ts';
 import { inlayOf, type Job, type Layer, type Material } from '../core/job.ts';
-import { layoutSurface, type Piece } from '../core/layout.ts';
+import { contains, layoutSurface, type Piece } from '../core/layout.ts';
 import { crossed } from '../core/surface.ts';
 
 /** A piece with the number that is on its cut file and on the map of its layer. */
 export type Numbered = { label: string; piece: Piece; /** The narrowest part its layer allows (mm). */ limit: number };
 /** Whether a piece has a part narrower than the shop's limit, such as a spur.
  *  The layout has already looked at every inlay piece. */
-export const isWeak = ({ piece, limit }: Numbered): boolean => piece.weak ?? hasSpur(piece.shape, limit);
+export const isWeak = ({ piece, limit }: Numbered): boolean => piece.thin || (piece.weak ?? hasSpur(piece.shape, limit));
 /** `shape` is where it lies on the sheet, in mm from the lower left corner. Pieces are turned, never flipped, so all are face up. */
 export type Placed = Numbered & { shape: Poly };
 export type StonePlan = {
@@ -99,6 +99,8 @@ export function labelPoint(shape: Poly): { at: Point; room: number } {
     const mid = (low + high) / 2, left = offset([shape], -mid);
     if (left.length) { low = mid; best = left.reduce((a, b) => area([b]) > area([a]) ? b : a); } else high = mid;
   }
-  const n = best.outer.length;
-  return { at: [best.outer.reduce((s, p) => s + p[0], 0) / n, best.outer.reduce((s, p) => s + p[1], 0) / n], room: low };
+  const n = best.outer.length, middle: Point = [best.outer.reduce((s, p) => s + p[0], 0) / n, best.outer.reduce((s, p) => s + p[1], 0) / n];
+  // What is left of a curved strip is a thin curve, and its middle can lie beside the piece. Every point of it has the same room.
+  const far = (p: Point) => Math.hypot(p[0] - middle[0], p[1] - middle[1]);
+  return { at: contains([best.outer, ...best.holes], middle) ? middle : best.outer.reduce((a, b) => far(b) < far(a) ? b : a), room: low };
 }

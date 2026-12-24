@@ -1,6 +1,6 @@
-// Where a border runs: its band, its sides and its corners. Works for any outline, square or not.
-import type { BorderLayer } from './job.ts';
-import { crossesItself, signedArea, type Point, type Poly, type Ring } from './geometry.ts';
+// Where a border runs: its band, its sides and its corners. Works for any outline, square or not. A straight strip is a border with one side.
+import type { BorderLayer, FieldLayer, Material } from './job.ts';
+import { bounds, crossesItself, intersect, poly, rect, signedArea, type Point, type Poly, type Ring } from './geometry.ts';
 import { designSize } from './inlayDesign.ts';
 import { MM_PER_IN } from './units.ts';
 
@@ -33,8 +33,43 @@ function turnAt(r: Ring, i: number): number {
   return Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) * 180 / Math.PI;
 }
 
-/** `outline` is the line the border follows: the edge of the surface, or an outline of its own. */
-export function planBorder(layer: BorderLayer, outline: Ring): BorderPlan {
+/** Whole repeats of a drawing over a length, and how much longer each is than drawn. */
+function repeating(layer: BorderLayer, length: number): Pick<Side, 'repeats' | 'stretch'> {
+  const fill = inlayFill(layer);
+  if (!fill) return { repeats: 0, stretch: 1 };
+  const drawn = designSize(fill.design.repeat)[0] * MM_PER_IN * borderScale(layer), repeats = Math.max(1, Math.round(length / drawn));
+  return { repeats, stretch: length / repeats / drawn };
+}
+
+/** A straight strip is one side without corners. From edge to edge, it runs from the first to the last point of `reach` it meets. */
+function planStrip(layer: BorderLayer, { upright, at, span }: NonNullable<BorderLayer['strip']>, reach: Poly[]): BorderPlan {
+  const w = layer.width, box = (from: number, to: number): Ring => upright ? rect(at, from, w, to - from) : rect(from, at, to - from, w);
+  if (!span) {
+    const all = reach.length ? bounds(reach.map(p => p.outer)) : null, met = all ? intersect(reach, [poly(upright ? box(all.y0 - 1, all.y1 + 1) : box(all.x0 - 1, all.x1 + 1))]) : [];
+    if (!met.length) throw new Error(`${layer.name}: the strip lies outside the surface.`);
+    const b = bounds(met.map(p => p.outer));
+    span = upright ? [b.y0, b.y1] : [b.x0, b.x1];
+  }
+  const [from, to] = span, length = to - from, area = box(from, to);
+  if (length < 1) throw new Error(`${layer.name}: the strip is too short.`);
+  // The band lies to the left of the way a side runs, so an upright one goes up along its right edge.
+  const side: Side = { from: upright ? [at + w, from] : [from, at], deg: upright ? 90 : 0, start: 0, end: length, area, diagonal: false, ...repeating(layer, length) };
+  return { band: poly(area), sides: [side], blocks: [], skewed: 0 };
+}
+
+/** Where a strip has to be for its lower or left edge to continue the joints of a field: the nearest place to where it is, or null if no row
+ *  or column of that field runs its way. */
+export function onRow(l: BorderLayer, field: FieldLayer, tile: Material): number | null {
+  const { strip } = l, straight = field.pattern.type === 'grid' || (field.pattern.type === 'running-bond' && !strip?.upright);
+  if (!strip || !straight || field.rotationDeg !== 0) return null;
+  const i = strip.upright ? 0 : 1, step = tile.size[i] + field.joint, first = field.origin[i] - (inlayFill(l) ? l.joint / 2 : 0); // inlay keeps half a joint at its rim
+  return first + Math.round((strip.at - first) / step) * step;
+}
+
+/** `outline` is the line the border follows: the edge of the surface, or an outline of its own. A strip needs `reach` too, the area it may
+ *  cover; without it, that is all of the outline. */
+export function planBorder(layer: BorderLayer, outline: Ring, reach: Poly[] = [poly(outline)]): BorderPlan {
+  if (layer.strip) return planStrip(layer, layer.strip, reach);
   const ring = tidyRing(outline), n = ring.length, w = layer.width, rad = Math.PI / 180, wide = new Error(`${layer.name}: the band is too wide, or too far in, for the shape it follows.`);
   if (n < 3) throw new Error(`${layer.name}: the outline it follows has no area.`);
   const turns = ring.map((_, i) => turnAt(ring, i)), slope = turns.map(t => Math.tan(t / 2 * rad));
@@ -63,9 +98,8 @@ export function planBorder(layer: BorderLayer, outline: Ring): BorderPlan {
       const from = turns[e] > 0 ? len - w : len;
       blocks.push({ at: at(from, 0), deg: Math.atan2(y, x) / rad, inward: turns[e] < 0, area: [at(from, 0), at(from + w, 0), at(from + w, w), at(from, w)] });
     }
-    const drawn = fill ? designSize(fill.design.repeat)[0] * MM_PER_IN * borderScale(layer) : 0, repeats = fill ? Math.max(1, Math.round((end - start) / drawn)) : 0;
     return {
-      from: p, deg: Math.atan2(y, x) / rad, start, end, diagonal: !square[i] || !square[e], repeats, stretch: fill ? (end - start) / repeats / drawn : 1,
+      from: p, deg: Math.atan2(y, x) / rad, start, end, diagonal: !square[i] || !square[e], ...repeating(layer, end - start),
       area: [at(a0 + j0, 0), at(len - a1 - j1, 0), at(len - b1 - j1, w), at(b0 + j0, w)],
     };
   });

@@ -6,7 +6,7 @@ import { area, bounds, intersect, poly, rect, signedArea, smallestRect, type Rin
 import { narrowPieces, inlayProblems } from '../src/core/checks.ts';
 import { writeJob, type Job } from '../src/core/job.ts';
 import { layoutSurface, type Piece } from '../src/core/layout.ts';
-import { starterMaterials } from '../src/core/starter.ts';
+import { newOpening, starterMaterials } from '../src/core/starter.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
 import { mapSvg, stoneDxf, stoneSvg } from '../src/make/cutfile.ts';
 import { cutPlan, isWeak, labelPoint, nest, type Numbered } from '../src/make/nest.ts';
@@ -128,17 +128,24 @@ test('a number sits inside its piece, also when the middle is hollow', () => {
 test('a spur too thin to cut is found, and a rounded corner is not', () => {
   assert.equal(isWeak(piece('a', rect(0, 0, 50, 50))), false);
   assert.equal(isWeak(piece('b', [[0, 0], [50, 0], [50, 50], [25, 50], [25, 60], [23, 60], [23, 50], [0, 50]])), true);
+  assert.equal(isWeak(piece('c', [[0, 0], [50, 0], [50, 50], [26, 50], [26, 60], [25, 60], [25, 50], [0, 50]])), true);
+  // This leaf of the entryway was once called weak for a strip .08 mm wide along its long straight side, where a 5.7 mm disc fits all the way.
+  assert.equal(isWeak(piece('d', [[1317.27, 1325.24], [1319, 1324.61], [1320.06, 1323.21], [1320.16, 1321.41], [1319.48, 1320.24], [1239.52, 1240.05], [1239.29, 1239.98], [1227.99, 1228.67], [1226.54, 1227.86], [1224.23, 1228.14], [1222.4, 1230.25], [1223.26, 1232.81],
+    [1231.42, 1267.56], [1232.33, 1270.71], [1232.2, 1273.1], [1229.69, 1276.27], [1233.86, 1279.04], [1238.33, 1288.67], [1247.24, 1304.34], [1256.26, 1313.43], [1272.24, 1321.89], [1292.86, 1325.63], [1304.82, 1325.91]])), false);
 });
 
 test('the inlay of the entryway has no spurs, and the Drawing and Cutting tabs count the same pieces', () => {
   const job = entryway(), inlay = (j: Job) => layoutSurface(j, 'entry-floor').layers.slice(1).flatMap(l => l.pieces);
   assert.deepEqual(cutPlan(job).maps.flatMap(m => m.pieces.filter(isWeak).map(p => p.label)), []);
   // Cutting it off after the shop rules leaves thin parts, and both tabs show them.
-  const off: Job = { ...job, surfaces: job.surfaces.map(s => ({ ...s, openings: [...s.openings, { ...opening, outline: rect(700, 700, 333, 420) }] })) };
-  const layout = layoutSurface(off, 'entry-floor'), red = new Set(narrowPieces(off, layout)), drawn = inlay(off).filter(p => p.weak).length;
-  assert.ok(drawn > 0);
-  assert.equal(cutPlan(off).maps.flatMap(m => m.pieces.filter(isWeak)).length, drawn);
-  assert.ok(layout.layers.slice(1).flatMap(l => l.pieces).filter(p => p.weak).every(p => red.has(p)));
+  // Posts beside the medallion and through the border.
+  for (const [x, y, w, h] of [[700, 700, 500, 600], [1200, 1000, 300, 180], [100, 600, 130, 300]]) {
+    const off: Job = { ...job, surfaces: job.surfaces.map(s => ({ ...s, openings: [...s.openings, newOpening('post', 'Post', 'obstacle', x, y, w, h)] })) };
+    const layout = layoutSurface(off, 'entry-floor'), red = new Set(narrowPieces(off, layout)), drawn = inlay(off).filter(p => p.weak || p.thin).length;
+    assert.ok(drawn > 0);
+    assert.equal(cutPlan(off).maps.flatMap(m => m.pieces.filter(isWeak)).length, drawn);
+    assert.equal(layout.layers.slice(1).flatMap(l => l.pieces).filter(p => red.has(p)).length, drawn);
+  }
 });
 
 test('the buying list says how many tiles or slabs the arranged pieces take', () => {

@@ -1,2 +1,0 @@
-import { cutPlan, isWeak } from '../src/make/nest.ts'; import { mural } from '../samples/mural-wall.ts'; import { narrowParts } from '../src/core/inlay.ts'; import { area } from '../src/core/geometry.ts';
-for (const m of cutPlan(mural()).maps) for (const p of m.pieces.filter(isWeak)) for (const q of narrowParts([p.piece.shape], p.limit*.9)) if (area([q])>.3) console.log(p.label, p.limit, p.piece.area, area([q]), JSON.stringify(q.outer.map(v=>v.map(n=>+n.toFixed(2)))));

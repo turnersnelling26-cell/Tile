@@ -164,9 +164,11 @@ function compose(d,minW,maxP){
  pieces=[...keep,...pieces];let gaps=share(pieces,bits);
  // rule: split pieces bigger than the handling limit with seams
  let seams=0;const big=ps=>{const[a,b,c,e]=bb(ps);return Math.max(c-a,e-b)>maxP};
- function cut(ps,depth){if(!big(ps)||depth>6)return[ps];const[a,b,c,e]=bb(ps),mx=(a+c)/2,my=(b+e)/2;let ang;
+ // a seam has to reach right across, and a big ground has to be halved more often. Up to 120 in corner to corner this changes nothing
+ const reach=Math.max(60,Math.hypot(cb[2]-cb[0],cb[3]-cb[1])),most=6+Math.ceil(2*Math.log2(Math.max(1,reach/120)));
+ function cut(ps,depth){if(!big(ps)||depth>most)return[ps];const[a,b,c,e]=bb(ps),mx=(a+c)/2,my=(b+e)/2;let ang;
   if(d.seams==='radial'){const m=Math.hypot(mx,my);ang=m<1?0:Math.atan2(my,mx)}else ang=(c-a)>(e-b)?Math.PI/2:0;
-  const ux=Math.cos(ang),uy=Math.sin(ang),nx=-uy,ny=ux,F=60;
+  const ux=Math.cos(ang),uy=Math.sin(ang),nx=-uy,ny=ux,F=reach;
   const tryCut=sh=>{const ox=(d.seams==='radial'?0:mx)+nx*sh,oy=(d.seams==='radial'?0:my)+ny*sh;
    const h1=P([[ox-ux*F,oy-uy*F],[ox+ux*F,oy+uy*F],[ox+ux*F+nx*F,oy+uy*F+ny*F],[ox-ux*F+nx*F,oy-uy*F+ny*F]]),h2=P([[ox-ux*F,oy-uy*F],[ox+ux*F,oy+uy*F],[ox+ux*F-nx*F,oy+uy*F-ny*F],[ox-ux*F-nx*F,oy-uy*F-ny*F]]);
    return[...inter(ps,[h1],true),...inter(ps,[h2],true)].map(exP)};

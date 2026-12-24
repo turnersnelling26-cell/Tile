@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -920,6 +920,7 @@
       "name": "Vine border",
       "surface": "entry-floor",
       "region": null,
+      "strip": null,
       "inset": 152.4,
       "width": 152.4,
       "fill": {

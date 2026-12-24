@@ -3,6 +3,8 @@ import { newId, type Job } from '../core/job.ts';
 import { plural } from '../core/words.ts';
 import { labelsHtml, packageHtml, sheets } from '../install/package.ts';
 import { templateDxf, templateSvg } from '../make/cutfile.ts';
+import { printTemplates } from '../make/paper.ts';
+import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
 
@@ -10,10 +12,11 @@ import { print } from './print.ts';
 export function InstallView({ job }: { job: Job }) {
   const list = useMemo(() => sheets(job), [job.surfaces, job.materials, job.layers, job.rules, job.units]);
   const html = useMemo(() => packageHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), list), [job, list]);
+  const [paper, setPaper] = usePaper(job);
+  const shaped = useMemo(() => list.map(s => ({ s, own: s.cuts.cuts.filter(c => c.kind === 'shaped') })).filter(x => x.own.length).map(x => ({ ...x, plan: printTemplates(job, x.s.surface.name, x.own, paper) })), [job, list, paper]);
   const frame = useRef<HTMLIFrameElement>(null);
   if (!list.length) return <p className="empty">Lay some tile first. The sheets for the installer are made from it.</p>;
   const name = (what: string, type: string) => `${newId(job.name, [])}-${newId(what, [])}.${type}`, cuts = list.reduce((n, s) => n + s.cuts.cuts.reduce((k, c) => k + c.pieces.length, 0), 0);
-  const shaped = list.map(s => ({ s, own: s.cuts.cuts.filter(c => c.kind === 'shaped') })).filter(x => x.own.length);
   return <div className="install">
     <div className="actions">
       <button className="main" onClick={() => print(html)}>Print the package</button>
@@ -21,7 +24,8 @@ export function InstallView({ job }: { job: Job }) {
       <button disabled={!cuts} onClick={() => print(labelsHtml(job, list))}>Print {plural(cuts, 'label')}</button>
       <label>Go to <select aria-label="Go to" value="" onChange={e => frame.current?.contentDocument?.querySelector(`[data-surface="${e.target.value}"]`)?.scrollIntoView()}>
         <option value="" disabled>a surface</option>{list.map(s => <option key={s.surface.id} value={s.surface.id}>{s.number}. {s.surface.name}</option>)}</select></label>
-      {shaped.map(({ s, own }) => <span key={s.surface.id}>{s.surface.name}, templates for {plural(own.length, 'shaped cut')}: <button onClick={() => download(templateSvg(job, s.surface.name, own), name(`${s.surface.name} templates`, 'svg'), 'image/svg+xml')}>SVG</button> <button onClick={() => download(templateDxf(job, s.surface.name, own), name(`${s.surface.name} templates`, 'dxf'), 'application/dxf')}>DXF</button></span>)}
+      {shaped.length > 0 && <PaperChoice paper={paper} onChoose={setPaper} />}
+      {shaped.map(({ s, own, plan }) => <span key={s.surface.id}>{s.surface.name}, templates for {plural(own.length, 'shaped cut')}: <button onClick={() => download(templateSvg(job, s.surface.name, own), name(`${s.surface.name} templates`, 'svg'), 'image/svg+xml')}>SVG</button> <button onClick={() => download(templateDxf(job, s.surface.name, own), name(`${s.surface.name} templates`, 'dxf'), 'application/dxf')}>DXF</button> <PaperButton plan={plan} what={`templates for ${s.surface.name}`} /></span>)}
     </div>
     <iframe ref={frame} title="Job package" srcDoc={html} sandbox="allow-same-origin" />
   </div>;

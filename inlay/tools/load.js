@@ -23,9 +23,9 @@ const offset = (ps, d) => {
 };
 const tidy = p => { const c = ClipperLib.Clipper.CleanPolygon(p, 3); return ClipperLib.Clipper.Area(c) / ClipperLib.Clipper.Area(p) > .9 ? c : p; };
 /** The parts of a piece narrower than `width` inches, such as spurs, in square inches. Shrinks it, takes out the tiny edges that
- *  leaves, and grows it back a hair further, so rounding does not count. */
+ *  leaves, and grows it back a hair further, so rounding does not count. A strip no wider than that hair is rounding too. */
 const narrow = (p, width) => paths(ClipperLib.ClipType.ctDifference, p.ps,
-  offset(offset(p.ps, -width / 2).map(tidy), width / 2 + .002)).map(ps => area({ ps }));
+  offset(offset(p.ps, -width / 2).map(tidy), width / 2 + .002)).filter(ps => offset(ps, -.002).length).map(ps => area({ ps }));
 /** A spur that would snap when cut: over .0031 sq in (2 mm²) narrower than nine tenths of the shop's limit, as in the app. */
 const hasSpur = (p, minW) => narrow(p, minW * .9).some(a => a > .0031);
 const readDesigns = file => JSON.parse(fs.readFileSync(file, 'utf8'));

@@ -100,7 +100,7 @@ const SHOP = { minWidth: inches(1 / 4), maxPiece: inches(12) }, INLAY_JOINT = in
 
 /** A border round the edge of a surface: one row of tile, or a drawing at the size it was drawn. */
 export function newBorder(id: string, name: string, surface: string, of: Material | BorderDesign, have: Material[], grout: string): { layer: BorderLayer; materials: Material[] } {
-  const layer = { type: 'border' as const, id, name, surface, region: null, inset: inches(4), edgeJoint: inches(1 / 8), grout, mortar: null, bed: BED };
+  const layer = { type: 'border' as const, id, name, surface, region: null, strip: null, inset: inches(4), edgeJoint: inches(1 / 8), grout, mortar: null, bed: BED };
   if ('size' in of) return { materials: [], layer: { ...layer, width: Math.max(5, of.size[1]), joint: inches(1 / 8), groutRecess: GROUT_RECESS, fill: { type: 'tile', material: of.id, across: false, offset: 0, corner: of.id } } };
   const { stones, materials } = stonesFor(borderStones(of), have);
   return { materials, layer: { ...layer, width: inches(designSize(of.repeat)[1]), joint: INLAY_JOINT, groutRecess: 0, fill: { type: 'inlay', design: of, stones, miter: false, ...SHOP } } };

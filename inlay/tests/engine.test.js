@@ -19,7 +19,7 @@ for (const [i, d] of readDesigns(at(`designs/${batch}/candidates.json`)).entries
     assert.ok(pieces.every(p => Number.isFinite(area(p)) && area(p) > 0), 'piece with no area');
     // Before slivers were shared out, half the pieces of some designs had a spur, the worst of them .4 sq in.
     const spurs = pieces.filter(p => hasSpur(p, .25));
-    assert.ok(spurs.length <= 1 && spurs.every(p => Math.max(...narrow(p, .225)) < .01), `${spurs.length} pieces have a thin spur`);
+    assert.deepEqual(spurs.map(p => p.id), [], 'pieces with a thin spur');
     assert.ok(gaps.every(g => area({ ps: [g] }) < .1), 'a big spot is left without stone');
     const total = pieces.reduce((s, p) => s + area(p), 0);
     const canvas = d.canvas.circle ? Math.PI * d.canvas.circle ** 2 : d.canvas.rect[0] * d.canvas.rect[1];

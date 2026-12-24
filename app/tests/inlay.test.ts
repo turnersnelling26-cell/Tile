@@ -188,8 +188,28 @@ test('a damaged or oversized design is refused with the reason', () => {
   assert.throws(broken(l => { l.stones[0].material = 'grout-grey'; }), /is a grout/);
   const many = { t: 'radial', n: 720, items: [{ t: 'radial', n: 720, items: simple.parts }] };
   assert.throws(broken(l => { l.design.parts = [many]; }), /more than the 20000/);
-  assert.throws(() => layoutSurface(floor(simple, { scale: 13 }), 's'), /too big for the inlay engine/);
+  assert.throws(() => layoutSurface(floor(simple, { scale: 50 * 1.5 }), 's'), /too big for the inlay engine/);
   assert.throws(() => readDesigns('{"kind":"tile-job"}'), /no inlay designs/);
+});
+
+test('a mural of 20 x 15 ft is cut in one go, whole, with no piece over the limit', () => {
+  // Bigger than the 120 in corner to corner that the engine once stopped at. A flat ground of 240 x 180 in with a 60 x 60 in square, which
+  // is cut out of it. Halving 240 five times and 180 four times leaves pieces of 7.5 x 11.25 in, 32 across and 16 up: 512 of them.
+  const job = floor(simple, { scale: 30, center: [120 * IN, 90 * IN], edgeJoint: 0 });
+  job.surfaces = [newSurface('s', 'Wall', 'wall', 240 * IN, 180 * IN)];
+  const plain = { ...simple, parts: [{ t: 'shape', p: [[1, -2], [3, -2], [3, 0], [1, 0]], s: 'W', merge: 1 }] } as InlayDesign, flat = floor(plain, { scale: 30, center: [120 * IN, 90 * IN], edgeJoint: 0 });
+  flat.surfaces = job.surfaces;
+  for (const j of [job, flat]) {
+    const { pieces } = inlayOf(j), size = pieces.map(p => bounds([p.shape.outer])).map(b => [(b.x1 - b.x0) / IN, (b.y1 - b.y0) / IN]);
+    assert.ok(size.every(([w, h]) => w <= 12 && h <= 12 && w > 0.25 && h > 0.25));
+    // Every piece loses half a joint of 1/32 in on each side, which the engine rounds to 1/1000 in. Nothing else is missing, and nothing is there twice.
+    const round = pieces.reduce((s, p) => s + p.shape.outer.reduce((n, [x, y], i) => { const [u, v] = p.shape.outer[(i + 1) % p.shape.outer.length]; return n + Math.hypot(u - x, v - y); }, 0), 0);
+    near(total(pieces), 240 * 180 * IN * IN - round * IN / 64, round * 0.0005 * IN);
+    assert.ok(!pieces.some(p => p.weak || p.thin));
+    if (j === flat) assert.equal(pieces.length, 512);
+  }
+  const dark = inlayOf(job).pieces.filter(p => p.material.name.includes('Nero')), b = bounds(dark.map(p => p.shape.outer));
+  near(b.x1 - b.x0, (60 - 1 / 32) * IN, 0.1); near(b.y1 - b.y0, (60 - 1 / 32) * IN, 0.1);
 });
 
 test('in 3D each stone is one mesh with exactly the drawn pieces', () => {

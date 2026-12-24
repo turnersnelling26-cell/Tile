@@ -139,6 +139,11 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     const other = layers[layers.indexOf(l) + step], swap = new Map([[l, other], [other, l]]);
     edit({ layers: job.layers.map(x => swap.get(x) ?? x) });
   };
+  /** What changes when a border gets another line to follow. A strip has no corners, so it needs no corner tile. */
+  const follow = (l: BorderLayer, line: 'all' | 'part' | 'strip'): Partial<BorderLayer> => {
+    const fill = l.fill.type === 'tile' ? { ...l.fill, corner: line === 'strip' ? null : l.strip ? l.fill.material : l.fill.corner } : l.fill;
+    return { fill, region: line === 'part' ? middle() : null, strip: line === 'strip' ? { upright: false, at: tidy(middleOf(surface)[1] - l.width / 2), span: null } : null };
+  };
   /** Lays the same tile, set out the same way, on another surface. */
   const copyLayer = (l: Layer, to: string) => {
     const target = job.surfaces.find(s => s.id === to)!;
@@ -222,8 +227,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         <h2>Tile</h2>
         {layers.map(l => <details key={l.id} open><summary>{l.name}</summary>
           <Row label="Name"><TextInput label="Layer name" value={l.name} onChange={name => setLayer(l.id, { name })} /></Row>
-          {l.type !== 'inlay' && <><Row label={l.type === 'field' ? 'Covers' : 'Follows'}><Choice label={l.type === 'field' ? 'Covers' : 'Follows'} value={l.region ? 'part' : 'all'} options={l.type === 'field' ? [['all', 'All of the surface'], ['part', 'Part of it']] : [['all', 'The edge of the surface'], ['part', 'Its own outline']]}
-            onChange={v => { setTracing(null); setLayer(l.id, { region: v === 'all' ? null : middle() }); }} /></Row>
+          {l.type !== 'inlay' && <><Row label={l.type === 'field' ? 'Covers' : 'Follows'}><Choice label={l.type === 'field' ? 'Covers' : 'Follows'} value={l.type === 'border' && l.strip ? 'strip' : l.region ? 'part' : 'all'} options={l.type === 'field' ? [['all', 'All of the surface'], ['part', 'Part of it']] : [['all', 'The edge of the surface'], ['part', 'Its own outline'], ['strip', 'A straight line']]}
+            onChange={v => { setTracing(null); setLayer(l.id, l.type === 'border' ? follow(l, v) : { region: v === 'all' ? null : middle() }); }} /></Row>
           {l.region && <div className="area">
             <BoxFields ring={l.region} units={units} name="Area" onChange={region => setLayer(l.id, { region })} />
             <button aria-pressed={tracing === l.id} onClick={() => { setTracing(tracing === l.id ? null : l.id); setTab('drawing'); }}>Draw the area</button>
@@ -232,7 +237,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           {layers.length > 1 && <Row label="Order"><span className="order">
             <button disabled={l === layers.at(-1)} onClick={() => reorder(l, 1)}>Bring forward</button><button disabled={l === layers[0]} onClick={() => reorder(l, -1)}>Send back</button></span></Row>}
           {l.type === 'inlay' && <InlayFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} />}
-          {l.type === 'border' && <BorderFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => setLayer(l.id, patch)} />}
+          {l.type === 'border' && <BorderFields layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => setLayer(l.id, patch)} />}
           {l.type === 'field' && <><Row label="Pattern"><Choice label="Pattern" value={l.pattern.type} options={PATTERNS} onChange={t => setPattern(l, t)} /></Row>
           {l.pattern.type === 'running-bond' && <Row label="Row offset"><NumberInput label="Row offset" min={0} max={100} unit="%" value={l.pattern.offset * 100} onChange={n => setLayer(l.id, { pattern: { type: 'running-bond', offset: n / 100 } })} /></Row>}
           <Row label="Tile"><Choice label="Tile" value={l.material} onChange={material => setLayer(l.id, { material })}

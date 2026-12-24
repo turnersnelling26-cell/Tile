@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { isTile, type BorderLayer, type Job, type Material } from '../core/job.ts';
+import { onRow } from '../core/border.ts';
+import { bounds } from '../core/geometry.ts';
+import { isTile, type BorderLayer, type FieldLayer, type Job, type Material, type Surface } from '../core/job.ts';
 import { borderStones, plainBlock, readBorders, type BorderDesign } from '../core/borderDesign.ts';
 import { placePanel } from '../core/inlay.ts';
 import { designSize } from '../core/inlayDesign.ts';
 import type { LayerPieces } from '../core/layout.ts';
 import { newBorder } from '../core/starter.ts';
-import { formatLength, inches } from '../core/units.ts';
+import { formatLength, inches, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import BORDERS from '../../../inlay/borders/borders.json?raw';
 import { openText } from './files.ts';
@@ -13,9 +15,26 @@ import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
 import { changes, Stones } from './InlayFields.tsx';
 import { shapes } from './SurfaceView.tsx';
 
+/** Where a straight strip runs. */
+function StripFields({ layer: l, surface, job, onChange }: { layer: BorderLayer; surface: Surface; job: Job; onChange: (patch: Partial<BorderLayer>) => void }) {
+  const strip = l.strip!, { upright, at, span } = strip, units = job.units, b = bounds([surface.outline]), set = (patch: Partial<typeof strip>) => onChange({ strip: { ...strip, ...patch } });
+  const place = (label: string, value: number, change: (mm: number) => void, min = -1e6) => <Row label={label}><LengthInput label={label} units={units} min={min} max={1e6} value={value} onChange={change} /></Row>;
+  const middle = (up: boolean) => tidy((up ? b.x0 + b.x1 : b.y0 + b.y1) / 2 - l.width / 2), ends = (up: boolean): [number, number] => up ? [b.y0, b.y1] : [b.x0, b.x1];
+  // The field right under it, as far as its rows run the same way.
+  const field = job.layers.slice(0, job.layers.indexOf(l)).reverse().find((x): x is FieldLayer => x.type === 'field' && x.surface === surface.id && onRow(l, x, job.materials.find(m => m.id === x.material)!) !== null);
+  const row = field ? onRow(l, field, job.materials.find(m => m.id === field.material)!)! : at;
+  return <>
+    <Row label="Runs"><Choice label="Strip runs" value={upright ? 'up' : 'level'} options={[['level', 'Level'], ['up', 'Upright']]} onChange={v => { const up = v === 'up'; set({ upright: up, at: middle(up), span: span && ends(up) }); }} /></Row>
+    {place(upright ? 'Left edge, from left' : 'Lower edge, from bottom', at, n => set({ at: n }))}
+    {Math.abs(row - at) > 0.01 && <button onClick={() => set({ at: row })}>Set it on a joint of {field!.name} ({formatLength(row, units)})</button>}
+    <Row label="Reaches"><Choice label="Strip reaches" value={span ? 'part' : 'all'} options={[['all', 'From edge to edge'], ['part', 'Part of the way']]} onChange={v => set({ span: v === 'part' ? ends(upright) : null })} /></Row>
+    {span && <>{place('Strip starts at', span[0], n => set({ span: [n, n + span[1] - span[0]] }))}{place('Strip length', tidy(span[1] - span[0]), n => set({ span: [span[0], span[0] + n] }), 5)}</>}
+  </>;
+}
+
 /** The settings that only a border has. */
-export function BorderFields({ layer: l, laid, job, listed, onChange }: {
-  layer: BorderLayer; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void;
+export function BorderFields({ layer: l, surface, laid, job, listed, onChange }: {
+  layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void;
 }) {
   const units = job.units, { fill } = l, tiles = job.materials.filter(m => isTile(m) && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
@@ -27,9 +46,9 @@ export function BorderFields({ layer: l, laid, job, listed, onChange }: {
   return <>
     {length('Width of the band', l.width, 5, 1e4, width => onChange({ width }))}
     {tile && Math.abs(exact - l.width) > 0.01 && <button onClick={() => onChange({ width: Math.max(5, exact) })}>Make it {plural(rows, 'whole row')} ({formatLength(exact, units)})</button>}
-    {length('In from the edge', l.inset, 0, 1e5, inset => onChange({ inset }))}
-    <Row label="Corners"><Choice label="Corners" value={fill.type === 'tile' ? fill.corner ? 'block' : 'miter' : fill.miter ? 'miter' : 'block'} options={[['block', 'Square block'], ['miter', 'Cut on the diagonal']]}
-      onChange={v => setFill(fill.type === 'tile' ? { corner: v === 'block' ? fill.material : null } : { miter: v === 'miter' })} /></Row>
+    {l.strip ? <StripFields layer={l} surface={surface} job={job} onChange={onChange} /> : length('In from the edge', l.inset, 0, 1e5, inset => onChange({ inset }))}
+    {!l.strip && <Row label="Corners"><Choice label="Corners" value={fill.type === 'tile' ? fill.corner ? 'block' : 'miter' : fill.miter ? 'miter' : 'block'} options={[['block', 'Square block'], ['miter', 'Cut on the diagonal']]}
+      onChange={v => setFill(fill.type === 'tile' ? { corner: v === 'block' ? fill.material : null } : { miter: v === 'miter' })} /></Row>}
     {fill.type === 'tile' ? <>
       <Row label="Tile"><Choice label="Border tile" value={fill.material} options={tiles.map(listed)} onChange={material => setFill({ material })} /></Row>
       {fill.corner && <Row label="Corner tile"><Choice label="Corner tile" value={fill.corner} options={tiles.map(listed)} onChange={corner => setFill({ corner })} /></Row>}
@@ -37,7 +56,7 @@ export function BorderFields({ layer: l, laid, job, listed, onChange }: {
       <Row label="Row offset"><NumberInput label="Border row offset" min={0} max={100} unit="%" value={fill.offset * 100} onChange={n => setFill({ offset: n / 100 })} /></Row>
     </> : <>
       <p className="hint">{fill.design.id}: {laid ? `${plural(laid.pieces.length, 'piece')}. ${laid.fixes ? changes(laid.fixes) : ''}` : 'not laid out'}</p>
-      {sides.length > 0 && <details><summary>Repeats on each side</summary><ol className="hint">{sides.map((s, i) => {
+      {sides.length > 0 && <details><summary>{l.strip ? 'Repeats' : 'Repeats on each side'}</summary><ol className="hint">{sides.map((s, i) => {
         const by = (s.stretch - 1) * 100;
         return <li key={i}>{plural(s.repeats, 'repeat')} of {formatLength((s.end - s.start) / s.repeats, units)}, {Math.abs(by) < 0.05 ? 'as drawn' : `${Math.abs(by).toFixed(1)}% ${by > 0 ? 'longer' : 'shorter'} than drawn`}</li>;
       })}</ol></details>}

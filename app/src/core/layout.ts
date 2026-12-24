@@ -111,8 +111,8 @@ const MOST_STRETCH = 0.15;
 function cutBorder(job: Job, layer: BorderLayer, room: Poly[], plan: BorderPlan): { pieces: Piece[]; note: string | null; fixes?: Fixes; plan: BorderPlan } {
   const { fill, joint, width } = layer, find = (id: string) => job.materials.find(m => m.id === id)!;
   const notes = plan.skewed ? [`${plan.skewed === 1 ? '1 corner is' : `${plan.skewed} corners are`} not square, so a square block does not fit and the border is cut on the diagonal there. To keep the blocks, let the border follow a square outline of its own.`] : [];
-  const pulled = plan.sides.flatMap((s, i) => Math.abs(s.stretch - 1) > MOST_STRETCH ? [`side ${i + 1} by ${Math.round(Math.abs(s.stretch - 1) * 100)}%`] : []);
-  if (pulled.length) notes.push(`Whole repeats only fit when the drawing is ${plan.sides.every(s => s.stretch < 1 + MOST_STRETCH) ? 'shortened' : 'stretched or shortened'} a lot: ${pulled.join(', ')}. Try another band width or distance from the edge.`);
+  const pulled = plan.sides.flatMap((s, i) => Math.abs(s.stretch - 1) > MOST_STRETCH ? [`${layer.strip ? '' : `side ${i + 1} `}by ${Math.round(Math.abs(s.stretch - 1) * 100)}%`] : []);
+  if (pulled.length) notes.push(`Whole repeats only fit when the drawing is ${plan.sides.every(s => s.stretch < 1 + MOST_STRETCH) ? 'shortened' : 'stretched or shortened'} a lot: ${pulled.join(', ')}. Try another band width${layer.strip ? ' or length' : ' or distance from the edge'}.`);
   const note = notes.length ? notes.join(' ') : null;
   if (!room.length) return { pieces: [], note, plan };
   /** From the start of a side (or a block) and its direction to the surface. */
@@ -184,7 +184,7 @@ const inlayRoom = (base: Poly[], layer: InlayLayer): Poly[] => intersect(offset(
 const borderRoom = (base: Poly[], layer: BorderLayer, plan: BorderPlan): Poly[] =>
   intersect(offset(base, -layer.edgeJoint), layer.fill.type === 'inlay' ? offset([plan.band], -layer.joint / 2) : [plan.band]);
 const plansOf = (job: Job, surfaceId: string): Map<Layer, BorderPlan> =>
-  new Map(job.layers.flatMap(l => l.surface === surfaceId && l.type === 'border' ? [[l, planBorder(l, lineOf(job, l))]] : []));
+  new Map(job.layers.flatMap(l => l.surface === surfaceId && l.type === 'border' ? [[l, planBorder(l, lineOf(job, l), l.strip && !l.strip.span ? offset(reachOf(job, l), -l.edgeJoint) : undefined)]] : []));
 
 export function layoutSurface(job: Job, surfaceId: string): SurfaceLayout {
   const plans = plansOf(job, surfaceId);

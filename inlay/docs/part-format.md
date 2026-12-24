@@ -35,6 +35,6 @@ Any part may set `polar: 1` to give its points as `[radius, degrees]`.
 ## Shop rules (engine/engine.js `compose`)
 1. Ribbons are never drawn thinner than the minimum piece width.
 2. Every piece gets an opening at half the minimum width, so sharp tips and narrow necks are rounded.
-3. Ground slivers and specks are absorbed into the neighboring piece they touch most.
+3. Ground slivers are shared out among the neighboring pieces, each taking only what does not stick out of it as a thin tongue. What none can take is filled with grout.
 4. Pieces larger than the handling limit are split with seams (radial or straight).
 5. Joints are opened to 1/32 in. Anything still thinner than the minimum is flagged.

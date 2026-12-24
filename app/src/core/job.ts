@@ -4,7 +4,7 @@ import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -139,11 +139,14 @@ const layer = variant({
     /** Gap left at the edge of the surface and around openings. */
     edgeJoint: num(0, 100), groutRecess: num(0, 100),
   }),
-  /** A band that runs all the way round, inside an outline, and turns its corners. */
+  /** A band that runs all the way round, inside an outline, and turns its corners; or a straight strip. */
   border: obj({
     type: oneOf('border'), id, name: str(), surface: id,
     /** The outline it follows; null is the edge of the surface. */
     region: nullable(ring),
+    /** Not null: it runs straight instead, level or upright. `at` is where its lower or left edge is, and `span` where it starts and ends
+     *  along its length; null is from edge to edge. All in the surface's own coordinates. `region`, `inset` and corners then do nothing. */
+    strip: nullable(obj({ upright: bool, at: num(-1e6, 1e6), span: nullable(pair(num(-1e6, 1e6))) })),
     /** From that outline to the band, and across the band. */
     inset: num(0, 1e5), width: num(5, 1e4),
     fill: variant({
@@ -307,9 +310,13 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7].includes(from)) return data;
-  if (from === 7) return { ...data, schemaVersion: SCHEMA_VERSION, ...newRecords(), surfaces: add(data.surfaces, s => ({ edges: add(s.edges, () => ({ laps: null })) })) };
-  let d = { ...data, schemaVersion: SCHEMA_VERSION, ...newRecords(), materials: upgradeMaterials(data.materials, from), rules: { ...data.rules, ...SETTING_RULES },
+  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(from)) return data;
+  const d = from === 8 ? data : upgradeTo8(data, from);
+  return { ...d, schemaVersion: SCHEMA_VERSION, layers: add(d.layers, l => l.type === 'border' ? { strip: null } : {}) };
+}
+function upgradeTo8(data: any, from: number): any {
+  if (from === 7) return { ...data, ...newRecords(), surfaces: add(data.surfaces, s => ({ edges: add(s.edges, () => ({ laps: null })) })) };
+  let d = { ...data, ...newRecords(), materials: upgradeMaterials(data.materials, from), rules: { ...data.rules, ...SETTING_RULES },
     surfaces: add(data.surfaces, () => ({ substrate: '', waterproofing: null, edges: [], movementJoints: [] })), layers: add(data.layers, () => ({ mortar: null, bed: BED })) };
   if (from === 6) return d;
   d.rules = { ...d.rules, ...CUT_RULES };
@@ -370,6 +377,7 @@ export function checkJob(data: unknown): Job {
     if (l.type !== 'field') {
       for (const m of cutFrom(l).map(find)) if (m.shape !== 'rectangle') throw new FormatError(`layers.${l.id}: "${m.name}" is not a rectangular tile or slab, so ${l.type === 'inlay' ? 'inlay' : 'a border'} cannot be cut from it`);
       const art = inlayOf(l), codes = l.type === 'inlay' ? stoneCodes(l.design) : l.fill.type === 'inlay' ? [...borderStones(l.fill.design).keys()] : [];
+      if (l.type === 'border' && l.strip?.span && l.strip.span[1] - l.strip.span[0] < 5) throw new FormatError(`layers.${l.id}.strip.span: must be at least 5 long`);
       if (l.type === 'border' && art && l.joint > 10) throw new FormatError(`layers.${l.id}.joint: must be at most 10 for inlay`);
       for (const c of codes) if (art!.stones.filter(s => s.code === c).length !== 1) throw new FormatError(`layers.${l.id}: stone "${c}" needs one material`);
       continue;

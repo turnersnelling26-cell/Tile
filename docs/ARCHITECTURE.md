@@ -30,7 +30,7 @@ saved back with something missing. To change the format, raise `SCHEMA_VERSION`,
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
-Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges.
+Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders.
 
 ### Units and directions
 
@@ -59,8 +59,8 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (by area), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
-| 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
-| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, punch list and as-built record built. Templates over several small pages are planned |
+| 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/paper.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
+| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
 | 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
 
 `core/` is plain TypeScript with no browser or React code, so Node runs its tests directly.
@@ -106,7 +106,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - The pieces come from the inlay project's own engine. `core/inlay-engine.js` is a generated copy of `inlay/engine`: after changing the
   engine, run `node tools/build-inlay-engine.ts` in `app/`. A test fails when the two differ.
 - **Resizing scales the drawing, not the pieces**, so the shop rules (least width, longest piece, joint) always apply at the size cut.
-  Some of the engine's small tolerances are fixed in inches. The engine cannot do more than 120 in corner to corner.
+  Some of the engine's small tolerances are fixed in inches. It takes about 2 seconds for a detailed mural of 20 ft and 5 for one of 40; over 60 ft corner to corner is refused, only to keep the app quick.
 - The engine leaves half a joint at the rim. The layer's area is that much smaller than the drawing, so the tile around it stays
   exactly its own joint away.
 - Detailed designs take about half a second. The result is kept until the size or a shop limit changes; moving and turning are instant.
@@ -116,7 +116,9 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 
 ## Borders
 
-- A border is a band that runs all the way round, inside the edge of a surface or an outline of its own. `planBorder` in
+- **A strip** is a border with `strip` set: one straight side, level or upright, from edge to edge or of its own length. `onRow` finds the place
+  where it continues the joints of the field under it. Rows above or beside it are not moved, so they can be cut.
+- Any other border is a band that runs all the way round, inside the edge of a surface or an outline of its own. `planBorder` in
   `core/border.ts` works out its sides and corners; `cutBorder` in `core/layout.ts` makes the pieces. It is one layer, cut into
   the tile below it like any other.
 - It is made of rows of tile, or of a drawing that repeats. A drawing has up to three parts: the repeat, a `corner` block, and a
@@ -164,7 +166,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   must come from the same version of a job.
 - Files are in millimetres, face up, with outlines at the finished size: the machine allows for the width of the cut. Each holds a 100 mm line
   to check the scale, and says that it is unproven. The DXF is R12, the same kind as `fabrication/` writes, whose reader reads it.
-- **Known weakness:** where the engine joins a sliver to a piece it can leave a thin spur. The Cutting tab counts those pieces and shows them in red.
+- **Thin parts:** the engine shares slivers out so that no piece gets a thin spur, but an opening or an edge that cuts through finished pieces can still leave one. `hasSpur` in `core/inlay.ts` finds them, and the Drawing and Cutting tabs both show them in red.
 - The two starting distances (1/4 in between pieces, 1/2 in at the edge) are our own, not from a shop.
 
 ## Cut list and job package
@@ -177,6 +179,10 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   of the surface, measured from its corners, which also works on surfaces out of square. Corner numbers are those in the app's list.
 - `packageHtml` makes one page of text and SVG from the job alone, with no scripts. The Install tab shows, prints and saves that same page.
 - It says what it does not judge: whether mortar, waterproofing, sealant and trim suit the wall behind them and each other. The order of work is a starting point of ours, not a trade standard.
+
+- `make/paper.ts` prints templates and numbered maps at full size on Letter or A4. Pages share 10 mm, with the same crosses on both sides of
+  each join; empty pages are left out, and the paper is turned if that takes fewer. Every page has a 100 mm line, because a printer that
+  fits the page to its paper would make every template wrong.
 
 ## Approvals and history
 

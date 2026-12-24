@@ -11,14 +11,16 @@ const UNITS = 1000; // Clipper units per inch, as in the engine's own tools
 export const ENGINE_SLACK = 0.9;
 const NOISE = 0.05; // mm: rounding leaves strips this narrow along edges that are fine
 /** What is lost when an area is shrunk by half of `width` and grown back: every part narrower than that. Shrinking leaves tiny
- *  edges in some corners, which would grow back in a wrong direction, so they are taken out first. */
-export const narrowParts = (a: Poly[], width: number): Poly[] => subtract(a, offset(tidy(offset(a, -width / 2), NOISE), width / 2 + NOISE));
-/** Whether a piece has a part narrower than the shop's limit, such as a spur that would snap. Under 2 mm² is only the point of a corner. */
-export const hasSpur = (shape: Poly, minWidth: number): boolean => narrowParts([shape], minWidth * ENGINE_SLACK).some(p => area([p]) > 2);
+ *  edges in some corners, which would grow back in a wrong direction, so they are taken out first.
+ *  That can turn a long side by a hair, which leaves a strip along it no wider than the noise: not a part of the piece. */
+export const narrowParts = (a: Poly[], width: number): Poly[] => subtract(a, offset(tidy(offset(a, -width / 2), NOISE), width / 2 + NOISE))
+  .filter(p => offset([p], -NOISE).length);
+/** Whether a piece is narrower than the shop's limit all over, or has a part that is, such as a spur that would snap. A part under 2 mm² is only the point of a corner. */
+export const hasSpur = (shape: Poly, minWidth: number): boolean => !offset([shape], -minWidth * ENGINE_SLACK / 2).length || narrowParts([shape], minWidth * ENGINE_SLACK).some(p => area([p]) > 2);
 /** Smaller than this (mm²) is not a piece. */
 const SPECK = 0.01;
-/** The engine cuts seams with half planes 60 in long, so nothing may reach further than that from the middle. */
-const REACH_IN = 60;
+/** Bigger drawings would keep the app busy for too long. */
+const REACH_IN = 360;
 
 export type InlayPiece = { id: string; code: string; shape: Poly; /** Thinner than the shop's limit all over. */ thin: boolean; /** It has a part thinner than that. */ weak: boolean; /** Cutting its panel off straight, after the shop rules, left it a part narrower than the shop's limit. */ trimmed: boolean };
 type Cut = { pieces: { id: string; code: string; thin: boolean; weak: boolean; trimmed: boolean; rings: Ring[] }[]; fixes: Fixes };

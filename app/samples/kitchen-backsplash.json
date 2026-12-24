@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "id": "sample-kitchen-backsplash",
   "name": "Sample: kitchen backsplash",
   "client": "",

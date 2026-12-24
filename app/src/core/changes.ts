@@ -28,7 +28,7 @@ const OPENING: Fields = { name: ['name', text], type: ['kind', plain], outline: 
 const LAYER: Fields = {
   name: ['name', text], surface: ['surface', (id, job) => job.surfaces.find(s => s.id === id)?.name ?? id], region: ['area', box], material: ['tile', material], grout: ['grout', material], mortar: ['mortar', material], bed: ['mortar thickness', len],
   pattern: ['pattern', v => v.type === 'running-bond' ? `running bond, ${+(v.offset * 100).toFixed(1)}%` : v.type], joint: ['joint', len], edgeJoint: ['edge gap', len], groutRecess: ['grout set back', len], origin: ['start', spot], rotationDeg: ['rotation', degrees],
-  design: ['drawing'], scale: ['size of the drawing', v => percent(v * 100, {} as Job)], center: ['place', spot], stones: ['stones'], minWidth: ['least width of a piece', len], maxPiece: ['longest piece', len], inset: ['distance from the edge', len], width: ['width', len], fill: ['tile or drawing'],
+  design: ['drawing'], scale: ['size of the drawing', v => percent(v * 100, {} as Job)], center: ['place', spot], stones: ['stones'], minWidth: ['least width of a piece', len], maxPiece: ['longest piece', len], strip: ['straight strip', (v, job) => v ? `${v.upright ? 'upright' : 'level'}, ${len(v.at, job)} ${v.upright ? 'from the left' : 'up'}, ${v.span ? `${len(v.span[0], job)} to ${len(v.span[1], job)}` : 'from edge to edge'}` : 'none'], inset: ['distance from the edge', len], width: ['width', len], fill: ['tile or drawing'],
 };
 const RULES: Fields = {
   minPiece: ['flag cuts under', len], wastePercent: ['waste', percent], minFall: ['least fall', percent], cutGap: ['space between pieces on a slab', len], cutMargin: ['space at the edge of a slab', len],

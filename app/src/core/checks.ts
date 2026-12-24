@@ -3,7 +3,7 @@ import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type Ma
 import { movementProblems } from './edges.ts';
 import { cornerProblems } from './sides.ts';
 import { area, bounds, rotate, sides, type Point } from './geometry.ts';
-import { ENGINE_SLACK, narrowParts } from './inlay.ts';
+import { narrowParts } from './inlay.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
 import { findSurface, surfaceProblems } from './surface.ts';
@@ -18,7 +18,7 @@ export function isNarrow(piece: Piece, width: number): boolean {
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
 export const narrowPieces = (job: Job, layout: SurfaceLayout): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
   const shop = inlayOf(layer);
-  return pieces.filter(p => shop ? p.thin || p.weak || isNarrow(p, shop.minWidth * ENGINE_SLACK) : isNarrow(p, job.rules.minPiece));
+  return pieces.filter(p => shop ? p.thin || p.weak : isNarrow(p, job.rules.minPiece));
 });
 
 /** Things about an inlay to settle before it is cut, in words for the user. */

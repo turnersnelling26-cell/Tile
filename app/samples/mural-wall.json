@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "id": "sample-mural-wall",
   "name": "Sample: mural wall",
   "client": "",
@@ -798,6 +798,7 @@
           2209.8
         ]
       ],
+      "strip": null,
       "inset": 0,
       "width": 76.2,
       "fill": {
