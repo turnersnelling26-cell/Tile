@@ -39,6 +39,7 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 |---|---|
 | `list_jobs`, `create_job`, `read_job` | The jobs on this PC; a new one, empty or from a sample or another job; one in short form, or one thing in it with all its fields |
 | `add_space` | Shower, tub surround, backsplash, room, fireplace, steps or panel, from measurements such as `5' 3 1/2"` |
+| `measure_space` | The same from sizes taken on site, for walls that lean and corners out of square. Without sizes it lists what to measure, in order; with them it builds the walls as they are and says which one leans and by how much. Showers, tubs, backsplashes and rooms |
 | `find_products`, `use_product` | Searches the catalog of real products (`CATALOG.md`) by words, size, item number, shelf, maker or profile height, with coverage, limits and source; puts one into the job, in the place of a stand-in or as a counted part |
 | `my_library`, `library_material` | Your own materials, kept for all jobs, and your ratings of the inlay designs; puts one of the materials into a job, or saves one from it |
 | `set_material` | For what the catalog does not have: adds or changes a tile, stone, grout, mortar, sealant, waterproofing or trim |
@@ -56,7 +57,7 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 | `save_package` | Writes the installer's package, labels, buying list, client presentation and, once priced, the proposal into the job's folder |
 
 There is no tool to save: every change is kept at once. There is none to approve a job or to mark a material as checked: only a person can do that.
-Not possible through MCP yet: placing designs from the library, drawing inlay and mosaic, cutting and clay files, and measured sizes and the punch list in an easy form.
+Not possible through MCP yet: placing designs from the library, drawing inlay and mosaic, cutting and clay files, and the sizes of a drawing that is there already and the punch list in an easy form.
 
 ## How it works
 

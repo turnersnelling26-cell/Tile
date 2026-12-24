@@ -21,12 +21,14 @@ export type Backsplash = { kind: 'backsplash'; width: number; /** Length of the 
   /** Behind the range or sink the tile can go higher, and on down below the counter. */ range: { across: number; width: number; top: number; below: number } | null;
   /** Depth of the counter when it is tiled too. */ top: number | null; holes: Hole[] };
 export type Room = { kind: 'room'; width: number; depth: number; walls: Walls; /** Of the wall tile. */ height: number;
-  /** A corner that is not part of the room, such as a closet. */ notch: { corner: 'back-left' | 'back-right' | 'front-left' | 'front-right'; width: number; depth: number } | null; outdoors: boolean; holes: Hole[] };
+  /** A corner that is not part of the room, such as a closet. */ notch: { corner: 'back-left' | 'back-right' | 'front-left' | 'front-right'; width: number; depth: number } | null; outdoors: boolean; holes: Hole[];
+  /** Its four corners as measured, when it is out of square: front left (0, 0), front right, back right, back left, with y away from the front. Then `width`, `depth` and `notch` are not used. */ corners?: [Point, Point, Point, Point] };
 export type Fireplace = { kind: 'fireplace'; width: number; height: number; /** How far the front stands out from the wall. Its sides are tiled too when it does. */ projection: number;
   /** `up` is from the hearth, or from the floor without one. `depth` is how far tile goes on into it. */ opening: Recess;
   hearth: { width: number; depth: number; /** 0 when it is level with the floor. */ height: number } | null; mantel: { width: number; height: number; /** Its underside, from the floor. */ up: number } | null };
 export type Tub = { kind: 'tub'; width: number; depth: number; rim: number; /** From the floor. */ height: number; walls: Omit<Walls, 'front'>;
-  /** How far the tile on the side walls goes on past the tub, down to the floor. */ past: number; apron: boolean; /** `up` is from the floor. */ niches: (Recess & { wall: Exclude<WallName, 'front'> })[] };
+  /** How far the tile on the side walls goes on past the tub, down to the floor. */ past: number; apron: boolean; /** `up` is from the floor. */ niches: (Recess & { wall: Exclude<WallName, 'front'> })[];
+  /** Whole lengths of the side walls where they differ, in place of `depth` and `past`. */ ends?: { left: number; right: number }; /** `up` is from the floor. */ holes?: Hole[] };
 export type Steps = { kind: 'steps'; width: number; count: number; rise: number; tread: number; /** Depth of the landing on top, 0 when the last step ends at a floor that is there. */ landing: number;
   /** How much each tread drops towards its front, in percent. */ fall: number; outdoors: boolean };
 export type Block = { kind: 'block'; width: number; depth: number; height: number; /** Its underside above the floor. */ up: number; faces: Walls & { top: boolean } };
@@ -74,7 +76,7 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
   const more = (...sizes: number[]) => sizes.every(n => n > 0);
 
   /** Holes in walls that all start their `up` at the height `from`. A wall is known by where it starts and how it is turned. */
-  const holes = (list: Hole[], walls: Map<WallName, { wall: Surface; start: Point; turn: number }>, from: number) => {
+  const holes = (list: Hole[], walls: Map<WallName, { wall: Surface; start: Point; turn: number }>, from: number, fall = 0) => {
     list.forEach(h => {
       const same = list.filter(x => x.type === h.type), title = same.length > 1 ? `${HOLE[h.type]} ${same.indexOf(h) + 1}` : HOLE[h.type], at = walls.get(h.wall);
       if (!more(h.width, h.height)) { problems.push(`${title}: every size must be more than zero.`); return; }
@@ -85,7 +87,7 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
       if (open === 'none') { problems.push(`${title} is not on the tiled part of the ${h.wall} wall.`); return; }
       if (h.depth <= 0 || h.type === 'outlet') return;
       if (open === 'part') notes.push(`${title} goes on above the tile, so its inside was left out. Add that by hand if it is tiled.`);
-      else inside(title.toLowerCase(), at.start, at.turn, { ...h, up: from + up }, 0, { back: false, sill: h.type === 'window' && v > room.y0 + 0.01 });
+      else inside(title.toLowerCase(), at.start, at.turn, { ...h, up: from + up }, fall, { back: false, sill: h.type === 'window' && v > room.y0 + 0.01 });
     });
   };
 
@@ -109,19 +111,19 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
       notes.push('Sinks and cooktops are cut out of the counter afterwards, as openings.');
     }
   } else if (s.kind === 'room') {
-    const { width: W, depth: D, notch: c } = s;
+    const four = s.corners, c = four ? null : s.notch, D = four ? Math.max(...four.map(p => p[1])) : s.depth, W = four ? Math.max(...four.map(p => p[0])) : s.width;
     if (!more(W, D) || Object.values(s.walls).some(Boolean) && !more(s.height)) return none('Every size must be more than zero.');
     if (c && !more(c.width, c.depth)) return none('The corner that is left out: every size must be more than zero.');
     if (c && (c.width >= W - 1 || c.depth >= D - 1)) return none('The corner that is left out takes up the whole width or depth of the room.');
     // Anticlockwise from the front left corner. Each side with the wall it is, or null for the two of the corner left out.
     const w = c?.width ?? 0, d = c?.depth ?? 0;
     const cut = (corner: string, ring: Point[], plain: Point): Point[] => c?.corner === corner ? ring : [plain];
-    const ring: Ring = [...cut('front-left', [[0, d], [w, d], [w, 0]], [0, 0]), ...cut('front-right', [[W - w, 0], [W - w, d], [W, d]], [W, 0]),
+    const ring: Ring = four ? four : [...cut('front-left', [[0, d], [w, d], [w, 0]], [0, 0]), ...cut('front-right', [[W - w, 0], [W - w, d], [W, d]], [W, 0]),
       ...cut('back-right', [[W, D - d], [W - w, D - d], [W - w, D]], [W, D]), ...cut('back-left', [[w, D], [w, D - d], [0, D - d]], [0, D])];
     const floor = put('floor', 'floor', [0, -D, 0], 0, 0, ring), walls: Parameters<typeof holes>[1] = new Map();
     let extra = 0;
     ring.forEach((p, i) => {
-      const q = ring[(i + 1) % ring.length], of: WallName | null = p[1] === 0 && q[1] === 0 ? 'front' : p[1] === D && q[1] === D ? 'back' : p[0] === 0 && q[0] === 0 ? 'left' : p[0] === W && q[0] === W ? 'right' : null;
+      const q = ring[(i + 1) % ring.length], of: WallName | null = four ? (['front', 'right', 'back', 'left'] as const)[i] : p[1] === 0 && q[1] === 0 ? 'front' : p[1] === D && q[1] === D ? 'back' : p[0] === 0 && q[0] === 0 ? 'left' : p[0] === W && q[0] === W ? 'right' : null;
       // The walls of the corner left out go with the two they join.
       const beside = c && c.corner.split('-') as WallName[];
       if (of ? !s.walls[of] : !beside!.every(x => s.walls[x])) return;
@@ -167,12 +169,13 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
     const { width: W, depth: D, rim: R, height: H, past } = s;
     if (!more(W, D, R, H) || past < 0) return none('Every size must be more than zero.');
     if (H <= R) return none('The tile must go higher than the rim of the tub.');
-    const L = D + past, walls = new Map<WallName, { wall: Surface; start: Point; turn: number }>();
+    const endOf = { left: s.ends?.left ?? D + past, right: s.ends?.right ?? D + past }, walls = new Map<WallName, { wall: Surface; start: Point; turn: number }>();
     // Past the tub the side walls go down to the floor. Seen from in front, the left wall runs towards the back and the right one towards the entrance.
-    const foot: Point[] = past ? [[0, 0], [past, 0], [past, R], [L, R]] : [[0, R], [L, R]], other = foot.map(([u, z]): Point => [L - u, z]).reverse();
+    const foot = (L: number): Point[] => L > D + 0.01 ? [[0, 0], [L - D, 0], [L - D, R], [L, R]] : [[0, R], [L, R]], { left: LL, right: LR } = endOf;
+    if (!more(LL, LR)) return none('Every size must be more than zero.');
     if (s.walls.back) walls.set('back', { wall: upright('back wall', 'wall', [0, 0], 0, [[0, R], [W, R]], [[0, H], [W, H]]), start: [0, 0], turn: 0 });
-    if (s.walls.left) walls.set('left', { wall: upright('left wall', 'wall', [0, -L], 90, foot, [[0, H], [L, H]]), start: [0, -L], turn: 90 });
-    if (s.walls.right) walls.set('right', { wall: upright('right wall', 'wall', [W, 0], -90, other, [[0, H], [L, H]]), start: [W, 0], turn: -90 });
+    if (s.walls.left) walls.set('left', { wall: upright('left wall', 'wall', [0, -LL], 90, foot(LL), [[0, H], [LL, H]]), start: [0, -LL], turn: 90 });
+    if (s.walls.right) walls.set('right', { wall: upright('right wall', 'wall', [W, 0], -90, foot(LR).map(([u, z]): Point => [LR - u, z]).reverse(), [[0, H], [LR, H]]), start: [W, 0], turn: -90 });
     if (s.apron) upright('front of the tub', 'other', [0, -D], 0, [[0, 0], [W, 0]], [[0, R], [W, R]]);
     s.niches.forEach((n, i) => {
       const at = walls.get(n.wall), title = s.niches.length > 1 ? `niche ${i + 1}` : 'niche';
@@ -181,7 +184,8 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
       else if (NICHE_FALL * n.depth >= n.height) problems.push(`The ${title} is too low for its sill to slope.`);
       else niche(at.wall, at.start, at.turn, n, title, `Niche ${i + 1}`, NICHE_FALL);
     });
-    if (s.niches.length) notes.push(`The sill of a niche falls ${NICHE_FALL * 100}% towards the tub, our own starting value.`);
+    holes(s.holes ?? [], walls, 0, NICHE_FALL);
+    if (s.niches.length || s.holes?.some(h => h.depth > 0)) notes.push(`The sill of a niche${s.holes?.length ? ' or window' : ''} falls ${NICHE_FALL * 100}% towards the tub, our own starting value.`);
   } else if (s.kind === 'steps') {
     const { width: W, count: n, rise: R, tread: T, landing: L } = s, k = s.fall / 100;
     if (!more(W, R, T) || L < 0 || k < 0) return none('Every size must be more than zero.');

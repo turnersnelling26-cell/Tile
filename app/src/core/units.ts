@@ -29,16 +29,17 @@ export function parseLength(text: string, units: Units): number | null {
   let sign = 1;
   if (/^[-−]/.test(rest)) { sign = -1; rest = rest.slice(1).trim(); }
   if (!rest) return null;
-  let total = 0, last = Infinity;
+  let total = 0, last = Infinity, inch = false;
   while (rest) {
     const m = PART.exec(rest);
-    if (!m) return null;
+    if (!m || last === 0) return null;
     const unit = m[2].toLowerCase();
-    // A bare number after feet is inches: 5' 6
-    const size = unit ? TO_MM[unit] : last === 304.8 ? 25.4 : TO_MM[units];
-    if (size >= last) return null; // "3 in 2 ft" or "3 4" is a typing mistake, not a sum
+    // A bare number after feet is inches: 5' 6. A bare fraction after inches belongs to them: 2'2"13/32, as a laser types it.
+    const tail: boolean = !unit && inch && /^\d+\s*\/\s*\d+$/.test(m[1].trim()), size: number = unit ? TO_MM[unit] : last === 304.8 || tail ? 25.4 : TO_MM[units];
+    if (size > last || size === last && !tail) return null; // "3 in 2 ft" or "3 4" is a typing mistake, not a sum
     total += parseNumber(m[1]) * size;
-    last = size;
+    inch = size === 25.4 && unit !== '';
+    last = tail ? 0 : size; // nothing comes after that fraction
     rest = rest.slice(m[0].length);
   }
   return Number.isFinite(total) ? tidy(sign * total) : null;

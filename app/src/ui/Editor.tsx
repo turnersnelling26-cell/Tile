@@ -47,6 +47,8 @@ import { SettingView } from './SettingView.tsx';
 import { SiteView } from './SiteView.tsx';
 import { ShowerForm } from './ShowerForm.tsx';
 import { SpaceForm, WallsRound } from './SpaceForm.tsx';
+import { WalkView } from './WalkView.tsx';
+import type { WalkKind } from '../install/walk.ts';
 import { SpaceArt } from './SpaceArt.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 import { grouped, plural } from '../core/words.ts';
@@ -75,7 +77,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [surfaceId, setSurfaceId] = useState(opened.job.surfaces[0]?.id ?? ''), [drawing, setDrawing] = useState(opened.begin === 'draw'), [tab, setTab] = useState<Tab>('drawing');
   const [tracing, setTracing] = useState<string | null>(null); // the layer whose area is being drawn
   const [painting, setPainting] = useState<{ layer: string; material: string } | null>(null); // clicking single tiles of a layer to change them to a material
-  const [building, setBuilding] = useState<'shower' | 'space' | null>(!opened.begin || opened.begin === 'draw' ? null : opened.begin === 'shower' ? 'shower' : 'space'), [planned, setPlanned] = useState<Surface[]>([]); // the form for a shower or another space is open, and what it would add
+  const [building, setBuilding] = useState<'shower' | 'space' | 'walk' | null>(!opened.begin || opened.begin === 'draw' ? null : opened.begin === 'shower' ? 'shower' : 'space'), [planned, setPlanned] = useState<Surface[]>([]); // the form for a shower or another space is open, and what it would add
   const [moving, setMoving] = useState(false); // dragging on the drawing moves the tile
   const [picking, setPicking] = useState<'inlay' | 'mosaic' | 'border' | null>(null); // choosing a design
   const [redrawing, setRedrawing] = useState<{ design: InlayDesign; /** The layer it is in, or the kind to make of it. */ of: InlayLayer | MosaicLayer | 'inlay' | 'mosaic' | BorderLayer; /** Which drawing of a border it is. */ panel?: Panel } | null>(null); // the drawing being changed
@@ -275,7 +277,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     if (had?.material === to.id || (!had && material.id === to.id)) { if (had) setLayer(l.id, { swaps: rest }); return; }
     setLayer(l.id, { swaps: [...rest, { tile, material: to.id }] });
   };
-  const form = { job, onPreview: setPlanned, onCancel: () => build(null), onBuild: (made: Surface[]) => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); } };
+  const [walking, setWalking] = useState<WalkKind | null>(null), walkRound = (kind: WalkKind | null) => { setWalking(kind); build('walk'); };
+  const form = { job, onWalk: walkRound, onPreview: setPlanned, onCancel: () => build(null), onBuild: (made: Surface[]) => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); } };
   const close = async () => {
     if (home && dirty && !started && !await keeping.now() && !confirm('The last changes could not be saved. Close all the same?')) return;
     if (home || !dirty || confirm('Close without saving your changes?')) { closing.current = true; void later(() => dropDraft(draft)).then(onClose); }
@@ -300,6 +303,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     {redrawing ? <DrawingEditor design={redrawing.design} units={units} of={redrawing.of} scale={typeof redrawing.of === 'string' ? 1 : redrawing.of.type === 'border' ? borderScale(redrawing.of) : redrawing.of.scale}
       panel={redrawing.panel && typeof redrawing.of !== 'string' && redrawing.of.type === 'border' && redrawing.of.fill.type === 'inlay' ? { which: redrawing.panel, repeat: redrawing.of.fill.design.repeat } : undefined} onDone={useDrawing} onCancel={() => setRedrawing(null)}
       material={code => { const o = redrawing.of, stones = typeof o === 'string' ? [] : o.type === 'mosaic' ? o.stones : inlayOf(o)?.stones ?? []; return job.materials.find(m => m.id === stones.find(s => s.code === code)?.material)?.color ?? null; }} /> : <>
+    {building === 'walk' ? <WalkView job={job} kind={walking} onBuild={form.onBuild} onCancel={form.onCancel} /> : <>
     <nav aria-label="Show as">{STEPS.map((group, i) => <div key={i} className="group">{group.map(([t, words]) =>
       <button key={t} aria-pressed={tab === t && !building && !drawing} title={`${words} (${(TABS.findIndex(x => x[0] === t) + 1) % 10})`} disabled={!!building || drawing || (t === 'room' || t === 'setting') && !surface} onClick={() => goTo(t)}><Icon name={t} />{words}</button>)}</div>)}</nav>
     {(building || drawing || LISTS.includes(tab) && !wide && !(tab === 'setting' && system)) && <aside aria-label="Surfaces">
@@ -309,7 +313,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       <div className="adding"><button onClick={() => addSurface()}>Add rectangle</button>
       <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setTab('drawing'); setTracing(null); }}>Draw outline</button>
       <button onClick={() => build('shower')}>Add shower</button>
-      <button onClick={() => build('space')}>Add another space</button></div>
+      <button onClick={() => build('space')}>Add another space</button>
+      <button onClick={() => walkRound(null)}>Measure step by step</button></div>
       {surface && !drawing && FIELDS.includes(tab) && <>
         <h2>Details</h2>
         <Row label="Name"><TextInput label="Surface name" value={surface.name} onChange={name => setSurface({ name })} /></Row>
@@ -404,7 +409,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         {surface.wet && surface.type === 'floor' && <Row label="Flag falls under"><NumberInput label="Flag falls under" unit="%" min={0} max={20} value={job.rules.minFall} onChange={minFall => edit({ rules: { ...job.rules, minFall } })} /></Row>}
         <p className="hint">Every cut tile is counted whole. Grout is for full-depth joints, with nothing added for waste.</p>
         {unchecked.length > 0 && <p className="hint">Some materials are not checked yet. Measure the real product before ordering or cutting.</p>}
-    </aside>}</>}
+    </aside>}</>}</>}
     </div>
   </div>;
 }

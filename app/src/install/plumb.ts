@@ -34,11 +34,26 @@ function bring(s: Surface, side: number, to: Surface, most: number): Point[] | n
 
 export type Leaned = { patch: Partial<Job>; /** Surfaces whose side at this wall changed. */ cut: string[]; /** Those that moved along whole, such as the parts of a niche in it. */ moved: string[]; /** Pairs that touched before and do not now. */ apart: string[] };
 /** The job with a wall that stands `lean` mm out of plumb over an upright level `length` mm long. Null when it is no wall, or leans too far to be one. */
-export function leanTo(job: Job, id: string, lean: number, length: number): Leaned | null {
+export function leanTo(job: Job, id: string, lean: number, length: number, /** The height on the wall that stays where it is, its foot when left out. */ still?: number): Leaned | null {
   const was = job.surfaces.find(s => s.id === id)!;
   if (!isWall(was) || !(length > 0) || Math.abs(lean) > MOST_LEAN * length) return null;
-  const foot = Math.min(...was.outline.map(p => p[1])), turned: Surface = { ...was, place: { ...was.place, tiltDeg: tidy(90 + Math.atan2(lean, length) * 180 / Math.PI) } }, by = minus(toRoom(was, [0, foot]), toRoom(turned, [0, foot]));
-  let mine: Surface = { ...turned, place: { ...turned.place, x: tidy(was.place.x + by[0]), y: tidy(was.place.y + by[1]), z: tidy(was.place.z + by[2]) } };
+  const foot = still ?? Math.min(...was.outline.map(p => p[1])), turned: Surface = { ...was, place: { ...was.place, tiltDeg: tidy(90 + Math.atan2(lean, length) * 180 / Math.PI) } }, by = minus(toRoom(was, [0, foot]), toRoom(turned, [0, foot]));
+  return stand(job, was, { ...turned, place: { ...turned.place, x: tidy(was.place.x + by[0]), y: tidy(was.place.y + by[1]), z: tidy(was.place.z + by[2]) } });
+}
+
+/** The job with a wall swung like a door about one of its upright ends, so that its other end, `length` mm away, stands `out` mm from where it was: above 0 is behind
+ *  the wall as it was, away from the room. What stops against it is cut to it. */
+export function swingTo(job: Job, id: string, hinge: 'left' | 'right', out: number, length: number): Leaned | null {
+  const was = job.surfaces.find(s => s.id === id)!;
+  if (!isWall(was) || !(length > 0) || Math.abs(out) > MOST_LEAN * length) return null;
+  const b = bounds([was.outline]), deg = Math.atan2(out, length) * 180 / Math.PI, pin: Point = [hinge === 'left' ? b.x0 : b.x1, b.y0];
+  const turned: Surface = { ...was, place: { ...was.place, turnDeg: tidy(was.place.turnDeg + (hinge === 'left' ? deg : -deg)) } }, by = minus(toRoom(was, pin), toRoom(turned, pin));
+  return stand(job, was, { ...turned, place: { ...turned.place, x: tidy(was.place.x + by[0]), y: tidy(was.place.y + by[1]), z: tidy(was.place.z + by[2]) } });
+}
+
+/** Puts a wall where it was found, with its neighbors cut to it and what belongs to it moved along. */
+function stand(job: Job, was: Surface, mine: Surface): Leaned {
+  const id = was.id;
   const shifted = (p: Point): Vec3 => minus(toRoom(mine, p), toRoom(was, p)), before = meetings(job), of = (m: Meeting): [Side, Side] | null => m.one.surface === was ? [m.one, m.other] : m.other.surface === was ? [m.other, m.one] : null;
   const next = new Map<string, Surface>(), cut = new Set<string>(), moved: string[] = [];
   // Corners keep their height: each moves along the other side that ends there, by a little more than the wall itself did where the corner is not square.

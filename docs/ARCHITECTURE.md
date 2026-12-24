@@ -58,7 +58,7 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 
 | Step | Module (`app/src/`) | State |
 |---|---|---|
-| 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/build.ts`, `core/shower.ts`, `core/spaces.ts`, `ui/ShowerForm.tsx`, `ui/SpaceForm.tsx`, `ui/Preview.tsx` | Flat surfaces, and builders for showers, backsplashes, rooms, fireplaces, tub surrounds, steps and freestanding panels built, seen in 3D while typing |
+| 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/build.ts`, `core/shower.ts`, `core/spaces.ts`, `ui/ShowerForm.tsx`, `ui/SpaceForm.tsx`, `ui/Preview.tsx`; `install/walk.ts`, `ui/WalkView.tsx` for sizes taken on site one by one | Flat surfaces, and builders for showers, backsplashes, rooms, fireplaces, tub surrounds, steps and freestanding panels built, seen in 3D while typing |
 | 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`, `ui/shared.ts`; placeholders in `core/starter.ts`; `core/sheets.ts` for tile on sheets | Built |
 | 3. Design | `core/patterns.ts`, `core/tileShape.ts`, `core/mix.ts`, `core/companions.ts`, `core/layout.ts` and `ui/TileFields.tsx` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `core/snap.ts`, `core/trial.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts`, `core/shades.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
@@ -105,6 +105,19 @@ The material library and the ratings given in the app and the contractor's usual
 - `tests/spaces.test.ts` checks areas and places by hand, how every pair of faces joins, and that no two tiles overlap at the outside corners.
 - The starting sizes are our own. Heat near a fireplace, and the sizes of steps, are not checked, and the app says so.
 - **Walls seen from behind are left out** of the live view and of pictures (`openTowards` in `view/scene.ts`), so a room with walls all round can be looked into. Light then comes in there too.
+
+## Measuring step by step
+
+`install/walk.ts` holds the questions, in the order a setter takes the sizes, and makes surfaces of the answers. `ui/WalkView.tsx` and the MCP tool `measure_space` both use it. The job file did not change.
+
+- **`planWalk` is worked out again after every answer**, because answers bring questions: a niche brings its sizes, widths that differ bring a diagonal. A size passed over is null and counts as not measured; the usual or matching size is taken, and said.
+- `buildWalk` first builds the plain space with `buildSpace` or `buildShower`, then gives the walls their heights at both ends, swings them (`swingTo`) and leans them (`leanTo` in `install/plumb.ts`), so the corners meet in the room and not only on paper.
+- **Which side wall leans** comes from the diagonal of the back wall (`share`). Without it each gets half, and the app says so. Widths that are equal say nothing about two walls leaning the same way. The back wall is one plane: where the side walls disagree about it, the middle is drawn and said.
+- Holes are measured from the corner at their own height, so they are moved by what the wall in that corner leans there.
+- Limits: a shower's side walls are equally deep; its floor is drawn out of square only with a linear drain along the back, because its low edge has to stay level; the walls of a room stand plumb; fireplaces, steps and panels have only the form.
+- Sizes closer than 1/16 in are the same, and more than 1 in apart where they should match is asked about. Both are our own choice.
+- **Lasers.** Nothing talks to a laser. Some can type as a keyboard: Leica describes a mode that sends the value with its units, such as `2'2"13/32` or `7.123m`, one that sends only the number, and Enter, Tab or nothing after it
+  ([Leica's guide](https://shop.leica-geosystems.com/sites/default/files/2019-02/leica_disto_bluetooth_getting_started_on_windows_8_en.pdf), read as a search extract). Those forms are read, and a setting says what a number alone means. Not tried with a real laser.
 
 ## Holes for pipes
 

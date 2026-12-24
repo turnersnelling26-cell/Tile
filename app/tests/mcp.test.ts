@@ -33,7 +33,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'check_job', 'choose_fixtures', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'check_job', 'choose_fixtures', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -254,4 +254,15 @@ test('the user’s own library: a material saved in one job is found and laid in
   assert.equal((await kept(job)).materials.find(m => m.id === id)!.pack.litres, 6.3); // from its coverage table
   await good('library_material', { job, save: id }); assert.match((await good('library_material', { job, save: id })).text, /already/);
   assert.deepEqual(readMaterials((await app.shared('materials')).text!).map(m => m.name).sort(), ['Prism Ultimate Performance Grout, #9 Natural Gray', 'Slate 8 x 8']);
+});
+
+test('sizes from the site: asked for in order, then built with the walls as they lean', async () => {
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Measured' })).text)![1], ask = await good('measure_space', { job, kind: 'tub' });
+  assert.match(ask.text, /Nothing was built: 5 sizes still needed/); assert.ok(ask.text.indexOf('back.bottom') < ask.text.indexOf('back.top') && ask.text.indexOf('back.top') < ask.text.indexOf('left.bottom'), ask.text);
+  const sizes = { rim: '20 in', tub: '30 in', 'back.bottom': '5\' 0 1/8"', 'back.top': '59 3/4', 'back.left': '64 in', 'back.1': 'niche', 'back.1.across': 24, 'back.1.up': 24, 'back.1.width': 12, 'back.1.height': 24, 'back.diagonal': null, 'left.bottom': '32 in' };
+  const built = await good('measure_space', { job, kind: 'tub', sizes }); assert.match(built.text, /Added 8 surfaces as measured/); assert.match(built.text, /left wall leans in by 3\/16 in/); assert.match(built.text, /Not given, so taken: .*right\.bottom 32 in/);
+  assert.equal((await kept(job)).surfaces.length, 8);
+  for (const [wrong, words] of [[{ ...sizes, 'back.top': 'wide' }, /back.top: “wide” is not a length/], [{ ...sizes, 'back.3.width': 4 }, /Not asked for here: back.3.width/], [{ ...sizes, walls: 'some' }, /none of all, left, right/], [{ ...sizes, rim: null }, /cannot be left out/], [{ ...sizes, 'back.diagonal': '9 ft' }, /diagonal of the back wall does not fit/]] as const) {
+    const a = await call('measure_space', { job, kind: 'tub', sizes: wrong }); assert.ok(a.failed, a.text); assert.match(a.text, words); }
+  assert.match((await good('measure_space', { job, kind: 'tub', sizes: { ...sizes, 'back.top': '69 in' }, only_ask: true })).text, /8 7\/8 in more than at the bottom/);
 });

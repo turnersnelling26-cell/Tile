@@ -6,6 +6,7 @@
 import { builder, type Place, type Recess } from './build.ts';
 import type { Job, Surface } from './job.ts';
 import { rect, type Point } from './geometry.ts';
+import { newId } from './job.ts';
 import { newOpening } from './starter.ts';
 import { surfaceProblems } from './surface.ts';
 import { inches, tidy, type Units } from './units.ts';
@@ -25,6 +26,7 @@ export type Shower = {
   curb: { height: number; width: number } | null;
   bench: { along: Wall; depth: number; height: number } | null;
   niches: Niche[];
+  /** With `depth` 0 the tile stops at them. Their sills fall into the shower. */ windows?: Niche[];
 };
 
 export const newShower = (units: Units, fall: number): Shower => {
@@ -42,9 +44,9 @@ export type Built = { surfaces: Surface[]; /** Why it cannot be built as entered
 /** `taken` holds the ids of surfaces already in the job. */
 export function buildShower(s: Shower, taken: string[] = []): Built {
   const problems: string[] = [], notes: string[] = [], k = s.fall / 100, { width: W, depth: D, height: H, bench, curb, drain } = s;
-  const { surfaces, put, upright, sloped, niche } = builder(s.name, s.place, taken, true);
+  const { surfaces, put, upright, sloped, inside, niche } = builder(s.name, s.place, taken, true);
 
-  const sizes = [W, D, H, ...(curb ? [curb.height, curb.width] : []), ...(bench ? [bench.depth, bench.height] : []), ...(drain.type === 'linear' ? [drain.length, drain.width] : [drain.size]), ...s.niches.flatMap(n => [n.width, n.height, n.depth])];
+  const sizes = [W, D, H, ...(curb ? [curb.height, curb.width] : []), ...(bench ? [bench.depth, bench.height] : []), ...(drain.type === 'linear' ? [drain.length, drain.width] : [drain.size]), ...s.niches.flatMap(n => [n.width, n.height, n.depth]), ...(s.windows ?? []).flatMap(n => [n.width, n.height])];
   if (sizes.some(n => !(n > 0))) return { surfaces: [], problems: ['Every size must be more than zero.'], notes, falls: [0, 0] };
 
   // The pan is what the bench leaves of the floor.
@@ -121,11 +123,19 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
     }
   }
 
+  const startOf = { back: [0, 0], left: [0, -D - out], right: [W, 0] } as Record<Wall, Point>, turnOf = { back: 0, left: 90, right: -90 };
+  s.windows?.forEach((n, i) => {
+    const wall = wallOf.get(n.wall), name = s.windows!.length > 1 ? `window ${i + 1}` : 'window';
+    if (!wall) { problems.push(`There is no ${n.wall} wall for the ${name}.`); return; }
+    if (k * n.depth >= n.height) { problems.push(`The ${name} is too low for its sill to slope.`); return; }
+    wall.openings = [...wall.openings, newOpening(newId('window', wall.openings.map(o => o.id)), `W${name.slice(1)}`, 'window', tidy(n.across), tidy(n.up - (wall.place.z - s.place.z)), n.width, n.height)];
+    if (n.depth > 0) inside(name, startOf[n.wall], turnOf[n.wall], n, k, { back: false, sill: true });
+  });
   s.niches.forEach((n, i) => {
     const wall = wallOf.get(n.wall), name = s.niches.length > 1 ? `niche ${i + 1}` : 'niche', rise = k * n.depth;
     if (!wall) { problems.push(`There is no ${n.wall} wall for the ${name}.`); return; }
     if (rise >= n.height) { problems.push(`The ${name} is too low for its sill to slope.`); return; }
-    niche(wall, { back: [0, 0], left: [0, -D - out], right: [W, 0] }[n.wall] as Point, { back: 0, left: 90, right: -90 }[n.wall], n, name, `Niche ${i + 1}`, k);
+    niche(wall, startOf[n.wall], turnOf[n.wall], n, name, `Niche ${i + 1}`, k);
   });
   for (const x of surfaces) problems.push(...surfaceProblems(x).map(p => `${x.name}: ${p}`));
   return { surfaces, problems, notes, falls };

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Job, Surface } from '../core/job.ts';
 import { buildSpace, freePlace, newShape, SPACES, type Hole, type Shape, type Space, type WallName } from '../core/spaces.ts';
 import { inches } from '../core/units.ts';
+import type { WalkKind } from '../install/walk.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 const WALLS: readonly (readonly [WallName, string])[] = [['back', 'Back wall'], ['left', 'Left wall'], ['right', 'Right wall'], ['front', 'Front wall']];
@@ -16,7 +17,7 @@ const HELP: Record<Shape['kind'], string> = {
 };
 
 /** Measurements of a space, turned into surfaces when the user is happy with them. */
-export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCancel }: { job: Job; /** What it starts as. */ kind?: Shape['kind']; onBuild: (surfaces: Surface[]) => void; onPreview: (surfaces: Surface[]) => void; onCancel: () => void }) {
+export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCancel, onWalk }: { job: Job; /** What it starts as. */ kind?: Shape['kind']; onBuild: (surfaces: Surface[]) => void; onPreview: (surfaces: Surface[]) => void; onCancel: () => void; onWalk: (kind: WalkKind) => void }) {
   const { units } = job, u = (inch: number, mm: number) => units === 'in' ? inches(inch) : mm;
   const [space, setSpace] = useState<Space>(() => ({ name: SPACES.find(([k]) => k === kind)![1], place: freePlace(job), shape: newShape(kind, units) }));
   const s = space.shape, built = buildSpace(space, job.surfaces.map(x => x.id));
@@ -45,6 +46,7 @@ export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCanc
   return <div className="shower" role="form" aria-label="Space">
     <h2>Add a space</h2>
     <Row label="Kind"><Choice label="Space kind" value={s.kind} options={SPACES} onChange={pick} /></Row>
+    {(s.kind === 'tub' || s.kind === 'backsplash' || s.kind === 'room') && <button className="main by-steps" onClick={() => onWalk(s.kind as WalkKind)}>Measure step by step</button>}
     <p className="hint">{HELP[s.kind]} It becomes ordinary surfaces, so what is out of square can be corrected afterwards.</p>
     <Row label="Name"><TextInput label="Space name" value={space.name} onChange={name => setSpace({ ...space, name })} /></Row>
     {s.kind === 'backsplash' && <>

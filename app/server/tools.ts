@@ -27,6 +27,7 @@ import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
 import { formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { plural } from '../src/core/words.ts';
 import { buyingCsv, buyingHtml, labelsHtml, packageHtml, presentationHtml, proposalHtml } from './papers.ts';
+import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
 import { Refused, type Client } from './client.ts';
 import type { Eyes } from './eyes.ts';
 import { catalog } from './catalog.ts';
@@ -99,6 +100,27 @@ function addSpace(job: Job, name: string, given: Record<string, any>): { surface
 }
 /** Sizes nobody gave, with what was taken for them. */
 const assumed = (start: Record<string, any>, own: Record<string, any>, u: Units) => Object.entries(start).filter(([k, v]) => typeof v === 'number' && own[k] === undefined).map(([k, v]) => `${k} ${NOT_LENGTHS.has(k) ? v : formatLength(v, u)}`);
+
+// ---- Sizes measured on site ----
+/** The sizes as given, by the steps they answer. Answers can bring new steps, so it goes on until none is left over. */
+function measured(kind: Walk['kind'], name: string, sizes: Record<string, string | number | null>, units: Units): { walk: Walk; steps: Step[]; odd: string[] } {
+  const answers: Answers = {}, left = new Set(Object.keys(sizes)), odd: string[] = [];
+  for (let more = true; more;) {
+    more = false;
+    for (const s of planWalk({ kind, name, answers }, units).steps) {
+      if (!left.has(s.key)) continue;
+      const v = sizes[s.key];
+      if (s.type === 'choice') { if (!s.options.some(([o]) => o === v)) throw new ToolError(`${s.key}: “${v}” is none of ${s.options.map(([o]) => o).join(', ')}.`); answers[s.key] = v; }
+      else if (v === null) { if (s.skip === null) throw new ToolError(`${s.key} (${s.ask}) cannot be left out: ask for it.`); answers[s.key] = null; }
+      else { const n = mm(v, units, s.key), no = refuse(s, n), far = doubt(s, n, units); if (no) throw new ToolError(`${s.key}: ${no}`); if (far) odd.push(`${s.key}: ${far}`); answers[s.key] = n; }
+      left.delete(s.key); more = true;
+      break;
+    }
+  }
+  const walk = { kind, name, answers }, { steps } = planWalk(walk, units);
+  if (left.size) throw new ToolError(`Not asked for here: ${[...left].join(', ')}. The sizes of this space are ${steps.map(s => s.key).join(', ')}. Something in a wall is named first, such as "back.1": "niche", then "back.1.width".`);
+  return { walk, steps, odd };
+}
 
 // ---- Direct edits ----
 type Change = { at: string; set?: Record<string, unknown>; add?: Record<string, unknown>; remove?: boolean };
@@ -412,6 +434,19 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       const { more, job } = await change(a.job, was => { const made = addSpace(was, a.name ?? NAMES[a.space.kind], { ...a.space, place: a.place }); return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces] }, more: made }; });
       return { text: [`Added ${plural(more.surfaces.length, 'surface')}:`, ...more.surfaces.map(s => { const b = bounds([s.outline]); return `- ${s.id} “${s.name}”: ${s.type}, ${formatLength(b.x1 - b.x0, job.units)} x ${formatLength(b.y1 - b.y0, job.units)}${s.openings.length ? `, with ${s.openings.map(o => o.id).join(', ')}` : ''}`; }),
         ...more.taken.length ? [`Not given, so taken: ${more.taken.join(', ')}.`] : [], ...more.notes].join('\n') };
+    }),
+
+    tool('measure_space', 'Build a space from site measurements', 'For real sizes taken with a tape or laser, also when walls are out of plumb or corners out of square: widths at bottom and top, heights at both ends, diagonals, and what is in each wall. Call it with no sizes to get the list to ask the user for, in the order they are taken; call it again with all sizes known so far. When nothing needed is missing, it builds the surfaces as they really are and says which wall leans and by how much. For a quick space with square walls use add_space.', {
+      job: jobId, kind: z.enum(WALKS.map(([k]) => k) as [Walk['kind'], ...Walk['kind'][]]), name: z.string().optional().describe('Put in front of the names of its surfaces'),
+      sizes: z.record(z.string(), z.union([z.string(), z.number(), z.null()])).default({}).describe('By the names in the list, such as {"back.bottom": "60 1/8 in", "back.top": "59 3/4 in", "back.1": "niche", "back.1.across": "24 in"}. null for a size that could not be measured'), only_ask: z.boolean().default(false).describe('Only the list, also when it could be built'),
+    }, async a => {
+      const name = a.name ?? WALKS.find(([k]) => k === a.kind)![1], before = readJob((await known(a.job)).text), { units } = before, { walk, steps, odd } = measured(a.kind, name, a.sizes, units), needed = neededOf(walk, units);
+      const line = (s: Step) => `- ${s.key}: ${s.ask}. ${s.how}${s.type === 'choice' ? ` One of: ${s.options.map(([v, w]) => `${v} (${w})`).join(', ')}. ${s.usual} when left out` : s.skip === null ? ' Needed' : s.usual === null ? ' Can be left out' : ` ${formatLength(s.usual, units)} when left out`}`, open = steps.filter(s => walk.answers[s.key] === undefined);
+      const doubts = odd.length ? ['Ask the user whether these are right:', ...odd.map(o => `- ${o}`)] : [];
+      if (a.only_ask || needed.length) return { text: [`Nothing was built${needed.length ? `: ${plural(needed.length, 'size')} still needed` : ''}. Sizes are to the bare board or wall, before tile.`, ...open.map(line), ...doubts].join('\n') };
+      const { more, job } = await change(a.job, was => { const made = buildWalk(walk, was); if (made.problems.length) throw new ToolError(made.problems.join(' ')); return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces] }, more: made }; });
+      return { text: [`Added ${plural(more.surfaces.length, 'surface')} as measured:`, ...more.surfaces.map(s => { const b = bounds([s.outline]); return `- ${s.id} “${s.name}”: ${s.type}, ${formatLength(b.x1 - b.x0, job.units)} x ${formatLength(b.y1 - b.y0, job.units)}${s.openings.length ? `, with ${s.openings.map(o => o.id).join(', ')}` : ''}`; }),
+        ...more.found, ...open.length ? [`Not given, so taken: ${open.map(s => `${s.key} ${s.type === 'choice' ? s.usual : s.usual === null ? 'not measured' : formatLength(s.usual, units)}`).join(', ')}.`] : [], ...doubts, ...more.notes].join('\n') };
     }),
 
     tool('find_products', 'Find real products', 'Searches the app’s catalog of real tile-installation products: tile, trim, profiles, mortar, grout, waterproofing, drains, tools and more, each with its maker’s item number, sizes, limits and the page it was read on. Search by words, size, item number, shelf, maker, or profile height to match a tile. With few results, or with “product”, all that is known is given: coverage by trowel, cure times, what it needs beside it. Then use_product puts one into the job. It holds a part of what is sold, and no prices.', {
