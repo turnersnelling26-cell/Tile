@@ -1,11 +1,11 @@
 // A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
 import { bounds, type Ring } from '../src/core/geometry.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
-import { cutFrom, isTile, type Job, type Layer, type Material } from '../src/core/job.ts';
+import { cutFrom, isTile, type Job, type Layer, type Material, type Part } from '../src/core/job.ts';
 import { roundOf } from '../src/core/round.ts';
 import { amountOf, jobTakeoff } from '../src/core/takeoff.ts';
 import { formatArea, formatLength } from '../src/core/units.ts';
-import { KIND_WORDS, money, perWords, plural } from '../src/core/words.ts';
+import { KIND_WORDS, madeBy, money, perWords, plural } from '../src/core/words.ts';
 import { LEFT_OUT } from '../src/install/buying.ts';
 
 const boxOf = (job: Job, r: Ring) => { const b = bounds([r]), len = (n: number) => formatLength(n, job.units, false); return `${len(b.x1 - b.x0)} x ${len(b.y1 - b.y0)} ${job.units}`; };
@@ -20,8 +20,10 @@ function layerLine(job: Job, l: Layer): string {
 }
 export function materialLine(job: Job, m: Material): string {
   const size = m.size[0] ? ` ${formatLength(m.size[0], job.units, false)} x ${formatLength(m.size[1], job.units, false)} x ${formatLength(m.thickness, job.units)}` : '';
-  return `${m.id} (${m.type}): ${m.name}${m.maker ? `, ${m.maker}` : ''}${isTile(m) ? `, ${m.shape}${size}, ${m.finish}` : size}, ${m.color}${m.price ? `, ${money(m.price.amount, job.currency)} per ${perWords(m)}` : ', no price'}${m.verified ? '' : ', not checked'}`;
+  return `${m.id} (${m.type}): ${m.name}${madeBy(m) ? `, ${madeBy(m)}` : ''}${isTile(m) ? `, ${m.shape}${size}, ${m.finish}` : size}, ${m.color}${m.price ? `, ${money(m.price.amount, job.currency)} per ${perWords(m)}` : ', no price'}${m.verified ? '' : ', not checked'}`;
 }
+
+export const partLine = (p: Part): string => `${p.id}: ${plural(p.count, p.unit)} of ${p.name}${madeBy(p) ? `, ${madeBy(p)}` : ''}${p.note ? ` (${p.note})` : ''}`;
 
 export function summary(job: Job): string {
   const used = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout, l.mortar])), lines = [
@@ -35,6 +37,7 @@ export function summary(job: Job): string {
   }
   if (!job.surfaces.length) lines.push('none yet: use add_space');
   lines.push('', 'MATERIALS (* in use)', ...job.materials.map(m => `${used.has(m.id) ? '*' : '-'} ${materialLine(job, m)}`));
+  if (job.parts.length) lines.push('', 'PARTS, bought by the piece', ...job.parts.map(p => `- ${partLine(p)}`));
   if (job.things.length) lines.push('', 'IN THE ROOM, for pictures only', ...job.things.map(t => `- ${t.id} (${t.kind}): ${t.name}, ${t.size.map(n => formatLength(n, job.units, false)).join(' x ')} ${job.units}`));
   if (job.views.length) lines.push('', `SAVED VIEWS: ${job.views.map(v => `${v.id} “${v.name}”`).join(', ')}`);
   if (job.approvals.length) lines.push('', `APPROVED by ${job.approvals.map(a => `${a.by} on ${a.on}`).join(', ')}. A change to those surfaces makes the approval out of date.`);
@@ -59,9 +62,10 @@ export function checked(job: Job): string {
 }
 
 export function buying(job: Job): string {
-  const { items, total, unpriced, failed, gaps } = jobTakeoff(job);
-  if (!items.length) return 'Nothing to buy yet: no surface has tile on it.';
-  return [`With ${job.rules.wastePercent}% waste:`, ...items.map(p => `- ${p.material.name}${p.material.maker ? `, ${p.material.maker}` : ''} (${p.material.id}, ${KIND_WORDS[p.material.type]}): uses ${amountOf(p, 'used', job.units)}, buy ${amountOf(p, 'need', job.units)}${p.packs !== null ? ` = ${plural(p.packs, p.material.pack.kind)}` : ''}, ${p.cost === null ? 'cost not known' : money(p.cost, job.currency)}${p.material.verified ? '' : ' (not checked)'}${p.notes.length ? `. ${p.notes.join(' ')}` : ''}`),
+  const { items, parts, total, unpriced, failed, gaps } = jobTakeoff(job);
+  if (!items.length && !parts.length) return 'Nothing to buy yet: no surface has tile on it.';
+  return [`With ${job.rules.wastePercent}% waste:`, ...items.map(p => `- ${p.material.name}${madeBy(p.material) ? `, ${madeBy(p.material)}` : ''} (${p.material.id}, ${KIND_WORDS[p.material.type]}): uses ${amountOf(p, 'used', job.units)}, buy ${amountOf(p, 'need', job.units)}${p.packs !== null ? ` = ${plural(p.packs, p.material.pack.kind)}` : ''}, ${p.cost === null ? 'cost not known' : money(p.cost, job.currency)}${p.material.verified ? '' : ' (not checked)'}${p.notes.length ? `. ${p.notes.join(' ')}` : ''}`),
+    ...parts.map(({ part, cost }) => `- ${partLine(part)}, ${cost === null ? 'cost not known' : money(cost, job.currency)}`),
     `${unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}: ${money(total, job.currency)}`,
     ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, LEFT_OUT].join('\n');
 }

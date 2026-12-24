@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { readJob, type FieldLayer } from '../src/core/job.ts';
+import { readMaterials, writeMaterials } from '../src/core/library.ts';
+import { newMaterial } from '../src/core/starter.ts';
 import { Client as App } from '../server/client.ts';
 import { dist, ending, jobs } from './home.ts';
 
@@ -31,10 +33,10 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'buying_list', 'check_job', 'create_job', 'edit_job', 'lay_tile', 'list_jobs', 'look', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'buying_list', 'check_job', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'my_library', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
-  assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'list_jobs', 'look', 'read_job']);
+  assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
 });
 
 test('a tiled backsplash from nothing, with its pictures and papers', async () => {
@@ -125,4 +127,61 @@ test('changes can be taken back one by one, but not over what the user did since
   const [first] = [...(await app.versions(job))].reverse();
   await good('undo', { job, version: first.version });
   assert.deepEqual([await name(), (await kept(job)).client], ['', '']);
+});
+
+test('real products from the catalog, with their item numbers, on the buying list', async () => {
+  const { text } = await good('create_job', { name: 'Real bath' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  await good('add_space', { job, space: { kind: 'shower', width: '60 in', depth: '36 in', height: '84 in' } });
+  // Many answers are listed in short, one in full with where it was read.
+  const many = await good('find_products', { shelf: 'waterproofing', maker: 'schluter' }); assert.match(many.text, /products?.*\n- schluter-kerdi: Schluter KERDI \(Sheet waterproofing\)/);
+  const one = await good('find_products', { product: 'schluter-kerdi' }); assert.match(one.text, /item KERDI 200\/5M/); assert.match(one.text, /Read on 2026-12-24: .*page 108/);
+  assert.match((await good('find_products', { text: 'KD4 GRK E' })).text, /schluter-kerdi-drain-grate-classic/);
+  assert.match((await good('find_products', { text: 'jolly anodized', forTileThickness: '3/8 in' })).text, /item J 100 AE/);
+  assert.match((await good('find_products', { text: 'unobtainium' })).text, /Nothing in the catalog fits/);
+
+  const put = async (args: Record<string, unknown>) => /^([a-z0-9-]+)(?: \(|:)/m.exec((await good('use_product', { job, ...args })).text.split('\n')[1])![1];
+  const membrane = await put({ product: 'schluter-kerdi', item: 'KERDI 200/10M' }), band = await put({ product: 'schluter-kerdi-band', item: 'keba100125' }), grate = await put({ product: 'schluter-kerdi-drain-grate-classic', item: 'KD4 GRK E', note: 'Middle of the pan' });
+  const board = await good('use_product', { job, product: 'schluter-kerdi-board', item: 'KB 12 1220 1625', enoughFor: ['shower-back-wall'] }); assert.match(board.text, /[1-9]\d* pieces? of KERDI-BOARD/);
+  let now = await kept(job);
+  assert.deepEqual(now.materials.filter(m => m.product).map(m => [m.id, m.type, m.sku]), [[membrane, 'waterproofing', 'KERDI 200/10M'], [band, 'strip', 'KEBA 100/125']]);
+  assert.deepEqual([now.parts[0].id, now.parts[0].count, now.parts[0].note, now.parts[0].verified], [grate, 1, 'Middle of the pan', false]);
+  await good('lay_tile', { job, surfaces: 'walls', tile: 'white-gloss-3x6', pattern: 'grid' });
+  await good('set_behind_and_edges', { job, waterproofing: membrane, band });
+  const list = (await good('buying_list', { job })).text; assert.match(list, /KERDI.*item KERDI 200\/10M.*= \d+ rolls?/); assert.match(list, /item KD4 GRK E \(Middle of the pan\), cost not known/);
+  await good('edit_job', { job, changes: [{ at: `parts/${grate}`, set: { count: 2, price: 30 } }] }); assert.match((await good('buying_list', { job })).text, /2 pieces of .*KD4 GRK E.*\$60\.00/);
+
+  // Mistakes are answered with the way on, and change nothing.
+  now = await kept(job);
+  for (const [args, says] of [[{ product: 'kerdi' }, /no product .kerdi.*schluter-kerdi/], [{ product: 'schluter-kerdi', item: 'KERDI 999' }, /no item .KERDI 999.*It has: item KERDI 200\/5M/], [{ product: 'schluter-kerdi' }, /say which .item/], [{ product: 'schluter-kerdi', item: 'KERDI 200/5M', replace: 'grout-white' }, /Nothing was changed/]] as [Record<string, unknown>, RegExp][]) {
+    const a = await call('use_product', { job, ...args }); assert.ok(a.failed, JSON.stringify(args)); assert.match(a.text, says);
+  }
+  assert.match((await call('edit_job', { job, changes: [{ at: `parts/${grate}`, set: { verified: true } }] })).text, /only a person/);
+  assert.deepEqual((await kept(job)).parts, now.parts);
+});
+
+test('the user’s own library: a material saved in one job is found and laid in another, and ratings are read', async () => {
+  assert.match((await good('my_library')).text, /library is empty/); assert.match((await good('my_library', { show: 'ratings' })).text, /No ratings/);
+  // Saved the way the app does it, with a price and checked by the user.
+  const slate = { ...newMaterial('tile'), id: 'tile-slate', name: 'Slate 8 x 8', maker: 'Quarry', size: [203.2, 203.2] as [number, number], source: 'Measured', verified: true, price: { amount: 7, per: 'sqft' as const } };
+  await app.setShared('materials', writeMaterials([slate]), '');
+  await app.setShared('ratings', JSON.stringify({ kind: 'tile-ratings', batches: { 'batch-007': { overall: 'Softer', ratings: { 'b7-01': { verdict: 'almost', reasons: ['Too busy'], note: 'Fewer leaves' } } } } }), '');
+  assert.match((await good('my_library', { show: 'ratings' })).text, /batch-007, all together: Softer\n- b7-01: almost \(Too busy\)\. Fewer leaves/);
+  assert.match((await good('my_library', { text: 'quarry slate' })).text, /1 of 1 material .*\n- tile-slate \(tile\): Slate 8 x 8, .*\$7\.00/); assert.match((await good('my_library', { text: 'marble' })).text, /None of the 1/);
+
+  const { text } = await good('create_job', { name: 'Slate hall' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  await good('add_space', { job, space: { kind: 'backsplash', width: '96 in', height: '18 in' } });
+  assert.match((await good('library_material', { job, use: 'tile-slate' })).text, /tile-slate/);
+  await good('library_material', { job, use: 'tile-slate' }); assert.equal((await kept(job)).materials.filter(m => m.name === 'Slate 8 x 8').length, 1, 'not twice');
+  await good('lay_tile', { job, surfaces: 'walls', tile: 'tile-slate', pattern: 'grid' });
+  const now = await kept(job); assert.ok(now.layers.some(l => l.type === 'field' && l.material === 'tile-slate')); assert.ok(now.materials.find(m => m.id === 'tile-slate')!.verified);
+  // In the place of a stand-in, and refused where it cannot be used.
+  await good('library_material', { job, use: 'tile-slate', replace: 'white-gloss-3x6' }); assert.equal((await kept(job)).materials.find(m => m.id === 'white-gloss-3x6')!.name, 'Slate 8 x 8');
+  assert.match((await call('library_material', { job, use: 'tile-slate', replace: 'grout-white' })).text, /uses this as its grout/); assert.match((await call('library_material', { job, use: 'x' })).text, /no .x. in the library/);
+  assert.ok((await call('library_material', { job })).failed);
+
+  // And the other way: a real product goes into the library once, and takes nothing's place.
+  const set = await good('use_product', { job, product: 'custom-prism', item: 'PG0917T' }), id = /^([a-z0-9-]+) \(grout\)/m.exec(set.text)![1];
+  assert.equal((await kept(job)).materials.find(m => m.id === id)!.pack.litres, 6.3); // from its coverage table
+  await good('library_material', { job, save: id }); assert.match((await good('library_material', { job, save: id })).text, /already/);
+  assert.deepEqual(readMaterials((await app.shared('materials')).text!).map(m => m.name).sort(), ['Prism Ultimate Performance Grout, #9 Natural Gray', 'Slate 8 x 8']);
 });

@@ -39,6 +39,10 @@ export const removeKept = (id: string) => json(`jobs/${id}`, { method: 'DELETE' 
 export const versionsOf = (id: string) => json<Version[]>(`jobs/${id}/versions`);
 export const versionText = async (id: string, v: string) => (await ask(`jobs/${id}/versions/${v}`)).text();
 export const sendPicture = (id: string, picture: Blob) => ask(`jobs/${id}/picture`, { method: 'PUT', body: picture });
+/** What belongs to the user and not to one job (ui/shared.ts); null when there is none yet. */
+export const readShared = async (name: string): Promise<{ text: string | null; rev: string }> => { const a = await ask(`shared/${name}`), rev = a.headers.get('X-Tile-Rev') ?? ''; return { text: rev ? await a.text() : null, rev }; };
+/** Fails with status 409 when somebody else changed it after it was last read. It is finished even if the page is closed meanwhile, when it is small enough. */
+export const writeShared = (name: string, text: string, rev: string) => ask(`shared/${name}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev }, keepalive: text.length < 20000 });
 export const pictureUrl = (j: Listed) => j.picture && `/api/jobs/${j.id}/picture?${j.picture}`;
 
 const hearing = new Set<(t: Told) => void>();

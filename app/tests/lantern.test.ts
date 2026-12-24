@@ -15,7 +15,7 @@ import { packageHtml } from '../src/install/package.ts';
 import { setOut } from '../src/install/setout.ts';
 import { surfaceCuts } from '../src/make/cutlist.ts';
 import { buildScene } from '../src/view/scene.ts';
-import { addOnHand } from './upgrade.ts';
+import { addOnHand, addParts } from './upgrade.ts';
 
 const near = (a: number, b: number, off = 0.01, what = '') => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not ${b}`);
 type FieldJob = Job & { layers: FieldLayer[] };
@@ -148,5 +148,5 @@ test('a job of the nineteenth version opens with nothing lost', () => {
 
 test('a job of the twentieth version opens with nothing lost, also what is on hand', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v20.json', import.meta.url), 'utf8')); old.onHand = [{ material: old.materials[0].id, count: 3 }];
-  assert.equal(old.schemaVersion, 20); assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: 22 });
+  assert.equal(old.schemaVersion, 20); assert.deepEqual(readJob(JSON.stringify(old)), addParts(old));
 });

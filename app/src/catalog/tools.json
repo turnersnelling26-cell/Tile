@@ -1,0 +1,6258 @@
+{
+ "kind": "tile-catalog",
+ "sources": [
+  {
+   "id": "qep-2020",
+   "title": "QEP tool catalog, QEPTOOL2020 (hosted by a distributor data service)",
+   "url": "https://assets.unilogcorp.com/187/ITEM/DOC/QEP_103142692_Catalog.pdf",
+   "by": "seller",
+   "dated": "2020",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "qep-lash-flat",
+   "title": "QEP LASH flat clip sheet, H1517-10418 (hosted by The Home Depot)",
+   "url": "https://images.homedepot-static.com/catalog/pdfImages/8d/8d8dee00-674b-4b15-a32a-1cb082803863.pdf",
+   "by": "seller",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "raimondi-2026",
+   "title": "Raimondi USA 2026 catalog",
+   "url": "https://raimondiusa.com/wp-content/uploads/2026/03/2026-Catalog_web_rev1_compressed.pdf",
+   "by": "maker",
+   "dated": "2026",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "pearl-2026",
+   "title": "Pearl Abrasive 2026 catalog",
+   "url": "https://www.pearlabrasive.com/wp-content/uploads/2026/01/2026-Pearl-Catalog.pdf",
+   "by": "maker",
+   "dated": "2026",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "rubi-delta-level-system-strip",
+   "title": "RUBI USA, Delta Level System Strip",
+   "url": "https://www.rubi.com/us/product/delta-level-system-strip",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "rubi-delta-level-system-wedge-n",
+   "title": "RUBI USA, Delta Level System Wedge N USA",
+   "url": "https://www.rubi.com/us/product/delta-level-system-wedge-n",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "rubi-delta-level-system-pliers-fast-fix",
+   "title": "RUBI USA, Delta Level System Pliers Fast-Fix",
+   "url": "https://www.rubi.com/us/product/delta-level-system-pliers-fast-fix",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "rubi-delta-level-system-kit-v4",
+   "title": "RUBI USA, Delta Level System Kit V4",
+   "url": "https://www.rubi.com/us/product/delta-level-system-kit-v4",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "rubi-tx-max-tile-cutter",
+   "title": "RUBI USA, TX-MAX Tile Cutter",
+   "url": "https://www.rubi.com/us/product/tx-max-tile-cutter",
+   "by": "maker",
+   "dated": "",
+   "read": "2026-12-24"
+  }
+ ],
+ "products": [
+  {
+   "id": "qep-lash-clips",
+   "maker": "QEP",
+   "name": "LASH tile leveling clips",
+   "kind": "leveling",
+   "about": "Break-off clips that hold neighboring tile edges level while the mortar sets, used with the reusable LASH wedges.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [
+    {
+     "how": "Bag of 96 flat clips, 12 x 24 in tile",
+     "least": "38.4 sqft",
+     "most": "38.4 sqft"
+    },
+    {
+     "how": "Bag of 96 flat clips, 6 x 24 in tile",
+     "least": "24 sqft",
+     "most": "24 sqft"
+    }
+   ],
+   "facts": [
+    {
+     "label": "Joint size",
+     "value": "1/16\""
+    },
+    {
+     "label": "Wider joints",
+     "value": "up to 1/4\", combined with regular tile spacers"
+    },
+    {
+     "label": "Smallest trowel notch for flat clips",
+     "value": "1/4\" x 3/8\" x 1/4\" square"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "QEP LASH wedges",
+     "must": true,
+     "why": "The clip only pulls tile level with a wedge pushed through it."
+    },
+    {
+     "what": "QEP LASH pliers",
+     "must": false,
+     "why": "Push the wedges in faster."
+    }
+   ],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "99722Q LASH® Curved Clips, Bag 96 Qty",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "99730Q LASH® Flat Slotted Clips, Bag 96 Qty",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "Produces 1/16\" joint spacing",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "May be combined with regular tile spacers for wider joints - up to 1/4\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-lash-flat",
+     "page": "2",
+     "says": "should only be used with a minimum 1/4\" x 3/8\" x 1/4\" square trowel notch",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-lash-flat",
+     "page": "2",
+     "says": "Slide the reusable wedges into the clips to LEVEL, ALIGN, SPACE and HOLD the tiles.",
+     "for": [
+      "goesWith"
+     ]
+    },
+    {
+     "source": "qep-lash-flat",
+     "page": "2",
+     "says": "12\" x 24\" 38.4 ft2",
+     "for": [
+      "coverage"
+     ]
+    },
+    {
+     "source": "qep-lash-flat",
+     "page": "2",
+     "says": "6\" x 24\" 24 ft2",
+     "for": [
+      "coverage"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "99730Q",
+     "seen": "99730Q LASH® Flat Slotted Clips, Bag 96 Qty",
+     "name": "Flat Slotted clip, 1/16 in joint, bag of 96",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 96,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99731Q",
+     "seen": "99731Q LASH® Flat Slotted Clips, Box 300 pc.",
+     "name": "Flat Slotted clip, 1/16 in joint, box of 300",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99740Q",
+     "seen": "99740Q LASH® Flat Slotted Clips, Box 1000 pc.",
+     "name": "Flat Slotted clip, 1/16 in joint, box of 1000",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99707Q",
+     "seen": "99707Q LASH® Flat Slotted Clips, Box 4800 pc. Contractor Pack",
+     "name": "Flat Slotted clip, 1/16 in joint, box of 4800",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 4800,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99722Q",
+     "seen": "99722Q LASH® Curved Clips, Bag 96 Qty",
+     "name": "Curved clip, 1/16 in joint, bag of 96",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 96,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99753Q",
+     "seen": "99753Q LASH® Curved Clips, Box 300 pc.",
+     "name": "Curved clip, 1/16 in joint, box of 300",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99702",
+     "seen": "99702 LASH® Curved Clips, Box 4800 pc. Contractor Pack",
+     "name": "Curved clip, 1/16 in joint, box of 4800",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 4800,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99724Q",
+     "seen": "99724Q LASH® Curved Slotted Clips, Bag 96 Qty",
+     "name": "Curved Slotted clip, 1/16 in joint, bag of 96",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 96,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99758Q",
+     "seen": "99758Q LASH® Curved Slotted Clips, Box 300 pc.",
+     "name": "Curved Slotted clip, 1/16 in joint, box of 300",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-lash-wedges",
+   "maker": "QEP",
+   "name": "LASH leveling wedges",
+   "kind": "leveling",
+   "about": "Reusable wedges that push through LASH clips to bring tile edges flush.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Reuse",
+     "value": "Wedges are reusable"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "QEP LASH tile leveling clips",
+     "must": true,
+     "why": "Made for the LASH clips."
+    }
+   ],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "99726Q LASH® Wedges, Bag 96 Qty",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "Wedges are reusable",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-lash-flat",
+     "page": "2",
+     "says": "Slide the reusable wedges into the clips",
+     "for": [
+      "goesWith"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "99726Q",
+     "seen": "99726Q LASH® Wedges, Bag 96 Qty",
+     "name": "Wedges, bag of 96",
+     "color": "#f2b71f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 96,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99703",
+     "seen": "99703 LASH® Wedges, Box 3600 pc. Contractor Pack",
+     "name": "Wedges, box of 3600",
+     "color": "#f2b71f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 3600,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-lash-pliers",
+   "maker": "QEP",
+   "name": "LASH pliers",
+   "kind": "tool",
+   "about": "Hand pliers that push leveling wedges into the clips.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Pro Pliers",
+     "value": "adjust for different tile thickness"
+    },
+    {
+     "label": "Other systems",
+     "value": "Pro Pliers have removable jaw caps to suit similar leveling systems"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "QEP LASH clips and wedges",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "99757Q LASH® Pro Pliers",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "99750Q LASH® Pliers",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "Easily adjusts for different tile thickness",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "31",
+     "says": "Removable jaw protective caps allow pliers to accommodate similar tile leveling systems",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "99757Q",
+     "seen": "99757Q LASH® Pro Pliers (6/cs)",
+     "name": "Pro Pliers, adjustable",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "99750Q",
+     "seen": "99750Q LASH® Pliers (6/cs)",
+     "name": "Pliers",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-tile-spacers",
+   "maker": "QEP",
+   "name": "Tile spacers",
+   "kind": "spacer",
+   "about": "Cross spacers for keeping grout joints even in ceramic, porcelain and stone tile.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Joint sizes",
+     "value": "1/16\", 1/8\", 3/16\", 1/4\" and 3/8\""
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "33",
+     "says": "10006Q 1/16\" Tile Spacers, Bag 250 Qty",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "33",
+     "says": "10027Q 3/8\" Tile Spacers, Bag 100 Qty",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "33",
+     "says": "Works with all sizes of ceramic tile, porcelain, stone and marble",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "10006Q",
+     "seen": "10006Q 1/16\" Tile Spacers, Bag 250 Qty",
+     "name": "1/16 in joint, bag of 250",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 250,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "10253Q",
+     "seen": "10253Q 1/16\" Tile Spacers, Bag 500 Qty",
+     "name": "1/16 in joint, bag of 500",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "10026Q",
+     "seen": "10026Q 1/8\" Tile Spacers, Bag 250 Qty",
+     "name": "1/8 in joint, bag of 250",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 250,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "10281Q",
+     "seen": "10281Q 1/8\" Tile Spacers, Bag 1000 Qty",
+     "name": "1/8 in joint, bag of 1000",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "10316Q",
+     "seen": "10316Q 3/16\" Tile Spacers, Bag 200 Qty",
+     "name": "3/16 in joint, bag of 200",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "10284Q",
+     "seen": "10284Q 3/16\" Tile Spacers, Bag 500 Qty",
+     "name": "3/16 in joint, bag of 500",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "10005Q",
+     "seen": "10005Q 1/4\" Tile Spacers, Bag 200 Qty",
+     "name": "1/4 in joint, bag of 200",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "10027Q",
+     "seen": "10027Q 3/8\" Tile Spacers, Bag 100 Qty",
+     "name": "3/8 in joint, bag of 100",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-wood-notched-trowels",
+   "maker": "QEP",
+   "name": "Wood handle notched trowels",
+   "kind": "trowel",
+   "about": "Tempered steel notched trowels in the common V, square and U notches.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Blade",
+     "value": "11\" x 4-1/2\" hardened and tempered steel"
+    },
+    {
+     "label": "How notches are written",
+     "value": "width x depth x space apart"
+    },
+    {
+     "label": "1/4\" x 1/4\" x 1/4\" square",
+     "value": "ceramic tile 8\" x 8\" or smaller"
+    },
+    {
+     "label": "1/4\" x 3/8\" x 1/4\" square",
+     "value": "ceramic tile 8\" x 8\" up to 16\" x 16\""
+    },
+    {
+     "label": "1/2\" x 1/2\" x 1/2\" square",
+     "value": "stone, quarry, pavers and ceramic tile 12\" x 12\" and larger"
+    },
+    {
+     "label": "3/4\" x 9/16\" x 3/8\" U",
+     "value": "stone, quarry, pavers and ceramic tile 12\" x 12\" and larger"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Mortar that lists the same notch",
+     "must": false,
+     "why": "QEP says to check the mortar maker's trowel recommendation first."
+    }
+   ],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "37",
+     "says": "11\" x 4-1/2\" designed for the professional installer",
+     "for": [
+      "size"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "37",
+     "says": "Hardened and tempered steel blade, ground and polished",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "37",
+     "says": "All Trowels Measure: Width x Depth x Space Apart",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "37",
+     "says": "1/4\" x 3/8\" x 1/4\" SQ Thinset application of ceramic tile 8\" x 8\" up to 16\" x 16\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "37",
+     "says": "For thinset application of ceramic tile 8\" x 8\" or smaller",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "37",
+     "says": "application of natural stone, quarry tile, pavers, saltillo and ceramic tiles 12\" x 12\" and larger",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "37",
+     "says": "3/4\" x 9/16\" x 3/8\" U",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "37",
+     "says": "49713Q(C)",
+     "for": [
+      "sku"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "49715Q",
+     "seen": "49715Q(C) | 3/16\" x 5/32\" V, Wood Handle (11\" Blade)",
+     "name": "3/16 in x 5/32 in V notch",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 1/2 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "49716Q",
+     "seen": "49716Q | 1/4\" x 3/16\" V, Wood Handle (11\" Blade)",
+     "name": "1/4 in x 3/16 in V notch",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 1/2 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "49713Q",
+     "seen": "49713Q(C) | 1/4\" x 1/4\" x 1/4\" SQ, Wood Handle (11\" Blade)",
+     "name": "1/4 in x 1/4 in x 1/4 in square notch",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 1/2 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "49714Q",
+     "seen": "49714Q(C) | 1/4\" x 3/8\" x 1/4\" SQ, Wood Handle (11\" Blade)",
+     "name": "1/4 in x 3/8 in x 1/4 in square notch",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 1/2 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "49720Q",
+     "seen": "49720Q(C) | 1/2\" x 1/2\" x 1/2\" SQ, Wood Handle (11\" Blade)",
+     "name": "1/2 in x 1/2 in x 1/2 in square notch",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 1/2 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "49795Q",
+     "seen": "49795Q | 3/4\" x 9/16\" x 3/8\" U, Wood Handle (11\" Blade)",
+     "name": "3/4 in x 9/16 in x 3/8 in U notch",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 1/2 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-margin-trowel",
+   "maker": "QEP",
+   "name": "Margin and flat finishing trowels",
+   "kind": "trowel",
+   "about": "Small margin trowels for tight spots and trim tile, and a flat trowel for patching and finishing.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Margin trowels",
+     "value": "patch jobs, hard-to-reach areas and spreading thinset on v-cap or bullnose tile"
+    },
+    {
+     "label": "Finishing trowel",
+     "value": "leveling, patching and finishing"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "38",
+     "says": "42110Q 6\" x 2\" Comfort Grip Margin Trowel No Notch",
+     "for": [
+      "sku",
+      "size"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "38",
+     "says": "42111Q 6\" x 2\" Margin Trowel Square Notch 1/4\" x 1/4\" x 1/4\"",
+     "for": [
+      "sku",
+      "size"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "38",
+     "says": "For patch jobs, hard-to-reach areas and spreading thinset on v-cap or bullnose tile",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "38",
+     "says": "49708Q Patch & Finishing Trowel 11\" x 4-1/2\"- No Notch",
+     "for": [
+      "sku",
+      "size"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "38",
+     "says": "For leveling, patching and finishing",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "42110Q",
+     "seen": "42110Q 6\" x 2\" Comfort Grip Margin Trowel No Notch",
+     "name": "Margin trowel, no notch, 6 x 2 in",
+     "color": "#b9bcbf",
+     "size": [
+      "6 in",
+      "2 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "42111Q",
+     "seen": "42111Q 6\" x 2\" Margin Trowel Square Notch 1/4\" x 1/4\" x 1/4\"",
+     "name": "Margin trowel, 1/4 x 1/4 x 1/4 in square notch, 6 x 2 in",
+     "color": "#b9bcbf",
+     "size": [
+      "6 in",
+      "2 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "49708Q",
+     "seen": "49708Q Patch & Finishing Trowel 11\" x 4-1/2\"- No Notch (12/cs)",
+     "name": "Flat finishing trowel, no notch, 11 x 4 1/2 in",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 1/2 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-grout-floats",
+   "maker": "QEP",
+   "name": "Gum rubber grout floats",
+   "kind": "tool",
+   "about": "Rubber floats for pressing grout into the joints.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Grouts",
+     "value": "Universal float: all grout types including epoxy"
+    },
+    {
+     "label": "Corners",
+     "value": "2 rounded, 2 square"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Grout",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "39",
+     "says": "10074Q Universal Grout Float 9-1/2\" x 4\"",
+     "for": [
+      "sku",
+      "size"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "39",
+     "says": "10063Q Gum Rubber Grout Float, Wood Handle, 12\" x 4\"",
+     "for": [
+      "sku",
+      "size"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "39",
+     "says": "grout types including epoxy",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "39",
+     "says": "2-rounded corners prevent gouging of grout joints",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "39",
+     "says": "2-square corners ensure complete grout coverage in corners",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "10074Q",
+     "seen": "10074Q Universal Grout Float 9-1/2\" x 4\" (8/cs)",
+     "name": "Universal, cushioned handle, 9 1/2 x 4 in",
+     "color": null,
+     "size": [
+      "9 1/2 in",
+      "4 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "10061Q",
+     "seen": "10061Q Gum Rubber Grout Float, Wood Handle, 9-1/2\" x 4\" (12/cs)",
+     "name": "Wood handle, 9 1/2 x 4 in",
+     "color": null,
+     "size": [
+      "9 1/2 in",
+      "4 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "10063Q",
+     "seen": "10063Q Gum Rubber Grout Float, Wood Handle, 12\" x 4\" (6/cs)",
+     "name": "Wood handle, 12 x 4 in",
+     "color": null,
+     "size": [
+      "12 in",
+      "4 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-grout-sponge",
+   "maker": "QEP",
+   "name": "Heavy Duty All-Purpose Sponge",
+   "kind": "tool",
+   "about": "Large round-edged sponge for grouting and cleanup.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Edges",
+     "value": "rounded, to avoid digging grout out"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "27",
+     "says": "70005Q-24 Heavy Duty All-Purpose Sponge, Individually bagged (24/cs)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "27",
+     "says": "7-1/2\" x 5-1/2\" x 1.875\"",
+     "for": [
+      "size",
+      "thickness"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "27",
+     "says": "Rounded edges minimize \"digging out\" or marring of grout",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "70005Q-24",
+     "seen": "70005Q-24 Heavy Duty All-Purpose Sponge, Individually bagged (24/cs)",
+     "name": "7 1/2 x 5 1/2 x 1 7/8 in, individually bagged",
+     "color": "#f2b71f",
+     "size": [
+      "7 1/2 in",
+      "5 1/2 in"
+     ],
+     "thickness": "1.875 in",
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-mallets",
+   "maker": "QEP",
+   "name": "Rubber tile mallets",
+   "kind": "tool",
+   "about": "Soft-faced mallets for tapping tile into the mortar without marking it.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Head",
+     "value": "16 oz., 2\" diameter non-marring rubber"
+    },
+    {
+     "label": "Length",
+     "value": "12-1/2\""
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "23",
+     "says": "61620Q Tile Mallet (3/cs)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "23",
+     "says": "61613 White Rubber Mallet (12/cs)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "23",
+     "says": "16 oz. premium non-marring head",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "23",
+     "says": "12-1/2\" in length, 2\" diameter rubber head",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "61620Q",
+     "seen": "61620Q Tile Mallet (3/cs)",
+     "name": "Tile Mallet, 16 oz, fiberglass handle",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "61613",
+     "seen": "61613 White Rubber Mallet (12/cs)",
+     "name": "White Rubber Mallet, 16 oz, hardwood handle",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-mixing-paddles",
+   "maker": "QEP",
+   "name": "Mixing paddles",
+   "kind": "tool",
+   "about": "Drill paddles for mixing thinset, grout and other setting materials.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "75001Q",
+     "value": "length 23-1/2\", blade width 8-1/4\""
+    },
+    {
+     "label": "61205Q",
+     "value": "length 23-1/2\", blade width 4-7/8\""
+    },
+    {
+     "label": "61210Q",
+     "value": "length 16\", blade width 3-1/4\", for small batches"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "17",
+     "says": "75001Q Thinset and Grout Mixing Paddle (6/cs)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "17",
+     "says": "61205Q Professional Mixing Paddle (6/cs)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "17",
+     "says": "61210Q Universal Mixing Paddle (12/cs)",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "17",
+     "says": "Length 23-1/2\", blade width 8-1/4\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "17",
+     "says": "Length 23-1/2\", blade width 4-7/8\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "17",
+     "says": "Length 16\", blade width 3-1/4\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "17",
+     "says": "The optimal mixing tool for small volumes of thinsets",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "75001Q",
+     "seen": "75001Q Thinset and Grout Mixing Paddle (6/cs)",
+     "name": "Thinset and Grout, 8 1/4 in blade",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "61205Q",
+     "seen": "61205Q Professional Mixing Paddle (6/cs)",
+     "name": "Professional, 4 7/8 in blade",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "61210Q",
+     "seen": "61210Q Universal Mixing Paddle (12/cs)",
+     "name": "Universal, 3 1/4 in blade",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-black-widow-blades",
+   "maker": "QEP",
+   "name": "Black Widow diamond blades",
+   "kind": "blade",
+   "about": "Thin-rim diamond blades for porcelain, ceramic, marble and granite tile.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Wet or dry",
+     "value": "4\": wet/dry; 7\", 8\" and 10\": wet"
+    },
+    {
+     "label": "Arbor",
+     "value": "4\": 5/8\" - 20 mm - 7/8\"; 7\", 8\" and 10\": 5/8\""
+    },
+    {
+     "label": "Rim",
+     "value": "7 mm high, .060 wide"
+    },
+    {
+     "label": "Max RPM",
+     "value": "4\": 15000; 7\": 8730; 8\": 7640; 10\": 6115"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "10",
+     "says": "6-4008BW 4\" Black Widow® Ceramic, Porcelain, Marble, Granite - Wet/Dry 7 mm .060 5/8\" - 20 mm - 7/8\" 15000",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "10",
+     "says": "6-7008BW 7\" Black Widow® Ceramic, Porcelain, Marble, Granite - Wet 7 mm .060 5/8\" 8730",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "10",
+     "says": "6-8008BW 8\" Black Widow® Ceramic, Porcelain, Marble, Granite - Wet 7 mm .060 5/8\" 7640",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "10",
+     "says": "6-1008BW 10\" Black Widow® Ceramic, Porcelain, Marble, Granite - Wet 7 mm .060 5/8\" 6115",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "6-4008BW",
+     "seen": "6-4008BW 4\" Black Widow®",
+     "name": "4 in, wet or dry",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "6-7008BW",
+     "seen": "6-7008BW 7\" Black Widow®",
+     "name": "7 in, wet",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "6-8008BW",
+     "seen": "6-8008BW 8\" Black Widow®",
+     "name": "8 in, wet",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "6-1008BW",
+     "seen": "6-1008BW 10\" Black Widow®",
+     "name": "10 in, wet",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "qep-glass-blades",
+   "maker": "QEP",
+   "name": "Glass Series diamond blades",
+   "kind": "blade",
+   "about": "Continuous-rim blades for wet cutting glass tile.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Wet or dry",
+     "value": "wet"
+    },
+    {
+     "label": "Arbor",
+     "value": "4\": 5/8\" - 20 mm - 7/8\"; 7\": 5/8\""
+    },
+    {
+     "label": "Rim",
+     "value": "7 mm high, .060 wide"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "qep-2020",
+     "page": "10",
+     "says": "Premium blade for wet cutting of glass tile.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "10",
+     "says": "6-4006GLQ 4\" Continuous Rim Glass - Wet 7 mm .060 5/8\" - 20 mm - 7/8\"",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "qep-2020",
+     "page": "10",
+     "says": "6-7006GLQ 7\" Continuous Rim Glass - Wet 7 mm .060 5/8\"",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "6-4006GLQ",
+     "seen": "6-4006GLQ 4\" Continuous Rim Glass - Wet",
+     "name": "4 in, wet",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "6-7006GLQ",
+     "seen": "6-7006GLQ 7\" Continuous Rim Glass - Wet",
+     "name": "7 in, wet",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-rls-clips",
+   "maker": "Raimondi",
+   "name": "R.L.S. and R.L.S. HD clips, tile up to 1/2 in",
+   "kind": "leveling",
+   "about": "Color-coded break-off leveling clips for tile from 1/8 to 1/2 in thick, one color per joint size.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Joint sizes",
+     "value": "1/64\", 1/32\", 1/16\", 3/32\", 1/8\" and 3/16\""
+    },
+    {
+     "label": "Tile thickness",
+     "value": "1/8\" (2.5 mm) to 1/2\" (13 mm)"
+    },
+    {
+     "label": "Clips per 100 sqft, 16\" x 16\" tile",
+     "value": "223 clips"
+    },
+    {
+     "label": "Clips per 100 sqft, 24\" x 24\" tile",
+     "value": "98 clips"
+    },
+    {
+     "label": "Clips per 100 sqft, 36\" x 36\" tile",
+     "value": "63 clips"
+    },
+    {
+     "label": "Clips per 100 sqft, 48\" x 48\" tile",
+     "value": "46 clips"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Raimondi R.L.S. wedges",
+     "must": true,
+     "why": "The clip works only with a wedge pushed through it."
+    },
+    {
+     "what": "Raimondi R.L.S. pliers",
+     "must": false,
+     "why": "Tighten the wedges evenly; floor and wall models."
+    }
+   ],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "57",
+     "says": "LS250C116HD 1/16\" (1.5mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) white 250",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "57",
+     "says": "LS250C18HD 1/8\" (3mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) red 250",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "58",
+     "says": "LS100CLIP132 1/32\" (1 mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) blue 100",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "70",
+     "says": "R.L.S and VITE CLIP per 100 sqft.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "70",
+     "says": "24\" x 24\" 72 clips 98 clips",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "59",
+     "says": "Wedge designed for all Lippage System clips.",
+     "for": [
+      "goesWith"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "61",
+     "says": "PLACE CLIP INSTALL & EMBED TILE INSERT WEDGE ADJUST WITH PLIERS",
+     "for": [
+      "goesWith"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "LS250C116HD",
+     "seen": "LS250C116HD 1/16\" (1.5mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) white 250",
+     "name": "HD, 1/16 in joint, white, 250 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 250,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS500C116HD",
+     "seen": "LS500C116HD 1/16\" (1.5mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) white 500",
+     "name": "HD, 1/16 in joint, white, 500 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS2200C116HD",
+     "seen": "LS2200C116HD 1/16\" (1.5mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) white 2200",
+     "name": "HD, 1/16 in joint, white, 2200 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 2200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS250C332HD",
+     "seen": "LS250C332HD 3/32\" (2mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) yellow 250",
+     "name": "HD, 3/32 in joint, yellow, 250 pieces",
+     "color": "#f2b71f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 250,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS500C332HD",
+     "seen": "LS500C332HD 3/32\" (2mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) yellow 500",
+     "name": "HD, 3/32 in joint, yellow, 500 pieces",
+     "color": "#f2b71f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS2200C332HD",
+     "seen": "LS2200C332HD 3/32\" (2mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) yellow 2200",
+     "name": "HD, 3/32 in joint, yellow, 2200 pieces",
+     "color": "#f2b71f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 2200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS250C18HD",
+     "seen": "LS250C18HD 1/8\" (3mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) red 250",
+     "name": "HD, 1/8 in joint, red, 250 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 250,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS500C18HD",
+     "seen": "LS500C18HD 1/8\" (3mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) red 500",
+     "name": "HD, 1/8 in joint, red, 500 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS2200C18HD",
+     "seen": "LS2200C18HD 1/8\" (3mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) red 2200",
+     "name": "HD, 1/8 in joint, red, 2200 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 2200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS250C316HD",
+     "seen": "LS250C316HD 3/16\" (4.8mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) grey 250",
+     "name": "HD, 3/16 in joint, grey, 250 pieces",
+     "color": "#9a9da0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 250,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS500C316HD",
+     "seen": "LS500C316HD 3/16\" (4.8mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) grey 500",
+     "name": "HD, 3/16 in joint, grey, 500 pieces",
+     "color": "#9a9da0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS2200C316HD",
+     "seen": "LS2200C316HD 3/16\" (4.8mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) grey 2200",
+     "name": "HD, 3/16 in joint, grey, 2200 pieces",
+     "color": "#9a9da0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 2200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS300CLIP164",
+     "seen": "LS300CLIP164 1/64\" (0.5mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) green 300",
+     "name": "1/64 in joint, green, 300 pieces",
+     "color": "#3f9a4d",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS1600CLIP164",
+     "seen": "LS1600CLIP164 1/64\" (0.5mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) green 1600",
+     "name": "1/64 in joint, green, 1600 pieces",
+     "color": "#3f9a4d",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1600,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS100CLIP132",
+     "seen": "LS100CLIP132 1/32\" (1 mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) blue 100",
+     "name": "1/32 in joint, blue, 100 pieces",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS300CLIP132",
+     "seen": "LS300CLIP132 1/32\" (1 mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) blue 300",
+     "name": "1/32 in joint, blue, 300 pieces",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS1600CLIP132",
+     "seen": "LS1600CLIP132 1/32\" (1 mm) 1/8\" (2.5 mm) to 1/2\" (13 mm) blue 1600",
+     "name": "1/32 in joint, blue, 1600 pieces",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1600,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-rls-large-clips",
+   "maker": "Raimondi",
+   "name": "R.L.S. large clips, tile 1/2 to 3/4 in",
+   "kind": "leveling",
+   "about": "Taller leveling clips for thick tile and 2 cm pavers.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Joint sizes",
+     "value": "1/16\" and 1/8\""
+    },
+    {
+     "label": "Tile thickness",
+     "value": "1/2\" (13mm) to 3/4\" (20mm)"
+    },
+    {
+     "label": "Clips per 100 sqft, 16\" x 16\" tile",
+     "value": "223 clips"
+    },
+    {
+     "label": "Clips per 100 sqft, 24\" x 24\" tile",
+     "value": "98 clips"
+    },
+    {
+     "label": "Clips per 100 sqft, 36\" x 36\" tile",
+     "value": "63 clips"
+    },
+    {
+     "label": "Clips per 100 sqft, 48\" x 48\" tile",
+     "value": "46 clips"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Raimondi R.L.S. wedges",
+     "must": true,
+     "why": "The clip works only with a wedge pushed through it."
+    },
+    {
+     "what": "Raimondi R.L.S. pliers",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "58",
+     "says": "LS200CLIPL 1/16\" (1.5mm) 1/2\" (13mm) to 3/4\" (20mm) white 200",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "58",
+     "says": "LS200CLIPL18 1/8\" (3mm) 1/2\" (13mm) to 3/4\" (20mm). red 200",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "70",
+     "says": "R.L.S and VITE CLIP per 100 sqft.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "70",
+     "says": "24\" x 24\" 72 clips 98 clips",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "59",
+     "says": "Wedge designed for all Lippage System clips.",
+     "for": [
+      "goesWith"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "LS200CLIPL",
+     "seen": "LS200CLIPL 1/16\" (1.5mm) 1/2\" (13mm) to 3/4\" (20mm) white 200",
+     "name": "1/16 in joint, white, 200 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS400CLIPL",
+     "seen": "LS400CLIPL 1/16\" (1.5mm) 1/2\" (13mm) to 3/4\" (20mm) white 400",
+     "name": "1/16 in joint, white, 400 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS1700CLIPL",
+     "seen": "LS1700CLIPL 1/16\" (1.5mm) 1/2\" (13mm) to 3/4\" (20mm) white 1700",
+     "name": "1/16 in joint, white, 1700 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1700,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS200CLIPL18",
+     "seen": "LS200CLIPL18 1/8\" (3mm) 1/2\" (13mm) to 3/4\" (20mm) red 200",
+     "name": "1/8 in joint, red, 200 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS400CLIPL18",
+     "seen": "LS400CLIPL18 1/8\" (3mm) 1/2\" (13mm) to 3/4\" (20mm) red 400",
+     "name": "1/8 in joint, red, 400 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS1700CLIPL18",
+     "seen": "LS1700CLIPL18 1/8\" (3mm) 1/2\" (13mm) to 3/4\" (20mm) red 1700",
+     "name": "1/8 in joint, red, 1700 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1700,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-rls-wedges",
+   "maker": "Raimondi",
+   "name": "R.L.S. wedges",
+   "kind": "leveling",
+   "about": "Notched wedges that fit every R.L.S. clip.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Fits",
+     "value": "all R.L.S. clips, any clip size or joint size"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Raimondi R.L.S. clips",
+     "must": true,
+     "why": "Made for the R.L.S. clips."
+    }
+   ],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "59",
+     "says": "LS250WEDGE LS500WEDGE LS1000WEDGE LS500WB",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "59",
+     "says": "Come in bags of 250, 500, or 1,000.",
+     "for": [
+      "pack"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "59",
+     "says": "Bucket of 500 wedges available.",
+     "for": [
+      "pack"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "59",
+     "says": "Wedge designed for all Lippage System clips.",
+     "for": [
+      "facts",
+      "goesWith"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "LS250WEDGE",
+     "seen": "LS250WEDGE",
+     "name": "Wedges, bag of 250",
+     "color": "#e0632b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 250,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS500WEDGE",
+     "seen": "LS500WEDGE",
+     "name": "Wedges, bag of 500",
+     "color": "#e0632b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS1000WEDGE",
+     "seen": "LS1000WEDGE",
+     "name": "Wedges, bag of 1000",
+     "color": "#e0632b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LS500WB",
+     "seen": "LS500WB",
+     "name": "Wedges, bucket of 500",
+     "color": "#e0632b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-rls-pliers",
+   "maker": "Raimondi",
+   "name": "R.L.S. pliers",
+   "kind": "tool",
+   "about": "Adjustable pliers that push R.L.S. wedges to an even tension.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "LSPLIERF",
+     "value": "floor installation"
+    },
+    {
+     "label": "LSPLIERW",
+     "value": "wall installation"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Raimondi R.L.S. clips and wedges",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "60",
+     "says": "LSPLIERF Ergonomic, tension adjustable plier. Floor installation.",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "60",
+     "says": "LSPLIERW Ergonomic, tension adjustable plier. Wall installation.",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "LSPLIERF",
+     "seen": "LSPLIERF Ergonomic, tension adjustable plier. Floor installation.",
+     "name": "Floor pliers",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSPLIERW",
+     "seen": "LSPLIERW Ergonomic, tension adjustable plier. Wall installation.",
+     "name": "Wall pliers",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-vite-clips",
+   "maker": "Raimondi",
+   "name": "R.L.S. VITE clips",
+   "kind": "leveling",
+   "about": "Threaded leveling clips tightened by hand with the VITE cap, with no pliers.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Joint sizes",
+     "value": "1/32\", 1/16\", 3/32\" and 1/8\""
+    },
+    {
+     "label": "Tile thickness",
+     "value": "1/8\" to 5/8\""
+    },
+    {
+     "label": "Tile thickness, large clips LSVITECLH",
+     "value": "5/8\" to 1\""
+    },
+    {
+     "label": "Cross clips per 100 sqft, 24\" x 24\" tile",
+     "value": "72 clips"
+    },
+    {
+     "label": "Clips per 100 sqft, 24\" x 24\" tile",
+     "value": "98 clips"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Raimondi R.L.S. VITE caps",
+     "must": true,
+     "why": "The cap twists onto the clip and pulls the tile level."
+    }
+   ],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "63",
+     "says": "LSVITECLIP100 1/32” (1mm) joint. 1/8” to 5/8” blue 100",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "63",
+     "says": "LSVITECLH100 Large VITE clip 1/32” (1mm). 5/8” to 1\" blue 100",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "64",
+     "says": "LSVITE116CL100 1/16” (1.5mm) 1/8” to 5/8”",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "64",
+     "says": "LSVITE18CLX100 1/8” (3mm) 1/8” to 5/8” + 100",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "63",
+     "says": "Twist cap onto clip until reaching grip point.",
+     "for": [
+      "goesWith"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "70",
+     "says": "VITE CLIP per 100 sqft. including intersections",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "70",
+     "says": "24\" x 24\" 72 clips 98 clips",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "LSVITECLIP100",
+     "seen": "LSVITECLIP100 1/32” (1mm) 1/8” to 5/8” 100",
+     "name": "1/32 in joint, 100 pieces",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITECLIP300",
+     "seen": "LSVITECLIP300 1/32” (1mm) 1/8” to 5/8” 300",
+     "name": "1/32 in joint, 300 pieces",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITECLIP3000",
+     "seen": "LSVITECLIP3000 1/32” (1mm) 1/8” to 5/8” 3000",
+     "name": "1/32 in joint, 3000 pieces",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 3000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE116CL100",
+     "seen": "LSVITE116CL100 1/16” (1.5mm) 1/8” to 5/8” 100",
+     "name": "1/16 in joint, 100 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE116CL300",
+     "seen": "LSVITE116CL300 1/16” (1.5mm) 1/8” to 5/8” 300",
+     "name": "1/16 in joint, 300 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE116CL3000",
+     "seen": "LSVITE116CL3000 1/16” (1.5mm) 1/8” to 5/8” 3000",
+     "name": "1/16 in joint, 3000 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 3000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE332CL100",
+     "seen": "LSVITE332CL100 3/32” (2mm) 1/8” to 5/8” 100",
+     "name": "3/32 in joint, 100 pieces",
+     "color": "#f2b71f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE332CL300",
+     "seen": "LSVITE332CL300 3/32” (2mm) 1/8” to 5/8” 300",
+     "name": "3/32 in joint, 300 pieces",
+     "color": "#f2b71f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE332CL3000",
+     "seen": "LSVITE332CL3000 3/32” (2mm) 1/8” to 5/8” 3000",
+     "name": "3/32 in joint, 3000 pieces",
+     "color": "#f2b71f",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 3000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE18CL100",
+     "seen": "LSVITE18CL100 1/8” (3mm) 1/8” to 5/8” 100",
+     "name": "1/8 in joint, 100 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE18CL300",
+     "seen": "LSVITE18CL300 1/8” (3mm) 1/8” to 5/8” 300",
+     "name": "1/8 in joint, 300 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE18CL3000",
+     "seen": "LSVITE18CL3000 1/8” (3mm) 1/8” to 5/8” 3000",
+     "name": "1/8 in joint, 3000 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 3000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE116CLT100",
+     "seen": "LSVITE116CLT100 T 1/16” (1.5mm) 1/8” to 5/8” 100",
+     "name": "T clip, 1/16 in joint, 100 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE116CLT300",
+     "seen": "LSVITE116CLT300 T 1/16” (1.5mm) 1/8” to 5/8” 300",
+     "name": "T clip, 1/16 in joint, 300 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE116CLX100",
+     "seen": "LSVITE116CLX100 + 1/16” (1.5mm) 1/8” to 5/8” 100",
+     "name": "cross clip, 1/16 in joint, 100 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE116CLX300",
+     "seen": "LSVITE116CLX300 + 1/16” (1.5mm) 1/8” to 5/8” 300",
+     "name": "cross clip, 1/16 in joint, 300 pieces",
+     "color": "#e9ecec",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE18CLT100",
+     "seen": "LSVITE18CLT100 T 1/8” (3mm) 1/8” to 5/8” 100",
+     "name": "T clip, 1/8 in joint, 100 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE18CLT300",
+     "seen": "LSVITE18CLT300 T 1/8” (3mm) 1/8” to 5/8” 300",
+     "name": "T clip, 1/8 in joint, 300 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE18CLX100",
+     "seen": "LSVITE18CLX100 + 1/8” (3mm) 1/8” to 5/8” 100",
+     "name": "cross clip, 1/8 in joint, 100 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITE18CLX300",
+     "seen": "LSVITE18CLX300 + 1/8” (3mm) 1/8” to 5/8” 300",
+     "name": "cross clip, 1/8 in joint, 300 pieces",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITECLH100",
+     "seen": "LSVITECLH100 Large VITE clip 1/32” (1mm) 5/8” to 1\" 100",
+     "name": "large clip, 1/32 in joint, 100 pieces",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITECLH300",
+     "seen": "LSVITECLH300 Large VITE clip 1/32” (1mm) 5/8” to 1\" 300",
+     "name": "large clip, 1/32 in joint, 300 pieces",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITECLH2500",
+     "seen": "LSVITECLH2500 Large VITE clip 1/32” (1mm) 5/8” to 1\" 2500",
+     "name": "large clip, 1/32 in joint, 2500 pieces",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 2500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-vite-caps",
+   "maker": "Raimondi",
+   "name": "R.L.S. VITE caps",
+   "kind": "leveling",
+   "about": "Screw caps that tighten by hand onto VITE clips; the open shape leaves the joint visible.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Fits",
+     "value": "any VITE clip"
+    },
+    {
+     "label": "Tools",
+     "value": "no other tools required"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Raimondi R.L.S. VITE clips",
+     "must": true,
+     "why": "The cap screws onto the clip."
+    }
+   ],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "63",
+     "says": "LSVITECAP100 VITE cap. orange 100",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "63",
+     "says": "Cap works on any clips.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "63",
+     "says": "No other tools required.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "63",
+     "says": "Twist cap onto clip until reaching grip point.",
+     "for": [
+      "goesWith"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "LSVITECAP100",
+     "seen": "LSVITECAP100 VITE cap. orange 100",
+     "name": "Caps, 100 pieces",
+     "color": "#e0632b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITECAP300",
+     "seen": "LSVITECAP300 VITE cap. orange 300",
+     "name": "Caps, 300 pieces",
+     "color": "#e0632b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "LSVITECAP900",
+     "seen": "LSVITECAP900 VITE cap. orange 900",
+     "name": "Caps, 900 pieces",
+     "color": "#e0632b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 900,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-t-spacers",
+   "maker": "Raimondi",
+   "name": "T spacers",
+   "kind": "spacer",
+   "about": "T-shaped spacers for brick-pattern layouts and edges.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Joint sizes",
+     "value": "1/32\", 3/32\", 1/8\", 5/32\", 3/16\" and 1/4\""
+    },
+    {
+     "label": "5/32\" spacers",
+     "value": "for tile thickness of 3/4\" (2cm)"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "54",
+     "says": "SPC132TJAR 1/32\" or 1mm white Jar 1500",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "54",
+     "says": "SPC18TJAR 1/8\" or 3mm brick Jar 1200",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "54",
+     "says": "For tile thickness of 3/4\" (2cm)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "SPC132TJAR",
+     "seen": "SPC132TJAR 1/32\" or 1mm white Jar 1500",
+     "name": "1/32 in joint, white, jar of 1500",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 1500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SPC332TJAR",
+     "seen": "SPC332TJAR 3/32\" or 2mm grey Jar 700",
+     "name": "3/32 in joint, grey, jar of 700",
+     "color": "#9a9da0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 700,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SPC18TJAR",
+     "seen": "SPC18TJAR 1/8\" or 3mm brick Jar 1200",
+     "name": "1/8 in joint, brick, jar of 1200",
+     "color": "#9c3a32",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 1200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SPC316TJAR",
+     "seen": "SPC316TJAR 3/16\" or 5mm black Jar 500",
+     "name": "3/16 in joint, black, jar of 500",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SPC14TJAR",
+     "seen": "SPC14TJAR 1/4\" or 6.5mm white Jar 400",
+     "name": "1/4 in joint, white, jar of 400",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SPC200BT20TT",
+     "seen": "SPC200BT20TT 5/32” (4 mm) grey Bag 200",
+     "name": "5/32 in joint, for 3/4 in tile, grey, bag of 200",
+     "color": "#9a9da0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SPC500BT20TT",
+     "seen": "SPC500BT20TT 5/32” (4 mm) grey Bag 500",
+     "name": "5/32 in joint, for 3/4 in tile, grey, bag of 500",
+     "color": "#9a9da0",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-horseshoe-spacers",
+   "maker": "Raimondi",
+   "name": "Horseshoe spacers",
+   "kind": "spacer",
+   "about": "U-shaped shims that slip in and out of the joint to lift and align tile.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Joint sizes",
+     "value": "1/16\", 1/8\" and 1/4\""
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "53",
+     "says": "SPC116U 1/16\" or 1.5mm blue Jar 400",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "53",
+     "says": "SPC18U 1/8\" or 3mm brick Jar 300",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "53",
+     "says": "SPC14U 1/4\" or 6.5mm black Jar 150",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "SPC116U",
+     "seen": "SPC116U 1/16\" or 1.5mm blue Jar 400",
+     "name": "1/16 in, blue, jar of 400",
+     "color": "#2b4a77",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SPC18U",
+     "seen": "SPC18U 1/8\" or 3mm brick Jar 300",
+     "name": "1/8 in, brick, jar of 300",
+     "color": "#9c3a32",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 300,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SPC14U",
+     "seen": "SPC14U 1/4\" or 6.5mm black Jar 150",
+     "name": "1/4 in, black, jar of 150",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 150,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-tile-wedges",
+   "maker": "Raimondi",
+   "name": "Tile wedges",
+   "kind": "spacer",
+   "about": "Plastic wedges for adjusting tile height and joints while setting.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "54",
+     "says": "SPCSW 1\" x 3/8\" or 25mm x 9mm white Jar 600",
+     "for": [
+      "sku",
+      "size",
+      "pack"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "54",
+     "says": "SPCLW 11/2\" x 3/8\" or 38mm x 9mm orange Jar 250",
+     "for": [
+      "sku",
+      "size",
+      "pack"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "SPCSW",
+     "seen": "SPCSW 1\" x 3/8\" or 25mm x 9mm white Jar 600",
+     "name": "Small, 1 x 3/8 in, white, jar of 600",
+     "color": "#f2f2ee",
+     "size": [
+      "1 in",
+      "3/8 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 600,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "SPCLW",
+     "seen": "SPCLW 1 1/2\" x 3/8\" or 38mm x 9mm orange Jar 250",
+     "name": "Large, 1 1/2 x 3/8 in, orange, jar of 250",
+     "color": "#e0632b",
+     "size": [
+      "1 1/2 in",
+      "3/8 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 250,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-notched-trowels",
+   "maker": "Raimondi",
+   "name": "Square and U-notch trowels",
+   "kind": "trowel",
+   "about": "Notched trowels with 11 in stainless or longer 14 in blades, in square and U notches.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Blade",
+     "value": "11\" trowels: stainless steel"
+    },
+    {
+     "label": "Notches",
+     "value": "square 1/8\" to 1/2\"; U 3/4\"x3/8\"x5/8\""
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Mortar that lists the same notch",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "34",
+     "says": "TR14SQST 11\" x 4 3/4\" Square 1/4\"x1/4\"",
+     "for": [
+      "sku",
+      "size",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "34",
+     "says": "TR58UNST 11\" x 4 3/4\" U 3/4\"x3/8\"x5/8\"",
+     "for": [
+      "sku",
+      "size",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "34",
+     "says": "TR12SQST 11\" x 4 3/4\" Square 1/2\"x1/2\"",
+     "for": [
+      "sku",
+      "size",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "34",
+     "says": "STAINLESS STEEL",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "34",
+     "says": "TR03SQST 11\" x 4 3/4\" Square 1/8\"x1/8\"",
+     "for": [
+      "sku",
+      "size",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "35",
+     "says": "TR12SQ14 14\" x 5\" Square 1/2\" x 1/2\"",
+     "for": [
+      "sku",
+      "size"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "35",
+     "says": "TR58UN14 14\" x 5\" U 5/8\"",
+     "for": [
+      "sku",
+      "size"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TR03SQST",
+     "seen": "TR03SQST 11\" x 4 3/4\" Square 1/8\"x1/8\"",
+     "name": "1/8 x 1/8 in square notch, 11 in stainless",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 3/4 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR14SQST",
+     "seen": "TR14SQST 11\" x 4 3/4\" Square 1/4\"x1/4\"",
+     "name": "1/4 x 1/4 in square notch, 11 in stainless",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 3/4 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR516SQST",
+     "seen": "TR516SQST 11\" x 4 3/4\" Square 5/16\"x5/16\"",
+     "name": "5/16 x 5/16 in square notch, 11 in stainless",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 3/4 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR38SQST",
+     "seen": "TR38SQST 11\" x 4 3/4\" Square 3/8\"x3/8\"",
+     "name": "3/8 x 3/8 in square notch, 11 in stainless",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 3/4 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR12SQST",
+     "seen": "TR12SQST 11\" x 4 3/4\" Square 1/2\"x1/2\"",
+     "name": "1/2 x 1/2 in square notch, 11 in stainless",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 3/4 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR58UNST",
+     "seen": "TR58UNST 11\" x 4 3/4\" U 3/4\"x3/8\"x5/8\"",
+     "name": "3/4 x 3/8 x 5/8 in U notch, 11 in stainless",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "4 3/4 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR18SQ14",
+     "seen": "TR18SQ14 14\" x 5\" Square 1/8\" x 1/8\"",
+     "name": "1/8 x 1/8 in square notch, 14 in",
+     "color": "#b9bcbf",
+     "size": [
+      "14 in",
+      "5 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR38SQ14",
+     "seen": "TR38SQ14 14\" x 5\" Square 3/8\" x 3/8\"",
+     "name": "3/8 x 3/8 in square notch, 14 in",
+     "color": "#b9bcbf",
+     "size": [
+      "14 in",
+      "5 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR12SQ14",
+     "seen": "TR12SQ14 14\" x 5\" Square 1/2\" x 1/2\"",
+     "name": "1/2 x 1/2 in square notch, 14 in",
+     "color": "#b9bcbf",
+     "size": [
+      "14 in",
+      "5 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR58UN14",
+     "seen": "TR58UN14 14\" x 5\" U 5/8\"",
+     "name": "5/8 in U notch, 14 in",
+     "color": "#b9bcbf",
+     "size": [
+      "14 in",
+      "5 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-slant-trowels",
+   "maker": "Raimondi",
+   "name": "Slant-notch trowels",
+   "kind": "trowel",
+   "about": "Trowels with slanted instead of square notches, in 11 and 14 in lengths.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Notch",
+     "value": "slant, 5/16\" or 3/8\""
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Mortar that lists the same notch",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "35",
+     "says": "TR516FR 11\" x 5\" Slant 5/16\"",
+     "for": [
+      "sku",
+      "size",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "35",
+     "says": "TR38FR14 14\" x 5\" Slant 3/8\"",
+     "for": [
+      "sku",
+      "size",
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TR516FR",
+     "seen": "TR516FR 11\" x 5\" Slant 5/16\"",
+     "name": "5/16 in slant notch, 11 in blade",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "5 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR38FR",
+     "seen": "TR38FR 11\" x 5\" Slant 3/8\"",
+     "name": "3/8 in slant notch, 11 in blade",
+     "color": "#b9bcbf",
+     "size": [
+      "11 in",
+      "5 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR516FR14",
+     "seen": "TR516FR14 14\" x 5\" Slant 5/16\"",
+     "name": "5/16 in slant notch, 14 in blade",
+     "color": "#b9bcbf",
+     "size": [
+      "14 in",
+      "5 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TR38FR14",
+     "seen": "TR38FR14 14\" x 5\" Slant 3/8\"",
+     "name": "3/8 in slant notch, 14 in blade",
+     "color": "#b9bcbf",
+     "size": [
+      "14 in",
+      "5 in"
+     ],
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-pro-gres-blades",
+   "maker": "Raimondi",
+   "name": "Pro-Gres porcelain blades",
+   "kind": "blade",
+   "about": "Wet-saw blades for porcelain tile.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Wet or dry",
+     "value": "wet"
+    },
+    {
+     "label": "Arbor",
+     "value": "8\" and 10\": 5/8\"; 12\" and 14\": 1\""
+    },
+    {
+     "label": "Rim height",
+     "value": "10mm"
+    },
+    {
+     "label": "Rim kerf",
+     "value": "0.06 for 8\" and 10\"; 0.09 for 12\" and 14\""
+    },
+    {
+     "label": "RPM",
+     "value": "8\": 7,400; 10\": 6,150; 12\": 5,100; 14\": 4,400"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "14",
+     "says": "DB8PGP 8\" 5/8\" 7,400 Wet",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "14",
+     "says": "DB10PGP 10\" 5/8\" 6,150 Wet",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "14",
+     "says": "DB12PGP 12\" 1\" 5,100 Wet",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "14",
+     "says": "DB14PGP 14\" 1\" 4,400 Wet",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "14",
+     "says": "Great for Porcelain tile.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "14",
+     "says": "Rim kerf of 0.06 for 8\" and 10\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "14",
+     "says": "Rim kerf of 0.09 for 12\" and 14\".",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "14",
+     "says": "All sizes 10mm rim height for longer usage.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "DB8PGP",
+     "seen": "DB8PGP 8\" 5/8\" 7,400 Wet",
+     "name": "8 in, 5/8 in arbor, wet",
+     "color": "#c21f2b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "DB10PGP",
+     "seen": "DB10PGP 10\" 5/8\" 6,150 Wet",
+     "name": "10 in, 5/8 in arbor, wet",
+     "color": "#c21f2b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "DB12PGP",
+     "seen": "DB12PGP 12\" 1\" 5,100 Wet",
+     "name": "12 in, 1 in arbor, wet",
+     "color": "#c21f2b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "DB14PGP",
+     "seen": "DB14PGP 14\" 1\" 4,400 Wet",
+     "name": "14 in, 1 in arbor, wet",
+     "color": "#c21f2b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-core-bits",
+   "maker": "Raimondi",
+   "name": "Electroplated diamond core bits",
+   "kind": "bit",
+   "about": "Diamond hole bits for a cordless or standard drill, for pipe and fixture holes in tile and stone.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Wet or dry",
+     "value": "wet use only"
+    },
+    {
+     "label": "Shaft",
+     "value": "3/8\""
+    },
+    {
+     "label": "Drilling depth",
+     "value": "7/8\""
+    },
+    {
+     "label": "Drill speed",
+     "value": "800-2500 RPM"
+    },
+    {
+     "label": "Materials",
+     "value": "porcelain, ceramics, granite, marble, glass tile"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Cordless or standard drill",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "16",
+     "says": "HSPBH14 1/4\" 6mm",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "16",
+     "says": "HSPBH138 1 3/8\" 35mm",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "16",
+     "says": "Electroplate diamond for wet use only.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "16",
+     "says": "ALL bits have a shaft attachment of 3/8\", and a depth of 7/8\".",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "16",
+     "says": "Attach to cordless or standard drills (800-2500 RPM)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "16",
+     "says": "Cut holes in porcelain, ceramics, granite, marble, glass tile.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "HSPBH14",
+     "seen": "HSPBH14 1/4\" 6mm",
+     "name": "1/4 in (6 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH516",
+     "seen": "HSPBH516 5/16\" 8mm",
+     "name": "5/16 in (8 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH38",
+     "seen": "HSPBH38 3/8\" 10mm",
+     "name": "3/8 in (10 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH12",
+     "seen": "HSPBH12 1/2\" 12mm",
+     "name": "1/2 in (12 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH34",
+     "seen": "HSPBH34 3/4\" 20mm",
+     "name": "3/4 in (20 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH1",
+     "seen": "HSPBH1 1\" 25mm",
+     "name": "1 in (25 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH114",
+     "seen": "HSPBH114 1 1/4\" 30mm",
+     "name": "1 1/4 in (30 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH138",
+     "seen": "HSPBH138 1 3/8\" 35mm",
+     "name": "1 3/8 in (35 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH112",
+     "seen": "HSPBH112 1 1/2\" 40mm",
+     "name": "1 1/2 in (40 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH134",
+     "seen": "HSPBH134 1 3/4\" 45mm",
+     "name": "1 3/4 in (45 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH2",
+     "seen": "HSPBH2 2\" 50mm",
+     "name": "2 in (50 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH214",
+     "seen": "HSPBH214 2 1/4\" 55mm",
+     "name": "2 1/4 in (55 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH238",
+     "seen": "HSPBH238 2 3/8\" 60mm",
+     "name": "2 3/8 in (60 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH212",
+     "seen": "HSPBH212 2 1/2\" 65mm",
+     "name": "2 1/2 in (65 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH234",
+     "seen": "HSPBH234 2 3/4\" 70mm",
+     "name": "2 3/4 in (70 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH3",
+     "seen": "HSPBH3 3\" 75mm",
+     "name": "3 in (75 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH312",
+     "seen": "HSPBH312 3 1/2\" 90mm",
+     "name": "3 1/2 in (90 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HSPBH4",
+     "seen": "HSPBH4 4\" 100mm",
+     "name": "4 in (100 mm)",
+     "color": "#b9bcbf",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "raimondi-push-tile-cutters",
+   "maker": "Raimondi",
+   "name": "Push tile cutters",
+   "kind": "tool",
+   "about": "Manual score-and-snap cutters from 24 to 61 in.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Thickest tile",
+     "value": "up to 1\", with adjustment"
+    },
+    {
+     "label": "Diagonal cut",
+     "value": "24\": 17\" x 17\"; 29\": 21\" x 21\"; 36\": 26\" x 26\"; 49\": 34\" x 34\"; 61\": 43\" x 43\""
+    },
+    {
+     "label": "Weight",
+     "value": "24\": 18.5 lbs.; 29\": 21 lbs.; 36\": 23 lbs.; 49\": 44 lbs.; 61\": 60 lbs."
+    },
+    {
+     "label": "Replacement wheels",
+     "value": "TCCW carbide, TCTW titanium"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "raimondi-2026",
+     "page": "73",
+     "says": "TCPUSH24 24\" 17\" x 17\" 18.5 lbs.",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "73",
+     "says": "TCPUSH29 29\" 21\" x 21\" 21 lbs.",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "73",
+     "says": "TCPUSH36 36\" 26\" x 26\" 23 lbs.",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "73",
+     "says": "TCPUSH49 49\" 34\" x 34\" 44 lbs.",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "73",
+     "says": "TCPUSH61 61\" 43\" x 43\" 60 lbs.",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "73",
+     "says": "Adjustment available for thicker tile up to 1\" thick.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "73",
+     "says": "TCCW Replacement carbide wheel with spindle.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "raimondi-2026",
+     "page": "73",
+     "says": "TCTW Replacement titanium wheel with spindle.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TCPUSH24",
+     "seen": "TCPUSH24 24\"",
+     "name": "24 in rip cut",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TCPUSH29",
+     "seen": "TCPUSH29 29\"",
+     "name": "29 in rip cut",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TCPUSH36",
+     "seen": "TCPUSH36 36\"",
+     "name": "36 in rip cut",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TCPUSH49",
+     "seen": "TCPUSH49 49\"",
+     "name": "49 in rip cut",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TCPUSH61",
+     "seen": "TCPUSH61 61\"",
+     "name": "61 in rip cut",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "pearl-tuscan-seamclip",
+   "maker": "Pearl Abrasive",
+   "name": "Tuscan SeamClip",
+   "kind": "leveling",
+   "about": "One-piece leveling and spacing clips for even-thickness tile; no wedges, caps or tools.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Joint sizes",
+     "value": "1/32\", 1/16\", 1/8\" and 3/16\""
+    },
+    {
+     "label": "Red, orange, green and purple",
+     "value": "gauged tile 3/8\" to less than 1/2\" thick"
+    },
+    {
+     "label": "Blue",
+     "value": "gauged tile 1/4\" to less than 3/8\" thick"
+    },
+    {
+     "label": "White",
+     "value": "gauged tile 1/8\" to less than 1/4\" thick"
+    },
+    {
+     "label": "Tools",
+     "value": "no tools required"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "pearl-2026",
+     "page": "113",
+     "says": "TSC150R 877510 150 / Box",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "113",
+     "says": "TSC15018G 879371 150 / Box",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "113",
+     "says": "For gauged tiles 3/8'' to less than 1/2'' thick (9.5mm to 12mm)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "113",
+     "says": "For gauged tiles 1/4'' to less than 3/8'' thick (6mm to 9mm)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "113",
+     "says": "Gauged tiles 1/8'' to less than 1/4'' thick (3mm to 6mm)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "113",
+     "says": "EASY TO USE - NO TOOLS REQUIRED",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "113",
+     "says": "GROUT SIZE 1/8\" (3.18 MM)",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TSC150R",
+     "seen": "TSC150R 150 / Box, Red Tuscan SeamClip, GROUT SIZE 1/32\" (.80 MM)",
+     "name": "Red, 1/32 in joint, tile 3/8 to under 1/2 in, box of 150",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 150,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC500R",
+     "seen": "TSC500R 500 / Box, Red Tuscan SeamClip, GROUT SIZE 1/32\" (.80 MM)",
+     "name": "Red, 1/32 in joint, tile 3/8 to under 1/2 in, box of 500",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC1000R",
+     "seen": "TSC1000R 1000 / Box, Red Tuscan SeamClip, GROUT SIZE 1/32\" (.80 MM)",
+     "name": "Red, 1/32 in joint, tile 3/8 to under 1/2 in, box of 1000",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC150116O",
+     "seen": "TSC150116O 150 / Box, Orange Tuscan SeamClip, GROUT SIZE 1/16\" (1.59 MM)",
+     "name": "Orange, 1/16 in joint, tile 3/8 to under 1/2 in, box of 150",
+     "color": "#ee7a22",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 150,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC500116O",
+     "seen": "TSC500116O 500 / Box, Orange Tuscan SeamClip, GROUT SIZE 1/16\" (1.59 MM)",
+     "name": "Orange, 1/16 in joint, tile 3/8 to under 1/2 in, box of 500",
+     "color": "#ee7a22",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC1000116O",
+     "seen": "TSC1000116O 1000 / Box, Orange Tuscan SeamClip, GROUT SIZE 1/16\" (1.59 MM)",
+     "name": "Orange, 1/16 in joint, tile 3/8 to under 1/2 in, box of 1000",
+     "color": "#ee7a22",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC15018G",
+     "seen": "TSC15018G 150 / Box, Green Tuscan SeamClip, GROUT SIZE 1/8\" (3.18 MM)",
+     "name": "Green, 1/8 in joint, tile 3/8 to under 1/2 in, box of 150",
+     "color": "#3f9a4d",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 150,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC50018G",
+     "seen": "TSC50018G 500 / Box, Green Tuscan SeamClip, GROUT SIZE 1/8\" (3.18 MM)",
+     "name": "Green, 1/8 in joint, tile 3/8 to under 1/2 in, box of 500",
+     "color": "#3f9a4d",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC100018G",
+     "seen": "TSC100018G 1000 / Box, Green Tuscan SeamClip, GROUT SIZE 1/8\" (3.18 MM)",
+     "name": "Green, 1/8 in joint, tile 3/8 to under 1/2 in, box of 1000",
+     "color": "#3f9a4d",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC150316P",
+     "seen": "TSC150316P 150 / Box, Purple Tuscan SeamClip, GROUT SIZE 3/16\" (4.76 MM)",
+     "name": "Purple, 3/16 in joint, tile 3/8 to under 1/2 in, box of 150",
+     "color": "#6b4a94",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 150,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC500316P",
+     "seen": "TSC500316P 500 / Box, Purple Tuscan SeamClip, GROUT SIZE 3/16\" (4.76 MM)",
+     "name": "Purple, 3/16 in joint, tile 3/8 to under 1/2 in, box of 500",
+     "color": "#6b4a94",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC1000316P",
+     "seen": "TSC1000316P 1000 / Box, Purple Tuscan SeamClip, GROUT SIZE 3/16\" (4.76 MM)",
+     "name": "Purple, 3/16 in joint, tile 3/8 to under 1/2 in, box of 1000",
+     "color": "#6b4a94",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC150B",
+     "seen": "TSC150B 150 / Box, Blue Tuscan SeamClip, GROUT SIZE 1/32\" (.80 MM)",
+     "name": "Blue, 1/32 in joint, tile 1/4 to under 3/8 in, box of 150",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 150,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC500B",
+     "seen": "TSC500B 500 / Box, Blue Tuscan SeamClip, GROUT SIZE 1/32\" (.80 MM)",
+     "name": "Blue, 1/32 in joint, tile 1/4 to under 3/8 in, box of 500",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC1000B",
+     "seen": "TSC1000B 1000 / Box, Blue Tuscan SeamClip, GROUT SIZE 1/32\" (.80 MM)",
+     "name": "Blue, 1/32 in joint, tile 1/4 to under 3/8 in, box of 1000",
+     "color": "#2f78b7",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC150W",
+     "seen": "TSC150W 150 / Box, White Tuscan SeamClip, GROUT SIZE 1/32\" (.80 MM)",
+     "name": "White, 1/32 in joint, tile 1/8 to under 1/4 in, box of 150",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 150,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC500W",
+     "seen": "TSC500W 500 / Box, White Tuscan SeamClip, GROUT SIZE 1/32\" (.80 MM)",
+     "name": "White, 1/32 in joint, tile 1/8 to under 1/4 in, box of 500",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TSC1000W",
+     "seen": "TSC1000W 1000 / Box, White Tuscan SeamClip, GROUT SIZE 1/32\" (.80 MM)",
+     "name": "White, 1/32 in joint, tile 1/8 to under 1/4 in, box of 1000",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "pearl-tuscan-straps",
+   "maker": "Pearl Abrasive",
+   "name": "Tuscan Leveling System straps",
+   "kind": "leveling",
+   "about": "Pull-tight straps for leveling large and thick tile, up to 1.5 in, on floors and walls.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Tile thickness",
+     "value": "up to 1.5\""
+    },
+    {
+     "label": "Tile size",
+     "value": "recommended for gauged tiles 12\" or larger"
+    },
+    {
+     "label": "Original strap",
+     "value": "tiles of uniform thickness only"
+    },
+    {
+     "label": "Wing strap",
+     "value": "ungauged tile with up to 2mm difference"
+    },
+    {
+     "label": "Trowel for wing strap",
+     "value": "1/2\" notched trowel or greater"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Tuscan Leveling System re-usable caps",
+     "must": true,
+     "why": "The strap is pulled tight through a cap."
+    },
+    {
+     "what": "Tuscan installation tool",
+     "must": false,
+     "why": "Tightens the strap."
+    }
+   ],
+   "proof": [
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "TLSSTRAP200 875485 200 Straps / Box",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "TLSWSTRAP500 877070 500 Wing Straps / Box",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "UP TO 1.5\" TILE THICKNESS",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "Recommended for gauged tiles 12\" or larger",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "Strap (TLSSTRAP) is designed to be used on tiles of uniform thickness only (gauged tile)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "Wing Strap (TLSWSTRAP) is designed to be used on ungauged tile with up to 2mm difference",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "1/2\" notched trowel (or greater) is recommended.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "Original Strap with Cap",
+     "for": [
+      "goesWith"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TLSSTRAP200",
+     "seen": "TLSSTRAP200 875485 200 Straps / Box",
+     "name": "Original straps, box of 200",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TLSSTRAP500",
+     "seen": "TLSSTRAP500 875486 500 Straps / Bucket",
+     "name": "Original straps, bucket of 500",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TLSSTRAP1000",
+     "seen": "TLSSTRAP1000 875473 1000 Straps / Box",
+     "name": "Original straps, box of 1000",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TLSWSTRAP500",
+     "seen": "TLSWSTRAP500 877070 500 Wing Straps / Box",
+     "name": "Wing straps, box of 500",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TLSWSTRAP1000",
+     "seen": "TLSWSTRAP1000 877071 1000 Wing Straps / Box",
+     "name": "Wing straps, box of 1000",
+     "color": "#f2f2ee",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1000,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "pearl-tuscan-caps",
+   "maker": "Pearl Abrasive",
+   "name": "Tuscan Leveling System caps and installation tools",
+   "kind": "leveling",
+   "about": "Re-usable caps that the Tuscan strap is pulled through, and the hand tools that tighten them.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Caps",
+     "value": "re-usable"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Tuscan Leveling System straps",
+     "must": true,
+     "why": "Caps and tools only work with a strap."
+    }
+   ],
+   "proof": [
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "TLSCAP200 875474 200 Re-usable Caps / Bucket",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "TLSCAP500 875475 500 Re-usable Caps / Bucket",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "Original Strap with Cap",
+     "for": [
+      "goesWith"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "TLSGUNST 876205 Standard Installation Tool",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "114",
+     "says": "TLSERGGUNPR 877649 Ergonomic Premium Installation Tool with case",
+     "for": [
+      "sku"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "TLSCAP200",
+     "seen": "TLSCAP200 875474 200 Re-usable Caps / Bucket",
+     "name": "Caps, bucket of 200",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TLSCAP500",
+     "seen": "TLSCAP500 875475 500 Re-usable Caps / Bucket",
+     "name": "Caps, bucket of 500",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "pail",
+      "pieces": 500,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TLSGUNST",
+     "seen": "TLSGUNST 876205 Standard Installation Tool",
+     "name": "Installation tool, standard",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TLSERGGUNKIT",
+     "seen": "TLSERGGUNKIT 876206 Ergonomic Installation Kit Includes: Installation Tool, Holster & Case",
+     "name": "Installation tool, ergonomic Performance kit, with holster and case",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "TLSERGGUNPR",
+     "seen": "TLSERGGUNPR 877649 Ergonomic Premium Installation Tool with case",
+     "name": "Installation tool, ergonomic Premium, with case",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "pearl-hand-pads",
+   "maker": "Pearl Abrasive",
+   "name": "Diamond hand pads",
+   "kind": "tool",
+   "about": "Hand-held diamond blocks for smoothing and polishing cut edges of tile and stone.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Materials",
+     "value": "ceramics, porcelain, marble, granite, terrazzo and quartz"
+    },
+    {
+     "label": "Grits",
+     "value": "50, 100, 200 and 400"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "pearl-2026",
+     "page": "80",
+     "says": "PHP50 889960 #50 Grit - Green",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "80",
+     "says": "PHP100 889961 #100 Grit - Black",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "80",
+     "says": "PHP200 889962 #200 Grit - Red",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "80",
+     "says": "PHP400 889963 #400 Grit - Yellow",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "80",
+     "says": "polishing on materials such as ceramics, porcelain, marble, granite, terrazzo and quartz surfaces",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "PHP50",
+     "seen": "PHP50 889960 #50 Grit - Green",
+     "name": "50 grit, green",
+     "color": "#2fae78",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "PHP100",
+     "seen": "PHP100 889961 #100 Grit - Black",
+     "name": "100 grit, black",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "PHP200",
+     "seen": "PHP200 889962 #200 Grit - Red",
+     "name": "200 grit, red",
+     "color": "#d9281e",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "PHP400",
+     "seen": "PHP400 889963 #400 Grit - Yellow",
+     "name": "400 grit, yellow",
+     "color": "#f4cf1b",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "pearl-brazed-core-bits",
+   "maker": "Pearl Abrasive",
+   "name": "Vacuum-brazed core bits",
+   "kind": "bit",
+   "about": "Diamond core bits that thread onto an angle grinder, for holes in porcelain, ceramic and stone.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Wet or dry",
+     "value": "dry or wet"
+    },
+    {
+     "label": "Thread",
+     "value": "5/8-11, for angle grinders"
+    },
+    {
+     "label": "Drilling depth",
+     "value": "50mm/1.97\""
+    },
+    {
+     "label": "Max RPM",
+     "value": "3/4\" and 1\": 6,000; 1-1/4\" to 3\": 5,000"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Angle grinder with a 5/8-11 spindle",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "pearl-2026",
+     "page": "77",
+     "says": "HB034VBC 889950 3/4 x 5/8-11 6,000",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "77",
+     "says": "HB100VBC 889951 1 x 5/8-11 6,000",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "77",
+     "says": "HB138VBC 889953 1-3/8 x 5/8-11 5,000",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "77",
+     "says": "Can be used dry or wet",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "77",
+     "says": "Universal 5/8-11 thread for angle grinders",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "pearl-2026",
+     "page": "77",
+     "says": "Max working depth: 50mm/1.97\"",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "HB034VBC",
+     "seen": "HB034VBC 889950 3/4 x 5/8-11 6,000",
+     "name": "3/4 in",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HB100VBC",
+     "seen": "HB100VBC 889951 1 x 5/8-11 6,000",
+     "name": "1 in",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HB114VBC",
+     "seen": "HB114VBC 889952 1-1/4 x 5/8-11 5,000",
+     "name": "1 1/4 in",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HB138VBC",
+     "seen": "HB138VBC 889953 1-3/8 x 5/8-11 5,000",
+     "name": "1 3/8 in",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HB112VBC",
+     "seen": "HB112VBC 889954 1-1/2 x 5/8-11 5,000",
+     "name": "1 1/2 in",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HB200VBC",
+     "seen": "HB200VBC 889955 2 x 5/8-11 5,000",
+     "name": "2 in",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HB250VBC",
+     "seen": "HB250VBC 889956 2-1/2 x 5/8-11 5,000",
+     "name": "2 1/2 in",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "HB300VBC",
+     "seen": "HB300VBC 889957 3 x 5/8-11 5,000",
+     "name": "3 in",
+     "color": "#222222",
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "rubi-delta-clips",
+   "maker": "Rubi",
+   "name": "Delta Level System clips",
+   "kind": "leveling",
+   "about": "Break-off leveling clips used with the Delta wedge, by joint size.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Joint sizes",
+     "value": "1/32\", 1/16\", 3/32\", 1/8\" and 3/16\""
+    },
+    {
+     "label": "Tile thickness, 1/32\" to 3/32\" clips",
+     "value": "1/8-1/2\" (3-12 mm)"
+    },
+    {
+     "label": "Tile thickness, 1/8\" and 3/16\" clips",
+     "value": "1/4\"-9/16\" (3-12 mm), as printed; the inch and mm figures do not agree"
+    },
+    {
+     "label": "Tile thickness, clip 02846",
+     "value": "7/16-3/4\" (11-20 mm)"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Rubi Delta Level System wedges",
+     "must": true,
+     "why": "The clip is one half of a wedge-and-strip system."
+    },
+    {
+     "what": "Rubi Delta pliers",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "rubi-delta-level-system-strip",
+     "page": "",
+     "says": "DELTA TILE LEVELING SYSTEM clips (B-200 u.) 1/32\" (1 mm) / 1/8-1/2\" (3-12 mm)",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-strip",
+     "page": "",
+     "says": "DELTA TILE LEVELING SYSTEM clips (B-400 u.) 1/16\" (1,5 mm) / 1/8-1/2\" (3-12 mm)",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-strip",
+     "page": "",
+     "says": "DELTA TILE LEVELING SYSTEM clips (B-400 u.) 3/32\" (2 mm) / 1/8-1/2\" (3-12 mm)",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-strip",
+     "page": "",
+     "says": "DELTA TILE LEVELING SYSTEM clips (B-200 u.) 1/8\" (3 mm) / 1/4\"-9/16\" (3-12 mm)",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-strip",
+     "page": "",
+     "says": "DELTA TILE LEVELING SYSTEM clips (B-400 u.) 3/16\" (5 mm) / 1/4\"-9/16\" (3-12 mm)",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-strip",
+     "page": "",
+     "says": "DELTA TILE LEVELING SYSTEM clips (B-100 u.) 1/16\" (1.5 mm) / 7/16-3/4\" (11-20 mm)",
+     "for": [
+      "sku",
+      "pack",
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-strip",
+     "page": "",
+     "says": "Used as part of the Delta LS wedge-and-strip system",
+     "for": [
+      "goesWith"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "02851",
+     "seen": "Reference 02851; DELTA TILE LEVELING SYSTEM clips (B-200 u.) 1/32\" (1 mm) / 1/8-1/2\" (3-12 mm)",
+     "name": "1/32 in joint, bag of 200",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "02839",
+     "seen": "Reference 02839; DELTA TILE LEVELING SYSTEM clips (B-400 u.) 1/32\" (1 mm) / 1/8-1/2\" (3-12 mm)",
+     "name": "1/32 in joint, bag of 400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "02870",
+     "seen": "Reference 02870; DELTA TILE LEVELING SYSTEM clips (B-2400 u.) 1/32\" (1 mm) / 1/8-1/2\" (3-12 mm)",
+     "name": "1/32 in joint, box of 2400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 2400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "03937",
+     "seen": "Reference 03937; DELTA TILE LEVELING SYSTEM clips (B-200 u.) 1/16\" (1,5 mm) / 1/8-1/2\" (3-12 mm)",
+     "name": "1/16 in joint, bag of 200",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "03938",
+     "seen": "Reference 03938; DELTA TILE LEVELING SYSTEM clips (B-400 u.) 1/16\" (1,5 mm) / 1/8-1/2\" (3-12 mm)",
+     "name": "1/16 in joint, bag of 400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "03939",
+     "seen": "Reference 03939; DELTA TILE LEVELING SYSTEM clips (B-2400 u.) 1/16\" (1,5 mm) / 1/8-1/2\" (3-12 mm)",
+     "name": "1/16 in joint, box of 2400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 2400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "02853",
+     "seen": "Reference 02853; DELTA TILE LEVELING SYSTEM clips (B-200 u.) 3/32\" (2 mm) / 1/8-1/2\" (3-12 mm)",
+     "name": "3/32 in joint, bag of 200",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "02854",
+     "seen": "Reference 02854; DELTA TILE LEVELING SYSTEM clips (B-400 u.) 3/32\" (2 mm) / 1/8-1/2\" (3-12 mm)",
+     "name": "3/32 in joint, bag of 400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "02856",
+     "seen": "Reference 02856; DELTA TILE LEVELING SYSTEM clips (B-2400 u.) 3/32\" (2 mm) / 1/8-1/2\" (3-12 mm)",
+     "name": "3/32 in joint, box of 2400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 2400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "03941",
+     "seen": "Reference 03941; DELTA TILE LEVELING SYSTEM clips (B-200 u.) 1/8\" (3 mm) / 1/4\"-9/16\" (3-12 mm)",
+     "name": "1/8 in joint, bag of 200",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "03942",
+     "seen": "Reference 03942; DELTA TILE LEVELING SYSTEM clips (B-400 u.) 1/8\" (3 mm) / 1/4\"-9/16\" (3-12 mm)",
+     "name": "1/8 in joint, bag of 400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "06827",
+     "seen": "Reference 06827; DELTA TILE LEVELING SYSTEM clips (B-200 u.) 3/16\" (5 mm) / 1/4\"-9/16\" (3-12 mm)",
+     "name": "3/16 in joint, bag of 200",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "06828",
+     "seen": "Reference 06828; DELTA TILE LEVELING SYSTEM clips (B-400 u.) 3/16\" (5 mm) / 1/4\"-9/16\" (3-12 mm)",
+     "name": "3/16 in joint, bag of 400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "06829",
+     "seen": "Reference 06829; DELTA TILE LEVELING SYSTEM clips (B-2400 u.) 3/16\" (5 mm) / 1/4\"-9/16\" (3-12 mm)",
+     "name": "3/16 in joint, box of 2400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 2400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "02846",
+     "seen": "Reference 02846; DELTA TILE LEVELING SYSTEM clips (B-100 u.) 1/16\" (1.5 mm) / 7/16-3/4\" (11-20 mm)",
+     "name": "1/16 in joint, thick tile 7/16 to 3/4 in, bag of 100",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "rubi-delta-wedges",
+   "maker": "Rubi",
+   "name": "Delta Level System wedges",
+   "kind": "leveling",
+   "about": "Reusable wedges for the Delta clips.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Tile size",
+     "value": "recommended for 12\" x 12\" and larger"
+    },
+    {
+     "label": "Reuse",
+     "value": "reusable"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "Rubi Delta Level System clips",
+     "must": true,
+     "why": "Made for the Delta clips."
+    }
+   ],
+   "proof": [
+    {
+     "source": "rubi-delta-level-system-wedge-n",
+     "page": "",
+     "says": "DELTA LEVEL SYSTEM WEDGE N (B-100 UN)",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-wedge-n",
+     "page": "",
+     "says": "DELTA LEVEL SYSTEM WEDGE N (C-1200 UN)",
+     "for": [
+      "sku",
+      "pack"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-wedge-n",
+     "page": "",
+     "says": "large-format tile starting at 12\" x 12\"",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-kit-v4",
+     "page": "",
+     "says": "100 reusable wedges",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-delta-level-system-strip",
+     "page": "",
+     "says": "Used as part of the Delta LS wedge-and-strip system",
+     "for": [
+      "goesWith"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "03948",
+     "seen": "Reference 03948; DELTA LEVEL SYSTEM WEDGE N (B-100 UN)",
+     "name": "Wedges, bag of 100",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 100,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "03949",
+     "seen": "Reference 03949; DELTA LEVEL SYSTEM WEDGE N (B-200 UN)",
+     "name": "Wedges, bag of 200",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "03950",
+     "seen": "Reference 03950; DELTA LEVEL SYSTEM WEDGE N (B-400 UN)",
+     "name": "Wedges, bag of 400",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "bag",
+      "pieces": 400,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "03951",
+     "seen": "Reference 03951; DELTA LEVEL SYSTEM WEDGE N (C-1200 UN)",
+     "name": "Wedges, box of 1200",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "box",
+      "pieces": 1200,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "rubi-delta-pliers",
+   "maker": "Rubi",
+   "name": "Delta Level System Pliers Fast-Fix",
+   "kind": "tool",
+   "about": "Pliers that push Delta wedges with even pressure on floors and walls.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [],
+   "goesWith": [
+    {
+     "what": "Rubi Delta clips and wedges",
+     "must": false,
+     "why": ""
+    }
+   ],
+   "proof": [
+    {
+     "source": "rubi-delta-level-system-pliers-fast-fix",
+     "page": "",
+     "says": "DELTA PLIERS FAST FIX",
+     "for": [
+      "sku"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "03901",
+     "seen": "DELTA PLIERS FAST FIX | Reference | 03901",
+     "name": "Fast-Fix pliers",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "rubi-tx-max-cutters",
+   "maker": "Rubi",
+   "name": "TX-MAX tile cutters",
+   "kind": "tool",
+   "about": "Heavy manual cutters for porcelain and thick tile, sold with a carrying case.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Tile thickness",
+     "value": "1/8-7/8in"
+    },
+    {
+     "label": "Diagonal cut",
+     "value": "TX-710: 19 5/8x19 5/8in; TX-1020: 27 1/2x27 1/2in; TX-1250: 33 1/2x33 1/2in"
+    },
+    {
+     "label": "Breaking power",
+     "value": "2645.52lb"
+    },
+    {
+     "label": "Weight with case",
+     "value": "TX-710: 29.32lb; TX-1020: 42.77lb; TX-1250: 57.32lb"
+    }
+   ],
+   "goesWith": [],
+   "proof": [
+    {
+     "source": "rubi-tx-max-tile-cutter",
+     "page": "",
+     "says": "Reference | 17910 | 17916 | 17922",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "rubi-tx-max-tile-cutter",
+     "page": "",
+     "says": "Cutting height | 1/8-7/8in",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-tx-max-tile-cutter",
+     "page": "",
+     "says": "Diagonal cutting length | 19 5/8x19 5/8in | 27 1/2x27 1/2in | 33 1/2x33 1/2in",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-tx-max-tile-cutter",
+     "page": "",
+     "says": "Separator power | 2645.52lb",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "rubi-tx-max-tile-cutter",
+     "page": "",
+     "says": "Weight with carrying case | 29.32lb | 42.77lb | 57.32lb",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "17910",
+     "seen": "TX-710 MAX Tile Cutter | Reference | 17910 | Cutting length | 28in",
+     "name": "TX-710 MAX, 28 in cut",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "17916",
+     "seen": "TX-1020 MAX Tile Cutter | Reference | 17916 | Cutting length | 40in",
+     "name": "TX-1020 MAX, 40 in cut",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "17922",
+     "seen": "TX-1250 MAX Tile Cutter | Reference | 17922 | Cutting length | 49in",
+     "name": "TX-1250 MAX, 49 in cut",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": null,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  }
+ ]
+}

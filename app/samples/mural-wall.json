@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 22,
+  "schemaVersion": 23,
   "id": "sample-mural-wall",
   "name": "Sample: mural wall",
   "client": "",
@@ -24592,6 +24592,7 @@
   ],
   "stock": [],
   "onHand": [],
+  "parts": [],
   "clay": {
     "way": "cutters",
     "bed": [

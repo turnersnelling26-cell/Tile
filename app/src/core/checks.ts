@@ -54,11 +54,33 @@ export function inlayProblems(layout: SurfaceLayout): string[] {
   });
 }
 
+/** Joints wider or narrower than the data sheet of what fills them allows. Says nothing where that is not entered. */
+export function fillProblems(job: Job, surface: Surface): string[] {
+  const len = (n: number) => formatLength(n, job.units), wrong = (what: string, width: number, id: string | null) => {
+    const m = job.materials.find(x => x.id === id);
+    return !m?.joints || width >= m.joints[0] - 0.05 && width <= m.joints[1] + 0.05 ? [] : [`${what} is ${len(width)} wide, and ${m.name} is made for ${len(m.joints[0])} to ${len(m.joints[1])}. Choose another ${m.type}, or change the joint.`];
+  };
+  return [...job.layers.filter(l => l.surface === surface.id).flatMap(l => wrong(`${l.name}: the joint`, l.joint, l.grout)), ...surface.movementJoints.flatMap(j => wrong('A movement joint', j.width, j.sealant))];
+}
+
+/** A real profile whose height does not go with the tile it ends. Its maker sells it by that height; a little more is taken up by the mortar, less leaves the edge
+ *  of the tile standing out. A stand-in has no height worth checking. */
+export function trimProblems(job: Job, surface: Surface): string[] {
+  const len = (n: number) => formatLength(n, job.units), find = (id: string) => job.materials.find(m => m.id === id), fields = job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === surface.id);
+  const shown = [...fields.flatMap(l => l.trim ? [{ id: l.trim.strip, tiles: [l.material] }] : []), ...surface.edges.filter(e => e.free || typeof e.laps === 'number' && e.laps > 0).flatMap(e => e.strips.map(id => ({ id, tiles: fields.map(l => l.material) })))];
+  return [...new Set(shown.flatMap(({ id, tiles }) => {
+    const trim = find(id), all = tiles.flatMap(t => find(t) ?? []);
+    if (!trim?.product || !trim.thickness || !all.length || all.some(t => trim.thickness >= t.thickness - 0.3 && trim.thickness <= t.thickness + 3.2)) return [];
+    const t = all[0], low = trim.thickness < t.thickness;
+    return [`${trim.name} is ${len(trim.thickness)} high and ${t.name} is ${len(t.thickness)} thick, so the ${low ? 'edge of the tile would stand out above it' : 'trim would stand out above the tile'}. Choose the ${low ? 'next height up' : 'height that goes with the tile'}.`];
+  }))];
+}
+
 /** Everything to settle on a surface before it is cut or laid, in words for the user. The layout is null when it could not be made. */
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...movementProblems(job, surface, layout), ...fittingProblems(job, surface),
+  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface),
     ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.sheets && l.pieces.some(p => red.has(p))) ? ', or half a tile for tile on sheets' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
@@ -105,6 +127,8 @@ export function suitability(job: Job, surfaceId: string): Suitability[] {
       const unsuitable = m[key] === 'no';
       found.push({ material: m, unsuitable, text: unsuitable ? `${m.name} is marked as not suitable for ${words}.` : `Not known if ${m.name} suits ${words}. Check its data sheet.` });
     }
+    // Tile that is good for floors and for wet walls may still not be meant for a shower floor.
+    if (needed.floors && needed.wetAreas && isTile(m) && m.floors === 'yes' && m.wetAreas === 'yes' && m.product && m.showerFloor !== 'yes') found.push(m.showerFloor === 'no' ? { material: m, unsuitable: true, text: `${m.name} is not listed by its maker for shower floors.` } : { material: m, unsuitable: false, text: `The source of ${m.name} does not name shower floors. Ask its maker.` });
   }
   return found;
 }

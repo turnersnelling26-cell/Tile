@@ -60,7 +60,7 @@ export function conflict(job: Job, next: Material): string | null {
   return null;
 }
 
-const FACTS = ['type', 'shape', 'size', 'point', 'thickness', 'finish', 'wetAreas', 'floors', 'exterior', 'dcof', 'spread', 'sheet', 'pack'] as const;
+const FACTS = ['type', 'shape', 'size', 'point', 'thickness', 'finish', 'wetAreas', 'floors', 'exterior', 'dcof', 'spread', 'sheet', 'pack', 'joints'] as const;
 /** Applies an edit. Changing something that was checked against the real product means it has to be checked again. */
 export function editMaterial(m: Material, patch: Partial<Material>): Material {
   const next = { ...m, ...patch };
@@ -71,11 +71,17 @@ export function editMaterial(m: Material, patch: Partial<Material>): Material {
   } else next.point = 0;
   if (next.shape !== 'rectangle' && next.shape !== 'hexagon') next.sheet = null;
   if (next.type !== 'tile') next.clay = null;
+  // Another size or make of tile has another item number, and is no longer what the catalog says.
+  if (m.product && (['type', 'shape', 'size', 'point', 'thickness', 'maker', 'sheet'] as const).some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]))) { delete next.product; delete next.showerFloor; if (patch.sku === undefined) delete next.sku; }
+  if (m.packFor && patch.pack && patch.pack.area !== m.pack.area && patch.packFor === undefined) delete next.packFor;
+  for (const k of ['sku', 'packFor', 'product'] as const) if (next[k] === '') delete next[k];
   const changed = FACTS.some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]));
   if ((changed && patch.verified === undefined) || !hasSource(next)) next.verified = false;
   return next;
 }
 export const hasSource = (m: Material): boolean => m.source.trim() !== '' && m.source !== PLACEHOLDER;
+/** What is still open about a material, in a few words for the lists; null once a person has compared it with the real thing. */
+export const standing = (m: Material): string | null => m.verified ? null : m.product ? 'From the catalog, not yet compared with the real product' : 'Not checked against the real product';
 
 /** Area that one of what is bought covers with its joints (mm²): a tile, or a sheet of them. */
 export const unitArea = (m: Material, joint: number): number => m.sheet ? sheetArea(m) : faceArea(m, joint);

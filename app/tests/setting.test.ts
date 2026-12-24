@@ -237,7 +237,7 @@ test('the list on paper and for a spreadsheet says the same as the count', () =>
   assert.ok(lines.some(l => l.startsWith('Total,') && l.includes(String(total))));
   const page = buyingHtml(j, 'today');
   assert.ok(page.includes('a &lt;b>') || page.includes('a &lt;b&gt;')); assert.ok(page.includes(`$${total.toFixed(2)}`));
-  assert.match(page, /Not counted: backer rod/);
+  assert.match(page, /Not counted, unless added by the piece: backer rod/);
 });
 
 test('the four samples have everything chosen, and their sheets say what goes where', () => {

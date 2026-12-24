@@ -11,11 +11,12 @@ import { withPattern } from '../src/core/companions.ts';
 import { isWall, lineUp } from '../src/core/courses.ts';
 import { bounds, rect } from '../src/core/geometry.ts';
 import { isTile, newId, readJob, withoutSurface, writeJob, type Edge, type Job, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
-import { conflict, editMaterial } from '../src/core/library.ts';
+import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
+import { readAllRatings } from '../src/core/ratings.ts';
 import { circle } from '../src/core/round.ts';
 import { buildShower, newShower, type Shower, type Side as Wall } from '../src/core/shower.ts';
 import { buildSpace, freePlace, newShape, type Shape } from '../src/core/spaces.ts';
-import { LOOKS, newBorder, newField, startedJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
+import { LOOKS, newBorder, newField, newJob, startedJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
 import { sealAll } from '../src/core/edges.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, type Meeting, type Side } from '../src/core/sides.ts';
 import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
@@ -24,7 +25,10 @@ import { plural } from '../src/core/words.ts';
 import { buyingCsv, buyingHtml, labelsHtml, packageHtml, presentationHtml } from './papers.ts';
 import { Refused, type Client } from './client.ts';
 import type { Eyes } from './eyes.ts';
-import { buying, checked, laidLine, materialLine, summary } from './say.ts';
+import { catalog } from './catalog.ts';
+import { coverageChoices, enoughFor, findProducts, KIND_NAMES, SHELVES, sourcesOf, useProduct, type Found } from '../src/core/products.ts';
+import type { Item, Product } from '../src/core/catalog.ts';
+import { buying, checked, laidLine, materialLine, partLine, summary } from './say.ts';
 
 export type Reply = { text: string; jpeg?: Buffer };
 /** Something the caller can put right, said so that it knows how. */
@@ -92,7 +96,7 @@ const assumed = (start: Record<string, any>, own: Record<string, any>, u: Units)
 // ---- Direct edits ----
 type Change = { at: string; set?: Record<string, unknown>; add?: Record<string, unknown>; remove?: boolean };
 /** Text fields and names of other things: a length is never read out of these. */
-const WORDS = /^(id|name|maker|client|notes?|text|source|intro|substrate|by|what|lot|color|surface|material|grout|mortar|sealant|waterproofing|strips|strip|others|corner|middle|soldAs|tile|type|kind|code|made|jpeg|currency)$/;
+const WORDS = /^(id|name|maker|client|notes?|text|source|intro|substrate|by|what|lot|color|surface|material|grout|mortar|sealant|waterproofing|strips|strip|sku|product|packFor|unit|others|corner|middle|soldAs|tile|type|kind|code|made|jpeg|currency)$/;
 const A_LENGTH = /^-?\s*(\d|\.\d).*('|"|\b(in|inch|inches|ft|foot|feet|mm|cm|m))\s*$/i;
 function worded(v: unknown, units: Units, key = ''): unknown {
   if (WORDS.test(key)) return v;
@@ -106,7 +110,7 @@ function put(old: unknown, now: unknown): unknown {
   return { ...old, ...Object.fromEntries(Object.entries(now).map(([k, v]) => [k, put(old[k], v)])) };
 }
 /** Approvals are not here: only a person can say that somebody agreed. */
-const LISTS = ['surfaces', 'materials', 'layers', 'things', 'views', 'stock', 'pictures'];
+const LISTS = ['surfaces', 'materials', 'layers', 'parts', 'things', 'views', 'stock', 'pictures'];
 function fresh(job: Job, list: string, own: Record<string, any>, units: Units): Record<string, unknown> {
   const need = (key: string) => { if (own[key] === undefined) throw new ToolError(`Adding to ${list}: “${key}” is missing.`); return own[key]; }, id = (name: string, taken: { id: string }[]) => own.id ?? newId(name, taken.map(x => x.id));
   const len = (v: unknown) => typeof v === 'number' ? v : mm(String(v), units, list);
@@ -118,6 +122,7 @@ function fresh(job: Job, list: string, own: Record<string, any>, units: Units): 
     const { material, ...rest } = own, tile = job.materials.find(m => m.id === material), grout = own.grout ?? job.materials.find(m => m.type === 'grout')?.id;
     if (tile && grout) return put(newBorder(id(own.name ?? 'border', job.layers), own.name ?? 'Border', need('surface'), tile, job.materials, grout).layer, rest) as Record<string, unknown>;
   }
+  if (list === 'parts') { const { verified: _, ...rest } = own; return { id: id(String(need('name')), job.parts), maker: '', sku: '', product: '', count: 1, unit: 'piece', note: '', price: null, source: '', ...rest, verified: false }; }
   if (list === 'things') {
     const { preset, surface, ...rest } = own;
     if (!preset || !Object.hasOwn(PRESETS, preset)) throw new ToolError(`Adding to things: “preset” must be one of ${Object.keys(PRESETS).join(', ')}. “surface” is the wall or floor it goes on.`);
@@ -169,6 +174,7 @@ export function applyChanges(start: Job, changes: Change[]): Job {
       if (why) throw new ToolError(`${where}: ${why}`);
       swap(all.map(x => x === item ? next : x)); return;
     }
+    if (list === 'parts' && values.verified === true) throw new ToolError(`${where}: only a person can mark a part as checked.`);
     swap(all.map(x => x === item ? put(x, values) : x));
   });
   return job;
@@ -239,6 +245,29 @@ export function setBehind(start: Job, a: Setting): Job {
   return job;
 }
 
+// ---- The catalog ----
+const itemLine = (i: Item) => `${i.sku ? `item ${i.sku}` : 'no item number found'}: ${i.name}${i.size ? `, ${i.size.filter(Boolean).join(' x ')}` : ''}${i.thickness ? `, ${i.thickness} ${'high or thick'}` : ''}${i.color ? `, ${i.color}` : ''}${i.pack.area || (i.pack.pieces ?? 1) > 1 || i.pack.kg || i.pack.litres ? `, per ${i.pack.kind}: ${[i.pack.pieces && `${i.pack.pieces} pieces`, i.pack.area, i.pack.kg && `${i.pack.kg} kg`, i.pack.litres && `${i.pack.litres} litres`].filter(Boolean).join(', ')}` : ''}`;
+const SAY = { yes: 'yes', no: 'NO', unknown: 'not stated' } as const;
+/** All that is known of a product, for the one that is chosen. */
+function productText(p: Product, items: Item[], most: number): string {
+  return [`${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}). ${p.about}`, `  Wet areas: ${SAY[p.wet]}. Floors: ${SAY[p.floors]}. Outdoors: ${SAY[p.exterior]}.${p.showerFloor ? ` Shower floors: ${SAY[p.showerFloor]}.` : ''}${p.dcof === null ? '' : ` Wet DCOF ${p.dcof}.`}${p.joint ? ` Joints ${p.joint.join(' to ')}.` : ''}`,
+    ...p.facts.map(f => `  ${f.label}: ${f.value}`), ...p.coverage.length ? ['  Coverage of one pack:', ...p.coverage.map(c => `    “${c.how}”: ${c.least === c.most ? c.least : `${c.least} to ${c.most}`}`)] : [],
+    ...p.goesWith.map(g => `  ${g.must ? 'NEEDS' : 'Goes with'} ${g.what}${g.why ? `: ${g.why}` : ''}`), ...items.slice(0, most).map(i => `  - ${itemLine(i)}`), ...items.length > most ? [`  - and ${items.length - most} more: add words such as a color, size or finish`] : [],
+    ...sourcesOf(catalog(), p).map(({ source: s, pages }) => `  Read on ${s.read}: ${s.title}${s.dated ? ` (${s.dated})` : ''}${pages.length ? `, page ${pages.join(', ')}` : ''}, ${s.url}`)].join('\n');
+}
+/** The one item that is meant by a product and an item number, or by enough words. */
+function chosen(product: string, item?: string): { p: Product; i: Item } {
+  const all = catalog().products, tight = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ''), p = all.find(x => x.id === product);
+  if (!p) { const near = findProducts(catalog(), { text: product }).slice(0, 5); throw new ToolError(`There is no product “${product}” in the catalog. ${near.length ? `Close to it: ${near.map(f => f.product.id).join(', ')}.` : 'Search with find_products.'}`); }
+  if (item === undefined && p.items.length === 1) return { p, i: p.items[0] };
+  const fits = item === undefined ? p.items : p.items.filter(i => i.sku !== null && tight(i.sku) === tight(item)), named = fits.length ? fits : p.items.filter(i => tight(i.name) === tight(item!)), found = named.length ? named : findProducts({ products: [p], sources: new Map() }, { text: item })[0]?.items ?? [];
+  if (found.length !== 1) throw new ToolError(`${p.name}: ${item === undefined ? 'say which “item”' : found.length ? `“${item}” fits ${found.length} items` : `there is no item “${item}”`}. ${found.length || item === undefined ? '' : 'It has: '}${(found.length ? found : p.items).slice(0, 12).map(itemLine).join('; ')}`);
+  return { p, i: found[0] };
+}
+
+const chosenProduct = (id: string, text?: string): Found => { const p = catalog().products.find(x => x.id === id); if (!p) return chosen(id) as never; return text ? findProducts({ ...catalog(), products: [p] }, { text })[0] ?? { product: p, items: p.items } : { product: p, items: p.items }; };
+const needs = (p: Product): string => p.goesWith.length ? `\n${p.goesWith.map(g => `${g.must ? 'It needs' : 'It goes with'} ${g.what}${g.why ? `: ${g.why}` : ''}`).join('\n')}` : '';
+
 // ---- The tools ----
 export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; /** Opens the app in the user's browser. */ open: (hash: string) => void }): Tool[] {
   /** What this caller changed, to take back: the job before it, and what it was then. */
@@ -259,6 +288,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }
   }
   const told = (changes: string[]) => changes.length ? `Changed:\n${changes.slice(0, 14).map(c => `- ${c}`).join('\n')}${changes.length > 14 ? `\n- and ${changes.length - 14} more` : ''}` : 'That changed nothing.';
+  const library = async () => { const { text } = await client.shared('materials'); try { return text === null ? [] : readMaterials(text); } catch (e) { throw new ToolError(`The user’s library cannot be read. ${(e as Error).message}`); } };
   const jobId = z.string().describe('The id of the job, from list_jobs or create_job');
 
   const tool = <S extends z.ZodRawShape>(name: string, title: string, about: string, shape: S, run: (a: z.infer<z.ZodObject<S>>) => Promise<Reply>, reads = false): Tool => ({ name, title, about, input: z.strictObject(shape) as unknown as z.ZodObject, reads, run });
@@ -277,7 +307,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }),
 
     tool('read_job', 'Read a job', 'Reads a job in short form: surfaces with openings, what is laid on each, materials and their ids. With “item”, all fields of one thing as edit_job changes them; there every length is in millimetres.', {
-      job: jobId, item: z.string().optional().describe('For all fields of one thing: surfaces/<id>, layers/<id>, materials/<id>, things/<id>, views/<id>, or rules, lighting, offer'),
+      job: jobId, item: z.string().optional().describe('For all fields of one thing: surfaces/<id>, layers/<id>, materials/<id>, parts/<id>, things/<id>, views/<id>, or rules, lighting, offer'),
     }, async a => {
       const job = readJob((await known(a.job)).text);
       if (!a.item) return { text: summary(job) };
@@ -294,8 +324,82 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         ...more.taken.length ? [`Not given, so taken: ${more.taken.join(', ')}.`] : [], ...more.notes].join('\n') };
     }),
 
-    tool('set_material', 'Add or change a material', 'Adds a tile, stone, grout, mortar, sealant, waterproofing or trim to the job, or changes one (give its id). Use real products only with what you read on the maker’s or a seller’s page, and put that page in “source”. Never guess a SKU, price, rating or coverage: leave it out, and it stays marked as not known. Only a person can mark a material as checked.', {
-      job: jobId, id: z.string().optional().describe('To change one that is there'), type: z.enum(['tile', 'stone', 'glass', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip']).optional(), name: z.string().optional(), maker: z.string().optional().describe('Brand, series and item number, as it would be ordered'),
+    tool('find_products', 'Find real products', 'Searches the app’s catalog of real tile-installation products: tile, trim, profiles, mortar, grout, waterproofing, drains, tools and more, each with its maker’s item number, sizes, limits and the page it was read on. Search by words, size, item number, shelf, maker, or profile height to match a tile. With few results, or with “product”, all that is known is given: coverage by trowel, cure times, what it needs beside it. Then use_product puts one into the job. It holds a part of what is sold, and no prices.', {
+      text: z.string().optional().describe('Words that must all fit, in any order: "white subway 3 x 6", "jolly satin aluminum", an item number'), shelf: z.enum(SHELVES.map(s => s.id) as [string, ...string[]]).optional().describe(SHELVES.map(s => `${s.id}: ${s.kinds.map(k => KIND_NAMES[k].toLowerCase()).join(', ')}`).join('; ')), maker: z.string().optional(), product: z.string().optional().describe('The id of one product, for everything about it'),
+      suits: z.array(z.enum(['wet', 'floors', 'exterior'])).optional().describe('Only what its source says suits all of these'), forTileThickness: length.optional().describe('For edge profiles: heights that match a tile this thick'), most: z.number().int().min(1).max(60).default(12),
+    }, async a => {
+      const all = catalog(), makers = [...new Set(all.products.map(p => p.maker))].sort(), maker = a.maker && makers.find(m => m.toLowerCase().includes(a.maker!.toLowerCase()));
+      if (a.maker && !maker) throw new ToolError(`The catalog has nothing from “${a.maker}”. It has: ${makers.join(', ')}.`);
+      const found: Found[] = a.product ? [chosenProduct(a.product, a.text)] : findProducts(all, { text: a.text, shelf: a.shelf, maker: maker || undefined, suits: a.suits, height: a.forTileThickness === undefined ? undefined : mm(a.forTileThickness, 'in', 'forTileThickness') });
+      if (!found.length) return { text: `Nothing in the catalog fits. Try fewer words. Makers: ${makers.join(', ')}. What is not here can be added with set_material, from a page you have read.` };
+      if (found.length <= 3) return { text: found.map(f => productText(f.product, f.items, a.product ? 60 : 20)).join('\n\n') };
+      return { text: [`${plural(found.length, 'product')}${found.length > a.most ? `, the first ${a.most}` : ''}. For all about one, call again with its id as “product”.`, ...found.slice(0, a.most).map(({ product: p, items }) => `- ${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}). ${p.about}\n    ${plural(items.length, 'item')}: ${items.slice(0, 3).map(itemLine).join('; ')}${items.length > 3 ? '; …' : ''}`)].join('\n') };
+    }, true),
+
+    tool('use_product', 'Put a real product into a job', 'Takes a product from the catalog into the job with its item number, facts and source. Tile, grout, mortar, membrane and trim become materials, which the drawings count; with “replace” it takes the place of a stand-in everywhere it is used. What is bought by the piece (drain, corners, seals, tray, spacers, trowel) becomes a part with a count; for boards and the like, “enoughFor” works the count out from surfaces.', {
+      job: jobId, product: z.string().describe('Id from find_products'), item: z.string().optional().describe('Item number, or words that fit only one of its items'), replace: z.string().optional().describe('Id of the material of the job it takes the place of'),
+      coverage: z.string().optional().describe('For mortar and the like: the line of its coverage that counts, word for word, such as the trowel. The low end is used'), count: z.number().min(0).optional().describe('For parts: how many. 1 when left out'), enoughFor: z.array(z.string()).optional().describe('For parts sold by coverage: ids of the surfaces it is for'), note: z.string().optional().describe('For parts: where it goes, or why'),
+    }, async a => {
+      const { p, i } = chosen(a.product, a.item), warn: string[] = [];
+      const { more, job } = await change(a.job, was => {
+        if (a.enoughFor) for (const id of a.enoughFor) if (!was.surfaces.some(s => s.id === id)) throw new ToolError(`There is no surface “${id}”. ${listed(was.surfaces)}`);
+        const count = a.enoughFor ? enoughFor(was, p, i, a.enoughFor, a.coverage) : a.count;
+        if (count === null) throw new ToolError(`${p.name}: its source gives no coverage${coverageChoices(p, i).length > 1 ? ' that is chosen: name one line of it as “coverage”' : ''}, so give “count” instead.`);
+        const { job, ...more } = useProduct(was, catalog(), p, i, { replace: a.replace, coverage: a.coverage, count, note: a.note });
+        return { job, more };
+      });
+      if (more.part) return { text: `In the job, bought by the piece:\n${partLine(job.parts.find(x => x.id === more.id)!)}${needs(p)}` };
+      const m = job.materials.find(x => x.id === more.id)!;
+      if (coverageChoices(p, i).length > 1 && !m.packFor) warn.push(`Its coverage depends on the job, so packs are not counted yet. Call again with “replace”: "${m.id}" and “coverage” as one of: ${coverageChoices(p, i).map(c => `“${c.how}”`).join(', ')}.`);
+      if (a.count !== undefined || a.enoughFor) warn.push('The drawings count this one, so the count given was not used.');
+      return { text: [`In the job:`, materialLine(job, m), ...warn].join('\n') + needs(p) };
+    }),
+
+    tool('my_library', 'The user’s own library', 'What the user keeps for all jobs: the materials they saved, often with their own prices and checked against the real product, so look here before the catalog. Or, with “show”: “ratings”, what they think of the inlay designs, worth reading before choosing or drawing one.', {
+      show: z.enum(['materials', 'ratings']).default('materials'), text: z.string().optional().describe('Words that have to be in the name, brand, item number or kind'),
+    }, async a => {
+      if (a.show === 'ratings') {
+        const { text } = await client.shared('ratings'), all = text === null ? {} : readAllRatings(text), lines = Object.entries(all).flatMap(([b, r]) => [...r.overall ? [`${b}, all together: ${r.overall}`] : [], ...Object.entries(r.ratings).map(([id, x]) => `- ${id}: ${x.verdict}${x.reasons.length ? ` (${x.reasons.join(', ')})` : ''}${x.note ? `. ${x.note}` : ''}`)]);
+        return { text: lines.length ? lines.join('\n') : 'No ratings given in the app are waiting here. Those saved earlier are in inlay/designs/<batch>/ratings.json.' };
+      }
+      const all = await library(), words = (a.text ?? '').toLowerCase().split(/\s+/).filter(Boolean), hits = all.filter(m => { const said = `${m.name} ${m.maker} ${m.sku ?? ''} ${m.type}`.toLowerCase(); return words.every(w => said.includes(w)); });
+      if (!all.length) return { text: 'The library is empty. The user saves materials to it in the app, and library_material does from here.' };
+      return { text: hits.length ? `${hits.length} of ${plural(all.length, 'material')} in the library:\n${hits.slice(0, 60).map(m => `- ${materialLine(newJob('x', 'x', 'in'), m)}`).join('\n')}${hits.length > 60 ? `\n- and ${hits.length - 60} more: add words` : ''}` : `None of the ${all.length} fits these words. Use fewer.` };
+    }, true),
+
+    tool('library_material', 'Use or save a library material', 'Between a job and the user’s own library. With “use”, puts a material of the library into the job, in the place of another one with “replace”. With “save”, keeps a material of the job in the library for other jobs; nothing there is overwritten.', {
+      job: jobId, use: z.string().optional().describe('Id from my_library'), replace: z.string().optional().describe('With “use”: id of the material of the job it takes the place of'), save: z.string().optional().describe('Id of a material of the job'),
+    }, async a => {
+      if ((a.use === undefined) === (a.save === undefined) || a.save !== undefined && a.replace !== undefined) throw new ToolError('Give either “use”, with “replace” if wanted, or “save”.');
+      if (a.save !== undefined) {
+        const job = readJob((await known(a.job)).text), m = job.materials.find(x => x.id === a.save);
+        if (!m) throw new ToolError(`There is no material “${a.save}”. ${listed(job.materials)}`);
+        for (let i = 0; ; i++) {
+          const { text, rev } = await client.shared('materials'), was = text === null ? [] : readMaterials(text), next = merge(was, [m]);
+          if (next.length === was.length) return { text: 'It was in the library already.' };
+          try { await client.setShared('materials', writeMaterials(next), rev); return { text: `Saved to the library:\n${materialLine(job, next.at(-1)!)}${hasSource(m) ? '' : '\nIt is a stand-in and no real product yet.'}` }; }
+          catch (e) { if (!(e instanceof Refused) || e.status !== 409 || i > 4) throw e; }
+        }
+      }
+      const all = await library(), found = all.find(m => m.id === a.use);
+      if (!found) throw new ToolError(`There is no “${a.use}” in the library. ${listed(all)}`);
+      const { more, job } = await change(a.job, was => {
+        if (a.replace !== undefined) {
+          if (!was.materials.some(m => m.id === a.replace)) throw new ToolError(`There is no material “${a.replace}”. ${listed(was.materials)}`);
+          const next = { ...found, id: a.replace }, why = conflict(was, next);
+          if (why) throw new ToolError(why);
+          return { job: { ...was, materials: putIn(was.materials, next) }, more: next.id };
+        }
+        const had = was.materials.find(m => same({ ...m, id: found.id }, found));
+        if (had) return { job: was, more: had.id };
+        const materials = merge(was.materials, [found]);
+        return { job: { ...was, materials }, more: materials.at(-1)!.id };
+      });
+      return { text: `In the job:\n${materialLine(job, job.materials.find(m => m.id === more)!)}` };
+    }),
+
+    tool('set_material', 'Add or change a material', 'For what the catalog does not have (look there first, with find_products): adds a tile, stone, grout, mortar, sealant, waterproofing or trim to the job, or changes one (give its id). Use real products only with what you read on the maker’s or a seller’s page, and put that page in “source”. Never guess a SKU, price, rating or coverage: leave it out, and it stays marked as not known. Only a person can mark a material as checked.', {
+      job: jobId, id: z.string().optional().describe('To change one that is there'), type: z.enum(['tile', 'stone', 'glass', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip']).optional(), name: z.string().optional(), maker: z.string().optional().describe('Brand and series'), sku: z.string().optional().describe('Its item number, as read on that page'),
       shape: z.enum(['rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star', 'cross']).optional(), size: z.tuple([length, length]).optional().describe('[long side, short side] lies flat, [short, long] stands. For a strip [length of a piece, width]. A hexagon is measured from flat side to flat side, given twice. Use the real size, not the nominal one, when it is known'), thickness: length.optional(),
       color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Its main color, #rrggbb'), finish: z.enum(['gloss', 'satin', 'matte', 'textured']).optional(), look: z.enum(Object.keys(LOOKS) as [keyof typeof LOOKS]).optional().describe('Veins and clouds for pictures'), veinColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), variation: z.number().min(0).max(100).optional().describe('How much tiles differ in lightness, percent; 3 is even, 15 lively'),
       wetAreas: z.enum(['yes', 'no', 'unknown']).optional(), floors: z.enum(['yes', 'no', 'unknown']).optional(), exterior: z.enum(['yes', 'no', 'unknown']).optional(), dcof: z.number().min(0).max(2).nullable().optional(), source: z.string().optional().describe('The page these facts were read on, and the day'),
@@ -327,14 +431,14 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: [`Laid:`, ...more.layers.map(id => laidLine(job, id)), ...more.added.length ? [`Made as stand-ins, to replace with real products: ${more.added.map(m => `${m.name} (${m.id})`).join(', ')}.`] : []].join('\n') };
     }),
 
-    tool('set_behind_and_edges', 'Set what is behind and round the tile', 'For the whole job at once: mortar behind all tile, waterproofing on every wet surface, band in the inside corners of wet surfaces, trim along edges that show, sealant in every movement joint that is still missing one, and which tile runs behind or laps over in each corner. Add these products first with set_material (types mortar, waterproofing, sealant, strip). It changes the cuts, so lay the tile first, run this, then look at the cuts again; lay_tile afterwards keeps all of it. Which products belong together is for their makers’ data sheets to say.', {
+    tool('set_behind_and_edges', 'Set what is behind and round the tile', 'For the whole job at once: mortar behind all tile, waterproofing on every wet surface, band in the inside corners of wet surfaces, trim along edges that show, sealant in every movement joint that is still missing one, and which tile runs behind or laps over in each corner. Add these products first with use_product or set_material (types mortar, waterproofing, sealant, strip). It changes the cuts, so lay the tile first, run this, then look at the cuts again; lay_tile afterwards keeps all of it. Which products belong together is for their makers’ data sheets to say.', {
       job: jobId, mortar: z.string().optional().describe('Id of a mortar'), waterproofing: z.string().optional().describe('Id of a waterproofing'), sealant: z.string().optional().describe('Id of a sealant'), band: z.string().optional().describe('Id of a strip that seals the inside corners'), substrate: z.string().optional().describe('What the tile is set on, in words'),
       corners: z.boolean().default(true).describe('Decide the corners that are still open'),
       trim: z.strictObject({ strip: z.string().describe('Id of a strip'), shows: length.default('1/8 in').describe('How much of it shows'), at: z.union([z.literal('outside-corners'), z.array(z.strictObject({ surface: z.string(), opening: z.string().optional(), sides: z.array(z.number().int().min(1)).min(1).describe('Side 1 runs from corner 1 to corner 2. A plain wall: 1 bottom, 2 right, 3 top, 4 left') })).min(1)]).default('outside-corners') }).optional(),
     }, async a => { const { changes, job } = await change(a.job, was => ({ job: setBehind(was, a), more: null })); return { text: `${told(changes)}\n\n${checked(job)}` }; }),
 
     tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Examples: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 3/4 in","height":"4 1/2 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}}; {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}. Read an item first to see its fields.', {
-      job: jobId, changes: z.array(z.strictObject({ at: z.string().describe('Empty for the job itself, a list (surfaces, layers, materials, things, views, stock, surfaces/<id>/openings) to add to, or one item in it'), set: z.record(z.string(), z.unknown()).optional(), add: z.record(z.string(), z.unknown()).optional(), remove: z.boolean().optional() })).min(1),
+      job: jobId, changes: z.array(z.strictObject({ at: z.string().describe('Empty for the job itself, a list (surfaces, layers, materials, parts, things, views, stock, surfaces/<id>/openings) to add to, or one item in it'), set: z.record(z.string(), z.unknown()).optional(), add: z.record(z.string(), z.unknown()).optional(), remove: z.boolean().optional() })).min(1),
     }, async a => { const { changes } = await change(a.job, was => ({ job: applyChanges(was, a.changes), more: null })); return { text: told(changes) }; }),
 
     tool('check_job', 'Check a job', 'Looks for problems on every surface: narrow cuts, rows that do not meet, slope, missing movement joints and sealant, tile not suited to wet areas, floors or outdoors, and what the buying list lacks. Run it after a change and put right what it calls a problem.', { job: jobId }, async a => ({ text: checked(readJob((await known(a.job)).text)) }), true),

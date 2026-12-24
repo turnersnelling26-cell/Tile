@@ -2,7 +2,7 @@
 import { sealantAt, sealantThrough, stripsNeeded } from './edges.ts';
 import { showing } from './courses.ts';
 import { endRuns, freeEnds, edgeAt, miters, outsides, sidesOf } from './sides.ts';
-import { cutFrom, inlayOf, isTile, type Job, type Layer, type Material, type Surface } from './job.ts';
+import { cutFrom, inlayOf, isTile, type Job, type Layer, type Material, type Part, type Surface } from './job.ts';
 import { area, ringArea } from './geometry.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { unitArea } from './library.ts';
@@ -61,7 +61,7 @@ export type Purchase = {
   /** Null when there is no price, or it cannot be worked out. */ cost: number | null;
   /** What is still missing or worth knowing, in words. */ notes: string[];
 };
-export type JobTakeoff = { items: Purchase[]; /** Sum of the known costs. */ total: number; /** Items without a cost. */ unpriced: number; /** Surfaces that could not be laid out, so are not counted. */ failed: string[];
+export type JobTakeoff = { items: Purchase[]; /** What is bought by the piece, as entered, with what it costs. */ parts: { part: Part; cost: number | null }[]; /** Sum of the known costs. */ total: number; /** Items without a cost. */ unpriced: number; /** Surfaces that could not be laid out, so are not counted. */ failed: string[];
   /** What the job does not say yet, so is not in the list, in words. */ gaps: string[] };
 
 // Rounded first, so 70 tiles plus 10% is 77 and not 78 from a stray 0.0000001.
@@ -252,7 +252,8 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
   items.sort((a, b) => rank(a) - rank(b));
   const gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : [])];
-  return { items, failed, gaps, total: Math.round(items.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: items.filter(i => i.cost === null).length };
+  const parts = job.parts.map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) })), all = [...items, ...parts];
+  return { items, parts, failed, gaps, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
 }
 
 /** What `have` of a purchase is counted in. */

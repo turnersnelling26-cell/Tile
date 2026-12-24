@@ -1,18 +1,20 @@
 import { useMemo } from 'react';
-import { newId, type Job } from '../core/job.ts';
+import { newId, type Job, type Part } from '../core/job.ts';
 import { amountOf, haveWord, jobTakeoff } from '../core/takeoff.ts';
 import { buyingCsv, LEFT_OUT } from '../install/buying.ts';
 import { buyingHtml } from '../install/package.ts';
-import { money, perWords, plural } from '../core/words.ts';
-import { NumberInput, Row, TextInput } from './fields.tsx';
+import { standing } from '../core/library.ts';
+import { madeBy, money, perWords, plural } from '../core/words.ts';
+import { MoneyInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
 
 /** What to buy for the whole job, and what it costs at the prices the user entered. */
 export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
-  const { items, total, unpriced, failed, gaps } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.rules, job.units]);
-  if (!items.length && !failed.length) return <p className="empty">Lay some tile first. This list is counted from it.</p>;
+  const { items, parts, total, unpriced, failed, gaps } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units]);
+  if (!items.length && !failed.length && !parts.length) return <p className="empty">Lay some tile first. This list is counted from it.</p>;
   const put = (material: string, count: number) => onEdit({ onHand: [...job.onHand.filter(x => x.material !== material), ...count ? [{ material, count }] : []] });
+  const change = (p: Part, patch: Partial<Part>) => onEdit({ parts: job.parts.map(x => x === p ? { ...p, ...patch } : x) });
   return <div className="buying">
     <h2>To buy for the whole job</h2>
     <div className="actions"><button onClick={() => print(buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' })))}>Print the list</button>
@@ -24,12 +26,15 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
       <tbody>{items.map(p => {
         const { material: m, layers, unit, packs, cost, notes } = p;
         return <tr key={m.id + unit}>
-          <td><b>{m.name}</b>{m.maker && <small>{m.maker}</small>}<small>{layers.join('; ')}</small>
-            {!m.verified && <small className="caution">Not checked against the real product</small>}{notes.map(n => <small key={n} className="caution">{n}</small>)}</td>
+          <td><b>{m.name}</b>{madeBy(m) && <small>{madeBy(m)}</small>}<small>{layers.join('; ')}</small>
+            {standing(m) && <small className={m.product ? '' : 'caution'}>{standing(m)}</small>}{m.packFor && <small>Coverage for: {m.packFor}</small>}{notes.map(n => <small key={n} className="caution">{n}</small>)}</td>
           <td>{amountOf(p, 'used', job.units)}</td><td>{amountOf(p, 'need', job.units)}</td>
           <td className="have">{p.have !== null && <><NumberInput label={`On hand: ${m.name}`} min={0} max={1e6} value={p.have} onChange={n => put(m.id, n)} /><small>{haveWord(p)}</small></>}</td><td><b>{packs === null ? '' : plural(packs, m.pack.kind)}</b></td>
           <td>{m.price && `${money(m.price.amount, job.currency)} per ${perWords(m)}`}</td><td>{cost !== null && money(cost, job.currency)}</td></tr>;
-      })}</tbody>
+      })}{parts.map(({ part: p, cost }) => <tr key={`part/${p.id}`}>
+        <td><b>{p.name}</b>{madeBy(p) && <small>{madeBy(p)}</small>}{p.note && <small>{p.note}</small>}<button className="bare remove" aria-label={`Remove ${p.name}`} onClick={() => onEdit({ parts: job.parts.filter(x => x !== p) })}>Remove</button></td>
+        <td colSpan={2}><small>Bought by the piece</small></td><td /><td className="have"><NumberInput label={`How many: ${p.name}`} min={0} max={1e6} value={p.count} onChange={count => change(p, { count })} /><small>{plural(p.count, p.unit).replace(/^\S+ /, '')}</small></td>
+        <td className="have"><MoneyInput label={`Price: ${p.name}`} currency={job.currency} value={p.price} onChange={price => change(p, { price })} /><small>per {p.unit}</small></td><td>{cost !== null && money(cost, job.currency)}</td></tr>)}</tbody>
       <tfoot><tr><th colSpan={6}>{unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}</th><td><b>{money(total, job.currency)}</b></td></tr></tfoot>
     </table>
     <Row label="Currency sign"><TextInput label="Currency" value={job.currency} onChange={c => { if (/^\S{1,4}$/.test(c)) onEdit({ currency: c }); }} /></Row>

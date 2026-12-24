@@ -20,3 +20,20 @@ export function readRatings(text: string): BatchRatings {
 /** The text of a ratings.json, designs in the order of the batch. */
 export const writeRatings = ({ overall, ratings }: BatchRatings, order: string[], day: string): string =>
   JSON.stringify({ exported: day, source: 'Tile app', ...overall && { overall_note: overall }, ratings: Object.fromEntries(order.filter(id => ratings[id]).map(id => [id, ratings[id]])) }, null, 2) + '\n';
+
+/** The ratings of all batches given in the app, by the name of the batch. */
+export type AllRatings = Record<string, BatchRatings>;
+/** Also reads the form a browser kept them in before they had a file. */
+export function readAllRatings(text: string): AllRatings {
+  let d: any;
+  try { d = JSON.parse(text); } catch { throw new FormatError('These are no ratings: it is not valid JSON.'); }
+  const batches = d?.kind === 'tile-ratings' ? d.batches : d;
+  if (!batches || typeof batches !== 'object' || Array.isArray(batches) || d.kind !== undefined && d.kind !== 'tile-ratings') throw new FormatError('These are no ratings.');
+  return Object.fromEntries(Object.entries(batches as Record<string, any>).map(([k, b]) => {
+    if (!/^batch-\d{1,6}$/.test(k)) throw new FormatError(`“${k}” is not the name of a batch.`);
+    return [k, readRatings(JSON.stringify({ ratings: b?.ratings, overall_note: b?.overall }))];
+  }));
+}
+export const writeAllRatings = (all: AllRatings): string => JSON.stringify({ kind: 'tile-ratings', batches: all }, null, 2) + '\n';
+/** Adds ratings from elsewhere. Where both have an opinion, the first counts. */
+export const joinRatings = (a: AllRatings, b: AllRatings): AllRatings => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, { overall: a[k]?.overall || b[k]?.overall || '', ratings: { ...b[k]?.ratings, ...a[k]?.ratings } }]));

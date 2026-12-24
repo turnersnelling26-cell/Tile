@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { bounds } from '../core/geometry.ts';
 import { inlayOutline, placeInlay } from '../core/inlay.ts';
 import { readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
-import { readRatings, type BatchRatings, type Rating } from '../core/ratings.ts';
+import { joinRatings, readAllRatings, readRatings, writeAllRatings, type AllRatings, type BatchRatings, type Rating } from '../core/ratings.ts';
 import { newInlay } from '../core/starter.ts';
+import { shared } from './shared.ts';
 import { shapes } from './SurfaceView.tsx';
 
 // Read when they are first asked for. A new batch folder shows up by itself.
@@ -12,23 +13,15 @@ const BATCHES = import.meta.glob<string>('../../../inlay/designs/batch-*/candida
 const RATINGS = import.meta.glob<string>('../../../inlay/designs/batch-*/ratings.json', { query: '?raw', import: 'default' });
 export type Group = { name: string; overall: string; designs: { design: InlayDesign; rating: Rating | null; /** What the ratings file in the folder says. */ filed?: Rating }[] };
 
-// Ratings given in the app stay in this browser until they are saved as a file; they count before those in the folder.
-const KEY = 'tile-ratings';
-type Stored = Record<string, BatchRatings>;
-/** Null when something is stored that cannot be read. It is then left alone. */
-export function storedRatings(): Stored | null {
-  try { const d = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Stored; return Object.fromEntries(Object.entries(d).map(([k, b]) => [k, readRatings(JSON.stringify({ ratings: b.ratings, overall_note: b.overall }))])); } catch { return null; }
-}
-/** Reads what is stored again first, so that another window's ratings are kept. Throws when it cannot be saved. */
-export function storeRatings(batch: string, change: (b: BatchRatings) => BatchRatings): void {
-  const now = storedRatings();
-  if (!now) throw new Error('The ratings kept in this browser cannot be read, and were left as they are.');
-  localStorage.setItem(KEY, JSON.stringify({ ...now, [batch]: change(now[batch] ?? { overall: '', ratings: {} }) }));
-}
+// Ratings given in the app are kept for all jobs together until they are saved as a file; they count before those in the folder.
+const kept = shared<AllRatings>('ratings', 'tile-ratings', () => ({}), readAllRatings, writeAllRatings, joinRatings);
+/** Fails when what is kept cannot be read. It is then left alone. */
+export const storedRatings = kept.read;
+export const storeRatings = (batch: string, change: (b: BatchRatings) => BatchRatings): Promise<AllRatings> => kept.change(now => ({ ...now, [batch]: change(now[batch] ?? { overall: '', ratings: {} }) }));
 
 /** All batches, the newest first. */
 export async function loadGroups(): Promise<Group[]> {
-  const mine = storedRatings() ?? {};
+  const mine = await storedRatings().catch(() => ({} as AllRatings));
   const groups = await Promise.all(Object.entries(BATCHES).map(async ([path, load]): Promise<Group> => {
     const name = /batch-\d+/.exec(path)![0], file = RATINGS[path.replace('candidates', 'ratings')], given = file ? readRatings(await file()) : { overall: '', ratings: {} }, own = mine[name];
     return { name, overall: own?.overall || given.overall, designs: readDesigns(await load()).map(design => ({ design, rating: own?.ratings[design.id] ?? given.ratings[design.id] ?? null, filed: given.ratings[design.id] })) };

@@ -33,6 +33,7 @@ Seen at 1440 x 900 with the shower sample open:
 | Right panel, 288 px | Openings, layers and their fields. On Drawing and 3D only |
 | Stage | Middle grey behind drawings. Lists and tables are on paper, at most 1080 px wide, in the middle |
 | Under the stage | Areas and counts on the left, what was found on the right |
+| Shelves of products | Materials, "Find real products": shelves on the left in the order of a shop, search and cards in the middle, the chosen product on the right at 372 px with sizes as buttons, finishes as swatches, one filled button to use it, then what its source says and the link to it. Profiles are drawn as a cut through the tile edge, because that is how the trade tells them apart |
 | Over the 3D view | Loose buttons and panels with a shadow and no border |
 
 - **Type.** Segoe UI Variable, which Windows has, so nothing is loaded. 13 px for work, 12 for notes and labels, 11 on the rail, 14 to 15 semibold for headings, 26 for the title of a page. Numbers in tables line up.
@@ -52,6 +53,6 @@ Seen at 1440 x 900 with the shower sample open:
 ## Known gaps
 
 - The panels of the Drawing screen show every field at once. Fields only for what is chosen, and tools as icons, are still to come.
-- Tile, pattern, stone and grout are still chosen from lists of words.
+- Tile, trim and setting products have picture shelves under Materials. In the layer itself tile, pattern, stone and grout are still chosen from lists of words.
 - "Not checked" is repeated on every line of Materials and the buying list.
 - The room around a job in 3D is only plain walls and a floor.

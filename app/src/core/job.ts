@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 22;
+export const SCHEMA_VERSION = 23;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -79,7 +79,7 @@ const material = obj({
   /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats, for a fish
    *  scale both are its width. A picket is measured across and from point to point, a diamond or lantern from corner to corner both ways,
    *  a star and a cross from point to point (both numbers). A triangle is measured along its base and up to its point; its other two sides are equal. */
-  size: pair(num(0, 1e5)),
+  size: pair(num(0, 1e6)),
   /** Pickets only, and 0 for all others: how much of the length each pointed end takes up (mm). */
   point: num(0, 1e5), thickness: num(0, 1000),
   color, finish: oneOf('gloss', 'satin', 'matte', 'textured'),
@@ -114,6 +114,13 @@ const material = obj({
   pack: obj({ kind: oneOf('box', 'sheet', 'bag', 'pail', 'tube', 'roll', 'piece'), pieces: nullable(num(1, 1e6)), area: nullable(num(1, 1e10)), litres: nullable(num(0.001, 1e5)) }),
   /** What the user pays, in the job's currency. Null until they enter it: the app never supplies a price. */
   price: nullable(obj({ amount: num(0, 1e7), per: oneOf('piece', 'pack', 'sqft', 'm2', 'ft', 'm') })),
+}, {
+  // Left out when there is nothing to say: a stand-in has none of these.
+  /** The maker's item number for this size and color. */ sku: str(),
+  /** The product of the catalog it was taken from (catalog.ts), for its other sizes and what goes with it. */ product: str(),
+  /** Grout and sealant: the narrowest and widest joint the data sheet allows (mm). */ joints: pair(num(0, 200)),
+  /** Whether its maker lists it for shower floors. */ showerFloor: oneOf('yes', 'no'),
+  /** What the coverage of a pack counts for, such as the trowel. */ packFor: str(),
 });
 export const materialList = list(material);
 
@@ -330,6 +337,14 @@ const stock = obj({ id, material: id, /** Whatever is written on it, or where it
 /** Of anything else there already: so many tiles, sheets or pieces, or for what comes in bags, tubes or rolls so many of those. */
 const onHand = obj({ material: id, count: num(0, 1e6) });
 
+/** Something bought by the piece that the app does not count from the drawing: a drain, a corner, a pipe seal, a tray, spacers, a trowel. */
+const part = obj({
+  id, name: str(), maker: str(), sku: str(), /** Its product in the catalog; empty for one the user made up. */ product: str(),
+  count: num(0, 1e6), /** What one is: a piece, a box, a bag. */ unit: oneOf('piece', 'box', 'bag', 'pail', 'tube', 'roll', 'sheet'),
+  /** Where it goes, or why it is there, in words. */ note: str(),
+  /** Per unit, in the job's currency. */ price: nullable(num(0, 1e7)), source: str(), verified: bool,
+});
+
 /** How tile the user makes is formed: with printed cutters pressed into a rolled slab, or cut by a machine from a slab that lies face down.
  *  All in mm of wet clay or printed plastic, except `least`, `longest` and `slender`, which are about the finished tile. */
 const tooling = obj({
@@ -362,7 +377,7 @@ const jobShape = obj({
   rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200), jointSpacing: num(100, 1e6), jointSpacingExposed: num(100, 1e6), minDcof: num(0, 2),
     jointPerSpread: num(0, 20), longTile: num(10, 1e5), longOffset: num(0, 0.5), maxStep: num(0, 50), flatGap: num(0, 100), flatGapLong: num(0, 100), flatNear: num(0, 100) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
-  stock: list(stock), onHand: list(onHand),
+  stock: list(stock), onHand: list(onHand), parts: list(part),
   clay: tooling,
   views: list(view), lighting, things: list(thing),
   pictures: list(picture), offer, approvals: list(approval), site,
@@ -378,6 +393,7 @@ export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
 export type Stock = Infer<typeof stock>;
 export type OnHand = Infer<typeof onHand>;
+export type Part = Infer<typeof part>;
 export type Tooling = Infer<typeof tooling>;
 export type Pattern = Infer<typeof pattern>;
 export type Mix = Infer<typeof mix>;
@@ -473,8 +489,9 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].includes(from)) return data;
-  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [] }; // version 20 added what is on hand, and shapes of tile
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].includes(from)) return data;
+  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: [] }; // version 20 added what is on hand, and shapes of tile
+  if (from === 22) return d; // version 23 added parts bought by the piece, and item numbers
   if (from === 21) return d; // version 22 added a surer way to lay the ground of an inlay
   if (from === 20) return d; // version 21 added a way to place the seams of an inlay
   if (from === 19) return d;
@@ -592,6 +609,7 @@ export function checkJob(data: unknown): Job {
     if (l.mix?.type === 'scatter' && l.mix.shares.reduce((t, s) => t + s.percent, 0) > 100.001) throw new FormatError(`layers.${l.id}.mix.shares: are more than 100 percent together`);
   }
   checkSizes(job.materials);
+  for (const m of job.materials) if (m.joints && m.joints[0] > m.joints[1]) throw new FormatError(`materials.${m.id}.joints: must run from narrow to wide`);
   unique(job.stock, 'stock');
   for (const s of job.stock) {
     const m = job.materials.find(x => x.id === s.material);
@@ -601,6 +619,7 @@ export function checkJob(data: unknown): Job {
   }
   unique(job.onHand.map(x => ({ id: x.material })), 'onHand');
   for (const x of job.onHand) if (!materials.has(x.material)) throw new FormatError(`onHand: there is no material "${x.material}"`);
+  unique(job.parts, 'parts');
   unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.offer.lines, 'offer.lines');
   for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');

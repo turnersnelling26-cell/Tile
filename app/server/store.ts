@@ -4,15 +4,23 @@
 //   jobs/<id>/picture         for the start page (WebP or JPEG)
 //   jobs/<id>/earlier/        earlier versions, packed; the name says when it was replaced and by whom
 //   jobs/removed/<id> <when>  jobs taken off the list: nothing is deleted by the app
+//   jobs/materials.json       the user's material library, for all jobs
+//   jobs/ratings.json         what the user thinks of the inlay designs, until it is saved beside them
+//   jobs/earlier/             those two as they were at the start of each day they changed
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { JOB_ID, newId, readJob, writeJob } from '../src/core/job.ts';
+import { readMaterials, writeMaterials } from '../src/core/library.ts';
+import { readAllRatings, writeAllRatings } from '../src/core/ratings.ts';
 
 export type Listed = { id: string; name: string; client: string; surfaces: number; units: 'in' | 'mm'; /** When it was last changed. */ at: string; /** Changes when the picture does; null without one. */ picture: string | null; /** Why it cannot be opened, or empty. */ problem: string };
 export type Version = { version: string; /** When it stopped being the newest. */ at: string; /** Who changed it then: `app` or `mcp`. */ by: string };
 export type Kept = { id: string; rev: string; text: string };
+/** What is kept for all jobs together, and how it is checked before it is. */
+const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)) };
+export type SharedName = keyof typeof SHARED;
 /** What went wrong, in words for a person, with the HTTP status that goes with it. */
 export class StoreError extends Error {
   readonly status: number;
@@ -133,6 +141,27 @@ export class Store {
     mkdirSync(to, { recursive: true });
     renameSync(this.#dir(id), join(to, `${id} ${new Date().toISOString().replaceAll(':', '-').replace('.', '-')}`));
     this.#seen.delete(id); this.#last.delete(id);
+  }
+
+  #sharedFile(name: string): string { if (!Object.hasOwn(SHARED, name)) throw new StoreError(404, `Nothing is kept as “${name}”.`); return join(this.folder, `${name}.json`); }
+  /** As it is in the folder, also when it cannot be read. Text null and an empty `rev` when there is none yet. */
+  shared(name: string): { text: string | null; rev: string } { const f = this.#sharedFile(name), text = existsSync(f) ? readFileSync(f, 'utf8') : null; return { text, rev: text === null ? '' : revOf(text) }; }
+  /** Changes it when it is still as the writer last saw it. */
+  setShared(name: string, text: string, rev: string): { rev: string } {
+    const file = this.#sharedFile(name), before = this.shared(name), check = SHARED[name as SharedName];
+    if (before.rev !== rev) throw new StoreError(409, 'It was changed by someone else in the meantime. Read it again, then make the change.');
+    let next: string;
+    try { next = check(text); } catch (e) { throw new StoreError(422, `Not something that can be kept. ${(e as Error).message}`); }
+    if (next === before.text) return { rev };
+    if (before.text !== null) {
+      const readable = (() => { try { check(before.text); return true; } catch { return false; } })(), now = new Date().toISOString(), dir = join(this.folder, EARLIER);
+      // The first change of a day keeps what was there, and one that replaces something damaged always does.
+      const old = join(dir, readable ? `${name} ${now.slice(0, 10)}.json` : `${name} ${now.replaceAll(':', '-').replace('.', '-')} unreadable.json`);
+      mkdirSync(dir, { recursive: true });
+      if (!existsSync(old)) replace(old, before.text);
+    }
+    replace(file, next);
+    return { rev: revOf(next) };
   }
 
   picture(id: string): Buffer | null { this.#file(id); const f = join(this.#dir(id), PICTURE); return existsSync(f) ? readFileSync(f) : null; }

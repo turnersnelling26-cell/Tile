@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import { cutFrom, isTile, plainLook, withoutMaterial, type Job, type Material } from '../core/job.ts';
 import { faceWords, oneSize, type Shape } from '../core/tileShape.ts';
 import { perSheet, sheetArea, sheetSize } from '../core/sheets.ts';
-import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, usedBy } from '../core/library.ts';
+import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, standing, usedBy } from '../core/library.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
 import { formatArea, formatLength, formatRun, type Units } from '../core/units.ts';
 import { KIND_WORDS, money, perWords } from '../core/words.ts';
 import { AreaInput, Choice, CountInput, DecimalInput, LengthInput, MaybeLengthInput, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
+import { CatalogView } from './CatalogView.tsx';
 import { FacePreview } from './FacePreview.tsx';
 import { download, openText } from './files.ts';
-import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOtherWindow } from './libraryStore.ts';
+import { atHome } from './home.ts';
+import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOthersChange, type Library } from './libraryStore.ts';
 
 const KINDS = [['tile', 'Tile (ceramic, porcelain, cement)'], ['stone', 'Stone'], ['glass', 'Glass']] as const;
 const SHAPES = [['rectangle', 'Rectangle'], ['hexagon', 'Hexagon'], ['picket', 'Picket'], ['diamond', 'Diamond'], ['fish-scale', 'Fish scale'], ['lantern', 'Lantern (arabesque)'], ['triangle', 'Triangle'], ['star', 'Star, eight points'], ['cross', 'Cross, for between stars']] as const;
@@ -77,12 +79,12 @@ function describe(m: Material, units: Units, currency: string): string {
 
 /** The job's materials and the user's library side by side, with the chosen material to edit. */
 export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
-  const [id, setId] = useState((job.layers[0] && cutFrom(job.layers[0])[0]) ?? job.materials[0]?.id ?? ''), [library, setLibrary] = useState(loadLibrary), [message, setMessage] = useState('');
-  useEffect(() => onOtherWindow(() => setLibrary(loadLibrary())), []);
+  const [id, setId] = useState((job.layers[0] && cutFrom(job.layers[0])[0]) ?? job.materials[0]?.id ?? ''), [library, setLibrary] = useState<Library>({ materials: [], problem: '' }), [home, setHome] = useState(false), [message, setMessage] = useState(''), [shop, setShop] = useState<{ replace: Material | null } | null>(null);
+  useEffect(() => { let here = true; const load = () => void loadLibrary().then(l => { if (here) setLibrary(l); }), stop = onOthersChange(load); load(); void atHome().then(h => { if (here) setHome(h); }); return () => { here = false; stop(); }; }, []);
   const units = job.units, m = job.materials.find(x => x.id === id), kept = library.materials.find(x => x.id === id);
 
-  const store = (change: (list: Material[]) => Material[], done = '') => {
-    try { setLibrary(changeLibrary(change)); setMessage(done); } catch (e) { setMessage(`The library was not changed. ${(e as Error).message}`); }
+  const store = async (change: (list: Material[]) => Material[], done = '') => {
+    try { setLibrary(await changeLibrary(change)); setMessage(done); } catch (e) { setMessage(`The library was not changed. ${(e as Error).message}`); }
   };
   const setJobMaterial = (next: Material) => {
     const why = conflict(job, next);
@@ -95,28 +97,31 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
     try {
       const file = await openText();
       if (!file) return;
-      const found = readMaterials(file.text), before = loadLibrary().materials.length;
-      const after = changeLibrary(list => merge(list, found));
+      const found = readMaterials(file.text), before = (await loadLibrary()).materials.length;
+      const after = await changeLibrary(list => merge(list, found));
       setLibrary(after);
       setMessage(`${after.materials.length - before} of the file's ${found.length} materials were added. The rest were already in your library.`);
     } catch (e) { setMessage(`Nothing was added. ${(e as Error).message}`); }
   };
 
+  if (shop) return <CatalogView job={job} replace={shop.replace} onEdit={onEdit} onClose={chosen => { setShop(null); if (chosen) { setId(chosen); setMessage(''); } }} />;
+
   const item = (x: Material, action: React.ReactNode = null, chosen = false) => <li key={x.id}>
     <button className="material" aria-pressed={chosen} disabled={action !== null} onClick={() => { setId(x.id); setMessage(''); }}>
-      <i style={{ background: x.color }} /><span>{x.name}<small>{describe(x, units, job.currency)}</small>{!x.verified && <small className="caution">Not checked</small>}</span></button>{action}</li>;
+      <i style={{ background: x.color }} /><span>{x.name}<small>{describe(x, units, job.currency)}</small>{x.sku && <small>{x.maker}, item {x.sku}</small>}{!x.verified && !x.product && <small className="caution">{hasSource(x) ? 'Not checked' : 'Stand-in'}</small>}</span></button>{action}</li>;
 
   return <div className="materials">
     <section aria-label="Material lists">
+      <button className="main shop" onClick={() => setShop({ replace: null })}>Find real products</button>
       <h2>In this job</h2>
       <ul>{[...job.materials.filter(isTile), ...job.materials.filter(x => !isTile(x))].map(x => item(x, null, x === m))}</ul>
       <div className="actions">{ADD.map(([type, words]) => <button key={type} onClick={() => setJobMaterial(newMaterial(type))}>{words}</button>)}</div>
       <h2>Your library</h2>
       {library.problem ? <>
         <p className="problem" role="alert">{library.problem}</p>
-        <button onClick={() => { download(libraryText(), 'tile-materials-unreadable.json'); if (confirm('A copy is being downloaded. Start a new, empty library?')) setLibrary(forgetLibrary()); }}>Save a copy and start again</button>
+        <button onClick={async () => { download(await libraryText(), 'tile-materials-unreadable.json'); if (confirm('A copy is being downloaded. Start a new, empty library?')) setLibrary(await forgetLibrary()); }}>Save a copy and start again</button>
       </> : <>
-        <p className="hint">Materials to use in other jobs. Kept in this browser on this PC, so save it to a file as a backup.</p>
+        <p className="hint">Materials to use in other jobs. {home ? 'Kept in the jobs folder on this PC, where every window and the assistant see it.' : 'Kept in this browser on this PC, so save it to a file as a backup.'}</p>
         <ul aria-label="Library">{library.materials.map(x => {
           const mine = job.materials.find(y => y.id === x.id);
           return item(x, <span className="actions">
@@ -124,17 +129,20 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
               : <><button onClick={() => setJobMaterial(x)} title={`Replaces “${mine.name}”`}>Update the job</button><button onClick={() => setJobMaterial(copyOf(x))}>Add as new</button></>}
             <button aria-label={`Remove ${x.name} from the library`} onClick={() => { if (confirm(`Remove “${x.name}” from your library? Jobs that use it keep their copy.`)) store(list => list.filter(y => y.id !== x.id)); }}>×</button></span>);
         })}</ul>
-        <button onClick={read}>Add from a file</button> <button disabled={!library.materials.length} onClick={() => download(libraryText(), 'tile-materials.json')}>Save to a file</button>
+        <button onClick={read}>Add from a file</button> <button disabled={!library.materials.length} onClick={async () => download(await libraryText(), 'tile-materials.json')}>Save to a file</button>
       </>}
     </section>
     <section aria-label="Material">
       {message && <p role="alert" className="caution">{message}</p>}
       {!m ? <p className="hint">Choose a material to see or change it.</p> : <>
         <h2>{m.name}</h2>
+        {!hasSource(m) && <p className="standin">This is a stand-in, not a product you can order. <button onClick={() => setShop({ replace: m })}>Choose a real product</button></p>}
+        {!m.verified && m.product && <p className="hint">{standing(m)}.</p>}
         <Row label="Name"><TextInput label="Material name" value={m.name} onChange={name => set({ name })} /></Row>
         <Row label="Brand, product"><TextInput label="Brand and product" optional placeholder="not entered" value={m.maker} onChange={maker => set({ maker })} /></Row>
+        <Row label="Item number"><TextInput label="Item number" optional placeholder="not entered" value={m.sku ?? ''} onChange={sku => set({ sku })} /></Row>
         {m.type === 'strip' && <>
-          <Row label="Length of one"><LengthInput label="Strip length" units={units} min={10} max={1e5} value={m.size[0]} onChange={n => set({ size: [n, m.size[1]] })} /></Row>
+          <Row label="Length of one"><LengthInput label="Strip length" units={units} min={10} max={1e6} value={m.size[0]} onChange={n => set({ size: [n, m.size[1]] })} /></Row>
           <Row label="Width"><LengthInput label="Strip width" units={units} min={0.5} max={2000} value={m.size[1]} onChange={n => set({ size: [m.size[0], n] })} /></Row>
           <p className="hint">Anything sold by length: metal trim, bullnose, a movement profile, waterproofing band for corners.</p>
         </>}
@@ -187,6 +195,8 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
           {m.type !== 'strip' && !(m.sheet && m.pack.kind === 'sheet') && <Row label={`One ${m.pack.kind} covers`}><AreaInput label="Pack covers" units={units} value={m.pack.area} onChange={area => set({ pack: { ...m.pack, area } })} /></Row>}
           {m.type === 'mortar' && <p className="hint">Use the coverage the data sheet gives for the trowel you will use, and less if you also butter the backs.</p>}
           {m.type === 'waterproofing' && <p className="hint">For liquids, use the coverage with all the coats the maker asks for.</p>}</>}
+        {m.packFor && <p className="hint">Coverage for: {m.packFor}.</p>}
+        {(m.type === 'grout' || m.type === 'sealant') && m.joints && <p className="hint">For joints of {formatLength(m.joints[0], units)} to {formatLength(m.joints[1], units)}.</p>}
         <Row label="Price"><MoneyInput label="Price" currency={job.currency} value={m.price?.amount ?? null}
           onChange={amount => set({ price: amount === null ? null : { amount, per: m.price?.per ?? (!isTile(m) ? 'pack' : units === 'in' ? 'sqft' : 'm2') } })} /></Row>
         {m.price && pers(m).length > 1 && <Row label="Price is for"><Choice label="Price is for" value={m.price.per} onChange={per => set({ price: { ...m.price!, per } })}

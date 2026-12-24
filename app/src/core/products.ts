@@ -1,0 +1,171 @@
+// Finding real products in the catalog and putting them into a job. A product becomes a material when the drawings count it (tile, grout, mortar,
+// membrane, trim), and a part when it is bought by the piece (drain, corner, pipe seal, tool). Nothing is filled in that its source does not say.
+import { areaMm2, lengthMm, type CatalogFile, type Item, type Kind, type Product, type Source } from './catalog.ts';
+import { newId, newPack, plainLook, plainMake, plainStone, type Job, type Material, type Part } from './job.ts';
+import { conflict } from './library.ts';
+import { tileable } from './surface.ts';
+import { area } from './geometry.ts';
+import { formatLength, tidy, type Units } from './units.ts';
+
+export type Catalog = { products: Product[]; sources: Map<string, Source> };
+/** Puts the files together. Ids are only unique within a file for sources, so those of all files must agree. */
+export const joinCatalog = (files: CatalogFile[]): Catalog => ({ products: files.flatMap(f => f.products), sources: new Map(files.flatMap(f => f.sources.map(s => [s.id, s] as const))) });
+
+/** The kinds in the order a job is built, as the shelves of a tile shop. */
+export const SHELVES: { id: string; name: string; kinds: Kind[] }[] = [
+  { id: 'tile', name: 'Tile and stone', kinds: ['tile', 'mosaic', 'tile-trim'] },
+  { id: 'profiles', name: 'Trim and profiles', kinds: ['edge-profile', 'transition-profile', 'movement-profile', 'cove-profile', 'stair-profile', 'profile-part'] },
+  { id: 'setting', name: 'Mortar and grout', kinds: ['mortar', 'epoxy-mortar', 'grout', 'epoxy-grout', 'sealant'] },
+  { id: 'waterproofing', name: 'Waterproofing and backing', kinds: ['waterproof-sheet', 'waterproof-liquid', 'band', 'corner', 'seal', 'board', 'fastener', 'uncoupling'] },
+  { id: 'shower', name: 'Drains, pans and niches', kinds: ['kit', 'tray', 'curb', 'drain', 'grate', 'niche', 'bench'] },
+  { id: 'floor', name: 'Floor prep and warming', kinds: ['primer', 'leveler', 'heat', 'heat-control'] },
+  { id: 'tools', name: 'Tools and care', kinds: ['spacer', 'leveling', 'trowel', 'blade', 'bit', 'tool', 'sealer', 'cleaner'] },
+];
+export const KIND_NAMES: Record<Kind, string> = {
+  tile: 'Tile', mosaic: 'Mosaic', 'tile-trim': 'Bullnose or trim tile', mortar: 'Mortar', 'epoxy-mortar': 'Epoxy mortar', grout: 'Grout', 'epoxy-grout': 'Epoxy grout', sealant: 'Caulk or sealant', sealer: 'Sealer', cleaner: 'Cleaner', primer: 'Primer', leveler: 'Self-leveler or patch',
+  'waterproof-sheet': 'Sheet waterproofing', 'waterproof-liquid': 'Liquid waterproofing', uncoupling: 'Uncoupling membrane', board: 'Backer board', band: 'Seam band', corner: 'Waterproof corner', seal: 'Pipe or valve seal', tray: 'Shower tray', curb: 'Curb', drain: 'Drain', grate: 'Drain grate', niche: 'Niche', bench: 'Bench', kit: 'Whole kit',
+  heat: 'Floor warming', 'heat-control': 'Thermostat or sensor', 'edge-profile': 'Edge trim', 'transition-profile': 'Transition', 'movement-profile': 'Movement joint', 'cove-profile': 'Cove', 'stair-profile': 'Stair nosing', 'profile-part': 'Corner or end cap', fastener: 'Screws and washers', spacer: 'Spacers', leveling: 'Leveling clips', trowel: 'Trowel', blade: 'Blade', bit: 'Bit', tool: 'Tool',
+};
+
+export type Query = { /** Words, sizes ("12 x 24") or an item number, in any order. */ text?: string; shelf?: string; kind?: Kind; maker?: string;
+  /** Only products whose source says they suit all of these. */ suits?: ('wet' | 'floors' | 'exterior')[]; /** For a profile: heights from this tile thickness (mm) up to 2 mm more. */ height?: number };
+export type Found = { product: Product; /** The items that fit, all of them when the words fit the product itself. */ items: Item[] };
+
+const tidyText = (s: string) => s.toLowerCase().replace(/[®™©]/g, '').replace(/(\d)\s*["”]/g, '$1').replace(/(\d)\s*(?:x|×|by)\s*(?=\d)/g, '$1x').replace(/\s+/g, ' ');
+const tight = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const texts = new WeakMap<object, string>();
+const once = (of: object, make: () => string) => texts.get(of) ?? (texts.set(of, make()), texts.get(of)!);
+const productText = (p: Product) => once(p, () => tidyText([p.maker, p.name, KIND_NAMES[p.kind], p.kind, p.body, p.shape, p.face, p.about].join(' ')));
+const itemText = (i: Item) => once(i, () => `${tidyText([i.name, ...i.size ?? [], i.size?.filter(Boolean).join(' x ') ?? '', i.thickness ?? '', i.sku ?? ''].join(' '))} ${tight(i.sku ?? '')}`);
+/** A word counts where another begins with it, so "roll" does not find "controlled"; numbers must be whole, so "2x2" does not find "12x24". */
+const holds = (text: string, word: string) => { let at = -1; while ((at = text.indexOf(word, at + 1)) >= 0) if ((at === 0 || !/[a-z0-9./]/.test(text[at - 1])) && !(/\d$/.test(word) && /[0-9./]/.test(text[at + word.length] ?? ''))) return true; return false; };
+
+export function findProducts({ products }: Catalog, q: Query): Found[] {
+  const words = tidyText(q.text ?? '').split(/[\s,;]+/).filter(Boolean), code = tight(q.text ?? ''), kinds = q.kind ? [q.kind] : SHELVES.find(s => s.id === q.shelf)?.kinds;
+  return products.flatMap((product): (Found & { rank: number })[] => {
+    if (kinds && !kinds.includes(product.kind) || q.maker && product.maker !== q.maker || q.suits?.some(k => product[k] !== 'yes')) return [];
+    let items = q.height === undefined ? product.items : product.items.filter(i => i.thickness !== null && lengthMm(i.thickness) > q.height! - 0.3 && lengthMm(i.thickness) <= q.height! + 2);
+    if (!items.length) return [];
+    // A whole item number wins over everything else.
+    const exact = /\d/.test(code) && code.length > 2 ? items.filter(i => i.sku && tight(i.sku) === code) : [];
+    if (exact.length) return [{ product, items: exact, rank: 0 }];
+    const own = productText(product), rest = words.filter(w => !holds(own, w));
+    if (rest.length) items = items.filter(i => { const t = itemText(i); return rest.every(w => holds(t, w)); });
+    if (!items.length) return [];
+    const name = tidyText(`${product.maker} ${product.name}`);
+    return [{ product, items, rank: words.every(w => holds(name, w)) ? 1 : rest.length ? 2 : 3 }];
+  }).sort((a, b) => a.rank - b.rank || (kinds ? kinds.indexOf(a.product.kind) - kinds.indexOf(b.product.kind) : 0)).map(({ product, items }) => ({ product, items }));
+}
+
+/** Where a fact was read, in one line: the title, page, address and day. */
+export const sourceLine = (c: Catalog, p: Product, claim?: Product['proof'][number]['for'][number]): string => {
+  const x = p.proof.find(x => !claim || x.for.includes(claim)) ?? p.proof[0], s = c.sources.get(x.source)!;
+  return `${s.title}${s.dated ? ` (${s.dated})` : ''}${x.page ? `, page ${x.page}` : ''}, ${s.url}, read ${s.read}`;
+};
+/** All pages a product was read on. */
+export const sourcesOf = (c: Catalog, p: Product): { source: Source; pages: string[] }[] =>
+  [...Map.groupBy(p.proof, x => x.source)].map(([id, list]) => ({ source: c.sources.get(id)!, pages: [...new Set(list.map(x => x.page).filter(Boolean))] }));
+
+const TYPES: Partial<Record<Kind, Material['type']>> = { mortar: 'mortar', 'epoxy-mortar': 'mortar', grout: 'grout', 'epoxy-grout': 'grout', sealant: 'sealant', 'waterproof-sheet': 'waterproofing', 'waterproof-liquid': 'waterproofing', uncoupling: 'waterproofing',
+  band: 'strip', 'edge-profile': 'strip', 'transition-profile': 'strip', 'movement-profile': 'strip', 'cove-profile': 'strip', 'stair-profile': 'strip', 'tile-trim': 'strip' };
+/** What it becomes in a job: a material, or null for a part that is bought by the piece. */
+export function materialType(p: Product, i: Item): Material['type'] | null {
+  if (p.kind === 'tile' || p.kind === 'mosaic') return !i.size || p.shape === 'other' ? null : p.body === 'stone' || p.body === 'glass' ? p.body : 'tile';
+  const type = TYPES[p.kind] ?? null;
+  return type === 'strip' && !i.size ? null : type;
+}
+export const itemName = (p: Product, i: Item): string => i.name && i.name !== p.name ? `${p.name}, ${i.name}` : p.name;
+
+/** 5/16 in: only used, and said, where the source gives no thickness. */
+const ASSUMED = 7.9375;
+const POUND = 0.45359237, LITRES: Record<string, number> = { gal: 3.785412, gallon: 3.785412, qt: 0.946353, quart: 0.946353, pint: 0.473176, oz: 0.0295735 };
+/** The pack a line of a coverage table is for, where the line begins with it: "25 lb bag, 1/4 in trowel". */
+function packOf(how: string): { kg?: number; litres?: number } {
+  const m = /^(?:([\d.]+) (lb|gal|qt|oz)\b|(pint|quart|gallon)\b)/i.exec(how), unit = (m?.[2] ?? m?.[3])?.toLowerCase(), n = Number(m?.[1] ?? 1);
+  return !unit ? {} : unit === 'lb' ? { kg: n * POUND } : { litres: n * LITRES[unit] };
+}
+const near = (a: number, b: number) => Math.abs(a / b - 1) < 0.03;
+/** The lines of its coverage table that are about this item: not those of another pack or another item number. */
+export function coverageOf(p: Product, i: Item): Product['coverage'] {
+  const has = (how: string, x: Item) => !!x.sku && ` ${how.replace(/[(),]/g, ' ')} `.includes(` ${x.sku} `);
+  return p.coverage.filter(({ how }) => {
+    if (p.items.some(x => has(how, x))) return has(how, i);
+    const { kg, litres } = packOf(how);
+    return kg ? i.pack.kg !== null && near(i.pack.kg, kg) : litres ? i.pack.litres !== null && near(i.pack.litres, litres) : true;
+  });
+}
+/** Litres of joint one pack of grout fills, worked out from its maker's coverage table ("25 lb bag, 3 x 6 x 1/4 in tile, 1/8 in joint": 206 sqft); the middle of all lines,
+ *  since each is rounded. Null without such a table. A smaller bag of the same powder makes less by its weight; a kit of several parts is not split that way. */
+export function groutLitres(p: Product, i: Item): number | null {
+  const fills = (lines: Product['coverage']) => lines.flatMap(c => {
+    const m = /([\d./ ]+) x ([\d./ ]+) x ([\d./ ]+) in tile, ([\d./ ]+ in) joint$/.exec(c.how);
+    if (!m) return [];
+    const [l, w, t] = [m[1], m[2], m[3]].map(s => lengthMm(`${s.trim()} in`)), j = lengthMm(m[4].trim());
+    return [{ kg: packOf(c.how).kg, litres: areaMm2(c.least) * (1 - l * w / ((l + j) * (w + j))) * t / 1e6 }];
+  }), middle = (all: number[]) => all.length ? Math.floor(all.toSorted((a, b) => a - b)[all.length >> 1] * 10) / 10 : null;
+  return middle(fills(coverageOf(p, i)).map(x => x.litres)) ?? (p.kind === 'grout' && i.pack.kg ? middle(fills(p.coverage).flatMap(x => x.kg ? [x.litres * i.pack.kg! / x.kg] : [])) : null);
+}
+/** The lines a person chooses from to have it counted by area. Grout goes by what its joints take, and a pack that states its area needs none. */
+export const coverageChoices = (p: Product, i: Item): Product['coverage'] => p.kind === 'grout' || p.kind === 'epoxy-grout' || p.kind === 'sealant' || i.pack.area ? [] : coverageOf(p, i);
+/** The line that counts: the one that is named, or the only one there is. */
+const lineFor = (p: Product, i: Item, how?: string) => { const all = coverageChoices(p, i); return all.find(x => x.how === how) ?? (all.length === 1 ? all[0] : undefined); };
+
+/** The product as a material, with the id it should get. `coverage` picks the line of its coverage table that counts, such as the trowel; the low end is used. */
+export function asMaterial(c: Catalog, p: Product, i: Item, id: string, coverage?: string): Material {
+  const type = materialType(p, i);
+  if (!type) throw new Error(`${itemName(p, i)} is bought by the piece, so it goes into the job as a part.`);
+  const tile = type === 'tile' || type === 'stone' || type === 'glass', strip = type === 'strip', line = lineFor(p, i, coverage), filled = type === 'grout' && !i.pack.litres ? groutLitres(p, i) : null,
+    // A width that is not in the list is only needed to draw the piece: its height stands in for it.
+    size = i.size && [lengthMm(i.size[0]), i.size[1] ? lengthMm(i.size[1]) : i.thickness ? lengthMm(i.thickness) : 0] as [number, number];
+  const hex = tile && p.shape === 'hexagon', chips = p.kind === 'mosaic', area = i.pack.area ? areaMm2(i.pack.area) : !tile && !strip && line ? areaMm2(line.least) : null, noThickness = tile && !i.thickness, kind = i.pack.kind;
+  return {
+    id, name: itemName(p, i), maker: p.maker, type, shape: tile ? hex ? 'hexagon' : 'rectangle' : 'none',
+    size: tile || strip ? hex ? [Math.min(...size!), Math.min(...size!)] : size! : [0, 0], thickness: i.thickness ? lengthMm(i.thickness) : tile ? ASSUMED : 0,
+    color: i.color ?? (strip ? '#b9bcbd' : '#c9c5bc'), finish: p.face || (strip ? 'satin' : 'matte'), variation: tile ? 3 : 0, ...plainLook(), ...plainMake(), ...plainStone(),
+    wetAreas: p.wet, floors: p.floors, exterior: p.exterior, dcof: p.dcof, verified: false,
+    source: `${sourceLine(c, p, 'sku')}${noThickness ? `. It gives no thickness: ${formatLength(ASSUMED, 'in')} is assumed` : ''}${filled ? `. One ${i.pack.kind} fills ${filled} litres of joint, worked out from its coverage table` : ''}`,
+    // A sheet of mosaic is counted by the area of its box: how many sheets that is, is not how many tiles.
+    pack: { ...newPack(tile ? kind === 'sheet' ? 'sheet' : 'box' : kind === 'piece' && !strip ? 'box' : kind), pieces: (tile && !chips) || strip && kind === 'box' ? i.pack.pieces : null, area: strip ? null : area && tidy(area), litres: type === 'grout' || type === 'sealant' ? i.pack.litres ?? filled : null }, price: null,
+    ...i.sku ? { sku: i.sku } : {}, product: p.id, ...p.showerFloor ? { showerFloor: p.showerFloor } : {}, ...p.joint && (type === 'grout' || type === 'sealant') ? { joints: p.joint.map(s => tidy(lengthMm(s))) as [number, number] } : {}, ...!i.pack.area && line && !tile && !strip ? { packFor: line.how } : {},
+  };
+}
+
+export const asPart = (c: Catalog, p: Product, i: Item, id: string, count: number, note = ''): Part =>
+  ({ id, name: itemName(p, i), maker: p.maker, sku: i.sku ?? '', product: p.id, count, unit: i.pack.kind, note, price: null, source: sourceLine(c, p, 'sku'), verified: false });
+
+/** How many packs of it these surfaces take, with the job's waste, or null when its source gives no coverage. Counted on the whole face behind the tile. */
+export function enoughFor(job: Job, p: Product, i: Item, surfaces: string[], coverage?: string): number | null {
+  const line = lineFor(p, i, coverage), text = i.pack.area ?? line?.least, own = !text && p.kind === 'board' && i.size?.[1] ? lengthMm(i.size[0]) * lengthMm(i.size[1]) : null, one = text ? areaMm2(text) : own;
+  if (!one) return null;
+  const all = job.surfaces.filter(s => surfaces.includes(s.id)).reduce((t, s) => t + area(tileable(s)), 0);
+  return Math.ceil(+(all * (1 + job.rules.wastePercent / 100) / one).toFixed(6));
+}
+
+export type Use = { /** Put it in the place of this material everywhere in the job. */ replace?: string; coverage?: string; /** For parts. */ count?: number; note?: string };
+/** Puts an item into the job. The same one again is not added twice: a part gets the new count. Throws, in words, when it cannot be used that way. */
+export function useProduct(job: Job, c: Catalog, p: Product, i: Item, use: Use = {}): { job: Job; id: string; part: boolean } {
+  const type = materialType(p, i);
+  if (use.coverage !== undefined && !coverageChoices(p, i).some(x => x.how === use.coverage)) throw new Error(`${itemName(p, i)} has no coverage to choose for “${use.coverage}”. It has: ${coverageChoices(p, i).map(x => x.how).join('; ') || 'none'}.`);
+  const mine = (x: { product?: string; sku?: string; name: string }) => x.product === p.id && (x.sku ?? '') === (i.sku ?? '') && x.name === itemName(p, i);
+  if (!type) {
+    if (use.replace) throw new Error(`${itemName(p, i)} is bought by the piece, so it cannot take the place of a material.`);
+    const had = job.parts.find(mine), id = had?.id ?? newId(`${p.maker} ${i.sku ?? p.name}`, job.parts.map(x => x.id)), next = { ...asPart(c, p, i, id, use.count ?? had?.count ?? 1, use.note ?? had?.note ?? ''), price: had?.price ?? null, verified: had?.verified ?? false };
+    return { job: { ...job, parts: had ? job.parts.map(x => x === had ? next : x) : [...job.parts, next] }, id, part: true };
+  }
+  if (use.replace !== undefined) {
+    const old = job.materials.find(m => m.id === use.replace);
+    if (!old) throw new Error(`There is no material “${use.replace}” in this job.`);
+    const next = asMaterial(c, p, i, old.id, use.coverage), why = conflict(job, next);
+    if (why) throw new Error(why);
+    return { job: { ...job, materials: job.materials.map(m => m === old ? next : m) }, id: old.id, part: false };
+  }
+  const had = job.materials.find(m => mine(m) && (use.coverage === undefined || m.packFor === use.coverage));
+  if (had) return { job, id: had.id, part: false };
+  const id = newId(`${p.maker} ${i.sku ?? p.name}`, job.materials.map(m => m.id));
+  return { job: { ...job, materials: [...job.materials, asMaterial(c, p, i, id, use.coverage)] }, id, part: false };
+}
+
+/** What the trade calls the size of a tile, when the name of the item ends in it: "Canvas White, 3 x 6" is a 3 x 6, whatever it measures. */
+export const calledSize = (i: Item): string | null => /, ([\d\s/.-]+ x [\d\s/.-]+)\b[^,]*$/.exec(i.name)?.[1].trim() ?? null;
+/** "10 mm (3/8 in)" stays as printed; this only adds the user's own unit where the source has the other one. */
+export const lengthWords = (s: string, units: Units): string => { const mm = lengthMm(s), half = Math.round(mm / 12.7) / 2, own = units === 'in' && mm > 1500 ? `${Math.floor(half / 12)}' ${half % 12}"` : formatLength(mm, units); return tight(own) === tight(s) || (units === 'in') === /in\b|["”]/.test(s) ? s : `${s} (${own})`; };

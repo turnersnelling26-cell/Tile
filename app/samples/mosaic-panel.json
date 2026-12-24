@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 22,
+  "schemaVersion": 23,
   "id": "sample-mosaic-panel",
   "name": "Sample: mosaic panel",
   "client": "",
@@ -16311,6 +16311,7 @@
   ],
   "stock": [],
   "onHand": [],
+  "parts": [],
   "clay": {
     "way": "cutters",
     "bed": [

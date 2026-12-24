@@ -12,7 +12,7 @@ export const HOST = '127.0.0.1';
 const LARGEST = 300 * 1024 * 1024;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 /** What the windows hear. `by` is whoever did it, as they named themselves. */
-export type Told = { type: 'job' | 'removed' | 'show'; id: string; rev?: string; by: string };
+export type Told = { type: 'job' | 'removed' | 'show' | 'shared'; /** Of the job, or the name of what is shared. */ id: string; rev?: string; by: string };
 export type Hello = { app: 'tile'; version: string; jobs: string; /** App windows that are open. */ windows: number };
 export type Running = { url: string; port: number; store: Store; close: () => Promise<void> };
 
@@ -58,6 +58,12 @@ export async function startServer({ port, jobs, dist, version, idle, onStop }: {
     if (is('POST', 'stop')) { json(res, { stopping: true }); setTimeout(() => { void close().then(onStop); }, 50); return; }
     if (is('GET', 'jobs')) return json(res, store.list());
     if (is('POST', 'jobs')) { const made = store.create((await body(req)).toString('utf8'), by); tell({ type: 'job', id: made.id, rev: made.rev, by }); return json(res, { id: made.id, rev: made.rev }, 201); }
+    if (is('GET', 'shared', true)) { const { rev, text } = store.shared(id); return send(res, 200, text ?? '', 'application/json', { 'X-Tile-Rev': rev }); }
+    if (is('PUT', 'shared', true)) {
+      const was = String(req.headers['x-tile-rev'] ?? ''), { rev } = store.setShared(id, (await body(req)).toString('utf8'), was);
+      if (rev !== was) tell({ type: 'shared', id, rev, by });
+      return json(res, { rev });
+    }
     if (what === 'jobs' && id) {
       if (is('GET', 'jobs', true)) { const { rev, text } = store.read(id); return send(res, 200, text, 'application/json', { 'X-Tile-Rev': rev, 'X-Tile-Last': store.lastBy(id) }); }
       if (is('PUT', 'jobs', true)) {

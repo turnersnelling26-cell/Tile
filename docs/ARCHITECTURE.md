@@ -23,6 +23,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
 | `stock` | Tiles, slabs and offcuts on hand for cutting inlay, each with its own size | Built |
 | `onHand` | How many whole tiles, sheets, bags, tubes or trim pieces of a material are there already | Built |
+| `parts` | What is bought by the piece and not counted from the drawings: drains, corners, seals, trays, tools, each with item number, count, place and price | Built |
 | `clay` | Tool sizes for making tile from clay: cutter, slab, spares, and the limits for shapes. Shrinkage sits with each material | Built |
 | `approvals`, `history` | Who agreed to which surfaces and when, with the job as it was; what changed at each save | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
@@ -58,7 +59,7 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | Step | Module (`app/src/`) | State |
 |---|---|---|
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/build.ts`, `core/shower.ts`, `core/spaces.ts`, `ui/ShowerForm.tsx`, `ui/SpaceForm.tsx`, `ui/Preview.tsx` | Flat surfaces, and builders for showers, backsplashes, rooms, fireplaces, tub surrounds, steps and freestanding panels built, seen in 3D while typing |
-| 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts`; `core/sheets.ts` for tile on sheets | Built |
+| 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`, `ui/shared.ts`; placeholders in `core/starter.ts`; `core/sheets.ts` for tile on sheets | Built |
 | 3. Design | `core/patterns.ts`, `core/tileShape.ts`, `core/mix.ts`, `core/companions.ts`, `core/layout.ts` and `ui/TileFields.tsx` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `core/snap.ts`, `core/trial.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts`, `core/shades.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
@@ -89,7 +90,7 @@ window, and opens the browser; a server that runs older code is replaced. It sto
 
 **Without the server**, for example under `npm run dev`, the app works as it did before: jobs are files the user picks, saved with a button, straight to that file. It refuses to overwrite a file that something else has changed. This needs Edge or
 Chrome; other browsers download a copy instead. Recent files are then links kept in the browser (`ui/recents.ts`). Both ways use the same editor; `kept` on `Opened` tells them apart.
-The library of materials, the ratings and light or dark are still in the browser's own storage in both. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
+The material library and the ratings given in the app are files in the jobs folder, `materials.json` and `ratings.json` (`ui/shared.ts`, `shared` in `store.ts`), or in the browser's storage where there is no folder. Light and dark stay in the browser. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
 
 **Driving it with an LLM** is described in `MCP.md`. `core/findings.ts` holds the list of problems that the screen and the tools share.
 
@@ -127,12 +128,17 @@ The library of materials, the ratings and light or dark are still in the browser
 
 ## Materials and the library
 
+Real products come from the catalog in `src/catalog/`: see `CATALOG.md` for its rules. `core/catalog.ts` is its form and checker, `core/products.ts` the search and the way into a
+job, `ui/CatalogView.tsx` the shelves, `ui/ProductArt.tsx` the drawings of products. Version 23 of the job file added `parts`, and to materials the fields `sku`, `product`, `joints` and `packFor`, which are left out when
+there is nothing to say. `fillProblems` in `core/checks.ts` compares joints with what the grout or sealant is made for.
+
 - **A job holds its own copy of every material it uses.** Changing the library never changes a job, or the reverse, until the
   user presses the button that says so. Old quotes stay as they were.
 - The two copies are matched by id. Ids of new materials are random, so two products do not share one by accident. The starter
   placeholders do share ids between jobs, so replacing one in the library names what is replaced and offers "save as new".
-- The library lives in the browser's own storage for http://127.0.0.1:8317. Another browser, or `npm run dev`, has its own.
-  Clearing the browser's data deletes it, so the app can save it to a file and read it back. A library it cannot read is never overwritten.
+- The library is `jobs/materials.json`, so every browser on this PC and the MCP tools (`my_library`, `library_material`) share it. What a browser kept before is
+  joined to it once; nothing with the same id is replaced, and the browser's copy stays under the name `tile-materials-moved`. The first change of a day
+  keeps the file as it was in `jobs/earlier`. With `npm run dev` there is no folder, and the browser keeps its own. A library that cannot be read is never overwritten unasked.
 - "Checked" needs a source, and is cleared when a size, finish, suitability or pack entry changes.
 - Suitability and what a bag or box yields come only from what the user enters. The app has no such values of its own.
 
@@ -185,7 +191,7 @@ The library of materials, the ratings and light or dark are still in the browser
 - The list of designs is read from `inlay/designs` when the app is built, with the owner's ratings shown and never changed.
 - **Seams of murals.** A design with `seams: 'clear'` has straight seams that keep off leaves and petals they would only graze, which otherwise leaves a flat bump on the leaf. It is a
   choice of the design, not a new rule for all, so that jobs and approvals from before keep their pieces.
-- **Rating** (`ui/RatingView.tsx`, `core/ratings.ts`, "Rate the designs" on the start page): keep, almost or reject, with reasons and notes. Ratings stay in the browser, count before those in the folder, and are
+- **Rating** (`ui/RatingView.tsx`, `core/ratings.ts`, "Rate the designs" on the start page): keep, almost or reject, with reasons and notes. Ratings stay in `jobs/ratings.json`, count before those in the folder, and are
   saved as a `ratings.json` for the batch's folder. The app never writes to `inlay/designs` by itself.
 
 ### Shower floors drawn for their drain

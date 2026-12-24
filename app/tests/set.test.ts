@@ -34,7 +34,7 @@ test('tile bought as a set is counted by what a sheet covers, and its tiles are 
   assert.deepEqual(jobTakeoff(board(600, { soldAs: null })).items.map(i => i.material.id), ['main', 'red', 'grout-white']);
   assert.equal(usedBy(job, 'kit').length, 1);
   assert.match(packageHtml(job, 'today'), /Checker sheet/);
-  assert.match(buyingCsv(job), /Checker sheet,,Tile set or sheet,0\.24,m2/);
+  assert.match(buyingCsv(job), /Checker sheet,,,Tile set or sheet,0\.24,m2/);
 });
 
 test('a set without its coverage says what is missing', () => {

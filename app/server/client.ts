@@ -1,6 +1,6 @@
 // Talks to the running app from another program on this PC: the launcher and the MCP server.
 import { HOST, type Hello } from './server.ts';
-import type { Listed, Version } from './store.ts';
+import type { Listed, SharedName, Version } from './store.ts';
 
 export class Refused extends Error {
   readonly status: number;
@@ -36,5 +36,8 @@ export class Client {
   setPicture = (id: string, data: Uint8Array<ArrayBuffer>) => this.#json(`jobs/${encodeURIComponent(id)}/picture`, { method: 'PUT', body: data });
   setFiles = (id: string, folder: string, files: { name: string; text: string }[]) => this.#json<{ folder: string }>(`jobs/${encodeURIComponent(id)}/files/${folder}`, { method: 'PUT', body: JSON.stringify(files) });
   show = (id: string) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/show`, { method: 'POST' });
+  /** The user's library of materials or ratings of designs; null when there is none yet. */
+  async shared(name: SharedName): Promise<{ text: string | null; rev: string }> { const a = await this.#ask(`shared/${name}`), rev = a.headers.get('X-Tile-Rev') ?? ''; return { text: rev ? await a.text() : null, rev }; }
+  setShared = (name: SharedName, text: string, rev: string) => this.#json<{ rev: string }>(`shared/${name}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev } });
   stop = () => this.#json('stop', { method: 'POST' });
 }

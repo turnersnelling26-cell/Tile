@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readJob, writeJob, type Job } from '../src/core/job.ts';
 import { mergeJobs } from '../src/core/merge.ts';
-import { newField, newJob, newSurface } from '../src/core/starter.ts';
+import { readMaterials, writeMaterials } from '../src/core/library.ts';
+import { joinRatings, readAllRatings, type Rating } from '../src/core/ratings.ts';
+import { newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { Client } from '../server/client.ts';
 import { startServer } from '../server/server.ts';
 import { Store, StoreError } from '../server/store.ts';
@@ -63,6 +65,27 @@ test('a job taken off the list is moved, not deleted, and a damaged one is named
   store.create(writeJob({ ...named('Bad'), id: 'bad' }), 'app:1');
   writeFileSync(join(dir, 'bad', 'job.json'), '{');
   assert.deepEqual(store.list().map(j => [j.id, j.problem !== '']).sort(), [['bad', true], ['stays', false]]);
+});
+
+test('the library and the ratings are kept for all jobs, checked, and never overwritten unseen', () => {
+  const dir = folder(), store = new Store(dir), lib = (...names: string[]) => writeMaterials(names.map((name, i) => ({ ...newMaterial('tile'), id: `m-${i}`, name })));
+  assert.deepEqual(store.shared('materials'), { text: null, rev: '' });
+  const one = store.setShared('materials', lib('Slate'), '');
+  assert.equal(readMaterials(store.shared('materials').text!)[0].name, 'Slate'); assert.equal(store.shared('materials').rev, one.rev);
+  assert.throws(() => store.setShared('materials', lib('Other'), ''), status(409)); assert.throws(() => store.setShared('materials', '{}', one.rev), status(422));
+  for (const name of ['job', '../x', 'constructor', '']) assert.throws(() => store.shared(name), status(404));
+  // The first change of a day keeps what was there; later ones that day do not replace it.
+  const two = store.setShared('materials', lib('Slate', 'Marble'), one.rev); store.setShared('materials', lib('Marble'), two.rev);
+  const [old, ...more] = readdirSync(join(dir, 'earlier')); assert.deepEqual(more, []); assert.equal(readFileSync(join(dir, 'earlier', old), 'utf8'), lib('Slate'));
+  // Something damaged is put away before it is replaced.
+  writeFileSync(join(dir, 'materials.json'), '{ broken'); store.setShared('materials', lib(), store.shared('materials').rev);
+  assert.ok(readdirSync(join(dir, 'earlier')).some(f => f.includes('unreadable') && readFileSync(join(dir, 'earlier', f), 'utf8') === '{ broken'));
+  // The form a browser kept its ratings in is taken too.
+  const r = { verdict: 'keep', reasons: [], note: 'Good' }; store.setShared('ratings', JSON.stringify({ 'batch-007': { overall: '', ratings: { a: r } } }), '');
+  assert.deepEqual(readAllRatings(store.shared('ratings').text!), { 'batch-007': { overall: '', ratings: { a: r } } });
+  assert.deepEqual(joinRatings({ 'batch-007': { overall: '', ratings: { a: { ...r, verdict: 'reject' } as Rating } } }, { 'batch-007': { overall: 'Fine', ratings: { a: r as Rating, b: r as Rating } } }), { 'batch-007': { overall: 'Fine', ratings: { a: { ...r, verdict: 'reject' }, b: r } } });
+  assert.throws(() => store.setShared('ratings', '{"kind":"photo"}', store.shared('ratings').rev), status(422));
+  assert.deepEqual(store.list(), []); // neither is a job
 });
 
 test('the server answers this PC only, refuses other sites, and stays in its folder', async () => {

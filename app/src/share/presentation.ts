@@ -46,7 +46,7 @@ export function priceOf(job: Job): Price {
   if (offer.materials) {
     const t = jobTakeoff(job);
     lines.push({ text: 'Materials', amount: cents(t.total * (1 + offer.markupPercent / 100)) });
-    missing = t.items.filter(i => i.cost === null).map(i => i.material.name);
+    missing = [...t.items.filter(i => i.cost === null).map(i => i.material.name), ...t.parts.filter(p => p.cost === null).map(p => p.part.name)];
     gaps = [...t.failed.map(f => `${f} could not be counted.`), ...t.gaps];
   }
   lines.push(...offer.lines.map(l => ({ text: l.text, amount: cents(l.amount) })));

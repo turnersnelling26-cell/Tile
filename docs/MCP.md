@@ -39,7 +39,9 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 |---|---|
 | `list_jobs`, `create_job`, `read_job` | The jobs on this PC; a new one, empty or from a sample or another job; one in short form, or one thing in it with all its fields |
 | `add_space` | Shower, tub surround, backsplash, room, fireplace, steps or panel, from measurements such as `5' 3 1/2"` |
-| `set_material` | Adds or changes a tile, stone, grout, mortar, sealant, waterproofing or trim |
+| `find_products`, `use_product` | Searches the catalog of real products (`CATALOG.md`) by words, size, item number, shelf, maker or profile height, with coverage, limits and source; puts one into the job, in the place of a stand-in or as a counted part |
+| `my_library`, `library_material` | Your own materials, kept for all jobs, and your ratings of the inlay designs; puts one of the materials into a job, or saves one from it |
+| `set_material` | For what the catalog does not have: adds or changes a tile, stone, grout, mortar, sealant, waterproofing or trim |
 | `lay_tile` | Lays a tile in a pattern on one or more surfaces, finds the start with the fewest narrow cuts, and lines rows up round corners; also accent bands and panels |
 | `set_behind_and_edges` | For the whole job at once: mortar, waterproofing, corner band, trim, sealant, and which tile runs behind or laps over in each corner |
 | `edit_job` | Changes, adds or removes anything else: openings, borders, things in the room, edges, movement joints, rules, lighting, the offer |
