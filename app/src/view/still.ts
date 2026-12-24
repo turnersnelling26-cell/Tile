@@ -4,6 +4,7 @@ import { WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import type { Job } from '../core/job.ts';
 import { aim, type Look } from './camera.ts';
 import { buildScene } from './scene.ts';
+import { FINE } from './slab.ts';
 
 export type StillOptions = { width: number; height: number; /** Light paths per pixel: more is smoother and slower. */ samples: number };
 
@@ -26,7 +27,7 @@ export async function renderStill(job: Job, look: Look, options: StillOptions, s
     renderer.setPixelRatio(1);
     renderer.setSize(width, height, false);
     renderer.toneMapping = NeutralToneMapping;
-    built = buildScene(job, surroundings);
+    built = buildScene(job, surroundings, FINE);
     const camera = new PerspectiveCamera();
     aim(camera, look, width / height);
     tracer = new WebGPUPathTracer(renderer);

@@ -5,12 +5,14 @@ import { isNarrow, suggestStarts, suitability, type Start } from '../core/checks
 import { layoutSurface, type SurfaceLayout } from '../core/layout.ts';
 import { newField, newOpening, newSurface } from '../core/starter.ts';
 import { outOfSquare, surfaceProblems } from '../core/surface.ts';
+import { fallOf, tooLevel } from '../core/shower.ts';
 import { takeoff } from '../core/takeoff.ts';
 import { formatArea, formatLength, inches, tidy } from '../core/units.ts';
 import { saveJob, type Opened } from './files.ts';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { BuyingView } from './BuyingView.tsx';
 import { MaterialsView } from './MaterialsView.tsx';
+import { ShowerForm } from './ShowerForm.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 
 const RoomView = lazy(() => import('./RoomView.tsx')); // the 3D code is large, so it loads when first shown
@@ -27,6 +29,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [file, setFile] = useState(opened.file), [saved, setSaved] = useState<Job | null>(opened.saved ? opened.job : null);
   const [surfaceId, setSurfaceId] = useState(opened.job.surfaces[0]?.id ?? ''), [drawing, setDrawing] = useState(false), [tab, setTab] = useState<typeof TABS[number][0]>('drawing');
   const [tracing, setTracing] = useState<string | null>(null); // the layer whose area is being drawn
+  const [showering, setShowering] = useState(false); // the shower form is open
   const [starts, setStarts] = useState<{ layer: Layer; list: Start[] } | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const dirty = saved !== job;
@@ -68,7 +71,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   }, [job.layers, job.materials, surface]);
   const narrow = useMemo(() => layout?.layers.flatMap(l => l.pieces).filter(p => isNarrow(p, job.rules.minPiece)) ?? [], [layout, job.rules]);
   const buy = useMemo(() => layout ? takeoff(job, surface.id) : [], [layout, job.rules]);
-  const problems = surface ? [...surfaceProblems(surface), ...(error ? [error] : []),
+  const level = surface && tooLevel(job, surface), fall = surface && fallOf(surface);
+  const problems = surface ? [...surfaceProblems(surface), ...(level ? [level] : []), ...(error ? [error] : []),
     ...(narrow.length ? [`${narrow.length} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, units)} (red).`] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])] : [];
 
   const suits = useMemo(() => surface ? suitability(job, surface.id) : [], [job.layers, job.materials, surface]);
@@ -103,6 +107,12 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     const other = layers[layers.indexOf(l) + step], swap = new Map([[l, other], [other, l]]);
     edit({ layers: job.layers.map(x => swap.get(x) ?? x) });
   };
+  /** Lays the same tile, set out the same way, on another surface. */
+  const copyLayer = (l: Layer, to: string) => {
+    const target = job.surfaces.find(s => s.id === to)!;
+    edit({ layers: [...job.layers, { ...l, id: newId(l.id, job.layers.map(x => x.id)), surface: to, region: null }] });
+    setMessage(`Also laid on ${target.name}.`);
+  };
   const setPattern = (l: Layer, type: Pattern['type']) => {
     const fits = (id: string) => (job.materials.find(m => m.id === id)?.shape === 'hexagon') === (type === 'hexagon');
     const material = fits(l.material) ? l.material : job.materials.find(m => m.type !== 'grout' && fits(m.id))?.id;
@@ -122,10 +132,13 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       <button id="save" className="main" onClick={() => save()} disabled={busy || !dirty}>Save</button>
     </header>
     <aside aria-label="Surfaces">
-      <h2>Surfaces</h2>
+      {showering && <ShowerForm job={job} onCancel={() => setShowering(false)}
+        onBuild={made => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); setShowering(false); }} />}
+      {!showering && <><h2>Surfaces</h2>
       <ul>{job.surfaces.map(s => <li key={s.id}><button aria-pressed={s === surface} onClick={() => { setSurfaceId(s.id); setDrawing(false); setTracing(null); }}>{s.name}</button></li>)}</ul>
       <button onClick={() => addSurface()}>Add rectangle</button>
       <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setTab('drawing'); setTracing(null); }}>Draw outline</button>
+      <button onClick={() => { setShowering(true); setDrawing(false); setTracing(null); }}>Add shower</button>
       {surface && !drawing && <>
         <h2>Details</h2>
         <Row label="Name"><TextInput label="Surface name" value={surface.name} onChange={name => setSurface({ name })} /></Row>
@@ -136,6 +149,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         <h3>Corners</h3>
         <p className="hint">Drag a corner, or type where it is. Double-click an edge to add one.</p>
         <Corners ring={surface.outline} units={units} name="Corner" onChange={outline => setSurface({ outline })} />
+        {fall !== null && fall > 0 && <p>Falls {fall.toFixed(1)}%.</p>}
         {(outOfSquare(surface) ?? 0) > 0.5 && <p>Out of square: the diagonals differ by {formatLength(outOfSquare(surface)!, units)}.</p>}
         <h3>Position in the room</h3>
         {(['x', 'y', 'z'] as const).map(k => <Row key={k} label={{ x: 'Along', y: 'Back', z: 'Up' }[k]}>
@@ -143,7 +157,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         <Row label="Turned"><NumberInput label="Turned" unit="°" value={surface.place.turnDeg} onChange={turnDeg => setSurface({ place: { ...surface.place, turnDeg } })} /></Row>
         <Row label="Tilt (90 is plumb)"><NumberInput label="Tilt" unit="°" min={-180} max={180} value={surface.place.tiltDeg} onChange={tiltDeg => setSurface({ place: { ...surface.place, tiltDeg } })} /></Row>
         <button className="remove" onClick={removeSurface}>Remove surface</button>
-      </>}
+      </>}</>}
     </aside>
     <section className="stage">
       {!drawing && <nav aria-label="Show as">{TABS.map(([t, words]) =>
@@ -199,6 +213,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           {/* Only while the layer is as it was when these were worked out. */}
           {starts?.layer === l && layout && <ul className="starts">{starts.list.map(s => <li key={s.name}>
             <button onClick={() => setLayer(l.id, { origin: [tidy(s.origin[0]), tidy(s.origin[1])] })}>{s.name}<span>{s.narrow} narrow, {s.cuts} cut</span></button></li>)}</ul>}
+          {job.surfaces.length > 1 && <Row label="Also lay it on"><select aria-label="Also lay it on" value="" onChange={e => copyLayer(l, e.target.value)}>
+            <option value="" disabled>Choose a surface</option>{job.surfaces.filter(s => s !== surface).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Row>}
           <button className="remove" onClick={() => edit({ layers: job.layers.filter(x => x !== l) })}>Remove tile</button>
         </details>)}
         <button onClick={addLayer}>Add field tile</button>
@@ -207,6 +223,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         {buy.map(b => <p key={b.layer.id} className="buy">{b.layer.name}: <b>{b.order} tiles</b> ({b.tiles} used), {(b.groutCm3 / 1000).toFixed(2)} litres of grout</p>)}
         <Row label="Extra for waste"><NumberInput label="Waste" unit="%" min={0} max={200} value={job.rules.wastePercent} onChange={wastePercent => edit({ rules: { ...job.rules, wastePercent } })} /></Row>
         <Row label="Flag cuts under"><LengthInput label="Flag cuts under" units={units} min={0} value={job.rules.minPiece} onChange={n => edit({ rules: { ...job.rules, minPiece: Math.min(n, 1000) } })} /></Row>
+        {surface.wet && surface.type === 'floor' && <Row label="Flag falls under"><NumberInput label="Flag falls under" unit="%" min={0} max={20} value={job.rules.minFall} onChange={minFall => edit({ rules: { ...job.rules, minFall } })} /></Row>}
         <p className="hint">Every cut tile is counted whole. Grout is for full-depth joints, with nothing added for waste.</p>
         {unchecked.length > 0 && <p className="hint">Some materials are not checked yet. Measure the real product before ordering or cutting.</p>}
       </>}

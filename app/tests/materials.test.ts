@@ -91,7 +91,7 @@ test('a tile entered by the user is laid out, marked until it is checked, and us
 test('the library can be filled from an earlier job, and a damaged one is kept', async () => {
   const page = await app();
   page.setDefaultTimeout(10000);
-  await page.getByRole('button', { name: /sample/ }).click();
+  await page.getByRole('button', { name: /backsplash sample/ }).click();
   await save(page);
   await tab(page, 'Materials');
   await tab(page, 'Add from a file');

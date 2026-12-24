@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { Job, Material } from '../core/job.ts';
+import { plainLook, type Job, type Material } from '../core/job.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, usedBy } from '../core/library.ts';
-import { newMaterial } from '../core/starter.ts';
+import { LOOKS, newMaterial } from '../core/starter.ts';
 import { formatLength, type Units } from '../core/units.ts';
 import { AreaInput, Choice, CountInput, LengthInput, money, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
+import { FacePreview } from './FacePreview.tsx';
 import { download, openText } from './files.ts';
 import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOtherWindow } from './libraryStore.ts';
 
@@ -13,6 +14,32 @@ const FINISHES = [['gloss', 'Gloss'], ['satin', 'Satin or honed'], ['matte', 'Ma
 const ANSWERS = [['unknown', 'Not known'], ['yes', 'Suitable'], ['no', 'Not suitable']] as const;
 const TILE_PACKS = [['box', 'Box'], ['sheet', 'Sheet']] as const, GROUT_PACKS = [['bag', 'Bag'], ['pail', 'Pail'], ['box', 'Box']] as const;
 const USES = [['wetAreas', 'Wet areas'], ['floors', 'Floors'], ['exterior', 'Outdoors']] as const;
+
+const STARTS = { plain: { name: 'One flat color', look: plainLook() }, ...LOOKS };
+type Start = keyof typeof STARTS;
+const isLook = (m: Material, { look }: (typeof STARTS)[Start]) => JSON.stringify([m.veins, m.relief]) === JSON.stringify([look.veins, look.relief]);
+
+/** Veins, clouds and relief, with a picture of one face. */
+function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Partial<Material>) => void }) {
+  const { veins, relief } = m, marked = veins.amount > 0 || veins.clouds > 0;
+  const start = !marked && !relief.height ? 'plain' : (Object.keys(STARTS) as Start[]).find(k => isLook(m, STARTS[k])) ?? 'own';
+  const vein = (patch: Partial<Material['veins']>) => set({ veins: { ...veins, ...patch } }), bump = (patch: Partial<Material['relief']>) => set({ relief: { ...relief, ...patch } });
+  return <>
+    <h3>Markings and surface</h3>
+    <FacePreview m={m} />
+    <Row label="Start from"><Choice label="Look" value={start as Start | 'own'} options={[...(start === 'own' ? [['own', 'Your own settings'] as const] : []), ...(Object.keys(STARTS) as Start[]).map(k => [k, STARTS[k].name] as const)]}
+      onChange={k => { if (k !== 'own') set(structuredClone(STARTS[k].look)); }} /></Row>
+    <Row label="Veins"><NumberInput label="Veins" unit="%" min={0} max={100} value={veins.amount} onChange={amount => vein({ amount })} /></Row>
+    <Row label="Clouds"><NumberInput label="Clouds" unit="%" min={0} max={100} value={veins.clouds} onChange={clouds => vein({ clouds })} /></Row>
+    {marked && <>
+      <Row label="Their color"><input type="color" aria-label="Marking color" value={veins.color} onChange={e => vein({ color: e.target.value })} /></Row>
+      <Row label="About this far apart"><LengthInput label="Marking spacing" units={units} min={2} max={5000} value={veins.spacing} onChange={spacing => vein({ spacing })} /></Row></>}
+    <Row label="Uneven by"><LengthInput label="Relief height" units={units} min={0} max={20} value={relief.height} onChange={height => bump({ height })} /></Row>
+    {relief.height > 0 && <Row label="High points apart"><LengthInput label="Relief spacing" units={units} min={0.5} max={2000} value={relief.spacing} onChange={spacing => bump({ spacing })} /></Row>}
+    <p className="hint">For the 3D view and pictures only, and different on every tile. The pattern is made up, not a picture of a product: match it by eye to a sample.
+      “Uneven by” is from the lowest to the highest point of a face; with the Textured finish it breaks in steps like split stone. Cuts and grout still count the face as flat.</p>
+  </>;
+}
 
 export const perWords = (m: Material, per = m.price?.per): string => ({ piece: 'piece', pack: m.pack.kind, sqft: 'sq ft', m2: 'm²' })[per ?? 'pack'];
 function describe(m: Material, units: Units, currency: string): string {
@@ -93,6 +120,7 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
           <Row label="Finish"><Choice label="Finish" value={m.finish} options={FINISHES} onChange={finish => set({ finish })} /></Row>
           <Row label="Shade variation"><NumberInput label="Shade variation" unit="%" min={0} max={100} value={m.variation} onChange={variation => set({ variation })} /></Row>
           <p className="hint">How much lighter or darker one tile is than the next, in the 3D view and pictures.</p>
+          <Look m={m} units={units} set={set} />
         </>}
         <h3>Where it can be used</h3>
         {USES.filter(([k]) => k !== 'floors' || m.type !== 'grout').map(([k, words]) => <Row key={k} label={words}><Choice label={words} value={m[k]} options={ANSWERS} onChange={v => set({ [k]: v })} /></Row>)}

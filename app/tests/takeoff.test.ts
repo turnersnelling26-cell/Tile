@@ -12,7 +12,7 @@ const near = (a: number, b: number, tolerance: number) => assert.ok(Math.abs(a -
 function grid(w: number, h: number, tile: [number, number], more: Partial<Layer> = {}): Job {
   const j = newJob('t', 'T', 'mm'), m = j.materials[0];
   m.size = tile; m.thickness = 8;
-  j.rules = { minPiece: 25, wastePercent: 10 };
+  j.rules = { minPiece: 25, wastePercent: 10, minFall: 2 };
   j.surfaces = [newSurface('s', 'S', 'wall', w, h)];
   j.layers = [{ ...newField('l', 'L', 's'), pattern: { type: 'grid' }, joint: 0, edgeJoint: 0, ...more }];
   return j;

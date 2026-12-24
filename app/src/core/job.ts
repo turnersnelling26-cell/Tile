@@ -2,7 +2,7 @@
 // drawings are computed from the job, so they can never disagree with it. See docs/ARCHITECTURE.md.
 import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -43,6 +43,12 @@ const material = obj({
   color, finish: oneOf('gloss', 'satin', 'matte', 'textured'),
   /** How much lighter or darker one tile can be than the next, in percent. For pictures only. */
   variation: num(0, 100),
+  /** Stone markings, in percent of the way from `color` to the marking color: thin veins, and soft clouds between them.
+   *  `spacing` (mm) is about how far apart the veins are. For pictures only. */
+  veins: obj({ amount: num(0, 100), clouds: num(0, 100), spacing: num(2, 5000), color }),
+  /** An uneven face: how far (mm) the high points stand above the low ones, and about how far apart they are. For pictures
+   *  only: cuts, checks and grout still take the face as flat. */
+  relief: obj({ height: num(0, 20), spacing: num(0.5, 2000) }),
   wetAreas: answer, floors: answer, exterior: answer,
   /** False until a person has checked these values against the real product. */
   verified: bool, source: str(),
@@ -99,8 +105,9 @@ const jobShape = obj({
   units: oneOf('in', 'mm'),
   /** Written in front of prices. Nothing is converted. */
   currency: str(/^\S{1,4}$/),
-  /** The user's own limits. `minPiece`: cut pieces narrower than this (mm) are flagged. `wastePercent`: extra tile to buy. */
-  rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200) }),
+  /** The user's own limits. `minPiece`: cut pieces narrower than this (mm) are flagged. `wastePercent`: extra tile to buy.
+   *  `minFall`: wet floors that drop less than this, in percent, are flagged. */
+  rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
   views: list(view), lighting,
 });
@@ -118,7 +125,13 @@ export type Lamp = Lighting['lamps'][number];
 // What older files did not have yet. Used by new jobs too, so both start the same.
 export const BARE = '#dfe3e2';
 export const GROUT_RECESS = 1;
+/** Percent, or about 1/4 in per foot. Several secondary sources quote this least fall from section P2709 of the International
+ *  Residential Code; the official text has not been checked, and local codes differ. A starting value for the user to confirm. */
+export const MIN_FALL = 2;
 export const newLighting = (): Lighting => ({ daylight: 400, daylightFromDeg: -60, brightness: 1, whiteBalance: 5500, lamps: [] });
+
+/** One flat color and a flat face. The other numbers are where the settings start when they are turned on. */
+export const plainLook = (): Pick<Material, 'veins' | 'relief'> => ({ veins: { amount: 0, clouds: 0, spacing: 60, color: '#8a8d90' }, relief: { height: 0, spacing: 40 } });
 
 export const newPack = (kind: Material['pack']['kind'] = 'box'): Material['pack'] => ({ kind, pieces: null, area: null, litres: null });
 
@@ -128,15 +141,17 @@ const add = (items: unknown, more: (item: any) => object) =>
 export function upgradeMaterials(items: unknown, version: unknown): unknown {
   if (version === 1) items = add(items, () => ({ variation: 0 }));
   if (version === 1 || version === 2) items = add(items, m => ({ maker: '', pack: newPack(m.type === 'grout' ? 'bag' : 'box'), price: null }));
+  if (version === 1 || version === 2 || version === 3) items = add(items, plainLook);
   return items;
 }
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (from !== 1 && from !== 2) return data;
+  if (from !== 1 && from !== 2 && from !== 3) return data;
   let d = { ...data, schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from) };
   if (from === 1) d = { ...d, surfaces: add(d.surfaces, () => ({ color: BARE })), layers: add(d.layers, () => ({ groutRecess: GROUT_RECESS })), views: [], lighting: newLighting() };
-  return { ...d, currency: '$', surfaces: add(d.surfaces, () => ({ wet: false, outdoors: false })) };
+  if (from !== 3) d = { ...d, currency: '$', surfaces: add(d.surfaces, () => ({ wet: false, outdoors: false })) };
+  return { ...d, rules: { ...d.rules, minFall: MIN_FALL } };
 }
 
 export function unique(items: { id: string }[], what: string) {

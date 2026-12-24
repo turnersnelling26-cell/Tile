@@ -15,9 +15,9 @@ fingerprint of the pieces at that moment, so a later change shows up as "changed
 | Part | Holds | State |
 |---|---|---|
 | `surfaces` | Outline, openings (outlets, windows, niches, drains), position in the room, tilt, whether it gets wet or is outdoors | Built |
-| `materials` | Tile, stone, glass, grout: real size, thickness, color, finish, suitability, what a pack holds, price, source, checked or not | Built; trim, mortar and waterproofing are new types to add |
+| `materials` | Tile, stone, glass, grout: real size, thickness, color, veins, relief, finish, suitability, what a pack holds, price, source, checked or not | Built; trim, mortar and waterproofing are new types to add |
 | `layers` | What is laid on each surface, bottom to top | Field tile built; `mosaic`, `inlay` and `mural` are new layer types |
-| `rules` | The user's own limits: narrowest cut, waste allowance | Built |
+| `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor | Built |
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
 | `stock` | Slabs and boxes on hand | Planned |
@@ -27,6 +27,7 @@ fingerprint of the pieces at that moment, so a later change shows up as "changed
 saved back with something missing. To change the format, raise `SCHEMA_VERSION`, convert older files in `upgrade`, and
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
+Version 4 added veins and relief to materials, and the least fall.
 
 ### Units and directions
 
@@ -48,12 +49,12 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 
 | Step | Module (`app/src/`) | State |
 |---|---|---|
-| 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`. Shower pans, niches and benches will be builders that produce ordinary surfaces | Flat surfaces built |
+| 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/shower.ts`, `ui/ShowerForm.tsx` | Flat surfaces and the shower builder built |
 | 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts` | Built for tile, stone, glass and grout |
 | 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/mosaic.ts`, `core/mural.ts` | Field tile built |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
-| 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built; no veining or surface relief yet |
-| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points and material suitability built |
+| 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
+| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability and fall of wet floors built |
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx` | Tile and grout for the whole job, in packs and cost, built |
 | 8. Make it | `make/` for cut lists, DXF, nesting and labels; `fabrication/` for ceramic tooling | Python side built, not connected |
 | 9. Install it | `install/` for elevations, layout lines, templates, maps and sequence | Planned |
@@ -74,6 +75,17 @@ instead. There is no server, so there is also no job list and no automatic histo
 Autopilot's safety guard stopped the first attempt, and the owner has to decide (see the questions list). Until then
 `fabrication/` works from its command line, on files the app exports.
 
+## Showers
+
+- `buildShower` turns measurements into ordinary surfaces (pan, walls, curb, bench, the inside of each niche). The job does not
+  remember the measurements, so a surface can be corrected to what was really built, and a second build adds a second shower.
+- A linear drain gives one sloped plane. A point drain gives four, with a level edge all round: the longest side has the fall
+  entered and the others are steeper. Tests roll water down the pan for every mix of drain, bench and curb.
+- Sizes are to the board or pan behind the tile. **Cuts at inside corners do not yet allow for the thickness of the tile on
+  the next surface.** That is true of every job, not only showers.
+- The 2% starting value is quoted by secondary sources from section P2709 of the International Residential Code; the code itself
+  was not checked. It is a value in the job (`rules.minFall`) and the user is told to confirm it.
+
 ## Materials and the library
 
 - **A job holds its own copy of every material it uses.** Changing the library never changes a job, or the reverse, until the
@@ -93,6 +105,11 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - **Drawn, not recorded:** wall and counter thickness, eased tile edges, outlet plates, the window pane, the plain walls and
   floor around the job, and sealant in the grout's color. They only make the picture readable. Never take a size from them.
 - Tile backs all sit on the surface, so tiles of different thickness show a step. An installer would normally bed them flush.
+- **Veins, clouds and relief** come from `view/slab.ts`: a seamless slab made from random noise and the material's own settings,
+  never from a maker's pictures. Each tile is cut from the slab at a place and angle of its own, and both halves of a split tile
+  match. Everything is in millimetres, so the finer slab used for pictures shows the same veins as the live view.
+- Relief changes how light falls on a face, not its shape: tile edges stay straight, and cuts, lippage and grout take it as flat.
+- A niche whose inside exists as surfaces is drawn from them; otherwise it gets a stand-in.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
 - Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
   RX 6700 XT), the sample at 4K and "Good" takes about 70 seconds.

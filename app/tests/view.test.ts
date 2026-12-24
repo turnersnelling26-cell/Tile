@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Mesh, Vector3, type BufferGeometry, type RectAreaLight } from 'three';
-import { area, intersect, offset, poly, rect, type Poly } from '../src/core/geometry.ts';
+import { area, intersect, offset, poly, rect, type Point, type Poly } from '../src/core/geometry.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { readJob, type Surface } from '../src/core/job.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
@@ -106,11 +106,16 @@ test('a tile keeps its shade when it is split, and shades differ', () => {
   const job = newJob('t', 'T', 'mm'), s = newSurface('s', 'S', 'wall', 1000, 600);
   s.openings = [newOpening('o', 'O', 'outlet', 200, 0, 20, 600)];
   job.surfaces = [s]; job.layers = [newField('l', 'L', 's')];
-  const uv = (buildScene(job).scene.getObjectByName('s/l/tile') as Mesh<BufferGeometry>).geometry.getAttribute('uv');
-  const shades = new Set(Array.from({ length: uv.count }, (_, i) => uv.getX(i)));
+  const colors = () => (buildScene(job).scene.getObjectByName('s/l/tile') as Mesh<BufferGeometry>).geometry;
+  const g = colors(), color = g.getAttribute('color'), p = g.getAttribute('position');
+  const shades = new Set(Array.from({ length: color.count }, (_, i) => color.getX(i)));
   assert.ok(shades.size > 5 && shades.size <= 16);
-  const again = (buildScene(job).scene.getObjectByName('s/l/tile') as Mesh<BufferGeometry>).geometry.getAttribute('uv');
-  assert.deepEqual([...again.array], [...uv.array]);
+  assert.deepEqual([...colors().getAttribute('color').array], [...color.array]);
+  // The two halves of every tile the opening splits: same shade on both sides of it.
+  const { pieces } = layoutSurface(job, 's').layers[0], split = pieces.filter(a => pieces.some(b => b !== a && b.tile === a.tile));
+  const shadeAt = ([x, y]: Point) => { for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) * 1000 - x) < 0.01 && Math.abs(p.getY(i) * 1000 - y) < 0.01) return color.getX(i); return assert.fail(`no corner at ${x}, ${y}`); };
+  assert.ok(split.length > 4);
+  for (const a of split) assert.equal(shadeAt(a.shape.outer[0]), shadeAt(split.find(b => b !== a && b.tile === a.tile)!.shape.outer[0]));
 });
 
 test('cameras: straight on is square to any surface, and saved positions survive the trip', () => {
@@ -142,11 +147,11 @@ test('light color: daylight at 6500 K is close to white, and lower is warmer', (
 test('a job saved by the first version opens with nothing lost', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v1.json', import.meta.url), 'utf8')), job = readJob(JSON.stringify(old));
   assert.equal(old.schemaVersion, 1);
-  assert.equal(job.schemaVersion, 3);
+  assert.equal(job.schemaVersion, 4);
   assert.equal(job.currency, '$');
   assert.deepEqual(job.layers.map(({ groutRecess, ...l }) => (assert.equal(groutRecess, 1), l)), old.layers);
   assert.deepEqual(job.surfaces.map(({ color, wet, outdoors, ...s }) => (assert.match(color, /^#/), assert.ok(!wet && !outdoors), s)), old.surfaces);
-  assert.deepEqual(job.materials.map(({ variation, maker, pack, price, ...m }) => (assert.deepEqual([variation, maker, pack.pieces, pack.area, pack.litres, price], [0, '', null, null, null, null]), m)), old.materials);
+  assert.deepEqual(job.materials.map(({ variation, maker, pack, price, veins, relief, ...m }) => (assert.deepEqual([veins.amount, veins.clouds, relief.height], [0, 0, 0]), assert.deepEqual([variation, maker, pack.pieces, pack.area, pack.litres, price], [0, '', null, null, null, null]), m)), old.materials);
   assert.throws(() => readJob(JSON.stringify({ ...old, layers: 5 })), /layers: must be a list/);
 });
 

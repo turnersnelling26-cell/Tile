@@ -1,18 +1,26 @@
 // Drives the real app in the Edge or Chrome installed on this PC. SCREENSHOTS=<folder> keeps pictures of it.
 import { after, before } from 'node:test';
+import { rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
-import { createServer, type ViteDevServer } from 'vite';
+import { build, preview, type PreviewServer } from 'vite';
 
-let server: ViteDevServer, browser: Browser, url: string;
+// Test files run at the same time, so each builds the app into a folder of its own. A shared folder (such as the dev
+// server's cache) would be deleted by one while another is reading it.
+const root = fileURLToPath(new URL('..', import.meta.url)), outDir = join(root, 'node_modules', '.app-tests', String(process.pid));
+let server: PreviewServer, browser: Browser, url: string;
 before(async () => {
-  server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), logLevel: 'error', server: { port: 0, host: '127.0.0.1' } });
-  await server.listen();
+  await build({ root, logLevel: 'error', build: { outDir, emptyOutDir: true, reportCompressedSize: false } });
+  server = await preview({ root, logLevel: 'error', build: { outDir }, preview: { port: 0, strictPort: false, host: '127.0.0.1' } });
   url = server.resolvedUrls!.local[0];
   browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
 });
-after(async () => { await browser?.close(); await server?.close(); });
+after(async () => {
+  await browser?.close();
+  await server?.close();
+  await rm(outDir, { recursive: true, force: true, maxRetries: 5 });
+});
 
 /** Opens the app. The file pickers, which a script cannot click, hand back a real file in the browser's private storage. */
 export async function app(options: BrowserContextOptions = {}): Promise<Page> {

@@ -31,16 +31,24 @@ function inset(r: Ring, normals: Point[], d: number): Ring | null {
   return out;
 }
 
-export type Solid = { shape: Poly; /** Which color of the palette, 0 to 1. */ shade?: number };
+export type Solid = {
+  shape: Poly;
+  /** Red, green and blue, as light and not as sRGB. Give it to all the shapes of a mesh or to none. */
+  color?: [number, number, number];
+  /** Where a point (mm) falls on the material's slab (metres), and the direction in which the slab runs there. */
+  slab?: { at: (p: Point) => Point; along: Point };
+};
 
 /** Prisms from `low` to `high` (mm off the face), joined in one mesh. `ease` rounds the front edges by that much. */
 export function solids(items: Solid[], low: number, high: number, ease = 0): BufferGeometry {
-  const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
-  for (const { shape, shade = 0 } of items) {
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [];
+  for (const { shape, color, slab } of items) {
     const rings = [clean(shape.outer, true), ...shape.holes.map(h => clean(h, false))].filter(r => r.length >= 3);
     if (!rings.length || signedArea(rings[0]) <= 0) continue;
     const vertex = (p: Point, z: number, nx: number, ny: number, nz: number) => {
-      position.push(p[0] / 1000, p[1] / 1000, z / 1000); normal.push(nx, ny, nz); uv.push(shade, 0.5);
+      position.push(p[0] / 1000, p[1] / 1000, z / 1000); normal.push(nx, ny, nz);
+      if (color) colors.push(...color);
+      if (slab) { uv.push(...slab.at(p)); tangent.push(...slab.along, 0, 1); }
       return position.length / 3 - 1;
     };
     const normals = rings.map(outward), cap = Math.min(ease, (high - low) / 2);
@@ -71,7 +79,11 @@ export function solids(items: Solid[], low: number, high: number, ease = 0): Buf
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
   g.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3));
-  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+  if (colors.length) g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
+  if (uv.length) {
+    g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+    g.setAttribute('tangent', new BufferAttribute(new Float32Array(tangent), 4));
+  }
   g.setIndex(new BufferAttribute(new Uint32Array(index), 1));
   return g;
 }

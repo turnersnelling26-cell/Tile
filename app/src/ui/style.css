@@ -15,7 +15,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .hint { color: var(--soft); font-size: 12px; margin: 4px 0 8px; } .problem { color: var(--bad); }
 .start { max-width: 560px; margin: 8vh auto; padding: 0 20px; }
 .start form { display: flex; gap: 8px; } .start form input { flex: 1; }
-.choices { display: flex; gap: 8px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .editor { height: 100vh; display: grid; grid-template: auto minmax(0, 1fr) / 264px minmax(0, 1fr) 280px; }
 .editor header { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--paper); border-bottom: 1px solid var(--line); }
 .editor header input { width: 260px; font-weight: 600; } .status { margin-left: auto; color: var(--soft); }
@@ -53,3 +53,5 @@ a.button { background: var(--accent); color: #fff; border-radius: 5px; padding: 
 small { display: block; font-size: 12px; } small:not(.caution) { color: var(--soft); } .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .materials li .actions { margin: 0 0 10px 37px; } .materials div.actions { margin-top: 12px; } .materials div.actions .remove { margin-top: 0; }
 .buying { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 24px; background: var(--paper); } .buying .row { max-width: 200px; }
 table { width: 100%; border-collapse: collapse; margin-bottom: 14px; } th, td { text-align: right; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); } th:first-child, td:first-child { text-align: left; padding-left: 0; } thead th { color: var(--soft); font-weight: 400; }
+.materials .face { display: block; margin: 6px 0 10px; max-width: 100%; box-shadow: 0 0 0 1px #0002; }
+.shower details { border-top: 1px solid var(--line); }

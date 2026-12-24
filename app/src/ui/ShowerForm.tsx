@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import type { Job, Surface } from '../core/job.ts';
+import { buildShower, newShower, type Niche, type Shower, type Side, type Wall } from '../core/shower.ts';
+import { formatLength, inches } from '../core/units.ts';
+import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+
+const WALLS = [['back', 'Back wall'], ['left', 'Left wall'], ['right', 'Right wall']] as const;
+const SIDES = [['back', 'Back wall'], ['front', 'Entrance'], ['left', 'Left wall'], ['right', 'Right wall']] as const;
+
+/** Measurements of a shower, turned into surfaces when the user is happy with them. */
+export function ShowerForm({ job, onBuild, onCancel }: { job: Job; onBuild: (surfaces: Surface[]) => void; onCancel: () => void }) {
+  const { units } = job, u = (inch: number, mm: number) => units === 'in' ? inches(inch) : mm;
+  const [s, setS] = useState<Shower>(() => newShower(units, job.rules.minFall));
+  const set = (patch: Partial<Shower>) => setS(resize({ ...s, ...patch }, s)), { drain, curb, bench } = s;
+  const built = buildShower(s, job.surfaces.map(x => x.id));
+  const drop = Math.max(0, ...built.surfaces.map(x => s.place.z - x.place.z));
+  const size = (label: string, value: number, onChange: (mm: number) => void, name = label) => <Row label={label}><LengthInput label={name} units={units} min={1} value={value} onChange={onChange} /></Row>;
+  const setNiche = (i: number, patch: Partial<Niche>) => set({ niches: s.niches.map((n, k) => k === i ? { ...n, ...patch } : n) });
+
+  return <div className="shower" role="form" aria-label="Shower">
+    <h2>Add a shower</h2>
+    <p className="hint">Measure to the backer board or pan the tile will be set on, from inside. Heights are from the edge of the floor at the entrance. It becomes ordinary surfaces, so out-of-square corners can be corrected afterwards.</p>
+    <Row label="Name"><TextInput label="Shower name" value={s.name} onChange={name => set({ name })} /></Row>
+    {size('Width', s.width, width => set({ width }), 'Shower width')}
+    {size('Depth', s.depth, depth => set({ depth }), 'Shower depth')}
+    {size('Tile up to', s.height, height => set({ height }), 'Shower height')}
+    {WALLS.map(([w, words]) => <label key={w} className="tick"><input type="checkbox" checked={s.walls[w]} onChange={e => set({ walls: { ...s.walls, [w]: e.target.checked } })} /> {words}</label>)}
+    <h3>Floor and drain</h3>
+    <Row label="Drain"><Choice label="Drain" value={drain.type} options={[['linear', 'Linear'], ['point', 'Square or round']]}
+      onChange={type => set({ drain: type === 'linear' ? { type, along: 'back', length: side(s, 'back'), width: u(2.5, 65) } : { type, fromLeft: s.width / 2, fromBack: s.depth / 2, size: u(4, 100) } })} /></Row>
+    {drain.type === 'linear' ? <>
+      <Row label="Along the"><Choice label="Drain along" value={drain.along} options={SIDES} onChange={along => set({ drain: { ...drain, along, length: side(s, along) } })} /></Row>
+      {size('Length', drain.length, length => set({ drain: { ...drain, length } }), 'Drain length')}
+      {size('Width', drain.width, width => set({ drain: { ...drain, width } }), 'Drain width')}
+    </> : <>
+      {size('Middle, from left', drain.fromLeft, fromLeft => set({ drain: { ...drain, fromLeft } }), 'Drain from left')}
+      {size('Middle, from back', drain.fromBack, fromBack => set({ drain: { ...drain, fromBack } }), 'Drain from back')}
+      {size('Size', drain.size, n => set({ drain: { ...drain, size: n } }), 'Drain size')}
+    </>}
+    <Row label="Falls"><NumberInput label="Fall" unit="%" min={0} max={20} value={s.fall} onChange={fall => set({ fall })} /></Row>
+    <p className="hint">2% is about 1/4 in per foot. Secondary sources quote it as the least allowed by section P2709 of the International Residential Code. That was not checked in the code itself, so confirm the figure that applies to you.</p>
+    <h3>Curb, bench and niches</h3>
+    <label className="tick"><input type="checkbox" checked={curb !== null} onChange={e => set({ curb: e.target.checked ? { height: u(4, 100), width: u(5, 125) } : null })} /> Curb at the entrance</label>
+    {curb && <>{size('Height', curb.height, height => set({ curb: { ...curb, height } }), 'Curb height')}{size('Thickness', curb.width, width => set({ curb: { ...curb, width } }), 'Curb thickness')}</>}
+    <Row label="Bench"><Choice label="Bench" value={bench?.along ?? 'none'} options={[['none', 'None'], ...WALLS]}
+      onChange={v => set({ bench: v === 'none' ? null : { depth: u(15, 380), height: u(18, 460), ...bench, along: v as Wall } })} /></Row>
+    {bench && <>{size('Depth', bench.depth, depth => set({ bench: { ...bench, depth } }), 'Bench depth')}{size('Seat height', bench.height, height => set({ bench: { ...bench, height } }))}</>}
+    {s.niches.map((n, i) => <details key={i} open><summary>Niche {i + 1}</summary>
+      <Row label="In the"><Choice label={`Niche ${i + 1} wall`} value={n.wall} options={WALLS} onChange={wall => setNiche(i, { wall })} /></Row>
+      {([['across', 'From left'], ['up', 'Up'], ['width', 'Width'], ['height', 'Height'], ['depth', 'Depth']] as const).map(([k, words]) =>
+        <div key={k}>{size(words, n[k], v => setNiche(i, { [k]: v }), `Niche ${i + 1} ${k}`)}</div>)}
+      <button className="remove" onClick={() => set({ niches: s.niches.filter((_, k) => k !== i) })}>Remove niche</button>
+    </details>)}
+    <button onClick={() => set({ niches: [...s.niches, { wall: 'back', across: u(24, 575), up: u(44, 1100), width: u(12, 350), height: u(12, 300), depth: u(3.5, 90) }] })}>Add niche</button>
+    <h3>Where it is in the room</h3>
+    <p className="hint">The back left corner, at the height of the floor at the entrance.</p>
+    {([['x', 'Along'], ['y', 'Back'], ['z', 'Up']] as const).map(([k, words]) => <Row key={k} label={words}><LengthInput label={`Shower ${k}`} units={units} value={s.place[k]} onChange={v => set({ place: { ...s.place, [k]: v } })} /></Row>)}
+    <Row label="Turned"><NumberInput label="Shower turned" unit="°" value={s.place.turnDeg} onChange={turnDeg => set({ place: { ...s.place, turnDeg } })} /></Row>
+    {built.problems.map(p => <p key={p} className="problem" role="alert">{p}</p>)}
+    {built.notes.map(n => <p key={n} className="caution">{n}</p>)}
+    {built.surfaces.length > 0 && <p>The floor falls {built.falls[0].toFixed(1)}%{built.falls[1] > built.falls[0] + 0.05 ? ` to ${built.falls[1].toFixed(1)}%` : ''} towards the drain{drop > 0.5 ? `, which is ${formatLength(drop, units)} below its edge at the entrance` : ''}.</p>}
+    <button className="main" disabled={built.problems.length > 0} onClick={() => onBuild(built.surfaces)}>Add {built.surfaces.length} surfaces</button> <button onClick={onCancel}>Cancel</button>
+  </div>;
+}
+
+/** Length of the side of the floor a linear drain runs along. */
+const side = ({ width, depth, bench }: Shower, along: Side): number => along === 'back' || along === 'front'
+  ? width - (bench && bench.along !== 'back' ? bench.depth : 0) : depth - (bench?.along === 'back' ? bench.depth : 0);
+/** Keeps a drain that ran from wall to wall doing so when the shower changes size. */
+const resize = (next: Shower, was: Shower): Shower => next.drain.type === 'linear' && next.drain === was.drain && was.drain.length === side(was, next.drain.along)
+  ? { ...next, drain: { ...next.drain, length: side(next, next.drain.along) } } : next;

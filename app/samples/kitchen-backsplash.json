@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "sample-kitchen-backsplash",
   "name": "Sample: kitchen backsplash",
   "client": "",
@@ -9,7 +9,8 @@
   "currency": "$",
   "rules": {
     "minPiece": 25.4,
-    "wastePercent": 10
+    "wastePercent": 10,
+    "minFall": 2
   },
   "surfaces": [
     {
@@ -272,6 +273,16 @@
       "color": "#f1f0ea",
       "finish": "gloss",
       "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -302,6 +313,16 @@
       "color": "#8fa58c",
       "finish": "gloss",
       "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -332,6 +353,16 @@
       "color": "#4a4c4f",
       "finish": "matte",
       "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -359,6 +390,16 @@
       "color": "#cdbfa6",
       "finish": "matte",
       "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -386,6 +427,16 @@
       "color": "#ecebe6",
       "finish": "matte",
       "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -413,6 +464,16 @@
       "color": "#e4e4e0",
       "finish": "satin",
       "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -440,6 +501,16 @@
       "color": "#e6e4dd",
       "finish": "matte",
       "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -470,6 +541,16 @@
       "color": "#a7a39b",
       "finish": "matte",
       "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
@@ -500,6 +581,16 @@
       "color": "#3f4042",
       "finish": "matte",
       "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",

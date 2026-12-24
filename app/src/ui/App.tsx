@@ -3,6 +3,7 @@ import { newId, readJob } from '../core/job.ts';
 import { newJob } from '../core/starter.ts';
 import type { Units } from '../core/units.ts';
 import backsplash from '../../samples/kitchen-backsplash.json?raw';
+import shower from '../../samples/walk-in-shower.json?raw';
 import { Editor } from './Editor.tsx';
 import { openJob, type Opened } from './files.ts';
 
@@ -29,6 +30,7 @@ function Start({ onOpen }: { onOpen: (o: Opened) => void }) {
     <p className="choices">
       <button onClick={open}>Open a job file</button>
       <button onClick={() => onOpen({ job: readJob(backsplash), file: null, saved: false })}>Open the kitchen backsplash sample</button>
+      <button onClick={() => onOpen({ job: readJob(shower), file: null, saved: false })}>Open the walk-in shower sample</button>
     </p>
   </main>;
 }

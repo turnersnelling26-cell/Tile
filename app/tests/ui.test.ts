@@ -40,7 +40,7 @@ test('a job entered by hand saves, and reopens identically', async () => {
 
 test('the sample shows its tile, and dragging a corner is one undo step', async () => {
   const page = await app();
-  await page.getByRole('button', { name: /sample/ }).click();
+  await page.getByRole('button', { name: /backsplash sample/ }).click();
   await page.locator('path.tiles').first().waitFor({ state: 'attached' });
   assert.equal(await page.locator('path.tiles').count(), 2);
   assert.equal(await page.locator('path.opening').count(), 2);
@@ -70,7 +70,7 @@ test('the sample shows its tile, and dragging a corner is one undo step', async 
 
 test('narrow cuts are shown, and a suggested start is applied', async () => {
   const page = await app();
-  await page.getByRole('button', { name: /sample/ }).click();
+  await page.getByRole('button', { name: /backsplash sample/ }).click();
   await page.getByRole('button', { name: 'Window wall' }).click();
   await page.getByRole('button', { name: 'Suggest a start' }).click();
   await shot(page, 'suggest');
@@ -103,7 +103,7 @@ test('an outline can be drawn, and a typing mistake is not accepted', async () =
 
 test('a file changed by something else is not overwritten, and a damaged one is refused', async () => {
   const page = await app();
-  await page.getByRole('button', { name: /sample/ }).click();
+  await page.getByRole('button', { name: /backsplash sample/ }).click();
   await save(page);
   await page.evaluate(() => (window as any).store('job.json', 'changed elsewhere'));
   await type(page, 'Surface name', 'Hood wall');
@@ -149,7 +149,7 @@ test('the herringbone panel of the sample can be entered from scratch', async ()
 
 test('an area can be drawn on the surface, and one that crosses itself is reported', async () => {
   const page = await app();
-  await page.getByRole('button', { name: /sample/ }).click();
+  await page.getByRole('button', { name: /backsplash sample/ }).click();
   const before = await page.locator('path.outline').getAttribute('d');
   await page.getByRole('button', { name: 'Draw the area' }).click();
   const box = (await page.locator('svg.drawing').boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;

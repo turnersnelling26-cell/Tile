@@ -1,13 +1,14 @@
 // Builds the one 3D scene that both the live view and the still pictures use, from the same pieces as the drawing.
 // Nothing here needs a browser, so tests can measure it.
-import { BufferGeometry, Color, DataTexture, Matrix4, Mesh, MeshPhysicalMaterial, NearestFilter, RGBAFormat, Scene, SRGBColorSpace } from 'three';
-import type { Job, Material, Opening, Surface } from '../core/job.ts';
+import { BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace } from 'three';
+import type { Job, Layer, Material, Opening, Surface } from '../core/job.ts';
 import { area, bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly, type Ring } from '../core/geometry.ts';
-import { layoutSurface, type SurfaceLayout } from '../core/layout.ts';
+import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene } from './camera.ts';
 import { daylight, fixtures, windowGlow } from './light.ts';
-import { solids } from './solid.ts';
+import { COARSE, hash, randoms, slabOf, type Skin, type Slab } from './slab.ts';
+import { solids, type Solid } from './solid.ts';
 
 /** How shiny each finish is: 0 is a mirror, 1 is chalk. For pictures, not a measured value. */
 const ROUGHNESS: Record<Material['finish'], number> = { gloss: 0.06, satin: 0.35, matte: 0.75, textured: 0.95 };
@@ -18,24 +19,31 @@ const SHADES = 16;
 const BEHIND: Record<Surface['type'], number> = { wall: 120, floor: 20, countertop: 30, panel: 12, other: 12 };
 const NICHE = 90;
 
-/** Same tile, same shade, every time. */
-function shadeOf(key: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
-  h = Math.imul(h ^ h >>> 15, 2246822507);
-  return ((h ^ h >>> 13) >>> 0) % SHADES;
+/** Each tile's own shade, and its own place on the slab: it is turned with the tile, then moved and turned a little more. */
+function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab): Solid[] {
+  const base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
+  return pieces.map(({ tile, whole, shape }) => {
+    const seed = hash(`${layer.id}:${tile}`), light = 1 + m.variation / 100 * (seed % SHADES / (SHADES - 1) * 2 - 1);
+    const color = base.map(v => Math.min(slab.color ? most : 1, v * light)) as Solid['color'];
+    if (!slab.color && !slab.relief) return { shape, color };
+    // The long side is the tile's own direction, so an upright herringbone tile is the flat one stood on end.
+    const sides = whole.map((p, i) => { const q = whole[(i + 1) % whole.length]; return [q[0] - p[0], q[1] - p[1]] as Point; });
+    const long = sides.reduce((a, s) => Math.hypot(...s) > Math.hypot(...a) + 0.01 ? s : a), random = randoms(seed);
+    const turn = Math.atan2(long[1], long[0]) + (random() - 0.5) * 1.2 + (random() < 0.5 ? Math.PI : 0), cos = Math.cos(turn), sin = Math.sin(turn);
+    const [x0, y0] = whole[0], u = random() * 8, v = random() * 8;
+    return { shape, color, slab: { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
+  });
 }
 
-/** A strip of lighter and darker versions of the tile's color. Each tile points at one of them. */
-function palette(m: Material): DataTexture {
-  const data = new Uint8Array(SHADES * 4), c = new Color();
-  for (let i = 0; i < SHADES; i++) {
-    c.set(m.color).multiplyScalar(1 + m.variation / 100 * (i / (SHADES - 1) * 2 - 1)).convertLinearToSRGB();
-    data.set([c.r, c.g, c.b, 1].map(v => Math.round(Math.min(1, v) * 255)), i * 4);
-  }
-  const t = new DataTexture(data, SHADES, 1, RGBAFormat);
-  t.colorSpace = SRGBColorSpace;
-  t.minFilter = t.magFilter = NearestFilter;
+function skinTexture({ px, world, data }: Skin, isColor: boolean): DataTexture {
+  const t = new DataTexture(data, px, px, RGBAFormat);
+  if (isColor) t.colorSpace = SRGBColorSpace;
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.repeat.setScalar(1000 / world);
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
   t.needsUpdate = true;
   return t;
 }
@@ -81,6 +89,15 @@ function plainWall(job: Job, s: Surface): Poly[] {
   return wall.length < 3 ? [] : subtract([poly(wall)], union([s.outline, ...inPlane].map(poly)));
 }
 
+/** True when the job has the real inside of a niche: a surface that lies behind the opening. */
+const hasInside = (job: Job, s: Surface, o: Opening): boolean => {
+  const from = toRoom(s, [0, 0]), axes = [toRoom(s, [1, 0]), toRoom(s, [0, 1]), toRoom(s, [0, 0], 1)], b = bounds([o.outline]);
+  return job.surfaces.some(x => x !== s && x.outline.every(p => {
+    const [u, v, out] = axes.map(a => toRoom(x, p).reduce((t, c, i) => t + (c - from[i]) * (a[i] - from[i]), 0));
+    return u > b.x0 - 1 && u < b.x1 + 1 && v > b.y0 - 1 && v < b.y1 + 1 && out < 1;
+  }));
+};
+
 /** Stand-ins for what fills an opening. Doors stay open; windows get a bright pane. */
 function filling(o: Opening, face: number): { low: number; high: number; color: string; roughness: number } | null {
   switch (o.type) {
@@ -95,8 +112,8 @@ function filling(o: Opening, face: number): { low: number; high: number; color: 
 
 export type Built = { scene: Scene; layouts: Map<string, SurfaceLayout>; /** Surfaces that could not be laid out; the drawing says why. */ failed: string[]; dispose: () => void };
 
-/** Every mesh is named `surface/layer/part` or `surface/part`. */
-export function buildScene(job: Job, surroundings = true): Built {
+/** Every mesh is named `surface/layer/part` or `surface/part`. `slabPixels` sets how sharp veins and relief are. */
+export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): Built {
   const scene = new Scene(), layouts = new Map<string, SurfaceLayout>(), failed: string[] = [], textures: DataTexture[] = [];
   const put = (name: string, geometry: BufferGeometry, material: MeshPhysicalMaterial, matrix?: Matrix4) => {
     if (!geometry.index?.count) { geometry.dispose(); material.dispose(); return; }
@@ -120,10 +137,11 @@ export function buildScene(job: Job, surroundings = true): Built {
     const grouted: Poly[] = [];
     for (const { layer, material: m, pieces, grouted: filled } of layout?.layers ?? []) {
       face = Math.max(face, m.thickness);
-      const map = palette(m), grout = job.materials.find(x => x.id === layer.grout)!;
-      textures.push(map);
-      const tiles = pieces.map(p => ({ shape: p.shape, shade: (shadeOf(`${layer.id}:${p.tile}`) + 0.5) / SHADES }));
-      put(`${s.id}/${layer.id}/tile`, solids(tiles, 0, m.thickness, Math.min(EASE, m.thickness / 4)), new MeshPhysicalMaterial({ map, roughness: ROUGHNESS[m.finish] }), at);
+      const slab = slabOf(m, slabPixels), grout = job.materials.find(x => x.id === layer.grout)!;
+      const look = new MeshPhysicalMaterial({ vertexColors: true, roughness: ROUGHNESS[m.finish] });
+      if (slab.color) textures.push(look.map = skinTexture(slab.color, true));
+      if (slab.relief) { textures.push(look.normalMap = skinTexture(slab.relief, false)); look.normalScale.setScalar(slab.relief.steepest); }
+      put(`${s.id}/${layer.id}/tile`, solids(tileSolids(layer, m, pieces, slab), 0, m.thickness, Math.min(EASE, m.thickness / 4)), look, at);
       const level = Math.max(0.1, m.thickness - layer.groutRecess);
       put(`${s.id}/${layer.id}/grout`, solids(flat(filled), 0, level), plain(grout.color, 0.95), at);
       // The gap at the edges takes sealant, drawn in the grout's color.
@@ -135,7 +153,7 @@ export function buildScene(job: Job, surroundings = true): Built {
       grouted.push(...filled);
     }
     for (const o of s.openings) {
-      const f = filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      const f = o.type === 'niche' && hasInside(job, s, o) ? null : filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
       if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
       if (o.type === 'window') put(name, solids(hole, -BEHIND[s.type] + 10, -BEHIND[s.type] + 15), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: windowGlow(job.lighting) }), at);
     }

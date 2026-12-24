@@ -1,0 +1,84 @@
+// Veins, clouds and relief, measured without a browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { BufferGeometry, Mesh, MeshPhysicalMaterial } from 'three';
+import type { Material } from '../src/core/job.ts';
+import { layoutSurface } from '../src/core/layout.ts';
+import { LOOKS, newField, newJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
+import { buildScene } from '../src/view/scene.ts';
+import { COARSE, slabOf, type Skin } from '../src/view/slab.ts';
+
+const tile = (more: Partial<Material>): Material => ({ ...newMaterial('tile'), id: 'stone', size: [200, 100], variation: 6, ...more });
+const marble = tile({ ...LOOKS.marble.look }), slate = tile({ finish: 'textured', ...LOOKS.slate.look }), glaze = tile({ finish: 'gloss', ...LOOKS.handmade.look });
+const at = (s: Skin, k: number, j: number, c = 0) => s.data[4 * ((j + s.px) % s.px * s.px + (k + s.px) % s.px) + c];
+
+test('a slab joins up with itself at its edges', () => {
+  for (const [name, s] of [['marble', slabOf(marble, 512).color!], ['slate', slabOf(slate, 512).relief!], ['glaze', slabOf(glaze, 512).relief!]] as const) {
+    for (const step of [[1, 0], [0, 1]]) {
+      const jump = (line: number) => { let t = 0; for (let i = 0; i < s.px; i++) t += Math.abs(step[0] ? at(s, line, i) - at(s, line - 1, i) : at(s, i, line) - at(s, i, line - 1)); return t / s.px; };
+      const inside = Array.from({ length: 60 }, (_, i) => jump(8 * i + 5));
+      assert.ok(jump(0) <= Math.max(...inside) * 1.1, `${name}: a jump of ${jump(0).toFixed(2)} at the edge, at most ${Math.max(...inside).toFixed(2)} inside`);
+    }
+  }
+});
+
+test('a finer slab for pictures is the same stone', () => {
+  const spread = (a: Skin, b: Skin, c = 0) => { let t = 0; for (let j = 0; j < 256; j++) for (let k = 0; k < 256; k++) t += Math.abs((at(a, 2 * k, 2 * j, c) + at(a, 2 * k + 1, 2 * j, c) + at(a, 2 * k, 2 * j + 1, c) + at(a, 2 * k + 1, 2 * j + 1, c)) / 4 - at(b, k, j, c)); return t / 65536; };
+  const a = slabOf(marble, 512).color!, b = slabOf(marble, 256).color!, other = slabOf({ ...marble, id: 'another' }, 256).color!;
+  assert.equal(a.world, b.world);
+  assert.ok(spread(a, b) < 0.25 * spread(a, other), `${spread(a, b).toFixed(2)} against ${spread(a, other).toFixed(2)} for another stone`);
+});
+
+test('relief is as high as entered, worked back from its slopes', () => {
+  for (const m of [slate, glaze]) {
+    const { px, world, data, steepest } = slabOf(m, COARSE).relief!, step = world / px, h = new Float64Array(px * px);
+    const lean = (i: number, c: number) => (127.5 - data[4 * i + c]) / 127.5 * steepest * step;
+    for (let j = 1; j < px; j++) h[j * px] = h[(j - 1) * px] + (lean((j - 1) * px, 1) + lean(j * px, 1)) / 2;
+    for (let j = 0; j < px; j++) for (let k = 1; k < px; k++) h[j * px + k] = h[j * px + k - 1] + (lean(j * px + k - 1, 0) + lean(j * px + k, 0)) / 2;
+    let low = Infinity, high = -Infinity;
+    for (const v of h) { low = Math.min(low, v); high = Math.max(high, v); }
+    assert.ok(Math.abs((high - low) / m.relief.height - 1) < 0.15, `${m.finish}: ${(high - low).toFixed(2)} mm, entered ${m.relief.height}`);
+  }
+  assert.equal(slabOf(tile({ finish: 'textured' }), 256).relief, null);
+});
+
+test('more veining brings the stone nearer to the vein color, and never past it', () => {
+  const look = (amount: number) => slabOf(tile({ color: '#ffffff', veins: { amount, clouds: 0, spacing: 60, color: '#404040' } }), 512).color;
+  const mean = (s: Skin) => { let t = 0, low = 255; for (let i = 0; i < s.data.length; i += 4) { t += s.data[i]; low = Math.min(low, s.data[i]); } return [t / s.px / s.px, low]; };
+  assert.equal(look(0), null);
+  const [some, darkSome] = mean(look(40)!), [full, darkFull] = mean(look(100)!);
+  assert.ok(255 > some && some > full && full > 200, `mean ${some}, then ${full}`); // veins are thin
+  assert.ok(darkSome > darkFull && darkFull >= 0x40 && darkFull < 0x60, `darkest ${darkSome}, then ${darkFull}`);
+});
+
+test('each tile is its own part of the slab, at true size, and a split tile stays one piece of stone', () => {
+  const job = newJob('t', 'T', 'mm'), s = newSurface('s', 'S', 'wall', 1000, 600);
+  s.openings = [newOpening('o', 'O', 'outlet', 200, 0, 20, 600)];
+  job.surfaces = [s]; job.materials.push(marble, tile({ id: 'flat' }));
+  job.layers = [{ ...newField('l', 'L', 's', 'stone'), pattern: { type: 'herringbone' } }];
+  const mesh = buildScene(job).scene.getObjectByName('s/l/tile') as Mesh<BufferGeometry, MeshPhysicalMaterial>, g = mesh.geometry;
+  const p = g.getAttribute('position'), uv = g.getAttribute('uv'), tangent = g.getAttribute('tangent'), world = slabOf(marble, COARSE).color!.world;
+  assert.ok(Math.abs(mesh.material.map!.repeat.x * world - 1000) < 1e-9);
+  // Where each piece's back corners fall on the slab, by tile.
+  const corner = new Map<string, number>();
+  for (let i = 0; i < p.count; i++) if (p.getZ(i) === 0) corner.set(`${(p.getX(i) * 1000).toFixed(1)},${(p.getY(i) * 1000).toFixed(1)}`, i);
+  const tiles = new Map<string, number[]>();
+  for (const q of layoutSurface(job, 's').layers[0].pieces) for (const c of q.shape.outer) {
+    const i = corner.get(`${c[0].toFixed(1)},${c[1].toFixed(1)}`);
+    if (i !== undefined) tiles.set(q.tile, [...tiles.get(q.tile) ?? [], i]);
+  }
+  const places = new Set<string>();
+  for (const [name, list] of tiles) for (const i of list) {
+    const j = list[0], apart = Math.hypot(p.getX(i) - p.getX(j), p.getY(i) - p.getY(j)), onSlab = Math.hypot(uv.getX(i) - uv.getX(j), uv.getY(i) - uv.getY(j));
+    assert.ok(Math.abs(apart - onSlab) < 2e-6, `tile ${name}: ${apart} m apart, ${onSlab} m on the slab`);
+    // The slab runs along the tangent: that is what relief is lit by.
+    const along = (p.getX(i) - p.getX(j)) * tangent.getX(i) + (p.getY(i) - p.getY(j)) * tangent.getY(i);
+    assert.ok(Math.abs(along - (uv.getX(i) - uv.getX(j))) < 2e-6);
+    if (i === j) places.add(`${uv.getX(i).toFixed(3)},${uv.getY(i).toFixed(3)}`);
+  }
+  assert.ok(tiles.size > 30 && places.size === tiles.size, `${places.size} places for ${tiles.size} tiles`);
+
+  job.layers = [newField('l', 'L', 's', 'flat')];
+  const flat = buildScene(job).scene.getObjectByName('s/l/tile') as Mesh<BufferGeometry, MeshPhysicalMaterial>;
+  assert.deepEqual([flat.material.map, flat.material.normalMap, flat.geometry.getAttribute('uv')], [null, null, undefined]);
+});

@@ -1,17 +1,17 @@
 // Things a new job starts with. Generic sizes only: no manufacturer's data. All are marked unverified so the app keeps
 // asking for the real product's measurements.
-import { BARE, GROUT_RECESS, newLighting, newPack, SCHEMA_VERSION, type Job, type Layer, type Material, type Opening, type Surface } from './job.ts';
+import { BARE, GROUT_RECESS, MIN_FALL, newLighting, newPack, plainLook, SCHEMA_VERSION, type Job, type Layer, type Material, type Opening, type Surface } from './job.ts';
 import { rect } from './geometry.ts';
 import { inches, type Units } from './units.ts';
 
 export const PLACEHOLDER = 'Placeholder. Measure the real product and check its data sheet.';
 const tile = (id: string, name: string, w: number, h: number, color: string, finish: Material['finish'], more: Partial<Material> = {}): Material => ({
-  id, name, maker: '', type: 'tile', shape: 'rectangle', size: [inches(w), inches(h)], thickness: inches(5 / 16), color, finish, variation: 3,
+  id, name, maker: '', type: 'tile', shape: 'rectangle', size: [inches(w), inches(h)], thickness: inches(5 / 16), color, finish, variation: 3, ...plainLook(),
   wetAreas: 'unknown', floors: 'unknown', exterior: 'unknown', verified: false, source: PLACEHOLDER,
   pack: newPack(), price: null, ...more,
 });
 const grout = (id: string, name: string, color: string): Material => ({
-  id, name, maker: '', type: 'grout', shape: 'none', size: [0, 0], thickness: 0, color, finish: 'matte', variation: 0,
+  id, name, maker: '', type: 'grout', shape: 'none', size: [0, 0], thickness: 0, color, finish: 'matte', variation: 0, ...plainLook(),
   wetAreas: 'unknown', floors: 'unknown', exterior: 'unknown', verified: false, source: PLACEHOLDER,
   pack: newPack('bag'), price: null,
 });
@@ -22,6 +22,14 @@ export const newMaterial = (type: 'tile' | 'grout'): Material => {
 };
 export const freshId = (type: string) => `${type}-${crypto.randomUUID().slice(0, 13)}`;
 
+/** Starting points for the look of a material, to adjust by eye. Not taken from any product. */
+export const LOOKS = {
+  marble: { name: 'Veined marble', look: { veins: { amount: 75, clouds: 25, spacing: 90, color: '#7d8289' }, relief: { height: 0, spacing: 40 } } },
+  limestone: { name: 'Cloudy stone', look: { veins: { amount: 0, clouds: 45, spacing: 40, color: '#a08c6c' }, relief: { height: 0, spacing: 40 } } },
+  slate: { name: 'Split stone', look: { veins: { amount: 15, clouds: 50, spacing: 80, color: '#2f3437' }, relief: { height: 2, spacing: 60 } } },
+  handmade: { name: 'Hand-made glaze', look: { veins: { amount: 0, clouds: 30, spacing: 30, color: '#6f7a70' }, relief: { height: 1, spacing: 60 } } },
+} satisfies Record<string, { name: string; look: Pick<Material, 'veins' | 'relief'> }>;
+
 // Sizes are written long side first, so a new layout lies flat.
 export const starterMaterials = (): Material[] => [
   tile('white-gloss-3x6', 'White gloss 3 x 6', 6, 3, '#f1f0ea', 'gloss'),
@@ -29,7 +37,7 @@ export const starterMaterials = (): Material[] => [
   tile('charcoal-matte-12x24', 'Charcoal matte 12 x 24', 24, 12, '#4a4c4f', 'matte'),
   tile('sand-matte-12x12', 'Sand matte 12 x 12', 12, 12, '#cdbfa6', 'matte'),
   tile('white-hex-2', 'White matte 2 in hexagon', 2, 2, '#ecebe6', 'matte', { shape: 'hexagon', thickness: inches(1 / 4) }),
-  tile('marble-1x2', 'White marble 1 x 2', 2, 1, '#e4e4e0', 'satin', { type: 'stone', thickness: inches(3 / 8), variation: 8 }),
+  tile('marble-1x2', 'White marble 1 x 2', 2, 1, '#e4e4e0', 'satin', { type: 'stone', thickness: inches(3 / 8), variation: 8, ...LOOKS.marble.look }),
   grout('grout-white', 'White grout', '#e6e4dd'),
   grout('grout-grey', 'Warm grey grout', '#a7a39b'),
   grout('grout-charcoal', 'Charcoal grout', '#3f4042'),
@@ -38,7 +46,7 @@ export const starterMaterials = (): Material[] => [
 export const newJob = (id: string, name: string, units: Units): Job => ({
   kind: 'tile-job', schemaVersion: SCHEMA_VERSION, id, name, client: '', notes: '', units, currency: '$',
   // Starting values for the user to change, not from any standard.
-  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10 },
+  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL },
   surfaces: [], materials: starterMaterials(), layers: [], views: [], lighting: newLighting(),
 });
 
