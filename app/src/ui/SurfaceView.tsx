@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as Press } from 'react';
-import type { InlayLayer, Job, Surface } from '../core/job.ts';
+import { isDrawing, type InlayLayer, type Job, type MosaicLayer, type Surface } from '../core/job.ts';
 import { bounds, intersect, poly, signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
@@ -7,7 +7,7 @@ import { movementArea } from '../core/surface.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 
 type View = { x: number; y: number; scale: number }; // the surface point at the middle of the drawing, and pixels per mm
-type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'corner'; index: number } | { kind: 'opening'; id: string; from: Point } | { kind: 'inlay'; layer: InlayLayer; from: Point; to: Point };
+type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'corner'; index: number } | { kind: 'opening'; id: string; from: Point } | { kind: 'inlay'; layer: InlayLayer | MosaicLayer; from: Point; to: Point };
 
 const path = (rings: Ring[]) => rings.map(r => 'M' + r.map(p => `${+p[0].toFixed(3)} ${+(-p[1]).toFixed(3)}`).join('L') + 'Z').join('');
 export const shapes = (polys: Poly[]) => path(polys.flatMap(p => [p.outer, ...p.holes]));
@@ -112,7 +112,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
       <path className="substrate" d={path([outline])} />
       {layout && layout.layers.map(l => {
         const grout = job.materials.find(m => m.id === l.layer.grout)!;
-        const inlay = l.layer.type === 'inlay' ? l.layer : null;
+        const inlay = isDrawing(l.layer) ? l.layer : null;
         return <g key={l.layer.id} data-layer={l.layer.id} className={inlay ? 'inlay' : undefined}
           onPointerDown={inlay && !pen ? e => start(e, { kind: 'inlay', layer: inlay, from: at(e), to: inlay.center }) : undefined}>
           {/* Grout first, then all tiles of a material as one path: thousands of separate shapes would be slow. */}

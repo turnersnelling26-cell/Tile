@@ -24,6 +24,9 @@ aside:last-child { border: 0; border-left: 1px solid var(--line); }
 aside > ul button { width: 100%; text-align: left; margin-bottom: 4px; }
 aside > button { margin: 2px 4px 2px 0; }
 .row { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 5px; } .row span { color: var(--soft); }
+.tools { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; } .tools .remove { margin: 0; } .stone { display: grid; grid-template-columns: 18px minmax(0, 1fr) 28px; gap: 6px; align-items: center; margin-bottom: 4px; } .stone i { height: 18px; border: 1px solid var(--line); border-radius: 3px; } .stone button { padding: 4px 0; }
+.redraw > svg { flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; } .redraw .pen { cursor: crosshair; } .redraw .part { cursor: move; } .redraw .end { margin-left: auto; display: flex; gap: 6px; }
+.shade { fill: var(--back); opacity: .8; pointer-events: none; } .chosen { fill: #2f7dff33; stroke: #1766e0; pointer-events: none; }
 .corners { counter-reset: c; } .corners li { counter-increment: c; display: grid; grid-template-columns: 16px 1fr 1fr 28px; gap: 5px; align-items: center; margin-bottom: 4px; } .corners li::before { content: counter(c); color: var(--soft); } .corners button { padding: 4px 0; }
 details > button { margin-right: 4px; } details { border-top: 1px solid var(--line); padding: 7px 0; } summary { cursor: pointer; margin-bottom: 6px; }
 .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .empty { margin: auto; color: var(--soft); }

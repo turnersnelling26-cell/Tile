@@ -5,6 +5,7 @@ import { plural } from '../core/words.ts';
 import { escape, fixed, label, outlines, path, UNPROVEN, words, type Line, type Text } from './cutfile.ts';
 import type { TileCut } from './cutlist.ts';
 import type { LayerMap } from './nest.ts';
+import { FACES, keyWords, patternDrawing, type Pattern } from './sections.ts';
 
 /** Upright width and height (mm). */
 export const PAPERS = { letter: { name: 'Letter', size: [215.9, 279.4] }, a4: { name: 'A4', size: [210, 297] } } as const;
@@ -110,12 +111,18 @@ export function printMap(job: Job, { layer, surface, pieces, letter }: LayerMap,
   return plan(`${job.name}: ${surface}, ${layer.name}`, [`Seen from the front. Every number starts with ${letter}-, as on the cut files.`], paper, () => [map]);
 }
 
+export function printPattern(job: Job, p: Pattern, mirrored: boolean, paper: Paper): Print {
+  const { chips, lines, texts } = patternDrawing(p, mirrored), map: Drawing = { name: 'map', parts: chips.map(c => c.shape), lines: [...chips.flatMap(c => outlines('CUT', c.shape)), ...lines], texts };
+  return plan(`${job.name}: ${p.surface}, ${p.layer.name}, pattern ${p.letter}${mirrored ? ' mirrored' : ''}`, [mirrored ? FACES.back : FACES.front, 'The blue lines divide it into sections, with a large number in each. A chip belongs to the section its middle is in.', `What each chip is made of: ${keyWords(p).join(', ')}.`], paper, () => [map]);
+}
+
 const STROKE = { SHEET: '#999', CUT: '#000', NOTE: '#25c' };
 function pageHtml(print: Print, d: Drawing, page: PaperPage, number: number): string {
   const [w, h] = windowOf(print.size), { window: v, cell, joins } = page;
   const near = (r: Ring) => { const b = bounds([r]); return b.x0 <= v.x1 && b.x1 >= v.x0 && b.y0 <= v.y1 && b.y1 >= v.y0; };
   const lines = d.lines.filter(l => near(l.ring)).map(l => `<path stroke="${STROKE[l.layer]}" d="${path(l.ring, l.closed)}"/>`).join('');
-  const texts = d.texts.filter(t => near([t.at, [t.at[0] + (t.middle ? 0 : 60), t.at[1]]])).map(words).join('');
+  const seen = d.texts.filter(t => near([t.at, [t.at[0] + (t.middle ? 0 : 60), t.at[1]]])), large = (t: Text) => t.layer === 'NOTE' && t.middle; // the number of a section lies over its chips
+  const texts = seen.filter(t => !large(t)).map(words).join(''), over = seen.filter(large).map(words).join('');
   const cross = joins.map(({ at: [x, y], to }) => {
     const across = x === cell.x0 || x === cell.x1, dx = across ? x === cell.x1 ? -7 : 7 : 6, dy = across ? 0 : y === cell.y0 ? 4 : -4;
     return `<path class="join" data-to="${to}" d="${path([[x - 5, y], [x + 5, y]], false)}${path([[x, y - 5], [x, y + 5]], false)}"/><text class="to" x="${fixed(x + dx)}" y="${fixed(-y - dy)}" text-anchor="${dx < 0 ? 'end' : 'start'}" dominant-baseline="central">${to}</text>`;
@@ -123,7 +130,7 @@ function pageHtml(print: Print, d: Drawing, page: PaperPage, number: number): st
   const cuts = [...page.right ? [path([[cell.x1, v.y0], [cell.x1, v.y1]], false)] : [], ...page.below ? [path([[v.x0, cell.y0], [v.x1, cell.y0]], false)] : []].join('');
   const title = `${print.title}${d.name === 'map' ? '' : `. ${d.name}`}${page.name && `. Page ${page.name}`}`, small = Math.min(3.4, w / title.length / 0.56);
   return `<svg class="sheet" xmlns="http://www.w3.org/2000/svg" width="${fixed(w)}mm" height="${fixed(h + FOOT)}mm" viewBox="0 0 ${fixed(w)} ${fixed(h + FOOT)}">
-<svg data-page="${page.name}" width="${fixed(w)}" height="${fixed(h)}" viewBox="${fixed(v.x0)} ${fixed(-v.y1)} ${fixed(w)} ${fixed(h)}"><g fill="none" stroke-width="0.25">${lines}</g><g fill="#080">${texts}</g>
+<svg data-page="${page.name}" width="${fixed(w)}" height="${fixed(h)}" viewBox="${fixed(v.x0)} ${fixed(-v.y1)} ${fixed(w)} ${fixed(h)}"><g fill="none" stroke-width="0.25">${lines}</g><g fill="#080">${texts}</g>${over && `<g fill="#25c" fill-opacity="0.3" font-weight="bold">${over}</g>`}
 <g fill="none" stroke="#c0392b" stroke-width="0.2">${cuts && `<path stroke-dasharray="4 2" d="${cuts}"/>`}${cross}</g></svg>
 <path class="ruler" d="M0.2 ${fixed(h + 10)}h${RULER}" stroke="#000" stroke-width="0.25"/><path d="M0.2 ${fixed(h + 8)}v4M${RULER + 0.2} ${fixed(h + 8)}v4" stroke="#000" stroke-width="0.25"/>
 <text x="0" y="${fixed(h + 5)}" font-size="${fixed(small)}">${escape(title)}</text><text x="${RULER + 3}" y="${fixed(h + 11)}" font-size="2.8">This line is ${RULER} mm (3 15/16 in). Sheet ${number} of ${print.pages}. Unproven until cut and measured.</text></svg>`;

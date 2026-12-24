@@ -71,8 +71,14 @@ export const placeInlay = (layer: InlayLayer): Inlay => place(cut(layer.design, 
 /** One section of a border, with its middle at `center`. */
 export const placePanel = (design: InlayDesign, scale: number, stretch: number, shop: Shop, center: Point, deg: number): Inlay => place(cut(design, scale, shop, { stretch }), center, deg);
 
+/** The parts of a drawing by stone, for a mosaic: none much narrower than `width`, a joint apart, and none split. Its middle is at 0, 0. */
+export const drawnAreas = (design: InlayDesign, scale: number, joint: number, width: number): { code: string; shape: Poly }[] =>
+  cut(design, scale, { joint, minWidth: width, maxPiece: 1e6 }, null).pieces.map(p => ({ code: p.code, shape: { outer: p.rings[0], holes: p.rings.slice(1) } }));
+
+/** A drawing and where it lies: an inlay or a mosaic. */
+type Drawn = Pick<InlayLayer, 'design' | 'scale' | 'center' | 'rotationDeg' | 'joint'>;
 /** The outside of an inlay without running the engine. */
-export function inlayOutline({ design, scale, center: [x, y], rotationDeg }: InlayLayer): Ring {
+export function inlayOutline({ design, scale, center: [x, y], rotationDeg }: Drawn): Ring {
   const [w, h] = designSize(design).map(n => n * scale * MM_PER_IN);
   const n = Math.max(28, Math.ceil(Math.PI * w / MM_PER_IN / .08)); // the corners the engine gives a circle
   const ring: Ring = 'circle' in design.canvas ? Array.from({ length: n }, (_, i): Point => [w / 2 * Math.cos(2 * Math.PI * i / n), w / 2 * Math.sin(2 * Math.PI * i / n)]) : rect(-w / 2, -h / 2, w, h);
@@ -80,4 +86,4 @@ export function inlayOutline({ design, scale, center: [x, y], rotationDeg }: Inl
 }
 
 /** The area the pieces and the joints between them take up. The engine leaves half a joint at the rim. */
-export const inlayArea = (layer: InlayLayer): Poly[] => offset([poly(inlayOutline(layer))], -layer.joint / 2);
+export const inlayArea = (layer: Drawn): Poly[] => offset([poly(inlayOutline(layer))], -layer.joint / 2);

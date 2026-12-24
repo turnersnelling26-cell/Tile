@@ -16,7 +16,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 |---|---|---|
 | `surfaces` | Outline, openings (outlets, windows, niches, drains), position in the room, tilt, whether it gets wet or is outdoors; what the tile is set on, waterproofing, what goes along each edge, movement joints through the tile | Built |
 | `materials` | Tile, stone, glass, grout, mortar, sealant, waterproofing, and `strip` (trim or band, sold by length): real size, thickness, look, suitability, wet DCOF, what a pack holds, price, source, checked or not | Built |
-| `layers` | What is laid on each surface, bottom to top | Field tile, inlay and borders built; `mosaic` and `mural` are new layer types |
+| `layers` | What is laid on each surface, bottom to top | Field tile, inlay, borders and mosaic built. A mural is an inlay or a mosaic at its size |
 | `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor, space between pieces on a slab, most tile without a movement joint, least wet DCOF | Built |
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
@@ -30,7 +30,7 @@ saved back with something missing. To change the format, raise `SCHEMA_VERSION`,
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
-Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders.
+Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 
 ### Units and directions
 
@@ -54,12 +54,12 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 |---|---|---|
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/shower.ts`, `ui/ShowerForm.tsx` | Flat surfaces and the shower builder built |
 | 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts` | Built. Mosaic sheets are bought by the sheet but not shown as sheets |
-| 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts`, `core/mural.ts` | Field tile, inlay and borders built |
+| 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/redraw.ts`, `ui/DrawingEditor.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts` | Field tile, inlay, borders and mosaic built. Drawings can be made and changed in the app |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (by area), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
-| 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/paper.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
+| 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
 | 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
 | 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
 
@@ -114,6 +114,17 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - **Stone is counted by area**: finished, and as the smallest rectangle around each piece. The buying list also says how many tiles or slabs the arranged pieces take (see Cut files).
 - The list of designs is read from `inlay/designs` when the app is built, with the owner's ratings shown and never changed.
 
+### Changing a drawing
+
+- "Edit the drawing" on an inlay or mosaic, or "Start a new drawing", opens `ui/DrawingEditor.tsx` in place of the tabs. It has its own undo. The job
+  changes once, on "Use this drawing"; stones that stay the same keep the material chosen for them (`redrawn` in `core/starter.ts`).
+- `core/redraw.ts` holds what it does to parts, in the drawing's inches with y down; lengths are shown at the size laid. The shapes come from the engine
+  before its shop rules (`draw`), so thin parts look thin there and are widened only when laid.
+- Parts of the newest designs have about 60 points each. More than 24 cannot be dragged one by one, so the editor offers the same line with fewer.
+- A changed design gets another name (`-edited`), so the owner's rating stays with the design that was rated. "Save as a design file" writes the
+  part format; "Open a design file" reads it back. Nothing is written to `inlay/designs`.
+- Border drawings cannot be changed here yet.
+
 ## Borders
 
 - **A strip** is a border with `strip` set: one straight side, level or upright, from edge to edge or of its own length. `onRow` finds the place
@@ -132,6 +143,22 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   trimming leaves too narrow is flagged.
 - Tile rows start at the inner edge, so a cut row is at the wall side. Along a side they are centered on a tile or on a joint,
   whichever leaves the longer end pieces.
+
+## Mosaic
+
+- A mosaic layer holds the same kind of drawing as an inlay, with a chip size, a least joint and the narrowest chip allowed. `layMosaic` in
+  `core/mosaic.ts` fills each part of the drawing with rows of square chips that follow its outline, starting afresh at sharp corners.
+- The parts come from the inlay engine, asked for nothing narrower than 0.6 of a chip and no seams, so thin lines are widened until a row fits. Lines too thin for that
+  are lost; when a stone loses over a quarter of its area, the user is told (`lostStones`).
+- **Chips never overlap.** Small parts go first. Each new chip is clipped by straight lines, as with nippers, to stay a joint away from those already there. One that
+  would get narrower than allowed, or lose over 70%, is left out. Last, open places are filled with chips where one still fits, and the rest is grout.
+- The background can follow the drawing all the way, or for a number of rows (`rows`) and then run straight.
+- Where an opening or another layer takes part of the area, the rows run round it. An inlay is trimmed there instead.
+- Chips can stand over a curved line of the drawing by up to 4% of a chip, but never over the edge of the layer's area.
+- **Buying:** a material as small as a chip is counted by the piece, larger tile by how many whole chips one gives, with nothing off for the width of the cuts.
+- `make/sections.ts` divides the full-size pattern into numbered sections of about `section` wide. A chip belongs to the section its middle is in. The
+  mirrored pattern is for gluing chips face down on paper. The chips are not numbered; a letter in each says what it is made of.
+- The starting values (3/8 in chips, 1/16 in joints, 12 in sections) are our own. More than 60,000 chips are refused.
 
 ## Setting: mortar, waterproofing, edges and corners
 
@@ -226,7 +253,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   in millimetres, and its piece file comes back as pieces of that layer. Its output is compared byte for byte in its tests;
   the app does not change it.
 - **`inlay/engine`** is plain browser script sharing one scope, and stays that way. The app uses a generated copy (see Inlay above).
-- **`inlay/apps`** stay usable until the app covers what they do, then they are removed.
+- **`inlay/apps`** stay usable until the app covers what they do, then they are removed. Of `design-editor.html`, only "Copy training example" is not in the app.
 
 ## Honesty rules in the code
 

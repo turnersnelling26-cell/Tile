@@ -1,8 +1,8 @@
 // The cut list for field tile and rows of border tile: which tiles have to be cut, how, and how many of each.
-// Inlay is numbered in nest.ts instead, because every piece of it is cut.
+// Inlay is numbered in nest.ts instead, because every piece of it is cut. Mosaic chips are nipped by hand on their pattern (sections.ts).
 import { isNarrow } from '../core/checks.ts';
 import { bounds, ringArea, rotate, type Point, type Poly, type Ring } from '../core/geometry.ts';
-import { inlayOf, type Job, type Layer, type Material, type Surface } from '../core/job.ts';
+import { hasMap, type Job, type Layer, type Material, type Surface } from '../core/job.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
 
 /** straight: only cuts from side to side, square to the tile. angled: the same at an angle. notch: a corner or slot taken out.
@@ -71,7 +71,7 @@ function kindOf(shape: Poly, tile: Ring): CutKind {
 export function surfaceCuts(job: Job, surface: Surface, layout: SurfaceLayout): SurfaceCuts {
   const cuts: TileCut[] = [], whole = new Map<Layer, number>(), index = job.surfaces.indexOf(surface) + 1;
   for (const { layer, pieces } of layout.layers) {
-    if (inlayOf(layer)) continue;
+    if (hasMap(layer)) continue;
     whole.set(layer, pieces.filter(p => !p.cut).length);
     const own: (TileCut & { turned: Poly[]; area: number })[] = [];
     const rows = pieces.filter(p => p.cut).map(p => { const b = bounds([p.whole]); return { p, row: Math.round((b.y0 + b.y1) / 2 / (Math.min(...p.material.size) / 2)), x: b.x0 }; });

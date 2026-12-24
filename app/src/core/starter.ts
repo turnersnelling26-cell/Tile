@@ -1,6 +1,6 @@
 // Things a new job starts with. Generic sizes only: no manufacturer's data. All are marked unverified so the app keeps
 // asking for the real product's measurements.
-import { BARE, BED, CUT_RULES, GROUT_RECESS, isTile, MIN_FALL, newLighting, newRecords, newPack, plainLook, SCHEMA_VERSION, SETTING_RULES, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type Opening, type Surface } from './job.ts';
+import { BARE, BED, CUT_RULES, GROUT_RECESS, isTile, MIN_FALL, newLighting, newRecords, newPack, plainLook, SCHEMA_VERSION, SETTING_RULES, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type MosaicLayer, type Opening, type Surface } from './job.ts';
 import { borderStones, type BorderDesign } from './borderDesign.ts';
 import { designSize, stoneCodes, type InlayDesign } from './inlayDesign.ts';
 import { MAT } from './inlay-engine.js';
@@ -85,6 +85,19 @@ export function newInlay(id: string, name: string, surface: string, design: Inla
     type: 'inlay', id, name, surface, design, scale: Math.max(0.02, Math.floor(fits * 100) / 100), center, rotationDeg: 0, stones, grout, mortar: null, bed: BED,
     joint: INLAY_JOINT, ...SHOP, edgeJoint: inches(1 / 8), groutRecess: 0,
   } };
+}
+
+/** The same drawing as a mosaic: 3/8 in chips, 1/16 in apart, in sections of about 12 in. These are starting values of our own. */
+export function newMosaic(id: string, name: string, surface: string, design: InlayDesign, center: Point, room: Point, have: Material[], grout: string): { layer: MosaicLayer; materials: Material[] } {
+  const { layer: { design: d, scale, stones, edgeJoint }, materials } = newInlay(id, name, surface, design, center, room, have, grout);
+  return { materials, layer: { type: 'mosaic', id, name, surface, design: d, scale, center, rotationDeg: 0, stones, grout, mortar: null, bed: BED, joint: inches(1 / 16), chip: inches(3 / 8), minChip: inches(1 / 8), rows: 2, section: inches(12), edgeJoint, groutRecess: GROUT_RECESS } };
+}
+
+/** What changes when a layer gets another version of its drawing. Stones that are the same as before keep the material chosen for them. */
+export function redrawn(l: InlayLayer | MosaicLayer, design: InlayDesign, have: Material[]): { patch: Pick<InlayLayer, 'design' | 'stones'>; materials: Material[] } {
+  const kept = new Map(l.stones.filter(s => l.design.stones[s.code] === design.stones[s.code]).map(s => [s.code, s])), codes = stoneCodes(design);
+  const made = stonesFor(codes.filter(c => !kept.has(c)).map(c => [c, design.stones[c]]), have), fresh = new Map(made.stones.map(s => [s.code, s]));
+  return { patch: { design, stones: codes.map(c => kept.get(c) ?? fresh.get(c)!) }, materials: made.materials };
 }
 
 /** Finds the materials for the stones of a design, and makes the ones the job does not have. */

@@ -45,6 +45,29 @@ export const tidy = (a: Poly[], distance: number): Poly[] => {
   return a.map(p => ({ outer: clean(p.outer), holes: p.holes.map(clean) }));
 };
 
+/** Leaves out points of an open line that change it by less than `distance`. Its ends stay. */
+export function fewerPoints(line: Ring, distance: number): Ring {
+  const keep = new Set([0, line.length - 1]), walk = (i: number, j: number) => {
+    const p = line[i], q = line[j], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    let most = distance, at = -1;
+    for (let k = i + 1; k < j; k++) {
+      const r = line[k], off = len < 1e-9 ? Math.hypot(r[0] - p[0], r[1] - p[1]) : Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / len;
+      if (off > most) { most = off; at = k; }
+    }
+    if (at >= 0) { keep.add(at); walk(i, at); walk(at, j); }
+  };
+  walk(0, line.length - 1);
+  return [...keep].sort((a, b) => a - b).map(i => line[i]);
+}
+/** The same for a closed outline. */
+export function simplify(r: Ring, distance: number): Ring {
+  if (r.length < 5) return r;
+  const far = (from: number) => r.reduce((best, p, i) => Math.hypot(p[0] - r[from][0], p[1] - r[from][1]) > Math.hypot(r[best][0] - r[from][0], r[best][1] - r[from][1]) ? i : best, from);
+  const a = far(0), b = far(a), low = Math.min(a, b), ring = [...r.slice(low), ...r.slice(0, low), r[low]], mid = Math.abs(a - b); // two halves, between corners far apart
+  const out = [...fewerPoints(ring.slice(0, mid + 1), distance).slice(0, -1), ...fewerPoints(ring.slice(mid), distance).slice(0, -1)];
+  return out.length < 3 ? r : out;
+}
+
 /** Positive when the ring runs anticlockwise (y up). */
 export function signedArea(r: Ring): number {
   let s = 0;

@@ -1,7 +1,7 @@
 // Arranges the pieces of every inlay and drawn border on real tiles or slabs of their stone.
 import { area, offset, sides, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { hasSpur } from '../core/inlay.ts';
-import { inlayOf, type Job, type Layer, type Material } from '../core/job.ts';
+import { hasMap, inlayOf, type Job, type Layer, type Material } from '../core/job.ts';
 import { contains, layoutSurface, type Piece } from '../core/layout.ts';
 import { crossed } from '../core/surface.ts';
 
@@ -25,8 +25,8 @@ export type CutPlan = { stones: StonePlan[]; maps: LayerMap[]; /** Surfaces that
 /** A to Z, then AA. */
 const letters = (n: number): string => n < 26 ? String.fromCharCode(65 + n) : letters(Math.floor(n / 26) - 1) + letters(n % 26);
 
-/** The letter of an inlay or drawn border, by its place in the job, so one failing surface does not rename the others. */
-export const letterOf = (job: Job, layer: Layer): string => letters(job.layers.filter(l => inlayOf(l)).indexOf(layer));
+/** The letter of an inlay, mosaic or drawn border, by its place in the job, so one failing surface does not rename the others. */
+export const letterOf = (job: Job, layer: Layer): string => letters(job.layers.filter(hasMap).indexOf(layer));
 
 /** Short numbers for a layer's pieces: A-12 in an inlay; A-2.3.12 is side 2, repeat 3 of a border; A-C1.12 is its first corner. */
 function number(letter: string, pieces: Piece[], limit: number): Numbered[] {

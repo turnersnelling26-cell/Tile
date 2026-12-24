@@ -18,6 +18,7 @@ export function isNarrow(piece: Piece, width: number): boolean {
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
 export const narrowPieces = (job: Job, layout: SurfaceLayout): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
   const shop = inlayOf(layer);
+  if (layer.type === 'mosaic') return []; // no chip is nipped narrower than its own limit
   return pieces.filter(p => shop ? p.thin || p.weak : isNarrow(p, job.rules.minPiece));
 });
 

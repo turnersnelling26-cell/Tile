@@ -13,7 +13,9 @@ export { MAT };
 /** The engine for one joint width. CL is Clipper, SC its units per inch, and GI the joint between pieces in inches. */
 export function makeEngine(CL, SC, GI) {
 ${engine}
-return { compose };
+/** The shapes of some parts as they are drawn, before any shop rule, the lowest first. */
+const draw = parts => { ST = { minW: .02, thick: 0 }; return flatten(parts, I, []); };
+return { compose, draw };
 }
 `;
 }

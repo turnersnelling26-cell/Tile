@@ -25,7 +25,7 @@ const plain = {
   disc: obj({ t: oneOf('disc'), c: point, r: size, s: code }, { polar: flag, merge }),
   ring: obj({ t: oneOf('ring'), c: point, r0: size, r1: size, s: code }, { merge }),
 };
-type Plain = Infer<typeof plain[keyof typeof plain]>;
+export type Plain = Infer<typeof plain[keyof typeof plain]>;
 export type Part = Plain
   | { t: 'radial'; n: number; items?: Part[]; half?: Part[] }
   | { t: 'mirror'; axis: 'x' | 'y'; items: Part[] }

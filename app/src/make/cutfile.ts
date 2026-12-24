@@ -3,6 +3,7 @@ import { bounds, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
 import type { TileCut } from './cutlist.ts';
 import { labelPoint, type LayerMap, type StonePlan } from './nest.ts';
+import { FACES, keyWords, patternDrawing, type Pattern } from './sections.ts';
 
 /** Space between two sheets in one file (mm). */
 const BETWEEN = 60;
@@ -117,4 +118,15 @@ export function mapSvg(job: Job, { layer, surface, pieces, letter }: LayerMap): 
   const under = notes.map((text, i): Text => ({ layer: 'NOTE', at: [b.x0, b.y0 - 24 - i * 16], height: 9, text, middle: false }));
   const body = `<g stroke="#000" stroke-width="0.2" fill-rule="evenodd">${pieces.map(({ piece: { shape, material } }) => `<path fill="${material.color}" fill-opacity="0.35" d="${[shape.outer, ...shape.holes].map(r => path(r)).join('')}"/>`).join('')}</g>\n<g>${[...texts, ...under].map(words).join('')}</g>`;
   return svg(body, [...pieces.flatMap(p => p.piece.shape.outer), ...under.map(t => t.at)], reach(under));
+}
+
+/** The working pattern of a mosaic at full size. */
+export function patternSvg(job: Job, p: Pattern, mirrored: boolean): string {
+  const { chips, lines, texts } = patternDrawing(p, mirrored), b = bounds(chips.map(c => c.shape.outer));
+  const notes = [`${job.name}: ${p.surface}, ${p.layer.name}. Pattern ${p.letter}${mirrored ? ', mirrored' : ''}`, `Full size. ${mirrored ? FACES.back : FACES.front}`, 'A chip belongs to the section its middle is in. Letters say what it is made of:', ...keyWords(p), 'UNPROVEN until a test section has been made and measured.', `Check the scale: this line is ${RULER} mm long.`];
+  const under = notes.map((text, i): Text => ({ layer: 'NOTE', at: [b.x0, b.y0 - 24 - i * 16], height: 9, text, middle: false })), y = b.y0 - 24 - notes.length * 16, ruler: Ring = [[b.x0, y], [b.x0 + RULER, y]];
+  const body = `<g stroke="#000" stroke-width="0.15">${chips.map(({ shape, material }) => `<path fill="${material.color}" fill-opacity="0.5" d="${[shape.outer, ...shape.holes].map(r => path(r)).join('')}"/>`).join('')}</g>
+<g id="SECTIONS" fill="none" stroke="#25c" stroke-width="0.6">${[...lines.map(l => l.ring), ruler].map(r => `<path d="${path(r, false)}"/>`).join('')}</g>
+<g>${texts.filter(t => t.layer === 'LABEL').map(words).join('')}</g><g fill="#25c" fill-opacity="0.4" font-weight="bold">${texts.filter(t => t.layer === 'NOTE').map(words).join('')}</g><g>${under.map(words).join('')}</g>`;
+  return svg(body, [...chips.flatMap(c => c.shape.outer), ...under.map(t => t.at), ...ruler], reach(under));
 }

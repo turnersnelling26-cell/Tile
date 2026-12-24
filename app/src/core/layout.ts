@@ -1,12 +1,13 @@
 // Turns the layers of a job into real pieces on a surface.
-import type { BorderLayer, FieldLayer, InlayLayer, Job, Layer, Material } from './job.ts';
-import { cutFrom } from './job.ts';
+import type { BorderLayer, FieldLayer, InlayLayer, Job, Layer, Material, MosaicLayer } from './job.ts';
+import { cutFrom, isDrawing } from './job.ts';
 import { plainBlock } from './borderDesign.ts';
 import { borderScale, planBorder, type BorderPlan } from './border.ts';
 import { area, bounds, intersect, offset, poly, ringArea, rotate, smallestRect, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
 import { hasSpur, inlayArea, placeInlay, placePanel, type Inlay } from './inlay.ts';
 import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
+import { layMosaic, lostStones, narrowest } from './mosaic.ts';
 import { patternTiles } from './patterns.ts';
 import { lineOf, meetings, reachOf } from './sides.ts';
 import { findSurface, movementArea, tileable } from './surface.ts';
@@ -104,6 +105,26 @@ function trimInlay(job: Job, layer: InlayLayer, room: Poly[]): { pieces: Piece[]
   return { pieces: list, fixes, note: null };
 }
 
+/** The chips of a mosaic. Where the area is smaller than the drawing, the rows run round what is in the way. */
+function layChips(job: Job, layer: MosaicLayer, room: Poly[]): { pieces: Piece[]; note: string | null } {
+  if (!room.length) return { pieces: [], note: null };
+  const { center: [cx, cy], rotationDeg: deg, chip } = layer, stone = new Map(layer.stones.map(s => [s.code, job.materials.find(m => m.id === s.material)!]));
+  const trimmed = area(inlayArea(layer)) - area(room) > NOTHING * 100, home = (r: Ring): Ring => r.map(([x, y]) => rotate([x - cx, y - cy], -deg)), out = (r: Ring): Ring => r.map(p => { const [x, y] = rotate(p, deg); return [x + cx, y + cy]; });
+  const chips = layMosaic(layer, trimmed ? room.map(p => ({ outer: home(p.outer), holes: p.holes.map(home) })) : null);
+  const rings = room.flatMap(p => [p.outer, ...p.holes]), edges = rings.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]] as [Point, Point])), pieces: Piece[] = [];
+  chips.forEach(({ code, ring, whole, nipped }, i) => {
+    const shape = out(ring), add = (p: Poly, cut: boolean) => pieces.push({ tile: String(i + 1), material: stone.get(code)!, whole: out(whole), shape: p, area: area([p]), cut });
+    if (clearOfEdges(bounds([shape]), edges)) { if (contains(rings, shape[0])) add(poly(shape), nipped); return; }
+    // A chip may stand a little over a curve of the drawing, but never over the edge of its area.
+    for (const p of intersect([poly(shape)], room)) if (area([p]) > 0.2 * chip * chip && narrowest(p.outer) > layer.minChip * 0.8) add(p, nipped || ringArea(shape) - area([p]) > 0.02 * chip * chip);
+  });
+  const small = [...new Set(pieces.map(p => p.material))].filter(m => Math.min(...m.size) < chip - 0.01).map(m => m.name);
+  const lost = [...new Set(lostStones(layer).map(c => stone.get(c)!.name))];
+  const notes = [...small.length ? [`${small.join(', ')} ${small.length === 1 ? 'is' : 'are'} smaller than the chips. Choose larger tile, or smaller chips.`] : [],
+    ...lost.length ? [`Much of what is drawn in ${lost.join(', ')} is too thin for chips this big, so it is left out. Use smaller chips, or make the drawing larger.`] : []];
+  return { pieces, note: notes.length ? notes.join(' ') : null };
+}
+
 /** A drawing stretched or shortened by more than this share is worth telling the user about. A choice of ours, not a trade rule. */
 const MOST_STRETCH = 0.15;
 
@@ -168,7 +189,7 @@ export function layerAreas(job: Job, surfaceId: string, plans = plansOf(job, sur
   const result = new Map<Layer, { room: Poly[]; grouted: Poly[] }>();
   for (const layer of job.layers.filter(l => l.surface === surfaceId).reverse()) {
     const base = reachOf(job, layer, met);
-    let room = layer.type === 'inlay' ? inlayRoom(base, layer) : layer.type === 'border' ? borderRoom(base, layer, plans.get(layer)!) : offset(base, -layer.edgeJoint);
+    let room = isDrawing(layer) ? inlayRoom(base, layer) : layer.type === 'border' ? borderRoom(base, layer, plans.get(layer)!) : offset(base, -layer.edgeJoint);
     room = subtract(room, gaps); // a movement joint goes through everything, and is not grout
     let grouted = room;
     for (const other of above) { room = subtract(room, offset(other, layer.joint)); grouted = subtract(grouted, other); }
@@ -179,7 +200,7 @@ export function layerAreas(job: Job, surfaceId: string, plans = plansOf(job, sur
 }
 
 /** All of the drawing, unless it runs over the edge of the surface or an opening. The edge gap applies only there. */
-const inlayRoom = (base: Poly[], layer: InlayLayer): Poly[] => intersect(offset(base, -layer.edgeJoint), inlayArea(layer));
+const inlayRoom = (base: Poly[], layer: InlayLayer | MosaicLayer): Poly[] => intersect(offset(base, -layer.edgeJoint), inlayArea(layer));
 /** Like an inlay, a drawn border keeps half a joint at its rim. */
 const borderRoom = (base: Poly[], layer: BorderLayer, plan: BorderPlan): Poly[] =>
   intersect(offset(base, -layer.edgeJoint), layer.fill.type === 'inlay' ? offset([plan.band], -layer.joint / 2) : [plan.band]);
@@ -191,7 +212,7 @@ export function layoutSurface(job: Job, surfaceId: string): SurfaceLayout {
   const layers = [...layerAreas(job, surfaceId, plans)].map(([layer, { room, grouted }]): LayerPieces => {
     const find = (id: string) => job.materials.find(m => m.id === id)!;
     const depth = Math.max(...cutFrom(layer).map(id => find(id).thickness));
-    return { layer, depth, room, grouted, ...layer.type === 'inlay' ? trimInlay(job, layer, room) : layer.type === 'border' ? cutBorder(job, layer, room, plans.get(layer)!) : cutToArea(layer, find(layer.material), room) };
+    return { layer, depth, room, grouted, ...layer.type === 'inlay' ? trimInlay(job, layer, room) : layer.type === 'mosaic' ? layChips(job, layer, room) : layer.type === 'border' ? cutBorder(job, layer, room, plans.get(layer)!) : cutToArea(layer, find(layer.material), room) };
   });
   return {
     layers, net: area(tileable(findSurface(job, surfaceId))),

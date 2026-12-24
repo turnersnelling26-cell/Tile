@@ -1,7 +1,7 @@
 // The job package: one page to print or save, with everything the installer and the buyer need. Made from the job alone, so it
 // always agrees with the drawings; the day it was made is handed in.
 import { materialWarnings, narrowPieces, openProblems } from '../core/checks.ts';
-import { cutFrom, inlayOf, isTile, settingOf, type Job, type Material, type Surface } from '../core/job.ts';
+import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type Material, type Surface } from '../core/job.ts';
 import { spacingFor } from '../core/edges.ts';
 import { corners, edgeAt, outsides, sameSide, meetings, metBy, sidesOf } from '../core/sides.ts';
 import { inlayOutline } from '../core/inlay.ts';
@@ -13,6 +13,7 @@ import { KIND_WORDS, plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
 import { SAME, surfaceCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
 import { letterOf } from '../make/nest.ts';
+import { patterns } from '../make/sections.ts';
 import { buyingTable } from './buying.ts';
 import { placed, setOut, siteChecks, siteSizes, type Mark } from './setout.ts';
 import { agreedHtml, isRecorded, recordHtml } from './record.ts';
@@ -73,6 +74,7 @@ function steps(job: Job, { surface, layout }: Sheet): string[] {
       `${l.layer.name}: lay the tile outlined in red first, ${hex ? 'with its middle' : `with ${s.lowerLeft ? 'its lower left' : 'the marked'} corner`} where the lines cross.${s.lowest && l.pieces.some(p => p.cut && bounds([p.whole]).y0 < bounds([s.first.whole]).y0 - 1) ? ' It is in the lowest row of whole tiles; the cut tiles below that row can follow.' : ''}`);
   }
   for (const { layer, pieces } of layout.layers) if (inlayOf(layer) && pieces.length) out.push(`${layer.name}: lay all ${pieces.length} pieces out dry on map ${letterOf(job, layer)} before setting any. The full-size map is under Cutting.`);
+  for (const { layer, pieces } of layout.layers) if (layer.type === 'mosaic' && pieces.length) out.push(`${layer.name}: make the sections on pattern ${letterOf(job, layer)}, face up on mesh or face down on the mirrored pattern. Lay all of them out dry in the order of their numbers, then set them with the same joint between sections as inside them. The full-size pattern is under Cutting.`);
   for (const { layer } of layout.layers) {
     const g = job.materials.find(m => m.id === layer.grout)!;
     const bed = job.materials.find(m => m.id === layer.mortar);
@@ -103,9 +105,10 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
   const sizes = siteSizes(s), measured = (check: string) => { const m = job.site.sizes.find(x => x.surface === s.id && x.check === check); return m ? short(m.measured, u) : null; };
   const whole = (id: string) => { const all = ['left', 'bottom', 'width', 'height'].map(k => [k, measured(`${id} ${k}`)] as const).filter(([, v]) => v !== null); return all.length ? all.map(([k, v]) => `${k} ${v}`).join(', ') : blank; };
   const spot = (what: string, r: Parameters<typeof placed>[1], id: string | null = null) => { const p = placed(s, r); return `<tr><td>${e(what)}</td><td class="n">${p.left === null ? 'at the edge' : short(p.left, u)}</td><td class="n">${p.bottom === null ? 'at the edge' : short(p.bottom, u)}</td><td class="n">${short(p.width, u)} × ${short(p.height, u)}</td><td>${id === null ? '' : whole(id)}</td></tr>`; };
-  const areas = (layout?.layers ?? []).flatMap(({ layer: l, pieces, plan }) => l.type === 'border' && l.strip && plan ? [spot(l.name, plan.band.outer)] : l.type === 'inlay' && pieces.length ? [spot(`${l.name} (map ${letterOf(job, l)})`, inlayOutline(l))] : l.type === 'field' && l.region ? [spot(l.name, l.region)] : []);
+  const areas = (layout?.layers ?? []).flatMap(({ layer: l, pieces, plan }) => l.type === 'border' && l.strip && plan ? [spot(l.name, plan.band.outer)] : isDrawing(l) && pieces.length ? [spot(`${l.name} (map ${letterOf(job, l)})`, inlayOutline(l))] : l.type === 'field' && l.region ? [spot(l.name, l.region)] : []);
   const bands = (layout?.layers ?? []).flatMap(({ layer: l }) => l.type === 'border' ? [`${l.name}${inlayOf(l) ? ` (map ${letterOf(job, l)})` : ''}: ${l.strip ? `a straight ${l.strip.upright ? 'upright' : 'level'} strip ${len(l.width)} wide. Its place is under Places.` : `a band ${len(l.width)} wide, ${l.inset ? `${len(l.inset)} inside` : 'just inside'} ${l.region ? 'an outline of its own' : 'the edge of the surface'}.`}`] : []);
   const places = [...s.openings.map(o => spot(o.name, o.outline, o.id)), ...areas];
+  const chips = layout?.layers.some(l => l.layer.type === 'mosaic') ? patterns(job, s.id).patterns : [];
   const cut = cuts.cuts.reduce((n, c) => n + c.pieces.length, 0);
   return `<section data-surface="${e(s.id)}"><h2>${number}. ${e(s.name)}</h2>
 <p class="soft">${layout ? `${formatArea(layout.net, u)} to tile. ` : ''}Seen from ${Math.abs(s.place.tiltDeg) < 45 ? 'above' : 'the front'}. Sizes in ${u === 'in' ? 'inches, to the nearest 1/32' : 'millimetres, to the nearest 0.1'}. Not drawn to a set scale: go by the numbers.</p>
@@ -116,6 +119,7 @@ ${layout ? surfaceSvg(job, s, layout, cuts) : ''}
 ${places.length ? `<h3>Places</h3><table><tr><th></th><th class="n">From the left</th><th class="n">From the bottom</th><th class="n">Size</th><th>Measured</th></tr>${places.join('')}</table>` : ''}${bands.map(b => `<p>${e(b)}</p>`).join('')}</div>
 <div><h3>Setting out, in an order to start from</h3><ol>${steps(job, sheet).map(t => `<li>${e(t)}</li>`).join('')}</ol></div></div>
 ${behindTile(job, s, all)}
+${chips.map(p => `<h3>${e(p.layer.name)}, pattern ${p.letter}: chips for each section</h3><p class="soft">Nipped chips are counted too. Sections are numbered from the upper left, row by row.</p><table><tr><th>Section</th>${[...p.keys].map(([m, k]) => `<th class="n">${k}: ${e(m.name)}</th>`).join('')}</tr>${p.sections.map(x => `<tr><td>${x.label}</td>${[...p.keys].map(([m]) => `<td class="n">${x.counts.get(m) ?? ''}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
 ${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.length, 'kind')}</h3><p class="soft">Face up, on the outline of the whole tile. Some are used turned round. Cuts that differ by less than ${u === 'in' ? 'about 1/64 in' : `${SAME} mm`} share a number. ${INSIDE} Whole tiles: ${[...cuts.whole].map(([l, n]) => `${e(l.name)} ${n}`).join(', ')}.</p><div class="cuts">${cuts.cuts.map(c => cutCard(c, job)).join('')}</div>` : ''}</section>`;
 }
 
@@ -130,7 +134,7 @@ export function packageHtml(job: Job, day: string, list = sheets(job)): string {
 <div><h3>To settle before work starts</h3>${troubled.length ? `<ul>${troubled.map(s => `<li>${e(s.surface.name)}: ${plural(s.problems.length, 'point')}, listed on its sheet.</li>`).join('')}</ul>` : ''}<p>Mortar, waterproofing, sealant, trim and movement joints are listed as they were entered. The app does not judge whether they suit the wall or floor behind the tile, or each other: the installer has to settle that, by the local code and the makers’ instructions.</p><p class="bad">${INSIDE}</p>
 <h3>Agreed</h3>${agreedHtml(job)}<p>Client ${blank} &nbsp; Date ${blank}</p><p>Installer ${blank} &nbsp; Date ${blank}</p></div></div>`;
   const materials = `<section><h2>Materials</h2><table><tr><th>Material</th><th>Size</th><th class="n">Thickness</th><th>Checked against the real product</th></tr>${used.map(m => `<tr><td>${e(m.name)}${m.maker ? `, ${e(m.maker)}` : ''}</td><td>${isTile(m) ? sizeOf(m, job) : m.type === 'strip' ? `${KIND_WORDS.strip}, ${formatRun(m.size[0], job.units)} long` : KIND_WORDS[m.type]}</td><td class="n">${isTile(m) ? formatLength(m.thickness, job.units) : ''}</td><td>${m.verified ? `Yes: ${e(m.source)}` : `<span class="bad">No. ${isTile(m) ? 'Measure it before ordering or cutting.' : 'Check its data sheet before ordering.'}</span>`}</td></tr>`).join('')}</table>
-<h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${inlayOf(l) ? `Inlay, map ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${e(find(l.grout).name)}</td></tr>`).join('')}</table>${buyingTable(job)}</section>`;
+<h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${e(find(l.grout).name)}</td></tr>`).join('')}</table>${buyingTable(job)}</section>`;
   return page(`${job.name}: job package`, [front, materials, ...list.map(s => surfaceSection(job, s, all)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
 }
 

@@ -63,7 +63,7 @@ test('the entryway sample opens, and a border too wide for its floor is refused 
   await page.getByRole('button', { name: '3D view' }).click();
   await page.locator('canvas.live[data-drawn]').waitFor();
   await shot(page, 'entryway-room');
-  await page.getByRole('button', { name: 'Drawing' }).click();
+  await page.getByRole('button', { name: 'Drawing', exact: true }).click();
   await type(page, 'Width of the band', '50');
   await page.getByText(/Vine border: the band is too wide/).first().waitFor();
   await page.getByRole('button', { name: 'Undo' }).click();

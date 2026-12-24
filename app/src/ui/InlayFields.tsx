@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { isTile, type InlayLayer, type Job, type Material, type Surface } from '../core/job.ts';
+import { isTile, type InlayLayer, type Job, type Material, type MosaicLayer, type Surface } from '../core/job.ts';
 import { bounds, type Point } from '../core/geometry.ts';
 import { inlayOutline, placeInlay } from '../core/inlay.ts';
 import { MAT, type Fixes } from '../core/inlay-engine.js';
@@ -29,16 +29,13 @@ export const Stones = ({ stones, names, options, onChange }: { stones: InlayLaye
     return <Row key={s.code} label={drawn}><Choice label={`Stone for ${drawn}`} value={s.material} options={options} onChange={material => onChange(stones.map(x => x === s ? { ...s, material } : x))} /></Row>;
   })}</details>;
 
-/** The settings that only an inlay has. */
-export function InlayFields({ layer: l, laid, job, surface, listed, onChange }: {
-  layer: InlayLayer; laid: LayerPieces | undefined; job: Job; surface: Surface; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<InlayLayer>) => void;
-}) {
+type Drawn = InlayLayer | MosaicLayer;
+/** The size and place of a drawing, and what it is made of. */
+function DrawingFields({ layer: l, job, surface, listed, onChange, onRedraw }: { onRedraw: () => void; layer: Drawn; job: Job; surface: Surface; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<Drawn>) => void}) {
   const units = job.units, [w, h] = designSize(l.design), stone = job.materials.filter(m => isTile(m) && m.shape === 'rectangle').map(listed);
-  const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
-    <Row label={label}><LengthInput label={label} units={units} min={min} max={max} value={value} onChange={set} /></Row>;
   return <>
-    <p className="hint">{l.design.id}: {laid ? `${plural(laid.pieces.length, 'piece')}. ${laid.fixes ? changes(laid.fixes) : ''}` : 'not laid out'}</p>
-    {length('Overall width', tidy(inches(w) * l.scale), 10, 3048, mm => onChange({ scale: Math.min(50, Math.max(0.02, mm / inches(w))) }))}
+    <button onClick={onRedraw}>Edit the drawing</button>
+    <Row label="Overall width"><LengthInput label="Overall width" units={units} min={10} max={18288} value={tidy(inches(w) * l.scale)} onChange={mm => onChange({ scale: Math.min(50, Math.max(0.02, mm / inches(w))) })} /></Row>
     <p className="hint">Height {formatLength(inches(h) * l.scale, units)}.</p>
     <Row label="Middle, from left"><LengthInput label="Middle across" units={units} value={l.center[0]} onChange={x => onChange({ center: [x, l.center[1]] })} /></Row>
     <Row label="Middle, from bottom"><LengthInput label="Middle up" units={units} value={l.center[1]} onChange={y => onChange({ center: [l.center[0], y] })} /></Row>
@@ -46,6 +43,44 @@ export function InlayFields({ layer: l, laid, job, surface, listed, onChange }: 
     <Row label="Rotation"><NumberInput label="Rotation" unit="°" value={l.rotationDeg} onChange={rotationDeg => onChange({ rotationDeg })} /></Row>
     <Stones stones={l.stones} names={l.design.stones} options={stone} onChange={stones => onChange({ stones })} />
     <Row label="Grout"><Choice label="Grout" value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} /></Row>
+  </>;
+}
+
+/** The settings that only a mosaic has. */
+export function MosaicFields({ layer: l, laid, job, surface, listed, onChange, onRedraw }: {
+  onRedraw: () => void;
+  layer: MosaicLayer; laid: LayerPieces | undefined; job: Job; surface: Surface; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<MosaicLayer>) => void;
+}) {
+  const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
+    <Row label={label}><LengthInput label={label} units={job.units} min={min} max={max} value={value} onChange={set} /></Row>;
+  return <>
+    <p className="hint">{l.design.id}: {laid ? `${plural(laid.pieces.length, 'chip')}, ${laid.pieces.filter(p => p.cut).length} of them nipped.` : 'not laid out'}</p>
+    {length('Chip size', l.chip, 3, 100, chip => onChange({ chip, minChip: Math.min(l.minChip, chip) }))}
+    {length('Least joint', l.joint, 0, 20, joint => onChange({ joint }))}
+    <Row label="Background"><Choice label="Background" value={l.rows === null ? 'all' : 'some'} options={[['some', 'Straight rows'], ['all', 'Follows the drawing']]} onChange={v => onChange({ rows: v === 'all' ? null : 2 })} /></Row>
+    {l.rows !== null && <Row label="Rows around the drawing first"><NumberInput label="Rows around the drawing" min={0} max={1000} value={l.rows} onChange={n => onChange({ rows: Math.round(n) })} /></Row>}
+    <DrawingFields layer={l} job={job} surface={surface} listed={listed} onChange={onChange as (p: Partial<Drawn>) => void} onRedraw={onRedraw} />
+    <details><summary>Limits, sections and gaps</summary>
+      {length('Narrowest chip', l.minChip, 1, l.chip, minChip => onChange({ minChip }))}
+      {length('Sections of about', l.section, 50, 5000, section => onChange({ section }))}
+      {length('Edge gap', l.edgeJoint, 0, 100, edgeJoint => onChange({ edgeJoint }))}
+      {length('Grout set back', l.groutRecess, 0, 100, groutRecess => onChange({ groutRecess }))}
+      <p className="hint">These are starting values. Where no chip this wide fits, the place is left to the grout.</p>
+    </details>
+    <p className="hint">Lines thinner than a chip are widened so a row fits in them. The working pattern is under Cutting. Unproven until a test section has been made.</p>
+  </>;
+}
+
+/** The settings that only an inlay has. */
+export function InlayFields({ layer: l, laid, job, surface, listed, onChange, onRedraw }: {
+  onRedraw: () => void;
+  layer: InlayLayer; laid: LayerPieces | undefined; job: Job; surface: Surface; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<InlayLayer>) => void;
+}) {
+  const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
+    <Row label={label}><LengthInput label={label} units={job.units} min={min} max={max} value={value} onChange={set} /></Row>;
+  return <>
+    <p className="hint">{l.design.id}: {laid ? `${plural(laid.pieces.length, 'piece')}. ${laid.fixes ? changes(laid.fixes) : ''}` : 'not laid out'}</p>
+    <DrawingFields layer={l} job={job} surface={surface} listed={listed} onChange={onChange as (p: Partial<Drawn>) => void} onRedraw={onRedraw} />
     <details><summary>Shop limits and gaps</summary>
       {length('Joint inside', l.joint, 0, 10, joint => onChange({ joint }))}
       {length('Narrowest part', l.minWidth, 1, 200, minWidth => onChange({ minWidth }))}
@@ -83,7 +118,7 @@ function Preview({ design }: { design: InlayDesign }) {
 }
 
 /** Choosing a design to lay: one of the inlay project's, or from a file. */
-export function InlayPicker({ units, onPick, onCancel }: { units: Job['units']; onPick: (d: InlayDesign) => void; onCancel: () => void }) {
+export function InlayPicker({ units, onPick, onNew, onCancel }: { onNew: () => void; units: Job['units']; onPick: (d: InlayDesign) => void; onCancel: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]), [chosen, setChosen] = useState<InlayDesign | null>(null), [error, setError] = useState('');
   useEffect(() => {
     let here = true;
@@ -112,7 +147,7 @@ export function InlayPicker({ units, onPick, onCancel }: { units: Job['units']; 
       <p className="hint">{formatLength(w, units)} × {formatLength(h, units)}{chosen.request && `. ${chosen.request}`}</p>
       <button className="main" onClick={() => onPick(chosen)}>Place it</button>
     </>}
-    <button onClick={read}>Open a design file</button><button onClick={onCancel}>Cancel</button>
+    <button onClick={read}>Open a design file</button><button onClick={onNew}>Start a new drawing</button><button onClick={onCancel}>Cancel</button>
   </div>;
 }
 export { middleOf };

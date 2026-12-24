@@ -1,7 +1,7 @@
 // What to buy, counted from the real pieces.
 import { sealantAt, sealantThrough, stripsNeeded } from './edges.ts';
 import { edgeAt, sidesOf } from './sides.ts';
-import { inlayOf, isTile, type Job, type Layer, type Material, type Surface } from './job.ts';
+import { cutFrom, inlayOf, isTile, type Job, type Layer, type Material, type Surface } from './job.ts';
 import { area, sides } from './geometry.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { faceArea } from './library.ts';
@@ -29,7 +29,7 @@ export function takeoff(job: Job, surfaceId: string, layout: SurfaceLayout = lay
   const { layers } = layout, waste = 1 + job.rules.wastePercent / 100;
   return layers.map(({ layer, depth, pieces, grouted }) => {
     const inlay = inlayOf(layer) !== null;
-    const kinds = inlay ? [] : [...Map.groupBy(pieces, p => p.material)].map(([material, own]): TileUse => { const tiles = new Set(own.map(p => p.tile)).size; return { material, tiles, order: up(tiles * waste) }; });
+    const kinds = inlay ? [] : [...Map.groupBy(pieces, p => p.material)].map(([material, own]): TileUse => { const tiles = layer.type === 'mosaic' ? up(new Set(own.map(p => p.tile)).size / chipsFrom(material, layer.chip)) : new Set(own.map(p => p.tile)).size; return { material, tiles, order: up(tiles * waste) }; });
     const tiles = kinds.reduce((s, k) => s + k.tiles, 0), tileArea = pieces.reduce((s, p) => s + p.area, 0);
     const bedded = area(grouted), jointArea = Math.max(0, bedded - tileArea);
     return {
@@ -42,6 +42,9 @@ export function takeoff(job: Job, surfaceId: string, layout: SurfaceLayout = lay
     };
   });
 }
+
+/** How many chips one tile gives: 1 when it is a chip itself. Nothing is taken off for the width of the cuts. */
+export const chipsFrom = (m: Material, chip: number): number => Math.max(1, Math.floor(m.size[0] / chip + 1e-6)) * Math.max(1, Math.floor(m.size[1] / chip + 1e-6));
 
 /** One line of the buying list: a material, for the whole job. */
 export type Purchase = {
@@ -167,10 +170,14 @@ export function jobTakeoff(job: Job): JobTakeoff {
     }
     setting(s, layout);
   }
+  /** For tile that is cut into chips: what one gives. */
+  const chipNotes = (m: Material): string[] => [...new Set(job.layers.flatMap(l => l.type === 'mosaic' && cutFrom(l).includes(m.id) ? [l.chip] : []))].filter(c => chipsFrom(m, c) > 1)
+    .map(c => `One gives ${chipsFrom(m, c)} mosaic chips of ${formatLength(c, job.units)}, with nothing taken off for the width of the cuts.`);
   const plans = stones.size ? cutPlan(job).stones : [];
   const items = [...sums].map(([id, s]): Purchase => {
     const m = find(id);
-    return isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste) : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units)
+    const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste) : null;
+    return bought ? { ...bought, notes: [...chipNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units)
       : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste) : areaPurchase(m, s.layers, s.used, s.used, waste, []);
   }).concat([...stones].map(([m, s]) => areaPurchase(m, s.layers, s.used, s.blanks, waste, stoneNotes(plans.find(p => p.material === m), job.units))));
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);

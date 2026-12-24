@@ -1,0 +1,516 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 9,
+  "id": "old-8",
+  "name": "Saved by version 8",
+  "client": "",
+  "notes": "",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42
+  },
+  "surfaces": [
+    {
+      "id": "floor",
+      "name": "Floor",
+      "type": "floor",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          2540,
+          0
+        ],
+        [
+          2540,
+          1524
+        ],
+        [
+          0,
+          1524
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 0
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        152.4,
+        76.2
+      ],
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        203.2,
+        50.8
+      ],
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        304.8
+      ],
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [
+        50.8,
+        50.8
+      ],
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        50.8,
+        25.4
+      ],
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Charcoal grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#3f4042",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "f",
+      "name": "Field",
+      "surface": "floor",
+      "region": null,
+      "material": "sand-matte-12x12",
+      "grout": "grout-grey",
+      "mortar": null,
+      "bed": 3.175,
+      "pattern": {
+        "type": "running-bond",
+        "offset": 0.5
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "groutRecess": 1,
+      "origin": [
+        0,
+        0
+      ],
+      "rotationDeg": 0
+    },
+    {
+      "type": "border",
+      "id": "b",
+      "name": "Border",
+      "surface": "floor",
+      "region": null,
+      "strip": {
+        "upright": false,
+        "at": 300,
+        "span": [
+          50,
+          900
+        ]
+      },
+      "inset": 101.6,
+      "width": 76.2,
+      "fill": {
+        "type": "tile",
+        "material": "white-gloss-3x6",
+        "across": false,
+        "offset": 0,
+        "corner": "white-gloss-3x6"
+      },
+      "grout": "grout-grey",
+      "mortar": null,
+      "bed": 3.175,
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "groutRecess": 1
+    }
+  ],
+  "views": [],
+  "lighting": {
+    "daylight": 400,
+    "daylightFromDeg": -60,
+    "brightness": 1,
+    "whiteBalance": 5500,
+    "lamps": []
+  },
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": []
+  },
+  "approvals": [
+    {
+      "id": "client-2026-12-01",
+      "by": "Ann",
+      "role": "client",
+      "on": "2026-12-01",
+      "note": "",
+      "surfaces": [
+        {
+          "surface": "floor",
+          "name": "Floor",
+          "mark": "6e86d886fcd431fe"
+        }
+      ],
+      "total": null,
+      "job": "{\"kind\":\"tile-job\",\"schemaVersion\":8,\"id\":\"old-8\",\"name\":\"Saved by version 8\",\"client\":\"\",\"notes\":\"\",\"units\":\"in\",\"currency\":\"$\",\"rules\":{\"minPiece\":25.4,\"wastePercent\":10,\"minFall\":2,\"cutGap\":6.35,\"cutMargin\":12.7,\"jointSpacing\":7315.2,\"jointSpacingExposed\":3657.6,\"minDcof\":0.42},\"surfaces\":[{\"id\":\"floor\",\"name\":\"Floor\",\"type\":\"floor\",\"outline\":[[0,0],[2540,0],[2540,1524],[0,1524]],\"openings\":[],\"place\":{\"x\":0,\"y\":0,\"z\":0,\"turnDeg\":0,\"tiltDeg\":0},\"color\":\"#dfe3e2\",\"wet\":false,\"outdoors\":false,\"substrate\":\"\",\"waterproofing\":null,\"edges\":[],\"movementJoints\":[]}],\"materials\":[{\"id\":\"white-gloss-3x6\",\"name\":\"White gloss 3 x 6\",\"maker\":\"\",\"type\":\"tile\",\"shape\":\"rectangle\",\"size\":[152.4,76.2],\"thickness\":7.9375,\"color\":\"#f1f0ea\",\"finish\":\"gloss\",\"variation\":3,\"veins\":{\"amount\":0,\"clouds\":0,\"spacing\":60,\"color\":\"#8a8d90\"},\"relief\":{\"height\":0,\"spacing\":40},\"wetAreas\":\"unknown\",\"floors\":\"unknown\",\"exterior\":\"unknown\",\"dcof\":null,\"verified\":false,\"source\":\"Placeholder. Measure the real product and check its data sheet.\",\"pack\":{\"kind\":\"box\",\"pieces\":null,\"area\":null,\"litres\":null},\"price\":null},{\"id\":\"sage-gloss-2x8\",\"name\":\"Sage gloss 2 x 8\",\"maker\":\"\",\"type\":\"tile\",\"shape\":\"rectangle\",\"size\":[203.2,50.8],\"thickness\":7.9375,\"color\":\"#8fa58c\",\"finish\":\"gloss\",\"variation\":3,\"veins\":{\"amount\":0,\"clouds\":0,\"spacing\":60,\"color\":\"#8a8d90\"},\"relief\":{\"height\":0,\"spacing\":40},\"wetAreas\":\"unknown\",\"floors\":\"unknown\",\"exterior\":\"unknown\",\"dcof\":null,\"verified\":false,\"source\":\"Placeholder. Measure the real product and check its data sheet.\",\"pack\":{\"kind\":\"box\",\"pieces\":null,\"area\":null,\"litres\":null},\"price\":null},{\"id\":\"charcoal-matte-12x24\",\"name\":\"Charcoal matte 12 x 24\",\"maker\":\"\",\"type\":\"tile\",\"shape\":\"rectangle\",\"size\":[609.6,304.8],\"thickness\":7.9375,\"color\":\"#4a4c4f\",\"finish\":\"matte\",\"variation\":3,\"veins\":{\"amount\":0,\"clouds\":0,\"spacing\":60,\"color\":\"#8a8d90\"},\"relief\":{\"height\":0,\"spacing\":40},\"wetAreas\":\"unknown\",\"floors\":\"unknown\",\"exterior\":\"unknown\",\"dcof\":null,\"verified\":false,\"source\":\"Placeholder. Measure the real product and check its data sheet.\",\"pack\":{\"kind\":\"box\",\"pieces\":null,\"area\":null,\"litres\":null},\"price\":null},{\"id\":\"sand-matte-12x12\",\"name\":\"Sand matte 12 x 12\",\"maker\":\"\",\"type\":\"tile\",\"shape\":\"rectangle\",\"size\":[304.8,304.8],\"thickness\":7.9375,\"color\":\"#cdbfa6\",\"finish\":\"matte\",\"variation\":3,\"veins\":{\"amount\":0,\"clouds\":0,\"spacing\":60,\"color\":\"#8a8d90\"},\"relief\":{\"height\":0,\"spacing\":40},\"wetAreas\":\"unknown\",\"floors\":\"unknown\",\"exterior\":\"unknown\",\"dcof\":null,\"verified\":false,\"source\":\"Placeholder. Measure the real product and check its data sheet.\",\"pack\":{\"kind\":\"box\",\"pieces\":null,\"area\":null,\"litres\":null},\"price\":null},{\"id\":\"white-hex-2\",\"name\":\"White matte 2 in hexagon\",\"maker\":\"\",\"type\":\"tile\",\"shape\":\"hexagon\",\"size\":[50.8,50.8],\"thickness\":6.35,\"color\":\"#ecebe6\",\"finish\":\"matte\",\"variation\":3,\"veins\":{\"amount\":0,\"clouds\":0,\"spacing\":60,\"color\":\"#8a8d90\"},\"relief\":{\"height\":0,\"spacing\":40},\"wetAreas\":\"unknown\",\"floors\":\"unknown\",\"exterior\":\"unknown\",\"dcof\":null,\"verified\":false,\"source\":\"Placeholder. Measure the real product and check its data sheet.\",\"pack\":{\"kind\":\"box\",\"pieces\":null,\"area\":null,\"litres\":null},\"price\":null},{\"id\":\"marble-1x2\",\"name\":\"White marble 1 x 2\",\"maker\":\"\",\"type\":\"stone\",\"shape\":\"rectangle\",\"size\":[50.8,25.4],\"thickness\":9.525,\"color\":\"#e4e4e0\",\"finish\":\"satin\",\"variation\":8,\"veins\":{\"amount\":75,\"clouds\":25,\"spacing\":90,\"color\":\"#7d8289\"},\"relief\":{\"height\":0,\"spacing\":40},\"wetAreas\":\"unknown\",\"floors\":\"unknown\",\"exterior\":\"unknown\",\"dcof\":null,\"verified\":false,\"source\":\"Placeholder. Measure the real product and check its data sheet.\",\"pack\":{\"kind\":\"box\",\"pieces\":null,\"area\":null,\"litres\":null},\"price\":null},{\"id\":\"grout-white\",\"name\":\"White grout\",\"maker\":\"\",\"type\":\"grout\",\"shape\":\"none\",\"size\":[0,0],\"thickness\":0,\"color\":\"#e6e4dd\",\"finish\":\"matte\",\"variation\":0,\"veins\":{\"amount\":0,\"clouds\":0,\"spacing\":60,\"color\":\"#8a8d90\"},\"relief\":{\"height\":0,\"spacing\":40},\"wetAreas\":\"unknown\",\"floors\":\"unknown\",\"exterior\":\"unknown\",\"dcof\":null,\"verified\":false,\"source\":\"Placeholder. Measure the real product and check its data sheet.\",\"pack\":{\"kind\":\"bag\",\"pieces\":null,\"area\":null,\"litres\":null},\"price\":null},{\"id\":\"grout-grey\",\"name\":\"Warm grey grout\",\"maker\":\"\",\"type\":\"grout\",\"shape\":\"none\",\"size\":[0,0],\"thickness\":0,\"color\":\"#a7a39b\",\"finish\":\"matte\",\"variation\":0,\"veins\":{\"amount\":0,\"clouds\":0,\"spacing\":60,\"color\":\"#8a8d90\"},\"relief\":{\"height\":0,\"spacing\":40},\"wetAreas\":\"unknown\",\"floors\":\"unknown\",\"exterior\":\"unknown\",\"dcof\":null,\"verified\":false,\"source\":\"Placeholder. Measure the real product and check its data sheet.\",\"pack\":{\"kind\":\"bag\",\"pieces\":null,\"area\":null,\"litres\":null},\"price\":null},{\"id\":\"grout-charcoal\",\"name\":\"Charcoal grout\",\"maker\":\"\",\"type\":\"grout\",\"shape\":\"none\",\"size\":[0,0],\"thickness\":0,\"color\":\"#3f4042\",\"finish\":\"matte\",\"variation\":0,\"veins\":{\"amount\":0,\"clouds\":0,\"spacing\":60,\"color\":\"#8a8d90\"},\"relief\":{\"height\":0,\"spacing\":40},\"wetAreas\":\"unknown\",\"floors\":\"unknown\",\"exterior\":\"unknown\",\"dcof\":null,\"verified\":false,\"source\":\"Placeholder. Measure the real product and check its data sheet.\",\"pack\":{\"kind\":\"bag\",\"pieces\":null,\"area\":null,\"litres\":null},\"price\":null}],\"layers\":[{\"type\":\"field\",\"id\":\"f\",\"name\":\"Field\",\"surface\":\"floor\",\"region\":null,\"material\":\"sand-matte-12x12\",\"grout\":\"grout-grey\",\"mortar\":null,\"bed\":3.175,\"pattern\":{\"type\":\"running-bond\",\"offset\":0.5},\"joint\":3.175,\"edgeJoint\":3.175,\"groutRecess\":1,\"origin\":[0,0],\"rotationDeg\":0},{\"type\":\"border\",\"id\":\"b\",\"name\":\"Border\",\"surface\":\"floor\",\"region\":null,\"inset\":101.6,\"width\":76.2,\"fill\":{\"type\":\"tile\",\"material\":\"white-gloss-3x6\",\"across\":false,\"offset\":0,\"corner\":\"white-gloss-3x6\"},\"grout\":\"grout-grey\",\"mortar\":null,\"bed\":3.175,\"joint\":3.175,\"edgeJoint\":3.175,\"groutRecess\":1}],\"views\":[],\"lighting\":{\"daylight\":400,\"daylightFromDeg\":-60,\"brightness\":1,\"whiteBalance\":5500,\"lamps\":[]},\"pictures\":[],\"offer\":{\"intro\":\"\",\"showPrice\":false,\"materials\":true,\"markupPercent\":0,\"lines\":[]},\"approvals\":[],\"site\":{\"sizes\":[],\"work\":[],\"lots\":[],\"punch\":[]},\"history\":[]}"
+    }
+  ],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": [
+      {
+        "id": "p",
+        "surface": "floor",
+        "text": "Chipped tile",
+        "by": "Ann",
+        "found": "2026-12-02",
+        "done": null
+      }
+    ]
+  },
+  "history": [
+    {
+      "at": "2026-12-01T10:00:00Z",
+      "changes": [
+        "Floor: added"
+      ]
+    }
+  ]
+}

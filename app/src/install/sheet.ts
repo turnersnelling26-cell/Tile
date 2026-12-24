@@ -1,7 +1,7 @@
 // Drawings for the installer, as SVG text: a surface with its sizes, layout lines and cut numbers, and a small one of each cut.
 import { bounds, intersect, poly, signedArea, type Point, type Ring } from '../core/geometry.ts';
 import { edgeAt, sidesOf } from '../core/sides.ts';
-import { inlayOf, type Job, type Surface } from '../core/job.ts';
+import { hasMap, type Job, type Surface } from '../core/job.ts';
 import { movementArea } from '../core/surface.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { formatLength, type Units } from '../core/units.ts';
@@ -33,7 +33,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
 
   for (const { layer, pieces, grouted } of layout.layers) {
     out.push(`<path fill="#d3d3d0" fill-rule="evenodd" d="${grouted.map(all).join('')}"/>`);
-    if (inlayOf(layer)) {
+    if (hasMap(layer)) {
       for (const [m, own] of Map.groupBy(pieces, p => p.material)) out.push(`<path fill="${m.color}" fill-rule="evenodd" stroke="#555" stroke-width="${n(0.05 * k)}" d="${own.map(p => all(p.shape)).join('')}"/>`);
       continue;
     }
@@ -56,7 +56,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     out.push(text(at[0], at[1], size, String(c.number), `${middle} data-cut="${c.number}"`));
   }
   // An inlay's pieces have a map of their own; here only its letter.
-  for (const { layer, pieces } of layout.layers) if (inlayOf(layer) && pieces.length) {
+  for (const { layer, pieces } of layout.layers) if (hasMap(layer) && pieces.length) {
     const box = bounds(pieces.map(p => p.shape.outer)), [x, y] = layer.type === 'border' ? labelPoint(pieces[0].shape).at : [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
     out.push(`<circle cx="${n(x)}" cy="${n(-y)}" r="${n(3 * k)}" fill="#fff" stroke="#000" stroke-width="${n(0.3 * k)}"/>`, text(x, y, 3.4, letterOf(job, layer), `${middle} font-weight="700"`));
   }

@@ -2,7 +2,7 @@
 import { planBorder } from './border.ts';
 import { area, intersect, poly, signedArea, subtract, union, type Point, type Poly, type Ring } from './geometry.ts';
 import { inlayOutline } from './inlay.ts';
-import { cutFrom, type BorderLayer, type Edge, type Job, type Layer, type Opening, type Surface } from './job.ts';
+import { cutFrom, isDrawing, type BorderLayer, type Edge, type Job, type Layer, type Opening, type Surface } from './job.ts';
 import { findSurface, tileable, toRoom, type Vec3 } from './surface.ts';
 
 export type Side = {
@@ -89,7 +89,7 @@ export const beside = ({ a, b, length, inward: [x, y] }: Side, near: number, far
 /** The outline a border follows. */
 export const lineOf = (job: Job, l: BorderLayer): Ring => l.region ?? findSurface(job, l.surface).outline;
 /** The part of the surface a layer covers; null is all of it. */
-export const regionOf = (job: Job, l: Layer): Poly[] | null => l.type === 'inlay' ? [poly(inlayOutline(l))] : l.type === 'border' ? [planBorder(l, lineOf(job, l)).band] : l.region && [poly(l.region)];
+export const regionOf = (job: Job, l: Layer): Poly[] | null => isDrawing(l) ? [poly(inlayOutline(l))] : l.type === 'border' ? [planBorder(l, lineOf(job, l)).band] : l.region && [poly(l.region)];
 
 /** How far the tile along a side stands off the wall or floor (mm): the face of the thickest there with its mortar, and the back of the
  *  lowest. Null where none is laid, such as at a drain that takes up the edge, or beside a panel smaller than the wall. */

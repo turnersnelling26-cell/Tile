@@ -199,5 +199,7 @@ function filt(id,m,seed){const band=m.sp?'0 0 0 0 0 0 0 0 .9 0':'0 0 0 0 0 0 0 0
 
 
 
-return { compose };
+/** The shapes of some parts as they are drawn, before any shop rule, the lowest first. */
+const draw = parts => { ST = { minW: .02, thick: 0 }; return flatten(parts, I, []); };
+return { compose, draw };
 }

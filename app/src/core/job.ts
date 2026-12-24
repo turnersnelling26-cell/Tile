@@ -4,7 +4,7 @@ import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -139,6 +139,21 @@ const layer = variant({
     /** Gap left at the edge of the surface and around openings. */
     edgeJoint: num(0, 100), groutRecess: num(0, 100),
   }),
+  /** The same kind of drawing, filled with small square chips in rows that follow its lines. `core/mosaic.ts` lays them. */
+  mosaic: obj({
+    type: oneOf('mosaic'), id, name: str(), surface: id,
+    design: inlayDesign, scale: num(0.02, 50), center: point, rotationDeg: num(-360, 360),
+    stones, grout: id, mortar: nullable(id), bed,
+    /** The least joint between chips. It is wider wherever chips do not meet square. */
+    joint: num(0, 20),
+    /** Side of a whole chip. No chip is nipped narrower than `minChip`; what is left is grout. */
+    chip: num(3, 100), minChip: num(1, 100),
+    /** How many rows of the background follow the drawing and its rim before straight rows begin; null is all of them. */
+    rows: nullable(num(0, 1000)),
+    /** About how wide and high the numbered sections are that it is made in. */
+    section: num(50, 5000),
+    edgeJoint: num(0, 100), groutRecess: num(0, 100),
+  }),
   /** A band that runs all the way round, inside an outline, and turns its corners; or a straight strip. */
   border: obj({
     type: oneOf('border'), id, name: str(), surface: id,
@@ -248,12 +263,17 @@ export type Pattern = Infer<typeof pattern>;
 export type Layer = Infer<typeof layer>;
 export type FieldLayer = Extract<Layer, { type: 'field' }>;
 export type InlayLayer = Extract<Layer, { type: 'inlay' }>;
+export type MosaicLayer = Extract<Layer, { type: 'mosaic' }>;
 export type BorderLayer = Extract<Layer, { type: 'border' }>;
 /** The stones and shop limits of anything made by the inlay engine: an inlay, or a border drawn as one. */
 export const inlayOf = (l: Layer) => l.type === 'inlay' ? l : l.type === 'border' && l.fill.type === 'inlay' ? l.fill : null;
+/** Placed as one drawing, by its middle, instead of covering an area. */
+export const isDrawing = (l: Layer): l is InlayLayer | MosaicLayer => l.type === 'inlay' || l.type === 'mosaic';
+/** Has a drawing of its own, with a letter, that says which piece goes where. */
+export const hasMap = (l: Layer): boolean => l.type === 'mosaic' || inlayOf(l) !== null;
 /** Everything a layer is cut from, without the grout. */
 export const cutFrom = (l: Layer): string[] => {
-  const art = inlayOf(l);
+  const art = l.type === 'mosaic' ? l : inlayOf(l);
   return art ? [...new Set(art.stones.map(s => s.material))] : l.type === 'field' ? [l.material]
     : l.type === 'border' && l.fill.type === 'tile' ? [...new Set([l.fill.material, l.fill.corner ?? l.fill.material])] : [];
 };
@@ -310,7 +330,8 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(from)) return data;
+  if (from === 9) return { ...data, schemaVersion: SCHEMA_VERSION }; // a new kind of layer
   const d = from === 8 ? data : upgradeTo8(data, from);
   return { ...d, schemaVersion: SCHEMA_VERSION, layers: add(d.layers, l => l.type === 'border' ? { strip: null } : {}) };
 }
@@ -375,8 +396,10 @@ export function checkJob(data: unknown): Job {
     for (const m of cutFrom(l).map(find)) if (!isTile(m)) throw new FormatError(`layers.${l.id}: "${m.name}" is ${m.type === 'waterproofing' ? m.type : `a ${m.type}`}, not a tile`);
     if (grout.type !== 'grout') throw new FormatError(`layers.${l.id}: "${grout.name}" is not a grout`);
     if (l.type !== 'field') {
-      for (const m of cutFrom(l).map(find)) if (m.shape !== 'rectangle') throw new FormatError(`layers.${l.id}: "${m.name}" is not a rectangular tile or slab, so ${l.type === 'inlay' ? 'inlay' : 'a border'} cannot be cut from it`);
-      const art = inlayOf(l), codes = l.type === 'inlay' ? stoneCodes(l.design) : l.fill.type === 'inlay' ? [...borderStones(l.fill.design).keys()] : [];
+      for (const m of cutFrom(l).map(find)) if (m.shape !== 'rectangle') throw new FormatError(`layers.${l.id}: "${m.name}" is not a rectangular tile or slab, so ${l.type === 'inlay' ? 'inlay' : `a ${l.type}`} cannot be cut from it`);
+      const art = l.type === 'mosaic' ? l : inlayOf(l), codes = isDrawing(l) ? stoneCodes(l.design) : l.type === 'border' && l.fill.type === 'inlay' ? [...borderStones(l.fill.design).keys()] : [];
+      if (l.type === 'mosaic' && l.minChip > l.chip) throw new FormatError(`layers.${l.id}.minChip: must not be more than the chip`);
+      if (l.type === 'mosaic' && l.rows !== null && !Number.isInteger(l.rows)) throw new FormatError(`layers.${l.id}.rows: must be a whole number`);
       if (l.type === 'border' && l.strip?.span && l.strip.span[1] - l.strip.span[0] < 5) throw new FormatError(`layers.${l.id}.strip.span: must be at least 5 long`);
       if (l.type === 'border' && art && l.joint > 10) throw new FormatError(`layers.${l.id}.joint: must be at most 10 for inlay`);
       for (const c of codes) if (art!.stones.filter(s => s.code === c).length !== 1) throw new FormatError(`layers.${l.id}: stone "${c}" needs one material`);
