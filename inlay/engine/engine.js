@@ -142,8 +142,10 @@ function compose(d,minW,maxP){
   const tryCut=sh=>{const ox=(d.seams==='radial'?0:mx)+nx*sh,oy=(d.seams==='radial'?0:my)+ny*sh;
    const h1=P([[ox-ux*F,oy-uy*F],[ox+ux*F,oy+uy*F],[ox+ux*F+nx*F,oy+uy*F+ny*F],[ox-ux*F+nx*F,oy-uy*F+ny*F]]),h2=P([[ox-ux*F,oy-uy*F],[ox+ux*F,oy+uy*F],[ox+ux*F-nx*F,oy+uy*F-ny*F],[ox-ux*F-nx*F,oy-uy*F-ny*F]]);
    return[...inter(ps,[h1],true),...inter(ps,[h2],true)].map(exP)};
-  let parts=null;
-  for(const sh of d.seams==='radial'?[0]:[0,.6,-.6,1.2,-1.2,1.9,-1.9,2.7,-2.7]){const c=tryCut(sh);if(c.length<2)continue;if(c.every(q=>areaP(q)>.35&&!thin(q,minW*1.2))){parts=c;break}if(!parts)parts=c}
+  // seams 'clear', for murals: a seam also keeps off the leaves and petals it would only graze: the thin ground left between them would be a flat bump on the leaf
+  let parts=null,least=1e9;const roomy=d.seams==='clear';
+  for(const sh of d.seams==='radial'?[0]:roomy?[0,.6,-.6,1.2,-1.2,1.9,-1.9,2.7,-2.7,3.4,-3.4]:[0,.6,-.6,1.2,-1.2,1.9,-1.9,2.7,-2.7]){const c=tryCut(sh);if(c.length<2)continue;
+   if(c.every(q=>areaP(q)>.35&&!thin(q,minW*1.2))){if(!roomy){parts=c;break}const bump=c.reduce((n,q)=>n+areaP(diff(q,open(q))),0);if(bump<least){least=bump;parts=c}if(bump<.02)break}else if(!parts)parts=c}
   if(!parts||parts.length<2)return[ps];
   // any sliver a seam still leaves goes back to the biggest neighbouring part
   const good=parts.filter(q=>areaP(q)>.35&&!thin(q,minW*1.2)),bad=parts.filter(q=>!good.includes(q));

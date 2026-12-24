@@ -178,7 +178,7 @@ test('the SVG and the numbered map are at full size', () => {
   const size = (s: string) => { const [, w, h, box] = /width="([\d.]+)mm" height="([\d.]+)mm" viewBox="([^"]+)"/.exec(s)!; return { w: +w, h: +h, box: box.split(' ').map(Number) }; };
   for (const s of [svg, ...maps.map(m => mapSvg(job, m))]) { const { w, h, box } = size(s); assert.equal(w, box[2]); assert.equal(h, box[3]); assert.match(s, /UNPROVEN/); }
   const branch = maps.find(m => m.layer.id === 'mural')!, map = mapSvg(job, branch);
-  assert.ok(size(map).w >= 72 * 25.4 && size(map).w < 72 * 25.4 + 25);
+  assert.ok(size(map).w >= 96 * 25.4 && size(map).w < 96 * 25.4 + 25);
   assert.equal(map.match(/text-anchor/g)!.length, branch.pieces.length);
   // A name cannot break the file.
   assert.match(mapSvg({ ...job, name: 'A <b> & "c"' }, branch), /A &lt;b&gt; &amp; &quot;c&quot;/);
@@ -259,7 +259,7 @@ test('cut files are made in the real app', async () => {
   const job = mural(), { stones, maps } = cutPlan(job), dxf = await get(row.getByRole('button', { name: 'DXF' }));
   assert.equal(dxf.name, 'sample-mural-wall-thassos-white.dxf');
   assert.equal(dxf.text, stoneDxf(job, stones.find(s => s.material.name === 'Thassos white')!));
-  const map = await get(page.getByRole('button', { name: /^B: Mural wall, Gardenia branch/ }));
+  const map = await get(page.getByRole('button', { name: /^B: Mural wall, Magnolia and moon/ }));
   assert.equal(map.text, mapSvg(job, maps[1]));
   // A wider gap is kept in the job and changes the arrangement.
   const before = await page.locator('svg.sheet').count();

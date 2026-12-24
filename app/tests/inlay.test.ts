@@ -53,7 +53,7 @@ test('the app uses the inlay project’s engine as it is now', () => {
 });
 
 test('every design of every batch is read, and none is changed by saving it in a job', () => {
-  for (const n of [1, 2, 3, 4, 5, 6]) {
+  for (const n of [1, 2, 3, 4, 5, 6, 7]) {
     const designs = readDesigns(batch(n)), raw = JSON.parse(batch(n));
     assert.equal(designs.length, raw.length);
     designs.forEach((d, i) => { const { batch, order, ...rest } = raw[i]; assert.deepEqual(d, rest); });

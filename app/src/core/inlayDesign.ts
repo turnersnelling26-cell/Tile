@@ -46,7 +46,7 @@ const shape = obj({
   canvas, ground: code,
   /** The engine's name for the stone behind each letter. The layer says which real material that is. */
   stones: record(/^[A-Za-z0-9]{1,4}$/, str()), parts,
-}, { request: str(), seams: oneOf('radial', 'bisect') });
+}, { request: str(), seams: oneOf('radial', 'bisect', 'clear') });
 export type InlayDesign = Infer<typeof shape>;
 
 export const MAX_PARTS = 20000;

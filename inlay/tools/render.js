@@ -1,17 +1,20 @@
 // Draws designs as PNG and SVG: flat stone colors, joints as dark grout lines, fragile pieces outlined in red.
-// Usage: node tools/render.js designs/batch-006/candidates.json [--out folder] [ids...]     (default folder: tools/out)
+// Usage: node tools/render.js designs/batch-006/candidates.json [--out folder] [--width 900] [--max 12] [ids...]
+// The default folder is tools/out; width is in pixels, max is the longest piece in inches.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { compose, MAT, SC, readDesigns } = require('./load.js');
 
 const args = process.argv.slice(2), o = args.indexOf('--out');
 const out = o < 0 ? path.join(__dirname, 'out') : path.resolve(args.splice(o, 2)[1]);
+const number = (name, usual) => { const i = args.indexOf(name); return i < 0 ? usual : +args.splice(i, 2)[1]; };
+const WIDTH = number('--width', 900), LONGEST = number('--max', 12);
 const [file, ...ids] = args;
-if (!file) { console.error('Usage: node tools/render.js candidates.json [--out folder] [ids...]'); process.exit(2); }
+if (!file || !(WIDTH >= 50 && WIDTH <= 8000 && LONGEST > 0)) { console.error('Usage: node tools/render.js candidates.json [--out folder] [--width 900] [--max 12] [ids...]'); process.exit(2); }
 const designs = readDesigns(file), missing = ids.filter(id => !designs.some(d => d.id === id));
 if (missing.length) { console.error('Not in this file: ' + missing.join(', ')); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 
-const WIDTH = 900, MARGIN = .5, SUB = 4; // pixels, inches, and samples per pixel each way
+const MARGIN = .5, SUB = 4; // pixels, inches, and samples per pixel each way
 const GROUT = [0x33, 0x33, 0x33], RED = [0xee, 0, 0];
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.length === 4 ? hex[(i + 1) / 2].repeat(2) : hex.slice(i, i + 2), 16));
 
@@ -53,7 +56,7 @@ function png(w, h, pixels) {
 
 for (const d of designs) {
   if (ids.length && !ids.includes(d.id)) continue;
-  const start = Date.now(), { pieces, fixes } = compose(d, .25, 12);
+  const start = Date.now(), { pieces, fixes } = compose(d, .25, LONGEST);
   const [W, H] = d.canvas.circle ? [2 * d.canvas.circle, 2 * d.canvas.circle] : d.canvas.rect;
   const w = WIDTH, scale = w / (W + 2 * MARGIN), h = Math.round((H + 2 * MARGIN) * scale);
 

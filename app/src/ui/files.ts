@@ -21,6 +21,17 @@ export function download(text: string | Uint8Array<ArrayBuffer>, name: string, t
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+/** Asks where to save a text and writes it. Null when the user cancels; 'downloaded' without file access. */
+export async function saveText(text: string, suggestedName: string): Promise<'saved' | 'downloaded' | null> {
+  const show = picker('showSaveFilePicker');
+  if (!show) { download(text, suggestedName); return 'downloaded'; }
+  const handle = await pick(() => show({ types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }], suggestedName })) as FileSystemFileHandle | null;
+  if (!handle) return null;
+  const out = await handle.createWritable();
+  await out.write(text); await out.close();
+  return 'saved';
+}
+
 /** Asks for a file and reads it. Null when the user cancels; no handle where the browser cannot write back. */
 export async function openText(): Promise<{ text: string; handle: FileSystemFileHandle | null } | null> {
   const show = picker('showOpenFilePicker');

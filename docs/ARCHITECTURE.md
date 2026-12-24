@@ -35,7 +35,7 @@ Version 3 added brand, pack and price to materials, wet and outdoors to surfaces
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
-tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`. Version 20 added `onHand`, the shapes `lantern`, `triangle`, `star` and `cross`, and the patterns `lantern`, `triangle` and `star-cross`.
+tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`. Version 20 added `onHand`, the shapes `lantern`, `triangle`, `star` and `cross`, and the patterns `lantern`, `triangle` and `star-cross`. Version 21 added `clear` seams to inlay designs.
 
 ### Units and directions
 
@@ -174,6 +174,10 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - An inlay that runs over the edge of the surface or an opening is trimmed there, after the shop rules. Trimmed pieces are checked again for narrow parts.
 - **Stone is counted by area**: finished, and as the smallest rectangle around each piece. The buying list also says how many tiles or slabs the arranged pieces take (see Cut files).
 - The list of designs is read from `inlay/designs` when the app is built, with the owner's ratings shown and never changed.
+- **Seams of murals.** A design with `seams: 'clear'` has straight seams that keep off leaves and petals they would only graze, which otherwise leaves a flat bump on the leaf. It is a
+  choice of the design, not a new rule for all, so that jobs and approvals from before keep their pieces.
+- **Rating** (`ui/RatingView.tsx`, `core/ratings.ts`, "Rate the designs" on the start page): keep, almost or reject, with reasons and notes. Ratings stay in the browser, count before those in the folder, and are
+  saved as a `ratings.json` for the batch's folder. The app never writes to `inlay/designs` by itself.
 
 ### Changing a drawing
 

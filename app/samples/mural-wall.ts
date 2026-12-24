@@ -1,4 +1,4 @@
-// The mural wall sample job: a gardenia branch in stone, framed by a border, in a wall of plain tile.
+// The mural wall sample job: a magnolia branch before a low moon in stone, 96 x 72 in, framed by a border, in a wall of plain tile.
 // `node samples/mural-wall.ts` rewrites mural-wall.json. All sizes are made up for the sample.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -21,14 +21,13 @@ export function mural(): Job {
   job.materials.push({ ...newMaterial('tile'), id: 'white-matte-4x12', name: 'Warm white matte 4 x 12', size: [n(12), n(4)], color: '#e8e4da', finish: 'matte', variation: 4 });
 
   const field: FieldLayer = { ...newField('field', 'Warm white, stacked', wall.id, 'white-matte-4x12', 'grout-grey'), pattern: { type: 'grid' }, origin: [n(66 + 1 / 16), n(48 + 1 / 16)] };
-  const branch = readDesigns(inlay('designs/batch-006/candidates.json')).find(d => d.id === 'b6-gardenia-mist-pair')!;
-  // Twice the size it was drawn. The shop rules are applied again at that size.
-  const art = newInlay('mural', 'Gardenia branch', wall.id, branch, [n(66), n(48)], [n(132), n(96)], job.materials, 'grout-grey');
-  art.layer.scale = 2;
+  const branch = readDesigns(inlay('designs/batch-007/candidates.json')).find(d => d.id === 'b7-magnolia-night-moon')!;
+  const art = newInlay('mural', 'Magnolia and moon', wall.id, branch, [n(66), n(48)], [n(132), n(96)], job.materials, 'grout-grey');
+  art.layer.maxPiece = n(18); // the stone comes in tiles of 24 in, so fewer seams are needed than usual
   job.materials.push(...art.materials);
   const frame = newBorder('frame', 'Frame', wall.id, readBorders(inlay('borders/borders.json')).find(b => b.id === 'two-lines')!, job.materials, 'grout-grey');
   job.materials.push(...frame.materials);
-  Object.assign(frame.layer, { region: rect(n(66 - 39), n(48 - 39), n(78), n(78)), inset: 0 });
+  Object.assign(frame.layer, { region: rect(n(66 - 51), n(48 - 39), n(102), n(78)), inset: 0 });
   for (const m of job.materials) if (m.type === 'stone' && m.id.startsWith('stone-')) m.size = [n(24), n(24)];
   job.layers = [field, frame.layer, art.layer];
 

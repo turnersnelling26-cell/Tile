@@ -7,7 +7,7 @@ A design is a JSON object. A trained model writes this; the rule engine turns it
   "request": "Words someone would use to ask for this design",
   "canvas": {"circle": 15} or {"rect": [36, 24]},
   "ground": "W",
-  "seams": "radial" | "bisect",
+  "seams": "radial" | "bisect" | "clear",
   "stones": {"W": "crema", "B": "sodalite", ...},
   "parts": [ ... ]
 }
@@ -36,5 +36,5 @@ Any part may set `polar: 1` to give its points as `[radius, degrees]`.
 1. Ribbons are never drawn thinner than the minimum piece width.
 2. Every piece gets an opening at half the minimum width, so sharp tips and narrow necks are rounded.
 3. Ground slivers are shared out among the neighboring pieces, each taking only what does not stick out of it as a thin tongue. What none can take is filled with grout.
-4. Pieces larger than the handling limit are split with seams (radial or straight).
+4. Pieces larger than the handling limit are split with seams (radial or straight). `clear` seams are straight ones that also keep off the leaves and petals they would only graze; use it for murals.
 5. Joints are opened to 1/32 in. Anything still thinner than the minimum is flagged.

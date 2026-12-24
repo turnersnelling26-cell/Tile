@@ -1,10 +1,10 @@
-// What versions 7 to 20 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
+// What versions 7 to 21 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
 const add = (list: any[], more: object) => list.map(x => ({ ...x, ...more }));
 export const NEW_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6, minDcof: 0.42 };
 /** Version 11: how much tiles differ, sheets, and the limits for joints and level edges. */
 const LEVEL = { jointPerSpread: 3, longTile: 381, longOffset: 0.33, maxStep: 0.79375 };
-/** Version 20 added shapes of tile, and what is on hand. */
-export const addOnHand = (job: any) => ({ ...job, schemaVersion: 20, onHand: [] });
+/** Version 21 only added a way to place seams in an inlay. Version 20 added shapes of tile, and what is on hand. */
+export const addOnHand = (job: any) => ({ ...job, schemaVersion: 21, onHand: [] });
 /** Version 19 only added kinds of things and of readings on site. Version 18: how long the points of a picket are. */
 export const addPoint = (job: any) => ({ ...addOnHand(job), materials: job.materials.map((m: any) => ({ ...m, point: 0 })) });
 /** Version 17 only added kinds of things and round holes. Version 16: things in the room. Version 15: other tile mixed into field tile, and single tiles changed by hand. */

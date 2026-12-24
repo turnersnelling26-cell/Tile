@@ -145,3 +145,8 @@ test('a job of the nineteenth version opens with nothing lost', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v19.json', import.meta.url), 'utf8'));
   assert.equal(old.schemaVersion, 19); assert.deepEqual(readJob(JSON.stringify(old)), addOnHand(old));
 });
+
+test('a job of the twentieth version opens with nothing lost, also what is on hand', () => {
+  const old = JSON.parse(readFileSync(new URL('./fixtures/job-v20.json', import.meta.url), 'utf8')); old.onHand = [{ material: old.materials[0].id, count: 3 }];
+  assert.equal(old.schemaVersion, 20); assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: 21 });
+});

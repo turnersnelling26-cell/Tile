@@ -1,18 +1,19 @@
-// Every design in the newest batch must go through the shop rules cleanly.
+// Every design in the two newest batches must go through the shop rules cleanly.
 // Run: node --test inlay/tests/engine.test.js
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs');
 const { compose, MAT, SC, area, narrow, hasSpur, at, readDesigns } = require('../tools/load.js');
 
-const batch = fs.readdirSync(at('designs')).filter(d => /^batch-/.test(d)).sort().pop();
+const batches = fs.readdirSync(at('designs')).filter(d => /^batch-/.test(d)).sort().slice(-2);
+const designs = batches.flatMap(b => readDesigns(at(`designs/${b}/candidates.json`)));
 
 // INLAY_SHARD=2/4 tests every fourth design starting at the second, so check.py can run the parts at the same time.
 const [part, parts] = (process.env.INLAY_SHARD || '1/1').split('/').map(Number);
 assert.ok(part >= 1 && part <= parts, 'INLAY_SHARD must look like 2/4');
 
-for (const [i, d] of readDesigns(at(`designs/${batch}/candidates.json`)).entries()) {
+for (const [i, d] of designs.entries()) {
   if (i % parts !== part - 1) continue;
-  test(`${batch} ${d.id}`, () => {
+  test(`batch ${d.batch} ${d.id}`, () => {
     for (const s of Object.values(d.stones)) assert.ok(MAT[s], `unknown stone ${s}`);
     const { pieces, gaps } = compose(d, .25, 12);
     assert.ok(pieces.length > 1, 'design produced no pieces');
@@ -21,6 +22,8 @@ for (const [i, d] of readDesigns(at(`designs/${batch}/candidates.json`)).entries
     const spurs = pieces.filter(p => hasSpur(p, .25));
     assert.deepEqual(spurs.map(p => p.id), [], 'pieces with a thin spur');
     assert.ok(gaps.every(g => area({ ps: [g] }) < .1), 'a big spot is left without stone');
+    // Murals of batch 7 are drawn so that the shop rules leave no crumbs. A seam may cut off a corner of the ground.
+    if (d.seams === 'clear') assert.deepEqual(pieces.filter(p => area(p) < .4).map(p => [p.id, p.s, area(p)]), [], 'crumbs');
     const total = pieces.reduce((s, p) => s + area(p), 0);
     const canvas = d.canvas.circle ? Math.PI * d.canvas.circle ** 2 : d.canvas.rect[0] * d.canvas.rect[1];
     // Pieces must fill the canvas apart from the joints, and never exceed it.

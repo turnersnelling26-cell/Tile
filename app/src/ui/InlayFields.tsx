@@ -1,18 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isTile, type InlayLayer, type Job, type Material, type MosaicLayer, type Surface } from '../core/job.ts';
 import { bounds, type Point } from '../core/geometry.ts';
-import { inlayOutline, placeInlay } from '../core/inlay.ts';
 import { MAT, type Fixes } from '../core/inlay-engine.js';
 import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
 import type { LayerPieces } from '../core/layout.ts';
 import { inShade } from '../core/companions.ts';
 import { RUNS, type Shading } from '../core/shades.ts';
-import { newInlay } from '../core/starter.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
+import { DesignPicture, loadGroups, type Group } from './designs.tsx';
 import { openText } from './files.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
-import { shapes } from './SurfaceView.tsx';
 
 /** What the engine changed so the drawing can be cut, in words. */
 export function changes(f: Fixes): string {
@@ -119,30 +117,6 @@ export function InlayFields({ layer: l, laid, job, surface, listed, onChange, on
   </>;
 }
 
-// The designs and the owner's ratings, read when the list is first opened. A new batch folder shows up by itself.
-const BATCHES = import.meta.glob<string>('../../../inlay/designs/batch-*/candidates.json', { query: '?raw', import: 'default' });
-const RATINGS = import.meta.glob<string>('../../../inlay/designs/batch-*/ratings.json', { query: '?raw', import: 'default' });
-type Group = { name: string; designs: { design: InlayDesign; verdict: string }[] };
-async function loadGroups(): Promise<Group[]> {
-  const groups = await Promise.all(Object.entries(BATCHES).map(async ([path, load]): Promise<Group> => {
-    const rated = RATINGS[path.replace('candidates', 'ratings')], ratings = rated ? JSON.parse(await rated()).ratings ?? {} : {};
-    return { name: /batch-\d+/.exec(path)![0], designs: readDesigns(await load()).map(design => ({ design, verdict: ratings[design.id]?.verdict ?? 'not rated' })) };
-  }));
-  return groups.sort((a, b) => b.name.localeCompare(a.name));
-}
-
-/** The pieces in the design's own colors. */
-function Preview({ design }: { design: InlayDesign }) {
-  const drawn = useMemo(() => {
-    const { layer, materials } = newInlay('preview', '', '', design, [0, 0], [1e6, 1e6], [], ''), b = bounds([inlayOutline(layer)]);
-    try { return { pieces: placeInlay(layer).pieces, b, color: new Map(layer.stones.map(s => [s.code, materials.find(m => m.id === s.material)!.color])) }; } catch { return null; }
-  }, [design]);
-  if (!drawn) return <p className="problem">This design cannot be cut at its own size.</p>;
-  const { b, pieces, color } = drawn;
-  return <svg className="design" role="img" aria-label={`Preview of ${design.id}`} viewBox={`${b.x0} ${-b.y1} ${b.x1 - b.x0} ${b.y1 - b.y0}`}>
-    {[...color].map(([code, fill]) => <path key={code} fill={fill} fillRule="evenodd" d={shapes(pieces.filter(p => p.code === code).map(p => p.shape))} />)}</svg>;
-}
-
 /** Choosing a design to lay: one of the inlay project's, or from a file. */
 export function InlayPicker({ units, onPick, onNew, onCancel }: { onNew: () => void; units: Job['units']; onPick: (d: InlayDesign) => void; onCancel: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]), [chosen, setChosen] = useState<InlayDesign | null>(null), [error, setError] = useState('');
@@ -157,7 +131,7 @@ export function InlayPicker({ units, onPick, onNew, onCancel }: { onNew: () => v
       if (!file) return;
       const designs = readDesigns(file.text);
       setError('');
-      setGroups(now => [{ name: `From your file${now.some(g => g.name.startsWith('From')) ? ` ${now.length}` : ''}`, designs: designs.map(design => ({ design, verdict: '' })) }, ...now]);
+      setGroups(now => [{ overall: '', name: `From your file${now.some(g => g.name.startsWith('From')) ? ` ${now.length}` : ''}`, designs: designs.map(design => ({ design, rating: null })) }, ...now]);
       setChosen(designs[0]);
     } catch (e) { setError(`That file could not be used. ${(e as Error).message}`); }
   };
@@ -167,9 +141,9 @@ export function InlayPicker({ units, onPick, onNew, onCancel }: { onNew: () => v
     {!groups.length && !error && <p className="hint">Reading the designs</p>}
     {chosen && <>
       <select aria-label="Design" value={all.findIndex(x => x.design === chosen)} onChange={e => setChosen(all[Number(e.target.value)].design)}>
-        {groups.map(g => <optgroup key={g.name} label={g.name}>{g.designs.map(({ design, verdict }) => <option key={design.id} value={all.findIndex(x => x.design === design)}>{design.id}{verdict && ` (${verdict})`}</option>)}</optgroup>)}
+        {groups.map(g => <optgroup key={g.name} label={g.name}>{g.designs.map(({ design, rating }) => <option key={design.id} value={all.findIndex(x => x.design === design)}>{design.id}{!g.name.startsWith('From') && ` (${rating?.verdict ?? 'not rated'})`}</option>)}</optgroup>)}
       </select>
-      <Preview design={chosen} />
+      <DesignPicture design={chosen} />
       <p className="hint">{formatLength(w, units)} × {formatLength(h, units)}{chosen.request && `. ${chosen.request}`}</p>
       <button className="main" onClick={() => onPick(chosen)}>Place it</button>
     </>}

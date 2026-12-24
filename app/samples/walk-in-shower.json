@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 20,
+  "schemaVersion": 21,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",

@@ -10,13 +10,15 @@ import shower from '../../samples/walk-in-shower.json?raw';
 import { Editor } from './Editor.tsx';
 import { dropDraft, leftDrafts, type Draft } from './drafts.ts';
 import { download, openJob, type Opened } from './files.ts';
+import { RatingView } from './RatingView.tsx';
 
 export function App() {
-  const [open, setOpen] = useState<Opened | null>(null);
-  return open ? <Editor opened={open} onClose={() => setOpen(null)} /> : <Start onOpen={setOpen} />;
+  const [open, setOpen] = useState<Opened | null>(null), [rating, setRating] = useState<Units | null>(null);
+  if (rating) return <RatingView units={rating} onClose={() => setRating(null)} />;
+  return open ? <Editor opened={open} onClose={() => setOpen(null)} /> : <Start onOpen={setOpen} onRate={setRating} />;
 }
 
-function Start({ onOpen }: { onOpen: (o: Opened) => void }) {
+function Start({ onOpen, onRate }: { onOpen: (o: Opened) => void; onRate: (units: Units) => void }) {
   const [name, setName] = useState(''), [units, setUnits] = useState<Units>('in'), [error, setError] = useState('');
   const [drafts, setDrafts] = useState<Draft[]>([]), look = () => leftDrafts().then(setDrafts, () => setDrafts([]));
   useEffect(() => { look(); }, []);
@@ -47,6 +49,7 @@ function Start({ onOpen }: { onOpen: (o: Opened) => void }) {
       <button onClick={() => onOpen({ job: readJob(entryway), file: null, saved: false })}>Open the entryway floor sample</button>
       <button onClick={() => onOpen({ job: readJob(mural), file: null, saved: false })}>Open the mural wall sample</button>
       <button onClick={() => onOpen({ job: readJob(mosaic), file: null, saved: false })}>Open the mosaic panel sample</button>
+      <button onClick={() => onRate(units)}>Rate the designs</button>
     </p>
   </main>;
 }
