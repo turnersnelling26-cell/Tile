@@ -1,8 +1,10 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
-import { NeutralToneMapping, PerspectiveCamera, RectAreaLightNode, WebGPURenderer } from 'three/webgpu';
+import { Matrix4, Mesh, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, Vector2, Vector3, WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
-import type { Job } from '../core/job.ts';
+import type { Job, Thing } from '../core/job.ts';
+import { toRoom, type Vec3 } from '../core/surface.ts';
+import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, fromScene, toScene, type Look } from './camera.ts';
 import { buildScene, openTowards, type Built } from './scene.ts';
 
@@ -17,6 +19,10 @@ export class LiveView {
   #closed = false;
   #frame = 0;
   #resize: ResizeObserver;
+  /** Set while the things in the room can be moved: the one that is chosen (or null), what to do when another is clicked, and when it was dragged. */
+  arrange: { chosen: string | null; step: number; onChoose: (id: string) => void; onMove: (id: string, at: Thing['at']) => void } | null = null;
+  #drag: { t: Thing; plane: Plane; from: Vector3; meshes: { mesh: Mesh; was: Matrix4 }[]; at: Thing['at'] } | null = null;
+  #down: { id: string; x: number; y: number } | null = null;
 
   constructor(canvas: HTMLCanvasElement, onError: (e: Error) => void) {
     this.canvas = canvas;
@@ -24,6 +30,10 @@ export class LiveView {
     // Uses WebGL by itself when the browser has no WebGPU.
     this.#renderer = new WebGPURenderer({ canvas, antialias: true });
     this.#renderer.toneMapping = NeutralToneMapping; // made for showing product colors as they are
+    canvas.addEventListener('pointerdown', this.#press, true); // before the controls, which would turn the view
+    canvas.addEventListener('pointermove', this.#pull);
+    canvas.addEventListener('pointerup', this.#drop);
+    canvas.addEventListener('pointercancel', this.#cancel);
     this.#controls = new OrbitControls(this.#camera, canvas);
     this.#controls.addEventListener('change', () => this.draw());
     this.#resize = new ResizeObserver(() => this.#fit());
@@ -57,6 +67,45 @@ export class LiveView {
     return this.#built.failed;
   }
 
+  #ray(e: PointerEvent): Raycaster {
+    const r = this.canvas.getBoundingClientRect(), ray = new Raycaster();
+    ray.setFromCamera(new Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), this.#camera);
+    return ray;
+  }
+  #press = (e: PointerEvent) => {
+    if (e.button || !this.arrange || !this.#built || !this.#job) return;
+    const meshes = this.#built.scene.children.filter(o => o instanceof Mesh && o.visible) as Mesh[], hit = this.#ray(e).intersectObjects(meshes, false)[0], id = /^thing:([^/]+)/.exec(hit?.object.name ?? '')?.[1];
+    if (!id) return;
+    this.#down = { id, x: e.clientX, y: e.clientY };
+    const t = this.#job.things.find(t => t.id === id);
+    if (!t || id !== this.arrange.chosen) return; // others still turn the view, so nothing is moved by accident
+    const back = backOf(t), out = toScene(toRoom(back, [0, 0], 1000)).sub(toScene(toRoom(back, [0, 0]))).normalize();
+    this.#drag = { t, at: t.at, from: hit.point.clone(), plane: new Plane().setFromNormalAndCoplanarPoint(HANGS.has(t.kind) ? out : new Vector3(0, 1, 0), hit.point),
+      meshes: meshes.filter(m => m.name.startsWith(`thing:${id}/`)).map(mesh => ({ mesh, was: mesh.matrix.clone() })) };
+    this.#controls.enabled = false;
+    this.canvas.setPointerCapture(e.pointerId);
+  };
+  #pull = (e: PointerEvent) => {
+    const d = this.#drag, to = d && this.#ray(e).ray.intersectPlane(d.plane, new Vector3());
+    if (!d || !to || to.distanceTo(this.#camera.position) > 50) return; // near the horizon a hair of the hand is many metres
+    const room = (v: Vector3): Vec3 => [v.x * 1000, -v.z * 1000, v.y * 1000];
+    d.at = dragged(d.t, room(d.from), room(to), this.arrange?.step ?? 1);
+    const by = toScene([d.at.x - d.t.at.x, d.at.y - d.t.at.y, d.at.z - d.t.at.z]), shift = new Matrix4().makeTranslation(by);
+    for (const { mesh, was } of d.meshes) { mesh.matrix.multiplyMatrices(shift, was); mesh.matrixWorldNeedsUpdate = true; }
+    this.draw();
+  };
+  #drop = (e: PointerEvent) => {
+    this.#pull(e); // the last movement may not have come yet
+    const d = this.#drag, down = this.#down;
+    this.#drag = this.#down = null;
+    if (d) { this.#controls.enabled = true; if (d.at.x !== d.t.at.x || d.at.y !== d.t.at.y || d.at.z !== d.t.at.z) this.arrange?.onMove(d.t.id, d.at); }
+    else if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) this.arrange?.onChoose(down.id);
+  };
+  #cancel = () => {
+    if (this.#drag) { for (const { mesh, was } of this.#drag.meshes) { mesh.matrix.copy(was); mesh.matrixWorldNeedsUpdate = true; } this.#controls.enabled = true; this.draw(); }
+    this.#drag = this.#down = null;
+  };
+
   look(l: Look) {
     aim(this.#camera, l, this.aspect);
     this.#controls.target.copy(toScene([l.to.x, l.to.y, l.to.z]));
@@ -84,6 +133,10 @@ export class LiveView {
     this.#closed = true;
     cancelAnimationFrame(this.#frame);
     this.#resize.disconnect();
+    this.canvas.removeEventListener('pointerdown', this.#press, true);
+    this.canvas.removeEventListener('pointermove', this.#pull);
+    this.canvas.removeEventListener('pointerup', this.#drop);
+    this.canvas.removeEventListener('pointercancel', this.#cancel);
     this.#controls.dispose();
     this.#built?.dispose();
     if (this.#ready) this.#renderer.dispose();

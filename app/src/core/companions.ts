@@ -47,7 +47,7 @@ export function withPattern(job: Job, l: FieldLayer, type: Pattern['type']): { l
     if (type === 'random-bond') return { type, least: 0.15, most: 0.33, seed: 1 }; // our own start, within the usual limit for long tile (`longOffset`)
     if (type === 'chevron') return { type, angleDeg: 45 };
     if (type === 'courses') return { type, others: rest, offset: 0.5 };
-    if (type === 'octagon-dot' || type === 'pinwheel' || type === 'windmill' || type === 'four-sizes') return { type, others: rest };
+    if (type === 'octagon-dot' || type === 'pinwheel' || type === 'windmill' || type === 'basketweave-dot' || type === 'four-sizes') return { type, others: rest };
     return { type };
   })();
   const find = (id: string) => [...job.materials, ...added].find(m => m.id === id)!;

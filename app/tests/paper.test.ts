@@ -70,7 +70,7 @@ test('small templates share pages without touching, each with its number', () =>
   const job = entryway(), material = job.materials[0], tile = rect(0, 0, 100, 100);
   const cuts = Array.from({ length: 9 }, (_, i): TileCut => {
     const w = 40 + 5 * i, shape: Poly = poly([[0, 0], [w, 0], [w * 0.8, 30], [w * 0.5, 50], [0, 60]]);
-    return { number: i + 1, label: `1-${i + 1}`, layer: job.layers[0], material, kind: 'shaped', shape, tile, size: [w, 60], pieces: [], narrow: false };
+    return { number: i + 1, label: `1-${i + 1}`, layer: job.layers[0], material, kind: 'shaped', shape, tile, size: [w, 60], pieces: [], rounds: [], narrow: false };
   });
   const { drawings, pages, size } = printTemplates(job, 'Floor', cuts, 'letter');
   assert.ok(pages < cuts.length && pages === drawings.length, `${pages} pages`);

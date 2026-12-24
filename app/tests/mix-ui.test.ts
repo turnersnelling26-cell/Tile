@@ -45,7 +45,7 @@ test('a checkerboard, single tiles, scattered colors and a pattern of four sizes
   assert.equal(new Set(await drawn.evaluateAll(list => list.map(p => p.getAttribute('fill')))).size, 3); // each color can be told from the others
   await page.getByLabel('Mixed in', { exact: true }).selectOption('none');
 
-  for (const [pattern, name] of [['octagon-dot', 'octagon'], ['pinwheel', 'pinwheel'], ['windmill', 'windmill'], ['courses', 'courses'], ['four-sizes', 'four-sizes']]) {
+  for (const [pattern, name] of [['octagon-dot', 'octagon'], ['pinwheel', 'pinwheel'], ['windmill', 'windmill'], ['basketweave-dot', 'basketweave-dot'], ['courses', 'courses'], ['four-sizes', 'four-sizes']]) {
     await page.getByLabel('Pattern', { exact: true }).selectOption(pattern);
     const now = await layer(); assert.equal(now.pattern.type, pattern);
     const laid = layoutSurface(readJob(await stored(page)), 'floor').layers[0], colors = new Set(laid.pieces.map(p => p.material.id)).size;

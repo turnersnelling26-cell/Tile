@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { Mesh } from 'three';
-import { area, bounds, ringArea } from '../src/core/geometry.ts';
+import { area, bounds, intersect, rect, ringArea } from '../src/core/geometry.ts';
 import { suggestStarts, openProblems } from '../src/core/checks.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { withPattern } from '../src/core/companions.ts';
@@ -198,11 +198,33 @@ test('tile on sheets that is mixed is counted loose, with the reason', () => {
   for (const k of t.kinds) { assert.equal(k.sheets!.whole, false); near(k.sheets!.used, k.tiles / 36); }
 });
 
+test('basketweave with dots has two long tiles for each small square, and double herringbone lays its tiles in pairs', () => {
+  // Long 153 x 50 with 3 mm joints: 156 long, two of them 106 wide, so (156 - 106) / 2 = 25 is left between four pairs, for a square of 22 and its joint.
+  const weave = floor([153, 50], { type: 'basketweave-dot', others: ['dot'] }, 6550, 6550, { dot: [22, 22] }), l = layoutSurface(weave, 's').layers[0], whole = l.pieces.filter(p => !p.cut);
+  assert.equal(l.note, null);
+  // One pair and one square for every step of (156 + 106) / 2 = 131 mm, so 50 x 50 on this floor: 5000 long tiles and 2500 squares, counted by area.
+  const share = (id: string) => l.pieces.filter(p => p.material.id === id).reduce((t, p) => t + p.area, 0);
+  near(share('main') / (153 * 50), 5000, 25); near(share('dot') / 22 ** 2, 2500, 25);
+  // Every square is a joint away from four pairs.
+  const dot = whole.find(p => p.material.id === 'dot' && bounds([p.whole]).x0 > 3000 && bounds([p.whole]).y0 > 3000)!, b = bounds([dot.whole]), grown = rect(b.x0 - 3.1, b.y0 - 3.1, 28.2, 28.2);
+  assert.equal(whole.filter(p => p !== dot && area(intersect([p.shape], [{ outer: grown, holes: [] }])) > 0).length, 4);
+  assert.throws(() => layoutSurface(floor([153, 75], { type: 'basketweave-dot', others: ['dot'] }, 600, 600, { dot: [22, 22] }), 's'), /too short for this pattern/);
+  assert.throws(() => layoutSurface(floor([153, 50], { type: 'basketweave-dot', others: ['dot'] }, 600, 600, { dot: [30, 30] }), 's'), /leave a square of 22 mm/);
+  assert.match(layoutSurface(floor([153, 50], { type: 'basketweave-dot', others: ['dot'] }, 600, 600, { dot: [18, 18] }), 's').layers[0].note!, /is 5 mm instead of 3 mm\. A tile of 22 mm would fit/);
+  // Double: with one color for the upright ones, each has one of its own kind beside it along its whole length, and never two.
+  const twice = layoutSurface(floor([197, 97], { type: 'double-herringbone' }, 2500, 2500, {}, { mix: { type: 'alternate', material: 'red' } }), 's').layers[0].pieces, inner = twice.filter(p => { const c = bounds([p.whole]); return c.x0 > 700 && c.x1 < 1800 && c.y0 > 700 && c.y1 < 1800; });
+  assert.ok(inner.length > 20);
+  for (const p of inner) {
+    const c = bounds([p.whole]), up = c.y1 - c.y0 > c.x1 - c.x0; assert.equal(p.material.id === 'red', up);
+    assert.equal(twice.filter(q => { const d = bounds([q.whole]); return up ? Math.abs(d.y0 - c.y0) < 0.1 && Math.abs(d.y1 - c.y1) < 0.1 && Math.abs(Math.abs(d.x0 - c.x0) - 100) < 0.1 : Math.abs(d.x0 - c.x0) < 0.1 && Math.abs(d.x1 - c.x1) < 0.1 && Math.abs(Math.abs(d.y0 - c.y0) - 100) < 0.1; }).length, 1);
+  }
+});
+
 test('choosing a pattern finds its other tiles in the job, or makes copies to be checked', () => {
   const job = floor([97, 97], { type: 'grid' }, 1000, 1000, { small: [47, 47] }), l = job.layers[0];
   const pin = withPattern(job, l, 'pinwheel')!; assert.deepEqual(pin.layer.pattern, { type: 'pinwheel', others: ['small'] }); assert.equal(pin.added.length, 0); // (97 - 3) / 2 = 47
   const four = withPattern(job, l, 'four-sizes')!; assert.deepEqual(four.added.map(m => m.size), [[147, 97], [97, 47]]); assert.ok(four.added.every(m => !m.verified && m.price === null));
-  for (const type of ['octagon-dot', 'windmill', 'four-sizes', 'courses', 'pinwheel', 'chevron', 'herringbone', 'basketweave', 'running-bond', 'random-bond'] as const) for (const start of ['main', 'white-gloss-3x6', 'charcoal-matte-12x24', 'sage-gloss-2x8']) {
+  for (const type of ['octagon-dot', 'windmill', 'four-sizes', 'courses', 'pinwheel', 'chevron', 'herringbone', 'double-herringbone', 'basketweave', 'basketweave-dot', 'running-bond', 'random-bond'] as const) for (const start of ['main', 'white-gloss-3x6', 'charcoal-matte-12x24', 'sage-gloss-2x8']) {
     const from = newJob('x', 'X', 'in'); from.surfaces = job.surfaces; from.materials.push(...job.materials.filter(m => m.id === 'main'));
     const { layer, added } = withPattern(from, { ...newField('l', 'L', 's', start), swaps: [{ tile: '0:0', material: start }] }, type)!, next = checkJob({ ...from, layers: [layer], materials: [...from.materials, ...added] });
     assert.deepEqual(layer.swaps, []);

@@ -21,13 +21,16 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
   const [name, setName] = useState('');
   const [size, setSize] = useState<string>('1920x1080'), [own, setOwn] = useState<[number, number]>([3000, 2000]), [quality, setQuality] = useState<QualityKey>('clean');
   const [still, setStill] = useState<Still | null>(null), stop = useRef<AbortController | null>(null);
-  const units = job.units;
+  const units = job.units, [chosen, setChosen] = useState<string | null>(null);
 
   useEffect(() => {
     const view = live.current = new LiveView(canvas.current!, e => setProblem(`The 3D view could not start. ${e.message}`));
     view.look(wholeRoom(job, view.aspect));
     return () => { view.close(); live.current = null; stop.current?.abort(); };
   }, []);
+  useEffect(() => {
+    live.current!.arrange = chosen === null ? null : { chosen, step: units === 'in' ? inches(0.5) : 10, onChoose: setChosen, onMove: (id, at) => onEdit({ things: job.things.map(t => t.id === id ? { ...t, at } : t) }) };
+  });
   useEffect(() => { setFailed(live.current!.show(job, walls)); }, [job.surfaces, job.materials, job.layers, job.lighting, job.things, walls]);
   const url = still?.state === 'done' ? still.url : '';
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
@@ -107,7 +110,7 @@ export default function RoomView({ job, surfaceId, onEdit }: { job: Job; surface
         <button onClick={addLamp}>Add light</button>
         <p className="hint">Lights shine straight down. The live view has no shadows; pictures do.</p>
       </details>
-      <ThingsPart job={job} surface={surface} onEdit={onEdit} />
+      <ThingsPart job={job} surface={surface} chosen={chosen} onChoose={setChosen} onEdit={onEdit} />
       <details><summary>Realistic picture</summary>
         <Row label="Size"><select aria-label="Picture size" value={size} onChange={e => setSize(e.target.value)}>{SIZES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Row>
         {size === 'own' && <>

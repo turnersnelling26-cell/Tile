@@ -21,7 +21,8 @@ import { takeoff, type TileUse } from '../core/takeoff.ts';
 import { formatArea, formatLength, inches, tidy } from '../core/units.ts';
 import { dropDraft, holdDraft, keepDraft } from './drafts.ts';
 import { saveJob, type Opened } from './files.ts';
-import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { BoxFields, Choice, Corners, LengthInput, NumberInput, RoundFields, Row, TextInput } from './fields.tsx';
+import { circle, newHole, roundOf } from '../core/round.ts';
 import { BorderFields, BorderPicker } from './BorderFields.tsx';
 import { BuyingView } from './BuyingView.tsx';
 import { ClientView } from './ClientView.tsx';
@@ -39,7 +40,7 @@ import { TileFields } from './TileFields.tsx';
 
 const RoomView = lazy(() => import('./RoomView.tsx')), Preview = lazy(() => import('./Preview.tsx')); // the 3D code is large, so it loads when first shown
 const SURFACES = [['wall', 'Wall'], ['floor', 'Floor'], ['countertop', 'Countertop'], ['panel', 'Panel'], ['other', 'Other']] as const;
-const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door', 'Door'], ['niche', 'Niche'], ['fixture', 'Fixture'], ['drain', 'Drain'], ['obstacle', 'Obstacle']] as const;
+const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door', 'Door'], ['niche', 'Niche'], ['fixture', 'Fixture'], ['drain', 'Drain'], ['obstacle', 'Obstacle'], ['pipe', 'Pipe or valve, round']] as const;
 const TABS = [['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials'], ['setting', 'Setting'], ['buying', 'Buying list'], ['cutting', 'Cutting'], ['install', 'Install'], ['site', 'On site'], ['client', 'Client']] as const;
 const listed = (m: Material) => [m.id, m.verified ? m.name : `${m.name} (not checked)`] as const;
 const count = ({ tiles, order, sheets }: TileUse) => sheets ? `${sheets.order} ${sheets.order === 1 ? 'sheet' : 'sheets'} (${sheets.whole ? sheets.used : `${tiles} tiles`} used)` : `${order} tiles (${tiles} used)`;
@@ -135,6 +136,15 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     const b = bounds([surface.outline]), w = units === 'in' ? inches(2.75) : 70, h = units === 'in' ? inches(4.5) : 115;
     const id = newId('opening', surface.openings.map(o => o.id));
     setSurface({ openings: [...surface.openings, newOpening(id, `Opening ${surface.openings.length + 1}`, 'outlet', tidy((b.x0 + b.x1 - w) / 2), tidy((b.y0 + b.y1 - h) / 2), w, h)] });
+  };
+  const addHole = () => {
+    const b = bounds([surface.outline]), id = newId('pipe', surface.openings.map(o => o.id));
+    setSurface({ openings: [...surface.openings, newHole(id, `Pipe ${surface.openings.filter(o => o.type === 'pipe').length + 1}`, [tidy((b.x0 + b.x1) / 2), tidy((b.y0 + b.y1) / 2)], units === 'in' ? inches(1.25) : 32)] });
+  };
+  /** A hole for a pipe is round, and any other opening made from one is square again. */
+  const reform = (o: Opening, type: Opening['type']): Partial<Opening> => {
+    const b = bounds([o.outline]), w = tidy(b.x1 - b.x0), h = tidy(b.y1 - b.y0);
+    return (type === 'pipe') === (o.type === 'pipe') ? {} : { outline: type === 'pipe' ? circle([tidy(b.x0 + w / 2), tidy(b.y0 + h / 2)], Math.min(w, h)) : rect(b.x0, b.y0, w, h) };
   };
   /** A starting area to adjust: the middle half of the surface. */
   const middle = (): Ring => { const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0; return rect(tidy(b.x0 + w / 4), tidy(b.y0 + h / 4), tidy(w / 2), tidy(h / 2)); };
@@ -273,11 +283,12 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         <h2>Openings</h2>
         {surface.openings.map(o => <details key={o.id}><summary>{o.name}</summary>
             <Row label="Name"><TextInput label="Opening name" value={o.name} onChange={name => setOpening(o.id, { name })} /></Row>
-            <Row label="Kind"><Choice label="Opening kind" value={o.type} options={OPENINGS} onChange={type => setOpening(o.id, { type })} /></Row>
-            <BoxFields ring={o.outline} units={units} name="Opening" onChange={outline => setOpening(o.id, { outline })} />
+            <Row label="Kind"><Choice label="Opening kind" value={o.type} options={OPENINGS} onChange={type => setOpening(o.id, { type, ...reform(o, type) })} /></Row>
+            {roundOf(o) ? <RoundFields round={roundOf(o)!} units={units} onChange={outline => setOpening(o.id, { outline })} /> : <BoxFields ring={o.outline} units={units} name="Opening" onChange={outline => setOpening(o.id, { outline })} />}
             <button className="remove" onClick={() => setSurface({ openings: surface.openings.filter(x => x !== o) })}>Remove opening</button>
           </details>)}
-        <button onClick={addOpening}>Add opening</button>
+        <button onClick={addOpening}>Add opening</button> <button onClick={addHole}>Add round hole</button>
+        {surface.openings.some(o => roundOf(o)) && <p className="hint">Round holes are for pipes and valves. The tile is cut larger all round by its edge gap. Take the size from the maker’s sheet, and check that the plate of the fitting covers the hole.</p>}
         <h2>Tile</h2>
         {layers.map(l => <details key={l.id} open><summary>{l.name}</summary>
           <Row label="Name"><TextInput label="Layer name" value={l.name} onChange={name => setLayer(l.id, { name })} /></Row>

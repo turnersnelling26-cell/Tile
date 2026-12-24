@@ -5,7 +5,7 @@ import { newMaterial } from '../core/starter.ts';
 import { likeSheet } from '../core/sheets.ts';
 import { Choice, NumberInput, Row } from './fields.tsx';
 
-const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['random-bond', 'Planks, uneven rows'], ['herringbone', 'Herringbone'], ['chevron', 'Chevron'], ['basketweave', 'Basketweave'], ['hexagon', 'Hexagon'], ['octagon-dot', 'Octagon and dot'],
+const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['random-bond', 'Planks, uneven rows'], ['herringbone', 'Herringbone'], ['double-herringbone', 'Double herringbone'], ['chevron', 'Chevron'], ['basketweave', 'Basketweave'], ['basketweave-dot', 'Basketweave with dots'], ['hexagon', 'Hexagon'], ['octagon-dot', 'Octagon and dot'],
   ['pinwheel', 'Pinwheel (two squares)'], ['windmill', 'Windmill'], ['four-sizes', 'Four sizes (Versailles)'], ['courses', 'Rows of different tile']] as const;
 const MIXES = [['none', 'Nothing'], ['alternate', 'Every other tile'], ['spaced', 'Whole rows, or one in so many'], ['scatter', 'Scattered']] as const;
 

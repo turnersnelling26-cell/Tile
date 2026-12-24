@@ -19,7 +19,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `layers` | What is laid on each surface, bottom to top | Field tile, inlay, borders and mosaic built. A mural is an inlay or a mosaic at its size |
 | `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor, space between pieces on a slab, most tile without a movement joint, least wet DCOF, and those for even joints and level faces | Built |
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
-| `things` | Cabinets, a hood, a door, a glass screen or a plain box, for the 3D view and pictures only | Built |
+| `things` | Cabinets, a range, a door, a tub, a toilet, sinks, shower fittings and the like, for the 3D view and pictures only | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
 | `stock` | Tiles, slabs and offcuts on hand for cutting inlay, each with its own size | Built. Boxes of field tile on hand are planned |
 | `clay` | Tool sizes for making tile from clay: cutter, slab, spares, and the limits for shapes. Shrinkage sits with each material | Built |
@@ -34,7 +34,7 @@ Version 3 added brand, pack and price to materials, wet and outdoors to surfaces
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
-tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`.
+tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`.
 
 ### Units and directions
 
@@ -95,6 +95,15 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - The starting sizes are our own. Heat near a fireplace, and the sizes of steps, are not checked, and the app says so.
 - **Walls seen from behind are left out** of the live view and of pictures (`openTowards` in `view/scene.ts`), so a room with walls all round can be looked into. Light then comes in there too.
 
+## Holes for pipes
+
+- An opening of the type `pipe` is a round hole for a pipe or valve. Its outline is a circle with 48 corners like any other outline, so tile, grout, 3D and lists need nothing new; `roundOf` in `core/round.ts`
+  finds its middle and size again. Its sides are not offered for sealant or trim.
+- It is measured to its middle: in the editor, on the installer's sheet, under On site, and when a drawing is corrected from measured sizes, where it also grows round its middle.
+- A tile that a hole reaches into is a cut of the kind `round`: the cut list gives the size of the hole as it is cut (with the edge gap all round) and where its middle is on the whole tile, also when that lies past its edge. No template is needed.
+- **Things that need a hole** (`PIPES` and `holeFor` in `core/things.ts`): a shower head, a valve and a tub spout in the wall behind them, a sink in a counter that is a surface of the job. The hole is cut only when the user asks, and is then an
+  ordinary opening with an id made from that of the thing. When the thing is moved the app says that its hole was not, and moves it on request with the size and name it had. The starting sizes are our own; the app sends the user to the maker's sheet.
+
 ## Showers
 
 - `buildShower` turns measurements into ordinary surfaces (pan, walls, curb, bench, the inside of each niche). The job does not
@@ -120,7 +129,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 
 - `core/patterns.ts` makes tiles, each with its cell: the tile and its share of the joints. Cells fill the plane whatever the sizes, which `tests/layout.test.ts`
   checks for every pattern, together with the width of the joints.
-- **Patterns of more than one tile** (octagon and dot, pinwheel, windmill, four sizes, rows of different tile) name the other tiles in `others`. The layer's own
+- **Patterns of more than one tile** (octagon and dot, basketweave with dots, pinwheel, windmill, four sizes, rows of different tile) name the other tiles in `others`. The layer's own
   tile is the main one. The layout of four sizes (often called Versailles or French pattern) comes from our own search, not from a maker's plan: makers box their sets in their own
   proportions, so compare the buying list with the set.
 - An octagon is a square tile with clipped corners, and a chevron tile is a plank with both ends cut. How much comes off is worked out from the sizes and the joint (`about` on a
@@ -342,8 +351,9 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - Grout set flush is drawn 0.25 mm below the tile faces, because it also lies under the tiles in the scene.
 - A niche whose inside exists as surfaces is drawn from them; otherwise it gets a stand-in. A window pane or firebox with a tiled inside stands at the back of it.
 - **Things in the room** (`things`, `core/things.ts`, `view/things.ts`, "In the room" on the 3D tab) stand with their back to a wall and make a picture readable. They are in no list, sheet or
-  approval, and no tile is cut round them: what tile goes round is an opening. Doors, handles and panels are drawn from the size entered, to our own taste. One that stands against a wall seen from
-  behind is left out with it. Clear glass is drawn as a pane that mirrors a tenth of what falls on it, with solid edges; it does not bend or tint what is behind it.
+  approval, and no tile is cut round them unless the user asks for the hole of a sink or fitting (see Holes for pipes). Doors, handles and panels are drawn from the size entered, to our own taste. One that stands against a wall seen from
+  behind is left out with it. While that part of the panel is open, a thing that is clicked is chosen, and can then be dragged (`dragged`): over its wall if it hangs there, else over the floor, staying at its wall until pulled
+  100 mm away. Tubs, taps and the like are drawn at one size and stretched to the one entered. "Add along every dry wall" puts baseboards on the walls that stand on the floor, up to the doors. Clear glass is drawn as a pane that mirrors a tenth of what falls on it, with solid edges; it does not bend or tint what is behind it.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
 - Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
   RX 6700 XT), the backsplash at 4K takes 15 seconds and the shower 23 with "Clean, fast", the starting choice; "Good" takes about 70 for the backsplash.

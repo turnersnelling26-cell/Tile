@@ -3,6 +3,7 @@
 import { crossesItself, signedArea, type Point, type Ring } from '../core/geometry.ts';
 import type { Job, Layer, Surface } from '../core/job.ts';
 import { meetings, type Meeting, type Side } from '../core/sides.ts';
+import { roundOf } from '../core/round.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { formatLength, tidy } from '../core/units.ts';
 import { placed, siteSizes } from './setout.ts';
@@ -78,12 +79,13 @@ export function refit(job: Job, s: Surface): Refit {
   for (const o of s.openings) {
     const want = { left: got(`${o.id} left`), bottom: got(`${o.id} bottom`), width: got(`${o.id} width`), height: got(`${o.id} height`) };
     let ring = o.outline;
-    const now = placed(moved, ring), x0 = Math.min(...ring.map(p => p[0])), y0 = Math.min(...ring.map(p => p[1])), kx = (want.width ?? now.width) / now.width, ky = (want.height ?? now.height) / now.height;
+    // A hole for a pipe grows round its middle, any other opening from its lower left corner.
+    const round = roundOf(o), now = placed(moved, { ...o, outline: ring }), [x0, y0] = round ? round.at : [0, 1].map(i => Math.min(...ring.map(p => p[i]))), kx = (want.width ?? now.width) / now.width, ky = round ? kx : (want.height ?? now.height) / now.height;
     if (!(kx > 0 && ky > 0)) return fail(`${o.name}: a size of 0 was entered.`);
     ring = ring.map(([x, y]): Point => [x0 + (x - x0) * kx, y0 + (y - y0) * ky]);
     // Where the edge leans, the distance to it changes a little as the opening moves, so this is done more than once.
     for (let k = 0; k < 20; k++) {
-      const at = placed(moved, ring), dx = want.left === null || at.left === null ? 0 : want.left - at.left, dy = want.bottom === null || at.bottom === null ? 0 : want.bottom - at.bottom;
+      const at = placed(moved, { ...o, outline: ring }), dx = want.left === null || at.left === null ? 0 : want.left - at.left, dy = want.bottom === null || at.bottom === null ? 0 : want.bottom - at.bottom;
       if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) break;
       ring = ring.map(([x, y]): Point => [x + dx, y + dy]);
     }

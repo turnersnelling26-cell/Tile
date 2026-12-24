@@ -1,10 +1,10 @@
-// What versions 7 to 16 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
+// What versions 7 to 17 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
 const add = (list: any[], more: object) => list.map(x => ({ ...x, ...more }));
 export const NEW_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6, minDcof: 0.42 };
 /** Version 11: how much tiles differ, sheets, and the limits for joints and level edges. */
 const LEVEL = { jointPerSpread: 3, longTile: 381, longOffset: 0.33, maxStep: 0.79375 };
-/** Version 16: things in the room. Version 15: other tile mixed into field tile, and single tiles changed by hand. */
-export const addThings = (job: any) => ({ ...job, schemaVersion: 16, things: [] });
+/** Version 17 only added kinds of things and round holes. Version 16: things in the room. Version 15: other tile mixed into field tile, and single tiles changed by hand. */
+export const addThings = (job: any) => ({ ...job, schemaVersion: 17, things: [] });
 export const addMix = (job: any) => ({ ...addThings(job), layers: job.layers.map((l: any) => l.type === 'field' ? { ...l, mix: null, soldAs: null, swaps: [] } : l) });
 /** Version 14: flatness, steps and photos in the site record, the limits for flatness, and trim where tile stops. */
 const FLAT = { flatGap: 6.35, flatGapLong: 3.175, flatNear: 1.5875 };

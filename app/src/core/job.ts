@@ -5,7 +5,7 @@ import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -16,7 +16,8 @@ const positive = num(0.1, 1e6);
 /** A hole in the tile work: nothing is laid inside it. */
 const opening = obj({
   id, name: str(),
-  type: oneOf('outlet', 'window', 'door', 'niche', 'fixture', 'drain', 'obstacle'),
+  /** `pipe` is a round hole for a pipe or valve, see round.ts. */
+  type: oneOf('outlet', 'window', 'door', 'niche', 'fixture', 'drain', 'obstacle', 'pipe'),
   outline: ring,
 });
 
@@ -118,6 +119,8 @@ const pattern = variant({
   /** Each row moves by another part of a tile, one way or the other, but never by less than `least` or more than `most`. Another `seed` moves them otherwise. */
   'random-bond': obj({ type: oneOf('random-bond'), least: num(0, 0.5), most: num(0, 0.5), seed: num(0, 1e6) }),
   herringbone: obj({ type: oneOf('herringbone') }),
+  /** The same with two tiles side by side in place of each one. */
+  'double-herringbone': obj({ type: oneOf('double-herringbone') }),
   basketweave: obj({ type: oneOf('basketweave') }),
   hexagon: obj({ type: oneOf('hexagon') }),
   /** Long tile with both ends cut at `angleDeg` from square, in columns that lean to the right and to the left in turn. */
@@ -129,6 +132,8 @@ const pattern = variant({
   'octagon-dot': obj({ type: oneOf('octagon-dot'), others: list(id, 1) }),
   /** A small square at the corner of each large one. */
   pinwheel: obj({ type: oneOf('pinwheel'), others: list(id, 1) }),
+  /** Pairs of long tile, level and upright in turn, with a small square where four pairs meet. */
+  'basketweave-dot': obj({ type: oneOf('basketweave-dot'), others: list(id, 1) }),
   /** Four long tiles round a small square. */
   windmill: obj({ type: oneOf('windmill'), others: list(id, 1) }),
   /** Tile of 3 by 2 modules, with squares of 2, halves of 2 by 1 and small squares of 1. */
@@ -241,7 +246,7 @@ const lighting = obj({
 
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
  *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
-const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
+const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
   color, finish: oneOf('gloss', 'satin', 'matte', 'textured') });
 
 /** A calendar day where the user is, such as 2026-12-23. */
@@ -440,8 +445,9 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(from)) return data;
-  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: [] };
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(from)) return data;
+  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [] };
+  if (from === 16) return d; // version 17 added round holes and more kinds of things
   if (from === 15) return d; // version 16 added the things in the room
   d.layers = add(d.layers, l => l.type === 'field' ? { mix: null, soldAs: null, swaps: [] } : {}); // version 15
   if (from === 14) return d;

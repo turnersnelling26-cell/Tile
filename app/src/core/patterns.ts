@@ -77,15 +77,19 @@ export function patternTiles(pattern: Pattern, size: [number, number], joint: nu
       }
       return { tiles, note: null };
     }
-    case 'herringbone': {
-      // A staircase of flat tiles with an upright tile standing on each step. It repeats every (L, -L), for any L and S.
-      const long = Math.max(w, h), short = Math.min(w, h), L = long + joint, S = short + joint;
+    case 'herringbone':
+    case 'double-herringbone': {
+      // A staircase of flat tiles with an upright tile standing on each step. It repeats every (L, -L), for any L and S. In the double one each is a pair.
+      const long = Math.max(w, h), short = Math.min(w, h), n = pattern.type === 'herringbone' ? 1 : 2, L = long + joint, one = short + joint, S = n * one;
       const [m0, m1] = span((box.x0 - box.y1) / 2, (box.x1 - box.y0) / 2, L);
       for (let m = m0; m <= m1; m++) {
         const [k0, k1] = span(Math.max(box.x0 - m * L, box.y0 + m * L) - 2 * L, Math.min(box.x1 - m * L, box.y1 + m * L) + 2 * L, S);
         for (let k = k0; k <= k1; k++) {
-          add(`${m}:${k}:flat`, k * S + m * L, k * S - m * L, L, S, long, short, k, m, false);
-          add(`${m}:${k}:up`, (k - 1) * S + m * L, k * S - m * L, S, L, short, long, k, m, true);
+          for (let i = 0; i < n; i++) {
+            const more = n > 1 ? `:${i}` : '';
+            add(`${m}:${k}:flat${more}`, k * S + m * L, k * S - m * L + i * one, L, one, long, short, k, m, false);
+            add(`${m}:${k}:up${more}`, (k - 1) * S + m * L + i * one, k * S - m * L, one, L, short, long, k, m, true);
+          }
         }
       }
       return { tiles, note: null };
@@ -103,6 +107,19 @@ export function patternTiles(pattern: Pattern, size: [number, number], joint: nu
       const note = Math.abs(ends - sides) < 0.05 ? null
         : `${n} of these tiles side by side do not match one tile's length, so the joints are uneven: ${len(sides)} between long sides and ${len(ends)} at tile ends.`;
       return { tiles, note };
+    }
+    case 'basketweave-dot': {
+      // Pairs sit on a grid of half their length and width together, level and upright in turn. That leaves a square where four of them meet.
+      const long = Math.max(w, h), short = Math.min(w, h), L = long + joint, S = short + joint, step = (L + 2 * S) / 2, gap = (L - 2 * S) / 2, dot = others[0][0], room = gap - dot;
+      if (room < -0.01) throw new Error(gap - joint < 1 ? `This tile is too short for this pattern: it has to be longer than two of them are wide, by twice the small tile and three joints.` : `The small tile is too large: the long ones leave a square of ${len(gap - joint)} for it.`);
+      const [r0, r1] = span(box.y0, box.y1, step), [c0, c1] = span(box.x0, box.x1, step);
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+        const x = c * step, y = r * step, up = Math.abs(r + c) % 2 === 1; // the pair with its lower left at (0, 0) lies level
+        for (let i = 0; i < 2; i++) if (up) add(`${r}:${c}:${i}`, x + gap + i * S, y - gap, S, L, short, long, r, c, true); else add(`${r}:${c}:${i}`, x, y + i * S, L, S, long, short, r, c, false);
+        // The square to the upper right of the middle of each pair.
+        add(`${r}:${c}:dot`, x + L - gap, y + 2 * S, gap, gap, dot, dot, r, c, undefined, 1);
+      }
+      return { tiles, note: Math.abs(room - joint) < 0.5 ? null : `The joint round the small tile is ${len((joint + room) / 2)} instead of ${len(joint)}. A tile of ${len(gap - joint)} would fit evenly.` };
     }
     case 'hexagon': {
       // Points up, flats left and right. Across-flats W; rows are W * sqrt(3) / 2 apart.

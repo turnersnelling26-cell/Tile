@@ -1,8 +1,9 @@
 // Where an installer measures from: layout lines with a mark at both ends, the first tile, and the sizes to check on site.
 import { bounds, signedArea, type Point, type Ring } from '../core/geometry.ts';
-import type { FieldLayer, Surface } from '../core/job.ts';
+import type { FieldLayer, Opening, Surface } from '../core/job.ts';
 import { contains, type LayerPieces, type Piece } from '../core/layout.ts';
 import { othersOf } from '../core/mix.ts';
+import { roundOf } from '../core/round.ts';
 import type { LaidSheet } from '../core/sheets.ts';
 
 /** A point on the edge of the surface: this far (mm) from one corner, towards the next. Corners count from 1, as in the app's list. */
@@ -44,7 +45,7 @@ export function guide(outline: Ring, [x, y]: Point, deg: number): Guide | null {
 }
 
 /** Patterns without a level lowest row to start in. */
-const SCATTERED = ['herringbone', 'pinwheel', 'windmill', 'four-sizes'];
+const SCATTERED = ['herringbone', 'double-herringbone', 'basketweave-dot', 'pinwheel', 'windmill', 'four-sizes'];
 const mid = (r: Ring): Point => { const b = bounds([r]); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; };
 /** The first tile of a field: on a wall, in the lowest row of whole tiles, nearest its middle; otherwise the whole tile nearest the middle.
  *  Null when nothing is laid. */
@@ -95,26 +96,28 @@ export function siteChecks({ outline: r }: Surface): Check[] {
 /** Every size that can be entered as measured on site: those to check first, then where each opening is and how big. */
 export function siteSizes(surface: Surface): Check[] {
   return [...siteChecks(surface), ...surface.openings.flatMap(o => {
-    const p = placed(surface, o.outline);
-    return ([['left', 'from the left', p.left], ['bottom', 'from the bottom', p.bottom], ['width', 'width', p.width], ['height', 'height', p.height]] as const)
+    const p = placed(surface, o), round = roundOf(o);
+    // A hole for a pipe is measured to its middle.
+    return (round ? [['left', 'middle from the left', p.left], ['bottom', 'middle from the bottom', p.bottom], ['width', 'across', p.width]] as const : [['left', 'from the left', p.left], ['bottom', 'from the bottom', p.bottom], ['width', 'width', p.width], ['height', 'height', p.height]] as const)
       .flatMap(([key, words, size]) => size === null ? [] : [{ check: `${o.id} ${key}`, what: `${o.name}, ${words}`, size }]);
   })];
 }
 
 /** How far a box is from the edge of the surface, level from the middle of its left side and straight down from the middle of its
- *  bottom, the way a tape is held. Null where it touches or passes the edge. */
-export function placed(surface: Surface, ring: Ring): { left: number | null; bottom: number | null; width: number; height: number } {
-  const b = bounds([ring]), [cx, cy] = mid(ring);
+ *  bottom, the way a tape is held. A hole for a pipe is measured to its middle. Null where it touches or passes the edge. */
+export function placed(surface: Surface, area: Ring | Pick<Opening, 'type' | 'outline'>): { left: number | null; bottom: number | null; width: number; height: number } {
+  const ring = Array.isArray(area) ? area : area.outline, round = Array.isArray(area) ? null : roundOf(area), b = bounds([ring]), [cx, cy] = mid(ring);
   const back = (p: Point, deg: number, pick: (m: Mark) => number): number | null => {
     if (!contains([surface.outline], p)) return null;
     const g = guide(surface.outline, p, deg);
     return g && Math.abs(pick(g.a)) > 0.01 ? pick(g.a) : null;
   };
+  if (round) return { left: back(round.at, 0, m => round.at[0] - m.at[0]), bottom: back(round.at, 90, m => round.at[1] - m.at[1]), width: round.d, height: round.d };
   return { left: back([b.x0, cy], 0, m => b.x0 - m.at[0]), bottom: back([cx, b.y0], 90, m => b.y0 - m.at[1]), width: b.x1 - b.x0, height: b.y1 - b.y0 };
 }
 
-/** The places along the bottom (0) or the left (1) of a drawing that get a running dimension: corners and sides of openings. */
+/** The places along the bottom (0) or the left (1) of a drawing that get a running dimension: corners, sides of openings and the middle of holes for pipes. */
 export function stations(surface: Surface, axis: 0 | 1): number[] {
-  const all = [surface.outline, ...surface.openings.map(o => o.outline)].flatMap(r => r.map(p => p[axis])), low = Math.min(...surface.outline.map(p => p[axis])), high = Math.max(...surface.outline.map(p => p[axis]));
+  const all = [surface.outline, ...surface.openings.map(o => { const round = roundOf(o); return round ? [round.at] : o.outline; })].flatMap(r => r.map(p => p[axis])), low = Math.min(...surface.outline.map(p => p[axis])), high = Math.max(...surface.outline.map(p => p[axis]));
   return all.filter(v => v >= low && v <= high).sort((a, b) => a - b).filter((v, i, list) => i === 0 || v - list[i - 1] > 0.5).map(v => v - low);
 }

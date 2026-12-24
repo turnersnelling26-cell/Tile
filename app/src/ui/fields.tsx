@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { bounds, type Point, type Ring } from '../core/geometry.ts';
+import { circle, type Round } from '../core/round.ts';
 import { formatArea, formatLength, parseArea, parseLength, parseVolume, tidy, type Units } from '../core/units.ts';
 import { money } from '../core/words.ts';
 
@@ -84,6 +85,15 @@ export function BoxFields({ ring, units, name, onChange }: { ring: Ring; units: 
     <Row label="From bottom"><LengthInput label={`${name} from bottom`} units={units} value={b.y0} onChange={v => move(b.x0, v, w, h)} /></Row>
     <Row label="Width"><LengthInput label={`${name} width`} units={units} min={1} value={w} onChange={v => move(b.x0, b.y0, v, h)} /></Row>
     <Row label="Height"><LengthInput label={`${name} height`} units={units} min={1} value={h} onChange={v => move(b.x0, b.y0, w, v)} /></Row>
+  </>;
+}
+
+/** Middle and size of a hole for a pipe. */
+export function RoundFields({ round: { at: [x, y], d }, units, onChange }: { round: Round; units: Units; onChange: (r: Ring) => void }) {
+  return <>
+    <Row label="Middle from left"><LengthInput label="Hole from left" units={units} value={x} onChange={v => onChange(circle([v, y], d))} /></Row>
+    <Row label="Middle from bottom"><LengthInput label="Hole from bottom" units={units} value={y} onChange={v => onChange(circle([x, v], d))} /></Row>
+    <Row label="Across"><LengthInput label="Hole across" units={units} min={3} value={d} onChange={v => onChange(circle([x, y], v))} /></Row>
   </>;
 }
 

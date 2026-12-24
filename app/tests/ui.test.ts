@@ -50,7 +50,10 @@ test('the sample shows its tile, and dragging a corner is one undo step', async 
   await page.getByRole('button', { name: 'Range wall' }).click();
 
   const before = await page.getByLabel('Corner 2 across', { exact: true }).inputValue();
-  const box = (await page.locator('circle.corner').nth(1).boundingBox())!;
+  // The drawing fits itself to the other wall and to the notes under it a moment later: take hold of the corner once it stands still.
+  const corner = async () => (await page.locator('circle.corner').nth(1).boundingBox())!;
+  let box = await corner();
+  for (let still = 0; still < 5;) { await page.waitForTimeout(40); const now = await corner(); still = now.x === box.x && now.y === box.y ? still + 1 : 0; box = now; }
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x - 60, box.y + 4, { steps: 5 });
@@ -125,14 +128,14 @@ test('the herringbone panel of the sample can be entered from scratch', async ()
   // The panel first and the field second, so the order has to be put right too.
   await page.getByRole('button', { name: 'Add field tile' }).click();
   await page.getByLabel('Covers').selectOption('part');
-  await type(page, 'Area from left', '45');
-  await type(page, 'Area from bottom', '3');
-  await type(page, 'Area width', '30');
-  await type(page, 'Area height', '24');
+  await type(page, 'Area from left', '46 3/16');
+  await type(page, 'Area from bottom', '3 1/8');
+  await type(page, 'Area width', '27 5/8');
+  await type(page, 'Area height', '21 3/4');
   await page.getByLabel('Pattern', { exact: true }).selectOption('herringbone');
   await page.getByLabel('Tile', { exact: true }).selectOption('sage-gloss-2x8');
   await type(page, 'Start across', '60');
-  await type(page, 'Start up', '15');
+  await type(page, 'Start up', '15 3/4');
   await type(page, 'Rotation', '45');
   await page.getByRole('button', { name: 'Add field tile' }).click();
   const last = (label: string) => page.getByLabel(label, { exact: true }).last();

@@ -7,7 +7,8 @@ import type { SurfaceLayout } from '../core/layout.ts';
 import { sheetLines } from '../core/sheets.ts';
 import { formatLength, type Units } from '../core/units.ts';
 import { escape, fixed, path } from '../make/cutfile.ts';
-import type { SurfaceCuts, TileCut } from '../make/cutlist.ts';
+import { onRound, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
+import { roundOf } from '../core/round.ts';
 import { labelPoint, letterOf } from '../make/nest.ts';
 import type { LevelLine } from './levelLine.ts';
 import { setOut, stations } from './setout.ts';
@@ -72,8 +73,8 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   }
   out.push(`<path data-tiles="narrow" fill="#f3b3a2" fill-rule="evenodd" stroke="#a3341f" stroke-width="${n(0.2 * k)}" d="${cuts.filter(c => c.narrow).flatMap(c => c.pieces).map(p => all(p.shape)).join('')}"/>`);
   for (const o of surface.openings) {
-    const q = bounds([o.outline]), size = Math.min(2.4, 1.6 * (q.x1 - q.x0) / k / Math.max(1, o.name.length));
-    out.push(`<path fill="#fff" stroke="#000" stroke-width="${n(0.3 * k)}" d="${path(o.outline)}"/>`, size > 0.9 ? text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, size, o.name, middle) : '');
+    const q = bounds([o.outline]), round = roundOf(o), size = Math.min(2.4, 1.6 * (q.x1 - q.x0) / k / Math.max(1, o.name.length));
+    out.push(`<path fill="#fff" stroke="#000" stroke-width="${n(0.3 * k)}" d="${path(o.outline)}"/>`, size > 0.9 ? text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, size, o.name, middle) : round ? `<path data-pipe="${o.id}" fill="none" stroke="#2f5d62" stroke-width="${n(0.2 * k)}" d="${path([[q.x0 - k, round.at[1]], [q.x1 + k, round.at[1]]], false)}${path([[round.at[0], q.y0 - k], [round.at[0], q.y1 + k]], false)}"/>` : '');
   }
   out.push(`<path fill="none" stroke="#000" stroke-width="${n(0.5 * k)}" d="${path(surface.outline)}"/>`);
   if (surface.movementJoints.length) out.push(`<path data-movement="" fill="#3b7fc4" fill-rule="evenodd" d="${intersect(movementArea(surface), [poly(surface.outline)]).map(all).join('')}"/>`);
@@ -126,7 +127,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
 }
 
 /** One cut: the finished piece on its tile, face up, with the length of each side. */
-export function cutSvg({ shape, tile, kind }: TileCut, units: Units): string {
+export function cutSvg({ shape, tile, kind, rounds }: TileCut, units: Units): string {
   const b = bounds([tile]), k = Math.max(b.x1 / 40, b.y1 / 24), n = (v: number) => fixed(v), r = shape.outer, W = 54, H = 36, out: string[] = [];
   out.push(`<path fill="#eee" stroke="#999" stroke-width="${n(0.2 * k)}" stroke-dasharray="${n(k)} ${n(0.7 * k)}" d="${path(tile)}"/>`, `<path fill="#fdedc4" fill-rule="evenodd" stroke="#000" stroke-width="${n(0.35 * k)}" d="${[r, ...shape.holes].map(x => path(x)).join('')}"/>`);
   const turn = signedArea(r) < 0 ? -1 : 1, box = bounds([r]);
@@ -134,16 +135,19 @@ export function cutSvg({ shape, tile, kind }: TileCut, units: Units): string {
   if (kind === 'shaped' || (kind === 'straight' && r.length === 4)) { // two sizes say it all, or the template does
     label((box.x0 + box.x1) / 2, box.y0 - 2.2 * k, short(box.x1 - box.x0, units)); label(box.x0 - 2.2 * k, (box.y0 + box.y1) / 2, short(box.y1 - box.y0, units), -90);
   } else r.forEach((p, i) => {
-    const q = r[(i + 1) % r.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]), out = [(q[1] - p[1]) / len * turn, (p[0] - q[0]) / len * turn];
+    const q = r[(i + 1) % r.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (onRound(rounds, p, q)) return; // its size and middle are in words under the drawing
+    const out = [(q[1] - p[1]) / len * turn, (p[0] - q[0]) / len * turn];
     let deg = -Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI;
     if (deg > 90.01) deg -= 180; else if (deg <= -90.01) deg += 180;
     if (len > 2.2 * k) label((p[0] + q[0]) / 2 + out[0] * 2 * k, (p[1] + q[1]) / 2 + out[1] * 2 * k, short(len, units), Math.abs(deg) < 0.01 ? 0 : deg);
   });
+  for (const { at: [x, y] } of rounds) out.push(`<path data-middle="" fill="none" stroke="#a3341f" stroke-width="${n(0.25 * k)}" d="${path([[x - 1.2 * k, y], [x + 1.2 * k, y]], false)}${path([[x, y - 1.2 * k], [x, y + 1.2 * k]], false)}"/>`);
   const cx = b.x1 / 2, cy = b.y1 / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="${n(cx - W / 2 * k)} ${n(-cy - H / 2 * k)} ${n(W * k)} ${n(H * k)}" font-family="Arial, sans-serif">${out.join('')}</svg>`;
 }
 /** Sides too short for their length to be written on the drawing. */
-export const unlabelled = ({ shape, tile, kind }: TileCut): number[] => {
+export const unlabelled = ({ shape, tile, kind, rounds }: TileCut): number[] => {
   const b = bounds([tile]), k = Math.max(b.x1 / 40, b.y1 / 24), r = shape.outer;
-  return kind === 'shaped' || (kind === 'straight' && r.length === 4) ? [] : r.map((p, i) => { const q = r[(i + 1) % r.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }).filter(d => d <= 2.2 * k);
+  return kind === 'shaped' || (kind === 'straight' && r.length === 4) ? [] : r.flatMap((p, i) => { const q = r[(i + 1) % r.length]; return onRound(rounds, p, q) ? [] : [Math.hypot(q[0] - p[0], q[1] - p[1])]; }).filter(d => d <= 2.2 * k);
 };

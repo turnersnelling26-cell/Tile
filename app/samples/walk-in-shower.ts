@@ -7,7 +7,7 @@ import { buildShower, newShower } from '../src/core/shower.ts';
 import { LOOKS, newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { suggestStarts } from '../src/core/checks.ts';
 import { lineUp } from '../src/core/courses.ts';
-import { newThing } from '../src/core/things.ts';
+import { cutHole, newThing } from '../src/core/things.ts';
 import { inches, SQFT_MM2, tidy } from '../src/core/units.ts';
 import { addSetting, addTrim, sell } from './setting.ts';
 
@@ -37,6 +37,10 @@ export function shower(): Job {
     : s === bathroom ? lay(s.id, { name: 'Charcoal 12 x 24', material: 'charcoal-matte-12x24', grout: 'grout-charcoal', pattern: { type: 'running-bond', offset: 0.333 } })
     : lay(s.id, s.type === 'wall' ? { ...large, origin: [0, -s.place.z] } : large));
   job.layers = lineUp(job, job.layers.find(l => l.surface === 'shower-back-wall')!); // the bench too
+  // A shower head and its valve on the left wall, with the holes for them. The sizes of the holes are made up.
+  const plumbed = job.surfaces.find(s => s.id === 'shower-left-wall')!;
+  job.things = [newThing(job, 'shower-head', plumbed), newThing(job, 'shower-valve', plumbed)].map(t => ({ ...t, at: { ...t.at, y: tidy(t.at.y - n(3)), z: t.kind === 'shower-valve' ? n(40) : t.at.z } })); // each hole well inside a tile
+  for (const t of job.things) job.surfaces = cutHole(job, t);
   // The start with the fewest narrow cuts, as the app suggests it.
   const floor = job.layers.find(l => l.surface === 'shower-floor') as FieldLayer;
   floor.origin = suggestStarts(job, floor)[0].origin.map(tidy) as FieldLayer['origin'];
@@ -50,7 +54,7 @@ export function shower(): Job {
     { id: 'room', name: 'Bathroom light', at: { x: n(33), y: n(-75), z: n(94) }, size: [500, 500], turnDeg: 0, lumens: 2500, kelvin: 4000 },
   ] };
   // A clear screen beside the bench, for the pictures: it stands across the entrance, seen from the bathroom.
-  job.things = [{ ...newThing(job, 'glass'), at: { x: n(36), y: n(-42), z: 0 }, size: [n(30), n(3 / 8), n(78)] }];
+  job.things = [...job.things, { ...newThing(job, 'glass'), at: { x: n(36), y: n(-42), z: 0 }, size: [n(30), n(3 / 8), n(78)] }];
   job.views = [
     { id: 'entrance', name: 'From the entrance', from: { x: 650, y: -3300, z: 1550 }, to: { x: 860, y: 0, z: 1010 }, fovDeg: 42 },
     { id: 'floor', name: 'Floor and drain', from: { x: 500, y: -1500, z: 1650 }, to: { x: 720, y: -350, z: 0 }, fovDeg: 45 },

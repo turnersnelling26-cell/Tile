@@ -6,6 +6,7 @@ import { spacingFor } from '../core/edges.ts';
 import { corners, edgeAt, endOf, freeEnds, outsides, sameSide, meetings, metBy, sidesOf, type Side } from '../core/sides.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { area, bounds } from '../core/geometry.ts';
+import { roundOf } from '../core/round.ts';
 import { layoutSurface, type LayerPieces, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { crossed, tileable } from '../core/surface.ts';
 import { evenness } from '../core/level.ts';
@@ -13,7 +14,7 @@ import { perSheet, sheetCuts, sheetSize } from '../core/sheets.ts';
 import { formatArea, formatLength, formatRun } from '../core/units.ts';
 import { KIND_WORDS, plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
-import { miterCuts, SAME, surfaceCuts, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
+import { miterCuts, onRound, SAME, surfaceCuts, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
 import { letterOf } from '../make/nest.ts';
 import { patterns } from '../make/sections.ts';
 import { buyingTable } from './buying.ts';
@@ -47,15 +48,17 @@ table { border-collapse: collapse; width: 100%; font-size: 9.5pt } th, td { text
 .labels { display: flex; flex-wrap: wrap } .label { width: 50mm; height: 25mm; border: 1px dashed #aaa; padding: 2mm; font-size: 8pt; line-height: 1.25; overflow: hidden; break-inside: avoid } .label b { font-size: 17pt; line-height: 1.1 }`;
 export const page = (title: string, body: string) => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>${e(title)}</title><style>${STYLE}</style></head><body>\n${body}\n</body></html>\n`;
 
-const KINDS = { straight: 'Straight cut', angled: 'Angled cut', notch: 'Notch', hole: 'Hole', shaped: 'Shaped: use the full-size template' };
+const KINDS = { straight: 'Straight cut', angled: 'Angled cut', notch: 'Notch', hole: 'Hole', round: 'Round hole', shaped: 'Shaped: use the full-size template' };
 const sizeOf = (m: Material, job: Job) => `${tileSize(m, job)}${m.sheet ? `, on sheets of ${perSheet(m)}, ${sheetSize(m).map(n => formatLength(n, job.units)).join(' × ')}` : ''}${evenness(m, job.units) ? `; ${evenness(m, job.units)}` : ''}`;
 const tileSize = (m: Material, job: Job) => m.shape === 'hexagon' ? `${formatLength(m.size[0], job.units)} hexagon` : `${formatLength(m.size[0], job.units)} × ${formatLength(m.size[1], job.units)}`;
 const INSIDE = 'Sizes are to the bare surface. In an inside corner, tile that stops against the next surface’s tile is cut to clear it, and in an outside corner tile that laps over or is mitered runs on to its face, both with the mortar thickness entered. Where a corner is not decided, cuts go to the bare surface. Measure the last tile at each corner in place before cutting it.';
 const blank = '<span class="write"></span>';
 
 function cutCard(c: TileCut, job: Job): string {
-  const u = job.units, small = unlabelled(c), holes = c.shape.holes.map(h => { const b = bounds([h]); return `Hole ${short(b.x1 - b.x0, u)} × ${short(b.y1 - b.y0, u)}, ${short(b.x0, u)} from the left and ${short(b.y0, u)} from the bottom of the tile.`; });
-  const notes = [...holes, ...(small.length ? [`Short ${small.length === 1 ? 'side' : 'sides'} not marked: ${small.map(d => short(d, u)).join(', ')}.`] : [])];
+  const u = job.units, small = unlabelled(c), holes = c.shape.holes.filter(h => !onRound(c.rounds, h[0], h[1])).map(h => { const b = bounds([h]); return `Hole ${short(b.x1 - b.x0, u)} × ${short(b.y1 - b.y0, u)}, ${short(b.x0, u)} from the left and ${short(b.y0, u)} from the bottom of the tile.`; });
+  const from = (v: number, low: string) => v < -0.05 ? `${short(-v, u)} outside the ${low} edge` : `${short(v, u)} from the ${low} edge`, [tw, th] = [bounds([c.tile]).x1, bounds([c.tile]).y1];
+  const rounds = c.rounds.map(({ at: [x, y], d }) => `Hole ${short(d, u)} across. Its middle, marked in red, is ${from(x, 'left')} and ${from(y, 'bottom')} of the whole tile${x < 0 || y < 0 || x > tw || y > th ? ', so it lies off this tile' : ''}.`);
+  const notes = [...rounds, ...holes, ...(small.length ? [`Short ${small.length === 1 ? 'side' : 'sides'} not marked: ${small.map(d => short(d, u)).join(', ')}.`] : [])];
   return `<div class="cut">${cutSvg(c, u)}<b>${c.number}</b> &nbsp;cut ${c.pieces.length}<br>${KINDS[c.kind]}, ${short(c.size[0], u)} × ${short(c.size[1], u)}<br><span class="soft">${e(c.material.name)}</span>${notes.map(t => `<br>${e(t)}`).join('')}${c.narrow ? '<br><span class="bad">Has a very narrow part</span>' : ''}</div>`;
 }
 
@@ -89,6 +92,8 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
     const bed = job.materials.find(m => m.id === layer.mortar);
     out.push(`${layer.name}: ${bed ? `set in ${bed.name}, ${len(layer.bed)} thick behind the tile, ` : ''}${len(layer.joint)} joints, ${g.name}.${layer.edgeJoint && layer.type === 'field' ? ` Leave ${len(layer.edgeJoint)} open at the edges of the surface and around openings, for sealant or trim.` : ''}`);
   }
+  const pipes = surface.openings.filter(o => roundOf(o));
+  if (pipes.length && layout.layers.some(l => l.pieces.length)) out.push(`Holes for pipes (${pipes.map(o => o.name).join(', ')}): before drilling, hold each fitting to the wall and check that its plate covers the hole and that the tile face is within the depth its maker allows. Seal round the pipe before the plate goes on.`);
   if (layout.layers.some(l => l.pieces.length)) out.push(`Before the mortar sets, check with a straight edge that no tile edge stands more than your limit of ${len(job.rules.maxStep)} above the next one${layout.layers.some(l => cutFrom(l.layer).some(id => job.materials.find(m => m.id === id)!.spread.bow)) ? ', beyond what the bow of the tile itself makes' : ''}.`);
   return out;
 }
@@ -130,10 +135,10 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
   const { surface: s, number, layout, cuts, problems } = sheet, u = job.units, len = (mm: number) => formatLength(mm, u);
   const measured = (check: string) => { const m = job.site.sizes.find(x => x.surface === s.id && x.check === check); return m ? short(m.measured, u) : null; };
   const whole = (id: string) => { const all = ['left', 'bottom', 'width', 'height'].map(k => [k, measured(`${id} ${k}`)] as const).filter(([, v]) => v !== null); return all.length ? all.map(([k, v]) => `${k} ${v}`).join(', ') : blank; };
-  const spot = (what: string, r: Parameters<typeof placed>[1], id: string | null = null) => { const p = placed(s, r); return `<tr><td>${e(what)}</td><td class="n">${p.left === null ? 'at the edge' : short(p.left, u)}</td><td class="n">${p.bottom === null ? 'at the edge' : short(p.bottom, u)}</td><td class="n">${short(p.width, u)} × ${short(p.height, u)}</td><td>${id === null ? '' : whole(id)}</td></tr>`; };
+  const spot = (what: string, r: Parameters<typeof placed>[1], id: string | null = null) => { const p = placed(s, r), round = !Array.isArray(r) && roundOf(r); return `<tr><td>${e(what)}${round ? ', to its middle' : ''}</td><td class="n">${p.left === null ? 'at the edge' : short(p.left, u)}</td><td class="n">${p.bottom === null ? 'at the edge' : short(p.bottom, u)}</td><td class="n">${round ? `${short(p.width, u)} across` : `${short(p.width, u)} × ${short(p.height, u)}`}</td><td>${id === null ? '' : whole(id)}</td></tr>`; };
   const areas = (layout?.layers ?? []).flatMap(({ layer: l, pieces, plan }) => l.type === 'border' && l.strip && plan ? [spot(l.name, plan.band.outer)] : isDrawing(l) && pieces.length ? [spot(`${l.name} (map ${letterOf(job, l)})`, inlayOutline(l))] : l.type === 'field' && l.region ? [spot(l.name, l.region)] : []);
   const bands = (layout?.layers ?? []).flatMap(({ layer: l }) => l.type === 'border' ? [`${l.name}${inlayOf(l) ? ` (map ${letterOf(job, l)})` : ''}: ${l.strip ? `a straight ${l.strip.upright ? 'upright' : 'level'} strip ${len(l.width)} wide. Its place is under Places.` : `a band ${len(l.width)} wide, ${l.inset ? `${len(l.inset)} inside` : 'just inside'} ${l.region ? 'an outline of its own' : 'the edge of the surface'}.`}`] : []);
-  const places = [...s.openings.map(o => spot(o.name, o.outline, o.id)), ...areas];
+  const places = [...s.openings.map(o => spot(o.name, o, o.id)), ...areas];
   const chips = layout?.layers.some(l => l.layer.type === 'mosaic') ? patterns(job, s.id).patterns : [];
   const cut = cuts.cuts.reduce((n, c) => n + c.pieces.length, 0);
   return `<section data-surface="${e(s.id)}"><h2>${number}. ${e(s.name)}</h2>

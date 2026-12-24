@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { writeJob, type Job, type Thing } from '../src/core/job.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
-import { PRESETS } from '../src/core/things.ts';
+import { cutHole, PRESETS } from '../src/core/things.ts';
 import { parseArea, parseLength, tidy } from '../src/core/units.ts';
 import { addSetting, addTrim, sell } from './setting.ts';
 import type { Ring } from '../src/core/geometry.ts';
@@ -49,9 +49,11 @@ export function backsplash(): Job {
   field.origin = [len('60'), 0];
   field.grout = 'grout-grey'; // white grout would hide the joints in the drawing
   const accent = { ...newField('range-accent', 'Herringbone behind the range', 'range-wall'), material: 'sage-gloss-2x8', pattern: { type: 'herringbone' as const }, rotationDeg: 45 };
-  accent.region = at([['45', '3'], ['75', '3'], ['75', '27'], ['45', '27']]);
-  accent.origin = [len('60'), len('15')];
-  job.layers = [field, accent, { ...newField('window-field', 'White running bond', 'window-wall'), grout: 'grout-grey' }];
+  // As wide as leaves no slivers beside it in either row of the field, and between two level joints, so the rows under and over it stay whole. Its own start
+  // leaves no small corners along its edge.
+  accent.region = at([['46 3/16', '3 1/8'], ['73 13/16', '3 1/8'], ['73 13/16', '24 7/8'], ['46 3/16', '24 7/8']]);
+  accent.origin = [len('60'), len('15 3/4')];
+  job.layers = [field, accent, { ...newField('window-field', 'White running bond', 'window-wall'), grout: 'grout-grey', origin: [len('1 1/2'), 0] }];
   // Packs and prices so the buying list has something to add up. No real product or shop.
   sell(job, 'white-gloss-3x6', { pieces: 80, area: parseArea('10 sq ft', 'in') }, 6.5, 'sqft');
   sell(job, 'sage-gloss-2x8', { pieces: 50 }, 1.85, 'piece');
@@ -75,10 +77,16 @@ export function backsplash(): Job {
     stand('cabinets-left', 'Wall cabinets, left', 'wall-cabinets', ['0', '54'], ['42', '13', '36']),
     stand('cabinets-right', 'Wall cabinets, right', 'wall-cabinets', ['78', '54 1/4'], ['42', '13', '35 3/4']),
     stand('hood', 'Range hood', 'hood', ['45', '66'], ['30', '20', '30']),
-    { ...stand('base', 'Base cabinets', 'base-cabinets', ['25 1/2', '0'], ['94 1/2', '24', '34 3/4']), color: '#6f7f78' },
+    { ...stand('base', 'Base cabinets, left', 'base-cabinets', ['25 1/2', '0'], ['19 1/2', '24', '34 3/4']), color: '#6f7f78' },
+    { ...stand('base-right', 'Base cabinets, right', 'base-cabinets', ['75', '0'], ['45', '24', '34 3/4']), color: '#6f7f78' },
+    stand('oven', 'Oven under the cooktop', 'range', ['45', '0'], ['30', '25', '34 3/4']),
     // Under the counter along the window wall, turned like that wall.
     { ...stand('base-window', 'Base cabinets, window', 'base-cabinets', ['0', '0'], ['48', '24', '34 3/4']), at: { x: 0, y: len('-48'), z: 0 }, turnDeg: 90, color: '#6f7f78' },
+    // A sink under the window, 5 in from the wall, with its faucet behind it.
+    { ...stand('sink', 'Sink', 'sink', ['5', '27 1/8'], ['24', '16', '9']), at: { x: len('5'), y: len('-39'), z: len('27 1/8') }, turnDeg: 90 },
+    { ...stand('faucet', 'Faucet', 'faucet', ['1 1/2', '36'], ['4', '8', '12']), at: { x: len('1 1/2'), y: len('-28 1/2'), z: len('36') }, turnDeg: 90 },
   ];
+  job.surfaces = cutHole(job, job.things.find(t => t.id === 'sink')!);
   job.views = [
     { id: 'range', name: 'Range, from the left', from: { x: 650, y: -2300, z: 1400 }, to: { x: 1500, y: 0, z: 1230 }, fovDeg: 34 },
     { id: 'corner', name: 'Corner and window', from: { x: 1750, y: -1650, z: 1560 }, to: { x: 130, y: -330, z: 1110 }, fovDeg: 38 },

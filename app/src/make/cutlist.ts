@@ -5,16 +5,18 @@ import { bounds, ringArea, rotate, type Point, type Poly, type Ring } from '../c
 import { meetings, miters, sameSide, type Side } from '../core/sides.ts';
 import { hasMap, type Job, type Layer, type Material, type Surface } from '../core/job.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
+import { roundOf, type Round } from '../core/round.ts';
 
 /** straight: only cuts from side to side, square to the tile. angled: the same at an angle. notch: a corner or slot taken out.
- *  hole: a hole inside the tile. shaped: a curve or a long outline, which needs a template. */
-export type CutKind = 'straight' | 'angled' | 'notch' | 'hole' | 'shaped';
+ *  hole: a hole inside the tile. round: a round hole for a pipe, or the part of one that falls in this tile. shaped: a curve or a long outline, which needs a template. */
+export type CutKind = 'straight' | 'angled' | 'notch' | 'hole' | 'round' | 'shaped';
 export type TileCut = {
   /** The number on the drawing, and the surface's own number in front of it for the label: 7 and 2-7. */ number: number; label: string;
   layer: Layer; material: Material; kind: CutKind;
   /** The finished piece and the tile it is cut from, face up, long side across, with the tile's lower left at (0, 0). */ shape: Poly; tile: Ring;
   /** Width and height of the finished piece, as it lies in `shape`. */ size: [number, number];
   /** Every place it goes. They are alike to within SAME, some of them turned. */ pieces: Piece[];
+  /** Round holes that take something out of it, in the same directions as `shape`. The middle can lie off the tile. */ rounds: Round[];
   /** Has a part narrower than the job's limit. */ narrow: boolean;
 };
 export type SurfaceCuts = { cuts: TileCut[]; /** Tiles laid whole, by layer. */ whole: Map<Layer, number> };
@@ -23,6 +25,7 @@ export type SurfaceCuts = { cuts: TileCut[]; /** Tiles laid whole, by layer. */ 
 export const SAME = 0.4;
 const ON = 0.05; // mm: closer to a side of the tile than this is on it
 const MOST_SIDES = 8;
+const ROUND = 0.15; // mm: closer to a circle than this is on it
 
 const gap = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** How far a point is from the line between two others. */
@@ -44,11 +47,11 @@ function corners(r: Ring): Ring {
 }
 
 /** Turns a piece and its tile so the tile lies face up with its long side across and its lower left at (0, 0). Never flips it. */
-export function onTile(piece: Pick<Piece, 'whole' | 'shape'>): { shape: Poly; tile: Ring } {
+export function onTile(piece: Pick<Piece, 'whole' | 'shape'>, rounds: Round[] = []): { shape: Poly; tile: Ring; rounds: Round[] } {
   const [a, b, c] = piece.whole, up = piece.whole.length === 4 ? gap(a, b) >= gap(b, c) - 1e-6 ? [a, b] : [b, c] : null;
   const angle = ([p, q]: Point[]) => Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, deg = up ? angle(up) : angle([a, b]) - 90; // a hexagon's first side runs up
   const box = bounds([piece.whole.map(p => rotate(p, -deg))]), put = (r: Ring): Ring => r.map(p => { const [x, y] = rotate(p, -deg); return [x - box.x0, y - box.y0]; });
-  return { tile: put(piece.whole), shape: { outer: corners(put(piece.shape.outer)), holes: piece.shape.holes.map(h => corners(put(h))) } };
+  return { tile: put(piece.whole), shape: { outer: corners(put(piece.shape.outer)), holes: piece.shape.holes.map(h => corners(put(h))) }, rounds: rounds.map(r => ({ at: put([r.at])[0], d: r.d })) };
 }
 
 const alike = (a: Ring, b: Ring, off: number): boolean => a.length === b.length && b.some((_, k) => a.every((p, i) => gap(p, b[(i + k) % b.length]) <= off));
@@ -58,9 +61,18 @@ export const alikeShapes = (a: Poly, b: Poly, off = SAME): boolean => a.holes.le
 export const cutSides = (shape: Poly, tile: Ring): [Point, Point][] => shape.outer.map((p, i): [Point, Point] => [p, shape.outer[(i + 1) % shape.outer.length]])
   .filter(([p, q]) => !tile.some((a, i) => { const b = tile[(i + 1) % tile.length]; return toLine(p, a, b) < ON && toLine(q, a, b) < ON; }));
 
-function kindOf(shape: Poly, tile: Ring): CutKind {
-  const cut = cutSides(shape, tile), r = shape.outer, turn = Math.sign(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - p[1] * q[0]; }, 0));
-  if (cut.length > MOST_SIDES || shape.holes.some(h => h.length > MOST_SIDES)) return 'shaped';
+/** Whether a line of a cut is a part of one of its round holes. */
+export const onRound = (rounds: Round[], p: Point, q: Point): boolean => rounds.some(({ at, d }) => [p, q].every(x => Math.abs(gap(x, at) - d / 2) < ROUND));
+/** The round holes that reach into a piece, as large as they are cut: with the edge gap of the tile all round. */
+const roundsIn = (surface: Surface, { edgeJoint }: Layer, { shape }: Piece): Round[] => surface.openings.flatMap(o => {
+  const r = roundOf(o), d = r ? r.d + 2 * edgeJoint : 0;
+  return r && [shape.outer, ...shape.holes].some(ring => ring.some((p, i) => onRound([{ ...r, d }], p, ring[(i + 1) % ring.length]))) ? [{ ...r, d }] : [];
+});
+
+function kindOf(shape: Poly, tile: Ring, rounds: Round[]): CutKind {
+  const cut = cutSides(shape, tile).filter(([p, q]) => !onRound(rounds, p, q)), r = shape.outer, turn = Math.sign(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - p[1] * q[0]; }, 0));
+  if (cut.length > MOST_SIDES || shape.holes.some(h => h.length > MOST_SIDES && !onRound(rounds, h[0], h[1]))) return 'shaped';
+  if (rounds.length) return 'round';
   if (shape.holes.length) return 'hole';
   const hollow = r.some((p, i) => { const o = r[(i + r.length - 1) % r.length], q = r[(i + 1) % r.length]; return ((p[0] - o[0]) * (q[1] - p[1]) - (p[1] - o[1]) * (q[0] - p[0])) * turn < -1e-3; });
   if (hollow) return 'notch';
@@ -94,13 +106,13 @@ export function surfaceCuts(job: Job, surface: Surface, layout: SurfaceLayout): 
     const own: (TileCut & { turned: Poly[]; area: number })[] = [];
     const rows = pieces.filter(p => p.cut).map(p => { const b = bounds([p.whole]); return { p, row: Math.round((b.y0 + b.y1) / 2 / (Math.min(...p.material.size) / 2)), x: b.x0 }; });
     for (const { p } of rows.sort((a, b) => a.row - b.row || a.x - b.x)) {
-      const { shape, tile } = onTile(p), slack = SAME * shape.outer.reduce((s, q, i) => s + gap(q, shape.outer[(i + 1) % shape.outer.length]), 0) * 1.5 + 1;
+      const { shape, tile, rounds } = onTile(p, roundsIn(surface, layer, p)), slack = SAME * shape.outer.reduce((s, q, i) => s + gap(q, shape.outer[(i + 1) % shape.outer.length]), 0) * 1.5 + 1;
       const same = own.find(c => c.material === p.material && Math.abs(c.area - p.area) <= slack && c.turned.some(t => alikeShapes(shape, t)));
       if (same) { same.pieces.push(p); continue; }
       const b = bounds([shape.outer]), [w, h] = [Math.max(...tile.map(q => q[0])), Math.max(...tile.map(q => q[1]))];
       const step = tile.length === 6 ? 60 : Math.abs(w - h) < 0.01 ? 90 : 180, number = cuts.length + own.length + 1;
       const turned = Array.from({ length: 360 / step }, (_, k): Poly => { const by = (r: Ring) => r.map(q => rotate(q, k * step, [w / 2, h / 2])); return { outer: by(shape.outer), holes: shape.holes.map(by) }; });
-      own.push({ number, label: `${index}-${number}`, layer, material: p.material, kind: kindOf(shape, tile), shape, tile, size: [b.x1 - b.x0, b.y1 - b.y0], pieces: [p], narrow: isNarrow(p, leastCut(job, p.material)), turned, area: ringArea(shape.outer) - shape.holes.reduce((s, r) => s + ringArea(r), 0) });
+      own.push({ number, label: `${index}-${number}`, layer, material: p.material, kind: kindOf(shape, tile, rounds), shape, tile, rounds, size: [b.x1 - b.x0, b.y1 - b.y0], pieces: [p], narrow: isNarrow(p, leastCut(job, p.material)), turned, area: ringArea(shape.outer) - shape.holes.reduce((s, r) => s + ringArea(r), 0) });
     }
     cuts.push(...own.map(({ turned, area, ...c }) => c));
   }

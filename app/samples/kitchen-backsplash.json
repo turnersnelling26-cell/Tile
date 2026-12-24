@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 16,
+  "schemaVersion": 17,
   "id": "sample-kitchen-backsplash",
   "name": "Sample: kitchen backsplash",
   "client": "",
@@ -302,6 +302,29 @@
             [
               1143,
               1143
+            ]
+          ]
+        },
+        {
+          "id": "for-sink",
+          "name": "Sink",
+          "type": "fixture",
+          "outline": [
+            [
+              521.4,
+              240.6
+            ],
+            [
+              521.4,
+              826.2
+            ],
+            [
+              139,
+              826.2
+            ],
+            [
+              139,
+              240.6
             ]
           ]
         }
@@ -920,20 +943,20 @@
       "surface": "range-wall",
       "region": [
         [
-          1143,
-          76.2
+          1173.1625,
+          79.375
         ],
         [
-          1905,
-          76.2
+          1874.8375,
+          79.375
         ],
         [
-          1905,
-          685.8
+          1874.8375,
+          631.825
         ],
         [
-          1143,
-          685.8
+          1173.1625,
+          631.825
         ]
       ],
       "material": "sage-gloss-2x8",
@@ -949,7 +972,7 @@
       "groutRecess": 1,
       "origin": [
         1524,
-        381
+        400.05
       ],
       "rotationDeg": 45,
       "mix": null,
@@ -975,7 +998,7 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        0,
+        38.1,
         0
       ],
       "rotationDeg": 0,
@@ -1150,7 +1173,7 @@
     },
     {
       "id": "base",
-      "name": "Base cabinets",
+      "name": "Base cabinets, left",
       "kind": "base-cabinets",
       "at": {
         "x": 647.7,
@@ -1158,12 +1181,48 @@
         "z": 0
       },
       "size": [
-        2400.3,
+        495.3,
         609.6,
         882.65
       ],
       "turnDeg": 0,
       "color": "#6f7f78",
+      "finish": "satin"
+    },
+    {
+      "id": "base-right",
+      "name": "Base cabinets, right",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 1905,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        1143,
+        609.6,
+        882.65
+      ],
+      "turnDeg": 0,
+      "color": "#6f7f78",
+      "finish": "satin"
+    },
+    {
+      "id": "oven",
+      "name": "Oven under the cooktop",
+      "kind": "range",
+      "at": {
+        "x": 1143,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        762,
+        635,
+        882.65
+      ],
+      "turnDeg": 0,
+      "color": "#b9bcbe",
       "finish": "satin"
     },
     {
@@ -1183,6 +1242,42 @@
       "turnDeg": 90,
       "color": "#6f7f78",
       "finish": "satin"
+    },
+    {
+      "id": "sink",
+      "name": "Sink",
+      "kind": "sink",
+      "at": {
+        "x": 127,
+        "y": -990.6,
+        "z": 688.975
+      },
+      "size": [
+        609.6,
+        406.4,
+        228.6
+      ],
+      "turnDeg": 90,
+      "color": "#b9bcbe",
+      "finish": "satin"
+    },
+    {
+      "id": "faucet",
+      "name": "Faucet",
+      "kind": "faucet",
+      "at": {
+        "x": 38.1,
+        "y": -723.9,
+        "z": 914.4
+      },
+      "size": [
+        101.6,
+        203.2,
+        304.8
+      ],
+      "turnDeg": 90,
+      "color": "#b9bcbe",
+      "finish": "gloss"
     }
   ],
   "pictures": [],

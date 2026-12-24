@@ -5,10 +5,10 @@ import { chance, chevronOf, type Tile } from './patterns.ts';
 /** The other tiles a pattern is made of, in the order it names them. */
 export const othersOf = (p: Pattern): string[] => 'others' in p ? p.others : [];
 /** What to call each of them. */
-export const roleWords = (p: Pattern): string[] => p.type === 'octagon-dot' || p.type === 'pinwheel' ? ['Small square'] : p.type === 'windmill' ? ['Middle square'] : p.type === 'four-sizes' ? ['Square', 'Half of the square', 'Small square']
+export const roleWords = (p: Pattern): string[] => p.type === 'octagon-dot' || p.type === 'pinwheel' || p.type === 'basketweave-dot' ? ['Small square'] : p.type === 'windmill' ? ['Middle square'] : p.type === 'four-sizes' ? ['Square', 'Half of the square', 'Small square']
   : othersOf(p).map((_, i) => `Row ${i + 2}`);
 /** How many other tiles a pattern needs; rows can have from 1 to 6. */
-export const OTHERS: Partial<Record<Pattern['type'], [number, number]>> = { 'octagon-dot': [1, 1], pinwheel: [1, 1], windmill: [1, 1], 'four-sizes': [3, 3], courses: [1, 6] };
+export const OTHERS: Partial<Record<Pattern['type'], [number, number]>> = { 'octagon-dot': [1, 1], pinwheel: [1, 1], 'basketweave-dot': [1, 1], windmill: [1, 1], 'four-sizes': [3, 3], courses: [1, 6] };
 const mixed = (l: FieldLayer): string[] => !l.mix ? [] : l.mix.type === 'scatter' ? l.mix.shares.map(s => s.material) : [l.mix.material];
 /** Every tile a layer is made of, the main one first. */
 export const tilesOf = (l: FieldLayer): string[] => [...new Set([l.material, ...othersOf(l.pattern), ...mixed(l), ...l.swaps.map(s => s.material)])];
@@ -25,7 +25,7 @@ const square = (m: Material) => Math.abs(m.size[0] - m.size[1]) <= ALIKE;
 export function misfit(l: FieldLayer, find: (id: string) => Material): string | null {
   const main = find(l.material), others = othersOf(l.pattern).map(find), name = l.pattern.type.replace('-', ' ');
   for (const m of [main, ...others]) if ((l.pattern.type === 'hexagon') !== (m.shape === 'hexagon')) return `"${m.name}" does not fit the ${name} pattern`;
-  const even = l.pattern.type === 'octagon-dot' || l.pattern.type === 'pinwheel' ? [main, ...others] : l.pattern.type === 'windmill' ? others : l.pattern.type === 'four-sizes' ? [others[0], others[2]] : [];
+  const even = l.pattern.type === 'octagon-dot' || l.pattern.type === 'pinwheel' ? [main, ...others] : l.pattern.type === 'windmill' || l.pattern.type === 'basketweave-dot' ? others : l.pattern.type === 'four-sizes' ? [others[0], others[2]] : [];
   for (const m of even) if (!square(m)) return `"${m.name}" is not square, which the ${name} pattern asks for`;
   for (const id of mixed(l)) if (!sameFace(find(id), main)) return `"${find(id).name}" is not the size of "${main.name}", so it cannot take its place`;
   for (const s of l.swaps) if (![main, ...others].some(m => sameFace(find(s.material), m))) return `"${find(s.material).name}" is not the size of any tile of the pattern`;
@@ -61,6 +61,7 @@ export function idealSizes(type: Pattern['type'], [w, h]: [number, number], join
   if (type === 'octagon-dot') return { main: box(short), others: [box(short / 4)] };
   if (type === 'pinwheel') return { main: box(short), others: [box((short - joint) / 2)] };
   if (type === 'windmill') return long - short - joint < short / 4 ? { main: [2 * short + joint, short], others: [box(short)] } : { main: [long, short], others: [box(long - short - joint)] };
+  if (type === 'basketweave-dot') { const dot = (long - 2 * short - 3 * joint) / 2; return dot < short / 4 ? { main: [3 * (short + joint), short], others: [box(short / 2)] } : { main: [long, short], others: [box(dot)] }; }
   if (type === 'four-sizes') { const m = (short + joint) / 2; return { main: [3 * m - joint, 2 * m - joint], others: [box(2 * m - joint), [2 * m - joint, m - joint], box(m - joint)] }; }
   if (type === 'courses') return { main: [w, h], others: [[w, (h - joint) / 2]] };
   return none;

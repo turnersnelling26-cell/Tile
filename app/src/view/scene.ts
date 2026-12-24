@@ -11,7 +11,7 @@ import { daylight, fixtures, windowGlow } from './light.ts';
 import { COARSE, hash, randoms, slabOf, type Skin, type Slab } from './slab.ts';
 import { solids, type Solid } from './solid.ts';
 import { partsOf } from './things.ts';
-import { backOf } from '../core/things.ts';
+import { backOf, holeId, sinksIn } from '../core/things.ts';
 
 /** How shiny each finish is: 0 is a mirror, 1 is chalk. For pictures, not a measured value. */
 const ROUGHNESS: Record<Material['finish'], number> = { gloss: 0.06, satin: 0.35, matte: 0.75, textured: 0.95 };
@@ -123,6 +123,7 @@ function filling(o: Opening, face: number): { low: number; high: number; color: 
     case 'outlet': return { low: 0, high: face + 3, color: '#f4f3ef', roughness: 0.3 };
     case 'drain': return { low: 0, high: Math.max(face, 1), color: '#8f9396', roughness: 0.25 };
     case 'fixture': return { low: 0, high: face + 5, color: '#1b1c1e', roughness: 0.15 };
+    case 'pipe': return { low: 0, high: 0.5, color: '#2b2c2d', roughness: 0.9 }; // the dark of the hole, which a fitting covers
     case 'obstacle': return { low: 0, high: face + 5, color: '#a9adab', roughness: 0.6 };
     case 'niche': return { low: -NICHE - 5, high: -NICHE, color: '#d5d3cc', roughness: 0.7 };
     default: return null;
@@ -185,7 +186,8 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       put(`${s.id}/trim-${t.side.opening?.id ?? 'edge'}-${t.side.side}`, solids(flat(t.shapes), 0, face, 0.3), plain(m?.color ?? '#b9bcbd', m ? ROUGHNESS[m.finish] : 0.4), at);
     }
     for (const o of s.openings) {
-      const deep = insideOf(job, s, o), stand = filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      // A sink drawn in its hole takes the place of the stand-in.
+      const deep = insideOf(job, s, o), stand = job.things.some(t => t.kind === 'sink' && holeId(t) === o.id) ? null : filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
       // With a real inside, a niche needs no stand-in, and a firebox or a pane stands at the back of it.
       const f = !stand || deep === null || o.type === 'drain' ? stand : o.type === 'niche' ? null : { ...stand, low: -deep - 10, high: -deep }, pane = deep ? -deep - 5 : -BEHIND[s.type] + 10;
       if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
@@ -202,7 +204,8 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
 
   for (const t of job.things) {
     const at = placement(backOf(t));
-    for (const { name, geometry, metal, clear } of partsOf(t)) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: '#8d9092', roughness: 0.3, metalness: 1 })
+    for (const { name, geometry, metal, chrome, dark, mirror, clear } of partsOf(t, t.kind === 'base-cabinets' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: '#8d9092', roughness: 0.3, metalness: 1 })
+      : chrome ? new MeshPhysicalMaterial({ color: t.color, roughness: t.finish === 'gloss' ? 0.08 : ROUGHNESS[t.finish], metalness: 1 }) : mirror ? new MeshPhysicalMaterial({ color: '#eef1f1', roughness: 0.01, metalness: 1 }) : dark ? plain('#0d0e10', 0.08)
       : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.1, transparent: true }) : plain(t.color, ROUGHNESS[t.finish]), at);
   }
 

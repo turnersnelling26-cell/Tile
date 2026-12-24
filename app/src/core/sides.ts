@@ -2,6 +2,7 @@
 import { planBorder } from './border.ts';
 import { area, intersect, offset, poly, signedArea, subtract, union, type Point, type Poly, type Ring } from './geometry.ts';
 import { inlayOutline } from './inlay.ts';
+import { roundOf } from './round.ts';
 import { cutFrom, isDrawing, type BorderLayer, type Edge, type Job, type Layer, type Opening, type Surface } from './job.ts';
 import { findSurface, tileable, toRoom, type Vec3 } from './surface.ts';
 
@@ -12,7 +13,7 @@ export type Side = {
   /** As on the installer's sheet: "Side 1 to 2", or "Window, top". */ name: string;
 };
 
-/** Every side of a surface, then those of its openings. */
+/** Every side of a surface, then those of its openings. A round hole for a pipe has none to decide anything about. */
 export function sidesOf(surface: Surface): Side[] {
   const ring = (r: Ring, opening: Opening | null): Side[] => r.map((a, side): Side => {
     const b = r[(side + 1) % r.length], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, turn = Math.sign(signedArea(r)) * (opening ? -1 : 1) || 1;
@@ -20,7 +21,7 @@ export function sidesOf(surface: Surface): Side[] {
     const where = r.length !== 4 ? '' : inward[1] > 0.9 ? 'top' : inward[1] < -0.9 ? 'bottom' : inward[0] > 0.9 ? 'right' : inward[0] < -0.9 ? 'left' : '';
     return { surface, opening, side, a, b, length, inward, name: opening ? `${opening.name}, ${where || `side ${side + 1} to ${(side + 1) % r.length + 1}`}` : `Side ${side + 1} to ${(side + 1) % r.length + 1}` };
   });
-  return [...ring(surface.outline, null), ...surface.openings.flatMap(o => ring(o.outline, o))];
+  return [...ring(surface.outline, null), ...surface.openings.flatMap(o => roundOf(o) ? [] : ring(o.outline, o))];
 }
 const NONE = { sealant: null, strips: [], free: false, against: false, laps: null };
 export const edgeAt = (s: Pick<Side, 'surface' | 'opening' | 'side'>): Edge => s.surface.edges.find(e => e.opening === (s.opening?.id ?? null) && e.side === s.side) ?? { opening: s.opening?.id ?? null, side: s.side, ...NONE };
