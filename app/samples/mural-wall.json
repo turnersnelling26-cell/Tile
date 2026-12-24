@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "id": "sample-mural-wall",
   "name": "Sample: mural wall",
   "client": "",

@@ -32,6 +32,12 @@ goes with, and where every one of those was read. The app shows it under Materia
 - Changing the size, make or shape of a material takes its item number away, because it is then another product.
 - Kits have a kind of their own (`kit`), so that nothing takes them for a plain tray or a sheet of membrane.
 
+## The build-up
+
+`core/assembly.ts` chooses products for a whole job from tables of ids near its top: which membrane, board, drain, curb, band and mortar make up each
+maker's system. When a product is added that belongs in one, add its id there. `FIXING` holds how far apart each maker has its board fastened, with the
+document and page; a board without an entry gets no screw count. What the catalog lacks is said in the plan, never replaced by a guess.
+
 ## Adding products
 
 Add to a file or make a new one (one item a line, see the others), then run `node tools/check-catalog.ts src/catalog/<file>.json` in

@@ -10,7 +10,7 @@ import { suggestStarts } from '../src/core/checks.ts';
 import { withPattern } from '../src/core/companions.ts';
 import { isWall, lineUp } from '../src/core/courses.ts';
 import { bounds, rect } from '../src/core/geometry.ts';
-import { isTile, newId, readJob, withoutSurface, writeJob, WORK_UNITS, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
+import { isTile, newId, readJob, withoutSurface, writeJob, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
@@ -31,7 +31,8 @@ import type { Eyes } from './eyes.ts';
 import { catalog } from './catalog.ts';
 import { coverageChoices, enoughFor, findProducts, KIND_NAMES, SHELVES, sourcesOf, useProduct, type Found } from '../src/core/products.ts';
 import type { Item, Product } from '../src/core/catalog.ts';
-import { buying, checked, laidLine, materialLine, partLine, priced, summary } from './say.ts';
+import { assemble, fitDrain, startBuild } from '../src/core/assembly.ts';
+import { builtUp, buying, checked, laidLine, materialLine, partLine, priced, summary } from './say.ts';
 import { learn, noUsual, PER_WORDS, readUsual, startOffer, usualUnit, WORK_WORDS, writeUsual } from '../src/core/price.ts';
 
 export type Reply = { text: string; jpeg?: Buffer };
@@ -522,6 +523,23 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       corners: z.boolean().default(true).describe('Decide the corners that are still open'),
       trim: z.strictObject({ strip: z.string().describe('Id of a strip'), shows: length.default('1/8 in').describe('How much of it shows'), at: z.union([z.literal('outside-corners'), z.array(z.strictObject({ surface: z.string(), opening: z.string().optional(), sides: z.array(z.number().int().min(1)).min(1).describe('Side 1 runs from corner 1 to corner 2. A plain wall: 1 bottom, 2 right, 3 top, 4 left') })).min(1)]).default('outside-corners') }).optional(),
     }, async a => { const { changes, job } = await change(a.job, was => ({ job: setBehind(was, a), more: null })); return { text: `${told(changes)}\n\n${checked(job)}` }; }),
+
+    tool('build_up', 'Build up behind the tile', 'Fills in everything between the framing and the finished joint from one maker’s system, with real products: boards, screws, tape, membrane, tray or mortar bed, drain and grate, curb, band, corners, pipe seals, mats, mortar by trowel, grout in the nearest color, sealant. Amounts are counted from the drawing and follow it afterwards. Lay the tile first, so that its size, thickness and color count. Say what is there now: walls and floor differ from job to job. The answer gives the reason for each choice, what to check, what the catalog lacks, and others to swap in. Run it again with other choices to replace what it put in; “preview” changes nothing. It leaves tile, trim and the layout alone, so set_behind_and_edges is then only needed for trim and corners.', {
+      job: jobId, system: z.enum(SYSTEMS).optional().describe('schluter when left out, or the last one'), walls: z.enum(['studs', 'drywall', 'cement-board', 'concrete']).optional().describe('What is behind wet walls now; studs when left out'), dryWalls: z.enum(['studs', 'drywall', 'cement-board', 'concrete']).optional().describe('What is behind dry walls, such as a backsplash; drywall when left out'), floor: z.enum(['wood', 'concrete']).optional(), pan: z.enum(['tray', 'mortar']).optional().describe('A ready tray where the maker has one that fits (Schluter; LATICRETE for a point drain), or a mortar bed'), studs: length.optional().describe('Studs, middle to middle; 16 in when left out'),
+      grout: z.enum(['keep', 'custom', 'laticrete', 'mapei']).optional().describe('Whose grout, in the color nearest to the one in the job; keep leaves it as it is'), swap: z.array(z.strictObject({ role: z.string().describe('As named in the answer'), product: z.string().describe('Id of the product, from the answer or find_products'), item: z.string().optional().describe('Item number, or words that fit only one of its items') })).optional(), leave_out: z.array(z.string()).optional().describe('Roles the job does not need'), fit_drain: z.boolean().optional().describe('Also draws a linear drain in the size of the grate that is chosen, which changes the cuts beside it'), preview: z.boolean().optional(),
+    }, async a => {
+      const make = (was: Job) => {
+        const start = startBuild(was), system = a.system ?? start.system, moved = system !== start.system, given = Object.fromEntries((['walls', 'dryWalls', 'floor', 'pan'] as const).flatMap(k => a[k] === undefined ? [] : [[k, a[k]]])) as Partial<Build>;
+        const swaps = (a.swap ?? []).map(x => { const { p, i } = chosen(x.product, x.item); return { role: x.role, product: p.id, item: i.sku ?? i.name }; });
+        const build: Build = { ...start, ...given, system, ...a.studs === undefined ? {} : { studs: mm(a.studs, was.units, 'studs') }, grout: a.grout ?? (moved && start.grout !== 'keep' ? system === 'schluter' ? 'custom' : system : start.grout), picks: [...(moved ? [] : start.picks).filter(x => !swaps.some(s => s.role === x.role)), ...swaps], skip: a.leave_out ?? (moved ? [] : start.skip) };
+        const plan = assemble(was, catalog(), build), unknown = [...swaps.map(s => s.role), ...a.leave_out ?? []].filter(r => !plan.lines.some(l => l.role === r));
+        if (!plan.groups.length) throw new ToolError('There is nothing to build up yet: lay tile first, or mark the surfaces that get wet.');
+        if (unknown.length) throw new ToolError(`There is no role “${unknown[0]}” in this build-up. There are: ${plan.lines.map(l => l.role).join(', ')}.`);
+        return a.fit_drain && plan.drain ? assemble(fitDrain(was, plan.drain), catalog(), build) : plan;
+      };
+      const plan = a.preview ? make(readJob((await known(a.job)).text)) : (await change(a.job, was => { const plan = make(was); return { job: plan.job, more: plan }; })).more;
+      return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${builtUp(plan)}` };
+    }),
 
     tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Examples: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 3/4 in","height":"4 1/2 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}}; {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}. Read an item first to see its fields.', {
       job: jobId, changes: z.array(z.strictObject({ at: z.string().describe('Empty for the job itself, a list (surfaces, layers, materials, parts, things, views, stock, surfaces/<id>/openings) to add to, or one item in it'), set: z.record(z.string(), z.unknown()).optional(), add: z.record(z.string(), z.unknown()).optional(), remove: z.boolean().optional() })).min(1),

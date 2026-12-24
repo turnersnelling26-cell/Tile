@@ -1,11 +1,11 @@
-// What versions 7 to 24 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
+// What versions 7 to 25 of the job file added (10 only a new kind of layer), written out by hand for the tests that open older files.
 const add = (list: any[], more: object) => list.map(x => ({ ...x, ...more }));
 export const NEW_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6, minDcof: 0.42 };
 /** Version 11: how much tiles differ, sheets, and the limits for joints and level edges. */
 const LEVEL = { jointPerSpread: 3, longTile: 381, longOffset: 0.33, maxStep: 0.79375 };
-/** Version 24: labor, options, tax and terms in the offer. */
+/** Version 25 only added what may be left out: the build-up behind the tile. Version 24: labor, options, tax and terms in the offer. */
 const OFFER = { labor: [], taxPercent: 0, taxOn: 'materials', itemized: true, depositPercent: 0, validDays: 30, from: '', excludes: '', terms: '' };
-export const addOffer = (job: any) => ({ ...job, schemaVersion: 24, ...job.offer ? { offer: { ...job.offer, ...OFFER, lines: add(job.offer.lines, { optional: false }) } } : {} });
+export const addOffer = (job: any) => ({ ...job, schemaVersion: 25, ...job.offer ? { offer: { ...job.offer, ...OFFER, lines: add(job.offer.lines, { optional: false }) } } : {} });
 /** Version 23: parts bought by the piece. Item numbers are only there when one is known. */
 export const addParts = (job: any) => ({ ...addOffer(job), parts: [] });
 /** Version 22 only added a choice for the ground of an inlay, version 21 a way to place its seams. Version 20 added shapes of tile, and what is on hand. */

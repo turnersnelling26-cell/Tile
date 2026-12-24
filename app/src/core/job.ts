@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 24;
+export const SCHEMA_VERSION = 25;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -348,12 +348,33 @@ const stock = obj({ id, material: id, /** Whatever is written on it, or where it
 /** Of anything else there already: so many tiles, sheets or pieces, or for what comes in bags, tubes or rolls so many of those. */
 const onHand = obj({ material: id, count: num(0, 1e6) });
 
+/** What a surface is for the work behind its tile, as amounts.ts tells them apart. */
+export const GROUPS = ['pan', 'wet-walls', 'curb', 'niches', 'seats', 'floors', 'dry-walls', 'outdoors'] as const;
+export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains'] as const;
+export const SYSTEMS = ['schluter', 'laticrete', 'custom', 'mapei'] as const;
+
 /** Something bought by the piece that the app does not count from the drawing: a drain, a corner, a pipe seal, a tray, spacers, a trowel. */
 const part = obj({
   id, name: str(), maker: str(), sku: str(), /** Its product in the catalog; empty for one the user made up. */ product: str(),
   count: num(0, 1e6), /** What one is: a piece, a box, a bag. */ unit: oneOf('piece', 'box', 'bag', 'pail', 'tube', 'roll', 'sheet'),
   /** Where it goes, or why it is there, in words. */ note: str(),
   /** Per unit, in the job's currency. */ price: nullable(num(0, 1e7)), source: str(), verified: bool,
+}, {
+  /** What it does in the build-up behind the tile (assembly.ts), which put it here and may take it out again. */ role: str(/^[a-z][a-z-]{0,39}$/),
+  /** Counted from the drawing instead of typed, see amounts.ts. `count` is then what it was when it was put in. */
+  counts: obj({ by: oneOf(...COUNTED_BY), on: list(oneOf(...GROUPS), 1),
+    /** How much of that one pack does: mm², mm, mm³ or pieces. */ per: num(0.001, 1e12),
+    /** For seams the width and length of a board; for screws how far apart studs and screws are; for a sloped bed its least thickness (mm). */ step: pair(num(0, 1e5)),
+    /** Pieces that come with something else. */ less: num(0, 1e4) }),
+  /** Kinds of surface that it keeps dry by itself, such as a ready tray or curb. */ dry: list(oneOf(...GROUPS)),
+});
+
+/** What was chosen for the build-up behind the tile, to open it again as it was left. The products are in `materials` and `parts`. */
+const build = obj({
+  system: oneOf(...SYSTEMS), /** What is there before the work begins, behind wet walls, behind dry walls and under floors. */ walls: oneOf('studs', 'drywall', 'cement-board', 'concrete'), dryWalls: oneOf('studs', 'drywall', 'cement-board', 'concrete'), floor: oneOf('wood', 'concrete'),
+  pan: oneOf('tray', 'mortar'), /** Middle to middle (mm). */ studs: num(100, 1500), grout: oneOf('keep', 'custom', 'laticrete', 'mapei'),
+  /** Another product in place of the one the app would take, by what it does. */ picks: list(obj({ role: str(), product: str(), item: str() })),
+  /** What is left out. */ skip: list(str()),
 });
 
 /** How tile the user makes is formed: with printed cutters pressed into a rolled slab, or cut by a machine from a slab that lies face down.
@@ -394,7 +415,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-});
+}, { build });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -405,6 +426,9 @@ export type Material = Infer<typeof material>;
 export type Stock = Infer<typeof stock>;
 export type OnHand = Infer<typeof onHand>;
 export type Part = Infer<typeof part>;
+export type Build = Infer<typeof build>;
+export type Group = typeof GROUPS[number];
+export type Counts = NonNullable<Part['counts']>;
 export type Tooling = Infer<typeof tooling>;
 export type Pattern = Infer<typeof pattern>;
 export type Mix = Infer<typeof mix>;
@@ -501,9 +525,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 24) return d; // version 25 added the build-up behind the tile
   if (from === 23) return d; // version 24 added labor, options, tax and terms to the offer
   if (from === 22) return d; // version 23 added parts bought by the piece, and item numbers
   if (from === 21) return d; // version 22 added a surer way to lay the ground of an inlay

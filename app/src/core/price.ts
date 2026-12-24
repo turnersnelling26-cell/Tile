@@ -1,5 +1,6 @@
 // What a job costs the client: materials from the buying list, labor by what is counted in the drawing at the contractor's own rates, other lines, and tax.
 // The app knows no rates. A rate that was not entered is said to be missing, never guessed.
+import { keptDry } from './amounts.ts';
 import { area } from './geometry.ts';
 import { newId, newOffer, WORK_UNITS, type Job, type Labor, type Offer, type WorkOf } from './job.ts';
 import { layoutSurface } from './layout.ts';
@@ -18,9 +19,10 @@ export const usualUnit = (of: WorkOf, units: Job['units']): Labor['per'] => WORK
 /** How much of each kind of work the drawing holds, in mm², mm or pieces. Surfaces that cannot be laid out are left out; the buying list names them. */
 export function workIn(job: Job): Record<Exclude<WorkOf, 'typed'>, number> {
   const sum = { floors: 0, 'wet-floors': 0, walls: 0, tops: 0, waterproofing: 0, trim: 0, niches: 0, holes: 0 };
+  const ready = keptDry(job);
   for (const s of job.surfaces) {
     if (crossed(job, s)) continue;
-    if (s.waterproofing) sum.waterproofing += area(tileable(s));
+    if (s.waterproofing || ready.has(s)) sum.waterproofing += area(tileable(s));
     if (!job.layers.some(l => l.surface === s.id)) continue;
     let tiled = 0;
     // Tile over a whole surface is charged by that surface, not a joint's width less all round.

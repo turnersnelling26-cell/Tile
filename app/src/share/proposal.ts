@@ -1,4 +1,5 @@
 // The proposal: one or two pages that say what will be done, with what, for how much, what is not included, and room to accept. Made from the job alone.
+import { liveParts } from '../core/amounts.ts';
 import { area } from '../core/geometry.ts';
 import { cutFrom, settingOf, type Job, type Material } from '../core/job.ts';
 import { priceOf, type Price } from '../core/price.ts';
@@ -41,7 +42,7 @@ function scope(job: Job, list: Sheet[]): string {
 export function proposalHtml(job: Job, day: string, list: Sheet[] = sheets(job), p: Price = priceOf(job)): string {
   const { offer } = job, amount = (n: number) => e(money(n, job.currency)), holds = until(day, offer.validDays), picture = job.pictures.find(x => isCurrent(job, x));
   const behind = new Set(list.flatMap(s => settingOf(job, s.surface))), system = job.materials.filter(m => behind.has(m.id)).sort((a, b) => a.type.localeCompare(b.type)), standIn = (m: Material) => m.verified || m.product ? '' : ' <span class="soft">(product to be confirmed)</span>';
-  const parts = job.parts.filter(x => x.count > 0), paragraphs = (title: string, text: string) => text.trim() ? `<h2>${title}</h2><p class="lines">${e(text.trim())}</p>` : '';
+  const parts = liveParts(job).filter(x => x.count > 0), paragraphs = (title: string, text: string) => text.trim() ? `<h2>${title}</h2><p class="lines">${e(text.trim())}</p>` : '';
   const line = '<span class="write" style="min-width:50mm"></span>';
   return page(`${job.name}: proposal`, `${STYLE}<div class="head"><div class="who">${e(offer.from.trim() || 'Proposal')}</div><div class="when">${offer.from.trim() ? '<b>Proposal</b><br>' : ''}${e(day)}${holds ? `<br>Good until ${e(holds)}` : ''}</div></div>
 <h1>${e(job.name)}</h1>${job.client ? `<p>For ${e(job.client)}</p>` : ''}${offer.intro.trim() ? `<p class="lines">${e(offer.intro.trim())}</p>` : ''}${picture ? `<img class="work" src="${picture.jpeg}" alt="${e(picture.name)}">` : ''}

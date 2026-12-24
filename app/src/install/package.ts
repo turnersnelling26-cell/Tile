@@ -2,6 +2,7 @@
 // always agrees with the drawings; the day it was made is handed in.
 import { materialWarnings, narrowPieces, openProblems } from '../core/checks.ts';
 import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type Material, type Surface } from '../core/job.ts';
+import { keptDry, liveParts } from '../core/amounts.ts';
 import { spacingFor } from '../core/edges.ts';
 import { corners, edgeAt, endOf, freeEnds, outsides, sameSide, meetings, metBy, sidesOf, type Side } from '../core/sides.ts';
 import { inlayOutline } from '../core/inlay.ts';
@@ -76,6 +77,7 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   const lean = isWall(surface) ? leanOf(surface, 1) : 0, b = bounds([surface.outline]), high = b.y1 - b.y0;
   if (Math.abs(lean * high) >= 0.5) out.push(`This wall is drawn as it was found, out of plumb: its top leans ${len(Math.abs(lean * high))} ${lean > 0 ? 'into the room' : 'away from the room'} over ${len(high)}. Its cuts and those beside it are made for that. Check it with a level, and do not make it plumb after cutting.`);
   if (behind) out.push(`Waterproof the surface with ${behind.name}, by its maker’s instructions, and test it before any tile.`);
+  else if (surface.wet && keptDry(job).has(surface)) out.push(`The ${keptDry(job).get(surface)!.name} is waterproof itself. Set it and seal its joints by its maker’s instructions, and test it before any tile.`);
   else if (surface.wet) out.push('This surface gets wet, and no waterproofing is chosen for it. That has to be settled and in place before any tile.');
   const low = bounds([surface.outline]);
   for (const j of surface.movementJoints) out.push(`Keep a movement joint ${len(j.width)} wide free of mortar and grout, ${j.runs === 'across' ? 'level across' : 'straight up'} the sheet, with its middle ${j.runs === 'across' ? `${len(j.at - low.y0)} up from the lowest` : `${len(j.at - low.x0)} from the leftmost`} point of the surface. Fill it with sealant at the end.`);
@@ -114,7 +116,7 @@ const sideWords = ({ inward: [x, y] }: Side): string => y < -0.9 ? 'at the top' 
 function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnType<typeof meetings>): string {
   const bevels = layout ? miterCuts(job, s, layout, all) : [];
   const find = (id: string) => e(job.materials.find(m => m.id === id)!.name), len = (mm: number) => formatLength(mm, job.units), none = '<span class="bad">not chosen</span>', low = bounds([s.outline]);
-  const facts = [['Tile is set on', s.substrate ? e(s.substrate) : '<span class="bad">not entered</span>'], ['Waterproofing', s.waterproofing ? find(s.waterproofing) : s.wet ? none : 'none'],
+  const facts = [['Tile is set on', s.substrate ? e(s.substrate) : '<span class="bad">not entered</span>'], ['Waterproofing', s.waterproofing ? find(s.waterproofing) : keptDry(job).has(s) ? `none: ${e(keptDry(job).get(s)!.name)} is waterproof by itself` : s.wet ? none : 'none'],
     ...job.layers.filter(l => l.surface === s.id).map(l => [`Mortar, ${e(l.name)}`, l.mortar ? find(l.mortar) : none]), ['Your limit without a movement joint', len(spacingFor(job, s))]];
   const inside = corners(job, all), out = outsides(job, all), rows = sidesOf(s).flatMap(x => {
     const own = edgeAt(x), met = metBy(x, all).filter(m => m.corner === 'inside'), there = met.map(m => ({ m, sealant: edgeAt(m.other).sealant })).find(o => o.sealant);
@@ -173,7 +175,9 @@ export function packageHtml(job: Job, day: string, list = sheets(job)): string {
 <div class="columns"><div><h3>Surfaces</h3><table><tr><th></th><th>Surface</th><th class="n">To tile</th><th class="n">Cut pieces</th></tr>${list.map(s => `<tr><td>${s.number}</td><td>${e(s.surface.name)}</td><td class="n">${s.layout ? formatArea(area(tileable(s.surface)), job.units) : ''}</td><td class="n">${s.cuts.cuts.reduce((n, c) => n + c.pieces.length, 0)}</td></tr>`).join('')}</table></div>
 <div><h3>To settle before work starts</h3>${troubled.length ? `<ul>${troubled.map(s => `<li>${e(s.surface.name)}: ${plural(s.problems.length, 'point')}, listed on its sheet.</li>`).join('')}</ul>` : ''}<p>Mortar, waterproofing, sealant, trim and movement joints are listed as they were entered. The app does not judge whether they suit the wall or floor behind the tile, or each other: the installer has to settle that, by the local code and the makers’ instructions. Heat near a fireplace or cooktop, and the size of steps, are not checked either.</p><p class="bad">${INSIDE}</p>
 <h3>Agreed</h3>${agreedHtml(job)}<p>Client ${blank} &nbsp; Date ${blank}</p><p>Installer ${blank} &nbsp; Date ${blank}</p></div></div>`;
+  const behind = liveParts(job).filter(p => p.count > 0);
   const materials = `<section><h2>Materials</h2><table><tr><th>Material</th><th>Size</th><th class="n">Thickness</th><th>Checked against the real product</th></tr>${used.map(m => `<tr><td>${e(m.name)}${madeBy(m) ? `, ${e(madeBy(m))}` : ''}</td><td>${isTile(m) ? sizeOf(m, job) : m.type === 'strip' ? `${KIND_WORDS.strip}, ${formatRun(m.size[0], job.units)} long` : KIND_WORDS[m.type]}</td><td class="n">${isTile(m) ? formatLength(m.thickness, job.units) : ''}</td><td>${m.verified ? `Yes: ${e(m.source)}` : `<span class="bad">No. ${isTile(m) ? 'Measure it before ordering or cutting.' : 'Check its data sheet before ordering.'}</span>${m.product ? `<br><span class="soft">Read in: ${e(m.source)}</span>` : ''}`}</td></tr>`).join('')}</table>
+${behind.length ? `<h3>Behind the tile</h3><table data-behind=""><tr><th>Part</th><th class="n">How many</th><th>Where</th></tr>${behind.map(p => `<tr><td>${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td><td class="n">${plural(p.count, p.unit)}</td><td>${e(p.note)}</td></tr>`).join('')}</table>` : ''}
 <h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${e(find(l.grout).name)}</td></tr>`).join('')}</table>${buyingTable(job)}</section>`;
   return page(`${job.name}: job package`, [front, materials, ...list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
 }

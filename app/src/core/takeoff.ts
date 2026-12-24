@@ -1,4 +1,5 @@
 // What to buy, counted from the real pieces.
+import { keptDry, liveParts } from './amounts.ts';
 import { sealantAt, sealantThrough, stripsNeeded } from './edges.ts';
 import { showing } from './courses.ts';
 import { endRuns, freeEnds, edgeAt, miters, outsides, sidesOf } from './sides.ts';
@@ -190,8 +191,9 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const sets = new Map<string, Set<Material>>(); // the tiles that come in each set
   const loose = new Set<Material>(), about = new Map<Material, Set<string>>();
   const bare: string[] = [], dry: string[] = [], unsealed: string[] = [];
+  const dryAlready = keptDry(job);
   const setting = (s: Surface, layout: SurfaceLayout | null) => {
-    if (s.waterproofing) add(s.waterproofing, s.name, area(tileable(s))); else if (s.wet && layout) dry.push(s.name);
+    if (s.waterproofing) add(s.waterproofing, s.name, area(tileable(s))); else if (s.wet && layout && !dryAlready.has(s)) dry.push(s.name);
     for (const side of sidesOf(s)) {
       const e = edgeAt(side);
       if (e.sealant && layout) add(e.sealant, s.name, sealantAt(job, side, layout));
@@ -252,7 +254,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
   items.sort((a, b) => rank(a) - rank(b));
   const gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : [])];
-  const parts = job.parts.map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) })), all = [...items, ...parts];
+  const parts = liveParts(job).map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) })), all = [...items, ...parts];
   return { items, parts, failed, gaps, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
 }
 

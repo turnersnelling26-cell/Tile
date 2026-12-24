@@ -1,4 +1,6 @@
 // A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
+import { assemble } from '../src/core/assembly.ts';
+import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
 import { bounds, type Ring } from '../src/core/geometry.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
 import { cutFrom, isTile, type Job, type Layer, type Material, type Part } from '../src/core/job.ts';
@@ -7,7 +9,7 @@ import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core
 import { roundOf } from '../src/core/round.ts';
 import { amountOf, jobTakeoff } from '../src/core/takeoff.ts';
 import { formatArea, formatLength } from '../src/core/units.ts';
-import { KIND_WORDS, madeBy, money, perWords, plural } from '../src/core/words.ts';
+import { KIND_WORDS, madeBy, money, perWords, plural, SYSTEM_NAMES } from '../src/core/words.ts';
 import { LEFT_OUT } from '../src/install/buying.ts';
 
 const boxOf = (job: Job, r: Ring) => { const b = bounds([r]), len = (n: number) => formatLength(n, job.units, false); return `${len(b.x1 - b.x0)} x ${len(b.y1 - b.y0)} ${job.units}`; };
@@ -25,7 +27,14 @@ export function materialLine(job: Job, m: Material): string {
   return `${m.id} (${m.type}): ${m.name}${madeBy(m) ? `, ${madeBy(m)}` : ''}${isTile(m) ? `, ${m.shape}${size}, ${m.finish}` : size}, ${m.color}${m.price ? `, ${money(m.price.amount, job.currency)} per ${perWords(m)}` : ', no price'}${m.verified ? '' : ', not checked'}`;
 }
 
-export const partLine = (p: Part): string => `${p.id}: ${plural(p.count, p.unit)} of ${p.name}${madeBy(p) ? `, ${madeBy(p)}` : ''}${p.note ? ` (${p.note})` : ''}`;
+export const partLine = (p: Part): string => `${p.id}: ${plural(p.count, p.unit)} of ${p.name}${madeBy(p) ? `, ${madeBy(p)}` : ''}${p.note ? ` (${p.note})` : ''}${p.counts ? ', counted from the drawing' : ''}`;
+
+/** Every line of a build-up with its reason, amount and what could be swapped in. */
+export function builtUp({ job, lines, warnings }: ReturnType<typeof assemble>): string {
+  const t = jobTakeoff(job), amount = (id: string, part: boolean) => { if (part) { const p = t.parts.find(x => x.part.id === id)!.part; return plural(p.count, p.unit); } const p = t.items.find(x => x.material.id === id); return !p ? 'nothing to buy' : p.packs === null ? amountOf(p, 'need', job.units) : plural(p.packs, p.material.pack.kind); };
+  return [`BUILD-UP with ${SYSTEM_NAMES[job.build!.system]}`, ...lines.map(l => `- ${l.role}: ${l.does}, ${l.on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}\n    ${l.skipped ? 'left out' : !l.product ? `NOT IN THE CATALOG. ${l.check}` : `${amount(l.id, l.part)} of ${l.product.maker} ${l.product.name}${l.item!.name !== l.product.name ? `, ${l.item!.name}` : ''}${l.item!.sku ? `, item ${l.item!.sku}` : ', no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''}`}${l.others.length ? `\n    Or: ${l.others.slice(0, 4).map(o => `${o.name} (${o.product})`).join('; ')}${l.others.length > 4 ? `; and ${l.others.length - 4} more` : ''}` : ''}`),
+    ...warnings.length ? ['', 'TO SETTLE', ...warnings.map(w => `- ${w}`)] : [], '', 'What each maker says about its product was read on the page named in the job. Which product goes where is this app’s reading of it: the makers’ instructions and the local code decide.'].join('\n');
+}
 
 export function summary(job: Job): string {
   const used = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout, l.mortar])), lines = [
@@ -39,7 +48,7 @@ export function summary(job: Job): string {
   }
   if (!job.surfaces.length) lines.push('none yet: use add_space');
   lines.push('', 'MATERIALS (* in use)', ...job.materials.map(m => `${used.has(m.id) ? '*' : '-'} ${materialLine(job, m)}`));
-  if (job.parts.length) lines.push('', 'PARTS, bought by the piece', ...job.parts.map(p => `- ${partLine(p)}`));
+  if (job.parts.length) lines.push('', 'PARTS, bought by the piece', ...liveParts(job).map(p => `- ${partLine(p)}`));
   if (job.things.length) lines.push('', 'IN THE ROOM, for pictures only', ...job.things.map(t => `- ${t.id} (${t.kind}): ${t.name}, ${t.size.map(n => formatLength(n, job.units, false)).join(' x ')} ${job.units}`));
   if (job.views.length) lines.push('', `SAVED VIEWS: ${job.views.map(v => `${v.id} “${v.name}”`).join(', ')}`);
   if (job.approvals.length) lines.push('', `APPROVED by ${job.approvals.map(a => `${a.by} on ${a.on}`).join(', ')}. A change to those surfaces makes the approval out of date.`);

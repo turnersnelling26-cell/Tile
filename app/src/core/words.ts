@@ -1,5 +1,5 @@
 // Small pieces of wording that both the screens and the printed sheets use.
-import type { Material } from './job.ts';
+import type { Build, Material } from './job.ts';
 
 export const plural = (n: number, one: string, many = one === 'box' ? 'boxes' : one + 's') => `${n} ${n === 1 ? one : many}`;
 export const money = (n: number, currency: string) => `${currency}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
@@ -9,6 +9,9 @@ export const perWords = (m: Material, per = m.price?.per): string => ({ piece: m
 export const madeBy = (m: { maker: string; sku?: string }): string => [m.maker, m.sku ? `item ${m.sku}` : ''].filter(Boolean).join(', ');
 /** What each kind of material is called. */
 export const KIND_WORDS: Record<Material['type'], string> = { tile: 'Tile', stone: 'Stone', glass: 'Glass', set: 'Tile set or sheet', grout: 'Grout', mortar: 'Mortar', sealant: 'Sealant', waterproofing: 'Waterproofing', strip: 'Trim or band' };
+
+/** The makers whose systems the build-up behind the tile can use. */
+export const SYSTEM_NAMES: Record<Build['system'], string> = { schluter: 'Schluter', laticrete: 'LATICRETE', custom: 'Custom Building Products', mapei: 'MAPEI' };
 
 /** Sorts names that follow each other and start with the same words into groups of at least three, as a long list of surfaces is easier to read:
  *  "Shower floor", "Shower back wall", "Shower niche, sill" become Shower: floor, back wall, niche, sill. `title` is empty for a name on its own. */

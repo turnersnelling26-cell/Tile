@@ -1,0 +1,98 @@
+// How much of the work behind the tile a job holds: which surface is a shower floor, a curb or a niche, and how many mm², seams, screws, corners and pipes
+// they have. Parts that are counted this way follow the drawing: when a wall grows, so does the number of boards on the buying list.
+import { area, bounds, type Point } from './geometry.ts';
+import type { Counts, Group, Job, Part, Surface } from './job.ts';
+import { insideOf } from './openings.ts';
+import { roundOf } from './round.ts';
+import { meetings, type Meeting } from './sides.ts';
+import { crossed, tileable, toRoom, type Vec3 } from './surface.ts';
+
+export const GROUP_WORDS: Record<Group, string> = { pan: 'Shower floor', 'wet-walls': 'Shower walls', curb: 'Curb', niches: 'Niches', seats: 'Bench and other wet tops', floors: 'Floors', 'dry-walls': 'Dry walls', outdoors: 'Outdoors' };
+/** mm: a flat strip no wider than this, and no higher above the floor beside it, is a curb. A niche sill is as narrow, but far higher. */
+const CURB = { wide: 230, high: 260 };
+/** mm: a hole for a pipe wider than this is taken for the opening of a mixing valve. */
+const VALVE = 65;
+
+const flat = (s: Surface) => Math.abs(s.place.tiltDeg) < 45, box = (s: Surface) => { const b = bounds([s.outline]); return [b.x1 - b.x0, b.y1 - b.y0]; };
+const low = (s: Surface) => Math.min(...s.outline.map(p => toRoom(s, p)[2]));
+
+export type Work = { groups: Map<Group, Surface[]>; all: Meeting[] };
+/** Every surface that is tiled or gets wet, by what it is for the work behind the tile. Counters and other dry tops are not in it. */
+export function workGroups(job: Job): Work {
+  const all = meetings(job), of = new Map<Surface, Group>(), around = (s: Surface, corner: Meeting['corner']) => all.flatMap(m => m.corner !== corner ? [] : m.one.surface === s ? [m.other.surface] : m.other.surface === s ? [m.one.surface] : []);
+  const live = job.surfaces.filter(s => !crossed(job, s) && (s.wet || job.layers.some(l => l.surface === s.id)));
+  for (const s of live) for (const o of s.openings) if (o.type === 'niche') for (const id of insideOf(s, o, all)) of.set(job.surfaces.find(x => x.id === id)!, 'niches');
+  const pans = live.filter(s => s.wet && !s.outdoors && flat(s) && (s.type === 'floor' || s.openings.some(o => o.type === 'drain'))), falls = pans.some(s => s.openings.some(o => o.type === 'drain') || Math.abs(s.place.tiltDeg) > 0.3);
+  if (falls) for (const s of pans) of.set(s, 'pan');
+  const floor = Math.min(...(pans.length ? pans : live).map(low));
+  for (const s of live) if (!of.has(s) && s.type === 'other' && s.wet && flat(s) && Math.min(...box(s)) <= CURB.wide && low(s) - floor <= CURB.high) {
+    of.set(s, 'curb');
+    // Its faces stand under its edges; only a wall is higher.
+    for (const x of around(s, 'outside')) if (x.type === 'other' && !flat(x) && !of.has(x)) of.set(x, 'curb');
+  }
+  for (const s of live) if (!of.has(s)) of.set(s, s.outdoors ? 'outdoors' : s.wet ? s.type === 'other' || flat(s) && s.type !== 'floor' ? 'seats' : flat(s) ? 'floors' : 'wet-walls' : flat(s) ? s.type === 'floor' ? 'floors' : 'seats' : 'dry-walls');
+  const groups = new Map<Group, Surface[]>();
+  for (const s of live) { const g = of.get(s)!; if (g === 'seats' && !s.wet) continue; groups.set(g, [...groups.get(g) ?? [], s]); }
+  return { groups, all };
+}
+export const inGroups = (w: Work, on: readonly Group[]): Surface[] => on.flatMap(g => w.groups.get(g) ?? []);
+
+/** Butt joints between boards of this width and length, stood upright side by side from one end of each surface. */
+const seamsOf = (s: Surface, [wide, long]: readonly [number, number]) => { const [w, h] = box(s), n = (a: number, b: number) => Math.max(0, Math.ceil(a / b - 0.01) - 1); return n(w, wide) * h + n(h, long) * w; };
+/** Rows of screws on studs this far apart, one more at the end of each. */
+const screwsIn = (s: Surface, [studs, apart]: readonly [number, number]) => { const [w, h] = box(s); return (Math.ceil(w / studs - 0.01) + 1) * (Math.ceil(h / apart - 0.01) + 1); };
+
+/** Places where three wet surfaces meet, which take a ready corner: inside, or outside when one of them turns away there. */
+export function cornerPoints(w: Work, on: Surface[]): { inside: number; outside: number } {
+  type Spot = { at: Vec3; surfaces: Set<Surface> };
+  const spots: Spot[] = [], near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 3;
+  for (const s of on) for (const p of [...s.outline, ...s.openings.filter(o => o.type === 'niche').flatMap(o => o.outline)] as Point[]) { const at = toRoom(s, p), had = spots.find(x => near(x.at, at)); if (had) had.surfaces.add(s); else spots.push({ at, surfaces: new Set([s]) }); }
+  let inside = 0, outside = 0;
+  for (const { at, surfaces } of spots) {
+    const here = w.all.filter(m => m.corner !== 'flat' && surfaces.has(m.one.surface) && surfaces.has(m.other.surface) && [m.one, m.other].every(x => { const [a, b] = [toRoom(x.surface, x.a), toRoom(x.surface, x.b)], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = ((at[0] - a[0]) * d[0] + (at[1] - a[1]) * d[1] + (at[2] - a[2]) * d[2]) / x.length ** 2; return t > -0.01 && t < 1.01 && Math.hypot(a[0] + d[0] * t - at[0], a[1] + d[1] * t - at[1], a[2] + d[2] * t - at[2]) < 3; }));
+    if (new Set(here.flatMap(m => [m.one.surface, m.other.surface])).size < 3) continue;
+    if (here.every(m => m.corner === 'inside')) inside++; else outside++;
+  }
+  return { inside, outside };
+}
+
+/** What the drawing holds of one thing, in mm², mm, mm³ or pieces, without waste. */
+export function measure(w: Work, { by, on, step }: Pick<Counts, 'by' | 'on' | 'step'>): number {
+  const here = inGroups(w, on), sum = (f: (s: Surface) => number) => here.reduce((t, s) => t + f(s), 0), corners = () => w.all.filter(m => m.corner === 'inside' && here.includes(m.one.surface) && here.includes(m.other.surface)).reduce((t, m) => t + m.length, 0);
+  const pipes = (big: boolean) => here.reduce((n, s) => n + s.openings.filter(o => { const r = roundOf(o); return o.type === 'pipe' && r !== null && r.d > VALVE === big; }).length, 0);
+  switch (by) {
+    case 'area': return sum(s => area(tileable(s)));
+    case 'seams': return sum(s => seamsOf(s, step));
+    case 'corner-lengths': return corners();
+    case 'joints': return corners() + sum(s => seamsOf(s, step));
+    case 'screws': return sum(s => screwsIn(s, step));
+    case 'bed': { // each part is flat, so its middle has its mean height
+      const floor = Math.min(...here.map(low));
+      return sum(s => { const b = bounds([s.outline]), mid = s.outline.length === 3 ? [0, 1].map(k => s.outline.reduce((t, p) => t + p[k], 0) / 3) as Point : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as Point; return area(tileable(s)) * (toRoom(s, mid)[2] - floor + step[0]); });
+    }
+    case 'inside-corners': return cornerPoints(w, here).inside;
+    case 'outside-corners': return cornerPoints(w, here).outside;
+    case 'pipes': return pipes(false);
+    case 'valves': return pipes(true);
+    case 'drains': return here.reduce((n, s) => n + s.openings.filter(o => o.type === 'drain').length, 0);
+  }
+}
+/** What is cut to fit needs the job's waste; what is a piece in itself does not. */
+const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed']);
+/** Whole packs of it for the drawing as it is now. */
+export function packsFor(job: Job, c: Counts, w = workGroups(job)): number {
+  const n = Math.max(0, measure(w, c) * (CUT.has(c.by) ? 1 + job.rules.wastePercent / 100 : 1) - c.less);
+  return Math.ceil(+(n / c.per).toFixed(6));
+}
+/** The parts with the number the drawing asks for now, in place of the one that was right when they were put in. */
+export function liveParts(job: Job): Part[] {
+  if (!job.parts.some(p => p.counts)) return job.parts;
+  const w = workGroups(job);
+  return job.parts.map(p => p.counts ? { ...p, count: packsFor(job, p.counts, w) } : p);
+}
+/** Surfaces that a part keeps dry by itself, such as a ready tray or curb, so that they need no membrane, with that part. */
+export function keptDry(job: Job): Map<Surface, Part> {
+  if (!job.parts.some(p => p.dry)) return new Map();
+  const w = workGroups(job);
+  return new Map(job.parts.flatMap(p => p.dry && (p.counts ? packsFor(job, p.counts, w) : p.count) > 0 ? inGroups(w, p.dry).map(s => [s, p] as const) : []));
+}

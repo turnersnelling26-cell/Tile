@@ -33,10 +33,24 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'buying_list', 'check_job', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'check_job', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
+});
+
+test('a shower and a backsplash are built up behind the tile from one maker’s system', async () => {
+  const { text } = await good('create_job', { name: 'Build' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  const none = await call('build_up', { job }); assert.ok(none.failed); assert.match(none.text, /lay tile first/);
+  await good('add_space', { job, space: { kind: 'shower', width: '60 in', depth: '36 in' } }); await good('lay_tile', { job, surfaces: 'all', tile: 'white-gloss-3x6' });
+  const seen = await good('build_up', { job, preview: true }); assert.match(seen.text, /Only a preview/); assert.match(seen.text, /KERDI-BOARD/); assert.equal((await kept(job)).build, undefined);
+  const put = await good('build_up', { job, system: 'custom', walls: 'studs', floor: 'concrete', studs: '16 in' }); assert.match(put.text, /sheets of Custom Building Products WonderBoard/); assert.match(put.text, /NOT IN THE CATALOG/);
+  let now = await kept(job); assert.equal(now.build!.system, 'custom'); assert.equal(now.build!.floor, 'concrete'); assert.ok(now.parts.some(p => p.role === 'wall-screws' && p.count > 0));
+  assert.match((await good('buying_list', { job })).text, /WonderBoard/);
+  await good('build_up', { job, swap: [{ role: 'wall-board', product: 'usg-durock', item: '1/2 in, 3 x 5 ft' }], leave_out: ['corner-band'] });
+  now = await kept(job); assert.equal(now.parts.find(p => p.role === 'wall-board')!.product, 'usg-durock'); assert.deepEqual(now.build!.skip, ['corner-band']);
+  const wrong = await call('build_up', { job, leave_out: ['roof'] }); assert.ok(wrong.failed); assert.match(wrong.text, /no role “roof”.*wall-board/);
+  await good('undo', { job }); assert.equal((await kept(job)).parts.find(p => p.role === 'wall-board')!.product, 'custom-wonderboard-lite');
 });
 
 test('the tile is moved to the cuts that are wanted, and runs on round the corners', async () => {

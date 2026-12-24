@@ -313,6 +313,20 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
   of the tile; trim cut from whole pieces, where a run longer than a piece gets a joint and other runs do not. Coverage always comes from the user.
 - 3D shows tile standing on its mortar, and the trim of outside corners as a plain strip. Other trim and band are not drawn, and sealant has the grout's color.
 
+## The build-up behind the tile
+
+- `assemble` in `core/assembly.ts` takes a job, the catalog and the user's choices (`build` in the job: system, what is behind the walls and under the floor,
+  swaps, what is left out) and gives a new job with every layer from the framing to the sealant, a reason and a check for each, and warnings. The app
+  (`ui/BuildView.tsx`) and the MCP tool `build_up` both use it. Running it again first takes out what it put in (parts with a `role`), keeps prices, and with the same choices changes nothing.
+- `workGroups` in `core/amounts.ts` sorts surfaces by the work behind them: shower floor, shower walls, curb, niches, seats, floors, dry walls, outdoors. It goes by
+  wet, outdoors, kind, slope, drain and what they touch.
+- **Parts follow the drawing.** A part with `counts` (area, seams, screws, bed, corners, pipes, drains ...) has its number worked out whenever it is read:
+  use `liveParts(job)`, not `job.parts`. Typing a count on the buying list ends that. Waste of the job is added to what is cut, not to pieces.
+- A tray or curb that is waterproof itself has `dry`, the kinds of surface it covers. They then need no membrane (`keptDry`). Foam board counts as the waterproofing material of its walls.
+- Seams are counted for whole boards side by side, screws on a grid of studs. Studs, backing and plumbing are not counted.
+- Our own starting values, said as such on the screen: trowel by tile size, and 1-1/4 in of mortar bed at the drain. Fastener spacing comes from the makers' guides.
+- Which product goes where is our reading of the makers' sheets, not a warranty: the plan points out parts of other makers.
+
 ## Cut files
 
 - `make/nest.ts` numbers every inlay piece in the job and arranges the pieces of each stone: first on the stone on hand (`stock`), the smallest

@@ -4,7 +4,7 @@ import { newRecords, type Job, type Layer, type Material, type Mix, type MosaicL
 import { RUNS } from './shades.ts';
 import { KINDS } from './things.ts';
 import { formatLength } from './units.ts';
-import { KIND_WORDS, money, perWords } from './words.ts';
+import { KIND_WORDS, money, perWords, SYSTEM_NAMES } from './words.ts';
 
 type Show = (v: any, job: Job) => string;
 /** What to call a field, and how to write its value. Without a way to write it, only the fact that it changed is told. */
@@ -50,7 +50,7 @@ const TOOLING: Fields = {
   bit: ['bit', len], spares: ['spare tiles', percent], least: ['name tiles narrower than', len], longest: ['name tiles longer than', len], slender: ['name tiles longer for their width than', plain],
 };
 const STOCK: Fields = { name: ['name', text], material: ['material', material], size: ['size', size], count: ['how many', plain] };
-const PART: Fields = { name: ['name', text], maker: ['maker', text], sku: ['item number', text], product: ['product of the catalog', text], count: ['how many', plain], unit: ['unit', plain], note: ['note', text], price: ['price', (v, job) => v === null ? 'not entered' : money(v, job.currency)], source: ['source', text], verified: ['checked', yes] };
+const PART: Fields = { name: ['name', text], maker: ['maker', text], sku: ['item number', text], product: ['product of the catalog', text], count: ['how many', plain], unit: ['unit', plain], note: ['note', text], price: ['price', (v, job) => v === null ? 'not entered' : money(v, job.currency)], source: ['source', text], verified: ['checked', yes], role: ['place in the build-up'], counts: ['how it is counted'], dry: ['what it keeps dry'] };
 const THING: Fields = { name: ['name', text], kind: ['kind', v => KINDS[v as Thing['kind']]], at: ['place'], size: ['size', (v, job) => v.map((n: number) => len(n, job)).join(' × ')], turnDeg: ['turned', degrees], color: ['color', plain], finish: ['finish', plain] };
 const JOB: Fields = { name: ['name', text], client: ['client', text], notes: ['notes'], units: ['units', plain], currency: ['currency', plain] };
 const OFFER: Fields = { intro: ['introduction'], showPrice: ['shows the price', yes], materials: ['includes materials', yes], markupPercent: ['added to materials', percent], lines: ['lines of the price'] };
@@ -92,6 +92,7 @@ export function describeChanges(before: Job, after: Job): string[] {
   lists(before.stock, after.stock, s => `Stone on hand, ${s.name}`, (x, y) => fields(`Stone on hand, ${y.name}`, x, y, STOCK));
   lists(before.onHand.map(x => ({ ...x, id: x.material })), after.onHand.map(x => ({ ...x, id: x.material })), (x, job) => `On hand, ${material(x.id, job)}`, (x, y) => out.push(`On hand, ${material(y.id, after)}: ${x.count} → ${y.count}`));
   lists(before.parts, after.parts, p => `Part ${p.name}`, (x, y) => fields(`Part ${y.name}`, x, y, PART));
+  if (!same(before.build, after.build)) out.push(`Build-up behind the tile: ${after.build ? before.build && before.build.system !== after.build.system ? `${SYSTEM_NAMES[before.build.system]} → ${SYSTEM_NAMES[after.build.system]}` : before.build ? 'changed' : SYSTEM_NAMES[after.build.system] : 'removed'}`);
   fields('Tiles made in clay', before.clay, after.clay, TOOLING);
   fields('Limits', before.rules, after.rules, RULES);
   lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));

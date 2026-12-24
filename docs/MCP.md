@@ -44,6 +44,7 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 | `set_material` | For what the catalog does not have: adds or changes a tile, stone, grout, mortar, sealant, waterproofing or trim |
 | `lay_tile` | Lays a tile in a pattern on one or more surfaces, finds the start with the fewest narrow cuts, and lines rows up round corners; also accent bands and panels |
 | `move_tile` | Moves laid tile: balanced, a whole tile at one end, a cut of the size you want, the fewest narrow cuts, whole tile at one side of a niche, window or door, or running on round the corners. Can also move a niche with its inside to the nearest joint (`opening_to_joint`). Answers with the cut at every edge and round openings |
+| `build_up` | Everything between the framing and the joint from one maker's system (Schluter, LATICRETE, Custom, MAPEI), with real products counted from the drawing: boards, screws, tape, membrane, tray or bed, drain, curb, bands, mortar, grout, sealant. Gives the reason and what to check for each; `swap`, `leave_out`, `preview` |
 | `set_behind_and_edges` | For the whole job at once: mortar, waterproofing, corner band, trim, sealant, and which tile runs behind or laps over in each corner |
 | `edit_job` | Changes, adds or removes anything else: openings, borders, things in the room, edges, movement joints, rules, lighting, the offer |
 | `check_job`, `buying_list` | What is wrong or not known yet; what to buy |
