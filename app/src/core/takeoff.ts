@@ -1,6 +1,7 @@
 // What to buy, counted from the real pieces.
 import { sealantAt, sealantThrough, stripsNeeded } from './edges.ts';
-import { edgeAt, sidesOf } from './sides.ts';
+import { showing } from './courses.ts';
+import { edgeAt, miters, outsides, sidesOf } from './sides.ts';
 import { cutFrom, inlayOf, isTile, type Job, type Layer, type Material, type Surface } from './job.ts';
 import { area } from './geometry.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
@@ -129,6 +130,14 @@ function stonePurchase(material: Material, layers: string[], used: number, plan:
   return { material, layers, unit: 'stone', used, need, packs, cost: cents(cost), notes };
 }
 
+/** Inlay tile the user forms from clay. It is not bought, so only a cost of their own by area can be counted. */
+function clayPurchase(material: Material, layers: string[], used: number, waste: number): Purchase {
+  const { price } = material, need = used * waste, byArea = price?.per === 'sqft' || price?.per === 'm2', notes = ['Made in clay by you: the cutters, spares and amount of clay are under Cutting. Clay and glaze are not on this list.'];
+  if (!price) notes.push('No price entered. Enter what it costs you by area, or 0.');
+  else if (!byArea) notes.push('Tile you make is counted by its finished area, so give its cost by area.');
+  return { material, layers, unit: 'area', used, need, packs: null, cost: byArea ? cents(price!.amount * need / (price!.per === 'sqft' ? SQFT_MM2 : 1e6)) : null, notes };
+}
+
 /** Trim and band, cut from pieces of one length. */
 function stripPurchase(material: Material, layers: string[], runs: number[], waste: number, units: Units): Purchase {
   const { pack, price, size: [piece] } = material, { pieces, joined } = stripsNeeded(runs, piece, waste), boxed = pack.kind === 'box';
@@ -189,14 +198,21 @@ export function jobTakeoff(job: Job): JobTakeoff {
   /** For tile that is cut into chips: what one gives. */
   const chipNotes = (m: Material): string[] => [...new Set(job.layers.flatMap(l => l.type === 'mosaic' && cutFrom(l).includes(m.id) ? [l.chip] : []))].filter(c => chipsFrom(m, c) > 1)
     .map(c => `One gives ${chipsFrom(m, c)} mosaic chips of ${formatLength(c, job.units)}, with nothing taken off for the width of the cuts.`);
+  // Tile that laps over the next in an outside corner shows its own end, unless a trim covers it.
+  const ends = new Map<string, number>();
+  for (const c of outsides(job)) if (c.square && edgeAt(c.one).laps === 0 && edgeAt(c.other).laps === null) for (const x of showing(job, c.one, c.from, c.length)) if (x.layer.type === 'field') ends.set(x.layer.material, (ends.get(x.layer.material) ?? 0) + x.length);
+  const beveled = new Map<string, number>();
+  for (const s of job.surfaces) for (const c of miters(job, s)) for (const x of showing(job, c.one, c.from, c.length)) if (x.layer.type === 'field') beveled.set(x.layer.material, (beveled.get(x.layer.material) ?? 0) + x.length);
+  const miterNotes = (m: Material): string[] => { const n = beveled.get(m.id); return n && n > 1 ? [`It is mitered along ${formatRun(n, job.units)} of its edge. That suits only tile that is the same all through, and thin edges chip: allow spares.`] : []; };
+  const endNotes = (m: Material): string[] => { const n = ends.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} of outside corners. Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. Such tile is not counted apart.`] : []; };
   const plans = stones.size ? cutPlan(job).stones : [];
   const items = [...sums].map(([id, s]): Purchase => {
     const m = find(id);
     const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste) : null;
-    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...chipNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units)
+    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...chipNotes(m), ...endNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units)
       : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste) : areaPurchase(m, s.layers, s.used, waste);
-  }).concat([...stones].map(([m, s]) => stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
-  const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
+  }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
+  const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
   items.sort((a, b) => rank(a) - rank(b));
   const gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : [])];
   return { items, failed, gaps, total: Math.round(items.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: items.filter(i => i.cost === null).length };

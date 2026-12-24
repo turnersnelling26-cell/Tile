@@ -1,5 +1,5 @@
 // Rows of tile that run on round the corners of a room: laying a layer on more surfaces at the same height, and finding rows that do not meet.
-import { area, bounds, intersect } from './geometry.ts';
+import { area, bounds, intersect, subtract } from './geometry.ts';
 import { isDrawing, type FieldLayer, type Job, type Layer, type Surface } from './job.ts';
 import { beside, LEFT_OVER, meetings, regionOf, type Meeting, type Side } from './sides.ts';
 import { findSurface, tileable, toRoom } from './surface.ts';
@@ -37,10 +37,17 @@ export function courses(job: Job, l: Layer): { pitch: number; z: number } | null
 /** Rows closer than this in height (mm) are taken to meet. Our own choice. */
 const MEET = 1;
 export type Step = { here: FieldLayer; there: FieldLayer; /** What would bring `there` level with `here` (mm up). */ move: number };
-/** The layer that shows along a side, between two places on it. */
-function along(job: Job, side: Side, from: number, length: number): Layer | undefined {
-  const strip = intersect([beside(side, 0.5, 1, from, from + length)], tileable(side.surface));
-  return job.layers.filter(l => l.surface === side.surface.id).findLast(l => { let r; try { r = regionOf(job, l); } catch { return false; } return !r || area(intersect(strip, r)) > LEFT_OVER / 2; });
+/** The layers that show along a side, between two places on it, each with the heights in the room it reaches there and how much of the side it takes (mm). */
+export function showing(job: Job, side: Side, from: number, length: number): { layer: Layer; low: number; high: number; length: number }[] {
+  const out: ReturnType<typeof showing> = [];
+  let left = intersect([beside(side, 0.5, 1, from, from + length)], tileable(side.surface));
+  for (const layer of job.layers.filter(l => l.surface === side.surface.id).reverse()) {
+    let r;
+    try { r = regionOf(job, layer); } catch { continue; } // a border that cannot be laid: its own surface says why
+    for (const p of r ? intersect(left, r) : left) { const z = p.outer.map(q => toRoom(side.surface, q)[2]); if (area([p]) > LEFT_OVER / 2) out.push({ layer, low: Math.min(...z), high: Math.max(...z), length: area([p]) / 0.5 }); }
+    left = r ? subtract(left, r) : [];
+  }
+  return out;
 }
 /** Pairs of walls with the same rows on both sides of a corner. `move` is 0 where they meet. */
 function pairs(job: Job, all: Meeting[]): Step[] {
@@ -49,10 +56,13 @@ function pairs(job: Job, all: Meeting[]): Step[] {
     const [a, b] = [toRoom(m.one.surface, m.one.a), toRoom(m.one.surface, m.one.b)];
     if (Math.abs(b[2] - a[2]) < 0.9 * m.one.length) return []; // not an upright corner
     const o = m.other, from = Math.max(0, Math.min(...[m.from, m.from + m.length].map(t => { const z = a[2] + (b[2] - a[2]) * t / m.one.length, p = toRoom(o.surface, o.a)[2], q = toRoom(o.surface, o.b)[2]; return (z - p) / (q - p) * o.length; })));
-    const x = along(job, m.one, m.from, m.length), y = along(job, o, from, m.length), p = x && courses(job, x), q = y && courses(job, y);
-    if (!p || !q || Math.abs(p.pitch - q.pitch) > 0.05) return [];
-    const off = ((p.z - q.z) % p.pitch + p.pitch) % p.pitch, up = off > p.pitch / 2 ? off - p.pitch : off, move = Math.abs(up) > MEET ? up : 0;
-    return [{ here: x as FieldLayer, there: y as FieldLayer, move }, { here: y as FieldLayer, there: x as FieldLayer, move: -move }];
+    const here = showing(job, m.one, m.from, m.length), there = showing(job, o, from, m.length);
+    return here.flatMap(x => there.flatMap(y => {
+      const p = courses(job, x.layer), q = courses(job, y.layer);
+      if (!p || !q || Math.abs(p.pitch - q.pitch) > 0.05 || Math.min(x.high, y.high) - Math.max(x.low, y.low) < Math.min(p.pitch, 100)) return [];
+      const off = ((p.z - q.z) % p.pitch + p.pitch) % p.pitch, up = off > p.pitch / 2 ? off - p.pitch : off, move = Math.abs(up) > MEET ? up : 0, a = x.layer as FieldLayer, b = y.layer as FieldLayer;
+      return [{ here: a, there: b, move }, { here: b, there: a, move: -move }];
+    }));
   });
 }
 

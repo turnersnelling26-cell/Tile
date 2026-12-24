@@ -86,9 +86,12 @@ function cellFor([w, h]: Size, gap: number): number {
   return even >= about * 0.6 ? even : about;
 }
 
+/** What is to be packed. `along` is a direction in it that is laid along the sheet, or, unless `half` is set, at any multiple of 45 degrees to it.
+ *  With `half`, a shape is only turned right round. */
+export type Loose = { ring: Ring; along: Point; half?: boolean };
 /** `ring` is measured from its first point, `at`, so equal shapes share their stamps wherever they lie. */
-type Shape = { ring: Ring; at: Point; area: number; /** The direction of the long side of the rectangle around it. */ along: Point; /** The same outline has the same key. */ key: string };
-const ANGLES = [0, 90, 180, 270, 45, 135, 225, 315];
+type Shape = { ring: Ring; at: Point; area: number; along: Point; half: boolean; /** The same outline has the same key. */ key: string };
+const ANGLES = [0, 90, 180, 270, 45, 135, 225, 315], HALF = [0, 180];
 
 function arrange(shapes: Shape[], order: number[], have: Size[], fresh: Size, gap: number, stamps: Map<string, Stamp[]>): Packed {
   const sheets: Sheet[] = [], spots: (Spot | null)[] = shapes.map(() => null);
@@ -96,7 +99,7 @@ function arrange(shapes: Shape[], order: number[], have: Size[], fresh: Size, ga
   const stampsOf = (p: Shape, cell: number): Stamp[] => {
     const key = `${cell} ${p.key}`, known = stamps.get(key);
     if (known) return known;
-    const made = ANGLES.map(a => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), [u, v] = p.along; return stampOf(p.ring, c * u + s * v, s * u - c * v, cell, gap); });
+    const made = (p.half ? HALF : ANGLES).map(a => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), [u, v] = p.along; return stampOf(p.ring, c * u + s * v, s * u - c * v, cell, gap); });
     stamps.set(key, made);
     return made;
   };
@@ -131,10 +134,10 @@ function arrange(shapes: Shape[], order: number[], have: Size[], fresh: Size, ga
 
 /** Arranges shapes on the sheets that are there already, in that order, and then on as many new ones as it takes. Tries the largest first
  *  and the widest first, and keeps what takes the least new material. The same input always gives the same result. */
-export function pack(rings: { ring: Ring; along: Point }[], have: Size[], fresh: Size, gap: number): Packed {
-  const shapes = rings.map(({ ring: r, along }): Shape => {
+export function pack(rings: Loose[], have: Size[], fresh: Size, gap: number): Packed {
+  const shapes = rings.map(({ ring: r, along, half = false }): Shape => {
     const at = r[0], ring = r.map(([x, y]): Point => [x - at[0], y - at[1]]);
-    return { ring, at, along, area: ringArea(ring), key: [...ring, along].map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ') };
+    return { ring, at, along, half, area: ringArea(ring), key: (half ? 'half ' : '') + [...ring, along].map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ') };
   });
   const wide = shapes.map(s => { const x = s.ring.map(p => p[1] * s.along[0] - p[0] * s.along[1]); return Math.max(...x) - Math.min(...x); }), stamps = new Map<string, Stamp[]>();
   let best: Packed = { sheets: [], spots: [] }, least = Infinity;

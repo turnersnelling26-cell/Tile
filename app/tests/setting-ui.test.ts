@@ -108,6 +108,26 @@ test('which tile runs behind in a corner is chosen in the app, and the cuts foll
   assert.ok(Math.abs(low - inches(5 / 8)) < 0.002, String(low));
 });
 
+test('an outside corner is mitered in the app, on both sides at once, and drawn', async () => {
+  const page = await app();
+  page.setDefaultTimeout(15000);
+  await page.getByRole('button', { name: /walk-in shower sample/ }).click();
+  await page.getByRole('button', { name: 'Shower bench front', exact: true }).click();
+  await page.getByRole('button', { name: 'Setting', exact: true }).click();
+  await page.getByLabel('Outside corner, Side 3 to 4', { exact: true }).selectOption('miter');
+  await page.getByText(/past the corner, less half the edge gap\. Its back is beveled$/).first().waitFor();
+  assert.equal(await page.getByLabel('Trim shows, Side 3 to 4', { exact: true }).count(), 0);
+  await shot(page, 'setting-miter');
+  await page.getByRole('button', { name: 'Shower bench seat', exact: true }).click();
+  assert.equal(await page.getByLabel('Outside corner, Side 1 to 2', { exact: true }).inputValue(), 'miter');
+  await page.getByRole('button', { name: '3D view' }).click();
+  await page.locator('canvas.live[data-drawn]').waitFor();
+  await shot(page, 'miter-room');
+  await save(page);
+  const job = readJob(await stored(page));
+  assert.deepEqual(['shower-bench-front', 'shower-bench-seat'].map(id => job.surfaces.find(s => s.id === id)!.edges.filter(e => e.laps === 'miter').map(e => e.side)), [[2], [0]]);
+});
+
 test('which tile laps over an outside corner is chosen in the app, with or without a trim', async () => {
   const page = await app(), tab = (name: string) => page.getByRole('button', { name, exact: true }).click();
   page.setDefaultTimeout(15000);

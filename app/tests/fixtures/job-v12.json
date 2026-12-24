@@ -1,0 +1,1207 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 12,
+  "id": "sample-mural-wall",
+  "name": "Sample: mural wall",
+  "client": "",
+  "notes": "Sample job. Sizes are made up. The stones are 24 x 24 in tiles here; the real ones are the user’s choice.",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375
+  },
+  "surfaces": [
+    {
+      "id": "mural-wall",
+      "name": "Mural wall",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          3352.8,
+          0
+        ],
+        [
+          3352.8,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#e9e5dc",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Cement board on studs",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        152.4,
+        76.2
+      ],
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        203.2,
+        50.8
+      ],
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        304.8
+      ],
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [
+        50.8,
+        50.8
+      ],
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        50.8,
+        25.4
+      ],
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Charcoal grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#3f4042",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-matte-4x12",
+      "name": "Warm white matte 4 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        101.6
+      ],
+      "thickness": 7.9375,
+      "color": "#e8e4da",
+      "finish": "matte",
+      "variation": 4,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "stone-bardiglio",
+      "name": "Bardiglio",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "thickness": 9.525,
+      "color": "#aeb5bd",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#eef1f4"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "stone-travertine",
+      "name": "Noce travertine",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "thickness": 9.525,
+      "color": "#c8a77e",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#e6d2b3"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "stone-thassos",
+      "name": "Thassos white",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "thickness": 9.525,
+      "color": "#fafaf7",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#cfd2d4"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "stone-crema",
+      "name": "Crema Marfil",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "thickness": 9.525,
+      "color": "#eee4d1",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#c9b28c"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "stone-emperador",
+      "name": "Emperador dark",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "thickness": 9.525,
+      "color": "#5a3d2c",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#c7a585"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sample-mortar",
+      "name": "Tile mortar",
+      "maker": "",
+      "type": "mortar",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5574182.4,
+        "litres": null
+      },
+      "price": {
+        "amount": 32,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-sealant",
+      "name": "Matching sealant",
+      "maker": "",
+      "type": "sealant",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": {
+        "amount": 14,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-trim",
+      "name": "Metal edge trim",
+      "maker": "",
+      "type": "strip",
+      "shape": "rectangle",
+      "size": [
+        2501.9,
+        9.525
+      ],
+      "thickness": 9.525,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "piece",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 21,
+        "per": "pack"
+      }
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "field",
+      "name": "Warm white, stacked",
+      "surface": "mural-wall",
+      "region": null,
+      "material": "white-matte-4x12",
+      "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 4.7625,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "groutRecess": 1,
+      "origin": [
+        1677.9875,
+        1220.7875
+      ],
+      "rotationDeg": 0
+    },
+    {
+      "type": "border",
+      "id": "frame",
+      "name": "Frame",
+      "surface": "mural-wall",
+      "region": [
+        [
+          685.8,
+          228.6
+        ],
+        [
+          2667,
+          228.6
+        ],
+        [
+          2667,
+          2209.8
+        ],
+        [
+          685.8,
+          2209.8
+        ]
+      ],
+      "strip": null,
+      "inset": 0,
+      "width": 76.2,
+      "fill": {
+        "type": "inlay",
+        "design": {
+          "id": "two-lines",
+          "repeat": {
+            "id": "two-lines",
+            "canvas": {
+              "rect": [
+                8,
+                3
+              ]
+            },
+            "ground": "C",
+            "stones": {
+              "C": "crema",
+              "N": "emperador"
+            },
+            "parts": [
+              {
+                "t": "shape",
+                "p": [
+                  [
+                    -9,
+                    0.65
+                  ],
+                  [
+                    9,
+                    0.65
+                  ],
+                  [
+                    9,
+                    1.15
+                  ],
+                  [
+                    -9,
+                    1.15
+                  ]
+                ],
+                "s": "N"
+              },
+              {
+                "t": "shape",
+                "p": [
+                  [
+                    -9,
+                    -1.125
+                  ],
+                  [
+                    9,
+                    -1.125
+                  ],
+                  [
+                    9,
+                    -0.775
+                  ],
+                  [
+                    -9,
+                    -0.775
+                  ]
+                ],
+                "s": "N"
+              }
+            ]
+          },
+          "corner": {
+            "id": "two-lines-corner",
+            "canvas": {
+              "rect": [
+                3,
+                3
+              ]
+            },
+            "ground": "C",
+            "stones": {
+              "C": "crema",
+              "N": "emperador"
+            },
+            "parts": [
+              {
+                "t": "shape",
+                "p": [
+                  [
+                    -4,
+                    0.65
+                  ],
+                  [
+                    0.65,
+                    0.65
+                  ],
+                  [
+                    0.65,
+                    -4
+                  ],
+                  [
+                    1.15,
+                    -4
+                  ],
+                  [
+                    1.15,
+                    1.15
+                  ],
+                  [
+                    -4,
+                    1.15
+                  ]
+                ],
+                "s": "N"
+              },
+              {
+                "t": "shape",
+                "p": [
+                  [
+                    -4,
+                    -1.125
+                  ],
+                  [
+                    -1.125,
+                    -1.125
+                  ],
+                  [
+                    -1.125,
+                    -4
+                  ],
+                  [
+                    -0.775,
+                    -4
+                  ],
+                  [
+                    -0.775,
+                    -0.775
+                  ],
+                  [
+                    -4,
+                    -0.775
+                  ]
+                ],
+                "s": "N"
+              }
+            ]
+          },
+          "turn": {
+            "id": "two-lines-turn",
+            "canvas": {
+              "rect": [
+                3,
+                3
+              ]
+            },
+            "ground": "C",
+            "stones": {
+              "C": "crema",
+              "N": "emperador"
+            },
+            "parts": [
+              {
+                "t": "shape",
+                "p": [
+                  [
+                    -4,
+                    0.65
+                  ],
+                  [
+                    -0.65,
+                    0.65
+                  ],
+                  [
+                    -0.65,
+                    4
+                  ],
+                  [
+                    -1.15,
+                    4
+                  ],
+                  [
+                    -1.15,
+                    1.15
+                  ],
+                  [
+                    -4,
+                    1.15
+                  ]
+                ],
+                "s": "N"
+              },
+              {
+                "t": "shape",
+                "p": [
+                  [
+                    -4,
+                    -1.125
+                  ],
+                  [
+                    1.125,
+                    -1.125
+                  ],
+                  [
+                    1.125,
+                    4
+                  ],
+                  [
+                    0.775,
+                    4
+                  ],
+                  [
+                    0.775,
+                    -0.775
+                  ],
+                  [
+                    -4,
+                    -0.775
+                  ]
+                ],
+                "s": "N"
+              }
+            ]
+          },
+          "request": "A wide and a narrow dark line on a pale ground, 3 in wide"
+        },
+        "stones": [
+          {
+            "code": "C",
+            "material": "stone-crema"
+          },
+          {
+            "code": "N",
+            "material": "stone-emperador"
+          }
+        ],
+        "miter": false,
+        "minWidth": 6.35,
+        "maxPiece": 304.8
+      },
+      "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
+      "joint": 0.79375,
+      "edgeJoint": 3.175,
+      "groutRecess": 0
+    }
+  ],
+  "stock": [
+    {
+      "id": "shelf",
+      "material": "stone-crema",
+      "name": "Shelf B",
+      "size": [
+        1219.2,
+        1016
+      ],
+      "count": 1
+    }
+  ],
+  "views": [
+    {
+      "id": "front",
+      "name": "Whole wall",
+      "from": {
+        "x": 1000,
+        "y": -4200,
+        "z": 1500
+      },
+      "to": {
+        "x": 1676,
+        "y": 0,
+        "z": 1180
+      },
+      "fovDeg": 40
+    }
+  ],
+  "lighting": {
+    "daylight": 500,
+    "daylightFromDeg": -60,
+    "brightness": 1,
+    "whiteBalance": 5500,
+    "lamps": [
+      {
+        "id": "wash",
+        "name": "Wall washer",
+        "at": {
+          "x": 1676.4,
+          "y": -762,
+          "z": 2743.2
+        },
+        "size": [
+          2400,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 4500,
+        "kelvin": 4000
+      }
+    ]
+  },
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": []
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": []
+  },
+  "history": []
+}

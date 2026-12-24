@@ -2,6 +2,7 @@
 // Small tile on sheets is listed by the sheet (core/sheets.ts). Inlay is numbered in nest.ts instead, because every piece of it is cut. Mosaic chips are nipped by hand on their pattern (sections.ts).
 import { isNarrow, leastCut } from '../core/checks.ts';
 import { bounds, ringArea, rotate, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import { meetings, miters, sameSide, type Side } from '../core/sides.ts';
 import { hasMap, type Job, type Layer, type Material, type Surface } from '../core/job.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
 
@@ -43,15 +44,15 @@ function corners(r: Ring): Ring {
 }
 
 /** Turns a piece and its tile so the tile lies face up with its long side across and its lower left at (0, 0). Never flips it. */
-function onTile(piece: Piece): { shape: Poly; tile: Ring } {
+export function onTile(piece: Pick<Piece, 'whole' | 'shape'>): { shape: Poly; tile: Ring } {
   const [a, b, c] = piece.whole, up = piece.whole.length === 4 ? gap(a, b) >= gap(b, c) - 1e-6 ? [a, b] : [b, c] : null;
   const angle = ([p, q]: Point[]) => Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, deg = up ? angle(up) : angle([a, b]) - 90; // a hexagon's first side runs up
   const box = bounds([piece.whole.map(p => rotate(p, -deg))]), put = (r: Ring): Ring => r.map(p => { const [x, y] = rotate(p, -deg); return [x - box.x0, y - box.y0]; });
   return { tile: put(piece.whole), shape: { outer: corners(put(piece.shape.outer)), holes: piece.shape.holes.map(h => corners(put(h))) } };
 }
 
-const alike = (a: Ring, b: Ring): boolean => a.length === b.length && b.some((_, k) => a.every((p, i) => gap(p, b[(i + k) % b.length]) <= SAME));
-const alikeShapes = (a: Poly, b: Poly): boolean => a.holes.length === b.holes.length && alike(a.outer, b.outer) && a.holes.every(h => b.holes.some(g => alike(h, g)));
+const alike = (a: Ring, b: Ring, off: number): boolean => a.length === b.length && b.some((_, k) => a.every((p, i) => gap(p, b[(i + k) % b.length]) <= off));
+export const alikeShapes = (a: Poly, b: Poly, off = SAME): boolean => a.holes.length === b.holes.length && alike(a.outer, b.outer, off) && a.holes.every(h => b.holes.some(g => alike(h, g, off)));
 
 /** The sides of a finished piece that have to be cut: those not on a side of its tile. */
 export const cutSides = (shape: Poly, tile: Ring): [Point, Point][] => shape.outer.map((p, i): [Point, Point] => [p, shape.outer[(i + 1) % shape.outer.length]])
@@ -65,6 +66,23 @@ function kindOf(shape: Poly, tile: Ring): CutKind {
   if (hollow) return 'notch';
   // Square to the tile: less than ON out over the length of the cut, or along one of its other directions for a hexagon.
   return cut.every(([p, q]) => Math.min(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) < ON) ? 'straight' : 'angled';
+}
+
+export type MiterCuts = { side: Side; /** How far the blade leans from square, in degrees. */ angle: number; pieces: Piece[] };
+/** The pieces whose end is beveled, by the side they end at. Sizes are of the face, so the bevel only takes away behind it. */
+export function miterCuts(job: Job, surface: Surface, layout: SurfaceLayout, all = meetings(job)): MiterCuts[] {
+  const found: MiterCuts[] = [];
+  for (const { one, over, half, slope, from, length: run } of miters(job, surface, all)) {
+    const { a, b, length, inward: [u, v] } = one;
+    const pieces = layout.layers.flatMap(({ layer, pieces }) => pieces.filter(p => p.shape.outer.some((q, i) => {
+      // An edge of the piece that lies where the tile ends in the miter.
+      const ends = [q, p.shape.outer[(i + 1) % p.shape.outer.length]], along = ends.map(([x, y]) => ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / length);
+      return ends.every(([x, y]) => Math.abs((a[0] - x) * u + (a[1] - y) * v - over + layer.edgeJoint * half) < ON) && Math.min(Math.max(...along), from + run) - Math.max(Math.min(...along), from) > 1;
+    })));
+    const known = found.find(m => sameSide(m.side, one)), angle = Math.atan(slope) * 180 / Math.PI;
+    if (known) known.pieces.push(...pieces.filter(p => !known.pieces.includes(p))); else found.push({ side: one, angle, pieces });
+  }
+  return found;
 }
 
 /** Numbers the cuts of one surface, layer by layer, from the bottom row up and from left to right. `index` is its place in the job. */

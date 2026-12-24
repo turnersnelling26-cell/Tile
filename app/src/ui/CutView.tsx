@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { inlayOf, newId, type Job, type Stock } from '../core/job.ts';
 import { formatLength, type Units } from '../core/units.ts';
 import { plural } from '../core/words.ts';
@@ -10,6 +10,8 @@ import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
 import { shapes } from './SurfaceView.tsx';
+
+const ClayPart = lazy(() => import('./ClayPart.tsx')); // it brings part of the 3D code, which is large
 
 /** One tile or slab with its pieces. */
 const Sheet = ({ plan: { sheets, material }, index, weak, units }: { plan: StonePlan; index: number; weak: Set<string>; units: Units }) => {
@@ -23,7 +25,7 @@ const Sheet = ({ plan: { sheets, material }, index, weak, units }: { plan: Stone
 
 /** Stone that is there already, which is cut before new stone is bought. */
 function StockTable({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
-  const used = new Set(job.layers.flatMap(l => inlayOf(l)?.stones.map(s => s.material) ?? [])), choices = job.materials.filter(m => used.has(m.id) || job.stock.some(s => s.material === m.id));
+  const used = new Set(job.layers.flatMap(l => inlayOf(l)?.stones.map(s => s.material) ?? [])), choices = job.materials.filter(m => used.has(m.id) && !m.clay || job.stock.some(s => s.material === m.id));
   const change = (id: string, patch: Partial<Stock>) => onEdit({ stock: job.stock.map(s => s.id === id ? { ...s, ...patch } : s) });
   const add = () => { const id = newId('stock', job.stock.map(s => s.id)), m = choices[0]; onEdit({ stock: [...job.stock, { id, material: m.id, name: `Piece ${job.stock.length + 1}`, size: [...m.size], count: 1 }] }); };
   return <>
@@ -44,12 +46,12 @@ function StockTable({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) =
 
 /** Inlay arranged on its stone, with files for the shop. */
 export function CutView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
-  const { stones, maps, failed } = useMemo(() => cutPlan(job), [job.surfaces, job.materials, job.layers, job.stock, job.rules]), units = job.units;
+  const { stones, clays, maps, failed } = useMemo(() => cutPlan(job), [job.surfaces, job.materials, job.layers, job.stock, job.rules]), units = job.units;
   const [shown, setShown] = useState(''), [paper, setPaper] = usePaper(job);
   const prints = useMemo(() => maps.map(m => printMap(job, m, paper)), [job, maps, paper]);
   const mosaics = useMemo(() => patterns(job), [job.surfaces, job.materials, job.layers]), bench = useMemo(() => mosaics.patterns.map(p => ({ p, prints: ([false, true] as const).map(mirrored => ({ mirrored, print: printPattern(job, p, mirrored, paper) })) })), [job.name, mosaics, paper]);
   const red = useMemo(() => new Set(stones.flatMap(placedOf).filter(isWeak).map(p => p.label)), [stones]), weak = (s: StonePlan) => placedOf(s).filter(p => red.has(p.label)).length, own = (s: StonePlan) => s.sheets.filter(x => x.stock).length;
-  if (!stones.length && !failed.length && !bench.length && !mosaics.failed.length) return <p className="empty">Lay an inlay, a mosaic or a drawn border first. Its pieces are arranged here for cutting.</p>;
+  if (!stones.length && !clays.length && !failed.length && !bench.length && !mosaics.failed.length) return <p className="empty">Lay an inlay, a mosaic or a drawn border first. Its pieces are arranged here for cutting.</p>;
   const name = (what: string, type: string) => `${newId(job.name, [])}-${newId(what, [])}.${type}`;
   const rule = (label: string, key: 'cutGap' | 'cutMargin') =>
     <Row label={label}><LengthInput label={label} units={units} min={0} max={200} value={job.rules[key]} onChange={n => onEdit({ rules: { ...job.rules, [key]: n } })} /></Row>;
@@ -67,9 +69,17 @@ export function CutView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job
     </div>)}
     <p className="hint">The pattern is at full size, with every chip and what it is made of, in numbered sections to make on a bench and set one by one. Use the mirrored one to glue chips face down on paper; use the other for mesh, or to work straight on the surface.</p>
   </>;
-  if (!stones.length && !failed.length) return <div className="buying">{patternsPart}</div>;
+  const clayPart = clays.length > 0 && <Suspense fallback={<p>Loading…</p>}><ClayPart job={job} clays={clays} onEdit={onEdit} /></Suspense>;
+  const mapsPart = maps.length > 0 && <>
+    <h2>Which piece goes where</h2>
+    <PaperChoice paper={paper} onChoose={setPaper} />
+    {maps.map((m, i) => <p key={m.layer.id}><button onClick={() => download(mapSvg(job, m), name(`${m.surface} ${m.layer.name} map`, 'svg'), 'image/svg+xml')}>{m.letter}: {m.surface}, {m.layer.name} ({m.pieces.length})</button> <PaperButton plan={prints[i]} what={`map ${m.letter}`} /></p>)}
+    <p className="hint">Each map is the layer at full size with every piece numbered. The same numbers are on the cut files. The button saves it as one large SVG; Print spreads it over pages of ordinary paper, with marks to join them and a line on each to check the scale.</p>
+  </>;
+  if (!stones.length && !failed.length) return <div className="buying">{patternsPart}{clayPart}{mapsPart}</div>;
   return <div className="buying">
     {patternsPart}
+    {clayPart}
     <h2>Inlay, arranged for cutting</h2>
     <p className="caution">Unproven until a test piece has been cut and measured.</p>
     {failed.length > 0 && <p className="problem">Not here, because {failed.length === 1 ? 'it has' : 'they have'} a problem to fix first: {failed.join(', ')}.</p>}
@@ -87,10 +97,7 @@ export function CutView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job
     </table>
     {stones.filter(s => s.material.id === shown).map(s => <div key={shown} className="sheets">{s.sheets.map((_, i) => <Sheet key={i} plan={s} index={i} weak={red} units={units} />)}</div>)}
     <StockTable job={job} onEdit={onEdit} />
-    <h2>Which piece goes where</h2>
-    {maps.length > 0 && <PaperChoice paper={paper} onChoose={setPaper} />}
-    {maps.map((m, i) => <p key={m.layer.id}><button onClick={() => download(mapSvg(job, m), name(`${m.surface} ${m.layer.name} map`, 'svg'), 'image/svg+xml')}>{m.letter}: {m.surface}, {m.layer.name} ({m.pieces.length})</button> <PaperButton plan={prints[i]} what={`map ${m.letter}`} /></p>)}
-    <p className="hint">Each map is the layer at full size with every piece numbered. The same numbers are on the cut files. The button saves it as one large SVG; Print spreads it over pages of ordinary paper, with marks to join them and a line on each to check the scale.</p>
-    <p className="hint">All outlines are the finished size, face up, in millimetres. The width of the cut is not added: the machine allows for it. Pieces are fitted together by their outlines and turned to save stone, without looking at which way veins run, so they need a machine that follows curves, such as a waterjet. The shop’s own software may fit more on a sheet.</p>
+    {mapsPart}
+    <p className="hint">All outlines are the finished size, face up, in millimetres. The width of the cut is not added: the machine allows for it. Pieces are fitted together by their outlines and turned to save stone (only right round where you set a direction for the veins under Materials), so they need a machine that follows curves, such as a waterjet. The shop’s own software may fit more on a sheet.</p>
   </div>;
 }

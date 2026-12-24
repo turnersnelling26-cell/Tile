@@ -116,7 +116,7 @@ export function printPattern(job: Job, p: Pattern, mirrored: boolean, paper: Pap
   return plan(`${job.name}: ${p.surface}, ${p.layer.name}, pattern ${p.letter}${mirrored ? ' mirrored' : ''}`, [mirrored ? FACES.back : FACES.front, 'The blue lines divide it into sections, with a large number in each. A chip belongs to the section its middle is in.', `What each chip is made of: ${keyWords(p).join(', ')}.`], paper, () => [map]);
 }
 
-const STROKE = { SHEET: '#999', CUT: '#000', NOTE: '#25c' };
+const STROKE = { SHEET: '#999', CUT: '#000', ID: '#c22', NOTE: '#25c' };
 function pageHtml(print: Print, d: Drawing, page: PaperPage, number: number): string {
   const [w, h] = windowOf(print.size), { window: v, cell, joins } = page;
   const near = (r: Ring) => { const b = bounds([r]); return b.x0 <= v.x1 && b.x1 >= v.x0 && b.y0 <= v.y1 && b.y1 >= v.y0; };

@@ -4,7 +4,7 @@ import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -19,6 +19,7 @@ const opening = obj({
   outline: ring,
 });
 
+const ending: Check<number | 'miter'> = (v, path) => v === 'miter' ? v : num(0, 100)(v, path);
 /** What is done along one side of a surface or of an opening. Sides count from 0: side 0 runs from corner 1 to corner 2. */
 const edge = obj({
   /** The opening whose side it is; null for the surface's own outline. */
@@ -32,8 +33,9 @@ const edge = obj({
   /** In an inside corner, the tile here stops against the face of the tile on the next surface, which runs on behind it. */
   against: bool,
   /** In an outside corner, the tile here runs on over the edge of the tile on the next surface, until it is flush with its face. The number
-   *  is how much of a trim shows at its end (mm), 0 for none. Null when it does not run on. */
-  laps: nullable(num(0, 100)),
+   *  is how much of a trim shows at its end (mm), 0 for none. `miter`: the tiles of both surfaces run on until their faces meet, and are beveled
+   *  behind them; then it is set on both sides. Null when it does not run on. */
+  laps: nullable(ending),
 });
 /** A movement joint through the tile, right across the surface: no tile and no grout, only sealant. */
 const movementJoint = obj({
@@ -90,6 +92,13 @@ const material = obj({
   /** Small tile that comes mounted on sheets: how many tiles across and up, the joint between them, and by how much of a tile each row
    *  moves (0 for hexagons, which have only one way to lie). It is then bought by the sheet. Null when the tiles are loose. */
   sheet: nullable(obj({ across: num(1, 500), up: num(1, 500), joint: num(0, 20), offset: num(0, 1) })),
+  /** Tile the user makes and glazes in their own studio, so inlay pieces of it are formed from wet clay instead of cut from stone. How much
+   *  the clay shrinks comes from a fired test: a line of `mark` mm drawn on the wet clay was `along` mm long after firing where it ran in
+   *  the rolling direction, and `across` mm the other way. Null while not measured. Null as a whole for what is bought. */
+  clay: nullable(obj({ mark: num(10, 1000), along: nullable(num(5, 1000)), across: nullable(num(5, 1000)) })),
+  /** Which way its veins run in an inlay, as seen on the finished surface. They are taken to run along the long side of a tile or slab, or
+   *  its width as entered when it is square. */
+  grain: oneOf('any', 'level', 'upright'),
   /** False until a person has checked these values against the real product. */
   verified: bool, source: str(),
   /** What one pack holds, as printed on it; null where that is not known. `pieces` are sheets for tile that comes on sheets. `area` is mm². `litres` is the mixed grout one pack makes,
@@ -243,6 +252,20 @@ const offer = obj({
 /** Stone that is there already, for cutting inlay: tiles, slabs or offcuts, each the largest clean rectangle in it (mm). */
 const stock = obj({ id, material: id, /** Whatever is written on it, or where it lies. */ name: str(), size: pair(positive), count: num(1, 1000) });
 
+/** How tile the user makes is formed: with printed cutters pressed into a rolled slab, or cut by a machine from a slab that lies face down.
+ *  All in mm of wet clay or printed plastic, except `least`, `longest` and `slender`, which are about the finished tile. */
+const tooling = obj({
+  way: oneOf('cutters', 'machine'),
+  /** The space the printer can print on; how thick a cutter's walls are, and the plate that joins them. */
+  bed: pair(num(50, 2000)), wall: num(0.4, 10), plate: num(0.8, 20),
+  /** Holes in the plate that let air in: how wide, 0 for none. */ vent: num(0, 30),
+  /** The rolled slab a machine cuts, the space between tiles on it, and the diameter of its bit. */
+  slab: pair(num(50, 5000)), gap: num(1, 100), bit: num(0.2, 30),
+  /** Extra tiles to make, in percent, for those lost in drying, firing or glazing. */ spares: num(0, 300),
+  /** Tiles narrower or longer than this, or more than `slender` times as long as they are wide, are named: they break or warp more easily. */
+  least: num(0, 100), longest: num(10, 2000), slender: num(1, 100),
+});
+
 const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
   id: str(JOB_ID), name: str(), client: str(), notes: str(),
@@ -260,6 +283,7 @@ const jobShape = obj({
     jointPerSpread: num(0, 20), longTile: num(10, 1e5), longOffset: num(0, 0.5), maxStep: num(0, 50) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
   stock: list(stock),
+  clay: tooling,
   views: list(view), lighting,
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
@@ -273,6 +297,7 @@ export type MovementJoint = Infer<typeof movementJoint>;
 export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
 export type Stock = Infer<typeof stock>;
+export type Tooling = Infer<typeof tooling>;
 export type Pattern = Infer<typeof pattern>;
 export type Layer = Infer<typeof layer>;
 export type FieldLayer = Extract<Layer, { type: 'field' }>;
@@ -312,6 +337,8 @@ export const GROUT_RECESS = 1;
 export const MIN_FALL = 2;
 /** 1/4 in and 1/2 in: starting values of our own, for the user to replace with those of the shop that cuts. */
 export const CUT_RULES = { cutGap: 6.35, cutMargin: 12.7 };
+/** Starting values of our own, the same as the placeholders in `fabrication/config`. None has been tried on real clay. */
+export const CLAY_TOOLING: Tooling = { way: 'cutters', bed: [256, 256], wall: 1.2, plate: 2, vent: 5, slab: [400, 300], gap: 8, bit: 3.175, spares: 20, least: 8, longest: 150, slender: 4 };
 /** 24 ft and 12 ft (mm). Starting values for the user to confirm. Trade summaries of section EJ171 of the TCNA Handbook quote about 24 or
  *  25 ft for dry indoor work, 12 ft where it is in sun or gets wet, and 8 to 12 ft outdoors; the handbook itself has not been checked.
  *  0.42 is the least wet DCOF that secondary sources quote from ANSI A137.1 and A326.3 for level indoor floors walked on when wet. It
@@ -337,6 +364,9 @@ export const plainLook = (): Pick<Material, 'veins' | 'relief'> => ({ veins: { a
 /** Loose tile, with nothing known yet of how much one differs from the next. */
 export const plainMake = (): Pick<Material, 'spread' | 'sheet'> => ({ spread: { size: null, bow: null }, sheet: null });
 
+/** Bought, not made, and with no direction of its own. */
+export const plainStone = (): Pick<Material, 'clay' | 'grain'> => ({ clay: null, grain: 'any' });
+
 export const newPack = (kind: Material['pack']['kind'] = 'box'): Material['pack'] => ({ kind, pieces: null, area: null, litres: null });
 
 const add = (items: unknown, more: (item: any) => object) =>
@@ -348,14 +378,15 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
   if (version === 1 || version === 2 || version === 3) items = add(items, plainLook);
   if (typeof version === 'number' && version < 7) items = add(items, () => ({ dcof: null }));
   if (typeof version === 'number' && version < 11) items = add(items, plainMake);
+  if (typeof version === 'number' && version < 13) items = add(items, plainStone);
   return items;
 }
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(from)) return data;
-  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: [] };
-  if (from === 11) return d;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(from)) return data;
+  const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from === 12 ? data.stock : [], clay: structuredClone(CLAY_TOOLING) };
+  if (from >= 11) return d; // version 12 added the stone on hand
   d.rules = { ...d.rules, ...LEVEL_RULES };
   if (from >= 9) return d; // version 10 added a kind of layer
   return { ...d, layers: add(d.layers, l => l.type === 'border' ? { strip: null } : {}) };
@@ -386,6 +417,8 @@ export function checkSizes(materials: Material[]) {
     if (m.shape !== 'none') m.size.forEach((n, i) => positive(n, `materials.${m.id}.size[${i}]`));
     if (m.sheet && !(Number.isInteger(m.sheet.across) && Number.isInteger(m.sheet.up) && m.sheet.across * m.sheet.up > 1)) throw new FormatError(`materials.${m.id}.sheet: must hold a whole number of tiles, more than one`);
     if (m.sheet && !isTile(m)) throw new FormatError(`materials.${m.id}.sheet: only tile comes on sheets`);
+    if (m.clay && m.type !== 'tile') throw new FormatError(`materials.${m.id}.clay: only tile is made of clay`);
+    for (const k of ['along', 'across'] as const) if (m.clay?.[k] && (m.clay[k] > m.clay.mark || m.clay[k] < m.clay.mark / 2)) throw new FormatError(`materials.${m.id}.clay.${k}: clay shrinks, but not to less than half`);
   }
 }
 

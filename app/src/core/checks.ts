@@ -35,8 +35,9 @@ export function inlayProblems(layout: SurfaceLayout): string[] {
     const problems: string[] = [], stones = [...new Set(pieces.map(p => p.material))];
     for (const m of stones) {
       const [long, short] = sides([[0, 0], [m.size[0], 0], m.size]);
-      const big = pieces.filter(p => { const [a, b] = sides(p.whole); return p.material === m && (a > long + 0.01 || b > short + 0.01); });
-      if (big.length) problems.push(`${layer.name}: ${big.length === 1 ? '1 piece does' : `${big.length} pieces do`} not fit in one tile of ${m.name}. Use a larger stone, or a smaller largest piece.`);
+      if (m.clay) continue; // it is formed at any size
+      const big = pieces.filter(p => { const box = bounds([p.shape.outer]), wide = [box.x1 - box.x0, box.y1 - box.y0], [a, b] = m.grain === 'any' ? sides(p.whole) : m.grain === 'level' ? wide : wide.reverse(); return p.material === m && (a > long + 0.01 || b > short + 0.01); });
+      if (big.length) problems.push(`${layer.name}: ${big.length === 1 ? '1 piece does' : `${big.length} pieces do`} not fit in one tile of ${m.name}${m.grain === 'any' ? '' : ' with its veins running that way'}. Use a larger stone, or a smaller largest piece.`);
     }
     if (stones.some(m => Math.abs(m.thickness - stones[0].thickness) > 0.01)) problems.push(`${layer.name}: its stones are not all the same thickness, so the faces will not be level unless each is bedded to suit.`);
     return problems;

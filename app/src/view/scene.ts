@@ -4,7 +4,7 @@ import { BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFil
 import { cutFrom, type Job, type Layer, type Material, type Opening, type Surface } from '../core/job.ts';
 import { area, bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
-import { meetings, reachOf, regionOf, trimsOf } from '../core/sides.ts';
+import { meetings, miters, reachOf, regionOf, trimsOf, type Outside } from '../core/sides.ts';
 import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, windowGlow } from './light.ts';
@@ -21,6 +21,17 @@ const SHADES = 16;
 /** Drawn thickness behind the tile (mm). Pictures only: the job does not record how the wall is built. */
 const BEHIND: Record<Surface['type'], number> = { wall: 120, floor: 20, countertop: 30, panel: 12, other: 12 };
 const NICHE = 90;
+
+/** Pulls a point back to the bevel of a miter: at the face of the tile it may reach as far as the corner less half the gap, and less behind it. */
+export function bevel(all: Outside[], face: number, gap: number, [x, y]: Point, z: number): Point {
+  for (const { one: { a, b, length, inward: [u, v], opening }, from, length: run, over, slope, half } of all) {
+    const past = (a[0] - x) * u + (a[1] - y) * v, along = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / length, most = over - gap * half - (face - z) * slope;
+    // Round an outer corner of the surface the tile runs on past the end of the side as well. Beside an opening it does not.
+    const on = opening ? 0.01 : 2 * face;
+    if (past > most && past < over + 1 && along > from - on && along < from + run + on) { x += (past - most) * u; y += (past - most) * v; }
+  }
+  return [x, y];
+}
 
 /** Each tile's own shade, and its own place on the slab: it is turned with the tile, then moved and turned a little more. */
 function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab): Solid[] {
@@ -140,7 +151,8 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     } catch { failed.push(s.name); }
     put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(s.color, 0.7), at);
 
-    const grouted: Poly[] = [];
+    const grouted: Poly[] = [], bevels = miters(job, s, met);
+    const leaning = (gap: number) => bevels.length ? (p: Point, z: number) => bevel(bevels, face, gap, p, z) : undefined;
     for (const { layer, depth, pieces, grouted: filled } of layout?.layers ?? []) {
       face = Math.max(face, layer.bed + depth);
       const find = (id: string) => job.materials.find(x => x.id === id)!, grout = find(layer.grout), all = cutFrom(layer).map(find);
@@ -149,10 +161,10 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
         const look = new MeshPhysicalMaterial({ vertexColors: true, roughness: ROUGHNESS[m.finish] });
         if (slab.color) textures.push(look.map = skinTexture(slab.color, true));
         if (slab.relief) { textures.push(look.normalMap = skinTexture(slab.relief, false)); look.normalScale.setScalar(slab.relief.steepest); }
-        put(`${s.id}/${layer.id}/tile${layer.type === 'field' ? '' : `/${m.id}`}`, solids(tileSolids(layer, m, own, slab), layer.bed, layer.bed + m.thickness, Math.min(EASE, m.thickness / 4)), look, at);
+        put(`${s.id}/${layer.id}/tile${layer.type === 'field' ? '' : `/${m.id}`}`, solids(tileSolids(layer, m, own, slab), layer.bed, layer.bed + m.thickness, Math.min(EASE, m.thickness / 4), leaning(layer.edgeJoint)), look, at);
       }
       const bed = layer.bed, level = bed + Math.max(0.1, Math.min(...all.map(m => m.thickness)) - Math.max(layer.groutRecess, FLUSH));
-      put(`${s.id}/${layer.id}/grout`, solids(flat(filled), bed, level), plain(grout.color, 0.95), at);
+      put(`${s.id}/${layer.id}/grout`, solids(flat(filled), bed, level, 0, leaning(layer.edgeJoint)), plain(grout.color, 0.95), at);
       // The gap at the edges takes sealant, drawn in the grout's color.
       const region = regionOf(job, layer), own = region ? intersect(base, region) : base;
       // Where tile laps over the next, the gap before its trim lies past the bare edge.
@@ -160,8 +172,8 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       const above = layout!.layers.slice(layout!.layers.findIndex(l => l.layer === layer) + 1).flatMap(l => l.grouted);
       // Grown by a hair first, so no sliver is left along the edge of the grout.
       const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005)]);
-      put(`${s.id}/${layer.id}/edge`, solids(flat(gap), bed, level), plain(grout.color, 0.6), at);
-      if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed), plain('#a3a19b', 0.95), at);
+      put(`${s.id}/${layer.id}/edge`, solids(flat(gap), bed, level, 0, leaning(0)), plain(grout.color, 0.6), at);
+      if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed, 0, leaning(0)), plain('#a3a19b', 0.95), at);
       grouted.push(...filled);
     }
     for (const t of layout ? trimsOf(job, s) : []) {

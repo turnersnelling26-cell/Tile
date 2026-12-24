@@ -13,8 +13,8 @@ const RULER = 100;
  *  an eighth of a 1/32 in joint. */
 export const ARC_OFF = 0.05;
 export type Text = { layer: 'LABEL' | 'NOTE'; at: Point; height: number; text: string; middle: boolean };
-export type Line = { layer: 'SHEET' | 'CUT' | 'NOTE'; ring: Ring; closed: boolean };
-type Page = { lines: Line[]; texts: Text[] };
+export type Line = { layer: 'SHEET' | 'CUT' | 'ID' | 'NOTE'; ring: Ring; closed: boolean };
+export type Page = { lines: Line[]; texts: Text[] };
 
 export const UNPROVEN = 'UNPROVEN until a test piece has been cut and measured.';
 export const fixed = (v: number): string => { const s = v.toFixed(3).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
@@ -49,10 +49,10 @@ function stonePage(job: Job, { material: m, sheets }: StonePlan): Page {
   return { lines, texts };
 }
 
-const COLORS = { SHEET: 8, CUT: 7, LABEL: 3, NOTE: 5 } as const;
+const COLORS = { SHEET: 8, CUT: 7, LABEL: 3, NOTE: 5 } as const, ENGRAVED = 1;
 /** DXF R12, as in fabrication/src/opus_sectile/dxf.py: every cutting program reads it. Not all of them read its field for units,
  *  so those are written on the sheet too. */
-function dxf({ lines, texts }: Page): string {
+export function dxf({ lines, texts }: Page): string {
   const out: string[] = [], g = (code: number, value: string | number) => out.push(String(code), typeof value === 'number' ? fixed(value) : value);
   for (const t of texts) if (t.layer === 'NOTE' && t.at[1] < 0) g(999, plain(t.text));
   g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$INSUNITS'); g(70, '4'); g(9, '$MEASUREMENT'); g(70, '1');
@@ -60,8 +60,10 @@ function dxf({ lines, texts }: Page): string {
   g(9, '$EXTMIN'); g(10, b.x0); g(20, b.y0); g(30, 0); g(9, '$EXTMAX'); g(10, b.x1); g(20, b.y1); g(30, 0); g(0, 'ENDSEC');
   g(0, 'SECTION'); g(2, 'TABLES');
   g(0, 'TABLE'); g(2, 'LTYPE'); g(70, '1'); g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, '0'); g(3, 'Solid line'); g(72, '65'); g(73, '0'); g(40, 0); g(0, 'ENDTAB');
-  g(0, 'TABLE'); g(2, 'LAYER'); g(70, '4');
-  for (const [name, color] of Object.entries(COLORS)) { g(0, 'LAYER'); g(2, name); g(70, '0'); g(62, String(color)); g(6, 'CONTINUOUS'); }
+  g(0, 'TABLE'); g(2, 'LAYER');
+  const layers = Object.entries({ ...COLORS, ...(lines.some(l => l.layer === 'ID') ? { ID: ENGRAVED } : {}) });
+  g(70, String(layers.length));
+  for (const [name, color] of layers) { g(0, 'LAYER'); g(2, name); g(70, '0'); g(62, String(color)); g(6, 'CONTINUOUS'); }
   g(0, 'ENDTAB'); g(0, 'ENDSEC');
   g(0, 'SECTION'); g(2, 'ENTITIES');
   for (const { layer, ring, closed } of lines) {
@@ -89,9 +91,9 @@ const reach = (texts: Text[]) => Math.max(0, ...texts.filter(t => !t.middle).map
 
 export const stoneDxf = (job: Job, plan: StonePlan): string => dxf(stonePage(job, plan));
 export const stoneSvg = (job: Job, plan: StonePlan): string => pageSvg(stonePage(job, plan));
-function pageSvg({ lines, texts }: Page): string {
-  const color = { SHEET: '#999', CUT: '#000', NOTE: '#25c' };
-  const body = (['SHEET', 'CUT', 'NOTE'] as const).map(k => `<g id="${k}" fill="none" stroke="${color[k]}" stroke-width="0.2">${lines.filter(l => l.layer === k).map(l => `<path d="${path(l.ring, l.closed)}"/>`).join('')}</g>`)
+export function pageSvg({ lines, texts }: Page): string {
+  const color = { SHEET: '#999', CUT: '#000', ID: '#c22', NOTE: '#25c' };
+  const body = (['SHEET', 'CUT', 'ID', 'NOTE'] as const).filter(k => k !== 'ID' || lines.some(l => l.layer === k)).map(k => `<g id="${k}" fill="none" stroke="${color[k]}" stroke-width="0.2">${lines.filter(l => l.layer === k).map(l => `<path d="${path(l.ring, l.closed)}"/>`).join('')}</g>`)
     .concat((['LABEL', 'NOTE'] as const).map(k => `<g fill="${k === 'LABEL' ? '#080' : '#25c'}">${texts.filter(t => t.layer === k).map(words).join('')}</g>`)).join('\n');
   return svg(body, [...lines.flatMap(l => l.ring), ...texts.filter(t => !t.middle).map((t): Point => [t.at[0], t.at[1] + t.height])], reach(texts));
 }

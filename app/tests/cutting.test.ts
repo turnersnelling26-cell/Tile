@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { area, bounds, intersect, poly, rect, ringArea, signedArea, smallestRect, type Point, type Ring } from '../src/core/geometry.ts';
+import { area, bounds, intersect, poly, rect, ringArea, sealed, signedArea, smallestRect, subtract, type Point, type Ring } from '../src/core/geometry.ts';
 import { narrowPieces, inlayProblems } from '../src/core/checks.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { conflict, usedBy } from '../src/core/library.ts';
@@ -211,6 +211,14 @@ test('the inlay of the entryway has no spurs, and the Drawing and Cutting tabs c
     assert.equal(cutPlan(off).maps.flatMap(m => m.pieces.filter(isWeak)).length, drawn);
     assert.equal(layout.layers.slice(1).flatMap(l => l.pieces).filter(p => red.has(p)).length, drawn);
   }
+});
+
+test('no piece has a hairline slit, which would crack it', () => {
+  // The engine left one of 1.5 mm² in a leaf of the mural, 0.04 mm wide.
+  for (const job of [mural(), entryway()]) for (const m of cutPlan(job).maps) for (const { label, piece: { shape } } of m.pieces)
+    assert.deepEqual(subtract([sealed(shape, 0.2)], [shape]).filter(p => area([p]) > 0.2), [], label);
+  const slit: Ring = [[0, 0], [40, 0], [40, 20], [0, 20], [0, 10.05], [30, 10], [0, 9.95]];
+  assert.ok(Math.abs(area([sealed(poly(slit), 0.2)]) - 800) < 0.1); assert.deepEqual(sealed(poly(rect(0, 0, 40, 20)), 0.2).outer.length, 4);
 });
 
 test('the buying list says how many tiles or slabs the arranged pieces take', () => {

@@ -26,7 +26,7 @@ function ringText(r: Ring): string {
 }
 
 /** What a material is and looks like, without its price, source and what a pack holds. */
-const product = ({ name, maker, type, shape, size, thickness, color, finish, variation, veins, relief }: Material) => ({ name, maker, type, shape, size, thickness, color, finish, variation, veins, relief });
+const product = ({ name, maker, type, shape, size, thickness, color, finish, variation, veins, relief, grain }: Material) => ({ name, maker, type, shape, size, thickness, color, finish, variation, veins, relief, ...(grain === 'any' ? {} : { grain }) });
 const productOf = (job: Job, id: string | null) => { const m = job.materials.find(x => x.id === id); return m ? product(m) : null; };
 
 /** The fingerprint of one surface as it will be built: every piece, what it is made of, and what holds, fills and trims it. */

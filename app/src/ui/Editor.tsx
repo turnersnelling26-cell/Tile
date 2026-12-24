@@ -12,6 +12,7 @@ import { newBorder, newField, newInlay, newMosaic, newOpening, newSurface, redra
 import { blankDesign } from '../core/redraw.ts';
 import { outOfSquare } from '../core/surface.ts';
 import { alsoOn, courses, isWall, lineUp } from '../core/courses.ts';
+import { changeBorder } from '../core/restart.ts';
 import { likeSheet } from '../core/sheets.ts';
 import { fallOf } from '../core/shower.ts';
 import { wallsRound } from '../core/spaces.ts';
@@ -280,7 +281,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
             <button disabled={l === layers.at(-1)} onClick={() => reorder(l, 1)}>Bring forward</button><button disabled={l === layers[0]} onClick={() => reorder(l, -1)}>Send back</button></span></Row>}
           {l.type === 'inlay' && <InlayFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
           {l.type === 'mosaic' && <MosaicFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<MosaicLayer>) => setLayer(l.id, patch)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
-          {l.type === 'border' && <BorderFields layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => setLayer(l.id, patch)} />}
+          {l.type === 'border' && <BorderFields layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => edit({ layers: changeBorder(job, l, patch) })} onLayers={layers => edit({ layers })} />}
           {l.type === 'field' && <><Row label="Pattern"><Choice label="Pattern" value={l.pattern.type} options={PATTERNS} onChange={t => setPattern(l, t)} /></Row>
           {l.pattern.type === 'running-bond' && <Row label="Row offset"><NumberInput label="Row offset" min={0} max={100} unit="%" value={l.pattern.offset * 100} onChange={n => setLayer(l.id, { pattern: { type: 'running-bond', offset: n / 100 } })} /></Row>}
           <Row label="Tile"><Choice label="Tile" value={l.material} onChange={material => setLayer(l.id, { material, ...likeSheet(job.materials.find(m => m.id === material)!) })}

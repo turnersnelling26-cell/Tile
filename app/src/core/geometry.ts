@@ -39,6 +39,9 @@ export function offset(a: Poly[], distance: number): Poly[] {
   return C.JS.PolyTreeToExPolygons(tree).map((e: { outer: Path; holes: Path[] }) => ({ outer: toRing(e.outer), holes: e.holes.map(toRing) }));
 }
 
+/** Fills slits up to `width` wide. Sharp corners stay as they are. */
+export const sealed = (shape: Poly, width: number): Poly => { const out = offset(offset([shape], width / 2), -width / 2); return out.length === 1 ? out[0] : shape; };
+
 /** Everything within `distance` of an outline, to 0.005 mm. */
 export function halo(r: Ring, distance: number): Ring {
   if (!distance) return r;
@@ -155,4 +158,12 @@ export function crossesItself(r: Ring): boolean {
     }
   }
   return false;
+}
+
+/** The area a round pen of this width covers along open lines. */
+export function penned(lines: Ring[], width: number): Poly[] {
+  const co = new C.ClipperOffset(2, 0.02 * SCALE), tree = new C.PolyTree();
+  co.AddPaths(lines.map(r => r.map(([x, y]) => ({ X: Math.round(x * SCALE), Y: Math.round(y * SCALE) }))), C.JoinType.jtRound, C.EndType.etOpenRound);
+  co.Execute(tree, width / 2 * SCALE);
+  return C.JS.PolyTreeToExPolygons(tree).map((e: { outer: Path; holes: Path[] }) => ({ outer: toRing(e.outer), holes: e.holes.map(toRing) }));
 }

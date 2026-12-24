@@ -1,15 +1,17 @@
 // Outside corners: which tile laps over the edge of the next, worked out by hand and checked as solids in the room.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type { Mesh } from 'three';
 import { bounds, rect } from '../src/core/geometry.ts';
 import { readJob, writeJob, type FieldLayer, type Job } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { cornerProblems, decideCorners, edgeAt, outsides, setLap, sidesOf, trimsOf } from '../src/core/sides.ts';
 import { buildShower, newShower } from '../src/core/shower.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
+import { jobTakeoff } from '../src/core/takeoff.ts';
 import { inches } from '../src/core/units.ts';
-import { packageHtml } from '../src/install/package.ts';
-import { surfaceCuts } from '../src/make/cutlist.ts';
+import { labelsHtml, packageHtml } from '../src/install/package.ts';
+import { miterCuts, surfaceCuts } from '../src/make/cutlist.ts';
 import { check } from './corners.ts';
 import { buildScene } from '../src/view/scene.ts';
 import { backsplash } from '../samples/kitchen-backsplash.ts';
@@ -66,6 +68,56 @@ test('a hand-worked niche edge gives the right cut widths', () => {
   const both = { ...over, surfaces: over.surfaces.map(s => s.id === 'wall' ? { ...s, edges: [{ ...edgeAt(side(over, 'wall', 'Niche, bottom')), laps: 0 }] } : s) };
   assert.match(cornerProblems(both, both.surfaces[0]).join(), /Each tile is set to lap over the other/);
   near(box(both, 'sill').y0, 2);
+});
+
+test('the buying list tells how much edge of the tile shows', () => {
+  const job = sill(), notes = (j: Job) => jobTakeoff(j).items.map(i => i.notes.filter(n => /edge shows/.test(n)).join()).filter(Boolean);
+  assert.deepEqual(notes(job), [], 'not decided yet');
+  const over = { ...job, surfaces: decideCorners(job) }; // the sill is 400 wide and laps over the wall
+  assert.equal(notes(over).length, 1); assert.match(notes(over)[0], /^Its edge shows along 0\.40 m of outside corners/);
+  assert.deepEqual(notes({ ...job, surfaces: setLap(job, side(job, 'sill', 'Side 1 to 2'), 'over', 3) }), [], 'a trim covers it');
+});
+
+test('mitered tiles meet at the corner of their faces, one gap apart, and are beveled behind', () => {
+  const plain = sill(), job = { ...plain, surfaces: setLap(plain, side(plain, 'sill', 'Side 1 to 2'), 'miter') };
+  assert.deepEqual([edgeAt(side(job, 'sill', 'Side 1 to 2')).laps, edgeAt(side(job, 'wall', 'Niche, bottom')).laps], ['miter', 'miter']);
+  assert.deepEqual(readJob(writeJob(job)), job);
+  assert.deepEqual(job.surfaces.flatMap(s => cornerProblems(job, s)).filter(p => /bottom|1 to 2/.test(p)), []);
+  // The faces would meet 12 past the wall and 13 above the sill. Bevels at 45 degrees with 2 between them each stop 2 / 2 x 1.4142 = 1.414 short.
+  near(box(job, 'sill').y0, -12 + Math.SQRT2); near(under(job), 413 - Math.SQRT2);
+  assert.equal(check(job, 'sill'), 2);
+  // In 3D the face of the sill tile, 13 up, ends there, and its back, 3 up, 10 less far.
+  const { scene } = buildScene(job, false), at = (scene.getObjectByName('sill/s/tile') as Mesh).geometry.getAttribute('position');
+  const lowest = (z: number) => Math.min(...Array.from({ length: at.count }, (_, i) => i).filter(i => Math.abs(at.getZ(i) * 1000 - z) < 0.01).map(i => at.getY(i) * 1000));
+  near(lowest(3), -2 + Math.SQRT2); assert.ok(Math.abs(lowest(13) - (-12 + Math.SQRT2)) < 1, `${lowest(13)}`); // the face is rounded a little
+  // The sill is one tile, cut; on the wall five tiles reach the opening from below.
+  const cuts = (id: string) => { const s = job.surfaces.find(x => x.id === id)!; return miterCuts(job, s, layoutSurface(job, id)); };
+  assert.deepEqual(cuts('sill').map(m => [m.side.name, Math.round(m.angle), m.pieces.length]), [['Side 1 to 2', 45, 1]]);
+  const reach = layoutSurface(job, 'wall').layers[0].pieces.filter(p => { const b = bounds([p.shape.outer]); return b.x1 > 301 && b.x0 < 699 && b.y0 < 411 && b.y1 > 411; });
+  assert.deepEqual(cuts('wall').map(m => m.pieces.length), [reach.length]);
+  const html = packageHtml(job, 'today');
+  assert.match(html, /tile is mitered with the next surface’s: bevel the back of this end by 45° from square/); assert.match(html, /1 piece: 1 of 2-1/);
+  assert.match(labelsHtml(job), /Miter: Side 1 to 2/);
+  assert.equal(jobTakeoff(job).items.filter(i => i.notes.some(n => /mitered along 0\.40 m/.test(n))).length, 2);
+
+  // One side alone is a mistake: it is reported, and cuts go to the bare edge.
+  const half = { ...job, surfaces: job.surfaces.map(s => s.id === 'wall' ? { ...s, edges: [] } : s) };
+  assert.match(cornerProblems(half, half.surfaces[1]).join(), /Only one of the two tiles is set to be mitered at: side 1 to 2 \(Wall\)/);
+  near(box(half, 'sill').y0, 2);
+  // Chosen otherwise again, both sides follow.
+  const back = { ...job, surfaces: setLap(job, side(job, 'sill', 'Side 1 to 2'), 'over') };
+  assert.deepEqual([edgeAt(side(back, 'sill', 'Side 1 to 2')).laps, edgeAt(side(back, 'wall', 'Niche, bottom')).laps], [0, null]);
+});
+
+test('in the shower sample, mitering every outside corner leaves no two tiles in one place', () => {
+  const job = shower();
+  for (const c of outsides(job)) if (c.square) job.surfaces = setLap(job, outsides(job).find(k => k.one.surface.id === c.one.surface.id && k.one.name === c.one.name)!.one, 'miter');
+  assert.deepEqual(job.surfaces.flatMap(s => cornerProblems(job, s)), []);
+  assert.equal(check(job, 'mitered sample'), 14);
+  // Half of them mitered, the rest lapped: they meet at the ends of the corners.
+  const mixed = shower();
+  outsides(mixed).filter(c => c.square).forEach((c, i) => { if (i % 3 === 0) mixed.surfaces = setLap(mixed, outsides(mixed).find(k => k.one.surface.id === c.one.surface.id && k.one.name === c.one.name)!.one, 'miter'); });
+  assert.ok(check(mixed, 'mixed sample') > 7);
 });
 
 test('only the tile that lies at the edge runs on, and a corner far from square is left alone', () => {

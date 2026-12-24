@@ -62,6 +62,7 @@ const FACTS = ['type', 'shape', 'size', 'thickness', 'finish', 'wetAreas', 'floo
 export function editMaterial(m: Material, patch: Partial<Material>): Material {
   const next = { ...m, ...patch };
   if (next.shape === 'hexagon' && next.size[0] !== next.size[1]) next.size = [next.size[0], next.size[0]];
+  if (next.type !== 'tile') next.clay = null;
   const changed = FACTS.some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]));
   if ((changed && patch.verified === undefined) || !hasSource(next)) next.verified = false;
   return next;

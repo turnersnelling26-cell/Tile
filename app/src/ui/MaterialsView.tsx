@@ -50,6 +50,21 @@ function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Parti
   </>;
 }
 
+const GRAINS = [['any', 'Any way'], ['level', 'Level, or left to right'], ['upright', 'Upright, or bottom to top']] as const;
+
+/** What a fired test tile says about how much the clay shrinks. */
+function Clay({ clay, set }: { clay: NonNullable<Material['clay']>; set: (clay: NonNullable<Material['clay']>) => void }) {
+  const lost = (n: number | null) => n === null ? '' : `${((1 - n / clay.mark) * 100).toFixed(1)}%`;
+  return <>
+    <Row label="Line on the wet clay"><LengthInput label="Line on the wet clay" units="mm" min={10} max={1000} value={clay.mark} onChange={mark => set({ mark, along: null, across: null })} /></Row>
+    <Row label="After firing, along"><MaybeLengthInput label="After firing, along" units="mm" value={clay.along} onChange={along => set({ ...clay, along })} /></Row>
+    <Row label="After firing, across"><MaybeLengthInput label="After firing, across" units="mm" value={clay.across} onChange={across => set({ ...clay, across })} /></Row>
+    {clay.along !== null && clay.across !== null && <p className="hint">It shrinks {lost(clay.along)} along and {lost(clay.across)} across.</p>}
+    <p className="hint">These are in millimetres in every job, because a 32nd of an inch would be too coarse. Roll a test slab, draw this line on it twice, once the way you rolled and once across, then dry, glaze and fire it as you will the tiles, and measure both. A machine cuts stiffer clay than a cutter does, so draw the lines at the stage you will cut at.
+      Pieces of an inlay or a drawn border in this tile are then found under Cutting, with files for cutters. The width and height above count only where it is laid as whole tile; the thickness is the finished one.</p>
+  </>;
+}
+
 /** About a square foot of a small tile, to correct: counted across and up at its size, with 1/8 in joints. An even number of rows fits any way of laying them. */
 const newSheet = (m: Material): NonNullable<Material['sheet']> => { const joint = 3.175, n = (size: number) => Math.max(1, Math.round(304.8 / (size + joint))); return { across: Math.max(2, n(m.size[0])), up: Math.max(2, 2 * Math.round(n(m.shape === 'hexagon' ? m.size[0] * Math.sqrt(3) / 2 : m.size[1]) / 2)), joint, offset: 0 }; };
 
@@ -141,6 +156,11 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
             {m.shape === 'rectangle' && <Row label="Each row moves by"><NumberInput label="Row offset on the sheet" unit="%" min={0} max={100} value={m.sheet.offset * 100} onChange={n => sheet({ offset: n / 100 })} /></Row>}
             <p className="hint">One sheet holds {perSheet(m)} tiles, is {sheetSize(m).map(n => formatLength(n, units)).join(' × ')} and covers {formatArea(sheetArea(m), units)} with its joints. Compare that with a real one. It is counted and priced by the sheet.</p></>}
         </>}
+        {isTile(m) && m.shape === 'rectangle' && !m.clay && <><Row label="In an inlay, veins run"><Choice label="Direction in an inlay" value={m.grain} options={GRAINS} onChange={grain => set({ grain })} /></Row>
+          {m.grain !== 'any' && <p className="hint">Its pieces are then only turned right round on the slab, which takes more stone. The veins are taken to run along the long side of a tile or slab, or along the width you entered when it is square. The 3D view does not show this.</p>}</>}
+        {m.type === 'tile' && m.shape === 'rectangle' && <>
+          <label className="tick"><input type="checkbox" checked={m.clay !== null} onChange={e => set({ clay: e.target.checked ? { mark: 100, along: null, across: null } : null })} /> I make this tile myself, from clay</label>
+          {m.clay && <Clay clay={m.clay} set={clay => { if (Object.values({ a: clay.along, b: clay.across }).some(n => n !== null && (n > clay.mark || n < clay.mark / 2))) setMessage('Clay shrinks, but not to less than half: check the lengths after firing.'); else set({ clay }); }} />}</>}
         <Row label="Color"><input type="color" aria-label="Color" value={m.color} onChange={e => set({ color: e.target.value })} /></Row>
         {isTile(m) && <>
           <Row label="Finish"><Choice label="Finish" value={m.finish} options={FINISHES} onChange={finish => set({ finish })} /></Row>

@@ -19,7 +19,8 @@ const MATERIAL: Fields = {
   variation: ['light-to-dark variation', percent], veins: ['veins'], relief: ['relief'], wetAreas: ['suits wet areas', plain], floors: ['suits floors', plain], exterior: ['suits outdoors', plain], dcof: ['wet slip resistance', v => v === null ? 'not known' : String(v)],
   spread: ['how much tiles differ', (v, job) => `${v.size === null ? 'size not known' : `${len(v.size, job)} in size`}, ${v.bow === null ? 'flatness not known' : `${len(v.bow, job)} out of flat`}`],
   sheet: ['sheets', (v, job) => v === null ? 'none' : `${v.across} × ${v.up} tiles, ${len(v.joint, job)} joints${v.offset ? `, rows moved ${+(v.offset * 100).toFixed(1)}%` : ''}`],
-  verified: ['checked', yes], source: ['source', text], pack: ['pack'],
+  clay: ['making it in clay', (v, job) => v === null ? 'no' : v.along === null || v.across === null ? 'yes, shrinkage not measured' : `yes, ${len(v.mark, job)} shrinks to ${len(v.along, job)} along and ${len(v.across, job)} across`],
+  grain: ['veins in an inlay run', plain], verified: ['checked', yes], source: ['source', text], pack: ['pack'],
   price: ['price', (v, job) => v === null ? 'not entered' : `${money(v.amount, job.currency)} per ${perWords({ pack: { kind: 'pack' } } as unknown as Material, v.per)}`],
 };
 const SURFACE: Fields = {
@@ -36,6 +37,10 @@ const RULES: Fields = {
   minPiece: ['flag cuts under', len], wastePercent: ['waste', percent], minFall: ['least fall', percent], cutGap: ['space between pieces on a slab', len], cutMargin: ['space at the edge of a slab', len],
   jointSpacing: ['most tile without a joint, dry', len], jointSpacingExposed: ['most tile without a joint, wet or outdoors', len], minDcof: ['least wet slip resistance', plain],
   jointPerSpread: ['least joint, as times the difference in size', plain], longTile: ['tile counts as long over', len], longOffset: ['most offset of long tile', v => `${+(v * 100).toFixed(1)}%`], maxStep: ['most step between tiles', len],
+};
+const TOOLING: Fields = {
+  way: ['formed with', v => v === 'cutters' ? 'printed cutters' : 'a machine that cuts a slab'], bed: ['printer', size], wall: ['wall of a cutter', len], plate: ['plate of a cutter', len], vent: ['air holes', len], slab: ['clay slab', size], gap: ['space between tiles on it', len],
+  bit: ['bit', len], spares: ['spare tiles', percent], least: ['name tiles narrower than', len], longest: ['name tiles longer than', len], slender: ['name tiles longer for their width than', plain],
 };
 const STOCK: Fields = { name: ['name', text], material: ['material', material], size: ['size', size], count: ['how many', plain] };
 const JOB: Fields = { name: ['name', text], client: ['client', text], notes: ['notes'], units: ['units', plain], currency: ['currency', plain] };
@@ -76,6 +81,7 @@ export function describeChanges(before: Job, after: Job): string[] {
   }
   lists(before.materials, after.materials, m => `Material ${m.name}`, (x, y) => fields(`Material ${y.name}`, x, y, MATERIAL));
   lists(before.stock, after.stock, s => `Stone on hand, ${s.name}`, (x, y) => fields(`Stone on hand, ${y.name}`, x, y, STOCK));
+  fields('Tiles made in clay', before.clay, after.clay, TOOLING);
   fields('Limits', before.rules, after.rules, RULES);
   lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));
   if (!same(before.lighting, after.lighting)) out.push('Light in the 3D view: changed');

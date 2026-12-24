@@ -3,17 +3,17 @@
 import { materialWarnings, narrowPieces, openProblems } from '../core/checks.ts';
 import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type Material, type Surface } from '../core/job.ts';
 import { spacingFor } from '../core/edges.ts';
-import { corners, edgeAt, outsides, sameSide, meetings, metBy, sidesOf } from '../core/sides.ts';
+import { corners, edgeAt, endOf, outsides, sameSide, meetings, metBy, sidesOf } from '../core/sides.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { area, bounds } from '../core/geometry.ts';
-import { layoutSurface, type LayerPieces, type SurfaceLayout } from '../core/layout.ts';
+import { layoutSurface, type LayerPieces, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { crossed, tileable } from '../core/surface.ts';
 import { evenness } from '../core/level.ts';
 import { perSheet, sheetCuts, sheetSize } from '../core/sheets.ts';
 import { formatArea, formatLength, formatRun } from '../core/units.ts';
 import { KIND_WORDS, plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
-import { SAME, surfaceCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
+import { miterCuts, SAME, surfaceCuts, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
 import { letterOf } from '../make/nest.ts';
 import { patterns } from '../make/sections.ts';
 import { buyingTable } from './buying.ts';
@@ -47,7 +47,7 @@ export const page = (title: string, body: string) => `<!doctype html>\n<html lan
 const KINDS = { straight: 'Straight cut', angled: 'Angled cut', notch: 'Notch', hole: 'Hole', shaped: 'Shaped: use the full-size template' };
 const sizeOf = (m: Material, job: Job) => `${tileSize(m, job)}${m.sheet ? `, on sheets of ${perSheet(m)}, ${sheetSize(m).map(n => formatLength(n, job.units)).join(' × ')}` : ''}${evenness(m, job.units) ? `; ${evenness(m, job.units)}` : ''}`;
 const tileSize = (m: Material, job: Job) => m.shape === 'hexagon' ? `${formatLength(m.size[0], job.units)} hexagon` : `${formatLength(m.size[0], job.units)} × ${formatLength(m.size[1], job.units)}`;
-const INSIDE = 'Sizes are to the bare surface. In an inside corner, tile that stops against the next surface’s tile is cut to clear it, and in an outside corner tile that laps over runs on to its face, both with the mortar thickness entered. Where a corner is not decided, cuts go to the bare surface. Measure the last tile at each corner in place before cutting it.';
+const INSIDE = 'Sizes are to the bare surface. In an inside corner, tile that stops against the next surface’s tile is cut to clear it, and in an outside corner tile that laps over or is mitered runs on to its face, both with the mortar thickness entered. Where a corner is not decided, cuts go to the bare surface. Measure the last tile at each corner in place before cutting it.';
 const blank = '<span class="write"></span>';
 
 function cutCard(c: TileCut, job: Job): string {
@@ -87,17 +87,24 @@ function steps(job: Job, { surface, layout }: Sheet): string[] {
   return out;
 }
 
+/** Which pieces get a bevel at one side: the cuts by their label, and tiles that are whole otherwise. */
+function miterCount({ pieces }: MiterCuts, { cuts }: SurfaceCuts): string {
+  const cut = cuts.map(c => [c.label, c.pieces.filter(p => pieces.includes(p)).length] as const).filter(([, n]) => n), whole = pieces.length - cut.reduce((n, [, k]) => n + k, 0);
+  return `${plural(pieces.length, 'piece')}: ${[...cut.map(([label, n]) => `${n} of ${label}`), ...(whole ? [`${whole} that ${whole === 1 ? 'is' : 'are'} whole otherwise`] : [])].join(', ')}`;
+}
+
 /** What is behind the tile and along its edges, as the user entered it. */
-function behindTile(job: Job, s: Surface, all: ReturnType<typeof meetings>): string {
+function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnType<typeof meetings>): string {
+  const bevels = layout ? miterCuts(job, s, layout, all) : [];
   const find = (id: string) => e(job.materials.find(m => m.id === id)!.name), len = (mm: number) => formatLength(mm, job.units), none = '<span class="bad">not chosen</span>', low = bounds([s.outline]);
   const facts = [['Tile is set on', s.substrate ? e(s.substrate) : '<span class="bad">not entered</span>'], ['Waterproofing', s.waterproofing ? find(s.waterproofing) : s.wet ? none : 'none'],
     ...job.layers.filter(l => l.surface === s.id).map(l => [`Mortar, ${e(l.name)}`, l.mortar ? find(l.mortar) : none]), ['Your limit without a movement joint', len(spacingFor(job, s))]];
   const inside = corners(job, all), out = outsides(job, all), rows = sidesOf(s).flatMap(x => {
     const own = edgeAt(x), met = metBy(x, all).filter(m => m.corner === 'inside'), there = met.map(m => ({ m, sealant: edgeAt(m.other).sealant })).find(o => o.sealant);
-    const corner = inside.filter(c => sameSide(c.one, x)), turn = out.filter(c => c.square && sameSide(c.one, x)), under = turn.filter(c => edgeAt(c.other).laps !== null);
+    const corner = inside.filter(c => sameSide(c.one, x)), turn = out.filter(c => c.square && sameSide(c.one, x)), under = turn.filter(c => endOf(c) === 'under'), miter = bevels.find(m => sameSide(m.side, x));
     if (!own.sealant && !own.strips.length && !own.free && !own.against && !there && !corner.length && own.laps === null && !under.length) return [];
     const what = [...(own.sealant ? [find(own.sealant)] : there ? [`${find(there.sealant!)}, with ${e(there.m.other.surface.name)}`] : []), ...own.strips.map(find), ...(own.free ? ['no sealant needed'] : []), ...(own.against ? ['tile stops at the tile of the next surface'] : corner.some(c => edgeAt(c.other).against) ? ['tile runs behind the next surface’s'] : []),
-      ...(own.laps !== null && turn.length ? [`tile laps over the next surface’s: ${own.laps ? `a trim showing ${len(own.laps)} ends flush with its face` : 'its end is flush with that face and shows, so it needs a finished edge'}`] : under.length ? ['tile stops behind the next surface’s, which laps over it'] : [])];
+      ...(own.laps === 'miter' && turn.length ? [`tile is mitered with the next surface’s: ${miter ? `bevel the back of this end by ${miter.angle.toFixed(0)}° from square, the face stays as long as the cut list says. ${miterCount(miter, cuts)}` : 'not worked out'}`] : typeof own.laps === 'number' && turn.length ? [`tile laps over the next surface’s: ${own.laps ? `a trim showing ${len(own.laps)} ends flush with its face` : 'its end is flush with that face and shows, so it needs a finished edge'}`] : under.length ? ['tile stops behind the next surface’s, which laps over it'] : [])];
     return [`<tr><td>${e(x.name)}</td><td class="n">${len(x.length)}</td><td>${what.join('; ')}</td></tr>`];
   });
   const joints = s.movementJoints.map(j => `<tr><td>Movement joint ${j.runs === 'across' ? `across, middle ${len(j.at - low.y0)} up` : `up, middle ${len(j.at - low.x0)} from the left`}</td><td class="n">${len(j.width)} wide</td><td>${j.sealant ? find(j.sealant) : none}</td></tr>`);
@@ -129,7 +136,7 @@ ${layout ? surfaceSvg(job, s, layout, cuts) : ''}
 <div class="columns"><div><h3>Check on site first</h3><table><tr><th>Size</th><th class="n">In the drawing</th><th>Measured</th></tr>${siteChecks(s).map((c, i) => `<tr><td>${c.what}</td><td class="n">${short(c.size, u)}</td><td>${measured(sizes[i].check) ?? blank}</td></tr>`).join('')}</table>
 ${places.length ? `<h3>Places</h3><table><tr><th></th><th class="n">From the left</th><th class="n">From the bottom</th><th class="n">Size</th><th>Measured</th></tr>${places.join('')}</table>` : ''}${bands.map(b => `<p>${e(b)}</p>`).join('')}</div>
 <div><h3>Setting out, in an order to start from</h3><ol>${steps(job, sheet).map(t => `<li>${e(t)}</li>`).join('')}</ol></div></div>
-${behindTile(job, s, all)}
+${behindTile(job, sheet, all)}
 ${chips.map(p => `<h3>${e(p.layer.name)}, pattern ${p.letter}: chips for each section</h3><p class="soft">Nipped chips are counted too. Sections are numbered from the upper left, row by row.</p><table><tr><th>Section</th>${[...p.keys].map(([m, k]) => `<th class="n">${k}: ${e(m.name)}</th>`).join('')}</tr>${p.sections.map(x => `<tr><td>${x.label}</td>${[...p.keys].map(([m]) => `<td class="n">${x.counts.get(m) ?? ''}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
 ${(layout?.layers ?? []).map(l => sheetsHtml(job, l)).join('')}
 ${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.length, 'kind')}</h3><p class="soft">Face up, on the outline of the whole tile. Some are used turned round. Cuts that differ by less than ${u === 'in' ? 'about 1/64 in' : `${SAME} mm`} share a number. ${INSIDE} Whole tiles: ${[...cuts.whole].map(([l, n]) => `${e(l.name)} ${n}`).join(', ')}.</p><div class="cuts">${cuts.cuts.map(c => cutCard(c, job)).join('')}</div>` : ''}</section>`;
@@ -152,7 +159,7 @@ export function packageHtml(job: Job, day: string, list = sheets(job)): string {
 
 /** One label for every cut tile, to print, cut apart and stick on. */
 export function labelsHtml(job: Job, list = sheets(job)): string {
-  const labels = list.flatMap(s => s.cuts.cuts.flatMap(c => c.pieces.map((_, i) => `<div class="label"><b>${c.label}</b> &nbsp;${i + 1} of ${c.pieces.length}<br>${e(s.surface.name)}<br>${e(c.material.name)}<br>${short(c.size[0], job.units)} × ${short(c.size[1], job.units)} ${job.units}</div>`)));
+  const all = meetings(job), labels = list.flatMap(s => { const bevels = s.layout ? miterCuts(job, s.surface, s.layout, all) : [], ends = (p: Piece) => bevels.filter(m => m.pieces.includes(p)).map(m => m.side.name).join(', '); return s.cuts.cuts.flatMap(c => c.pieces.map((p, i) => `<div class="label"><b>${c.label}</b> &nbsp;${i + 1} of ${c.pieces.length}<br>${e(s.surface.name)}<br>${e(c.material.name)}<br>${short(c.size[0], job.units)} × ${short(c.size[1], job.units)} ${job.units}${ends(p) ? `<br>Miter: ${e(ends(p))}` : ''}</div>`)); });
   return page(`${job.name}: labels`, `<div class="labels">${labels.join('')}</div>`);
 }
 

@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 12,
+  "schemaVersion": 13,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -158,6 +158,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -201,6 +203,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -244,6 +248,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -287,6 +293,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -330,6 +338,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -373,6 +383,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -416,6 +428,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -459,6 +473,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -502,6 +518,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -545,6 +563,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -588,6 +608,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -631,6 +653,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -674,6 +698,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -717,6 +743,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -760,6 +788,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -803,6 +833,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -846,6 +878,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -889,6 +923,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -935,6 +971,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -981,6 +1019,8 @@
         "bow": null
       },
       "sheet": null,
+      "clay": null,
+      "grain": "any",
       "verified": false,
       "source": "Made up for the sample job.",
       "pack": {
@@ -1848,6 +1888,26 @@
     }
   ],
   "stock": [],
+  "clay": {
+    "way": "cutters",
+    "bed": [
+      256,
+      256
+    ],
+    "wall": 1.2,
+    "plate": 2,
+    "vent": 5,
+    "slab": [
+      400,
+      300
+    ],
+    "gap": 8,
+    "bit": 3.175,
+    "spares": 20,
+    "least": 8,
+    "longest": 150,
+    "slender": 4
+  },
   "views": [
     {
       "id": "door",

@@ -39,14 +39,16 @@ export type Solid = {
   slab?: { at: (p: Point) => Point; along: Point };
 };
 
-/** Prisms from `low` to `high` (mm off the face), joined in one mesh. `ease` rounds the front edges by that much. */
-export function solids(items: Solid[], low: number, high: number, ease = 0): BufferGeometry {
+/** Prisms from `low` to `high` (mm off the face), joined in one mesh. `ease` rounds the front edges by that much. `lean` says where a point goes at
+ *  a height, for ends that are beveled. */
+export function solids(items: Solid[], low: number, high: number, ease = 0, lean?: (p: Point, z: number) => Point): BufferGeometry {
   const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [];
   for (const { shape, color, slab } of items) {
     const rings = [clean(shape.outer, true), ...shape.holes.map(h => clean(h, false))].filter(r => r.length >= 3);
     if (!rings.length || signedArea(rings[0]) <= 0) continue;
     const vertex = (p: Point, z: number, nx: number, ny: number, nz: number) => {
-      position.push(p[0] / 1000, p[1] / 1000, z / 1000); normal.push(nx, ny, nz);
+      const [x, y] = lean ? lean(p, z) : p;
+      position.push(x / 1000, y / 1000, z / 1000); normal.push(nx, ny, nz);
       if (color) colors.push(...color);
       if (slab) { uv.push(...slab.at(p)); tangent.push(...slab.along, 0, 1); }
       return position.length / 3 - 1;

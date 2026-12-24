@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { onRow } from '../core/border.ts';
 import { bounds } from '../core/geometry.ts';
+import { canStartAgain, pastStrip, sameHeight, startAgain } from '../core/restart.ts';
 import { isTile, type BorderLayer, type FieldLayer, type Job, type Material, type Surface } from '../core/job.ts';
 import { borderStones, plainBlock, readBorders, type BorderDesign } from '../core/borderDesign.ts';
 import { placePanel } from '../core/inlay.ts';
@@ -16,25 +17,28 @@ import { changes, Stones } from './InlayFields.tsx';
 import { shapes } from './SurfaceView.tsx';
 
 /** Where a straight strip runs. */
-function StripFields({ layer: l, surface, job, onChange }: { layer: BorderLayer; surface: Surface; job: Job; onChange: (patch: Partial<BorderLayer>) => void }) {
+function StripFields({ layer: l, surface, job, onChange, onLayers }: { layer: BorderLayer; surface: Surface; job: Job; onChange: (patch: Partial<BorderLayer>) => void; onLayers: (layers: Job['layers']) => void }) {
   const strip = l.strip!, { upright, at, span } = strip, units = job.units, b = bounds([surface.outline]), set = (patch: Partial<typeof strip>) => onChange({ strip: { ...strip, ...patch } });
   const place = (label: string, value: number, change: (mm: number) => void, min = -1e6) => <Row label={label}><LengthInput label={label} units={units} min={min} max={1e6} value={value} onChange={change} /></Row>;
   const middle = (up: boolean) => tidy((up ? b.x0 + b.x1 : b.y0 + b.y1) / 2 - l.width / 2), ends = (up: boolean): [number, number] => up ? [b.y0, b.y1] : [b.x0, b.x1];
   // The field right under it, as far as its rows run the same way.
   const field = job.layers.slice(0, job.layers.indexOf(l)).reverse().find((x): x is FieldLayer => x.type === 'field' && x.surface === surface.id && onRow(l, x, job.materials.find(m => m.id === x.material)!) !== null);
-  const row = field ? onRow(l, field, job.materials.find(m => m.id === field.material)!)! : at;
+  const row = field ? onRow(l, field, job.materials.find(m => m.id === field.material)!)! : at, past = pastStrip(job, l), others = sameHeight(job, l).length - 1;
   return <>
     <Row label="Runs"><Choice label="Strip runs" value={upright ? 'up' : 'level'} options={[['level', 'Level'], ['up', 'Upright']]} onChange={v => { const up = v === 'up'; set({ upright: up, at: middle(up), span: span && ends(up) }); }} /></Row>
     {place(upright ? 'Left edge, from left' : 'Lower edge, from bottom', at, n => set({ at: n }))}
     {Math.abs(row - at) > 0.01 && <button onClick={() => set({ at: row })}>Set it on a joint of {field!.name} ({formatLength(row, units)})</button>}
     <Row label="Reaches"><Choice label="Strip reaches" value={span ? 'part' : 'all'} options={[['all', 'From edge to edge'], ['part', 'Part of the way']]} onChange={v => set({ span: v === 'part' ? ends(upright) : null })} /></Row>
     {span && <>{place('Strip starts at', span[0], n => set({ span: [n, n + span[1] - span[0]] }))}{place('Strip length', tidy(span[1] - span[0]), n => set({ span: [span[0], span[0] + n] }), 5)}</>}
+    {canStartAgain(job, l) ? <><button onClick={() => onLayers(startAgain(job, l))}>Start the tile again {upright ? 'to the right of it' : 'above it'}</button>
+      <p className="hint">Now a {upright ? 'column' : 'row'} can be cut there. This starts {past?.field.name ?? 'the tile'} with a whole {upright ? 'column' : 'row'} past the strip{others ? `, and past the ${plural(others, 'strip')} at the same height on other walls` : ''}, as a layer of its own.</p></>
+      : past?.own && <p className="hint">{past.field.name} starts here with a whole {upright ? 'column' : 'row'}, and moves with the strip.</p>}
   </>;
 }
 
 /** The settings that only a border has. */
-export function BorderFields({ layer: l, surface, laid, job, listed, onChange }: {
-  layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void;
+export function BorderFields({ layer: l, surface, laid, job, listed, onChange, onLayers }: {
+  layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void; onLayers: (layers: Job['layers']) => void;
 }) {
   const units = job.units, { fill } = l, tiles = job.materials.filter(m => isTile(m) && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
@@ -46,7 +50,7 @@ export function BorderFields({ layer: l, surface, laid, job, listed, onChange }:
   return <>
     {length('Width of the band', l.width, 5, 1e4, width => onChange({ width }))}
     {tile && Math.abs(exact - l.width) > 0.01 && <button onClick={() => onChange({ width: Math.max(5, exact) })}>Make it {plural(rows, 'whole row')} ({formatLength(exact, units)})</button>}
-    {l.strip ? <StripFields layer={l} surface={surface} job={job} onChange={onChange} /> : length('In from the edge', l.inset, 0, 1e5, inset => onChange({ inset }))}
+    {l.strip ? <StripFields layer={l} surface={surface} job={job} onChange={onChange} onLayers={onLayers} /> : length('In from the edge', l.inset, 0, 1e5, inset => onChange({ inset }))}
     {!l.strip && <Row label="Corners"><Choice label="Corners" value={fill.type === 'tile' ? fill.corner ? 'block' : 'miter' : fill.miter ? 'miter' : 'block'} options={[['block', 'Square block'], ['miter', 'Cut on the diagonal']]}
       onChange={v => setFill(fill.type === 'tile' ? { corner: v === 'block' ? fill.material : null } : { miter: v === 'miter' })} /></Row>}
     {fill.type === 'tile' ? <>

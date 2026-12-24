@@ -21,6 +21,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
 | `stock` | Tiles, slabs and offcuts on hand for cutting inlay, each with its own size | Built. Boxes of field tile on hand are planned |
+| `clay` | Tool sizes for making tile from clay: cutter, slab, spares, and the limits for shapes. Shrinkage sits with each material | Built |
 | `approvals`, `history` | Who agreed to which surfaces and when, with the job as it was; what changed at each save | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
 | `site` | Sizes measured on site, work done, lots used, punch list | Built |
@@ -31,7 +32,8 @@ keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, 
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
 Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
-Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces.
+Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
+tool sizes in `clay` on the job, and `'miter'` as a value of `laps`.
 
 ### Units and directions
 
@@ -60,7 +62,7 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
 | 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints, inside and outside corners (`core/edges.ts`, `core/sides.ts`), joints and level faces (`core/level.ts`), rows that meet at corners (`core/courses.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (whole tiles or slabs, less what is on hand), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
-| 8. Make it | `make/nest.ts`, `make/pack.ts`, `make/arcs.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: fitted together on stone on hand and new tiles or slabs, DXF with arcs, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
+| 8. Make it | `make/nest.ts`, `make/pack.ts`, `make/arcs.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `make/clay.ts`, `make/mesh.ts`, `ui/ClayPart.tsx` for tile made from clay; `fabrication/` for plaster molds and glaze | Inlay: fitted together on stone on hand and new tiles or slabs, DXF with arcs, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Clay: printed cutters (STL) and slab outlines (DXF, SVG) built for inlay pieces. Python side built, not connected |
 | 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
 | 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
 
@@ -77,7 +79,8 @@ instead. There is no server, so there is also no job list.
 **Unsaved work** is kept by the browser (`ui/drafts.ts`, IndexedDB) a moment after each change, with a link to the job's own file, and offered on the start page after a crash or a closed
 window. Saving, or closing on purpose, removes it. A drawing open in the drawing editor is not in it until "Use this drawing". The history is a list in the job file, written at each save (see Approvals and history).
 
-**Calling Python.** A web page cannot start a Python program, so step 8 needs a small server on this PC. It is not built:
+**Calling Python.** Cutters and clay slabs are made in the app itself. Plaster molds, glaze measuring and design checks are only in `fabrication/`. A web page cannot
+start a Python program, so calling those needs a small server on this PC. It is not built:
 Autopilot's safety guard stopped the first attempt, and the owner has to decide (see the questions list). Until then
 `fabrication/` works from its command line, on files the app exports.
 
@@ -141,7 +144,8 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 ## Borders
 
 - **A strip** is a border with `strip` set: one straight side, level or upright, from edge to edge or of its own length. `onRow` finds the place
-  where it continues the joints of the field under it. Rows above or beside it are not moved, so they can be cut.
+  where it continues the joints of the field under it. Rows above or beside it are not moved, so they can be cut, until the user chooses "Start the tile again":
+  `core/restart.ts` then lays the same tile past the strip as a layer of its own, whose first row is whole. It moves along with the strip, and strips at the same height on other walls are done together.
 - Any other border is a band that runs all the way round, inside the edge of a surface or an outline of its own. `planBorder` in
   `core/border.ts` works out its sides and corners; `cutBorder` in `core/layout.ts` makes the pieces. It is one layer, cut into
   the tile below it like any other.
@@ -189,7 +193,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - The limits are starting values in `core/job.ts`, with where they come from. The "three times the difference in size" rule is the least certain.
 - Nothing is said about size and flatness while they are not entered. Whether a wall or floor is flat enough is not looked at.
 - `core/courses.ts`: tile and level strips laid on another wall keep their height in the room. Where two walls with the same rows share an upright corner, rows more
-  than 1 mm apart are reported (our own choice), and "Line up the rows round the corners" moves the others the shorter way. Hexagons, herringbone and basketweave are not compared.
+  than 1 mm apart are reported (our own choice), for every pair of fields along the corner, and "Line up the rows round the corners" moves the others the shorter way. Hexagons, herringbone and basketweave are not compared.
 
 ## Setting: mortar, waterproofing, edges and corners
 
@@ -204,7 +208,12 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   `reachOf` in `core/sides.ts` works this out for each field layer, with the inside corners at the ends; `tests/lap.test.ts` checks that no two tiles
   are in one place round any outside corner of 13 showers. "Decide the corners" lets tile that faces up (a sill, a seat) lap over, otherwise the surface earlier
   in the job: our own choice. A corner that is not decided is cut to the bare edge and reported.
-- Not worked out in outside corners: mitered edges, corners more than about 15 degrees from square (reported), and borders and inlay, which end where they were drawn.
+- **Miters.** With `laps: 'miter'` on both sides, both tiles run on to where their faces meet, less half the edge gap each, measured square to the bevels. Sizes in the cut list are of
+  the face; the bevel only takes away behind it. The package gives the angle and the pieces for each side, labels name the side, and 3D bevels the tile (`bevel` in `view/scene.ts`).
+  Only one side set to a miter is reported. The bevel runs to a sharp edge: an eased or blunt edge is left to the fabricator. A miter suits only tile that is the same all through;
+  the app says so and does not know whether a material is.
+- The buying list says along what length the end of lapping tile shows, or is mitered. Bullnose pieces are not counted apart.
+- Not worked out in outside corners: corners more than about 15 degrees from square (reported), and borders and inlay, which end where they were drawn.
 - A border still follows the bare edge. Where tile stops short in a corner, a border closer to the edge than that is trimmed, not moved.
 - **Movement joints.** Each inside corner, and each edge of a floor, needs sealant or a note that it does not. A joint through the tile is a strip
   with no tile and no grout, cut out in `layerAreas`, so the drawing, cut list and 3D all show it. Runs are measured along the surface's own
@@ -218,7 +227,8 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 ## Cut files
 
 - `make/nest.ts` numbers every inlay piece in the job and arranges the pieces of each stone: first on the stone on hand (`stock`), the smallest
-  first, then on new tiles or slabs of its entered size. Pieces are turned but never flipped, and vein direction is ignored.
+  first, then on new tiles or slabs of its entered size. Pieces are turned but never flipped. A stone whose `grain` is
+  level or upright is turned only by half turns, so its veins run that way in the finished work. 3D does not show this for inlay.
 - `make/pack.ts` fits them together by their outlines, on a grid of about 1 mm for a tile and 4 mm for a slab. A piece takes every cell it touches
   and blocks every cell within the gap, so rounding can only make the gap wider. Each piece goes, in the best of 8 turns, where its top is lowest. It is done twice, the
   largest first and the widest first; ten other orders saved no sheet in the samples. Holes in pieces stay empty. The entryway takes 17 tiles
@@ -232,7 +242,19 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   to check the scale, and says that it is unproven. The DXF is R12, the same kind as `fabrication/` writes.
 - **Curves** are drawn as many short lines; `make/arcs.ts` makes them into arcs in the DXF where every corner stays within 0.05 mm and every line within 0.1 mm. The SVG keeps the lines.
 - **Thin parts:** the engine shares slivers out so that no piece gets a thin spur, but an opening or an edge that cuts through finished pieces can still leave one. `hasSpur` in `core/inlay.ts` finds them, and the Drawing and Cutting tabs both show them in red.
+- **Slits** narrower than 0.2 mm that the engine leaves in a piece are filled (`whole` in `core/inlay.ts`): no blade can cut them.
 - The two starting distances (1/4 in between pieces, 1/2 in at the edge) are our own, not from a shop.
+
+## Tile made from clay
+
+- A material with `clay` is made by the user. Shrinkage is a measured value: a mark scribed on a wet test tile and measured after firing, along and across the rolling direction. **Until it is
+  entered no tool is made.** Pieces of inlays and of drawn borders are covered; whole field tile and mosaic chips are not. Thickness is taken to shrink like the length: that is an assumption.
+- `make/clay.ts` grows each outline by the shrinkage and makes one of two things. **Cutters**: a wall round each shape on a plate, with air holes, the piece number and an arrow for the rolling direction, as
+  closed STL solids for a 3D printer. Tiles of one shape share a cutter. **Slab outlines** for a cutting machine: DXF and SVG, mirrored because the clay lies face down, with the number engraved on the back.
+- It lists holes, tiles too big for the printer, narrow, long or slender tiles, and inner corners too tight for the bit.
+- `make/mesh.ts` builds the solids. The triangle library drops corners that lie on a straight line, so points are moved by a hair and each solid is checked to be closed.
+- Tests compare five cutters with those `fabrication/` makes from the same outlines. The starting tool sizes are placeholders of ours, the same as in `fabrication/config`.
+- **Unproven.** No cutter was printed and no tile was formed or fired. Every file says so.
 
 ## Cut list and job package
 
@@ -290,8 +312,8 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 
 ## Connecting the older projects
 
-- **`fabrication/`** keeps its own formats. An exporter writes a layer's region as a design SVG and a project file, both
-  in millimetres, and its piece file comes back as pieces of that layer. Its output is compared byte for byte in its tests;
+- **`fabrication/`** keeps its own formats. The app makes cutters and clay slabs itself, after the same design. For the rest, an exporter (not built) would write a layer's region as a design SVG and a project file, both
+  in millimetres, and its piece file would come back as pieces of that layer. Its output is compared byte for byte in its tests;
   the app does not change it.
 - **`inlay/engine`** is plain browser script sharing one scope, and stays that way. The app uses a generated copy (see Inlay above).
 - **`inlay/apps`** stay usable until the app covers what they do, then they are removed. Of `design-editor.html`, only "Copy training example" is not in the app.

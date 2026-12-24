@@ -79,7 +79,7 @@ test('the working pattern is divided into sections, also mirrored', () => {
   assert.match(patternSvg(job, p, true), /MIRRORED/); assert.doesNotMatch(patternSvg(job, p, false), /MIRRORED/); assert.match(patternSvg(job, p, false), /a: Carrara/);
   assert.equal(patternSvg(job, p, false).match(/fill-opacity="0.5"/g)!.length, 100);
   const print = printPattern(job, p, true, 'a4'); assert.equal(print.pages, 1); assert.match(printHtml(print), /pattern A mirrored/); // on its side, 277 of an A4 page is left
-  assert.deepEqual(cutPlan(job), { stones: [], maps: [], failed: [] }); // nothing for the waterjet
+  assert.deepEqual(cutPlan(job), { stones: [], clays: [], maps: [], failed: [] }); // nothing for the waterjet
 });
 
 test('a mosaic is saved, told in the history, and refused when it cannot be', () => {
