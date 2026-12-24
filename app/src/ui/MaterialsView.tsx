@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { cutFrom, plainLook, type Job, type Material } from '../core/job.ts';
+import { cutFrom, isTile, plainLook, type Job, type Material } from '../core/job.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, usedBy } from '../core/library.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
-import { formatLength, type Units } from '../core/units.ts';
-import { money, perWords } from '../core/words.ts';
-import { AreaInput, Choice, CountInput, LengthInput, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
+import { formatLength, formatRun, type Units } from '../core/units.ts';
+import { KIND_WORDS, money, perWords } from '../core/words.ts';
+import { AreaInput, Choice, CountInput, DecimalInput, LengthInput, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
 import { FacePreview } from './FacePreview.tsx';
 import { download, openText } from './files.ts';
 import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOtherWindow } from './libraryStore.ts';
@@ -13,7 +13,14 @@ const KINDS = [['tile', 'Tile (ceramic, porcelain, cement)'], ['stone', 'Stone']
 const SHAPES = [['rectangle', 'Rectangle'], ['hexagon', 'Hexagon']] as const;
 const FINISHES = [['gloss', 'Gloss'], ['satin', 'Satin or honed'], ['matte', 'Matte'], ['textured', 'Textured']] as const;
 const ANSWERS = [['unknown', 'Not known'], ['yes', 'Suitable'], ['no', 'Not suitable']] as const;
-const TILE_PACKS = [['box', 'Box'], ['sheet', 'Sheet']] as const, GROUT_PACKS = [['bag', 'Bag'], ['pail', 'Pail'], ['box', 'Box']] as const;
+type Packs = readonly (readonly [Material['pack']['kind'], string])[];
+const TILE_PACKS: Packs = [['box', 'Box'], ['sheet', 'Sheet']], MIXED: Packs = [['bag', 'Bag'], ['pail', 'Pail'], ['box', 'Box']];
+const PACKS: Record<Material['type'], Packs> = { tile: TILE_PACKS, stone: TILE_PACKS, glass: TILE_PACKS, grout: MIXED, mortar: MIXED, sealant: [['tube', 'Tube'], ['pail', 'Pail'], ['box', 'Box']],
+  waterproofing: [['pail', 'Pail'], ['roll', 'Roll'], ['sheet', 'Sheet'], ['bag', 'Bag'], ['box', 'Box']], strip: [['piece', 'Single piece'], ['roll', 'Roll'], ['box', 'Box']] };
+type Per = NonNullable<Material['price']>['per'];
+/** What a price can be for. Grout and sealant only go by the pack. */
+const pers = (m: Material): readonly Per[] => isTile(m) ? ['sqft', 'm2', 'piece', 'pack'] : m.type === 'strip' ? m.pack.kind === 'box' ? ['pack', 'piece', 'ft', 'm'] : ['pack', 'ft', 'm'] : m.type === 'mortar' || m.type === 'waterproofing' ? ['pack', 'sqft', 'm2'] : ['pack'];
+const ADD = [['tile', 'Add a tile'], ['grout', 'Add a grout'], ['mortar', 'Add a mortar'], ['waterproofing', 'Add waterproofing'], ['sealant', 'Add a sealant'], ['strip', 'Add trim or band']] as const;
 const USES = [['wetAreas', 'Wet areas'], ['floors', 'Floors'], ['exterior', 'Outdoors']] as const;
 
 const STARTS = { plain: { name: 'One flat color', look: plainLook() }, ...LOOKS };
@@ -44,7 +51,7 @@ function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Parti
 
 function describe(m: Material, units: Units, currency: string): string {
   const length = (mm: number) => formatLength(mm, units, false);
-  const size = m.type === 'grout' ? 'Grout' : m.shape === 'hexagon' ? `${length(m.size[0])} hexagon` : `${length(m.size[0])} × ${length(m.size[1])}`;
+  const size = m.type === 'strip' ? `${KIND_WORDS.strip}, ${formatRun(m.size[0], units)} long` : !isTile(m) ? KIND_WORDS[m.type] : m.shape === 'hexagon' ? `${length(m.size[0])} hexagon` : `${length(m.size[0])} × ${length(m.size[1])}`;
   return m.price ? `${size}, ${money(m.price.amount, currency)} per ${perWords(m)}` : size;
 }
 
@@ -82,8 +89,8 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
   return <div className="materials">
     <section aria-label="Material lists">
       <h2>In this job</h2>
-      <ul>{[...job.materials.filter(x => x.type !== 'grout'), ...job.materials.filter(x => x.type === 'grout')].map(x => item(x, null, x === m))}</ul>
-      <button onClick={() => setJobMaterial(newMaterial('tile'))}>Add a tile</button> <button onClick={() => setJobMaterial(newMaterial('grout'))}>Add a grout</button>
+      <ul>{[...job.materials.filter(isTile), ...job.materials.filter(x => !isTile(x))].map(x => item(x, null, x === m))}</ul>
+      <div className="actions">{ADD.map(([type, words]) => <button key={type} onClick={() => setJobMaterial(newMaterial(type))}>{words}</button>)}</div>
       <h2>Your library</h2>
       {library.problem ? <>
         <p className="problem" role="alert">{library.problem}</p>
@@ -106,8 +113,13 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
         <h2>{m.name}</h2>
         <Row label="Name"><TextInput label="Material name" value={m.name} onChange={name => set({ name })} /></Row>
         <Row label="Brand, product"><TextInput label="Brand and product" optional placeholder="not entered" value={m.maker} onChange={maker => set({ maker })} /></Row>
-        {m.type !== 'grout' && <>
-          <Row label="Kind"><Choice label="Material kind" value={m.type} options={KINDS} onChange={type => set({ type })} /></Row>
+        {m.type === 'strip' && <>
+          <Row label="Length of one"><LengthInput label="Strip length" units={units} min={10} max={1e5} value={m.size[0]} onChange={n => set({ size: [n, m.size[1]] })} /></Row>
+          <Row label="Width"><LengthInput label="Strip width" units={units} min={0.5} max={2000} value={m.size[1]} onChange={n => set({ size: [m.size[0], n] })} /></Row>
+          <p className="hint">Anything sold by length: metal trim, bullnose, a movement profile, waterproofing band for corners.</p>
+        </>}
+        {isTile(m) && <>
+          <Row label="Kind"><Choice label="Material kind" value={m.type as (typeof KINDS)[number][0]} options={KINDS} onChange={type => set({ type })} /></Row>
           <Row label="Shape"><Choice label="Shape" value={m.shape as 'rectangle' | 'hexagon'} options={SHAPES} onChange={shape => set({ shape })} /></Row>
           {m.shape === 'hexagon' ? <Row label="Across the flats"><LengthInput label="Across the flats" units={units} min={3} max={5000} value={m.size[0]} onChange={n => set({ size: [n, n] })} /></Row> : <>
             <Row label="Width"><LengthInput label="Tile width" units={units} min={3} max={5000} value={m.size[0]} onChange={n => set({ size: [n, m.size[1]] })} /></Row>
@@ -116,24 +128,27 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
           <p className="hint">Use measured sizes, not the name on the box: a “3 x 6” tile is often a little smaller.</p>
         </>}
         <Row label="Color"><input type="color" aria-label="Color" value={m.color} onChange={e => set({ color: e.target.value })} /></Row>
-        {m.type !== 'grout' && <>
+        {isTile(m) && <>
           <Row label="Finish"><Choice label="Finish" value={m.finish} options={FINISHES} onChange={finish => set({ finish })} /></Row>
           <Row label="Shade variation"><NumberInput label="Shade variation" unit="%" min={0} max={100} value={m.variation} onChange={variation => set({ variation })} /></Row>
           <p className="hint">How much lighter or darker one tile is than the next, in the 3D view and pictures.</p>
           <Look m={m} units={units} set={set} />
         </>}
         <h3>Where it can be used</h3>
-        {USES.filter(([k]) => k !== 'floors' || m.type !== 'grout').map(([k, words]) => <Row key={k} label={words}><Choice label={words} value={m[k]} options={ANSWERS} onChange={v => set({ [k]: v })} /></Row>)}
+        {USES.filter(([k]) => k !== 'floors' || isTile(m)).map(([k, words]) => <Row key={k} label={words}><Choice label={words} value={m[k]} options={ANSWERS} onChange={v => set({ [k]: v })} /></Row>)}
+        {isTile(m) && <Row label="Wet DCOF"><DecimalInput label="Wet DCOF" min={0} max={2} value={m.dcof} onChange={dcof => set({ dcof })} /></Row>}
         <p className="hint">Copy this from the maker's data sheet. The app only compares it with where you use the material.</p>
         <h3>How it is sold</h3>
-        <Row label="Comes in a"><Choice label="Pack" value={m.pack.kind} options={m.type === 'grout' ? GROUT_PACKS : TILE_PACKS as readonly (readonly [Material['pack']['kind'], string])[]} onChange={kind => set({ pack: { ...m.pack, kind } })} /></Row>
-        {m.type === 'grout' ? <Row label={`One ${m.pack.kind} makes`}><VolumeInput label="Pack makes" value={m.pack.litres} onChange={litres => set({ pack: { ...m.pack, litres } })} /></Row> : <>
-          <Row label={`Pieces in a ${m.pack.kind}`}><CountInput label="Pieces in a pack" value={m.pack.pieces} onChange={pieces => set({ pack: { ...m.pack, pieces } })} /></Row>
-          <Row label={`One ${m.pack.kind} covers`}><AreaInput label="Pack covers" units={units} value={m.pack.area} onChange={area => set({ pack: { ...m.pack, area } })} /></Row></>}
+        <Row label="Comes in a"><Choice label="Pack" value={m.pack.kind} options={PACKS[m.type]} onChange={kind => set({ pack: { ...m.pack, kind }, ...(m.type === 'strip' && m.price?.per === 'piece' ? { price: { ...m.price, per: 'pack' } } : {}) })} /></Row>
+        {m.type === 'grout' || m.type === 'sealant' ? <Row label={`One ${m.pack.kind} ${m.type === 'grout' ? 'makes' : 'holds'}`}><VolumeInput label={m.type === 'grout' ? 'Pack makes' : 'Pack holds'} value={m.pack.litres} onChange={litres => set({ pack: { ...m.pack, litres } })} /></Row> : m.type === 'strip' && m.pack.kind !== 'box' ? null : <>
+          {(isTile(m) || m.type === 'strip') && <Row label={`Pieces in a ${m.pack.kind}`}><CountInput label="Pieces in a pack" value={m.pack.pieces} onChange={pieces => set({ pack: { ...m.pack, pieces } })} /></Row>}
+          {m.type !== 'strip' && <Row label={`One ${m.pack.kind} covers`}><AreaInput label="Pack covers" units={units} value={m.pack.area} onChange={area => set({ pack: { ...m.pack, area } })} /></Row>}
+          {m.type === 'mortar' && <p className="hint">Use the coverage the data sheet gives for the trowel you will use, and less if you also butter the backs.</p>}
+          {m.type === 'waterproofing' && <p className="hint">For liquids, use the coverage with all the coats the maker asks for.</p>}</>}
         <Row label="Price"><MoneyInput label="Price" currency={job.currency} value={m.price?.amount ?? null}
-          onChange={amount => set({ price: amount === null ? null : { amount, per: m.price?.per ?? (m.type === 'grout' ? 'pack' : units === 'in' ? 'sqft' : 'm2') } })} /></Row>
-        {m.price && m.type !== 'grout' && <Row label="Price is for"><Choice label="Price is for" value={m.price.per} onChange={per => set({ price: { ...m.price!, per } })}
-          options={(['sqft', 'm2', 'piece', 'pack'] as const).map(per => [per, `one ${perWords(m, per)}`] as const)} /></Row>}
+          onChange={amount => set({ price: amount === null ? null : { amount, per: m.price?.per ?? (!isTile(m) ? 'pack' : units === 'in' ? 'sqft' : 'm2') } })} /></Row>
+        {m.price && pers(m).length > 1 && <Row label="Price is for"><Choice label="Price is for" value={m.price.per} onChange={per => set({ price: { ...m.price!, per } })}
+          options={pers(m).map(per => [per, `one ${perWords(m, per)}`] as const)} /></Row>}
         <h3>Source</h3>
         <Row label="Values from"><TextInput label="Source" optional placeholder="data sheet, or measured by" value={m.source} onChange={source => set({ source })} /></Row>
         <label className="tick"><input type="checkbox" checked={m.verified} disabled={!hasSource(m)} onChange={e => set({ verified: e.target.checked })} /> I checked these values against the real product</label>

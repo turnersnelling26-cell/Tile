@@ -14,10 +14,10 @@ fingerprint of the pieces at that moment, so a later change shows up as "changed
 
 | Part | Holds | State |
 |---|---|---|
-| `surfaces` | Outline, openings (outlets, windows, niches, drains), position in the room, tilt, whether it gets wet or is outdoors | Built |
-| `materials` | Tile, stone, glass, grout: real size, thickness, color, veins, relief, finish, suitability, what a pack holds, price, source, checked or not | Built; trim, mortar and waterproofing are new types to add |
+| `surfaces` | Outline, openings (outlets, windows, niches, drains), position in the room, tilt, whether it gets wet or is outdoors; what the tile is set on, waterproofing, what goes along each edge, movement joints through the tile | Built |
+| `materials` | Tile, stone, glass, grout, mortar, sealant, waterproofing, and `strip` (trim or band, sold by length): real size, thickness, look, suitability, wet DCOF, what a pack holds, price, source, checked or not | Built |
 | `layers` | What is laid on each surface, bottom to top | Field tile, inlay and borders built; `mosaic` and `mural` are new layer types |
-| `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor, space between pieces on a slab | Built |
+| `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor, space between pieces on a slab, most tile without a movement joint, least wet DCOF | Built |
 | `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
 | `stock` | Slabs and boxes on hand | Planned |
@@ -28,6 +28,7 @@ saved back with something missing. To change the format, raise `SCHEMA_VERSION`,
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
+Version 7 added everything in "Setting" below.
 
 ### Units and directions
 
@@ -50,14 +51,14 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | Step | Module (`app/src/`) | State |
 |---|---|---|
 | 1. Site | `core/surface.ts`, `ui/SurfaceView.tsx`; `core/shower.ts`, `ui/ShowerForm.tsx` | Flat surfaces and the shower builder built |
-| 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts` | Built for tile, stone, glass and grout |
+| 2. Materials | `core/library.ts`, `ui/MaterialsView.tsx`, `ui/libraryStore.ts`; placeholders in `core/starter.ts` | Built. Mosaic sheets are bought by the sheet but not shown as sheets |
 | 3. Design | `core/patterns.ts` and `core/layout.ts` for field tile; `core/inlay.ts`, `core/inlayDesign.ts`, `ui/InlayFields.tsx`; `core/border.ts`, `core/borderDesign.ts`, `ui/BorderFields.tsx`; `core/mosaic.ts`, `core/mural.ts` | Field tile, inlay and borders built |
 | 4. See it | `view/scene.ts` builds one three.js scene from pieces and `toRoom`; `view/live.ts`, `ui/RoomView.tsx` | Built |
 | 5. Render it | `view/still.ts` path-traces that same scene, so tile positions cannot differ | Built |
-| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall of wet floors, and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
-| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx` | Tile, grout and inlay stone (by area) for the whole job, in packs and cost, built |
+| 6. Check it | `core/checks.ts` works on pieces, whatever made them | Narrow cuts, starting points, material suitability, fall and slip resistance of wet floors, movement joints and inside corners (`core/edges.ts`, `core/sides.ts`), and inlay pieces too big for their stone built; `openProblems` puts them together for the screen and the package |
+| 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts` | Built for the whole job, in packs and cost: tile, grout, inlay stone (by area), mortar, waterproofing, sealant and trim. Prints, and saves as CSV |
 | 8. Make it | `make/nest.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `ui/CutView.tsx`; `fabrication/` for ceramic tooling | Inlay: arranged on tiles or slabs, DXF, SVG and numbered maps built. Field tile: numbered cut list, labels and full-size templates built. Python side built, not connected |
-| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx` | Dimensioned drawings, layout lines, first tile, site checks and an order of work built. Substrate and waterproofing plan, punch list and as-built record are planned |
+| 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, and what is behind the tile and along its edges built. Punch list and as-built record are planned |
 | 10. Share it | `install/package.ts` | Job package to print or save built. Client presentation, approvals and change history are planned |
 
 `core/` is plain TypeScript with no browser or React code, so Node runs its tests directly.
@@ -81,8 +82,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   remember the measurements, so a surface can be corrected to what was really built, and a second build adds a second shower.
 - A linear drain gives one sloped plane. A point drain gives four, with a level edge all round: the longest side has the fall
   entered and the others are steeper. Tests roll water down the pan for every mix of drain, bench and curb.
-- Sizes are to the board or pan behind the tile. **Cuts at inside corners do not yet allow for the thickness of the tile on
-  the next surface.** That is true of every job, not only showers.
+- Sizes are to the board or pan behind the tile. How cuts allow for the tile on the next surface is under Setting.
 - The 2% starting value is quoted by secondary sources from section P2709 of the International Residential Code; the code itself
   was not checked. It is a value in the job (`rules.minFall`) and the user is told to confirm it.
 
@@ -129,6 +129,25 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - Tile rows start at the inner edge, so a cut row is at the wall side. Along a side they are centered on a tile or on a joint,
   whichever leaves the longer end pieces.
 
+## Setting: mortar, waterproofing, edges and corners
+
+- `core/sides.ts` finds where sides of surfaces and openings touch in the room, and whether the corner is inside, outside or flat (under about
+  6 degrees). Everything about edges is kept on the surface by side number; `reshape` moves it along when a corner is added or removed, so
+  every change of an outline in the app must go through it.
+- **Inside corners.** The user says which tile stops (`against`); the other runs behind to the bare surface. The one that stops is cut back by
+  the other's tile and mortar thickness (`takenByCorners`), more in a corner that is not square, and then by its own edge gap. A corner that
+  is not decided is cut to the bare surface, as before, and reported. "Decide the corners" lets the surface earlier in the job run behind: our own choice.
+- **Outside corners are not worked out**: both tiles end at the edge of the bare surface, so neither covers the other's edge.
+- A border still follows the bare edge. Where tile stops short in a corner, a border closer to the edge than that is trimmed, not moved.
+- **Movement joints.** Each inside corner, and each edge of a floor, needs sealant or a note that it does not. A joint through the tile is a strip
+  with no tile and no grout, cut out in `layerAreas`, so the drawing, cut list and 3D all show it. Runs are measured along the surface's own
+  two directions, between those joints.
+- The spacing limits and the DCOF limit are starting values in `core/job.ts`, with what they were taken from. They come from
+  secondary sources, not the standards, and the app says so. Sun, slope and bare feet are not looked at.
+- **Quantities**: mortar for the tile and its joints; waterproofing for the surface less its openings, with no overlaps; sealant at the full depth
+  of the tile; trim cut from whole pieces, where a run longer than a piece gets a joint and other runs do not. Coverage always comes from the user.
+- 3D shows tile standing on its mortar. Trim and band are not drawn, and sealant has the grout's color.
+
 ## Cut files
 
 - `make/nest.ts` numbers every inlay piece in the job and arranges the pieces of each stone on tiles or slabs of its entered size, in simple
@@ -150,8 +169,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
 - `install/setout.ts` gives each field a first tile and two lines through its corner. The lines are described by marks on the edges
   of the surface, measured from its corners, which also works on surfaces out of square. Corner numbers are those in the app's list.
 - `packageHtml` makes one page of text and SVG from the job alone, with no scripts. The Install tab shows, prints and saves that same page.
-- It says what it does not cover: mortar, movement joints, sealant, trim, waterproofing, and tile thickness at inside corners.
-  Take each line out only when the app really works it out. The order of work is a starting point of ours, not a trade standard.
+- It says what it does not judge: whether mortar, waterproofing, sealant and trim suit the wall behind them and each other. The order of work is a starting point of ours, not a trade standard.
 
 ## The 3D scene
 
@@ -160,7 +178,7 @@ Autopilot's safety guard stopped the first attempt, and the owner has to decide 
   check that joints and tiles appear at the right pixels, in both the live view and a finished picture.
 - **Drawn, not recorded:** wall and counter thickness, eased tile edges, outlet plates, the window pane, the plain walls and
   floor around the job, and sealant in the grout's color. They only make the picture readable. Never take a size from them.
-- Tile backs all sit on the surface, so tiles of different thickness show a step. An installer would normally bed them flush.
+- Each layer stands on its own mortar thickness, so tiles of different thickness show a step. An installer would normally bed them flush.
 - **Veins, clouds and relief** come from `view/slab.ts`: a seamless slab made from random noise and the material's own settings,
   never from a maker's pictures. Each tile is cut from the slab at a place and angle of its own, and both halves of a split tile
   match. Everything is in millimetres, so the finer slab used for pictures shows the same veins as the live view.

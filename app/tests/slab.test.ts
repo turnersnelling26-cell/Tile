@@ -61,7 +61,7 @@ test('each tile is its own part of the slab, at true size, and a split tile stay
   assert.ok(Math.abs(mesh.material.map!.repeat.x * world - 1000) < 1e-9);
   // Where each piece's back corners fall on the slab, by tile.
   const corner = new Map<string, number>();
-  for (let i = 0; i < p.count; i++) if (p.getZ(i) === 0) corner.set(`${(p.getX(i) * 1000).toFixed(1)},${(p.getY(i) * 1000).toFixed(1)}`, i);
+  for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) * 1000 - job.layers[0].bed) < 1e-3) corner.set(`${(p.getX(i) * 1000).toFixed(1)},${(p.getY(i) * 1000).toFixed(1)}`, i);
   const tiles = new Map<string, number[]>();
   for (const q of layoutSurface(job, 's').layers[0].pieces) for (const c of q.shape.outer) {
     const i = corner.get(`${c[0].toFixed(1)},${c[1].toFixed(1)}`);

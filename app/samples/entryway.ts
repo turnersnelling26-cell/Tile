@@ -7,6 +7,7 @@ import { readDesigns } from '../src/core/inlayDesign.ts';
 import { writeJob, type FieldLayer, type Job } from '../src/core/job.ts';
 import { LOOKS, newBorder, newField, newInlay, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { inches } from '../src/core/units.ts';
+import { addSetting } from './setting.ts';
 
 const inlay = (path: string) => readFileSync(new URL(`../../inlay/${path}`, import.meta.url), 'utf8');
 
@@ -32,6 +33,7 @@ export function entryway(): Job {
   for (const m of job.materials) if (m.id.startsWith('stone-')) m.size = [n(24), n(24)];
   job.layers = [field, vine.layer, art.layer];
 
+  addSetting(job, 'Concrete slab');
   job.lighting = { ...job.lighting, daylight: 700, daylightFromDeg: -90, brightness: 1.5, lamps: [{ id: 'hall', name: 'Hall light', at: { x: n(54), y: n(54), z: n(100) }, size: [500, 500], turnDeg: 0, lumens: 3000, kelvin: 4000 }] };
   job.views = [
     { id: 'door', name: 'From the front door', from: { x: 1370, y: -1500, z: 1650 }, to: { x: 1500, y: 1350, z: 0 }, fovDeg: 55 },

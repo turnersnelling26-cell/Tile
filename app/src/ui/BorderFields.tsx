@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { BorderLayer, Job, Material } from '../core/job.ts';
+import { isTile, type BorderLayer, type Job, type Material } from '../core/job.ts';
 import { borderStones, plainBlock, readBorders, type BorderDesign } from '../core/borderDesign.ts';
 import { placePanel } from '../core/inlay.ts';
 import { designSize } from '../core/inlayDesign.ts';
@@ -17,7 +17,7 @@ import { shapes } from './SurfaceView.tsx';
 export function BorderFields({ layer: l, laid, job, listed, onChange }: {
   layer: BorderLayer; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void;
 }) {
-  const units = job.units, { fill } = l, tiles = job.materials.filter(m => m.type !== 'grout' && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
+  const units = job.units, { fill } = l, tiles = job.materials.filter(m => isTile(m) && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
     <Row label={label}><LengthInput label={label} units={units} min={min} max={max} value={value} onChange={set} /></Row>;
   const setFill = (patch: object) => onChange({ fill: { ...fill, ...patch } as BorderLayer['fill'] });

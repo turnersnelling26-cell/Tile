@@ -1,6 +1,8 @@
 // Drawings for the installer, as SVG text: a surface with its sizes, layout lines and cut numbers, and a small one of each cut.
-import { bounds, signedArea, type Point, type Ring } from '../core/geometry.ts';
+import { bounds, intersect, poly, signedArea, type Point, type Ring } from '../core/geometry.ts';
+import { edgeAt, sidesOf } from '../core/sides.ts';
 import { inlayOf, type Job, type Surface } from '../core/job.ts';
+import { movementArea } from '../core/surface.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { formatLength, type Units } from '../core/units.ts';
 import { escape, fixed, path } from '../make/cutfile.ts';
@@ -43,6 +45,12 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     out.push(`<path fill="#fff" stroke="#000" stroke-width="${n(0.3 * k)}" d="${path(o.outline)}"/>`, size > 0.9 ? text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, size, o.name, middle) : '');
   }
   out.push(`<path fill="none" stroke="#000" stroke-width="${n(0.5 * k)}" d="${path(surface.outline)}"/>`);
+  if (surface.movementJoints.length) out.push(`<path data-movement="" fill="#3b7fc4" fill-rule="evenodd" d="${intersect(movementArea(surface), [poly(surface.outline)]).map(all).join('')}"/>`);
+  for (const x of sidesOf(surface)) { // sealant just inside the edge, trim just outside it
+    const e = edgeAt(x), [i, j] = x.inward, beside = (d: number, color: string, what: string) => out.push(`<path data-edge="${what}" fill="none" stroke="${color}" stroke-width="${n(0.7 * k)}" d="${path([[x.a[0] + i * d * k, x.a[1] + j * d * k], [x.b[0] + i * d * k, x.b[1] + j * d * k]], false)}"/>`);
+    if (e.sealant) beside(0.6, '#3b7fc4', 'sealant');
+    if (e.strips.length) beside(-0.6, '#3f8f4f', 'strip');
+  }
   for (const c of cuts) for (const p of c.pieces) {
     const { at, room } = labelPoint(p.shape), size = Math.max(1.3, Math.min(2.6, 1.6 * room / k, 3.2 * room / k / String(c.number).length));
     out.push(text(at[0], at[1], size, String(c.number), `${middle} data-cut="${c.number}"`));

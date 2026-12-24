@@ -1,9 +1,16 @@
 import type { Job, Surface } from './job.ts';
-import { area, crossesItself, poly, signedArea, subtract, union, type Point, type Poly } from './geometry.ts';
+import { area, bounds, crossesItself, poly, rect, signedArea, subtract, union, type Point, type Poly } from './geometry.ts';
 
 /** The area to be tiled: the outline without its openings. */
 export const tileable = (s: Surface): Poly[] =>
   subtract(union([poly(s.outline)]), union(s.openings.map(o => poly(o.outline))));
+
+/** The strips left open for movement joints, from edge to edge and a little past it. */
+export const movementArea = (s: Surface): Poly[] => {
+  if (!s.movementJoints.length) return [];
+  const b = bounds([s.outline]);
+  return union(s.movementJoints.map(({ runs, at, width: w }) => poly(runs === 'across' ? rect(b.x0 - 1, at - w / 2, b.x1 - b.x0 + 2, w) : rect(at - w / 2, b.y0 - 1, w, b.y1 - b.y0 + 2))));
+};
 
 export type Vec3 = [number, number, number];
 /** Turns a point on the surface (mm, y up the surface) into room coordinates (mm, z up). `out` moves it off the face. */

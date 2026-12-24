@@ -1,0 +1,112 @@
+// What is put along the sides of a surface, and where tile needs room to move.
+import type { Job, MovementJoint, Surface } from './job.ts';
+import { area, bounds, intersect, poly, subtract, type Poly } from './geometry.ts';
+import type { SurfaceLayout } from './layout.ts';
+import { beside, corners, edgeAt, LEFT_OVER, meetings, metBy, sameSide, sidesOf, standOff, withEdge, type Meeting, type Side } from './sides.ts';
+import { movementArea, tileable } from './surface.ts';
+import { formatLength, tidy } from './units.ts';
+
+const tiled = (job: Job, s: Surface) => job.layers.some(l => l.surface === s.id);
+/** Whether tile needs room to move here: in every inside corner with another surface, tiled or not, and all round a floor, where a wall, curb or
+ *  cabinet may stand even if it is not in the job. An edge the floor turns over, or runs on from, does not count. */
+export function needsJoint(job: Job, side: Side, all: Meeting[]): boolean {
+  if (standOff(job, side) === null) return false;
+  const met = metBy(side, all);
+  if (met.some(m => m.corner === 'inside' && m.length > LEFT_OVER)) return true;
+  return side.surface.type === 'floor' && !side.opening && met.filter(m => m.corner !== 'inside').reduce((n, m) => n + m.length, 0) < side.length - LEFT_OVER;
+}
+/** Sealant in a corner is chosen on one of the two sides, and counts for both. */
+export function dealtWith(side: Side, all: Meeting[]): boolean {
+  const done = (s: Side) => { const e = edgeAt(s); return e.sealant !== null || e.free; };
+  return done(side) || metBy(side, all).filter(m => done(m.other) || m.corner !== 'inside').reduce((n, m) => n + m.length, 0) >= side.length - LEFT_OVER && metBy(side, all).some(m => done(m.other));
+}
+/** Sides that need a movement joint and have none. */
+export const openSides = (job: Job, s: Surface, all = meetings(job)): Side[] => sidesOf(s).filter(x => needsJoint(job, x, all) && !dealtWith(x, all));
+
+/** Puts a sealant at every side of the job that still needs one, once in each corner: on the tile that stops there, if that is decided. */
+export function sealAll(job: Job, sealant: string): Surface[] {
+  let now = job;
+  for (const stopping of [true, false]) for (const { id } of job.surfaces) for (const { opening, side } of sidesOf(job.surfaces.find(s => s.id === id)!)) {
+    const surface = now.surfaces.find(s => s.id === id)!, all = meetings(now), here = sidesOf(surface).find(x => x.side === side && (x.opening?.id ?? null) === (opening?.id ?? null))!;
+    if ((!stopping || edgeAt(here).against) && needsJoint(now, here, all) && !dealtWith(here, all)) now = { ...now, surfaces: now.surfaces.map(s => s === surface ? { ...s, edges: withEdge(here, { sealant }) } : s) };
+  }
+  return now.surfaces;
+}
+
+/** The gaps between the tile and a side, or the tile of the next surface where it stops there: length and width, and how deep each is
+ *  to the back of the tile (mm). */
+export function gapsAt(job: Job, side: Side, layout: SurfaceLayout): { length: number; width: number; depth: number }[] {
+  const stops = edgeAt(side).against ? corners(job).filter(c => sameSide(c.one, side)).sort((a, b) => a.from - b.from) : [], parts: [number, number, number][] = [];
+  let done = 0;
+  for (const c of stops) { if (c.from > done + 1) parts.push([done, c.from, 0]); parts.push([c.from, c.from + c.length, c.clear]); done = c.from + c.length; }
+  if (side.length > done + 1) parts.push([done, side.length, 0]);
+  return layout.layers.flatMap(({ layer, depth, grouted }) => parts.flatMap(([from, to, clear]) => {
+    // Whether the tile starts right behind the gap: a thin line there, as far as it lies on this layer.
+    const near = clear + layer.edgeJoint + 0.25, run = area(intersect([beside(side, near, near + 0.5, from, to)], grouted)) / 0.5;
+    if (run < 1) return [];
+    // The gap also turns the corner at each end, where tile further along the side is not behind it.
+    return [{ length: run + 2 * near > to - from - 2 ? to - from : run, width: layer.edgeJoint, depth }];
+  }));
+}
+/** Sealant for one side (cm³), filled to the back of the tile. */
+export const sealantAt = (job: Job, side: Side, layout: SurfaceLayout): number => gapsAt(job, side, layout).reduce((n, g) => n + g.length * g.width * g.depth, 0) / 1000;
+/** Sealant for the movement joints that run through the tile (cm³), by material. Null is one with none chosen. */
+export function sealantThrough(s: Surface, layout: SurfaceLayout): { id: string | null; name: string; cm3: number }[] {
+  const depth = Math.max(0, ...layout.layers.map(l => l.depth));
+  return s.movementJoints.map(j => ({ id: j.sealant, name: j.id, cm3: area(intersect(movementArea({ ...s, movementJoints: [j] }), tileable(s))) * depth / 1000 }));
+}
+
+/** The parts of the tile between movement joints that run further than the limit, as the longer side of each. */
+export function longRuns(s: Surface, limit: number): number[] {
+  return subtract([poly(s.outline)], movementArea(s)).map((p: Poly) => { const b = bounds([p.outer]); return Math.max(b.x1 - b.x0, b.y1 - b.y0); }).filter(n => n > limit + 1);
+}
+export const spacingFor = (job: Job, s: Surface): number => s.wet || s.outdoors ? job.rules.jointSpacingExposed : job.rules.jointSpacing;
+
+/** What is still open about movement on a surface, in words for the user. */
+export function movementProblems(job: Job, s: Surface, layout: SurfaceLayout | null, all = meetings(job)): string[] {
+  if (!tiled(job, s)) return [];
+  const out: string[] = [], open = openSides(job, s, all), limit = spacingFor(job, s), long = longRuns(s, limit), len = (n: number) => formatLength(n, job.units);
+  if (open.length) out.push(`No movement joint at: ${open.map(x => x.name.replace(/^Side/, 'side')).join('; ')}. Choose a sealant or mark the edge as free, under Setting.`);
+  if (long.length) out.push(`Tile runs ${len(Math.max(...long))} without a movement joint. Your limit here is ${len(limit)}.`);
+  const none = s.movementJoints.filter(j => !j.sealant).length;
+  if (none) out.push(`${none === 1 ? 'A movement joint has' : `${none} movement joints have`} no sealant chosen.`);
+  if (layout) for (const x of sidesOf(s)) if (edgeAt(x).sealant && gapsAt(job, x, layout).some(g => g.width < 0.01)) out.push(`${x.name}: sealant is chosen, but the edge gap there is 0, so there is no room for it.`);
+  return out;
+}
+
+/** How many pieces of a given length to buy for these runs. A run longer than a piece is joined; other runs are cut from one piece each. */
+export function stripsNeeded(runs: number[], piece: number, waste = 1): { pieces: number; joined: number } {
+  let full = 0;
+  const rest: number[] = [], left: number[] = [];
+  for (const r of runs) { const n = Math.floor(r / piece + 1e-9); full += n; if (r - n * piece > 0.01) rest.push(r - n * piece); }
+  for (const r of rest.sort((a, b) => b - a)) { const i = left.findIndex(l => l >= r - 1e-6); if (i < 0) left.push(piece - r); else left[i] -= r; }
+  const total = runs.reduce((a, b) => a + b, 0);
+  return { pieces: Math.max(full + left.length, Math.ceil(+(total * waste / piece).toFixed(6))), joined: runs.filter(r => r > piece + 0.01).length };
+}
+
+/** The middle of the grout joint nearest to a place, where a movement joint cuts no tile. Null when the pattern has no straight joint that way. */
+export function groutLine(job: Job, s: Surface, runs: MovementJoint['runs'], near: number): { at: number; width: number } | null {
+  let best: { at: number; width: number } | null = null;
+  for (const l of job.layers) {
+    if (l.surface !== s.id || l.type !== 'field' || (l.pattern.type !== 'grid' && l.pattern.type !== 'running-bond') || l.rotationDeg % 90) continue;
+    const turn = ((l.rotationDeg / 90) % 4 + 4) % 4, alongX = (runs === 'up') === (turn % 2 === 0), m = job.materials.find(x => x.id === l.material)!;
+    if (alongX && l.pattern.type === 'running-bond' && l.pattern.offset % 1) continue; // each row's joints are somewhere else
+    // Which way the tile lies from its starting corner, along the axis the joint is measured on.
+    const way = runs === 'up' ? turn === 0 || turn === 3 ? 1 : -1 : turn < 2 ? 1 : -1, step = m.size[alongX ? 0 : 1] + l.joint, first = l.origin[runs === 'up' ? 0 : 1] - way * l.joint / 2;
+    const at = first + Math.round((near - first) / step) * step;
+    if (!best || Math.abs(at - near) < Math.abs(best.at - near)) best = { at: tidy(at), width: Math.max(0.5, l.joint) };
+  }
+  return best;
+}
+/** Movement joints that bring every run of tile within the limit, evenly spread and moved to grout joints where the pattern has them. */
+export function spreadJoints(job: Job, s: Surface, sealant: string | null): MovementJoint[] {
+  const b = bounds([s.outline]), limit = spacingFor(job, s), out: MovementJoint[] = [], width = Math.max(0.5, ...job.layers.filter(l => l.surface === s.id && l.type === 'field').map(l => l.joint));
+  for (const [runs, low, high] of [['up', b.x0, b.x1], ['across', b.y0, b.y1]] as const) for (let n = Math.ceil((high - low) / limit - 1e-9) - 1; n > 0; n++) {
+    const made = Array.from({ length: n }, (_, i) => low + (high - low) * (i + 1) / (n + 1)).map((at, i): MovementJoint => ({ id: `${runs}-${i + 1}`, runs, width, sealant, at: tidy(at), ...groutLine(job, s, runs, at) }));
+    const stops = [low, ...made.map(j => j.at), high];
+    if (stops.some((v, i) => i > 0 && v - stops[i - 1] > limit) && n < 500) continue;
+    out.push(...made);
+    break;
+  }
+  return out;
+}

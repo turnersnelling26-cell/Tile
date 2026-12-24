@@ -1,6 +1,6 @@
 // The user's own materials, kept between jobs. A job holds a full copy of each material it uses, so opening an old job
 // never depends on the library, and a price changed here does not alter a job already quoted.
-import { checkSizes, cutFrom, materialList, readJob, SCHEMA_VERSION, unique, upgradeMaterials, type Job, type Layer, type Material } from './job.ts';
+import { checkSizes, cutFrom, isTile, materialList, readJob, SCHEMA_VERSION, unique, upgradeMaterials, type Job, type Material } from './job.ts';
 import { FormatError, obj, oneOf } from './schema.ts';
 import { freshId, PLACEHOLDER } from './starter.ts';
 import { formatArea, type Units } from './units.ts';
@@ -29,28 +29,33 @@ export const writeMaterials = (materials: Material[]): string => {
 export const same = (a: Material, b: Material): boolean => JSON.stringify(materialList([a], '')) === JSON.stringify(materialList([b], ''));
 /** Puts a material in a list, in place of the one with the same id if there is one. */
 export const put = (list: Material[], m: Material): Material[] => list.some(x => x.id === m.id) ? list.map(x => x.id === m.id ? m : x) : [...list, m];
-export const copyOf = (m: Material, name = m.name): Material => ({ ...m, id: freshId(m.type === 'grout' ? 'grout' : 'tile'), name });
+export const copyOf = (m: Material, name = m.name): Material => ({ ...m, id: freshId(isTile(m) ? 'tile' : m.type), name });
 /** Adds materials from a file, leaving alone the ones already there. Another product under a taken id gets its own. */
 export function merge(list: Material[], more: Material[]): Material[] {
   const add = more.filter(m => !list.some(x => same({ ...x, id: m.id }, m)));
   return [...list, ...add.map(m => list.some(x => x.id === m.id) ? copyOf(m) : m)];
 }
 
-export const usedBy = (job: Job, id: string): Layer[] => job.layers.filter(l => cutFrom(l).includes(id) || l.grout === id);
+/** The layers and surfaces that use a material. */
+export const usedBy = (job: Job, id: string): { id: string; name: string }[] => [...job.layers.filter(l => cutFrom(l).includes(id) || l.grout === id || l.mortar === id),
+  ...job.surfaces.filter(s => s.waterproofing === id || s.movementJoints.some(j => j.sealant === id) || s.edges.some(e => e.sealant === id || e.strips.includes(id)))];
 
 /** Why a changed material cannot go into the job, in words for the user, or null when it can. */
 export function conflict(job: Job, next: Material): string | null {
   for (const l of job.layers) {
-    const wrong = l.type !== 'field' && cutFrom(l).includes(next.id) ? next.type === 'grout' || next.shape !== 'rectangle' ? `cuts its ${l.type} from this, which takes a rectangular tile or slab` : null
-      : l.type === 'field' && l.material === next.id ? next.type === 'grout' ? 'uses this as its tile'
+    const wrong = l.type !== 'field' && cutFrom(l).includes(next.id) ? !isTile(next) || next.shape !== 'rectangle' ? `cuts its ${l.type} from this, which takes a rectangular tile or slab` : null
+      : l.type === 'field' && l.material === next.id ? !isTile(next) ? 'uses this as its tile'
       : (l.pattern.type === 'hexagon') !== (next.shape === 'hexagon') ? `lays this in a ${l.pattern.type.replace('-', ' ')} pattern` : null
       : l.grout === next.id && next.type !== 'grout' ? 'uses this as its grout' : null;
     if (wrong) return `“${l.name}” ${wrong}. Give that layer another material first.`;
   }
+  // Only tiles can change into another kind of thing, so this is a product from the library under the same id.
+  const now = job.materials.find(m => m.id === next.id);
+  if (now && !isTile(now) && now.type !== next.type && usedBy(job, next.id).length) return `${usedBy(job, next.id).map(u => `“${u.name}”`).join(', ')} uses this as ${now.type}. Take it off there first.`;
   return null;
 }
 
-const FACTS = ['type', 'shape', 'size', 'thickness', 'finish', 'wetAreas', 'floors', 'exterior', 'pack'] as const;
+const FACTS = ['type', 'shape', 'size', 'thickness', 'finish', 'wetAreas', 'floors', 'exterior', 'dcof', 'pack'] as const;
 /** Applies an edit. Changing something that was checked against the real product means it has to be checked again. */
 export function editMaterial(m: Material, patch: Partial<Material>): Material {
   const next = { ...m, ...patch };
@@ -69,7 +74,7 @@ export const faceArea = (m: Material, joint = 0): number =>
 export function materialNotes(m: Material, units: Units): string[] {
   const notes: string[] = [];
   if (!hasSource(m)) notes.push('Say where these values come from: a data sheet, or your own measurements.');
-  if (m.pack.pieces && m.pack.area && m.type !== 'grout') {
+  if (m.pack.pieces && m.pack.area && isTile(m)) {
     // Printed coverage includes joints and nominal sizes, so only a clear mismatch is worth a question.
     const tiles = m.pack.pieces * faceArea(m), ratio = m.pack.area / tiles;
     if (ratio < 0.85 || ratio > 1.3) notes.push(`${m.pack.pieces} pieces of this size make ${formatArea(tiles, units)}, but one ${m.pack.kind} is entered as covering ${formatArea(m.pack.area, units)}. Check the size and the ${m.pack.kind}.`);

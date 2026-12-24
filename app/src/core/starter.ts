@@ -1,6 +1,6 @@
 // Things a new job starts with. Generic sizes only: no manufacturer's data. All are marked unverified so the app keeps
 // asking for the real product's measurements.
-import { BARE, CUT_RULES, GROUT_RECESS, MIN_FALL, newLighting, newPack, plainLook, SCHEMA_VERSION, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type Opening, type Surface } from './job.ts';
+import { BARE, BED, CUT_RULES, GROUT_RECESS, isTile, MIN_FALL, newLighting, newPack, plainLook, SCHEMA_VERSION, SETTING_RULES, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Material, type Opening, type Surface } from './job.ts';
 import { borderStones, type BorderDesign } from './borderDesign.ts';
 import { designSize, stoneCodes, type InlayDesign } from './inlayDesign.ts';
 import { MAT } from './inlay-engine.js';
@@ -10,17 +10,19 @@ import { inches, type Units } from './units.ts';
 export const PLACEHOLDER = 'Placeholder. Measure the real product and check its data sheet.';
 const tile = (id: string, name: string, w: number, h: number, color: string, finish: Material['finish'], more: Partial<Material> = {}): Material => ({
   id, name, maker: '', type: 'tile', shape: 'rectangle', size: [inches(w), inches(h)], thickness: inches(5 / 16), color, finish, variation: 3, ...plainLook(),
-  wetAreas: 'unknown', floors: 'unknown', exterior: 'unknown', verified: false, source: PLACEHOLDER,
+  wetAreas: 'unknown', floors: 'unknown', exterior: 'unknown', dcof: null, verified: false, source: PLACEHOLDER,
   pack: newPack(), price: null, ...more,
 });
 const grout = (id: string, name: string, color: string): Material => ({
   id, name, maker: '', type: 'grout', shape: 'none', size: [0, 0], thickness: 0, color, finish: 'matte', variation: 0, ...plainLook(),
-  wetAreas: 'unknown', floors: 'unknown', exterior: 'unknown', verified: false, source: PLACEHOLDER,
+  wetAreas: 'unknown', floors: 'unknown', exterior: 'unknown', dcof: null, verified: false, source: PLACEHOLDER,
   pack: newPack('bag'), price: null,
 });
 /** A material to fill in. Its id is random, so two different products never share one, even across jobs. */
-export const newMaterial = (type: 'tile' | 'grout'): Material => {
+export const newMaterial = (type: 'tile' | Exclude<Material['type'], 'tile' | 'stone' | 'glass'>): Material => {
   const id = freshId(type);
+  if (type === 'strip') return { ...tile(id, 'New trim', 0, 0, '#b9bcbd', 'satin', { type, pack: newPack('piece'), variation: 0 }), size: [inches(96), inches(3 / 8)], thickness: inches(3 / 8) };
+  if (type !== 'grout' && type !== 'tile') return { ...grout(id, `New ${type}`, '#c9c5bc'), type, pack: newPack(type === 'sealant' ? 'tube' : type === 'mortar' ? 'bag' : 'pail') };
   return type === 'grout' ? grout(id, 'New grout', '#c9c5bc') : tile(id, 'New tile', 12, 12, '#d9d6cf', 'matte');
 };
 export const freshId = (type: string) => `${type}-${crypto.randomUUID().slice(0, 13)}`;
@@ -49,27 +51,28 @@ export const starterMaterials = (): Material[] => [
 export const newJob = (id: string, name: string, units: Units): Job => ({
   kind: 'tile-job', schemaVersion: SCHEMA_VERSION, id, name, client: '', notes: '', units, currency: '$',
   // Starting values for the user to change, not from any standard.
-  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES },
+  rules: { minPiece: units === 'in' ? inches(1) : 25, wastePercent: 10, minFall: MIN_FALL, ...CUT_RULES, ...SETTING_RULES },
   surfaces: [], materials: starterMaterials(), layers: [], views: [], lighting: newLighting(),
 });
 
 export const newSurface = (id: string, name: string, type: Surface['type'], w: number, h: number): Surface => ({
   id, name, type, outline: rect(0, 0, w, h), openings: [],
   place: { x: 0, y: 0, z: 0, turnDeg: 0, tiltDeg: type === 'floor' || type === 'countertop' ? 0 : 90 }, color: BARE, wet: false, outdoors: false,
+  substrate: '', waterproofing: null, edges: [], movementJoints: [],
 });
 
 export const newOpening = (id: string, name: string, type: Opening['type'], x: number, y: number, w: number, h: number): Opening =>
   ({ id, name, type, outline: rect(x, y, w, h) });
 
 export const newField = (id: string, name: string, surface: string, material = 'white-gloss-3x6', grout = 'grout-white'): FieldLayer => ({
-  type: 'field', id, name, surface, region: null, material, grout,
+  type: 'field', id, name, surface, region: null, material, grout, mortar: null, bed: BED,
   pattern: { type: 'running-bond', offset: 0.5 }, joint: inches(1 / 8), edgeJoint: inches(1 / 8), groutRecess: GROUT_RECESS, origin: [0, 0], rotationDeg: 0,
 });
 
 /** Rock to start from for a stone of the inlay engine: its name and colors, with a generic size. An existing one is used again. */
 function inlayStone(name: string, have: Material[]): Material {
   const known = Object.hasOwn(MAT, name) ? MAT[name] : null, id = `stone-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`;
-  return have.find(m => m.id === id && m.type !== 'grout' && m.shape === 'rectangle')
+  return have.find(m => m.id === id && isTile(m) && m.shape === 'rectangle')
     ?? tile(have.some(m => m.id === id) ? freshId('stone') : id, known?.n ?? name, 12, 12, known?.c ?? '#b9b4aa', 'satin',
       { type: 'stone', thickness: inches(3 / 8), veins: { amount: known ? 35 : 0, clouds: known ? 20 : 0, spacing: 90, color: known?.v ?? '#8a8d90' } });
 }
@@ -79,7 +82,7 @@ export function newInlay(id: string, name: string, surface: string, design: Inla
   const { stones, materials } = stonesFor(stoneCodes(design).map(c => [c, design.stones[c]]), have);
   const [w, h] = designSize(design).map(inches), fits = Math.min(1, room[0] / w, room[1] / h);
   return { materials, layer: {
-    type: 'inlay', id, name, surface, design, scale: Math.max(0.02, Math.floor(fits * 100) / 100), center, rotationDeg: 0, stones, grout,
+    type: 'inlay', id, name, surface, design, scale: Math.max(0.02, Math.floor(fits * 100) / 100), center, rotationDeg: 0, stones, grout, mortar: null, bed: BED,
     joint: INLAY_JOINT, ...SHOP, edgeJoint: inches(1 / 8), groutRecess: 0,
   } };
 }
@@ -97,7 +100,7 @@ const SHOP = { minWidth: inches(1 / 4), maxPiece: inches(12) }, INLAY_JOINT = in
 
 /** A border round the edge of a surface: one row of tile, or a drawing at the size it was drawn. */
 export function newBorder(id: string, name: string, surface: string, of: Material | BorderDesign, have: Material[], grout: string): { layer: BorderLayer; materials: Material[] } {
-  const layer = { type: 'border' as const, id, name, surface, region: null, inset: inches(4), edgeJoint: inches(1 / 8), grout };
+  const layer = { type: 'border' as const, id, name, surface, region: null, inset: inches(4), edgeJoint: inches(1 / 8), grout, mortar: null, bed: BED };
   if ('size' in of) return { materials: [], layer: { ...layer, width: Math.max(5, of.size[1]), joint: inches(1 / 8), groutRecess: GROUT_RECESS, fill: { type: 'tile', material: of.id, across: false, offset: 0, corner: of.id } } };
   const { stones, materials } = stonesFor(borderStones(of), have);
   return { materials, layer: { ...layer, width: inches(designSize(of.repeat)[1]), joint: INLAY_JOINT, groutRecess: 0, fill: { type: 'inlay', design: of, stones, miter: false, ...SHOP } } };

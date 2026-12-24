@@ -6,6 +6,7 @@ import { writeJob, type Job, type FieldLayer } from '../src/core/job.ts';
 import { buildShower, newShower } from '../src/core/shower.ts';
 import { LOOKS, newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { inches } from '../src/core/units.ts';
+import { addSetting, addTrim } from './setting.ts';
 
 export function shower(): Job {
   const job = newJob('sample-walk-in-shower', 'Sample: walk-in shower', 'in'), n = inches;
@@ -30,6 +31,8 @@ export function shower(): Job {
     // Full tiles start at the top of the bathroom floor, so the rows line up round the corners.
     : s === bathroom ? lay(s.id, { name: 'Charcoal 12 x 24', material: 'charcoal-matte-12x24', grout: 'grout-charcoal', pattern: { type: 'running-bond', offset: 0.333 } })
     : lay(s.id, s.type === 'wall' ? { ...large, origin: [0, -s.place.z] } : large));
+  addSetting(job, 'Made up for the sample: cement board on studs, sloped mortar bed');
+  addTrim(job, 'shower-back-wall', [0, 1, 2, 3], job.surfaces.find(s => s.id === 'shower-back-wall')!.openings[0].id); // round the niche
   job.lighting = { ...job.lighting, daylight: 250, daylightFromDeg: -110, whiteBalance: 4800, lamps: [
     { id: 'ceiling', name: 'Shower light', at: { x: n(30), y: n(-22), z: n(94) }, size: [300, 300], turnDeg: 0, lumens: 1800, kelvin: 4000 },
     { id: 'room', name: 'Bathroom light', at: { x: n(33), y: n(-75), z: n(94) }, size: [500, 500], turnDeg: 0, lumens: 2500, kelvin: 4000 },

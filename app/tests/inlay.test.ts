@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import type { BufferGeometry, Mesh } from 'three';
 import { engineModule, target } from '../tools/build-inlay-engine.ts';
+import { addSettingFields } from './upgrade.ts';
 import { cutFrom, readJob, writeJob, type InlayLayer, type Job } from '../src/core/job.ts';
 import { area, bounds, intersect, offset, poly, ringArea, sides, smallestRect, subtract, type Point } from '../src/core/geometry.ts';
 import { inlayProblems, narrowPieces, suitability } from '../src/core/checks.ts';
@@ -198,7 +199,7 @@ test('in 3D each stone is one mesh with exactly the drawn pieces', () => {
     const g = (scene.getObjectByName(`s/art/tile/${id}`) as Mesh<BufferGeometry>).geometry, p = g.getAttribute('position');
     g.computeBoundingBox();
     const b = bounds(art.pieces.filter(x => x.material.id === id).map(x => x.shape.outer)), { min, max } = g.boundingBox!;
-    [[min.x, b.x0], [max.x, b.x1], [min.y, b.y0], [max.y, b.y1], [min.z, 0], [max.z, 0.375 * IN]].forEach(([m, mm]) => near(m * 1000, mm, 0.01, id));
+    [[min.x, b.x0], [max.x, b.x1], [min.y, b.y0], [max.y, b.y1], [min.z, 0.125 * IN], [max.z, 0.5 * IN]].forEach(([m, mm]) => near(m * 1000, mm, 0.01, id));
     assert.ok(p.count > 20);
   }
 });
@@ -208,11 +209,12 @@ test('flush grout is drawn below every tile face, so it does not show through', 
   job.materials.find(m => m.id === 'stone-crema')!.thickness = 8; // the thinner of the two
   const g = (buildScene(job).scene.getObjectByName('s/art/grout') as Mesh<BufferGeometry>).geometry;
   g.computeBoundingBox();
-  assert.ok(g.boundingBox!.max.z * 1000 < 7.9 && g.boundingBox!.max.z * 1000 > 7.5, String(g.boundingBox!.max.z));
+  const top = g.boundingBox!.max.z * 1000 - job.layers[1].bed; // above the mortar
+  assert.ok(top < 7.9 && top > 7.5, String(top));
 });
 
 test('a job saved by the fourth version opens with nothing lost', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v4.json', import.meta.url), 'utf8'));
   assert.equal(old.schemaVersion, 4);
-  assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: 6, rules: { ...old.rules, cutGap: 6.35, cutMargin: 12.7 } });
+  assert.deepEqual(readJob(JSON.stringify(old)), addSettingFields({ ...old, rules: { ...old.rules, cutGap: 6.35, cutMargin: 12.7 } }));
 });

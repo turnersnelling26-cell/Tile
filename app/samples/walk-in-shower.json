@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 6,
+  "schemaVersion": 7,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -12,7 +12,10 @@
     "wastePercent": 10,
     "minFall": 2,
     "cutGap": 6.35,
-    "cutMargin": 12.7
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42
   },
   "surfaces": [
     {
@@ -71,7 +74,42 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-back-wall",
@@ -137,7 +175,100 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 5,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": "niche",
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "sample-trim"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": "niche",
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "sample-trim"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": "niche",
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "sample-trim"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": "niche",
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "sample-trim"
+          ],
+          "free": false,
+          "against": false
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-left-wall",
@@ -171,7 +302,28 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-right-wall",
@@ -205,7 +357,30 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-bench-seat",
@@ -239,7 +414,28 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-bench-front",
@@ -273,7 +469,28 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-bench-end",
@@ -307,7 +524,11 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [],
+      "movementJoints": []
     },
     {
       "id": "shower-niche-back",
@@ -341,7 +562,52 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-niche-sill",
@@ -375,7 +641,40 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-niche-top",
@@ -409,7 +708,40 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "sample-band"
+          ],
+          "free": false,
+          "against": false
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-niche-left",
@@ -443,7 +775,36 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "shower-niche-right",
@@ -477,7 +838,36 @@
       },
       "color": "#dfe3e2",
       "wet": true,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": "sample-membrane",
+      "edges": [
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        }
+      ],
+      "movementJoints": []
     },
     {
       "id": "bathroom-floor",
@@ -511,7 +901,44 @@
       },
       "color": "#dfe3e2",
       "wet": false,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Made up for the sample: cement board on studs, sloped mortar bed",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": true
+        },
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        }
+      ],
+      "movementJoints": []
     }
   ],
   "materials": [
@@ -542,6 +969,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -579,6 +1007,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -616,6 +1045,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -653,6 +1083,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -690,6 +1121,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -727,6 +1159,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -764,6 +1197,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -801,6 +1235,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -838,6 +1273,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -875,6 +1311,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -884,6 +1321,211 @@
         "litres": null
       },
       "price": null
+    },
+    {
+      "id": "sample-mortar",
+      "name": "Tile mortar",
+      "maker": "",
+      "type": "mortar",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5574182.4,
+        "litres": null
+      },
+      "price": {
+        "amount": 32,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-sealant",
+      "name": "Matching sealant",
+      "maker": "",
+      "type": "sealant",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": {
+        "amount": 14,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-trim",
+      "name": "Metal edge trim",
+      "maker": "",
+      "type": "strip",
+      "shape": "rectangle",
+      "size": [
+        2501.9,
+        9.525
+      ],
+      "thickness": 9.525,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "piece",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 21,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-membrane",
+      "name": "Liquid waterproofing",
+      "maker": "",
+      "type": "waterproofing",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "pail",
+        "pieces": null,
+        "area": 9290304,
+        "litres": null
+      },
+      "price": {
+        "amount": 165,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-band",
+      "name": "Waterproofing band",
+      "maker": "",
+      "type": "strip",
+      "shape": "rectangle",
+      "size": [
+        10007.6,
+        127
+      ],
+      "thickness": 9.525,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "roll",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 28,
+        "per": "pack"
+      }
     }
   ],
   "layers": [
@@ -895,6 +1537,8 @@
       "region": null,
       "material": "white-hex-2",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "hexagon"
       },
@@ -915,6 +1559,8 @@
       "region": null,
       "material": "marble-look-12x24",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "running-bond",
         "offset": 0.5
@@ -936,6 +1582,8 @@
       "region": null,
       "material": "marble-look-12x24",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "running-bond",
         "offset": 0.5
@@ -957,6 +1605,8 @@
       "region": null,
       "material": "marble-look-12x24",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "running-bond",
         "offset": 0.5
@@ -978,6 +1628,8 @@
       "region": null,
       "material": "marble-look-12x24",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "running-bond",
         "offset": 0.5
@@ -999,6 +1651,8 @@
       "region": null,
       "material": "marble-look-12x24",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "running-bond",
         "offset": 0.5
@@ -1020,6 +1674,8 @@
       "region": null,
       "material": "marble-look-12x24",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "running-bond",
         "offset": 0.5
@@ -1041,6 +1697,8 @@
       "region": null,
       "material": "white-hex-2",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "hexagon"
       },
@@ -1061,6 +1719,8 @@
       "region": null,
       "material": "white-hex-2",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "hexagon"
       },
@@ -1081,6 +1741,8 @@
       "region": null,
       "material": "white-hex-2",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "hexagon"
       },
@@ -1101,6 +1763,8 @@
       "region": null,
       "material": "white-hex-2",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "hexagon"
       },
@@ -1121,6 +1785,8 @@
       "region": null,
       "material": "white-hex-2",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "hexagon"
       },
@@ -1141,6 +1807,8 @@
       "region": null,
       "material": "charcoal-matte-12x24",
       "grout": "grout-charcoal",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "running-bond",
         "offset": 0.333

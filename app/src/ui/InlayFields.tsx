@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { InlayLayer, Job, Material, Surface } from '../core/job.ts';
+import { isTile, type InlayLayer, type Job, type Material, type Surface } from '../core/job.ts';
 import { bounds, type Point } from '../core/geometry.ts';
 import { inlayOutline, placeInlay } from '../core/inlay.ts';
 import { MAT, type Fixes } from '../core/inlay-engine.js';
@@ -33,7 +33,7 @@ export const Stones = ({ stones, names, options, onChange }: { stones: InlayLaye
 export function InlayFields({ layer: l, laid, job, surface, listed, onChange }: {
   layer: InlayLayer; laid: LayerPieces | undefined; job: Job; surface: Surface; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<InlayLayer>) => void;
 }) {
-  const units = job.units, [w, h] = designSize(l.design), stone = job.materials.filter(m => m.type !== 'grout' && m.shape === 'rectangle').map(listed);
+  const units = job.units, [w, h] = designSize(l.design), stone = job.materials.filter(m => isTile(m) && m.shape === 'rectangle').map(listed);
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
     <Row label={label}><LengthInput label={label} units={units} min={min} max={max} value={value} onChange={set} /></Row>;
   return <>

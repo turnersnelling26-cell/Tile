@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as Press } from 'react';
 import type { InlayLayer, Job, Surface } from '../core/job.ts';
-import { bounds, signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import { bounds, intersect, poly, signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import type { Piece, SurfaceLayout } from '../core/layout.ts';
+import { movementArea } from '../core/surface.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 
 type View = { x: number; y: number; scale: number }; // the surface point at the middle of the drawing, and pixels per mm
@@ -16,7 +17,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
   surface: Surface | null; layout: SurfaceLayout | null; narrow: Piece[]; job: Job; /** Draw an area on top of the surface instead of moving things. */ tracing: boolean;
   onOutline: (r: Ring) => void; onOpening: (id: string, r: Ring) => void; onInlay: (id: string, center: Point) => void; onDrawn: (r: Ring) => void;
 }) {
-  const svg = useRef<SVGSVGElement>(null);
+  const svg = useRef<SVGSVGElement>(null), moved = useRef(false);
   const [size, setSize] = useState<[number, number]>([0, 0]), [view, setView] = useState<View | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null), [ghost, setGhost] = useState<Ring | null>(null);
   const [drawn, setDrawn] = useState<Ring>([]), [cursor, setCursor] = useState<Point>([0, 0]);
@@ -54,26 +55,28 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
   };
   const snapped = (p: Point, step: number): Point => [tidy(Math.round(p[0] / step) * step), tidy(Math.round(p[1] / step) * step)];
 
-  const start = (e: Press, d: Drag) => { e.stopPropagation(); if (e.button) return; svg.current!.setPointerCapture(e.pointerId); setDrag(d); };
+  const start = (e: Press, d: Drag) => { e.stopPropagation(); if (e.button) return; svg.current!.setPointerCapture(e.pointerId); moved.current = false; setDrag(d); };
   const move = (e: Press) => {
     if (pen) setCursor(snapped(at(e), drawSnap));
     if (!drag) return;
+    moved.current = true;
     if (drag.kind === 'pan') setView({ ...drag.view, x: drag.view.x - (e.clientX - drag.from[0]) / drag.view.scale, y: drag.view.y + (e.clientY - drag.from[1]) / drag.view.scale });
-    else if (drag.kind === 'corner') setGhost(surface!.outline.map((p, i) => i === drag.index ? snapped(at(e), snap) : p));
-    else if (drag.kind === 'inlay') {
-      const p = at(e), [x, y] = drag.layer.center, to = snapped([x + p[0] - drag.from[0], y + p[1] - drag.from[1]], snap);
-      setDrag({ ...drag, to });
-    } else {
-      const o = surface!.openings.find(x => x.id === drag.id)!, b = bounds([o.outline]), p = at(e);
-      const [x, y] = snapped([b.x0 + p[0] - drag.from[0], b.y0 + p[1] - drag.from[1]], snap);
-      setGhost(o.outline.map(q => [tidy(q[0] - b.x0 + x), tidy(q[1] - b.y0 + y)]));
-    }
+    else if (drag.kind === 'inlay') setDrag({ ...drag, to: inlayTo(drag, e) });
+    else setGhost(ringTo(drag, e));
   };
-  const end = () => {
-    // One change per drag, so one undo step.
-    if (ghost && drag?.kind === 'corner') onOutline(ghost);
-    if (ghost && drag?.kind === 'opening') onOpening(drag.id, ghost);
-    if (drag?.kind === 'inlay' && drag.to.some((n, i) => n !== drag.layer.center[i])) onInlay(drag.layer.id, drag.to);
+  const inlayTo = (d: Extract<Drag, { kind: 'inlay' }>, e: Press): Point => { const p = at(e), [x, y] = d.layer.center; return snapped([x + p[0] - d.from[0], y + p[1] - d.from[1]], snap); };
+  const ringTo = (d: Extract<Drag, { kind: 'corner' | 'opening' }>, e: Press): Ring => {
+    if (d.kind === 'corner') return surface!.outline.map((p, i) => i === d.index ? snapped(at(e), snap) : p);
+    const o = surface!.openings.find(x => x.id === d.id)!, b = bounds([o.outline]), p = at(e), [x, y] = snapped([b.x0 + p[0] - d.from[0], b.y0 + p[1] - d.from[1]], snap);
+    return o.outline.map(q => [tidy(q[0] - b.x0 + x), tidy(q[1] - b.y0 + y)]);
+  };
+  const end = (e: Press) => {
+    // One change per drag, so one undo step. The place comes from this event: on a busy PC the last movement may not be drawn yet.
+    if (drag && moved.current) {
+      if (drag.kind === 'corner') onOutline(ringTo(drag, e));
+      if (drag.kind === 'opening') onOpening(drag.id, ringTo(drag, e));
+      if (drag.kind === 'inlay') { const to = inlayTo(drag, e); if (to.some((n, i) => n !== drag.layer.center[i])) onInlay(drag.layer.id, to); }
+    }
     setDrag(null); setGhost(null);
   };
   const press = (e: Press) => {
@@ -117,6 +120,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
           {[...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <path key={m.id} className="tiles" data-material={m.id} fill={m.color} fillRule="evenodd" d={shapes(own.map(p => p.shape))} />)}
         </g>;
       })}
+      <path className="movement" d={shapes(intersect(movementArea(surface), [poly(outline)]))} />
       <path className="narrow" strokeWidth={1.5 * px} d={shapes(narrow.map(p => p.shape))} />
       {surface.openings.map(o => <path key={o.id} className="opening" strokeWidth={1.5 * px}
         d={path([drag?.kind === 'opening' && drag.id === o.id && ghost ? ghost : o.outline])} onPointerDown={e => start(e, { kind: 'opening', id: o.id, from: at(e) })}><title>{o.name}</title></path>)}

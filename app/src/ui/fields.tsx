@@ -46,6 +46,8 @@ const maybe = (parse: (t: string) => number | null, min: number, max: number) =>
   return v === null || !(v >= min && v <= max) ? undefined : v;
 };
 export const CountInput = (p: Maybe) => <Typed {...p} placeholder="not entered" hint="Enter a whole number." show={v => v === null ? '' : String(v)} read={maybe(t => /^\d+$/.test(t.trim()) ? Number(t) : null, 1, 1e6)} />;
+export const DecimalInput = ({ min, max, ...p }: Maybe & { min: number; max: number }) => <Typed {...p} placeholder="not entered" hint={`Enter a number from ${min} to ${max}.`}
+  show={v => v === null ? '' : String(v)} read={maybe(t => /^(\d+\.?\d*|\.\d+)$/.test(t.trim()) ? Number(t) : null, min, max)} />;
 export const AreaInput = ({ units, ...p }: Maybe & { units: Units }) => <Typed {...p} placeholder="not entered" hint="Not understood. Try 10.76 sq ft or 1 m²."
   show={v => v === null ? '' : formatArea(v, units)} read={maybe(t => parseArea(t, units), 1, 1e10)} />;
 export const VolumeInput = (p: Maybe) => <Typed {...p} placeholder="not entered" hint="Not understood. Try 6 litres, 0.22 cu ft or 1.5 gal."

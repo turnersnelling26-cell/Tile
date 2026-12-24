@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { Mesh, Vector3, type BufferGeometry, type RectAreaLight } from 'three';
 import { area, intersect, offset, poly, rect, type Point, type Poly } from '../src/core/geometry.ts';
 import { layoutSurface } from '../src/core/layout.ts';
-import { readJob, type Surface } from '../src/core/job.ts';
+import { addSettingFields } from './upgrade.ts';
+import { readJob, SCHEMA_VERSION, type Surface } from '../src/core/job.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
 import { tileable, toRoom } from '../src/core/surface.ts';
 import { fromScene, straightOn, toScene } from '../src/view/camera.ts';
@@ -54,8 +55,8 @@ test('the sample in 3D has exactly the pieces, grout and edge gaps of the drawin
       const seen = new Set<string>(), corner = new Vector3();
       for (let i = 0; i < p.count; i++) {
         corner.fromBufferAttribute(p, i).applyMatrix4(tile.matrixWorld).sub(origin);
-        const out = corner.dot(n) * 1000;
-        assert.ok(out > -0.01 && out < depth + 0.01, `${at}: ${out} mm off the wall`);
+        const out = corner.dot(n) * 1000 - layer.bed; // above the mortar
+        assert.ok(out > -0.01 && out < depth + 0.01, `${at}: ${out} mm off the mortar`);
         if (Math.abs(out) < 0.01) seen.add(`${(corner.dot(u) * 1000 + 0).toFixed(1)},${(corner.dot(v) * 1000 + 0).toFixed(1)}`);
       }
       const match = (a: Set<string>, b: Set<string>) => [...a].filter(k => {
@@ -147,11 +148,11 @@ test('light color: daylight at 6500 K is close to white, and lower is warmer', (
 test('a job saved by the first version opens with nothing lost', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v1.json', import.meta.url), 'utf8')), job = readJob(JSON.stringify(old));
   assert.equal(old.schemaVersion, 1);
-  assert.equal(job.schemaVersion, 6);
+  assert.equal(job.schemaVersion, SCHEMA_VERSION);
   assert.equal(job.currency, '$');
-  assert.deepEqual(job.layers.map(({ groutRecess, ...l }) => (assert.equal(groutRecess, 1), l)), old.layers);
-  assert.deepEqual(job.surfaces.map(({ color, wet, outdoors, ...s }) => (assert.match(color, /^#/), assert.ok(!wet && !outdoors), s)), old.surfaces);
-  assert.deepEqual(job.materials.map(({ variation, maker, pack, price, veins, relief, ...m }) => (assert.deepEqual([veins.amount, veins.clouds, relief.height], [0, 0, 0]), assert.deepEqual([variation, maker, pack.pieces, pack.area, pack.litres, price], [0, '', null, null, null, null]), m)), old.materials);
+  assert.deepEqual(job.layers.map(({ groutRecess, ...l }) => (assert.equal(groutRecess, 1), l)), addSettingFields(old).layers);
+  assert.deepEqual(job.surfaces.map(({ color, wet, outdoors, ...s }) => (assert.match(color, /^#/), assert.ok(!wet && !outdoors), s)), addSettingFields(old).surfaces);
+  assert.deepEqual(job.materials.map(({ variation, maker, pack, price, veins, relief, ...m }) => (assert.deepEqual([veins.amount, veins.clouds, relief.height], [0, 0, 0]), assert.deepEqual([variation, maker, pack.pieces, pack.area, pack.litres, price], [0, '', null, null, null, null]), m)), addSettingFields(old).materials);
   assert.throws(() => readJob(JSON.stringify({ ...old, layers: 5 })), /layers: must be a list/);
 });
 

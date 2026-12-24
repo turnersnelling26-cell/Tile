@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { area } from '../src/core/geometry.ts';
+import { area, offset, subtract } from '../src/core/geometry.ts';
 import { readJob, writeJob } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { fallOf, tooLevel } from '../src/core/shower.ts';
 import { surfaceProblems, tileable } from '../src/core/surface.ts';
+import { takenByCorners } from '../src/core/sides.ts';
 import { inches } from '../src/core/units.ts';
 import { buildScene } from '../src/view/scene.ts';
 import { shower } from '../samples/walk-in-shower.ts';
@@ -19,8 +20,9 @@ test('the sample is laid out on every surface, drains, and is up to date', () =>
   for (const s of job.surfaces) {
     assert.deepEqual(surfaceProblems(s), [], s.name);
     assert.equal(tooLevel(job, s), null);
-    const { layers: [l], tiled } = layoutSurface(job, s.id);
-    assert.ok(l.pieces.length > 0 && tiled > 0.8 * area(tileable(s)), `${s.name}: ${(tiled / area(tileable(s)) * 100).toFixed(0)}% tile`);
+    // On a narrow niche sill, the tile that runs behind at its corners takes a good part.
+    const { layers: [l], tiled } = layoutSurface(job, s.id), room = area(offset(subtract(tileable(s), takenByCorners(job, s)), -l.layer.edgeJoint));
+    assert.ok(l.pieces.length > 0 && tiled > 0.8 * room, `${s.name}: ${(tiled / room * 100).toFixed(0)}% tile`);
   }
   assert.ok(Math.abs(fallOf(job.surfaces.find(s => s.id === 'shower-floor')!)! - 2) < 1e-9);
   const { scene, failed } = buildScene(job);

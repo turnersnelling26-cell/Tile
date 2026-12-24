@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { writeJob, type Job, type Material } from '../src/core/job.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
 import { parseArea, parseLength, tidy } from '../src/core/units.ts';
+import { addSetting, addTrim } from './setting.ts';
 import type { Ring } from '../src/core/geometry.ts';
 
 const len = (text: string): number => {
@@ -59,6 +60,8 @@ export function backsplash(): Job {
   sold('sage-gloss-2x8', { pieces: 50 }, 1.85, 'piece');
   sold('grout-grey', { litres: 6 }, 24, 'pack');
   sold('grout-white', { litres: 6 }, 24, 'pack');
+  addSetting(job, 'Cement board on studs');
+  addTrim(job, 'range-wall', [1]); // the end that no wall covers
   const above = (inches: string) => tidy(len('36') + len(inches));
   const strip = { size: [len('36'), len('1')] as [number, number], turnDeg: 0, lumens: 300, kelvin: 4000 };
   job.lighting.lamps = [

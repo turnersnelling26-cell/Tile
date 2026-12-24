@@ -4,7 +4,7 @@ import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -19,6 +19,26 @@ const opening = obj({
   outline: ring,
 });
 
+/** What is done along one side of a surface or of an opening. Sides count from 0: side 0 runs from corner 1 to corner 2. */
+const edge = obj({
+  /** The opening whose side it is; null for the surface's own outline. */
+  opening: nullable(id), side: num(0, 1e4),
+  /** Sealant that fills the gap here, which makes it a movement joint. */
+  sealant: nullable(id),
+  /** Trim, or waterproofing band, bought by length. */
+  strips: list(id),
+  /** The user decided that no sealant is needed: nothing rigid meets the tile here, or a profile takes up the movement. */
+  free: bool,
+  /** In an inside corner, the tile here stops against the face of the tile on the next surface, which runs on behind it. */
+  against: bool,
+});
+/** A movement joint through the tile, right across the surface: no tile and no grout, only sealant. */
+const movementJoint = obj({
+  id,
+  /** `across` runs left to right at this height; `up` runs bottom to top at this distance from the left. `at` is its middle (mm). */
+  runs: oneOf('across', 'up'), at: num(-1e6, 1e6), width: num(0.5, 100), sealant: nullable(id),
+});
+
 /** A flat area to be tiled. The outline is measured on the surface itself, y up, so out-of-square is just its real corners. */
 const surface = obj({
   id, name: str(),
@@ -31,6 +51,12 @@ const surface = obj({
   color,
   /** Gets wet in normal use, like a shower or steam room; open to the weather. Decides which suitability the materials need. */
   wet: bool, outdoors: bool,
+  /** What the tile is set on, in the user's words. The app does not judge it. */
+  substrate: str(),
+  waterproofing: nullable(id),
+  /** Only the sides something was decided for. */
+  edges: list(edge),
+  movementJoints: list(movementJoint),
 });
 
 const answer = oneOf('yes', 'no', 'unknown');
@@ -38,7 +64,8 @@ const material = obj({
   id, name: str(),
   /** Brand, product and color, as the user would order it. */
   maker: str(),
-  type: oneOf('tile', 'stone', 'glass', 'grout'),
+  /** `strip` is anything bought by length: trim, profiles, waterproofing band. Its size is the length and width of one piece. */
+  type: oneOf('tile', 'stone', 'glass', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip'),
   shape: oneOf('rectangle', 'hexagon', 'none'),
   /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats. */
   size: pair(num(0, 1e5)), thickness: num(0, 1000),
@@ -52,12 +79,15 @@ const material = obj({
    *  only: cuts, checks and grout still take the face as flat. */
   relief: obj({ height: num(0, 20), spacing: num(0.5, 2000) }),
   wetAreas: answer, floors: answer, exterior: answer,
+  /** Wet slip resistance (DCOF) from the data sheet; null when not known. */
+  dcof: nullable(num(0, 2)),
   /** False until a person has checked these values against the real product. */
   verified: bool, source: str(),
-  /** What one pack holds, as printed on it; null where that is not known. `area` is mm². `litres` is the mixed grout one pack makes. */
-  pack: obj({ kind: oneOf('box', 'sheet', 'bag', 'pail'), pieces: nullable(num(1, 1e6)), area: nullable(num(1, 1e10)), litres: nullable(num(0.001, 1e5)) }),
+  /** What one pack holds, as printed on it; null where that is not known. `area` is mm². `litres` is the mixed grout one pack makes,
+   *  or the sealant in it. For mortar and waterproofing `area` is what one pack covers as it will be used: that trowel, all coats. */
+  pack: obj({ kind: oneOf('box', 'sheet', 'bag', 'pail', 'tube', 'roll', 'piece'), pieces: nullable(num(1, 1e6)), area: nullable(num(1, 1e10)), litres: nullable(num(0.001, 1e5)) }),
   /** What the user pays, in the job's currency. Null until they enter it: the app never supplies a price. */
-  price: nullable(obj({ amount: num(0, 1e7), per: oneOf('piece', 'pack', 'sqft', 'm2') })),
+  price: nullable(obj({ amount: num(0, 1e7), per: oneOf('piece', 'pack', 'sqft', 'm2', 'ft', 'm') })),
 });
 export const materialList = list(material);
 
@@ -75,13 +105,16 @@ const stones = list(obj({ code: str(/^[A-Za-z0-9]{1,4}$/), material: id }));
 /** The shop's limits: no part narrower than `minWidth`, and no piece longer than `maxPiece` without a seam. */
 const minWidth = num(1, 200), maxPiece = num(20, 3000);
 
+/** Thickness of the mortar behind the tile once it is set (mm). It only matters where tile on the next surface stops against this. */
+const bed = num(0, 100);
+
 /** Work laid on a surface. Later layers sit on top: earlier ones are cut around them. */
 const layer = variant({
   field: obj({
     type: oneOf('field'), id, name: str(), surface: id,
     /** The part of the surface it covers; null is all of it. */
     region: nullable(ring),
-    material: id, grout: id, pattern,
+    material: id, grout: id, mortar: nullable(id), bed, pattern,
     joint: num(0, 100),
     /** Gap left at the edge of the area and around openings, for the movement joint or trim. */
     edgeJoint: num(0, 100),
@@ -96,7 +129,7 @@ const layer = variant({
     design: inlayDesign, scale: num(0.02, 50),
     /** Where the middle of the drawing sits on the surface, and how it is turned. */
     center: point, rotationDeg: num(-360, 360),
-    stones, grout: id,
+    stones, grout: id, mortar: nullable(id), bed,
     /** Between its own pieces. Around the outside, the joint of the tile it sits in applies. */
     joint: num(0, 10),
     minWidth, maxPiece,
@@ -117,7 +150,7 @@ const layer = variant({
       /** A drawing that repeats a whole number of times on each side. It is enlarged so its height is the width of the band. */
       inlay: obj({ type: oneOf('inlay'), design: borderDesign, stones, miter: bool, minWidth, maxPiece }),
     }),
-    grout: id, joint: num(0, 100), edgeJoint: num(0, 100), groutRecess: num(0, 100),
+    grout: id, mortar: nullable(id), bed, joint: num(0, 100), edgeJoint: num(0, 100), groutRecess: num(0, 100),
   }),
 });
 
@@ -144,14 +177,18 @@ const jobShape = obj({
   currency: str(/^\S{1,4}$/),
   /** The user's own limits. `minPiece`: cut pieces narrower than this (mm) are flagged. `wastePercent`: extra tile to buy.
    *  `minFall`: wet floors that drop less than this, in percent, are flagged. `cutGap` and `cutMargin`: the least space between
-   *  pieces of inlay on a slab, and from its edge (mm). */
-  rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200) }),
+   *  pieces of inlay on a slab, and from its edge (mm). `jointSpacing`: tile that runs further
+   *  than this without a movement joint is flagged (mm), indoors and dry, and `jointSpacingExposed` where it is wet or outdoors.
+   *  `minDcof`: wet floors with less slip resistance than this are flagged. */
+  rules: obj({ minPiece: num(0, 1000), wastePercent: num(0, 200), minFall: num(0, 20), cutGap: num(0, 200), cutMargin: num(0, 200), jointSpacing: num(100, 1e6), jointSpacingExposed: num(100, 1e6), minDcof: num(0, 2) }),
   surfaces: list(surface), materials: list(material), layers: list(layer),
   views: list(view), lighting,
 });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
+export type Edge = Infer<typeof edge>;
+export type MovementJoint = Infer<typeof movementJoint>;
 export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
 export type Pattern = Infer<typeof pattern>;
@@ -167,6 +204,10 @@ export const cutFrom = (l: Layer): string[] => {
   return art ? [...new Set(art.stones.map(s => s.material))] : l.type === 'field' ? [l.material]
     : l.type === 'border' && l.fill.type === 'tile' ? [...new Set([l.fill.material, l.fill.corner ?? l.fill.material])] : [];
 };
+/** What a surface is covered with, as opposed to what holds, fills or trims it. */
+export const isTile = (m: Material): boolean => m.type === 'tile' || m.type === 'stone' || m.type === 'glass';
+/** Everything a job uses on a surface besides its tile and grout, by id. */
+export const settingOf = (job: Job, s: Surface): string[] => [...new Set([s.waterproofing, ...job.layers.filter(l => l.surface === s.id).map(l => l.mortar), ...s.movementJoints.map(j => j.sealant), ...s.edges.flatMap(e => [e.sealant, ...e.strips])].filter(id => id !== null))];
 export type View = Infer<typeof view>;
 export type Lighting = Infer<typeof lighting>;
 export type Lamp = Lighting['lamps'][number];
@@ -179,6 +220,13 @@ export const GROUT_RECESS = 1;
 export const MIN_FALL = 2;
 /** 1/4 in and 1/2 in: starting values of our own, for the user to replace with those of the shop that cuts. */
 export const CUT_RULES = { cutGap: 6.35, cutMargin: 12.7 };
+/** 24 ft and 12 ft (mm). Starting values for the user to confirm. Trade summaries of section EJ171 of the TCNA Handbook quote about 24 or
+ *  25 ft for dry indoor work, 12 ft where it is in sun or gets wet, and 8 to 12 ft outdoors; the handbook itself has not been checked.
+ *  0.42 is the least wet DCOF that secondary sources quote from ANSI A137.1 and A326.3 for level indoor floors walked on when wet. It
+ *  does not settle ramps, outdoor floors or bare feet. The standards themselves have not been checked. */
+export const SETTING_RULES = { jointSpacing: 7315.2, jointSpacingExposed: 3657.6, minDcof: 0.42 };
+/** 1/8 in (mm): a starting value of our own for the mortar behind a tile. */
+export const BED = 3.175;
 export const newLighting = (): Lighting => ({ daylight: 400, daylightFromDeg: -60, brightness: 1, whiteBalance: 5500, lamps: [] });
 
 /** One flat color and a flat face. The other numbers are where the settings start when they are turned on. */
@@ -193,15 +241,18 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
   if (version === 1) items = add(items, () => ({ variation: 0 }));
   if (version === 1 || version === 2) items = add(items, m => ({ maker: '', pack: newPack(m.type === 'grout' ? 'bag' : 'box'), price: null }));
   if (version === 1 || version === 2 || version === 3) items = add(items, plainLook);
+  if (typeof version === 'number' && version < 7) items = add(items, () => ({ dcof: null }));
   return items;
 }
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5].includes(from)) return data;
-  data = { ...data, rules: { ...data.rules, ...CUT_RULES } };
-  if (from === 4 || from === 5) return { ...data, schemaVersion: SCHEMA_VERSION }; // new kinds of layer
-  let d = { ...data, schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from) };
+  if (![1, 2, 3, 4, 5, 6].includes(from)) return data;
+  let d = { ...data, schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), rules: { ...data.rules, ...SETTING_RULES },
+    surfaces: add(data.surfaces, () => ({ substrate: '', waterproofing: null, edges: [], movementJoints: [] })), layers: add(data.layers, () => ({ mortar: null, bed: BED })) };
+  if (from === 6) return d;
+  d.rules = { ...d.rules, ...CUT_RULES };
+  if (from === 4 || from === 5) return d; // new kinds of layer
   if (from === 1) d = { ...d, surfaces: add(d.surfaces, () => ({ color: BARE })), layers: add(d.layers, () => ({ groutRecess: GROUT_RECESS })), views: [], lighting: newLighting() };
   if (from !== 3) d = { ...d, currency: '$', surfaces: add(d.surfaces, () => ({ wet: false, outdoors: false })) };
   return { ...d, rules: { ...d.rules, minFall: MIN_FALL } };
@@ -230,12 +281,30 @@ export function checkJob(data: unknown): Job {
   unique(job.layers, 'layers');
   unique(job.views, 'views');
   unique(job.lighting.lamps, 'lamps');
-  for (const s of job.surfaces) unique(s.openings, `openings of ${s.id}`);
+  const typed = (id: string | null, type: Material['type'], where: string) => {
+    const m = job.materials.find(x => x.id === id);
+    if (id !== null && !m) throw new FormatError(`${where}: there is no material "${id}"`);
+    if (m && m.type !== type) throw new FormatError(`${where}: "${m.name}" is not a ${type}`);
+  };
+  for (const s of job.surfaces) {
+    unique(s.openings, `openings of ${s.id}`); unique(s.movementJoints, `movement joints of ${s.id}`);
+    typed(s.waterproofing, 'waterproofing', `surfaces.${s.id}`);
+    for (const j of s.movementJoints) typed(j.sealant, 'sealant', `surfaces.${s.id}.movementJoints.${j.id}`);
+    unique(s.edges.map(e => ({ id: `${e.opening ?? ''}/${e.side}` })), `edges of ${s.id}`);
+    for (const e of s.edges) {
+      const where = `surfaces.${s.id}.edges`, ring = e.opening === null ? s.outline : s.openings.find(o => o.id === e.opening)?.outline;
+      if (!ring || !Number.isInteger(e.side) || e.side >= ring.length) throw new FormatError(`${where}: there is no side ${e.side}${e.opening === null ? '' : ` of "${e.opening}"`}`);
+      typed(e.sealant, 'sealant', where);
+      for (const id of e.strips) typed(id, 'strip', where);
+      if (new Set(e.strips).size !== e.strips.length) throw new FormatError(`${where}: a strip is there twice`);
+    }
+  }
   for (const l of job.layers) {
     if (!surfaces.has(l.surface)) throw new FormatError(`layers.${l.id}: there is no surface "${l.surface}"`);
     for (const m of [...cutFrom(l), l.grout]) if (!materials.has(m)) throw new FormatError(`layers.${l.id}: there is no material "${m}"`);
+    typed(l.mortar, 'mortar', `layers.${l.id}`);
     const find = (id: string) => job.materials.find(m => m.id === id)!, grout = find(l.grout);
-    for (const m of cutFrom(l).map(find)) if (m.type === 'grout') throw new FormatError(`layers.${l.id}: "${m.name}" is a grout, not a tile`);
+    for (const m of cutFrom(l).map(find)) if (!isTile(m)) throw new FormatError(`layers.${l.id}: "${m.name}" is ${m.type === 'waterproofing' ? m.type : `a ${m.type}`}, not a tile`);
     if (grout.type !== 'grout') throw new FormatError(`layers.${l.id}: "${grout.name}" is not a grout`);
     if (l.type !== 'field') {
       for (const m of cutFrom(l).map(find)) if (m.shape !== 'rectangle') throw new FormatError(`layers.${l.id}: "${m.name}" is not a rectangular tile or slab, so ${l.type === 'inlay' ? 'inlay' : 'a border'} cannot be cut from it`);

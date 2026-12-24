@@ -4,15 +4,7 @@ import { plural } from '../core/words.ts';
 import { labelsHtml, packageHtml, sheets } from '../install/package.ts';
 import { templateDxf, templateSvg } from '../make/cutfile.ts';
 import { download } from './files.ts';
-
-/** Prints a page without leaving the app. */
-function print(html: string) {
-  const frame = document.createElement('iframe');
-  Object.assign(frame.style, { position: 'fixed', width: '0', height: '0', border: '0' });
-  frame.onload = () => { const w = frame.contentWindow!; w.onafterprint = () => frame.remove(); w.focus(); w.print(); };
-  frame.srcdoc = html;
-  document.body.append(frame);
-}
+import { print } from './print.ts';
 
 /** The job package as it will print: drawings with layout lines, cut lists, what to buy, and what to settle first. */
 export function InstallView({ job }: { job: Job }) {

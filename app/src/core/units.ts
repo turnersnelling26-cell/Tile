@@ -63,6 +63,9 @@ export function formatArea(mm2: number, units: Units): string {
   return units === 'mm' ? `${(mm2 / 1e6).toFixed(3)} m²` : `${(mm2 / SQFT_MM2).toFixed(2)} sq ft`;
 }
 
+/** A length to buy: feet or metres, to one or two decimals. */
+export const formatRun = (mm: number, units: Units): string => units === 'mm' ? `${(mm / 1000).toFixed(2)} m` : `${(mm / 304.8).toFixed(1)} ft`;
+
 /** Reads "10.76 sq ft" or "1.2 m²" and returns mm², or null. A bare number is square feet or m², by the job's units. */
 export function parseArea(text: string, units: Units): number | null {
   const m = /^(\d*\.?\d+|\d+\.)\s*(sq\.?\s*ft\.?|sqft|sf|ft2|ft²|m2|m²|sqm|sq\.?\s*m\.?|)$/i.exec(text.trim());

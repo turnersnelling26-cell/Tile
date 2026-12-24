@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 6,
+  "schemaVersion": 7,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -12,7 +12,10 @@
     "wastePercent": 10,
     "minFall": 2,
     "cutGap": 6.35,
-    "cutMargin": 12.7
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42
   },
   "surfaces": [
     {
@@ -55,7 +58,60 @@
       },
       "color": "#dfe3e2",
       "wet": false,
-      "outdoors": false
+      "outdoors": false,
+      "substrate": "Concrete slab",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 4,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        },
+        {
+          "opening": null,
+          "side": 5,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false
+        }
+      ],
+      "movementJoints": []
     }
   ],
   "materials": [
@@ -86,6 +142,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -123,6 +180,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -160,6 +218,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -197,6 +256,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -234,6 +294,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -271,6 +332,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -308,6 +370,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -345,6 +408,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -382,6 +446,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -419,6 +484,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -456,6 +522,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -493,6 +560,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -530,6 +598,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -567,6 +636,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -604,6 +674,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -641,6 +712,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -678,6 +750,7 @@
       "wetAreas": "unknown",
       "floors": "unknown",
       "exterior": "unknown",
+      "dcof": null,
       "verified": false,
       "source": "Placeholder. Measure the real product and check its data sheet.",
       "pack": {
@@ -687,6 +760,129 @@
         "litres": null
       },
       "price": null
+    },
+    {
+      "id": "sample-mortar",
+      "name": "Tile mortar",
+      "maker": "",
+      "type": "mortar",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5574182.4,
+        "litres": null
+      },
+      "price": {
+        "amount": 32,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-sealant",
+      "name": "Matching sealant",
+      "maker": "",
+      "type": "sealant",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": {
+        "amount": 14,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-trim",
+      "name": "Metal edge trim",
+      "maker": "",
+      "type": "strip",
+      "shape": "rectangle",
+      "size": [
+        2501.9,
+        9.525
+      ],
+      "thickness": 9.525,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "piece",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 21,
+        "per": "pack"
+      }
     }
   ],
   "layers": [
@@ -698,6 +894,8 @@
       "region": null,
       "material": "limestone-12x12",
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "pattern": {
         "type": "grid"
       },
@@ -1353,6 +1551,8 @@
         "maxPiece": 304.8
       },
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "joint": 0.79375,
       "edgeJoint": 3.175,
       "groutRecess": 0
@@ -1527,6 +1727,8 @@
         }
       ],
       "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
       "joint": 0.79375,
       "minWidth": 6.35,
       "maxPiece": 304.8,

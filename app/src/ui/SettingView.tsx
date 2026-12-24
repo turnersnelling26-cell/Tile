@@ -1,0 +1,110 @@
+import { useMemo } from 'react';
+import { newId, type Edge, type Job, type Material, type MovementJoint, type Surface } from '../core/job.ts';
+import { bounds, signedArea } from '../core/geometry.ts';
+import { dealtWith, groutLine, movementProblems, needsJoint, sealAll, spreadJoints } from '../core/edges.ts';
+import { cornerProblems, corners, decideCorners, sameSide, setCorner, edgeAt, meetings, metBy, sidesOf, withEdge, type Side } from '../core/sides.ts';
+import type { SurfaceLayout } from '../core/layout.ts';
+import { newMaterial } from '../core/starter.ts';
+import { formatLength, tidy } from '../core/units.ts';
+import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+
+type Kind = 'mortar' | 'waterproofing' | 'sealant' | 'strip';
+const NEW = 'add-new-one', NONE = '';
+
+/** The surface in outline, with the corner numbers the list goes by. */
+function Outline({ s, open }: { s: Surface; open: Side[] }) {
+  const b = bounds([s.outline]), w = b.x1 - b.x0 || 1, h = b.y1 - b.y0 || 1, k = Math.max(w / 300, h / 170), at = (p: readonly [number, number]) => `${p[0]},${-p[1]}`, turn = signedArea(s.outline) < 0 ? -1 : 1;
+  const line = (x: Side, color: string, key: string) => <line key={key} x1={x.a[0]} y1={-x.a[1]} x2={x.b[0]} y2={-x.b[1]} stroke={color} strokeWidth={4 * k} />;
+  return <svg className="sides" role="img" aria-label={`Sides of ${s.name}`} viewBox={`${b.x0 - 18 * k} ${-b.y1 - 18 * k} ${w + 36 * k} ${h + 36 * k}`} style={{ width: w / k + 36, height: h / k + 36 }}>
+    <polygon points={s.outline.map(at).join(' ')} fill="#eef1f1" stroke="#22282b" strokeWidth={1.2 * k} />
+    {s.openings.map(o => <polygon key={o.id} points={o.outline.map(at).join(' ')} fill="#fff" stroke="#22282b" strokeWidth={k} />)}
+    {s.movementJoints.map(j => <line key={j.id} {...(j.runs === 'across' ? { x1: b.x0, x2: b.x1, y1: -j.at, y2: -j.at } : { x1: j.at, x2: j.at, y1: -b.y0, y2: -b.y1 })} stroke="#3b7fc4" strokeWidth={2 * k} />)}
+    {open.map(x => line(x, '#d9482b', `open ${x.name} ${x.side}`))}
+    {sidesOf(s).filter(x => edgeAt(x).sealant).map(x => line(x, '#3b7fc4', `${x.name} ${x.side}`))}
+    {s.outline.map((p, i) => { // outside the corner
+      const n = s.outline.length, u = ([x, y]: readonly [number, number], [x1, y1]: readonly [number, number]) => { const d = Math.hypot(x1 - x, y1 - y) || 1; return [(y1 - y) / d * turn, (x - x1) / d * turn]; };
+      const [ax, ay] = u(s.outline[(i + n - 1) % n], p), [bx, by] = u(p, s.outline[(i + 1) % n]), d = Math.hypot(ax + bx, ay + by) || 1;
+      return <text key={i} x={p[0] + (ax + bx) / d * 11 * k} y={-(p[1] + (ay + by) / d * 11 * k)} fontSize={11 * k} textAnchor="middle" dominantBaseline="central">{i + 1}</text>;
+    })}
+  </svg>;
+}
+
+/** What holds the tile, keeps water out, and fills or covers its edges: for the job at once, then for the chosen surface. */
+export function SettingView({ job, surface: s, layout, listed, onEdit }: {
+  job: Job; surface: Surface; layout: SurfaceLayout | null; listed: (m: Material) => readonly [string, string]; onEdit: (patch: Partial<Job>) => void;
+}) {
+  const units = job.units, all = useMemo(() => meetings(job), [job.surfaces]), sides = sidesOf(s), layers = job.layers.filter(l => l.surface === s.id);
+  const open = sides.filter(x => needsJoint(job, x, all) && !dealtWith(x, all)), inside = useMemo(() => corners(job, all), [job, all]), problems = useMemo(() => [...cornerProblems(job, s, inside), ...movementProblems(job, s, layout, all)], [job, s, layout, all, inside]);
+  const of = (kind: Kind) => job.materials.filter(m => m.type === kind);
+  /** Runs an edit with the chosen material, which is made first if the user asked for a new one. */
+  const using = (kind: Kind, id: string, patch: (id: string | null, job: Job) => Partial<Job>) => {
+    const made = id === NEW ? newMaterial(kind) : null;
+    onEdit({ ...patch(made?.id ?? (id || null), made ? { ...job, materials: [...job.materials, made] } : job), ...(made ? { materials: [...job.materials, made] } : {}) });
+  };
+  const pick = (kind: Kind, label: string, value: string | null, none: string, onChange: (id: string) => void) =>
+    <Choice label={label} value={value ?? NONE} options={[[NONE, none], ...of(kind).map(listed), [NEW, 'Add a new one']]} onChange={onChange} />;
+  const setSurface = (patch: Partial<Surface>, base = job.surfaces): Surface[] => base.map(x => x.id === s.id ? { ...x, ...patch } : x);
+  const setEdge = (x: Side, patch: Partial<Edge>) => onEdit({ surfaces: setSurface({ edges: withEdge(x, patch) }) });
+  const setJoint = (id: string, patch: Partial<MovementJoint>) => onEdit({ surfaces: setSurface({ movementJoints: s.movementJoints.map(j => j.id === id ? { ...j, ...patch } : j) }) });
+  const addJoint = (runs: MovementJoint['runs']) => {
+    const b = bounds([s.outline]), middle = runs === 'up' ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2;
+    onEdit({ surfaces: setSurface({ movementJoints: [...s.movementJoints, { id: newId(runs, s.movementJoints.map(j => j.id)), runs, width: Math.max(0.5, layers[0]?.joint ?? 3), sealant: of('sealant')[0]?.id ?? null, at: tidy(middle), ...groutLine(job, s, runs, middle) }] }) });
+  };
+  const wet = job.surfaces.filter(x => x.wet), exposed = s.wet || s.outdoors, rule = exposed ? 'jointSpacingExposed' : 'jointSpacing';
+  return <div className="setting">
+    <h2>For the whole job</h2>
+    <div className="whole">
+      <Row label="Mortar for all tile">{pick('mortar', 'Mortar for all tile', null, 'Choose to set them all', id => { if (id) using('mortar', id, mortar => ({ layers: job.layers.map(l => ({ ...l, mortar })) })); })}</Row>
+      <Row label={`Waterproofing, all ${wet.length} wet surfaces`}>{pick('waterproofing', 'Waterproofing for all wet surfaces', null, wet.length ? 'Choose to set them all' : 'No surface is marked as wet', id => { if (id) using('waterproofing', id, waterproofing => ({ surfaces: job.surfaces.map(x => x.wet ? { ...x, waterproofing } : x) })); })}</Row>
+      <Row label="Sealant where joints are missing">{pick('sealant', 'Sealant where joints are missing', null, 'Choose to fill them all', id => { if (id) using('sealant', id, (sealant, now) => ({ surfaces: sealAll(now, sealant!) })); })}</Row>
+      <div className="row"><span>Tile in inside corners</span><button disabled={!inside.some(c => !edgeAt(c.one).against && !edgeAt(c.other).against)} onClick={() => onEdit({ surfaces: decideCorners(job) })}>Decide the corners that are still open</button></div>
+    </div>
+    <p className="hint">The corners button lets the tile of the surface higher in the list go first and run behind; the other stops against it, so its cuts get smaller. That order is a start of ours, not a trade rule.</p>
+    <p className="hint">The sealant choice puts sealant in every inside corner, once, and all round the floors, wherever nothing was decided yet. Then change what does not fit the job.</p>
+
+    <h2>{s.name}</h2>
+    {problems.map(p => <p key={p} className="problem">{p}</p>)}
+    <Row label="Tile is set on"><TextInput label="Tile is set on" optional placeholder="for example: cement board on studs" value={s.substrate} onChange={substrate => onEdit({ surfaces: setSurface({ substrate }) })} /></Row>
+    <Row label="Waterproofing">{pick('waterproofing', 'Waterproofing', s.waterproofing, s.wet ? 'Not chosen' : 'None', id => using('waterproofing', id, waterproofing => ({ surfaces: setSurface({ waterproofing }) })))}</Row>
+    {layers.map(l => <Row key={l.id} label={`Mortar: ${l.name}`}>{pick('mortar', `Mortar for ${l.name}`, l.mortar, 'Not chosen', id => using('mortar', id, mortar => ({ layers: job.layers.map(x => x === l ? { ...x, mortar } : x) })))}</Row>)}
+    {layers.map(l => <Row key={l.id} label={`Mortar thickness: ${l.name}`}><LengthInput label={`Mortar thickness for ${l.name}`} units={units} min={0} max={100} value={l.bed} onChange={bed => onEdit({ layers: job.layers.map(x => x === l ? { ...x, bed } : x) })} /></Row>)}
+    {layers.length > 0 && <p className="hint">Thickness once the tile is pressed in. It decides how far tile on the next surface stops from the corner.</p>}
+    {!layers.length && <p className="hint">Nothing is laid on this surface yet.</p>}
+
+    <h3>Edges</h3>
+    <Outline s={s} open={open} />
+    <p className="hint">Red: a movement joint is missing. Blue: sealant. In a corner, choose the sealant on one of the two surfaces; it counts for both. The gap it fills is the edge gap of the tile.</p>
+    <table><thead><tr><th>Side</th><th>Length</th><th>Meets</th><th>Its tile in the corner</th><th>Sealant</th><th>Trim or band</th><th>No sealant needed</th></tr></thead>
+      <tbody>{sides.map(x => {
+        const corner = inside.filter(c => sameSide(c.one, x)), e = edgeAt(x), met = metBy(x, all), shared = !e.sealant && met.map(m => m.other).find(o => edgeAt(o).sealant), key = `${x.opening?.id ?? ''}/${x.side}`;
+        return <tr key={key} className={open.includes(x) ? 'open' : undefined}>
+          <td>{x.name}</td><td>{formatLength(x.length, units)}</td>
+          <td>{met.map((m, i) => <small key={i}>{m.other.surface.name}{m.corner === 'flat' ? '' : `, ${m.corner} corner`}</small>)}</td>
+          <td>{corner.length > 0 && <><Choice label={`Corner, ${x.name}`} value={e.against ? 'stops' : corner.every(c => edgeAt(c.other).against) ? 'behind' : 'open'} options={[['open', 'Not decided'], ['behind', 'Runs behind'], ['stops', 'Stops at the other tile']]}
+            onChange={does => onEdit({ surfaces: setCorner(job, x, does, inside) })} />{e.against && <small>{formatLength(Math.max(...corner.map(c => c.clear)), units)} from the corner, and the edge gap</small>}</>}</td>
+          <td>{pick('sealant', `Sealant, ${x.name}`, e.sealant, 'None', id => using('sealant', id, sealant => ({ surfaces: setSurface({ edges: withEdge(x, { sealant, free: false }) }) })))}{shared && <small>Done with {shared.surface.name}</small>}</td>
+          <td>{e.strips.map(id => <span key={id} className="strip">{job.materials.find(m => m.id === id)!.name} <button aria-label={`Remove ${job.materials.find(m => m.id === id)!.name} from ${x.name}`} onClick={() => setEdge(x, { strips: e.strips.filter(y => y !== id) })}>×</button></span>)}
+            <Choice label={`Trim or band, ${x.name}`} value={NONE} options={[[NONE, e.strips.length ? 'Add another' : 'None'], ...of('strip').filter(m => !e.strips.includes(m.id)).map(listed), [NEW, 'Add a new one']]}
+              onChange={id => { if (id) using('strip', id, strip => ({ surfaces: setSurface({ edges: withEdge(x, { strips: [...e.strips, strip!] }) }) })); }} /></td>
+          <td><input type="checkbox" aria-label={`No sealant needed, ${x.name}`} checked={e.free} disabled={e.sealant !== null} onChange={v => setEdge(x, { free: v.target.checked })} /></td></tr>;
+      })}</tbody></table>
+
+    <h3>Movement joints through the tile</h3>
+    {s.movementJoints.map((j, i) => { const b = bounds([s.outline]), zero = j.runs === 'across' ? b.y0 : b.x0, line = groutLine(job, s, j.runs, j.at); return <div key={j.id} className="joint">
+      <Choice label={`Joint ${i + 1} runs`} value={j.runs} options={[['across', 'Across, this far up'], ['up', 'Up, this far from the left']]} onChange={runs => setJoint(j.id, { runs })} />
+      <LengthInput label={`Joint ${i + 1} at`} units={units} value={tidy(j.at - zero)} onChange={at => setJoint(j.id, { at: tidy(at + zero) })} />
+      <span>wide</span><LengthInput label={`Joint ${i + 1} width`} units={units} min={0.5} max={100} value={j.width} onChange={width => setJoint(j.id, { width })} />
+      {pick('sealant', `Joint ${i + 1} sealant`, j.sealant, 'No sealant chosen', id => using('sealant', id, sealant => ({ surfaces: setSurface({ movementJoints: s.movementJoints.map(y => y === j ? { ...y, sealant } : y) }) })))}
+      {line && Math.abs(line.at - j.at) > 0.01 && <button onClick={() => setJoint(j.id, { at: line.at })}>Move to the nearest grout joint</button>}
+      <button aria-label={`Remove joint ${i + 1}`} onClick={() => onEdit({ surfaces: setSurface({ movementJoints: s.movementJoints.filter(y => y !== j) }) })}>×</button></div>; })}
+    <div className="actions"><button onClick={() => addJoint('up')}>Add one up</button><button onClick={() => addJoint('across')}>Add one across</button>
+      <button onClick={() => { if (!s.movementJoints.length || confirm('Replace the movement joints of this surface?')) onEdit({ surfaces: setSurface({ movementJoints: spreadJoints(job, s, of('sealant')[0]?.id ?? null) }) }); }}>Add as many as the limit asks for</button></div>
+    <p className="hint">The tile is cut back to leave them open, so they show in the drawing and the cut list. At their usual width they cut nothing when they follow a grout joint.</p>
+
+    <h3>Your limits</h3>
+    <Row label={exposed ? 'Most tile without a joint, wet or outdoors' : 'Most tile without a joint, dry and indoors'}><LengthInput label="Joint spacing" units={units} min={100} value={job.rules[rule]} onChange={n => onEdit({ rules: { ...job.rules, [rule]: n } })} /></Row>
+    <Row label="Least wet DCOF, wet floors"><NumberInput label="Least DCOF" min={0} max={2} value={job.rules.minDcof} onChange={minDcof => onEdit({ rules: { ...job.rules, minDcof } })} /></Row>
+    <p className="hint">Starting values to confirm, not checked against the standards themselves. Trade articles quote section EJ171 of the TCNA Handbook as about 24 to 25 ft for dry indoor tile, 12 ft in sun or where it gets wet, and 8 to 12 ft outdoors.
+      A wet DCOF of 0.42 is quoted from ANSI A137.1 and A326.3 for level indoor floors walked on when wet; ramps, outdoor floors and bare feet need more thought.</p>
+  </div>;
+}

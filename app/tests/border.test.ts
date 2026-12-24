@@ -7,7 +7,8 @@ import { borderStones, readBorders, type BorderDesign } from '../src/core/border
 import { inlayProblems, narrowPieces, suitability } from '../src/core/checks.ts';
 import { area, bounds, intersect, offset, poly, rect, rotate, subtract, type Point, type Poly, type Ring } from '../src/core/geometry.ts';
 import { designSize, stretchDesign } from '../src/core/inlayDesign.ts';
-import { cutFrom, readJob, writeJob, type BorderLayer, type FieldLayer, type Job } from '../src/core/job.ts';
+import { addSettingFields } from './upgrade.ts';
+import { cutFrom, readJob, SCHEMA_VERSION, writeJob, type BorderLayer, type FieldLayer, type Job } from '../src/core/job.ts';
 import { layoutSurface, type Piece } from '../src/core/layout.ts';
 import { conflict, usedBy } from '../src/core/library.ts';
 import { newBorder, newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
@@ -191,8 +192,8 @@ test('a border is saved and read back, checked, and drawn in 3D', () => {
 
 test('a job saved by version 5 still opens', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/job-v5.json', import.meta.url), 'utf8')), job = readJob(JSON.stringify(old));
-  assert.equal(job.schemaVersion, 6);
-  assert.deepEqual(job, { ...old, schemaVersion: 6, rules: { ...old.rules, cutGap: 6.35, cutMargin: 12.7 } });
+  assert.equal(job.schemaVersion, SCHEMA_VERSION);
+  assert.deepEqual(job, addSettingFields({ ...old, rules: { ...old.rules, cutGap: 6.35, cutMargin: 12.7 } }));
 });
 
 test('the entryway sample is up to date, with whole repeats, matching corners and a medallion', () => {

@@ -95,9 +95,9 @@ test('the library can be filled from an earlier job, and a damaged one is kept',
   await save(page);
   await tab(page, 'Materials');
   await tab(page, 'Add from a file');
-  await page.getByText("9 of the file's 9 materials were added.").waitFor();
+  await page.getByText("12 of the file's 12 materials were added.").waitFor();
   await tab(page, 'Add from a file');
-  await page.getByText("0 of the file's 9 materials were added.").waitFor();
+  await page.getByText("0 of the file's 12 materials were added.").waitFor();
   await page.evaluate(() => localStorage.setItem('tile-materials', '{"kind":"tile-materials","oops":1}'));
   await tab(page, 'Drawing');
   await tab(page, 'Materials');

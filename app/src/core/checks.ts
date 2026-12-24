@@ -1,5 +1,7 @@
 // Looks for pieces that are too narrow to cut or that would look poor, and for a better place to start the pattern.
-import { cutFrom, inlayOf, type FieldLayer, type Job, type Layer, type Material, type Surface } from './job.ts';
+import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type Material, type Surface } from './job.ts';
+import { movementProblems } from './edges.ts';
+import { cornerProblems } from './sides.ts';
 import { area, bounds, rotate, sides, type Point } from './geometry.ts';
 import { ENGINE_SLACK, narrowParts } from './inlay.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
@@ -38,7 +40,7 @@ export function inlayProblems(layout: SurfaceLayout): string[] {
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...(level ? [level] : []),
+  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...movementProblems(job, surface, layout),
     ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? inlayProblems(layout) : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
@@ -67,20 +69,38 @@ export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
   }).sort((p, q) => p.narrow - q.narrow || q.smallest - p.smallest);
 }
 
-export type Suitability = { material: Material; layer: Layer; /** False when it is only not known. */ unsuitable: boolean; text: string };
+export type Suitability = { material: Material; /** False when it is only not known. */ unsuitable: boolean; text: string };
 const NEEDS = [['floors', 'floors'], ['wetAreas', 'wet areas'], ['exterior', 'outdoor use']] as const;
 
 /** Compares where each material is used with what the user entered from its data sheet. It holds no rules of its own. */
 export function suitability(job: Job, surfaceId: string): Suitability[] {
   const s = findSurface(job, surfaceId), needed = { floors: s.type === 'floor', wetAreas: s.wet, exterior: s.outdoors }, found: Suitability[] = [];
-  for (const layer of job.layers.filter(l => l.surface === surfaceId)) for (const id of [...cutFrom(layer), layer.grout]) {
+  for (const id of [...job.layers.filter(l => l.surface === surfaceId).flatMap(l => [...cutFrom(l), l.grout]), ...settingOf(job, s)]) {
     const m = job.materials.find(x => x.id === id)!;
     if (found.some(f => f.material === m)) continue;
     for (const [key, words] of NEEDS) {
-      if (!needed[key] || m[key] === 'yes' || (key === 'floors' && m.type === 'grout')) continue;
+      if (!needed[key] || m[key] === 'yes' || (key === 'floors' && !isTile(m))) continue;
       const unsuitable = m[key] === 'no';
-      found.push({ material: m, layer, unsuitable, text: unsuitable ? `${m.name} is marked as not suitable for ${words}.` : `Not known if ${m.name} suits ${words}. Check its data sheet.` });
+      found.push({ material: m, unsuitable, text: unsuitable ? `${m.name} is marked as not suitable for ${words}.` : `Not known if ${m.name} suits ${words}. Check its data sheet.` });
     }
   }
   return found;
 }
+
+/** Compares the wet slip resistance entered for each tile of a wet floor with the user's limit. Slope, wear and cleaning are not
+ *  looked at. */
+export function slipping(job: Job, surfaceId: string): Suitability[] {
+  const s = findSurface(job, surfaceId), limit = job.rules.minDcof;
+  if (s.type !== 'floor' || !s.wet) return [];
+  const ids = new Set(job.layers.filter(l => l.surface === surfaceId).flatMap(cutFrom));
+  return job.materials.filter(m => ids.has(m.id) && (m.dcof === null || m.dcof < limit - 1e-9)).map(m => ({
+    material: m, unsuitable: m.dcof !== null, text: m.dcof === null ? `No wet slip resistance (DCOF) entered for ${m.name}. Check its data sheet.` : `Wet slip resistance (DCOF) of ${m.name} is ${m.dcof}. Your limit is ${limit}.`,
+  }));
+}
+
+/** The warnings about the materials of a surface, with those that say the same put together. */
+export const materialWarnings = (job: Job, surfaceId: string): { unsuitable: boolean; text: string }[] =>
+  [...Map.groupBy([...suitability(job, surfaceId), ...slipping(job, surfaceId)], s => s.text.replace(s.material.name, '{}'))].map(([text, same]) => ({
+    unsuitable: same[0].unsuitable, text: same.length === 1 ? same[0].text
+      : (same[0].unsuitable ? text.replace('{} is', '{} are') : text.replace('{} suits', '{} suit').replace('its data sheet', 'their data sheets')).replace('{}', () => same.map(s => s.material.name).join(', ')),
+  }));
