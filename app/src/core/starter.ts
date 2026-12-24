@@ -22,6 +22,7 @@ const grout = (id: string, name: string, color: string): Material => ({
 export const newMaterial = (type: 'tile' | Exclude<Material['type'], 'tile' | 'stone' | 'glass'>): Material => {
   const id = freshId(type);
   if (type === 'strip') return { ...tile(id, 'New trim', 0, 0, '#b9bcbd', 'satin', { type, pack: newPack('piece'), variation: 0 }), size: [inches(96), inches(3 / 8)], thickness: inches(3 / 8) };
+  if (type === 'set') return { ...grout(id, 'New tile set', '#c9c5bc'), type, pack: newPack('sheet') };
   if (type !== 'grout' && type !== 'tile') return { ...grout(id, `New ${type}`, '#c9c5bc'), type, pack: newPack(type === 'sealant' ? 'tube' : type === 'mortar' ? 'bag' : 'pail') };
   return type === 'grout' ? grout(id, 'New grout', '#c9c5bc') : tile(id, 'New tile', 12, 12, '#d9d6cf', 'matte');
 };
@@ -66,7 +67,7 @@ export const newOpening = (id: string, name: string, type: Opening['type'], x: n
 
 export const newField = (id: string, name: string, surface: string, material = 'white-gloss-3x6', grout = 'grout-white'): FieldLayer => ({
   type: 'field', id, name, surface, region: null, material, grout, mortar: null, bed: BED,
-  pattern: { type: 'running-bond', offset: 0.5 }, joint: inches(1 / 8), edgeJoint: inches(1 / 8), trim: null, groutRecess: GROUT_RECESS, origin: [0, 0], rotationDeg: 0,
+  pattern: { type: 'running-bond', offset: 0.5 }, joint: inches(1 / 8), edgeJoint: inches(1 / 8), trim: null, groutRecess: GROUT_RECESS, origin: [0, 0], rotationDeg: 0, mix: null, soldAs: null, swaps: [],
 });
 
 /** Rock to start from for a stone of the inlay engine: its name and colors, with a generic size. An existing one is used again. */

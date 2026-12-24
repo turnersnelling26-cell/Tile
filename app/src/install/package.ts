@@ -21,7 +21,7 @@ import { flatLimit, longOn } from '../core/flat.ts';
 import { levelLines, type LevelLine } from './levelLine.ts';
 import { placed, setOut, siteChecks, type Mark } from './setout.ts';
 import { agreedHtml, isRecorded, recordHtml } from './record.ts';
-import { cutSvg, short, surfaceSvg, unlabelled } from './sheet.ts';
+import { cutSvg, hatched, hatchKey, short, surfaceSvg, unlabelled } from './sheet.ts';
 
 export type Sheet = { surface: Surface; /** Its place in the job, from 1. */ number: number; layout: SurfaceLayout | null; cuts: SurfaceCuts; problems: string[] };
 
@@ -38,7 +38,7 @@ export function sheets(job: Job): Sheet[] {
 }
 
 const STYLE = `@page { size: landscape; margin: 10mm } * { box-sizing: border-box } body { font: 10.5pt/1.4 "Segoe UI", Arial, sans-serif; color: #1d2224; max-width: 257mm; margin: 0 auto; padding: 4mm 0; background: #fff }
-h1 { font-size: 20pt; margin: 0 0 2mm } h2 { font-size: 15pt; margin: 0 0 1mm } h3 { font-size: 11pt; margin: 5mm 0 1.5mm; break-after: avoid } p { margin: 0 0 2mm } .soft { color: #5d676b } .bad { color: #a3341f }
+h1 { font-size: 20pt; margin: 0 0 2mm } h2 { font-size: 15pt; margin: 0 0 1mm } h3 { font-size: 11pt; margin: 5mm 0 1.5mm; break-after: avoid } p { margin: 0 0 2mm } .soft { color: #5d676b } .bad { color: #a3341f } .kind { display: inline-block; margin-right: 5mm } .kind svg { vertical-align: middle }
 section { break-before: page; border-top: 1px solid #d5dadb; padding-top: 5mm; margin-top: 8mm } @media screen { body { padding: 4mm 6mm } } @media print { section { border: 0; padding: 0; margin: 0 } body { padding: 0 } }
 table { border-collapse: collapse; width: 100%; font-size: 9.5pt } th, td { text-align: left; vertical-align: top; padding: 1mm 2mm 1mm 0; border-bottom: 1px solid #d5dadb } th { font-weight: 600 } tr { break-inside: avoid } .n { text-align: right; white-space: nowrap }
 .write { border-bottom: 1px solid #1d2224; display: inline-block; min-width: 24mm; height: 5mm } ol, ul { margin: 0 0 2mm; padding-left: 6mm } li { margin-bottom: 1mm; break-inside: avoid } svg.surface { display: block; max-width: 100%; height: auto }
@@ -72,11 +72,12 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   const low = bounds([surface.outline]);
   for (const j of surface.movementJoints) out.push(`Keep a movement joint ${len(j.width)} wide free of mortar and grout, ${j.runs === 'across' ? 'level across' : 'straight up'} the sheet, with its middle ${j.runs === 'across' ? `${len(j.at - low.y0)} up from the lowest` : `${len(j.at - low.x0)} from the leftmost`} point of the surface. Fill it with sealant at the end.`);
   if (level) out.push(`Mark one level line at the same height on this wall and on ${level.others.join(', ')}, with a laser or a long level. Here it runs from ${markWords(level.line.a, job)}, to ${markWords(level.line.b, job)}. ${level.rows.map(r => r.above ? `${r.name}: the next row starts ${len(r.above)} above it.` : `${r.name}: a row starts on it, with the bottom edge of its tiles.`).join(' ')} If the floor or counter is off level, trust this line and check the cuts below it.`);
+  for (const l of layout.layers) if (l.about && l.pieces.length) out.push(`${l.layer.name}: ${l.about}`);
   for (const l of layout.layers) if (l.layer.type === 'field') {
     const s = setOut(surface, l);
     if (!s) continue;
     if (!s.at) { out.push(`${l.layer.name}: every tile loses its corners here, so there are no lines to snap. Lay it by the sizes of the cuts.`); continue; }
-    const hex = s.first.whole.length === 6, turned = l.layer.rotationDeg % 90 !== 0, names = turned ? ['one', 'the other'] : wall ? ['the level one', 'the upright one'] : ['the line across the sheet', 'the line up the sheet'];
+    const hex = s.first.whole.length > 4, turned = l.layer.rotationDeg % 90 !== 0, names = turned ? ['one', 'the other'] : wall ? ['the level one', 'the upright one'] : ['the line across the sheet', 'the line up the sheet'];
     const lines = s.lines.map((g, i) => g ? `${names[i]} from ${markWords(g.a, job)}, to ${markWords(g.b, job)}` : `${names[i]} is the edge of the surface`);
     out.push(`${l.layer.name}: snap the red lines: ${lines.join('; ')}.`,
       `${l.layer.name}: lay the ${s.sheet ? 'sheet' : 'tile'} outlined in red first, ${s.sheet ? `with the ${hex ? 'middle' : 'marked corner'} of its ${s.lowerLeft || (hex && !l.layer.rotationDeg) ? 'lowest left' : 'marked'} tile` : hex ? 'with its middle' : `with ${s.lowerLeft ? 'its lower left' : 'the marked'} corner`} where the lines cross.${s.sheet ? ' Keep the joint between sheets the same as inside them.' : ''}${s.lowest && !s.sheet && l.pieces.some(p => p.cut && bounds([p.whole]).y0 < bounds([s.first.whole]).y0 - 1) ? ' It is in the lowest row of whole tiles; the cut tiles below that row can follow.' : ''}`);
@@ -139,6 +140,7 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
 <p class="soft">${layout ? `${formatArea(layout.net, u)} to tile. ` : ''}Seen from ${Math.abs(s.place.tiltDeg) < 45 ? 'above' : 'the front'}. Sizes in ${u === 'in' ? 'inches, to the nearest 1/32' : 'millimetres, to the nearest 0.1'}. Not drawn to a set scale: go by the numbers.</p>
 ${problems.length ? `<ul class="bad">${problems.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}
 ${layout ? surfaceSvg(job, s, layout, cuts, level) : ''}
+${layout && hatched(layout).length ? `<p data-key="">${hatchKey(layout, `s${number}`)}</p>` : ''}
 <p class="soft">Yellow: cut tiles, with the number of the cut. Pink: cuts with a very narrow part. Red dashes: layout lines. Red outline: the first tile${layout?.layers.some(l => l.sheets) ? ' or sheet. Tile on sheets has no numbers: see the list of sheets' : ''}. Numbers in circles: corners.${level ? ' Purple: the level line of the room.' : ''}${s.movementJoints.length || s.edges.some(x => x.sealant) ? ' Blue: sealant, no grout.' : ''}${s.edges.some(x => x.strips.length) || layout?.layers.some(({ layer: l }) => l.type === 'field' && l.trim && freeEnds(job, l).length) ? ' Green: trim or band.' : ''}</p>
 <div class="columns"><div><h3>Check on site first</h3><table><tr><th>Size</th><th class="n">In the drawing</th><th>Measured</th></tr>${siteChecks(s).map(c => `<tr><td>${c.what}</td><td class="n">${short(c.size, u)}</td><td>${measured(c.check) ?? blank}</td></tr>`).join('')}</table>
 ${places.length ? `<h3>Places</h3><table><tr><th></th><th class="n">From the left</th><th class="n">From the bottom</th><th class="n">Size</th><th>Measured</th></tr>${places.join('')}</table>` : ''}${bands.map(b => `<p>${e(b)}</p>`).join('')}</div>
@@ -152,7 +154,7 @@ ${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.le
 /** Everything on paper. `day` is written on the front. */
 export function packageHtml(job: Job, day: string, list = sheets(job)): string {
   const layers = job.layers.filter(l => list.some(s => s.surface.id === l.surface)), find = (id: string) => job.materials.find(m => m.id === id)!;
-  const setting = new Set(list.flatMap(s => settingOf(job, s.surface))), used = job.materials.filter(m => setting.has(m.id) || layers.some(l => l.grout === m.id || cutFrom(l).includes(m.id)));
+  const setting = new Set(list.flatMap(s => settingOf(job, s.surface))), used = job.materials.filter(m => setting.has(m.id) || layers.some(l => l.grout === m.id || cutFrom(l).includes(m.id) || (l.type === 'field' && l.soldAs === m.id)));
   const all = meetings(job), levels = levelLines(job, list, all), troubled = list.filter(s => s.problems.length);
   const front = `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Job package, ${e(day)}.</p>${job.notes ? `<p>${e(job.notes)}</p>` : ''}
 <p class="bad">Unproven until checked on site: measure every surface before cutting, and cut one test tile of each kind.</p>

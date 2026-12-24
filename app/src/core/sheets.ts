@@ -2,6 +2,7 @@
 import type { FieldLayer, Material } from './job.ts';
 import { area, bounds, intersect, poly, rect, rotate, type Point, type Poly, type Ring } from './geometry.ts';
 import type { Piece } from './layout.ts';
+import { isMixed } from './mix.ts';
 import { faceArea } from './library.ts';
 
 export type Sheet = NonNullable<Material['sheet']>;
@@ -18,6 +19,7 @@ const close = (a: number, b: number) => { const d = Math.abs(a - b) % 1; return 
 /** Why a layer cannot be laid in the sheets its tile comes on, so that it has to be taken off them and set tile by tile. */
 export function whyLoose(layer: FieldLayer, m: Material): string | null {
   if (!m.sheet) return null;
+  if (isMixed(layer)) return `${m.name} comes on sheets, but is laid together with other tile here. Its tiles have to be exchanged on the sheets, or taken off them and set one by one.`;
   const { up, offset } = m.sheet, shift = shiftOf(layer), hex = m.shape === 'hexagon';
   if (shift === null || (!hex && !close(shift, offset))) return `${m.name} comes on sheets in another pattern, so its tiles would have to be taken off the sheets and set one by one.`;
   // Otherwise the next sheet up would not have the same outline.

@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 14,
+  "schemaVersion": 15,
   "id": "sample-mural-wall",
   "name": "Sample: mural wall",
   "client": "",
@@ -907,7 +907,10 @@
         1677.9875,
         1220.7875
       ],
-      "rotationDeg": 0
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
     },
     {
       "type": "border",

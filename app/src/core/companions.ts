@@ -1,0 +1,56 @@
+// Choosing a pattern in the app: finds the other tiles it needs among the job's materials, or makes copies of the main tile in the right sizes for
+// the user to replace with real products.
+import { isTile, newPack, type FieldLayer, type Job, type Material, type Pattern } from './job.ts';
+import { idealSizes, misfit, onlyFitting } from './mix.ts';
+import { likeSheet } from './sheets.ts';
+import { freshId, PLACEHOLDER } from './starter.ts';
+import { formatLength, inches, type Units } from './units.ts';
+
+/** Nothing of the real product is known for a copy: not its price, its boxes or whether anyone checked it. */
+const copy = (m: Material, patch: Partial<Material>): Material => ({ ...m, id: freshId('tile'), verified: false, source: PLACEHOLDER, price: null, pack: newPack(), sheet: null, ...patch });
+/** The same tile in another size. */
+export function inSize(m: Material, size: [number, number], units: Units): Material {
+  const step = units === 'in' ? inches(1 / 64) : 0.1, [w, h] = size.map(n => Math.max(step, +(Math.floor(n / step + 0.01) * step).toFixed(6))); // never larger, or it would not fit
+  const name = m.name.replace(/\s+\d[\d\s/.-]*[x×]\s*\d[\d\s/.-]*(in|mm)?$/, '');
+  return copy(m, { size: [w, h], name: `${name} ${formatLength(w, units).replace(/ (in|mm)$/, '')} × ${formatLength(h, units)}` });
+}
+/** The same tile in a color that can be told from it, to set to the real one. */
+export function inColor(m: Material, have: Material[]): Material {
+  const rgb = [1, 3, 5].map(i => parseInt(m.color.slice(i, i + 2), 16)), light = (rgb[0] * 3 + rgb[1] * 6 + rgb[2]) / 10 > 110;
+  let n = 2;
+  while (have.some(x => x.name === `${m.name}, color ${n}`)) n++;
+  // Darker or lighter by turns of a step, away from what the tile is.
+  const by = [0.45, 0.7, 0.25, 0.85][(n - 2) % 4], color = '#' + rgb.map(v => Math.round(light ? v * by : 255 - (255 - v) * by).toString(16).padStart(2, '0')).join('');
+  return copy(m, { name: `${m.name}, color ${n}`, color });
+}
+
+/** mm: an existing tile this close to the size a pattern asks for is taken for it. */
+const CLOSE = 1.5;
+/** A layer in another pattern, with the tiles that needs. Null when the job has no tile of the right shape. */
+export function withPattern(job: Job, l: FieldLayer, type: Pattern['type']): { layer: FieldLayer; added: Material[] } | null {
+  const added: Material[] = [], shape = type === 'hexagon' ? 'hexagon' : 'rectangle', right = (m?: Material) => m !== undefined && isTile(m) && m.shape === shape;
+  const had = job.materials.find(m => m.id === l.material), start = right(had) ? had! : job.materials.find(right);
+  if (!start) return null;
+  const { main, others } = idealSizes(type, start.size, l.joint), off = (m: Material, size: [number, number]) => Math.max(...m.size.map((n, i) => Math.abs(n - size[i])));
+  const get = (size: [number, number], from: Material, color = from.color): Material => {
+    // Of those that would do, one that looks like the main tile.
+    const near = job.materials.filter(m => right(m) && off(m, size) <= CLOSE).sort((a, b) => Number(b.color === from.color) - Number(a.color === from.color))[0];
+    if (near) return near;
+    const made = { ...inSize(from, size, job.units), color };
+    added.push(made);
+    return made;
+  };
+  const one = off(start, main) < 0.01 ? start : get(main, start), small = type === 'four-sizes' || type === 'courses' ? one.color : inColor(one, []).color; // a small square between large tiles shows best in another color
+  const rest = others.map(size => get(size, one, small).id);
+  const pattern = ((): Pattern => {
+    if (type === 'running-bond') return { type, offset: 0.5 };
+    if (type === 'random-bond') return { type, least: 0.15, most: 0.33, seed: 1 }; // our own start, within the usual limit for long tile (`longOffset`)
+    if (type === 'chevron') return { type, angleDeg: 45 };
+    if (type === 'courses') return { type, others: rest, offset: 0.5 };
+    if (type === 'octagon-dot' || type === 'pinwheel' || type === 'windmill' || type === 'four-sizes') return { type, others: rest };
+    return { type };
+  })();
+  const find = (id: string) => [...job.materials, ...added].find(m => m.id === id)!;
+  const layer = onlyFitting({ ...l, material: one.id, pattern, swaps: [], soldAs: type === l.pattern.type ? l.soldAs : null, ...one.sheet && one !== had ? likeSheet(one) : {} }, find);
+  return misfit(layer, find) ? null : { layer, added };
+}

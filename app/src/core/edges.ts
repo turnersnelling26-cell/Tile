@@ -88,9 +88,9 @@ export function stripsNeeded(runs: number[], piece: number, waste = 1): { pieces
 export function groutLine(job: Job, s: Surface, runs: MovementJoint['runs'], near: number): { at: number; width: number } | null {
   let best: { at: number; width: number } | null = null;
   for (const l of job.layers) {
-    if (l.surface !== s.id || l.type !== 'field' || (l.pattern.type !== 'grid' && l.pattern.type !== 'running-bond') || l.rotationDeg % 90) continue;
+    if (l.surface !== s.id || l.type !== 'field' || !['grid', 'running-bond', 'random-bond'].includes(l.pattern.type) || l.rotationDeg % 90) continue;
     const turn = ((l.rotationDeg / 90) % 4 + 4) % 4, alongX = (runs === 'up') === (turn % 2 === 0), m = job.materials.find(x => x.id === l.material)!;
-    if (alongX && l.pattern.type === 'running-bond' && l.pattern.offset % 1) continue; // each row's joints are somewhere else
+    if (alongX && (l.pattern.type === 'random-bond' || (l.pattern.type === 'running-bond' && l.pattern.offset % 1))) continue; // each row's joints are somewhere else
     // Which way the tile lies from its starting corner, along the axis the joint is measured on.
     const way = runs === 'up' ? turn === 0 || turn === 3 ? 1 : -1 : turn < 2 ? 1 : -1, step = m.size[alongX ? 0 : 1] + l.joint, first = l.origin[runs === 'up' ? 0 : 1] - way * l.joint / 2;
     const at = first + Math.round((near - first) / step) * step;

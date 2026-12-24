@@ -11,19 +11,21 @@ const near = (a: number, b: number, tolerance: number, what = '') => assert.ok(M
 
 /** A job with field tile only. */
 type FieldJob = Job & { layers: FieldLayer[] };
-function job(pattern: Pattern, size: [number, number], more: Partial<FieldLayer> = {}, outline: Ring = rect(0, 0, 1000, 700)): FieldJob {
+function job(pattern: Pattern, size: [number, number], more: Partial<FieldLayer> = {}, outline: Ring = rect(0, 0, 1000, 700), others: [number, number][] = []): FieldJob {
   const j = newJob('t', 'T', 'mm') as FieldJob;
   j.surfaces = [{ ...newSurface('s', 'S', 'floor', 1, 1), outline }];
   const tile = j.materials.find(m => m.id === (pattern.type === 'hexagon' ? 'white-hex-2' : 'white-gloss-3x6'))!;
   tile.size = size;
+  if ('others' in pattern) j.materials.push(...others.map((s, i) => ({ ...tile, id: pattern.others[i], name: `Other ${i + 1}`, size: s })));
   j.layers = [{ ...newField('l', 'L', 's'), material: tile.id, pattern, joint: 3, edgeJoint: 0, ...more }];
   return j;
 }
 
-const PATTERNS: [string, Pattern, [number, number]][] = [
+const PATTERNS: [string, Pattern, [number, number], [number, number][]?][] = [
   ['grid', { type: 'grid' }, [97, 97]],
   ['half bond', { type: 'running-bond', offset: 0.5 }, [150, 75]],
   ['third bond', { type: 'running-bond', offset: 1 / 3 }, [600, 100]],
+  ['uneven rows', { type: 'random-bond', least: 0.15, most: 0.33, seed: 4 }, [600, 100]],
   ['herringbone 2:1', { type: 'herringbone' }, [153, 75]],
   ['herringbone, odd ratio', { type: 'herringbone' }, [203.2, 63.5]],
   ['herringbone, square tile', { type: 'herringbone' }, [90, 90]],
@@ -31,17 +33,26 @@ const PATTERNS: [string, Pattern, [number, number]][] = [
   ['basketweave, uneven', { type: 'basketweave' }, [152.4, 76.2]],
   ['basketweave of three', { type: 'basketweave' }, [147, 47]],
   ['hexagon', { type: 'hexagon' }, [50.8, 50.8]],
+  ['chevron', { type: 'chevron', angleDeg: 45 }, [400, 90]],
+  ['flat chevron, tile entered upright', { type: 'chevron', angleDeg: 30 }, [75, 300]],
+  ['octagon and dot', { type: 'octagon-dot', others: ['a'] }, [97, 97], [[30, 30]]],
+  ['pinwheel', { type: 'pinwheel', others: ['a'] }, [150, 150], [[70, 70]]],
+  ['pinwheel, odd sizes', { type: 'pinwheel', others: ['a'] }, [203.2, 203.2], [[23, 23]]],
+  ['windmill', { type: 'windmill', others: ['a'] }, [197, 97], [[97, 97]]],
+  ['windmill, uneven', { type: 'windmill', others: ['a'] }, [97, 297], [[180, 180]]],
+  ['four sizes', { type: 'four-sizes', others: ['a', 'b', 'c'] }, [297, 197], [[197, 197], [97, 197], [97, 97]]],
+  ['rows of three tiles', { type: 'courses', others: ['a', 'b'], offset: 1 / 3 }, [297, 97], [[197, 47], [100, 200]]],
 ];
 // An L-shaped, out-of-square floor with a sloping side and two openings.
 const ROOM: Ring = [[0, 0], [1510, 12], [1480, 640], [900, 655], [890, 1210], [-15, 1190]];
 
-for (const [name, pattern, size] of PATTERNS) {
+for (const [name, pattern, size, others] of PATTERNS) {
   test(`${name}: pieces plus joints equal the surface`, () => {
     for (const [rotationDeg, origin] of [[0, [0, 0]], [45, [733, 212]], [17.3, [-250, 91]]] as [number, [number, number]][]) {
-      const j = job(pattern, size, { rotationDeg, origin }, ROOM), s = j.surfaces[0];
+      const j = job(pattern, size, { rotationDeg, origin }, ROOM, others), s = j.surfaces[0];
       s.openings = [newOpening('a', 'A', 'outlet', 200, 300, 70, 115), newOpening('b', 'B', 'drain', 1005.5, 100, 100, 100)];
       const net = area(tileable(s)), layer = j.layers[0], tile = j.materials.find(m => m.id === layer.material)!;
-      const { pieces } = cutToArea(layer, tile, tileable(s)), cells = cutToArea(layer, tile, tileable(s), true).pieces;
+      const { pieces } = cutToArea(layer, tile, tileable(s), false, j), cells = cutToArea(layer, tile, tileable(s), true, j).pieces;
       const sum = (list: { area: number }[]) => list.reduce((t, p) => t + p.area, 0);
       const tiled = sum(pieces), at = `turned ${rotationDeg}:`;
       // Each tile's cell is the tile and its share of the joints. The cells fill the surface exactly...

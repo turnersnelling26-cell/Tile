@@ -6,7 +6,7 @@ import type { LayerPieces, SurfaceLayout } from './layout.ts';
 import { formatLength } from './units.ts';
 
 /** How far a row moves, as the shorter way round: 0.7 of a tile is 0.3 the other way. 0 where the pattern has no such rows. */
-export const rowShift = (l: Layer): number => { const f = (l.type === 'field' && l.pattern.type === 'running-bond' ? l.pattern.offset : l.type === 'border' && l.fill.type === 'tile' ? l.fill.offset : 0) % 1; return Math.min(f, 1 - f); };
+export const rowShift = (l: Layer): number => { const f = (l.type === 'field' && l.pattern.type === 'running-bond' ? l.pattern.offset : l.type === 'field' && l.pattern.type === 'random-bond' ? l.pattern.most : l.type === 'border' && l.fill.type === 'tile' ? l.fill.offset : 0) % 1; return Math.min(f, 1 - f); };
 /** The step between two edges (mm) that comes from bowed tile alone: the end of one lies beside a place `shift` along the next. Taken as an even
  *  curve from end to end, which is our own estimate. */
 export const stepFromBow = (bow: number, shift: number): number => 4 * shift * (1 - shift) * bow;
@@ -25,10 +25,14 @@ export function levelProblems(job: Job, layout: SurfaceLayout): string[] {
       const least = (m.spread.size ?? 0) * jointPerSpread;
       if (l.joint < least - 0.01) out.push(`${l.name}: ${m.name} differs by up to ${len(m.spread.size!)} in size, and your limit asks for a joint of ${jointPerSpread} times that, ${len(least)}. It is ${len(l.joint)}.`);
       const across = l.type === 'border' && l.fill.type === 'tile' && l.fill.across, long = m.size[across ? 1 : 0];
-      if (shift > longOffset + 0.005 && long > longTile + 0.01) out.push(`${l.name}: rows of ${m.name} move by ${Math.round(shift * 100)}%. For tile over ${len(longTile)} long your limit is ${Math.round(longOffset * 100)}%, because the bow of long tile makes edges stand out. Ask the tile's maker, or change the pattern.`);
+      if (shift > longOffset + 0.005 && long > longTile + 0.01) out.push(`${l.name}: rows of ${m.name} move by ${l.type === 'field' && l.pattern.type === 'random-bond' ? 'up to ' : ''}${Math.round(shift * 100)}%. For tile over ${len(longTile)} long your limit is ${Math.round(longOffset * 100)}%, because the bow of long tile makes edges stand out. Ask the tile's maker, or change the pattern.`);
       const step = stepFromBow(m.spread.bow ?? 0, shift);
       if (step > maxStep + 0.01) out.push(`${l.name}: ${m.name} is up to ${len(m.spread.bow!)} out of flat, so with these rows some edges can stand about ${len(step)} apart, before any unevenness of the setting. Your limit is ${len(maxStep)}.`);
     }
+  }
+  for (const { layer: l, pieces } of layout.layers) if (l.type === 'field' || (l.type === 'border' && l.fill.type === 'tile')) {
+    const used = [...new Set(pieces.map(p => p.material))].sort((a, b) => b.thickness - a.thickness), step = used.length ? used[0].thickness - used.at(-1)!.thickness : 0;
+    if (step > maxStep + 0.01) out.push(`${l.name}: ${used.at(-1)!.name} is ${len(step)} thinner than ${used[0].name}. Bed each thinner tile that much thicker, or its face lies lower.`);
   }
   const laid = layout.layers.filter(l => l.pieces.length);
   laid.forEach((a, i) => laid.slice(i + 1).forEach(b => {

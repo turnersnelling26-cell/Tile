@@ -5,7 +5,7 @@ import { materialWarnings, narrowPieces, openProblems, suggestStarts, type Start
 import { reshape } from '../core/sides.ts';
 import { recordSave } from '../core/approve.ts';
 import { outdated, surfaceMark } from '../core/marks.ts';
-import { layoutSurface, type SurfaceLayout } from '../core/layout.ts';
+import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import type { BorderDesign } from '../core/borderDesign.ts';
 import type { InlayDesign } from '../core/inlayDesign.ts';
 import { newBorder, newField, newInlay, newMosaic, newOpening, newSurface, redrawn } from '../core/starter.ts';
@@ -13,7 +13,8 @@ import { blankDesign } from '../core/redraw.ts';
 import { outOfSquare } from '../core/surface.ts';
 import { alsoOn, courses, isWall, lineUp } from '../core/courses.ts';
 import { changeBorder } from '../core/restart.ts';
-import { likeSheet } from '../core/sheets.ts';
+import { sameFace } from '../core/mix.ts';
+import { withPattern } from '../core/companions.ts';
 import { fallOf } from '../core/shower.ts';
 import { wallsRound } from '../core/spaces.ts';
 import { takeoff, type TileUse } from '../core/takeoff.ts';
@@ -34,11 +35,11 @@ import { SiteView } from './SiteView.tsx';
 import { ShowerForm } from './ShowerForm.tsx';
 import { SpaceForm, WallsRound } from './SpaceForm.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
+import { TileFields } from './TileFields.tsx';
 
 const RoomView = lazy(() => import('./RoomView.tsx')), Preview = lazy(() => import('./Preview.tsx')); // the 3D code is large, so it loads when first shown
 const SURFACES = [['wall', 'Wall'], ['floor', 'Floor'], ['countertop', 'Countertop'], ['panel', 'Panel'], ['other', 'Other']] as const;
 const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door', 'Door'], ['niche', 'Niche'], ['fixture', 'Fixture'], ['drain', 'Drain'], ['obstacle', 'Obstacle']] as const;
-const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['herringbone', 'Herringbone'], ['basketweave', 'Basketweave'], ['hexagon', 'Hexagon']] as const;
 const TABS = [['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials'], ['setting', 'Setting'], ['buying', 'Buying list'], ['cutting', 'Cutting'], ['install', 'Install'], ['site', 'On site'], ['client', 'Client']] as const;
 const listed = (m: Material) => [m.id, m.verified ? m.name : `${m.name} (not checked)`] as const;
 const count = ({ tiles, order, sheets }: TileUse) => sheets ? `${sheets.order} ${sheets.order === 1 ? 'sheet' : 'sheets'} (${sheets.whole ? sheets.used : `${tiles} tiles`} used)` : `${order} tiles (${tiles} used)`;
@@ -52,6 +53,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [history, setHistory] = useState(opened.job.history);
   const [surfaceId, setSurfaceId] = useState(opened.job.surfaces[0]?.id ?? ''), [drawing, setDrawing] = useState(false), [tab, setTab] = useState<typeof TABS[number][0]>('drawing');
   const [tracing, setTracing] = useState<string | null>(null); // the layer whose area is being drawn
+  const [painting, setPainting] = useState<{ layer: string; material: string } | null>(null); // clicking single tiles of a layer to change them to a material
   const [building, setBuilding] = useState<'shower' | 'space' | null>(null), [planned, setPlanned] = useState<Surface[]>([]); // the form for a shower or another space is open, and what it would add
   const [picking, setPicking] = useState<'inlay' | 'mosaic' | 'border' | null>(null); // choosing a design
   const [redrawing, setRedrawing] = useState<{ design: InlayDesign; /** The layer it is in, or the kind to make of it. */ of: InlayLayer | MosaicLayer | 'inlay' | 'mosaic' } | null>(null); // the drawing being changed
@@ -111,10 +113,12 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const problems = useMemo(() => surface ? [...(error ? [error] : []), ...openProblems(job, surface, layout, narrow)] : [], [layout, narrow, error, job.surfaces, surface, job.units, job.rules]);
 
   const suits = useMemo(() => surface ? materialWarnings(job, surface.id) : [], [job.layers, job.materials, surface, job.rules]);
-  const used = job.materials.filter(m => layers.some(l => cutFrom(l).includes(m.id) || l.grout === m.id)), unchecked = used.filter(m => !m.verified);
+  const used = job.materials.filter(m => layers.some(l => cutFrom(l).includes(m.id) || l.grout === m.id || (l.type === 'field' && l.soldAs === m.id))), unchecked = used.filter(m => !m.verified);
 
   const stale = useMemo(() => surface && layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [], [layout, job.approvals, job.materials, surface]);
 
+  // Only while its layer is there, on this surface, and the material too: undo can take either away.
+  const brush = painting && job.materials.some(m => m.id === painting.material) ? layers.find((l): l is FieldLayer => l.id === painting.layer && l.type === 'field') : undefined;
   const setSurface = (patch: Partial<Surface>) => edit({ surfaces: job.surfaces.map(s => s === surface ? reshape(s, patch) : s) });
   const setOpening = (id: string, patch: Partial<Opening>) => setSurface({ openings: change(surface.openings, id, patch) });
   const setLayer = (id: string, patch: Partial<Layer>) => edit({ layers: change(job.layers, id, patch) });
@@ -188,11 +192,18 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   /** Moves the rows of the walls round this one to meet its own. */
   const meet = (l: Layer) => { const next = lineUp(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(n ? `Moved the rows on ${n === 1 ? '1 other wall' : `${n} other walls`}.` : 'The rows round this wall already meet, or are not of the same height.'); };
   const setPattern = (l: FieldLayer, type: Pattern['type']) => {
-    const fits = (id: string) => (job.materials.find(m => m.id === id)?.shape === 'hexagon') === (type === 'hexagon');
-    const material = fits(l.material) ? l.material : job.materials.find(m => isTile(m) && fits(m.id))?.id;
-    const m = job.materials.find(x => x.id === material);
-    if (!material) setMessage(`Add a ${type === 'hexagon' ? 'hexagon' : 'rectangular'} tile under Materials first.`);
-    else setLayer(l.id, { material, pattern: type === 'running-bond' ? { type, offset: 0.5 } : { type }, ...m?.sheet && material !== l.material ? likeSheet(m) : {} });
+    const next = withPattern(job, l, type);
+    if (!next) { setMessage(`Add a ${type === 'hexagon' ? 'hexagon' : 'rectangular'} tile under Materials first.`); return; }
+    edit({ layers: change(job.layers, l.id, next.layer), materials: [...job.materials, ...next.added] });
+    if (next.added.length) setMessage(`Added to Materials, to check: ${next.added.map(m => m.name).join(', ')}.`);
+  };
+  /** Changes one tile by hand, or puts it back. */
+  const paint = (l: FieldLayer, { tile, material }: Piece) => {
+    const to = job.materials.find(m => m.id === painting!.material)!, had = l.swaps.find(s => s.tile === tile);
+    if (!sameFace(to, material)) { setMessage(`That tile is not the size of ${to.name}.`); return; }
+    const rest = l.swaps.filter(s => s !== had);
+    if (had?.material === to.id || (!had && material.id === to.id)) { if (had) setLayer(l.id, { swaps: rest }); return; }
+    setLayer(l.id, { swaps: [...rest, { tile, material: to.id }] });
   };
   const close = () => { if (!dirty || confirm('Close without saving your changes?')) { closing.current = true; void later(() => dropDraft(draft)).then(onClose); } };
 
@@ -245,7 +256,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       {tab === 'materials' && !drawing ? <MaterialsView job={job} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'setting' && surface && !drawing ? <SettingView job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} /> : tab === 'install' && !drawing ? <InstallView job={job} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
         : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} surfaceId={surface.id} onEdit={edit} /></Suspense> : surface || drawing
         ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={job}
-            onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} tracing={!drawing && tracing !== null}
+            onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} painting={brush && !drawing ? brush.id : null} onTile={p => paint(brush!, p)} tracing={!drawing && tracing !== null}
             onDrawn={outline => { if (tracing && !drawing) { setLayer(tracing, { region: outline }); setTracing(null); } else addSurface(outline); }} />
         : <p className="empty">Add a surface to start: a wall, a floor or a panel.</p>}
       {surface && !drawing && (tab === 'drawing' || tab === 'room') && <footer>
@@ -282,10 +293,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           {l.type === 'inlay' && <InlayFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
           {l.type === 'mosaic' && <MosaicFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<MosaicLayer>) => setLayer(l.id, patch)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
           {l.type === 'border' && <BorderFields layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => edit({ layers: changeBorder(job, l, patch) })} onLayers={layers => edit({ layers })} />}
-          {l.type === 'field' && <><Row label="Pattern"><Choice label="Pattern" value={l.pattern.type} options={PATTERNS} onChange={t => setPattern(l, t)} /></Row>
-          {l.pattern.type === 'running-bond' && <Row label="Row offset"><NumberInput label="Row offset" min={0} max={100} unit="%" value={l.pattern.offset * 100} onChange={n => setLayer(l.id, { pattern: { type: 'running-bond', offset: n / 100 } })} /></Row>}
-          <Row label="Tile"><Choice label="Tile" value={l.material} onChange={material => setLayer(l.id, { material, ...likeSheet(job.materials.find(m => m.id === material)!) })}
-            options={job.materials.filter(m => isTile(m) && (m.shape === 'hexagon') === (l.pattern.type === 'hexagon')).map(listed)} /></Row>
+          {l.type === 'field' && <><TileFields layer={l} about={layout?.layers.find(x => x.layer === l)?.about} job={job} listed={listed} onPattern={t => setPattern(l, t)} onChange={(patch, added = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })}
+            painting={painting?.layer === l.id ? painting.material : null} onPaint={material => { setPainting(material === null ? null : { layer: l.id, material }); setTracing(null); if (material !== null) setTab('drawing'); }} />
           <Row label="Grout"><Choice label="Grout" value={l.grout} onChange={grout => setLayer(l.id, { grout })} options={job.materials.filter(m => m.type === 'grout').map(listed)} /></Row>
           <Row label="Joint"><LengthInput label="Joint" units={units} min={0} value={l.joint} onChange={joint => setLayer(l.id, { joint: Math.min(joint, 100) })} /></Row>
           <Row label="Edge gap"><LengthInput label="Edge gap" units={units} min={0} value={l.edgeJoint} onChange={edgeJoint => setLayer(l.id, { edgeJoint: Math.min(edgeJoint, 100) })} /></Row>

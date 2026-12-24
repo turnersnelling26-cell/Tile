@@ -20,7 +20,7 @@ export function alsoOn(job: Job, l: Layer, targets: Surface[], idFor: (taken: st
     taken.push(id);
     const b = bounds([to.outline]), at = { ...l, id, surface: to.id };
     if (isDrawing(at)) return { ...at, center: [tidy((b.x0 + b.x1) / 2), tidy((b.y0 + b.y1) / 2)] } as Layer;
-    if (at.type === 'field') return { ...at, region: null, origin: level ? [at.origin[0], same(at.origin[1])] : at.origin } as Layer;
+    if (at.type === 'field') return { ...at, region: null, swaps: [], origin: level ? [at.origin[0], same(at.origin[1])] : at.origin } as Layer;
     return { ...at, region: null, strip: at.strip && { ...at.strip, span: null, at: level && !at.strip.upright ? same(at.strip.at) : at.strip.at } } as Layer;
   });
 }
@@ -30,7 +30,7 @@ export function courses(job: Job, l: Layer): { pitch: number; z: number } | null
   const s = findSurface(job, l.surface);
   if (l.type !== 'field' || l.rotationDeg % 90 || !isWall(s)) return null;
   const turn = ((l.rotationDeg / 90) % 4 + 4) % 4, m = job.materials.find(x => x.id === l.material)!, upright = turn % 2 === 1;
-  if (l.pattern.type !== 'grid' && !(l.pattern.type === 'running-bond' && (!upright || !(l.pattern.offset % 1)))) return null;
+  if (l.pattern.type !== 'grid' && !(l.pattern.type === 'random-bond' && !upright) && !(l.pattern.type === 'running-bond' && (!upright || !(l.pattern.offset % 1)))) return null;
   return { pitch: (m.size[upright ? 0 : 1] + l.joint) * climb(s), z: height(s, l.origin[1] + (turn < 2 ? -1 : 1) * l.joint / 2) };
 }
 

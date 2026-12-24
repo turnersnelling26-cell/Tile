@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 14,
+  "schemaVersion": 15,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",
@@ -1060,7 +1060,10 @@
         1524,
         1701.8
       ],
-      "rotationDeg": 45
+      "rotationDeg": 45,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
     },
     {
       "type": "border",

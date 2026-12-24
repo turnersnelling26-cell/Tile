@@ -2,9 +2,10 @@
 // drawings are computed from the job, so they can never disagree with it. See docs/ARCHITECTURE.md.
 import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
+import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -69,8 +70,9 @@ const material = obj({
   id, name: str(),
   /** Brand, product and color, as the user would order it. */
   maker: str(),
-  /** `strip` is anything bought by length: trim, profiles, waterproofing band. Its size is the length and width of one piece. */
-  type: oneOf('tile', 'stone', 'glass', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip'),
+  /** `set` is tile sold together as one product, such as a sheet of octagons with their dots or a box of four sizes; what is in it are materials of
+   *  their own. `strip` is anything bought by length: trim, profiles, waterproofing band. Its size is the length and width of one piece. */
+  type: oneOf('tile', 'stone', 'glass', 'set', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip'),
   shape: oneOf('rectangle', 'hexagon', 'none'),
   /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats. */
   size: pair(num(0, 1e5)), thickness: num(0, 1000),
@@ -113,9 +115,34 @@ const pattern = variant({
   grid: obj({ type: oneOf('grid') }),
   /** Each row moves by this fraction of a tile, for example 0.5 or 0.333. */
   'running-bond': obj({ type: oneOf('running-bond'), offset: num(0, 1) }),
+  /** Each row moves by another part of a tile, one way or the other, but never by less than `least` or more than `most`. Another `seed` moves them otherwise. */
+  'random-bond': obj({ type: oneOf('random-bond'), least: num(0, 0.5), most: num(0, 0.5), seed: num(0, 1e6) }),
   herringbone: obj({ type: oneOf('herringbone') }),
   basketweave: obj({ type: oneOf('basketweave') }),
   hexagon: obj({ type: oneOf('hexagon') }),
+  /** Long tile with both ends cut at `angleDeg` from square, in columns that lean to the right and to the left in turn. */
+  chevron: obj({ type: oneOf('chevron'), angleDeg: num(15, 65) }),
+  // Patterns of more than one tile. `others` are the ones besides the layer's own, in a fixed order: `roleWords` in mix.ts names them.
+  /** Rows of different tile, one above the other. Each row moves by `offset` of its own tile. */
+  courses: obj({ type: oneOf('courses'), others: list(id, 1), offset: num(0, 1) }),
+  /** Squares with clipped corners, and a small square stood on its corner between each four. */
+  'octagon-dot': obj({ type: oneOf('octagon-dot'), others: list(id, 1) }),
+  /** A small square at the corner of each large one. */
+  pinwheel: obj({ type: oneOf('pinwheel'), others: list(id, 1) }),
+  /** Four long tiles round a small square. */
+  windmill: obj({ type: oneOf('windmill'), others: list(id, 1) }),
+  /** Tile of 3 by 2 modules, with squares of 2, halves of 2 by 1 and small squares of 1. */
+  'four-sizes': obj({ type: oneOf('four-sizes'), others: list(id, 1) }),
+});
+
+/** Other tile of the same size laid in place of some of the layer's own. */
+const mix = variant({
+  /** Every other tile; in hexagons every third, in herringbone and chevron the ones that lean the other way. */
+  alternate: obj({ type: oneOf('alternate'), material: id }),
+  /** One in every `across` and `up`, from the tile that is `first` across and up from the start of the pattern. 1 across makes whole rows. */
+  spaced: obj({ type: oneOf('spaced'), material: id, across: num(1, 1000), up: num(1, 1000), first: pair(num(-10000, 10000)) }),
+  /** So many percent of the tiles, scattered. Another `seed` scatters them another way. */
+  scatter: obj({ type: oneOf('scatter'), shares: list(obj({ material: id, percent: num(0, 100) }), 1), seed: num(0, 1e6) }),
 });
 
 /** The material each stone letter of a design is cut from. */
@@ -141,6 +168,11 @@ const layer = variant({
     /** How far the finished grout sits below the tile face. */
     groutRecess: num(0, 100),
     origin: point, rotationDeg: num(-360, 360),
+    mix: nullable(mix),
+    /** The product all its tiles come in together, if they are not bought one by one. */
+    soldAs: nullable(id),
+    /** Single tiles changed by hand: the name of the tile in its pattern, so the change moves along with the pattern. */
+    swaps: list(obj({ tile: str(/^[-:a-z0-9]{1,60}$/), material: id })),
   }),
   /** A drawing cut from several stones by waterjet or by hand. The inlay engine makes the pieces, with its shop rules. */
   inlay: obj({
@@ -311,6 +343,7 @@ export type Material = Infer<typeof material>;
 export type Stock = Infer<typeof stock>;
 export type Tooling = Infer<typeof tooling>;
 export type Pattern = Infer<typeof pattern>;
+export type Mix = Infer<typeof mix>;
 export type Layer = Infer<typeof layer>;
 export type FieldLayer = Extract<Layer, { type: 'field' }>;
 export type InlayLayer = Extract<Layer, { type: 'inlay' }>;
@@ -325,7 +358,7 @@ export const hasMap = (l: Layer): boolean => l.type === 'mosaic' || inlayOf(l) !
 /** Everything a layer is cut from, without the grout. */
 export const cutFrom = (l: Layer): string[] => {
   const art = l.type === 'mosaic' ? l : inlayOf(l);
-  return art ? [...new Set(art.stones.map(s => s.material))] : l.type === 'field' ? [l.material]
+  return art ? [...new Set(art.stones.map(s => s.material))] : l.type === 'field' ? tilesOf(l)
     : l.type === 'border' && l.fill.type === 'tile' ? [...new Set([l.fill.material, l.fill.corner ?? l.fill.material])] : [];
 };
 /** What a surface is covered with, as opposed to what holds, fills or trims it. */
@@ -401,9 +434,11 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING) };
-  d.rules = { ...d.rules, ...FLAT_RULES }; d.site = { ...d.site, level: [], photos: [] }; // version 14
+  d.layers = add(d.layers, l => l.type === 'field' ? { mix: null, soldAs: null, swaps: [] } : {}); // version 15
+  if (from === 14) return d;
+  d.rules = { ...d.rules, ...FLAT_RULES }; d.site = { ...d.site, level: [], photos: [] };
   d.layers = add(d.layers, l => l.type === 'field' ? { trim: null } : {});
   if (from >= 11) return d; // version 12 added the stone on hand
   d.rules = { ...d.rules, ...LEVEL_RULES };
@@ -487,8 +522,15 @@ export function checkJob(data: unknown): Job {
       for (const c of codes) if (art!.stones.filter(s => s.code === c).length !== 1) throw new FormatError(`layers.${l.id}: stone "${c}" needs one material`);
       continue;
     }
-    const tile = find(l.material);
-    if ((l.pattern.type === 'hexagon') !== (tile.shape === 'hexagon')) throw new FormatError(`layers.${l.id}: "${tile.name}" does not fit the ${l.pattern.type} pattern`);
+    typed(l.soldAs, 'set', `layers.${l.id}.soldAs`);
+    const others = othersOf(l.pattern), count = OTHERS[l.pattern.type] ?? [0, 0];
+    if (others.length < count[0] || others.length > count[1]) throw new FormatError(`layers.${l.id}.pattern.others: this pattern does not take ${others.length} other tiles`);
+    const wrong = misfit(l, find);
+    if (wrong) throw new FormatError(`layers.${l.id}: ${wrong}`);
+    unique(l.swaps.map(s => ({ id: s.tile })), `layers.${l.id}.swaps`);
+    if (l.pattern.type === 'random-bond' && l.pattern.least > l.pattern.most) throw new FormatError(`layers.${l.id}.pattern.least: must not be more than the most`);
+    if (l.mix?.type === 'spaced' && ![l.mix.across, l.mix.up, ...l.mix.first].every(Number.isInteger)) throw new FormatError(`layers.${l.id}.mix: must count in whole tiles`);
+    if (l.mix?.type === 'scatter' && l.mix.shares.reduce((t, s) => t + s.percent, 0) > 100.001) throw new FormatError(`layers.${l.id}.mix.shares: are more than 100 percent together`);
   }
   checkSizes(job.materials);
   unique(job.stock, 'stock');

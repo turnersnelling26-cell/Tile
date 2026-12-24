@@ -7,12 +7,13 @@ import { area, bounds, intersect, offset, poly, ringArea, rotate, smallestRect, 
 import { hasSpur, inlayArea, placeInlay, placePanel, type Inlay } from './inlay.ts';
 import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
+import { chooser, othersOf } from './mix.ts';
 import { layMosaic, lostStones, narrowest } from './mosaic.ts';
 import { patternTiles } from './patterns.ts';
 import { laidSheets, whyLoose, type LaidSheet } from './sheets.ts';
 import { lineOf, meetings, reachOf } from './sides.ts';
 import { findSurface, movementArea, tileable } from './surface.ts';
-import { MM_PER_IN } from './units.ts';
+import { formatLength, MM_PER_IN } from './units.ts';
 
 export type Piece = {
   /** The tile it is cut from. Two pieces share a tile when an opening splits it. For inlay, the number of the piece. */
@@ -29,7 +30,7 @@ export type Piece = {
   /** Inlay only: a part of it is narrower than the shop's limit. */
   weak?: boolean;
 };
-export type LayerPieces = { layer: Layer; pieces: Piece[]; /** How far the highest tile face stands off the surface (mm). */ depth: number; /** Inlay only: what the shop rules changed. */ fixes?: Fixes; /** Border only. */ plan?: BorderPlan; /** Field tile that comes on sheets, and is laid that way. */ sheets?: LaidSheet[]; note: string | null; /** The area the pieces are cut to; what they leave bare is joint. */ room: Poly[];
+export type LayerPieces = { layer: Layer; pieces: Piece[]; /** How far the highest tile face stands off the surface (mm). */ depth: number; /** Inlay only: what the shop rules changed. */ fixes?: Fixes; /** Border only. */ plan?: BorderPlan; /** Field tile that comes on sheets, and is laid that way. */ sheets?: LaidSheet[]; /** What is wrong with it, in words. */ note: string | null; /** Field tile only: what to know when buying and cutting it. */ about?: string; /** The area the pieces are cut to; what they leave bare is joint. */ room: Poly[];
   /** `room` and the joint between it and the layers above, which belongs to the lower layer: all that grout fills. */ grouted: Poly[] };
 export type SurfaceLayout = {
   layers: LayerPieces[];
@@ -64,8 +65,9 @@ export function contains(rings: Ring[], [x, y]: Point): boolean {
   return inside;
 }
 
-/** Lays a pattern over an area and cuts it to fit. `cells` instead cuts the tile-plus-joint cells, for checking areas. */
-export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], cells = false): { pieces: Piece[]; note: string | null } {
+/** Lays a pattern over an area and cuts it to fit. `cells` instead cuts the tile-plus-joint cells, for checking areas. With `job` it takes the other
+ *  tiles of the layer in as well; without, all of it is `material`. */
+export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], cells = false, job?: Job): { pieces: Piece[]; note: string | null; about?: string } {
   if (!room.length) return { pieces: [], note: null };
   const rings = room.flatMap(p => [p.outer, ...p.holes]);
   // Look at the area from the pattern's side: undo its rotation and origin.
@@ -73,32 +75,34 @@ export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], c
     const [x, y] = rotate(p, -layer.rotationDeg, layer.origin);
     return [x - layer.origin[0], y - layer.origin[1]] as Point;
   })));
-  const cell = (material.size[0] + layer.joint) * (material.size[1] + layer.joint);
-  const estimate = (local.x1 - local.x0) * (local.y1 - local.y0) / cell;
+  const find = (id: string) => job!.materials.find(m => m.id === id)!, others = job ? othersOf(layer.pattern).map(id => find(id).size) : [];
+  const cell = ([w, h]: [number, number]) => (w + layer.joint) * (h + layer.joint), rows = layer.pattern.type === 'courses';
+  // Rows of small tile between large ones are counted as if all were small; in the other patterns there is about one of each kind for each main tile.
+  const estimate = (local.x1 - local.x0) * (local.y1 - local.y0) / (rows ? Math.min(...[material.size, ...others].map(cell)) : cell(material.size)) * (rows ? 1 : 1 + others.length);
   if (estimate > MAX_TILES) throw new Error(`This layout needs about ${Math.round(estimate)} tiles, more than the ${MAX_TILES} the app can draw. Check the tile size.`);
-  const { tiles, note } = patternTiles(layer.pattern, material.size, layer.joint, local);
+  const { tiles, note, about } = patternTiles(layer.pattern, material.size, layer.joint, local, others, job && (n => formatLength(n, job.units))), materialOf = job ? chooser(layer, find) : () => material;
   const edges = rings.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]] as [Point, Point]));
   const pieces: Piece[] = [];
   for (const t of tiles) {
     const whole = (cells ? t.cell : t.ring).map(([x, y]) => rotate([x + layer.origin[0], y + layer.origin[1]], layer.rotationDeg, layer.origin));
     const full = ringArea(whole);
     if (clearOfEdges(bounds([whole]), edges)) {
-      if (contains(rings, whole[0])) pieces.push({ tile: t.key, material, whole, shape: poly(whole), area: full, cut: false });
+      if (contains(rings, whole[0])) pieces.push({ tile: t.key, material: materialOf(t), whole, shape: poly(whole), area: full, cut: false });
       continue;
     }
     for (const shape of intersect([poly(whole)], room)) {
       const a = area([shape]);
-      if (a > (cells ? NOTHING : CHIP)) pieces.push({ tile: t.key, material, whole, shape, area: a, cut: full - a > CHIP });
+      if (a > (cells ? NOTHING : CHIP)) pieces.push({ tile: t.key, material: materialOf(t), whole, shape, area: a, cut: full - a > CHIP });
     }
   }
-  return { pieces, note };
+  return { pieces, note, ...about ? { about } : {} };
 }
 
 /** Field tile, with the sheets it comes on if it can be laid in them. */
-function layField(layer: FieldLayer, m: Material, room: Poly[]): Pick<LayerPieces, 'pieces' | 'note' | 'sheets'> {
-  const { pieces, note } = cutToArea(layer, m, room), sheets = laidSheets(layer, m, pieces);
+function layField(job: Job, layer: FieldLayer, room: Poly[]): Pick<LayerPieces, 'pieces' | 'note' | 'about' | 'sheets'> {
+  const all = cutFrom(layer).map(id => job.materials.find(x => x.id === id)!), m = all[0], { pieces, note, about } = cutToArea(layer, m, room, false, job), sheets = laidSheets(layer, m, pieces);
   const uneven = sheets && Math.abs(layer.joint - m.sheet!.joint) > 0.05 ? `Its joint is not the one inside the sheets of ${m.name}, so every sheet would show. Use the joint of the sheet.` : null;
-  return { pieces, note: [note, whyLoose(layer, m), uneven].filter(n => n !== null).join(' ') || null, ...sheets ? { sheets } : {} };
+  return { pieces, note: [note, ...layer.soldAs ? [] : all.map(x => whyLoose(layer, x)), uneven].filter(n => n !== null).join(' ') || null, ...about ? { about } : {}, ...sheets ? { sheets } : {} };
 }
 
 /** An inlay's pieces, trimmed where the area is smaller than the drawing. */
@@ -220,7 +224,7 @@ export function layoutSurface(job: Job, surfaceId: string): SurfaceLayout {
   const layers = [...layerAreas(job, surfaceId, plans)].map(([layer, { room, grouted }]): LayerPieces => {
     const find = (id: string) => job.materials.find(m => m.id === id)!;
     const depth = Math.max(...cutFrom(layer).map(id => find(id).thickness));
-    return { layer, depth, room, grouted, ...layer.type === 'inlay' ? trimInlay(job, layer, room) : layer.type === 'mosaic' ? layChips(job, layer, room) : layer.type === 'border' ? cutBorder(job, layer, room, plans.get(layer)!) : layField(layer, find(layer.material), room) };
+    return { layer, depth, room, grouted, ...layer.type === 'inlay' ? trimInlay(job, layer, room) : layer.type === 'mosaic' ? layChips(job, layer, room) : layer.type === 'border' ? cutBorder(job, layer, room, plans.get(layer)!) : layField(job, layer, room) };
   });
   return {
     layers, net: area(tileable(findSurface(job, surfaceId))),

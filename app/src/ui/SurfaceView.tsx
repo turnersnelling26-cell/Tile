@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent as Press } from 'r
 import { isDrawing, type InlayLayer, type Job, type MosaicLayer, type Surface } from '../core/job.ts';
 import { bounds, intersect, poly, signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { inlayOutline } from '../core/inlay.ts';
-import type { Piece, SurfaceLayout } from '../core/layout.ts';
+import { contains, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { sheetLines } from '../core/sheets.ts';
 import { movementArea } from '../core/surface.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
@@ -14,8 +14,9 @@ const path = (rings: Ring[]) => rings.map(r => 'M' + r.map(p => `${+p[0].toFixed
 export const shapes = (polys: Poly[]) => path(polys.flatMap(p => [p.outer, ...p.holes]));
 
 /** The drawing of one surface. Surface y runs up; the drawing flips it. With no surface, or while tracing, it lets the user draw an outline. */
-export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, onOpening, onInlay, onDrawn }: {
+export function SurfaceView({ surface, layout, narrow, job, tracing, painting, onOutline, onOpening, onInlay, onDrawn, onTile }: {
   surface: Surface | null; layout: SurfaceLayout | null; narrow: Piece[]; job: Job; /** Draw an area on top of the surface instead of moving things. */ tracing: boolean;
+  /** The layer whose tiles are changed by clicking them. */ painting: string | null; onTile: (p: Piece) => void;
   onOutline: (r: Ring) => void; onOpening: (id: string, r: Ring) => void; onInlay: (id: string, center: Point) => void; onDrawn: (r: Ring) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null), moved = useRef(false);
@@ -78,6 +79,11 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
       if (drag.kind === 'opening') onOpening(drag.id, ringTo(drag, e));
       if (drag.kind === 'inlay') { const to = inlayTo(drag, e); if (to.some((n, i) => n !== drag.layer.center[i])) onInlay(drag.layer.id, to); }
     }
+    // A click, or a hand that shook a little while clicking.
+    if (drag?.kind === 'pan' && painting && Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) < 4) {
+      const p = at(e), hit = layout?.layers.find(l => l.layer.id === painting)?.pieces.find(x => contains([x.shape.outer, ...x.shape.holes], p));
+      if (hit) onTile(hit);
+    }
     setDrag(null); setGhost(null);
   };
   const press = (e: Press) => {
@@ -106,7 +112,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, onOutline, 
     return <text key={i} className="dimension" x={x} y={y} fontSize={12 * px} transform={`rotate(${turn} ${x} ${y})`}>{formatLength(len, job.units)}</text>;
   });
 
-  return <svg ref={svg} className="drawing" role="img" aria-label={surface && !tracing ? `Drawing of ${surface.name}` : 'Draw an outline'}
+  return <svg ref={svg} className={painting ? 'drawing painting' : 'drawing'} role="img" aria-label={surface && !tracing ? `Drawing of ${surface.name}` : 'Draw an outline'}
     viewBox={`${v.x - size[0] * px / 2} ${-v.y - size[1] * px / 2} ${size[0] * px || 1} ${size[1] * px || 1}`}
     onPointerDown={press} onPointerMove={move} onPointerUp={end} onPointerCancel={() => { setDrag(null); setGhost(null); }}>
     {surface && <g className={tracing ? 'behind' : undefined}>

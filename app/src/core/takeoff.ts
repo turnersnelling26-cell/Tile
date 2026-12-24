@@ -3,9 +3,10 @@ import { sealantAt, sealantThrough, stripsNeeded } from './edges.ts';
 import { showing } from './courses.ts';
 import { endRuns, freeEnds, edgeAt, miters, outsides, sidesOf } from './sides.ts';
 import { cutFrom, inlayOf, isTile, type Job, type Layer, type Material, type Surface } from './job.ts';
-import { area } from './geometry.ts';
+import { area, ringArea } from './geometry.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { unitArea } from './library.ts';
+import { sameFace } from './mix.ts';
 import { perSheet } from './sheets.ts';
 import { crossed, tileable } from './surface.ts';
 import { formatArea, formatLength, formatRun, SQFT_MM2, type Units } from './units.ts';
@@ -99,10 +100,10 @@ function volumePurchase(material: Material, layers: string[], used: number, wast
   return { material, layers, unit: 'litres', used, need, packs, cost: price?.per === 'pack' && packs !== null ? cents(packs * price.amount) : null, notes };
 }
 
-/** What goes by area: mortar and waterproofing. */
+/** What goes by area: mortar, waterproofing, and tile sold in sets. */
 function areaPurchase(material: Material, layers: string[], used: number, waste: number): Purchase {
   const { pack, price } = material, need = used * waste, packs = pack.area ? up(need / pack.area) : null, notes: string[] = [];
-  if (packs === null) notes.push(`Enter the area one ${pack.kind} covers${material.type === 'mortar' ? ' with your trowel' : material.type === 'waterproofing' ? ' with all its coats' : ''} to count ${plural(pack.kind)}.`);
+  if (packs === null) notes.push(`Enter the area one ${pack.kind} covers${material.type === 'mortar' ? ' with your trowel' : material.type === 'waterproofing' ? ' with all its coats' : material.type === 'set' ? ', joints included,' : ''} to count ${plural(pack.kind)}.`);
   let cost: number | null = null;
   if (!price) notes.push('No price entered.');
   else if (price.per === 'pack') cost = packs === null ? null : packs * price.amount;
@@ -154,7 +155,7 @@ function stripPurchase(material: Material, layers: string[], runs: number[], was
   return { material, layers, unit: 'length', used: runs.reduce((a, b) => a + b, 0), need: pieces, packs, cost: cents(cost), notes };
 }
 
-const ORDER: Material['type'][] = ['grout', 'mortar', 'waterproofing', 'sealant', 'strip'];
+const ORDER: Material['type'][] = ['set', 'grout', 'mortar', 'waterproofing', 'sealant', 'strip'];
 const names = (list: string[]) => [...new Set(list)].join(', ');
 
 /** Everything the job needs, one line per material and way of using it. Waste is added to the total, so this can be a few tiles less than the surfaces added up. */
@@ -166,7 +167,8 @@ export function jobTakeoff(job: Job): JobTakeoff {
     sums.set(id, { layers: s.layers.includes(layer) ? s.layers : [...s.layers, layer], used: s.used + used, cells: s.cells + cells, runs: cells ? s.runs : [...s.runs, used] });
   };
   const stones = new Map<Material, { layers: string[]; used: number }>();
-  const loose = new Set<Material>();
+  const sets = new Map<string, Set<Material>>(); // the tiles that come in each set
+  const loose = new Set<Material>(), about = new Map<Material, Set<string>>();
   const bare: string[] = [], dry: string[] = [], unsealed: string[] = [];
   const setting = (s: Surface, layout: SurfaceLayout | null) => {
     if (s.waterproofing) add(s.waterproofing, s.name, area(tileable(s))); else if (s.wet && layout) dry.push(s.name);
@@ -183,9 +185,15 @@ export function jobTakeoff(job: Job): JobTakeoff {
     if (!laid) { setting(s, null); continue; }
     let rows: LayerTakeoff[], layout: SurfaceLayout;
     try { layout = layoutSurface(job, s.id); rows = takeoff(job, s.id, layout); } catch { failed.push(s.name); continue; }
-    for (const { layer, kinds, groutCm3, stones: cut, bedded } of rows) {
-      const name = `${s.name}: ${layer.name}`;
-      for (const { material, tiles, sheets } of kinds) { const n = sheets?.used ?? tiles; add(material.id, name, n, n * unitArea(material, layer.joint)); if (sheets && !sheets.whole && n) loose.add(material); }
+    // What the pattern asks of its main tile also goes for the tiles mixed in with it.
+    for (const l of layout.layers) if (l.about && l.layer.type === 'field') { const main = find(l.layer.material); for (const m of new Set(l.pieces.map(p => p.material))) if (sameFace(m, main)) about.set(m, (about.get(m) ?? new Set()).add(l.about)); }
+    for (const { layer, kinds, groutCm3, stones: cut, bedded, tileArea } of rows) {
+      const name = `${s.name}: ${layer.name}`, set = layer.type === 'field' ? layer.soldAs : null;
+      if (set && tileArea) {
+        // Every tile that is used counts whole, with its share of the joints.
+        const tiles = new Map(layout.layers.find(l => l.layer === layer)!.pieces.map(p => [p.tile, ringArea(p.whole)])), faces = [...tiles.values()].reduce((a, b) => a + b, 0);
+        add(set, name, faces * bedded / tileArea); sets.set(set, new Set([...sets.get(set) ?? [], ...kinds.map(k => k.material)]));
+      } else for (const { material, tiles, sheets } of kinds) { const n = sheets?.used ?? tiles; add(material.id, name, n, n * unitArea(material, layer.joint)); if (sheets && !sheets.whole && n) loose.add(material); }
       for (const c of cut) {
         const before = stones.get(c.material) ?? { layers: [], used: 0 };
         stones.set(c.material, { layers: [...before.layers, name], used: before.used + c.area });
@@ -210,11 +218,15 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const endNotes = (m: Material): string[] => { const n = ends.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} of outside corners. Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. Such tile is not counted apart.`] : []; };
   const stopNotes = (m: Material): string[] => { const n = stops.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} where the tile stops in the middle of a surface. Order tile with a finished edge for there, polish it, or choose a trim under Setting.`] : []; };
   const plans = stones.size ? cutPlan(job).stones : [];
+  const setPurchase = (m: Material, s: { layers: string[]; used: number }): Purchase => {
+    const p = areaPurchase(m, s.layers, s.used, waste), inside = [...sets.get(m.id) ?? []];
+    return { ...p, notes: [`Holds ${names(inside.map(x => x.name))}, which are not listed apart. Check that it holds them in the numbers the pattern takes.`, ...inside.flatMap(x => [...about.get(x) ?? [], ...endNotes(x), ...stopNotes(x), ...miterNotes(x)]), ...p.notes] };
+  };
   const items = [...sums].map(([id, s]): Purchase => {
     const m = find(id);
     const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste) : null;
-    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...chipNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units)
-      : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste) : areaPurchase(m, s.layers, s.used, waste);
+    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units)
+      : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste) : areaPurchase(m, s.layers, s.used, waste);
   }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
   items.sort((a, b) => rank(a) - rank(b));

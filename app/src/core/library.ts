@@ -1,6 +1,7 @@
 // The user's own materials, kept between jobs. A job holds a full copy of each material it uses, so opening an old job
 // never depends on the library, and a price changed here does not alter a job already quoted.
 import { checkSizes, cutFrom, isTile, materialList, readJob, SCHEMA_VERSION, unique, upgradeMaterials, type Job, type Material } from './job.ts';
+import { misfit } from './mix.ts';
 import { FormatError, obj, oneOf } from './schema.ts';
 import { freshId, PLACEHOLDER } from './starter.ts';
 import { sheetArea } from './sheets.ts';
@@ -38,15 +39,16 @@ export function merge(list: Material[], more: Material[]): Material[] {
 }
 
 /** The layers, surfaces and stone on hand that use a material. */
-export const usedBy = (job: Job, id: string): { id: string; name: string }[] => [...job.layers.filter(l => cutFrom(l).includes(id) || l.grout === id || l.mortar === id),
+export const usedBy = (job: Job, id: string): { id: string; name: string }[] => [...job.layers.filter(l => cutFrom(l).includes(id) || l.grout === id || l.mortar === id || (l.type === 'field' && l.soldAs === id)),
   ...job.surfaces.filter(s => s.waterproofing === id || s.movementJoints.some(j => j.sealant === id) || s.edges.some(e => e.sealant === id || e.strips.includes(id))), ...job.stock.filter(s => s.material === id).map(s => ({ id: s.id, name: `stone on hand: ${s.name}` }))];
 
 /** Why a changed material cannot go into the job, in words for the user, or null when it can. */
 export function conflict(job: Job, next: Material): string | null {
   for (const l of job.layers) {
     const wrong = l.type !== 'field' && cutFrom(l).includes(next.id) ? !isTile(next) || next.shape !== 'rectangle' ? `cuts its ${l.type} from this, which takes a rectangular tile or slab` : null
-      : l.type === 'field' && l.material === next.id ? !isTile(next) ? 'uses this as its tile'
-      : (l.pattern.type === 'hexagon') !== (next.shape === 'hexagon') ? `lays this in a ${l.pattern.type.replace('-', ' ')} pattern` : null
+      : l.type === 'field' && cutFrom(l).includes(next.id) ? !isTile(next) ? 'uses this as its tile'
+      : (l.pattern.type === 'hexagon') !== (next.shape === 'hexagon') ? `lays this in a ${l.pattern.type.replace('-', ' ')} pattern`
+      : misfit(l, id => id === next.id ? next : job.materials.find(m => m.id === id)!) ? 'lays this together with other tile, and with this size they no longer fit each other' : null
       : l.grout === next.id && next.type !== 'grout' ? 'uses this as its grout' : null;
     if (wrong) return `“${l.name}” ${wrong}. Give that layer another material first.`;
   }

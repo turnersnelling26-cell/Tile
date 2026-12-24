@@ -16,12 +16,12 @@ const FINISHES = [['gloss', 'Gloss'], ['satin', 'Satin or honed'], ['matte', 'Ma
 const ANSWERS = [['unknown', 'Not known'], ['yes', 'Suitable'], ['no', 'Not suitable']] as const;
 type Packs = readonly (readonly [Material['pack']['kind'], string])[];
 const TILE_PACKS: Packs = [['box', 'Box'], ['sheet', 'Sheet']], MIXED: Packs = [['bag', 'Bag'], ['pail', 'Pail'], ['box', 'Box']];
-const PACKS: Record<Material['type'], Packs> = { tile: TILE_PACKS, stone: TILE_PACKS, glass: TILE_PACKS, grout: MIXED, mortar: MIXED, sealant: [['tube', 'Tube'], ['pail', 'Pail'], ['box', 'Box']],
+const PACKS: Record<Material['type'], Packs> = { tile: TILE_PACKS, stone: TILE_PACKS, glass: TILE_PACKS, set: [['sheet', 'Sheet'], ['box', 'Box']], grout: MIXED, mortar: MIXED, sealant: [['tube', 'Tube'], ['pail', 'Pail'], ['box', 'Box']],
   waterproofing: [['pail', 'Pail'], ['roll', 'Roll'], ['sheet', 'Sheet'], ['bag', 'Bag'], ['box', 'Box']], strip: [['piece', 'Single piece'], ['roll', 'Roll'], ['box', 'Box']] };
 type Per = NonNullable<Material['price']>['per'];
 /** What a price can be for. Grout and sealant only go by the pack. */
-const pers = (m: Material): readonly Per[] => isTile(m) ? ['sqft', 'm2', 'piece', 'pack'] : m.type === 'strip' ? m.pack.kind === 'box' ? ['pack', 'piece', 'ft', 'm'] : ['pack', 'ft', 'm'] : m.type === 'mortar' || m.type === 'waterproofing' ? ['pack', 'sqft', 'm2'] : ['pack'];
-const ADD = [['tile', 'Add a tile'], ['grout', 'Add a grout'], ['mortar', 'Add a mortar'], ['waterproofing', 'Add waterproofing'], ['sealant', 'Add a sealant'], ['strip', 'Add trim or band']] as const;
+const pers = (m: Material): readonly Per[] => isTile(m) ? ['sqft', 'm2', 'piece', 'pack'] : m.type === 'strip' ? m.pack.kind === 'box' ? ['pack', 'piece', 'ft', 'm'] : ['pack', 'ft', 'm'] : m.type === 'mortar' || m.type === 'waterproofing' || m.type === 'set' ? ['pack', 'sqft', 'm2'] : ['pack'];
+const ADD = [['tile', 'Add a tile'], ['set', 'Add a tile set or sheet'], ['grout', 'Add a grout'], ['mortar', 'Add a mortar'], ['waterproofing', 'Add waterproofing'], ['sealant', 'Add a sealant'], ['strip', 'Add trim or band']] as const;
 const USES = [['wetAreas', 'Wet areas'], ['floors', 'Floors'], ['exterior', 'Outdoors']] as const;
 
 const STARTS = { plain: { name: 'One flat color', look: plainLook() }, ...LOOKS };
@@ -168,10 +168,11 @@ export function MaterialsView({ job, onEdit }: { job: Job; onEdit: (patch: Parti
           <p className="hint">How much lighter or darker one tile is than the next, in the 3D view and pictures.</p>
           <Look m={m} units={units} set={set} />
         </>}
-        <h3>Where it can be used</h3>
+        {m.type === 'set' && <p className="hint">For tile that is sold together: a sheet of octagons with their dots, a box of four sizes, herringbone on mesh. Choose it at “Bought as” in the layer it is for. The tiles in it stay materials of their own, for their size, look and use; only what a sheet or box covers and costs is entered here.</p>}
+        {m.type !== 'set' && <><h3>Where it can be used</h3>
         {USES.filter(([k]) => k !== 'floors' || isTile(m)).map(([k, words]) => <Row key={k} label={words}><Choice label={words} value={m[k]} options={ANSWERS} onChange={v => set({ [k]: v })} /></Row>)}
         {isTile(m) && <Row label="Wet DCOF"><DecimalInput label="Wet DCOF" min={0} max={2} value={m.dcof} onChange={dcof => set({ dcof })} /></Row>}
-        <p className="hint">Copy this from the maker's data sheet. The app only compares it with where you use the material.</p>
+        <p className="hint">Copy this from the maker's data sheet. The app only compares it with where you use the material.</p></>}
         <h3>How it is sold</h3>
         <Row label="Comes in a"><Choice label="Pack" value={m.pack.kind} options={PACKS[m.type]} onChange={kind => set({ pack: { ...m.pack, kind }, ...(m.type === 'strip' && m.price?.per === 'piece' ? { price: { ...m.price, per: 'pack' } } : {}) })} /></Row>
         {m.type === 'grout' || m.type === 'sealant' ? <Row label={`One ${m.pack.kind} ${m.type === 'grout' ? 'makes' : 'holds'}`}><VolumeInput label={m.type === 'grout' ? 'Pack makes' : 'Pack holds'} value={m.pack.litres} onChange={litres => set({ pack: { ...m.pack, litres } })} /></Row> : m.type === 'strip' && m.pack.kind !== 'box' ? null : <>

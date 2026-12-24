@@ -32,6 +32,7 @@ details > button { margin-right: 4px; } details { border-top: 1px solid var(--li
 .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .empty { margin: auto; color: var(--soft); }
 .stage footer { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 8px 14px; background: var(--paper); border-top: 1px solid var(--line); }
 .drawing { flex: 1; min-height: 0; width: 100%; touch-action: none; cursor: grab; user-select: none; }
+.drawing.painting { cursor: crosshair; }
 .substrate { fill: #dfe3e2; } .outline { fill: none; stroke: var(--ink); pointer-events: none; }
 .opening { fill: #fff; stroke: var(--ink); cursor: move; } .edge { stroke: transparent; cursor: copy; }
 .corner { fill: #fff; stroke: var(--accent); cursor: move; } .dimension { fill: var(--ink); text-anchor: middle; dominant-baseline: middle; pointer-events: none; }

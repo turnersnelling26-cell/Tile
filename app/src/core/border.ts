@@ -60,7 +60,7 @@ function planStrip(layer: BorderLayer, { upright, at, span }: NonNullable<Border
 /** Where a strip has to be for its lower or left edge to continue the joints of a field: the nearest place to where it is, or null if no row
  *  or column of that field runs its way. */
 export function onRow(l: BorderLayer, field: FieldLayer, tile: Material): number | null {
-  const { strip } = l, straight = field.pattern.type === 'grid' || (field.pattern.type === 'running-bond' && !strip?.upright);
+  const { strip } = l, straight = field.pattern.type === 'grid' || ((field.pattern.type === 'running-bond' || field.pattern.type === 'random-bond') && !strip?.upright);
   if (!strip || !straight || field.rotationDeg !== 0) return null;
   const i = strip.upright ? 0 : 1, step = tile.size[i] + field.joint, first = field.origin[i] - (inlayFill(l) ? l.joint / 2 : 0); // inlay keeps half a joint at its rim
   return first + Math.round((strip.at - first) / step) * step;

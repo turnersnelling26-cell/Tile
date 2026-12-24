@@ -30,7 +30,7 @@ function restart(job: Job, l: BorderLayer): Layer[] {
   const { field: f, own } = past, i = axis(l), { row, edge } = start(l, f), b = bounds([f.region ?? findSurface(job, l.surface).outline]), origin: FieldLayer['origin'] = i ? [f.origin[0], row] : [row, f.origin[1]];
   const half = poly(i ? rect(b.x0, edge, b.x1 - b.x0, b.y1 - edge) : rect(edge, b.y0, b.x1 - edge, b.y1 - b.y0)), region: Ring = f.region ? intersect([poly(f.region)], [half])[0].outer : half.outer;
   if (own) return job.layers.map(x => x === f ? { ...f, origin } : x);
-  const next: FieldLayer = { ...f, id: newId(f.id, job.layers.map(x => x.id)), name: `${f.name}, ${i ? 'above' : 'right of'} ${l.name}`, region, origin };
+  const next: FieldLayer = { ...f, id: newId(f.id, job.layers.map(x => x.id)), name: `${f.name}, ${i ? 'above' : 'right of'} ${l.name}`, region, origin, swaps: [] };
   return job.layers.flatMap(x => x === f ? [f, next] : [x]);
 }
 /** The strips that run on round the room at the height of this one, with itself first. */

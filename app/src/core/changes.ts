@@ -1,6 +1,6 @@
 // Says in words what differs between two versions of a job: for the change history, and for what changed since an approval.
 import { bounds, type Ring } from './geometry.ts';
-import { newRecords, type Job, type Layer, type Material } from './job.ts';
+import { newRecords, type Job, type Layer, type Material, type Mix } from './job.ts';
 import { formatLength } from './units.ts';
 import { KIND_WORDS, money, perWords } from './words.ts';
 
@@ -13,6 +13,9 @@ const size: Show = (v: [number, number], job) => `${len(v[0], job)} × ${len(v[1
 const material: Show = (id, job) => id === null ? 'none' : job.materials.find(m => m.id === id)?.name ?? id;
 const box: Show = (r: Ring | null, job) => { if (!r) return 'the whole surface'; const b = bounds([r]); return size([b.x1 - b.x0, b.y1 - b.y0], job); };
 const spot: Show = (p: [number, number], job) => `${len(p[0], job)} across, ${len(p[1], job)} up`;
+
+const mixWords: Show = (v: Mix | null, job) => !v ? 'nothing' : v.type === 'scatter' ? `${v.shares.map(s => `${+s.percent.toFixed(1)}% ${material(s.material, job)}`).join(', ')}, scattered (${v.seed})`
+  : v.type === 'alternate' ? `${material(v.material, job)}, every other tile` : `${material(v.material, job)}, one in ${v.across} across and ${v.up} up, from ${v.first.join(', ')}`;
 
 const MATERIAL: Fields = {
   name: ['name', text], maker: ['brand and product', text], type: ['kind', v => KIND_WORDS[v as Material['type']]], shape: ['shape', plain], size: ['size', size], thickness: ['thickness', len], color: ['color', plain], finish: ['finish', plain],
@@ -30,7 +33,8 @@ const SURFACE: Fields = {
 const OPENING: Fields = { name: ['name', text], type: ['kind', plain], outline: ['size', box] };
 const LAYER: Fields = {
   name: ['name', text], surface: ['surface', (id, job) => job.surfaces.find(s => s.id === id)?.name ?? id], region: ['area', box], material: ['tile', material], grout: ['grout', material], mortar: ['mortar', material], bed: ['mortar thickness', len],
-  pattern: ['pattern', v => v.type === 'running-bond' ? `running bond, ${+(v.offset * 100).toFixed(1)}%` : v.type], joint: ['joint', len], edgeJoint: ['edge gap', len], trim: ['trim where the tile stops', (v, job) => v === null ? 'none' : `${material(v.strip, job)}, showing ${len(v.shows, job)}`], groutRecess: ['grout set back', len], origin: ['start', spot], rotationDeg: ['rotation', degrees],
+  pattern: ['pattern', (v, job) => v.type === 'running-bond' ? `running bond, ${+(v.offset * 100).toFixed(1)}%` : `${v.type.replace('-', ' ')}${v.type === 'chevron' ? `, ${+v.angleDeg.toFixed(1)}°` : ''}${v.type === 'random-bond' ? `, rows moved ${+(v.least * 100).toFixed(1)} to ${+(v.most * 100).toFixed(1)}% (${v.seed})` : ''}${v.others ? ` with ${v.others.map((id: string) => material(id, job)).join(', ')}` : ''}${v.offset ? `, rows moved ${+(v.offset * 100).toFixed(1)}%` : ''}`],
+  mix: ['mixed in', mixWords], soldAs: ['bought as', (id, job) => id === null ? 'single tiles' : material(id, job)], swaps: ['single tiles changed by hand', v => String(v.length)], joint: ['joint', len], edgeJoint: ['edge gap', len], trim: ['trim where the tile stops', (v, job) => v === null ? 'none' : `${material(v.strip, job)}, showing ${len(v.shows, job)}`], groutRecess: ['grout set back', len], origin: ['start', spot], rotationDeg: ['rotation', degrees],
   design: ['drawing'], scale: ['size of the drawing', v => percent(v * 100, {} as Job)], center: ['place', spot], stones: ['stones'], minWidth: ['least width of a piece', len], maxPiece: ['longest piece', len], chip: ['size of the chips', len], minChip: ['narrowest chip', len], rows: ['rows of the background that follow the drawing', v => v === null ? 'all' : String(v)], section: ['size of the sections', len], strip: ['straight strip', (v, job) => v ? `${v.upright ? 'upright' : 'level'}, ${len(v.at, job)} ${v.upright ? 'from the left' : 'up'}, ${v.span ? `${len(v.span[0], job)} to ${len(v.span[1], job)}` : 'from edge to edge'}` : 'none'], inset: ['distance from the edge', len], width: ['width', len], fill: ['tile or drawing'],
 };
 const RULES: Fields = {

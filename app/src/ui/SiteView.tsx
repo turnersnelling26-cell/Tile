@@ -20,7 +20,7 @@ export function SiteView({ job, surface, onEdit }: { job: Job; surface: Surface 
   const drop = (list: 'work' | 'lots' | 'punch' | 'level' | 'photos', id: string) => set({ [list]: (site[list] as { id: string }[]).filter(x => x.id !== id) });
   const next = (what: string, list: { id: string }[]) => newId(what, list.map(x => x.id));
   const places = <><option value="">Whole job</option>{job.surfaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</>;
-  const used = new Set([...job.layers.flatMap(l => [...cutFrom(l), l.grout]), ...job.surfaces.flatMap(s => settingOf(job, s))]);
+  const used = new Set([...job.layers.flatMap(l => [...cutFrom(l), l.grout, ...(l.type === 'field' && l.soldAs ? [l.soldAs] : [])]), ...job.surfaces.flatMap(s => settingOf(job, s))]);
   const waiting = site.punch.filter(p => p.done === null).length;
   return <div className="record">
     <div className="actions"><button className="main" onClick={() => print(siteHtml(job, todayWords()))}>Print the as-built record</button></div>

@@ -1,7 +1,7 @@
 // Drawings for the installer, as SVG text: a surface with its sizes, layout lines and cut numbers, and a small one of each cut.
 import { bounds, intersect, poly, signedArea, type Point, type Ring } from '../core/geometry.ts';
 import { edgeAt, freeEnds, sidesOf } from '../core/sides.ts';
-import { hasMap, type Job, type Surface } from '../core/job.ts';
+import { cutFrom, hasMap, type Job, type Material, type Surface } from '../core/job.ts';
 import { movementArea } from '../core/surface.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { sheetLines } from '../core/sheets.ts';
@@ -25,13 +25,36 @@ export function spread(at: number[], gap: number, high: number): number[] {
   return out;
 }
 
+export type Hatched = { material: Material; style: number; /** Tiles laid whole, and cut pieces. */ whole: number; cut: number };
+/** The tiles of layers that are made of more than one, to tell apart on paper: style 0 is left white, for the main tile of the first such
+ *  layer, and the others get a hatching each. Inlay and mosaics have maps of their own. */
+export function hatched(layout: SurfaceLayout): Hatched[] {
+  const found = new Map<Material, Hatched>();
+  for (const { layer, pieces } of layout.layers) {
+    const kinds = Map.groupBy(pieces, p => p.material);
+    if (hasMap(layer) || kinds.size < 2) continue;
+    // In the order of the layer, so that moving the pattern does not change who gets which hatching.
+    for (const id of cutFrom(layer)) for (const [m, own] of kinds) if (m.id === id) {
+      const k = found.get(m) ?? { material: m, style: found.size, whole: 0, cut: 0 };
+      k.whole += own.filter(p => !p.cut).length; k.cut += own.filter(p => p.cut).length; found.set(m, k);
+    }
+  }
+  return [...found.values()];
+}
+const LINES = ['M0 0L1 1', 'M0 1L1 0', 'M0 .5L1 .5', 'M.5 0L.5 1', 'M0 0L1 1M0 1L1 0', 'M0 .5L1 .5M.5 0L.5 1', 'M.35 .5L.65 .5'];
+/** A hatching that is still clear when printed in black and white. After the seventh they start again, wider apart. */
+const hatch = (name: string, style: number, step: number): string => { const size = fixed(step * (1 + 0.8 * Math.floor((style - 1) / LINES.length))); return `<pattern id="${name}" patternUnits="userSpaceOnUse" width="${size}" height="${size}" viewBox="0 0 1 1"><path d="${LINES[(style - 1) % LINES.length]}" fill="none" stroke="#333" stroke-width="${style % LINES.length ? 0.13 : 0.3}"/></pattern>`; };
+/** The key to them. */
+export const hatchKey = (layout: SurfaceLayout, name: string): string => hatched(layout).map(({ material: m, style, whole, cut }) =>
+  `<span class="kind"><svg xmlns="http://www.w3.org/2000/svg" width="9mm" height="5mm" viewBox="0 0 9 5">${style ? `<defs>${hatch(`${name}-key-${style}`, style, 1.6)}</defs>` : ''}<rect x=".2" y=".2" width="8.6" height="4.6" fill="${style ? `url(#${name}-key-${style})` : '#fff'}" stroke="#333" stroke-width=".25"/></svg> ${escape(m.name)}: ${whole} whole${cut ? `, ${cut} cut` : ''}</span>`).join(' ');
+
 /** The surface as it will be tiled, seen from the front, with everything needed to set it out. */
 export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts }: SurfaceCuts, level: LevelLine | null = null): string {
   const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = 24, below = 25, spare = 8;
   const k = Math.max(w / (PAGE[0] - left - spare), h / (PAGE[1] - below - spare)); // surface mm for one on paper
   const n = (v: number) => fixed(v), all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
   const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${escape(words)}</text>`;
-  const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [];
+  const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [], kinds = hatched(layout);
 
   for (const { layer, pieces, grouted, room, sheets } of layout.layers) {
     out.push(`<path fill="#d3d3d0" fill-rule="evenodd" d="${grouted.map(all).join('')}"/>`);
@@ -40,6 +63,11 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
       continue;
     }
     for (const cut of [false, true]) out.push(`<path data-tiles="${cut ? 'cut' : 'whole'}" fill="${cut ? '#fdedc4' : '#fff'}" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.12 * k)}" d="${pieces.filter(p => p.cut === cut).map(p => all(p.shape)).join('')}"/>`);
+    for (const [m, own] of kinds.length ? Map.groupBy(pieces, p => p.material) : []) {
+      const style = kinds.find(x => x.material === m)?.style, name = `hatch-${job.surfaces.indexOf(surface) + 1}-${layer.id}-${style}`;
+      // Close enough together to show on the smallest tile, as far as print allows.
+      if (style) out.push(`<defs>${hatch(name, style, Math.max(0.6 * k, Math.min(1.8 * k, Math.min(...m.size) / 2.5)))}</defs><path data-kind="${m.id}" fill="url(#${name})" fill-rule="evenodd" d="${own.map(p => all(p.shape)).join('')}"/>`);
+    }
     if (sheets) out.push(`<path data-sheets="${layer.id}" fill="none" stroke="#1d2224" stroke-width="${n(0.3 * k)}" d="${sheetLines(sheets, room).map(all).join('')}"/>`);
   }
   out.push(`<path data-tiles="narrow" fill="#f3b3a2" fill-rule="evenodd" stroke="#a3341f" stroke-width="${n(0.2 * k)}" d="${cuts.filter(c => c.narrow).flatMap(c => c.pieces).map(p => all(p.shape)).join('')}"/>`);
@@ -60,7 +88,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   }
   for (const c of cuts) for (const p of c.pieces) {
     const { at, room } = labelPoint(p.shape), size = Math.max(1.3, Math.min(2.6, 1.6 * room / k, 3.2 * room / k / String(c.number).length));
-    out.push(text(at[0], at[1], size, String(c.number), `${middle} data-cut="${c.number}"`));
+    out.push(text(at[0], at[1], size, String(c.number), `${middle} data-cut="${c.number}"${kinds.some(x => x.style && x.material === c.material) ? ` stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"` : ''}`));
   }
   // An inlay's pieces have a map of their own; here only its letter.
   for (const { layer, pieces } of layout.layers) if (hasMap(layer) && pieces.length) {

@@ -129,7 +129,7 @@ function filling(o: Opening, face: number): { low: number; high: number; color: 
 
 export type Built = { scene: Scene; layouts: Map<string, SurfaceLayout>; /** Surfaces that could not be laid out; the drawing says why. */ failed: string[]; dispose: () => void };
 
-/** Every mesh is named `surface/layer/part` (for inlay and borders, `surface/layer/tile/stone`) or `surface/part`. `slabPixels` sets how sharp veins and relief are. */
+/** Every mesh is named `surface/layer/part` (`surface/layer/tile/material` for all but the main tile of a field) or `surface/part`. `slabPixels` sets how sharp veins and relief are. */
 export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): Built {
   const scene = new Scene(), layouts = new Map<string, SurfaceLayout>(), failed: string[] = [], textures: DataTexture[] = [];
   const put = (name: string, geometry: BufferGeometry, material: MeshPhysicalMaterial, matrix?: Matrix4) => {
@@ -161,7 +161,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
         const look = new MeshPhysicalMaterial({ vertexColors: true, roughness: ROUGHNESS[m.finish] });
         if (slab.color) textures.push(look.map = skinTexture(slab.color, true));
         if (slab.relief) { textures.push(look.normalMap = skinTexture(slab.relief, false)); look.normalScale.setScalar(slab.relief.steepest); }
-        put(`${s.id}/${layer.id}/tile${layer.type === 'field' ? '' : `/${m.id}`}`, solids(tileSolids(layer, m, own, slab), layer.bed, layer.bed + m.thickness, Math.min(EASE, m.thickness / 4), leaning(layer.edgeJoint)), look, at);
+        put(`${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`, solids(tileSolids(layer, m, own, slab), layer.bed, layer.bed + m.thickness, Math.min(EASE, m.thickness / 4), leaning(layer.edgeJoint)), look, at);
       }
       const bed = layer.bed, level = bed + Math.max(0.1, Math.min(...all.map(m => m.thickness)) - Math.max(layer.groutRecess, FLUSH));
       put(`${s.id}/${layer.id}/grout`, solids(flat(filled), bed, level, 0, leaning(layer.edgeJoint)), plain(grout.color, 0.95), at);
