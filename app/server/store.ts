@@ -1,0 +1,160 @@
+// The jobs kept on this PC: one folder for each, with the job file, a small picture of it, and what it was before.
+//
+//   jobs/<id>/job.json        the job, the same file as "Save a copy" gives
+//   jobs/<id>/picture         for the start page (WebP or JPEG)
+//   jobs/<id>/earlier/        earlier versions, packed; the name says when it was replaced and by whom
+//   jobs/removed/<id> <when>  jobs taken off the list: nothing is deleted by the app
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { JOB_ID, newId, readJob, writeJob } from '../src/core/job.ts';
+
+export type Listed = { id: string; name: string; client: string; surfaces: number; units: 'in' | 'mm'; /** When it was last changed. */ at: string; /** Changes when the picture does; null without one. */ picture: string | null; /** Why it cannot be opened, or empty. */ problem: string };
+export type Version = { version: string; /** When it stopped being the newest. */ at: string; /** Who changed it then: `app` or `mcp`. */ by: string };
+export type Kept = { id: string; rev: string; text: string };
+/** What went wrong, in words for a person, with the HTTP status that goes with it. */
+export class StoreError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) { super(message); this.status = status; }
+}
+
+export const revOf = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
+const REMOVED = 'removed', PICTURE = 'picture', EARLIER = 'earlier';
+/** One earlier version is kept for changes that one person makes within this time. */
+const TOGETHER = 10 * 60 * 1000;
+/** So many of the newest versions are kept, and beyond those the last one of each day. */
+const NEWEST = 60;
+
+/** Written beside the file and moved over it, so a power cut cannot leave half a job. Windows refuses for a moment while a virus scanner reads the file. */
+function replace(file: string, data: string | Uint8Array): void {
+  const fresh = `${file}.new`;
+  writeFileSync(fresh, data);
+  for (let tries = 0; ; tries++) {
+    try { renameSync(fresh, file); return; }
+    catch (e) { if (tries > 20 || !['EPERM', 'EACCES', 'EBUSY'].includes((e as NodeJS.ErrnoException).code ?? '')) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25); }
+  }
+}
+
+export class Store {
+  readonly folder: string;
+  #seen = new Map<string, { mark: string; listed: Omit<Listed, 'picture'> }>();
+  /** Who changed a job last, and when an earlier version of it was last kept. */
+  #last = new Map<string, { by: string; kept: number }>();
+  constructor(folder: string) { this.folder = folder; mkdirSync(folder, { recursive: true }); }
+
+  #dir(id: string): string {
+    // The id becomes a folder name, so nothing else may pass.
+    if (!JOB_ID.test(id) || id === REMOVED) throw new StoreError(400, `“${id}” is not the id of a job.`);
+    return join(this.folder, id);
+  }
+  #file(id: string): string {
+    const file = join(this.#dir(id), 'job.json');
+    if (!existsSync(file)) throw new StoreError(404, `There is no job with the id “${id}”.`);
+    return file;
+  }
+  /** The text of a job that can be opened again, under the id of its folder. */
+  #checked(text: string, id?: string): string {
+    try { const job = readJob(text); return writeJob(id === undefined ? job : { ...job, id }); }
+    catch (e) { throw new StoreError(422, `Not a job that can be kept. ${(e as Error).message}`); }
+  }
+
+  ids(): string[] { return readdirSync(this.folder, { withFileTypes: true }).filter(d => d.isDirectory() && d.name !== REMOVED && JOB_ID.test(d.name) && existsSync(join(this.folder, d.name, 'job.json'))).map(d => d.name); }
+
+  /** Newest first. */
+  list(): Listed[] {
+    return this.ids().map((id): Listed => {
+      const file = this.#file(id), { mtimeMs, size } = statSync(file), mark = `${mtimeMs} ${size}`, had = this.#seen.get(id), shown = join(this.#dir(id), PICTURE);
+      const listed = had?.mark === mark ? had.listed : this.#read(id, file, mtimeMs);
+      this.#seen.set(id, { mark, listed });
+      return { ...listed, picture: existsSync(shown) ? String(Math.round(statSync(shown).mtimeMs)) : null };
+    }).sort((a, b) => b.at.localeCompare(a.at));
+  }
+  #read(id: string, file: string, time: number): Omit<Listed, 'picture'> {
+    const at = new Date(time).toISOString();
+    try { const { name, client, surfaces, units } = readJob(readFileSync(file, 'utf8')); return { id, name, client, surfaces: surfaces.length, units, at, problem: '' }; }
+    catch (e) { return { id, name: id, client: '', surfaces: 0, units: 'in', at, problem: (e as Error).message }; }
+  }
+
+  /** Who changed a job last since the app was started, or empty. */
+  lastBy(id: string): string { return this.#last.get(id)?.by ?? ''; }
+  read(id: string): Kept { const text = readFileSync(this.#file(id), 'utf8'); return { id, rev: revOf(text), text }; }
+
+  /** Keeps a new job. It gets another id when a job here has the same one. */
+  create(text: string, by: string): Kept {
+    const job = readJob(this.#checked(text)), id = existsSync(join(this.folder, job.id)) || job.id === REMOVED ? newId(job.id, [...readdirSync(this.folder), REMOVED]) : job.id, kept = writeJob({ ...job, id });
+    mkdirSync(this.#dir(id), { recursive: true });
+    replace(join(this.#dir(id), 'job.json'), kept);
+    this.#last.set(id, { by, kept: Date.now() });
+    return { id, rev: revOf(kept), text: kept };
+  }
+
+  /** Changes a job that is still as the writer last saw it (`rev`). */
+  write(id: string, text: string, rev: string, by: string): Kept {
+    const file = this.#file(id), before = readFileSync(file, 'utf8');
+    if (revOf(before) !== rev) throw new StoreError(409, 'The job was changed by someone else in the meantime. Read it again, then make the change.');
+    const next = this.#checked(text, id);
+    if (next === before) return { id, rev, text: before };
+    const last = this.#last.get(id), now = Date.now(), own = by.startsWith('mcp');
+    if (own || last?.by !== by || now - last.kept > TOGETHER) { this.#keep(id, before, by, now); this.#last.set(id, { by, kept: now }); }
+
+    replace(file, next);
+    return { id, rev: revOf(next), text: next };
+  }
+
+  #keep(id: string, text: string, by: string, now: number): void {
+    const dir = join(this.#dir(id), EARLIER), who = by.split(':')[0].replace(/[^a-z]/g, '') || 'app';
+    mkdirSync(dir, { recursive: true });
+    // Two changes in the same millisecond must not share a name.
+    let time = now, name: string;
+    do name = `${new Date(time++).toISOString().replaceAll(':', '-').replace('.', '-')}.${who}.json.gz`; while (existsSync(join(dir, name)));
+    replace(join(dir, name), gzipSync(text));
+    const all = this.versions(id).slice(NEWEST), days = new Set<string>();
+    for (const v of all) { const day = v.at.slice(0, 10); if (days.has(day)) rmSync(join(dir, `${v.version}.json.gz`), { force: true }); days.add(day); }
+  }
+  /** Newest first. */
+  versions(id: string): Version[] {
+    this.#file(id);
+    const dir = join(this.#dir(id), EARLIER);
+    return (existsSync(dir) ? readdirSync(dir) : []).flatMap(f => {
+      const m = /^((\d{4}-\d\d-\d\dT\d\d)-(\d\d)-(\d\d)-(\d{3}Z)\.([a-z]+))\.json\.gz$/.exec(f);
+      return m ? [{ version: m[1], at: `${m[2]}:${m[3]}:${m[4]}.${m[5]}`, by: m[6] }] : [];
+    }).sort((a, b) => b.version.localeCompare(a.version));
+  }
+  version(id: string, version: string): string {
+    if (!this.versions(id).some(v => v.version === version)) throw new StoreError(404, `Job “${id}” has no earlier version “${version}”.`);
+    return gunzipSync(readFileSync(join(this.#dir(id), EARLIER, `${version}.json.gz`))).toString('utf8');
+  }
+
+  /** Takes a job off the list. Its folder moves to `removed`, where a person can take it back out. */
+  remove(id: string): void {
+    this.#file(id);
+    const to = join(this.folder, REMOVED);
+    mkdirSync(to, { recursive: true });
+    renameSync(this.#dir(id), join(to, `${id} ${new Date().toISOString().replaceAll(':', '-').replace('.', '-')}`));
+    this.#seen.delete(id); this.#last.delete(id);
+  }
+
+  picture(id: string): Buffer | null { this.#file(id); const f = join(this.#dir(id), PICTURE); return existsSync(f) ? readFileSync(f) : null; }
+  setPicture(id: string, data: Uint8Array): void {
+    this.#file(id);
+    if (!pictureType(data)) throw new StoreError(422, 'Not a WebP, JPEG or PNG picture.');
+    replace(join(this.#dir(id), PICTURE), data);
+  }
+
+  /** Writes finished files of a job, such as its package, into a folder of their own beside it. Returns where they are. */
+  setFiles(id: string, folder: string, files: { name: string; text: string }[]): string {
+    this.#file(id);
+    if (!/^[a-z][a-z-]{0,30}$/.test(folder) || folder === EARLIER || folder === PICTURE || files.some(f => !/^[a-z0-9][a-z0-9-]*\.[a-z]{2,4}$/.test(f.name))) throw new StoreError(400, 'Not a name for a file here.');
+    const dir = join(this.#dir(id), folder);
+    mkdirSync(dir, { recursive: true });
+    for (const f of files) replace(join(dir, f.name), f.text);
+    return dir;
+  }
+}
+
+/** What kind of picture the first bytes say it is. */
+export function pictureType(b: Uint8Array): string | null {
+  const text = (from: number, to: number) => String.fromCharCode(...b.slice(from, to));
+  return b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : text(1, 4) === 'PNG' ? 'image/png' : text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP' ? 'image/webp' : null;
+}

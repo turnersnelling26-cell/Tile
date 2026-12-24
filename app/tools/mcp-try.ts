@@ -1,0 +1,28 @@
+// Calls the app's MCP tools from a terminal, the way an LLM's program does. For trying the tools, and for headline runs in a session without MCP.
+//   node tools/mcp-try.ts                       lists the tools
+//   node tools/mcp-try.ts steps.json [folder]   runs [["tool", {arguments}], ...] in order; pictures go into the folder
+// A step without "job" gets the job made or named last, and "@1" stands for the first material a set_material added, "@2" for the second. TILE_JOBS and TILE_PORT keep a trial away from the real jobs.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+
+const [file, folder = '.'] = process.argv.slice(2), client = new Client({ name: 'mcp-try', version: '1' });
+await client.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('../server/mcp.ts', import.meta.url))], env: { ...process.env } as Record<string, string>, stderr: 'inherit' }));
+if (!file) for (const t of (await client.listTools()).tools) console.log(`${t.name}: ${t.description}\n`);
+else {
+  let job = '';
+  const made: string[] = [], filled = (v: unknown) => JSON.parse(JSON.stringify(v).replace(/"@(\d+)"/g, (_, n) => JSON.stringify(made[n - 1]))) as Record<string, unknown>;
+  mkdirSync(folder, { recursive: true });
+  for (const [i, [name, args]] of (JSON.parse(readFileSync(file, 'utf8')) as [string, Record<string, unknown>][]).entries()) {
+    if (typeof args.job === 'string') job = args.job;
+    const start = Date.now(), answer = await client.callTool({ name, arguments: name === 'create_job' || name === 'list_jobs' ? args : { job, ...filled(args) } }, { timeout: 600000 }), content = answer.content as { type: string; text?: string; data?: string }[];
+    const text = content.map(c => c.text ?? '').join('\n').trim(), picture = content.find(c => c.type === 'image')?.data;
+    if (name === 'create_job') job = /\(id ([a-z0-9-]+)\)/.exec(text)?.[1] ?? job;
+    if (name === 'set_material' && !args.id) made.push(/^Added\.\n(\S+)/.exec(text)?.[1] ?? '');
+    console.log(`\n### ${i} ${name}${answer.isError ? ' FAILED' : ''}, ${((Date.now() - start) / 1000).toFixed(1)} s\n${text}`);
+    if (picture) { const to = join(folder, `${String(i).padStart(2, '0')}.jpg`); writeFileSync(to, Buffer.from(picture, 'base64')); console.log(`Picture: ${to}, ${Math.round(picture.length / 1024)} KB as sent`); }
+  }
+}
+await client.close();

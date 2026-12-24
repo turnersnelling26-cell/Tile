@@ -32,7 +32,7 @@ export async function rememberJob(handle: FileSystemFileHandle, job: Job, layout
 }
 
 /** The client's first picture when there is one, or else the drawing of the surface being worked on. */
-async function pictureOf(job: Job, layout: SurfaceLayout | null): Promise<Blob | null> {
+export async function pictureOf(job: Job, layout: SurfaceLayout | null): Promise<Blob | null> {
   const canvas = new OffscreenCanvas(WIDTH, HEIGHT), c = canvas.getContext('2d')!;
   const made = job.pictures[0], surface = layout && job.surfaces.find(s => layout.layers.some(l => l.layer.surface === s.id));
   if (made) {

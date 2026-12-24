@@ -1,0 +1,61 @@
+# Driving Tile with Claude
+
+Tile has an MCP server: a set of tools that let an LLM such as Claude design a job for you. You say what you want, and it makes the space, picks and lays the
+tile, looks at the result, corrects it and writes the papers. Its changes appear in your open Tile window as it makes them, and Undo takes them back.
+
+Everything runs on this PC. Tile needs no account and pays for nothing; you connect it to the Claude you already use.
+
+## Connect it once
+
+Run Tile once by double-clicking `Tile.cmd`, so it is set up. Then do one of these. If Tile is in another folder, change the path.
+
+**Claude Code**, in a terminal:
+
+```powershell
+claude mcp add --scope user tile -- node "C:\Users\turne\Desktop\Tile\app\server\mcp.ts"
+```
+
+**The Claude desktop app**: open Settings, Developer, Edit Config, and put this in the file. If it already has `mcpServers`, add only the `"tile"` part. Then
+close Claude completely and open it again.
+
+```json
+{
+  "mcpServers": {
+    "tile": {
+      "command": "node",
+      "args": ["C:\\Users\\turne\\Desktop\\Tile\\app\\server\\mcp.ts"]
+    }
+  }
+}
+```
+
+Tile's side is tested with the official MCP client. Neither setup has been tried inside Claude yet: Autopilot may not start or change Claude.
+
+Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 in, with a niche. White 3 x 6 in brick bond with grey grout. Show it to me.*
+
+## The tools
+
+| Tool | What it does |
+|---|---|
+| `list_jobs`, `create_job`, `read_job` | The jobs on this PC; a new one, empty or from a sample or another job; one in short form, or one thing in it with all its fields |
+| `add_space` | Shower, tub surround, backsplash, room, fireplace, steps or panel, from measurements such as `5' 3 1/2"` |
+| `set_material` | Adds or changes a tile, stone, grout, mortar, sealant, waterproofing or trim |
+| `lay_tile` | Lays a tile in a pattern on one or more surfaces, finds the start with the fewest narrow cuts, and lines rows up round corners; also accent bands and panels |
+| `set_behind_and_edges` | For the whole job at once: mortar, waterproofing, corner band, trim, sealant, and which tile runs behind or laps over in each corner |
+| `edit_job` | Changes, adds or removes anything else: openings, borders, things in the room, edges, movement joints, rules, lighting, the offer |
+| `check_job`, `buying_list` | What is wrong or not known yet; what to buy |
+| `look` | A picture of the drawing, the 3D view, or a realistic picture |
+| `undo` | Takes back its own changes one by one, or puts an earlier version back |
+| `show_job` | Opens the job on your screen |
+| `save_package` | Writes the installer's package, labels, buying list and client presentation into the job's folder |
+
+There is no tool to save: every change is kept at once. There is none to approve a job or to mark a material as checked: only a person can do that.
+Not possible through MCP yet: placing designs from the library, drawing inlay and mosaic, cutting and clay files, and measured sizes and the punch list in an easy form.
+
+## How it works
+
+`app/server/mcp.ts` talks to the LLM's program over its input and output. It starts the app's own server when it is not running, and works on the same `jobs` folder.
+The tools are in `app/server/tools.ts` and know nothing of MCP. Each change reads the job as it is now, changes and checks it, and writes it back; if you changed it in the same
+moment, it starts again from yours. Pictures come from Edge or Chrome without a window, showing the app's own drawing and 3D view (`app/src/ui/Shot.tsx`).
+
+To try the tools without an LLM: `node tools/mcp-try.ts` in `app/`. Set `TILE_JOBS` and `TILE_PORT` in the same command to keep a trial away from your real jobs.

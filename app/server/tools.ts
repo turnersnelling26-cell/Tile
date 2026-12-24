@@ -1,0 +1,391 @@
+// What an LLM can do with the app, one tool each. mcp.ts offers them through MCP; this file knows nothing of that, so tests can call them directly.
+//
+// Every change goes the same way: read the job as it is now, change it, check it, write it back. The open app shows it at once, and either side can undo it.
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import { recordSave } from '../src/core/approve.ts';
+import { describeChanges } from '../src/core/changes.ts';
+import { suggestStarts } from '../src/core/checks.ts';
+import { withPattern } from '../src/core/companions.ts';
+import { isWall, lineUp } from '../src/core/courses.ts';
+import { bounds, rect } from '../src/core/geometry.ts';
+import { isTile, newId, readJob, withoutSurface, writeJob, type Edge, type Job, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
+import { conflict, editMaterial } from '../src/core/library.ts';
+import { circle } from '../src/core/round.ts';
+import { buildShower, newShower, type Shower, type Side as Wall } from '../src/core/shower.ts';
+import { buildSpace, freePlace, newShape, type Shape } from '../src/core/spaces.ts';
+import { LOOKS, newBorder, newField, startedJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
+import { sealAll } from '../src/core/edges.ts';
+import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, type Meeting, type Side } from '../src/core/sides.ts';
+import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
+import { formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
+import { plural } from '../src/core/words.ts';
+import { buyingCsv, buyingHtml, labelsHtml, packageHtml, presentationHtml } from './papers.ts';
+import { Refused, type Client } from './client.ts';
+import type { Eyes } from './eyes.ts';
+import { buying, checked, laidLine, materialLine, summary } from './say.ts';
+
+export type Reply = { text: string; jpeg?: Buffer };
+/** Something the caller can put right, said so that it knows how. */
+export class ToolError extends Error {}
+export type Tool = { name: string; title: string; about: string; input: z.ZodObject; reads?: boolean; run: (args: any) => Promise<Reply> };
+
+const SAMPLES = fileURLToPath(new URL('../samples/', import.meta.url)), sampleNames = () => readdirSync(SAMPLES).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
+
+// ---- Lengths ----
+const length = z.union([z.string(), z.number()]).describe('A length, such as "5\' 3 1/2\\"", "60 in" or "1524 mm". A bare number is in the units of the job.');
+function mm(v: string | number, units: Units, what: string): number {
+  const n = typeof v === 'number' ? tidy(units === 'in' ? inches(v) : v) : parseLength(v, units);
+  if (n === null || !Number.isFinite(n)) throw new ToolError(`${what}: “${v}” is not a length. Write it like 5' 3 1/2", 60 in or 1524 mm.`);
+  return n;
+}
+/** Turns every length in a set of sizes into millimetres. What is no length keeps its value. */
+const NOT_LENGTHS = new Set(['fall', 'count', 'turnDeg', 'kind', 'type', 'wall', 'corner', 'along']);
+function sized(v: unknown, units: Units, path: string): unknown {
+  const key = path.slice(path.lastIndexOf('.') + 1);
+  if (NOT_LENGTHS.has(key)) return v;
+  return typeof v === 'number' || typeof v === 'string' ? mm(v, units, path) : Array.isArray(v) ? v.map((x, i) => sized(x, units, `${path}[${i}]`))
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, sized(x, units, path ? `${path}.${k}` : k)])) : v;
+}
+
+// ---- Spaces ----
+const wall = z.enum(['back', 'left', 'right']), anyWall = z.enum(['back', 'left', 'right', 'front']), recess = { across: length.describe('From the left end of that wall, seen from in front of it'), up: length, width: length, height: length, depth: length };
+const hole = z.strictObject({ type: z.enum(['window', 'door', 'outlet']), wall: anyWall.default('back'), across: recess.across, up: length.default(0).describe('From the floor, or from the counter for a backsplash'), width: length, height: length, depth: length.default(0).describe('How far tile goes on into it; 0 for not at all') });
+const place = z.strictObject({ x: length.default(0), y: length.default(0), z: length.default(0), turnDeg: z.number().default(0) }).optional().describe('Where its back left corner stands in the room: x right, y away, z up. Left out: clear of what is there.');
+const sides4 = z.strictObject({ back: z.boolean(), left: z.boolean(), right: z.boolean(), front: z.boolean() }).partial().optional();
+const SPACES = [
+  z.strictObject({ kind: z.literal('shower'), width: length.describe('Inside, along the back wall'), depth: length.describe('Inside, from the entrance to the back wall'), height: length.optional().describe('Top of the wall tile above the entrance edge of the pan'),
+    walls: z.strictObject({ back: z.boolean(), left: z.boolean(), right: z.boolean() }).partial().optional().describe('All three when left out'), fall: z.number().min(0.1).max(20).optional().describe('Slope of the pan in percent; 2 when left out'),
+    drain: z.discriminatedUnion('type', [z.strictObject({ type: z.literal('linear'), along: anyWall.default('back'), length: length.optional(), width: length.optional() }), z.strictObject({ type: z.literal('point'), fromLeft: length.optional(), fromBack: length.optional(), size: length.optional() })]).optional().describe('A linear drain gives one slope; a point drain (in the middle when left out) gives four'),
+    curb: z.strictObject({ height: length, width: length }).nullable().optional().describe('null for a curbless entrance'), bench: z.strictObject({ along: wall, depth: length, height: length }).nullable().optional(), niches: z.array(z.strictObject({ wall, ...recess })).optional() }),
+  z.strictObject({ kind: z.literal('tub'), width: length.optional(), depth: length.optional(), rim: length.optional().describe('Height of the tub'), height: length.optional().describe('Top of the tile, from the floor'), walls: z.strictObject({ back: z.boolean(), left: z.boolean(), right: z.boolean() }).partial().optional(), past: length.optional().describe('How far the side walls are tiled past the tub, down to the floor'), apron: z.boolean().optional(), niches: z.array(z.strictObject({ wall, ...recess })).optional() }),
+  z.strictObject({ kind: z.literal('backsplash'), width: length.optional(), height: length.optional().describe('Above the counter'), counter: length.optional().describe('Height of the counter'), left: length.optional().describe('Length of tile on the wall at the left end; 0 for none'), right: length.optional(), range: z.strictObject({ across: length, width: length, top: length.describe('Above the counter'), below: length.default(0) }).nullable().optional().describe('A part that goes higher, behind the range'), top: length.nullable().optional().describe('Depth of the counter when it is tiled too'), holes: z.array(hole).optional() }),
+  z.strictObject({ kind: z.literal('room'), width: length.optional(), depth: length.optional(), walls: sides4.describe('Walls to tile; none when left out'), height: length.optional().describe('Of the wall tile'), notch: z.strictObject({ corner: z.enum(['back-left', 'back-right', 'front-left', 'front-right']), width: length, depth: length }).nullable().optional().describe('A corner that is not part of the room'), outdoors: z.boolean().optional(), holes: z.array(hole).optional() }),
+  z.strictObject({ kind: z.literal('fireplace'), width: length.optional(), height: length.optional(), projection: length.optional(), opening: z.strictObject(recess).partial().optional(), hearth: z.strictObject({ width: length, depth: length, height: length.default(0) }).nullable().optional(), mantel: z.strictObject({ width: length, height: length, up: length }).nullable().optional() }),
+  z.strictObject({ kind: z.literal('steps'), width: length.optional(), count: z.number().int().min(1).max(100).optional(), rise: length.optional(), tread: length.optional(), landing: length.optional(), fall: z.number().min(0).max(20).optional(), outdoors: z.boolean().optional() }),
+  z.strictObject({ kind: z.literal('block'), width: length.optional(), depth: length.optional(), height: length.optional(), up: length.optional(), faces: z.strictObject({ back: z.boolean(), left: z.boolean(), right: z.boolean(), front: z.boolean(), top: z.boolean() }).partial().optional() }).describe('A mural panel, column or island'),
+] as const;
+
+const NAMES: Record<string, string> = { shower: 'Shower', tub: 'Tub surround', backsplash: 'Backsplash', room: 'Room', fireplace: 'Fireplace', steps: 'Steps', block: 'Panel' };
+function addSpace(job: Job, name: string, given: Record<string, any>): { surfaces: Surface[]; notes: string[]; taken: string[] } {
+  const { kind, place: where, ...sizes } = given, u = job.units, taken = job.surfaces.map(s => s.id), spot = where ? sized(where, u, 'place') as Shower['place'] : freePlace(job), own = sized(sizes, u, '') as Record<string, any>;
+  const start: Record<string, any> = kind === 'shower' ? newShower(u, job.rules.minFall) : newShape(kind as Shape['kind'], u), full: Record<string, any> = { ...start };
+  for (const [k, v] of Object.entries(own)) full[k] = v && typeof v === 'object' && !Array.isArray(v) && start[k] && !['drain'].includes(k) ? { ...start[k], ...v } : v;
+  if (kind === 'shower') {
+    const s = full as Shower, d = (own.drain ?? { type: 'linear', along: 'back' }) as { type: 'linear' | 'point'; along?: Wall; length?: number; width?: number; fromLeft?: number; fromBack?: number; size?: number }, n = (inch: number, m: number) => u === 'in' ? inches(inch) : m;
+    // The drain fits the pan, which is what the bench leaves of the floor.
+    const [w, h] = [s.width - (s.bench && s.bench.along !== 'back' ? s.bench.depth : 0), s.depth - (s.bench?.along === 'back' ? s.bench.depth : 0)], x0 = s.bench?.along === 'left' ? s.bench.depth : 0;
+    s.drain = d.type === 'point' ? { type: 'point', fromLeft: d.fromLeft ?? tidy(x0 + w / 2), fromBack: d.fromBack ?? tidy(s.depth - h / 2), size: d.size ?? n(4, 100) }
+      : { type: 'linear', along: d.along ?? 'back', length: d.length ?? (d.along === 'left' || d.along === 'right' ? h : w), width: d.width ?? n(2.5, 65) };
+    const { surfaces, problems, notes } = buildShower({ ...s, name, place: spot }, taken);
+    if (problems.length) throw new ToolError(problems.join(' '));
+    return { surfaces, notes, taken: assumed(start, own, u) };
+  }
+  const { surfaces, problems, notes } = buildSpace({ name, place: spot, shape: full as Shape }, taken);
+  if (problems.length) throw new ToolError(problems.join(' '));
+  return { surfaces, notes, taken: assumed(start, own, u) };
+}
+/** Sizes nobody gave, with what was taken for them. */
+const assumed = (start: Record<string, any>, own: Record<string, any>, u: Units) => Object.entries(start).filter(([k, v]) => typeof v === 'number' && own[k] === undefined).map(([k, v]) => `${k} ${NOT_LENGTHS.has(k) ? v : formatLength(v, u)}`);
+
+// ---- Direct edits ----
+type Change = { at: string; set?: Record<string, unknown>; add?: Record<string, unknown>; remove?: boolean };
+/** Text fields and names of other things: a length is never read out of these. */
+const WORDS = /^(id|name|maker|client|notes?|text|source|intro|substrate|by|what|lot|color|surface|material|grout|mortar|sealant|waterproofing|strips|strip|others|corner|middle|soldAs|tile|type|kind|code|made|jpeg|currency)$/;
+const A_LENGTH = /^-?\s*(\d|\.\d).*('|"|\b(in|inch|inches|ft|foot|feet|mm|cm|m))\s*$/i;
+function worded(v: unknown, units: Units, key = ''): unknown {
+  if (WORDS.test(key)) return v;
+  if (typeof v === 'string' && A_LENGTH.test(v)) return parseLength(v, units) ?? v;
+  return Array.isArray(v) ? v.map(x => worded(x, units, key)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, worded(x, units, k)])) : v;
+}
+/** Fields inside a group are put in one by one; a group of another type, and every list, is replaced whole. */
+function put(old: unknown, now: unknown): unknown {
+  const group = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+  if (!group(old) || !group(now) || 'type' in now && now.type !== old.type) return now;
+  return { ...old, ...Object.fromEntries(Object.entries(now).map(([k, v]) => [k, put(old[k], v)])) };
+}
+/** Approvals are not here: only a person can say that somebody agreed. */
+const LISTS = ['surfaces', 'materials', 'layers', 'things', 'views', 'stock', 'pictures'];
+function fresh(job: Job, list: string, own: Record<string, any>, units: Units): Record<string, unknown> {
+  const need = (key: string) => { if (own[key] === undefined) throw new ToolError(`Adding to ${list}: “${key}” is missing.`); return own[key]; }, id = (name: string, taken: { id: string }[]) => own.id ?? newId(name, taken.map(x => x.id));
+  const len = (v: unknown) => typeof v === 'number' ? v : mm(String(v), units, list);
+  if (list === 'surfaces') { const { width, height, ...rest } = own, name = String(need('name')); if (!rest.outline && (!width || !height)) throw new ToolError('Adding a surface: give width and height, or outline as a list of [x, y] corners.'); return put(newSurface(id(name, job.surfaces), name, rest.type ?? 'wall', len(width ?? 1), len(height ?? 1)), rest) as Record<string, unknown>; }
+  if (list === 'pictures') throw new ToolError('To add a picture, use the tool “look” with what: “picture” and keep: true.');
+  if (list === 'materials') throw new ToolError('To add a material, use the tool set_material.');
+  if (list === 'layers' && own.type === 'field') return put(newField(id(own.name ?? 'field', job.layers), own.name ?? 'Field tile', need('surface'), need('material'), need('grout')), own) as Record<string, unknown>;
+  if (list === 'layers' && own.type === 'border') {
+    const { material, ...rest } = own, tile = job.materials.find(m => m.id === material), grout = own.grout ?? job.materials.find(m => m.type === 'grout')?.id;
+    if (tile && grout) return put(newBorder(id(own.name ?? 'border', job.layers), own.name ?? 'Border', need('surface'), tile, job.materials, grout).layer, rest) as Record<string, unknown>;
+  }
+  if (list === 'things') {
+    const { preset, surface, ...rest } = own;
+    if (!preset || !Object.hasOwn(PRESETS, preset)) throw new ToolError(`Adding to things: “preset” must be one of ${Object.keys(PRESETS).join(', ')}. “surface” is the wall or floor it goes on.`);
+    const on = job.surfaces.find(s => s.id === surface);
+    if (surface !== undefined && !on) throw new ToolError(`There is no surface “${surface}”. ${listed(job.surfaces)}`);
+    return put(newThing(job, preset as Preset, on), rest) as Record<string, unknown>;
+  }
+  return { id: newId(String(own.name ?? list), ((job as unknown as Record<string, { id: string }[]>)[list] ?? []).map(x => x.id)), ...own };
+}
+function opening(s: Surface, own: Record<string, any>, units: Units): unknown {
+  const { left, up, width, height, across, diameter, ...rest } = own, name = String(rest.name ?? rest.type ?? 'Opening'), id = rest.id ?? newId(name, s.openings.map(o => o.id)), len = (v: unknown, what: string) => { if (v === undefined) throw new ToolError(`An opening needs “${what}”. Give type, name and left, up, width, height; for a round hole type "pipe" with across, up (its middle) and diameter.`); return typeof v === 'number' ? v : mm(String(v), units, what); };
+  if (rest.outline) return { id, name, ...rest };
+  if (rest.type === 'pipe') return { id, name, type: 'pipe', outline: circle([len(across, 'across'), len(up, 'up')], len(diameter, 'diameter')) };
+  return { ...newOpening(id, name, rest.type ?? 'fixture', len(left, 'left'), len(up, 'up'), len(width, 'width'), len(height, 'height')) };
+}
+const listed = (items: { id: string; name?: string }[]) => items.length ? `There ${items.length === 1 ? 'is' : 'are'}: ${items.map(x => x.id).join(', ')}.` : 'There are none yet.';
+
+export function applyChanges(start: Job, changes: Change[]): Job {
+  let job = start;
+  changes.forEach((c, i) => {
+    const where = `Change ${i + 1} (${c.at || 'the job'})`, does = [c.set, c.add, c.remove].filter(x => x !== undefined && x !== false).length, [list, id, sub, subId, ...more] = c.at.split('/').filter(Boolean), values = worded(c.set ?? c.add ?? {}, job.units) as Record<string, unknown>;
+    if (does !== 1) throw new ToolError(`${where}: give one of set, add or remove.`);
+    if (more.length || sub && sub !== 'openings') throw new ToolError(`${where}: “at” goes to a list or to one item, such as surfaces/back-wall or surfaces/back-wall/openings/outlet. Deeper fields go in “set”, for example {"at": "layers/field", "set": {"pattern": {"type": "grid"}}}.`);
+    if (!list) {
+      if (!c.set) throw new ToolError(`${where}: the job itself can only be “set”. To add or remove, name a list: ${LISTS.join(', ')}.`);
+      const lists = Object.keys(values).filter(k => LISTS.includes(k) || ['id', 'kind', 'schemaVersion', 'history', 'approvals'].includes(k));
+      if (lists.length) throw new ToolError(`${where}: ${lists.join(', ')} cannot be set as a whole. Change single items, such as ${LISTS.includes(lists[0]) ? lists[0] : 'surfaces'}/<id>.`);
+      job = put(job, values) as Job; return;
+    }
+    if (!LISTS.includes(list)) throw new ToolError(`${where}: there is no list “${list}”. There are: ${LISTS.join(', ')}. For name, client, notes, rules, lighting or offer leave “at” empty.`);
+    const all = (job as unknown as Record<string, { id: string; name?: string }[]>)[list], swap = (next: unknown[]) => { job = { ...job, [list]: next } as Job; }, item = id ? all.find(x => x.id === id) : undefined;
+    if (id && !item) throw new ToolError(`${where}: there is no “${id}” in ${list}. ${listed(all)}`);
+    if (sub) {
+      const s = item as Surface, of = (openings: unknown[]) => swap(all.map(x => x === item ? { ...s, openings } : x)), o = s.openings.find(x => x.id === subId);
+      if (c.add) { of([...s.openings, opening(s, values, job.units)]); return; }
+      if (!o) throw new ToolError(`${where}: there is no opening “${subId ?? ''}”. ${listed(s.openings)}`);
+      if (c.remove) { of(s.openings.filter(x => x !== o)); return; }
+      const box = bounds([o.outline]), { left, up, width, height, ...rest } = values as Record<string, any>, n = (v: unknown, was: number) => v === undefined ? was : typeof v === 'number' ? v : mm(String(v), job.units, 'opening');
+      const moved = [left, up, width, height].some(v => v !== undefined) ? { outline: rect(n(left, box.x0), n(up, box.y0), n(width, box.x1 - box.x0), n(height, box.y1 - box.y0)) } : {};
+      of(s.openings.map(x => x === o ? put({ ...o, ...moved }, rest) : x)); return;
+    }
+    if (c.add) { if (id) throw new ToolError(`${where}: to add, name only the list, such as “${list}”.`); swap([...all, fresh(job, list, values, job.units)] as unknown[]); return; }
+    if (!item) throw new ToolError(`${where}: say which one, such as ${list}/<id>. ${listed(all)}`);
+    if (c.remove) { if (list === 'surfaces') job = { ...job, ...withoutSurface(job, id) }; else swap(all.filter(x => x !== item)); return; }
+    if ('id' in values && values.id !== id) throw new ToolError(`${where}: an id cannot be changed.`);
+    if (list === 'materials') {
+      if (values.verified === true) throw new ToolError(`${where}: only a person can mark a material as checked, in the app under Materials.`);
+      const { verified: _, ...facts } = put(item, values) as Material, next = editMaterial(item as Material, facts), why = conflict(job, next);
+      if (why) throw new ToolError(`${where}: ${why}`);
+      swap(all.map(x => x === item ? next : x)); return;
+    }
+    swap(all.map(x => x === item ? put(x, values) : x));
+  });
+  return job;
+}
+
+// ---- Tile ----
+const PATTERNS = ['grid', 'running-bond', 'random-bond', 'herringbone', 'double-herringbone', 'basketweave', 'basketweave-dot', 'chevron', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star-cross', 'octagon-dot', 'pinwheel', 'windmill', 'four-sizes', 'cubes', 'courses'] as const satisfies readonly Pattern['type'][];
+type Lay = { surfaces: string[] | 'all' | 'walls' | 'floors' | 'bare'; tile: string; pattern?: Pattern['type']; offset?: number; joint?: string | number; grout?: string; mortar?: string; turned?: number; start?: 'best' | 'corner'; area?: { left: string | number; up: string | number; width: string | number; height: string | number }; over?: boolean };
+export function layTile(start: Job, a: Lay): { job: Job; layers: string[]; added: Material[] } {
+  const tile = start.materials.find(m => m.id === a.tile), grout = a.grout ?? start.layers.at(-1)?.grout ?? start.materials.find(m => m.type === 'grout')?.id;
+  if (!tile || !isTile(tile)) throw new ToolError(`“${a.tile}” is not a tile of this job. ${listed(start.materials.filter(isTile))} Add another with set_material.`);
+  if (!grout || start.materials.find(m => m.id === grout)?.type !== 'grout') throw new ToolError(`“${grout ?? ''}” is not a grout of this job. ${listed(start.materials.filter(m => m.type === 'grout'))} Add another with set_material.`);
+  if (a.mortar && start.materials.find(m => m.id === a.mortar)?.type !== 'mortar') throw new ToolError(`“${a.mortar}” is not a mortar of this job. ${listed(start.materials.filter(m => m.type === 'mortar'))}`);
+  const on = typeof a.surfaces === 'string' ? start.surfaces.filter(s => a.surfaces === 'all' || (a.surfaces === 'bare' ? !start.layers.some(l => l.surface === s.id) : a.surfaces === 'floors' ? s.type === 'floor' : isWall(s))) : a.surfaces.map(id => { const s = start.surfaces.find(x => x.id === id); if (!s) throw new ToolError(`There is no surface “${id}”. ${listed(start.surfaces)}`); return s; });
+  if (!on.length) throw new ToolError(`No surface to lay this on. ${listed(start.surfaces)}`);
+  let job = start;
+  const layers: string[] = [], extra: Material[] = [];
+  for (const s of on) {
+    const own = job.layers.filter(l => l.surface === s.id), gone = a.area || a.over ? [] : own.filter(l => l.type === 'field' && !l.region), kept = job.layers.filter(l => !gone.includes(l)), len = (v: string | number, what: string) => mm(v, job.units, what);
+    let l = newField(newId(`${s.name.slice(0, 40)} tile`, kept.map(x => x.id)), a.area || own.some(x => x.type === 'field') && a.over ? 'Accent tile' : 'Field tile', s.id, tile.id, grout);
+    l = { ...l, mortar: a.mortar ?? own.at(-1)?.mortar ?? null, joint: a.joint === undefined ? l.joint : len(a.joint, 'joint'), rotationDeg: a.turned ?? 0, region: a.area ? rect(len(a.area.left, 'left'), len(a.area.up, 'up'), len(a.area.width, 'width'), len(a.area.height, 'height')) : null };
+    const made = withPattern({ ...job, layers: kept }, l, a.pattern ?? (tile.shape === 'rectangle' ? 'running-bond' : tile.shape === 'star' || tile.shape === 'cross' ? 'star-cross' : tile.shape as Pattern['type']));
+    if (!made) throw new ToolError(`${tile.name} does not fit the pattern ${a.pattern}. Choose another pattern, or a tile of the shape it needs.`);
+    l = made.layer;
+    if (a.offset !== undefined) { if (!('offset' in l.pattern)) throw new ToolError(`“offset” is for running-bond and courses, not for ${l.pattern.type}.`); l = { ...l, pattern: { ...l.pattern, offset: a.offset } }; }
+    extra.push(...made.added);
+    // New field tile goes behind the inlays and borders already on the surface, and an accent in front.
+    const first = kept.findIndex(x => x.surface === s.id), list: Layer[] = a.area || a.over || first < 0 ? [...kept, l] : [...kept.slice(0, first), l, ...kept.slice(first)];
+    job = { ...job, materials: [...job.materials, ...made.added], layers: list };
+    if (a.start !== 'corner') { const [best] = suggestStarts(job, l), at = l; l = { ...l, origin: [tidy(best.origin[0]), tidy(best.origin[1])] }; job = { ...job, layers: job.layers.map(x => x === at ? l : x) }; }
+    layers.push(l.id);
+  }
+  // Rows meet round the corners of a room, starting from the widest wall.
+  const wide = (id: string) => { const b = bounds([start.surfaces.find(s => s.id === id)!.outline]); return b.x1 - b.x0; }, walls = job.layers.filter(l => layers.includes(l.id) && isWall(start.surfaces.find(s => s.id === l.surface)!)).sort((p, q) => wide(q.surface) - wide(p.surface));
+  if (!a.area && a.start !== 'corner' && walls.length > 1) job = { ...job, layers: lineUp(job, walls[0]) };
+  return { job, layers, added: extra };
+}
+
+// ---- Behind and round the tile ----
+type Setting = { mortar?: string; waterproofing?: string; sealant?: string; band?: string; substrate?: string; corners?: boolean; trim?: { strip: string; shows: string | number; at: 'outside-corners' | { surface: string; opening?: string; sides: number[] }[] } };
+export function setBehind(start: Job, a: Setting): Job {
+  let job = start;
+  const need = (id: string | undefined, type: Material['type']) => { if (id !== undefined && start.materials.find(m => m.id === id)?.type !== type) throw new ToolError(`“${id}” is not a ${type} of this job. ${listed(start.materials.filter(m => m.type === type))} Add one with set_material.`); return id; };
+  const mortar = need(a.mortar, 'mortar'), waterproofing = need(a.waterproofing, 'waterproofing'), sealant = need(a.sealant, 'sealant'), band = need(a.band, 'strip'), strip = need(a.trim?.strip, 'strip');
+  if (mortar) job = { ...job, layers: job.layers.map(l => ({ ...l, mortar })) };
+  if (waterproofing) { if (!job.surfaces.some(s => s.wet)) throw new ToolError('No surface is marked as wet. Set "wet": true on those that are, with edit_job.'); job = { ...job, surfaces: job.surfaces.map(s => s.wet ? { ...s, waterproofing } : s) }; }
+  if (a.substrate !== undefined) job = { ...job, surfaces: job.surfaces.map(s => ({ ...s, substrate: a.substrate! })) };
+  if (a.corners !== false) job = { ...job, surfaces: decideCorners(job) };
+  /** Adds a strip along some sides of the surfaces, once. */
+  const along = (id: string, wanted: (x: Side, all: Meeting[]) => boolean, more: (x: Side, all: Meeting[]) => Partial<Edge> = () => ({})) => {
+    const all = meetings(job);
+    job = { ...job, surfaces: job.surfaces.map(was => sidesOf(was).filter(x => wanted(x, all)).reduce((s, x) => { const now = { ...x, surface: s }, { strips } = edgeAt(now); return { ...s, edges: withEdge(now, { strips: strips.includes(id) ? strips : [...strips, id], ...more(now, all) }) }; }, was)) };
+  };
+  if (a.trim && strip) {
+    const { at, shows } = a.trim, wide = mm(shows, job.units, 'trim');
+    if (at !== 'outside-corners') for (const t of at) {
+      const s = job.surfaces.find(x => x.id === t.surface), has = s ? sidesOf(s).filter(x => (x.opening?.id ?? undefined) === t.opening) : [];
+      if (!s || !has.length) throw new ToolError(`Trim: there is no ${t.opening ? `opening “${t.opening}” on ` : ''}surface “${t.surface}”. ${listed(s ? s.openings : job.surfaces)}`);
+      const none = t.sides.filter(n => !has.some(x => x.side === n - 1));
+      if (none.length) throw new ToolError(`Trim: ${t.surface} has sides 1 to ${has.length}, not ${none.join(', ')}. Side 1 runs from corner 1 to corner 2, counted from the lower left.`);
+    }
+    // Where tile laps over an outside corner the trim takes part of it, so the tile stops that much shorter.
+    const lap = (x: Side) => typeof edgeAt(x).laps === 'number' ? { laps: wide } : {}, asked = (x: Side) => at !== 'outside-corners' && at.some(t => t.surface === x.surface.id && t.opening === (x.opening?.id ?? undefined) && t.sides.includes(x.side + 1));
+    along(strip, x => at === 'outside-corners' ? typeof edgeAt(x).laps === 'number' : asked(x), (x, all) => ({ ...lap(x), ...metBy(x, all).length ? {} : { free: true } }));
+  }
+  if (band) along(band, (x, all) => x.surface.wet && !x.opening && all.some(m => m.corner === 'inside' && sameSide(m.one, x) && m.other.surface.wet && job.surfaces.indexOf(m.one.surface) < job.surfaces.indexOf(m.other.surface)));
+  if (sealant) job = { ...job, surfaces: sealAll(job, sealant) };
+  return job;
+}
+
+// ---- The tools ----
+export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; /** Opens the app in the user's browser. */ open: (hash: string) => void }): Tool[] {
+  /** What this caller changed, to take back: the job before it, and what it was then. */
+  const done = new Map<string, { before: string; after: string }[]>();
+  const known = async (id: string) => { try { return await client.read(id); } catch (e) { if (e instanceof Refused && (e.status === 404 || e.status === 400)) throw new ToolError(`${e.message} ${listed(await client.list())}`); throw e; } };
+  /** Makes a change on the job as it is now, also when the user changed it a moment ago. */
+  async function change<T>(id: string, how: (job: Job) => { job: Job; more: T }): Promise<{ job: Job; more: T; changes: string[] }> {
+    for (let i = 0; ; i++) {
+      const { text, rev } = await known(id), was = readJob(text);
+      let made: { job: Job; more: T }, next: string;
+      try { made = how(was); next = writeJob({ ...made.job, history: recordSave(was.history, was, made.job, new Date().toISOString()) }); }
+      catch (e) { throw e instanceof ToolError ? e : new ToolError(`Nothing was changed. ${(e as Error).message}`); }
+      try {
+        const { rev: after } = await client.write(id, next, rev);
+        if (after !== rev) done.set(id, [...(done.get(id) ?? []).slice(-49), { before: text, after }]);
+        return { job: readJob(next), more: made.more, changes: describeChanges(was, made.job) };
+      } catch (e) { if (!(e instanceof Refused) || e.status !== 409 || i > 4) throw e; }
+    }
+  }
+  const told = (changes: string[]) => changes.length ? `Changed:\n${changes.slice(0, 14).map(c => `- ${c}`).join('\n')}${changes.length > 14 ? `\n- and ${changes.length - 14} more` : ''}` : 'That changed nothing.';
+  const jobId = z.string().describe('The id of the job, from list_jobs or create_job');
+
+  const tool = <S extends z.ZodRawShape>(name: string, title: string, about: string, shape: S, run: (a: z.infer<z.ZodObject<S>>) => Promise<Reply>, reads = false): Tool => ({ name, title, about, input: z.strictObject(shape) as unknown as z.ZodObject, reads, run });
+  return [
+    tool('list_jobs', 'List jobs', 'Lists the tile jobs on this PC, newest first, and the finished samples a job can start from.', {}, async () => {
+      const jobs = await client.list();
+      return { text: `${jobs.length ? jobs.map(j => `- ${j.id}: “${j.name}”${j.client ? ` for ${j.client}` : ''}, ${plural(j.surfaces, 'surface')}, changed ${j.at.slice(0, 16).replace('T', ' ')} UTC${j.problem ? `. Cannot be opened: ${j.problem}` : ''}`).join('\n') : 'No jobs yet.'}\n\nSamples for create_job: ${sampleNames().join(', ')}.` };
+    }, true),
+
+    tool('create_job', 'Create a job', 'Starts a new job, empty or as a copy of a sample or of another job. It is saved at once and stays saved: there is no save tool. Then use add_space, set_material and lay_tile.', {
+      name: z.string().min(1), client: z.string().optional(), notes: z.string().optional().describe('The brief, or anything to remember'), units: z.enum(['in', 'mm']).default('in'), from: z.string().optional().describe('A sample or the id of a job to copy'),
+    }, async a => {
+      const start = a.from === undefined ? startedJob(newId(a.name, []), a.name, a.units) : readJob(sampleNames().includes(a.from) ? readFileSync(`${SAMPLES}${a.from}.json`, 'utf8') : (await known(a.from)).text);
+      const { id } = await client.create(writeJob({ ...start, id: newId(a.name, []), name: a.name, client: a.client ?? (a.from ? '' : start.client), notes: a.notes ?? start.notes, ...a.from ? { approvals: [], history: [] } : {} }));
+      return { text: `Created and saved.\n${summary(readJob((await client.read(id)).text))}` };
+    }),
+
+    tool('read_job', 'Read a job', 'Reads a job in short form: surfaces with openings, what is laid on each, materials and their ids. With “item”, all fields of one thing as edit_job changes them; there every length is in millimetres.', {
+      job: jobId, item: z.string().optional().describe('For all fields of one thing: surfaces/<id>, layers/<id>, materials/<id>, things/<id>, views/<id>, or rules, lighting, offer'),
+    }, async a => {
+      const job = readJob((await known(a.job)).text);
+      if (!a.item) return { text: summary(job) };
+      const [list, id] = a.item.split('/'), whole = (job as unknown as Record<string, unknown>)[list], found = Array.isArray(whole) && id ? whole.find(x => x.id === id) : whole;
+      if (found === undefined || list === 'pictures' || list === 'approvals') throw new ToolError(`There is no “${a.item}”.${Array.isArray(whole) ? ` ${listed(whole)}` : ' Try surfaces/<id>, layers/<id>, materials/<id>, rules, lighting or offer.'}`);
+      return { text: JSON.stringify(found, (k, v) => k === 'parts' && Array.isArray(v) ? `${v.length} drawn parts, left out here` : k === 'jpeg' ? 'left out here' : v, 1) };
+    }, true),
+
+    tool('add_space', 'Add a space', 'Builds the surfaces of a space from its measurements: a shower (pan with slope and drain, walls, curb, bench, niches), tub surround, backsplash, room or entryway, fireplace, steps, or a panel, column or island. Sizes are to the bare board or pan, before tile. What is not given gets a common size, which the answer names: tell the user, because real sizes come from the site.', {
+      job: jobId, name: z.string().optional().describe('Put in front of the names of its surfaces'), space: z.discriminatedUnion('kind', SPACES), place,
+    }, async a => {
+      const { more, job } = await change(a.job, was => { const made = addSpace(was, a.name ?? NAMES[a.space.kind], { ...a.space, place: a.place }); return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces] }, more: made }; });
+      return { text: [`Added ${plural(more.surfaces.length, 'surface')}:`, ...more.surfaces.map(s => { const b = bounds([s.outline]); return `- ${s.id} “${s.name}”: ${s.type}, ${formatLength(b.x1 - b.x0, job.units)} x ${formatLength(b.y1 - b.y0, job.units)}${s.openings.length ? `, with ${s.openings.map(o => o.id).join(', ')}` : ''}`; }),
+        ...more.taken.length ? [`Not given, so taken: ${more.taken.join(', ')}.`] : [], ...more.notes].join('\n') };
+    }),
+
+    tool('set_material', 'Add or change a material', 'Adds a tile, stone, grout, mortar, sealant, waterproofing or trim to the job, or changes one (give its id). Use real products only with what you read on the maker’s or a seller’s page, and put that page in “source”. Never guess a SKU, price, rating or coverage: leave it out, and it stays marked as not known. Only a person can mark a material as checked.', {
+      job: jobId, id: z.string().optional().describe('To change one that is there'), type: z.enum(['tile', 'stone', 'glass', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip']).optional(), name: z.string().optional(), maker: z.string().optional().describe('Brand, series and item number, as it would be ordered'),
+      shape: z.enum(['rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star', 'cross']).optional(), size: z.tuple([length, length]).optional().describe('[long side, short side] lies flat, [short, long] stands. For a strip [length of a piece, width]. A hexagon is measured from flat side to flat side, given twice. Use the real size, not the nominal one, when it is known'), thickness: length.optional(),
+      color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Its main color, #rrggbb'), finish: z.enum(['gloss', 'satin', 'matte', 'textured']).optional(), look: z.enum(Object.keys(LOOKS) as [keyof typeof LOOKS]).optional().describe('Veins and clouds for pictures'), veinColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), variation: z.number().min(0).max(100).optional().describe('How much tiles differ in lightness, percent; 3 is even, 15 lively'),
+      wetAreas: z.enum(['yes', 'no', 'unknown']).optional(), floors: z.enum(['yes', 'no', 'unknown']).optional(), exterior: z.enum(['yes', 'no', 'unknown']).optional(), dcof: z.number().min(0).max(2).nullable().optional(), source: z.string().optional().describe('The page these facts were read on, and the day'),
+      sheet: z.strictObject({ across: z.number().int(), up: z.number().int(), joint: length, offset: z.number().min(0).max(1).default(0) }).nullable().optional().describe('For small tile on sheets: tiles across and up, and the joint between them'),
+      pack: z.strictObject({ kind: z.enum(['box', 'sheet', 'bag', 'pail', 'tube', 'roll', 'piece']), pieces: z.number().nullable().default(null), sqft: z.number().nullable().default(null).describe('What one pack covers'), litres: z.number().nullable().default(null) }).optional(), price: z.strictObject({ amount: z.number().min(0), per: z.enum(['piece', 'pack', 'sqft', 'm2', 'ft', 'm']) }).nullable().optional(),
+    }, async a => {
+      const { more, job, changes } = await change(a.job, was => {
+        const had = a.id === undefined ? null : was.materials.find(m => m.id === a.id);
+        if (had === undefined) throw new ToolError(`There is no material “${a.id}”. ${listed(was.materials)} To add one, leave “id” out.`);
+        if (!had && (!a.type || !a.name)) throw new ToolError('A new material needs at least “type” and “name”.');
+        if (!had && ['tile', 'stone', 'glass'].includes(a.type!) && (!a.size || !a.color)) throw new ToolError('A new tile needs “size” and “color” too.');
+        const base = had ?? { ...newMaterial(['stone', 'glass'].includes(a.type!) ? 'tile' : a.type as 'tile'), type: a.type! }, { job: _, id: __, size, thickness, look, veinColor, sheet, pack, ...rest } = a, u = was.units;
+        const looks = look ? LOOKS[look].look : { veins: base.veins, relief: base.relief };
+        const patch = { ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)), ...looks, ...veinColor ? { veins: { ...looks.veins, color: veinColor.toLowerCase() } } : {}, ...a.color ? { color: a.color.toLowerCase() } : {}, ...size ? { size: size.map(n => mm(n, u, 'size')) } : {}, ...thickness !== undefined ? { thickness: mm(thickness, u, 'thickness') } : {},
+          ...sheet !== undefined ? { sheet: sheet && { ...sheet, joint: mm(sheet.joint, u, 'joint') } } : {}, ...pack ? { pack: { kind: pack.kind, pieces: pack.pieces, litres: pack.litres, area: pack.sqft === null ? null : tidy(pack.sqft * 304.8 ** 2) } } : {} } as Partial<Material>;
+        const next = editMaterial(base, patch), why = had && conflict(was, next);
+        if (why) throw new ToolError(why);
+        return { job: { ...was, materials: had ? was.materials.map(m => m === had ? next : m) : [...was.materials, next] }, more: next.id };
+      });
+      return { text: `${a.id ? told(changes) : 'Added.'}\n${materialLine(job, job.materials.find(m => m.id === more)!)}` };
+    }),
+
+    tool('lay_tile', 'Lay tile', 'Lays field tile on one or more surfaces, in place of the field tile there, and finds the starting point with the fewest narrow cuts; rows meet round the corners of a room. With “area”, only on a part, in front of what is there: an accent band or panel. Patterns that need other sizes or shapes get them made as stand-ins to replace with real products.', {
+      job: jobId, surfaces: z.union([z.enum(['all', 'walls', 'floors', 'bare']), z.array(z.string()).min(1)]).describe('Ids of surfaces, or: all; walls, everything upright, also curb and niche sides; floors; bare, everything with nothing on it yet'), tile: z.string().describe('Id of a tile of the job'), pattern: z.enum(PATTERNS).optional().describe('running-bond when left out, or the pattern of the tile’s own shape'), offset: z.number().min(0).max(1).optional().describe('For running-bond: how far each row moves, 0.5 is half a tile'),
+      joint: length.optional().describe('Grout joint; 1/8 in when left out'), grout: z.string().optional(), mortar: z.string().optional(), turned: z.number().min(-360).max(360).optional().describe('Degrees; 90 stands the tile up, 45 lays it on the diagonal'), start: z.enum(['best', 'corner']).default('best').describe('corner: a whole tile in the lower left'),
+      area: z.strictObject({ left: length, up: length, width: length, height: length }).optional(),
+    }, async a => {
+      const { more, job } = await change(a.job, was => { const { job, ...more } = layTile(was, a as Lay); return { job, more }; });
+      return { text: [`Laid:`, ...more.layers.map(id => laidLine(job, id)), ...more.added.length ? [`Made as stand-ins, to replace with real products: ${more.added.map(m => `${m.name} (${m.id})`).join(', ')}.`] : []].join('\n') };
+    }),
+
+    tool('set_behind_and_edges', 'Set what is behind and round the tile', 'For the whole job at once: mortar behind all tile, waterproofing on every wet surface, band in the inside corners of wet surfaces, trim along edges that show, sealant in every movement joint that is still missing one, and which tile runs behind or laps over in each corner. Add these products first with set_material (types mortar, waterproofing, sealant, strip). It changes the cuts, so lay the tile first, run this, then look at the cuts again; lay_tile afterwards keeps all of it. Which products belong together is for their makers’ data sheets to say.', {
+      job: jobId, mortar: z.string().optional().describe('Id of a mortar'), waterproofing: z.string().optional().describe('Id of a waterproofing'), sealant: z.string().optional().describe('Id of a sealant'), band: z.string().optional().describe('Id of a strip that seals the inside corners'), substrate: z.string().optional().describe('What the tile is set on, in words'),
+      corners: z.boolean().default(true).describe('Decide the corners that are still open'),
+      trim: z.strictObject({ strip: z.string().describe('Id of a strip'), shows: length.default('1/8 in').describe('How much of it shows'), at: z.union([z.literal('outside-corners'), z.array(z.strictObject({ surface: z.string(), opening: z.string().optional(), sides: z.array(z.number().int().min(1)).min(1).describe('Side 1 runs from corner 1 to corner 2. A plain wall: 1 bottom, 2 right, 3 top, 4 left') })).min(1)]).default('outside-corners') }).optional(),
+    }, async a => { const { changes, job } = await change(a.job, was => ({ job: setBehind(was, a), more: null })); return { text: `${told(changes)}\n\n${checked(job)}` }; }),
+
+    tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Examples: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 3/4 in","height":"4 1/2 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}}; {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}. Read an item first to see its fields.', {
+      job: jobId, changes: z.array(z.strictObject({ at: z.string().describe('Empty for the job itself, a list (surfaces, layers, materials, things, views, stock, surfaces/<id>/openings) to add to, or one item in it'), set: z.record(z.string(), z.unknown()).optional(), add: z.record(z.string(), z.unknown()).optional(), remove: z.boolean().optional() })).min(1),
+    }, async a => { const { changes } = await change(a.job, was => ({ job: applyChanges(was, a.changes), more: null })); return { text: told(changes) }; }),
+
+    tool('check_job', 'Check a job', 'Looks for problems on every surface: narrow cuts, rows that do not meet, slope, missing movement joints and sealant, tile not suited to wet areas, floors or outdoors, and what the buying list lacks. Run it after a change and put right what it calls a problem.', { job: jobId }, async a => ({ text: checked(readJob((await known(a.job)).text)) }), true),
+
+    tool('buying_list', 'Buying list', 'What to buy for the whole job, with waste, in packs and cost as far as the pack contents and prices are entered.', { job: jobId }, async a => ({ text: buying(readJob((await known(a.job)).text)) }), true),
+
+    tool('look', 'Look at the job', 'Returns a picture, so you can judge your own work: “drawing” is one surface flat with sizes and cuts, narrow cuts in red; “3d” is the room, quick; “picture” is a realistic one with light and shadow, which takes up to a few minutes. Look after every visible change, and put right what does not look good.', {
+      job: jobId, what: z.enum(['drawing', '3d', 'picture']).default('3d'), surface: z.string().optional().describe('Needed for a drawing. In 3d and picture: straight on to this surface'), view: z.string().optional().describe('A saved view'),
+      from: z.tuple([length, length, length]).optional().describe('Where the camera stands in the room, [right, away, up]'), to: z.tuple([length, length, length]).optional().describe('What it looks at'), width: z.number().int().min(200).max(1920).default(1200), height: z.number().int().min(200).max(1440).default(800), keep: z.boolean().default(false).describe('For a picture: put it in the client’s presentation'),
+    }, async a => {
+      const { text } = await known(a.job), job = readJob(text), xyz = (p: (string | number)[]) => { const [x, y, z] = p.map((n, i) => mm(n, job.units, `camera ${'xyz'[i]}`)); return { x, y, z }; };
+      if (!job.surfaces.length) throw new ToolError('The job has no surfaces yet, so there is nothing to see. Use add_space first.');
+      if (a.surface !== undefined && !job.surfaces.some(s => s.id === a.surface) || a.what === 'drawing' && !a.surface) throw new ToolError(`${a.surface ? `There is no surface “${a.surface}”.` : 'Say which surface to draw.'} ${listed(job.surfaces)}`);
+      if (a.view !== undefined && !job.views.some(v => v.id === a.view)) throw new ToolError(`There is no saved view “${a.view}”. ${listed(job.views)}`);
+      if ((a.from === undefined) !== (a.to === undefined)) throw new ToolError('Give both “from” and “to”, or neither.');
+      const seen = await eyes.look(text, { what: a.what, surface: a.surface, view: a.view, width: a.width, height: a.height, keep: a.keep, ...a.from && a.to ? { look: { from: xyz(a.from), to: xyz(a.to), fovDeg: 50 } } : {} });
+      if (a.what !== 'drawing') await client.setPicture(a.job, new Uint8Array(seen.jpeg)).catch(() => {}); // for the start page
+      if (seen.picture) { const p = seen.picture; await change(a.job, was => ({ job: { ...was, pictures: [...was.pictures, { ...p, id: newId(p.id, was.pictures.map(x => x.id)) }] }, more: null })); }
+      const camera = seen.look && ([seen.look.from, seen.look.to].map(p => `[${[p.x, p.y, p.z].map(n => `"${formatLength(n, job.units).replace('≈ ', '')}"`).join(', ')}]`));
+      return { jpeg: seen.jpeg, text: [`${job.name}, ${a.what === '3d' ? '3D view' : a.what}${a.surface ? ` of ${job.surfaces.find(s => s.id === a.surface)!.name}` : ''}.`, ...camera ? [`Camera from ${camera[0]} to ${camera[1]}.`] : [], ...seen.failed.length ? [`Could not be laid out: ${seen.failed.join(', ')}.`] : [], ...seen.picture ? ['Put in the client’s presentation.'] : []].join(' ') };
+    }, true),
+
+    tool('undo', 'Undo', 'Takes back your last change to a job, and again for the one before. With “version”, puts back an earlier version; without knowing one, set “list” to see them.', { job: jobId, version: z.string().optional(), list: z.boolean().optional() }, async a => {
+      const names = async () => { const all = await client.versions(a.job); return all.length ? `Earlier versions, newest first:\n${all.slice(0, 30).map(v => `- ${v.version} (before ${v.by === 'mcp' ? 'a change through MCP' : 'the user changed it'})`).join('\n')}` : 'There are no earlier versions yet.'; };
+      const { rev } = await known(a.job);
+      if (a.list) return { text: await names() };
+      const mine = done.get(a.job) ?? [], last = mine.at(-1);
+      if (!a.version && !last) throw new ToolError(`You have changed nothing in this job since you connected. ${await names()}`);
+      if (!a.version && last!.after !== rev) throw new ToolError(`The job was changed by someone else after your last change, and undoing yours would take that away too. To go back all the same, give a version. ${await names()}`);
+      const old = readJob(a.version ? await client.version(a.job, a.version).catch(async e => { throw new ToolError(`${(e as Error).message} ${await names()}`); }) : last!.before);
+      const { changes } = await change(a.job, was => ({ job: { ...old, history: was.history }, more: null }));
+      if (!a.version) {
+        // What was before the undone change can be undone next.
+        const now = (await client.read(a.job)).rev, rest = mine.slice(0, -1);
+        done.set(a.job, rest.map((d, i) => i === rest.length - 1 ? { ...d, after: now } : d));
+      }
+      return { text: told(changes) };
+    }),
+
+    tool('show_job', 'Show the job to the user', 'Shows the job in the app on the user’s screen, where every later change appears as you make it.', { job: jobId }, async a => {
+      const { windows } = await client.show((await known(a.job), a.job));
+      if (!windows) open(`#job=${a.job}`);
+      return { text: windows ? 'The app is open. It shows the job, or offers to if the user is working on something else.' : 'Opened the app with this job.' };
+    }),
+
+    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines and cut lists, labels, buying list (also for a spreadsheet) and the client’s presentation. Run check_job first.', { job: jobId }, async a => {
+      const job = readJob((await known(a.job)).text), day = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
+      if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
+      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }];
+      const { folder } = await client.setFiles(a.job, 'package', files);
+      return { text: `Saved in ${folder}: ${files.map(f => f.name).join(', ')}.\n\n${checked(job)}` };
+    }),
+  ];
+}

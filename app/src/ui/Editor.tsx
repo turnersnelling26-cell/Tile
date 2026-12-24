@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { isDrawing, isTile, cutFrom, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
-import { bounds, crossesItself, rect, type Ring } from '../core/geometry.ts';
-import { materialWarnings, narrowPieces, openProblems, suggestStarts, type Start } from '../core/checks.ts';
+import { bounds, rect, type Ring } from '../core/geometry.ts';
+import { narrowPieces, suggestStarts, type Start } from '../core/checks.ts';
+import { findings, laidOn, tryLayout } from '../core/findings.ts';
 import { reshape } from '../core/sides.ts';
 import { recordSave } from '../core/approve.ts';
-import { outdated, surfaceMark } from '../core/marks.ts';
-import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
+import type { Piece } from '../core/layout.ts';
 import { panelOf, withPanel, type BorderDesign, type Panel } from '../core/borderDesign.ts';
 import { borderScale } from '../core/border.ts';
 import { inlayDesign, type InlayDesign } from '../core/inlayDesign.ts';
@@ -22,11 +22,14 @@ import { wallsRound } from '../core/spaces.ts';
 import { takeoff, type TileUse } from '../core/takeoff.ts';
 import { formatArea, formatLength, inches, tidy } from '../core/units.ts';
 import { dropDraft, holdDraft, keepDraft } from './drafts.ts';
-import { saveJob, type Opened } from './files.ts';
+import { download, saveJob, type Opened } from './files.ts';
+import { useKeeping } from './keeping.ts';
+import { Versions } from './Versions.tsx';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, RoundFields, Row, TextInput } from './fields.tsx';
 import { circle, newHole, roundOf } from '../core/round.ts';
 import { Icon, Mark } from './icons.tsx';
-import { rememberJob } from './recents.ts';
+import { pictureOf, rememberJob } from './recents.ts';
+import { sendPicture } from './home.ts';
 import { switchTheme } from './theme.ts';
 import { BorderFields, BorderPicker } from './BorderFields.tsx';
 import { BuyingView } from './BuyingView.tsx';
@@ -62,7 +65,7 @@ const change = <T extends { id: string }>(items: T[], id: string, patch: Partial
 
 export function Editor({ opened, onClose }: { opened: Opened; onClose: () => void }) {
   const [past, setPast] = useState<Job[]>([]), [job, setJob] = useState(opened.job), [future, setFuture] = useState<Job[]>([]);
-  const [file, setFile] = useState(opened.file), [saved, setSaved] = useState<Job | null>(opened.saved ? opened.job : null);
+  const [file, setFile] = useState(opened.file), [saved, setSaved] = useState<Job | null>(opened.saved ? opened.job : opened.was ?? null);
   // Kept apart from the job being edited, so that undo cannot take entries out. It is put into the file when saving.
   const [history, setHistory] = useState(opened.job.history);
   const [surfaceId, setSurfaceId] = useState(opened.job.surfaces[0]?.id ?? ''), [drawing, setDrawing] = useState(opened.begin === 'draw'), [tab, setTab] = useState<Tab>('drawing');
@@ -81,7 +84,12 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const edit = (patch: Partial<Job>) => { setPast([...past.slice(-199), job]); setFuture([]); setJob({ ...job, ...patch }); };
   const undo = () => { if (past.length) { setFuture([job, ...future]); setJob(past.at(-1)!); setPast(past.slice(0, -1)); } };
   const redo = () => { if (future.length) { setPast([...past, job]); setJob(future[0]); setFuture(future.slice(1)); } };
+  const started = saved === null && job === opened.job && !opened.draft; // a new job or a sample nobody has touched
+  const home = opened.kept !== undefined; // kept in the jobs folder by itself
+  const keeping = useKeeping({ opened, job, saved, history, waiting: dirty && !started, onSaved: (as, next) => { setSaved(as); setHistory(next); },
+    onTaken: (next, theirs, words) => { setPast(p => [...p.slice(-199), job]); setFuture([]); setJob(next); setSaved(theirs); setHistory(theirs.history); setMessage(words); } });
   const save = async (to = file) => {
+    if (home) { if (!started) { setBusy(true); if (await keeping.now()) setMessage('Saved.'); setBusy(false); } return; }
     setBusy(true);
     try {
       const next = recordSave(history, saved ?? (opened.file ? readJob(opened.file.text) : history.length ? opened.job : null), job, new Date().toISOString()), done = await saveJob({ ...job, history: next }, to);
@@ -90,13 +98,14 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     catch (e) { setMessage(`Not saved. ${(e as Error).message}`); }
     setBusy(false);
   };
+  const latest = useRef(save); latest.current = save;
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (redrawing) return; // the drawing has its own keys
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName), key = e.key.toLowerCase();
       if (!(e.ctrlKey || e.metaKey)) { const step = TABS[Number(key) - 1]; if (step && !typing && !e.altKey && !drawing && !building) goTo(step[0]); return; }
       if (key === '\\') { e.preventDefault(); setWide(!wide); }
-      if (key === 's') { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => document.getElementById('save')?.click()); }
+      if (key === 's') { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => home ? void latest.current() : document.getElementById('save')?.click()); }
       else if (key === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
       else if (key === 'y' && !typing) { e.preventDefault(); redo(); }
     };
@@ -107,41 +116,34 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   // Unsaved work is kept in this browser a moment after each change. One write at a time, so that a slow one cannot come after a removal.
   const [draft] = useState(() => opened.draft ?? crypto.randomUUID()), writing = useRef(Promise.resolve()), closing = useRef(false), [unkept, setUnkept] = useState(false);
   const later = (work: () => Promise<unknown>) => writing.current = writing.current.then(work).then(() => setUnkept(false), () => setUnkept(true));
-  const started = saved === null && job === opened.job && !opened.draft; // a new job or a sample nobody has touched
   useEffect(() => holdDraft(draft), []);
   useEffect(() => {
     if (!dirty) { later(() => dropDraft(draft)); return; }
     if (started) return;
-    const wait = setTimeout(() => later(async () => closing.current || keepDraft({ key: draft, name: job.name, at: new Date().toISOString(), text: writeJob({ ...job, history }), file })), 700);
+    const wait = setTimeout(() => later(async () => closing.current || keepDraft({ key: draft, name: job.name, at: new Date().toISOString(), text: writeJob({ ...job, history }), file, kept: keeping.kept })), home ? 1500 : 700);
     return () => clearTimeout(wait);
   }, [job, saved, file]);
   useEffect(() => { if (dirty) setMessage(m => m === 'Saved.' ? '' : m); }, [dirty]);
 
   const surface = job.surfaces.find(s => s.id === surfaceId) ?? job.surfaces[0];
   const layers = job.layers.filter(l => l.surface === surface?.id), units = job.units, mortar = (layers.at(-1) ?? job.layers.at(-1))?.mortar ?? null; // a new layer is bedded like the one before it
-  const { layout, error } = useMemo((): { layout: SurfaceLayout | null; error: string } => {
-    if (!surface) return { layout: null, error: '' };
-    if ([surface, ...surface.openings].some(o => crossesItself(o.outline))) return { layout: null, error: '' }; // reported as a surface problem
-    const crossed = job.layers.find(l => l.surface === surface.id && !isDrawing(l) && l.region && crossesItself(l.region));
-    if (crossed) return { layout: null, error: `${crossed.name}: the outline of its area crosses itself.` };
-    try { return { layout: layoutSurface(job, surface.id), error: '' }; } catch (e) { return { layout: null, error: (e as Error).message }; }
-  }, [job.layers, job.materials, job.surfaces, surface]);
+  const laid = useMemo(() => surface ? tryLayout(job, surface) : { layout: null, error: '' }, [job.layers, job.materials, job.surfaces, surface]), { layout } = laid;
   const narrow = useMemo(() => layout ? narrowPieces(job, layout) : [], [layout, job.rules]);
   const buy = useMemo(() => layout ? takeoff(job, surface.id) : [], [layout, job.rules]);
   const fall = surface && fallOf(surface);
-  const problems = useMemo(() => surface ? [...(error ? [error] : []), ...openProblems(job, surface, layout, narrow)] : [], [layout, narrow, error, job.surfaces, surface, job.units, job.rules]);
-
-  const suits = useMemo(() => surface ? materialWarnings(job, surface.id) : [], [job.layers, job.materials, surface, job.rules]);
-  const used = job.materials.filter(m => layers.some(l => cutFrom(l).includes(m.id) || l.grout === m.id || (l.type === 'field' && l.soldAs === m.id))), unchecked = used.filter(m => !m.verified);
+  const { wrong, unsure } = useMemo(() => surface ? findings(job, surface, laid, narrow) : { wrong: [], unsure: [] }, [laid, narrow, job.surfaces, surface, job.layers, job.materials, job.units, job.rules, job.approvals]);
+  const unchecked = surface ? laidOn(job, surface.id).filter(m => !m.verified) : [];
 
   // A link to the file, and a picture of the work, for the start page.
   useEffect(() => { if (file) rememberJob(file.handle, job, layout).catch(() => {}); }, [file]);
 
-  const stale = useMemo(() => surface && layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [], [layout, job.approvals, job.materials, surface]);
-
-  /** What was found, worst first: what is wrong, then what is not known yet. */
-  const wrong = [...problems, ...suits.filter(x => x.unsuitable).map(x => x.text), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)];
-  const unsure = [...suits.filter(x => !x.unsuitable).map(x => x.text), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []];
+  // The same for a job in the folder, a little after the last change.
+  useEffect(() => {
+    const id = keeping.kept?.id;
+    if (!id || dirty) return;
+    const wait = setTimeout(() => void pictureOf(job, layout).then(p => p && sendPicture(id, p)).catch(() => {}), 1200);
+    return () => clearTimeout(wait);
+  }, [keeping.kept, dirty]);
   const goTo = (t: Tab) => { if ((t === 'room' || t === 'setting') && !surface) return; setTab(t); if (t !== 'drawing') setTracing(null); };
 
   // Only while its layer is there, on this surface, and the material too: undo can take either away.
@@ -259,7 +261,10 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     setLayer(l.id, { swaps: [...rest, { tile, material: to.id }] });
   };
   const form = { job, onPreview: setPlanned, onCancel: () => build(null), onBuild: (made: Surface[]) => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); } };
-  const close = () => { if (!dirty || confirm('Close without saving your changes?')) { closing.current = true; void later(() => dropDraft(draft)).then(onClose); } };
+  const close = async () => {
+    if (home && dirty && !started && !await keeping.now() && !confirm('The last changes could not be saved. Close all the same?')) return;
+    if (home || !dirty || confirm('Close without saving your changes?')) { closing.current = true; void later(() => dropDraft(draft)).then(onClose); }
+  };
 
   return <div className="editor">
     <header>
@@ -268,11 +273,13 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       <Choice label="Units" value={units} options={[['in', 'inches'], ['mm', 'millimetres']]} onChange={u => edit({ units: u })} />
       <span className="pair"><button className="bare" aria-label="Undo" title="Undo (Ctrl+Z)" onClick={undo} disabled={!past.length || !!redrawing}><Icon name="undo" /></button>
         <button className="bare" aria-label="Redo" title="Redo (Ctrl+Y)" onClick={redo} disabled={!future.length || !!redrawing}><Icon name="redo" /></button></span>
-      <span className="status" role="status">{message || (dirty ? `Unsaved changes${unkept ? '. This browser cannot keep a copy of them, so save often.' : ''}` : '')}</span>
+      <span className={keeping.problem ? 'status failed' : 'status'} role="status">{keeping.problem || message || (home ? started ? '' : dirty ? 'Saving' : 'All changes saved' : dirty ? `Unsaved changes${unkept ? '. This browser cannot keep a copy of them, so save often.' : ''}` : '')}</span>
       <button className="bare" aria-label="Side panels" title="Show or hide the side panels (Ctrl+\)" aria-pressed={!wide} onClick={() => setWide(!wide)} disabled={!!redrawing}><Icon name="panels" /></button>
       <button className="bare theme" aria-label="Light or dark" title="Light or dark" onClick={switchTheme}><Icon name="light" /><Icon name="dark" /></button>
-      <button onClick={() => save(null)} disabled={busy || !!redrawing}>Save as</button>
-      <button id="save" className="main" title="Save (Ctrl+S)" onClick={() => save()} disabled={busy || !dirty || !!redrawing}>Save</button>
+      {home ? <>{keeping.kept && <Versions id={keeping.kept.id} rev={keeping.kept.rev} onPick={(old, words) => { edit({ ...old, id: job.id }); setMessage(words); }} />}
+        <button id="save" title="Every change is saved by itself. This saves a file to send or keep elsewhere." onClick={() => download(writeJob({ ...job, history }), `${keeping.kept?.id ?? job.id}.json`)} disabled={!!redrawing}>Save a copy</button></>
+      : <><button onClick={() => save(null)} disabled={busy || !!redrawing}>Save as</button>
+      <button id="save" className="main" title="Save (Ctrl+S)" onClick={() => save()} disabled={busy || !dirty || !!redrawing}>Save</button></>}
     </header>
     <div className="work">
     {redrawing ? <DrawingEditor design={redrawing.design} units={units} of={redrawing.of} scale={typeof redrawing.of === 'string' ? 1 : redrawing.of.type === 'border' ? borderScale(redrawing.of) : redrawing.of.scale}
@@ -389,14 +396,14 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
 
 /** The surfaces of the job. Those of one space, which have its name in front, are under one heading that can be closed. */
 function Surfaces({ job, chosen, onChoose }: { job: Job; chosen?: Surface; onChoose: (s: Surface) => void }) {
-  const one = (s: Surface, short: string) => <li key={s.id}><button aria-pressed={s === chosen} aria-label={s.name} title={s.name} onClick={() => onChoose(s)}><Outline surface={s} color={laidOn(job, s)} /><span>{short}</span></button></li>;
+  const one = (s: Surface, short: string) => <li key={s.id}><button aria-pressed={s === chosen} aria-label={s.name} title={s.name} onClick={() => onChoose(s)}><Outline surface={s} color={mainColor(job, s)} /><span>{short}</span></button></li>;
   return <div className="surfaces">{grouped(job.surfaces).map(g => g.title
     ? <details key={g.items[0].item.id} open><summary>{g.title}<small>{g.items.length}</small></summary><ul>{g.items.map(x => one(x.item, x.short))}</ul></details>
     : <ul key={g.items[0].item.id}>{one(g.items[0].item, g.items[0].short)}</ul>)}</div>;
 }
 
 /** The color of the main tile on a surface, or null when it is bare. */
-const laidOn = (job: Job, s: Surface): string | null => { const l = job.layers.find(l => l.surface === s.id); return l ? job.materials.find(m => m.id === (inlayOf(l)?.stones[0]?.material ?? cutFrom(l)[0]))?.color ?? null : null; };
+const mainColor = (job: Job, s: Surface): string | null => { const l = job.layers.find(l => l.surface === s.id); return l ? job.materials.find(m => m.id === (inlayOf(l)?.stones[0]?.material ?? cutFrom(l)[0]))?.color ?? null : null; };
 /** The outline of a surface as a small picture: filled with its tile, or dashed while it is bare. */
 function Outline({ surface, color }: { surface: Surface; color: string | null }) {
   const b = bounds([surface.outline]), k = Math.min(28 / (b.x1 - b.x0), 20 / (b.y1 - b.y0));

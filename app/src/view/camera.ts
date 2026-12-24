@@ -34,7 +34,7 @@ export function straightOn(s: Surface, aspect: number): Look {
   return { from: xyz(toRoom(s, [u, v - away * 1e-4], away)), to: xyz(toRoom(s, [u, v])), fovDeg };
 }
 
-/** All of the job from the tiled side, a little to one side and above. */
+/** All of the job from the tiled side: walls from about where a person stands, and from higher up the more of the job is floor. */
 export function wholeRoom(job: Job, aspect: number): Look {
   const points = job.surfaces.flatMap(s => s.outline.map(p => toRoom(s, p)));
   if (!points.length) return { from: { x: 0, y: -3000, z: 1600 }, to: { x: 0, y: 0, z: 1000 }, fovDeg: 40 };
@@ -47,6 +47,6 @@ export function wholeRoom(job: Job, aspect: number): Look {
   }
   let [x, y] = facing;
   if (Math.hypot(x, y) < 1e-6 * Math.hypot(...facing)) { x = 0; y = -1; }
-  const flat = Math.hypot(x, y) || 1, fovDeg = 40, half = Math.tan(fovDeg * Math.PI / 360) * Math.min(1, aspect), away = reach / half;
-  return { from: xyz([to[0] + x / flat * away * 0.93, to[1] + y / flat * away * 0.93, to[2] + away * 0.36]), to: xyz(to), fovDeg };
+  const flat = Math.hypot(x, y) || 1, fovDeg = 40, lift = 0.08 + 0.3 * Math.min(1, Math.abs(facing[2]) / (Math.hypot(...facing) || 1) * 1.2), half = Math.tan(fovDeg * Math.PI / 360) * Math.min(1, aspect), away = reach / half;
+  return { from: xyz([to[0] + x / flat * away * 0.93, to[1] + y / flat * away * 0.93, to[2] + away * lift]), to: xyz(to), fovDeg };
 }

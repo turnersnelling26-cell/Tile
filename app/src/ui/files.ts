@@ -2,12 +2,15 @@
 // browsers cannot do that, so there a save is a download.
 import { readJob, writeJob, type Job } from '../core/job.ts';
 import type { Shape } from '../core/spaces.ts';
+import type { Kept } from './home.ts';
 
 /** The file a job came from, and exactly what it held when we last read or wrote it. */
 export type JobFile = { handle: FileSystemFileHandle; text: string };
 /** What a new job opens with: the form for a kind of space, or the pen to draw an outline. */
 export type Beginning = 'shower' | Shape['kind'] | 'draw';
-export type Opened = { job: Job; file: JobFile | null; saved: boolean; /** Where its unsaved changes are kept. */ draft?: string; begin?: Beginning };
+export type Opened = { job: Job; file: JobFile | null; saved: boolean; /** Where its unsaved changes are kept. */ draft?: string; begin?: Beginning;
+  /** Kept in the jobs folder by itself, see home.ts: as it is there now, or null while it is not there yet. Left out when the job is a file the user picks. */ kept?: Kept | null;
+  /** For work that was not saved: the job as it is in the folder. */ was?: Job };
 
 type Picker = (options: object) => Promise<FileSystemFileHandle[] | FileSystemFileHandle>;
 const picker = (name: 'showOpenFilePicker' | 'showSaveFilePicker') => (window as unknown as Record<string, Picker | undefined>)[name];

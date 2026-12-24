@@ -5,6 +5,7 @@ Tile and stonework design suite. README.md has the folder map; `docs/ARCHITECTUR
 - Run `python check.py` before finishing. It is the only check Autopilot runs, so add new test suites to it.
 - `check.py` picks up new `app/tests/*.test.ts` and `fabrication/tests/test_*.py` by itself. Each file runs alone and at the same time as the others, so split a slow one.
 - `app/` stores millimetres with y up; `app/src/core/` has no browser code. Do not join (union) many shapes that share edges: Clipper hangs.
+- `app/server/` is the local server, launcher and MCP tools. A new feature is not done until an MCP tool can use it (`docs/MCP.md`). For trials set `TILE_JOBS` and `TILE_PORT` in the same command, so the owner's `jobs/` stays untouched, and stop what you start with `node server/launch.ts --stop`.
 - `fabrication/` output is deterministic and compared byte for byte in tests. Keep LF line endings.
 - `inlay/engine/*.js` are plain browser scripts sharing one scope, not modules. `inlay/tools/load.js` loads them in Node. After changing them, run `node tools/build-inlay-engine.ts` in `app/`.
 - `inlay/` uses inches with y down; `fabrication/` uses millimetres with y up. Convert at the boundary, explicitly.

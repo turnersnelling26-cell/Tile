@@ -1,0 +1,60 @@
+// The jobs folder on this PC, through the app's own server (server/server.ts). When the app was opened another way, there is no such folder, and jobs are
+// files the user picks, as in files.ts.
+import type { Listed, Version } from '../../server/store.ts';
+import type { Hello, Told } from '../../server/server.ts';
+
+import { readJob } from '../core/job.ts';
+import type { Opened } from './files.ts';
+
+export type { Listed, Version };
+/** A job of the folder, as this window last saw it there. */
+export type Kept = { id: string; rev: string };
+/** What this window calls itself, to know its own changes when they are told to everyone. */
+const ME = `app:${crypto.randomUUID()}`;
+
+export class HomeError extends Error {
+  /** The HTTP status; 0 when the app's server does not answer. */ readonly status: number;
+  constructor(status: number, message: string) { super(message); this.status = status; }
+}
+async function ask(path: string, options: RequestInit = {}): Promise<Response> {
+  let answer: Response;
+  try { answer = await fetch(`/api/${path}`, { ...options, headers: { 'X-Tile-By': ME, ...options.headers } }); }
+  catch { throw new HomeError(0, 'Tile was stopped. Double-click Tile to start it again.'); }
+  if (!answer.ok) throw new HomeError(answer.status, (await answer.json().catch(() => null))?.error ?? `The app answered ${answer.status}.`);
+  return answer;
+}
+const json = async <T>(path: string, options?: RequestInit): Promise<T> => (await ask(path, options)).json();
+
+let found: Promise<boolean> | null = null, version = '';
+/** Whether this window has the jobs folder. Asked once. */
+export const atHome = (): Promise<boolean> => found ??= fetch('/api/hello').then(a => a.json()).then((h: Hello) => { version = h.version; return h.app === 'tile'; }, () => false);
+
+export const listJobs = () => json<Listed[]>('jobs');
+export const readKept = async (id: string): Promise<{ kept: Kept; text: string; /** Who changed it last. */ by: string }> => { const a = await ask(`jobs/${id}`); return { text: await a.text(), by: a.headers.get('X-Tile-Last') ?? '', kept: { id, rev: a.headers.get('X-Tile-Rev')! } }; };
+export const openKept = async (id: string): Promise<Opened> => { const { kept, text } = await readKept(id); return { job: readJob(text), file: null, saved: true, kept }; };
+export const keepNew = (text: string) => json<Kept>('jobs', { method: 'POST', body: text });
+/** Fails with status 409 when somebody else changed the job after this window last read it. */
+export const keepAgain = ({ id, rev }: Kept, text: string) => json<Kept>(`jobs/${id}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev } });
+export const removeKept = (id: string) => json(`jobs/${id}`, { method: 'DELETE' });
+export const versionsOf = (id: string) => json<Version[]>(`jobs/${id}/versions`);
+export const versionText = async (id: string, v: string) => (await ask(`jobs/${id}/versions/${v}`)).text();
+export const sendPicture = (id: string, picture: Blob) => ask(`jobs/${id}/picture`, { method: 'PUT', body: picture });
+export const pictureUrl = (j: Listed) => j.picture && `/api/jobs/${j.id}/picture?${j.picture}`;
+
+const hearing = new Set<(t: Told) => void>();
+let events: EventSource | null = null;
+/** Tells what others change in the folder, for as long as somebody listens. `newer` is told when the app itself was replaced by a newer one. */
+export function hear(heard: (t: Told | { type: 'newer' } | { type: 'back' }) => void): () => void {
+  hearing.add(heard as (t: Told) => void);
+  if (!events) {
+    events = new EventSource('/api/events');
+    events.onmessage = e => {
+      const t = JSON.parse(e.data) as Told | { type: 'hello'; version: string };
+      // Every new connection starts with a greeting: something may have changed while there was none.
+      if (t.type === 'hello') { const say = { type: t.version === version ? 'back' : 'newer' } as unknown as Told; hearing.forEach(h => h(say)); return; }
+      if (t.by !== ME) hearing.forEach(h => h(t));
+    };
+  }
+  return () => { hearing.delete(heard as (t: Told) => void); setTimeout(() => { if (!hearing.size) { events?.close(); events = null; } }, 1000); };
+}
+export const whoWords = (by: string) => by.startsWith('mcp') ? 'the assistant' : 'another window';

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { newId, readJob } from '../core/job.ts';
-import { newJob } from '../core/starter.ts';
+import { newId, readJob, writeJob } from '../core/job.ts';
+import { startedJob } from '../core/starter.ts';
 import type { Units } from '../core/units.ts';
 import backsplash from '../../samples/kitchen-backsplash.json?raw';
 import entryway from '../../samples/entryway.json?raw';
@@ -16,6 +16,7 @@ import { dropDraft, leftDrafts, type Draft } from './drafts.ts';
 import { download, openJob, reopenJob, type Beginning, type Opened } from './files.ts';
 import { Icon, Mark } from './icons.tsx';
 import { forgetJob, recentJobs, type Recent } from './recents.ts';
+import { hear, keepNew, listJobs, openKept, pictureUrl, removeKept, type Listed } from './home.ts';
 import { SpaceArt, type SpaceKind } from './SpaceArt.tsx';
 import { switchTheme } from './theme.ts';
 
@@ -35,20 +36,32 @@ const SAMPLES = [
 ];
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
-export function Start({ onOpen, onRate }: { onOpen: (o: Opened) => void; onRate: (units: Units) => void }) {
-  const [name, setName] = useState(''), [units, setUnits] = useState<Units>('in'), [error, setError] = useState('');
+/** `home`: jobs are kept in the jobs folder by themselves, and listed here. Without it they are files the user picks. */
+export function Start({ home, problem, onOpen, onRate }: { home: boolean; problem: string; onOpen: (o: Opened) => void; onRate: (units: Units) => void }) {
+  const [name, setName] = useState(''), [units, setUnits] = useState<Units>('in'), [error, setError] = useState(problem);
   const [drafts, setDrafts] = useState<Draft[]>([]), look = () => leftDrafts().then(setDrafts, () => setDrafts([]));
   const [recent, setRecent] = useState<Recent[]>([]), lookBack = () => recentJobs().then(setRecent, () => setRecent([]));
-  useEffect(() => { look(); lookBack(); }, []);
-  const begin = (title: string, how?: Beginning) => onOpen({ job: newJob(newId(title, []), title, units), file: null, saved: false, begin: how });
-  const resume = (d: Draft) => {
-    try { onOpen({ job: readJob(d.text), file: d.file, saved: false, draft: d.key }); } catch (e) { setError(`That work could not be opened, and was left as it is. ${(e as Error).message}`); }
+  const [jobs, setJobs] = useState<Listed[]>([]), lookHome = () => { if (home) listJobs().then(setJobs, e => setError((e as Error).message)); };
+  useEffect(() => { look(); lookBack(); lookHome(); return home ? hear(lookHome) : undefined; }, []);
+  useEffect(() => { if (problem) setError(problem); }, [problem]);
+  const own = home ? { kept: null } : {};
+  const begin = (title: string, how?: Beginning) => onOpen({ job: startedJob(newId(title, []), title, units), file: null, saved: false, begin: how, ...own });
+  const resume = async (d: Draft) => {
+    try {
+      const job = readJob(d.text), there = home && d.kept ? await openKept(d.kept.id).catch(() => null) : null;
+      onOpen({ job, file: home ? null : d.file, saved: false, draft: d.key, ...own, ...there ? { kept: there.kept, was: there.job } : {} });
+    } catch (e) { setError(`That work could not be opened, and was left as it is. ${(e as Error).message}`); }
   };
+  const keep = async (id: Promise<string>) => { try { onOpen(await openKept(await id)); } catch (e) { setError((e as Error).message); lookHome(); } };
   const open = async () => {
-    try { const o = await openJob(); if (o) onOpen(o); } catch (e) { setError(`That file could not be opened. ${(e as Error).message}`); }
+    try {
+      const o = await openJob();
+      // The folder gets a copy; the file stays as it is.
+      if (o && home) await keep(keepNew(writeJob(o.job)).then(k => k.id)); else if (o) onOpen(o);
+    } catch (e) { setError(`That file could not be opened. ${(e as Error).message}`); }
   };
   const again = async (r: Recent) => {
-    try { const o = await reopenJob(r.handle); if (o) onOpen(o); } catch (e) { setError((e as Error).name === 'NotFoundError' ? `${r.file} is not where it was. If you moved it, use “Open a job file”.` : `${r.file} could not be opened. ${(e as Error).message}`); }
+    try { const o = await reopenJob(r.handle); if (o && home) { await keep(keepNew(writeJob(o.job)).then(k => k.id)); void forgetJob(r.key); } else if (o) onOpen(o); } catch (e) { setError((e as Error).name === 'NotFoundError' ? `${r.file} is not where it was. If you moved it, use “Open a job file”.` : `${r.file} could not be opened. ${(e as Error).message}`); }
   };
   return <main className="start">
     <header><Mark /><b>Tile</b><span>Tile and stonework studio</span>
@@ -68,14 +81,28 @@ export function Start({ onOpen, onRate }: { onOpen: (o: Opened) => void; onRate:
         </form></div>
       <div className="spaces">{SPACES.map(([art, title, words, how]) => <button key={art} className="card" onClick={() => begin(name.trim() || title, how)}><SpaceArt kind={art} /><b>{title}</b><small>{words}</small></button>)}</div>
     </section>
-    {recent.length > 0 && <section aria-label="Recent jobs"><h2>Recent</h2>
+    {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
+    {recent.length > 0 && <section aria-label="Recent jobs"><h2>{home ? 'Files opened before' : 'Recent'}</h2>
       <ul className="recent">{recent.map(r => <li key={r.key}>
         <button className="card" onClick={() => again(r)}><Shown picture={r.picture} /><b>{r.name}</b><small>{r.file}, {day(r.at)}</small></button>
         <button className="bare forget" aria-label={`Take ${r.name} off this list`} title="Take off this list. The file stays." onClick={() => forgetJob(r.key).then(lookBack, lookBack)}>×</button></li>)}</ul></section>}
     <section aria-label="Samples"><h2>Finished samples to explore</h2>
-      <div className="samples">{SAMPLES.map(s => <button key={s.name} className="card" aria-label={`Open the ${s.button} sample`} onClick={() => onOpen({ job: readJob(s.file), file: null, saved: false })}>
+      <div className="samples">{SAMPLES.map(s => <button key={s.name} className="card" aria-label={`Open the ${s.button} sample`} onClick={() => onOpen({ job: readJob(s.file), file: null, saved: false, ...own })}>
         <img src={s.picture} alt="" /><span><b>{s.name}</b><small>{s.words}</small></span></button>)}</div></section>
   </main>;
+}
+
+/** So many are shown at first. */
+const FEW = 8;
+/** The jobs of the folder, newest first, and found by name or client once there are many. */
+function Jobs({ jobs, onOpen, onRemove }: { jobs: Listed[]; onOpen: (id: string) => void; onRemove: (j: Listed) => void }) {
+  const [find, setFind] = useState(''), [all, setAll] = useState(false), words = find.trim().toLowerCase(), found = jobs.filter(j => `${j.name} ${j.client}`.toLowerCase().includes(words)), shown = all || words ? found : found.slice(0, FEW);
+  return <section aria-label="Your jobs"><div className="heading"><h2>Your jobs</h2>{jobs.length > FEW && <input type="search" aria-label="Find a job" placeholder="Find by name or client" value={find} onChange={e => setFind(e.target.value)} />}</div>
+    {!found.length && <p>No job or client has “{find.trim()}” in its name.</p>}
+    <ul className="recent">{shown.map(j => { const url = pictureUrl(j); return <li key={j.id}>
+      <button className="card" disabled={!!j.problem} title={j.problem} onClick={() => onOpen(j.id)}>{url ? <img src={url} alt="" /> : <span className="none"><Mark /></span>}<b>{j.name}</b><small>{j.problem ? 'Cannot be opened' : [j.client, day(j.at)].filter(Boolean).join(', ')}</small></button>
+      <button className="bare forget" aria-label={`Take ${j.name} off this list`} title="Take off this list" onClick={() => onRemove(j)}>×</button></li>; })}</ul>
+    {shown.length < found.length && <button onClick={() => setAll(true)}>Show all {found.length}</button>}</section>;
 }
 
 function Shown({ picture }: { picture: Blob | null }): ReactNode {

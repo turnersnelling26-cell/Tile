@@ -6,3 +6,6 @@
 *.stl binary
 *.png binary
 *.jpg binary
+
+# Windows reads command files by these line endings.
+*.cmd text eol=crlf

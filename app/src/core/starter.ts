@@ -56,6 +56,9 @@ export const newJob = (id: string, name: string, units: Units): Job => ({
   surfaces: [], materials: starterMaterials(), layers: [], stock: [], onHand: [], clay: structuredClone(CLAY_TOOLING), views: [], lighting: newLighting(), things: [], ...newRecords(),
 });
 
+/** A job as somebody starts it. Daylight is its only light until lamps are added, so white is set to look white in it: cream tile must not look grey, or a grey one blue. */
+export const startedJob = (id: string, name: string, units: Units): Job => ({ ...newJob(id, name, units), lighting: { ...newLighting(), daylight: 600, whiteBalance: 6500 } });
+
 export const newSurface = (id: string, name: string, type: Surface['type'], w: number, h: number): Surface => ({
   id, name, type, outline: rect(0, 0, w, h), openings: [],
   place: { x: 0, y: 0, z: 0, turnDeg: 0, tiltDeg: type === 'floor' || type === 'countertop' ? 0 : 90 }, color: BARE, wet: false, outdoors: false,

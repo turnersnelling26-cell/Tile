@@ -1,0 +1,139 @@
+// Jobs in the folder on this PC, in the real app: saved by themselves, listed, and changed by others while they are open.
+import test, { before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium, type Browser, type Page } from 'playwright-core';
+import { readJob, writeJob, type Job } from '../src/core/job.ts';
+import { Client } from '../server/client.ts';
+import { startServer, type Running } from '../server/server.ts';
+import { dist, ending, jobs } from './home.ts';
+
+let server: Running, browser: Browser;
+before(async () => {
+  server = await startServer({ port: 0, jobs, dist, version: 'v' });
+  browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
+  ending.push(() => server.close(), () => browser.close());
+});
+const app = async (hash = ''): Promise<Page> => {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', e => { throw e; }); page.on('dialog', d => d.accept());
+  await page.goto(server.url + hash);
+  return page;
+};
+const shot = (page: Page, name: string) => process.env.SCREENSHOTS ? page.screenshot({ path: join(process.env.SCREENSHOTS, name + '.png') }) : null;
+const kept = (id: string): Job => readJob(server.store.read(id).text), status = (page: Page, words: string | RegExp) => page.locator('header .status').getByText(words).waitFor();
+const type = async (page: Page, label: string, text: string) => { await page.getByLabel(label, { exact: true }).fill(text); await page.keyboard.press('Enter'); };
+const until = async (what: () => boolean | Promise<boolean>, words: string) => { for (let i = 0; i < 100; i++) { if (await what()) return; await new Promise(d => setTimeout(d, 100)); } assert.fail(words); };
+/** Changes a job as an LLM does. */
+const other = async (id: string, change: (j: Job) => Job, by = 'mcp:test') => { const c = new Client(server.url, by), { text, rev } = await c.read(id); await c.write(id, writeJob(change(readJob(text))), rev); };
+
+test('a job saves itself, is on the start page with a picture, and opens again after a reload', async () => {
+  const page = await app();
+  await page.getByRole('region', { name: 'Start a job' }).getByRole('button', { name: /^Tub surround/ }).click();
+  await page.waitForTimeout(900);
+  assert.deepEqual(server.store.list(), [], 'looking at an empty form makes no job');
+  await page.getByRole('form', { name: 'Space' }).getByRole('button', { name: /^Add \d+ surfaces?$/ }).click();
+  await status(page, 'All changes saved');
+  assert.equal(kept('tub-surround').surfaces.length > 2, true);
+  await page.getByRole('button', { name: 'Add field tile' }).click();
+  await type(page, 'Surface name', 'Long wall');
+  await until(() => kept('tub-surround').surfaces.some(s => s.name === 'Long wall') && kept('tub-surround').layers.length === 1, 'the last change was not saved');
+  // One entry for the first save and one that grows, not one for each change.
+  await type(page, 'Job name', 'Hall bath');
+  await until(() => kept('tub-surround').name === 'Hall bath', 'the name was not saved');
+  assert.equal(kept('tub-surround').history.length, 2);
+  assert.match(JSON.stringify(kept('tub-surround').history[1]), /Long wall.*|Hall bath/);
+  await until(() => server.store.picture('tub-surround') !== null, 'no picture was made');
+  assert.match(page.url(), /#job=tub-surround$/);
+  await page.reload();
+  await page.getByLabel('Job name').waitFor();
+  assert.equal(await page.getByLabel('Job name').inputValue(), 'Hall bath');
+  await page.getByRole('button', { name: 'Close' }).click();
+  const list = page.getByRole('region', { name: 'Your jobs' }), card = list.getByRole('button', { name: /^Hall bath/ });
+  assert.ok(await card.locator('img').evaluate(async i => { await (i as HTMLImageElement).decode(); return (i as HTMLImageElement).naturalWidth > 100; }));
+  await shot(page, 'home-start');
+  await card.click();
+  await page.locator('#save').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Save as' }).count(), 0);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await list.getByRole('listitem').hover();
+  await list.getByRole('button', { name: 'Take Hall bath off this list' }).click();
+  await list.waitFor({ state: 'detached' });
+  assert.deepEqual(server.store.list(), []);
+  await page.context().close();
+});
+
+test('what an LLM changes shows in the open job, can be undone, and does not cost the user a change', async () => {
+  const page = await app();
+  await page.getByRole('button', { name: 'Open the kitchen backsplash sample' }).click();
+  await type(page, 'Surface name', 'Stove wall');
+  await status(page, 'All changes saved');
+  const id = server.store.list()[0].id;
+  await other(id, j => ({ ...j, client: 'Ann', layers: j.layers.map((l, i) => i ? l : { ...l, name: 'New tile' }) }));
+  await status(page, /^Changed by the assistant: .*Undo brings back/);
+  await page.getByRole('complementary', { name: 'Layout' }).getByText('New tile', { exact: true }).first().waitFor();
+  await shot(page, 'home-changed');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await until(() => kept(id).client === '' && kept(id).layers[0].name !== 'New tile', 'undo was not saved');
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await until(() => kept(id).client === 'Ann', 'redo was not saved');
+
+  // Both at the same moment: the window's save is held up until the other change is there.
+  let held = 0;
+  await page.route(`**/api/jobs/${id}`, async r => { if (r.request().method() === 'PUT' && !held++) await other(id, j => ({ ...j, notes: 'from the LLM' })); await r.continue(); });
+  await type(page, 'Surface name', 'My wall');
+  await until(() => kept(id).notes === 'from the LLM' && kept(id).surfaces.some(s => s.name === 'My wall'), 'one of two changes made at once was lost');
+  assert.equal(await page.getByLabel('Surface name').inputValue(), 'My wall');
+  await page.unroute(`**/api/jobs/${id}`);
+
+  // Earlier versions: the newest is the one before the LLM's last change.
+  await status(page, /saved|Changed/);
+  await page.getByRole('button', { name: 'Earlier versions' }).click();
+  const box = page.getByRole('dialog', { name: 'Earlier versions' });
+  await box.getByText('before the assistant changed it').first().waitFor();
+  await shot(page, 'home-versions');
+  await box.getByRole('listitem').last().getByRole('button').click();
+  await until(() => kept(id).client === '' && kept(id).notes !== 'from the LLM', 'the earlier version was not put back');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await until(() => kept(id).notes === 'from the LLM', 'going back could not be undone');
+  // Shown on request, but not over the work of somebody busy with another job.
+  const c = new Client(server.url, 'mcp:test'), made = await c.create(writeJob({ ...kept(id), id: 'second', name: 'Second' }));
+  assert.equal((await c.show(made.id)).windows, 1);
+  await page.getByText('The assistant is showing').waitFor();
+  assert.equal(await page.getByLabel('Surface name').inputValue(), 'My wall');
+  await page.getByRole('button', { name: 'Open it' }).click();
+  await until(async () => await page.getByLabel('Job name').inputValue() === 'Second', 'the job was not opened');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('region', { name: 'Your jobs' }).waitFor();
+  await c.show(id);
+  await page.locator('#save').waitFor();
+});
+
+test('nothing is lost when the app’s server stops, and it goes on when it is back', async () => {
+  const { id } = await new Client(server.url, 'mcp:test').create(readFileSync(new URL('../samples/kitchen-backsplash.json', import.meta.url), 'utf8')), page = await app(`#job=${id}`);
+  await page.getByLabel('Surface name').waitFor();
+  const { port } = server;
+  await server.close();
+  await type(page, 'Surface name', 'Typed meanwhile');
+  await status(page, /^Not saved\. Tile was stopped/);
+  await shot(page, 'home-stopped');
+  server = await startServer({ port, jobs, dist, version: 'v' });
+  await until(() => kept(id).surfaces.some(s => s.name === 'Typed meanwhile'), 'it was not saved after the server came back');
+  await status(page, 'All changes saved');
+  // Stopped again, and the window closed: the browser kept the work, and it goes back into its own job.
+  await server.close();
+  await type(page, 'Surface name', 'Typed at the end');
+  await status(page, /^Not saved/);
+  await page.waitForTimeout(2000);
+  server = await startServer({ port, jobs, dist, version: 'v' });
+  const again = await page.context().newPage();
+  await page.close({ runBeforeUnload: false });
+  await again.goto(server.url);
+  if (!kept(id).surfaces.some(s => s.name === 'Typed at the end')) {
+    await again.getByRole('region', { name: 'Work that was not saved' }).getByRole('button', { name: 'Continue' }).click();
+    await until(() => kept(id).surfaces.some(s => s.name === 'Typed at the end'), 'the work kept by the browser did not go back');
+  }
+  assert.equal(server.store.list().filter(j => j.name === kept(id).name).length <= 2, true);
+});

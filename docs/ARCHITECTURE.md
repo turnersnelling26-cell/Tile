@@ -73,19 +73,27 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 ## Stack
 
 TypeScript, React and Vite, with three.js for steps 4 and 5. Clipper does the polygon work; it is the same library
-the inlay engine uses. No accounts, no paid services, nothing loaded from the internet while running.
+the inlay engine uses. The MCP server uses the official MCP library, and `playwright-core` to take pictures with the installed Edge or Chrome. No accounts, no paid services, nothing loaded from the internet while running.
 
-**Saving.** The app opens and saves job files through the browser's own file picker, straight to the file the user chose.
-It refuses to overwrite a file that something else has changed. This needs Edge or Chrome; other browsers download a copy
-instead. There is no server. The start page (`ui/Start.tsx`) lists recent jobs: the browser keeps
-the link to each file and a small picture of it (`ui/recents.ts`, IndexedDB), and asks before it opens the file again. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
-**Unsaved work** is kept by the browser (`ui/drafts.ts`, IndexedDB) a moment after each change, with a link to the job's own file, and offered on the start page after a crash or a closed
-window. Saving, or closing on purpose, removes it. A drawing open in the drawing editor is not in it until "Use this drawing". The history is a list in the job file, written at each save (see Approvals and history).
+**The app's server** (`app/server/`, plain Node, no framework) gives the app to the browser and keeps the jobs. `Tile.cmd` runs `launch.ts`, which builds the app when its files have changed, starts the server without a
+window, and opens the browser; a server that runs older code is replaced. It stops itself after an hour without an open window.
 
-**Calling Python.** Cutters and clay slabs are made in the app itself. Plaster molds, glaze measuring and design checks are only in `fabrication/`. A web page cannot
-start a Python program, so calling those needs a small server on this PC. It is not built:
-Autopilot's safety guard stopped the first attempt, and the owner has to decide (see the questions list). Until then
-`fabrication/` works from its command line, on files the app exports.
+- **Only for this PC** (`server.ts`): it listens on 127.0.0.1, answers only to that name and `localhost`, refuses requests from other sites' pages, gives them no leave to read an answer, and wants a header on every change that
+  a browser lets no other site send. There is no password: any program run on this PC can reach it, as it can the folder itself.
+- **The jobs folder** (`store.ts`): `jobs/<id>/job.json` with a picture and earlier versions. A write names the version it is based on, and is refused when that is no longer the newest. Files are written beside the old one and moved over it.
+  One earlier version is kept for the changes one window makes in ten minutes, and one before every change through MCP: the 60 newest, then one for each day. A job taken off the list moves to `jobs/removed`.
+- **Saving by itself** (`ui/keeping.ts`): half a second after a change. When somebody else changed the job, the window takes that over; with unsaved changes of its own the two are put together item by item (`core/merge.ts`), and the user's
+  own wins where both changed the same thing. It is one step for Undo. All changes since a job was opened make one entry in its history.
+- **Told at once**: every window listens to `/api/events`.
+- While the server does not answer, the browser keeps the changes (`ui/drafts.ts`, IndexedDB) and the app tries again every few seconds. A window that was closed meanwhile offers them on the start page.
+
+**Without the server**, for example under `npm run dev`, the app works as it did before: jobs are files the user picks, saved with a button, straight to that file. It refuses to overwrite a file that something else has changed. This needs Edge or
+Chrome; other browsers download a copy instead. Recent files are then links kept in the browser (`ui/recents.ts`). Both ways use the same editor; `kept` on `Opened` tells them apart.
+The library of materials, the ratings and light or dark are still in the browser's own storage in both. The look of all screens is described in `DESIGN.md`; light and dark are in `ui/theme.ts`.
+
+**Driving it with an LLM** is described in `MCP.md`. `core/findings.ts` holds the list of problems that the screen and the tools share.
+
+**Calling Python.** Cutters and clay slabs are made in the app itself. Plaster molds, glaze measuring and design checks are only in `fabrication/`, which works from its command line, on files the app exports. The app's server could start it; that is not built.
 
 ## Backsplashes, rooms, fireplaces, tubs, steps and panels
 

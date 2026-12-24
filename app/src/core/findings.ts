@@ -1,0 +1,28 @@
+// Everything there is to settle on one surface, worst first. The screen, and whoever drives the app through MCP, read the same list.
+import { materialWarnings, narrowPieces, openProblems } from './checks.ts';
+import { crossesItself } from './geometry.ts';
+import { cutFrom, isDrawing, type Job, type Material, type Surface } from './job.ts';
+import { layoutSurface, type SurfaceLayout } from './layout.ts';
+import { outdated, surfaceMark } from './marks.ts';
+
+/** Lays a surface out, or says why that cannot be done. Both are empty when its own outline is wrong, which `openProblems` reports. */
+export function tryLayout(job: Job, surface: Surface): { layout: SurfaceLayout | null; error: string } {
+  if ([surface, ...surface.openings].some(o => crossesItself(o.outline))) return { layout: null, error: '' };
+  const crossed = job.layers.find(l => l.surface === surface.id && !isDrawing(l) && l.region && crossesItself(l.region));
+  if (crossed) return { layout: null, error: `${crossed.name}: the outline of its area crosses itself.` };
+  try { return { layout: layoutSurface(job, surface.id), error: '' }; } catch (e) { return { layout: null, error: (e as Error).message }; }
+}
+
+/** The tile, grout and sets on a surface. */
+export const laidOn = (job: Job, surfaceId: string): Material[] =>
+  job.materials.filter(m => job.layers.some(l => l.surface === surfaceId && (cutFrom(l).includes(m.id) || l.grout === m.id || l.type === 'field' && l.soldAs === m.id)));
+
+export type Findings = { /** To put right. */ wrong: string[]; /** Not known yet. */ unsure: string[] };
+export function findings(job: Job, surface: Surface, { layout, error } = tryLayout(job, surface), narrow = layout ? narrowPieces(job, layout) : []): Findings {
+  const suits = materialWarnings(job, surface.id), unchecked = laidOn(job, surface.id).filter(m => !m.verified);
+  const stale = layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [];
+  return {
+    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
+    unsure: [...suits.filter(x => !x.unsuitable).map(x => x.text), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
+  };
+}

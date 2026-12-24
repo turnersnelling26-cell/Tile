@@ -1,0 +1,128 @@
+// An LLM's whole way through a job, over MCP only: the real MCP server is started as an LLM's program does, and starts the app itself.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { readJob, type FieldLayer } from '../src/core/job.ts';
+import { Client as App } from '../server/client.ts';
+import { dist, ending, jobs } from './home.ts';
+
+const port = await new Promise<number>(done => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address() as { port: number }; s.close(() => done(port)); }); });
+const connect = async () => {
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('../server/mcp.ts', import.meta.url))], env: { ...process.env, TILE_PORT: String(port), TILE_JOBS: jobs, TILE_DIST: dist } as Record<string, string>, stderr: 'inherit' }));
+  return client;
+};
+const app = new App(`http://127.0.0.1:${port}/`, 'app:test');
+const client = await connect();
+ending.push(async () => { await client.close(); await app.stop(); await new Promise(d => setTimeout(d, 500)); });
+const call = async (name: string, args: Record<string, unknown> = {}) => {
+  const a = await client.callTool({ name, arguments: args }, { timeout: 120000 }), content = a.content as { type: string; text?: string; data?: string; mimeType?: string }[];
+  return { failed: a.isError === true, text: content.map(c => c.text ?? '').join(''), picture: content.find(c => c.type === 'image') };
+};
+const good = async (name: string, args?: Record<string, unknown>) => { const a = await call(name, args); assert.equal(a.failed, false, `${name}: ${a.text}`); return a; };
+const kept = async (id: string) => readJob((await app.read(id)).text);
+/** Width and height of a JPEG, from its frame header. */
+const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
+
+test('the tools say what they are for, and every field is described well enough to be called', async () => {
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'buying_list', 'check_job', 'create_job', 'edit_job', 'lay_tile', 'list_jobs', 'look', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo']);
+  for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
+  assert.match(client.getInstructions() ?? '', /create_job/);
+  assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'list_jobs', 'look', 'read_job']);
+});
+
+test('a tiled backsplash from nothing, with its pictures and papers', async () => {
+  const { text } = await good('create_job', { name: 'Ann’s kitchen', client: 'Ann' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  const space = await good('add_space', { job, space: { kind: 'backsplash', width: '9\' 6"', height: '18 in', range: { across: '40 in', width: 30, top: '54 in' }, holes: [{ type: 'outlet', across: '15 in', up: '5 in', width: '2 3/4 in', height: '4 1/2 in' }] } });
+  assert.match(space.text, /backsplash-back-wall.*114 in x 54 in, with outlet/);
+  assert.match(space.text, /Not given, so taken:.*counter 36 in/);
+  const tile = /^(\S+) \(tile\)/m.exec((await good('set_material', { job, type: 'tile', name: 'Cream 2 1/2 x 8', size: ['8 in', '2 1/2 in'], color: '#ECE3D0', finish: 'gloss', look: 'handmade' })).text)![1];
+  const laid = await good('lay_tile', { job, surfaces: 'walls', tile, joint: '1/16 in', offset: 0.5 });
+  assert.match(laid.text, /\d+ tiles, \d+ cut, 20\.\d+ sq ft/); // 114 x 18 in and 30 x 36 in, less the outlet and the joints
+  let now = await kept(job);
+  assert.deepEqual([now.client, now.surfaces.length, now.layers.length, now.layers[0].joint], ['Ann', 1, 1, 1.5875]);
+  assert.deepEqual(now.materials.find(m => m.id === tile)!.size, [203.2, 63.5]);
+  assert.equal(now.materials.find(m => m.id === tile)!.verified, false);
+
+  await good('edit_job', { job, changes: [{ at: `layers/${now.layers[0].id}`, set: { grout: 'grout-grey', joint: '1/8 in' } }, { at: 'things', add: { preset: 'hood', surface: now.surfaces[0].id } }, { at: `surfaces/${now.surfaces[0].id}/openings`, add: { type: 'pipe', name: 'Pot filler', across: '55 in', up: '40 in', diameter: '1 1/4 in' } }, { at: '', set: { rules: { wastePercent: 12 } } }] });
+  now = await kept(job);
+  assert.deepEqual([now.layers[0].joint, now.layers[0].grout, now.things.length, now.surfaces[0].openings.length, now.rules.wastePercent, now.rules.minFall], [3.175, 'grout-grey', 1, 2, 12, 2]);
+  assert.match((await good('check_job', { job })).text, /No mortar chosen/);
+  assert.match((await good('buying_list', { job })).text, /Cream 2 1\/2 x 8.*buy \d+ tiles, cost not known/);
+  assert.match((await good('read_job', { job, item: `layers/${now.layers[0].id}` })).text, /"joint": 3\.175/);
+
+  for (const args of [{ what: 'drawing', surface: now.surfaces[0].id }, { what: '3d' }, { what: '3d', surface: now.surfaces[0].id, width: 640, height: 480 }]) {
+    const { picture } = await good('look', { job, ...args }), bytes = Buffer.from(picture!.data!, 'base64');
+    assert.equal(picture!.mimeType, 'image/jpeg');
+    assert.deepEqual(sizeOf(bytes), [args.width ?? 1200, args.height ?? 800]);
+    assert.ok(bytes.length > 12000, `${JSON.stringify(args)} is nearly empty: ${bytes.length}`);
+    if (process.env.SCREENSHOTS) (await import('node:fs')).writeFileSync(join(process.env.SCREENSHOTS, `mcp-${args.what}-${args.width ?? 'whole'}.jpg`), bytes);
+  }
+  assert.ok((await app.list())[0].picture, 'the start page has its picture');
+  const papers = await good('save_package', { job });
+  for (const f of ['installer-package.html', 'buying-list.csv', 'presentation.html']) assert.ok(papers.text.includes(f) && existsSync(join(jobs, job, 'package', f)), f);
+  assert.match(readFileSync(join(jobs, job, 'package', 'installer-package.html'), 'utf8'), /Backsplash back wall/);
+});
+
+test('every wall of a shower is laid with rows that meet, and its pan falls to the drain', async () => {
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Shower', units: 'mm' })).text)![1];
+  await good('add_space', { job, name: 'Bath', space: { kind: 'shower', width: 1500, depth: '3 ft', bench: { along: 'left', depth: 350, height: 450 }, niches: [{ wall: 'back', across: 700, up: 1100, width: 600, height: 300, depth: 90 }], drain: { type: 'linear', along: 'back' } } });
+  await good('lay_tile', { job, surfaces: 'walls', tile: 'charcoal-matte-12x24', offset: 0.33, joint: '3 mm' });
+  await good('lay_tile', { job, surfaces: 'floors', tile: 'white-hex-2' });
+  const now = await kept(job), pan = now.surfaces.find(s => s.type === 'floor' && s.openings.some(o => o.type === 'drain'))!;
+  assert.ok(pan);
+  assert.ok(Math.abs(Math.max(...pan.outline.map(p => p[0])) - 1150) < 1, 'the bench leaves 1150 mm');
+  assert.equal((now.layers.find(l => l.surface === pan.id) as FieldLayer).pattern.type, 'hexagon');
+  assert.doesNotMatch((await good('check_job', { job })).text, /rows? .*(do not|does not) meet/i);
+  // What is behind it and round it, for the whole job: no corner, joint, mortar or waterproofing is left open.
+  const add = async (type: string, name: string, more = {}) => /^(\S+) \(/m.exec((await good('set_material', { job, type, name, ...more })).text.replace('Added.\n', ''))![1];
+  await good('lay_tile', { job, surfaces: 'bare', tile: 'charcoal-matte-12x24', offset: 0.33, joint: '3 mm' });
+  assert.match((await good('check_job', { job })).text, /No movement joint.*Gets wet, but no waterproofing/s);
+  const trim = await add('strip', 'Edge trim', { size: ['2500 mm', '10 mm'] }), done = await good('set_behind_and_edges', { job, mortar: await add('mortar', 'Mortar'), waterproofing: await add('waterproofing', 'Membrane'), sealant: await add('sealant', 'Sealant'), band: await add('strip', 'Band', { size: ['5 m', '125 mm'] }), trim: { strip: trim } });
+  assert.doesNotMatch(done.text, /No movement joint|Cuts do not allow|Neither tile covers|No mortar|no waterproofing|Nothing is laid/);
+  assert.match((await good('buying_list', { job })).text, /Membrane.*Band.*|Edge trim/s);
+  assert.ok((await kept(job)).surfaces.flatMap(s => s.edges).some(e => e.strips.includes(trim) && e.laps === 3.175));
+  // Laid again, it takes the place of what was there; an accent goes in front.
+  const before = (await kept(job)).layers.length, back = now.surfaces.find(s => s.id === 'bath-back-wall')!.id;
+  await good('lay_tile', { job, surfaces: [back], tile: 'sand-matte-12x12', pattern: 'grid' });
+  assert.equal((await kept(job)).layers.length, before);
+  await good('lay_tile', { job, surfaces: [back], tile: 'white-gloss-3x6', area: { left: 0, up: 1000, width: 1500, height: 155 } });
+  assert.equal((await kept(job)).layers.at(-1)!.surface, back);
+  assert.equal((await kept(job)).layers.length, before + 1);
+});
+
+test('mistakes change nothing, and the answer says how to put them right', async () => {
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Mistakes', from: 'kitchen-backsplash' })).text)![1], { rev } = await app.read(job);
+  for (const [name, args, says] of [
+    ['read_job', { job: 'nothing' }, /no job with the id “nothing”.*mistakes/s], ['read_job', { job: '../x' }, /not the id of a job/],
+    ['lay_tile', { job, surfaces: ['nope'], tile: 'white-gloss-3x6' }, /no surface “nope”. There are: .*range/s], ['lay_tile', { job, surfaces: 'all', tile: 'nope' }, /not a tile of this job.*white-gloss-3x6/s],
+    ['add_space', { job, space: { kind: 'backsplash', width: 'wide' } }, /“wide” is not a length/], ['add_space', { job, space: { kind: 'backsplash', widht: 3 } }, /widht/], ['add_space', { job, space: { kind: 'shower', width: 60, depth: 36, bench: { along: 'back', depth: 40, height: 18 } } }, /bench leaves no floor/],
+    ['edit_job', { job, changes: [{ at: '', set: { name: 'Half' } }, { at: 'layers/nope', set: { joint: 3 } }] }, /Change 2 .*no “nope” in layers/], ['edit_job', { job, changes: [{ at: '', set: { nmae: 'x' } }] }, /Nothing was changed. nmae: is not a known field/],
+    ['edit_job', { job, changes: [{ at: 'materials/white-gloss-3x6', set: { verified: true } }] }, /only a person/], ['edit_job', { job, changes: [{ at: 'materials/white-gloss-3x6', remove: true }] }, /Nothing was changed/],
+    ['set_behind_and_edges', { job, mortar: 'grout-grey' }, /not a mortar of this job/], ['set_behind_and_edges', { job, trim: { strip: 'sample-trim', at: [{ surface: 'nope', sides: [1] }] } }, /no surface “nope”/],
+    ['edit_job', { job, changes: [{ at: '', set: { approvals: [] } }] }, /approvals cannot be set/], ['look', { job, what: 'drawing' }, /Say which surface to draw. There are/], ['undo', { job }, /changed nothing in this job/],
+  ] as const) { const a = await call(name, args); assert.equal(a.failed, true, `${name} ${JSON.stringify(args)}`); assert.match(a.text, says); }
+  assert.equal((await app.read(job)).rev, rev);
+});
+
+test('changes can be taken back one by one, but not over what the user did since', async () => {
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Undo' })).text)![1], name = async () => (await kept(job)).notes, note = (notes: string) => good('edit_job', { job, changes: [{ at: '', set: { notes } }] });
+  await note('one'); await note('two'); await note('three');
+  await good('undo', { job }); assert.equal(await name(), 'two');
+  await good('undo', { job }); assert.equal(await name(), 'one');
+  await note('four');
+  const { text, rev } = await app.read(job);
+  await app.write(job, text.replace('"client": ""', '"client": "typed by the user"'), rev);
+  const refused = await call('undo', { job });
+  assert.equal(refused.failed, true);
+  assert.match(refused.text, /changed by someone else after your last change.*\.app|\.mcp/s);
+  const [first] = [...(await app.versions(job))].reverse();
+  await good('undo', { job, version: first.version });
+  assert.deepEqual([await name(), (await kept(job)).client], ['', '']);
+});

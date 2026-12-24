@@ -1,0 +1,74 @@
+// A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
+import { bounds, type Ring } from '../src/core/geometry.ts';
+import { findings, tryLayout } from '../src/core/findings.ts';
+import { cutFrom, isTile, type Job, type Layer, type Material } from '../src/core/job.ts';
+import { roundOf } from '../src/core/round.ts';
+import { amountOf, jobTakeoff } from '../src/core/takeoff.ts';
+import { formatArea, formatLength } from '../src/core/units.ts';
+import { KIND_WORDS, money, perWords, plural } from '../src/core/words.ts';
+import { LEFT_OUT } from '../src/install/buying.ts';
+
+const boxOf = (job: Job, r: Ring) => { const b = bounds([r]), len = (n: number) => formatLength(n, job.units, false); return `${len(b.x1 - b.x0)} x ${len(b.y1 - b.y0)} ${job.units}`; };
+const at = (job: Job, r: Ring) => { const b = bounds([r]); return `${formatLength(b.x0, job.units)} from the left, ${formatLength(b.y0, job.units)} up`; };
+const nameOf = (job: Job, id: string | null) => id === null ? 'none' : job.materials.find(m => m.id === id)?.name ?? id;
+
+function layerLine(job: Job, l: Layer): string {
+  const joint = `${formatLength(l.joint, job.units)} joints`, grout = nameOf(job, l.grout), mortar = l.mortar ? `, set in ${nameOf(job, l.mortar)}` : '';
+  const what = l.type === 'field' ? `${nameOf(job, l.material)}, ${l.pattern.type}${'offset' in l.pattern ? ` ${Math.round(l.pattern.offset * 100)}%` : ''}${l.rotationDeg ? `, turned ${l.rotationDeg}°` : ''}${l.mix ? `, mixed (${l.mix.type})` : ''}`
+    : l.type === 'border' ? `${l.strip ? 'strip' : 'border'} ${formatLength(l.width, job.units)} wide of ${cutFrom(l).map(id => nameOf(job, id)).join(', ')}` : `design “${l.name}” in ${cutFrom(l).map(id => nameOf(job, id)).join(', ')}`;
+  return `${l.id} (${l.type}): ${what}, ${joint}, ${grout}${mortar}${'region' in l && l.region ? `; only ${boxOf(job, l.region)}, ${at(job, l.region)}` : ''}`;
+}
+export function materialLine(job: Job, m: Material): string {
+  const size = m.size[0] ? ` ${formatLength(m.size[0], job.units, false)} x ${formatLength(m.size[1], job.units, false)} x ${formatLength(m.thickness, job.units)}` : '';
+  return `${m.id} (${m.type}): ${m.name}${m.maker ? `, ${m.maker}` : ''}${isTile(m) ? `, ${m.shape}${size}, ${m.finish}` : size}, ${m.color}${m.price ? `, ${money(m.price.amount, job.currency)} per ${perWords(m)}` : ', no price'}${m.verified ? '' : ', not checked'}`;
+}
+
+export function summary(job: Job): string {
+  const used = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout, l.mortar])), lines = [
+    `${job.name} (id ${job.id})${job.client ? `, for ${job.client}` : ''}. Units: ${job.units}. ${plural(job.surfaces.length, 'surface')}.`, ...job.notes ? [`Notes: ${job.notes}`] : [], '', 'SURFACES'];
+  for (const s of job.surfaces) {
+    lines.push(`- ${s.id} “${s.name}”: ${s.type}, ${boxOf(job, s.outline)}${s.wet ? ', wet' : ''}${s.outdoors ? ', outdoors' : ''}${s.waterproofing ? `, waterproofed with ${nameOf(job, s.waterproofing)}` : ''}`);
+    for (const o of s.openings) { const r = roundOf(o); lines.push(`    opening ${o.id} (${o.type}): ${r ? `round, ${formatLength(r.d, job.units)} wide` : boxOf(job, o.outline)}, ${at(job, o.outline)}`); }
+    const own = job.layers.filter(l => l.surface === s.id);
+    if (!own.length) lines.push('    nothing laid yet');
+    for (const l of own) lines.push(`    layer ${layerLine(job, l)}`);
+  }
+  if (!job.surfaces.length) lines.push('none yet: use add_space');
+  lines.push('', 'MATERIALS (* in use)', ...job.materials.map(m => `${used.has(m.id) ? '*' : '-'} ${materialLine(job, m)}`));
+  if (job.things.length) lines.push('', 'IN THE ROOM, for pictures only', ...job.things.map(t => `- ${t.id} (${t.kind}): ${t.name}, ${t.size.map(n => formatLength(n, job.units, false)).join(' x ')} ${job.units}`));
+  if (job.views.length) lines.push('', `SAVED VIEWS: ${job.views.map(v => `${v.id} “${v.name}”`).join(', ')}`);
+  if (job.approvals.length) lines.push('', `APPROVED by ${job.approvals.map(a => `${a.by} on ${a.on}`).join(', ')}. A change to those surfaces makes the approval out of date.`);
+  return lines.join('\n');
+}
+
+export function checked(job: Job): string {
+  const lines: string[] = [], unsure = new Map<string, string[]>(), bareOnes: string[] = [];
+  let wrong = 0;
+  for (const s of job.surfaces) {
+    const laid = tryLayout(job, s), f = findings(job, s, laid), bare = !job.layers.some(l => l.surface === s.id);
+    wrong += f.wrong.length;
+    if (f.wrong.length) lines.push(`${s.name} (${s.id})`, ...f.wrong.map(x => `  PROBLEM: ${x}`));
+    if (bare) bareOnes.push(s.id);
+    for (const x of f.unsure) unsure.set(x, [...unsure.get(x) ?? [], s.id]); // the same on many surfaces is said once
+  }
+  if (bareOnes.length) lines.push(`Nothing is laid on: ${bareOnes.join(', ')}`);
+  if (unsure.size) lines.push('To check', ...[...unsure].map(([x, on]) => `  ${x} (${on.length > 4 ? `${on.slice(0, 3).join(', ')} and ${on.length - 3} more` : on.join(', ')})`));
+  const { gaps } = jobTakeoff(job);
+  if (gaps.length) lines.push('Missing from the buying list', ...gaps.map(g => `  ${g}`));
+  return !job.surfaces.length ? 'The job has no surfaces yet.' : lines.length ? `${plural(wrong, 'problem')}.\n${lines.join('\n')}` : 'Nothing found to correct.';
+}
+
+export function buying(job: Job): string {
+  const { items, total, unpriced, failed, gaps } = jobTakeoff(job);
+  if (!items.length) return 'Nothing to buy yet: no surface has tile on it.';
+  return [`With ${job.rules.wastePercent}% waste:`, ...items.map(p => `- ${p.material.name}${p.material.maker ? `, ${p.material.maker}` : ''} (${p.material.id}, ${KIND_WORDS[p.material.type]}): uses ${amountOf(p, 'used', job.units)}, buy ${amountOf(p, 'need', job.units)}${p.packs !== null ? ` = ${plural(p.packs, p.material.pack.kind)}` : ''}, ${p.cost === null ? 'cost not known' : money(p.cost, job.currency)}${p.material.verified ? '' : ' (not checked)'}${p.notes.length ? `. ${p.notes.join(' ')}` : ''}`),
+    `${unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}: ${money(total, job.currency)}`,
+    ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, LEFT_OUT].join('\n');
+}
+
+/** What was laid on a surface: how many tiles, cuts and narrow ones. */
+export function laidLine(job: Job, layerId: string): string {
+  const l = job.layers.find(x => x.id === layerId)!, s = job.surfaces.find(x => x.id === l.surface)!, laid = tryLayout(job, s), own = laid.layout?.layers.find(x => x.layer.id === layerId), { wrong } = findings(job, s, laid);
+  if (!own) return `- ${s.name}: layer ${layerId} could not be laid out. ${laid.error}`;
+  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${wrong.length ? `\n    PROBLEM: ${wrong.join('\n    PROBLEM: ')}` : ''}`;
+}

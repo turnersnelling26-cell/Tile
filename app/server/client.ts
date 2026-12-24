@@ -1,0 +1,40 @@
+// Talks to the running app from another program on this PC: the launcher and the MCP server.
+import { HOST, type Hello } from './server.ts';
+import type { Listed, Version } from './store.ts';
+
+export class Refused extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) { super(message); this.status = status; }
+}
+
+/** What answers on this port: the app, nothing (null), or something else, which throws. */
+export async function hello(port: number): Promise<Hello | null> {
+  let answer: Response;
+  try { answer = await fetch(`http://${HOST}:${port}/api/hello`, { signal: AbortSignal.timeout(3000) }); }
+  catch (e) { if ((e as { cause?: { code?: string } }).cause?.code === 'ECONNREFUSED') return null; throw new Error(`Another program is using port ${port} and does not answer as Tile would. Close it, or restart the PC.`); }
+  const said = await answer.json().catch(() => null) as Hello | null;
+  if (said?.app !== 'tile') throw new Error(`Another program is using port ${port}, perhaps an older Tile that was started in a terminal. Close that window, then try again.`);
+  return said;
+}
+
+export class Client {
+  readonly url: string; readonly by: string;
+  constructor(url: string, by: string) { this.url = url; this.by = by; }
+  async #ask(path: string, options: RequestInit = {}): Promise<Response> {
+    const answer = await fetch(new URL(`api/${path}`, this.url), { ...options, headers: { 'X-Tile-By': this.by, ...options.headers } });
+    if (!answer.ok) throw new Refused(answer.status, ((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? `The app answered ${answer.status}.`);
+    return answer;
+  }
+  async #json<T>(path: string, options?: RequestInit): Promise<T> { return await (await this.#ask(path, options)).json() as T; }
+  hello = () => this.#json<Hello>('hello');
+  list = () => this.#json<Listed[]>('jobs');
+  async read(id: string): Promise<{ text: string; rev: string }> { const a = await this.#ask(`jobs/${encodeURIComponent(id)}`); return { text: await a.text(), rev: a.headers.get('X-Tile-Rev')! }; }
+  create = (text: string) => this.#json<{ id: string; rev: string }>('jobs', { method: 'POST', body: text });
+  write = (id: string, text: string, rev: string) => this.#json<{ id: string; rev: string }>(`jobs/${encodeURIComponent(id)}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev } });
+  versions = (id: string) => this.#json<Version[]>(`jobs/${encodeURIComponent(id)}/versions`);
+  version = async (id: string, version: string) => (await this.#ask(`jobs/${encodeURIComponent(id)}/versions/${encodeURIComponent(version)}`)).text();
+  setPicture = (id: string, data: Uint8Array<ArrayBuffer>) => this.#json(`jobs/${encodeURIComponent(id)}/picture`, { method: 'PUT', body: data });
+  setFiles = (id: string, folder: string, files: { name: string; text: string }[]) => this.#json<{ folder: string }>(`jobs/${encodeURIComponent(id)}/files/${folder}`, { method: 'PUT', body: JSON.stringify(files) });
+  show = (id: string) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/show`, { method: 'POST' });
+  stop = () => this.#json('stop', { method: 'POST' });
+}

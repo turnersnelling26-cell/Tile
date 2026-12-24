@@ -1,8 +1,9 @@
 // Work that is not in a file yet, kept by this browser so that a crash, a closed window or a power cut does not lose it. A draft is removed
 // when the job is saved, or closed on purpose. IndexedDB is used because pictures make a job too big for the library's storage.
 import type { JobFile } from './files.ts';
+import type { Kept } from './home.ts';
 
-export type Draft = { key: string; name: string; /** When it was last changed. */ at: string; text: string; file: JobFile | null };
+export type Draft = { key: string; name: string; /** When it was last changed. */ at: string; text: string; file: JobFile | null; /** Where it belongs in the jobs folder. */ kept?: Kept | null };
 const STORE = 'drafts';
 
 function run<T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
