@@ -1,9 +1,10 @@
 // Choosing tile, pattern and grout from pictures, under the drawing or the 3D view. What is pointed at is tried on there at once; a click lays it.
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { isTile, type FieldLayer, type Job, type Material, type Surface } from '../core/job.ts';
-import { asMaterial, calledSize, findProducts, materialType, useProduct } from '../core/products.ts';
+import { asMaterial, calledSize, findProducts, materialType, tileLook, tileSeries, useProduct } from '../core/products.ts';
 import type { Item, Product } from '../core/catalog.ts';
 import { othersOf } from '../core/mix.ts';
+import { findGrouts, GROUT_MAKES, groutMake, isGroutLine, sealantToMatch, takesJoint, type GroutMake } from '../core/grouts.ts';
 import { newField } from '../core/starter.ts';
 import { faceWords, shapeFor } from '../core/tileShape.ts';
 import { formatLength } from '../core/units.ts';
@@ -19,6 +20,8 @@ export const patternName = (type: string) => PATTERNS.find(([t]) => t === type)?
 const KINDS = [['tile', 'Tile'], ['pattern', 'Pattern'], ['grout', 'Grout']] as const;
 /** Pictures shown before "Show more". */
 const PAGE = 40;
+/** The same for each look of grout, when every line is shown. */
+const GROUT_PAGE = 24;
 /** ms the pointer rests on a picture before it is tried on, so that crossing the tray does not lay ten tiles. */
 const REST = 90;
 
@@ -32,12 +35,15 @@ function doubts(m: Material, on: Surface[]): { note: string; bad: boolean } {
   return no.length ? { note: `Not for ${no.join(', ')}`, bad: true } : { note: unsaid.length ? `Not stated for ${unsaid.join(', ')}` : '', bad: false };
 }
 
+/** A tile whose color nobody has read is drawn in plain beige, and has to say so. */
+const colorless = (i: Item, d: { note: string; bad: boolean }) => i.color ? d : { ...d, note: [d.note, 'Color not known, drawn beige'].filter(Boolean).join('. ') };
+
 export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   job: Job; surface: Surface; /** The field tile that is changed, or null where there is none yet. */ layer: FieldLayer | null; what: Picking; onWhat: (what: Picking | null) => void;
   /** Shows a job with the change in it, without keeping it; null puts the real one back. */ onTry: (job: Job | null) => void; onUse: (job: Job, words: string) => void;
 }) {
   const kind = layer ? what : 'tile', { catalog, problem } = useCatalog(), units = job.units;
-  const [text, setText] = useState(''), words = useDeferredValue(text), [family, setFamily] = useState<ColorFamily | ''>(''), [size, setSize] = useState(''), [fits, setFits] = useState(true), [shown, setShown] = useState(PAGE), [line, setLine] = useState(''), [everywhere, setEverywhere] = useState(true), [wrong, setWrong] = useState('');
+  const [text, setText] = useState(''), words = useDeferredValue(text), [family, setFamily] = useState<ColorFamily | ''>(''), [size, setSize] = useState(''), [tileMaker, setTileMaker] = useState(''), [series, setSeries] = useState(''), [style, setStyle] = useState(''), [finish, setFinish] = useState(''), [fits, setFits] = useState(true), [shown, setShown] = useState(PAGE), [line, setLine] = useState<string | null>(null) /* null: the line of the grout that is laid; '': every line */, [maker, setMaker] = useState(''), [make, setMake] = useState<GroutMake | ''>(''), [groutText, setGroutText] = useState(''), groutWords = useDeferredValue(groutText), [everywhere, setEverywhere] = useState(true), [wrong, setWrong] = useState('');
   const alike = useMemo(() => layer ? alikeLayers(job, layer, kind === 'grout' ? 'grout' : 'material') : [], [job.layers, layer, kind]);
   const ids = !layer ? [] : everywhere ? alike.map(l => l.id) : [layer.id], on = useMemo(() => layer && everywhere ? job.surfaces.filter(s => alike.some(l => l.surface === s.id)) : [surface], [job.surfaces, alike, everywhere, surface]);
   const names = [...new Set(alike.map(l => job.surfaces.find(s => s.id === l.surface)!.name))];
@@ -46,16 +52,16 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   const wait = useRef(0), rest = () => { clearTimeout(wait.current); };
   const tryOn = (make: () => Worn) => { rest(); wait.current = window.setTimeout(() => { try { onTry(make().job); setWrong(''); } catch (e) { onTry(null); setWrong((e as Error).message); } }, REST); };
   const back = () => { rest(); wait.current = window.setTimeout(() => onTry(null), 2 * REST); }; // not at once: the pointer is often on its way to the next picture
-  const use = (make: () => Worn, name: string) => {
+  const use = (make: () => Worn & { /** What else was changed, as a sentence. */ also?: string }, name: string) => {
     rest();
     try {
       const made = make(), n = new Set(made.job.layers.filter(l => made.layers.includes(l.id)).map(l => l.surface)).size, first = made.job.layers.find((l): l is FieldLayer => l.id === made.layers[0] && l.type === 'field')!;
       setWrong('');
-      onUse(made.job, `${name} on ${n === 1 ? job.surfaces.find(s => s.id === first.surface)!.name : `${n} surfaces`}${made.pattern ? `, now in ${patternName(made.pattern).toLowerCase()}` : ''}.${made.added.length ? ` Made as stand-ins, to replace with real tile: ${made.added.map(m => m.name).join(', ')}.` : ''}`);
+      onUse(made.job, `${name} on ${n === 1 ? job.surfaces.find(s => s.id === first.surface)!.name : `${n} surfaces`}${made.pattern ? `, now in ${patternName(made.pattern).toLowerCase()}` : ''}.${made.also ? ` ${made.also}.` : ''}${made.added.length ? ` Made as stand-ins, to replace with real tile: ${made.added.map(m => m.name).join(', ')}.` : ''}`);
     } catch (e) { onTry(null); setWrong((e as Error).message); }
   };
   useEffect(() => () => rest(), []);
-  useEffect(() => { setShown(PAGE); setWrong(''); }, [words, family, size, fits, kind, surface.id]);
+  useEffect(() => { setShown(PAGE); setWrong(''); }, [words, family, size, tileMaker, series, style, finish, fits, kind, surface.id, line, maker, make, groutWords]);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { rest(); onWhat(null); } }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); });
 
   const grouts = job.materials.filter(m => m.type === 'grout'), nearest = (color: string) => grouts.toSorted((a, b) => colorGap(a.color, color) - colorGap(b.color, color))[0];
@@ -69,7 +75,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
     const real = !catalog ? [] : findProducts(catalog, { text: words, shelf: 'tile' }).filter(f => f.product.kind !== 'tile-trim').flatMap(({ product: p, items }) => items.flatMap((i, nth): Offer[] => {
       if (!materialType(p, i)) return [];
       const m = asMaterial(catalog, p, i, `try-${p.id}-${i.sku ?? i.name}`);
-      return had.has(`${m.product}/${m.sku ?? ''}/${m.name}`) ? [] : [{ key: m.id, m, title: i.name, sub: `${p.maker} ${p.name}`, ...doubts(m, on), from: { p, i }, nth }];
+      return had.has(`${m.product}/${m.sku ?? ''}/${m.name}`) ? [] : [{ key: m.id, m, title: i.name, sub: `${p.maker} ${p.name}`, ...colorless(i, doubts(m, on)), from: { p, i }, nth }];
     }));
     // What is here now, then what the job wears elsewhere or has as a real product, then the shelves, and last the stand-ins nobody uses.
     const worn = wornNow(job), first = mine.filter(o => o.m.product || worn.has(o.m.id)).sort((a, b) => Number(b.m.id === layer?.material) - Number(a.m.id === layer?.material));
@@ -77,7 +83,9 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   }, [kind, words, catalog, job.materials, on, layer?.material]);
   const sizeWords = (o: Offer) => (o.from && calledSize(o.from.i)) || faceWords(o.m, n => formatLength(n, units).replace(/ (in|mm)$/, '').replace('≈ ', '')).replace(' × ', ' x ');
   const sizes = useMemo(() => [...Map.groupBy(tiles, sizeWords)].sort((a, b) => b[1].length - a[1].length).map(([s, l]) => [s, `${s} (${l.length})`] as const), [tiles, units]);
-  const offered = tiles.filter(o => (!fits || !o.bad || o.m.id === layer?.material) && (!family || familyOf(o.m.color) === family) && (!size || sizeWords(o) === size)), hidden = tiles.filter(o => o.bad).length;
+  const looks = useMemo(() => [...new Set(tiles.flatMap(o => o.from ? tileLook(o.from.p) ?? [] : []))].sort(), [tiles]), tileMakers = useMemo(() => [...new Set(tiles.map(o => o.m.maker).filter(Boolean))].sort(), [tiles]), finishes = useMemo(() => [...new Set(tiles.map(o => o.m.finish))].sort(), [tiles]);
+  const seriesList = useMemo(() => tileMaker ? [...new Set(tiles.flatMap(o => o.from && o.m.maker === tileMaker ? tileSeries(o.from.p) : []))].sort() : [], [tiles, tileMaker]);
+  const offered = tiles.filter(o => (!tileMaker || o.m.maker === tileMaker) && (!series || o.from && tileSeries(o.from.p) === series) && (!style || o.from && tileLook(o.from.p) === style) && (!finish || o.m.finish === finish) && (!fits || !o.bad || o.m.id === layer?.material) && (!family || familyOf(o.m.color) === family && (!o.from || o.from.i.color !== null)) && (!size || sizeWords(o) === size)), hidden = tiles.filter(o => o.bad).length;
   const base = layer ?? newField('new', '', surface.id, '', nearest('#ffffff')?.id ?? '');
   const inPattern = (m: Material): FieldLayer => ({ ...base, material: m.id, mix: null, pattern: shapeFor(base.pattern.type) === m.shape && !othersOf(base.pattern).length ? base.pattern : usualPattern(m) === 'running-bond' ? { type: 'running-bond', offset: 0.5 } : { type: usualPattern(m) } as FieldLayer['pattern'], ...layer ? {} : { grout: nearest(m.color)?.id ?? '' } });
 
@@ -87,30 +95,41 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   }).sort((a, b) => Number(a.needs > 0) - Number(b.needs > 0)), [kind, layer, job.materials]);
 
   const tile = layer && job.materials.find(m => m.id === layer.material)!, now = layer && job.materials.find(m => m.id === layer.grout)!;
-  const lines = useMemo(() => !catalog || !layer ? [] : catalog.products.filter(p => (p.kind === 'grout' || p.kind === 'epoxy-grout') && p.items.some(i => i.color)).map(p => ({ p, ok: !p.joint || [asMaterial(catalog, p, p.items.find(i => i.color)!, 'x')].every(m => !m.joints || layer.joint >= m.joints[0] - 0.1 && layer.joint <= m.joints[1] + 0.1) })), [catalog, layer?.joint]);
-  const chosenLine = lines.find(x => x.p.id === line) ?? lines.find(x => x.p.id === now?.product) ?? lines.find(x => x.ok) ?? null;
+  const lines = useMemo(() => !catalog || !layer ? [] : catalog.products.filter(isGroutLine).map(p => ({ p, ok: takesJoint(p, layer.joint) })), [catalog, layer?.joint]), makers = [...new Set(lines.map(x => x.p.maker))].sort();
+  /** The line of the grout that is laid to begin with; every line when it is only a stand-in, or as soon as something is asked for that may be in any of them. */
+  const chosenLine = lines.find(x => x.p.id === (line ?? (maker || make || groutText.trim() ? '' : now?.product))) ?? null, wide = !chosenLine;
+  const groutFound = useMemo(() => kind !== 'grout' || !catalog || !layer ? [] : findGrouts(catalog, { text: groutWords, ...chosenLine ? { line: chosenLine.p.id } : { maker: maker || undefined, make: make || undefined } }), [kind, catalog, groutWords, chosenLine?.p, maker, make]);
   const groutOffers = useMemo((): Offer[] => {
-    if (kind !== 'grout' || !tile) return [];
-    const had = new Set(grouts.map(m => `${m.product}/${m.name}`)), p = chosenLine?.p, seen = new Set<string>();
-    return [...grouts.map((m): Offer => ({ key: m.id, m, title: m.name, sub: m.maker || 'In this job', note: '', bad: false, from: null })),
-      ...!p || !catalog ? [] : p.items.flatMap((i): Offer[] => { const m = i.color ? asMaterial(catalog, p, i, `try-${p.id}-${i.sku ?? i.name}`) : null, title = i.name.split(', ')[0]; if (!m || had.has(`${m.product}/${m.name}`) || seen.has(title)) return []; seen.add(title); return [{ key: m.id, m, title, sub: p.maker, note: '', bad: false, from: { p, i } }]; })]
-      .sort((a, b) => colorGap(a.m.color, tile.color) - colorGap(b.m.color, tile.color));
-  }, [kind, tile, job.materials, chosenLine?.p, catalog]);
+    if (kind !== 'grout' || !tile || !catalog || !layer) return [];
+    const had = new Set(grouts.map(m => `${m.product}/${m.name.split(', ').slice(0, 2)}`)), asked = !!(groutWords.trim() || maker || make);
+    return [...asked ? [] : grouts.map((m): Offer => ({ key: m.id, m, title: m.product ? m.name.split(', ')[1] ?? m.name : m.name, sub: m.product ? `${m.name.split(', ')[0]}, ${m.maker}` : m.maker || 'In this job', note: '', bad: false, from: null })),
+      ...groutFound.flatMap(({ p, i }): Offer[] => { const m = asMaterial(catalog, p, i, `try-${p.id}-${i.sku ?? i.name}`), title = i.name.split(', ')[0], bad = !takesJoint(p, layer.joint);
+        return !asked && had.has(`${p.id}/${m.name.split(', ').slice(0, 2)}`) ? [] : [{ key: m.id, m, title, sub: chosenLine ? p.maker : `${p.name}, ${p.maker}`, note: bad ? `Not for a ${formatLength(layer.joint, units)} joint` : '', bad, from: { p, i } }]; })]
+      .sort((a, b) => Number(a.bad) - Number(b.bad) || colorGap(a.m.color, tile.color) - colorGap(b.m.color, tile.color));
+  }, [kind, tile, job.materials, groutFound, layer?.joint, units]);
   const pieces = useMemo(() => kind === 'grout' && layer ? laidPaths(job, layer) : null, [kind, layer, job.materials]);
 
-  const card = (key: string, picked: boolean, make: () => Worn, name: string, picture: React.ReactNode, title: string, sub: string, note = '', bad = false) =>
+  const card = (key: string, picked: boolean, make: () => Worn & { also?: string }, name: string, picture: React.ReactNode, title: string, sub: string, note = '', bad = false) =>
     <li key={key}><button aria-pressed={picked} onPointerEnter={() => tryOn(make)} onPointerLeave={back} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) tryOn(make); }} onBlur={back} onClick={() => use(make, name)}>
       {picture}<span><b title={title}>{title}</b>{sub && <small title={sub}>{sub}</small>}{note && <small className={bad ? 'problem' : 'caution'}>{note}</small>}</span></button></li>;
 
   return <section className="picks" aria-label="Choose from pictures">
-    <div className="picks-bar">
+    <div className={`picks-bar ${kind}`}>
       <div className="tabs" role="group" aria-label="What to choose">{KINDS.map(([k, name]) => <button key={k} aria-pressed={kind === k} disabled={!layer && k !== 'tile'} onClick={() => { rest(); onWhat(k); }}>{name}</button>)}</div>
       {kind === 'tile' && <>
         <input type="search" aria-label="Search tile" placeholder="Limestone, 3 x 6, a maker" value={text} onChange={e => setText(e.target.value)} />
         <div className="hues" role="group" aria-label="Color">{FAMILIES.map(([f, name, color]) => <button key={f} aria-label={name} title={name} aria-pressed={family === f} onClick={() => setFamily(family === f ? '' : f)}><i style={{ background: f === 'color' ? 'conic-gradient(#b5523b,#d8a53a,#5f8f5a,#4a7f9e,#7a5a92,#b5523b)' : color }} /></button>)}</div>
         <Choice label="Tile size" value={size} options={[['', 'Every size'], ...sizes]} onChange={setSize} />
+        {looks.length > 1 && <Choice label="Look" value={style} options={[['', 'Every look'], ...looks.map(l => [l, l] as const)]} onChange={setStyle} />}
+        <Choice label="Finish" value={finish} options={[['', 'Every finish'], ...finishes.map(f => [f, f[0].toUpperCase() + f.slice(1)] as const)]} onChange={setFinish} />
+        {tileMakers.length > 1 && <Choice label="Tile maker" value={tileMaker} options={[['', 'Every maker'], ...tileMakers.map(m => [m, m] as const)]} onChange={m => { setTileMaker(m); setSeries(''); }} />}
+        {(seriesList.length > 1 || series) && <Choice label="Series" value={series} options={[['', 'Every series'], ...[...new Set([...seriesList, ...series ? [series] : []])].map(s => [s, s] as const)]} onChange={setSeries} />}
         <label className="tick" title="Hides tile whose source says no to what this surface needs: floor, wet area or outdoors"><input type="checkbox" checked={fits} onChange={e => setFits(e.target.checked)} /> Only what suits{fits && hidden ? ` (${hidden} hidden)` : ''}</label></>}
-      {kind === 'grout' && chosenLine && <Choice label="Grout line" value={chosenLine.p.id} options={lines.map(({ p, ok }) => [p.id, `${p.maker}: ${p.name}${ok ? '' : ` (not for a ${formatLength(layer!.joint, units)} joint)`}`] as const)} onChange={setLine} />}
+      {kind === 'grout' && lines.length > 0 && <>
+        <input type="search" aria-label="Search grout" placeholder="Warm gray, epoxy" title="A color, a maker, a number, or what it is: light, dark, warm, cool, sanded, epoxy" value={groutText} onChange={e => { setGroutText(e.target.value); setLine(null); }} />
+        <Choice label="Grout maker" value={maker} options={[['', 'Every maker'], ...makers.map(m => [m, m] as const)]} onChange={m => { setMaker(m); setLine(null); }} />
+        <div className="tabs" role="group" aria-label="Kind of grout">{GROUT_MAKES.map(([k, name]) => <button key={k} aria-pressed={make === k} onClick={() => { setMake(make === k ? '' : k); setLine(null); }}>{name}</button>)}</div>
+        <Choice label="Grout line" value={chosenLine?.p.id ?? ''} options={[['', 'Every line'], ...lines.filter(({ p }) => p === chosenLine?.p || (!maker || p.maker === maker) && (!make || groutMake(p) === make)).map(({ p, ok }) => [p.id, `${maker ? '' : `${p.maker}: `}${p.name}${ok ? '' : ` (not for a ${formatLength(layer!.joint, units)} joint)`}`] as const)]} onChange={setLine} /></>}
       <span className="gap" />
       {alike.length > 1 && <div className="tabs" role="group" aria-label="Where"><button aria-pressed={!everywhere} onClick={() => setEverywhere(false)} title={surface.name}>Only here</button><button aria-pressed={everywhere} title={names.join(', ')} onClick={() => setEverywhere(true)}>All {alike.length} with this {kind === 'grout' ? 'grout' : 'tile'}</button></div>}
       <button className="bare" aria-label="Close the pictures" title="Close (Esc)" onClick={() => { rest(); onWhat(null); }}>×</button>
@@ -125,8 +144,11 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
         <p className="hint">Real products with their item numbers, after the tile of this job. Drawings and colors are ours: judge color from a real sample. Penny rounds and pebbles cannot be drawn yet; they are under Materials.</p></>}
       {kind === 'pattern' && [['With this tile', patterns.filter(p => !p.needs)], ['Needs tile of another size or shape. What the job does not have is made as a stand-in, to replace with a real one', patterns.filter(p => p.needs)]].map(([title, list]) => (list as typeof patterns).length > 0 && <div key={title as string}><h3>{title as string}</h3>
         <ul>{(list as typeof patterns).map(p => card(p.type, p.type === layer!.pattern.type, () => p.type === layer!.pattern.type ? { job, layers: ids, added: [], pattern: null } : wear(job, ids, { pattern: p.type }), patternName(p.type), <LaidPicture job={p.job} layer={p.layer} />, p.name, ''))}</ul></div>)}
-      {kind === 'grout' && GROUT_LOOKS.map(([look, title]) => { const list = groutOffers.filter(o => groutLook(tile!.color, o.m.color) === look); return list.length > 0 && <div key={look}><h3>{title}</h3><ul className="small">{list.map(o =>
-        card(o.key, o.m.id === layer!.grout, () => { const t = taken(o); return wear(t.job, ids, { grout: t.m }); }, o.title, pieces ? <Laid {...pieces} grout={o.m.color} /> : <span className="laid" />, o.title, o.sub))}</ul></div>; })}
+      {kind === 'grout' && GROUT_LOOKS.map(([look, title]) => { const list = groutOffers.filter(o => groutLook(tile!.color, o.m.color) === look), room = Math.max(shown - PAGE + GROUT_PAGE, GROUT_PAGE); return list.length > 0 && <div key={look}><h3>{title}{wide ? ` (${list.length})` : ''}</h3><ul className="small">{(wide ? list.slice(0, room) : list).map(o =>
+        card(o.key, o.m.id === layer!.grout, () => { const t = taken(o), worn = wear(t.job, ids, { grout: t.m }), match = catalog ? sealantToMatch(worn.job, catalog, worn.layers) : null; return match?.sealant ? { ...worn, job: match.job, also: `The corners get ${match.sealant.maker} ${match.sealant.name} to match` } : worn; }, o.title, pieces ? <Laid {...pieces} grout={o.m.color} /> : <span className="laid" />, o.title, o.sub, o.note, o.bad))}</ul>
+        {wide && list.length > room && <button onClick={() => setShown(shown + PAGE)}>Show more ({list.length - room})</button>}</div>; })}
+      {kind === 'grout' && !groutOffers.length && <p className="empty">{problem ? `The catalog could not be read. ${problem}` : catalog ? <>No grout fits that. <button onClick={() => { setGroutText(''); setMaker(''); setMake(''); setLine(''); }}>Show every color</button></> : 'Loading the catalog'}</p>}
+      {kind === 'grout' && groutOffers.length > 0 && <p className="hint">Nearest to the tile first. Colors on a screen are only close: hold a real sample to the tile.</p>}
     </div>
   </section>;
 }

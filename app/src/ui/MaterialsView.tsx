@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { cutFrom, isTile, plainLook, withoutMaterial, type Job, type Material } from '../core/job.ts';
 import { faceWords, oneSize, type Shape } from '../core/tileShape.ts';
 import { perSheet, sheetArea, sheetSize } from '../core/sheets.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, standing, usedBy } from '../core/library.ts';
+import { newsOf, type News } from '../core/news.ts';
+import { coverageChoices, useProduct } from '../core/products.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
 import { formatArea, formatLength, formatRun, type Units } from '../core/units.ts';
 import { KIND_WORDS, money, perWords } from '../core/words.ts';
 import { AreaInput, Choice, CountInput, DecimalInput, LengthInput, MaybeLengthInput, MoneyInput, NumberInput, Row, TextInput, VolumeInput } from './fields.tsx';
+import { useCatalog } from './catalog.ts';
 import { CatalogView } from './CatalogView.tsx';
 import { FixturesView } from './FixturesView.tsx';
 import { FacePreview } from './FacePreview.tsx';
@@ -105,12 +108,15 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
     } catch (e) { setMessage(`Nothing was added. ${(e as Error).message}`); }
   };
 
+  const { catalog } = useCatalog(), news = useMemo(() => new Map(catalog ? newsOf(job, catalog).map(n => [n.id, n] as const) : []), [catalog, job.materials, job.parts]);
+
   if (fixtures) return <FixturesView job={job} onEdit={onEdit} onClose={onFixtures} />;
   if (shop) return <CatalogView job={job} replace={shop.replace} onEdit={onEdit} onClose={chosen => { setShop(null); if (chosen) { setId(chosen); setMessage(''); } }} />;
 
+  const swap = (n: News, at: News['instead'][number]) => { try { const p = catalog!.products.find(p => p.id === at.product)!, i = p.items.find(i => (i.sku ?? i.name) === at.item)!, had = job.materials.find(x => x.id === n.id)!; onEdit({ materials: useProduct(job, catalog!, p, i, { replace: n.id, coverage: had.packFor && coverageChoices(p, i).some(c => c.how === had.packFor) ? had.packFor : undefined }).job.materials }); setMessage(''); } catch (e) { setMessage((e as Error).message); } };
   const item = (x: Material, action: React.ReactNode = null, chosen = false) => <li key={x.id}>
     <button className="material" aria-pressed={chosen} disabled={action !== null} onClick={() => { setId(x.id); setMessage(''); }}>
-      <i style={{ background: x.color }} /><span>{x.name}<small>{describe(x, units, job.currency)}</small>{x.sku && <small>{x.maker}, item {x.sku}</small>}{!x.verified && !x.product && <small className="caution">{hasSource(x) ? 'Not checked' : 'Stand-in'}</small>}</span></button>{action}</li>;
+      <i style={{ background: x.color }} /><span>{x.name}<small>{describe(x, units, job.currency)}</small>{x.sku && <small>{x.maker}, item {x.sku}</small>}{!x.verified && !x.product && <small className="caution">{hasSource(x) ? 'Not checked' : 'Stand-in'}</small>}{action === null && news.has(x.id) && <small className="caution">{news.get(x.id)!.what === 'gone' ? 'Perhaps discontinued' : 'Changed since you chose it'}</small>}</span></button>{action}</li>;
 
   return <div className="materials">
     <section aria-label="Material lists">
@@ -140,6 +146,7 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
       {!m ? <p className="hint">Choose a material to see or change it.</p> : <>
         <h2>{m.name}</h2>
         {!hasSource(m) && <p className="standin">This is a stand-in, not a product you can order. <button onClick={() => setShop({ replace: m })}>Choose a real product</button></p>}
+        {news.has(m.id) && <p className="standin">{news.get(m.id)!.says} {news.get(m.id)!.instead.map(x => <button key={`${x.product}/${x.item}`} onClick={() => swap(news.get(m.id)!, x)}>{news.get(m.id)!.what === 'gone' ? `Use ${x.name}` : 'Take it as it is now'}</button>)}</p>}
         {!m.verified && m.product && <p className="hint">{standing(m)}.</p>}
         <Row label="Name"><TextInput label="Material name" value={m.name} onChange={name => set({ name })} /></Row>
         <Row label="Brand, product"><TextInput label="Brand and product" optional placeholder="not entered" value={m.maker} onChange={maker => set({ maker })} /></Row>

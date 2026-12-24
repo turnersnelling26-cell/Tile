@@ -57,3 +57,25 @@ test('a bare wall gets its first tile from the pictures, with the grout of the j
   const job = await now(page), [l] = job.layers as FieldLayer[], long = job.materials.find(m => m.id === l.material)!; assert.equal(job.layers.length, 1); assert.match(long.name, /Ash, 8 x 48/); assert.deepEqual(l.pattern, { type: 'running-bond', offset: job.rules.longOffset });
   await page.locator('.cut[data-end=left]').first().waitFor();
 });
+
+test('grout is looked for by color over every maker, and the corners get the sealant that matches', async () => {
+  const page = await open(); await button(page, 'Choose grout from pictures').first().click(); await page.getByRole('heading', { name: 'Blends in' }).waitFor();
+  await page.getByLabel('Search grout').fill('warm gray, epoxy'); assert.equal(await page.getByLabel('Grout line').inputValue(), ''); await page.locator('.picks-list small').filter({ hasText: 'CEG-Lite' }).first().waitFor(); await shot(page, 'picks-grout-search');
+  const lines = await page.locator('.picks-list small').allTextContents(); assert.ok(lines.some(t => t.endsWith('Bostik')) && lines.some(t => t.endsWith('LATICRETE')), 'more than one maker'); assert.ok(!lines.some(t => /Prism|PERMACOLOR/.test(t)), 'epoxy only');
+  await page.getByLabel('Search grout').fill(''); await page.getByLabel('Grout maker').selectOption('LATICRETE'); await button(page, 'Cement').click();
+  await card(page, 'Silver Shadow').click(); await page.locator('header .status').getByText(/The corners get LATICRETE LATASIL, #88 Silver Shadow.* to match/).waitFor();
+  const job = await now(page), l = job.layers.find(l => l.surface === 'shower-back-wall') as FieldLayer, seal = job.materials.find(m => m.product === 'laticrete-latasil')!; assert.equal(job.materials.find(m => m.id === l.grout)!.maker, 'LATICRETE');
+  assert.ok(job.surfaces.find(s => s.id === 'shower-back-wall')!.edges.some(e => e.sealant === seal.id));
+  await page.getByLabel('Search grout').fill('no such color'); await button(page, 'Show every color').click(); await page.locator('.picks-list li').nth(30).waitFor();
+});
+
+test('tile is narrowed down by maker, look and finish, as on a showroom wall', async () => {
+  const page = await open(); await button(page, 'Choose tile from pictures').first().click(); await page.getByLabel('Tile maker').selectOption('Daltile'); await page.getByLabel('Finish').selectOption('gloss'); await page.getByLabel('Color', { exact: true }).getByRole('button', { name: 'White' }).click(); await shot(page, 'picks-daltile');
+  const subs = await page.locator('.picks-list li:not(:has([aria-pressed=true])) small').allTextContents(); assert.ok(subs.length > 5 && subs.filter(t => t.startsWith('Daltile')).length > 5);
+  // One series of the maker, as on its rack in the showroom.
+  await page.getByLabel('Series').selectOption('Color Wheel Classic'); const one = await page.locator('.picks-list li:not(:has([aria-pressed=true])) small').allTextContents(); assert.ok(one.length > 2 && one.every(t => /Color Wheel Classic/.test(t)), one.join());
+  await page.getByLabel('Tile maker').selectOption(''); assert.equal(await page.getByLabel('Series').count(), 0);
+  // A tile whose color was never read says so, and no color finds it.
+  await page.getByLabel('Finish').selectOption(''); await page.getByLabel('Search tile').fill('daltile color wave blue lagoon 3 x 6'); assert.equal(await page.getByText('Color not known').count(), 0);
+  await page.getByLabel('Color', { exact: true }).getByRole('button', { name: 'White' }).click(); await page.getByText(/Color not known, drawn beige/).first().waitFor();
+});

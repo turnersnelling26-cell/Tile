@@ -74,7 +74,8 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 ## Stack
 
 TypeScript, React and Vite, with three.js for steps 4 and 5. Clipper does the polygon work; it is the same library
-the inlay engine uses. The MCP server uses the official MCP library, and `playwright-core` to take pictures with the installed Edge or Chrome. No accounts, no paid services, nothing loaded from the internet while running.
+the inlay engine uses. The MCP server uses the official MCP library, and `playwright-core` to take pictures with the installed Edge or Chrome. No accounts, no paid services, nothing loaded from the internet while running,
+except that the server looks at makers' sites about once a month to keep the catalog current, which can be switched off.
 
 **The app's server** (`app/server/`, plain Node, no framework) gives the app to the browser and keeps the jobs. `Tile.cmd` runs `launch.ts`, which builds the app when its files have changed, starts the server without a
 window, and opens the browser; a server that runs older code is replaced. It stops itself after an hour without an open window.
@@ -160,6 +161,8 @@ Real products come from the catalog in `src/catalog/`: see `CATALOG.md` for its 
 job, `ui/CatalogView.tsx` the shelves, `ui/ProductArt.tsx` the drawings of products. Version 23 of the job file added `parts`, and to materials the fields `sku`, `product`, `joints` and `packFor`, which are left out when
 there is nothing to say. `fillProblems` in `core/checks.ts` compares joints with what the grout or sealant is made for.
 
+- **The catalog keeps itself up to date** (`server/readers/keeper.ts`; "Readers and updates" in `CATALOG.md`). What it reads goes into `jobs/_catalog/`, and the server and the browser use the newer of that and what came with the app
+  (`server/catalog.ts`, `ui/catalog.ts`). The server asks makers' sites and nobody else; a trial with `TILE_JOBS` set never does so by itself. `core/news.ts` says what became of the products of a job.
 - **A job holds its own copy of every material it uses.** Changing the library never changes a job, or the reverse, until the
   user presses the button that says so. Old quotes stay as they were.
 - The two copies are matched by id. Ids of new materials are random, so two products do not share one by accident. The starter

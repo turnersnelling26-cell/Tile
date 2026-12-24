@@ -33,7 +33,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'edit_job', 'find_products', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'price_job', 'read_job', 'save_package', 'set_behind_and_edges', 'set_material', 'show_job', 'undo', 'use_product']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -301,4 +301,15 @@ test('what is laid is changed into another real tile, pattern and grout, in one 
   assert.deepEqual((await kept(job)).layers.map(l => l.type === 'field' && l.pattern.type).sort(), ['grid', ...walls.slice(1).map(() => 'herringbone')].sort());
   for (const [args, why] of [[{}, /tile, pattern or grout/], [{ tile: 'nothing' }, /not a tile of this job/], [{ tile: { product: 'custom-prism', item: 'PG0917T' } }, /not a tile/], [{ grout: { look: 'blend', line: 'nobody' } }, /no grout with colors/]] as const) { const bad = await call('change_look', { job, surface: walls[0], ...args }); assert.ok(bad.failed); assert.match(bad.text, why); }
   await good('undo', { job }); assert.ok((await kept(job)).layers.every(l => l.type === 'field' && l.pattern.type === 'herringbone'));
+  // Grout in words, over every maker; the answer names the silicone that goes with it.
+  const warm = await good('find_products', { grout: 'warm gray epoxy', forJoint: '1/8 in' }); assert.match(warm.text, /laticrete-spectralock-pro/); assert.match(warm.text, /custom-ceg-lite/); assert.match(warm.text, /sealant to match: laticrete-latasil/); assert.doesNotMatch(warm.text, /permacolor/);
+  await good('change_look', { job, surface: walls[0], grout: { look: 'strong', words: 'dark gray, LATICRETE cement' } }); const dark = (await kept(job)).materials.find(m => m.maker === 'LATICRETE')!; assert.equal(dark.type, 'grout');
+  const nothing = await call('change_look', { job, surface: walls[0], grout: { look: 'soft', words: 'plaid' } }); assert.ok(nothing.failed); assert.match(nothing.text, /Try fewer words/);
+});
+
+test('the catalog says how old it is, and which products of a job it still has', async () => {
+  const { text } = await good('create_job', { name: 'News' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1]; await good('use_product', { job, product: 'custom-prism', item: 'PG0917T' });
+  const said = await good('catalog_updates', { job }); assert.match(said.text, /daltile: \d+ items/); assert.match(said.text, /next \d{4}-\d\d-\d\d/); assert.match(said.text, /Every product of this job is in the catalog/);
+  assert.match((await good('catalog_updates', { do: 'switch_off' })).text, /switched off/); assert.match((await good('catalog_updates', { do: 'switch_on' })).text, /by itself/);
+  const bad = await call('catalog_updates', { do: 'take', maker: 'nobody' }); assert.ok(bad.failed); assert.match(bad.text, /daltile/); assert.ok((await call('catalog_updates', { do: 'take' })).failed);
 });

@@ -33,6 +33,8 @@ import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type
 import { Refused, type Client } from './client.ts';
 import type { Eyes } from './eyes.ts';
 import { catalog } from './catalog.ts';
+import { newsOf } from '../src/core/news.ts';
+import { findGrouts, groutMake, isGroutLine, matchingSealants, sealantToMatch, takesJoint } from '../src/core/grouts.ts';
 import { coverageChoices, enoughFor, findProducts, KIND_NAMES, materialType, SHELVES, sourcesOf, useProduct, type Found } from '../src/core/products.ts';
 import type { Item, Product } from '../src/core/catalog.ts';
 import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usualPattern, wear, type GroutLook, type Worn } from '../src/core/wear.ts';
@@ -259,7 +261,7 @@ export function layTile(start: Job, a: Lay): { job: Job; layers: string[]; added
 // ---- Another look for what is laid ----
 const PRODUCT = z.strictObject({ product: z.string(), item: z.string().optional().describe('Item number, or words that fit only one of its items') });
 type Named = string | { product: string; item?: string };
-type Look = { surface: string; layer?: string; tile?: Named; pattern?: Pattern['type']; grout?: Named | { look: GroutLook; line?: string }; everywhere: boolean };
+type Look = { surface: string; layer?: string; tile?: Named; pattern?: Pattern['type']; grout?: Named | { look: GroutLook; line?: string; words?: string }; everywhere: boolean };
 export function changeLook(start: Job, a: Look): { job: Job; layers: string[]; said: string[] } {
   if (a.tile === undefined && a.pattern === undefined && a.grout === undefined) throw new ToolError('Say what to change: tile, pattern or grout.');
   if (!start.surfaces.some(s => s.id === a.surface)) throw new ToolError(`There is no surface “${a.surface}”. ${listed(start.surfaces)}`);
@@ -278,10 +280,15 @@ export function changeLook(start: Job, a: Look): { job: Job; layers: string[]; s
   const tile = a.tile === undefined ? undefined : take(a.tile, 'tile', isTile), face = tile ?? job.materials.find(m => m.id === l.material)!;
   let grout: Material | undefined;
   if (typeof a.grout === 'object' && 'look' in a.grout) {
-    const { look, line } = a.grout, inJob = job.materials.find(m => m.id === l.grout)?.product, all = catalog().products.filter(p => (p.kind === 'grout' || p.kind === 'epoxy-grout') && p.items.some(i => i.color));
-    const p = line ? all.find(p => p.id === line) : all.find(p => p.id === inJob) ?? all[0];
+    const { look, line, words } = a.grout, inJob = job.materials.find(m => m.id === l.grout)?.product, all = catalog().products.filter(isGroutLine);
+    // Asked for in words, every line whose maker allows this joint is looked through; otherwise the line of the job, or the first that allows it.
+    const some = words ? findGrouts(catalog(), { text: words, line, joint: line ? undefined : l.joint }) : [], best = words ? groutFor(face.color, look, some.map(x => ({ ...x, color: x.i.color }))) : null;
+    // A maker the job has products of already comes first, then the line that has most colors in one place.
+    const usual = (some: Product[]) => some.find(p => job.materials.some(m => m.product && m.maker === p.maker && m.type !== 'tile')) ?? some.find(p => p.id === 'custom-prism') ?? some[0];
+    if (words && !best) throw new ToolError(`No grout for a joint of ${formatLength(l.joint, job.units)} fits “${words}”. Try fewer words: a color (warm gray, cream, charcoal), light or dark, cement, ready-mixed or epoxy, a maker (${[...new Set(all.map(p => p.maker))].join(', ')}).`);
+    const p = best ? best.p : line ? all.find(p => p.id === line) : all.find(p => p.id === inJob) ?? usual(all.filter(p => takesJoint(p, l.joint))) ?? all[0];
     if (!p) throw new ToolError(`There is no grout with colors called “${line}”. There are: ${all.map(p => p.id).join(', ')}.`);
-    const { id, job: next } = useProduct(job, catalog(), p, groutFor(face.color, look, p.items)!); job = next; grout = job.materials.find(m => m.id === id)!;
+    const { id, job: next } = useProduct(job, catalog(), p, best ? best.i : groutFor(face.color, look, p.items)!); job = next; grout = job.materials.find(m => m.id === id)!;
     said.push(`Grout: ${grout.maker} ${grout.name} (${grout.id}). ${GROUT_LOOKS.find(([k]) => k === groutLook(face.color, grout!.color))![1]} beside ${face.name}, going by the colors on screen: compare real samples.`);
   } else if (a.grout !== undefined) grout = take(a.grout as Named, 'grout', isGrout);
   if (grout?.joints && (l.joint < grout.joints[0] - 0.1 || l.joint > grout.joints[1] + 0.1)) said.push(`${grout.name} is made for joints of ${grout.joints.map(n => formatLength(n, job.units)).join(' to ')}, and this one is ${formatLength(l.joint, job.units)}.`);
@@ -289,6 +296,10 @@ export function changeLook(start: Job, a: Look): { job: Job; layers: string[]; s
   const ids = a.everywhere ? alikeLayers(start, l, tile || a.pattern ? 'material' : 'grout').map(x => x.id) : [l.id];
   let worn: Worn;
   try { worn = wear(job, ids, { tile, pattern: a.pattern, grout }); } catch (e) { throw new ToolError((e as Error).message); }
+  if (grout) {
+    const match = sealantToMatch(worn.job, catalog(), worn.layers);
+    if (match.sealant) { worn = { ...worn, job: match.job }; said.push(`Corners and movement joints on these surfaces now get the sealant in the same color: ${match.sealant.maker} ${match.sealant.name} (${match.sealant.id}).`); }
+  }
   if (worn.pattern) said.push(`${face.name} does not fit the pattern there was, so it is laid in ${worn.pattern}.`);
   if (worn.added.length) said.push(`Made as stand-ins, to replace with real products: ${worn.added.map(m => `${m.name} (${m.id})`).join(', ')}.`);
   if (a.everywhere && ids.length > 1) said.push(`Everywhere the same ${tile || a.pattern ? 'tile' : 'grout'} was: ${[...new Set(ids.map(id => start.layers.find(x => x.id === id)!.surface))].join(', ')}. For one surface only, use “everywhere”: false.`);
@@ -505,15 +516,34 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
 
     tool('find_products', 'Find real products', 'Searches the app’s catalog of real tile-installation products: tile, trim, profiles, mortar, grout, waterproofing, drains, tools and more, each with its maker’s item number, sizes, limits and the page it was read on. Search by words, size, item number, shelf, maker, or profile height to match a tile. With few results, or with “product”, all that is known is given: coverage by trowel, cure times, what it needs beside it. Then use_product puts one into the job. It holds a part of what is sold, and no prices.', {
       text: z.string().optional().describe('Words that must all fit, in any order: "white subway 3 x 6", "jolly satin aluminum", an item number'), shelf: z.enum(SHELVES.map(s => s.id) as [string, ...string[]]).optional().describe(SHELVES.map(s => `${s.id}: ${s.kinds.map(k => KIND_NAMES[k].toLowerCase()).join(', ')}`).join('; ')), maker: z.string().optional(), product: z.string().optional().describe('The id of one product, for everything about it'),
-      suits: z.array(z.enum(['wet', 'floors', 'exterior'])).optional().describe('Only what its source says suits all of these'), forTileThickness: length.optional().describe('For edge profiles: heights that match a tile this thick'), most: z.number().int().min(1).max(60).default(12),
+      suits: z.array(z.enum(['wet', 'floors', 'exterior'])).optional().describe('Only what its source says suits all of these'), forTileThickness: length.optional().describe('For edge profiles: heights that match a tile this thick'), grout: z.string().optional().describe('Finds grout by color and kind over all makers: "warm gray epoxy", "cream, ready-mixed", "dark sanded". Answers with the colors of each line and the sealant that matches'), forJoint: length.optional().describe('For grout: only lines whose maker allows this joint'), most: z.number().int().min(1).max(60).default(12),
     }, async a => {
       const all = catalog(), makers = [...new Set(all.products.map(p => p.maker))].sort(), maker = a.maker && makers.find(m => m.toLowerCase().includes(a.maker!.toLowerCase()));
       if (a.maker && !maker) throw new ToolError(`The catalog has nothing from “${a.maker}”. It has: ${makers.join(', ')}.`);
+      if (a.grout !== undefined || a.forJoint !== undefined && !a.product) {
+        const list = findGrouts(all, { text: `${a.grout ?? ''} ${a.text ?? ''}`, maker: maker || undefined, joint: a.forJoint === undefined ? undefined : mm(a.forJoint, 'in', 'forJoint') }), lines = Map.groupBy(list, x => x.p);
+        if (!list.length) return { text: `No grout fits. Say it in fewer words: a color (warm gray, cream, charcoal), light or dark, cement, ready-mixed or epoxy. Makers: ${[...new Set(all.products.filter(isGroutLine).map(p => p.maker))].join(', ')}.` };
+        // Some of every line, so that one maker does not fill the answer.
+        const each = Math.max(2, Math.floor(a.most / lines.size));
+        return { text: [`${plural(list.length, 'color')} in ${plural(lines.size, 'line')}. Colors are as judged from a screen; compare real samples.`, ...[...lines].slice(0, a.most).map(([p, l]) => `- ${p.id}: ${p.maker} ${p.name} (${groutMake(p)}${p.joint ? `, joints ${p.joint.join(' to ')}` : ', joint range not read'})\n${l.slice(0, each).map(({ i }) => { const m = matchingSealants(all, p, i)[0]; return `    ${i.name}, ${i.color}${i.sku ? `, item ${i.sku}` : ''}${m ? `; sealant to match: ${m.p.id}, ${m.i.name}${m.i.sku ? `, item ${m.i.sku}` : ''}` : ''}`; }).join('\n')}${l.length > each ? `\n    and ${l.length - each} more` : ''}`)].join('\n') };
+      }
       const found: Found[] = a.product ? [chosenProduct(a.product, a.text)] : findProducts(all, { text: a.text, shelf: a.shelf, maker: maker || undefined, suits: a.suits, height: a.forTileThickness === undefined ? undefined : mm(a.forTileThickness, 'in', 'forTileThickness') });
       if (!found.length) return { text: `Nothing in the catalog fits. Try fewer words. Makers: ${makers.join(', ')}. What is not here can be added with set_material, from a page you have read.` };
       if (found.length <= 3) return { text: found.map(f => productText(f.product, f.items, a.product ? 60 : 20)).join('\n\n') };
       return { text: [`${plural(found.length, 'product')}${found.length > a.most ? `, the first ${a.most}` : ''}. For all about one, call again with its id as “product”.`, ...found.slice(0, a.most).map(({ product: p, items }) => `- ${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}). ${p.about}\n    ${plural(items.length, 'item')}: ${items.slice(0, 3).map(itemLine).join('; ')}${items.length > 3 ? '; …' : ''}`)].join('\n') };
     }, true),
+
+    tool('catalog_updates', 'Keep the catalog up to date', 'How up to date the catalog is: when each maker was last looked at, what its site has changed since, and what was taken in. The app does this by itself, lightly about once a month and completely once a year; “look” does the light part now, “take” reads what a maker changed (or all of it) and takes it in. Both go on in the background for minutes: call again without “do” to see how far. With “job”, says which products of that job are gone or changed since they were chosen, and what could take their place. Jobs never change by themselves: use_product with “replace” does it.', {
+      do: z.enum(['look', 'take', 'read_all', 'switch_on', 'switch_off']).optional().describe('read_all reads every page of the maker again, which takes an hour or more'), maker: z.string().optional().describe('For take and read_all: the id from the answer, such as daltile'), job: jobId.optional(),
+    }, async a => {
+      if ((a.do === 'take' || a.do === 'read_all') && !a.maker) throw new ToolError(`Say which maker: ${(await client.catalog()).makers.map(m => m.id).join(', ')}.`);
+      if (a.do === 'look') await client.catalogLook(); else if (a.do === 'take' || a.do === 'read_all') { try { await client.catalogTake(a.maker!, a.do === 'read_all'); } catch (e) { if (e instanceof Refused && e.status === 404) throw new ToolError(`${e.message} There are: ${(await client.catalog()).makers.map(m => m.id).join(', ')}.`); throw e; } } else if (a.do) await client.catalogOn(a.do === 'switch_on');
+      const s = await client.catalog(), news = a.job ? newsOf(readJob((await known(a.job)).text), catalog()) : [];
+      return { text: [`${s.on ? 'The app looks for changes by itself.' : 'Looking for changes by itself is switched off.'}`,
+        ...s.makers.map(m => `- ${m.id}: ${plural(m.items, 'item')}. Last look ${m.looked || 'never'}, last full reading ${m.full || 'never'}${s.on ? `, next ${m.nextLook} and ${m.nextFull}` : ''}.${m.busy ? ` Now ${m.busy.what}, ${m.busy.done} of ${m.busy.of}.` : ''}${m.problem ? ` ${m.problem}` : ''}${m.found ? ` Changed on its site and not taken in yet: ${m.found.fresh} new, ${m.found.changed} changed, ${m.found.gone} gone.` : ''}${m.taken ? ` Taken in on ${m.taken.on}: ${m.taken.counts.fresh} new, ${m.taken.counts.changed} changed, ${m.taken.counts.gone} gone${m.taken.gone.length ? ` (gone: ${m.taken.gone.slice(0, 8).join('; ')}${m.taken.counts.gone > 8 ? '; …' : ''})` : ''}.` : ''}`),
+        `- The other makers have no reader yet; the app only asks whether their pages changed since they were read. ${s.sheetsBusy ? `Asking now, ${s.sheetsBusy.done} of ${s.sheetsBusy.of}.` : s.sheetsLooked ? `Last asked ${s.sheetsLooked}.` : `Not asked yet, next about ${s.nextSheets}.`}${s.others.some(o => o.changed.length) ? ` Changed: ${s.others.flatMap(o => o.changed.map(c => `${o.maker} ${c.title} (${c.on}) ${c.url}`)).slice(0, 20).join('; ')}.` : ''}`,
+        ...a.job ? news.length ? ['In this job:', ...news.map(n => `- ${n.id}: ${n.says}${n.instead.length ? ` Instead: ${n.instead.map(x => `${x.name} (product ${x.product}, item ${x.item})`).join('; ')}.` : ''}`)] : ['Every product of this job is in the catalog as it was chosen.'] : []].join('\n') };
+    }),
 
     tool('use_product', 'Put a real product into a job', 'Takes a product from the catalog into the job with its item number, facts and source. Tile, grout, mortar, membrane and trim become materials, which the drawings count; with “replace” it takes the place of a stand-in everywhere it is used. What is bought by the piece (drain, corners, seals, tray, spacers, trowel) becomes a part with a count; for boards and the like, “enoughFor” works the count out from surfaces.', {
       job: jobId, product: z.string().describe('Id from find_products'), item: z.string().optional().describe('Item number, or words that fit only one of its items'), replace: z.string().optional().describe('Id of the material of the job it takes the place of'),
@@ -619,7 +649,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     tool('change_look', 'Change the tile, pattern or grout', 'Changes what is laid already into another tile, pattern or grout, and keeps the rest: area, joint, mortar, and how far the rows move. By default everywhere the same tile (or grout) is, so one call changes all walls of a shower. A tile that does not fit the pattern is laid in the usual one of its shape. When the size or pattern changes, the starting point with the fewest narrow cuts is found again and rows meet round the corners. Takes products straight from the catalog. Use it to compare: change, look, then undo or keep.', {
       job: jobId, surface: z.string().describe('Id of a surface that has the field tile to change'), layer: z.string().optional().describe('Id of the field layer, where the surface has more than one; the one that covers it all when left out'),
       tile: z.union([z.string(), PRODUCT]).optional().describe('Id of a tile of the job, or a product from find_products'), pattern: z.enum(PATTERNS).optional(),
-      grout: z.union([z.string(), PRODUCT, z.strictObject({ look: z.enum(['blend', 'soft', 'strong']).describe('blend: joints all but vanish; soft: they show a little; strong: they draw the pattern'), line: z.string().optional().describe('Id of the grout product to take the color from; the line the job uses when left out') })]).optional().describe('Id of a grout of the job, a product with its item, or a look: the real color that comes nearest to it beside the tile is taken'),
+      grout: z.union([z.string(), PRODUCT, z.strictObject({ look: z.enum(['blend', 'soft', 'strong']).describe('blend: joints all but vanish; soft: they show a little; strong: they draw the pattern'), words: z.string().optional().describe('What it should be, looked for in the lines of every maker: "warm gray, epoxy", "MAPEI dark", "light, ready-mixed"'), line: z.string().optional().describe('Id of the grout product to take the color from; without words, the line the job uses when left out') })]).optional().describe('Id of a grout of the job, a product with its item, or a look: the real color that comes nearest to it beside the tile is taken'),
       everywhere: z.boolean().default(true).describe('false changes only this surface'),
     }, async a => {
       const { more, job } = await change(a.job, was => { const { job, ...more } = changeLook(was, a as Look); return { job, more }; });

@@ -1,7 +1,7 @@
 // The jobs folder on this PC, through the app's own server (server/server.ts). When the app was opened another way, there is no such folder, and jobs are
 // files the user picks, as in files.ts.
 import type { Listed, Version } from '../../server/store.ts';
-import type { Hello, Told } from '../../server/server.ts';
+import type { Hello, KeeperState, Told } from '../../server/server.ts';
 
 import { readJob } from '../core/job.ts';
 import type { Opened } from './files.ts';
@@ -43,6 +43,13 @@ export const sendPicture = (id: string, picture: Blob) => ask(`jobs/${id}/pictur
 export const readShared = async (name: string): Promise<{ text: string | null; rev: string }> => { const a = await ask(`shared/${name}`), rev = a.headers.get('X-Tile-Rev') ?? ''; return { text: rev ? await a.text() : null, rev }; };
 /** Fails with status 409 when somebody else changed it after it was last read. It is finished even if the page is closed meanwhile, when it is small enough. */
 export const writeShared = (name: string, text: string, rev: string) => ask(`shared/${name}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev }, keepalive: text.length < 20000 });
+/** How up to date the catalog is; fails where there is no server of the app. */
+export const catalogState = async (): Promise<KeeperState> => { if (!await atHome()) throw new HomeError(0, 'Only when Tile was started with its own server.'); return json<KeeperState>('catalog'); };
+export const lookNow = () => json<KeeperState>('catalog/look', { method: 'POST' });
+export const takeIn = (maker: string, full: boolean) => json<KeeperState>(`catalog/${maker}/take`, { method: 'POST', body: full ? 'full' : '' });
+export const setKeeping = (on: boolean) => json<KeeperState>('catalog/on', { method: 'PUT', body: String(on) });
+/** A maker's products as the app has read them since, or null when there is nothing newer than what came with it. */
+export const newerFile = async (maker: string): Promise<unknown> => { try { return await json<unknown>(`catalog/${maker}`); } catch { return null; } };
 export const pictureUrl = (j: Listed) => j.picture && `/api/jobs/${j.id}/picture?${j.picture}`;
 
 const hearing = new Set<(t: Told) => void>();

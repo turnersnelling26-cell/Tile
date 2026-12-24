@@ -173,3 +173,7 @@ export function useProduct(job: Job, c: Catalog, p: Product, i: Item, use: Use =
 export const calledSize = (i: Item): string | null => /, ([\d\s/.-]+ x [\d\s/.-]+)\b[^,]*$/.exec(i.name)?.[1].trim() ?? null;
 /** "10 mm (3/8 in)" stays as printed; this only adds the user's own unit where the source has the other one. */
 export const lengthWords = (s: string, units: Units): string => { const mm = lengthMm(s), half = Math.round(mm / 12.7) / 2, own = units === 'in' && mm > 1500 ? `${Math.floor(half / 12)}' ${half % 12}"` : formatLength(mm, units); return tight(own) === tight(s) || (units === 'in') === /in\b|["”]/.test(s) ? s : `${s} (${own})`; };
+/** The series a tile belongs to, as its maker calls it: names begin with it. */
+export const tileSeries = (p: Product): string => p.name.split(', ')[0];
+/** What a tile is made to look like, where its maker sorts it that way ("Marble look"), or the stone it is. */
+export const tileLook = (p: Product): string | null => p.body === 'stone' ? 'Real stone' : p.body === 'glass' ? 'Glass' : /\b([a-z]+)[- ]look\b/i.exec(`${p.name} ${p.about}`)?.[1].toLowerCase().replace(/^./, c => c.toUpperCase()).replace(/^(Travertine|Limestone|Slate)$/, 'Stone') ?? null;

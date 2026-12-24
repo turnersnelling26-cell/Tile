@@ -1,5 +1,5 @@
 // Talks to the running app from another program on this PC: the launcher and the MCP server.
-import { HOST, type Hello } from './server.ts';
+import { HOST, type Hello, type KeeperState } from './server.ts';
 import type { Listed, SharedName, Version } from './store.ts';
 
 export class Refused extends Error {
@@ -39,5 +39,10 @@ export class Client {
   /** The user's library of materials or ratings of designs; null when there is none yet. */
   async shared(name: SharedName): Promise<{ text: string | null; rev: string }> { const a = await this.#ask(`shared/${name}`), rev = a.headers.get('X-Tile-Rev') ?? ''; return { text: rev ? await a.text() : null, rev }; }
   setShared = (name: SharedName, text: string, rev: string) => this.#json<{ rev: string }>(`shared/${name}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev } });
+  /** How up to date the catalog is, and what the makers have changed since. */
+  catalog = () => this.#json<KeeperState>('catalog');
+  catalogOn = (on: boolean) => this.#json<KeeperState>('catalog/on', { method: 'PUT', body: String(on) });
+  catalogLook = () => this.#json<KeeperState>('catalog/look', { method: 'POST' });
+  catalogTake = (maker: string, full: boolean) => this.#json<KeeperState>(`catalog/${encodeURIComponent(maker)}/take`, { method: 'POST', body: full ? 'full' : '' });
   stop = () => this.#json('stop', { method: 'POST' });
 }

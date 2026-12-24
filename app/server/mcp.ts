@@ -4,7 +4,8 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { Client } from './client.ts';
 import { Eyes } from './eyes.ts';
-import { ensure, openBrowser } from './launch.ts';
+import { useJobs } from './catalog.ts';
+import { ensure, JOBS, openBrowser } from './launch.ts';
 import { makeTools, ToolError } from './tools.ts';
 
 const ABOUT = `Tile designs tile and stonework: showers, tub surrounds, backsplashes, floors, fireplaces, steps. A job goes from measured space to a layout, checks, buying list, pictures and the installer's papers.
@@ -18,6 +19,7 @@ You are the designer; this is your studio. The usual way: create_job, add_space 
 
 /** Everything printed goes to the error output: the other one carries the protocol. */
 const say = (words: string) => console.error(words);
+useJobs(JOBS);
 let url = await ensure(say);
 const by = `mcp:${crypto.randomUUID()}`, eyes = new Eyes(url), tools = makeTools({ client: new Client(url, by), eyes, open: hash => openBrowser(url + hash) });
 

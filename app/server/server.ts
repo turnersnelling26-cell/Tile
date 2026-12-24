@@ -5,6 +5,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
+import { bundledFiles, CATALOG_FOLDER } from './catalog.ts';
+import { Keeper, type KeeperState } from './readers/keeper.ts';
+import { MAKERS } from './readers/makers.ts';
+import { join } from 'node:path';
 import { Store, StoreError, pictureType } from './store.ts';
 
 export const HOST = '127.0.0.1';
@@ -12,17 +16,22 @@ export const HOST = '127.0.0.1';
 const LARGEST = 300 * 1024 * 1024;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 /** What the windows hear. `by` is whoever did it, as they named themselves. */
-export type Told = { type: 'job' | 'removed' | 'show' | 'shared'; /** Of the job, or the name of what is shared. */ id: string; rev?: string; by: string };
+export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog'; /** Of the job, or the name of what is shared. */ id: string; rev?: string; by: string };
 export type Hello = { app: 'tile'; version: string; jobs: string; /** App windows that are open. */ windows: number };
 export type Running = { url: string; port: number; store: Store; close: () => Promise<void> };
 
-export async function startServer({ port, jobs, dist, version, idle, onStop }: {
+export type { KeeperState };
+
+export async function startServer({ port, jobs, dist, version, idle, onStop, keeper: given, renew = false }: {
   port: number; /** The folder of jobs. */ jobs: string; /** The built app. */ dist: string; version: string;
   /** Stops by itself after this long (ms) without an open window or a question; never when left out. */ idle?: number; onStop?: () => void;
+  /** Another keeper of the catalog, for tests. */ keeper?: (tell: () => void) => Keeper; /** Looks for changes at the makers by itself when they are due. */ renew?: boolean;
 }): Promise<Running> {
   const store = new Store(jobs), root = resolve(dist), windows = new Set<ServerResponse>();
   let own = 0, asked = Date.now();
   const tell = (t: Told) => { for (const w of windows) w.write(`data: ${JSON.stringify(t)}\n\n`); };
+  const news = () => tell({ type: 'catalog', id: '', by: 'keeper' }), keeper = given?.(news) ?? new Keeper({ folder: join(jobs, CATALOG_FOLDER), makers: MAKERS, bundled: bundledFiles, tell: news });
+  if (renew) keeper.start();
 
   const body = (req: IncomingMessage) => new Promise<Buffer>((done, fail) => {
     const parts: Buffer[] = [];
@@ -63,6 +72,15 @@ export async function startServer({ port, jobs, dist, version, idle, onStop }: {
       const was = String(req.headers['x-tile-rev'] ?? ''), { rev } = store.setShared(id, (await body(req)).toString('utf8'), was);
       if (rev !== was) tell({ type: 'shared', id, rev, by });
       return json(res, { rev });
+    }
+    if (is('GET', 'catalog')) return json(res, keeper.state());
+    if (is('GET', 'catalog', true)) { const at = join(keeper.folder, `${id}.json`), name = MAKERS.find(m => m.id === id) && existsSync(at) ? at : null; return name ? send(res, 200, readFileSync(name)) : json(res, { error: 'Nothing newer than what came with the app.' }, 404); }
+    if (is('PUT', 'catalog', 'on')) { keeper.on = (await body(req)).toString('utf8') === 'true'; return json(res, keeper.state()); }
+    // These take minutes, so the answer does not wait for them; windows hear how it goes.
+    if (is('POST', 'catalog', 'look') || is('POST', 'catalog', true, 'take')) {
+      if (path.length === 2) { void Promise.all([...keeper.state().makers.map(m => keeper.look(m.id)), keeper.lookSheets()]); return json(res, keeper.state(), 202); }
+      if (!keeper.state().makers.some(m => m.id === id)) return json(res, { error: `There is no reader for “${id}”.` }, 404);
+      void keeper.take(id, (await body(req)).toString('utf8') === 'full'); return json(res, keeper.state(), 202);
     }
     if (what === 'jobs' && id) {
       if (is('GET', 'jobs', true)) { const { rev, text } = store.read(id); return send(res, 200, text, 'application/json', { 'X-Tile-Rev': rev, 'X-Tile-Last': store.lastBy(id) }); }
@@ -115,7 +133,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop }: {
   }, Math.min(25000, idle ?? 25000));
   let closing: Promise<void> | null = null;
   const close = () => closing ??= new Promise<void>(done => {
-    clearInterval(beat);
+    clearInterval(beat); keeper.stop();
     for (const w of windows) w.end();
     server.close(() => done());
     server.closeAllConnections();

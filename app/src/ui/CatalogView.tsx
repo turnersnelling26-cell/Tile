@@ -9,6 +9,7 @@ import { plural } from '../core/words.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, NumberInput, Row, TextInput } from './fields.tsx';
 import { ProductArt } from './ProductArt.tsx';
+import { UpToDate, useKeeper, waiting } from './UpToDate.tsx';
 
 /** Nobody asks of a trowel whether it suits wet areas. */
 const HAND = ['spacer', 'leveling', 'trowel', 'blade', 'bit', 'tool'];
@@ -25,9 +26,10 @@ export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdi
   const found = useMemo(() => catalog ? findProducts(catalog, { text, shelf, maker, suits, height }) : [], [catalog, text, shelf, maker, suits, height]);
   const makers = useMemo(() => [...new Set((catalog?.products ?? []).filter(p => SHELVES.find(s => s.id === shelf)!.kinds.includes(p.kind)).map(p => p.maker))].sort(), [catalog, shelf]);
   const used = new Set([...job.materials, ...job.parts].map(x => x.product).filter(Boolean)), chosen = found.find(f => f.product.id === open) ?? null;
+  const keeper = useKeeper(), [keeping, setKeeping] = useState(false);
   if (problem) return <p className="problem empty" role="alert">The catalog could not be read. {problem}</p>;
   if (!catalog) return <p className="empty">Loading the catalog</p>;
-  const go = (id: string) => { setShelf(id); setMaker(''); setShown(PAGE); setOpen(''); };
+  const go = (id: string) => { setKeeping(false); setShelf(id); setMaker(''); setShown(PAGE); setOpen(''); };
   return <div className="catalog">
     <nav aria-label="Shelves">
       <button className="bare back" onClick={() => onClose()}>← Materials in this job</button>
@@ -35,7 +37,9 @@ export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdi
       <h3>Only what suits</h3>
       {SUITS.map(([k, words]) => <label key={k} className="tick"><input type="checkbox" checked={suits.includes(k)} onChange={e => setSuits(e.target.checked ? [...suits, k] : suits.filter(x => x !== k))} /> {words}</label>)}
       <p className="hint">Leaves out what a source does not state.</p>
+      {keeper && <button className="bare" aria-pressed={keeping} onClick={() => setKeeping(!keeping)}>Up to date?{waiting(keeper) ? <small>{waiting(keeper)} changed</small> : <small>{keeper.makers.some(m => m.busy) || keeper.sheetsBusy ? 'checking' : ''}</small>}</button>}
     </nav>
+    {keeping && keeper ? <UpToDate state={keeper} onClose={() => setKeeping(false)} /> :
     <section aria-label="Products">
       <div className="find">
         <input type="search" aria-label="Search products" autoFocus placeholder="Search: white subway 3 x 6, jolly 3/8, an item number" value={text} onChange={e => { setText(e.target.value); setShown(PAGE); }} />
@@ -47,8 +51,8 @@ export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdi
         : <ul className="cards" aria-label="Results">{found.slice(0, shown).map(f => <Card key={f.product.id} f={f} units={job.units} used={used.has(f.product.id)} open={f.product.id === open} onOpen={() => setOpen(f.product.id)} />)}</ul>}
       {found.length > shown && <button onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown})</button>}
       <p className="hint">Real products, each as read on its maker’s or a seller’s page on the day given. A part of what is sold, without prices. Drawings and colors are ours: judge color from a real sample.</p>
-    </section>
-    {chosen && <Detail key={`${chosen.product.id}/${height ?? ''}`} f={chosen} job={job} catalog={catalog} replace={replace} onEdit={onEdit} onClose={onClose} onShut={() => setOpen('')} />}
+    </section>}
+    {chosen && !keeping && <Detail key={`${chosen.product.id}/${height ?? ''}`} f={chosen} job={job} catalog={catalog} replace={replace} onEdit={onEdit} onClose={onClose} onShut={() => setOpen('')} />}
   </div>;
 }
 

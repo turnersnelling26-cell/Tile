@@ -1,0 +1,69 @@
+// Finding a grout the way it is asked for at the counter: "warm gray, epoxy", "MAPEI, dark", "sanded for a 1/4 joint", across the lines of all makers; and the
+// caulk or silicone its maker sells in the same color. Colors are those on screen, so every find is to be compared with a real sample.
+import { lengthMm, type Item, type Product } from './catalog.ts';
+import type { FieldLayer, Job, Material } from './job.ts';
+import { asMaterial, useProduct, type Catalog } from './products.ts';
+import { lab } from './wear.ts';
+
+export type Grout = { p: Product; i: Item & { color: string } };
+export const isGroutLine = (p: Product): boolean => (p.kind === 'grout' || p.kind === 'epoxy-grout') && p.items.some(i => i.color);
+
+type Look = { l: number; c: number; h: number };
+const look = (hex: string): Look => { const [l, a, b] = lab(hex); return { l, c: Math.hypot(a, b), h: (Math.atan2(b, a) * 180 / Math.PI + 360) % 360 }; };
+const hue = (from: number, to: number, least = 8) => ({ c, h }: Look) => c >= least && (from <= to ? h >= from && h < to : h >= from || h < to);
+/** Where the maker's own name says one of these, that settles it: a “Natural Gray” is not offered as a brown, however it measures. */
+const PLAIN = ['white', 'black', 'gray', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+/** What people call a color, in terms of how light, how strong and which way it leans. The borders are our own. A maker's name for a color counts as well ("Bone", "Pewter"). */
+const LOOKS: Record<string, (x: Look) => boolean> = {
+  white: x => x.l > 86 && x.c < 11, black: x => x.l < 30 && x.c < 10, gray: x => x.l >= 28 && x.l <= 88 && x.c < 11,
+  cream: x => x.l > 80 && hue(50, 110, 7)(x) && x.c < 32, beige: x => x.l > 62 && x.l <= 90 && hue(45, 110, 7)(x) && x.c < 32, tan: x => x.l > 52 && x.l <= 80 && hue(45, 105, 10)(x) && x.c < 42, brown: x => x.l <= 60 && hue(25, 105, 9)(x), charcoal: x => x.l > 20 && x.l <= 42 && x.c < 9,
+  red: hue(345, 48, 22), orange: hue(48, 72, 36), yellow: x => x.l > 60 && hue(72, 108, 32)(x), green: hue(108, 200), blue: hue(200, 295), purple: hue(295, 345),
+  light: x => x.l > 74, medium: x => x.l > 48 && x.l <= 74, dark: x => x.l <= 48, warm: x => hue(20, 112, 2.5)(x), cool: x => x.c < 2.5 || hue(112, 330, 0)(x), neutral: x => x.c < 4,
+};
+const SAME: Record<string, string> = { grey: 'gray', greys: 'gray', grays: 'gray', whites: 'white', ivory: 'cream', taupe: 'warm gray', pale: 'light', deep: 'dark', bright: 'light', colour: '', color: '', grout: '', grouts: '', tile: '', joint: '', a: '', in: '', the: '', for: '', and: '', with: '',
+  premixed: 'ready-mixed', 'pre-mixed': 'ready-mixed', 'ready-to-use': 'ready-mixed', 'ready': 'ready-mixed', mixed: 'ready-mixed', cementitious: 'cement', 'non-sanded': 'unsanded', nonsanded: 'unsanded' };
+
+/** Cement powder, ready-mixed or epoxy: the first thing that is decided, because it decides price and work. */
+export type GroutMake = 'cement' | 'ready-mixed' | 'epoxy';
+export const GROUT_MAKES: readonly (readonly [GroutMake, string])[] = [['cement', 'Cement'], ['ready-mixed', 'Ready mixed'], ['epoxy', 'Epoxy']];
+export const groutMake = (p: Product): GroutMake => p.kind === 'epoxy-grout' && !/pre-?mixed|ready[- ](mixed|to[- ]use)/i.test(p.name) ? 'epoxy' : /pre-?mixed|ready[- ](mixed|to[- ]use)|single[- ]component/i.test(`${p.name} ${p.about}`) ? 'ready-mixed' : p.kind === 'epoxy-grout' ? 'epoxy' : 'cement';
+/** Whether its maker allows a joint this wide (mm). A line that does not say is not held against it. */
+export const takesJoint = (p: Product, joint: number): boolean => !p.joint || joint >= lengthMm(p.joint[0]) - 0.1 && joint <= lengthMm(p.joint[1]) + 0.1;
+
+const flat = (s: string) => ` ${s.toLowerCase().replace(/[®™©]/g, '').replace(/non-?sanded/g, 'unsanded').replace(/grey/g, 'gray').replace(/[^a-z0-9-]+/g, ' ')} `;
+/** Color name without its number and pack: "#09 Natural Gray, 25 lb bag" is "natural gray". */
+const said = (i: Item) => { const m = /^#?\s*0*(\d+)?\s*(.*)$/.exec(i.name.split(', ')[0])!; return { number: m[1] ?? '', name: flat(m[2]).trim() }; };
+
+export type GroutQuery = { text?: string; maker?: string; make?: GroutMake; /** Id of one line. */ line?: string; /** Only lines whose maker allows this joint, in mm. */ joint?: number };
+/** Every color that fits, once for each line, whatever packs it comes in. Words that name a look ("warm", "dark gray") go by the name and by the color itself. */
+export function findGrouts(c: Catalog, q: GroutQuery): Grout[] {
+  const words = (q.text ?? '').toLowerCase().split(/[\s,;/]+/).flatMap(w => (SAME[w] ?? w).split(' ')).filter(Boolean);
+  return c.products.filter(p => isGroutLine(p) && (!q.line || p.id === q.line) && (!q.maker || p.maker === q.maker) && (!q.make || groutMake(p) === q.make) && (q.joint === undefined || takesJoint(p, q.joint))).flatMap(p => {
+    const make = groutMake(p), line = flat(`${p.maker} ${p.name} ${make} ${p.kind === 'epoxy-grout' ? 'epoxy' : ''}`), seen = new Set<string>();
+    return p.items.flatMap((i): Grout[] => {
+      const { number, name } = said(i), key = i.name.split(', ')[0], own = `${flat(i.name)}${number} ${(i.sku ?? '').toLowerCase()} `;
+      if (!i.color || seen.has(key)) return [];
+      const x = look(i.color), named = name.split(' '), called = (w: string) => named.includes(w) || !(PLAIN.includes(w) && PLAIN.some(p => named.includes(p))) && LOOKS[w](x);
+      const fits = words.every(w => { const n = w.replace(/^#0*/, ''); return LOOKS[w] ? called(w) : own.includes(` ${n}`) || line.includes(` ${w}`); });
+      if (!fits) return [];
+      seen.add(key); return [{ p, i: i as Grout['i'] }];
+    });
+  });
+}
+
+/** The caulk or silicone the same maker sells in this color, by the name or number of the color; silicone before caulk where there are both, because it lasts in wet corners. Null when there is none. */
+export function matchingSealants(c: Catalog, p: Product, i: Item): { p: Product; i: Item }[] {
+  const { number, name } = said(i), kind = (x: Product) => Number(!/silicone|100%|latasil|mapesil/i.test(`${x.name} ${x.about}`));
+  return c.products.filter(x => x.kind === 'sealant' && x.maker === p.maker).flatMap(x => { const at = x.items.find(y => said(y).name === name && name) ?? x.items.find(y => number !== '' && said(y).number === number); return at ? [{ p: x, i: at }] : []; }).sort((a, b) => kind(a.p) - kind(b.p));
+}
+
+/** Changes the sealant beside grout that was changed, so that corners and movement joints keep the color of the joints: on the surfaces of these layers, where a real
+ *  sealant or a stand-in is drawn already. Leaves the job alone when the maker of the grout has none in that color. */
+export function sealantToMatch(job: Job, c: Catalog, layers: string[]): { job: Job; sealant: Material | null } {
+  const on = job.layers.filter((l): l is FieldLayer => layers.includes(l.id) && l.type === 'field'), grout = job.materials.find(m => m.id === on[0]?.grout), none = { job, sealant: null };
+  const p = grout?.product ? c.products.find(p => p.id === grout.product) : undefined, i = p?.items.find(i => i.sku ? i.sku === grout!.sku : asMaterial(c, p, i, 'x').name === grout!.name);
+  const best = p && i ? matchingSealants(c, p, i)[0] : undefined, places = new Set(on.map(l => l.surface));
+  if (!best || !job.surfaces.some(s => places.has(s.id) && (s.edges.some(e => e.sealant) || s.movementJoints.some(j => j.sealant)))) return none;
+  const used = useProduct(job, c, best.p, best.i), next = { ...used.job, surfaces: used.job.surfaces.map(s => !places.has(s.id) ? s : { ...s, edges: s.edges.map(e => e.sealant ? { ...e, sealant: used.id } : e), movementJoints: s.movementJoints.map(j => j.sealant ? { ...j, sealant: used.id } : j) }) };
+  return JSON.stringify(next.surfaces) === JSON.stringify(job.surfaces) ? none : { job: next, sealant: next.materials.find(m => m.id === used.id)! };
+}

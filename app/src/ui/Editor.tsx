@@ -296,7 +296,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const field = layers.find((l): l is FieldLayer => l.type === 'field' && l.id === wearing?.layer) ?? layers.find((l): l is FieldLayer => l.type === 'field' && !l.region) ?? layers.find((l): l is FieldLayer => l.type === 'field') ?? null;
   const pick = (what: Picking | null, layer: string | null = null) => { setWearing(what && { what, layer }); setTrial(null); };
   const tray = wearing && surface && FIELDS.includes(tab) && !drawing && !building && <PickTray job={job} surface={surface} layer={field} what={wearing.what} onWhat={what => pick(what, wearing.layer)} onTry={next => setTrial(next && { of: job, job: next })}
-    onUse={(next, words) => { setTrial(null); if (next !== job) { edit({ layers: next.layers, materials: next.materials }); setMessage(words); } }} />;
+    onUse={(next, words) => { setTrial(null); if (next !== job) { edit({ layers: next.layers, materials: next.materials, surfaces: next.surfaces }); setMessage(words); } }} />;
   const [walking, setWalking] = useState<WalkKind | null>(null), walkRound = (kind: WalkKind | null) => { setWalking(kind); build('walk'); };
   const named = useMemo(() => job.choices ? designs(job) : [], [job.choices, job.openChoice, job.layers, job.materials]);
   const form = { job, onWalk: walkRound, onPreview: setPlanned, onCancel: () => build(null), onBuild: (made: Surface[]) => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); } };

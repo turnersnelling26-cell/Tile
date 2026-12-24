@@ -8,6 +8,7 @@ import { GROUP_WORDS, inGroups, packsFor, workGroups } from './amounts.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
 import { sealAll } from './edges.ts';
 import { cutFrom, newId, withoutMaterial, type Build, type Counts, type Group, type Job, type Material, type Opening, type Part, type Surface } from './job.ts';
+import { matchingSealants } from './grouts.ts';
 import { asMaterial, asPart, coverageOf, groutLitres, itemName, sourceLine, type Catalog } from './products.ts';
 import { edgeAt, sidesOf, withEdge } from './sides.ts';
 import { jobTakeoff } from './takeoff.ts';
@@ -287,7 +288,9 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   });
   if (tiled.length) {
     const grout = tileOf(used[0]), maker = build.grout !== 'keep' ? build.grout : (Object.keys(GROUTS) as (keyof typeof GROUTS)[]).find(k => c.products.find(p => p.id === grout.product)?.maker === SYSTEM_NAMES[k]) ?? (S ? 'custom' : system as keyof typeof GROUTS);
-    const line = choose('sealant', 'Sealant in corners and movement joints', groups, [[SEALANTS[maker], i => !/clear/i.test(i.name), nearest(grout.color)]], 'Silicone in the grout’s color, never grout, wherever two planes meet.'), old = new Set([...job.surfaces.flatMap(s => [...s.edges.map(e => e.sealant), ...s.movementJoints.map(j => j.sealant)]), ...before]), id = material(line, undefined, m => line!.item.color ? m : { ...m, color: grout.color });
+    // The silicone its maker names after the grout; without one, the nearest color.
+    const from = c.products.find(p => p.id === grout.product), worn = from?.items.find(i => i.sku === (grout.sku ?? null) && grout.name === itemName(from, i)), same = from && worn && matchingSealants(c, from, worn).find(x => x.p.id === SEALANTS[maker])?.i;
+    const line = choose('sealant', 'Sealant in corners and movement joints', groups, [[SEALANTS[maker], i => !/clear/i.test(i.name), (a, b) => Number(b === same) - Number(a === same) || nearest(grout.color)(a, b)]], 'Silicone in the grout’s color, never grout, wherever two planes meet.'), old = new Set([...job.surfaces.flatMap(s => [...s.edges.map(e => e.sealant), ...s.movementJoints.map(j => j.sealant)]), ...before]), id = material(line, undefined, m => line!.item.color ? m : { ...m, color: grout.color });
     if (id) { job = { ...job, surfaces: job.surfaces.map(s => planned.has(start.surfaces.find(x => x.id === s.id)!) || [...planned].some(x => x.id === s.id) ? { ...s, edges: s.edges.map(e => e.sealant ? { ...e, sealant: id } : e), movementJoints: s.movementJoints.map(j => ({ ...j, sealant: id })) } : s) }; job = { ...job, surfaces: sealAll(job, id) }; for (const x of old) if (x) before.add(x); }
   }
 

@@ -16,6 +16,8 @@ const APP = fileURLToPath(new URL('..', import.meta.url)), ROOT = join(APP, '..'
 export const PORT = Number(process.env.TILE_PORT ?? 8317), JOBS = process.env.TILE_JOBS ?? join(ROOT, 'jobs');
 /** Tests build the app into a folder of their own and say so here; it is then taken as it is. */
 const GIVEN = process.env.TILE_DIST, DIST = GIVEN ?? join(APP, 'dist'), STAMP = join(DIST, 'version.txt');
+/** Only the owner's own app asks the makers' sites by itself, not one that is tried out on another folder of jobs. */
+const RENEW = !GIVEN && !process.env.TILE_JOBS;
 /** With no window open and nothing asked for this long, the app stops by itself. */
 const IDLE = 60 * 60 * 1000;
 
@@ -85,12 +87,12 @@ export function openBrowser(url: string): void {
 if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === resolve(process.argv[1]).toLowerCase()) {
   const has = (flag: string) => process.argv.includes(flag);
   try {
-    if (has('--serve')) await startServer({ port: PORT, jobs: JOBS, dist: DIST, version: process.env.TILE_VERSION ?? versionOf(), idle: IDLE, onStop: () => process.exit(0) });
+    if (has('--serve')) await startServer({ port: PORT, jobs: JOBS, dist: DIST, version: process.env.TILE_VERSION ?? versionOf(), idle: IDLE, renew: RENEW, onStop: () => process.exit(0) });
     else if (has('--stop')) { if (await hello(PORT)) { await new Client(`http://${HOST}:${PORT}/`, 'launcher').stop(); console.log('Tile is stopped.'); } else console.log('Tile is not running.'); }
     else if (has('--here')) {
       if (await hello(PORT)) throw new Error('Tile is running already. Stop it first with: node server/launch.ts --stop');
       await build(versionOf(), console.log);
-      const { url } = await startServer({ port: PORT, jobs: JOBS, dist: DIST, version: versionOf(), onStop: () => process.exit(0) });
+      const { url } = await startServer({ port: PORT, jobs: JOBS, dist: DIST, version: versionOf(), renew: RENEW, onStop: () => process.exit(0) });
       console.log(`Tile is running at ${url}. Jobs are in ${JOBS}. Press Ctrl+C to stop.`);
       openBrowser(url);
     } else { const url = await ensure(console.log, true); if (!has('--quiet')) openBrowser(url); console.log(`Tile is open at ${url}`); }

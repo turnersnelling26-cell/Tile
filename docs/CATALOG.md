@@ -32,6 +32,48 @@ goes with, and where every one of those was read. The app shows it under Materia
 - Changing the size, make or shape of a material takes its item number away, because it is then another product.
 - Kits have a kind of their own (`kit`), so that nothing takes them for a plain tray or a sheet of membrane.
 
+## Grout, line by line
+
+One file for each maker, `grout-<maker>.json`: every line with its colors, packs, item numbers, joint, coverage, and the caulk or silicone in the same colors.
+`core/grouts.ts` searches them ("warm gray, epoxy") for the picker and for `find_products` and `change_look`, and gives a grout the sealant of its own color.
+Read on 2026-12-24. An item without a number is in the catalog all the same, with `sku: null`. Not found, or doubtful:
+
+- **MAPEI** (452 of 459 items numbered, from sellers' pages because mapei.com refuses automated reading). No number: Flexcolor CQ Rain in the small pail, Kerapoxy Ivory, Keracaulk S and U in Eggshell and Sandstorm.
+  Kerapoxy has the colors one seller lists. No sealant is named for Flexcolor 3D. Many numbers of Flexcolor CQ, Keracolor, Kerapoxy and Keracaulk, and Mapesil T Plus Silver, look like an older style: compare them when ordering.
+  Kerapoxy Design and Grout & Go were not looked for.
+- **LATICRETE** (277 of 431). No number: SPECTRALOCK PRO mini and commercial units and 22 colors of its full unit, PERMACOLOR 1600 in one color, 7 colors of SPECTRALOCK 1, one of the ready-to-use grout, the sanded acrylic caulk, and Translucent of the two SPECTRALOCK lines.
+  A full unit of SPECTRALOCK PRO is two numbers, the liquids and the color powder. No coverage found: PERMACOLOR Select, Select NS, 1500, 1600 and 2000 IG. The widest joint of Select NS is 1/4 in on the color card and 1/2 in on the data sheet.
+- **Custom** (453 of 493). No number: the Saltillo grout (40 colors). Not found: in which 20 colors the unsanded caulk is sold. Fusion Pro Classic is not on Custom's own product list, so it may be on its way out.
+- **ARDEX** (192 of 274). No number: FH in any color, 14 colors of FL and 32 of FG-C in the 25 lb bag. FL Vintage Linen, 25 lb, is 16124 on one page of the seller and 16214 on another.
+- **Bostik** (142 of 299). No number: TruColor and Dimension (the numbers around are those of older pails), and Hydroment sanded and unsanded. Vivid has none for Cashmere. Sealant in the colors of Dimension: none.
+  Lines of its coverage charts that cannot be right are left out. NeverSeal is left out, because no list of its colors was found.
+
+## Readers and updates
+
+`app/server/readers/` reads makers' own sites without an LLM or a paid service. `polite.ts` is the only way out: it keeps robots.txt, asks one page at a time with a pause, says nothing about the owner, and stops for good at a refusal.
+`daltile.ts` turns pages into catalog entries; the same pages always give the same file. `makers.ts` lists the makers that have a reader, and `keeper.ts` keeps them up to date.
+
+- **By itself**: when the app is open and it is due, about once a month it asks each site for its list of pages and only notes what is new, changed or gone. Once a year it reads everything again. Under Materials, **Up to date?** shows the
+  dates, looks now, takes changes in, or switches it off. MCP: `catalog_updates`.
+- **Where it goes**: `jobs/_catalog/`, never `app/src`. The app uses whichever file is newer, so an update of the app and one of the catalog do not overwrite each other.
+- **When a reading goes wrong** the last good catalog stays: the site is down or refuses, its list has lost more than 30% of its pages, over 30% of the pages cannot be read, over 15% of the items are missing, or `faults` finds something.
+  A single page that answers with an error stays as it was known.
+- **Jobs never change by themselves.** `core/news.ts` compares a job with the catalog; Materials then says "Perhaps discontinued" or "Changed since you chose it" and offers what is closest.
+- **Makers without a reader** (all but Daltile) are only asked whether the pages and sheets the catalog was read from have changed. Reading them again is still work for a person or an LLM. Sites that refuse even that are counted and left alone.
+- **A new reader** needs a function from a page to rows, one from rows to a `CatalogFile`, and an entry in `makers.ts`. Test it on saved pages cut down to their facts (`tests/fixtures/`), and the keeper on made-up changes (`tests/keeper.test.ts`): nothing in `check.py` uses the internet.
+
+### Daltile
+
+`node tools/read-daltile.ts` in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json`, and what it read of each page into `server/readers/known/`. `--kept` uses only the
+pages that are there, `--tell` names what was left out. DALTILE_COUNT
+
+- Newer series have a page and an item number for each size. Older ones have a page for each color and **no item number**: there the color code and the size stand for it ("K711 3X6"), which is how Daltile's sales sheets list them.
+- **Not on the pages**: what is in a box, DCOF, and full numbers of trim (they are the color code with the shape number). The 29 items that were read from sales sheets have their boxes and stay in `tile.json`.
+- Porcelain is what takes up 0.5% water or less by the page's own figure; other fired tile is ceramic. Natural stone is known by its usage chart, which does not speak of showers, so neither does the catalog.
+- "For wet walls" of a ceramic or porcelain wall tile rests on Daltile's page about choosing wall tile, not on the page of the tile.
+- Colors are the middle color of the site's small picture, worked out and not kept as a picture.
+- **Left out**: slabs, vinyl, the natural stone shelf, shower wall panels (Marvellaire, Luxora), colors the site lists without any size, and the few whose page does not say what they are made of.
+
 ## The build-up
 
 `core/assembly.ts` chooses products for a whole job from tables of ids near its top: which membrane, board, drain, curb, band and mortar make up each
