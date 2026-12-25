@@ -2,7 +2,7 @@
 // The picture trays of the app and the MCP tool `change_look` both go through here.
 import { bounds } from './geometry.ts';
 import { isTile, newId, type FieldLayer, type Job, type Material, type Pattern, type Surface } from './job.ts';
-import { allStarts } from './checks.ts';
+import { startsFor } from './outlets.ts';
 import { withPattern } from './companions.ts';
 import { isWall, lineUp } from './courses.ts';
 import { sameFace, tilesOf } from './mix.ts';
@@ -100,7 +100,7 @@ export function wear(start: Job, ids: string[], what: Wear, settle = true): Worn
   return { job: fresh.size && settle ? meeting(job, [...fresh]) : job, layers: ids, added, pattern: turned };
 }
 function settled(job: Job, id: string): Job {
-  const l = job.layers.find(x => x.id === id) as FieldLayer, [best] = allStarts(job, l);
+  const l = job.layers.find(x => x.id === id) as FieldLayer, [best] = startsFor(job, l);
   return best ? { ...job, layers: job.layers.map(x => x === l ? { ...l, origin: [tidy(best.origin[0]), tidy(best.origin[1])] } : x) } : job;
 }
 /** Rows meet round the corners of a room, starting from the widest of the walls that were changed. */

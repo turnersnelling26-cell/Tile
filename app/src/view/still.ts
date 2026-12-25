@@ -4,8 +4,8 @@ import { OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
 import type { Job } from '../core/job.ts';
 import { aim, type Look } from './camera.ts';
-import { Box3, Frustum, Matrix4, Mesh } from 'three';
-import { buildScene, closedIn, openTowards } from './scene.ts';
+import { Frustum, Matrix4, Mesh } from 'three';
+import { buildScene, closedIn, inPicture, openTowards } from './scene.ts';
 import { exposure } from './light.ts';
 import { FINE } from './slab.ts';
 
@@ -49,7 +49,7 @@ export async function renderStill(job: Job, look: Look, options: StillOptions, s
     // the room stays shut, if the camera stands in it, and no other light gets in. A wall left out inside the room, as the side of a shower, opens nothing.
     const shut = (built.scene.userData.windows as unknown[]).length > 0 && closedIn(built.scene);
     const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const o of built.scene.children) if (!shut && o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !seen.intersectsBox(new Box3().setFromObject(o))) o.visible = false;
+    for (const o of built.scene.children) if (!shut && o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !inPicture(o, seen)) o.visible = false;
     for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
     if (shut) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.

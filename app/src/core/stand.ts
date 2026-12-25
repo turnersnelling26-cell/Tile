@@ -7,7 +7,7 @@ import { newId, type Edge, type Job, type Surface, type Thing } from './job.ts';
 import type { Shower } from './shower.ts';
 import type { Shape, WallName } from './spaces.ts';
 import { surfaceProblems, toRoom, type Vec3 } from './surface.ts';
-import { PRESETS, type Preset } from './things.ts';
+import { PRESETS, withThings, type Preset } from './things.ts';
 import { formatLength, inches, tidy } from './units.ts';
 
 /** `across` is from the left end of the wall, seen from inside the room, to the left end of the space; null puts a shower or tub in the left corner and anything else in the middle. */
@@ -65,8 +65,8 @@ export function placeIn(job: Job, stand: Stand, s: Standable): { place: Place; p
 }
 
 export type MadeRoom = { /** All surfaces of the job, with the new ones. */ surfaces: Surface[]; things: Thing[]; notes: string[]; problems: string[] };
-/** Adds the surfaces of a space built at `place`: the floor ends at it, tile of the room behind it goes, and what stands there is drawn (`draw`). */
-export function standIn(job: Job, stand: Stand, s: Standable, place: Place, built: Surface[], draw: boolean): MadeRoom {
+/** Adds the surfaces of a space built at `place`: the floor ends at it, tile of the room behind it goes, and what stands there is drawn (`draw`). `own`: things that were built with it. */
+export function standIn(job: Job, stand: Stand, s: Standable, place: Place, built: Surface[], draw: boolean, own: Thing[] = []): MadeRoom {
   const notes: string[] = [], problems: string[] = [], f = (n: number) => formatLength(n, job.units), t = place.turnDeg * Math.PI / 180, back = backOf(s), floor = job.surfaces.find(x => x.id === stand.floor)!;
   const spot = (x: number, y: number): Vec3 => [place.x + x * Math.cos(t) - (y + back) * Math.sin(t), place.y + x * Math.sin(t) + (y + back) * Math.cos(t), place.z];
   let left = [poly(floor.outline)], taken = 0;
@@ -115,7 +115,7 @@ export function standIn(job: Job, stand: Stand, s: Standable, place: Place, buil
     if (r) put('range', 'Range', s.range!.across + (s.range!.width - r) / 2, [r, inches(26), s.counter]);
   }
   if (things.length > job.things.length) notes.push(`Drawn for the pictures, not on any list: ${things.slice(job.things.length).map(x => x.name.toLowerCase()).filter((n, i, all) => all.indexOf(n) === i).join(', ')}.`);
-  return { surfaces: [...surfaces, ...built], things, notes, problems };
+  return { surfaces: [...surfaces, ...built], things: withThings(things, own), notes, problems };
 }
 
 /** A place in the room in the directions of a surface, which lies in the same plane or near it. */

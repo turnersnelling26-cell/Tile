@@ -58,8 +58,8 @@ const balanced = (r: Repeat, b: Box, axis: Axis): [Balance, number][] => {
 export const startFor = (l: FieldLayer, r: Repeat, b: Box, axis: Axis, how: Balance): Point => startAt(l, r, axis, balanced(r, b, axis).find(([n]) => n === how)![1]);
 /** An opening with the box that the tile stops at round it: at the edge gap, or further off where a trim or the tile of a niche takes room. */
 export type Beside = { opening: Opening; box: Box };
-/** Openings that the eye goes to, so that a setter likes a joint along their edges. Outlets and pipes are cut round wherever they fall. */
-export const toMeet = (s: Surface, l: FieldLayer, room: Poly[]): Beside[] => s.openings.filter(o => o.type === 'niche' || o.type === 'window' || o.type === 'door' || o.type === 'fixture').map(opening => {
+/** Openings that the eye goes to, so that a setter likes a joint along their edges. Outlets and pipes are cut round wherever they fall, unless `outlets` asks for them. */
+export const toMeet = (s: Surface, l: FieldLayer, room: Poly[], outlets = false): Beside[] => s.openings.filter(o => outlets && o.type === 'outlet' || o.type === 'niche' || o.type === 'window' || o.type === 'door' || o.type === 'fixture').map(opening => {
   const b = bounds([opening.outline]), x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2, e = l.edgeJoint;
   const hole = room.flatMap(p => p.holes).find(ring => { const h = bounds([ring]); return h.x0 < x && h.x1 > x && h.y0 < y && h.y1 > y; });
   if (!hole) return { opening, box: { x0: b.x0 - e, y0: b.y0 - e, x1: b.x1 + e, y1: b.y1 + e } }; // one that reaches the edge of the area, such as a door, is no hole in it

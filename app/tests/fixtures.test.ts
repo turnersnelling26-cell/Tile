@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { faults, readCatalog, type Product } from '../src/core/catalog.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { sceneMark } from '../src/core/marks.ts';
-import { chooseFixtures, doorway, familyOf, finishesOf, fixtureProblems, schedule, startWish, type Wish } from '../src/core/fixtures.ts';
+import { chooseFixtures, doorway, familyOf, finishesOf, fixtureProblems, schedule, startWish, tileOver, type Wish } from '../src/core/fixtures.ts';
 import { readJob, SCHEMA_VERSION, writeJob, type Job } from '../src/core/job.ts';
 import { itemName, joinCatalog } from '../src/core/products.ts';
 import { roundOf } from '../src/core/round.ts';
@@ -94,6 +94,13 @@ test('another finish, a swap and what is left out change the rest with them', ()
   const priced = { ...less.job, parts: less.job.parts.map(p => ({ ...p, price: 10 })) }, again = startWish(priced); assert.deepEqual([again.finish, again.add, again.without], ['chrome', ['hook'], ['shower-door']]); const same = chooseFixtures(priced, all, again); assert.deepEqual(same.job.parts.map(p => [p.sku, p.price]), priced.parts.map(p => [p.sku, 10])); assert.deepEqual(same.job.surfaces, priced.surfaces);
 });
 
+test('a tub is chosen by the height the tile starts at, and one that leaves bare wall is reported', () => {
+  const job = startedJob('t', 'T', 'in'), walls = layTile({ ...job, surfaces: buildSpace({ name: 'Tub', place: { x: 0, y: 0, z: 0, turnDeg: 0 }, shape: newShape('tub', 'in') }).surfaces }, { surfaces: 'walls', tile: 'white-gloss-3x6' }).job, tub = { ...walls, things: [newThing(walls, 'tub')] };
+  assert.equal(Math.round(tileOver(tub)!), Math.round(inches(20)));
+  const low = { ...all.products.find(p => p.id === 'a-tub')!, id: 'a-low', name: 'Low tub' }, two = { ...all, products: [{ ...low, fit: { ...low.fit!, body: ['60 in', '30 in', '16 in'] as [string, string, string] } }, ...all.products] };
+  const wish = { ...startWish(tub), finish: 'chrome' as const }, best = chooseFixtures(tub, two, wish); assert.equal(best.lines.find(l => l.slot === 'tub')!.product!.id, 'a-tub'); assert.deepEqual(fixtureProblems(best.job), []);
+  const poor = chooseFixtures(tub, two, { ...wish, picks: [{ slot: 'tub', product: 'a-low', item: 'TUB' }] }); assert.match(poor.lines.find(l => l.slot === 'tub')!.check, /16 in high, and the tile starts 20 in/); assert.match(fixtureProblems(poor.job).map(p => p.text).join(), /about 4 in of wall stays bare/);
+});
 test('a tub surround takes a spout, and a set brings what is in its box', () => {
   const job = startedJob('t', 'T', 'in'), tub = layTile({ ...job, surfaces: buildSpace({ name: 'Tub', place: { x: 0, y: 0, z: 0, turnDeg: 0 }, shape: newShape('tub', 'in') }).surfaces }, { surfaces: 'walls', tile: 'white-gloss-3x6' }).job;
   const chrome = choose(tub); assert.deepEqual(chrome.lines.map(l => l.slot), ['valve', 'rough-valve', 'shower-head', 'shower-arm', 'tub-spout', 'tub']);

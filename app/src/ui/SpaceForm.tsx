@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Job, Surface } from '../core/job.ts';
-import { buildSpace, freePlace, newShape, SPACES, type Hole, type Shape, type Space, type WallName } from '../core/spaces.ts';
+import { buildSpace, freePlace, MANTEL, newShape, SPACES, type Hole, type Shape, type Space, type WallName } from '../core/spaces.ts';
 import { canStand, type MadeRoom } from '../core/stand.ts';
-import { inches } from '../core/units.ts';
+import { formatLength, inches } from '../core/units.ts';
 import type { WalkKind } from '../install/walk.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { builtIn, StandPart, startStanding } from './StandPart.tsx';
@@ -86,7 +86,8 @@ export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCanc
       {tick('Tiled hearth', s.hearth !== null, on => put({ ...s, hearth: on ? { width: s.width, depth: u(20, 500), height: 0 } : null }))}
       {s.hearth && ((h: NonNullable<typeof s.hearth>) => <>{size('Width', h.width, width => put({ ...s, hearth: { ...h, width } }), 'Hearth width')}{size('Depth', h.depth, depth => put({ ...s, hearth: { ...h, depth } }), 'Hearth depth')}{size('Raised by', h.height, height => put({ ...s, hearth: { ...h, height } }), 'Hearth height', 0)}</>)(s.hearth)}
       {tick('Mantel', s.mantel !== null, on => put({ ...s, mantel: on ? { width: s.width, height: u(4, 100), up: (s.hearth?.height ?? 0) + o.up + o.height + u(12, 300) } : null }))}
-      {s.mantel && ((m: NonNullable<typeof s.mantel>) => <>{size('Width', m.width, width => put({ ...s, mantel: { ...m, width } }), 'Mantel width')}{size('Thickness', m.height, height => put({ ...s, mantel: { ...m, height } }), 'Mantel thickness')}{size('Underside at', m.up, up => put({ ...s, mantel: { ...m, up } }), 'Mantel up')}</>)(s.mantel)}
+      {s.mantel && ((m: NonNullable<typeof s.mantel>) => <>{size('Width', m.width, width => put({ ...s, mantel: { ...m, width } }), 'Mantel width')}{size('Thickness', m.height, height => put({ ...s, mantel: { ...m, height } }), 'Mantel thickness')}{size('Underside at', m.up, up => put({ ...s, mantel: { ...m, up } }), 'Mantel up')}{size('Stands out', m.depth ?? inches(MANTEL), depth => put({ ...s, mantel: { ...m, depth } }), 'Mantel depth')}
+        <p className="hint">Wider than the tile is fine. With its underside at {formatLength(s.height, units)} or higher it sits on top of the tile.</p></>)(s.mantel)}
     </>)(s.opening)}
     {s.kind === 'tub' && <>
       {size('Tub length', s.width, width => put({ ...s, width }))}{size('Tub width', s.depth, depth => put({ ...s, depth }))}{size('Rim height', s.rim, rim => put({ ...s, rim }))}

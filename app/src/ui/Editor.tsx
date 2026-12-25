@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isDrawing, isTile, cutFrom, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
 import { bounds, rect, type Ring } from '../core/geometry.ts';
-import { narrowPieces, allStarts, type Start } from '../core/checks.ts';
+import { narrowPieces, type Start } from '../core/checks.ts';
+import { startsFor } from '../core/outlets.ts';
 import { findings, laidOn, tryLayout } from '../core/findings.ts';
 import { movedBy, moveOpening, toJoint, wayOf } from '../core/openings.ts';
 import { largestCuts } from '../core/largest.ts';
@@ -432,7 +433,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           <Row label="Start, from left"><LengthInput label="Start across" units={units} value={l.origin[0]} onChange={x => setLayer(l.id, { origin: [x, l.origin[1]] })} /></Row>
           <Row label="Start, from bottom"><LengthInput label="Start up" units={units} value={l.origin[1]} onChange={y => setLayer(l.id, { origin: [l.origin[0], y] })} /></Row>
           <Row label="Rotation"><NumberInput label="Rotation" unit="°" value={l.rotationDeg} onChange={rotationDeg => setLayer(l.id, { rotationDeg })} /></Row>
-          <button disabled={!layout} onClick={() => setStarts({ layer: l, list: allStarts(job, l) })}>Suggest a start</button>
+          <button disabled={!layout} onClick={() => setStarts({ layer: l, list: startsFor(job, l) })}>Suggest a start</button>
           {/* Only while the layer is as it was when these were worked out. */}
           {starts?.layer === l && layout && <ul className="starts">{starts.list.map(s => <li key={s.name}>
             <button onClick={() => setLayer(l.id, { origin: [tidy(s.origin[0]), tidy(s.origin[1])] })}>{s.name}<span>{s.narrow} narrow, {s.cuts} cut{s.sheets !== null && `, ${s.sheets} sheets`}</span></button></li>)}</ul>}</>}

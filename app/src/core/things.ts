@@ -32,14 +32,15 @@ export const PRESETS = {
   'glass-door': { words: 'Shower door, hinged glass', kind: 'glass-door', size: [28, 0.375, 78], up: 0.5, on: 0.5, color: '#7fa396', finish: 'gloss' },
   'glass-slider': { words: 'Shower door, sliding glass', kind: 'glass-slider', size: [60, 2.5, 76], up: 0, on: 0, color: '#7fa396', finish: 'gloss' },
   mirror: { words: 'Mirror', kind: 'mirror', size: [24, 1, 36], up: 42, color: '#3a3b3c', finish: 'satin' },
+  mantel: { words: 'Mantel', kind: 'mantel', size: [72, 8, 6], up: 54, color: '#6f4c31', finish: 'satin' },
   baseboard: { words: 'Baseboard', kind: 'box', size: [96, 0.625, 5.5], up: 0, color: '#f4f2ec', finish: 'satin' },
   box: { words: 'Plain box', kind: 'box', size: [24, 18, 18], up: 0, color: '#c9c5bc', finish: 'matte' },
 } as const satisfies Record<string, { words: string; kind: Thing['kind']; size: readonly [number, number, number]; up: number; on?: number; color: string; finish: Thing['finish'] }>;
 export type Preset = keyof typeof PRESETS;
 export const KINDS: Record<Thing['kind'], string> = { 'wall-cabinets': 'Wall cabinets', 'base-cabinets': 'Base cabinets', hood: 'Range hood', door: 'Door', glass: 'Glass screen', box: 'Plain box', range: 'Range', sink: 'Sink', basin: 'Wash basin', faucet: 'Faucet', tub: 'Bathtub', toilet: 'Toilet',
-  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door', 'glass-slider': 'Sliding glass door' };
+  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door', 'glass-slider': 'Sliding glass door', mantel: 'Mantel' };
 /** Things that hang on the wall. The others stand on something. */
-export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower']);
+export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'mantel']);
 
 /** The upright plane at the back of a thing, from its lower left corner, seen from its front. */
 export const backOf = (t: Pick<Thing, 'at' | 'turnDeg' | 'size'>): Surface => ({ ...newSurface('back', 'Back', 'wall', t.size[0], t.size[2]), place: { ...t.at, turnDeg: t.turnDeg, tiltDeg: 90 } });
@@ -54,10 +55,13 @@ const groundOf = (job: Job): number => Math.min(0, ...job.surfaces.filter(x => x
 export function newThing(job: Job, preset: Preset, s?: Surface): Thing {
   const p: { words: string; kind: Thing['kind']; size: readonly number[]; up: number; on?: number; color: string; finish: Thing['finish'] } = PRESETS[preset];
   const [w, d, h] = p.size.map(inches), b = s && bounds([s.outline]), wall = s !== undefined && s.place.tiltDeg > 45, wide = preset === 'baseboard' && wall ? tidy(b!.x1 - b!.x0) : w;
-  const out = s && (wall ? HANGS.has(p.kind) && p.kind !== 'wall-cabinets' && p.kind !== 'hood' : true) ? faceOf(job, s) : 0;
+  const out = s && (wall ? HANGS.has(p.kind) && p.kind !== 'wall-cabinets' && p.kind !== 'hood' && p.kind !== 'mantel' : true) ? faceOf(job, s) : 0;
   const [x, y, z] = s ? toRoom(s, [(b!.x0 + b!.x1) / 2 - wide / 2, wall ? 0 : (b!.y0 + b!.y1) / 2 + d / 2], out) : [0, 0, 0], ground = wall || !s ? groundOf(job) : z;
   return { id: newId(p.words, job.things.map(t => t.id)), name: p.words, kind: p.kind, at: { x: tidy(x), y: tidy(y), z: tidy(ground + inches(wall || !s ? p.up : p.on ?? p.up)) }, size: [wide, d, h], turnDeg: s?.place.turnDeg ?? 0, color: p.color, finish: p.finish };
 }
+
+/** More things for a job, each with an id of its own. */
+export const withThings = (have: Thing[], more: Thing[]): Thing[] => more.reduce((all, t) => [...all, { ...t, id: newId(t.name, all.map(x => x.id)) }], have);
 
 /** Baseboards along the foot of every upright wall that stands on the floor and does not get wet, with a gap at every opening that reaches the floor. */
 export function baseboards(job: Job): Thing[] {

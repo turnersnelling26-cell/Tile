@@ -1,6 +1,6 @@
 // Builds the one 3D scene that both the live view and the still pictures use, from the same pieces as the drawing.
 // Nothing here needs a browser, so tests can measure it.
-import { BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Color, DataTexture, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
 import { BARE, cutFrom, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
@@ -15,7 +15,7 @@ import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finis
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { rises, solids, type Solid } from './solid.ts';
 import { partsOf } from './things.ts';
-import { backOf, holeId, sinksIn } from '../core/things.ts';
+import { backOf, holeId, onSurface, sinksIn } from '../core/things.ts';
 
 /** Grout also lies under the tile here, so flush grout is drawn this much lower (mm), or it would show through the faces. */
 const FLUSH = 0.25;
@@ -100,6 +100,10 @@ const insideOf = (job: Job, s: Surface, o: Opening): number | null => {
   return deep;
 };
 
+/** Whether a mantel hangs in the opening that was left for it. */
+const covers = (s: Surface, o: Opening, t: Job['things'][number]): boolean => { const b = bounds([o.outline]), [x, y, off] = onSurface(s, toRoom(backOf(t), [t.size[0] / 2, t.size[2] / 2])); return Math.abs(off) < 50 && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1; };
+/** The opening of a fireplace, as the form names it, and how deep it is drawn (mm), our own starting value. */
+const isFirebox = (o: Opening) => o.type === 'fixture' && /^firebox/.test(o.id), FIREBOX = 450;
 /** Stand-ins for what fills an opening. Doors stay open; windows get a bright pane. */
 function filling(o: Opening, face: number): { low: number; high: number; color: string; roughness: number } | null {
   switch (o.type) {
@@ -146,17 +150,21 @@ function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeom
   const { box, held, recess, ceiling, turnDeg } = shell, all = { x0: Math.min(box.p0, held.p0), x1: Math.max(box.p1, held.p1), y0: Math.min(box.q0, held.q0), y1: Math.max(box.q1, held.q1) };
   put('room-ceiling/plaster', solids(flat([poly(ring(recess ? all : { x0: box.p0, x1: box.p1, y0: box.q0, y1: box.q1 }, BEHIND.wall))]), 0, 40), plain('#f4f2ee', 0.95), level(ceiling, turnDeg));
 
-  const f = FLOORS[look.floor], b = bounds(shell.floor.map(p => p.outer)), at = level(0, turnDeg), items: Solid[] = [];
-  if (!shell.floor.length) return;
-  const skin = f.dark ? grain(f.color, f.dark, Math.min(slabPixels, COARSE)) : null, material = new MeshPhysicalMaterial({ vertexColors: true, roughness: f.roughness }), base = skin ? [1, 1, 1] : new Color(f.color).toArray();
-  if (skin) textures.push(material.map = skinTexture(skin, true));
+  const f = FLOORS[look.floor], every = [...shell.floor, ...shell.plain.map(p => poly(p.ring))], at = level(0, turnDeg);
+  if (!every.length) return;
+  const b = bounds(every.map(p => p.outer)), skin = f.dark ? grain(f.color, f.dark, Math.min(slabPixels, COARSE)) : null, map = skin && skinTexture(skin, true), base = skin ? [1, 1, 1] : new Color(f.color).toArray();
+  if (map) textures.push(map);
   const [length, width] = f.size;
+  // The boards run on under all of it, whichever part of the job a piece of floor belongs to.
+  const cover = (name: string, area: Poly[]) => { if (!area.length) return; const items: Solid[] = [];
   for (let row = 0, y = b.y0; y < b.y1; y += width, row++) for (let x = b.x0 - (row * 0.37 % 1) * length; x < b.x1; x += length) {
     const random = randoms(hash(`floor:${row}:${Math.round(x)}`)), light = 1 + f.vary / 100 * (random() * 2 - 1), color = base.map(v => v * light) as Solid['color'], u = random() * 8, v = random() * 8;
-    for (const shape of intersect([poly(rect(x, y, length - f.gap, width - f.gap))], shell.floor)) items.push({ shape, color, ...skin ? { slab: { along: [1, 0] as Point, at: ([px, py]: Point): Point => [u + (px - x) / 1000, v + (py - y) / 1000] } } : {} });
+    for (const shape of intersect([poly(rect(x, y, length - f.gap, width - f.gap))], area)) items.push({ shape, color, ...skin ? { slab: { along: [1, 0] as Point, at: ([px, py]: Point): Point => [u + (px - x) / 1000, v + (py - y) / 1000] } } : {} });
   }
-  put('room-floor/boards', solids(items, -18, 0, f.gap ? 0.8 : 0), material, at);
-  if (f.gap) put('room-floor/under', solids(flat(shell.floor), -22, -2.5), plain(f.under, 0.9), at);
+  put(`${name}boards`, solids(items, -18, 0, f.gap ? 0.8 : 0), new MeshPhysicalMaterial({ vertexColors: true, roughness: f.roughness, map }), at);
+  if (f.gap) put(`${name}under`, solids(flat(area), -22, -2.5), plain(f.under, 0.9), at); };
+  cover('room-floor/', shell.floor);
+  for (const p of shell.plain) cover(`${p.id}/bare-`, [poly(p.ring)]);
 }
 
 /** The windows of the room and of the job: the middle of each and a point a metre into the room from there (mm), and its size in metres. */
@@ -194,7 +202,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       if (crossed(job, s)) throw new Error('crossed');
       layout = layoutSurface(job, s.id); layouts.set(s.id, layout);
     } catch { failed.push(s.name); }
-    put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(s.color, 0.7), at);
+    if (!shell?.plain.some(p => p.id === s.id)) put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(s.color, 0.7), at);
 
     const grouted: Poly[] = [], bevels = miters(job, s, met);
     const leaning = (gap: number) => bevels.length ? (p: Point, z: number) => bevel(bevels, face, gap, p, z) : undefined;
@@ -238,10 +246,14 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     }
     for (const o of s.openings) {
       // A sink drawn in its hole takes the place of the stand-in.
-      const deep = insideOf(job, s, o), stand = job.things.some(t => t.kind === 'sink' && holeId(t) === o.id) ? null : filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      const deep = insideOf(job, s, o), stand = job.things.some(t => t.kind === 'sink' && holeId(t) === o.id || o.type === 'obstacle' && t.kind === 'mantel' && covers(s, o, t)) ? null : filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
       // With a real inside, a niche needs no stand-in, and a firebox or a pane stands at the back of it.
       const f = !stand || deep === null || o.type === 'drain' ? stand : o.type === 'niche' ? null : { ...stand, low: -deep - 10, high: -deep }, pane = deep ? -deep - 5 : -BEHIND[s.type] + 10;
-      if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
+      if (f && deep === null && isFirebox(o)) {
+        // One looks into it: dark walls on all sides, and a back. The lining laps the raw edge of the wall by a hair. Where the inside is tiled, the dark begins at the back of the tile.
+        const to = -FIREBOX, ring = o.outline, wall = subtract(offset([poly(ring)], 40), offset([poly(ring)], -4)), soot = () => plain('#3a332d', 0.95);
+        put(`${name}/sides`, solids(flat(wall), to, 2), soot(), at); put(name, solids(flat([poly(ring)]), to - 20, to), plain('#2a2521', 0.95), at);
+      } else if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
       if (o.type === 'window') put(name, solids(hole, pane, pane + 5), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: glow }), at);
     }
     const painted = shell?.beside.get(s.id);
@@ -267,11 +279,19 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     if (shell) furnish(shell, around, put, textures, level, glow, slabPixels);
   }
 
+  /** Wood in a color, darker in its grain, which runs across the thing on every side of it. */
+  const wooden = (g: BufferGeometry, color: string, roughness: number) => {
+    const { array: p } = g.getAttribute('position'), { array: n } = g.getAttribute('normal'), uv = new Float32Array(p.length / 3 * 2);
+    for (let i = 0; i < p.length / 3; i++) { const [x, y, z] = [p[3 * i], p[3 * i + 1], p[3 * i + 2]], end = Math.abs(n[3 * i]) > 0.8; uv[2 * i] = end ? z : x; uv[2 * i + 1] = Math.abs(n[3 * i + 1]) > 0.8 ? z + 0.7 : y; }
+    g.setAttribute('uv', new BufferAttribute(uv, 2));
+    const map = skinTexture(grain(color, `#${new Color(color).multiplyScalar(0.3).getHexString()}`, Math.min(slabPixels, COARSE)), true); textures.push(map);
+    return new MeshPhysicalMaterial({ map, roughness });
+  };
   for (const t of job.things) {
     const at = placement(backOf(t));
-    for (const { name, geometry, metal, chrome, dark, mirror, clear } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: t.metal ?? '#8d9092', roughness: 0.3, metalness: 1 })
+    for (const { name, geometry, metal, chrome, dark, mirror, clear, wood } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: t.metal ?? '#8d9092', roughness: 0.3, metalness: 1 })
       : chrome ? new MeshPhysicalMaterial({ color: t.color, roughness: t.finish === 'gloss' ? 0.08 : roughOf(t.finish), metalness: 1 }) : mirror ? new MeshPhysicalMaterial({ color: '#eef1f1', roughness: 0.01, metalness: 1 }) : dark ? plain('#0d0e10', 0.08)
-      : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.1, transparent: true }) : plain(t.color, roughOf(t.finish)), at);
+      : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.1, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish)) : plain(t.color, roughOf(t.finish)), at);
   }
 
   const sky = daylight(job.lighting);
@@ -303,6 +323,24 @@ function against(s: Surface, t: Job['things'][number]): boolean {
   return [p, q].every(c => Math.abs(c[2]) < 150) && Math.min(p[0], q[0]) < b.x1 && Math.max(p[0], q[0]) > b.x0;
 }
 
+/** Whether any of a mesh is in the picture. By its triangles and not only by its box: the wall behind a camera that looks down a little has a box that seems to reach into the view,
+ *  and left standing it would shut all daylight out of a room without a window. */
+export function inPicture(mesh: Mesh, seen: Frustum): boolean {
+  mesh.updateMatrixWorld();
+  if (!seen.intersectsBox(new Box3().setFromObject(mesh))) return false;
+  const at = mesh.geometry.getAttribute('position'), index = mesh.geometry.index!, corner = (i: number) => new Vector3().fromBufferAttribute(at as BufferAttribute, index.getX(i)).applyMatrix4(mesh.matrixWorld);
+  for (let i = 0; i < index.count; i += 3) {
+    let part = [corner(i), corner(i + 1), corner(i + 2)];
+    // What is left of the triangle inside each side of the view.
+    for (const plane of seen.planes) {
+      const far = part.map(p => plane.distanceToPoint(p));
+      part = part.flatMap((p, k) => { const n = (k + 1) % part.length, cut = far[k] >= 0 !== far[n] >= 0 ? [p.clone().lerp(part[n], far[k] / (far[k] - far[n]))] : []; return far[k] >= 0 ? [p, ...cut] : cut; });
+      if (!part.length) break;
+    }
+    if (part.length) return true;
+  }
+  return false;
+}
 /** Whether the room still closes round the camera: nothing is left out but walls that stand inside it. Then no light gets in but through its windows. */
 export function closedIn(scene: Scene): boolean {
   const shell = scene.userData.shell as Shell | null;

@@ -152,6 +152,17 @@ export function findProducts({ products }: Catalog, q: Query): Found[] {
   }).sort((a, b) => a.rank - b.rank || (kinds ? kinds.indexOf(a.product.kind) - kinds.indexOf(b.product.kind) : 0)).map(({ product, items }) => ({ product, items }));
 }
 
+/** When nothing fits every word: what fits all but the fewest of them, for each way of leaving words out. Sizes and numbers are the last to go, because a tile of another size is another tile. */
+export function nearest(c: Catalog, q: Query): { without: string[]; found: Found[] }[] {
+  const words = [...new Set(tidyText(q.text ?? '').split(/[\s,;]+/).filter(w => w && !/^(a|an|and|or|the|with|for|in|of|like)$/.test(w)))].slice(0, 8), whole = findProducts(c, { ...q, text: words.join(' ') }), ways = Array.from({ length: 2 ** words.length - 2 }, (_, i) => words.filter((_, k) => (i + 1) >> k & 1));
+  if (words.length && whole.length) return [{ without: [], found: whole }]; // only a filler word was in the way
+  for (let out = 1; out < words.length; out++) {
+    const all = ways.filter(w => w.length === out).flatMap(without => { const found = findProducts(c, { ...q, text: words.filter(w => !without.includes(w)).join(' ') }); return found.length ? [{ without, found }] : []; }), kept = all.filter(x => !x.without.some(w => /\d/.test(w)));
+    if (all.length) return (kept.length ? kept : all).sort((a, b) => a.found.length - b.found.length).slice(0, 3);
+  }
+  return [];
+}
+
 /** Where a fact was read, in one line: the title, page, address and day. */
 export const sourceLine = (c: Catalog, p: Product, claim?: Product['proof'][number]['for'][number]): string => {
   const x = p.proof.find(x => !claim || x.for.includes(claim)) ?? p.proof[0], s = c.sources.get(x.source)!;

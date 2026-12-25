@@ -4,10 +4,11 @@
 // Directions are those of `build.ts`: x right, y away from someone standing in front, z up. All sizes are to the bare faces behind the tile.
 import { builder, type Place, type Recess, type Spot } from './build.ts';
 import { bounds, intersect, poly, rect, ringArea, signedArea, type Point, type Ring } from './geometry.ts';
-import { newId, type Job, type Opening, type Surface } from './job.ts';
+import { newId, type Job, type Opening, type Surface, type Thing } from './job.ts';
 import { meetings, metBy, sidesOf } from './sides.ts';
 import { newOpening, newSurface } from './starter.ts';
 import { surfaceProblems, toRoom, type Vec3 } from './surface.ts';
+import { PRESETS } from './things.ts';
 import { inches, tidy, type Units } from './units.ts';
 
 export type WallName = 'back' | 'left' | 'right' | 'front';
@@ -25,7 +26,7 @@ export type Room = { kind: 'room'; width: number; depth: number; walls: Walls; /
   /** Its four corners as measured, when it is out of square: front left (0, 0), front right, back right, back left, with y away from the front. Then `width`, `depth` and `notch` are not used. */ corners?: [Point, Point, Point, Point] };
 export type Fireplace = { kind: 'fireplace'; width: number; height: number; /** How far the front stands out from the wall. Its sides are tiled too when it does. */ projection: number;
   /** `up` is from the hearth, or from the floor without one. `depth` is how far tile goes on into it. */ opening: Recess;
-  hearth: { width: number; depth: number; /** 0 when it is level with the floor. */ height: number } | null; mantel: { width: number; height: number; /** Its underside, from the floor. */ up: number } | null };
+  hearth: { width: number; depth: number; /** 0 when it is level with the floor. */ height: number } | null; mantel: { width: number; height: number; /** Its underside, from the floor. */ up: number; /** How far it stands out from the face it hangs on, `MANTEL` when left out. */ depth?: number } | null };
 export type Tub = { kind: 'tub'; width: number; depth: number; rim: number; /** From the floor. */ height: number; walls: Omit<Walls, 'front'>;
   /** How far the tile on the side walls goes on past the tub, down to the floor. */ past: number; apron: boolean; /** `up` is from the floor. */ niches: (Recess & { wall: Exclude<WallName, 'front'> })[];
   /** Whole lengths of the side walls where they differ, in place of `depth` and `past`. */ ends?: { left: number; right: number }; /** `up` is from the floor. */ holes?: Hole[] };
@@ -34,7 +35,9 @@ export type Steps = { kind: 'steps'; width: number; count: number; rise: number;
 export type Block = { kind: 'block'; width: number; depth: number; height: number; /** Its underside above the floor. */ up: number; faces: Walls & { top: boolean } };
 export type Shape = Backsplash | Room | Fireplace | Tub | Steps | Block;
 export type Space = { name: string; place: Place; shape: Shape };
-export type BuiltSpace = { surfaces: Surface[]; /** Why it cannot be built as entered. */ problems: string[]; /** Things to know about it. */ notes: string[] };
+export type BuiltSpace = { surfaces: Surface[]; /** Why it cannot be built as entered. */ problems: string[]; /** Things to know about it. */ notes: string[]; /** What stands there and is entered with it, for the pictures: the mantel of a fireplace. */ things?: Thing[] };
+/** in: how far a mantel stands out when nobody says, our own starting value. */
+export const MANTEL = 8;
 
 export const SPACES = [['backsplash', 'Backsplash'], ['room', 'Room or entryway'], ['fireplace', 'Fireplace'], ['tub', 'Tub surround'], ['steps', 'Steps'], ['block', 'Panel, column or island']] as const;
 
@@ -71,7 +74,7 @@ const HOLE = { window: 'Window', door: 'Door', outlet: 'Outlet' };
 
 /** `taken` holds the ids of surfaces already in the job. */
 export function buildSpace({ name, place, shape: s }: Space, taken: string[] = []): BuiltSpace {
-  const problems: string[] = [], notes: string[] = [], b = builder(name, place, taken, s.kind === 'tub'), { surfaces, put, upright, sloped, inside, niche } = b;
+  const problems: string[] = [], notes: string[] = [], things: Thing[] = [], b = builder(name, place, taken, s.kind === 'tub'), { surfaces, put, upright, sloped, inside, niche } = b;
   const none = (...why: string[]): BuiltSpace => ({ surfaces: [], problems: why, notes });
   const more = (...sizes: number[]) => sizes.every(n => n > 0);
 
@@ -152,8 +155,14 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
     if (o.depth) inside('firebox', [0, 0], 0, { ...o, up: base }, 0, { back: false, sill: o.up > 0 });
     if (m) {
       if (m.up < base + o.height - 0.01) problems.push('The mantel covers part of the firebox opening.');
-      if (openIn(front, 'Mantel', 'obstacle', (W - m.width) / 2, m.up - low, m.width, m.height) === 'none') problems.push('The mantel is higher than the tile.');
-      if (m.width > W + 0.01 && P) notes.push('The mantel is wider than the fireplace. Cut it out of the sides afterwards if it returns to the wall.');
+      // Fixed to the wall before the tile, which stops round it. On top of the tile it takes nothing away, and reaches back to the wall behind.
+      const deep = m.depth ?? tidy(inches(MANTEL)), on = openIn(front, 'Mantel', 'obstacle', (W - m.width) / 2, m.up - low, m.width, m.height) === 'none', back = on ? P : 0, t = place.turnDeg * Math.PI / 180, x = (W - m.width) / 2;
+      if (deep <= 0) problems.push('The mantel: every size must be more than zero.');
+      if (on) notes.push(m.up > H + 1 ? 'The mantel hangs above the tile, with bare wall between them.' : 'The mantel sits on top of the tile.');
+      if (m.width > W + 0.01 && P && !on) notes.push('The mantel is wider than the fireplace. Cut it out of the sides afterwards if it returns to the wall.');
+      notes.push('The mantel is drawn for the pictures and is on no list.');
+      things.push({ id: 'mantel', name: `${name} mantel`, ...{ kind: PRESETS.mantel.kind, color: PRESETS.mantel.color, finish: PRESETS.mantel.finish }, size: [m.width, tidy(back + deep), m.height], turnDeg: place.turnDeg,
+        at: { x: tidy(place.x + x * Math.cos(t) - back * Math.sin(t)), y: tidy(place.y + x * Math.sin(t) + back * Math.cos(t)), z: tidy(place.z + m.up) } });
     }
     if (h) {
       put('hearth', on ? 'other' : 'floor', [hx, -h.depth, hz], 0, 0, rect(0, 0, h.width, h.depth));
@@ -211,7 +220,7 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
     if (!surfaces.length) return none('Choose at least one face to tile.');
   }
   for (const x of surfaces) problems.push(...surfaceProblems(x).map(p => `${x.name}: ${p}`));
-  return { surfaces, problems, notes };
+  return { surfaces, problems, notes, ...things.length ? { things } : {} };
 }
 const NICHE_FALL = 0.02;
 /** Without corners that are given twice, or that lie on a straight side. */

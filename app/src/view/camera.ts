@@ -65,8 +65,9 @@ export function wholeRoom(job: Job, aspect: number): Look {
     const fovDeg = 40, lift = 0.08 + 0.3 * Math.min(1, floor * 1.2), away = reach / (Math.tan(fovDeg * Math.PI / 360) * Math.min(1, aspect));
     return { from: xyz([to[0] + x / flat * away * 0.93, to[1] + y / flat * away * 0.93, to[2] + away * lift]), to: xyz(to), fovDeg };
   }
-  const shell = shellOf(job), turn = SIDEWAYS * Math.PI / 180, square = Math.abs(x * y) / flat ** 2 < 0.05; // two walls that meet are seen from their corner already
-  const c = square ? Math.cos(turn) : 1, n = square ? Math.sin(turn) : 0, dir = [(x * c - y * n) / flat, (y * c + x * n) / flat];
+  const shell = shellOf(job), square = Math.abs(x * y) / flat ** 2 < 0.05; // two walls that meet are seen from their corner already
+  const lookFrom = (deg: number): Look => {
+  const turn = deg * Math.PI / 180, c = square ? Math.cos(turn) : 1, n = square ? Math.sin(turn) : 0, dir = [(x * c - y * n) / flat, (y * c + x * n) / flat];
   // As far back as the room goes, and then with a wider view.
   const { to: into } = intoRoom(shell?.turnDeg ?? 0), at = into(to), d = into(dir as [number, number]), box = shell?.box;
   const room = !box ? Infinity : Math.min(...([[d[0], at[0], box.p0, box.p1], [d[1], at[1], box.q0, box.q1]] as const).map(([v, p, a, b]) => Math.abs(v) < 1e-3 ? Infinity : ((v > 0 ? b : a) - p) / v)) - FROM_WALL;
@@ -77,7 +78,14 @@ export function wholeRoom(job: Job, aspect: number): Look {
   for (let away = 1200; away < room; away += 100) if (fits(look(away, 40))) return look(away, 40);
   for (let fovDeg = 42; fovDeg <= WIDEST; fovDeg += 2) if (fits(look(room, fovDeg))) return look(room, fovDeg);
   return look(Math.max(1200, Math.min(room, reach * 3)), WIDEST);
+  };
+  // In a narrow bathroom a camera so far to one side stands at the wall, and half of the picture is bare paint: there it looks more straight ahead.
+  const first = lookFrom(SIDEWAYS); if (!shell || !square) return first;
+  const { to: into } = intoRoom(shell.turnDeg), { box } = shell, clear = ({ from }: Look) => { const [p, q] = into([from.x, from.y]), across = Math.abs(into([x, y])[0]) < Math.abs(into([x, y])[1]); return across ? Math.min(p - box.p0, box.p1 - p) / (box.p1 - box.p0) : Math.min(q - box.q0, box.q1 - q) / (box.q1 - box.q0); };
+  return [first, ...[7, 4, 2, 0].map(lookFrom)].find(l => clear(l) >= ASIDE) ?? first;
 }
+/** The part of the width of a room that is left between the camera and the wall beside it. */
+const ASIDE = 0.3;
 
 /** How far the first view of a room with a tiled floor looks down, as a share of its distance: about 10 degrees. */
 const LOOK_DOWN = 0.18;

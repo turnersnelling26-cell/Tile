@@ -114,7 +114,8 @@ export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
   return [{ name: 'where it is now', origin: layer.origin }, ...corner, ...centred].map(tryAt(job, layer)).sort(better);
 }
 const better = (p: Start, q: Start) => p.narrow - q.narrow || (p.sheets ?? 0) - (q.sheets ?? 0) || q.smallest - p.smallest;
-const tryAt = (job: Job, layer: FieldLayer) => ({ name, origin }: { name: string; origin: Point }): Start => {
+/** What one start leaves. */
+export const tryAt = (job: Job, layer: FieldLayer) => ({ name, origin }: { name: string; origin: Point }): Start => {
   const tried = { ...job, layers: job.layers.map(l => l === layer ? { ...l, origin } : l) };
   const { pieces, sheets } = layoutSurface(tried, layer.surface).layers.find(l => l.layer.id === layer.id)!;
   return {

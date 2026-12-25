@@ -7,7 +7,7 @@ import { solids } from './solid.ts';
 
 /** `metal` is drawn like brushed steel, `dark` like black glass and `mirror` like one, whatever the color of the thing. `chrome` is metal in its color.
  *  `clear` lets most light through and mirrors the rest. */
-export type Part = { name: string; geometry: BufferGeometry; metal?: boolean; chrome?: boolean; dark?: boolean; mirror?: boolean; clear?: boolean };
+export type Part = { name: string; geometry: BufferGeometry; metal?: boolean; chrome?: boolean; dark?: boolean; mirror?: boolean; clear?: boolean; /** Wood in the color of the thing, its grain along it. */ wood?: boolean };
 /** mm */
 const RIM = 12, GAP = 3, RAIL = 57, FRONT = 20, TOE = 100, DOOR = 460;
 
@@ -102,6 +102,11 @@ export function partsOf({ kind, size: [w, d, h] }: Pick<Thing, 'kind' | 'size'>,
     }
     return [block('body', subtract([poly(rect(0, foot, w, h - foot))], union(sinks.map(s => poly(rect(s.from, Math.max(foot + 20, s.low), s.to - s.from, h + 1))))), 0, deep), ...foot ? [block('foot', [poly(rect(0, 0, w, foot))], 0, Math.max(deep - 60, deep / 2), 0)] : [],
       block('fronts', fronts.map(f => f.frame), deep, d, 1.5), block('panels', fronts.flatMap(f => f.panel), deep, deep + (d - deep) * 0.5, 0), block('handles', bars, d + 18, d + 28, 2, true)];
+  }
+  if (kind === 'mantel') {
+    // A shelf on a beam that is a little shorter and less deep; a thin one is a plain board.
+    const board = h > 90 ? 32 : h, step = h > 90 ? Math.min(35, d / 5, w / 20) : 0, solid = (name: string, y: number, high: number, by: number): Part => ({ name, geometry: solids([{ shape: poly(rect(by, y, w - 2 * by, high)) }], 0, d - by, 4), wood: true });
+    return [solid('shelf', h - board, board, 0), ...step ? [solid('beam', 0, h - board, step)] : []];
   }
   if (kind === 'hood') {
     // A straight lip, a front that slopes back, and the duct cover above it.

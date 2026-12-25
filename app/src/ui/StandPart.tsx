@@ -1,7 +1,8 @@
 import type { Place } from '../core/build.ts';
-import type { Job, Surface } from '../core/job.ts';
+import type { Job, Surface, Thing } from '../core/job.ts';
 import type { WallName } from '../core/spaces.ts';
 import { floorsToStandOn, placeIn, standIn, wallOf, type MadeRoom, type Stand, type Standable } from '../core/stand.ts';
+import { withThings } from '../core/things.ts';
 import { formatLength } from '../core/units.ts';
 import { Choice, LengthInput, Row } from './fields.tsx';
 
@@ -15,11 +16,11 @@ export function startStanding(job: Job, s: Standable, floor = floorsToStandOn(jo
   return { floor: f.id, wall, across: null, draw: true };
 }
 
-type Made = { surfaces: Surface[]; problems: string[]; notes: string[] };
+type Made = { surfaces: Surface[]; problems: string[]; notes: string[]; things?: Thing[] };
 /** A space built where it stands, and what the room then looks like. */
 export function builtIn<T extends Made>(job: Job, stand: Standing | null, s: Standable, by: Place, build: (place: Place) => T): { built: T; room: MadeRoom | null; problems: string[]; notes: string[]; place: Place } {
   const spot = stand && placeIn(job, stand, s), place = spot?.place ?? by, built = build(place);
-  const room = stand && spot?.place && !built.problems.length ? standIn(job, stand, s, place, built.surfaces, stand.draw) : null;
+  const room = stand && spot?.place && !built.problems.length ? standIn(job, stand, s, place, built.surfaces, stand.draw, built.things) : !built.problems.length && built.things ? { surfaces: [...job.surfaces, ...built.surfaces], things: withThings(job.things, built.things), notes: [], problems: [] } : null;
   return { built, room, place, problems: [...spot?.problem ? [spot.problem] : [], ...built.problems, ...room?.problems ?? []], notes: [...room?.notes ?? [], ...built.notes] };
 }
 

@@ -1,5 +1,5 @@
 import { canRunOn, balanceOf, cutAt, repeatOf, roomBox, startFor, startForCut, startBeside, toMeet, ENDS, type Axis, type Balance, type End } from '../core/place.ts';
-import { allStarts } from '../core/checks.ts';
+import { startsFor } from '../core/outlets.ts';
 import type { Point, Poly } from '../core/geometry.ts';
 import type { FieldLayer, Job } from '../core/job.ts';
 import { Fragment, useMemo } from 'react';
@@ -15,7 +15,7 @@ const HOW: [Balance, IconName, [string, string]][] = [['first', 'first', ['Full 
 /** Moves the tile of a layer: balanced starts, the cut wanted at an edge, or the start with the fewest narrow cuts. `now` is the layer as it is being dragged. */
 export function PlaceBar({ job, layers, now, room, onChoose, onMove, onRunOn, onMeet, onLargest }: { job: Job; layers: FieldLayer[]; now: FieldLayer; room: Poly[]; onChoose: (id: string) => void; onMove: (origin: Point) => void; onRunOn: () => void; /** Moves an opening to the nearest joint instead of the tile. */ onMeet: (opening: string, axis: Axis) => void; /** The start with the largest cuts, here or on every surface. */ onLargest: (everywhere: boolean) => void }) {
   const r = repeatOf(job, now), saved = layers.find(l => l.id === now.id)!, follows = useMemo(() => { try { return canRunOn(job, saved); } catch { return false; } }, [job, saved]);
-  const best = () => { const { origin: [x, y] } = allStarts(job, saved)[0]; onMove([tidy(x), tidy(y)]); };
+  const best = () => { const { origin: [x, y] } = startsFor(job, saved)[0]; onMove([tidy(x), tidy(y)]); };
   const meet = toMeet(findSurface(job, now.surface), now, room), box = roomBox(room);
   return <div className="placing" role="toolbar" aria-label="Move the tile">
     {layers.length > 1 && <select aria-label="Tile to move" value={now.id} onChange={e => onChoose(e.target.value)}>{layers.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}

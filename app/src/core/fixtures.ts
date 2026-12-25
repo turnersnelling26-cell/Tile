@@ -98,6 +98,13 @@ export function doorway(job: Job, w: Work = workGroups(job)): { width: number; c
   const walls = new Set(w.all.flatMap(m => m.one.surface === curb ? [m.other.surface] : m.other.surface === curb ? [m.one.surface] : []).filter(s => s.type === 'wall'));
   return { width: tidy(long(curb) - [...walls].reduce((n, s) => n + faceOf(job, s), 0)), curb };
 }
+/** How high above the floor the tile over a tub starts: side walls may run past the tub to the floor, so the highest foot counts. Null without a tub. */
+export function tileOver(job: Job, w: Work = workGroups(job)): number | null {
+  const feet = (w.groups.get('wet-walls') ?? []).filter(s => s.type === 'wall' && Math.abs(s.place.tiltDeg - 90) < 10).map(s => s.place.z + bounds([s.outline]).y0), most = Math.max(...feet);
+  return feet.length && most > inches(8) ? tidy(most) : null;
+}
+/** What a tub of this height leaves wrong under tile that starts at `foot`. The lip of a tub reaches about an inch up behind the tile, so less than that is no matter. */
+const tubGap = (height: number, foot: number): number => Math.abs(height - foot) <= inches(1) + 1 ? 0 : height - foot;
 /** The wall the valve goes on: where one is drawn already, or the narrowest wet wall without a niche or window. */
 function valveWall(job: Job, w: Work, asked: string): Surface | null {
   const walls = (w.groups.get('wet-walls') ?? []).filter(s => s.type === 'wall' && Math.abs(s.place.tiltDeg - 90) < 10), named = walls.find(s => s.id === asked);
@@ -120,7 +127,7 @@ const EIGHTH = 3.175;
 export function chooseFixtures(start: Job, c: Catalog, wish: Wish): FixturePlan {
   const w = workGroups(start), called = calledFor(start, w), asked = new Set([...called, ...wish.add]), wanted = SLOT_IDS.filter(s => { if (asked.has('hand-shower')) withHand(asked); return asked.has(s); }), had = start.parts.filter(p => p.fixture), lines: FixtureLine[] = [], warnings: string[] = [], len = (n: number) => formatLength(n, start.units), about8 = (n: number) => len(rough(n, start.units));
   let job: Job = { ...start, parts: start.parts.filter(p => !p.fixture) };
-  const tub = wanted.includes('tub-spout'), door = doorway(start, w), boxed = new Map<SlotId, string>();
+  const tub = wanted.includes('tub-spout'), foot = tub ? tileOver(start, w) : null, door = doorway(start, w), boxed = new Map<SlotId, string>();
   let lead: Product | null = null, wall: Surface | null | undefined;
 
   for (const slot of wanted) {
@@ -137,9 +144,10 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish): FixturePlan 
     const screen = start.things.some(t => t.kind === 'glass' && drawsAs(t, 'shower-door', start)) || !door, fixed = (p: Product) => /fixed|screen|walk-in/i.test(p.name) && !/door/i.test(p.name);
     const like = words(wish.like), leadWords = lead ? words(lead.name) : [];
     const opening = (p: Product) => { const o = mmPair(p.fit?.opening); return slot !== 'shower-door' || !door || !o ? 1 : door.width > o[0] - 1 && door.width < o[1] + 1 ? 0 : 2; };
+    const high = (p: Product) => { const h = slot === 'tub' && foot !== null ? p.fit?.body[2] : null; return h ? lengthMm(h) : null; };
     const rank = (p: Product, i: Item): number[] => {
       const text = `${p.name} ${p.about}`.toLowerCase(), family = familyOf(i.name), metal = finishIn(i, wish.finish) !== undefined;
-      return [slot === 'shower-door' ? Number(fixed(p) !== screen) : 0, opening(p), s.own ? family === 'white' || family === null ? 0 : 1 : metal ? 0 : 1, -like.filter(x => text.includes(x)).length, wish.maker && p.maker !== wish.maker ? 1 : 0, lead && p.maker !== lead.maker ? 1 : 0, -leadWords.filter(x => text.includes(x)).length,
+      return [slot === 'shower-door' ? Number(fixed(p) !== screen) : 0, opening(p), s.own ? family === 'white' || family === null ? 0 : 1 : metal ? 0 : 1, -like.filter(x => text.includes(x)).length, wish.maker && p.maker !== wish.maker ? 1 : 0, high(p) === null ? 0 : Math.abs(tubGap(high(p)!, foot!)), lead && p.maker !== lead.maker ? 1 : 0, -leadWords.filter(x => text.includes(x)).length,
         slot === 'valve' && tub ? Number(!p.has?.includes('tub-spout')) : 0, Number(i.sku === null)];
     };
     const ranked = all.flatMap(p => p.items.map(i => ({ p, i, r: rank(p, i) }))).sort((a, b) => { const k = a.r.findIndex((x, n) => x !== b.r[n]); return k < 0 ? 0 : a.r[k] - b.r[k]; });
@@ -152,6 +160,7 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish): FixturePlan 
     if (off && !mine) checks.push(`Not found in ${FAMILIES[wish.finish].toLowerCase()}: this one is ${finish}.`);
     if (i.sku === null) checks.push('No item number was found for it.');
     if (slot === 'shower-door' && door) { const o = mmPair(f?.opening); checks.push(!o ? `Its sheet gives no opening. Yours is about ${about8(door.width)} between finished walls.` : opening(p) === 2 ? `It fits openings from ${len(o[0])} to ${len(o[1])}, and yours is about ${about8(door.width)}.` : `Measure the opening when the tile is on: it is about ${about8(door.width)} in the drawing.`); }
+    if (high(p) !== null && tubGap(high(p)!, foot!)) checks.push(`It is ${len(high(p)!)} high, and the tile starts ${about8(foot!)} above the floor. Take another tub, or draw the tile from the rim of this one.`);
     if (s.wall && f && !f.hole && f.plate && slot !== 'shower-head') checks.push('Its sheet gives no hole size, so a starting size is used.');
     const why = mine ? 'Your choice.' : [s.behind ? `${trim!.name} needs it.` : slot === 'shower-door' && opening(p) === 0 ? 'Fits the opening.' : '', !s.own && !off ? `${FAMILIES[wish.finish]}${lead && p.maker === lead.maker ? ', by the same maker as the trim' : ''}.` : '', slot === 'valve' && p.kind === 'shower-set' ? 'One box for trim and head.' : ''].filter(Boolean).join(' ') || 'The first that fits.';
     const line: FixtureLine = { ...base, product: p, item: i, finish, why, check: checks.join(' '), source: sourceLine(c, p, 'sku'), others };
@@ -237,6 +246,7 @@ export function fixtureProblems(job: Job): FixtureProblem[] {
       const { hole } = asksOf(job, t), s = job.surfaces.find(s => s.openings.some(o => o.id === holeId(t))), o = s?.openings.find(o => o.id === holeId(t)), d = o && roundOf(o)?.d;
       if (hole && d && (d < hole[0] - 0.6 || d > hole[1] + 0.6)) out.push({ text: `${t.name}: its hole is drawn ${len(d)} wide, and the maker’s sheet asks for ${hole[0] === hole[1] ? len(hole[0]) : `${len(hole[0])} to ${len(hole[1])}`}.`, surface: s!.id });
     }
+    if (f.slot === 'tub') { const foot = tileOver(job), t = drawn.find(t => t.kind === 'tub'), rim = t ? t.at.z + t.size[2] : 0, gap = t && foot !== null ? tubGap(rim, foot) : 0; if (gap) say(gap < 0 ? `${p.name}: its rim is ${len(rim)} above the floor, and the tile starts at ${about8(foot!)}, so about ${about8(-gap)} of wall stays bare. Take a higher tub, or draw the tile from its rim.` : `${p.name}: its rim is ${len(rim)} above the floor, and the tile starts at ${about8(foot!)}, so the tub covers about ${about8(gap)} of tile. Take a lower tub, or draw the tile from its rim.`); }
     if (f.slot === 'shower-door' && f.opening) { const door = doorway(job); if (door && (door.width < f.opening[0] - 1 || door.width > f.opening[1] + 1)) out.push({ text: `${p.name} fits an opening from ${len(f.opening[0])} to ${len(f.opening[1])}, and the one over the curb is about ${about8(door.width)} between finished walls.`, surface: door.curb.id }); }
   }
   return out;

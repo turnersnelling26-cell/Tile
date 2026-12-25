@@ -2,7 +2,7 @@
 // the job. Nothing here is measured, bought or listed. It is worked out from the job itself, so it always fits: a tiled wall runs on in paint, a
 // shower open at the front becomes an alcove in the wall of a larger room, and a side with nothing on it gets a plain wall further out.
 import { area, bounds, intersect, poly, rect, subtract, type Point, type Poly, type Ring } from '../core/geometry.ts';
-import type { Job, RoomLook, Surface } from '../core/job.ts';
+import { BARE, type Job, type RoomLook, type Surface } from '../core/job.ts';
 import { newSurface } from '../core/starter.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf } from '../core/things.ts';
@@ -13,6 +13,8 @@ export const CEILING = 2440, TALL = 2300;
 const RECESS = 2300;
 /** Large enough to be a wall of the room (mm²): a curb or the side of a niche is not. */
 const BIG = 5e5;
+/** A floor less deep than this is a hearth or a threshold, which one means to tile, and not the floor of a room (mm). */
+const HEARTH = 800;
 /** The least room round a job (mm): wide enough to stand back in. */
 const ROOM = 3400, STEP_BACK = 1900, BESIDE = 900;
 /** A tiled floor that is at least this long and wide is the floor of a whole room (mm). In a smaller one a camera has no room to stand back. */
@@ -36,7 +38,7 @@ export type Shell = {
   ceiling: number; walls: ShellWall[];
   /** The job's own walls that stand at an edge of the room; any other stands in it, as the side of a shower can. */ outer: Set<string>;
   /** The job's own walls that are walls of the room, and what of the plane beside them is painted. */ beside: Map<string, Poly[]>;
-  /** Floor of the room, in its own directions, without what the job lays. */ floor: Poly[];
+  /** Floor of the room, in its own directions, without what the job lays. */ floor: Poly[]; /** Dry floors of the job that nothing is laid on while something else is tiled: they show the floor of the room. */ plain: { id: string; ring: Ring }[];
 };
 
 export const lookOf = (job: Job): RoomLook => ({ paint: '#ebe8e1', floor: job.surfaces.some(s => s.wet) ? 'stone' : 'oak', ceiling: null, ...job.room });
@@ -169,7 +171,8 @@ export function shellOf(job: Job): Shell | null {
   // The floor of the room, up to what the job lays and into the recess where the job leaves it bare.
   const laid = job.surfaces.filter(s => Math.cos(s.place.tiltDeg * RAD) > 0.7 && (s.type === 'floor' || s.wet) && Math.min(...s.outline.map(p => toRoom(s, p)[2])) < 60).map(plan);
   const whole = rect(reach.p0, reach.q0, reach.p1 - reach.p0, reach.q1 - reach.q0), floor = laid.reduce((left, r) => subtract(left, [poly(r)]), recess ? [poly(rect(box.p0, box.q0, box.p1 - box.p0, box.q1 - box.q0))] : [poly(whole)]);
-  return { turnDeg, box, held, recess, ceiling, walls, beside, floor, outer: new Set([...outer].map(s => s.id)) };
+  const plain = !job.layers.length ? [] : job.surfaces.filter(s => s.type === 'floor' && !s.wet && s.color === BARE && Math.abs(s.place.tiltDeg) < 0.01 && Math.abs(s.place.z) < 1 && !job.layers.some(l => l.surface === s.id)).map(s => ({ id: s.id, ring: plan(s) })).filter(({ ring }) => { const b = bounds([ring]); return Math.min(b.x1 - b.x0, b.y1 - b.y0) > HEARTH; });
+  return { turnDeg, box, held, recess, ceiling, walls, beside, floor, plain, outer: new Set([...outer].map(s => s.id)) };
 }
 
 /** Whether a floor of the job lies along the foot of a wall on the far side of another one, which `ahead` measures from: then that one is no wall of the room. */

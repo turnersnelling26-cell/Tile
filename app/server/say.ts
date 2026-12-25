@@ -5,6 +5,7 @@ import type { WorkPlan } from '../src/core/job.ts';
 import { assemble } from '../src/core/assembly.ts';
 import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
 import { bounds, type Ring } from '../src/core/geometry.ts';
+import { narrowPieces } from '../src/core/checks.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
 import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
@@ -223,8 +224,11 @@ export function laidLine(job: Job, layerId: string): string {
   const l = job.layers.find(x => x.id === layerId)!, s = job.surfaces.find(x => x.id === l.surface)!, laid = tryLayout(job, s), own = laid.layout?.layers.find(x => x.layer.id === layerId), { wrong } = findings(job, s, laid);
   if (!own) return `- ${s.name}: layer ${layerId} could not be laid out. ${laid.error}`;
   const bad = wrong.filter(w => !LATER.test(w)), later = wrong.filter(w => LATER.test(w));
+  // Which outlets the narrow ones are at, so that one knows what to move the tile against.
+  const at = (laid.layout ? narrowPieces(job, laid.layout) : []).filter(p => own.pieces.includes(p)).flatMap(p => { const b = bounds([p.shape.outer]), by = ('edgeJoint' in own.layer ? own.layer.edgeJoint : 0) + 1; return s.openings.filter(o => { const c = bounds([o.outline]); return o.type === 'outlet' && b.x0 < c.x1 + by && b.x1 > c.x0 - by && b.y0 < c.y1 + by && b.y1 > c.y0 - by; }); });
+  const outlets = [...new Set(at)].map(o => `${o.id} ${at.filter(x => x === o).length}`);
   const edges = own.layer.type === 'field' ? cutsLine(job, edgeCuts(job, own.layer, own.room, own.pieces)) : '';
-  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${bad.length ? `\n    PROBLEM: ${bad.join('\n    PROBLEM: ')}` : ''}${later.length ? '\n    still open, as after every laying: which tile runs behind in the corners, and movement joints. build_up or set_behind_and_edges settles them; check_job lists them' : ''}`;
+  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${bad.length ? `\n    PROBLEM: ${bad.join('\n    PROBLEM: ')}` : ''}${outlets.length ? `\n    narrow pieces beside outlets: ${outlets.join(', ')}. move_tile with “fewest”, or “beside” with a side of one outlet, moves the rows` : ''}${later.length ? '\n    still open, as after every laying: which tile runs behind in the corners, and movement joints. build_up or set_behind_and_edges settles them; check_job lists them' : ''}`;
 }
 /** What the next steps settle by themselves, so it is not a fault of the laying. */
 const LATER = /^(Cuts do not allow for the tile on the next surface|Neither tile covers the edge|No movement joint at)/;

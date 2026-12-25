@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 39,
+  "schemaVersion": 40,
   "id": "sample-hill-country-shower",
   "name": "Sample: Hill Country shower",
   "client": "",
@@ -88,7 +88,7 @@
         {
           "opening": null,
           "side": 0,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -99,7 +99,7 @@
         {
           "opening": null,
           "side": 1,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -121,7 +121,7 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -195,7 +195,7 @@
         {
           "opening": null,
           "side": 1,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -206,7 +206,7 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -904,7 +904,7 @@
         {
           "opening": null,
           "side": 0,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -915,7 +915,7 @@
         {
           "opening": null,
           "side": 1,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -926,7 +926,7 @@
         {
           "opening": null,
           "side": 2,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -935,7 +935,7 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -990,8 +990,17 @@
       "edges": [
         {
           "opening": null,
-          "side": 1,
+          "side": 0,
           "sealant": "custom-building-products-ccsc380",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -1002,7 +1011,7 @@
         {
           "opening": null,
           "side": 2,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -1012,17 +1021,8 @@
         },
         {
           "opening": null,
-          "side": 0,
-          "sealant": null,
-          "strips": [],
-          "free": false,
-          "against": true,
-          "laps": null
-        },
-        {
-          "opening": null,
           "side": 5,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -1070,7 +1070,7 @@
         {
           "opening": null,
           "side": 0,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -1079,7 +1079,7 @@
         {
           "opening": null,
           "side": 1,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -1088,7 +1088,7 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -1146,6 +1146,15 @@
         },
         {
           "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
           "side": 2,
           "sealant": null,
           "strips": [
@@ -1157,17 +1166,8 @@
         },
         {
           "opening": null,
-          "side": 1,
-          "sealant": null,
-          "strips": [],
-          "free": false,
-          "against": true,
-          "laps": null
-        },
-        {
-          "opening": null,
           "side": 3,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -1253,7 +1253,7 @@
         {
           "opening": null,
           "side": 0,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -1264,7 +1264,7 @@
         {
           "opening": null,
           "side": 1,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -1275,7 +1275,7 @@
         {
           "opening": null,
           "side": 2,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -1286,7 +1286,7 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -1335,28 +1335,6 @@
       "edges": [
         {
           "opening": null,
-          "side": 1,
-          "sealant": "custom-building-products-ccsc380",
-          "strips": [
-            "schluter-keba-100-125-5m"
-          ],
-          "free": false,
-          "against": false,
-          "laps": null
-        },
-        {
-          "opening": null,
-          "side": 3,
-          "sealant": "custom-building-products-ccsc380",
-          "strips": [
-            "schluter-keba-100-125-5m"
-          ],
-          "free": false,
-          "against": false,
-          "laps": null
-        },
-        {
-          "opening": null,
           "side": 0,
           "sealant": null,
           "strips": [
@@ -1368,11 +1346,33 @@
         },
         {
           "opening": null,
-          "side": 2,
+          "side": 1,
           "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-keba-100-125-5m"
+          ],
+          "free": false,
+          "against": false,
           "laps": null
         }
       ],
@@ -1416,8 +1416,17 @@
       "edges": [
         {
           "opening": null,
-          "side": 1,
+          "side": 0,
           "sealant": "custom-building-products-ccsc380",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -1428,21 +1437,12 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": "custom-building-products-ccsc380",
+          "sealant": null,
           "strips": [
             "schluter-keba-100-125-5m"
           ],
           "free": false,
           "against": false,
-          "laps": null
-        },
-        {
-          "opening": null,
-          "side": 0,
-          "sealant": null,
-          "strips": [],
-          "free": false,
-          "against": true,
           "laps": null
         }
       ],
@@ -1486,8 +1486,8 @@
       "edges": [
         {
           "opening": null,
-          "side": 1,
-          "sealant": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -1495,8 +1495,8 @@
         },
         {
           "opening": null,
-          "side": 0,
-          "sealant": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -1505,7 +1505,7 @@
         {
           "opening": null,
           "side": 2,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -1552,17 +1552,8 @@
       "edges": [
         {
           "opening": null,
-          "side": 3,
-          "sealant": null,
-          "strips": [],
-          "free": false,
-          "against": true,
-          "laps": null
-        },
-        {
-          "opening": null,
           "side": 0,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
@@ -1571,7 +1562,16 @@
         {
           "opening": null,
           "side": 2,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc380",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc380",
           "strips": [],
           "free": false,
           "against": true,
