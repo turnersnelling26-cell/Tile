@@ -34,11 +34,15 @@ function splitSite(site: Site, to: Job): { goes: Site; stays: Site } {
   const share = <T>(items: T[], fits: (x: T) => boolean, a: T[], b: T[]) => { for (const x of items) (fits(x) ? a : b).push(x); }, on = (x: { surface: string | null }) => x.surface === null || surfaces.has(x.surface);
   share(site.sizes, on, goes.sizes, stays.sizes); share(site.work, on, goes.work, stays.work); share(site.punch, on, goes.punch, stays.punch); share(site.level, on, goes.level, stays.level); share(site.photos, on, goes.photos, stays.photos);
   share(site.lots, x => materials.has(x.material), goes.lots, stays.lots);
+  if (site.tests) share(site.tests, on, goes.tests = [], stays.tests = []);
+  if (site.spare) share(site.spare, x => materials.has(x.material), goes.spare = [], stays.spare = []);
+  if (site.closing) goes.closing = site.closing; // the end of the job is the same for every design
   return { goes, stays };
 }
 function joinSite(a: Site, b: Site): Site {
   const more = <T extends { id: string }>(x: T[], y: T[]) => [...x, ...y.filter(i => !x.some(j => j.id === i.id))], sizeKey = (s: Site['sizes'][number]) => `${s.surface}/${s.check}`;
-  return { sizes: [...a.sizes, ...b.sizes.filter(s => !a.sizes.some(t => sizeKey(t) === sizeKey(s)))], work: more(a.work, b.work), lots: more(a.lots, b.lots), punch: more(a.punch, b.punch), level: more(a.level, b.level), photos: more(a.photos, b.photos) };
+  const tests = more(a.tests ?? [], b.tests ?? []), spare = more(a.spare ?? [], b.spare ?? []), closing = a.closing ?? b.closing;
+  return { ...tests.length ? { tests } : {}, ...spare.length ? { spare } : {}, ...closing ? { closing } : {}, sizes: [...a.sizes, ...b.sizes.filter(s => !a.sizes.some(t => sizeKey(t) === sizeKey(s)))], work: more(a.work, b.work), lots: more(a.lots, b.lots), punch: more(a.punch, b.punch), level: more(a.level, b.level), photos: more(a.photos, b.photos) };
 }
 
 // ---- Opening, adding, taking away ----

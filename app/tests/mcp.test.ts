@@ -37,7 +37,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'renovation', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'renovation', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -478,4 +478,17 @@ test('a change order: written from the job after the client agreed, and only a p
   const none = await call('invoices', { job: id, write: { kind: 'change' } }); assert.ok(none.failed); assert.match(none.text, /no agreed change order/); await good('invoices', { job: id, write: { kind: 'final' } }); assert.match((await good('save_package', { job: id })).text, /invoice-\d{8}-2\.html/);
   assert.match((await good('invoices', { job: id, take_back: (await kept(id)).bills![1].name })).text, /Still to be billed: \$150\.00/);
   assert.equal((await kept(id)).orders![0].state, 'waiting'); await good('change_orders', { job: id, take_back: true }); assert.equal((await kept(id)).orders, undefined);
+});
+
+test('the closing file: says what is missing and which warranty the products are on the list of, and writes down what the user tells', async () => {
+  const id = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Closing floor' })).text)![1]; await good('add_space', { job: id, space: { kind: 'backsplash', width: '10 ft', height: '18 in' } }); await good('lay_tile', { job: id, surfaces: 'all', tile: 'white-gloss-3x6' });
+  const built = await good('build_up', { job: id, system: 'laticrete', grout: 'laticrete' }); assert.match(built.text, /SYSTEM WARRANTIES[^]*LATICRETE, 25 Year System Limited Warranty/);
+  const first = await good('closing_file', { job: id }); assert.match(first.text, /STILL MISSING[^]*Lot or shade number missing[^]*The day the work was finished is missing[^]*white-gloss-3x6[^\n]*no lot yet/); assert.doesNotMatch(first.text, /water test/i);
+  assert.ok(!/closing-file/.test((await good('save_package', { job: id })).text));
+  const no = await call('closing_file', { job: id, lots: [{ material: 'nothing', lot: '1' }] }); assert.ok(no.failed); assert.match(no.text, /There is no material “nothing”[^]*white-gloss-3x6/);
+  const early = await call('closing_file', { job: id, finished: '2099-01-01' }); assert.ok(early.failed); assert.match(early.text, /has not come yet/); assert.equal((await kept(id)).site.closing, undefined);
+  const told = await good('closing_file', { job: id, lots: [{ material: 'white-gloss-3x6', lot: 'A12' }], spare: [{ material: 'white-gloss-3x6', amount: '8 pieces', where: 'Garage' }], punch: { add: [{ text: 'Clean the grout haze' }] }, finished: '2026-12-01', own_warranty: 'One year.' });
+  assert.match(told.text, /1 point is still open[^]*white-gloss-3x6[^\n]*: A12[^]*8 pieces, Garage[^]*point[^\n]*Clean the grout haze[^]*Finished on 2026-12-01/); const point = (await kept(id)).site.punch[0].id;
+  await good('closing_file', { job: id, punch: { done: [point] } }); const site = (await kept(id)).site; assert.ok(site.punch[0].done); assert.deepEqual([site.lots[0].lot, site.closing], ['A12', { finished: '2026-12-01', promise: 'One year.' }]);
+  assert.match((await good('save_package', { job: id })).text, /closing-file\.html/);
 });

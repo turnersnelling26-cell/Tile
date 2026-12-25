@@ -134,7 +134,7 @@ export function describeChanges(first: Job, after: Job): string[] {
   for (const o of before.orders ?? []) if (!after.orders?.some(x => x.id === o.id)) out.push(`Change order ${o.number}: taken back`);
   for (const b of after.bills ?? []) { const was = before.bills?.find(x => x.id === b.id), paid = (x: typeof b) => x.paid.reduce((n, p) => n + p.amount, 0), name = `Invoice ${b.name}`; if (!was) out.push(`${name}: written, ${money(b.amount, after.currency)}`); else if (paid(b) !== paid(was)) out.push(`${name}: ${money(paid(b), after.currency)} paid`); else if (!same(was, b)) out.push(`${name}: changed`); }
   for (const b of before.bills ?? []) if (!after.bills?.some(x => x.id === b.id)) out.push(`Invoice ${b.name}: removed`);
-  for (const [k, words] of [['sizes', 'sizes measured on site'], ['work', 'work done'], ['lots', 'lot numbers'], ['punch', 'punch list'], ['level', 'flatness and steps'], ['photos', 'photos']] as const) if (!same(before.site[k], after.site[k])) out.push(`Site record: ${words} changed`);
+  for (const [k, words] of [['sizes', 'sizes measured on site'], ['work', 'work done'], ['lots', 'lot numbers'], ['punch', 'punch list'], ['level', 'flatness and steps'], ['photos', 'photos'], ['tests', 'water tests'], ['spare', 'what was left with the client'], ['closing', 'end of the job']] as const) if (!same(before.site[k], after.site[k])) out.push(`Site record: ${words} changed`);
   return out;
 }
 

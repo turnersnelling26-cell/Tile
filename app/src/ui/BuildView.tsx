@@ -6,6 +6,7 @@ import { cutFrom, SYSTEMS, type Build, type Group, type Job } from '../core/job.
 import { amountOf, jobTakeoff, type JobTakeoff } from '../core/takeoff.ts';
 import { formatLength } from '../core/units.ts';
 import { plural, SYSTEM_NAMES } from '../core/words.ts';
+import { warranties, warrantyWords } from '../core/warranty.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, LengthInput, Row } from './fields.tsx';
 
@@ -54,7 +55,7 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
   if (problem) return <p className="problem empty" role="alert">The catalog could not be read. {problem}</p>;
   if (!made) return <p className="empty">Loading the catalog</p>;
   if (typeof made === 'string') return <p className="problem empty" role="alert">The build-up could not be worked out. {made}</p>;
-  const { plan, bought } = made, has = (...g: Group[]) => g.some(x => plan.groups.includes(x)), missing = plan.lines.filter(l => !l.product && !l.skipped);
+  const { plan, bought } = made, promised = warranties(plan.job, catalog!), has = (...g: Group[]) => g.some(x => plan.groups.includes(x)), missing = plan.lines.filter(l => !l.product && !l.skipped);
   if (!plan.groups.length) return <p className="empty">Lay some tile, or mark a surface as wet, first. The build-up is worked out for those surfaces. <button onClick={onClose}>Back to Setting</button></p>;
   /** Lines that belong to the same surfaces stand together. */
   const parts = [...Map.groupBy(plan.lines, l => /^(tile-mortar|grout|sealant)/.test(l.role) ? 'tile' : l.on.every(g => g === 'floors') ? 'floors' : l.on.every(g => g === 'dry-walls') ? 'dry' : l.on.every(g => g === 'outdoors') ? 'out' : l.on.every(g => g === 'pan' || g === 'curb') ? 'pan' : 'wet')], names: Record<string, string> = { tile: 'Mortar, grout and sealant', floors: 'Floor', dry: 'Dry walls', out: 'Outdoors', pan: 'Shower floor', wet: has('pan') ? 'Shower walls and corners' : 'Wet walls and corners' };
@@ -88,6 +89,7 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
     <section aria-label="Build-up">
       <div className="cutaways">{plan.groups.filter(g => g !== 'niches' && g !== 'seats' && g !== 'curb').map(g => { const list = slabs(job, build, plan.lines, g); return <figure key={g}><CutAway title={GROUP_WORDS[g]} list={list} /><figcaption><b>{GROUP_WORDS[g]}</b><ol>{list.map((s, i) => <li key={i}>{s.name}</li>)}</ol></figcaption></figure>; })}</div>
       {plan.warnings.map(w => <p key={w} className="caution">{w}</p>)}
+      {promised.map(j => <p key={j.doc.id} className={j.fits ? 'hint' : 'caution'} data-warranty={j.doc.id}><b>{j.doc.maker}, {j.doc.title}</b> ({j.doc.length}). {warrantyWords(j)} <a href={j.doc.url} target="_blank" rel="noreferrer">Read it</a></p>)}
       {plan.drain && <p className="row-of"><button onClick={() => onEdit({ surfaces: fitDrain(job, plan.drain!).surfaces })}>Draw the drain like this grate</button></p>}
       {['pan', 'wet', 'floors', 'dry', 'out', 'tile'].flatMap(k => { const lines = parts.find(p => p[0] === k)?.[1]; return lines ? [<div key={k} className="roles"><h3>{names[k]}</h3>{lines.map(l => <div key={l.role} className={l.skipped ? 'role off' : 'role'} data-role={l.role}>
         <input type="checkbox" aria-label={`Use: ${l.does}`} title="Untick to leave it out" checked={!l.skipped} disabled={!l.product} onChange={e => set({ skip: e.target.checked ? build.skip.filter(x => x !== l.role) : [...build.skip, l.role] })} />

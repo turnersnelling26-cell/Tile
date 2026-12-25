@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 40;
+export const SCHEMA_VERSION = 41;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -339,6 +339,8 @@ const bill = obj({
   paid: list(obj({ id, on: day, amount: num(0, 1e9), how: str() })),
 });
 
+/** The layers of the work a photo can show, in the order they are covered. */
+export const PHOTO_STAGES = ['before', 'framing', 'boards', 'waterproofing', 'test', 'floor', 'setting', 'finished'] as const;
 const site = obj({
   /** `check` names a size of the surface (see `siteSizes` in install/setout.ts); `drawn` is what the drawing said when it was measured. */
   sizes: list(obj({ surface: id, check: str(), drawn: num(0, 1e7), measured: num(0, 1e7) })),
@@ -356,7 +358,14 @@ const site = obj({
     plumb: obj({ type: oneOf('plumb'), id, surface: id, on: day, length: num(100, 10000), lean: num(-1000, 1000) }),
   })),
   /** Photos from the site, made smaller, without the place and camera a phone writes into them. */
-  photos: list(obj({ id, surface: nullable(id), on: day, note: str(), width: num(1, 20000), height: num(1, 20000), jpeg })),
+  photos: list(obj({ id, surface: nullable(id), on: day, note: str(), width: num(1, 20000), height: num(1, 20000), jpeg }, { /** How far the work was when it was taken. */ stage: oneOf(...PHOTO_STAGES) })),
+}, {
+  /** Water tests of what gets wet: filled on this day, for so many hours, and whether the level held. A null surface means all of the shower. */
+  tests: list(obj({ id, surface: nullable(id), on: day, hours: num(0.1, 1000), tight: bool, by: str(), note: str() })),
+  /** Tile, grout and the like left with the client for repairs. `amount` is in their own words: 6 pieces, half a bag. */
+  spare: list(obj({ id, material: id, amount: str(/\S/), note: str() })),
+  /** The end of the job: the day the work was finished, and what the contractor promises, in their own words. */
+  closing: obj({ finished: nullable(day), promise: str() }),
 });
 
 /** Work that is priced, and the units its rate can be for: counted in the drawing, or `typed` by the user. */
@@ -651,9 +660,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 40) return d; // version 41 added the closing file: water tests, tile left with the client, and what a photo shows
   if (from === 39) return d; // version 40 added the mantel to the kinds of things
   if (from === 38) return d; // version 39 added the floor under the tile: joists, flatness and self-leveler
   if (from === 37) return d; // version 38 added round lamps with a beam, daylight through the window only, and tile set by hand
@@ -811,7 +821,9 @@ export function checkJob(data: unknown): Job {
   for (const l of job.offer.labor) if (!(WORK_UNITS[l.of] as readonly string[]).includes(l.per)) throw new FormatError(`offer.labor.${l.id}.per: ${l.of} is counted by ${WORK_UNITS[l.of].join(' or ')}, not by ${l.per}`);
   for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');
-  for (const x of [...job.site.sizes, ...job.site.work, ...job.site.punch, ...job.site.level, ...job.site.photos]) if (x.surface !== null && !surfaces.has(x.surface)) throw new FormatError(`site: there is no surface "${x.surface}"`);
+  unique(job.site.tests ?? [], 'site.tests'); unique(job.site.spare ?? [], 'site.spare');
+  for (const x of [...job.site.sizes, ...job.site.work, ...job.site.punch, ...job.site.level, ...job.site.photos, ...job.site.tests ?? []]) if (x.surface !== null && !surfaces.has(x.surface)) throw new FormatError(`site: there is no surface "${x.surface}"`);
+  for (const x of job.site.spare ?? []) if (!materials.has(x.material)) throw new FormatError(`site.spare: there is no material "${x.material}"`);
   for (const x of job.site.lots) if (!materials.has(x.material)) throw new FormatError(`site.lots: there is no material "${x.material}"`);
   return job;
 }
@@ -819,7 +831,7 @@ export function checkJob(data: unknown): Job {
 /** The site record when these surfaces are gone. What was measured on them goes too; work, open points and photos are kept, for the whole job. */
 export const siteWithout = (site: Site, gone: Surface[]): Site => {
   const was = (id: string | null) => gone.find(s => s.id === id), loose = <T extends { surface: string | null }>(items: T[], key: 'note' | 'text'): T[] => items.map(x => was(x.surface) ? { ...x, surface: null, [key]: [(x as any)[key], `(was: ${was(x.surface)!.name})`].filter(Boolean).join(' ') } : x);
-  return { ...site, sizes: site.sizes.filter(x => !was(x.surface)), level: site.level.filter(x => !was(x.surface)), work: loose(site.work, 'note'), punch: loose(site.punch, 'text'), photos: loose(site.photos, 'note') };
+  return { ...site, sizes: site.sizes.filter(x => !was(x.surface)), level: site.level.filter(x => !was(x.surface)), work: loose(site.work, 'note'), punch: loose(site.punch, 'text'), photos: loose(site.photos, 'note'), ...site.tests ? { tests: loose(site.tests, 'note') } : {} };
 };
 /** Takes a surface out with everything laid on it. */
 export const withoutSurface = (job: Job, id: string): Partial<Job> => {
@@ -827,7 +839,7 @@ export const withoutSurface = (job: Job, id: string): Partial<Job> => {
   return { surfaces: job.surfaces.filter(x => x !== s), layers: job.layers.filter(l => l.surface !== id), site: siteWithout(job.site, [s]) };
 };
 /** Takes a material out that nothing is made of, with the lot numbers entered for it. */
-export const withoutMaterial = (job: Job, id: string): Partial<Job> => ({ materials: job.materials.filter(m => m.id !== id), onHand: job.onHand.filter(x => x.material !== id), site: { ...job.site, lots: job.site.lots.filter(l => l.material !== id) } });
+export const withoutMaterial = (job: Job, id: string): Partial<Job> => ({ materials: job.materials.filter(m => m.id !== id), onHand: job.onHand.filter(x => x.material !== id), site: { ...job.site, lots: job.site.lots.filter(l => l.material !== id), ...job.site.spare ? { spare: job.site.spare.filter(l => l.material !== id) } : {} } });
 
 /** The exact text written to disk. Field order comes from the shape above, so equal jobs give equal files. */
 export const writeJob = (job: Job): string => JSON.stringify(checkJob(job), null, 2) + '\n';

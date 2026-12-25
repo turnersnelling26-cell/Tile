@@ -70,11 +70,12 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 | `work_plan` | The job day by day: work, what has to dry in between with the words and source of the maker's sheet, what must be on site, and when water may go in the shower. Takes the first day, hours, weekends and the crew's own speeds; `keep_speeds` keeps them for later jobs, only when you ask |
 | `change_orders` | After the client agreed: what differs since, what that costs line by line, days later, and the change orders so far. `write` makes the next one for the client to sign, or brings the open one up to date; `take_back` removes it. Whether the client agreed is recorded by a person, in the app under Client |
 | `invoices` | Bills the agreed total in parts: deposit, progress, a change order, and a final bill for the rest; shows what is billed, paid and late. Nothing is sent, and a payment is recorded by a person in the app |
+| `closing_file` | The end of a job: what the client's closing file still lacks, and which system warranty of Schluter, LATICRETE, Custom or MAPEI the chosen products are on the list of (`build_up` says that too, while they can still be changed). Writes down what you tell it: lot numbers, a water test, spare tile, punch list, the last day, your own warranty. Photos are added by a person |
 | `job_copies` | When the jobs were last copied to the second place you chose, what is in each copy; makes one now, and brings jobs back beside what is there. Choosing the place is only possible on the start page |
 | `save_package` | Writes the installer's package (with every straight cut of the job by size, for the saw), labels, buying list, client presentation and, once priced, the proposal into the job's folder |
 
 There is no tool to save: every change is kept at once. There is none to approve a job, to record the client's answer to a change order or a payment, or to mark a material as checked: only a person can do that.
-Not possible through MCP yet: placing designs from the library, drawing inlay and mosaic, cutting and clay files, and the sizes of a drawing that is there already and the punch list in an easy form.
+Not possible through MCP yet: placing designs from the library, drawing inlay and mosaic, cutting and clay files, adding site photos, and the sizes of a drawing that is there already in an easy form.
 
 ## How it works
 

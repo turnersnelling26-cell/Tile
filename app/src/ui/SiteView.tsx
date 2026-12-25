@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { cutFrom, newId, settingOf, type Job, type Site, type Surface } from '../core/job.ts';
+import { cutFrom, newId, PHOTO_STAGES, settingOf, type Job, type Site, type Surface } from '../core/job.ts';
+import { STAGE_WORDS, type PhotoStage } from '../core/closing.ts';
 import { isWall } from '../core/courses.ts';
 import { flatLimit, judge, leanWords, stepLimit } from '../core/flat.ts';
 import { formatLength, inches } from '../core/units.ts';
@@ -16,7 +17,7 @@ import { dayOf, today, todayWords } from './today.ts';
 const WORK = ['Surface checked and flat', 'Waterproofing put on', 'Waterproofing tested', 'Tile set', 'Grouted', 'Sealant put in', 'Sealed', 'Cleaned and handed over'];
 
 /** What was measured, done and used on site, and what is still open. All of it is kept in the job file and prints with the job package. */
-export function SiteView({ job, surface, onEdit }: { job: Job; surface: Surface | undefined; onEdit: (patch: Partial<Job>) => void }) {
+export function SiteView({ job, surface, onEdit, onClosing }: { job: Job; surface: Surface | undefined; onEdit: (patch: Partial<Job>) => void; onClosing: () => void }) {
   const { site, units } = job, set = (patch: Partial<Site>) => onEdit({ site: { ...site, ...patch } });
   const [who, setWho] = useState(site.work.at(-1)?.by ?? ''), [doing, setDoing] = useState(''), [open, setOpen] = useState('');
   const change = <K extends 'work' | 'lots' | 'punch' | 'photos'>(list: K, id: string, patch: Partial<Site[K][number]>) => set({ [list]: (site[list] as { id: string }[]).map(x => x.id === id ? { ...x, ...patch } : x) });
@@ -26,7 +27,7 @@ export function SiteView({ job, surface, onEdit }: { job: Job; surface: Surface 
   const used = new Set([...job.layers.flatMap(l => [...cutFrom(l), l.grout, ...(l.type === 'field' && l.soldAs ? [l.soldAs] : [])]), ...job.surfaces.flatMap(s => settingOf(job, s))]);
   const waiting = site.punch.filter(p => p.done === null).length;
   return <div className="record">
-    <div className="actions"><button className="main" onClick={() => print(siteHtml(job, todayWords()))}>Print the as-built record</button></div>
+    <div className="actions"><button className="main" onClick={onClosing}>Closing file for the client</button> <button onClick={() => print(siteHtml(job, todayWords()))}>Print the as-built record</button></div>
 
     <TapePart job={job} onEdit={onEdit} always />
     <h2>Measured on site{surface && `: ${surface.name}`}</h2>
@@ -136,7 +137,7 @@ function Level({ job, surface, onAdd, onDrop, onEdit }: { job: Job; surface: Sur
 }
 
 type Photo = Site['photos'][number];
-function Photos({ site, here, places, onAdd, onChange, onDrop }: { site: Site; here: Surface | undefined; places: React.ReactNode; onAdd: (made: Pick<Photo, 'on' | 'width' | 'height' | 'jpeg'>[]) => void; onChange: (id: string, patch: Partial<Photo>) => void; onDrop: (id: string) => void }) {
+export function Photos({ site, here, places, onAdd, onChange, onDrop }: { site: Site; here: Surface | undefined; places: React.ReactNode; onAdd: (made: Pick<Photo, 'on' | 'width' | 'height' | 'jpeg'>[]) => void; onChange: (id: string, patch: Partial<Photo>) => void; onDrop: (id: string) => void }) {
   const [problem, setProblem] = useState(''), [busy, setBusy] = useState(false), latest = useRef(onAdd);
   latest.current = onAdd; // the job may be edited while photos are read
   const read = async (files: File[]) => {
@@ -148,6 +149,7 @@ function Photos({ site, here, places, onAdd, onChange, onDrop }: { site: Site; h
   };
   return <><p className="hint">What is behind the tile, before it is covered: framing, pipes, wires, waterproofing. Photos are made smaller, lose the place written into them, and are kept in the job file, which grows by up to about 0.5 MB for each. The day is that of the file; correct it if it is wrong.</p>
     <div className="photos">{site.photos.map(p => <figure key={p.id}><img src={p.jpeg} alt={p.note || 'Photo from the site'} /><TextInput optional label="Photo note" placeholder="What it shows" value={p.note} onChange={note => onChange(p.id, { note })} />
+      <select aria-label="What the photo shows" value={p.stage ?? ''} onChange={e => onChange(p.id, { stage: e.target.value as PhotoStage || undefined })}><option value="">What it shows</option>{PHOTO_STAGES.map(s => <option key={s} value={s}>{STAGE_WORDS[s]}</option>)}</select>
       <span className="actions"><select aria-label="Photo where" value={p.surface ?? ''} onChange={e => onChange(p.id, { surface: e.target.value || null })}>{places}</select><DayInput label="Photo date" value={p.on} onChange={on => onChange(p.id, { on })} /><button aria-label="Remove photo" onClick={() => onDrop(p.id)}>×</button></span></figure>)}</div>
     {problem && <p className="problem" role="alert">{problem}</p>}
     <label className="file">{busy ? 'Reading…' : `Add photos${here ? `, for ${here.name}` : ''}`} <input type="file" aria-label="Add photos" accept="image/*" multiple disabled={busy} onChange={e => { const files = [...e.target.files ?? []]; e.target.value = ''; if (files.length) read(files); }} /></label></>;

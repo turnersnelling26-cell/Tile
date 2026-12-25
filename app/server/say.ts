@@ -12,6 +12,8 @@ import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
 import { account, billState, depositOf, openOn, unbilledOrders } from '../src/core/bills.ts';
 import { dayOf } from '../src/ui/today.ts';
 import { agreedOf, dayWordsOf, draft, isBehind, signed } from '../src/core/orders.ts';
+import { testsOf, type Closing } from '../src/core/closing.ts';
+import { usedIn, warrantyWords, type Judged } from '../src/core/warranty.ts';
 import { SURFACES } from '../src/core/finishes.ts';
 import { BUMP_WORDS } from '../src/core/looks.ts';
 import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Order, type Part } from '../src/core/job.ts';
@@ -232,3 +234,14 @@ export function laidLine(job: Job, layerId: string): string {
 }
 /** What the next steps settle by themselves, so it is not a fault of the laying. */
 const LATER = /^(Cuts do not allow for the tile on the next surface|Neither tile covers the edge|No movement joint at)/;
+
+/** The system warranties of the makers in a build-up, and whether the products chosen are on their lists. */
+export const warrantied = (list: Judged[]): string => list.length ? `\n\nSYSTEM WARRANTIES (only the maker decides whether one applies):\n${list.map(j => `- ${j.doc.maker}, ${j.doc.title}, ${j.doc.length}: ${j.fits ? '' : 'NOT AS CHOSEN. '}${warrantyWords(j)}`).join('\n')}` : '';
+/** The end of a job: what is missing, what was written down, and the makers' warranties. */
+export function closed(job: Job, c: Closing): string {
+  const { site } = job, name = (id: string) => job.materials.find(m => m.id === id)!.name, open = site.punch.filter(p => p.done === null), lots = usedIn(job).map(m => ({ m, lot: site.lots.filter(l => l.material === m.id && l.lot).map(l => l.lot).join(', ') })), missing = c.points.filter(p => !p.done);
+  return [missing.length ? 'STILL MISSING for the closing file:' : 'Nothing is missing for the closing file.', ...missing.map(p => `- ${p.text}. ${p.why}`), '', 'MATERIALS AND LOTS:', ...lots.map(x => `- ${x.m.id} (${x.m.name}): ${x.lot || 'no lot yet'}`),
+    ...testsOf(job).map(t => `Water test, filled ${t.on}, ${plural(t.hours, 'hour')}, ${t.surface ? job.surfaces.find(s => s.id === t.surface)!.name : 'the whole shower'}: ${t.tight ? 'the level held' : 'IT LOST WATER'}${t.by ? `, by ${t.by}` : ''}`),
+    ...(site.spare ?? []).map(x => `Left with the client: ${name(x.material)}, ${x.amount}${x.note ? `, ${x.note}` : ''}`), ...open.map(p => `Open on the punch list: ${p.id}, ${p.text}`), ...site.closing?.finished ? [`Finished on ${site.closing.finished}.`] : [], ...site.closing?.promise.trim() ? [`The contractor’s own warranty: ${site.closing.promise.trim()}`] : []].join('\n')
+    + (warrantied(c.warranties) || '\n\nNo system warranty of Schluter, LATICRETE, Custom or MAPEI matches: the job has no mortar or waterproofing of theirs from the catalog.') + (c.warranties.length ? `\n${c.warranties.map(j => `What ${j.doc.maker} asks for: ${j.doc.asks.join(' ')} Claim: ${j.doc.claim} ${j.doc.not.join(' ')} Read in ${j.doc.version}: ${j.doc.url}`).join('\n')}` : '');
+}

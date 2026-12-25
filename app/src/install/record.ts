@@ -26,7 +26,7 @@ export const measuredSizes = (job: Job): SizeRow[] => job.surfaces.flatMap(s => 
   const known = siteSizes(s);
   return job.site.sizes.filter(m => m.surface === s.id).map(m => { const now = known.find(k => k.check === m.check); return { surface: s.name, what: now?.what ?? `${m.check} (no longer in the drawing)`, drawn: now?.size ?? null, measured: m.measured, moved: !now || Math.abs(now.size - m.drawn) > 0.05 }; });
 });
-export const isRecorded = (job: Job): boolean => Object.values(job.site).some(l => l.length > 0);
+export const isRecorded = (job: Job): boolean => Object.values(job.site).some(l => Array.isArray(l) ? l.length > 0 : l.finished !== null || l.promise.trim() !== '');
 
 export function recordHtml(job: Job): string {
   const u = job.units, { work, lots, punch, level, photos } = job.site, sizes = measuredSizes(job), where = (id: string | null) => e(id === null ? 'Whole job' : job.surfaces.find(s => s.id === id)!.name);
