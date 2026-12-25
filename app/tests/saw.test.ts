@@ -5,7 +5,8 @@ import { readJob } from '../src/core/job.ts';
 import { rect } from '../src/core/geometry.ts';
 import { newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { packageHtml, sheets } from '../src/install/package.ts';
-import { sawCuts } from '../src/install/saw.ts';
+import { angledCuts, sawCuts } from '../src/install/saw.ts';
+import { speak } from '../src/install/spanish.ts';
 import { shower } from '../samples/walk-in-shower.ts';
 
 const make = (size: [number, number], walls: [number, number][], hole = false) => {
@@ -39,4 +40,27 @@ test('every straight cut of the shower is on the list, once for each way it is c
   assert.ok(straight.length > 10); assert.deepEqual([...new Set(rows.flatMap(r => r.pieces.map(p => p.label)))].sort(), straight.map(c => c.label).sort());
   for (const r of rows) for (const p of r.pieces) { const c = straight.find(x => x.label === p.label)!; assert.ok(Math.abs(c.size[r.way === 'length' ? 0 : 1] - r.size) <= 0.41, `${p.label} ${c.size} ${r.size}`); assert.equal(p.count, c.pieces.length); }
   assert.match(packageHtml(job, 'today'), /At the saw/);
+});
+
+test('herringbone on the diagonal is cut in batches: every angled piece stands in one line, with marks that make it', () => {
+  const plain = make([300, 75], [[1500, 1100]]), job = readJob(JSON.stringify({ ...plain, layers: plain.layers.map(l => ({ ...l, pattern: { type: 'herringbone' }, rotationDeg: 45, origin: [40, 20] })) })), list = sheets(job).map(s => ({ cuts: s.cuts, miters: [] })), rows = angledCuts(list), cuts = list[0].cuts.cuts;
+  assert.ok(rows.length > 5); let seen = 0;
+  for (const r of rows) {
+    assert.ok(Math.abs(r.angle - 45) < 0.1); const [a, b] = r.marks; if (r.way === 'across') assert.ok(Math.abs(Math.abs(a - b) - 75) < 0.9, 'at 45 degrees one side is longer by the width of the tile'); else assert.ok(Math.abs(a - b) < 0.9);
+    // What the two marks leave of the tile is the piece on the drawing.
+    const kept = r.way === 'across' ? 75 * (a + b) / 2 : r.way.startsWith('off') ? 300 * 75 - a * b / 2 : a * b / 2;
+    for (const p of r.pieces) { const c = cuts.find(x => x.label === p.label)!; seen += p.count; assert.equal(p.count, c.pieces.length); assert.ok(Math.abs(c.pieces[0].area - kept) < 90, `${r.way} ${r.marks}: ${kept} is not ${c.pieces[0].area}`); }
+  }
+  // A corner that is cut off is named by the side it is on, the tile lying face up with its long side across: that corner is bare on the drawing of the cut, or, turned half round, the opposite one.
+  for (const r of rows.filter(r => r.way.startsWith('off'))) for (const p of r.pieces) { const { shape } = cuts.find(x => x.label === p.label)!, has = (x: number, y: number) => shape.outer.some(q => Math.hypot(q[0] - x, q[1] - y) < 0.5), left = !has(0, 75) || !has(300, 0); assert.equal(r.way, left ? 'off-left' : 'off-right'); }
+  assert.ok(rows.some(r => r.way === 'off-left' || r.way === 'off-right'));
+  const one = cuts.filter(c => c.kind === 'angled').reduce((n, c) => n + c.pieces.length, 0); assert.ok(seen > 0.85 * one && seen <= one, `${seen} of ${one}`); // the rest, in the corners of the room, has two cuts
+  const paper = packageHtml(job, 'today'); assert.match(paper, /Cuts at an angle/); assert.match(paper, /45°/); assert.doesNotMatch(packageHtml(make([300, 300], [[500, 300]]), 'today'), /data-angled/);
+  const es = speak(paper, job, 'es'); assert.match(es.html, /Cortes en ángulo/); assert.match(es.html, / arriba, .* abajo/); assert.deepEqual(es.left.filter(x => /angle|along|mark|corner|guide|keep/i.test(x)), []);
+});
+
+test('a wall out of square gives lengthwise and slanted cuts with a longer and a shorter side', () => {
+  // 600 x 300 tile, one row, on a wall that is 800 wide at the bottom and 830 at the top: 800 - 603 = 197 below; at 300 up it is 227.
+  const plain = make([600, 300], [[800, 300]]), job = readJob(JSON.stringify({ ...plain, surfaces: plain.surfaces.map(s => ({ ...s, outline: [[0, 0], [800, 0], [830, 300], [0, 300]] })) })), rows = angledCuts(sheets(job).map(s => ({ cuts: s.cuts, miters: [] })));
+  assert.equal(rows.length, 1); const [r] = rows; assert.equal(r.way, 'across'); assert.ok(Math.abs(r.marks[0] - 227) < 0.1 && Math.abs(r.marks[1] - 197) < 0.1, String(r.marks)); assert.ok(Math.abs(r.angle - 5.71) < 0.01);
 });

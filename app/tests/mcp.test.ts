@@ -169,6 +169,10 @@ test('the tile is moved to the cuts that are wanted, and runs on round the corne
     const a = await call('move_tile', { job, layer: back.id, ...args }); assert.ok(a.failed); assert.match(a.text, says);
   }
   assert.deepEqual((await kept(job)).layers, now);
+  // Herringbone has no even cuts, but a best start all the same: its cuts are told, and the walls stay at one height.
+  const angled = await good('lay_tile', { job, surfaces: 'walls', tile: 'white-gloss-3x6', pattern: 'herringbone' }); assert.match(angled.text, /cuts at the edges: left .* in.*, top .* in/);
+  const walls = (await kept(job)).layers.filter((l): l is FieldLayer => l.type === 'field'), tall = walls.map(l => l.origin[1]); assert.ok(tall.every(y => Math.abs(y - tall[0]) < 0.02), `one height: ${JSON.stringify(walls.map(l => [l.surface, l.pattern, l.rotationDeg, l.origin]))}`);
+  assert.match((await good('move_tile', { job, layer: walls[0].id, largest: 'everywhere' })).text, /small pieces? among \d+ cuts/);
 });
 
 test('a niche goes into a wall that is tiled already, is sized for whole tile, moved and taken out', async () => {

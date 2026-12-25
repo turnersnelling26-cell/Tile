@@ -160,6 +160,20 @@ To length → Al largo
 To width → Al ancho
 Keep → Se queda
 Numbers → Números
+Cuts at an angle → Cortes en ángulo
+Lay the tile face up with its long side across and the part you keep at the left, or at the bottom for a lengthwise cut; for a corner, as named in the line. → Ponga el azulejo cara arriba, con el lado largo a lo ancho y la parte que se queda a la izquierda, o abajo si el corte va a lo largo; si es una esquina, como dice la línea.
+Mark both sides, then set the guide by the marks: the angle, from straight across or for a lengthwise cut from the long side, is there to check it. → Marque los dos lados y ajuste la guía por las marcas: el ángulo, medido desde el corte recto a lo ancho o, si el corte va a lo largo, desde el lado largo, sirve para comprobarlo.
+Angle → Ángulo
+Marks → Marcas
+Across → A lo ancho
+Lengthwise → A lo largo
+Upper left corner cut off → Se corta la esquina superior izquierda
+Upper right corner cut off → Se corta la esquina superior derecha
+Only the upper left corner is kept → Solo se queda la esquina superior izquierda
+Only the upper right corner is kept → Solo se queda la esquina superior derecha
+@ at the top, @ at the bottom → @ arriba, @ abajo
+@ at the left, @ at the right → @ a la izquierda, @ a la derecha
+@ along the long side, @ along the end → @ por el lado largo, @ por el extremo
 † is cut both ways, so it stands in two lines. → † se corta en los dos sentidos, por eso está en dos líneas.
 Pieces in one line differ by less than about @. → Las piezas de una línea difieren en menos de unas @.
 Pieces in one line differ by less than @. → Las piezas de una línea difieren en menos de @.
@@ -992,6 +1006,8 @@ tile is mitered with the next surface’s: bevel the back of this end by #° fro
 *: waterproof itself on *. → *: ya es impermeable en *.
 *: Its joint is not the one inside the sheets of *, so every sheet would show. → *: su junta no es la que traen por dentro las hojas de *, así que se notaría cada hoja.
 *: its rows do not meet those on *. → *: sus hiladas no coinciden con las de *.
+*: its pattern does not meet that on *. → *: su patrón no coincide con el de *.
+It is @ apart in height at the corner. → En la esquina hay @ de diferencia de altura.
 They are @ apart in height at the corner. → En la esquina hay @ de diferencia de altura.
 *, middle @ from the left and @ above the floor line → *, centro a @ de la izquierda y a @ sobre la línea del piso
 *, in * → *, en *

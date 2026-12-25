@@ -5,8 +5,9 @@ import { narrowPieces, type Start } from '../core/checks.ts';
 import { startsFor } from '../core/outlets.ts';
 import { findings, laidOn, tryLayout } from '../core/findings.ts';
 import { movedBy, moveOpening, toJoint, wayOf } from '../core/openings.ts';
-import { largestCuts } from '../core/largest.ts';
-import { runOn, type Axis } from '../core/place.ts';
+import { bestStarts, bestWords } from '../core/starts.ts';
+import { hasPatternRound, levelPattern } from '../core/repeats.ts';
+import { runOn, type Axis, repeatOf } from '../core/place.ts';
 import { reshape } from '../core/sides.ts';
 import { designs, openChoice } from '../core/choices.ts';
 import { recordSave } from '../core/approve.ts';
@@ -298,12 +299,12 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   };
   const bare = job.surfaces.filter(s => s !== surface && !job.layers.some(l => l.surface === s.id));
   /** Moves the rows of the walls round this one to meet its own. */
-  const meet = (l: Layer) => { const next = lineUp(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(n ? `Moved the rows on ${n === 1 ? '1 other wall' : `${n} other walls`}.` : 'The rows round this wall already meet, or are not of the same height.'); };
+  const meet = (l: Layer) => { const next = l.type === 'field' && !repeatOf(job, l) ? levelPattern(job, l) : lineUp(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(n ? `Moved the rows on ${n === 1 ? '1 other wall' : `${n} other walls`}.` : 'The rows round this wall already meet, or are not of the same height.'); };
   /** Lets the tile seem to run on round the corners from this wall. */
   const setLargest = (l: FieldLayer, everywhere: boolean) => {
-    const best = largestCuts(job, everywhere ? job.layers.filter(x => x.type === 'field').map(x => x.id) : [l.id]), len = (n: number) => n < 1 ? 'next to nothing' : formatLength(Math.round(n / 1.5875) * 1.5875, units);
+    const best = bestStarts(job, everywhere ? job.layers.filter(x => x.type === 'field').map(x => x.id) : [l.id], everywhere);
     if (best?.moved.length) edit({ layers: best.job.layers });
-    setMessage(!best ? 'Only tile in straight rows has even cuts to choose.' : !best.moved.length ? `It lies in the best place already. Smallest cut: ${len(best.now)}.` : `Smallest cut now ${len(best.now)}, it was ${len(best.was)}.${best.moved.length > 1 ? ` ${best.moved.length} surfaces moved, with their rows level.` : ''}`);
+    setMessage(!best ? 'This pattern never repeats, so no start is better than another.' : `${bestWords(best, units)}${best.moved.length > 1 ? ` ${best.moved.length} surfaces moved, with their rows level.` : ''}`);
   };
   const goRound = (l: FieldLayer) => { const next = runOn(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(`The tile runs on to ${n === 1 ? '1 other wall' : `${n} other walls`}. Look at the narrow cuts there.`); };
   const setPattern = (l: FieldLayer, type: Pattern['type']) => {
@@ -464,7 +465,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           {job.surfaces.length > 1 && <Row label="Also lay it on"><select aria-label="Also lay it on" value="" onChange={e => copyLayer(l, e.target.value)}>
             <option value="" disabled>Choose a surface</option>
             {bare.filter(isWall).length > 1 && <option value="*walls">All walls with no tile yet ({bare.filter(isWall).length})</option>}{bare.length > 1 && <option value="*bare">Everything with no tile yet ({bare.length})</option>}{job.surfaces.filter(s => s !== surface).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Row>}
-          {job.surfaces.length > 1 && courses(job, l) && <button onClick={() => meet(l)}>Line up the rows round the corners</button>}
+          {job.surfaces.length > 1 && (courses(job, l) || l.type === 'field' && hasPatternRound(job, l)) && <button onClick={() => meet(l)}>Line up the rows round the corners</button>}
           <button className="remove" onClick={() => edit({ layers: job.layers.filter(x => x !== l) })}>{{ inlay: 'Remove inlay', mosaic: 'Remove mosaic', field: 'Remove tile', border: 'Remove border' }[l.type]}</button>
         </details>)}
         {picking === 'inlay' || picking === 'mosaic' ? <InlayPicker units={units} onPick={d => addDrawing(picking, d)} onNew={() => newDrawing(picking)} onCancel={() => setPicking(null)} /> : picking === 'border' ? <BorderPicker units={units} onPick={addBorder} onCancel={() => setPicking(null)} />

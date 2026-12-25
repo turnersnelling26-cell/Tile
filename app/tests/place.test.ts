@@ -45,7 +45,9 @@ test('rows in running bond show both sizes, and an edge out of square a range', 
   const out = wall(); out.surfaces[0].outline = [[0, 0], [1000, 0], [970, 700], [0, 700]];
   const right = measured(out).find(c => c.end === 'right')!;
   assert.ok(right.sizes.length > 3); assert.match(cutWords(right, 'mm'), /^\d+ to \d+ mm$/);
-  assert.deepEqual(measured(wall({ pattern: { type: 'herringbone' } })), []); assert.deepEqual(measured(wall({ rotationDeg: 45 })), []);
+  // Herringbone and tile on the diagonal have many sizes along an edge; pebbles have none, as they are left out or turned.
+  for (const l of [{ pattern: { type: 'herringbone' as const } }, { rotationDeg: 45 }]) assert.equal(measured(wall(l)).length, 4);
+  { const job = wall(), { layer, room, pieces } = layoutSurface(job, 'w').layers[0]; assert.deepEqual(edgeCuts(job, { ...layer as FieldLayer, pattern: { type: 'pebble' } }, room, pieces), []); }
 });
 
 test('a small cut is marked, and an opening beside the edge does not hide the real one', () => {

@@ -3,6 +3,7 @@ import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type La
 import { movementProblems } from './edges.ts';
 import { courseProblems } from './courses.ts';
 import { levelProblems } from './level.ts';
+import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
@@ -88,7 +89,7 @@ export function trimProblems(job: Job, surface: Surface): string[] {
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
+  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
     ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && leastCut(job, p.material) < job.rules.minPiece)) ? ', or half a tile for tile on sheets' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
@@ -99,6 +100,10 @@ export type Start = { name: string; origin: Point; narrow: number; cuts: number;
  *  Tile on sheets is also tried with whole sheets from the lower left. The one with the fewest narrow pieces comes first, then the fewest sheets, so a good start the user already has is not talked down. */
 export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
   if (layer.pattern.type === 'pebble') return [tryAt(job, layer)({ name: 'where it is now', origin: layer.origin })]; // it has no middle, and no start is better than another
+  return [{ name: 'where it is now', origin: layer.origin }, ...centredStarts(job, layer)].map(tryAt(job, layer)).sort(better);
+}
+/** The starts from the middle, and with whole sheets from the lower left, not tried yet. */
+export function centredStarts(job: Job, layer: FieldLayer): { name: string; origin: Point }[] {
   const tile = job.materials.find(m => m.id === layer.material)!, half = layer.joint / 2, size = stepSize(layer.pattern, tile, layer.joint);
   const b = bounds([layer.region ?? findSurface(job, layer.surface).outline]), centre: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
   const hex = !['rectangle', 'triangle'].includes(shapeFor(layer.pattern.type)); // the starting point of a hexagon, or any other shape but these, is its middle, not its corner
@@ -111,7 +116,7 @@ export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
   }));
   // From the corner of the area, a gap inside it. A hexagon is placed by its middle.
   const [dx, dy] = hex ? [tile.size[0] / 2, tile.size[0] / Math.sqrt(3)] : [0, 0], corner = tile.sheet && !whyLoose(layer, tile) && layer.rotationDeg === 0 ? [{ name: 'whole sheets from the lower left', origin: [b.x0 + layer.edgeJoint + dx, b.y0 + layer.edgeJoint + dy] as Point }] : [];
-  return [{ name: 'where it is now', origin: layer.origin }, ...corner, ...centred].map(tryAt(job, layer)).sort(better);
+  return [...corner, ...centred];
 }
 const better = (p: Start, q: Start) => p.narrow - q.narrow || (p.sheets ?? 0) - (q.sheets ?? 0) || q.smallest - p.smallest;
 /** What one start leaves. */

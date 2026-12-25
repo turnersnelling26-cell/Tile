@@ -87,6 +87,14 @@ function look(job: Job, id: string, axis: Axis): Laid | null {
 }
 const move = (job: Job, by: Map<string, Point>): Job => by.size ? { ...job, layers: job.layers.map(l => { const d = by.get(l.id); return d && l.type === 'field' ? { ...l, origin: [tidy(l.origin[0] + d[0]), tidy(l.origin[1] + d[1])] } : l; }) } : job;
 
+/** mm more that the smallest cut has to gain before it is worth telling. Our own choice. */
+const TELL = 12;
+/** What the smallest cut of a layer could be, where it is under half a tile and a start with a clearly larger one exists. */
+export function largerCut(job: Job, id: string): { was: number; now: number } | null {
+  const layer = job.layers.find(l => l.id === id), tile = layer?.type === 'field' && job.materials.find(m => m.id === layer.material), best = tile && largestCuts(job, [id]);
+  return best && best.was < Math.min(...tile.size) / 2 && best.now > best.was + TELL ? { was: best.was, now: best.now } : null;
+}
+
 export type Largest = { job: Job; /** The layers that moved. */ moved: string[]; /** The smallest cut at the edges of all layers it looked at, before and after (mm, and no more than half a tile). */ was: number; now: number };
 /** Moves the tile of these layers, and up or down whatever runs on from them round the corners, so that the smallest cuts are as large as they can be. Null when none of them lies in straight rows. */
 export function largestCuts(start: Job, ids: string[]): Largest | null {

@@ -2,7 +2,7 @@
 // that runs on round the corners of a room.
 import { leastCut } from './checks.ts';
 import { heightOn, isWall } from './courses.ts';
-import { bounds, type Box, type Point, type Poly } from './geometry.ts';
+import { bounds, ringArea, type Box, type Point, type Poly } from './geometry.ts';
 import type { FieldLayer, Job, Layer, Opening, Surface } from './job.ts';
 import { layerAreas, type Piece } from './layout.ts';
 import { meetings, type Side } from './sides.ts';
@@ -95,11 +95,11 @@ const ALIKE = 1.6; // mm: sizes this close, 1/16 in, are one size to a setter, s
 const SIDE = 150; // mm: the same for the sides of openings, which leaves out outlets
 const SHORT = 60; // mm: shorter edges are the returns of an outline, not worth a size
 
-/** The cuts along the edges of a layer in straight rows. Nothing for other patterns. */
+/** The cuts along the edges of a layer: how far each reaches in from the edge. Along patterns without straight rows there are many sizes. Nothing for pebbles, which are left out or turned instead of cut. */
 export function edgeCuts(job: Job, l: FieldLayer, room: Poly[], pieces: Piece[]): EdgeCut[] {
-  const r = repeatOf(job, l), m = job.materials.find(x => x.id === l.material);
-  if (!r || !m) return [];
-  const least = leastCut(job, m);
+  const m = job.materials.find(x => x.id === l.material);
+  if (!m || l.pattern.type === 'pebble') return [];
+  const least = leastCut(job, m), main = m.size[0] * m.size[1] / 10; // the dots between large tiles are cut wherever the wall falls
   return room.flatMap(({ outer, holes }) => [outer, ...holes].flatMap(ring => ring.flatMap((a, i): EdgeCut[] => {
     const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), opening = ring !== outer;
     if (long < (opening ? SIDE : SHORT)) return [];
@@ -108,7 +108,7 @@ export function edgeCuts(job: Job, l: FieldLayer, room: Poly[], pieces: Piece[])
     const deep = ([x, y]: Point) => (x - a[0]) * n[0] + (y - a[1]) * n[1], along = ([x, y]: Point) => (x - a[0]) * u[0] + (y - a[1]) * u[1];
     const found: { size: number; full: boolean; own: boolean; over: number }[] = [];
     for (const p of pieces) {
-      const ring = p.shape.outer;
+      const ring = p.shape.outer; if (ringArea(p.whole) < main) continue;
       // By the sides of the tile, not its corners: a whole tile may run past both ends of a niche.
       const over = ring.reduce((sum, q, k) => {
         const next = ring[(k + 1) % ring.length];

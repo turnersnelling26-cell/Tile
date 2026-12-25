@@ -22,7 +22,7 @@ import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
 import { moveOpening, toJoint, wayOf } from '../src/core/openings.ts';
 import { repeatOf, roomBox, runOn, startBeside, startFor, startForCut, toMeet, type Balance, type End } from '../src/core/place.ts';
-import { largestCuts } from '../src/core/largest.ts';
+import { bestStarts, bestWords } from '../src/core/starts.ts';
 import { byHand, distances, fillIn, fitIn, FITS, framing, hollowOut, readInside, resize, setReady, toWhole, usualSize, type Fit } from '../src/core/fitted.ts';
 import { addReadySeat, addSeat, READY_SEATS, readSeat, seatChoices, setSeat, resizeSeat, SEAT_KINDS, seatsIn, takeSeat, usualSeat, type SeatKind } from '../src/core/seats.ts';
 import { addShelf, designOf, shelfChoices, shelfName, shelvesIn, takeShelf, usualUp } from '../src/core/shelves.ts';
@@ -398,9 +398,9 @@ export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; sai
   both('across, cut.left, cut.right and beside', Number(!!a.across) + beside.filter(b => level(b.side)).length, ['left', 'right']); both('up, cut.bottom, cut.top and beside', Number(!!a.up) + beside.filter(b => !level(b.side)).length, ['bottom', 'top']);
   if (a.largest) {
     if (ends.length || beside.length || a.across || a.up || a.fewest || a.round_corners || a.opening_to_joint) throw new ToolError('Give “largest” alone: it decides every start by itself. Move one layer afterwards if you want something else there.');
-    const best = largestCuts(start, a.largest === 'here' ? [was.id] : start.layers.filter(x => x.type === 'field').map(x => x.id)), len = (n: number) => n < 1 ? 'next to nothing' : formatLength(Math.round(n / 1.5875) * 1.5875, start.units);
-    if (!best) throw new ToolError(`${was.name}: only tile in straight rows has even cuts to choose. Use “fewest” for this pattern.`);
-    return { job: best.job, layers: best.moved.length ? best.moved : [was.id], said: [best.moved.length ? `The smallest cut at an edge was ${len(best.was)} and is now ${len(best.now)}. Rows still meet round the corners.` : 'It lies in the best place already.'] };
+    const best = bestStarts(start, a.largest === 'here' ? [was.id] : start.layers.filter(x => x.type === 'field').map(x => x.id), a.largest === 'everywhere');
+    if (!best) throw new ToolError(`${was.name}: this pattern never repeats, so no start is better than another.`);
+    return { job: best.job, layers: best.moved.length ? best.moved : [was.id], said: [`${bestWords(best, start.units)}${best.moved.length ? ' Rows still meet round the corners.' : ''}`] };
   }
   let l: FieldLayer = was;
   if (a.fewest) { const { origin: [x, y] } = startsFor(start, l)[0]; l = { ...l, origin: [tidy(x), tidy(y)] }; }
@@ -995,7 +995,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       job: jobId, layer: z.string().describe('Id of a field layer'), across: z.enum(['tile-centered', 'joint-centered', 'full-first', 'full-last']).optional().describe('Side to side; full-first is a whole tile at the left'), up: z.enum(['tile-centered', 'joint-centered', 'full-first', 'full-last']).optional().describe('Up and down; full-first is a whole tile at the bottom, full-last at the top'),
       cut: z.strictObject({ left: length, right: length, bottom: length, top: length }).partial().optional().describe('The size a cut tile should have at one end; at most one of left and right, and one of bottom and top. With rows that are offset it is that of the row at the starting point'),
       beside: z.array(z.strictObject({ opening: z.string(), side: z.enum(['left', 'right', 'bottom', 'top']).describe('The side of the opening that whole tile ends at') })).max(2).optional().describe('Whole tile at a side of a niche, window, door or outlet; one side across and one up and down'),
-      largest: z.enum(['here', 'everywhere']).optional().describe('The best first step for tile in straight rows: looks at every start and takes the one whose smallest cut is largest, at walls, ceiling, floor, bench and niche together, with rows level round the corners. everywhere: all surfaces of the job at once. Use it after set_behind_and_edges'),
+      largest: z.enum(['here', 'everywhere']).optional().describe('The best first step, for any pattern: looks at every start and takes the one whose smallest cut is largest, or for herringbone, hexagon, chevron and tile turned at an angle the one with the fewest small pieces, at walls, ceiling, floor, bench and niche together, with rows level round the corners. everywhere: all surfaces of the job at once. Use it after set_behind_and_edges'),
       fewest: z.boolean().optional().describe('Tries the balanced starts, and on a wall with outlets many between them, and takes the one with the fewest narrow cuts'), round_corners: z.boolean().optional().describe('Lets the tile seem to run on round the corners: the next wall with the same tile begins with the rest of the tile cut at the end of this one, at the same height'),
       opening_to_joint: z.strictObject({ opening: z.string(), way: z.enum(['up-down', 'side-to-side', 'both']) }).optional().describe('Moves a niche (or another opening) with its inside, and not the tile, the shortest way to a joint. Side to side the studs often decide, so ask first'),
     }, async a => {

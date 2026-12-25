@@ -70,7 +70,8 @@ test('on the shower the tile runs on round the corners, and small cuts stand out
   assert.equal(await page.locator('.cut.small').count(), small); assert.equal(await page.getByLabel('Start across').inputValue(), start);
   // From a sliver to the largest cuts, on all walls at once, and back in one step.
   await type(page, 'Left cut', '1/2');
-  await page.getByRole('button', { name: 'Everywhere', exact: true }).click();
+  await page.getByText(/^Smallest cut [\d/]+ in, and .* in can be had$/).waitFor(); await shot(page, 'place-larger');
+  await page.getByRole('button', { name: 'Everywhere', exact: true }).click(); await page.getByText(/can be had$/).waitFor({ state: 'detached' });
   await page.getByText(/smallest cut/i).first().waitFor();
   assert.equal(await page.locator('.cut.small:not([data-opening])').count(), 0); await shot(page, 'place-largest');
   await page.setViewportSize({ width: 1024, height: 700 }); await shot(page, 'place-largest-small'); await page.setViewportSize({ width: 1440, height: 900 });

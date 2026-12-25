@@ -7,6 +7,7 @@ import { bounds, type Point } from './geometry.ts';
 import type { FieldLayer, Job, Surface } from './job.ts';
 import { layerAreas } from './layout.ts';
 import { cutAt, repeatOf, roomBox, startFor, type End } from './place.ts';
+import { patternStart } from './starts.ts';
 import { findSurface } from './surface.ts';
 
 /** mm between the starts that are tried, about 1/16 in, because with two outlets and a range the good places are narrow, and no more than this many each way. On larger walls of small tile it would take too long. */
@@ -17,9 +18,11 @@ const LEAST = 1 / 3;
 const COUNTER = [700, 1200];
 export const onCounter = (s: Surface): boolean => s.type === 'wall' && Math.abs(s.place.tiltDeg - 90) < 5 && s.place.z >= COUNTER[0] && s.place.z <= COUNTER[1];
 
-/** The starts of `allStarts`, and first the one for a counter or against narrow cuts at outlets where there is a better one. */
+/** The starts of `allStarts`, and first the one for a counter or against narrow cuts at outlets where there is a better one, or for tile without straight rows the best of all its starts. */
 export function startsFor(job: Job, l: FieldLayer): Start[] {
-  const starts = allStarts(job, l), s = findSurface(job, l.surface), r = repeatOf(job, l), b = bounds([l.region ?? s.outline]), m = job.materials.find(x => x.id === l.material)!;
+  const starts = allStarts(job, l), from = { ...l, origin: starts[0].origin }, found = patternStart({ ...job, layers: job.layers.map(x => x.id === l.id ? from : x) }, l.id, 'alone');
+  if (found?.moved.length) return [tryAt(job, l)({ name: 'fewest small pieces', origin: (found.job.layers.find(x => x.id === l.id) as FieldLayer).origin }), ...starts];
+  const s = findSurface(job, l.surface), r = repeatOf(job, l), b = bounds([l.region ?? s.outline]), m = job.materials.find(x => x.id === l.material)!;
   const counter = !l.region && onCounter(s), outlets = s.openings.some(o => o.type === 'outlet');
   if (!r || !counter && !(outlets && starts[0].narrow) || (b.x1 - b.x0) * (b.y1 - b.y0) / (r.step[0] * r.step[1]) > MANY) return starts;
   const box = roomBox(layerAreas(job, l.surface).get(job.layers.find(x => x.id === l.id)!)!.room); if (!box) return starts;

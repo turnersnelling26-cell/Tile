@@ -3,6 +3,8 @@
 import { bounds } from './geometry.ts';
 import { isTile, newId, type FieldLayer, type Job, type Material, type Pattern, type Surface } from './job.ts';
 import { startsFor } from './outlets.ts';
+import { round } from './repeats.ts';
+import { patternStart } from './starts.ts';
 import { withPattern } from './companions.ts';
 import { isWall, lineUp } from './courses.ts';
 import { sameFace, tilesOf } from './mix.ts';
@@ -107,7 +109,12 @@ function settled(job: Job, id: string): Job {
 export function meeting(job: Job, ids: string[]): Job {
   const wide = (s: Surface) => { const b = bounds([s.outline]); return b.x1 - b.x0; }, on = (id: string) => findSurface(job, id);
   const walls = job.layers.filter(l => ids.includes(l.id) && isWall(on(l.surface))).sort((p, q) => wide(on(q.surface)) - wide(on(p.surface)));
-  return walls.length > 1 ? { ...job, layers: lineUp(job, walls[0]) } : job;
+  if (walls.length < 2) return job;
+  // Tile without straight rows has no level joint to go by: its walls get their best start together, at one height.
+  let next: Job = { ...job, layers: lineUp(job, walls[0]) };
+  const done = new Set<string>();
+  for (const w of walls) if (w.type === 'field' && !done.has(w.id)) { const group = round(next, next.layers.find(l => l.id === w.id) as FieldLayer); group.forEach(g => done.add(g.id)); if (group.length > 1) next = patternStart(next, w.id, 'all')?.job ?? next; }
+  return next;
 }
 
 /** Lays a tile on a surface that has none, behind anything that is there, with the grout given. */

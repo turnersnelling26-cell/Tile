@@ -34,7 +34,7 @@ import { leanOf } from './plumb.ts';
 import { levelLines, type LevelLine } from './levelLine.ts';
 import { placed, setOut, siteChecks, type Mark } from './setout.ts';
 import { agreedHtml, isRecorded, recordHtml } from './record.ts';
-import { sawCuts } from './saw.ts';
+import { angledCuts, sawCuts, type AngledCut, type SawPiece } from './saw.ts';
 import { cutSvg, hatched, hatchKey, partsOf, partSvg, short, surfaceSvg, unlabelled } from './sheet.ts';
 
 export type Sheet = { surface: Surface; /** Its place in the job, from 1. */ number: number; layout: SurfaceLayout | null; cuts: SurfaceCuts; problems: string[] };
@@ -180,13 +180,18 @@ ${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.le
 ${parts.map(p => `<div class="part"><h3>${number}. ${e(s.name)}, part ${p.name}</h3><p class="soft">From ${len(p.from[0] - low.x0)} to ${len(p.to[0] - low.x0)} from the left, and from ${len(p.from[1] - low.y0)} to ${len(p.to[1] - low.y0)} from the bottom.</p>${partSvg(job, s, p)}</div>`).join('\n')}</section>`;
 }
 
+const numbers = (pieces: SawPiece[]): string => pieces.map(p => `<span class="kind">${p.label}${p.count > 1 ? ` × ${p.count}` : ''}${p.twice ? ' †' : ''}${p.miters ? ` (${p.miters === p.count ? '' : `${p.miters} `}miter)` : ''}</span>`).join(' ');
+const CORNER: [string, string] = ['along the long side', 'along the end'];
+/** What an angled cut is called, and what its two marks are. */
+const ANGLED: Record<AngledCut['way'], [string, string, string]> = { across: ['Across', 'at the top', 'at the bottom'], lengthwise: ['Lengthwise', 'at the left', 'at the right'], 'off-left': ['Upper left corner cut off', ...CORNER], 'off-right': ['Upper right corner cut off', ...CORNER], 'keep-left': ['Only the upper left corner is kept', ...CORNER], 'keep-right': ['Only the upper right corner is kept', ...CORNER] };
 /** All straight cuts of the job by size, so that the saw is set once for each. Nothing when there are none. */
 function sawSection(job: Job, list: Sheet[], all: Meeting[]): string {
-  const rows = sawCuts(list.map(s => ({ cuts: s.cuts, miters: s.layout ? miterCuts(job, s.surface, s.layout, all) : [] }))), u = job.units, others = list.flatMap(s => s.cuts.cuts).reduce((n, c) => n + c.pieces.length, 0);
-  if (!rows.length) return '';
-  const straight = new Set(rows.flatMap(r => r.pieces)), left = others - [...straight].reduce((n, p) => n + p.count, 0), square = (m: Material) => Math.abs(m.size[0] - m.size[1]) < 0.05;
-  return `<section data-saw=""><h2>At the saw</h2><p>Every straight cut of the job, by size: set the fence once and cut all pieces of a line. The size is the part that is kept. Write the number on each piece; it is on the drawing of its surface, with the surface first (2-7 is cut 7 on surface 2).</p><p class="bad">Measure on site first. Leave the cuts along the last wall and round the niche until the tile beside them is set.</p>
-${[...Map.groupBy(rows, r => r.material)].map(([m, own]) => `<h3>${e(m.name)}, ${tileSize(m, job)}</h3><table><tr><th>Cut</th><th class="n">Keep</th><th class="n">Pieces</th><th>Numbers</th><th>Done</th></tr>${own.map(r => `<tr><td>${square(m) ? 'Straight across' : r.way === 'length' ? 'To length' : 'To width'}</td><td class="n"><b>${short(r.size, u)} ${u}</b></td><td class="n">${r.count}</td><td>${r.pieces.map(p => `<span class="kind">${p.label}${p.count > 1 ? ` × ${p.count}` : ''}${p.twice ? ' †' : ''}${p.miters ? ` (${p.miters === p.count ? '' : `${p.miters} `}miter)` : ''}</span>`).join(' ')}</td><td>☐</td></tr>`).join('')}</table>`).join('')}
+  const own = list.map(s => ({ cuts: s.cuts, miters: s.layout ? miterCuts(job, s.surface, s.layout, all) : [] })), rows = sawCuts(own), slanted = angledCuts(own), u = job.units, others = list.flatMap(s => s.cuts.cuts).reduce((n, c) => n + c.pieces.length, 0);
+  if (!rows.length && !slanted.length) return '';
+  const straight = new Set([...rows, ...slanted].flatMap(r => r.pieces)), left = others - [...straight].reduce((n, p) => n + p.count, 0), square = (m: Material) => Math.abs(m.size[0] - m.size[1]) < 0.05;
+  return `<section data-saw=""><h2>At the saw</h2><p>${rows.length ? 'Every straight cut of the job, by size: set the fence once and cut all pieces of a line. The size is the part that is kept. ' : ''}Write the number on each piece; it is on the drawing of its surface, with the surface first (2-7 is cut 7 on surface 2).</p><p class="bad">Measure on site first. Leave the cuts along the last wall and round the niche until the tile beside them is set.</p>
+${[...Map.groupBy(rows, r => r.material)].map(([m, own]) => `<h3>${e(m.name)}, ${tileSize(m, job)}</h3><table><tr><th>Cut</th><th class="n">Keep</th><th class="n">Pieces</th><th>Numbers</th><th>Done</th></tr>${own.map(r => `<tr><td>${square(m) ? 'Straight across' : r.way === 'length' ? 'To length' : 'To width'}</td><td class="n"><b>${short(r.size, u)} ${u}</b></td><td class="n">${r.count}</td><td>${numbers(r.pieces)}</td><td>☐</td></tr>`).join('')}</table>`).join('')}
+${slanted.length ? `<h3>Cuts at an angle</h3><p>Lay the tile face up with its long side across and the part you keep at the left, or at the bottom for a lengthwise cut; for a corner, as named in the line. Mark both sides, then set the guide by the marks: the angle, from straight across or for a lengthwise cut from the long side, is there to check it.</p>${[...Map.groupBy(slanted, r => r.material)].map(([m, own]) => `<h3>${e(m.name)}, ${tileSize(m, job)}</h3><table data-angled=""><tr><th>Cut</th><th class="n">Angle</th><th>Marks</th><th class="n">Pieces</th><th>Numbers</th><th>Done</th></tr>${own.map(r => `<tr><td>${ANGLED[r.way][0]}</td><td class="n">${+r.angle.toFixed(1)}°</td><td>${short(r.marks[0], u)} ${u} ${ANGLED[r.way][1]}, ${short(r.marks[1], u)} ${u} ${ANGLED[r.way][2]}</td><td class="n">${r.count}</td><td>${numbers(r.pieces)}</td><td>☐</td></tr>`).join('')}</table>`).join('')}` : ''}
 <p class="soft">${rows.some(r => r.pieces.some(p => p.twice)) ? '† is cut both ways, so it stands in two lines. ' : ''}Pieces in one line differ by less than ${u === 'in' ? 'about 1/32 in' : `${2 * SAME} mm`}.${left ? ` ${left === 1 ? 'One other piece needs' : `${left} other pieces need`} a notch, a hole, an angle or a template: see the sheet of each surface.` : ''}</p></section>`;
 }
 
