@@ -1,11 +1,12 @@
 // Pipes set to the tile, tile run to the rim of the tub, and what counts as a narrow piece beside a round hole or a corner.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isNarrow, narrowPieces, withoutTongues } from '../src/core/checks.ts';
+import { readFileSync } from 'node:fs';
+import { isNarrow, narrowPieces } from '../src/core/checks.ts';
 import { fixtureProblems, startWish, chooseFixtures } from '../src/core/fixtures.ts';
 import { bounds, poly, subtract, type Point } from '../src/core/geometry.ts';
 import { readJob, writeJob, type Job, type Material } from '../src/core/job.ts';
-import { layoutSurface, type Piece } from '../src/core/layout.ts';
+import { layoutSurface, withoutTongues, type Piece } from '../src/core/layout.ts';
 import { pipesToTile, pipeWords, REACH } from '../src/core/pipes.ts';
 import { circle, roundOf } from '../src/core/round.ts';
 import { buildSpace, newShape } from '../src/core/spaces.ts';
@@ -42,6 +43,10 @@ test('a tongue thinner than a joint does not count, one that is thicker and a th
   const step = (t: number) => piece([[0, 0], [304.8, 0], [304.8, 90], [250, 90], [250, 90 + t], [0, 90 + t]]), low = (t: number) => piece([[0, 0], [250, 0], [250, 90], [304.8, 90], [304.8, 90 + t], [0, 90 + t]]);
   assert.equal(isNarrow(step(0.5), 25.4), false); assert.equal(isNarrow(low(0.5), 25.4), false); assert.equal(isNarrow(low(10), 25.4), true); assert.equal(isNarrow(piece([[0, 0], [304.8, 0], [304.8, 1], [0, 1]]), 25.4), true);
   assert.equal(bounds([withoutTongues(low(0.5)).shape.outer]).x1 < 252, true); const plain = piece([[0, 0], [100, 0], [100, 101.6], [0, 101.6]]); assert.equal(withoutTongues(plain), plain);
+  // One straight cut along the edge of the notch, whichever way the tongue points, and nothing off the rest.
+  assert.deepEqual(bounds([withoutTongues(low(0.5)).shape.outer]), { x0: 0, y0: 0, x1: 250, y1: 90.5 }); assert.equal(withoutTongues(low(0.5)).shape.outer.length, 4); const up = piece([[0, 0], [100, 0], [100, 200], [98.8, 200], [98.8, 80], [0, 80]]); assert.deepEqual(bounds([withoutTongues(up).shape.outer]), { x0: 0, y0: 0, x1: 100, y1: 80 });
+  // The point of an angled cut is no tongue, also on a piece with a notch elsewhere.
+  const point = piece([[0, 0], [300, 0], [0, 40]]), notched = piece([[0, 0], [300, 0], [60, 32], [60, 20], [0, 20]]); assert.equal(withoutTongues(point), point); assert.equal(withoutTongues(notched), notched);
 });
 
 test('valve and spout go the shortest way to where their holes leave no narrow piece, and stay over each other', () => {
@@ -76,4 +81,9 @@ test('the tile runs to the rim of the tub, down or up, and nothing else moves', 
     assert.ok(Math.abs(back(done).y0 - inches(high - 20)) < 0.1); assert.equal(back(done).y1, back(was).y1); assert.equal(Math.min(...side(done).map(p => p[1])), Math.min(...side(was).map(p => p[1])), 'past the tub it still ends at the floor');
   }
   const low = piped(inches(15), inches(24)), t = newThing(low.job, 'tub'); assert.throws(() => tileToRim({ ...low.job, things: [...low.job.things, { ...t, size: [t.size[0], t.size[1], inches(26)] }] }), /lower than the rim of the tub/);
+});
+
+test('the pieces of a wall over a curb are drawn without the tongue that a joint just over it would leave', () => {
+  const job = readJob(readFileSync(new URL('../samples/marble-bathroom.json', import.meta.url), 'utf8'));
+  for (const id of ['shower-left-wall', 'shower-right-wall']) for (const p of layoutSurface(job, id).layers[0].pieces) assert.ok(p.shape.outer.length <= 4 || p.shape.outer.length > 12 /* round a pipe */, `${id} ${p.tile}: ${p.shape.outer.length} corners`);
 });

@@ -1,4 +1,4 @@
-// Reads Daltile's own product pages into the form of the catalog. No LLM and no paid service: the pages are regular, and what does not follow the
+// Reads the product pages of Daltile and of its sister brand Marazzi, which are laid out alike, into the form of the catalog. No LLM and no paid service: the pages are regular, and what does not follow the
 // form is left out and counted, never guessed. The same pages always give the same file, so a new reading shows only what the maker changed.
 //
 // The site has two kinds of page. A size page is one tile in one size, with its item number and measured size. A color page is one color of an older
@@ -9,16 +9,20 @@ import type { CatalogFile, Item, Product, Source } from '../../src/core/catalog.
 export const SITE = 'https://www.daltile.com', SITEMAP = `${SITE}/sitemap.xml`, WALL_PAGE = `${SITE}/how-to/how-to-choose-the-right-tile/wall-tile`;
 /** Shelves of the site that are read, in this order. Slabs, vinyl and natural stone are not ceramic tile and are left to later readers. */
 export const SHELVES_READ = ['wall', 'mosaic', 'marble-look', 'stone-look', 'concrete-look', 'wood-look', 'monochromatic-look', 'fabric-look', 'terrazzo-look', 'decorative', 'metallic-look', 'quarry'];
+/** A brand whose site is laid out this way. */
+export type Brand = { maker: string; /** Begins the ids of its products, and names its file. */ id: string; /** Begins the ids of its sources. */ mark: string; site: string; sitemap: string; shelves: string[] };
+export const DALTILE: Brand = { maker: 'Daltile', id: 'daltile', mark: 'dal', site: SITE, sitemap: SITEMAP, shelves: SHELVES_READ };
+export const MARAZZI: Brand = { maker: 'Marazzi', id: 'marazzi', mark: 'mrz', site: 'https://www.marazziusa.com', sitemap: 'https://www.marazziusa.com/sitemap.xml', shelves: ['wall', 'mosaic', 'marble-look', 'stone-look', 'concrete-look', 'wood-look', 'cotto-look', 'monochromatic-look', 'fabric-look', 'terrazzo-look', 'metallic-look', 'natural-stone'] };
 const place = (url: string) => { const [, , shelf = '', series = '', page = ''] = new URL(url).pathname.split('/'); return { shelf, series, page }; };
 /** The product pages of a sitemap, whole series after each other, so that a reading that is broken off leaves whole series behind. */
-export const productPages = (all: { url: string; changed: string }[]) => all.filter(x => /^\/products\/[^/]+\/[^/]+\/[^/]+$/.test(new URL(x.url).pathname) && SHELVES_READ.includes(place(x.url).shelf))
-  .sort((a, b) => SHELVES_READ.indexOf(place(a.url).shelf) - SHELVES_READ.indexOf(place(b.url).shelf) || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0));
+export const productPages = (all: { url: string; changed: string }[], { shelves } = DALTILE) => all.filter(x => /^\/products\/[^/]+\/[^/]+\/[^/]+$/.test(new URL(x.url).pathname) && shelves.includes(place(x.url).shelf))
+  .sort((a, b) => shelves.indexOf(place(a.url).shelf) - shelves.indexOf(place(b.url).shelf) || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0));
 
 const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", nbsp: ' ', lt: '<', gt: '>', trade: '™', reg: '®', eacute: 'é', egrave: 'è', agrave: 'à', ograve: 'ò', uuml: 'ü', ouml: 'ö', auml: 'ä', ntilde: 'ñ', ccedil: 'ç', deg: '°', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘' };
 const decode = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e: string) => e[0] === '#' ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITIES[e.toLowerCase()] ?? all);
 /** The words of the page's own part in reading order, a piece for each element. */
 function pieces(html: string): string[] {
-  const from = html.indexOf('<main>'), to = html.indexOf('Follow Daltile', from), body = html.slice(Math.max(from, 0), to < 0 ? undefined : to);
+  const from = html.indexOf('<main>'), to = html.slice(Math.max(from, 0)).search(/Follow (?:Daltile|Marazzi)/), body = html.slice(Math.max(from, 0), to < 0 ? undefined : Math.max(from, 0) + to);
   return body.replace(/<(script|style|svg|noscript)\b[\s\S]*?<\/\1>/g, '').split(/<[^>]*>/).map(s => decode(s).replace(/\s+/g, ' ').trim()).filter(Boolean);
 }
 
@@ -33,7 +37,7 @@ function unnamed(title: string, color: string): string {
 const USES = [['dry', 'Dry & Level', 'dry floors'], ['level', 'Wet & Level', 'floors that get wet'], ['shower', 'Shower Floors', 'shower floors'], ['outside', 'Exterior Floor', 'floors outdoors'], ['ramps', 'Ramps', 'ramps'], ['walls', 'Walls/Backsplashes', 'walls and backsplashes'], ['counters', 'Countertops', 'countertops'], ['pools', 'Pool Linings', 'pool linings']] as const;
 export type Use = typeof USES[number][0];
 export type Row = {
-  /** Daltile's item number, where the page has one. */ sku: string; code: string; color: string; /** As printed: "12X24". */ nominal: string; /** Measured size, or for a mosaic that of its sheet: "11.638 X 23.402". */ actual: string; thickness: string;
+  /** The maker's item number, where the page has one. */ sku: string; code: string; color: string; /** As printed: "12X24". */ nominal: string; /** Measured size, or for a mosaic that of its sheet: "11.638 X 23.402". */ actual: string; thickness: string;
   finish: string; shape: string; /** Mosaics: how the pieces stand on the sheet. */ pattern: string; design: string; edge: string; body: string; shade: string; sheet: boolean;
   /** Without an item number: finish and pattern, where the page has the same code and size in several. */ apart: string;
 };
@@ -43,7 +47,7 @@ const stopOf = (p: string[]) => { const at = ['Application', 'Usage Chart', 'You
 /** One product page; without rows where the site lists a color but no size of it any more. Null when it is not laid out like either kind, which is counted by whoever asks. */
 export function readPage(url: string, html: string): Page | null {
   const p = pieces(html), after = (label: string, from = 0, to = p.length) => { const i = p.indexOf(label, from); return i >= 0 && i + 1 < to ? p[i + 1] : ''; };
-  const crumbs = [...html.matchAll(/<a title="([^"]*)" href="https:\/\/www\.daltile\.com\/products\/[^"]*"/g)].map(m => decode(m[1]).replace(/[®™]/g, '').trim()), series = crumbs[0] || p[p.indexOf('>', p.indexOf('>') + 1) - 1] || '';
+  const crumbs = [...html.matchAll(/<a title="([^"]*)" href="https:\/\/www\.(?:daltile|marazziusa)\.com\/products\/[^"]*"/g)].map(m => decode(m[1]).replace(/[®™]/g, '').trim()), series = crumbs[0] || p[p.indexOf('>', p.indexOf('>') + 1) - 1] || '';
   const detail = p.indexOf('Product Details'), rows: Row[] = [], shelf = place(url).shelf;
   if (detail >= 0 && p.indexOf('Color Code', detail) >= 0) {
     const end = p.indexOf('Application', detail), at = (label: string) => after(label, detail, end < 0 ? p.length : end), sku = /data-sku="([^"]+)"/.exec(html)?.[1] ?? '', pattern = at('Mosaic Pattern');
@@ -86,7 +90,7 @@ const thickOf = (s: string) => ONE.test(s) ? inch(s) : /^\d+\s*(?:cm|mm)$/i.test
 const numberOf = (r: Row) => [r.code, said(r.nominal), r.design, r.apart].filter(Boolean).join(' ');
 const title = (s: string) => s.replace(/[®™©]/g, '').replace(/\s+/g, ' ').trim();
 
-function faceOf(finish: string, design: string): Product['face'] {
+export function faceOf(finish: string, design: string): Product['face'] {
   if (/textur|structur|stepwise|grip|abrasive|cleft|split/i.test(finish)) return 'textured';
   if (/satin|semi|honed|lappato/i.test(finish)) return 'satin';
   if (/gloss|polish|glass|metallic|mirror/i.test(finish) && !/unpolish/i.test(finish)) return 'gloss';
@@ -119,7 +123,7 @@ export type Kept = { page: Page; read: string };
 export type Had = (code: string, size: string) => boolean;
 
 /** All pages as one catalog file. Items that share everything a buyer decides by (series, finish, shape, where they may go) are one product. */
-export function daltileCatalog(all: Kept[], wall: { read: string }, had: Had = () => false): Told {
+export function daltileCatalog(all: Kept[], wall: { read: string }, had: Had = () => false, brand = DALTILE): Told {
   const left: string[] = [], bare = new Set<string>(), groups = new Map<string, { page: Page; row: Row; body: Product['body']; shape: Product['shape']; list: { page: Page; row: Row; read: string }[] }>(), seen = new Map<string, string>(), trims = new Map<string, Map<string, { t: Page['trims'][number]; page: Page; read: string }>>();
   const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ''), glass = new Set(all.filter(x => x.page.says === 'glass').map(x => x.page.series));
   for (const { page, read } of all.toSorted((a, b) => a.page.url < b.page.url ? -1 : a.page.url > b.page.url ? 1 : 0)) {
@@ -139,8 +143,8 @@ export function daltileCatalog(all: Kept[], wall: { read: string }, had: Had = (
   }
   const sources = new Map<string, Source>(), products: Product[] = [], ids = new Set<string>();
   /** Long names are cut off with a few letters of their own, so that an id never depends on what else is in the catalog. */
-  const idOf = (s: string) => { const base = `daltile-${slug(s)}`, id = base.length <= 80 ? base : `${base.slice(0, 71).replace(/-$/, '')}-${createHash('sha1').update(base).digest('hex').slice(0, 8)}`; if (ids.has(id)) throw new Error(`Two products would get the id ${id}`); ids.add(id); return id; };
-  const sourceOf = (page: Page, read: string): string => { const { series, page: name } = place(page.url), id = `dal-${slug(`${series} ${name}`)}`.slice(0, 80).replace(/-$/, ''); if (!sources.has(id)) sources.set(id, { id, title: `Daltile ${title(page.series)}, product pages of its colors, this one first`, url: page.url, by: 'maker', dated: '', read }); return id; };
+  const idOf = (s: string) => { const base = `${brand.id}-${slug(s)}`, id = base.length <= 80 ? base : `${base.slice(0, 71).replace(/-$/, '')}-${createHash('sha1').update(base).digest('hex').slice(0, 8)}`; if (ids.has(id)) throw new Error(`Two products would get the id ${id}`); ids.add(id); return id; };
+  const sourceOf = (page: Page, read: string): string => { const { series, page: name } = place(page.url), id = `${brand.mark}-${slug(`${series} ${name}`)}`.slice(0, 80).replace(/-$/, ''); if (!sources.has(id)) sources.set(id, { id, title: `${brand.maker} ${title(page.series)}, product pages of its colors, this one first`, url: page.url, by: 'maker', dated: '', read }); return id; };
   const WALL: Source = { id: 'dal-wall-tile', title: 'Daltile, choosing the right wall tile', url: WALL_PAGE, by: 'maker', dated: '', read: wall.read };
   // What a group is called. Where two would be called the same, what sets them apart is added: their sizes, then the joint, what they are made of and where they may go.
   const named = [...groups.values()].map(g => { const { row, shape, page } = g, finish = title(row.finish), kind = title(row.pattern || row.shape), what = row.sheet ? `${kind.toLowerCase() || 'mosaic'}${/mosaic/i.test(kind) || !kind ? '' : ' mosaic'}${sizeOf(row.nominal) ? `, ${said(row.nominal)}` : ''}` : shape === 'other' ? kind.toLowerCase() : shape === 'hexagon' ? 'hexagon' : '';
@@ -163,7 +167,7 @@ export function daltileCatalog(all: Kept[], wall: { read: string }, had: Had = (
     else if (facts.length) said_.push({ source: src, page: '', says: facts[0].value, for: ['facts'] });
     if (wetWall && !(has('shower') || has('pools') || has('level'))) { sources.set(WALL.id, WALL); said_.push({ source: WALL.id, page: '', says: 'We recommend ceramic and porcelain for the shower wall', for: ['wet'] }); }
     products.push({
-      id: idOf(name), maker: 'Daltile', name, kind: row.sheet ? 'mosaic' : 'tile', about: `${{ porcelain: 'Porcelain', ceramic: 'Ceramic', glass: 'Glass', stone: 'Stone', metal: 'Metal', cement: 'Cement', '': '' }[body]} ${row.sheet ? 'mosaic on sheets' : 'tile'} for ${floors ? has('walls') ? 'floors and walls' : 'floors' : has('walls') ? 'walls' : 'what its page names'}${has('shower') ? ', shower floors too' : ''}. ${page.shelf.endsWith('-look') ? `${page.shelf.replace('-look', '').replace(/^./, c => c.toUpperCase())} look.` : ''}`.trim(),
+      id: idOf(name), maker: brand.maker, name, kind: row.sheet ? 'mosaic' : 'tile', about: `${{ porcelain: 'Porcelain', ceramic: 'Ceramic', glass: 'Glass', stone: 'Stone', metal: 'Metal', cement: 'Cement', '': '' }[body]} ${row.sheet ? 'mosaic on sheets' : 'tile'} for ${floors ? has('walls') ? 'floors and walls' : 'floors' : has('walls') ? 'walls' : 'what its page names'}${has('shower') ? ', shower floors too' : ''}. ${page.shelf.endsWith('-look') ? `${page.shelf.replace('-look', '').replace(/^./, c => c.toUpperCase())} look.` : ''}`.trim(),
       body, shape, face: faceOf(finish, row.design), wet: wet ? 'yes' : 'unknown', floors: page.uses ? floors ? 'yes' : 'no' : 'unknown', exterior: page.uses ? has('outside') ? 'yes' : floors ? 'no' : 'unknown' : 'unknown', dcof: null, joint: null, coverage: [], facts, goesWith: [], proof: said_,
       items, ...page.uses && floors ? { showerFloor: has('shower') ? 'yes' as const : 'no' as const } : {},
     });
@@ -171,7 +175,7 @@ export function daltileCatalog(all: Kept[], wall: { read: string }, had: Had = (
   for (const [series, list] of trims) {
     const some = [...list.values()].filter(x => sizeOf(x.t.size)); if (!some.length) continue;
     const { page, read } = some[0], src = sourceOf(page, read), t = some[0].t;
-    products.push({ id: idOf(`${title(series)} trim`), maker: 'Daltile', name: `${title(series)}, trim`, kind: 'tile-trim', about: 'Bullnose, cove, liners and corners of this series. Ordered by the color code of the tile together with the shape number; not every color has every piece.', body: '', shape: '', face: '', wet: 'unknown', floors: 'unknown', exterior: 'unknown', dcof: null, joint: null, coverage: [], facts: [], goesWith: [],
+    products.push({ id: idOf(`${title(series)} trim`), maker: brand.maker, name: `${title(series)}, trim`, kind: 'tile-trim', about: 'Bullnose, cove, liners and corners of this series. Ordered by the color code of the tile together with the shape number; not every color has every piece.', body: '', shape: '', face: '', wet: 'unknown', floors: 'unknown', exterior: 'unknown', dcof: null, joint: null, coverage: [], facts: [], goesWith: [],
       proof: [{ source: src, page: '', says: `${t.name}, ${t.size}, Shape${page.rows[0].sku ? '' : ' Number'}: ${t.shape}`, for: ['size'] }],
       items: some.map(({ t }) => ({ sku: null, seen: '', name: `${title(t.name)}, ${said(t.size)}, shape ${t.shape}`, color: null, size: sizeOf(t.size), thickness: null, pack: { kind: 'piece' as const, pieces: null, area: null, litres: null, kg: null } })) });
   }

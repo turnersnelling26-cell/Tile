@@ -373,7 +373,9 @@ Fabric is not needed in corners; # in fabric can be set there in the wet coat (p
 Field → Campo
 Field tile → Azulejo del campo
 *: @ joints, *. → *: juntas de @, *.
-*: set in *, @ thick behind the tile, @ joints, *. → *: póngalo con *, de @ de espesor detrás del azulejo, juntas de @, *.
+*: set in *. → *: póngalo con *.
+The drawings count on @ of mortar behind the tile once it is pressed in: check yours before you cut at a corner. → Los dibujos cuentan con @ de mortero detrás del azulejo ya presionado: revise el suyo antes de cortar en una esquina.
+@ joints, *. → Juntas de @, *.
 Leave @ open at the edges of the surface and around openings, for sealant or trim. → Deje @ libres en los bordes de la superficie y alrededor de los huecos, para sellador o perfil.
 *: # whole sheets, # cut → *: # hojas enteras, # cortadas
 *: # whole sheet, # cut → *: # hoja entera, # cortadas
@@ -2045,6 +2047,9 @@ It is bonded to the shower floor and the walls with thin-set, cut and folded whe
 For the pipes in the wall go by the framing sheet: it counts from the subfloor. → Para los tubos en la pared, guíese por la hoja de estructura: cuenta desde el contrapiso.
 The curb that is bought differs from this drawing: see the sheet of the shower base. → El bordillo que se compra es distinto de este dibujo: vea la hoja de la base de la ducha.
 Cut this tile when the curb stands. → Corte este azulejo cuando el bordillo esté puesto.
+The channel that is bought sits a little beside where it is drawn: see the sheet of the shower base. → El canal que se compra queda un poco al lado de donde está dibujado: vea la hoja de la base de la ducha.
+Cut the tile that meets the grate when the grate lies in the channel. → Corte el azulejo que topa con la rejilla cuando la rejilla esté puesta en el canal.
+Leave the cuts beside the grate of the shower floor too, until it lies in the channel. → Deje también los cortes junto a la rejilla del piso de la ducha, hasta que esté puesta en el canal.
 The curb that is bought differs from the drawing: cut its tile when it stands. → El bordillo que se compra es distinto del dibujo: corte su azulejo cuando esté puesto.
 
 These boards go up before the base of the shower and run down to the subfloor. → Estos tableros se ponen antes que la base de la ducha y bajan hasta el contrapiso.

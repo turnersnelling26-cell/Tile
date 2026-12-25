@@ -27,6 +27,8 @@ test('a finish is read from the maker’s words, and what is not known is listed
   assert.deepEqual([said('A, polished'), said('A, polished', 'stone'), said('A, polished', 'ceramic'), said('A, satin polished'), said('A, light polished'), said('A, unpolished'), said('A, abrasive'), said('A, honed', 'stone'), said('A, tumbled', 'stone')],
     ['polished', 'polished', 'glazed', 'honed', 'honed', 'matte', 'grip', 'honed', 'natural']);
   assert.deepEqual([said('A, undulated glossy', 'ceramic'), said('A, undulated matte', 'ceramic'), said('A, glossy', 'ceramic'), said('A, glass, random linear', 'glass'), said('A, matte, hexagon mosaic', 'glass'), said('A, woven textured'), said('Metal, 2 x 2', 'metal')], ['handmade', 'matte', 'glazed', 'glass', 'matte', 'structured', 'metallic']);
+  // Glass is glass by its material, whether or not its name says so; a mix stays open.
+  assert.deepEqual([said('Savoy, picket mosaic', 'glass'), said('Savoy, mixed, picket mosaic', 'glass'), said('Savoy, picket mosaic', 'ceramic')], ['glass', null, null]);
   // The name of the series is not a finish.
   assert.equal(finishSaid({ name: 'Polished Dreams, plank', body: 'porcelain' }).surface, null);
   const tiles = catalog.products.filter(p => p.kind === 'tile' || p.kind === 'mosaic'), unread = unreadFinishes(catalog);

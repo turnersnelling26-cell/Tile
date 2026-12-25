@@ -3,8 +3,8 @@ import type { BorderLayer, FieldLayer, InlayLayer, Job, Layer, Material, MosaicL
 import { cutFrom, isDrawing } from './job.ts';
 import { plainBlock } from './borderDesign.ts';
 import { borderScale, planBorder, type BorderPlan } from './border.ts';
-import { area, bounds, intersect, offset, poly, rect, ringArea, rotate, smallestRect, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
-import { hasSpur, inlayArea, placeInlay, placePanel, type Inlay } from './inlay.ts';
+import { area, bounds, intersect, offset, poly, rect, ringArea, signedArea, rotate, smallestRect, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
+import { hasSpur, inlayArea, narrowParts, placeInlay, placePanel, type Inlay } from './inlay.ts';
 import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
 import { chooser, othersOf } from './mix.ts';
@@ -68,6 +68,27 @@ export function contains(rings: Ring[], [x, y]: Point): boolean {
   return inside;
 }
 
+/** mm: a tongue of a tile no thicker than this is cut off straight by any setter, and the joint takes up the rest. It comes from a joint that falls just past the corner of a curb or a hole. Our own choice, about 1/16 in. */
+const TONGUE = 1.6;
+/** The tile as it is really cut, without tongues beside a notch. The same piece when it has none, or is nothing but thin. The point of a slanted cut is no tongue and stays. */
+export function withoutTongues(p: Piece): Piece {
+  if (!p.cut || p.shape.outer.length < 5 && !p.shape.holes.length) return p;
+  const corners = [p.shape.outer, ...p.shape.holes].flatMap((r, n) => { const way = Math.sign(signedArea(r)) * (n ? -1 : 1); return r.flatMap((b, i) => { const a = r.at(i - 1)!, c = r[(i + 1) % r.length]; return ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) * way < 0 ? [{ b, a, c }] : []; }); }); if (!corners.length) return p;
+  let shape = p.shape;
+  for (const thin of narrowParts([p.shape], TONGUE)) {
+    const x = bounds([thin.outer]), at = corners.filter(({ b }) => b[0] > x.x0 - 0.1 && b[0] < x.x1 + 0.1 && b[1] > x.y0 - 0.1 && b[1] < x.y1 + 0.1); if (area([thin]) < 0.1 || !at.length) continue;
+    // One straight cut: the edge of the notch, drawn on through the tongue. Of the edges there, the one that leaves the plainest piece.
+    const box = poly(rect(x.x0 - 0.2, x.y0 - 0.2, x.x1 - x.x0 + 0.4, x.y1 - x.y0 + 0.4)), size = Math.hypot(x.x1 - x.x0, x.y1 - x.y0) + 10, tries: Poly[][] = [subtract([shape], [thin])];
+    for (const { b, a, c } of at) for (const o of [a, c]) {
+      const l = Math.hypot(b[0] - o[0], b[1] - o[1]); if (l < 0.1) continue; const [ux, uy] = [(b[0] - o[0]) / l * size, (b[1] - o[1]) / l * size], side = Math.sign(thin.outer.reduce((t, q) => t + ux * (q[1] - b[1]) - uy * (q[0] - b[0]), 0));
+      const beyond = poly([[b[0] - ux, b[1] - uy], [b[0] + ux, b[1] + uy], [b[0] + ux - side * uy, b[1] + uy + side * ux], [b[0] - ux - side * uy, b[1] - uy + side * ux]]); tries.push(subtract([shape], intersect([box], [beyond])));
+    }
+    const left = tries.map(t => t.filter(q => area([q]) > CHIP)).filter(t => t.length === 1 && area(t) > area([shape]) - area([thin]) * 1.5 - 1 && !narrowParts(t, TONGUE).some(n => intersect([n], [box]).length && area([n]) > area([thin]) / 2)).sort((a, b) => count(a[0]) - count(b[0]))[0]; if (left) shape = left[0];
+  }
+  return shape === p.shape ? p : { ...p, shape, area: area([shape]) };
+}
+const count = (p: Poly) => p.outer.length + p.holes.reduce((n, h) => n + h.length, 0);
+
 /** Lays a pattern over an area and cuts it to fit. `cells` instead cuts the tile-plus-joint cells, for checking areas. With `job` it takes the other
  *  tiles of the layer in as well; without, all of it is `material`. */
 export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], cells = false, job?: Job): { pieces: Piece[]; note: string | null; about?: string } {
@@ -101,12 +122,15 @@ export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], c
   return { pieces, note, ...about ? { about } : {} };
 }
 
+/** Shapes with points of their own beside a hollow side, which are no tongues. */
+const HOLLOW = new Set<Material['shape']>(['fish-scale', 'lantern', 'pebble']);
+
 /** Field tile, with the sheets it comes on if it can be laid in them. */
 function layField(job: Job, layer: FieldLayer, room: Poly[]): Pick<LayerPieces, 'pieces' | 'note' | 'about' | 'sheets'> {
   const all = cutFrom(layer).map(id => job.materials.find(x => x.id === id)!), m = all[0], bays = baysOf(job, layer);
   // Tile beyond a movement joint wider than the grout moves over by the difference, as a setter would lay it, instead of being cut. Each part is laid from the same start, moved.
   const parts = !bays || !room.length ? [{ layer, room }] : bays[0].flatMap(x => bays[1].flatMap(y => { const part = intersect(room, [poly(rect(x.from, y.from, x.to - x.from, y.to - y.from))]); return part.length ? [{ layer: { ...layer, origin: [layer.origin[0] + x.by, layer.origin[1] + y.by] as Point }, room: part }] : []; }));
-  const laid = parts.map(p => ({ ...cutToArea(p.layer, m, p.room, false, job), of: p.layer })), pieces = laid.flatMap(l => l.pieces), { note = null, about } = laid[0] ?? {}, own = laid.map(l => laidSheets(l.of, m, l.pieces)), sheets = own.some(x => x === null) || !own.length ? null : own.flatMap(x => x!);
+  const laid = parts.map(p => ({ ...cutToArea(p.layer, m, p.room, false, job), of: p.layer })), pieces = laid.flatMap(l => l.pieces.map(p => HOLLOW.has(p.material.shape) ? p : withoutTongues(p))), { note = null, about } = laid[0] ?? {}, own = laid.map(l => laidSheets(l.of, m, l.pieces)), sheets = own.some(x => x === null) || !own.length ? null : own.flatMap(x => x!);
   const uneven = sheets && Math.abs(layer.joint - m.sheet!.joint) > 0.05 ? `Its joint is not the one inside the sheets of ${m.name}, so every sheet would show. Use the joint of the sheet.` : null;
   return { pieces, note: [note, ...layer.soldAs ? [] : all.map(x => whyLoose(layer, x)), uneven].filter(n => n !== null).join(' ') || null, ...about && !m.laidAs?.other /* a sheet brings its octagons ready made */ ? { about } : {}, ...sheets ? { sheets } : {} };
 }

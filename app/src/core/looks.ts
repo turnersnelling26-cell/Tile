@@ -32,6 +32,9 @@ const COLORS: Record<string, string> = {
   navy: '#26364f', naval: '#2b3d56', nautical: '#2c4a6b', indigo: '#323b63', cobalt: '#24509a', cobalto: '#2b539a', sapphire: '#24497f', azurite: '#28568f', ocean: '#33617f', sea: '#6d9ba0', aegean: '#3f6f92', lagoon: '#3f9aa6', aqua: '#8cc5c6', aquamarine: '#86c4bd', turquoise: '#43a6a4', turkish: '#4a93a0', teal: '#2f7277', peacock: '#17626d', cerulean: '#3f86ac', sky: '#a9c7d9', azure: '#5b97c6', celestite: '#b9cedb', celestine: '#b5c9d5', angelite: '#a9b9d0', bluegrass: '#4f7f86', bluestone: '#5d6b76', waterfall: '#a9c3c6', water: '#a8c4c7', rain: '#a3b5bc', winter: '#c3d1d9', spa: '#bcd3cc', denim: '#4d6787', twilight: '#5b6079', galaxy: '#2c3140', reef: '#4d9793', horizon: '#a8bfcb', tide: '#6f9aa4', cyclade: '#3e78a8',
   sage: '#a3ac91', sequoia: '#7b4a35', olive: '#75734a', moss: '#6d7549', forest: '#2f4a3a', emerald: '#1f6b51', jade: '#5f9f84', mint: '#bcd9c6', lime: '#a9c14c', fern: '#6c8a59', ivy: '#3d5a41', juniper: '#3f5b50', aloe: '#9fb59b', willow: '#a4ab88', succulent: '#8aa285', herbal: '#8c9a78', prairie: '#b3a572', verdelite: '#4b7f60', malachite: '#1f6a50', jasper: '#9a4a37', eucalyptus: '#97aa9b', pistachio: '#b7c493',
   carrara: '#e9e9e7', calacatta: '#f1f0ec', thassos: '#f5f6f5', volakas: '#e9e7e2', dolomiti: '#ecebe7', bardiglio: '#7d828a', marfil: '#e4d4b8', palissandro: '#b9b1a6', statuary: '#f2f2f0', statue: '#efeeea', saran: '#eceae5', mirror: '#aab0b2', chenille: '#e6e2d8', macaron: '#e2d0bd', blonde: '#d9c096', palomino: '#c8a372', cremello: '#ead9c0', artisan_brown: '#6b4a37', natural: '#c7b497', persimmon: '#cf6a3a', metallic: '#a7a9aa', antiqued: '#8f7a55',
+  // Italian and French, which makers like for their colors, and a few more things everyone knows the color of.
+  blu: '#3d5f8c', bleu: '#4b7096', noir: '#232326', crema: '#e9dcc2', lana: '#e6dfd0', cielo: '#a9c7d9', bosco: '#3f5a45', carbone: '#38393b', argilla: '#b07a5c', petrolio: '#1f4f5a', salvia: '#a3ac91', turchese: '#43a6a4', laguna: '#3f9aa6', arabescato: '#efeeea', calacata: '#f1f0ec', calcatta: '#f1f0ec', avorio: '#ebe2cd', talc: '#edebe5', emperador: '#6f5644',
+  cafe: '#6f5442', vanilla: '#eee0c0', champagne: '#d9c9a8', syrah: '#4e2230', ginger: '#b9814a', nutmeg: '#8a5f3c', tangerine: '#e07f35', rattan: '#b8946a', cotton: '#efece4', lichen: '#a9ab94', artichoke: '#8d9275', bark: '#6a5442', boulder: '#8f8980', stucco: '#d8cfc0', saddle: '#8b5e3c',
   // Horses, whose coats have set colors.
   roan: '#76818e', grullo: '#8f8578',
 };
@@ -41,7 +44,7 @@ const PUSH: Record<string, [light: number, strong: number]> = { light: [13, 0.85
 const BASES = new Set(['white', 'grey', 'gray', 'black', 'beige', 'brown', 'blue', 'green', 'red', 'taupe', 'greige', 'cream', 'ivory', 'yellow', 'orange', 'purple', 'pink', 'teal', 'gold', 'bianco', 'grigio', 'nero', 'blanc', 'gris']);
 /** Names of places, series and patterns that hold a color word but are not one. */
 /** Metals name the veins of a marble, not its ground: "Calacatta Gold". */
-const MARBLES = /^(calacatta|carrara|statuary|thassos|volakas)$/, METALS = /^(gold|golden|brass|bronze|copper|silver|topaz)$/;
+const MARBLES = /^(calacatt?a|carrara|statuary|thassos|volakas)$/, METALS = /^(gold|golden|brass|bronze|copper|silver|topaz)$/;
 const NOT_COLORS = /\b(color wheel|colou?r|earth tide|sand and stone|slate attache|pebble oasis|continental slate|crystal shores|marble attache|penny|mother pearl|saddle brook|sleigh creek|willow bend|linden point|cove creek|emerson wood|ayers rock|white oak|ice cream|rigid clay|mizuya clay|brickwork|emerald city|golden gate)\b/g;
 
 /** Out of CIE Lab again, held to what a screen can show. */
@@ -83,7 +86,7 @@ export function colorSaid(name: string, wood = false): { color: string; second: 
 const KIND_RULES: [TileKind, RegExp][] = [
   ['pebble', /\bpebbles?\b/], ['wood', /\bwood(?:en)?[- ]look\b|\bplank\b|\bhardwood\b/], ['terrazzo', /\bterrazzo\b|\bpalladiana\b/], ['speckled', /\bspeckle[ds]?\b|\bgranite\b/], ['travertine', /\btravertine\b|\bstria\b|\bvein[- ]cut\b/],
   ['slate', /\bslate\b|\bcleft\b|\bbluestone\b|\bquartzite\b/], ['limestone', /\blimestone\b|\bsandstone\b|\bhaddonstone\b|\bsand and stone\b/], ['brick', /\bbrickwork\b|\bbrick[- ]look\b|\bthin brick\b/], ['metal', /\bmetal(?:lic)?\b|\bantiqued brass\b/],
-  ['cloth', /\bfabric\b|\blinen\b|\btextile\b|\btweed\b/], ['marble', /\bmarbled?\b|\bcarrara\b|\bcalacatta\b|\bthassos\b|\bstatuary\b|\bpalissandro\b|\bdolomiti\b|\bonyx\b/], ['concrete', /\bconcrete\b|\bcement\b|\bplaster\b/],
+  ['cloth', /\bfabric\b|\blinen\b|\btextile\b|\btweed\b/], ['marble', /\bmarbled?\b|\bcarrara\b|\bcalacatt?a\b|\barabescato\b|\bthassos\b|\bstatuary\b|\bpalissandro\b|\bdolomiti\b|\bonyx\b/], ['concrete', /\bconcrete\b|\bcement\b|\bplaster\b/],
   ['handmade', /\bhand-?(?:made|crafted)\b|\bundulated?\b|\bzellige\b|\bwavy\b|\bartisanal\b/], ['stone', /\bstone[- ]look\b|\bstone\b(?! color)/],
 ];
 /** The neutral middle tone that stands in where a name says no color, for each kind. */
@@ -92,7 +95,7 @@ const UNTOLD: Partial<Record<TileKind, string>> = { marble: '#dcdad5', wood: '#a
 const GRADES: Record<string, number> = { 1: 1.5, 2: 4, 3: 8, 4: 14 };
 
 /** Marbles that everyone in the trade knows by how they are veined. How strong and how far apart is our own judgment. */
-const DRIFTING = /carrara|bardiglio|venatino/i, BOLD = /calacatta|statuar/i;
+const DRIFTING = /carrara|bardiglio|venatino/i, BOLD = /cala?catt?a|statuar/i;
 /** Veined stone differs from piece to piece by its veins far more than by its ground, so little of its grade goes to the shade. Our own judgment. */
 const GROUND_SHARE = 0.35;
 
@@ -150,11 +153,12 @@ export function lookFromWords(p: Product, i: Item): TileLook | null {
   // "Octagon / dot" and "circle" name the shape of the piece on a sheet, not a relief.
   const rule = KIND_RULES.find(([k, r]) => r.test(text) && !(k === 'handmade' && p.body === 'glass')), kind: TileKind = p.body === 'glass' && !(rule && ['metal'].includes(rule[0])) ? 'glass' : rule?.[0] ?? 'plain';
   from.push(rule && kind === rule[0] ? { words: rule[1].exec(text)![0], gave: TILE_KINDS[kind].toLowerCase() } : { words: kind === 'glass' ? 'glass' : 'nothing about a pattern', gave: TILE_KINDS[kind].toLowerCase() });
-  const wood = kind === 'wood', heard = colorSaid(called, wood) ?? (/^(honed|polished|tumbled|filled|matte|glossy|satin|mixed)/i.test(called) ? colorSaid(p.name.split(',')[0], wood) : null),
+  // Some makers say the main color. It leads where the name has no plain color (“Zanzibar”: blue), and the name leans it: a beige called “Saddle” is a browner beige.
+  const wood = kind === 'wood', main = p.facts.find(f => f.label === 'Main color')?.value, leads = !!main && !wordsOf(called).some(w => BASES.has(w) || MARBLES.test(w)) && !!colorSaid(main, wood), heard = (leads ? colorSaid(`${called.replace(/\s*(?:\/|&|\band\b)\s*/gi, ' ')} ${main}`, wood) : null) ?? colorSaid(called, wood) ?? (/^(honed|polished|tumbled|filled|matte|glossy|satin|mixed)/i.test(called) ? colorSaid(p.name.split(',')[0], wood) : null),
     // "Golden Reverie" is no gold tile: a metal alone names the veins of a marble, and says nothing about its ground. A second color only shows where the kind has a place for it.
     metal = kind === 'marble' && heard && METALS.test(heard.words) ? heard : null, said = metal ? null : heard, color = said?.color ?? UNTOLD[kind] ?? '#c9c5bc', second = metal?.color ?? (['marble', 'slate', 'terrazzo', 'speckled', 'handmade'].includes(kind) ? said?.second ?? null : null);
   if (metal) from.push({ words: metal.words, gave: 'the color of its veins' });
-  from.push(said ? { words: said.words, gave: 'its color' } : { words: `“${called}”`, gave: 'no color: a middle tone stands in until you set it' });
+  from.push(said ? { words: said.words, gave: leads ? 'its color, led by the main color on its page' : 'its color' } : { words: `“${called}”`, gave: 'no color: a middle tone stands in until you set it' });
   const grade = /V([1-4])/.exec(p.facts.find(f => f.label === 'Shade variation')?.value ?? '')?.[1], variation = grade ? GRADES[grade] * (kind === 'marble' ? GROUND_SHARE : 1) : kind === 'plain' || kind === 'glass' ? 2 : 5;
   if (grade) from.push({ words: p.facts.find(f => f.label === 'Shade variation')!.value, gave: `${Math.round(variation * 10) / 10}% lighter or darker from piece to piece${kind === 'marble' ? ', and other veins on each' : ''}` });
   const finish = p.face || 'matte', long = i.size ? Math.max(...i.size.map(s => s ? lengthMm(s) : 0)) || 300 : 300;
@@ -163,11 +167,13 @@ export function lookFromWords(p: Product, i: Item): TileLook | null {
   const shine = finishSaid(p);
   if (shine.surface) from.push({ words: shine.words, gave: `the surface “${SURFACES[shine.surface].name.toLowerCase()}”` });
   else if (shine.unread) from.push({ words: shine.unread, gave: `no one finish the app knows: drawn ${finish === 'gloss' ? 'glossy' : finish}, and to be compared with a sample` });
-  const pattern = PATTERNED.exec(`${p.name} ${called}`)?.[0]; if (pattern) from.push({ words: pattern.toLowerCase(), gave: 'a pattern of its maker’s own, which is not drawn: this is a stand-in without it' });
+  const pattern = PATTERNED.exec(`${p.name} ${called}`)?.[0] ?? PRINTED.exec(design)?.[0]; if (pattern) from.push({ words: pattern.toLowerCase(), gave: 'a pattern of its maker’s own, which is not drawn: this is a stand-in without it' });
   return { kind, color, standIn: !!pattern, told: !!said, variation, from, ...face };
 }
 /** Names of printed or molded patterns that are the maker's own. They are not imitated: the tile is drawn without. */
-const PATTERNED = /\b(?:deco|cube (?:negative|positive)|multiplex|sun (?:green|marsala)|honeycomb|plot|run ?up|target|asanoha|quilt|circolo|figura|fiore|petalo|rombo|piazza|sole|prism|arabesque|geometric|kaleidoscope|lattice|trellis|pinwheel|cobblestone|half moon|abstract|botanical|argyle|lumia leaf)\b/i;
+const PATTERNED = /\b(?:deco|encaustic|cube (?:negative|positive)|multiplex|sun (?:green|marsala)|honeycomb|plot|run ?up|target|asanoha|quilt|circolo|figura|fiore|petalo|rombo|piazza|sole|prism|arabesque|geometric|kaleidoscope|lattice|trellis|pinwheel|cobblestone|half moon|abstract|botanical|argyle|lumia leaf)\b/i;
+/** The same, but only where the maker's word for the design says so: “Monarch” or “Lily” can also be a color. */
+const PRINTED = /\b(?:birdseye|double diamond|kaleido|parisi?an|plaid|starlit|stella|peak|clover|lily|monarch|chalet|croix|fleur-de-lis|fresco|aziza|crescent|triangle(?= matte| glossy)|ripple mix)\b/;
 export const BUMP_WORDS: Record<NonNullable<Material['bumps']>, string> = { flutes: 'ribs along its length', waves: 'waves', bevel: 'beveled edges round a flat field', cushion: 'edges rounded like a cushion', pyramid: 'a low pyramid, a stand-in of our own for its pattern', ledger: 'stacked stones of uneven depth', weave: 'a woven relief, our own', dots: 'raised rounds, a stand-in of our own for its pattern', grain: 'a brushed grain' };
 /** For a screen or an answer: what the look is and where it comes from. */
 export const LIKENESS = 'Our own likeness, made from words and not from the maker’s picture. Check color and pattern on a real sample.';

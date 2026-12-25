@@ -20,7 +20,7 @@ const pages = new Map<string, { changed: string; html: string }>(['Aloe', 'Cocon
 const get: Get = async url => { const say = (status: number, text = '') => ({ status, body: Buffer.from(text) }); if (url.endsWith('robots.txt')) return say(200); if (url.endsWith('sitemap.xml')) return say(200, [...pages].map(([u, p]) => `<url><loc>${u}</loc><lastmod>${p.changed}</lastmod></url>`).join('')); const p = pages.get(url); return p ? say(200, p.html) : say(404); };
 let server: Running, browser: Browser, keeper: Keeper;
 before(async () => {
-  const day = new Date().toISOString().slice(0, 10), folder = join(jobs, '_catalog'), make = (tell?: () => void) => new Keeper({ folder, makers: MAKERS, bundled: () => bundledFiles().filter(f => f.name !== 'daltile.json'), get, now: () => day, pause: 0, sleep: async () => {}, tell, shipped: join(folder, 'none') });
+  const day = new Date().toISOString().slice(0, 10), folder = join(jobs, '_catalog'), make = (tell?: () => void) => new Keeper({ folder, makers: MAKERS.filter(m => m.id === 'daltile'), bundled: () => bundledFiles().filter(f => f.name !== 'daltile.json'), get, now: () => day, pause: 0, sleep: async () => {}, tell, shipped: join(folder, 'none') });
   await make().take('daltile', true); // as if it had been read before
   server = await startServer({ port: 0, jobs, dist, version: 'v', keeper: tell => keeper = make(tell) });
   browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })); ending.push(() => server.close(), () => browser.close());

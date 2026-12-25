@@ -100,6 +100,8 @@ type Asked = { way?: Way; first?: number; /** Where the boards end on a wall tha
 type Laid = { way: Way; raw: Raw[]; studs: number[]; seams: Seam[]; loose: Seam[]; seamLength: number };
 /** What one more piece, with its cut, seam, tape and screws, may save: this part of a sheet. Our own choice, so that a wall that one board covers gets no seam for the sake of an offcut. */
 const PIECE = 0.35;
+/** mm: how far a seam stays from the hole of a pipe where it can, so that a pipe seal lies on one board. Our own choice, 1 in. */
+const CLEAR = inches(1);
 /** Good ways to cover one surface, the best by itself first: few sheets and pieces, no seam without a stud and no narrow pieces. Which one saves most is settled over all surfaces together. `cost` is what speaks against it besides sheets. */
 function layOut(s: Surface, floor: boolean, [wide, long]: Point, rule: BoardRule, spacing: number, asked: Asked): (Laid & { cost: number })[] {
   const b = bounds([s.outline]), wall = s.type === 'wall' && !floor, gap = inches(rule.gap), edge = floor ? inches(rule.edge) : 0;
@@ -109,11 +111,16 @@ function layOut(s: Surface, floor: boolean, [wide, long]: Point, rule: BoardRule
   const studs = floor || !wall ? [] : studsOf(asked.reach?.frame ?? b, spacing, asked.first), least = floor ? inches(rule.stagger) : spacing;
   // Seams right at the corner of a window or niche crack first, so they are a last choice.
   const jambs = s.openings.filter(o => o.type === 'window' || o.type === 'door' || o.type === 'niche').map(o => bounds([o.outline]));
+  // A seam through the hole of a valve or an outlet leaves neither board whole round it, and the seal of the pipe has nothing even to sit on.
+  const pipes = s.openings.filter(o => o.type === 'pipe' || o.type === 'outlet').map(o => bounds([o.outline])), through = (flat: boolean, stack: Run, per: Run[]): number => pipes.filter(p => {
+    const [u0, u1, v0, v1] = flat ? [p.x0, p.x1, p.y0, p.y1] : [p.y0, p.y1, p.x0, p.x1], near = (x: number, a: number, b: number) => x > a - CLEAR && x < b + CLEAR, ends = [-Infinity, ...stack.seams, Infinity];
+    return stack.seams.some(v => near(v, v0, v1)) || ends.slice(1).some((top, r) => ends[r] < v1 && top > v0 && per[r % per.length].seams.some(u => near(u, u0, u1)));
+  }).length;
   type Try = { cost: number; total: number; raw: Raw[]; way: Way; stack: Run; /** The seams of the rows, over and over. */ per: Run[] };
   const judged = (way: Way, stack: Run, per: Run[]): Try => {
     const flat = way === 'across', rows = stack.seams.length + 1, used = per.slice(0, rows), raw = cells(open, work, way, stack.seams, per.map(x => x.seams), gap), sizes = raw.map(sizeOf);
     const uprights = flat ? used.flatMap(x => x.seams) : stack.seams, loose = flat ? used.reduce((n, x) => n + x.loose.length, 0) : stack.loose.length, thin = sizes.filter(x => Math.min(...x) < THIN).length, bad = jambs.filter(j => uprights.some(x => Math.abs(x - j.x0) < 25 || Math.abs(x - j.x1) < 25)).length;
-    const cost = 1.5 * loose + 0.6 * thin + 0.3 * bad + PIECE * raw.length;
+    const cost = 1.5 * loose + 0.6 * thin + 0.3 * bad + 0.5 * through(flat, stack, per) + PIECE * raw.length;
     return { cost, total: cost + cut(sizes, [wide, long], true).length, raw, way, stack, per };
   };
   const tries = new Map<string, Try>();

@@ -128,5 +128,7 @@ test('what a reader of the book alone could not build: niche boards that close, 
   const html = packageHtml(marble, 'December 25, 2026').replace(/<[^>]+>/g, ' ');
   // The curb that is bought is not the one drawn: both side walls and the floor of the room meet it, the back wall does not.
   assert.equal(html.split('Cut the tile that meets the curb when the curb stands.').length - 1, 3);
+  // The channel is not bought where it is drawn: the shower floor says so at its cuts, and so does the list for the saw.
+  assert.equal(html.split('Cut the tile that meets the grate when the grate lies in the channel.').length - 1, 1); assert.match(html, /Leave the cuts beside the grate of the shower floor too/);
   assert.equal(html.split('only beside the channel: its collar seals along it').length - 1 > 0, true);
 });

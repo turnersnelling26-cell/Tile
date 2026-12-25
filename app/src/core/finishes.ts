@@ -53,7 +53,7 @@ const UNCLEAR = /\bmix(?:ed)?\b/;
 export function finishSaid(p: Pick<Product, 'name' | 'body'>): { surface: Surface | null; words: string; unread: string } {
   const parts = p.name.toLowerCase().split(', '), text = parts.length > 1 ? parts.slice(1).join(', ') : parts[0];
   for (const [r, s] of WORDS) { const hit = r.exec(text); if (hit) return { surface: typeof s === 'function' ? s(p.body, text) : s, words: hit[0], unread: '' }; }
-  if (p.body === 'glass' && /\bglass\b/.test(p.name.toLowerCase()) && !UNCLEAR.test(text)) return { surface: 'glass', words: 'glass', unread: '' };
+  if (p.body === 'glass' && !UNCLEAR.test(text)) return { surface: 'glass', words: 'glass', unread: '' };
   if (p.body === 'metal') return { surface: 'metallic', words: 'metal', unread: '' };
   const odd = UNCLEAR.exec(text); return { surface: null, words: '', unread: odd ? parts.length > 1 ? parts[1] : odd[0] : '' };
 }

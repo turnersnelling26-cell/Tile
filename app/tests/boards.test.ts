@@ -171,3 +171,12 @@ test('jobs of version 27 open as they were, with their board counted by area unt
   const job = readJob(JSON.stringify(old)); assert.deepEqual(job, { ...old, schemaVersion: SCHEMA_VERSION }); assert.deepEqual(boardsOf(job), []);
   const [plan] = boardsOf(assemble(job, catalog(), startBuild(job)).job); sound(plan); assert.equal(plan.product, 'schluter-kerdi-board');
 });
+
+test('a seam goes beside the hole of a valve, not through it, when that takes no more sheets', () => {
+  const bare = one('wall', 72, 96), before = lay(bare, 'schluter-kerdi-board', KERDI);
+  assert.ok(before.pieces.every(x => { const b = bounds([x.shape.outer]); return Math.abs(b.y1 - b.y0 - inches(48)) < 10; }), 'by itself the wall takes two boards lying down, with a seam 48 in up');
+  const job = one('wall', 72, 96, [newHole('v', 'Valve', [inches(30), inches(48)], inches(4))]), after = lay(job, 'schluter-kerdi-board', KERDI); sound(after);
+  const hole = bounds([job.surfaces[0].openings[0].outline]);
+  assert.equal(after.pieces.filter(x => { const b = bounds([x.shape.outer]); return b.x0 < hole.x1 && b.x1 > hole.x0 && b.y0 < hole.y1 && b.y1 > hole.y0; }).length, 1, 'one board goes all the way round the valve');
+  assert.equal(after.sheets.length, before.sheets.length);
+});

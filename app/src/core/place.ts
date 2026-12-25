@@ -1,10 +1,10 @@
 // Where a field of tile starts: the cut it leaves at every edge, starts that look balanced, the start that gives a cut of a wanted size, and tile
 // that runs on round the corners of a room.
-import { leastCut, withoutTongues } from './checks.ts';
+import { leastCut } from './checks.ts';
 import { heightOn, isWall } from './courses.ts';
 import { bounds, ringArea, type Box, type Point, type Poly } from './geometry.ts';
 import type { FieldLayer, Job, Layer, Opening, Surface } from './job.ts';
-import { layerAreas, type Piece } from './layout.ts';
+import { layerAreas, withoutTongues, type Piece } from './layout.ts';
 import { repeatOf, type Repeat } from './rows.ts';
 import { closedUp, openJoints } from './movement.ts';
 import { meetings, type Side } from './sides.ts';

@@ -66,7 +66,7 @@ The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay 
 ## Readers and updates
 
 `app/server/readers/` reads makers' own sites without an LLM or a paid service. `polite.ts` is the only way out: it keeps robots.txt, asks one page at a time with a pause, says nothing about the owner, and stops for good at a refusal.
-`daltile.ts` turns pages into catalog entries; the same pages always give the same file. `makers.ts` lists the makers that have a reader, and `keeper.ts` keeps them up to date.
+`daltile.ts` turns the pages of Daltile and Marazzi into catalog entries and `msi.ts` those of MSI; the same pages always give the same file. `makers.ts` lists the makers that have a reader, and `keeper.ts` keeps them up to date.
 
 - **By itself**: when the app is open and it is due, about once a month it asks each site for its list of pages and only notes what is new, changed or gone. Once a year it reads everything again. Under Materials, **Up to date?** shows the
   dates, looks now, takes changes in, or switches it off. MCP: `catalog_updates`.
@@ -74,27 +74,27 @@ The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay 
 - **When a reading goes wrong** the last good catalog stays: the site is down or refuses, its list has lost more than 30% of its pages, over 30% of the pages cannot be read, over 15% of the items are missing, or `faults` finds something.
   A single page that answers with an error stays as it was known.
 - **Jobs never change by themselves.** `core/news.ts` compares a job with the catalog; Materials then says "Perhaps discontinued" or "Changed since you chose it" and offers what is closest.
-- **Makers without a reader** (all but Daltile) are only asked whether the pages and sheets the catalog was read from have changed. Reading them again is still work for a person or an LLM. Sites that refuse even that are counted and left alone.
+- **Makers without a reader** (all but Daltile, Marazzi and MSI) are only asked whether the pages and sheets the catalog was read from have changed. Reading them again is still work for a person or an LLM. Sites that refuse even that are counted and left alone.
 - **A new reader** needs a function from a page to rows, one from rows to a `CatalogFile`, and an entry in `makers.ts`. Test it on saved pages cut down to their facts (`tests/fixtures/`), and the keeper on made-up changes (`tests/keeper.test.ts`): nothing in `check.py` uses the internet.
 
 ### What the sites say about using them
 
-Read on 2026-12-25, only the pages named. robots.txt says which pages a program may ask for; the legal notice says what may be done with them, and the owner wants both kept.
+Read on 2026-12-25, only the pages named. robots.txt says which pages a program may ask for, and is always kept. The owner decided on 2026-12-25 that a notice limiting a site to personal, non-commercial use does not stand in the way: these makers are suppliers of their business, and
+only facts are read. That is the owner's own decision and no maker's permission, so the app still shows each notice beside **Up to date?** for anyone else who uses it. A site that refuses, or whose notice forbids robots or collecting its listings, is not read by a program.
 
 | Site | robots.txt | Legal notice | So |
 |---|---|---|---|
-| daltile.com, marazziusa.com | allows the product pages | personal, non-commercial use; commercial use and copying need written permission of Dal-Tile | Daltile was read on the owner's word before the notice was looked at; the app shows it beside **Up to date?**. Marazzi: not read |
+| daltile.com, marazziusa.com | allows the product pages | personal, non-commercial use; commercial use and copying need written permission of Dal-Tile | both read, by the owner's decision |
 | americanolean.com | allows | no "collection and use of any product listings", no "data mining, robots" | not read, and never by a program |
-| msisurfaces.com | allows, and offers a file for LLMs (`llms.txt`) | informational, non-commercial personal use, or business with MSI | not read until MSI or the owner's dealer agrees |
+| msisurfaces.com | allows, and offers a file for LLMs (`llms.txt`) | informational, non-commercial personal use, or business with MSI, within the United States and Canada; its “User Agreement” is about photos that visitors share | read, by the owner's decision |
 | floridatile.com | allows; its sitemap answered with an error | non-commercial or personal use | not read |
 | bedrosians.com | answers a program with a captcha | not seen | refused: leave it alone |
 
-Marazzi's pages are laid out like Daltile's: `readPage` read the two that were tried. With permission a reader for it is little work. Without it, the way in is a price list or product file from the dealer (**Your price lists**).
 Look at the legal notice first, and at robots.txt, before a reader is written for any other maker.
 
-### Daltile
+### Daltile and Marazzi
 
-`node tools/read-daltile.ts` in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json`, and what it read of each page into `server/readers/known/`. `--kept` uses only the
+`node tools/read-maker.ts daltile` (or `marazzi`, `msi`) in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json` (`marazzi.json`, `msi.json`), and what it read of each page into `server/readers/known/`. `--kept` uses only the
 pages that are there, `--tell` names what was left out. Read on 2026-12-24: 564 products with 3501 items (another 58 pages were not read yet, or are gone).
 
 - Newer series have a page and an item number for each size. Older ones have a page for each color and **no item number**: there the color code and the size stand for it ("K711 3X6"), which is how Daltile's sales sheets list them.
@@ -103,6 +103,20 @@ pages that are there, `--tell` names what was left out. Read on 2026-12-24: 564 
 - "For wet walls" of a ceramic or porcelain wall tile rests on Daltile's page about choosing wall tile, not on the page of the tile.
 - **No pictures are asked for or looked at**, and no color is taken from one (rule of the owner). A color comes from its name, see below.
 - **Left out**: slabs, vinyl, the natural stone shelf, shower wall panels (Marvellaire, Luxora), colors the site lists without any size, and the few whose page does not say what they are made of.
+
+**Marazzi** has the same pages (`MARAZZI` in `daltile.ts` holds what differs). Read on 2026-12-25, all 314 pages: 169 products with 726 items, all of them with a color code and size instead of an item number. Colors without a size there are discontinued.
+Natural stone is read too, and "for wet walls" rests on Daltile's page, which speaks of ceramic and porcelain in general.
+
+### MSI
+
+`msi.ts` reads the tile and mosaic parts of the site (`SECTIONS`); slabs, vinyl, wood, pavers, copings, stacked stone and thresholds are not read. Read on 2026-12-25: 319 series, 699 products with 1,225 items, from 836 of 850 pages. The other 14 answered with a server error; the monthly look asks for them again. 14 pages are overviews without a table of facts. Left out: 8 slabs, 3 plank walls and 6 pages of reclaimed clay brick, for which the catalog has no kind.
+
+- Every size has a **real item number**. Not on the pages: what is in a box, the size of a sheet, and mostly the thickness.
+- **A page lists its neighbors too.** What it says about floors, walls and outdoors counts only for the tile the page is about. An item without a page of its own is in the catalog with "not stated".
+- **Showers** are rarely in its table of uses. "For wet areas" then rests on the words of the page ("shower surrounds"), which are kept as the proof. "Floors, showers" is not taken for shower floors. Mosaics with metal are marked as not for wet areas, by MSI's own general notice, whatever their page says.
+- Its lists shorten names ("TUS IVORY"); the address of the page spells the color out. The series of wall tile and mosaics is worked out from names that share their first word (`msiCatalog`).
+- The page's **main color** leads the look, and the name of the color leans it.
+- Blends (stone and glass) stand under the part that asks for the most care: metal, then stone, then glass.
 
 ## How tile is drawn
 

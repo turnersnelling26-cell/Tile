@@ -7,9 +7,9 @@ import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
-import { area, bounds, intersect, offset, poly, rotate, sides, subtract, type Point } from './geometry.ts';
+import { area, bounds, intersect, offset, poly, rotate, sides, type Point } from './geometry.ts';
 import { narrowParts } from './inlay.ts';
-import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
+import { layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
 import { findSurface, surfaceProblems } from './surface.ts';
 import { fittingProblems } from './things.ts';
@@ -21,17 +21,8 @@ import { formatLength } from './units.ts';
 const POINT = 3;
 /** mm: a cut of just the limit is not under it, whatever the rounding. */
 const EVEN = 0.05;
-/** mm: a tongue of a tile no thicker than this is cut off straight by any setter, and the joint takes up the rest. It comes from a joint that falls just past the corner of a curb or a hole. Our own choice, about 1/16 in. */
-const TONGUE = 1.6;
 /** mm²: thin spots no larger than this, at the corners where a round hole meets the edge of a tile, come from the way thin parts are found. Measured: up to 7 mm² at holes of 1 1/4 to 4 in, against 19 and more for a strip that is 10 mm wide and 2 mm long. A neck that is 1/16 in under the limit passes with them. */
 const SPECK = 8;
-/** The tile as it would really be cut, without tongues. The same piece when it has none, or is nothing but thin. */
-export function withoutTongues(p: Piece): Piece {
-  if (!p.cut || p.shape.outer.length < 5 && !p.shape.holes.length) return p;
-  const thin = narrowParts([p.shape], TONGUE); if (area(thin) < 0.1) return p;
-  const left = subtract([p.shape], thin).filter(x => area([x]) > 1);
-  return left.length === 1 ? { ...p, shape: left[0], area: area(left) } : p;
-}
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
 export function isNarrow(drawn: Piece, width: number): boolean {
   if (!drawn.cut || width <= 0 || drawn.material.shape === 'pebble') return false; // along an edge a setter takes another pebble instead of cutting one

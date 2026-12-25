@@ -33,7 +33,7 @@ function set(s: Site, folder = mkdtempSync(join(tmpdir(), 'tile-keep-'))) {
     if (url.endsWith('/sitemap.xml')) return answer(200, [...s.pages].map(([u, p]) => `<url><loc>${u}</loc><lastmod>${p.changed}</lastmod></url>`).join('\n'));
     const p = s.pages.get(url); return s.broken.has(url) ? answer(500) : p ? answer(200, p.html) : answer(404);
   };
-  const keeper = () => new Keeper({ folder, makers: MAKERS, bundled: () => [{ name: 'other.json', file: other }], get, now: () => day, pause: 0, sleep: async () => {}, tell: () => { told++; }, shipped: join(folder, 'none') });
+  const keeper = () => new Keeper({ folder, makers: MAKERS.filter(m => m.id === 'daltile'), bundled: () => [{ name: 'other.json', file: other }], get, now: () => day, pause: 0, sleep: async () => {}, tell: () => { told++; }, shipped: join(folder, 'none') });
   return { folder, sheet, keeper, to: (d: string) => { day = d; }, told: () => told, items: () => (JSON.parse(readFileSync(join(folder, 'daltile.json'), 'utf8')) as CatalogFile).products.filter(p => p.kind === 'tile').flatMap(p => p.items.map(i => i.sku)).sort(), done: () => rmSync(folder, { recursive: true, force: true }) };
 }
 
