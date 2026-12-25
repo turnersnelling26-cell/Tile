@@ -1,0 +1,1700 @@
+// The words of the installer's sheets in Spanish, one line each: English → Spanish.
+//   #  a number            @  a number with or without its unit         *  other words, put into Spanish by themselves
+//   ~  words that stay as they are, such as a product or a page
+// They come back in the same order: each sign of a kind stands for the one at the same place in the English.
+// Trade words follow makers' own Spanish sheets, read on 2026-12-25: LATICRETE HYDRO BAN DS-670.4E and shower base DS-36588E (lechada, mortero de capa
+// delgada, contrapiso, llana dentada, rincón and esquina, prueba de estanqueidad), USG Durock guide CB321650 (montantes, pulg, llana de ranuras,
+// desfasar), GoBoard GB-132-ES (bordillo, desagüe, azulejo, sellador) and James Hardie's HardieBacker guide (tablero de cemento, azulejo).
+// The sentences are our own. No native tile setter has read them yet.
+export const PHRASES = String.raw`
+The rules named here are for the United States, and the local building department decides about permits. → Las reglas que se nombran aquí son de Estados Unidos, y la oficina local de construcción decide sobre los permisos.
+
+@ across → @ de diámetro
+# bag → # bolsa
+# bags → # bolsas
+# box → # caja
+# boxes → # cajas
+# pail → # cubeta
+# pails → # cubetas
+# piece → # pieza
+# pieces → # piezas
+# roll → # rollo
+# rolls → # rollos
+# sheet → # hoja
+# sheets → # hojas
+# tube → # tubo
+# tubes → # tubos
+# tile → # azulejo
+# tiles → # azulejos
+# tile or slab → # azulejo o placa
+# tiles or slabs → # azulejos o placas
+# set → # juego
+# sets → # juegos
+# label → # etiqueta
+# day → # día
+# days → # días
+# hour → # hora
+# hours → # horas
+# minutes → # minutos
+# of # → # de #
+# less → # menos
+# more → # más
+# yd → # yardas
+# fl oz → # oz líq.
+# pack → # paquete
+# packs → # paquetes
+# bottle → # botella
+# bottles → # botellas
+# bucket → # cubeta
+# buckets → # cubetas
+# kit → # kit
+# kits → # kits
+# bags for @ → # bolsas para @
+# bag for @ → # bolsa para @
+# bags of *; # piece of *; # sheets of * → # bolsas de *; # pieza de *; # hojas de *
+# box for # litres → # caja para # litros
+# tube for # litres → # tubo para # litros
+# litres → # litros
+@ in all → @ en total
+@ to @ → de @ a @
+@ × @ → @ × @
+@ × @ × @ → @ × @ × @
+@ × @ overall → @ × @ en total
+@ long → @ de largo
+@ wide → @ de ancho
+@ to @ on the roll → de @ a @ en el rollo
+@, in runs @ apart (# pegs) → @, en tramos separados @ (# clavijas)
+@, in runs @ apart (# studs) → @, en tramos separados @ (# botones del tapete)
+@ from the left, @ up → a @ de la izquierda, a @ de altura
+@ from the left, @ up, between two runs → a @ de la izquierda, a @ de altura, entre dos tramos
+@ on average, @ to @ deep, over @ → @ en promedio, de @ a @ de espesor, sobre @
+@ to @; tile and mortar take @ of it → de @ a @; el azulejo y el mortero ocupan @ de eso
+@ in × @ in hexagon → hexágono de @ × @
+# cut pieces have a part narrower than @ (red). → # piezas cortadas tienen una parte más angosta que @ (en rojo).
+# cut piece has a part narrower than @ (red). → # pieza cortada tiene una parte más angosta que @ (en rojo).
+One cut piece has a part narrower than @ (red). → Una pieza cortada tiene una parte más angosta que @ (en rojo).
+# lb per sq ft of new work, # lb per sq ft in all with # lb per sq ft of floor and framing and # lb per sq ft of people and furniture → # lb por pie² de obra nueva, # lb por pie² en total con # lb por pie² de piso y estructura y # lb por pie² de personas y muebles
+@ cross → cruz de @
+@ star → estrella de @
+@ fish scale → escama de pescado de @
+@ × @ diamond → rombo de @ × @
+@ × @ lantern → farol de @ × @
+@ × @ picket → picket (hexágono alargado) de @ × @
+@ × @ triangle → triángulo de @ × @
+@ hexagon → hexágono de @
+@ × @, on sheets of #, @ × @ → @ × @, en hojas de #, @ × @
+@ hexagon, on sheets of #, @ × @ → hexágono de @, en hojas de #, @ × @
+*, on sheets of #, @ × @ → *, en hojas de #, @ × @
+*, on sheets of #, @ in × @ in → *, en hojas de #, @ × @
+size differs by up to @, up to @ out of flat → el tamaño varía hasta @, hasta @ fuera de plano
+size differs by up to @ → el tamaño varía hasta @
+up to @ out of flat → hasta @ fuera de plano
+@ to tile. → @ por cubrir con azulejo.
+# of # marks read, @ between highest and lowest → # de # marcas leídas, @ entre la más alta y la más baja
+# sheet without a cut: ~. → # hoja sin ningún corte: ~.
+# sheets without a cut: ~. → # hojas sin ningún corte: ~.
+# sheets of @ × @ for # pieces on @, # screws, @ of seams. → # hojas de @ × @ para # piezas en @, # tornillos, @ de juntas.
+# sheet of @ × @ for # pieces on @, # screws, @ of seams. → # hoja de @ × @ para # piezas en @, # tornillos, @ de juntas.
+@ of @ → @ de @
+@ of floor, *: about @, # bags of up to @. → @ de piso, *: unas @, # bolsas de hasta @.
+@ of wall, @ of floor: about @, # bags of up to @. → @ de pared, @ de piso: unas @, # bolsas de hasta @.
+@ of wall, @ of floor, *: about @, # bags of up to @. → @ de pared, @ de piso, *: unas @, # bolsas de hasta @.
+@ of wall: about @, # bags of up to @. → @ de pared: unas @, # bolsas de hasta @.
+@ of floor: about @, # bags of up to @. → @ de piso: unas @, # bolsas de hasta @.
+# strips laid out on the waterproofing sheets, with laps of @. → # tiras dibujadas en las hojas de impermeabilización, con traslapes de @.
+# to # ohms → de # a # ohmios
+# x # in trowel, tile over DITRA or DITRA-HEAT → llana de # x # pulg, azulejo sobre DITRA o DITRA-HEAT
+# x # x # in square-notch trowel → llana de ranuras cuadradas de # x # x # pulg
+# x # in square-notch trowel → llana de ranuras cuadradas de # x # pulg
+*, wood not known, @ apart → *, madera desconocida, separadas @
+, @ of @ → , @ de @
+~ (miter) → ~ (inglete)
+~ (# miter) → ~ (# a inglete)
+~ † (miter) → ~ † (inglete)
+A bump and a dip count alike: how far the floor is from a straight line between two points up to @ apart. → Un bulto y un hueco cuentan igual: es cuánto se aparta el piso de una línea recta entre dos puntos separados hasta @.
+A good cable measures → Un cable bueno mide
+A second one as a spare is worth its price. → Vale la pena tener otro de repuesto.
+A washer on a seam holds both boards. → Una arandela sobre la junta sujeta los dos tableros.
+After, as designed → Después, según el diseño
+Before → Antes
+Agreed → Acordado
+Along the edges → A lo largo de los bordes
+Amount → Cantidad
+Amounts are for the whole job, at the day a product is first needed. → Las cantidades son para toda la obra, en el día en que cada producto se necesita por primera vez.
+An outline crosses itself, so this surface could not be laid out. → Un contorno se cruza consigo mismo, así que no se pudo trazar esta superficie.
+Angled cut, @ × @ → Corte en ángulo, @ × @
+Straight cut, @ × @ → Corte recto, @ × @
+Notch, @ × @ → Muesca, @ × @
+Hole, @ × @ → Hueco, @ × @
+Round hole, @ × @ → Hueco redondo, @ × @
+Shaped: use the full-size template, @ × @ → Con forma: use la plantilla a tamaño real, @ × @
+Approval → Aprobación
+Area → Área
+As approved: *. → Como se aprobó: *.
+Changed since approval: *. → Cambió después de la aprobación: *.
+Made before the last change of the design. → Hecho antes del último cambio del diseño.
+~ (client), ~. → ~ (cliente), ~.
+As built → Como quedó construido
+As long after the last coat as its data sheet says. → El tiempo que diga su hoja técnica después de la última capa.
+As recorded in the job file. → Según consta en el archivo de la obra.
+That is a note of what was said, not a signature. → Es una nota de lo que se dijo, no una firma.
+As-built record and punch list, *. → Registro de cómo quedó la obra y lista de pendientes, *.
+Ask the tile's maker, or change the pattern. → Pregunte al fabricante del azulejo, o cambie el patrón.
+At least # days of work, done * at the earliest. → Por lo menos # días de trabajo; terminado * como muy pronto.
+At least one day of work, done * at the earliest. → Por lo menos un día de trabajo; terminado * como muy pronto.
+Water in the shower from * at the earliest. → Agua en la ducha desde * como muy pronto.
+done on Day # → el día #
+on Day # → el día #
+Day # → Día #
+At least # hours after the membrane is finished (page #). → Por lo menos # horas después de terminar la membrana (página #).
+At least # hours at # °F and #% humidity; longer when it is colder (page #). → Por lo menos # horas a # °F y #% de humedad; más tiempo si hace más frío (página #).
+At the low side of the shower floor → En el lado bajo del piso de la ducha
+At the saw → En la cortadora
+Every straight cut of the job, by size: set the fence once and cut all pieces of a line. → Todos los cortes rectos de la obra, por tamaño: ajuste la guía una vez y corte todas las piezas de una línea.
+The size is the part that is kept. → La medida es la parte que se queda.
+Write the number on each piece; it is on the drawing of its surface, with the surface first (2-7 is cut 7 on surface 2). → Escriba el número en cada pieza; está en el dibujo de su superficie, con la superficie primero (2-7 es el corte 7 de la superficie 2).
+Measure on site first. → Mida primero en la obra.
+Leave the cuts along the last wall and round the niche until the tile beside them is set. → Deje los cortes de la última pared y de alrededor del nicho hasta que el azulejo de al lado esté puesto.
+Straight across → Recto a lo ancho
+To length → Al largo
+To width → Al ancho
+Keep → Se queda
+Numbers → Números
+† is cut both ways, so it stands in two lines. → † se corta en los dos sentidos, por eso está en dos líneas.
+Pieces in one line differ by less than about @. → Las piezas de una línea difieren en menos de unas @.
+Pieces in one line differ by less than @. → Las piezas de una línea difieren en menos de @.
+# other pieces need a notch, a hole, an angle or a template: see the sheet of each surface. → Otras # piezas llevan muesca, hueco, ángulo o plantilla: vea la hoja de cada superficie.
+One other piece needs a notch, a hole, an angle or a template: see the sheet of each surface. → Otra pieza lleva muesca, hueco, ángulo o plantilla: vea la hoja de cada superficie.
+Backer → Tablero
+Backer board → Tablero de respaldo
+Backer board, *. → Tablero de respaldo, *.
+Waterproofing, *. → Impermeabilización, *.
+Work plan, *. → Plan de trabajo, *.
+Buying list, *. → Lista de compras, *.
+Floor warming, *. → Piso con calefacción, *.
+Floor warming, * → Piso con calefacción, *
+Taking out the old, *. → Demolición de lo viejo, *.
+The floor under the tile, *. → El piso debajo del azulejo, *.
+The floor under the tile, * → El piso debajo del azulejo, *
+Job package, *. → Paquete de la obra, *.
+*: job package → *: paquete de la obra
+*: labels → *: etiquetas
+*: waterproofing → *: impermeabilización
+*: the floor under the tile → *: el piso debajo del azulejo
+*: taking out the old → *: demolición de lo viejo
+*: floor warming → *: piso con calefacción
+*: backer board → *: tablero de respaldo
+*: work plan → *: plan de trabajo
+*: buying list → *: lista de compras
+For ~. → Para ~.
+Band and corners lap at least @, and go on every seam and fastener (page #). → La banda y las esquinas traslapan por lo menos @, y van sobre cada junta y cada tornillo (página #).
+Bare studs, then ~, then ~ → Montantes a la vista, luego ~, luego ~
+Bare studs, then ~ → Montantes a la vista, luego ~
+Cement board that is up, then ~, then ~ → Tablero de cemento ya colocado, luego ~, luego ~
+Cement board that is up, then ~ → Tablero de cemento ya colocado, luego ~
+Plywood or OSB, then ~, then ~ → Madera contrachapada u OSB, luego ~, luego ~
+Plywood or OSB, then ~ → Madera contrachapada u OSB, luego ~
+Concrete, then ~, then ~ → Concreto, luego ~, luego ~
+Concrete, then ~ → Concreto, luego ~
+Concrete slab, then ~, then ~ → Losa de concreto, luego ~, luego ~
+Concrete slab, then ~ → Losa de concreto, luego ~
+Drywall that stays, then ~, then ~ → Tablaroca que se queda, luego ~, luego ~
+Drywall that stays, then ~ → Tablaroca que se queda, luego ~
+Cement board on studs → Tablero de cemento sobre montantes
+Cement board → Tablero de cemento
+Concrete slab → Losa de concreto
+Drywall → Tablaroca
+Drywall that stays → Tablaroca que se queda
+Made up for the sample: cement board on studs, sloped mortar bed → Inventado para el ejemplo: tablero de cemento sobre montantes, base de mortero con pendiente
+Before the mortar sets, check with a straight edge that no tile edge stands more than your limit of @ above the next one. → Antes de que el mortero fragüe, revise con una regla que ningún borde de azulejo sobresalga del siguiente más que su límite de @.
+Before the mortar sets, check with a straight edge that no tile edge stands more than your limit of @ above the next one, beyond what the bow of the tile itself makes. → Antes de que el mortero fragüe, revise con una regla que ningún borde de azulejo sobresalga del siguiente más que su límite de @, aparte de lo que cause la curvatura del propio azulejo.
+Begin at the thermostat’s wall and press the cable into the mat as drawn, # pegs from run to run. → Empiece en la pared del termostato y meta el cable a presión en el tapete como está dibujado, a # clavijas de un tramo a otro.
+Begin at the thermostat’s wall and press the cable into the mat as drawn, # studs from run to run. → Empiece en la pared del termostato y meta el cable a presión en el tapete como está dibujado, a # botones de un tramo a otro.
+Behind the tile → Detrás del azulejo
+Under the tile → Debajo del azulejo
+Under the tile of *. → Debajo del azulejo de *.
+Benches, curbs and sills → Bancos, bordillos y repisas
+Besides those boxed with the drain → Además de las que vienen en la caja del desagüe
+Black lines: the sheets, each # tiles across and # up. → Líneas negras: las hojas, cada una de # azulejos de ancho y # de alto.
+Trim the others in place, after the whole ones are set out dry. → Recorte las demás en su lugar, después de presentar en seco las enteras.
+Sizes are what is left of the tile, at its widest, as the pattern lies. → Las medidas son lo que queda del azulejo, en lo más ancho, según va el patrón.
+Left of each → Queda de cada una
+Cut at → Cortar en
+tips of tiles only → solo puntas de azulejos
+a piece out of it, for what is in the way → se le quita un pedazo, por lo que estorba
+* square: ready inside corner; open square: outside corner. → Cuadro *: rincón prefabricado; cuadro vacío: esquina exterior.
+Blue: sealant, no grout. → Azul: sellador, sin lechada.
+Green: trim or band. → Verde: perfil o banda.
+Purple: the level line of the room. → Morado: la línea de nivel del cuarto.
+Yellow: cut tiles, with the number of the cut. → Amarillo: azulejos cortados, con el número del corte.
+Yellow: cut boards. → Amarillo: tableros cortados.
+Gray: whole sheets. → Gris: hojas enteras.
+Pink: cuts with a very narrow part. → Rosa: cortes con una parte muy angosta.
+Red dashes: layout lines. → Rayas rojas: líneas de trazo.
+Red outline: the first tile. → Contorno rojo: el primer azulejo.
+Red outline: the first tile or sheet. → Contorno rojo: el primer azulejo o la primera hoja.
+Tile on sheets has no numbers: see the list of sheets. → El azulejo en hojas no lleva números: vea la lista de hojas.
+Numbers in circles: corners. → Números en círculos: esquinas.
+Brown dashes: studs. → Rayas cafés: montantes.
+Brown: bands, or corners that are coated first. → Café: bandas, o rincones que se cubren primero.
+Dots: screws. → Puntos: tornillos.
+Circles: pipes and valve. → Círculos: tubos y válvula.
+Hatched: laps. → Rayado: traslapes.
+Boards are drawn edge to edge, and the distance of screws from the edge is our starting value. → Los tableros están dibujados borde con borde, y la distancia de los tornillos al borde es un valor inicial nuestro.
+Boards: seal seams and corners ~ and every screw with the sealant their maker names. → Tableros: selle las juntas y esquinas ~ y cada tornillo con el sellador que indica su fabricante.
+Bring the cold lead down in a conduit that begins no more than @ over the floor. → Baje el cable frío por un conducto que empiece a no más de @ sobre el piso.
+Burn thin-set in with the flat side, comb it with the KERDI-TROWEL or a # x # in V-notch, bed the sheet and work it down until it is fully covered behind, without air pockets (page #). → Apriete el mortero de capa delgada con el lado liso, péinelo con la KERDI-TROWEL o una llana en V de # x # pulg, asiente la hoja y presiónela hasta que quede cubierta por completo por detrás, sin bolsas de aire (página #).
+Buy → Comprar
+To buy → Por comprar
+To buy, with #% waste → Por comprar, con #% de desperdicio
+Buy octagons that match the small squares, or clip square tile; whole ones are not in the cut list. → Compre octágonos que casen con los cuadros chicos, o recorte azulejo cuadrado; los enteros no están en la lista de cortes.
+By → Por
+By @ at its highest spot and up to @ at its lowest, with mortar and tile but without mat or board. → @ en su punto más alto y hasta @ en el más bajo, con mortero y azulejo pero sin tapete ni tablero.
+By how much joints are staggered, and the distance from corners, are our starting values. → Cuánto se desfasan las juntas y la distancia a las esquinas son valores iniciales nuestros.
+By how much they are staggered, and how far screws stay from the edge, are our starting values. → Cuánto se desfasan y qué tan lejos del borde van los tornillos son valores iniciales nuestros.
+The distance from corners is our starting value. → La distancia a las esquinas es un valor inicial nuestro.
+The # in between boards on walls and the # in of stagger are our starting values. → Las # pulg entre tableros en paredes y las # pulg de desfase son valores iniciales nuestros.
+Cable → Cable
+Cable to ground → Cable a tierra
+Cable, ohms → Cable, ohmios
+Sensors, ohms → Sensores, ohmios
+Ceramic or porcelain tile on cement board → Azulejo de cerámica o porcelanato sobre tablero de cemento
+Ceramic or porcelain tile on drywall → Azulejo de cerámica o porcelanato sobre tablaroca
+Ceramic or porcelain tile on mortar bed → Azulejo de cerámica o porcelanato sobre base de mortero
+Check by tape before anything is cut or ordered. → Compruebe con cinta métrica antes de cortar o pedir nada.
+Check every product with its maker before ordering. → Compruebe cada producto con su fabricante antes de pedir.
+Check it against the measured surfaces and the makers’ data sheets before ordering. → Compárela con las superficies medidas y las hojas técnicas de los fabricantes antes de pedir.
+Check it with a level, and do not make it plumb after cutting. → Compruébela con un nivel, y no la ponga a plomo después de cortar.
+Check its data sheet before ordering. → Revise su hoja técnica antes de pedir.
+Check its data sheet. → Revise su hoja técnica.
+Check their data sheets. → Revise sus hojas técnicas.
+Check on site first → Primero, revisar en la obra
+Check that everything is solid, clean and flat, that the drain is fixed, and that the shower floor falls to it all the way. → Revise que todo esté firme, limpio y plano, que el desagüe esté fijo y que todo el piso de la ducha tenga caída hacia él.
+Check the bare surface with a straightedge in several directions. → Revise la superficie sin azulejo con una regla en varias direcciones.
+Your limits for this tile: no gap wider than @ in @, or @ in @. → Sus límites para este azulejo: ninguna separación mayor de @ en @, o de @ en @.
+Level it first where it is worse. → Nivele primero donde sea mayor.
+Checked against the real product → Comparado con el producto real
+Checked with a straightedge after: → Revisado con regla después:
+Choose a sealant or mark the edge as free, under Setting. → Elija un sellador o marque el borde como libre, en Setting.
+Choose which one laps over, under Setting. → Elija cuál tapa al otro, en Setting.
+Choose which tile runs behind, under Setting. → Elija qué azulejo pasa por detrás, en Setting.
+Neither tile covers the edge of the other at: *. → Ninguno de los azulejos tapa el borde del otro en: *.
+Cuts do not allow for the tile on the next surface at: *. → Los cortes no toman en cuenta el azulejo de la superficie siguiente en: *.
+No movement joint at: *. → Falta junta de movimiento en: *.
+side # to # (*) → lado # a # (*)
+side # to # → lado # a #
+Side # to # → Lado # a #
+Corner # to # → Esquina # a #
+Diagonal # to # → Diagonal # a #
+Its edge shows along @ of outside corners. → Su borde queda a la vista en @ de esquinas exteriores.
+Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. → Pida azulejo con borde terminado (como bullnose) para esas partes, púlalo, o elija un perfil en Setting.
+Clean the grout haze → Limpiar el velo de lechada
+Client → Cliente
+Installer → Instalador
+Date → Fecha
+Signature → Firma
+Closing floor → Piso del clóset
+Coat # → Capa #
+Each coat → Cada capa
+Coat corners and where floor meets wall first, more than @ on either side. → Cubra primero los rincones y donde el piso toca la pared, más de @ a cada lado.
+Coat round and over the flange twice; when dry, run LATASIL where the membrane meets the throat of the drain (page #). → Cubra dos veces alrededor y encima de la brida; cuando seque, ponga LATASIL donde la membrana toca la garganta del desagüe (página #).
+Coat the corners ~ first, @ wide on both sides. → Cubra primero los rincones ~, @ de ancho a cada lado.
+Coat the corners ~ first, about @ on each side. → Cubra primero los rincones ~, unas @ a cada lado.
+Coat the corners ~ first, more than @ on each side. → Cubra primero los rincones ~, más de @ a cada lado.
+Corners to coat first: @. → Rincones que se cubren primero: @.
+Corners, edges and seams → Rincones, bordes y juntas
+Correct this list by it. → Corrija esta lista según eso.
+Cost → Costo
+Counted from the drawings. → Contado de los dibujos.
+Counted in sheets of # x # in, a size of our own to start with → Contado en hojas de # x # pulg, un tamaño inicial nuestro
+Cover mat and wire with a full bed of modified thin-set at least @ thick, and set the tile. → Cubra el tapete y el cable con una cama completa de mortero de capa delgada modificado de por lo menos @ de espesor, y ponga el azulejo.
+Coverage for: *. → Rendimiento para: *.
+# gal pail, waterproofing, all coats → cubeta de # gal, impermeabilización, todas las capas
+Curb width needed: #-#” minimum threshold. → Ancho necesario del bordillo: umbral de #-#” como mínimo.
+Cut → Corte
+Cut a strip a little long and trim it in place. → Corte la tira un poco larga y recórtela en su lugar.
+Cut along the line where the old wall stays. → Corte por la línea donde se queda la pared vieja.
+Cut out of it → Se le recorta
+Cut pieces → Piezas cortadas
+Cuts that differ by less than about @ share a number. → Los cortes que difieren en menos de unas @ comparten número.
+Cuts that differ by less than @ share a number. → Los cortes que difieren en menos de @ comparten número.
+Cuts: # piece in # kind → Cortes: # pieza de # tipo
+Cuts: # pieces in # kind → Cortes: # piezas de # tipo
+Cuts: # pieces in # kinds → Cortes: # piezas de # tipos
+Face up, on the outline of the whole tile. → Con la cara hacia arriba, sobre el contorno del azulejo entero.
+Some are used turned round. → Algunos se usan volteados.
+Whole tiles: * # * #. → Azulejos enteros: * #, * #.
+Whole tiles: *. → Azulejos enteros: *.
+* # → * #
+Day → Día
+Days → Días
+Depth from the finished tile → Profundidad desde el azulejo terminado
+Depth is measured: from the finished wall to the face of the stringer behind the valve, not to the middle of the valve. → La profundidad se mide: de la pared terminada a la cara del travesaño detrás de la válvula, no al centro de la válvula.
+Depth is measured: to the stringer → La profundidad se mide: hasta el travesaño
+Difference → Diferencia
+Diverter behind the wall → Desviador detrás de la pared
+Diverter trim, between head and hand shower → Llave del desviador, entre regadera fija y de mano
+Done → Hecho
+Drain → Desagüe
+Drain: * → Desagüe: *
+A drain with a bonding flange, or a clamping ring with weep holes. → Un desagüe con brida de unión, o con anillo de fijación y orificios de drenaje.
+Abrade and clean the flange, coat it twice, and run a bead of silicone or urethane at the throat of the drain (pages # and #). → Lije y limpie la brida, cúbrala dos veces y ponga un cordón de silicona o uretano en la garganta del desagüe (páginas # y #).
+Coat from the bed onto the drain flange, set pieces of reinforcing fabric about @ long round it in the liquid, and coat everything again when it is dry (page #). → Cubra desde la base hasta encima de la brida del desagüe, asiente alrededor pedazos de malla de refuerzo de unas @ de largo en el líquido, y vuelva a cubrir todo cuando seque (página #).
+Run it onto the flange of the drain by its data sheet. → Llévela hasta encima de la brida del desagüe según su hoja técnica.
+The KERDI collar of the drain is bedded in thin-set on the bonding flange and the floor (pages # to #). → El collar KERDI del desagüe se asienta con mortero de capa delgada sobre la brida de unión y el piso (páginas # a #).
+Drawn with the thermostat # in (# mm) up, our own starting value. → Dibujado con el termostato a # pulg (# mm) de altura, un valor inicial nuestro.
+Dries after it → Se seca después
+Dry film: # to # mils in all. → Película seca: de # a # milésimas en total.
+Dry film: at least # mils on a solid wall above the floor cove or tub. → Película seca: por lo menos # milésimas en pared firme, arriba del encuentro con el piso o la tina.
+Dry film: at least about # mils in all. → Película seca: por lo menos unas # milésimas en total.
+Emptied, date and time → Vaciada, fecha y hora
+Filled, date and time → Llenada, fecha y hora
+Enter how many litres one bag makes to count bags. → Indique cuántos litros rinde una bolsa para contar bolsas.
+Enter those sizes before any tile is cut or glass is ordered. → Anote esas medidas antes de cortar azulejo o pedir el vidrio.
+Enter what one box holds to count boxes. → Indique cuánto trae una caja para contar cajas.
+Entrance → Entrada
+Every # in → Cada # pulg
+Fabric is not needed in corners; # in fabric can be set there in the wet coat (pages # and #). → No hace falta malla en los rincones; se puede asentar ahí malla de # pulg en la capa fresca (páginas # y #).
+Field → Campo
+Field tile → Azulejo del campo
+*: @ joints, *. → *: juntas de @, *.
+*: set in *, @ thick behind the tile, @ joints, *. → *: póngalo con *, de @ de espesor detrás del azulejo, juntas de @, *.
+Leave @ open at the edges of the surface and around openings, for sealant or trim. → Deje @ libres en los bordes de la superficie y alrededor de los huecos, para sellador o perfil.
+*: # whole sheets, # cut → *: # hojas enteras, # cortadas
+*: # whole sheet, # cut → *: # hoja entera, # cortadas
+*: # whole sheets → *: # hojas enteras
+*: # whole, # cut → *: # enteros, # cortados
+*: # whole → *: # enteros
+*: every tile loses its corners here, so there are no lines to snap. → *: aquí todos los azulejos pierden sus esquinas, así que no hay líneas que marcar.
+Lay it by the sizes of the cuts. → Colóquelo según las medidas de los cortes.
+*: lay the sheet outlined in red first, with the marked corner of its lowest left tile where the lines cross. → *: ponga primero la hoja marcada en rojo, con la esquina señalada de su azulejo de abajo a la izquierda donde se cruzan las líneas.
+*: lay the sheet outlined in red first, with the marked corner of its marked tile where the lines cross. → *: ponga primero la hoja marcada en rojo, con la esquina señalada de su azulejo marcado donde se cruzan las líneas.
+*: lay the sheet outlined in red first, with the middle of its lowest left tile where the lines cross. → *: ponga primero la hoja marcada en rojo, con el centro de su azulejo de abajo a la izquierda donde se cruzan las líneas.
+*: lay the sheet outlined in red first, with the middle of its marked tile where the lines cross. → *: ponga primero la hoja marcada en rojo, con el centro de su azulejo marcado donde se cruzan las líneas.
+*: lay the tile outlined in red first, with its lower left corner where the lines cross. → *: ponga primero el azulejo marcado en rojo, con su esquina de abajo a la izquierda donde se cruzan las líneas.
+*: lay the tile outlined in red first, with the marked corner where the lines cross. → *: ponga primero el azulejo marcado en rojo, con la esquina señalada donde se cruzan las líneas.
+*: lay the tile outlined in red first, with its middle where the lines cross. → *: ponga primero el azulejo marcado en rojo, con su centro donde se cruzan las líneas.
+Keep the joint between sheets the same as inside them. → Deje entre las hojas la misma junta que tienen por dentro.
+It is in the lowest row of whole tiles; the cut tiles below that row can follow. → Está en la hilada más baja de azulejos enteros; los cortados de abajo pueden ir después.
+*: rows of * move by #%. → *: las hiladas de * se corren #%.
+*: snap the red lines: *; *. → *: marque con el tiralíneas las líneas rojas: *; *.
+the level one from *, to * → la de nivel desde *, hasta *
+the upright one from *, to * → la vertical desde *, hasta *
+the line across the sheet from *, to * → la línea a lo ancho de la hoja desde *, hasta *
+the line up the sheet from *, to * → la línea a lo alto de la hoja desde *, hasta *
+one from *, to * → una desde *, hasta *
+the other from *, to * → la otra desde *, hasta *
+the level one is the edge of the surface → la de nivel es el borde de la superficie
+the upright one is the edge of the surface → la vertical es el borde de la superficie
+the line across the sheet is the edge of the surface → la línea a lo ancho de la hoja es el borde de la superficie
+the line up the sheet is the edge of the surface → la línea a lo alto de la hoja es el borde de la superficie
+one is the edge of the surface → una es el borde de la superficie
+the other is the edge of the surface → la otra es el borde de la superficie
+@ from corner # towards corner # → @ de la esquina # hacia la esquina #
+corner # → la esquina #
+Fill corners and where floor meets wall smooth with fortified thin-set, then coat them first, about @ wide. → Rellene y alise los rincones y donde el piso toca la pared con mortero de capa delgada fortificado; luego cúbralos primero, unas @ de ancho.
+Fill gaps over @, then coat corners and where floor meets wall first, @ on both sides, twice. → Rellene las separaciones de más de @; luego cubra primero los rincones y donde el piso toca la pared, @ a cada lado, dos veces.
+Fill pinholes before the second coat. → Tape los poros antes de la segunda capa.
+Fill the mat with SET, ALL-SET, FAST-SET or an unmodified thin-set, comb more of it over the mat, and set the tile. → Llene el tapete con SET, ALL-SET, FAST-SET o un mortero de capa delgada sin modificar, peine más encima y ponga el azulejo.
+Find out whether the house is from before #. → Averigüe si la casa es de antes de #.
+Find the real ones first: if they are elsewhere, enter it under Cutting and print again. → Busque primero los de verdad: si están en otro lugar, anótelo en Cutting e imprima de nuevo.
+Finish → Acabado
+Finished wall to the back of the mounting bracket: # +/-#" (# mm). → De la pared terminada a la parte de atrás del soporte: # +/-#" (# mm).
+First run starts → El primer tramo empieza
+Fixtures → Accesorios
+Fixtures and glass → Accesorios y vidrio
+Fixtures, glass and clean up → Accesorios, vidrio y limpieza
+Flat and level → Plano y nivel
+Flat enough → Lo bastante plano
+Flatness: your own limits under Setting. → Planitud: los límites que usted puso en Setting.
+Floor → Piso
+Floors → Pisos
+Wall → Pared
+Walls → Paredes
+Floor sensor → Sensor de piso
+*: # point, listed on its sheet. → *: # punto, anotado en su hoja.
+*: # points, listed on its sheet. → *: # puntos, anotados en su hoja.
+Fold KERDI-BAND over the outside edges ~. → Doble KERDI-BAND sobre las esquinas exteriores ~.
+For → Para
+For # side, in pieces of @. → Para # lado, en piezas de @.
+For # sides, in pieces of @. → Para # lados, en piezas de @.
+For chipping hammers with a motor, OSHA’s Table 1 asks for water at the point of impact, or a shroud with a dust collector, and indoors a respirator of at least APF 10 as well. → Para martillos demoledores con motor, la Tabla 1 de OSHA pide agua en el punto de impacto, o una cubierta con aspiradora de polvo, y bajo techo además un respirador de APF 10 por lo menos.
+Tile, mortar and cement board give off silica dust. → El azulejo, el mortero y el tablero de cemento sueltan polvo de sílice.
+For tile over @ long your limit is #%, because the bow of long tile makes edges stand out. → Para azulejo de más de @ de largo su límite es #%, porque la curvatura del azulejo largo hace que los bordes sobresalgan.
+Found → Encontrado
+Found behind the old tile, to be repaired: → Encontrado detrás del azulejo viejo, por reparar:
+Found when opened → Encontrado al abrir
+From @ to @ from the left, and from @ to @ from the bottom. → De @ a @ desde la izquierda, y de @ a @ desde abajo.
+From a feather edge to #-# in at once. → Desde cero hasta #-# pulg de una vez.
+From the bottom → Desde abajo
+From the left → Desde la izquierda
+From the face of one support to the face of the next, below the floor. → De la cara de un apoyo a la cara del siguiente, debajo del piso.
+Gap of @ under a straightedge @ long → Separación de @ bajo una regla de @ de largo
+Step of @ between two tiles → Desnivel de @ entre dos azulejos
+Out of plumb: up to @. → Fuera de plomo: hasta @.
+Top leans @ away from the room over @ → La parte de arriba se inclina @ hacia afuera del cuarto en @ de altura
+Top leans @ into the room over @ → La parte de arriba se inclina @ hacia el cuarto en @ de altura
+Gets wet, and nothing keeps it dry yet: *. → Se moja, y todavía nada lo protege: *.
+Gets wet, but no waterproofing chosen: *. → Se moja, pero no se ha elegido impermeabilización: *.
+Glass door or screen → Puerta o panel de vidrio
+Goes on → Va sobre
+Goes out → Sale
+Set aside and put back → Se aparta y se vuelve a poner
+Grout → Lechada
+Grouted → Con lechada
+Hand shower → Regadera de mano
+*, to its middle → *, a su centro
+Handed over by → Entregado por
+Received by → Recibido por
+Hang backer board → Poner tablero de respaldo
+Has a very narrow part → Tiene una parte muy angosta
+Have a licensed electrician plan the circuit, the box and the connection for # W at # V before the wall is closed. → Pida a un electricista con licencia que planee el circuito, la caja y la conexión para # W a # V antes de cerrar la pared.
+Have the power to the room switched off at the panel, and test that it is. → Haga cortar la luz del cuarto en el tablero eléctrico, y compruebe que no hay corriente.
+Heat near a fireplace or cooktop, and the size of steps, are not checked either. → Tampoco se revisan el calor cerca de una chimenea o estufa ni la medida de los escalones.
+Height: * → Altura: *
+At least up to the shower head (page #). → Por lo menos hasta la regadera (página #).
+The sheet names no height. → La hoja no indica altura.
+Up to the shower head at least is our starting value. → Por lo menos hasta la regadera es nuestro valor inicial.
+Heights → Alturas
+Heights are from the drawing. → Las alturas son del dibujo.
+Heights are measured from the bathroom floor. → Las alturas se miden desde el piso del baño.
+Heights are measured from the countertop, @ above the floor. → Las alturas se miden desde la cubierta, a @ sobre el piso.
+Holes and depths are from the makers’ sheets named on the buying list. → Los huecos y las profundidades son de las hojas de los fabricantes que se nombran en la lista de compras.
+Hold the real parts against them before the wall is closed. → Compárelos con las piezas reales antes de cerrar la pared.
+Hole @ across. → Hueco de @ de diámetro.
+Hole @ × @, @ from the left and @ from the bottom of the tile. → Hueco de @ × @, a @ de la izquierda y a @ de la parte de abajo del azulejo.
+Hole in the wall → Hueco en la pared
+Holes for pipes (*): before drilling, hold each fitting to the wall and check that its plate covers the hole and that the tile face is within the depth its maker allows. → Huecos para tubos (*): antes de perforar, presente cada accesorio en la pared y compruebe que su placa tape el hueco y que la cara del azulejo quede dentro de la profundidad que permite su fabricante.
+Seal round the pipe before the plate goes on. → Selle alrededor del tubo antes de poner la placa.
+How high and for how long is for the local code and the inspector to say. → Hasta qué altura y por cuánto tiempo lo dicen el código local y el inspector.
+How many → Cuántos
+How stiff each wood is was worked back from the spans there that stiffness decides. → La rigidez de cada madera se calculó a partir de los claros de esa tabla en los que decide la rigidez.
+How to cut the roll → Cómo cortar el rollo
+How to cut the sheets → Cómo cortar las hojas
+I approve the design as shown here, for: *. → Apruebo el diseño como se muestra aquí, para: *.
+If in doubt, treat them as if they did and leave them alone until a trained and accredited professional has taken samples: do not sand, scrape, drill, sweep or vacuum them (EPA). → Si hay duda, trátelos como si lo tuvieran y no los toque hasta que un profesional capacitado y acreditado tome muestras: no los lije, raspe, perfore, barra ni aspire (EPA).
+Old flooring, its backing and other building materials can hold asbestos. → Los pisos viejos, su respaldo y otros materiales de construcción pueden tener asbesto.
+If it is: whoever is paid to disturb painted surfaces there has to be certified for lead-safe work (EPA). → Si lo es: quien cobre por trabajar superficies pintadas ahí tiene que estar certificado para trabajo seguro con plomo (EPA).
+The house is from before #: whoever is paid to disturb painted surfaces there has to be certified for lead-safe work (EPA). → La casa es de antes de #: quien cobre por trabajar superficies pintadas ahí tiene que estar certificado para trabajo seguro con plomo (EPA).
+Small repairs of up to @ of paint in a room are excepted, but not when painted surfaces are demolished. → Se exceptúan las reparaciones chicas de hasta @ de pintura en un cuarto, pero no cuando se demuelen superficies pintadas.
+If one is off, enter them all under On site, correct the drawing there and print again: the cuts change with it. → Si alguna no coincide, anótelas todas en On site, corrija ahí el dibujo e imprima de nuevo: los cortes cambian con él.
+Measure the surface and fill in the sizes on this sheet. → Mida la superficie y anote las medidas en esta hoja.
+If the floor or counter is off level, trust this line and check the cuts below it. → Si el piso o la cubierta no está a nivel, confíe en esta línea y revise los cortes de abajo.
+In a corner with screws the band has to reach @ past them, for which the # in band may be needed (page #). → En un rincón con tornillos la banda tiene que pasar @ más allá de ellos; para eso puede hacer falta la banda de # pulg (página #).
+In all → En total
+In an inside corner, tile that stops against the next surface’s tile is cut to clear it, and in an outside corner tile that laps over or is mitered runs on to its face, both with the mortar thickness entered. → En un rincón, el azulejo que topa con el de la superficie siguiente se corta para librarlo, y en una esquina exterior el azulejo que tapa o va a inglete llega hasta la cara del otro, los dos con el espesor de mortero indicado.
+Sizes are to the bare surface. → Las medidas son a la superficie sin azulejo.
+Where a corner is not decided, cuts go to the bare surface. → Donde una esquina no está decidida, los cortes llegan a la superficie sin azulejo.
+Measure the last tile at each corner in place before cutting it. → Mida en su lugar el último azulejo de cada esquina antes de cortarlo.
+In bags. → En bolsas.
+In the drawing → En el dibujo
+In the words of the sheet → Según dice la hoja
+In this order → En este orden
+Inside corner → Rincón
+Inside corner, floor to wall → Rincón, piso con pared
+Outside edge → Esquina exterior
+It goes on light sage green and is ready for the second coat when it is evenly olive green (pages # and #). → Se aplica verde claro y está lista para la segunda capa cuando queda verde olivo parejo (páginas # y #).
+It has to lie between # and # ohms. → Tiene que estar entre # y # ohmios.
+It is not an approval of the floor: someone qualified decides about its structure. → No es una aprobación del piso: sobre su estructura decide alguien calificado.
+It is out of level by @ from its highest to its lowest mark, which tile does not mind; a tub, cabinets and doors may. → Está desnivelado @ de la marca más alta a la más baja; al azulejo no le afecta, pero a una tina, gabinetes o puertas quizá sí.
+It is pink when wet and solid red when dry, in # to #-# hours; in cold or damp conditions it can take #. → Es rosa cuando está fresca y rojo sólido cuando seca, en # a #-# horas; con frío o humedad puede tardar #.
+When both coats are fully dry, with no pink left (page #). → Cuando las dos capas estén secas del todo, sin nada de rosa (página #).
+It leaves out much that the handbook says about each assembly. → Deja fuera mucho de lo que el manual dice de cada sistema.
+Its cuts and those beside it are made for that. → Sus cortes y los de al lado están hechos para eso.
+Its manual names no distance from a toilet or a floor drain: @ from the middle of a toilet drain is taken from Schluter, @ from a floor drain from its own rule for vents. → Su manual no indica distancia a un inodoro ni a un desagüe de piso: @ desde el centro del desagüe del inodoro se toma de Schluter, y @ desde un desagüe de piso, de su propia regla para rejillas.
+Its middle, marked in red, is @ from the left edge and @ from the bottom edge of the whole tile, so it lies off this tile. → Su centro, marcado en rojo, está a @ del borde izquierdo y a @ del borde de abajo del azulejo entero, así que queda fuera de este azulejo.
+Its middle, marked in red, is @ from the left edge and @ from the bottom edge of the whole tile. → Su centro, marcado en rojo, está a @ del borde izquierdo y a @ del borde de abajo del azulejo entero.
+Its middle, marked in red, is @ outside the left edge and @ from the bottom edge of the whole tile, so it lies off this tile. → Su centro, marcado en rojo, está @ afuera del borde izquierdo y a @ del borde de abajo del azulejo entero, así que queda fuera de este azulejo.
+Its middle, marked in red, is @ from the left edge and @ outside the bottom edge of the whole tile, so it lies off this tile. → Su centro, marcado en rojo, está a @ del borde izquierdo y @ afuera del borde de abajo del azulejo entero, así que queda fuera de este azulejo.
+Its middle, marked in red, is @ outside the left edge and @ outside the bottom edge of the whole tile, so it lies off this tile. → Su centro, marcado en rojo, está @ afuera del borde izquierdo y @ afuera del borde de abajo del azulejo entero, así que queda fuera de este azulejo.
+Its page does not give the size of the dot: @ is worked out for octagons with eight equal sides. → Su página no da el tamaño del cuadrito: @ se calculó para octágonos de ocho lados iguales.
+Its page gives the sheet as # x # in, which is taken as what it covers → Su página da la hoja como de # x # pulg, y se toma como lo que cubre
+Its place is under Places. → Su lugar está en Lugares.
+Its sheet → Su hoja
+Joint → Junta
+Joists → Viguetas
+Judge color, finish and grout from real samples in the light of the room. → Juzgue el color, el acabado y la lechada con muestras reales y la luz del cuarto.
+KERDI-KERECK goes in all inside and outside corners (page #). → KERDI-KERECK va en todos los rincones y esquinas exteriores (página #).
+KERDI-BAND: @. → KERDI-BAND: @.
+KERDI-TROWEL # x # in, KERDI to wall or floor → KERDI-TROWEL de # x # pulg, KERDI a pared o piso
+DITRA-HEAT/-XL-TROWEL # x # in, DITRA-HEAT or DITRA-XL to the floor → DITRA-HEAT/-XL-TROWEL de # x # pulg, DITRA-HEAT o DITRA-XL al piso
+LATICRETE asks for tile of at least @ over STRATA_HEAT Mat, and * is *. → LATICRETE pide azulejo de por lo menos @ sobre STRATA_HEAT Mat, y * es *.
+thinner → más delgado
+Under thinner tile its manual wants a leveling compound over the mat first. → Bajo azulejo más delgado, su manual pide primero un compuesto nivelador sobre el tapete.
+LATICRETE: lengths, power, distances and steps were read in ~. → LATICRETE: los largos, la potencia, las distancias y los pasos se leyeron en ~.
+Schluter: lengths, power, distances and steps were read in ~. → Schluter: los largos, la potencia, las distancias y los pasos se leyeron en ~.
+Laid in the mat → Puesto en el tapete
+Lap each strip @ over the one before it, where the drawings are hatched. → Traslape cada tira @ sobre la anterior, donde los dibujos están rayados.
+Lay all of them out dry in the order of their numbers, then set them with the same joint between sections as inside them. → Presente todas en seco en el orden de sus números, y luego péguelas con la misma junta entre secciones que por dentro.
+Lay and test the heating cable and both sensors as on the floor warming sheet, before any mortar goes over them. → Ponga y pruebe el cable de calefacción y los dos sensores como dice la hoja del piso con calefacción, antes de cubrirlos con mortero.
+Lay the floor sensor in the middle between two runs, @ into the warmed part, and not across the wire. → Ponga el sensor de piso en medio de dos tramos, @ dentro de la parte calentada, y sin cruzar el cable.
+Lay the tips of both floor sensors in the middle between two runs, at least @ into the layout. → Ponga las puntas de los dos sensores de piso en medio de dos tramos, por lo menos @ dentro del trazo.
+Layer → Capa
+Leave about @ between mat and wall, and do not leave it open for more than a week. → Deje unas @ entre tapete y pared, y no lo deje descubierto más de una semana.
+Leave the floor off for at least # days after grouting, longer for natural stone. → No encienda el piso por lo menos # días después de la lechada; más tiempo con piedra natural.
+Leave the floor off for at least # days after grouting; the sheet of the wire says # hours, that of the mat # days. → No encienda el piso por lo menos # días después de la lechada; la hoja del cable dice # horas, la del tapete # días.
+Length → Largo
+Level at the end → Nivel al final
+Level at the start → Nivel al principio
+Lift one now and then: its whole back has to be covered. → Levante uno de vez en cuando: todo el reverso tiene que estar cubierto.
+Linear drain → Desagüe lineal
+Look at it from below, at a register or in a drilled hole: plywood or OSB, how thick, and tongue and groove or not. → Mírelo desde abajo, en una rejilla o en un hueco perforado: contrachapado u OSB, qué espesor, y si es machihembrado o no.
+Look for pinholes and coat them again (page #). → Busque poros y vuelva a cubrirlos (página #).
+Look for pipes and wires before every deep cut. → Busque tubos y cables antes de cada corte profundo.
+Look over every seam, corner and pipe, and mend what is open. → Revise cada junta, esquina y tubo, y repare lo que esté abierto.
+Lot or shade → Lote o tono
+Mark one level line at the same height on this wall and on *, with a laser or a long level. → Marque una línea de nivel a la misma altura en esta pared y en *, con láser o un nivel largo.
+Here it runs from *, to *. → Aquí va desde *, hasta *.
+*: the next row starts @ above it. → *: la hilada siguiente empieza @ arriba de ella.
+*: a row starts on it, with the bottom edge of its tiles. → *: una hilada empieza en ella, con el borde de abajo de sus azulejos.
+Mark the toilet, cabinets, tub and floor registers, because the cable may not lie under or against them. → Marque el inodoro, los gabinetes, la tina y las rejillas del piso, porque el cable no puede ir debajo ni pegado a ellos.
+Mark what stands on the floor. → Marque lo que está sobre el piso.
+Material → Material
+Materials → Materiales
+Materials used → Materiales usados
+Measure a third time when the tile is down. → Mida por tercera vez cuando el azulejo esté puesto.
+Measure it before ordering or cutting. → Mídalo antes de pedir o cortar.
+Measure on site before you cut. → Mida en la obra antes de cortar.
+Measure the cable and the sensors with an ohmmeter while they are still on the spool, and write the readings below. → Mida el cable y los sensores con un óhmetro cuando todavía están en el carrete, y anote abajo las lecturas.
+Measure the free span of the joists → Mida el claro libre de las viguetas
+Measured → Medido
+Measured on site (in) → Medido en la obra (pulg)
+Measured on site (mm) → Medido en la obra (mm)
+Your limit (in) → Su límite (pulg)
+Your limit (mm) → Su límite (mm)
+Miter: * → Inglete: *
+Mortar → Mortero
+Mortar, * → Mortero, *
+Mortar, waterproofing, sealant, trim and movement joints are listed as they were entered. → El mortero, la impermeabilización, el sellador, los perfiles y las juntas de movimiento están como se indicaron.
+The app does not judge whether they suit the wall or floor behind the tile, or each other: the installer has to settle that, by the local code and the makers’ instructions. → El programa no juzga si convienen a la pared o al piso detrás del azulejo, ni entre sí: eso lo tiene que resolver el instalador, según el código local y las instrucciones de los fabricantes.
+Name → Nombre
+Never switch it on while it is on the spool. → Nunca lo encienda mientras está en el carrete.
+Niche → Nicho
+Nipped chips are counted too. → También se cuentan las teselas recortadas.
+Sections are numbered from the upper left, row by row. → Las secciones se numeran desde arriba a la izquierda, fila por fila.
+Section → Sección
+*, pattern ~: chips for each section → *, patrón ~: teselas de cada sección
+*: make the sections on pattern ~, face up on mesh or face down on the mirrored pattern. → *: arme las secciones sobre el patrón ~, con la cara hacia arriba en malla o hacia abajo en el patrón espejado.
+*: lay all # pieces out dry on map ~ before setting any. → *: presente en seco las # piezas sobre el mapa ~ antes de pegar ninguna.
+The full-size map is under Cutting. → El mapa a tamaño real está en Cutting.
+The full-size pattern is under Cutting. → El patrón a tamaño real está en Cutting.
+* (map ~) → * (mapa ~)
+Inlay, map ~ → Incrustación, mapa ~
+Mosaic, pattern ~ → Mosaico, patrón ~
+*: a band @ wide, @ inside the edge of the surface. → *: una franja de @ de ancho, @ adentro del borde de la superficie.
+*: a band @ wide, just inside the edge of the surface. → *: una franja de @ de ancho, justo adentro del borde de la superficie.
+*: a band @ wide, just inside an outline of its own. → *: una franja de @ de ancho, justo adentro de un contorno propio.
+*: a band @ wide, @ inside an outline of its own. → *: una franja de @ de ancho, @ adentro de un contorno propio.
+*: a straight level strip @ wide. → *: una franja recta a nivel de @ de ancho.
+*: a straight upright strip @ wide. → *: una franja recta vertical de @ de ancho.
+No approval is recorded. → No hay ninguna aprobación registrada.
+No coat thicker than # mils wet (pages # and #). → Ninguna capa de más de # milésimas en fresco (páginas # y #).
+No lot numbers entered yet. → Todavía no hay números de lote.
+No mortar chosen for *. → No se ha elegido mortero para *.
+*: * → *: *
+No plumber, inspector or installer has checked these sheets. → Ningún plomero, inspector ni instalador ha revisado estas hojas.
+None of them has checked this sheet. → Ninguno de ellos ha revisado esta hoja.
+No price entered. → Sin precio.
+No spare is counted: @ is left on the roll. → No se cuenta repuesto: quedan @ en el rollo.
+No spare sheet is counted, and nothing is added for the width of a saw cut: scoring and snapping loses nothing. → No se cuenta ninguna hoja de repuesto ni se agrega nada por el ancho del disco: rayar y quebrar no pierde material.
+No time is entered for: *. → Falta el tiempo de: *.
+The plan counts none, so it takes longer than it says. → El plan no lo cuenta, así que tarda más de lo que dice.
+tear out and prepare → demoler y preparar
+hang backer board → poner tablero de respaldo
+waterproof → impermeabilizar
+tile benches, curbs and sills → poner azulejo en bancos, bordillos y repisas
+set shower floor tile → poner azulejo en el piso de la ducha
+set wall tile → poner azulejo en paredes
+set floor tile → poner azulejo en el piso
+grout → lechada
+seal corners and joints → sellar rincones y juntas
+fixtures → accesorios
+glass and clean up → vidrio y limpieza
+fixtures, glass and clean up → accesorios, vidrio y limpieza
+Tear out and prepare → Demoler y preparar
+Waterproof → Impermeabilizar
+Tile benches, curbs and sills → Poner azulejo en bancos, bordillos y repisas
+Set shower floor tile → Poner azulejo en el piso de la ducha
+Set wall tile → Poner azulejo en paredes
+Set floor tile → Poner azulejo en el piso
+Seal corners and joints → Sellar rincones y juntas
+Level the floor → Nivelar el piso
+Lay floor warming → Poner la calefacción del piso
+Water test → Prueba de agua (estanqueidad)
+*, begin → *, empezar
+*, finish → *, terminar
+*, before grouting → *, antes de la lechada
+Wall tile, before grouting → Azulejo de pared, antes de la lechada
+Shower floor tile, before grouting → Azulejo del piso de la ducha, antes de la lechada
+Floor tile, before grouting → Azulejo del piso, antes de la lechada
+Wall tile → Azulejo de pared
+Shower floor tile → Azulejo del piso de la ducha
+Floor tile → Azulejo del piso
+*: # hours, until * → *: # horas, hasta *
+*: # days, until * → *: # días, hasta *
+late that evening → tarde esa noche
+The grout, before anyone steps on it → La lechada, antes de que alguien la pise
+The waterproofing, before the water test → La impermeabilización, antes de la prueba de agua
+Water in the shower → Agua en la ducha
+*: Grout after # hours → *: Lechada después de # horas
+*: Time to grout # hours → *: Tiempo para la lechada: # horas
+*: Open to foot traffic # hours → *: Se puede pisar a las # horas
+*: Open to traffic and water after # hours → *: Se puede pisar y mojar después de # horas
+*: Water exposure (intermittent) after # days → *: Contacto con agua (intermitente) después de # días
+No wet slip resistance (DCOF) entered for *. → Falta la resistencia al deslizamiento en mojado (DCOF) de *.
+No. → No.
+Yes: ~ → Sí: ~
+Nobody can see the cable afterwards. → Después nadie puede ver el cable.
+Not counted, because of a problem to fix first: *. → No se contó, por un problema que hay que arreglar primero: *.
+Not counted, unless added by the piece: backer rod, primer, wall board and what holds it, drains, corners, spacers, leveling clips and tools. → No se cuentan, salvo que se agreguen por pieza: cordón de respaldo, imprimador, tablero de pared y su sujeción, desagües, esquinas, espaciadores, clips niveladores y herramientas.
+Not drawn to a set scale: go by the numbers. → No está a escala fija: guíese por los números.
+Not known if * suit floors. → No se sabe si * sirven para pisos.
+Not known if * suit wet areas. → No se sabe si * sirven para zonas mojadas.
+Not known if * suits floors. → No se sabe si * sirve para pisos.
+Not known if * suits wet areas. → No se sabe si * sirve para zonas mojadas.
+Note → Nota
+Nothing entered yet. → Todavía no se ha anotado nada.
+Nothing found wrong, # points still to look at. → No se encontró nada mal; faltan # puntos por revisar.
+Nothing measured yet. → Todavía no se ha medido nada.
+Nothing on it. → No tiene nada.
+Nothing stands on * in the drawing. → En el dibujo no hay nada sobre *.
+Nothing to do on this job → Nada que hacer en esta obra
+Numbers at the edges: seams from the left and from the bottom. → Números en los bordes: juntas desde la izquierda y desde abajo.
+Numbers at the edges: where each strip begins, from the left and from the bottom. → Números en los bordes: dónde empieza cada tira, desde la izquierda y desde abajo.
+On a stainless steel flange it is glued with KERDI-FIX, at least @ wide (page #). → Sobre una brida de acero inoxidable se pega con KERDI-FIX, por lo menos @ de ancho (página #).
+On site that morning → En la obra esa mañana
+On the label → En la etiqueta
+On the list → En la lista
+On the spool → En el carrete
+On the studs, cut as on the board sheets → Sobre los montantes, cortado como en las hojas del tablero
+Over the subfloor, cut as on the board sheets → Sobre el contrapiso, cortado como en las hojas del tablero
+On walls the upper one lies over the lower one; that order is ours, so that water runs over the lap. → En paredes la de arriba tapa a la de abajo; ese orden es nuestro, para que el agua corra sobre el traslape.
+On wood the mortar has to be a modified one. → Sobre madera el mortero tiene que ser modificado.
+One bag fills # litres of joint, worked out from its coverage table → Una bolsa llena # litros de junta, calculado de su tabla de rendimiento
+One box fills # litres of joint, worked out from its coverage table → Una caja llena # litros de junta, calculado de su tabla de rendimiento
+One crew, one thing after the other. → Una cuadrilla, una cosa después de la otra.
+The speeds are the ones you entered. → Los tiempos son los que usted indicó.
+One is connected, the other is the spare. → Uno se conecta, el otro es el repuesto.
+Only from the scan so far: *. → Hasta ahora solo del escaneo: *.
+Options → Opciones
+Outlet → Tomacorriente
+Over DITRA-HEAT Schluter wants its own SET, ALL-SET or FAST-SET, or an unmodified thin-set. → Sobre DITRA-HEAT, Schluter pide su propio SET, ALL-SET o FAST-SET, o un mortero de capa delgada sin modificar.
+Part → Parte
+Photos → Fotos
+Piece → Pieza
+Pieces → Piezas
+Pieces to cut → Piezas por cortar
+Place → Lugar
+Places → Lugares
+Plasterguard of the rough valve: Face of plasterguard should be flush with finished wall line. → Protector de la válvula: la cara del protector debe quedar al ras de la pared terminada.
+Plasterguard: #" (# mm) by #" (# mm). → Protector de la válvula: #" (# mm) por #" (# mm).
+Plug the drain, fill the shower floor to just under the top of the curb or a dam at the entrance, and mark the level. → Tape el desagüe, llene el piso de la ducha hasta justo debajo de la parte de arriba del bordillo o de una barrera en la entrada, y marque el nivel.
+Plug the drain. → Tape el desagüe.
+Pour * without a break. → Vierta * sin interrupción.
+Pour only when it is dry as its sheet says. → Vierta solo cuando esté seco como dice su hoja.
+Poured over *, at least @ over the highest spot → Vertido sobre *, por lo menos @ sobre el punto más alto
+Power → Potencia
+Price → Precio
+Product → Producto
+Punch list → Lista de pendientes
+Punch list: # point open → Lista de pendientes: falta # punto
+Punch list: # points open → Lista de pendientes: faltan # puntos
+Punch list: all done → Lista de pendientes: todo hecho
+Put up the backer board, *: ~ on the board sheets, with screws every @. → Ponga el tablero de respaldo, *: ~ en las hojas del tablero, con tornillos cada @.
+Set the * mat over the whole floor, by its maker’s instructions. → Ponga el tapete * en todo el piso, según las instrucciones de su fabricante.
+Waterproof the surface with *, in the order of the waterproofing sheets, and test it before any tile. → Impermeabilice la superficie con *, en el orden de las hojas de impermeabilización, y pruébela antes de poner azulejo.
+Waterproof the surface with *, strip ~, in the order of the waterproofing sheets, and test it before any tile. → Impermeabilice la superficie con *, tira ~, en el orden de las hojas de impermeabilización, y pruébela antes de poner azulejo.
+Waterproof the surface with *, strips ~, in the order of the waterproofing sheets, and test it before any tile. → Impermeabilice la superficie con *, tiras ~, en el orden de las hojas de impermeabilización, y pruébela antes de poner azulejo.
+Waterproof the surface with *, by its maker’s instructions, and test it before any tile. → Impermeabilice la superficie con *, según las instrucciones de su fabricante, y pruébela antes de poner azulejo.
+The * is waterproof itself. → * ya es impermeable.
+Set it and seal its joints as on the waterproofing sheets, and test it before any tile. → Póngalo y selle sus juntas como en las hojas de impermeabilización, y pruébelo antes de poner azulejo.
+This surface gets wet, and no waterproofing is chosen for it. → Esta superficie se moja, y no se ha elegido impermeabilización.
+That has to be settled and in place before any tile. → Eso tiene que estar resuelto y puesto antes de poner azulejo.
+Keep a movement joint @ wide free of mortar and grout, level across the sheet, with its middle @ up from the lowest point of the surface. → Deje libre de mortero y lechada una junta de movimiento de @ de ancho, a nivel a lo ancho de la hoja, con su centro a @ del punto más bajo de la superficie.
+Keep a movement joint @ wide free of mortar and grout, straight up the sheet, with its middle @ from the leftmost point of the surface. → Deje libre de mortero y lechada una junta de movimiento de @ de ancho, vertical en la hoja, con su centro a @ del punto más a la izquierda de la superficie.
+Fill it with sealant at the end. → Rellénela con sellador al final.
+Movement joint across, middle @ up → Junta de movimiento horizontal, centro a @ de altura
+Movement joint up, middle @ from the left → Junta de movimiento vertical, centro a @ de la izquierda
+This wall is drawn as it was found, out of plumb: its top leans @ into the room over @. → Esta pared está dibujada como se encontró, fuera de plomo: arriba se inclina @ hacia el cuarto en @ de altura.
+This wall is drawn as it was found, out of plumb: its top leans @ away from the room over @. → Esta pared está dibujada como se encontró, fuera de plomo: arriba se inclina @ hacia afuera del cuarto en @ de altura.
+Read in → Leído en
+Read in: ~ → Leído en: ~
+Readings → Lecturas
+Real ones differ in height and in how far their point runs out, so lay a few of the real ones out dry and compare them before relying on the cuts. → Los reales varían en altura y en qué tan larga es su punta; presente algunos en seco y compárelos antes de confiar en los cortes.
+Real ones differ in how round their shoulders and how blunt their points are, so lay a few of the real ones out dry and compare them before relying on the cuts. → Los reales varían en lo redondo de los hombros y lo romo de las puntas; presente algunos en seco y compárelos antes de confiar en los cortes.
+The arms of real crosses can be wider or slimmer, so lay a few of the real ones out dry and compare them before relying on the cuts. → Los brazos de las cruces reales pueden ser más anchos o más delgados; presente algunas en seco y compárelas antes de confiar en los cortes.
+Real tile and stone differ from piece to piece. → El azulejo y la piedra reales varían de una pieza a otra.
+Robe hook → Gancho para bata
+Roll → Rollo
+Roll # → Rollo #
+Room → Cuarto
+Room for cable → Espacio para cable
+Rough-in: #" Rough-In. → Profundidad para empotrar: #".
+Row of screws → Fila de tornillos
+Sand off paint and glue, and vacuum. → Lije la pintura y el pegamento, y aspire.
+Schluter’s Shower System Installation Handbook (#, page #) allows at most @ on walls. → El manual de instalación Shower System de Schluter (#, página #) permite como máximo @ en paredes.
+Schluter’s rules for gaps were not read. → No se leyeron las reglas de Schluter sobre separaciones.
+Screws: every @. → Tornillos: cada @.
+Screws # to # in from the edge (USG screw sheet). → Tornillos a # a # pulg del borde (hoja de tornillos de USG).
+Seal the boards with KERDI-BAND, centered: ~ on every seam and every row of screws. → Selle los tableros con KERDI-BAND, centrada: ~ en cada junta y cada fila de tornillos.
+Sealant → Sellador
+Sealant on the seams of boards: @. → Sellador en las juntas de los tableros: @.
+Seam → Junta
+Seam (sealant) → Junta (sellador)
+Seams and inside corners → Juntas y rincones
+Seams are lapped @, or butted with KERDI-BAND centered over the joint (page #). → Las juntas se traslapan @, o van a tope con KERDI-BAND centrada encima (página #).
+Seams, corners and screw heads → Juntas, esquinas y cabezas de tornillo
+Seams, rows of screws and outside edges → Juntas, filas de tornillos y esquinas exteriores
+Seen from above. → Visto desde arriba.
+Seen from the front. → Visto de frente.
+Self-leveler → Nivelador
+Self-leveler is counted as heavy as mortar. → El nivelador se cuenta tan pesado como el mortero.
+Set KERDI-BAND in the inside corners ~ folded in the middle, at least @ on each side. → Ponga KERDI-BAND en los rincones ~ doblada a la mitad, por lo menos @ a cada lado.
+Set KERDI-BAND in the inside corners ~, folded in the middle, at least @ on each side. → Ponga KERDI-BAND en los rincones ~, doblada a la mitad, por lo menos @ a cada lado.
+Set strips ~ of *: Dampen a dry, porous wall. → Ponga las tiras ~ de *: humedezca la pared si está seca y porosa.
+Set strip ~ of *: Dampen a dry, porous wall. → Ponga la tira ~ de *: humedezca la pared si está seca y porosa.
+Set the DITRA-HEAT over the whole tiled floor, also where no cable goes, with a # x # in square notch. → Ponga el DITRA-HEAT en todo el piso con azulejo, también donde no va cable, con llana de ranuras cuadradas de # x # pulg.
+Set the STRATA_HEAT Mat over the whole tiled floor, also where no cable goes, with a # x # in square notch. → Ponga el STRATA_HEAT Mat en todo el piso con azulejo, también donde no va cable, con llana de ranuras cuadradas de # x # pulg.
+Setting out, in an order to start from → Trazo, en un orden para empezar
+Sheet → Hoja
+Sheet # → Hoja #
+Sheets → Hojas
+Short side not marked: *. → Lado corto sin marcar: *.
+Short sides not marked: *. → Lados cortos sin marcar: *.
+Shower arm and flange → Brazo de regadera y brida
+Shower head → Regadera
+Shower valve → Válvula de la ducha
+Shower valve trim → Llave de la ducha
+*: Seal every pipe by its data sheet. → *: selle cada tubo según su hoja técnica.
+*: Shower head, mixing valve and anything else that goes through takes KERDI-SEAL-PS or -MV, KERDI-FIX or another suitable sealant (page #). → *: la regadera, la válvula mezcladora y todo lo demás que atraviese lleva KERDI-SEAL-PS o -MV, KERDI-FIX u otro sellador adecuado (página #).
+*: notch @ × @, @ from the left, at the bottom → *: muesca de @ × @, a @ de la izquierda, abajo
+*: notch @ × @, @ from the left, @ up → *: muesca de @ × @, a @ de la izquierda, a @ de altura
+*: notch @ × @, at the left edge, @ up → *: muesca de @ × @, en el borde izquierdo, a @ de altura
+*: notch @ × @, at the left edge, at the bottom → *: muesca de @ × @, en el borde izquierdo, abajo
+*: hole @ × @, @ from the left, @ up → *: hueco de @ × @, a @ de la izquierda, a @ de altura
+*: round hole @ across, middle @ from the left, @ up → *: hueco redondo de @ de diámetro, centro a @ de la izquierda, a @ de altura
+Step in the edge → Escalón en el borde
+Size → Medida
+Sizes are made up. → Las medidas son inventadas.
+Sizes are of the board as it stands on its wall, seen from the front, with the gaps already taken off. → Las medidas son del tablero como va en su pared, visto de frente, con las separaciones ya descontadas.
+Sizes are to the bare board, seen from the front. → Las medidas son al tablero sin azulejo, visto de frente.
+Sizes in inches, to the nearest #. → Medidas en pulgadas, redondeadas a #.
+Sizes in millimetres, to the nearest #. → Medidas en milímetros, redondeadas a #.
+Spans: ~ for No. # lumber, # lb per sq ft of people and furniture. → Claros: ~ para madera No. #, # lb por pie² de personas y muebles.
+Stiffness: ~, which sums up the # TCNA Handbook: under all the load, usually L/# for ceramic or glass and L/# for natural stone. → Rigidez: ~, que resume el manual TCNA de #: con toda la carga, normalmente L/# para cerámica o vidrio y L/# para piedra natural.
+Subfloors: Table A of the same note. → Contrapisos: Tabla A de la misma nota.
+Stand-in: the real product is still to be confirmed → Provisional: falta confirmar el producto real
+Studs are drawn @ apart, the first one that far from the left end. → Los montantes están dibujados cada @, el primero a esa distancia del extremo izquierdo.
+Such tile is not counted apart. → Ese azulejo no se cuenta aparte.
+Supply elbow for the hand shower → Codo de alimentación para la regadera de mano
+Surface → Superficie
+Surfaces → Superficies
+T is the thermostat on the wall, the dashed line its cold lead, the ring the far end of the cable. → T es el termostato en la pared, la línea de rayas su cable frío, y el aro el extremo final del cable.
+Take photos of the whole floor with a tape in the picture, and measure again. → Tome fotos de todo el piso con una cinta métrica en la foto, y mida de nuevo.
+Taking out the old → Demolición de lo viejo
+Tape set in the liquid is for extra protection at changes of plane, and over gaps wider than @ (page #). → La cinta asentada en el líquido es protección extra en los cambios de plano y sobre separaciones de más de @ (página #).
+Tax, delivery and labor are never in this list. → Los impuestos, la entrega y la mano de obra nunca están en esta lista.
+The cable goes nowhere in the grey. → El cable no va en ninguna parte de lo gris.
+The cable has to be within #% of the value on its silver tag, with no connection to the ground braid. → El cable tiene que estar dentro del #% del valor de su etiqueta plateada, sin conexión con la malla de tierra.
+The cable never crosses or touches itself, and is never cut. → El cable nunca se cruza ni se toca a sí mismo, y nunca se corta.
+The cable stays @ off walls and fixed cabinets. → El cable queda a @ de paredes y gabinetes fijos.
+The chips are cut from # x # in stone tiles here; the real ones are the user’s choice. → Aquí las teselas se cortan de losas de piedra de # x # pulg; las reales las elige el usuario.
+The stones are # x # in tiles here; the real ones are the user’s choice. → Aquí las piedras son losas de # x # pulg; las reales las elige el usuario.
+The dotted parts ~ follow at the end of this sheet, larger. → Las partes punteadas ~ están al final de esta hoja, más grandes.
+The numbers of the cuts are too small to read here. → Aquí los números de los cortes son demasiado chicos para leerse.
+Where no part is marked, there are no numbered cuts. → Donde no hay parte marcada, no hay cortes numerados.
+The fabric is optional: @ on the floor and @ up the wall, @ on each side of an upright corner (pages # and #). → La malla es opcional: @ en el piso y @ hacia arriba en la pared, @ a cada lado de un rincón vertical (páginas # y #).
+The floor gets higher → El piso sube
+The front door is at the bottom of the drawing; the corner at the top right is a closet. → La puerta de entrada está abajo en el dibujo; la esquina de arriba a la derecha es un clóset.
+The instructions in the box and the local code decide, and an electrician everything electrical. → Deciden las instrucciones de la caja y el código local, y un electricista en todo lo eléctrico.
+The instructions of this membrane were not read. → No se leyeron las instrucciones de esta membrana.
+@ on both sides of every corner is our starting value. → @ a cada lado de cada rincón es nuestro valor inicial.
+The instructions of * were not read: laps, coats and waiting times here are for you to fill in from its data sheet. → No se leyeron las instrucciones de *: los traslapes, las capas y los tiempos de espera los tiene que completar usted con su hoja técnica.
+The joints of the subfloor are not in the drawing: keep the seams off them. → Las juntas del contrapiso no están en el dibujo: no deje las juntas del tablero encima de ellas.
+The maker’s own instructions and the local code decide. → Deciden las instrucciones del fabricante y el código local.
+The number at each mark is how deep the self-leveler gets there; sand is the highest, blue the lowest. → El número en cada marca es el espesor que tendrá ahí el nivelador; color arena es lo más alto, azul lo más bajo.
+The outline crosses itself. → El contorno se cruza consigo mismo.
+The surface has no area. → La superficie no tiene área.
+The path of the cable is this app’s own drawing. → El recorrido del cable es un dibujo propio de este programa.
+The splice between cold lead and cable goes into the floor, under the tile: cut the mat, and the subfloor if need be, to sink it in. → El empalme entre el cable frío y el cable va dentro del piso, debajo del azulejo: corte el tapete, y si hace falta el contrapiso, para hundirlo.
+The thermostat brings a ground fault breaker of # mA. → El termostato trae protección de falla a tierra de # mA.
+Then test the insulation at # V. → Después pruebe el aislamiento a # V.
+Thicker wall: * → Pared más gruesa: *
+Thin wall: ~ might be needed → Pared delgada: puede hacer falta ~
+Without blocking in tile: * → Sin refuerzo detrás del azulejo: *
+Thickness → Espesor
+Thicknesses are our own starting values until a wall was opened. → Los espesores son valores iniciales nuestros hasta que se abra una pared.
+Think of doors, the toilet flange, the dishwasher and the step to the next room. → Piense en las puertas, la brida del inodoro, el lavaplatos y el escalón al cuarto siguiente.
+This is what makers’ sheets and the table of the code say, worked out from what was entered. → Esto es lo que dicen las hojas de los fabricantes y la tabla del código, calculado con lo que se indicó.
+Threshold: must be level → Umbral: tiene que estar a nivel
+Tight? → ¿Sin fugas?
+Tile → Azulejo
+Stone → Piedra
+Glass → Vidrio
+Tile is set on → El azulejo va sobre
+Tile set → Juego de azulejo
+Tile set or sheet → Juego u hoja de azulejo
+Tile: * → Azulejo: *
+# to # minutes after the second coat; # hours for large and heavy tile mortar (page #). → de # a # minutos después de la segunda capa; # horas con mortero para azulejo grande y pesado (página #).
+After the water test, which is strongly recommended before any tile (page #). → Después de la prueba de agua, que se recomienda mucho antes de poner azulejo (página #).
+By its data sheet. → Según su hoja técnica.
+When dry to the touch, after the flood test (pages # and #). → Cuando esté seca al tacto, después de la prueba de estanqueidad (páginas # y #).
+When dry; where the sun reaches it, cover it within # hours (page #). → Cuando esté seca; donde le dé el sol, cúbrala antes de # horas (página #).
+You can follow at once. → Se puede seguir de inmediato.
+You can follow at once (page #). → Se puede seguir de inmediato (página #).
+Each large tile has @ clipped off its corners, measured along the sides. → A cada azulejo grande se le quitan @ de las esquinas, medidas a lo largo de los lados.
+Stars and crosses are drawn @ from point to point, with straight sides and the same joint all round. → Las estrellas y cruces están dibujadas de @ de punta a punta, con lados rectos y la misma junta alrededor.
+The lanterns are drawn with sides that swing in and out evenly, @ wide and @ from point to point. → Los faroles están dibujados con lados que entran y salen parejo, de @ de ancho y @ de punta a punta.
+The scales are drawn as a half round @ wide, with hollows that leave the same joint all round. → Las escamas están dibujadas como un medio círculo de @ de ancho, con huecos que dejan la misma junta alrededor.
+To seal: *. → Por sellar: *.
+nothing goes through → nada la atraviesa
+# inside corners → # rincones
+# inside corner → # rincón
+# outside corners → # esquinas exteriores
+# outside corner → # esquina exterior
+# drain → # desagüe
+# drains → # desagües
+# pipe → # tubo
+# pipes → # tubos
+# mixing valve → # válvula mezcladora
+# mixing valves → # válvulas mezcladoras
+To settle before work starts → Por resolver antes de empezar
+To tile → Por cubrir
+Toilet → Inodoro
+Total → Total
+Total so far, without # item that has no cost → Total hasta ahora, sin # artículo que no tiene costo
+Total so far, without # items that have no cost → Total hasta ahora, sin # artículos que no tienen costo
+Trim or band → Perfil o banda
+Trim or band, @ long → Perfil o banda, @ de largo
+Tub → Tina
+Tub spout → Salida de la tina
+Shower head @ → Regadera @
+Tub spout @ → Salida de la tina @
+Hand shower @ → Regadera de mano @
+Pot filler @ → Llave para ollas @
+Tub surround niche → Nicho de la tina
+Tub surround niche, * → Nicho de la tina, *
+Tub surround bench, * → Banco de la tina, *
+Bathroom floor, * → Piso del baño, *
+Tub spout drop: no less than #" (# mm) but no more than #" (# mm) long. → Bajada del surtidor de la tina: no menos de #" (# mm) ni más de #" (# mm) de largo.
+Two coats with a # in nap roller, each dried to an even color. → Dos capas con rodillo de pelo de # pulg, cada una seca hasta un color parejo.
+Two coats, each # to # mils wet: check with a wet film gauge. → Dos capas, cada una de # a # milésimas en fresco: compruebe con un medidor de película húmeda.
+With a roller or brush at least two coats, the second at right angles to the first. → Con rodillo o brocha por lo menos dos capas, la segunda cruzada a la primera.
+Two floor sensors come with each cable → Con cada cable vienen dos sensores de piso
+Under the self-leveler of *, not thinned → Debajo del nivelador de *, sin diluir
+Under the self-leveler of *. → Debajo del nivelador de *.
+Unproven until checked on site: measure every surface before cutting, and cut one test tile of each kind. → Sin comprobar hasta revisarlo en la obra: mida cada superficie antes de cortar, y corte un azulejo de prueba de cada tipo.
+Use the joint of the sheet. → Use la junta de la hoja.
+Valve → Válvula
+Valve behind the wall → Válvula detrás de la pared
+Vanity → Mueble del lavabo
+Wait. → Espere.
+Wait. # hours after the final cure at # °F and #% humidity, # hours after it at # to # °F; mortar beds have to be # hours old before they are coated (pages # and #). → Espere. # horas después del curado final a # °F y #% de humedad, # horas después a # a # °F; las bases de mortero tienen que tener # horas antes de cubrirse (páginas # y #).
+Waiting times are the longest that the maker’s sheet names, mostly for about # °F. Cold and damp make them longer: the sheet and the feel of the work decide, not this plan. → Los tiempos de espera son los más largos que indica la hoja del fabricante, casi siempre para unos # °F. El frío y la humedad los alargan: deciden la hoja y el estado del trabajo, no este plan.
+Warm floor of * → Piso con calefacción de *
+Warmed → Calentado
+Waterproofing → Impermeabilización
+Weight → Peso
+Weight, about → Peso, aprox.
+Wet or odd material weighs more. → El material mojado o fuera de lo común pesa más.
+Weights are worked out from ~, which takes most of them from ~. → Los pesos se calcularon con ~, que toma la mayoría de ~.
+Weights: ~, which takes most of them from ~. → Pesos: ~, que toma la mayoría de ~.
+Weights are worked out from ~. → Los pesos se calcularon con ~.
+Weights: ~. → Pesos: ~.
+What → Qué
+What comes out → Qué sale
+What happens to it → Qué se hace con ello
+What lies on the joists → Qué hay sobre las viguetas
+What the law asks depends on the place. → Lo que pide la ley depende del lugar.
+What waits → Qué espera
+What was found → Qué se encontró
+When → Cuándo
+Where → Dónde
+Where it goes → Dónde va
+Where the cold lead joins the wire goes into the mat too, at least @ from the wall and covered with mortar. → La unión del cable frío con el cable también va en el tapete, por lo menos a @ de la pared y cubierta con mortero.
+Where the waiting times come from → De dónde salen los tiempos de espera
+Where two walls meet, the board that goes up first runs on behind the other: add the thickness of the board to that piece. → Donde se juntan dos paredes, el tablero que se pone primero pasa por detrás del otro: agregue a esa pieza el espesor del tablero.
+Where, measured to the finished wall → Dónde, medido a la pared terminada
+Whole job → Toda la obra
+Width × height → Ancho × alto
+Window → Ventana
+Without it nobody can say how far they bend. → Sin eso nadie puede decir cuánto se doblan.
+Work → Trabajo
+Work done → Trabajo hecho
+Work plan → Plan de trabajo
+Worst: nothing to measure along @; your limit there is @. → Lo peor: nada que medir en @; su límite ahí es @.
+Worst: @ along @; your limit there is @. → Lo peor: @ en @; su límite ahí es @.
+Write down and photograph what has to be repaired, and agree on its price before going on. → Anote y fotografíe lo que hay que reparar, y acuerde su precio antes de seguir.
+Your limit without a movement joint → Su límite sin junta de movimiento
+Your local code may differ. → Su código local puede ser distinto.
+Pictures and drawings are our own likeness of each material, made by computer and not the maker’s pictures, and screens and paper change colors. → Las imágenes y los dibujos son una representación nuestra de cada material, hecha por computadora y no del fabricante, y las pantallas y el papel cambian los colores.
+a side is not square: cut to the drawing, or measure in place → un lado no está a escuadra: corte según el dibujo, o mida en su lugar
+not square: @ high at the left, @ at the right → no está a escuadra: @ de alto a la izquierda, @ a la derecha
+cut to the drawing → corte según el dibujo
+at the edge → en el borde
+cut # → cortar #
+drawn @, Shower head @; the sheet gives none → dibujado @, regadera @; la hoja no la da
+drawn @; the sheet gives none → dibujado @; la hoja no la da
+from the catalog → del catálogo
+its edge shows, so it needs a finished edge → su borde queda a la vista, así que necesita un borde terminado
+left → izquierda
+right → derecha
+top → arriba
+bottom → abajo
+width → ancho
+height → alto
+depth → fondo
+left @ × @ → sobra @ × @
+left # → izquierda #
+right # → derecha #
+level → nivel
+none → ninguna
+none: * is waterproof by itself → ninguna: * ya es impermeable
+not checked → sin comprobar
+not chosen → sin elegir
+not entered → sin indicar
+nothing chosen → nada elegido
+no sealant needed → no necesita sellador
+over the limit → fuera del límite
+within it → dentro del límite
+drawing changed since → el dibujo cambió después
+sensor → sensor
+dot → cuadrito
+whole sheet → hoja entera
+tile stops at the tile of the next surface → el azulejo topa con el de la superficie siguiente
+tile runs behind the next surface’s → el azulejo pasa por detrás del de la superficie siguiente
+tile stops behind the next surface’s, which laps over it → el azulejo termina detrás del de la superficie siguiente, que lo tapa
+tile laps over the next surface’s: its end is flush with that face and shows, so it needs a finished edge → el azulejo tapa al de la superficie siguiente: su canto queda al ras de esa cara y a la vista, así que necesita un borde terminado
+tile laps over the next surface’s: a trim showing @ ends flush with its face → el azulejo tapa al de la superficie siguiente: un perfil con @ a la vista termina al ras de su cara
+tile is mitered with the next surface’s: not worked out → el azulejo va a inglete con el de la superficie siguiente: sin calcular
+tile is mitered with the next surface’s: bevel the back of this end by #° from square, the face stays as long as the cut list says. → el azulejo va a inglete con el de la superficie siguiente: bisele el reverso de este extremo #° desde la escuadra; la cara queda tan larga como dice la lista de cortes.
+# piece: * → # pieza: *
+# pieces: * → # piezas: *
+*, with * → *, con *
+*, showing @ → *, con @ a la vista
+*, where it stops at the top → *, donde termina arriba
+*, where it stops at the bottom → *, donde termina abajo
+*, where it stops on the left → *, donde termina a la izquierda
+*, where it stops on the right → *, donde termina a la derecha
+*, where it stops on a slope → *, donde termina en diagonal
+* has nowhere to go: its area is off the surface or covered by other tile. → * no tiene dónde ir: su área está fuera de la superficie o cubierta por otro azulejo.
+* is under the tile of *: check that it is unmodified. → * va debajo del azulejo de *: compruebe que sea sin modificar.
+* of each → * de cada uno
+* on * surfaces: @ for each coat, about # mils wet, which is what the coverage on its sheet comes to. → * en * superficies: @ por capa, unas # milésimas en fresco, que es lo que resulta del rendimiento de su hoja.
+* on *: @ for each coat, about # mils wet, which is what the coverage on its sheet comes to. → * en *: @ por capa, unas # milésimas en fresco, que es lo que resulta del rendimiento de su hoja.
+* on # surfaces: Coats and thickness are on its data sheet. → * en # superficies: las capas y el espesor están en su hoja técnica.
+* on *: Coats and thickness are on its data sheet. → * en *: las capas y el espesor están en su hoja técnica.
+*: @, @ for all # coats, about # mils wet for each, before waste. → *: @, @ para las # capas, unas # milésimas en fresco cada una, sin contar desperdicio.
+*: @, before waste. → *: @, sin contar desperdicio.
+*: # strip from # roll for @, laps of @. → *: # tira de # rollo para @, traslapes de @.
+*: # strips from # roll for @, laps of @. → *: # tiras de # rollo para @, traslapes de @.
+*: # strips from # rolls for @, laps of @. → *: # tiras de # rollos para @, traslapes de @.
+*: waterproof itself on *. → *: ya es impermeable en *.
+*: Its joint is not the one inside the sheets of *, so every sheet would show. → *: su junta no es la que traen por dentro las hojas de *, así que se notaría cada hoja.
+*: its rows do not meet those on *. → *: sus hiladas no coinciden con las de *.
+They are @ apart in height at the corner. → En la esquina hay @ de diferencia de altura.
+*, middle @ from the left and @ above the floor line → *, centro a @ de la izquierda y a @ sobre la línea del piso
+*, in * → *, en *
+* (for inlay) → * (para incrustación)
+*, item ~ → *, artículo ~
+*, part ~ → *, parte ~
+Tile backer panel on a steel frame → Panel de respaldo para azulejo sobre marco de acero
+Under smaller tile its manual wants a leveling compound over the mat first. → Bajo azulejo más chico, su manual pide primero un compuesto nivelador sobre el tapete.
+smaller → más chico
+The days are not set yet. → Los días todavía no están fijados.
+Backer panel on a steel frame → Panel de respaldo sobre marco de acero
+Otherwise as before. → Por lo demás, como antes.
+After # hours. → Después de # horas.
+☐ * → ☐ *
+Carry it out in bags of no more than # lb (# kg). → Sáquelo en bolsas de no más de # lb (# kg).
+Check it with a straightedge and write the result under On site. → Revíselo con una regla y anote el resultado en On site.
+Close every hole, gap and pipe with foam or patch, and dam the door openings, or it runs into the room below. → Tape cada hueco, separación y tubo con espuma o parche, y ponga barreras en las puertas, o se escurre al cuarto de abajo.
+Close the door openings and air vents with plastic, and protect the way out and the floors that stay. → Cierre las puertas y las rejillas de aire con plástico, y proteja la salida y los pisos que se quedan.
+Fasten metal lath over the primed wood every # to # in, with fasteners that do not rust. → Fije malla metálica sobre la madera imprimada cada # a # pulg, con sujetadores que no se oxiden.
+Have all bags, water and helpers ready before the first is mixed, with the amount of water on the bag. → Tenga listas todas las bolsas, el agua y los ayudantes antes de mezclar la primera, con la cantidad de agua que dice la bolsa.
+Keep off, and shut out sun and draft, until it can be walked on. → No lo pise, y evite sol y corrientes de aire, hasta que se pueda pisar.
+Leave a gap to walls and pipes, so that wood and leveler can move, and carry movement joints through. → Deje separación con paredes y tubos, para que la madera y el nivelador puedan moverse, y continúe las juntas de movimiento.
+Look at the open walls and floor: rot, mold, leaks, cut or weak studs and joists, loose subfloor. → Revise las paredes y el piso abiertos: pudrición, moho, fugas, montantes y viguetas cortados o débiles, contrapiso suelto.
+Measure the open space again, and once more when the new board is up. → Mida otra vez el espacio abierto, y una vez más cuando esté puesto el tablero nuevo.
+Now is the time for blocking behind grab bars, glass hinges, a bench or a niche, and for the plumber to move the valve or drain. → Es el momento de poner refuerzos detrás de barras de apoyo, bisagras de vidrio, un banco o un nicho, y de que el plomero mueva la válvula o el desagüe.
+Open one small spot in every wall and floor first, and see what is behind the tile and how thick it is. → Abra primero un lugar chico en cada pared y piso, y vea qué hay detrás del azulejo y qué espesor tiene.
+Prime with *, undiluted. → Aplique * como imprimador, sin diluir.
+Pull or drive in every nail and screw, and sweep up with a vacuum made for fine dust. → Saque o meta cada clavo y tornillo, y limpie con una aspiradora para polvo fino.
+Screw loose plywood or OSB down to the joists until nothing squeaks or gives. → Atornille a las viguetas el contrachapado u OSB suelto hasta que nada rechine ni ceda.
+Set height pins from the same level line: @ over the highest spot, @ at the lowest. → Ponga marcadores de altura desde la misma línea de nivel: @ sobre el punto más alto, @ en el más bajo.
+Shut the water off and test the taps. → Cierre el agua y pruebe las llaves.
+Take out and set aside, to be put back: *. → Saque y aparte, para volver a poner: *.
+Take out for good: *. → Saque para desechar: *.
+Take photos of everything as it is, also of damage that is there already. → Tome fotos de todo como está, también de los daños que ya existen.
+Take the walls down from the top. → Tumbe las paredes de arriba hacia abajo.
+Then the floor, down to what stays. → Después el piso, hasta lo que se queda.
+toilet → inodoro
+tub → tina
+vanity → mueble del lavabo
+tile → azulejo
+small → chico
+
+* to * → * con *
+* per bag → * por bolsa
+* per box → * por caja
+* per pail → * por cubeta
+* per piece → * por pieza
+* per roll → * por rollo
+* per sheet → * por hoja
+* per tube → * por tubo
+* per pack → * por paquete
+* per sq ft → * por pie²
+* per m² → * por m²
+* per ft → * por pie
+* per m → * por m
+# W, # A at # V, # W/sq ft → # W, # A a # V, # W/pie²
+Left wall → Pared izquierda
+Right wall → Pared derecha
+Back wall → Pared del fondo
+Front wall → Pared del frente
+*, from the left → *, desde la izquierda
+Tile can follow at once. → El azulejo se puede poner de inmediato.
+Tile after # hours. → Azulejo después de # horas.
+Sample: * → Ejemplo: *
+Sample job. → Obra de ejemplo.
+I approve the design as shown here, for: → Apruebo el diseño como se muestra aquí, para:
+~ (client), ~. by email → ~ (cliente), ~. por correo electrónico
+James Hardie guide HB1710 (pages 1 and 2): at most # in on walls and floors. → Guía HB1710 de James Hardie (páginas 1 y 2): como máximo # pulg en paredes y pisos.
+James Hardie guide HB1908 (03/20): at most # in on walls and floors. → Guía HB1908 de James Hardie (03/20): como máximo # pulg en paredes y pisos.
+James Hardie installation guide: upright or level; edges along the framing on a stud; # in above the floor, tub or pan; on floors # in between boards and from walls and cabinets, joints staggered, never four corners together, and not over the joints of the subfloor; screws # in from edges and # in from corners. → Guía de instalación de James Hardie: vertical u horizontal; los bordes a lo largo de la estructura van sobre un montante; # pulg arriba del piso, la tina o la base; en pisos # pulg entre tableros y hasta paredes y gabinetes, juntas desfasadas, nunca cuatro esquinas juntas, y no sobre las juntas del contrapiso; tornillos a # pulg de los bordes y # pulg de las esquinas.
+James Hardie guide HB1908 (03/20): upright or level; edges along the framing on a stud; # in above the floor, tub or pan; on floors # in between boards and from walls and cabinets, joints staggered, never four corners together, and not over the joints of the subfloor; screws # in from edges and # in from corners. → Guía HB1908 de James Hardie (03/20): vertical u horizontal; los bordes a lo largo de la estructura van sobre un montante; # pulg arriba del piso, la tina o la base; en pisos # pulg entre tableros y hasta paredes y gabinetes, juntas desfasadas, nunca cuatro esquinas juntas, y no sobre las juntas del contrapiso; tornillos a # pulg de los bordes y # pulg de las esquinas.
+USG installation guide CB237EG (pages # and #): # in on walls and floors. → Guía de instalación CB237EG de USG (páginas # y #): # pulg en paredes y pisos.
+USG guide CB237EG (10-19): edges close but not forced together; # in above the tub or pan; # in from the walls on a floor; floor joints staggered at least # in, never four corners together, and at least # in from the joints of the subfloor. → Guía CB237EG de USG (10-19): bordes juntos pero sin forzar; # pulg arriba de la tina o la base; # pulg desde las paredes en un piso; juntas del piso desfasadas por lo menos # pulg, nunca cuatro esquinas juntas, y por lo menos a # pulg de las juntas del contrapiso.
+Custom data sheet TDS-266 (page #): # in on walls, # to # in on floors. → Hoja técnica TDS-266 de Custom (página #): # pulg en paredes, # a # pulg en pisos.
+Custom data sheet TDS-266 (January 2023): # to # in at all joints and corners; joints staggered from row to row on walls and floors, and not over the joints of the subfloor; screws # to # in from the edge; studs at most # in apart. → Hoja técnica TDS-266 de Custom (enero de 2023): # a # pulg en todas las juntas y esquinas; juntas desfasadas de una hilada a otra en paredes y pisos, y no sobre las juntas del contrapiso; tornillos a # a # pulg del borde; montantes a # pulg como máximo.
+LATICRETE data sheet DS-40 (page #): # in, heads flush, no washers on walls. → Hoja técnica DS-40 de LATICRETE (página #): # pulg, cabezas al ras, sin arandelas en paredes.
+LATICRETE data sheet DS-40-0926: a bead of sealant on the tub or pan before the first board; a gap over # in is filled first; floor boards staggered, with a screw on both sides of a seam. → Hoja técnica DS-40-0926 de LATICRETE: un cordón de sellador sobre la tina o la base antes del primer tablero; una separación de más de # pulg se rellena primero; tableros del piso desfasados, con un tornillo a cada lado de la junta.
+Johns Manville step-by-step guide (2016, page #): at most # in on walls, # to # in from the edge. → Guía paso a paso de Johns Manville (2016, página #): como máximo # pulg en paredes, a # a # pulg del borde.
+Its spacing on floors was not read, so the same is used. → No se leyó su separación en pisos, así que se usa la misma.
+Johns Manville step-by-step guide (2016, pages 3, 5 and 7): # in between boards and at floors and walls, filled with polyurethane sealant or with mortar and mesh tape; joints not over those of the subfloor. → Guía paso a paso de Johns Manville (2016, páginas 3, 5 y 7): # pulg entre tableros y en pisos y paredes, rellenas con sellador de poliuretano o con mortero y cinta de malla; juntas no encima de las del contrapiso.
+By how much they are staggered is our starting value. → Cuánto se desfasan es un valor inicial nuestro.
+The instructions of this board were not read. → No se leyeron las instrucciones de este tablero.
+Every gap and distance here is our starting value: check them with the maker. → Todas las separaciones y distancias de aquí son valores iniciales nuestros: compruébelas con el fabricante.
+*: a seam has no stud behind it. → *: una junta no tiene montante detrás.
+Put in blocking or a stud there, or change where the first stud is. → Ponga ahí un refuerzo o un montante, o cambie dónde está el primero.
+* is larger than a sheet. → * es más grande que una hoja.
+This board is for studs up to @ apart. → Este tablero es para montantes a @ como máximo.
+not square: @ wide at the bottom, @ at the top → no está a escuadra: @ de ancho abajo, @ arriba
+very narrow → muy angosto
+*, at the left edge → *, en el borde izquierdo
+Studs are drawn @ apart, the first one where it was entered. → Los montantes están dibujados cada @, el primero donde se indicó.
+The sheet does not say how a pipe is sealed: coat up to it and seal round it. → La hoja no dice cómo se sella un tubo: cubra hasta el tubo y selle alrededor.
+Pack the gap round a pipe with fortified thin-set, coat round it twice and bring the membrane up to the level of the tile. → Rellene el hueco alrededor del tubo con mortero de capa delgada fortificado, cubra dos veces alrededor y suba la membrana hasta el nivel del azulejo.
+When dry, seal with LATASIL (page #). → Cuando seque, selle con LATASIL (página #).
+Band or fabric → Banda o malla
+Ready inside corner → Rincón prefabricado
+Ready outside corner → Esquina exterior prefabricada
+Pipe → Tubo
+Mixing valve → Válvula mezcladora
+Strip → Tira
+Outside corner → Esquina exterior
+*: how wide and long its roll is, is not known, so its strips are not laid out. → *: no se sabe el ancho ni el largo de su rollo, así que sus tiras no están trazadas.
+*: # of its strips do not fit on a roll. → *: # de sus tiras no caben en un rollo.
+Cabinet, tub or island → Gabinete, tina o isla
+Toilet (the drain in the middle of it) → Inodoro (el desagüe en su centro)
+Floor drain or air duct → Desagüe de piso o ducto de aire
+Fireplace or heater → Chimenea o calentador
+The two cables start side by side and go round the floor in opposite ways. → Los dos cables empiezan lado a lado y recorren el piso en sentidos opuestos.
+Power modules → Módulos de potencia
+Cable #, ohms → Cable #, ohmios
+On the label of the cable, between # and # ohms → En la etiqueta del cable, entre # y # ohmios
+wood not known → madera desconocida
+The dashed line is where the floor is worst against its limit. → La línea de rayas es donde el piso está peor respecto a su límite.
+The number at each mark is how far it lies under the highest one, 0; the bluer, the lower. → El número en cada marca es cuánto está por debajo de la más alta, 0; mientras más azul, más baja.
+No heights yet. → Todavía no hay alturas.
+*, joists @ apart → *, viguetas cada @
+an uncoupling mat → un tapete de desacople
+backer board → tablero de respaldo
+cement self-leveler → nivelador de cemento
+natural stone → piedra natural
+ceramic, porcelain or glass → cerámica, porcelanato o vidrio
+ceramic and porcelain → cerámica y porcelanato
+glass tile → azulejo de vidrio
+Ask for the stiffness of the joists → Pregunte la rigidez de las viguetas
+Stiff enough: L/# → Bastante rígido: L/#
+The joists bend too much: L/# → Las viguetas se doblan demasiado: L/#
+Which wood the joists are → De qué madera son las viguetas
+Longer than the table of the code → Más largo que la tabla del código
+Outside the table of the code → Fuera de la tabla del código
+A long span under stone → Un claro largo debajo de piedra
+Tile cannot go on boards → El azulejo no puede ir sobre duela
+The subfloor is thin → El contrapiso es delgado
+The joists are too far apart for this subfloor. → Las viguetas están demasiado separadas para este contrapiso.
+A crack with one side higher → Una grieta con un lado más alto
+The slab is moving up or down there. → Ahí la losa se mueve hacia arriba o hacia abajo.
+No membrane holds that: find out why before any tile is set. → Ninguna membrana aguanta eso: averigüe por qué antes de poner azulejo.
+Cracks in the slab → Grietas en la losa
+Fill those that do not move, and put a crack isolation membrane or uncoupling mat over them. → Rellene las que no se mueven y póngales encima una membrana antifracturas o un tapete de desacople.
+Joints of the slab carry through to the face of the tile. → Las juntas de la losa continúan hasta la cara del azulejo.
+Look for cracks in the slab → Busque grietas en la losa
+Take the old floor off and look, also for a crack with one side higher than the other. → Quite el piso viejo y revise, también si hay una grieta con un lado más alto que el otro.
+No cracks found → No se encontraron grietas
+Joints of the slab still carry through to the face of the tile. → Las juntas de la losa de todos modos continúan hasta la cara del azulejo.
+Moisture not tested → Humedad sin probar
+LATICRETE’s sheets of its self-levelers ask for a moisture test of the concrete (ASTM F2170 or F1869 are named by Custom), and a leveler does not stop vapor. → Las hojas de los niveladores de LATICRETE piden una prueba de humedad del concreto (Custom nombra ASTM F2170 o F1869), y un nivelador no detiene el vapor.
+Moisture tested → Humedad probada
+Keep the reading with the job, and compare it with the sheets of membrane, mortar and tile. → Guarde la lectura con la obra y compárela con las hojas de la membrana, el mortero y el azulejo.
+Will mortar hold on it? → ¿Se va a pegar el mortero?
+Put a few drops of water on it: where they stay on top, something seals it. → Ponga unas gotas de agua: donde se quedan encima, algo lo sella.
+Paint, curing compound, old glue and polish have to come off, or need a primer made for them. → La pintura, el compuesto de curado, el pegamento viejo y la cera se tienen que quitar, o necesitan un imprimador hecho para eso.
+Measure how flat it is → Mida qué tan plano está
+nothing to measure → nada que medir
+# of # marks are read. → # de # marcas están leídas.
+Flat so far → Plano hasta ahora
+Flat once the leveler is poured → Plano cuando se vierta el nivelador
+Not flat enough → No está bastante plano
+Grind or plane the bump down, or pour self-leveler round it. → Rebaje el bulto, o vierta nivelador alrededor.
+Fill it with a patch or self-leveler. → Rellénelo con parche o nivelador.
+Mortar is not made to fill low spots. → El mortero no está hecho para rellenar partes bajas.
+Too deep for one pour → Demasiado hondo para una sola capa
+@ at the lowest mark, and its sheet stops at @. → @ en la marca más baja, y su hoja llega a @.
+Fill the low part first, or take another product. → Rellene primero la parte baja, o use otro producto.
+Thin over the highest spot → Delgado sobre el punto más alto
+Lath is missing → Falta la malla metálica
+Another primer → Otro imprimador
+Its sheet asks for a primer of its own maker. → Su hoja pide un imprimador del mismo fabricante.
+# to put right before tile → # por corregir antes del azulejo
+Nothing found that speaks against tile → No se encontró nada en contra del azulejo
+Nothing found wrong, # point still to look at. → No se encontró nada mal; falta # punto por revisar.
+Look at this floor first: say what carries it. → Revise primero este piso: diga qué lo sostiene.
+Take off paint, glue, curing compound and dust, and vacuum. → Quite pintura, pegamento, compuesto de curado y polvo, y aspire.
+Fill cracks that do not move. → Rellene las grietas que no se mueven.
+Go over the floor again with a straightedge, and grind or patch what is over the limit. → Repase el piso con una regla, y rebaje o rellene lo que pase del límite.
+Carry the joints of the slab through. → Continúe las juntas de la losa.
+Prime with *. → Aplique * como imprimador.
+Prime with *, not thinned. → Aplique * como imprimador, sin diluir.
+Prime with *, thinned with # parts of water. → Aplique * como imprimador, diluido con # partes de agua.
+the primer its maker names → el imprimador que indica su fabricante
+the self-leveler → el nivelador
+Tile and mortar → Azulejo y mortero
+Stone tile → Azulejo de piedra
+Ceramic or porcelain tile → Azulejo de cerámica o porcelanato
+Acrylic or fiberglass panels → Paneles de acrílico o fibra de vidrio
+Vinyl, linoleum or asphalt tile → Vinilo, linóleo o loseta de asfalto
+Nothing on it → Nada encima
+Mortar bed → Base de mortero
+Plaster on lath → Yeso sobre listones
+Plywood → Contrachapado
+It stays: only the covering comes off → Se queda: solo sale el recubrimiento
+In bags → En bolsas
+Into a dumpster → A un contenedor
+Into a dumpster. → A un contenedor.
+Somebody else hauls it → Otra persona se lo lleva
+Somebody else hauls it. → Otra persona se lo lleva.
+Carry it into the dumpster. → Llévelo al contenedor.
+Ask the company how much weight it may hold: tile and mortar are heavy long before it is full. → Pregunte a la compañía cuánto peso aguanta: el azulejo y el mortero pesan mucho antes de que se llene.
+Leave it where the others pick it up, as agreed. → Déjelo donde lo recogen los otros, según lo acordado.
+Sink → Fregadero
+Washbasin → Lavabo
+Wash basin → Lavabo
+Bathtub → Tina
+Bath → Baño
+Kitchen → Cocina
+Glass screen → Panel de vidrio
+Glass door → Puerta de vidrio
+Sliding glass door → Puerta corrediza de vidrio
+Shower valve and trim → Válvula y llave de la ducha
+Shower pan → Base de la ducha
+Baseboard → Zócalo
+Cabinet → Gabinete
+Counter → Cubierta
+Other → Otro
+Other wall → Otra pared
+Other floor → Otro piso
+sink → fregadero
+washbasin → lavabo
+glass screen → panel de vidrio
+glass door → puerta de vidrio
+sliding glass door → puerta corrediza de vidrio
+shower valve and trim → válvula y llave de la ducha
+shower pan → base de la ducha
+baseboard → zócalo
+cabinet → gabinete
+Nothing comes out yet. → Todavía no sale nada.
+Now, tile to tile → Ahora, de azulejo a azulejo
+With the old out → Sin lo viejo
+With the new tile on → Con el azulejo nuevo
+not known → desconocido
+How the room changes → Cómo cambia el cuarto
+Reckoned with a new board of @. → Calculado con un tablero nuevo de @.
+The drawing is not changed by it: measure when the new board is up. → El dibujo no cambia por eso: mida cuando esté puesto el tablero nuevo.
+Width → Ancho
+Depth → Fondo
+Height → Altura
+Take out the old → Sacar lo viejo
+Prime and pour self-leveler → Imprimar y verter nivelador
+Slope the shower floor → Dar pendiente al piso de la ducha
+Set the mat on dry floors → Poner el tapete en pisos secos
+Prepare walls and floors → Preparar paredes y pisos
+prepare walls and floors → preparar paredes y pisos
+take out the old → sacar lo viejo
+prime and pour self-leveler → imprimar y verter nivelador
+slope the shower floor → dar pendiente al piso de la ducha
+set the mat on dry floors → poner el tapete en pisos secos
+water test → prueba de agua
+Bags for debris → Bolsas para escombro
+The mortar bed, before it is covered → La base de mortero, antes de cubrirla
+The self-leveler, before anything goes on it → El nivelador, antes de ponerle algo encima
+*: no mortar is chosen, so its time before grouting is not known. → *: no se ha elegido mortero, así que no se sabe cuánto esperar antes de la lechada.
+*, before this grout → *, antes de esta lechada
+*, go on → *, seguir
+As approved → Como se aprobó
+Changed since approval → Cambió después de la aprobación
+Removed since approval: *. → Se quitó después de la aprobación: *.
+Not part of the approval: *. → No es parte de la aprobación: *.
+Cannot be laid out now: *. → Ahora no se puede trazar: *.
+* (no longer in the drawing) → * (ya no está en el dibujo)
+Hole @ × @ → Hueco de @ × @
+Its middle, marked in red, is @ outside the left edge and @ from the bottom edge of the whole tile. → Su centro, marcado en rojo, está @ afuera del borde izquierdo y a @ del borde de abajo del azulejo entero.
+# that is whole otherwise → # que por lo demás está entero
+# that are whole otherwise → # que por lo demás están enteros
+*, # that is whole otherwise → *, # que por lo demás está entero
+*, # that are whole otherwise → *, # que por lo demás están enteros
+# piece: *, # that is whole otherwise → # pieza: *, # que por lo demás está entera
+# pieces: *, # that is whole otherwise → # piezas: *, # que por lo demás está entera
+# pieces: *, # that are whole otherwise → # piezas: *, # que por lo demás están enteras
+# pieces: # that are whole otherwise → # piezas: # que por lo demás están enteras
+# piece: # that is whole otherwise → # pieza: # que por lo demás está entera
+*, on hand → *, en existencia
+@, # on hand → @, # en existencia
+Not counted: * has a problem to fix first. → No se contó: * tiene un problema que hay que arreglar primero.
+Total so far, # without a cost → Total hasta ahora, # sin costo
+Comes on the sheets of * → Viene en las hojas de *
+Its page does not name the color of the small square, which is drawn like the rest → Su página no dice el color del cuadrito, que se dibuja como los demás
+* is not listed by its maker for shower floors. → Su fabricante no indica * para pisos de ducha.
+The source of * does not name shower floors. → La fuente de * no menciona pisos de ducha.
+Ask its maker. → Pregunte a su fabricante.
+# edges of the tile would stand out above it → # bordes del azulejo sobresaldrían de él
+*: sealant is chosen, but the edge gap there is 0, so there is no room for it. → *: se eligió sellador, pero ahí la separación del borde es 0, así que no hay espacio para él.
+*: # movement joints have no sealant chosen. → *: # juntas de movimiento no tienen sellador elegido.
+*: # movement joint has no sealant chosen. → *: # junta de movimiento no tiene sellador elegido.
+A movement joint has no sealant chosen. → Una junta de movimiento no tiene sellador elegido.
+# movement joints have no sealant chosen. → # juntas de movimiento no tienen sellador elegido.
+* stands @ proud of * next to it. → * sobresale @ de *, que está al lado.
+Under Setting, bed the lower one thicker, or leave it if it is meant to stand out. → En Setting, ponga más mortero al más bajo, o déjelo si debe sobresalir.
+*: * is @ thinner than *. → *: * es @ más delgado que *.
+Bed each thinner tile that much thicker, or its face lies lower. → Ponga esa diferencia de mortero de más a cada azulejo delgado, o su cara queda más baja.
+Shower walls → Paredes de la ducha
+Curb → Bordillo
+Niches → Nichos
+Bench and other wet tops → Banco y otras superficies mojadas
+Dry walls → Paredes secas
+Outdoors → Exterior
+Concrete → Concreto
+Concrete or masonry → Concreto o mampostería
+Plywood or OSB → Contrachapado u OSB
+Bare studs → Montantes a la vista
+Your choice. → Elección suya.
+The board you asked for. → El tablero que usted pidió.
+One of the three that Schluter approves for its membranes; SET is not recommended over plywood or OSB. → Uno de los tres que Schluter aprueba para sus membranas; SET no se recomienda sobre contrachapado u OSB.
+Sloped shower tray → Base de ducha con pendiente
+Its top is KERDI already. → Su cara superior ya es KERDI.
+It slopes one way to the drain; its height in the list is that of the high end, from which its direction was read. → Tiene pendiente en un solo sentido hacia el desagüe; su altura en la lista es la del extremo alto, de donde se leyó su dirección.
+Cut it back evenly, so that its drain stays in the middle of the slopes. → Recórtela pareja, para que el desagüe quede en el centro de las pendientes.
+It is waterproof itself and ready to tile; the collar for the drain comes with it. → Ya es impermeable y está lista para el azulejo; trae el collar del desagüe.
+Hold its size against the slope you want before you order. → Compare su medida con la pendiente que quiere antes de pedir.
+Read in the maker’s instructions how far it may be cut. → Lea en las instrucciones del fabricante cuánto se puede recortar.
+Mortar under the tray → Mortero debajo de la base
+Mortar under the boards → Mortero debajo de los tableros
+Mortar under the membrane → Mortero debajo de la membrana
+Mortar under the mat → Mortero debajo del tapete
+Mortar under the tile → Mortero debajo del azulejo
+a # x # in trowel, which has to fill the whole back of the tray → una llana de # x # pulg, que tiene que llenar todo el reverso de la base
+the # x # in trowel that its sheet asks for → la llana de # x # pulg que pide su hoja
+a # x # in trowel. It fills the hollows; the screws hold the board → una llana de # x # pulg. Rellena los huecos; los tornillos sostienen el tablero
+the # x # in trowel made for it → la llana de # x # pulg hecha para eso
+the # in trowel made for DITRA → la llana de # pulg hecha para DITRA
+a # x # in trowel, for you to check with the mat’s sheet → una llana de # x # pulg, que usted debe comprobar con la hoja del tapete
+Sloped mortar bed → Base de mortero con pendiente
+No ready tray in the catalog covers a floor of @ x @, so a mortar bed is planned. → Ninguna base prefabricada del catálogo cubre un piso de @ x @, así que se planea una base de mortero.
+Counted for @ at the drain, rising with the slope that is drawn. → Contado con @ en el desagüe, subiendo con la pendiente dibujada.
+That thickness is our own starting value. → Ese espesor es un valor inicial nuestro.
+Settle the thickness, and how the bed is held to the floor, with the maker’s instructions. → Decida el espesor, y cómo se fija la base al piso, con las instrucciones del fabricante.
+Linear drain body → Cuerpo del desagüe lineal
+Drain grate → Rejilla del desagüe
+Drain body → Cuerpo del desagüe
+Ready curb → Bordillo prefabricado
+Screws and washers → Tornillos y arandelas
+Mesh tape for the seams → Cinta de malla para las juntas
+Alkali-resistant tape, bedded in mortar over every seam and corner. → Cinta resistente a los álcalis, asentada en mortero sobre cada junta y esquina.
+Foam board → Tablero de espuma
+Waterproof foam board → Tablero de espuma impermeable
+Sheet membrane → Membrana en rollo
+Liquid membrane → Membrana líquida
+Band in the corners → Banda en los rincones
+Fabric or band in the corners → Malla o banda en los rincones
+Band over seams, screws and edges → Banda sobre juntas, tornillos y bordes
+Band over the outside edges → Banda sobre las esquinas exteriores
+Ready inside corners → Rincones prefabricados
+Ready outside corners → Esquinas exteriores prefabricadas
+Pipe seals → Sellos para tubos
+Pipe collar → Collar para tubo
+Valve seal → Sello de la válvula
+Uncoupling mat → Tapete de desacople
+Mat that holds the heating cable → Tapete que sostiene el cable de calefacción
+Sealant for joints and screws → Sellador para juntas y tornillos
+Sealant in corners and movement joints → Sellador en rincones y juntas de movimiento
+Check the place of the outlet with the plumber. → Confirme el lugar de la salida con el plomero.
+Check the place of the outlet and the pipe with the plumber. → Confirme el lugar de la salida y del tubo con el plomero.
+The longest channel whose flange fits on the @ side. → El canal más largo cuya brida cabe en el lado de @.
+The longest trough whose flange fits on the @ side. → El canal más largo cuya brida cabe en el lado de @.
+Outlet in the middle. → Salida en el centro.
+Its flange bonds to HYDRO BAN, so the membrane runs straight onto it. → Su brida se une a HYDRO BAN, así que la membrana sigue directo sobre ella.
+Choose the look and finish. → Elija el modelo y el acabado.
+Bonding flange for KERDI, boxed with # inside and # outside corners, a pipe seal and a valve seal. → Brida de unión para KERDI, en caja con # rincones y # esquinas exteriores, un sello para tubo y uno para válvula.
+PVC or ABS, 2 or 3 in: it has to match the waste pipe. → PVC o ABS, de 2 o 3 pulg: tiene que coincidir con el tubo de desagüe.
+Flange and grate are sold apart. → La brida y la rejilla se venden por separado.
+Sold apart from the drain. → Se vende aparte del desagüe.
+Smallest tile → Azulejo más chico
+on studs @ apart → sobre montantes a @
+How far apart they go is for the maker’s instructions. → La separación la dicen las instrucciones del fabricante.
+A firm base for tile over the subfloor. → Una base firme para el azulejo sobre el contrapiso.
+It does not make the floor stiffer. → No hace más rígido el piso.
+Light foam board that takes the tile. → Tablero ligero de espuma que recibe el azulejo.
+Takes the tile and stands up to moisture. → Recibe el azulejo y resiste la humedad.
+It is not waterproof by itself, so the membrane goes over it. → No es impermeable por sí mismo, así que la membrana va encima.
+It is not waterproof by itself, which a dry wall does not need. → No es impermeable por sí mismo, y una pared seca no lo necesita.
+It goes straight on the studs and is waterproof by itself once its joints and screws are sealed. → Va directo sobre los montantes y es impermeable por sí mismo cuando sus juntas y tornillos están sellados.
+Goes straight on the studs and is waterproof by itself, so no sheet membrane is needed on it. → Va directo sobre los montantes y es impermeable por sí mismo, así que no necesita membrana en rollo.
+A foam curb that is waterproof by itself, for the @ entrance. → Un bordillo de espuma impermeable por sí mismo, para la entrada de @.
+Seals the seams between boards and every row of screws, and folds over the outside edges of niches, bench and curb. → Sella las juntas entre tableros y cada fila de tornillos, y se dobla sobre las esquinas exteriores de nichos, banco y bordillo.
+Folds over the outside edges of niches, bench and curb. → Se dobla sobre las esquinas exteriores de nichos, banco y bordillo.
+LATICRETE wants every joint and fastener of the board sealed. → LATICRETE pide sellar cada junta y cada sujetador del tablero.
+One tube fills # ft of # x # in joint. → Un tubo llena # pies de junta de # x # pulg.
+Johns Manville wants every joint, edge, corner and screw of the board sealed, also where it meets the pan or tub. → Johns Manville pide sellar cada junta, borde, esquina y tornillo del tablero, también donde toca la base o la tina.
+Sealed so, it needs no membrane, except in a steam shower. → Sellado así no necesita membrana, salvo en una ducha de vapor.
+Rolled on in two coats over *. → Se aplica con rodillo en dos capas sobre *.
+One pail counts for all its coats. → Una cubeta cuenta para todas sus capas.
+Build it up to the wet thickness on the pail, and flood-test the shower floor before you tile. → Aplíquela hasta el espesor en fresco que dice la cubeta, y haga la prueba de estanqueidad del piso de la ducha antes de poner azulejo.
+Build it up to the wet thickness on the pail. → Aplíquela hasta el espesor en fresco que dice la cubeta.
+Runs down every inside corner and along the floor, where a building moves most. → Baja por cada rincón y sigue el piso, donde más se mueve una construcción.
+Some makers let their membrane go without it. → Algunos fabricantes permiten su membrana sin ella.
+Read the data sheet. → Lea la hoja técnica.
+Where three waterproofed faces meet. → Donde se juntan tres caras impermeabilizadas.
+At the ends of the curb and the front of niches. → En los extremos del bordillo y el frente de los nichos.
+The floor is warmed: its studs hold the cable, and it lets the floor move a little without cracking the tile. → El piso lleva calefacción: sus botones sostienen el cable, y deja que el piso se mueva un poco sin agrietar el azulejo.
+Lets * move a little without cracking the tile. → Deja que * se mueva un poco sin agrietar el azulejo.
+the wood floor → el piso de madera
+the slab → la losa
+Keeps small cracks of the floor out of the tile. → Evita que las grietas chicas del piso pasen al azulejo.
+White, because the tile is light, stone or glass and gray could show through → Blanco, porque el azulejo es claro, de piedra o de vidrio y el gris podría notarse
+Gray, because the tile is not see-through → Gris, porque el azulejo no es translúcido
+your own choice → elección suya
+our starting value → un valor inicial nuestro
+Lift a tile now and then and look at its back: the sheet wants nearly all of it covered in wet areas. → Levante un azulejo de vez en cuando y mire el reverso: la hoja pide que esté cubierto casi todo en zonas mojadas.
+Silicone in the grout’s color, never grout, wherever two planes meet. → Silicona del color de la lechada, nunca lechada, donde se junten dos planos.
+SET is under the tile only. → SET va solo debajo del azulejo.
+Schluter does not recommend it for bonding the mat to plywood or OSB. → Schluter no lo recomienda para pegar el tapete a contrachapado u OSB.
+The color nearest to “~”. → El color más parecido a “~”.
+Judge the color on a sample board. → Juzgue el color en una muestra.
+Check that it is still good to use. → Compruebe que todavía sirva.
+Check that its lot and shade match before mixing it in. → Compruebe que el lote y el tono coincidan antes de mezclarlo.
+Some of it is taken off the sheets and set tile by tile. → Parte se despega de las hojas y se pone azulejo por azulejo.
+Leveling clips, broken off after the mortar has set → Clips niveladores, se rompen cuando el mortero ya fraguó
+Used again: enough for the surface with the most clips → Se reutilizan: suficientes para la superficie con más clips
+One where the corners of tiles meet → Uno donde se juntan las esquinas de los azulejos
+Strips of *, * → Tiras de *, *
+Strips of * → Tiras de *
+Custom’s sheet of LevelQuik RS says the same (~); LATICRETE’s sheets say L/# for stone (~). → La hoja de LevelQuik RS de Custom dice lo mismo (~); las hojas de LATICRETE dicen L/# para piedra (~).
+Bath # → Baño #
+Bedroom → Recámara
+Bathroom → Baño
+Hall → Pasillo
+Laundry → Lavandería
+Fireplace → Chimenea
+Hearth → Base de la chimenea
+Riser # → Contrahuella #
+Tread # → Huella #
+Curb, * → Bordillo, *
+Bench, * → Banco, *
+Brown → Café
+White → Blanco
+Black → Negro
+Tan → Beige
+Grey → Gris
+Gray → Gris
+# of #-# → # de #-#
+#-# → #-#
+width @ (may be off by @) → ancho @ (puede variar @)
+depth @ (may be off by @) → fondo @ (puede variar @)
+height @ (may be off by @) → altura @ (puede variar @)
+*: its rim is @ above the floor, and the tile starts at @, so about @ of wall stays bare. → *: su borde queda a @ sobre el piso y el azulejo empieza a @, así que quedan unas @ de pared sin cubrir.
+*: its rim is @ above the floor, and the tile starts at @, so the tub covers about @ of tile. → *: su borde queda a @ sobre el piso y el azulejo empieza a @, así que la tina tapa unas @ de azulejo.
+Take a higher tub, or draw the tile from its rim. → Use una tina más alta, o dibuje el azulejo desde su borde.
+Take a lower tub, or draw the tile from its rim. → Use una tina más baja, o dibuje el azulejo desde su borde.
+*, drawn @ → *, dibujado @
+drawn @, *; the sheet gives none → dibujado @, *; la hoja no la da
+*, DITRA to the floor → *, DITRA al piso
+DITRA-TROWEL #, DITRA to the floor → DITRA-TROWEL #, DITRA al piso
+DITRA-TROWEL # x # in, DITRA to the floor → DITRA-TROWEL de # x # pulg, DITRA al piso
+Tile flange: #" → Pestaña para azulejo: #"
+Tile flange: Integral 3-sided tile/water retention flange → Pestaña para azulejo: pestaña integrada en 3 lados que retiene el agua
+Soaking depth: * → Profundidad de agua: *
+Water depth to overflow: * → Profundidad de agua hasta el rebosadero: *
+Sink depth: * → Profundidad del fregadero: *
+Rough-in: #" → Distancia de instalación: #"
+Rough-in: #" (#mm) → Distancia de instalación: #" (#mm)
+Rough-in: #mm (#") → Distancia de instalación: #mm (#")
+Rough-in: # in, plus or minus # in, pipe centerline to front of finished wall → Distancia de instalación: # pulg, más o menos # pulg, del centro del tubo al frente de la pared terminada
+Plasterguard of the rough valve: Face of plasterguard should be flush with finish wall line. → Protector de la válvula: la cara del protector debe quedar al ras de la pared terminada.
+Blocking: 2 x 4 blocking is required at the location of any structural member of the unit → Refuerzo: hace falta refuerzo de 2 x 4 donde vaya cualquier parte estructural de la unidad
+Blocking: Wall plates must be mounted to a brace between the wall studs → Refuerzo: las placas de pared se montan en un travesaño entre los montantes
+Counter cutout: cut out template included; the sheet gives no cutout size → Recorte de la cubierta: trae plantilla; la hoja no da la medida
+Counter cutout: cut-out templates included; the sheet gives no cutout size → Recorte de la cubierta: trae plantillas; la hoja no da la medida
+Counter cutout: cut to Kohler template ~, required, not included; the sheet gives no cutout size → Recorte de la cubierta: corte con la plantilla Kohler ~, obligatoria, no incluida; la hoja no da la medida
+Counter thickness: the older sheet asks for # (# cm) minimum for its clamps → Espesor de la cubierta: la hoja anterior pide # (# cm) como mínimo para sus abrazaderas
+Curb width needed: #” minimum threshold → Ancho necesario del bordillo: umbral de #” como mínimo
+Curb width needed: #” (#mm) minimum threshold → Ancho necesario del bordillo: umbral de #” (#mm) como mínimo
+Curb width needed: Minimum of #” threshold required → Ancho necesario del bordillo: umbral de #” como mínimo
+Hole, thin wall: @ → Hueco, pared delgada: @
+Mounting: Concealed, no exposed set screws → Montaje: oculto, sin tornillos a la vista
+Out of level or plumb: #” adjustment range provides increased plumb and level tolerance → Fuera de nivel o plomo: #” de ajuste
+Out of level or plumb: up to #” for level and plumb → Fuera de nivel o plomo: hasta #”
+Out of plumb: #" (#mm) maximum per side → Fuera de plomo: #" (#mm) como máximo por lado
+Out of plumb: NO adjustment for width or out-of-plumb (uneven walls) → Fuera de plomo: SIN ajuste de ancho ni de plomo (paredes desparejas)
+Out of plumb: The rollers have a built-in adjustment for walls that are not 100% perpendicular to the floor; no amount given → Fuera de plomo: las ruedas tienen ajuste para paredes que no están a escuadra con el piso; no dice cuánto
+Out of plumb: up to #” (#mm) within the vertical U-channel → Fuera de plomo: hasta #” (#mm) dentro del canal en U vertical
+Shower arm flange: @ → Brida del brazo de regadera: @
+Smallest cabinet: #" left to right, #" front to back → Gabinete más chico: #" de lado a lado, #" de fondo
+extension kits: ~ → kits de extensión: ~
+Thicker wall: ~ Available Extension Kit → Pared más gruesa: kit de extensión disponible ~
+extension kit ~ adds up to #" installation depth → el kit de extensión ~ agrega hasta #" de profundidad
+stem extension kit ~ allows for an additional #" wall thickness → el kit de extensión ~ permite #" más de espesor de pared
+Tile/Masonry-Plastic Anchors → taquetes de plástico para azulejo o mampostería
+Tile/Masonry-Plastic or lead Anchors → taquetes de plástico o plomo para azulejo o mampostería
+Thickest counter: @ → Cubierta más gruesa: @
+Thickest counter: #" (# mm) Max. Deck Thickness → Cubierta más gruesa: #" (# mm)
+Thickest counter: @ at the handles, @ at the spout → Cubierta más gruesa: @ en las llaves, @ en la salida
+Thickest counter: #" (# mm); ~ extends it #" → Cubierta más gruesa: #" (# mm); ~ agrega #"
+Thickest counter: #" (# mm) without the escutcheon, #" (# mm) with it → Cubierta más gruesa: #" (# mm) sin la placa, #" (# mm) con ella
+Wall thickness: Adjusts for up to #" wall thickness → Espesor de pared: se ajusta hasta #"
+# bags of * → # bolsas de *
+# bag of * → # bolsa de *
+# pieces of * → # piezas de *
+# piece of * → # pieza de *
+# sheets of * → # hojas de *
+# sheet of * → # hoja de *
+Metal lath, # lb per sq yd → Malla metálica, # lb por yarda²
+Open to foot traffic and water after * → Se puede pisar y mojar después de *
+Open to light traffic and water after * → Se puede pisar con cuidado y mojar después de *
+Schluter Shower System Installation Handbook, ~ → Schluter Shower System Installation Handbook, ~
+# hours after the final cure at # °F and #% humidity, # hours after it at # to # °F; mortar beds have to be # hours old before they are coated (pages # and #). → # horas después del curado final a # °F y #% de humedad, # horas después a # a # °F; las bases de mortero tienen que tener # horas antes de cubrirse (páginas # y #).
+HYDRO BAN data sheet ~ → hoja técnica de HYDRO BAN ~
+RedGard data sheet ~ → hoja técnica de RedGard ~
+Mapelastic AquaDefense data sheet, ~ → hoja técnica de Mapelastic AquaDefense, ~
+# pail for @ → # cubeta para @
+# pails for @ → # cubetas para @
+* on * surfaces: @ for each coat, about # mm wet, which is what the coverage on its sheet comes to. → * en * superficies: @ por capa, unos # mm en fresco, que es lo que resulta del rendimiento de su hoja.
+* on *: @ for each coat, about # mm wet, which is what the coverage on its sheet comes to. → * en *: @ por capa, unos # mm en fresco, que es lo que resulta del rendimiento de su hoja.
+*: @, @ for all # coats, about # mm wet for each, before waste. → *: @, @ para las # capas, unos # mm en fresco cada una, sin contar desperdicio.
+# days of work, done *. → # días de trabajo; terminado *.
+# day of work, done *. → # día de trabajo; terminado *.
+# days of work. → # días de trabajo.
+# day of work. → # día de trabajo.
+At least # days of work, done *. → Por lo menos # días de trabajo; terminado *.
+At least # days of work. → Por lo menos # días de trabajo.
+At least # day of work, done * at the earliest. → Por lo menos # día de trabajo; terminado * como muy pronto.
+Water in the shower from *. → Agua en la ducha desde *.
+# roll for @ → # rollo para @
+# rolls for @ → # rollos para @
+# tubes for # litres → # tubos para # litros
+# boxes for # litres → # cajas para # litros
+#-# hours → #-# horas
+#-# days → #-# días
+#-# minutes → #-# minutos
+# to # hours → # a # horas
+# to # days → # a # días
+# to # minutes → # a # minutos
+# hour to # hours → # hora a # horas
+# hours minimum → # horas como mínimo
+# hours (*) → # horas (*)
+* typical at # F → * normalmente a # °F
+* at # F → * a # °F
+* at # to # F → * a # a # °F
+* above # F → * a más de # °F
+* after second coat → * después de la segunda capa
+* after final cure → * después del curado final
+* on shower walls → * en paredes de ducha
+* on shower floors → * en pisos de ducha
+Light foot traffic after * → Se puede pisar con cuidado después de *
+Light traffic after * → Se puede pisar con cuidado después de *
+Open to foot traffic * → Se puede pisar: *
+Open to foot traffic after * → Se puede pisar después de *
+Open to light traffic * → Se puede pisar con cuidado: *
+Open to light traffic after * → Se puede pisar con cuidado después de *
+Open to light foot traffic * → Se puede pisar con cuidado: *
+Open to light foot traffic after * → Se puede pisar con cuidado después de *
+Open to traffic * → Se puede usar: *
+Open to traffic after * → Se puede usar después de *
+Open to traffic and water after * → Se puede pisar y mojar después de *
+Open to water after * → Se puede mojar después de *
+Water exposure after * → Contacto con agua después de *
+Water exposure (intermittent) after * → Contacto con agua (intermitente) después de *
+Water exposure (shower) after * → Contacto con agua (ducha) después de *
+Wait after setting tile * → Espera después de poner el azulejo: *
+Wait after setting in cement mortar * → Espera después de pegar con mortero de cemento: *
+Keep foot traffic off for * → No pisar durante *
+Keep water and rain off for * → Proteger del agua y la lluvia durante *
+Keep water off for * → Proteger del agua durante *
+Stay off for * → No pisar durante *
+Flood test after * → Prueba de estanqueidad después de *
+Grout after * → Lechada después de *
+Grout walls after * → Lechada en paredes después de *
+Grout floors after * → Lechada en pisos después de *
+Tile after * → Azulejo después de *
+Time to grout * → Tiempo para la lechada: *
+Mortar cure before grouting * → Curado del mortero antes de la lechada: *
+Liquid waterproofing after * → Impermeabilizante líquido después de *
+Use of shower floors after * → Uso de pisos de ducha después de *
+Residential shower use after * → Uso de duchas en casas después de *
+Fill round the pipe, then brush the membrane round it and up onto it, twice. → Rellene alrededor del tubo, luego aplique la membrana con brocha alrededor y sobre el tubo, dos veces.
+End it with a bead of silicone or urethane (page #). → Termine con un cordón de silicona o uretano (página #).
+*: ends below the highest pipe of the shower. → *: termina debajo del tubo más alto de la ducha.
+*: the coverage entered comes to # mils wet for each coat, and its sheet asks for #. → *: el rendimiento indicado da # milésimas en fresco por capa, y su hoja pide #.
+*: narrower than # in, which is hard to fasten. → *: más angosto que # pulg, y es difícil de fijar.
+Shift the first stud or turn the boards. → Mueva el primer montante o gire los tableros.
+*: about @. → *: unas @.
+*: about @, # bags of up to @. → *: unas @, # bolsas de hasta @.
+Not in the weight, because it is not known: *. → No está en el peso, porque no se conoce: *.
+nothing comes out → no sale nada
+@ of wall → @ de pared
+@ of floor → @ de piso
+@ of wall, *: about @, # bags of up to @. → @ de pared, *: unas @, # bolsas de hasta @.
+@ of wall, @ of floor: about @. → @ de pared, @ de piso: unas @.
+@ of wall, @ of floor, *: about @. → @ de pared, @ de piso, *: unas @.
+@ of floor, *: about @. → @ de piso, *: unas @.
+Valve and trim → Válvula y llave
+The cable is @ long, and only @ of runs fit on * now. → El cable mide @, y ahora solo caben @ de tramos en *.
+A cable is never cut: choose a shorter one before it is ordered. → Un cable nunca se corta: elija uno más corto antes de pedirlo.
+The cable fits only just: by its list it warms @, and @ are free inside the margins of *. → El cable cabe muy justo: según su lista calienta @, y hay @ libres dentro de los márgenes de *.
+The next shorter one leaves some to spare. → El siguiente más corto deja algo de margen.
+From the thermostat to the first run is about @, with the thermostat @ up, and the cold lead is @ long. → Del termostato al primer tramo hay unas @, con el termostato a @ de altura, y el cable frío mide @.
+Move the thermostat nearer to where the cable starts, or ask the electrician. → Acerque el termostato a donde empieza el cable, o pregunte al electricista.
+The cables draw # A, and one thermostat carries # A. → Los cables consumen # A, y un termostato soporta # A.
+~ wants a contactor or relay for more, which is not in the catalog: settle it with the electrician. → ~ pide un contactor o relé para más, que no está en el catálogo: acuérdelo con el electricista.
+The cable crosses * of *. → El cable cruza * de *.
+a movement joint → una junta de movimiento
+# movement joints → # juntas de movimiento
+LATICRETE forbids laying the wire across expansion joints in the floor: each side needs a wire of its own. → LATICRETE prohíbe pasar el cable sobre juntas de expansión del piso: cada lado necesita su propio cable.
+If the joint goes on through the floor below, ask Schluter first: no rule for it was read. → Si la junta sigue en el piso de abajo, pregunte primero a Schluter: no se leyó ninguna regla.
+Only a dry floor indoors can be warmed here. → Aquí solo se puede calentar un piso seco bajo techo.
+I-joists and trusses are not worked out here. → Aquí no se calculan viguetas I ni armaduras.
+Ask their maker or the engineer whether they stay within L/# under * in all. → Pregunte a su fabricante o al ingeniero si no pasan de L/# con * en total.
+a second joist along each makes it L/# → una segunda vigueta junto a cada una da L/#
+a beam or wall under the middle about L/# → una viga o pared debajo del centro, más o menos L/#
+Have it designed by someone qualified. → Haga que lo diseñe alguien calificado.
+Reckoned as the softest of the four common ones. → Calculado como la más blanda de las cuatro comunes.
+The stamp on the joist names it, and its grade: this counts on No. 2 or better. → El sello de la vigueta la indica, con su grado: esto cuenta con No. 2 o mejor.
+An engineer has to look at it. → Lo tiene que ver un ingeniero.
+The Natural Stone Institute used to recommend no more than # in of bend in all for spans over # ft. → El Natural Stone Institute recomendaba no más de # pulg de flexión en total para claros de más de # pies.
+Old boards move, each by itself. → La duela vieja se mueve, cada tabla por su lado.
+Every floor listed by the TCNA has tongue and groove plywood or OSB for exterior glue on the joists. → Todos los pisos de la lista del TCNA llevan contrachapado machihembrado u OSB con pegamento para exterior sobre las viguetas.
+The thinnest subfloor in the assemblies of the TCNA is # in, most with a second layer on it. → El contrapiso más delgado en los sistemas del TCNA es de # pulg, casi siempre con una segunda capa encima.
+This one has @. → Este tiene @.
+The handbook says more about each, such as gaps, screws and tongue and groove for exterior glue. → El manual dice más de cada uno, como separaciones, tornillos y machihembrado con pegamento para exterior.
+Built like TCNA ~ → Construido como TCNA ~
+The maker of a mat or board may allow more: go by its sheet. → El fabricante de un tapete o tablero puede permitir más: siga su hoja.
+OSB is named only in F155: # in and more, with # in of plywood on it. → El OSB solo se nombra en F155: # pulg o más, con # pulg de contrachapado encima.
+Its sheet names plywood for exterior glue, not OSB. → Su hoja nombra contrachapado con pegamento para exterior, no OSB.
+Not named for OSB → No nombrado para OSB
+Set a laser or a stretched line level over the floor and write down how far it is to the floor at every mark. → Ponga un láser o un hilo a nivel sobre el piso y anote cuánto hay hasta el piso en cada marca.
+Settle first: *. → Resuelva primero: *.
+Its sheet asks for *. → Su hoja pide *.
+On wood its sheet asks for *. → Sobre madera su hoja pide *.
+The sheet of *, as we read it, names no time *. → La hoja de *, según la leímos, no indica tiempo *.
+* is not a real product yet, so nobody can say how long to wait *. → * todavía no es un producto real, así que nadie puede decir cuánto esperar *.
+before the bed is covered → antes de cubrir la base
+before the self-leveler is covered → antes de cubrir el nivelador
+before the water test → antes de la prueba de agua
+before grouting → antes de la lechada
+before anyone steps on it → antes de que alguien lo pise
+before water → antes de mojarlo
+Before tile goes on the membrane: * → Antes de poner azulejo sobre la membrana: *
+*: # piece does not fit in one tile of *. → *: # pieza no cabe en un azulejo de *.
+*: # pieces do not fit in one tile of *. → *: # piezas no caben en un azulejo de *.
+*: # piece does not fit in one tile of * with its veins running that way. → *: # pieza no cabe en un azulejo de * con las vetas en ese sentido.
+*: # pieces do not fit in one tile of * with its veins running that way. → *: # piezas no caben en un azulejo de * con las vetas en ese sentido.
+Use a larger stone, or a smaller largest piece. → Use una piedra más grande, o haga más chica la pieza mayor.
+* is @ wide, and * is made for @ to @. → * mide @ de ancho, y * está hecho para @ a @.
+*: the joint is @ wide, and * is made for @ to @. → *: la junta mide @ de ancho, y * está hecho para @ a @.
+A movement joint is @ wide, and * is made for @ to @. → Una junta de movimiento mide @ de ancho, y * está hecho para @ a @.
+Choose another grout, or change the joint. → Elija otra lechada, o cambie la junta.
+Choose another sealant, or change the joint. → Elija otro sellador, o cambie la junta.
+* is @ high and * is @ thick, so the edge of the tile would stand out above it. → * mide @ de alto y * tiene @ de espesor, así que el borde del azulejo sobresaldría.
+* is @ high and * is @ thick, so the trim would stand out above the tile. → * mide @ de alto y * tiene @ de espesor, así que el perfil sobresaldría del azulejo.
+Choose the next height up. → Elija la altura siguiente.
+Choose the height that goes with the tile. → Elija la altura que va con el azulejo.
+* is marked as not suitable for wet areas. → * está marcado como no apto para zonas mojadas.
+* is marked as not suitable for floors. → * está marcado como no apto para pisos.
+* is marked as not suitable for outdoor use. → * está marcado como no apto para exterior.
+Not known if * suits outdoor use. → No se sabe si * sirve para exterior.
+Not known if * suit outdoor use. → No se sabe si * sirven para exterior.
+Wet slip resistance (DCOF) of * is #. → La resistencia al deslizamiento en mojado (DCOF) de * es #.
+Your limit is #. → Su límite es #.
+*: its stones are not all the same thickness, so the faces will not be level unless each is bedded to suit. → *: sus piedras no tienen todas el mismo espesor, así que las caras no quedan parejas si no se ajusta el mortero de cada una.
+# inlay pieces have a part narrower than the shop's limit (red). → # piezas de incrustación tienen una parte más angosta que el límite del taller (en rojo).
+Back → Fondo
+Left → Izquierda
+Right → Derecha
+Shower → Ducha
+Bathroom floor → Piso del baño
+Bath floor → Piso del baño
+Kitchen floor → Piso de la cocina
+Entry floor → Piso de la entrada
+Shower floor → Piso de la ducha
+Shower floor, * → Piso de la ducha, *
+Shower back wall → Pared del fondo de la ducha
+Shower left wall → Pared izquierda de la ducha
+Shower right wall → Pared derecha de la ducha
+Shower niche → Nicho de la ducha
+Shower niche, back → Nicho de la ducha, fondo
+Shower niche, sill → Nicho de la ducha, repisa
+Shower niche, * → Nicho de la ducha, *
+Shower curb → Bordillo de la ducha
+Shower curb, top → Bordillo de la ducha, arriba
+Shower curb, inside → Bordillo de la ducha, por dentro
+Shower curb, outside → Bordillo de la ducha, por fuera
+Shower curb, * → Bordillo de la ducha, *
+Shower bench seat → Asiento del banco de la ducha
+Shower bench front → Frente del banco de la ducha
+Shower bench end → Costado del banco de la ducha
+Tub surround back wall → Pared del fondo de la tina
+Tub surround left wall → Pared izquierda de la tina
+Tub surround right wall → Pared derecha de la tina
+Backsplash back wall → Pared del salpicadero
+Backsplash left wall → Pared izquierda del salpicadero
+Backsplash right wall → Pared derecha del salpicadero
+Backsplash → Salpicadero
+Niche # → Nicho #
+Niche # * → Nicho # *
+Niche, * → Nicho, *
+Linear drain, * → Desagüe lineal, *
+Mural wall → Pared del mural
+Window wall → Pared de la ventana
+Range wall → Pared de la estufa
+Pot filler → Llave para ollas
+Outlet, left → Tomacorriente, izquierda
+Outlet and switch, right → Tomacorriente y apagador, derecha
+Outlet by the window → Tomacorriente junto a la ventana
+back → fondo
+sill → repisa
+front → frente
+end → costado
+inside → por dentro
+outside → por fuera
+seat → asiento
+Red → Rojo
+red → rojo
+Blue → Azul
+blue → azul
+Chrome → Cromo
+Polished Chrome → Cromo pulido
+gloss → brillante
+matte → mate
+satin → satinado
+`;

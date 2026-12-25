@@ -1,14 +1,13 @@
 // Waterproofing under Cutting: strips, laps, bands and seals on every wall and floor, how the roll is cut, how much liquid goes where, and the order to work in.
 import { useMemo } from 'react';
-import { newId, type Job } from '../core/job.ts';
+import type { Job } from '../core/job.ts';
 import { formatArea, formatCut, formatRun } from '../core/units.ts';
 import { hasWet, runRows, wetPlan, type Way, type WetFace, type WetPlan } from '../core/wet.ts';
 import { plural } from '../core/words.ts';
 import { wetHtml } from '../install/package.ts';
 import { isDrawnWet, pailWords, rollSvg, runWords, stripRows, WET_NOTES, wetLines, wetSteps, wetSvg } from '../install/wetSheet.ts';
 import { Choice, Row } from './fields.tsx';
-import { download } from './files.ts';
-import { print } from './print.ts';
+import { SheetButtons } from './SpeechChoice.tsx';
 
 const WAYS: [Way | 'best', string][] = [['best', 'Least off the roll'], ['up', 'Upright'], ['across', 'Across']];
 export const useWet = (job: Job): WetPlan => useMemo(() => wetPlan(job), [job.surfaces, job.materials, job.parts, job.build, job.layers]);
@@ -30,7 +29,7 @@ export function WetPart({ job, plan, onEdit, onSystem }: { job: Job; plan: WetPl
   </figure>; };
   return <section className="boards" aria-label="Waterproofing">
     <div className="lead"><div><h2>Waterproofing</h2>{open ? <p>These surfaces get wet, and nothing keeps them dry yet. Choose a system, and its strips, coats, corners and seals are laid out here.</p> : <ul className="wet-lines">{wetLines(job, plan).map(t => <li key={t}>{t}</li>)}</ul>}</div>
-      <div className="actions">{open ? <button className="main" onClick={onSystem}>Choose the waterproofing</button> : <><button className="main" onClick={() => print(html())}>Print the waterproofing sheets</button><button onClick={() => download(html(), `${newId(job.name, [])}-waterproofing.html`, 'text/html')}>Save as a web page</button></>}</div></div>
+      <div className="actions">{open ? <button className="main" onClick={onSystem}>Choose the waterproofing</button> : <><SheetButtons job={job} html={html} what="waterproofing sheets" file="waterproofing" /></>}</div></div>
     {plan.problems.map(p => <p key={p} className="caution">{p}</p>)}
     {!open && <>
       <div className="board-faces">{drawn.map(card)}</div>

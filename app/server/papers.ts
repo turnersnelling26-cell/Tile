@@ -7,3 +7,4 @@ export { offered, proposalHtml } from '../src/share/proposal.ts';
 export { presentationHtml } from '../src/share/presentation.ts';
 export { billHtml } from '../src/share/bill.ts';
 export { changeOrderHtml } from '../src/share/changeOrder.ts';
+export { speak, type Speech } from '../src/install/spanish.ts';

@@ -1,7 +1,7 @@
 // The floor under the tile: what carries it, heights typed in mark by mark, what the makers' sheets say to it, and the self-leveler that makes it flat.
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { liveParts } from '../core/amounts.ts';
-import { newId, type Job, type Prep } from '../core/job.ts';
+import type { Job, Prep } from '../core/job.ts';
 import { JOIST_WORDS, LEVELERS, loadWords, PSF, levelersOf, pourOn, prepable, prepLine, prepsOf, prepSteps, prepSum, PREP_SOURCES, startPrep, WOOD_WORDS, withoutPour, withoutPrep, withPrep, withReading, type Check, type PourWish } from '../core/prep.ts';
 import { formatCut, formatLength, inches } from '../core/units.ts';
 import { plural } from '../core/words.ts';
@@ -9,9 +9,8 @@ import { prepHtml } from '../install/package.ts';
 import { prepFacts, prepKey, prepSvg } from '../install/prepSheet.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, DecimalInput, LengthInput, MaybeLengthInput, NumberInput, Row } from './fields.tsx';
-import { download } from './files.ts';
-import { print } from './print.ts';
 import { todayWords } from './today.ts';
+import { SheetButtons } from './SpeechChoice.tsx';
 
 const options = <T extends string>(o: Record<T, string>) => (Object.keys(o) as T[]).map(k => [k, o[k]] as const), RANK: Record<Check['state'], number> = { fix: 0, ask: 1, ok: 2 }, SIGN = { fix: '✗', ask: '?', ok: '✓' }, SAID = { fix: 'To put right', ask: 'To look at', ok: 'Fine' };
 
@@ -53,7 +52,7 @@ export function PrepView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: P
         <Row label="Moisture"><Choice label="Moisture" value={p.moisture} options={[['not-tested', 'Not tested'], ['tested', 'Tested']]} onChange={moisture => change({ moisture })} /></Row>
       </>}
       <h2>In this order</h2><ol className="wet-steps">{prepSteps(job, x).map(t => <li key={t}>{t}</li>)}</ol>
-      <div className="put"><button className="main" onClick={() => print(html())}>Print the floor sheet</button><button onClick={() => download(html(), `${newId(job.name, [])}-floor.html`, 'text/html')}>Save as a web page</button></div>
+      <div className="put"><SheetButtons job={job} html={html} what="floor sheet" file="floor" /></div>
     </section>
     <section aria-label="Is the floor ready">
       <h2 className={bad ? 'sum problem' : 'sum'}>{s.name}: {prepLine(x)}</h2>

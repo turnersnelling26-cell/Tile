@@ -1,25 +1,25 @@
 // The work plan under Install: the contractor says how fast they are and when they begin; the days, the waiting and what to bring follow from the drawing.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { dayWords, newPlan, paceOf, planDays, daysLine, speedFrom, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, withTime, workWords } from '../core/days.ts';
-import { newId, type Job, type WorkPlan } from '../core/job.ts';
+import type { Job, WorkPlan } from '../core/job.ts';
 import { formatArea } from '../core/units.ts';
 import { noUsual, type Usual } from '../core/price.ts';
 import { planGaps, PLAN_NOTES, tellable, waitWords } from '../install/daySheet.ts';
 import { clientPlanHtml, planHtml } from '../install/package.ts';
 import { DayInput, DecimalInput, NumberInput, Row } from './fields.tsx';
-import { download } from './files.ts';
 import { print } from './print.ts';
 import { todayWords } from './today.ts';
 import { usual } from './usual.ts';
+import { SheetButtons } from './SpeechChoice.tsx';
 
 export function DaysPart({ job, onEdit, parts }: { job: Job; onEdit: (patch: Partial<Job>) => void; parts: ReactNode }) {
   const [known, setKnown] = useState<Usual>(noUsual), [said, setSaid] = useState('');
   useEffect(() => { const read = () => void usual.read().then(setKnown, e => setSaid(`Your usual speeds could not be read. ${(e as Error).message}`)); read(); return usual.hear(read); }, []);
   const plan = job.plan ?? newPlan(known), set = (patch: Partial<WorkPlan>) => { setSaid(''); onEdit({ plan: { ...plan, ...patch } }); }, drawn = [job.surfaces, job.materials, job.layers, job.parts, job.build, job.rules, job.stock, job.onHand, job.units, job.tearout];
-  const tasks = useMemo(() => tasksOf(job), drawn), p = useMemo(() => planDays(job, plan), [...drawn, job.plan, known]), gaps = planGaps(p), tell = tellable(plan, p), file = (what: string) => `${newId(job.name, [])}-${what}.html`;
+  const tasks = useMemo(() => tasksOf(job), drawn), p = useMemo(() => planDays(job, plan), [...drawn, job.plan, known]), gaps = planGaps(p), tell = tellable(plan, p);
   const keep = () => void usual.change(was => ({ ...was, pace: paceOf(plan, was.pace) })).then(now => { setKnown(now); setSaid('Kept. The next work plan starts with these speeds.'); }, e => setSaid(`Not kept. ${(e as Error).message}`));
   return <div className="days">
-    <div className="actions">{parts}<button className="main" onClick={() => print(planHtml(job, plan, todayWords()))}>Print the work plan</button><button onClick={() => download(planHtml(job, plan, todayWords()), file('work-plan'), 'text/html')}>Save as a web page</button>
+    <div className="actions">{parts}<SheetButtons job={job} html={() => planHtml(job, plan, todayWords())} what="work plan" file="work-plan" />
       <button disabled={!tell} title={tell ? 'Which part of the work is when, without speeds or products' : 'Set the first day and every time first'} onClick={() => print(clientPlanHtml(job, plan, todayWords()))}>Print the days for the client</button></div>
     <section className="form" aria-label="How you work">
       <h2>When you begin</h2>

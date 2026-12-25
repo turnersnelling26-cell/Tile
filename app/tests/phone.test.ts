@@ -11,6 +11,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from 'playwright-core';
 import { Client } from '../server/client.ts';
+import { PHONE_SPANISH } from '../server/phoneSpanish.ts';
 import { homeAddresses, isPrivate, Phone, sameNetwork, type Address, type PhoneState } from '../server/phone.ts';
 import { Scans } from '../server/scans.ts';
 import { startServer } from '../server/server.ts';
@@ -89,7 +90,7 @@ test('from the code on the screen to a shower with the size that was taped', asy
   await page.getByRole('button', { name: /Scan a room/ }).click(); await page.getByRole('button', { name: 'Send it from your phone' }).click(); await page.getByText('The page does not open on the phone').click(); await page.getByRole('button', { name: 'Use 127.0.0.2' }).waitFor();
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await page.setViewportSize({ width: 1024, height: 700 }); await shot(page, 'phone-code-dark'); await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
 
-  const phone = await (await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined } as object)).newPage(); phone.on('pageerror', e => { throw e; });
+  const phone = await (await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, locale: 'en-US' } as object)).newPage(); phone.on('pageerror', e => { throw e; });
   assert.match((await scanSpace({})).text, /waiting for a video from the user's phone/);
   await phone.goto((await state()).url); await page.getByText('Your phone is connected').waitFor(); if (process.env.SCREENSHOTS) await phone.screenshot({ path: join(process.env.SCREENSHOTS, 'phone-page.png'), fullPage: true });
   await phone.getByLabel(/^Width/).fill('soap'); await phone.getByText('That is not a width').waitFor(); await phone.getByLabel(/^Width/).fill(`4' 11 1/16"`); await phone.getByText('Read as 59 1/16 in').waitFor();
@@ -100,4 +101,20 @@ test('from the code on the screen to a shower with the size that was taped', asy
   assert.ok(await page.getByRole('button', { name: /^Start the job/ }).isEnabled()); assert.equal((await state()).open, false);
   const [s] = await mcp.scans(); assert.equal(s.name, 'IMG_0042.MOV'); assert.ok(Math.abs(s.width! - 59.0625 * 25.4) < 1e-6);
   const said = (await scanSpace({ scan: s.id })).text; assert.match(said, /59 1\/16 in wide/); assert.match(said, /measured by tape and came with the video/); await assert.rejects(scanSpace({ scan: s.id, box: { width: '5 ft' } }), /came with the video/);
+});
+
+test('the page speaks Spanish on a Spanish phone, all of it, and English at a press', async () => {
+  const { phone } = door(), { url } = await phone.open('in'), browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' })); ending.push(() => browser.close());
+  const page = await (await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, locale: 'es-MX' } as object)).newPage(); page.on('pageerror', e => { throw e; });
+  const words = () => page.evaluate(() => { const out: string[] = [document.title], walk = document.createTreeWalker(document.querySelector('main')!, 4); while (walk.nextNode()) { const t = walk.currentNode.nodeValue!.trim(); if (t) out.push(t); } for (const e of document.querySelectorAll('[aria-label]')) out.push(e.getAttribute('aria-label')!); return out; });
+  await page.goto(url); await page.getByRole('heading', { name: 'Grabe la ducha, la tina o el cuarto' }).waitFor(); assert.equal(await page.getAttribute('html', 'lang'), 'es'); if (process.env.SCREENSHOTS) await page.screenshot({ path: join(process.env.SCREENSHOTS, 'phone-spanish.png'), fullPage: true });
+  await page.getByLabel(/^Ancho/).fill('jabón'); await page.getByText('Eso no es un ancho entre dos paredes').waitFor(); await page.getByLabel(/^Ancho/).fill(`4' 11 1/16"`); await page.getByText('Se entendió: 59 1/16 pulg').waitFor();
+  await page.getByLabel('Elegir el video').setInputFiles({ name: 'notas.txt', mimeType: 'text/plain', buffer: Buffer.from('no') }); await page.getByRole('alert').getByText('“notas.txt” no es un video').waitFor();
+  const spanish = await words(); await page.getByRole('button', { name: 'English' }).click(); await page.getByRole('heading', { name: 'Film the shower, tub or room' }).waitFor(); await page.getByText('Read as 59 1/16 in').waitFor(); await page.getByRole('alert').getByText('is not a video').waitFor();
+  const english = await words(); assert.equal(spanish.length, english.length); assert.ok(spanish.length > 25); assert.deepEqual(english.filter((w, i) => w === spanish[i]), [], 'the same in both languages');
+  await page.getByRole('button', { name: 'Español' }).click(); await page.getByLabel('Elegir el video').setInputFiles({ name: 'a.mov', mimeType: 'video/quicktime', buffer: Buffer.alloc(5000, 1) }); await page.getByText('La computadora ya lo tiene.').waitFor();
+  // In millimetres too, and what the PC may answer besides.
+  const metric = await phone.open('mm'); await page.goto(metric.url); await page.getByLabel('Ancho en mm').fill('1525'); await page.getByText('Se entendió: 1525 mm').waitFor();
+  const book = Object.keys(PHONE_SPANISH), source = ['phone', 'scans'].map(f => readFileSync(new URL(`../server/${f}.ts`, import.meta.url), 'utf8')).join('');
+  for (const w of ['A video is on its way already.', 'The video did not arrive whole. Send it again.', 'That video is too large.', 'The file is empty.', 'Not here.']) { assert.ok(book.includes(w), w); assert.ok(source.includes(w), `the PC no longer says “${w}”`); }
 });

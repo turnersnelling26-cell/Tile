@@ -8,8 +8,7 @@ import { heatFacts, heatNotes, heatSteps, heatSvg } from '../install/heatSheet.t
 import { heatHtml } from '../install/package.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, LengthInput, Row, TextInput } from './fields.tsx';
-import { download } from './files.ts';
-import { print } from './print.ts';
+import { SheetButtons } from './SpeechChoice.tsx';
 
 const WAYS = [['best', 'Whichever warms more'], ['across', 'Across'], ['up', 'Up and down']] as const;
 /** What is added with one click, with starting sizes of our own (in). */
@@ -23,7 +22,7 @@ export function HeatPart({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Jo
   const html = () => heatHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }));
   return <section className="boards" aria-label="Floor warming">
     <div className="lead"><div><h2>Floor warming</h2><p>{plans.length ? 'One cable goes round everything that stands on the floor and never crosses itself. It cannot be cut, so the app takes the longest one that fits.' : 'A heating cable under the tile of a dry floor: its runs drawn, a real cable that fits, thermostat, mat, watts and amps.'}</p></div>
-      <div className="actions">{plans.length > 0 && <><button className="main" onClick={() => print(html())}>Print the floor warming sheet</button><button onClick={() => download(html(), `${newId(job.name, [])}-floor-warming.html`, 'text/html')}>Save as a web page</button></>}
+      <div className="actions">{plans.length > 0 && <><SheetButtons job={job} html={html} what="floor warming sheet" file="floor-warming" /></>}
         {cold.map(s => <button key={s.id} className={plans.length ? '' : 'main'} disabled={!catalog} onClick={() => warm(s.id)}>{floors.length > 1 ? `Warm ${s.name}` : 'Warm this floor'}</button>)}</div></div>
     {problem && <p className="problem">{problem}</p>}
     {plans.map(p => <Floor key={p.surface.id} job={job} plan={p} onWarm={w => warm(p.surface.id, w)} onCold={() => put({ ...coldFloor(job, p.surface.id), heat: coldFloor(job, p.surface.id).heat })} catalog={catalog} />)}

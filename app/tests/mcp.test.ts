@@ -86,6 +86,7 @@ test('HardieBacker is hung on the studs and laid on a wood floor, read sheet by 
   const off = await call('waterproofing', { job, surfaces: [{ surface: 'roof', way: 'up' }] }); assert.ok(off.failed); assert.match(off.text, /no sheet membrane on “roof”/);
   const film = await good('look', { job, what: 'waterproofing', surface: walls[0], width: 500, height: 400 }); assert.deepEqual(sizeOf(Buffer.from(film.picture!.data!, 'base64')), [500, 400]); assert.ok((await call('look', { job, what: 'waterproofing', surface: 'roof' })).failed);
   assert.match((await good('save_package', { job })).text, /waterproofing\.html/);
+  const spoken = (await good('save_package', { job, language: 'both' })).text; assert.match(spoken, /installer-package-es-en\.html/); assert.match(spoken, /phrase book; no Spanish-speaking tile setter/); assert.match(readFileSync(join(jobs, job, 'package', 'waterproofing-es-en.html'), 'utf8'), /Impermeabilización <span class="en" lang="en">Waterproofing/); assert.match(readFileSync(join(jobs, job, 'package', 'installer-package.html'), 'utf8'), /<html lang="en">/);
 
   // A 10 x 10 ft wood floor: three rows of two sheets and one ripped, as worked out by hand in boards.test.ts.
   const floor = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Floor' })).text)![1];

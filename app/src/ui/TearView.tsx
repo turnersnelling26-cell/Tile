@@ -6,9 +6,8 @@ import { formatArea, formatLength } from '../core/units.ts';
 import { tearoutHtml } from '../install/package.ts';
 import { GAIN_HEAD, gainRow, tearoutLine } from '../install/tearoutSheet.ts';
 import { AreaInput, Choice, DecimalInput, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
-import { download } from './files.ts';
-import { print } from './print.ts';
 import { todayWords } from './today.ts';
+import { SheetButtons } from './SpeechChoice.tsx';
 
 const LB = 0.45359237;
 const COVER_LOOK: Record<Cover, string> = { tile: '#c8d3d6', stone: '#c9b99f', panel: '#eceae4', vinyl: '#a98f77', none: 'none' }, BEHIND_LOOK: Record<Behind, string> = { drywall: '#e3ded2', 'cement-board': '#a9abaa', mortar: '#b7aa98', plaster: '#d8cdb9', plywood: '#d2ab74', stays: 'none' };
@@ -39,7 +38,7 @@ export function TearView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: P
       {t.haul === 'bags' && <Row label="In one bag"><NumberInput label="Weight in one bag" unit={kg ? ' kg' : ' lb'} min={3} max={kg ? 200 : 440} value={+(t.bag / per).toFixed(1)} onChange={n => set({ bag: n * per })} /></Row>}
       {s.gains.length > 0 && <><h2>The new wall</h2><Row label="New board"><LengthInput label="Thickness of the new board" units={u} min={0} max={100} value={t.board} onChange={board => set({ board })} /></Row></>}
       <h2>In this order</h2><ol className="wet-steps">{tearoutSteps(t, s).map(x => <li key={x}>{x}</li>)}</ol>
-      <div className="put"><button className="main" onClick={() => print(html())}>Print the tear-out sheet</button><button onClick={() => download(html(), `${newId(job.name, [])}-tear-out.html`, 'text/html')}>Save as a web page</button></div>
+      <div className="put"><SheetButtons job={job} html={html} what="tear-out sheet" file="tear-out" /></div>
     </section>
     <section aria-label="What comes out">
       <h2 className="sum">{tearoutLine(job, s)}</h2>

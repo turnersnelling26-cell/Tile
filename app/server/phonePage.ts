@@ -1,5 +1,6 @@
-// The one page a phone gets (phone.ts): how to film, and a button to send. Plain HTML in one piece, because nothing else is given out to the network.
+// The one page a phone gets (phone.ts): how to film, and a button to send, in English or Spanish as the phone is set. Plain HTML in one piece, because nothing else is given out to the network.
 import type { Units } from '../src/core/units.ts';
+import { PHONE_SPANISH } from './phoneSpanish.ts';
 
 /** The way to walk, from above: a shower with its three walls, and the phone going from one side to the other and back. */
 const PATH = `<svg viewBox="0 0 320 190" role="img" aria-label="Seen from above: walk from one side of the shower to the other and back, with the phone turned to the walls">
@@ -18,8 +19,9 @@ svg{display:block;width:100%;height:auto;margin:2px 0 8px}.wall{fill:none;stroke
 button,.pick{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:12px;border:1px solid var(--accent);background:none;color:var(--accent);font:600 18px system-ui,sans-serif;margin:10px 0 0;padding:8px 14px;text-align:center;cursor:pointer}
 .main{background:var(--accent);color:var(--on)}button:disabled{opacity:.45}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}input[type=file]:focus-visible+.pick{outline:3px solid var(--ink);outline-offset:2px}
 input[type=text]{width:100%;min-height:52px;font:inherit;font-size:19px;color:inherit;background:var(--back);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:6px}
-progress{width:100%;height:14px;accent-color:var(--accent)}.bad{color:var(--bad);font-weight:600}.good{color:var(--good);font-weight:600}[hidden]{display:none!important}
+progress{width:100%;height:14px;accent-color:var(--accent)}.bad{color:var(--bad);font-weight:600}.good{color:var(--good);font-weight:600}#tongue{width:auto;min-height:44px;margin:0 0 6px auto;font-size:16px;border-color:var(--line)}[hidden]{display:none!important}
 </style></head><body><main>
+<button id="tongue"></button>
 <h1>Film the shower, tub or room</h1>
 <div id="ask">
 <section aria-label="How to film">${PATH}<ol><li><b>Lights on, glass door open.</b> Stand where you see all of it.</li><li><b>Walk slowly sideways</b>, phone turned to the walls. Turning on one spot measures nothing.</li><li><b>Get every corner in</b>, from the floor to the top of the tile, and end where you began.</li></ol></section>
@@ -33,15 +35,23 @@ progress{width:100%;height:14px;accent-color:var(--accent)}.bad{color:var(--bad)
 <section id="done" hidden><h2 class="good">The PC has it.</h2><p>It is being read now, which takes 1 to 3 minutes. Go on at the PC. You can close this page: the connection is closed.</p></section>
 </main><script nonce="${nonce}">
 const $=id=>document.getElementById(id),show=id=>{for(const x of['ask','going','done'])$(x).hidden=x!==id;scrollTo(0,0)},here=location.pathname.replace(/\\/$/,'')
-let check=0
-$('width').oninput=()=>{clearTimeout(check);const t=$('width').value.trim(),p=$('read');if(!t){p.textContent='';return}
-check=setTimeout(async()=>{try{const a=await fetch(here+'/size?width='+encodeURIComponent(t)),j=await a.json();if($('width').value.trim()!==t)return;p.className=a.ok?'good':'bad';p.textContent=a.ok?'Read as '+j.words:j.error}catch{p.className='bad';p.textContent='The PC does not answer. Is it still showing the code?'}},350)}
-const fail=words=>{show('ask');$('wrong').textContent=words;$('wrong').hidden=false;$('wrong').scrollIntoView({block:'center'})}
+const ES=${JSON.stringify(PHONE_SPANISH).replace(/</g, '\\u003c')},open=Object.keys(ES).filter(k=>k.includes('*')).map(k=>[new RegExp('^'+k.split('*').map(p=>p.replace(/[.?+()]/g,'\\$&')).join('(.+?)')+'$'),ES[k]])
+let spanish=/^es/i.test(navigator.language||''),check=0
+const tr=w=>{if(!spanish)return w;if(ES[w])return ES[w];for(const[r,t]of open){const m=r.exec(w);if(m){let i=0;return t.replace(/[*]/g,()=>m[++i])}}return w}
+// Every text of the page with its English words, so that it can go there and back.
+const texts=[],labels=[],now={};{const w=document.createTreeWalker(document.querySelector('main'),4);while(w.nextNode())if(w.currentNode.data.trim()&&!w.currentNode.parentNode.closest('#tongue'))texts.push([w.currentNode,w.currentNode.data])}
+for(const e of document.querySelectorAll('[aria-label]'))labels.push([e,e.getAttribute('aria-label')])
+const put=(id,w)=>{now[id]=w;$(id).textContent=tr(w)},title=document.title
+const tongue=()=>{document.documentElement.lang=spanish?'es':'en';document.title=tr(title);for(const[n,w]of texts)n.data=w.replace(w.trim(),()=>tr(w.trim()));for(const[e,w]of labels)e.setAttribute('aria-label',tr(w));for(const id in now)$(id).textContent=tr(now[id]);$('tongue').textContent=spanish?'English':'Español';$('tongue').lang=spanish?'en':'es'}
+$('tongue').onclick=()=>{spanish=!spanish;tongue()};tongue()
+$('width').oninput=()=>{clearTimeout(check);const t=$('width').value.trim(),p=$('read');if(!t){put('read','');return}
+check=setTimeout(async()=>{try{const a=await fetch(here+'/size?width='+encodeURIComponent(t)),j=await a.json();if($('width').value.trim()!==t)return;p.className=a.ok?'good':'bad';put('read',a.ok?'Read as '+j.words:j.error)}catch{p.className='bad';put('read','The PC does not answer. Is it still showing the code?')}},350)}
+const fail=words=>{show('ask');put('wrong',words);$('wrong').hidden=false;$('wrong').scrollIntoView({block:'center'})}
 const send=file=>{if(!file)return;$('wrong').hidden=true;const x=new XMLHttpRequest(),mb=n=>(n/1e6).toFixed(n<1e7?1:0)+' MB'
 x.open('POST',here+'/film?name='+encodeURIComponent(file.name||'')+'&width='+encodeURIComponent($('width').value.trim()));if(file.type)x.setRequestHeader('Content-Type',file.type)
-x.upload.onprogress=e=>{$('bar').value=e.loaded/(e.total||1);$('how').textContent=mb(e.loaded)+' of '+mb(e.total)}
+x.upload.onprogress=e=>{$('bar').value=e.loaded/(e.total||1);put('how',mb(e.loaded)+' of '+mb(e.total))}
 x.onload=()=>{if(x.status===201)return show('done');let w='The PC answered '+x.status+'.';try{w=JSON.parse(x.responseText).error||w}catch{}fail(w)}
 x.onerror=()=>fail('The connection broke off. Check that the phone is in the same Wi-Fi and the PC still shows the code, then send it again.');x.onabort=()=>show('ask')
-$('stop').onclick=()=>x.abort();$('how').textContent='Starting';$('bar').value=0;show('going');x.send(file)}
+$('stop').onclick=()=>x.abort();put('how','Starting');$('bar').value=0;show('going');x.send(file)}
 for(const id of['album','camera'])$(id).onchange=e=>{const f=e.target.files[0];send(f);e.target.value=''}
 </script></body></html>`;

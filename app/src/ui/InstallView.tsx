@@ -9,12 +9,13 @@ import { DaysPart } from './DaysPart.tsx';
 import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
+import { FILE, SpeechChoice, useSpeech } from './SpeechChoice.tsx';
 
 /** The job package as it will print: drawings with layout lines, cut lists, what to buy, and what to settle first. */
 export function InstallView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
   const [part, setPart] = useState<'sheets' | 'days'>('sheets');
   const list = useMemo(() => sheets(job), [job.surfaces, job.materials, job.layers, job.rules, job.units]);
-  const html = useMemo(() => packageHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), list), [job, list]);
+  const english = useMemo(() => packageHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), list), [job, list]), { hear, say, speech } = useSpeech(job), { html, left } = useMemo(() => hear(english), [english, hear]);
   const [paper, setPaper] = usePaper(job);
   const shaped = useMemo(() => list.map(s => ({ s, own: s.cuts.cuts.filter(c => c.kind === 'shaped') })).filter(x => x.own.length).map(x => ({ ...x, plan: printTemplates(job, x.s.surface.name, x.own, paper) })), [job, list, paper]);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -27,13 +28,15 @@ export function InstallView({ job, onEdit }: { job: Job; onEdit: (patch: Partial
     <div className="actions">
       {parts}
       <button className="main" onClick={() => print(html)}>Print the package</button>
-      <button onClick={() => download(html, name('package', 'html'), 'text/html')}>Save it as a web page</button>
-      <button disabled={!cuts} onClick={() => print(labelsHtml(job, list))}>Print {plural(cuts, 'label')}</button>
+      <button onClick={() => download(html, name(`package${FILE[speech]}`, 'html'), 'text/html')}>Save it as a web page</button>
+      <button disabled={!cuts} onClick={() => print(say(labelsHtml(job, list)))}>Print {plural(cuts, 'label')}</button>
+      <SpeechChoice />
       <label>Go to <select aria-label="Go to" value="" onChange={e => frame.current?.contentDocument?.querySelector(`[data-surface="${e.target.value}"]`)?.scrollIntoView()}>
         <option value="" disabled>a surface</option>{list.map(s => <option key={s.surface.id} value={s.surface.id}>{s.number}. {s.surface.name}</option>)}</select></label>
       {shaped.length > 0 && <PaperChoice paper={paper} onChoose={setPaper} />}
       {shaped.map(({ s, own, plan }) => <span key={s.surface.id}>{s.surface.name}, templates for {plural(own.length, 'shaped cut')}: <button onClick={() => download(templateSvg(job, s.surface.name, own), name(`${s.surface.name} templates`, 'svg'), 'image/svg+xml')}>SVG</button> <button onClick={() => download(templateDxf(job, s.surface.name, own), name(`${s.surface.name} templates`, 'dxf'), 'application/dxf')}>DXF</button> <PaperButton plan={plan} what={`templates for ${s.surface.name}`} /></span>)}
     </div>
+    {speech !== 'en' && <p className="spoken">Put into Spanish by the app; the trade words follow makers’ Spanish sheets. No Spanish-speaking tile setter has read it yet, and the paper says so. {left.length ? <details><summary>{plural(left.length, 'phrase')} still in English</summary><ul>{left.map(l => <li key={l}>{l}</li>)}</ul></details> : 'Names of products and what you typed stay as they are.'}</p>}
     <iframe ref={frame} title="Job package" srcDoc={html} sandbox="allow-same-origin" />
   </div>;
 }

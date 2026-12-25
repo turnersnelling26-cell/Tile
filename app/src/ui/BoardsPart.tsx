@@ -2,14 +2,13 @@
 import { useMemo } from 'react';
 import { workGroups } from '../core/amounts.ts';
 import { boardPlans, boardProblems, type BoardPlan, type BoardSurface, type Way } from '../core/boards.ts';
-import { newId, type Build, type Job } from '../core/job.ts';
+import type { Build, Job } from '../core/job.ts';
 import { formatCut, formatLength, inches } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import { BOARD_NOTES, boardSvg, isDrawn, pieceRows, planLine, sheetsApart, sheetSvg } from '../install/boardSheet.ts';
 import { boardHtml } from '../install/package.ts';
 import { Choice, LengthInput, Row } from './fields.tsx';
-import { download } from './files.ts';
-import { print } from './print.ts';
+import { SheetButtons } from './SpeechChoice.tsx';
 
 type Wish = NonNullable<Build['boards']>[number];
 const WAYS: [Way | 'best', string][] = [['best', 'Best for the sheets'], ['across', 'Lying'], ['up', 'Standing']];
@@ -32,7 +31,7 @@ export function BoardsPart({ job, plans, onEdit }: { job: Job; plans: BoardPlan[
   </figure>; };
   return <section className="boards" aria-label="Backer board">
     <div className="lead"><div><h2>Backer board</h2><p>{plans.map(p => planLine(job, p)).join('. ')}.</p></div>
-      <div className="actions"><button className="main" onClick={() => print(html())}>Print the board sheets</button><button onClick={() => download(html(), `${newId(job.name, [])}-backer-board.html`, 'text/html')}>Save as a web page</button></div></div>
+      <div className="actions"><SheetButtons job={job} html={html} what="board sheets" file="backer-board" /></div></div>
     {plans.map(plan => { const problems = boardProblems(plan, studs), { whole, cut } = sheetsApart(plan), rows = pieceRows(job, plan); return <div key={plan.part.id}>
       <h3>{plan.part.name}</h3>
       {problems.map(p => <p key={p} className="caution">{p}</p>)}

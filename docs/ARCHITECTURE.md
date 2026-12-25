@@ -559,6 +559,10 @@ rows that start half a tile on often leave slivers at both walls when they are c
   that leans differently along its length is twisted, and the drawing can follow only one reading. There is no limit for being out of plumb; whether to true a wall up is the user's decision.
 - **Drawings in parts** (`partsOf` in `install/sheet.ts`): where more than one in ten cut numbers would come out under 1.7 mm high, up to 12 larger parts follow the sheet, a page each. They show the
   same drawing again (`<use>`), so nothing can differ.
+- **Sheets in Spanish** (`install/spanish.ts`, words in `install/phrases.ts`): every sheet is made in English, and `speak` then puts the finished page into Spanish, one piece of text at a time, so a
+  drawing, size or count cannot differ between the two. A line of the book is `English → Spanish`; `#` is a number, `@` a measure, `*` other words that are looked up in turn, `~` words kept as they are.
+  Names of products, sources and what was typed are taken from the job and kept. What is not found stays English and is reported (`left`), on the paper, on the screen and through MCP. So **a new or
+  changed sentence on a sheet needs a line in the book**; `tests/spanish.test.ts` names the missing ones. The phone's page has a small list of its own (`server/phoneSpanish.ts`).
 - `install/levelLine.ts` finds walls that share upright corners and puts one line on them where a row of tile starts, near 1.2 m up (our own choice).
   Walls under 400 mm either way, such as niche sides, are left out.
 
