@@ -10,6 +10,7 @@ import { Keeper, type KeeperState } from './readers/keeper.ts';
 import { MAKERS } from './readers/makers.ts';
 import { join } from 'node:path';
 import { Copies } from './copies.ts';
+import { readPlan } from './readers/plan.ts';
 import { readTables, Unreadable } from './readers/table.ts';
 import { Phone, type Address } from './phone.ts';
 import { Scans } from './scans.ts';
@@ -91,6 +92,8 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
       void keeper.take(id, (await body(req)).toString('utf8') === 'full'); return json(res, keeper.state(), 202);
     }
     if (is('POST', 'lists', 'read', true)) { try { return json(res, await readTables(path[2], await body(req))); } catch (e) { throw e instanceof Unreadable ? new StoreError(422, e.message) : e; } }
+    // One sheet of a floor plan: its picture, words and lines. Nothing of it is kept.
+    if (is('POST', 'plans', 'read', true, true)) { try { const { sheet, png } = await readPlan(path[2], await body(req), Number(which) || 1); return json(res, { sheet, picture: png.toString('base64') }); } catch (e) { throw e instanceof Unreadable ? new StoreError(422, e.message) : e; } }
     if (is('GET', 'scans')) return json(res, scans.list());
     // The film goes straight to the disk: it can be far larger than what is held in memory.
     if (is('POST', 'scans', 'new', true)) return json(res, await scans.add(path[2], req), 201);

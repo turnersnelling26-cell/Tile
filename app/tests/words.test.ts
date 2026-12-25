@@ -13,3 +13,7 @@ test('surfaces of one space are put under its name, and others are left alone', 
   assert.deepEqual(of('Wall', 'Wall', 'Wall'), [['Wall', 'Wall', 'Wall', 'Wall']]);
   assert.deepEqual(of(), []);
 });
+
+test('numbered rooms are groups of their own', () => {
+  assert.deepEqual(of('Bath 2', 'Bath 2, wall 1', 'Bath 2, wall 2', 'Bath 1', 'Kitchen'), [['Bath 2', 'Bath 2', 'Wall 1', 'Wall 2'], ['', 'Bath 1'], ['', 'Kitchen']]);
+});

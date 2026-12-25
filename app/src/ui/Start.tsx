@@ -41,7 +41,7 @@ const SAMPLES = [
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 /** `home`: jobs are kept in the jobs folder by themselves, and listed here. Without it they are files the user picks. */
-export function Start({ home, problem, onOpen, onRate, onScan }: { home: boolean; problem: string; onOpen: (o: Opened) => void; onRate: (units: Units) => void; onScan: (units: Units) => void }) {
+export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home: boolean; problem: string; onOpen: (o: Opened) => void; onRate: (units: Units) => void; onScan: (units: Units) => void; onPlan: (units: Units, name: string) => void }) {
   const [name, setName] = useState(''), [units, setUnits] = useState<Units>('in'), [error, setError] = useState(problem);
   const [drafts, setDrafts] = useState<Draft[]>([]), look = () => leftDrafts().then(setDrafts, () => setDrafts([]));
   const [recent, setRecent] = useState<Recent[]>([]), lookBack = () => recentJobs().then(setRecent, () => setRecent([]));
@@ -84,7 +84,8 @@ export function Start({ home, problem, onOpen, onRate, onScan }: { home: boolean
           {name.trim() && <button className="main">Create job</button>}
         </form></div>
       <div className="spaces">{SPACES.map(([art, title, words, how]) => <button key={art} className="card" onClick={() => begin(name.trim() || title, how)}><SpaceArt kind={art} /><b>{title}</b><small>{words}</small></button>)}</div>
-      {home && <button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>}
+      {home && <div className="ways-in"><button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>
+        <button className="card scan-in" onClick={() => onPlan(units, name.trim())}><Icon name="plan" /><span><b>Start from a floor plan</b><small>Take the rooms off a PDF or picture from the architect or builder</small></span></button></div>}
     </section>
     {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
     {home && <CopiesPart any={jobs.length > 0} />}

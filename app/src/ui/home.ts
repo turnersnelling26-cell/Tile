@@ -7,6 +7,7 @@ import type { BroughtBack, CopyListed, CopyState } from '../../server/copies.ts'
 import type { PhoneState } from '../../server/phone.ts';
 import type { ScanState } from '../../server/scans.ts';
 import type { Table } from '../core/brand.ts';
+import type { Sheet } from '../core/plan.ts';
 import { readJob } from '../core/job.ts';
 import type { Opened } from './files.ts';
 
@@ -50,6 +51,8 @@ export const writeShared = (name: string, text: string, rev: string) => ask(`sha
 /** How up to date the catalog is; fails where there is no server of the app. */
 /** What stands in a price list, as tables of words. */
 export const readListFile = async (file: File): Promise<Table[]> => { if (!await atHome()) throw new HomeError(0, 'Lists can be read when Tile was started with Tile.cmd.'); return json<Table[]>(`lists/read/${encodeURIComponent(file.name)}`, { method: 'POST', body: file }); };
+/** One sheet of a floor plan, and its picture as base64. */
+export const readPlanFile = (file: File, page: number) => json<{ sheet: Sheet; picture: string }>(`plans/read/${encodeURIComponent(file.name)}/${page}`, { method: 'POST', body: file });
 export const catalogState = async (): Promise<KeeperState> => { if (!await atHome()) throw new HomeError(0, 'Only when Tile was started with its own server.'); return json<KeeperState>('catalog'); };
 export const lookNow = () => json<KeeperState>('catalog/look', { method: 'POST' });
 export const takeIn = (maker: string, full: boolean) => json<KeeperState>(`catalog/${maker}/take`, { method: 'POST', body: full ? 'full' : '' });

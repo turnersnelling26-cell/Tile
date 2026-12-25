@@ -24,10 +24,11 @@ export const patternWords = (p: Pattern): string => {
 /** Sorts names that follow each other and start with the same words into groups of at least three, as a long list of surfaces is easier to read:
  *  "Shower floor", "Shower back wall", "Shower niche, sill" become Shower: floor, back wall, niche, sill. `title` is empty for a name on its own. */
 export function grouped<T extends { name: string }>(items: T[]): { title: string; items: { item: T; short: string }[] }[] {
-  const words = (x: T) => x.name.split(' '), out: { title: string; items: { item: T; short: string }[] }[] = [];
+  // “Bath 1” and “Bath 2” are two rooms, not parts of a bath.
+  const words = (x: T) => x.name.split(' '), first = (x: T) => { const [a, b = ''] = words(x), n = b.replace(/,$/, ''); return /^\d+$/.test(n) ? `${a} ${n}` : a; }, out: { title: string; items: { item: T; short: string }[] }[] = [];
   for (let i = 0; i < items.length;) {
     let n = i + 1;
-    while (n < items.length && words(items[n])[0] === words(items[i])[0]) n++;
+    while (n < items.length && first(items[n]) === first(items[i])) n++;
     const run = items.slice(i, n);
     i = n;
     if (run.length < 3) { out.push(...run.map(item => ({ title: '', items: [{ item, short: item.name }] }))); continue; }

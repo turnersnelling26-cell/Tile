@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
+    "@napi-rs/canvas": "^1.2.1",
     "clipper-lib": "^6.4.2",
     "fflate": "^0.8.4",
     "oidn-webgpu": "0.6.0",

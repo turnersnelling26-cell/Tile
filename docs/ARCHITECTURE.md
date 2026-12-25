@@ -133,6 +133,19 @@ The material library and the ratings given in the app and the contractor's usual
 - **Lasers.** Nothing talks to a laser. Some can type as a keyboard: Leica describes a mode that sends the value with its units, such as `2'2"13/32` or `7.123m`, one that sends only the number, and Enter, Tab or nothing after it
   ([Leica's guide](https://shop.leica-geosystems.com/sites/default/files/2019-02/leica_disto_bluetooth_getting_started_on_windows_8_en.pdf), read as a search extract). Those forms are read, and a setting says what a number alone means. Not tried with a real laser.
 
+## Rooms from a floor plan
+
+`server/readers/plan.ts` reads one sheet of a PDF or a picture: its picture, its words with their places, and the lines it was drawn with. Nothing of the file is kept; the screen
+(`ui/PlanView.tsx`) keeps only the outlines and scale in the browser, under a fingerprint of the file. `core/plan.ts` does the rest, in the units of the sheet with y **down**, and
+`planSurfaces` turns it over into ordinary surfaces, which do not remember that they came from a plan.
+
+- **Scale.** Taken by itself only when the sheet prints exactly one. A picture has no paper size, so it needs one known length.
+- **Finding a room** works on the picture, not on the lines, so it is the same for a PDF and a scan. Long level and upright lines and filled areas are walls. A door is known by its swing: its leaf is
+  taken away and its opening closed. Other gaps are closed where a wall ends and goes on within the width of an opening. Then the room is filled from the point that was clicked, and its edges are put on the
+  lines of the PDF. The first try is strict, later ones take shorter walls and wider openings. With a printed size, the outline closest to it wins.
+- Where the outline ends at a tub or counter, the printed size does not agree; that is said, not corrected.
+- The sizes it goes by (`LOOK`) are our own judgment, tried on the made-up plans of `tests/houseplan.ts` only.
+
 ## The floor under the tile
 
 `core/prep.ts` answers whether a dry floor is ready for tile; `ui/PrepView.tsx`, `install/prepSheet.ts` and the MCP tool `floor_ready` show the same list of checks: fine, to put right, still to look at.

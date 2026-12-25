@@ -15,7 +15,7 @@ import { allStarts } from '../src/core/checks.ts';
 import { misfit } from '../src/core/mix.ts';
 import { withPattern } from '../src/core/companions.ts';
 import { isWall } from '../src/core/courses.ts';
-import { bounds, rect } from '../src/core/geometry.ts';
+import { bounds, rect, type Point, type Ring } from '../src/core/geometry.ts';
 import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, COVERS, JOISTS, WOODS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings } from '../src/core/ratings.ts';
@@ -47,7 +47,9 @@ import { Refused, type Client } from './client.ts';
 import type { Eyes } from './eyes.ts';
 import { FILMS, MESHES } from './scans.ts';
 import { catalog, withoutLists } from './catalog.ts';
-import { LISTS as LIST_TYPES } from './readers/table.ts';
+import { LISTS as LIST_TYPES, Unreadable } from './readers/table.ts';
+import { planPicture, PLANS, readPlan } from './readers/plan.ts';
+import { newPlanRoom, offPrinted, ontoLines, planSurfaces, printedScales, PRINTED_WITHIN, roomArea, roomLabels, roomOnSheet, roomSize, scaleBetween, snapPlan, tidyOutline, type PlanRoom } from '../src/core/plan.ts';
 import { BODIES, FIELD_NAMES, FIELDS, freeId, guessLayout, guessUsual, keep, oldList, PER_NAMES, PERS, putList, readBrands, readList, writeBrands, type Field, type Row as ListRow, type Table } from '../src/core/brand.ts';
 import { newsOf } from '../src/core/news.ts';
 import { findGrouts, groutMake, isGroutLine, matchingSealants, sealantToMatch, takesJoint } from '../src/core/grouts.ts';
@@ -467,6 +469,8 @@ function chosen(product: string, item?: string): { p: Product; i: Item } {
 const chosenProduct = (id: string, text?: string): Found => { const p = catalog().products.find(x => x.id === id); if (!p) return chosen(id) as never; return text ? findProducts({ ...catalog(), products: [p] }, { text })[0] ?? { product: p, items: p.items } : { product: p, items: p.items }; };
 const needs = (p: Product): string => p.goesWith.length ? `\n${p.goesWith.map(g => `${g.must ? 'It needs' : 'It goes with'} ${g.what}${g.why ? `: ${g.why}` : ''}`).join('\n')}` : '';
 
+/** A place on a sheet of a plan. */
+const planPoint = z.array(z.number()).length(2);
 // ---- The tools ----
 export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; /** Opens the app in the user's browser. */ open: (hash: string) => void }): Tool[] {
   /** What this caller changed, to take back: the job before it, and what it was then. */
@@ -613,6 +617,48 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces], things: [...was.things, ...made.things], views: [...was.views, ...withFrames(made.views, made.frames, loaded)], scans: [...was.scans ?? [], scanRecord(was, made, { name: plan.name, file: s.name, on: s.at.slice(0, 10), measured: plan.ruler.by === 'tile' || plan.ruler.by === 'scan' ? null : plan.ruler.by })], notes: was.notes.includes(note) ? was.notes : [was.notes, note].filter(Boolean).join('\n') }, more: made };
       });
       return { text: [`Added ${plural(more.surfaces.length, 'surface')} from the scan${more.things.length ? ` and ${more.things.map(t => t.name.toLowerCase()).join(', ')}` : ''}:`, ...more.surfaces.map(x => { const b = bounds([x.outline]); return `- ${x.id} “${x.name}”: ${x.type}, ${formatLength(b.x1 - b.x0, job.units)} x ${formatLength(b.y1 - b.y0, job.units)}`; }), ...more.notes, ...more.views.length ? [`Saved views from where the phone was, each with the frame of the video taken there: ${more.views.map(v => v.id).join(', ')} (look with “view” and “before”: true shows old and new side by side). A picture made of such a view with “keep” stands beside its frame in the client’s presentation.`] : [], `Sizes are from a video and may be off by about ${Math.round(more.about * 100)}%. The notes of the job say so. Before a cut list, glass or an order, have them measured (measure_space lists what to take).`].join('\n') };
+    }),
+
+    tool('floor_plan', 'Take rooms off a floor plan', `Reads a sheet of an architect’s or builder’s plan on this PC (${PLANS.join(', ')}) and turns its rooms into floors, and walls where tile is wanted. Steps: (1) call with “file”: the answer has the scale the sheet prints, the rooms it names with their printed sizes, and a picture with a ruler along its edges in the units of the sheet (x to the right, y down). (2) Set the scale if it is not said: “scale”, or better “known”, both ends of something whose size is printed. (3) Give “rooms”: by “name” as the sheet has it, by a point “at” inside one, or by “outline”. The answer says how large each came out and draws it in red: look whether the outline follows the walls, and compare with the printed size. Walls at a slant, and rooms that are open to others, need an “outline”. (4) “build”: true with a “job”. Sizes come from a drawing: tell the user to measure on site before cutting or ordering.`, {
+      file: z.string().describe('Full path of the plan on this PC'), page: z.number().int().min(1).default(1), look_at: z.array(z.number()).length(4).optional().describe('Only this part in the picture, larger: left, top, right, bottom'),
+      scale: z.string().optional().describe('As printed: 1/4" = 1\'-0", or 1:50. Left out: the one on the sheet'), known: z.strictObject({ from: planPoint, to: planPoint, length }).optional().describe('In place of a scale'),
+      rooms: z.array(z.strictObject({ name: z.string().min(1), at: planPoint.optional().describe('A point inside it, when the sheet does not name it'), outline: z.array(planPoint).min(3).optional().describe('Its corners in order; they go onto lines of the drawing that are close'),
+        walls: z.union([z.enum(['all', 'none']), z.array(z.number().int().min(1))]).default('none').describe('Which walls get tile: by the numbers of the sides in the answer'), wall_height: length.optional().describe('How high; 48 in (1200 mm) when left out'),
+        leave_out: z.array(z.array(planPoint).min(3)).optional().describe('Outlines inside it without tile. Islands that were found are left out already; [] puts them back') })).default([]),
+      build: z.boolean().default(false).describe('Adds the floors and walls to the job'), job: jobId.optional(),
+    }, async a => {
+      if (!isAbsolute(a.file) || !existsSync(a.file)) throw new ToolError(`There is no file “${a.file}”. Give the full path of a plan on this PC.`);
+      const target = a.job ? readJob((await known(a.job)).text) : null, units: Units = target?.units ?? 'in';
+      if (a.build && !target) throw new ToolError('Say which job the rooms go into, as “job”. create_job makes one.');
+      let plan: Awaited<ReturnType<typeof readPlan>>; try { plan = await readPlan(basename(a.file), readFileSync(a.file), a.page); } catch (e) { throw e instanceof Unreadable ? new ToolError(e.message) : e; }
+      const { sheet, raster } = plan, printed = printedScales(sheet), labels = roomLabels(sheet, units), size = (mm: number) => formatLength(Math.round(mm / (units === 'in' ? 25.4 / 8 : 1)) * (units === 'in' ? 25.4 / 8 : 1), units);
+      let per = printed.length === 1 ? printed[0].mm : 0, how = per ? `Scale: ${printed[0].words}, as printed on the sheet` : '';
+      if (a.scale !== undefined) { const [s] = printedScales({ paper: true, words: [{ x: 0, y: 0, w: 1, h: 1, s: a.scale }] }); if (!s) throw new ToolError(`“${a.scale}” is not a scale. Write it as 1/4" = 1'-0" or 1:50.`); if (!sheet.paper) throw new ToolError('A picture has no paper size, so a printed scale says nothing about it. Use “known” instead: both ends of something whose size is printed.'); per = s.mm; how = `Scale: ${s.words}, as you gave it`; }
+      if (a.known) { if (Math.hypot(a.known.to[0] - a.known.from[0], a.known.to[1] - a.known.from[1]) < 5) throw new ToolError('Both ends of “known” are in the same place.'); const long = mm(a.known.length, units, 'known.length'); if (!(long > 0)) throw new ToolError('known.length must be more than zero.'); per = scaleBetween(a.known.from as Point, a.known.to as Point, long); how = 'Scale: by the size you gave'; }
+      const say = [`Page ${sheet.page} of ${sheet.pages}, ${Math.round(sheet.width)} x ${Math.round(sheet.height)} ${sheet.paper ? 'points' : 'pixels'}.`, how ? `${how}.${a.known ? '' : ' A print can be made at another size than drawn: check it with one printed size.'}` : printed.length ? `The sheet prints several scales: ${printed.map(s => s.words).join(', ')}. Say with “scale” which one the plan has.` : 'No scale could be read. Give “known”, or “scale” if you see it in the picture.',
+        labels.length ? `Named on the sheet:\n${labels.map(l => `- ${l.name}${l.sizeWords ? `, ${l.sizeWords}` : ''}, at ${l.at.map(Math.round).join(', ')}`).join('\n')}` : 'It has no names of rooms that can be read as text.'];
+      const rooms: PlanRoom[] = [];
+      if (a.rooms.length && !per) throw new ToolError(`The scale has to be set first. ${say[1]}`);
+      for (const r of a.rooms) {
+        const low = r.name.trim().toLowerCase(), label = labels.find(l => l.name.toLowerCase() === low) ?? (r.at || r.outline ? undefined : labels.find(l => l.name.toLowerCase().includes(low))), at = (r.at ?? label?.at) as Point | undefined;
+        if (!r.outline && !at) throw new ToolError(`The sheet names no room “${r.name}”. ${labels.length ? `It names: ${labels.map(l => l.name).join(', ')}.` : ''} Give “at”, a point inside it, or its “outline”.`);
+        const found = r.outline ? null : roomOnSheet(sheet, raster, at!, per, label?.size);
+        if (!r.outline && !found) throw new ToolError(`No closed walls were found round “${r.name}”. Look closer with “look_at”, and give its corners as “outline”.`);
+        const outline = found?.outline ?? tidyOutline(ontoLines((r.outline as Ring).map(p => { const s = snapPlan(p, sheet.lines, 80 / per); return s.to === 'corner' ? s.at : p; }), sheet.lines, 60 / per), per), odd = Array.isArray(r.walls) ? r.walls.find(n => n > outline.length) : undefined;
+        if (odd) throw new ToolError(`“${r.name}” has ${outline.length} sides, so there is no side ${odd}.`);
+        const name = rooms.some(x => x.name === r.name) ? `${r.name} ${rooms.length + 1}` : r.name;
+        rooms.push(newPlanRoom(name, a.page, outline, units, { leave: (r.leave_out as Ring[] | undefined) ?? found?.inside ?? [], doors: found?.doors ?? [], size: label?.size ?? null, sizeWords: label?.sizeWords ?? '', walls: outline.map((_, i) => r.walls === 'all' || Array.isArray(r.walls) && r.walls.includes(i + 1)), ...r.wall_height ? { height: mm(r.wall_height, units, `wall_height of ${r.name}`) } : {} }));
+      }
+      for (const r of rooms) {
+        const [w, h] = roomSize(r, per), off = offPrinted(r, per);
+        say.push(`${r.name}: ${size(w)} across, ${size(h)} up the sheet, ${(roomArea(r, per) / (units === 'in' ? SQFT_MM2 : 1e6)).toFixed(1)} ${units === 'in' ? 'sq ft' : 'm²'}${r.leave.length ? ` without ${plural(r.leave.length, 'part')} left out` : ''}${r.doors.length ? `, ${plural(r.doors.length, 'opening')} in its walls` : ''}.${off === null ? '' : off <= PRINTED_WITHIN ? ` The sheet says ${r.sizeWords}: it agrees.` : ` CHECK: the sheet says ${r.sizeWords}. A tub or counter may end the floor there, a side may be off, or the scale is not right.`}\n  Sides: ${r.outline.map((p, i) => { const q = r.outline[(i + 1) % r.outline.length]; return `${i + 1} from ${p.map(v => Math.round(v * 10) / 10).join(', ')} ${size(Math.hypot(q[0] - p[0], q[1] - p[1]) * per)}${r.walls[i] ? ' (tile)' : ''}`; }).join('; ')}`);
+      }
+      if (rooms.length && a.build) {
+        const { more } = await change(a.job!, was => { const right = was.surfaces.length ? freePlace(was).x : 0, made = planSurfaces(rooms, { [a.page]: per }, was, { x: right, y: 0 }); if (made.problems.length) throw new ToolError(made.problems.join(' ')); return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces] }, more: made }; });
+        say.push(`Added ${plural(more.surfaces.length, 'surface')}:`, ...more.surfaces.map(s => `- ${s.id} “${s.name}”${s.openings.length ? `, with ${s.openings.map(o => o.id).join(', ')}` : ''}`), ...more.notes);
+      } else if (rooms.length) say.push('Nothing is built yet. When the outlines are right, call again with “build”: true and a “job”.');
+      const part = a.look_at ? { x0: a.look_at[0], y0: a.look_at[1], x1: a.look_at[2], y1: a.look_at[3] } : undefined; if (part && !(part.x1 - part.x0 > 5 && part.y1 - part.y0 > 5)) throw new ToolError('“look_at” is left, top, right, bottom, in the units of the sheet.');
+      return { text: say.join('\n'), jpeg: await planPicture(plan, rooms, part) };
     }),
 
     tool('find_products', 'Find real products', 'Searches the app’s catalog of real tile-installation products: tile, trim, profiles, mortar, grout, waterproofing, drains, tools and more, each with its maker’s item number, sizes, limits and the page it was read on. Search by words, size, item number, shelf, maker, or profile height to match a tile. With few results, or with “product”, all that is known is given: coverage by trowel, cure times, what it needs beside it. Then use_product puts one into the job. It holds a part of what is sold, and no prices.', {

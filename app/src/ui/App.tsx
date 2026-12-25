@@ -4,16 +4,17 @@ import { Editor } from './Editor.tsx';
 import type { Opened } from './files.ts';
 import { atHome, hear, openKept } from './home.ts';
 import { RatingView } from './RatingView.tsx';
+import { PlanView } from './PlanView.tsx';
 import { ScanView } from './ScanView.tsx';
 import { Start } from './Start.tsx';
 
 const Shot = lazy(() => import('./Shot.tsx')), SHOT = location.hash === '#shot';
 
 export function App() {
-  const [home, setHome] = useState<boolean | null>(null), [open, setOpen] = useState<Opened | null>(null), [rating, setRating] = useState<Units | null>(null), [scanning, setScanning] = useState<Units | null>(null);
+  const [home, setHome] = useState<boolean | null>(null), [open, setOpen] = useState<Opened | null>(null), [rating, setRating] = useState<Units | null>(null), [scanning, setScanning] = useState<Units | null>(null), [taking, setTaking] = useState<{ units: Units; name: string } | null>(null);
   const [offered, setOffered] = useState<{ id: string; name: string } | null>(null), [problem, setProblem] = useState(''), busy = useRef(false);
-  busy.current = open !== null || rating !== null || scanning !== null;
-  const show = (o: Opened | null) => { setOffered(null); setProblem(''); setScanning(null); setOpen(o); window.history.replaceState(null, '', o?.kept ? `#job=${o.kept.id}` : location.pathname); };
+  busy.current = open !== null || rating !== null || scanning !== null || taking !== null;
+  const show = (o: Opened | null) => { setOffered(null); setProblem(''); setScanning(null); setTaking(null); setOpen(o); window.history.replaceState(null, '', o?.kept ? `#job=${o.kept.id}` : location.pathname); };
   useEffect(() => {
     if (SHOT) return;
     void (async () => {
@@ -34,6 +35,6 @@ export function App() {
     {offered && <div className="offer" role="status"><span>The assistant is showing <b>{offered.name}</b>.</span>
       <button className="main" onClick={() => openKept(offered.id).then(o => { setRating(null); show(o); }, e => setProblem((e as Error).message))}>Open it</button><button className="bare" onClick={() => setOffered(null)}>Not now</button></div>}
     {rating ? <RatingView units={rating} onClose={() => setRating(null)} />
-      : open ? <Editor key={open.kept?.id ?? 'own'} opened={open} onClose={() => show(null)} /> : scanning ? <ScanView units={scanning} onOpen={show} onClose={() => setScanning(null)} /> : <Start home={home} problem={problem} onOpen={show} onRate={setRating} onScan={setScanning} />}
+      : open ? <Editor key={open.kept?.id ?? 'own'} opened={open} onClose={() => show(null)} /> : scanning ? <ScanView units={scanning} onOpen={show} onClose={() => setScanning(null)} /> : taking ? <PlanView units={taking.units} title={taking.name} onOpen={show} onClose={() => setTaking(null)} /> : <Start home={home} problem={problem} onOpen={show} onRate={setRating} onScan={setScanning} onPlan={(units, name) => setTaking({ units, name })} />}
   </>;
 }
