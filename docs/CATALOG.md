@@ -48,6 +48,13 @@ Read on 2026-12-24. An item without a number is in the catalog all the same, wit
 - **Bostik** (142 of 299). No number: TruColor and Dimension (the numbers around are those of older pails), and Hydroment sanded and unsanded. Vivid has none for Cashmere. Sealant in the colors of Dimension: none.
   Lines of its coverage charts that cannot be right are left out. NeverSeal is left out, because no list of its colors was found.
 
+## Floor warming
+
+Schluter DITRA-HEAT is in `schluter-systems.json`, LATICRETE STRATA_HEAT in `heat-laticrete.json` (28 wires, mat, 3 thermostats, from the maker's own manual and sheets, read on 2026-12-24).
+The names of cables and wires are read by the app (`cableOf` in `core/heat.ts`): keep their form. Doubtful for LATICRETE: its 2025 chart prints 0802-0398-2 and 0802-0664-4 where the manual has 0804-,
+and the thermostats are 0802-0403-T and 0802-0404-T on their 2025 sheet, so compare the numbers when ordering. The area is that of the manual's size guide; its spacing chart says about 1 sq ft in 15 more.
+The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay or contactor for more than 15 A was found.
+
 ## Readers and updates
 
 `app/server/readers/` reads makers' own sites without an LLM or a paid service. `polite.ts` is the only way out: it keeps robots.txt, asks one page at a time with a pause, says nothing about the owner, and stops for good at a refusal.

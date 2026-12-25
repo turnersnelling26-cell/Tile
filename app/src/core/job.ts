@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 30;
+export const SCHEMA_VERSION = 31;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -323,7 +323,7 @@ const site = obj({
 });
 
 /** Work that is priced, and the units its rate can be for: counted in the drawing, or `typed` by the user. */
-export const WORK_UNITS = { floors: ['sqft', 'm2'], 'wet-floors': ['sqft', 'm2'], walls: ['sqft', 'm2'], tops: ['sqft', 'm2'], boards: ['sqft', 'm2'], waterproofing: ['sqft', 'm2'], trim: ['ft', 'm'], niches: ['piece'], holes: ['piece'], typed: ['sqft', 'm2', 'ft', 'm', 'piece', 'hour', 'day', 'job'] } as const;
+export const WORK_UNITS = { floors: ['sqft', 'm2'], 'wet-floors': ['sqft', 'm2'], walls: ['sqft', 'm2'], tops: ['sqft', 'm2'], boards: ['sqft', 'm2'], waterproofing: ['sqft', 'm2'], heat: ['sqft', 'm2'], trim: ['ft', 'm'], niches: ['piece'], holes: ['piece'], typed: ['sqft', 'm2', 'ft', 'm', 'piece', 'hour', 'day', 'job'] } as const;
 export type WorkOf = keyof typeof WORK_UNITS;
 const labor = obj({ id, text: str(), of: oneOf(...Object.keys(WORK_UNITS) as WorkOf[]), /** Only used for `typed`. */ count: num(0, 1e6), per: oneOf(...WORK_UNITS.typed),
   /** The contractor's own, in the job's currency; null until it is entered. */ rate: nullable(num(0, 1e7)), /** Offered beside the price, not in it. */ optional: bool });
@@ -377,6 +377,7 @@ const part = obj({
   fixture: obj({ slot: str(/^[a-z][a-z-]{0,39}$/), finish: str(), hole: nullable(pair(positive)), plate: nullable(positive), depth: nullable(pair(num(-500, 2000))), opening: nullable(pair(positive)),
     /** What else its sheet says about setting it, in its words. */ notes: str(),
     /** Products of the catalog of which one has to be bought too. */ needs: list(str()) }),
+  /** The floor it warms: cable, thermostat or power module, see heat.ts. */ heat: id,
 });
 
 /** What was chosen for the build-up behind the tile, to open it again as it was left. The products are in `materials` and `parts`. */
@@ -393,6 +394,15 @@ const build = obj({
   /** A grout of the catalog, by its product, in place of the line `grout` stands for. */ groutLine: str(),
   /** The setter's own trowels in place of the app's: for tile up to 8 in, up to 15 in, and longer. */ trowels: triple(oneOf(...NOTCHES)),
 });
+
+/** A floor with warming under its tile (heat.ts). The runs of the cable are worked out from it; the cable itself is kept, because it cannot be cut when the drawing changes. */
+const heat = obj({
+  surface: id, /** Whose mat, cable and thermostat. */ system: oneOf('schluter', 'laticrete'), volts: oneOf(120, 240),
+  /** Where the thermostat hangs: a side of the floor, and how far along it (mm). */ wall: obj({ side: num(0, 1e4), along: num(0, 1e6) }),
+  /** One, or two side by side on a large floor, with what the maker's list says of each (mm, mm²). */ cables: list(obj({ sku: str(/\S/), length: positive, area: num(1, 1e10), watts: positive, amps: positive }, { /** Between which a good one measures, where the maker prints it. */ ohms: pair(positive) })),
+  /** Item number of the thermostat. */ thermostat: str(),
+  /** What the cable goes round besides all that is drawn: its lower left corner and size (mm). */ keep: list(obj({ id, name: str(), kind: oneOf('cabinet', 'toilet', 'drain', 'heat'), at: point, size: pair(positive) })),
+}, { /** Which way the runs lie; without it whichever warms more. */ way: oneOf('across', 'up') });
 
 /** One of several designs of the same space, for the client to choose from. One of them is open: that is the job itself. The others are kept whole (choices.ts). */
 const choice = obj({
@@ -449,7 +459,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, plan: workPlan, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, heat: list(heat), plan: workPlan, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -561,9 +571,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 30) return d; // version 31 added floor warming
   if (from === 29) return d; // version 30 added any grout of the catalog and the setter's own trowels to the build-up, and the work plan
   if (from === 28) return d; // version 29 added waterproofing laid strip by strip
   if (from === 27) return d; // version 28 added board laid sheet by sheet

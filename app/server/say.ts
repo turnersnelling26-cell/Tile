@@ -17,6 +17,8 @@ import { formatArea, formatCut, formatLength, formatRun, inches } from '../src/c
 import { KIND_WORDS, madeBy, money, perWords, plural, SYSTEM_NAMES } from '../src/core/words.ts';
 import { boardProblems } from '../src/core/boards.ts';
 import { BOARD_NOTES, boardsOf, pieceRows, planLine, sheetsApart } from '../src/install/boardSheet.ts';
+import { heatProblems, warmable } from '../src/core/heat.ts';
+import { heatFacts, heatNotes, heatOf, heatSteps } from '../src/install/heatSheet.ts';
 import { hasWet, runRows } from '../src/core/wet.ts';
 import { pailWords, runWords, stripRows, WET_NOTES, wetLines, wetOf, wetSteps } from '../src/install/wetSheet.ts';
 import { spacingGaps, spacingLines, spacingOf, spacingRules, startSpacing } from '../src/core/spacing.ts';
@@ -54,6 +56,14 @@ export function waterproofed(job: Job): string {
     ...p.sheets.flatMap(s => [`STRIPS of ${s.material.name}, width x height as they hang`, ...stripRows(s).map(({ strip, roll }) => `- ${strip.label}: ${strip.face.name}, ${len(strip.size[0])} x ${len(strip.size[1])}, roll ${roll}${strip.cut ? ', cut to the drawing' : ''}`), ...s.rolls.map((r, i) => `Roll ${i + 1}: ${formatRun(r.used, job.units)} of ${formatRun(s.roll[0], job.units)} used.`)]),
     ...p.coats.flatMap(c => [`COATS of ${c.material.name}`, ...c.faces.map(f => `- ${f.face.name}: ${formatArea(f.area, job.units)}${f.litres === null ? '' : `, ${pailWords(f.litres / Math.max(1, c.rule.coats), job)} each coat`}`)]),
     ...p.runs.length ? ['CORNERS, EDGES AND SEAMS', ...runRows(p).map(r => `- ${r.label}: ${r.count > 1 ? `${r.count} x ` : ''}${runWords(r)}, ${r.where}, ${formatRun(r.length, job.units)}`)] : [], 'IN THIS ORDER', ...wetSteps(job, p).map((t, i) => `${i + 1}. ${t}`), ...p.rule?.source ? [`${p.rule.height} Read in: ${p.rule.source}.`] : [], ...WET_NOTES].join('\n');
+}
+
+/** Floor warming: each warmed floor with its cable, where things are, and the order of work. */
+export function warmed(job: Job): string {
+  const plans = heatOf(job), cold = warmable(job).filter(s => !plans.some(p => p.surface.id === s.id));
+  if (!plans.length && !cold.length) return 'This job has no dry indoor floor, and only those can be warmed here.';
+  return [...plans.flatMap(p => { const b = bounds([p.surface.outline]), spot = ([x, y]: [number, number]) => `${formatCut(x - b.x0, job.units)} from the left, ${formatCut(y - b.y0, job.units)} up`; return [`FLOOR WARMING of ${p.surface.id} (${p.surface.name})`, ...heatFacts(job, p).map(([a, v]) => `- ${a}: ${v}`), `- Thermostat: ${p.heat.thermostat}, on the wall at ${spot(p.box)}`, `- Runs lie ${p.way === 'up' ? 'up and down' : 'across'}`,
+    ...p.zones.map(z => `- Goes round ${z.name} (${z.kind}${z.keep ? '' : ', from the drawing'})`), ...heatProblems(job, p).map(t => `- TO SETTLE: ${t}`), 'IN THIS ORDER', ...heatSteps(job, p).map((t, i) => `${i + 1}. ${t}`)]; }), ...cold.length ? [`Not warmed: ${cold.map(s => `${s.id} (${s.name})`).join(', ')}.`] : [], ...plans.length ? heatNotes(plans) : []].join('\n');
 }
 
 /** The work plan: the times as entered, then each day. */

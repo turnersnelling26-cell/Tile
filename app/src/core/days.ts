@@ -68,6 +68,7 @@ function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
   for (const i of jobTakeoff(job).items) put(at(i.material), i.material.name, (i.unit === 'litres' || i.unit === 'area') && i.packs !== null ? `${plural(i.packs + (i.have ?? 0), i.material.pack.kind)} for ${amountOf(i, 'need', job.units)}` : amountOf(i, 'need', job.units));
   for (const p of liveParts(job)) if (p.count > 0) {
     const r = p.role ?? '', behind = /behind the wall/i.test(p.note);
+    if (p.heat) { put(first('mat', 'floors'), p.name, plural(p.count, p.unit)); continue; }
     put(p.fixture ? behind ? 'prep' : first('finish') : /board|screws|tape/.test(r) && !/band/.test(r) ? first('boards', 'wet', 'mat') : r === 'bed' ? 'bed' : /^(drain|grate|tray|curb)/.test(r) ? r === 'grate' ? first('wet-floors', 'finish') : first('bed', 'wet') : /^mat-/.test(r) ? first('mat') : /membrane|band|corners|seals|joint-sealant|floor-mortar/.test(r) ? first('wet', 'mat', 'boards') : p.counts?.by === 'clips' || p.counts?.by === 'wedges' || p.counts?.by === 'spacers' ? first(...tiles) : first('finish'), p.name, plural(p.count, p.unit));
   }
   return out;

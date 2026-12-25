@@ -1,0 +1,1150 @@
+{
+ "kind": "tile-catalog",
+ "sources": [
+  {
+   "id": "laticrete-strata-heat-chart-2025",
+   "title": "LATICRETE STRATA_HEAT Wire Spacing Chart (T-10495-0125)",
+   "url": "https://cdnmdm.laticrete.com/ProductAssets/Product%20Documents/strata_heat_wire_spacing_chart_t3588-la-en.pdf",
+   "by": "maker",
+   "dated": "2025",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "laticrete-strata-heat-manual-2022",
+   "title": "LATICRETE STRATA_HEAT Wire Installation Manual, 0804 Series (DS-044.6-0422)",
+   "url": "https://cdnmdm.laticrete.com/ProductAssets/Product%20Documents/strata_heat-wire-install-manual_ds0446-la-en.pdf",
+   "by": "maker",
+   "dated": "04/2022",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "laticrete-strata-heat-wire-2022",
+   "title": "LATICRETE STRATA_HEAT Spliceless Wire data sheet (DS-26.2-0822)",
+   "url": "https://www.masterwholesale.com/media/DS-26-2_Brochure_Strata_Heat.pdf",
+   "by": "seller",
+   "dated": "08/2022",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "laticrete-strata-heat-mat-2019",
+   "title": "LATICRETE STRATA_HEAT Mat data sheet (DS-26.1-0119)",
+   "url": "https://cdnmdm.laticrete.com/ProductAssets/Objects%20Assets/DS0261%20STRATA_HEAT%20Mat.pdf",
+   "by": "maker",
+   "dated": "01/2019",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "laticrete-strata-heat-wifi-2022",
+   "title": "LATICRETE STRATA_HEAT WiFi Thermostat data sheet (DS-36648-0222)",
+   "url": "https://www.contractorsdirect.com/PDF/strata-heat-2022-wifi-tstat-datasheet.pdf",
+   "by": "seller",
+   "dated": "02/2022",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "laticrete-strata-heat-thermostat-2025",
+   "title": "LATICRETE STRATA_HEAT Thermostat data sheet (DS-26.3-0425)",
+   "url": "https://cdnmdm.laticrete.com/Datasheet/NA/230/Datasheet_NA_en_230.pdf",
+   "by": "maker",
+   "dated": "04/2025",
+   "read": "2026-12-24"
+  }
+ ],
+ "products": [
+  {
+   "id": "laticrete-strata-heat-mat",
+   "maker": "LATICRETE",
+   "name": "STRATA_HEAT Mat",
+   "kind": "uncoupling",
+   "about": "Uncoupling mat with pegs that hold the STRATA_HEAT floor heating wire under tile.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Smallest tile",
+     "value": "3 1/2 in; smaller tile needs a leveling compound over the mat first"
+    },
+    {
+     "label": "Waterproof",
+     "value": "no, it needs a membrane of its own where one is wanted"
+    },
+    {
+     "label": "Trowel under the mat",
+     "value": "1/4 x 1/4 in square notch"
+    },
+    {
+     "label": "Gap at walls",
+     "value": "about 1/4 in"
+    },
+    {
+     "label": "Cover within",
+     "value": "one week"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "STRATA_HEAT Wire",
+     "must": false,
+     "why": "The mat holds this wire; buy it to the heated area, not the tiled area."
+    }
+   ],
+   "proof": [
+    {
+     "source": "laticrete-strata-heat-chart-2025",
+     "page": "1",
+     "says": "0179-0161-H STRATA_HEAT Mat 161 ft2 (15 m2) 39\" x 49’6\" (1 m x 15 m)",
+     "for": [
+      "sku",
+      "size",
+      "pack"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-chart-2025",
+     "page": "1",
+     "says": "0179-1082-H STRATA_HEAT Mat 8.6 ft2 (0.79 m2) Each Sheet 39\" x 31\" (1 m x 0.79 m)",
+     "for": [
+      "sku",
+      "size",
+      "pack"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-mat-2019",
+     "page": "2",
+     "says": "Thickness NA 1/4\" (6.4 mm)",
+     "for": [
+      "thickness"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "23",
+     "says": "If using tiles smaller than 3 1/2\" (89 mm) in length or width, you MUST cover the installation with levelling compound first.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-mat-2019",
+     "page": "1",
+     "says": "STRATA_HEAT™ is not intended for use as a waterproofing membrane.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "4",
+     "says": "Apply a thin-set layer to the substrate using a 1/4\" x 1/4\" (6 x 6 mm) square notch trowel.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-mat-2019",
+     "page": "3",
+     "says": "leave approximately 1/4\" (6mm) between mat and edge of wall or object for movement.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-mat-2019",
+     "page": "2",
+     "says": "Do not leave STRATA_HEAT exposed for more than one week.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "0179-0161-H",
+     "seen": "0179-0161-H",
+     "name": "161 sq ft roll",
+     "color": null,
+     "size": [
+      "49' 6\"",
+      "39 in"
+     ],
+     "thickness": "1/4 in",
+     "pack": {
+      "kind": "roll",
+      "pieces": null,
+      "area": "161 sqft",
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0179-1082-H",
+     "seen": "0179-1082-H",
+     "name": "8.6 sq ft sheet",
+     "color": null,
+     "size": [
+      "39 in",
+      "31 in"
+     ],
+     "thickness": "1/4 in",
+     "pack": {
+      "kind": "sheet",
+      "pieces": 1,
+      "area": "8.6 sqft",
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "laticrete-strata-heat-wire-120v",
+   "maker": "LATICRETE",
+   "name": "STRATA_HEAT Wire, 120 V",
+   "kind": "heat",
+   "about": "120 V floor heating wire that lies between the pegs of STRATA_HEAT Mat. Pick it by the heated area; it cannot be cut.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Clear of walls, partitions and fixed objects",
+     "value": "2 in, or 2 pegs (2 3/8 in) in the mat"
+    },
+    {
+     "label": "Clear of other heat sources and vents",
+     "value": "8 in"
+    },
+    {
+     "label": "Spacing",
+     "value": "3 pegs (3 5/8 in)"
+    },
+    {
+     "label": "Most heat",
+     "value": "16 W per sq ft"
+    },
+    {
+     "label": "Cutting",
+     "value": "Never cut or shorten the wire"
+    },
+    {
+     "label": "Cold lead",
+     "value": "10 ft (3 m)"
+    },
+    {
+     "label": "First use",
+     "value": "72 hours after grouting by the wire sheet, 7 days by the mat sheet"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "STRATA_HEAT Mat",
+     "must": false,
+     "why": "Its pegs hold the wire."
+    },
+    {
+     "what": "STRATA_HEAT thermostat",
+     "must": false,
+     "why": "Controls the wire; its limit is 15 amps."
+    }
+   ],
+   "proof": [
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "18",
+     "says": "0804-0050-2 50 (15.3) 13 (1.2) 16 (1.4) 21 (1.9) 1.6",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "35",
+     "says": "0804-0050-2 15 (1.39) 195 1.6 73.8",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "35",
+     "says": "70.2-81.2",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "18",
+     "says": "0804-0398-2 398 (121.3) 100 (9.2) 124 (11.5) 165 (15.3) 13.1",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "35",
+     "says": "0804-0398-2 120 (11.15) 1575 13.1 9.1",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "35",
+     "says": "8.7-10.1",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "8",
+     "says": "DON’T Install the STRATA_HEAT Wire closer than 2\" (50 mm) from the wall, partitions, and any permanently fixed objects.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "17",
+     "says": "maintain a 2 peg (2 3/8”) perimeter spacing, between itself and the perimeter or any unheated areas.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "7",
+     "says": "at least 8\" (20.3 cm) from other heat sources such as baseboard heating, heating vents, lights and chimneys.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "16",
+     "says": "The standard spacing is 3 pegs (3 5/8\") (92 mm) between parallel STRATA_HEAT Wire.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "7",
+     "says": "DO Maintain a spacing that produces no more than 16 W/ft2 (162 W/m2) of heat input into the floor.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "8",
+     "says": "DON’T Cut or shorten the STRATA_HEAT Wire at any time.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-wire-2022",
+     "page": "1",
+     "says": "installation of tile and grout has cured for a minimum of 72 hours at 70°F (21°C).",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-mat-2019",
+     "page": "2",
+     "says": "Do not turn STRATA_HEAT Wire on until entire installation of tile and grout has cured for a minimum of 7 days at 70°F (21°C)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "34",
+     "says": "CONNECTION 10 ft (3 m) “COLDTAIL” CONNECTION",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "0804-0050-2",
+     "seen": "0804-0050-2",
+     "name": "15 sq ft at 3-peg spacing, 50 ft, 195 W, 1.6 A, 70.2 to 81.2 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0067-2",
+     "seen": "0804-0067-2",
+     "name": "20 sq ft at 3-peg spacing, 67 ft, 260 W, 2.2 A, 52.6 to 60.9 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0084-2",
+     "seen": "0804-0084-2",
+     "name": "25 sq ft at 3-peg spacing, 84 ft, 325 W, 2.7 A, 42.1 to 48.7 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0100-2",
+     "seen": "0804-0100-2",
+     "name": "30 sq ft at 3-peg spacing, 100 ft, 390 W, 3.3 A, 35.1 to 40.6 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0133-2",
+     "seen": "0804-0133-2",
+     "name": "40 sq ft at 3-peg spacing, 133 ft, 525 W, 4.4 A, 26.1 to 30.2 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0166-2",
+     "seen": "0804-0166-2",
+     "name": "50 sq ft at 3-peg spacing, 166 ft, 655 W, 5.5 A, 20.9 to 24.2 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0200-2",
+     "seen": "0804-0200-2",
+     "name": "60 sq ft at 3-peg spacing, 200 ft, 785 W, 6.5 A, 17.4 to 20.2 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0233-2",
+     "seen": "0804-0233-2",
+     "name": "70 sq ft at 3-peg spacing, 233 ft, 920 W, 7.7 A, 14.9 to 17.2 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0266-2",
+     "seen": "0804-0266-2",
+     "name": "80 sq ft at 3-peg spacing, 266 ft, 1050 W, 8.8 A, 13.0 to 15.1 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0299-2",
+     "seen": "0804-0299-2",
+     "name": "90 sq ft at 3-peg spacing, 299 ft, 1180 W, 9.8 A, 11.6 to 13.4 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0332-2",
+     "seen": "0804-0332-2",
+     "name": "100 sq ft at 3-peg spacing, 332 ft, 1315 W, 11.0 A, 10.4 to 12.0 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0365-2",
+     "seen": "0804-0365-2",
+     "name": "110 sq ft at 3-peg spacing, 365 ft, 1445 W, 12.0 A, 9.5 to 11.0 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0398-2",
+     "seen": "0804-0398-2",
+     "name": "120 sq ft at 3-peg spacing, 398 ft, 1575 W, 13.1 A, 8.7 to 10.1 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "laticrete-strata-heat-wire-240v",
+   "maker": "LATICRETE",
+   "name": "STRATA_HEAT Wire, 240 V",
+   "kind": "heat",
+   "about": "240 V floor heating wire that lies between the pegs of STRATA_HEAT Mat. Pick it by the heated area; it cannot be cut.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Clear of walls, partitions and fixed objects",
+     "value": "2 in, or 2 pegs (2 3/8 in) in the mat"
+    },
+    {
+     "label": "Clear of other heat sources and vents",
+     "value": "8 in"
+    },
+    {
+     "label": "Spacing",
+     "value": "3 pegs (3 5/8 in)"
+    },
+    {
+     "label": "Most heat",
+     "value": "16 W per sq ft"
+    },
+    {
+     "label": "Cutting",
+     "value": "Never cut or shorten the wire"
+    },
+    {
+     "label": "Cold lead",
+     "value": "10 ft (3 m)"
+    },
+    {
+     "label": "First use",
+     "value": "72 hours after grouting by the wire sheet, 7 days by the mat sheet"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "STRATA_HEAT Mat",
+     "must": false,
+     "why": "Its pegs hold the wire."
+    },
+    {
+     "what": "STRATA_HEAT thermostat",
+     "must": false,
+     "why": "Controls the wire; its limit is 15 amps."
+    }
+   ],
+   "proof": [
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "18",
+     "says": "0804-0083-4 83 (25.3) 21 (1.9) 26 (2.4) 34 (3.1) 1.4",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "35",
+     "says": "0804-0083-4 25 (2.32) 325 1.4 177.2",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "35",
+     "says": "168.3-194.9",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "18",
+     "says": "0804-0830-4 830 (253) 208 (19.3) 258 (23.9) 344 (31.9) 13.5",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "35",
+     "says": "0804-0830-4 250 (23.23) 3240 13.5 17.8",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "35",
+     "says": "16.9-19.6",
+     "for": [
+      "sku",
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "8",
+     "says": "DON’T Install the STRATA_HEAT Wire closer than 2\" (50 mm) from the wall, partitions, and any permanently fixed objects.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "17",
+     "says": "maintain a 2 peg (2 3/8”) perimeter spacing, between itself and the perimeter or any unheated areas.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "7",
+     "says": "at least 8\" (20.3 cm) from other heat sources such as baseboard heating, heating vents, lights and chimneys.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "16",
+     "says": "The standard spacing is 3 pegs (3 5/8\") (92 mm) between parallel STRATA_HEAT Wire.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "7",
+     "says": "DO Maintain a spacing that produces no more than 16 W/ft2 (162 W/m2) of heat input into the floor.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "8",
+     "says": "DON’T Cut or shorten the STRATA_HEAT Wire at any time.",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-wire-2022",
+     "page": "1",
+     "says": "installation of tile and grout has cured for a minimum of 72 hours at 70°F (21°C).",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-mat-2019",
+     "page": "2",
+     "says": "Do not turn STRATA_HEAT Wire on until entire installation of tile and grout has cured for a minimum of 7 days at 70°F (21°C)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "34",
+     "says": "CONNECTION 10 ft (3 m) “COLDTAIL” CONNECTION",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "0804-0083-4",
+     "seen": "0804-0083-4",
+     "name": "25 sq ft at 3-peg spacing, 83 ft, 325 W, 1.4 A, 168.3 to 194.9 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0100-4",
+     "seen": "0804-0100-4",
+     "name": "30 sq ft at 3-peg spacing, 100 ft, 390 W, 1.6 A, 140.3 to 162.5 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0133-4",
+     "seen": "0804-0133-4",
+     "name": "40 sq ft at 3-peg spacing, 133 ft, 525 W, 2.2 A, 104.2 to 120.7 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0166-4",
+     "seen": "0804-0166-4",
+     "name": "50 sq ft at 3-peg spacing, 166 ft, 655 W, 2.7 A, 83.5 to 96.7 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0200-4",
+     "seen": "0804-0200-4",
+     "name": "60 sq ft at 3-peg spacing, 200 ft, 785 W, 3.3 A, 69.7 to 80.7 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0233-4",
+     "seen": "0804-0233-4",
+     "name": "70 sq ft at 3-peg spacing, 233 ft, 920 W, 3.8 A, 59.5 to 68.9 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0266-4",
+     "seen": "0804-0266-4",
+     "name": "80 sq ft at 3-peg spacing, 266 ft, 1050 W, 4.4 A, 52.2 to 60.4 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0299-4",
+     "seen": "0804-0299-4",
+     "name": "90 sq ft at 3-peg spacing, 299 ft, 1180 W, 4.9 A, 46.4 to 53.7 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0332-4",
+     "seen": "0804-0332-4",
+     "name": "100 sq ft at 3-peg spacing, 332 ft, 1310 W, 5.5 A, 41.8 to 48.4 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0415-4",
+     "seen": "0804-0415-4",
+     "name": "125 sq ft at 3-peg spacing, 415 ft, 1640 W, 6.8 A, 33.3 to 38.6 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0498-4",
+     "seen": "0804-0498-4",
+     "name": "150 sq ft at 3-peg spacing, 498 ft, 1970 W, 8.2 A, 27.7 to 32.1 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0581-4",
+     "seen": "0804-0581-4",
+     "name": "175 sq ft at 3-peg spacing, 581 ft, 2300 W, 9.6 A, 23.8 to 27.5 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0664-4",
+     "seen": "0804-0664-4",
+     "name": "200 sq ft at 3-peg spacing, 664 ft, 2630 W, 11.0 A, 20.8 to 24.1 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0747-4",
+     "seen": "0804-0747-4",
+     "name": "225 sq ft at 3-peg spacing, 747 ft, 2955 W, 12.3 A, 18.5 to 21.5 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0830-4",
+     "seen": "0804-0830-4",
+     "name": "250 sq ft at 3-peg spacing, 830 ft, 3240 W, 13.5 A, 16.9 to 19.6 ohms",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "laticrete-strata-heat-thermostats",
+   "maker": "LATICRETE",
+   "name": "STRATA_HEAT thermostats",
+   "kind": "heat-control",
+   "about": "Floor heating thermostats for STRATA_HEAT Wire, with a floor sensor.",
+   "body": "",
+   "shape": "",
+   "face": "",
+   "wet": "unknown",
+   "floors": "unknown",
+   "exterior": "unknown",
+   "dcof": null,
+   "joint": null,
+   "coverage": [],
+   "facts": [
+    {
+     "label": "Voltage",
+     "value": "120 V and 240 V (Wi-Fi models)"
+    },
+    {
+     "label": "Current limit",
+     "value": "15 amps"
+    },
+    {
+     "label": "Ground fault protection",
+     "value": "built in (Wi-Fi models)"
+    },
+    {
+     "label": "Sensor",
+     "value": "one, 15 ft long"
+    }
+   ],
+   "goesWith": [
+    {
+     "what": "STRATA_HEAT Wire",
+     "must": false,
+     "why": "Controls both the 120 V and 240 V wires."
+    }
+   ],
+   "proof": [
+    {
+     "source": "laticrete-strata-heat-chart-2025",
+     "page": "1",
+     "says": "0804-0404-TW STRATA_HEAT TM Smart Wi -Fi Thermostat with High Resolution LCD Screen",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-chart-2025",
+     "page": "1",
+     "says": "0804-0403-TW STRATA_HEAT Thermostat with Wi-Fi Compatibility",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-chart-2025",
+     "page": "1",
+     "says": "0804-0402-TW STRATA_HEAT Programmable LCD Thermostat",
+     "for": [
+      "sku"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-wifi-2022",
+     "page": "1",
+     "says": "120v/240v Compatibility",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-wifi-2022",
+     "page": "1",
+     "says": "Built in Ground Fault Control (GFC)",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-thermostat-2025",
+     "page": "1",
+     "says": "15 ft. (4.5 m) sensor included",
+     "for": [
+      "facts"
+     ]
+    },
+    {
+     "source": "laticrete-strata-heat-manual-2022",
+     "page": "25",
+     "says": "STRATA_HEAT Thermostats have a maximum resistive load rating of 15 Amps.",
+     "for": [
+      "facts"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "sku": "0804-0404-TW",
+     "seen": "0804-0404-TW",
+     "name": "Smart Wi-Fi, LCD screen",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0403-TW",
+     "seen": "0804-0403-TW",
+     "name": "Wi-Fi",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    },
+    {
+     "sku": "0804-0402-TW",
+     "seen": "0804-0402-TW",
+     "name": "Programmable, LCD",
+     "color": null,
+     "size": null,
+     "thickness": null,
+     "pack": {
+      "kind": "piece",
+      "pieces": 1,
+      "area": null,
+      "litres": null,
+      "kg": null
+     }
+    }
+   ]
+  }
+ ]
+}

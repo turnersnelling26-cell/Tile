@@ -1,0 +1,2476 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 30,
+  "id": "sample-entryway",
+  "name": "Sample: entryway floor",
+  "client": "",
+  "notes": "Sample job. Sizes are made up. The front door is at the bottom of the drawing; the corner at the top right is a closet.",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375,
+    "flatGap": 6.35,
+    "flatGapLong": 3.175,
+    "flatNear": 1.5875
+  },
+  "surfaces": [
+    {
+      "id": "entry-floor",
+      "name": "Entry floor",
+      "type": "floor",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          3657.6,
+          0
+        ],
+        [
+          3657.6,
+          2133.6
+        ],
+        [
+          2590.8,
+          2133.6
+        ],
+        [
+          2590.8,
+          3200.4
+        ],
+        [
+          0,
+          3200.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 0
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Concrete slab",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 4,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 5,
+          "sealant": "sample-sealant",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-1",
+      "name": "Entry floor, wall 1",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          3657.6,
+          0
+        ],
+        [
+          3657.6,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 3657.6,
+        "y": 0,
+        "z": 0,
+        "turnDeg": 180,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-2",
+      "name": "Entry floor, wall 2",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          2133.6,
+          0
+        ],
+        [
+          2133.6,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 3657.6,
+        "y": 2133.6,
+        "z": 0,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-3",
+      "name": "Entry floor, wall 3",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1066.8,
+          0
+        ],
+        [
+          1066.8,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 2590.8,
+        "y": 2133.6,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-4",
+      "name": "Entry floor, wall 4",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          1066.8,
+          0
+        ],
+        [
+          1066.8,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 2590.8,
+        "y": 3200.4,
+        "z": 0,
+        "turnDeg": -90,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-5",
+      "name": "Entry floor, wall 5",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          2590.8,
+          0
+        ],
+        [
+          2590.8,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": 3200.4,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    },
+    {
+      "id": "entry-floor-wall-6",
+      "name": "Entry floor, wall 6",
+      "type": "wall",
+      "outline": [
+        [
+          0,
+          0
+        ],
+        [
+          3200.4,
+          0
+        ],
+        [
+          3200.4,
+          2438.4
+        ],
+        [
+          0,
+          2438.4
+        ]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "turnDeg": 90,
+        "tiltDeg": 90
+      },
+      "color": "#cfd0c6",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        152.4,
+        76.2
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        203.2,
+        50.8
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [
+        50.8,
+        50.8
+      ],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        50.8,
+        25.4
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": 6
+      },
+      "price": {
+        "amount": 24,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Charcoal grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#3f4042",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "limestone-12x12",
+      "name": "Pale limestone 12 x 12",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        304.8,
+        304.8
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#d8cfbd",
+      "finish": "matte",
+      "variation": 5,
+      "veins": {
+        "amount": 0,
+        "clouds": 45,
+        "spacing": 40,
+        "color": "#a08c6c"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 10,
+        "area": 929030.4000000001,
+        "litres": null
+      },
+      "price": {
+        "amount": 9.5,
+        "per": "sqft"
+      }
+    },
+    {
+      "id": "dark-marble-3x3",
+      "name": "Dark marble 3 x 3",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        76.2,
+        76.2
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#5a4336",
+      "finish": "satin",
+      "variation": 6,
+      "veins": {
+        "amount": 35,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#a08a78"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 32,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 1.4,
+        "per": "piece"
+      }
+    },
+    {
+      "id": "stone-bardiglio",
+      "name": "Bardiglio",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#aeb5bd",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#eef1f4"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 1,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 48,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "stone-verde",
+      "name": "Verde Guatemala",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#2f5a43",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#9cc7ab"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 1,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 54,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "stone-sage",
+      "name": "Green onyx",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#9fbb7e",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#e3f0cf"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 1,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 60,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "stone-emperador",
+      "name": "Emperador dark",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#5a3d2c",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#c7a585"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 1,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 66,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "stone-thassos",
+      "name": "Thassos white",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#fafaf7",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#cfd2d4"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 1,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 72,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "stone-onyx",
+      "name": "Honey onyx",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#c98a45",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#f3cf98"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 1,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 48,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "stone-rosa",
+      "name": "Rosa Portogallo",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [
+        609.6,
+        609.6
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#d99d86",
+      "finish": "satin",
+      "variation": 3,
+      "veins": {
+        "amount": 35,
+        "clouds": 20,
+        "spacing": 90,
+        "color": "#f3d3c4"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "box",
+        "pieces": 1,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 54,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-mortar",
+      "name": "Tile mortar",
+      "maker": "",
+      "type": "mortar",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5574182.4,
+        "litres": null
+      },
+      "price": {
+        "amount": 32,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-sealant",
+      "name": "Matching sealant",
+      "maker": "",
+      "type": "sealant",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": {
+        "amount": 14,
+        "per": "pack"
+      }
+    },
+    {
+      "id": "sample-trim",
+      "name": "Metal edge trim",
+      "maker": "",
+      "type": "strip",
+      "shape": "rectangle",
+      "size": [
+        2501.9,
+        9.525
+      ],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#b9bcbd",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Made up for the sample job.",
+      "pack": {
+        "kind": "piece",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": {
+        "amount": 21,
+        "per": "pack"
+      }
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "field",
+      "name": "Limestone octagons with dark squares",
+      "surface": "entry-floor",
+      "region": null,
+      "material": "limestone-12x12",
+      "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
+      "pattern": {
+        "type": "octagon-dot",
+        "others": [
+          "dark-marble-3x3"
+        ]
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [
+        1830.3875,
+        1601.7875
+      ],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "border",
+      "id": "border",
+      "name": "Vine border",
+      "surface": "entry-floor",
+      "region": null,
+      "strip": null,
+      "inset": 152.4,
+      "width": 152.4,
+      "fill": {
+        "type": "inlay",
+        "design": {
+          "id": "flower-vine",
+          "repeat": {
+            "id": "flower-vine",
+            "canvas": {
+              "rect": [
+                12,
+                6
+              ]
+            },
+            "ground": "B",
+            "stones": {
+              "B": "bardiglio",
+              "E": "emperador",
+              "G": "verde",
+              "S": "sage",
+              "W": "thassos",
+              "Y": "onyx"
+            },
+            "parts": [
+              {
+                "t": "leaf",
+                "b": [
+                  -4.7,
+                  0.8549
+                ],
+                "e": [
+                  -3.4293,
+                  -1.5274
+                ],
+                "w": 1.05,
+                "s": "G",
+                "bend": 0.14,
+                "s2": "S"
+              },
+              {
+                "t": "leaf",
+                "b": [
+                  -4,
+                  0.55
+                ],
+                "e": [
+                  -1.8063,
+                  1.2412
+                ],
+                "w": 0.95,
+                "s": "G",
+                "bend": -0.14,
+                "s2": "S"
+              },
+              {
+                "t": "leaf",
+                "b": [
+                  -2.1,
+                  -0.4994
+                ],
+                "e": [
+                  -1.039,
+                  -2.4266
+                ],
+                "w": 0.9,
+                "s": "G",
+                "bend": 0.14,
+                "s2": "S"
+              },
+              {
+                "t": "leaf",
+                "b": [
+                  1.3,
+                  -0.8549
+                ],
+                "e": [
+                  3.2724,
+                  -1.5757
+                ],
+                "w": 0.9,
+                "s": "G",
+                "bend": 0.14,
+                "s2": "S"
+              },
+              {
+                "t": "leaf",
+                "b": [
+                  2.6,
+                  -0.2287
+                ],
+                "e": [
+                  5.1707,
+                  -0.6177
+                ],
+                "w": 1.05,
+                "s": "G",
+                "bend": 0.14,
+                "s2": "S"
+              },
+              {
+                "t": "leaf",
+                "b": [
+                  2.9,
+                  -0.0576
+                ],
+                "e": [
+                  3.7245,
+                  2.1963
+                ],
+                "w": 0.95,
+                "s": "G",
+                "bend": -0.14,
+                "s2": "S"
+              },
+              {
+                "t": "rib",
+                "p": [
+                  [
+                    -1.6,
+                    -0.736
+                  ],
+                  [
+                    -1,
+                    -0.45
+                  ],
+                  [
+                    -0.3,
+                    0.7
+                  ]
+                ],
+                "w": 0.32,
+                "s": "E",
+                "merge": 1
+              },
+              {
+                "t": "rib",
+                "p": [
+                  [
+                    -7.5,
+                    0.7778
+                  ],
+                  [
+                    -7,
+                    0.9526
+                  ],
+                  [
+                    -6.5,
+                    1.0625
+                  ],
+                  [
+                    -6,
+                    1.1
+                  ],
+                  [
+                    -5.5,
+                    1.0625
+                  ],
+                  [
+                    -5,
+                    0.9526
+                  ],
+                  [
+                    -4.5,
+                    0.7778
+                  ],
+                  [
+                    -4,
+                    0.55
+                  ],
+                  [
+                    -3.5,
+                    0.2847
+                  ],
+                  [
+                    -3,
+                    0
+                  ],
+                  [
+                    -2.5,
+                    -0.2847
+                  ],
+                  [
+                    -2,
+                    -0.55
+                  ],
+                  [
+                    -1.5,
+                    -0.7778
+                  ],
+                  [
+                    -1,
+                    -0.9526
+                  ],
+                  [
+                    -0.5,
+                    -1.0625
+                  ],
+                  [
+                    0,
+                    -1.1
+                  ],
+                  [
+                    0.5,
+                    -1.0625
+                  ],
+                  [
+                    1,
+                    -0.9526
+                  ],
+                  [
+                    1.5,
+                    -0.7778
+                  ],
+                  [
+                    2,
+                    -0.55
+                  ],
+                  [
+                    2.5,
+                    -0.2847
+                  ],
+                  [
+                    3,
+                    0
+                  ],
+                  [
+                    3.5,
+                    0.2847
+                  ],
+                  [
+                    4,
+                    0.55
+                  ],
+                  [
+                    4.5,
+                    0.7778
+                  ],
+                  [
+                    5,
+                    0.9526
+                  ],
+                  [
+                    5.5,
+                    1.0625
+                  ],
+                  [
+                    6,
+                    1.1
+                  ],
+                  [
+                    6.5,
+                    1.0625
+                  ],
+                  [
+                    7,
+                    0.9526
+                  ],
+                  [
+                    7.5,
+                    0.7778
+                  ]
+                ],
+                "w": 0.32,
+                "s": "E",
+                "merge": 1
+              },
+              {
+                "t": "flower",
+                "c": [
+                  -0.1,
+                  1.2
+                ],
+                "n": 5,
+                "r": 1.4,
+                "w": 1.61,
+                "s": "W",
+                "rot": -90,
+                "center": "Y",
+                "cr": 0.42,
+                "pet": "round"
+              }
+            ]
+          },
+          "corner": {
+            "id": "flower-vine-corner",
+            "canvas": {
+              "rect": [
+                6,
+                6
+              ]
+            },
+            "ground": "B",
+            "stones": {
+              "B": "bardiglio",
+              "E": "emperador",
+              "G": "verde",
+              "S": "sage",
+              "W": "thassos",
+              "Y": "onyx"
+            },
+            "parts": [
+              {
+                "t": "leaf",
+                "b": [
+                  -1.431,
+                  0.7879
+                ],
+                "e": [
+                  0.7119,
+                  1.2859
+                ],
+                "w": 0.9,
+                "s": "G",
+                "bend": -0.14,
+                "s2": "S"
+              },
+              {
+                "t": "leaf",
+                "b": [
+                  0.2527,
+                  -0.5041
+                ],
+                "e": [
+                  2.3629,
+                  -1.1264
+                ],
+                "w": 0.9,
+                "s": "G",
+                "bend": -0.14,
+                "s2": "S"
+              },
+              {
+                "t": "leaf",
+                "b": [
+                  -1.9388,
+                  0.9603
+                ],
+                "e": [
+                  -0.9168,
+                  -0.6414
+                ],
+                "w": 0.85,
+                "s": "G",
+                "bend": 0.14,
+                "s2": "S"
+              },
+              {
+                "t": "rib",
+                "p": [
+                  [
+                    -0.95,
+                    0.5507
+                  ],
+                  [
+                    0.1,
+                    0.3
+                  ],
+                  [
+                    -0.5,
+                    -0.5
+                  ]
+                ],
+                "w": 0.32,
+                "s": "E",
+                "merge": 1
+              },
+              {
+                "t": "rib",
+                "p": [
+                  [
+                    -4.5,
+                    1.1
+                  ],
+                  [
+                    -3,
+                    1.1
+                  ],
+                  [
+                    -2.4648,
+                    1.0649
+                  ],
+                  [
+                    -1.9388,
+                    0.9603
+                  ],
+                  [
+                    -1.431,
+                    0.7879
+                  ],
+                  [
+                    -0.95,
+                    0.5507
+                  ],
+                  [
+                    -0.5041,
+                    0.2527
+                  ],
+                  [
+                    -0.1009,
+                    -0.1009
+                  ],
+                  [
+                    0.2527,
+                    -0.5041
+                  ],
+                  [
+                    0.5507,
+                    -0.95
+                  ],
+                  [
+                    0.7879,
+                    -1.431
+                  ],
+                  [
+                    0.9603,
+                    -1.9388
+                  ],
+                  [
+                    1.0649,
+                    -2.4648
+                  ],
+                  [
+                    1.1,
+                    -3
+                  ],
+                  [
+                    1.1,
+                    -4.5
+                  ]
+                ],
+                "w": 0.32,
+                "s": "E",
+                "merge": 1
+              },
+              {
+                "t": "flower",
+                "c": [
+                  -0.95,
+                  -0.95
+                ],
+                "n": 5,
+                "r": 1.4,
+                "w": 1.61,
+                "s": "W",
+                "rot": -45,
+                "center": "Y",
+                "cr": 0.42,
+                "pet": "round"
+              }
+            ]
+          },
+          "turn": {
+            "id": "flower-vine-turn",
+            "canvas": {
+              "rect": [
+                6,
+                6
+              ]
+            },
+            "ground": "B",
+            "stones": {
+              "B": "bardiglio",
+              "E": "emperador",
+              "G": "verde",
+              "S": "sage",
+              "W": "thassos",
+              "Y": "onyx"
+            },
+            "parts": [
+              {
+                "t": "leaf",
+                "b": [
+                  -2.2729,
+                  1.2446
+                ],
+                "e": [
+                  -2.1857,
+                  -1.2538
+                ],
+                "w": 0.95,
+                "s": "G",
+                "bend": 0.1,
+                "s2": "S"
+              },
+              {
+                "t": "leaf",
+                "b": [
+                  -1.2446,
+                  2.2729
+                ],
+                "e": [
+                  1.2538,
+                  2.1857
+                ],
+                "w": 0.95,
+                "s": "G",
+                "bend": -0.1,
+                "s2": "S"
+              },
+              {
+                "t": "rib",
+                "p": [
+                  [
+                    -1.6565,
+                    1.6565
+                  ],
+                  [
+                    -0.6,
+                    0.6
+                  ],
+                  [
+                    0.6,
+                    -0.6
+                  ]
+                ],
+                "w": 0.32,
+                "s": "E",
+                "merge": 1
+              },
+              {
+                "t": "rib",
+                "p": [
+                  [
+                    -4.5,
+                    1.1
+                  ],
+                  [
+                    -3,
+                    1.1
+                  ],
+                  [
+                    -2.752,
+                    1.1163
+                  ],
+                  [
+                    -2.5082,
+                    1.1647
+                  ],
+                  [
+                    -2.2729,
+                    1.2446
+                  ],
+                  [
+                    -2.05,
+                    1.3546
+                  ],
+                  [
+                    -1.8434,
+                    1.4926
+                  ],
+                  [
+                    -1.6565,
+                    1.6565
+                  ],
+                  [
+                    -1.4926,
+                    1.8434
+                  ],
+                  [
+                    -1.3546,
+                    2.05
+                  ],
+                  [
+                    -1.2446,
+                    2.2729
+                  ],
+                  [
+                    -1.1647,
+                    2.5082
+                  ],
+                  [
+                    -1.1163,
+                    2.752
+                  ],
+                  [
+                    -1.1,
+                    3
+                  ],
+                  [
+                    -1.1,
+                    4.5
+                  ]
+                ],
+                "w": 0.32,
+                "s": "E",
+                "merge": 1
+              },
+              {
+                "t": "flower",
+                "c": [
+                  1.1,
+                  -1.1
+                ],
+                "n": 5,
+                "r": 1.4,
+                "w": 1.61,
+                "s": "W",
+                "rot": -45,
+                "center": "Y",
+                "cr": 0.42,
+                "pet": "round"
+              }
+            ]
+          },
+          "request": "A vine with split leaves and five-petal flowers on grey, 6 in wide"
+        },
+        "stones": [
+          {
+            "code": "B",
+            "material": "stone-bardiglio"
+          },
+          {
+            "code": "G",
+            "material": "stone-verde"
+          },
+          {
+            "code": "S",
+            "material": "stone-sage"
+          },
+          {
+            "code": "E",
+            "material": "stone-emperador"
+          },
+          {
+            "code": "W",
+            "material": "stone-thassos"
+          },
+          {
+            "code": "Y",
+            "material": "stone-onyx"
+          }
+        ],
+        "miter": false,
+        "minWidth": 6.35,
+        "maxPiece": 304.8
+      },
+      "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
+      "joint": 0.79375,
+      "edgeJoint": 3.175,
+      "groutRecess": 0
+    },
+    {
+      "type": "inlay",
+      "id": "medallion",
+      "name": "Medallion",
+      "surface": "entry-floor",
+      "design": {
+        "id": "lotus-mandala",
+        "canvas": {
+          "circle": 15
+        },
+        "ground": "O",
+        "stones": {
+          "O": "bardiglio",
+          "R": "rosa",
+          "B": "thassos",
+          "C": "verde",
+          "W": "thassos",
+          "Y": "onyx",
+          "A": "emperador",
+          "S": "emperador"
+        },
+        "parts": [
+          {
+            "t": "radial",
+            "n": 16,
+            "items": [
+              {
+                "t": "leaf",
+                "b": [
+                  7.6,
+                  0
+                ],
+                "e": [
+                  13.2,
+                  0
+                ],
+                "w": 2.5,
+                "s": "R",
+                "s2": "B",
+                "polar": 1
+              }
+            ]
+          },
+          {
+            "t": "radial",
+            "n": 16,
+            "items": [
+              {
+                "t": "leaf",
+                "b": [
+                  5.6,
+                  11.25
+                ],
+                "e": [
+                  11,
+                  11.25
+                ],
+                "w": 2.4,
+                "s": "C",
+                "s2": "R",
+                "polar": 1
+              }
+            ]
+          },
+          {
+            "t": "radial",
+            "n": 8,
+            "items": [
+              {
+                "t": "leaf",
+                "b": [
+                  2.6,
+                  0
+                ],
+                "e": [
+                  8.6,
+                  0
+                ],
+                "w": 2.9,
+                "s": "W",
+                "s2": "B",
+                "polar": 1
+              }
+            ]
+          },
+          {
+            "t": "flower",
+            "c": [
+              0,
+              0
+            ],
+            "n": 8,
+            "r": 3,
+            "w": 1.4,
+            "s": "Y",
+            "rot": 22.5,
+            "center": "A",
+            "cr": 0.9
+          },
+          {
+            "t": "ring",
+            "c": [
+              0,
+              0
+            ],
+            "r0": 14.2,
+            "r1": 15,
+            "s": "S"
+          },
+          {
+            "t": "radial",
+            "n": 32,
+            "items": [
+              {
+                "t": "disc",
+                "c": [
+                  13.75,
+                  0
+                ],
+                "r": 0.22,
+                "s": "Y",
+                "polar": 1
+              }
+            ]
+          }
+        ],
+        "request": "Layered lotus mandala in pinks and white on teal, gold dot border, 30 in round",
+        "seams": "radial"
+      },
+      "scale": 1,
+      "center": [
+        1371.6,
+        1371.6
+      ],
+      "rotationDeg": 0,
+      "stones": [
+        {
+          "code": "O",
+          "material": "stone-bardiglio"
+        },
+        {
+          "code": "R",
+          "material": "stone-rosa"
+        },
+        {
+          "code": "B",
+          "material": "stone-thassos"
+        },
+        {
+          "code": "C",
+          "material": "stone-verde"
+        },
+        {
+          "code": "W",
+          "material": "stone-thassos"
+        },
+        {
+          "code": "Y",
+          "material": "stone-onyx"
+        },
+        {
+          "code": "A",
+          "material": "stone-emperador"
+        },
+        {
+          "code": "S",
+          "material": "stone-emperador"
+        }
+      ],
+      "grout": "grout-grey",
+      "mortar": "sample-mortar",
+      "bed": 3.175,
+      "joint": 0.79375,
+      "minWidth": 6.35,
+      "maxPiece": 304.8,
+      "edgeJoint": 3.175,
+      "groutRecess": 0
+    }
+  ],
+  "stock": [],
+  "onHand": [],
+  "parts": [],
+  "clay": {
+    "way": "cutters",
+    "bed": [
+      256,
+      256
+    ],
+    "wall": 1.2,
+    "plate": 2,
+    "vent": 5,
+    "slab": [
+      400,
+      300
+    ],
+    "gap": 8,
+    "bit": 3.175,
+    "spares": 20,
+    "least": 8,
+    "longest": 150,
+    "slender": 4
+  },
+  "views": [
+    {
+      "id": "door",
+      "name": "From the front door",
+      "from": {
+        "x": 1500,
+        "y": -900,
+        "z": 1650
+      },
+      "to": {
+        "x": 1700,
+        "y": 1500,
+        "z": 250
+      },
+      "fovDeg": 58
+    },
+    {
+      "id": "corner",
+      "name": "Closet corner",
+      "from": {
+        "x": 1900,
+        "y": 700,
+        "z": 1300
+      },
+      "to": {
+        "x": 2650,
+        "y": 2050,
+        "z": 0
+      },
+      "fovDeg": 45
+    }
+  ],
+  "lighting": {
+    "daylight": 350,
+    "daylightFromDeg": -90,
+    "brightness": 1.35,
+    "whiteBalance": 5500,
+    "lamps": [
+      {
+        "id": "hall",
+        "name": "Hall light",
+        "at": {
+          "x": 1371.6,
+          "y": 1371.6,
+          "z": 2540
+        },
+        "size": [
+          500,
+          500
+        ],
+        "turnDeg": 0,
+        "lumens": 2600,
+        "kelvin": 4000
+      }
+    ]
+  },
+  "things": [
+    {
+      "id": "door",
+      "name": "Door",
+      "kind": "door",
+      "at": {
+        "x": 838.2,
+        "y": 3200.4,
+        "z": 9.525
+      },
+      "size": [
+        914.4,
+        19.05,
+        2082.8
+      ],
+      "turnDeg": 0,
+      "color": "#f2f0ea",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 3657.6,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        3657.6,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 180,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-2",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 3657.6,
+        "y": 2133.6,
+        "z": 0
+      },
+      "size": [
+        2133.6,
+        15.875,
+        139.7
+      ],
+      "turnDeg": -90,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-3",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 2590.8,
+        "y": 2133.6,
+        "z": 0
+      },
+      "size": [
+        1066.8,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 0,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-4",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 2590.8,
+        "y": 3200.4,
+        "z": 0
+      },
+      "size": [
+        1082.675,
+        15.875,
+        139.7
+      ],
+      "turnDeg": -90,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-5",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 0,
+        "y": 3200.4,
+        "z": 0
+      },
+      "size": [
+        838.2,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 0,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-6",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 1752.6,
+        "y": 3200.4,
+        "z": 0
+      },
+      "size": [
+        838.2000000000002,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 0,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    },
+    {
+      "id": "baseboard-7",
+      "name": "Baseboard",
+      "kind": "box",
+      "at": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        3200.4,
+        15.875,
+        139.7
+      ],
+      "turnDeg": 90,
+      "color": "#f4f2ec",
+      "finish": "satin"
+    }
+  ],
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": [],
+    "labor": [],
+    "taxPercent": 0,
+    "taxOn": "materials",
+    "itemized": true,
+    "depositPercent": 0,
+    "validDays": 30,
+    "from": "",
+    "excludes": "",
+    "terms": ""
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": [],
+    "level": [],
+    "photos": []
+  },
+  "history": []
+}

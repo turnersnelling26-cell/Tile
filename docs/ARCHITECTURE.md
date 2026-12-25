@@ -387,6 +387,21 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 - **Any grout and other trowels** (version 30): `groutLine` names a grout of the catalog in place of the three lines that systems start with, and `trowels` the setter's own notches for three sizes of tile. A data sheet without an
   amount for that trowel is said on the line, with what it was counted for instead. Grouts of makers without a system get the sealant their maker names in the same color, where the catalog has one.
 
+## Floor warming
+
+`core/heat.ts` lays a heating cable on a dry indoor floor; `install/heatSheet.ts` draws it and writes its sheet, `ui/HeatPart.tsx` shows it under Cutting, and `floor_warming` is the MCP tool.
+The job keeps (`heat`, version 31) whose system, the voltage, where the thermostat hangs, what was typed as standing on the floor, and **the cable itself**: it cannot be cut, so when the
+drawing changes the app says that it no longer fits instead of silently taking another. The path is worked out each time (`heatPlans`).
+
+- **Rules** (`HEAT_RULES`) hold each maker's distances, lane, cold lead, largest load, least tile and products, with the source. `open` names what the maker does not say and where the number comes from instead.
+- **Where it may lie** (`zonesOf`): the floor less the margin, less openings, less what stands there (`things`: cabinets, tub, toilet) and what was typed, each with its own distance.
+- **The path** (`trace`): a lattice of three lattice steps to a lane. Blocks of two by two lanes are joined to a tree with long branches, and the line goes once round that tree. That gives one
+  closed line that cannot cross itself and can begin at any point; single lanes left at the edges are then taken in. 36 positions of the lattice, both directions and both sides are tried; the longest line with the fewest turns wins.
+- **The cable** (`fitCables`) is the longest whose printed area is no more than the area inside the margins, and that is shorter than the runs. `drawnIn` then takes turns back at walls and cabinets until
+  the line is as long as the cable, so what stays cold is a margin at the edges. Two cables start side by side and go round in opposite ways.
+- **Mat and mortar** come from the build-up: a warmed floor gets the mat that holds the cable in place of the usual one. Cable, thermostat and power module are parts with `heat`, the floor they belong to, which a new build-up leaves alone.
+- Not yet: shower floors, closer spacing (3-2 studs), more than two cables on a floor, cables kept off movement joints, moving things on the drawing by dragging.
+
 ## Your price lists
 
 `core/brand.ts` makes products and prices of a table, `server/readers/table.ts` makes tables of a file (`pdfjs-dist` for PDF, `fflate` for the zip an Excel file is). Kept lists are `jobs/brands.json`; `withLists` lays them over the catalog, on the server and on the screen, so all of the app sees one catalog.

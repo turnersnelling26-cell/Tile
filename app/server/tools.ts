@@ -29,7 +29,8 @@ import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, ty
 import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
 import { formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { plural } from '../src/core/words.ts';
-import { boardHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
+import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/core/heat.ts';
+import { boardHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, heatHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
 import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
 import { boxSize, buildScan, MARKS, onWall, readScan, SCAN_KINDS, scaleOf, scanHints, scanNote, roundScan, startScanPlan, wallWidth, type BoxSize, type Mark, type MarkType, type ScanKind, type ScanPlan, type ScanWall } from '../src/core/scanned.ts';
 import { Refused, type Client } from './client.ts';
@@ -46,7 +47,7 @@ import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usua
 import { assemble, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
-import { spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed } from './say.ts';
+import { spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, warmed } from './say.ts';
 import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
 import { newPlan, paceOf, planDays, speedFrom, TASK_WORDS, TASKS, tasksOf, withTime } from '../src/core/days.ts';
 import { tellable } from '../src/install/daySheet.ts';
@@ -853,6 +854,31 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${told(changes)}\n\n${waterproofed(job)}` };
     }),
 
+    tool('floor_warming', 'Floor warming', 'Warms a dry indoor floor: one heating cable (Schluter DITRA-HEAT or LATICRETE STRATA_HEAT) drawn round everything that stands there, the longest real cable that fits because it cannot be cut, thermostat, power module when needed, and the mat that holds it; with watts, amps, sensor, tests and the order of work. Cabinets, tub and toilet that stand in the drawing are gone round by themselves; add the others with “keep”. Without floors it only reads. Run build_up afterwards so that mat and mortar are counted. See it with look, what “warming”.', {
+      job: jobId, floors: z.array(z.strictObject({
+        surface: z.string(), off: z.boolean().optional().describe('Take the warming out again'), system: z.enum(['schluter', 'laticrete']).optional().describe('That of the build-up when left out'), volts: z.union([z.literal(120), z.literal(240)]).optional().describe('What the electrician brings; 120 as long as one thermostat carries it when left out'),
+        thermostat_at: z.tuple([length, length]).optional().describe('Near which point of the floor it hangs, [from the left, up]; it goes on the wall nearest to that'), thermostat: z.string().optional().describe('Item number, such as "DHE RT 102/BW" or "0804-0403-TW"'),
+        cables: z.array(z.string()).max(2).optional().describe('Item numbers of cables to use, such as one that is there already; empty to let the app choose'), way: z.enum(['best', 'across', 'up']).optional(),
+        keep: z.array(z.strictObject({ name: z.string().min(1), kind: z.enum(['cabinet', 'toilet', 'drain', 'heat']).describe('cabinet: also tubs and islands; toilet: its drain is taken to be the middle of the box; drain: also floor registers; heat: fireplace or heater'), at: z.tuple([length, length]).describe('Lower left corner on the floor, [from the left, up]'), size: z.tuple([length, length]) })).optional().describe('What else stands there. Takes the place of what was given before'),
+      })).optional(),
+    }, async a => {
+      if (!a.floors?.length) return { text: warmed(readJob((await known(a.job)).text)) };
+      const { job, changes } = await change(a.job, was => {
+        let job = was;
+        for (const f of a.floors!) {
+          const s = warmable(job).find(s => s.id === f.surface); if (!s) throw new ToolError(`“${f.surface}” is not a dry floor indoors. ${warmable(job).length ? `There is: ${warmable(job).map(s => s.id).join(', ')}.` : 'This job has none.'} Shower floors are not offered.`);
+          if (f.off) { job = coldFloor(job, s.id); continue; }
+          const whose = f.system ?? job.heat?.find(h => h.surface === s.id)?.system ?? (job.build?.system === 'laticrete' ? 'laticrete' : 'schluter'), boxes = thermostatsOf(catalog(), whose);
+          if (f.thermostat !== undefined && !boxes.some(t => t.i.sku === f.thermostat)) throw new ToolError(`There is no thermostat “${f.thermostat}” for this system. There is: ${boxes.map(t => `${t.i.sku} (${t.i.name})`).join('; ')}.`);
+          const b = bounds([s.outline]), at = ([x, y]: (string | number)[], what: string): [number, number] => [b.x0 + mm(x, was.units, `${what}[0]`), b.y0 + mm(y, was.units, `${what}[1]`)], wall = f.thermostat_at && wallAt(s, at(f.thermostat_at, 'thermostat_at')), ids: string[] = [];
+          const keep = f.keep?.map(k => { const id = newId(k.name, ids), size: [number, number] = [mm(k.size[0], was.units, 'size[0]'), mm(k.size[1], was.units, 'size[1]')]; ids.push(id); if (!(size[0] > 0 && size[1] > 0)) throw new ToolError(`“${k.name}” needs a size.`); return { id, name: k.name, kind: k.kind, at: at(k.at, 'at'), size }; });
+          try { job = warmFloor(job, catalog(), s.id, { ...f.system ? { system: f.system } : {}, ...f.volts ? { volts: f.volts } : {}, ...f.way ? { way: f.way } : {}, ...f.cables ? { cables: f.cables } : {}, ...f.thermostat ? { thermostat: f.thermostat } : {}, ...wall ? { wall: { side: wall.side, along: wall.along } } : {}, ...keep ? { keep } : {} }); } catch (e) { throw new ToolError((e as Error).message); }
+        }
+        return { job, more: null };
+      });
+      return { text: `${told(changes)}\n\n${warmed(job)}` };
+    }),
+
     tool('spacers_and_clips', 'Spacers and leveling clips', 'Puts tile spacers, leveling clips and their wedges on the buying list as real products, counted from the tiles as drawn: clips by the maker’s own table for the size of the tile, the right clip for joint and thickness, spacers where the corners of tiles meet. The numbers then follow every change of the drawing. Without choices it only reads. Lay the tile first.', {
       job: jobId, leveling: z.enum(['none', 'lash', 'rls', 'nothing']).optional().describe('lash: QEP LASH; rls: Raimondi R.L.S.; none: spacers only; nothing: take spacers and clips off the list'), from: length.optional().describe('Clips for tile whose longest side is at least this, such as "15 in"; what the job calls long tile when left out'),
     }, async a => {
@@ -981,19 +1007,20 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${told(changes)}\n\n${compared(job)}` };
     }),
 
-    tool('look', 'Look at the job', 'Returns a picture, so you can judge your own work: “drawing” is one surface flat with sizes and cuts, narrow cuts in red; “boards” is the backer board behind it with seams, studs and screws; “waterproofing” is the membrane on it with laps, bands, corners and seals; “3d” is the room, quick; “picture” is a realistic one with light and shadow, which takes up to a few minutes. Look after every visible change, and put right what does not look good.', {
-      job: jobId, what: z.enum(['drawing', 'boards', 'waterproofing', '3d', 'picture']).default('3d'), surface: z.string().optional().describe('Needed for a drawing, boards and waterproofing. In 3d and picture: straight on to this surface'), view: z.string().optional().describe('A saved view'), choice: z.string().optional().describe('Id of another design of the job to look at, without opening it'),
+    tool('look', 'Look at the job', 'Returns a picture, so you can judge your own work: “drawing” is one surface flat with sizes and cuts, narrow cuts in red; “boards” is the backer board behind it with seams, studs and screws; “waterproofing” is the membrane on it with laps, bands, corners and seals; “warming” is the heating cable on a warmed floor; “3d” is the room, quick; “picture” is a realistic one with light and shadow, which takes up to a few minutes. Look after every visible change, and put right what does not look good.', {
+      job: jobId, what: z.enum(['drawing', 'boards', 'waterproofing', 'warming', '3d', 'picture']).default('3d'), surface: z.string().optional().describe('Needed for a drawing, boards, waterproofing and warming. In 3d and picture: straight on to this surface'), view: z.string().optional().describe('A saved view'), choice: z.string().optional().describe('Id of another design of the job to look at, without opening it'),
       from: z.tuple([length, length, length]).optional().describe('Where the camera stands in the room, [right, away, up]'), to: z.tuple([length, length, length]).optional().describe('What it looks at'), width: z.number().int().min(200).max(1920).default(1200), height: z.number().int().min(200).max(1440).default(800), keep: z.boolean().default(false).describe('For a picture: put it in the client’s presentation'),
     }, async a => {
       const { text: kept } = await known(a.job), was = readJob(kept), job = a.choice === undefined ? was : opened(was, a.choice), text = job === was ? kept : writeJob(job), xyz = (p: (string | number)[]) => { const [x, y, z] = p.map((n, i) => mm(n, job.units, `camera ${'xyz'[i]}`)); return { x, y, z }; };
       if (!job.surfaces.length) throw new ToolError('The job has no surfaces yet, so there is nothing to see. Use add_space first.');
-      if (a.surface !== undefined && !job.surfaces.some(s => s.id === a.surface) || (a.what === 'drawing' || a.what === 'boards' || a.what === 'waterproofing') && !a.surface) throw new ToolError(`${a.surface ? `There is no surface “${a.surface}”.` : 'Say which surface to draw.'} ${listed(job.surfaces)}`);
+      if (a.surface !== undefined && !job.surfaces.some(s => s.id === a.surface) || (a.what === 'drawing' || a.what === 'boards' || a.what === 'waterproofing' || a.what === 'warming') && !a.surface) throw new ToolError(`${a.surface ? `There is no surface “${a.surface}”.` : 'Say which surface to draw.'} ${listed(job.surfaces)}`);
       if (a.what === 'boards' && !boardsOf(job).some(p => p.surfaces.some(x => x.surface.id === a.surface))) throw new ToolError(`There is no backer board on “${a.surface}”. cut_boards tells where there is.`);
       if (a.what === 'waterproofing' && !wetOf(job).faces.some(f => f.face.surfaces.some(s => s.id === a.surface))) throw new ToolError(`“${a.surface}” does not get wet and has no membrane. The tool waterproofing tells where there is one.`);
+      if (a.what === 'warming' && !job.heat?.some(h => h.surface === a.surface)) throw new ToolError(`“${a.surface}” is not warmed. floor_warming puts a cable there.`);
       if (a.view !== undefined && !job.views.some(v => v.id === a.view)) throw new ToolError(`There is no saved view “${a.view}”. ${listed(job.views)}`);
       if ((a.from === undefined) !== (a.to === undefined)) throw new ToolError('Give both “from” and “to”, or neither.');
       const seen = await eyes.look(text, { what: a.what, surface: a.surface, view: a.view, width: a.width, height: a.height, keep: a.keep, ...a.from && a.to ? { look: { from: xyz(a.from), to: xyz(a.to), fovDeg: 50 } } : {} });
-      if (a.what !== 'drawing' && a.what !== 'boards' && a.what !== 'waterproofing' && job === was) await client.setPicture(a.job, new Uint8Array(seen.jpeg)).catch(() => {}); // for the start page
+      if (a.what !== 'drawing' && a.what !== 'boards' && a.what !== 'waterproofing' && a.what !== 'warming' && job === was) await client.setPicture(a.job, new Uint8Array(seen.jpeg)).catch(() => {}); // for the start page
       if (seen.picture) { const p = seen.picture; await change(a.job, was => ({ job: { ...was, pictures: [...was.pictures, { ...p, id: newId(p.id, was.pictures.map(x => x.id)) }] }, more: null })); }
       const camera = seen.look && ([seen.look.from, seen.look.to].map(p => `[${[p.x, p.y, p.z].map(n => `"${formatLength(n, job.units).replace('≈ ', '')}"`).join(', ')}]`));
       return { jpeg: seen.jpeg, text: [`${job.name}, ${a.what === '3d' ? '3D view' : a.what === 'boards' ? 'backer board' : a.what}${a.surface ? ` of ${job.surfaces.find(s => s.id === a.surface)!.name}` : ''}.`, ...camera ? [`Camera from ${camera[0]} to ${camera[1]}.`] : [], ...seen.failed.length ? [`Could not be laid out: ${seen.failed.join(', ')}.`] : [], ...seen.picture ? ['Put in the client’s presentation.'] : []].join(' ') };
@@ -1022,10 +1049,10 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: windows ? 'The app is open. It shows the job, or offers to if the user is working on something else.' : 'Opened the app with this job.' };
     }),
 
-    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, backer board sheets, waterproofing sheets, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
+    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, backer board sheets, waterproofing sheets, the floor warming sheet, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
       const job = readJob((await known(a.job)).text), day = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
       if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
-      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], ...job.plan ? [{ name: 'work-plan.html', text: planHtml(job, job.plan, day) }, ...tellable(job.plan, planDays(job, job.plan)) ? [{ name: 'days-for-the-client.html', text: clientPlanHtml(job, job.plan, day) }] : []] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
+      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], ...job.heat?.length ? [{ name: 'floor-warming.html', text: heatHtml(job, day) }] : [], ...job.plan ? [{ name: 'work-plan.html', text: planHtml(job, job.plan, day) }, ...tellable(job.plan, planDays(job, job.plan)) ? [{ name: 'days-for-the-client.html', text: clientPlanHtml(job, job.plan, day) }] : []] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
       const { folder } = await client.setFiles(a.job, 'package', files);
       return { text: `Saved in ${folder}: ${files.map(f => f.name).join(', ')}.\n\n${checked(job)}` };
     }),

@@ -7,6 +7,7 @@ import { mapSvg, patternSvg, stoneDxf, stoneSvg } from '../make/cutfile.ts';
 import { printMap, printPattern } from '../make/paper.ts';
 import { patterns } from '../make/sections.ts';
 import { BoardsPart, useBoards } from './BoardsPart.tsx';
+import { HeatPart } from './HeatPart.tsx';
 import { useWet, WetPart } from './WetPart.tsx';
 import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
@@ -52,6 +53,7 @@ export function CutView({ job, onEdit, onSystem }: { job: Job; onEdit: (patch: P
   return <div className="buying">
     {plans.length > 0 ? <BoardsPart job={job} plans={plans} onEdit={onEdit} /> : <div className="boards"><div className="lead"><div><h2>Backer board</h2><p>{job.parts.some(p => /-board$/.test(p.role ?? '')) ? 'The board in this job was chosen before the app could lay sheets out. Open the build-up and put it into the job again.' : 'No board in this job yet. Choose what goes on the studs or the subfloor, such as HardieBacker, and every sheet is laid out here with a cut list.'}</p></div><button className="main" onClick={onSystem}>Choose the board</button></div></div>}
     <WetPart job={job} plan={wet} onEdit={onEdit} onSystem={onSystem} />
+    <HeatPart job={job} onEdit={onEdit} />
     {art && <InlayCuts job={job} onEdit={onEdit} />}
   </div>;
 }

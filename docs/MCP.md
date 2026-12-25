@@ -59,6 +59,7 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 | `price_job` | The estimate and proposal: labor counted in the drawing at your rates, markup, tax, options, deposit and conditions. It never makes up a rate |
 | `choices` | Several designs of the space in one job, for the client to choose from: adds one as a copy, opens, names, compares with prices, gives one the sizes of another, or keeps only the one the client took. Every other tool works on the design that is open |
 | `waterproofing` | How the wet surfaces are kept dry: strips of a sheet membrane with laps and how they come off the roll, or gallons for each surface and coat of a liquid one; bands, corners, pipes and drain; the order to work in, the waiting time and the water test. Also turns the strips on a surface |
+| `floor_warming` | Warms a dry floor: a cable drawn round what stands there, the real cable that fits (Schluter DITRA-HEAT or LATICRETE STRATA_HEAT), thermostat, sensor, watts and amps, tests and order of work. Run `build_up` afterwards for mat and mortar; see it with `look`, what `warming` |
 | `spacers_and_clips` | Tile spacers, leveling clips (QEP LASH or Raimondi R.L.S.) and wedges on the buying list, counted from the tiles as drawn; says what each layer takes and where the numbers come from |
 | `look` | A picture of the drawing, the 3D view, the backer board or waterproofing of a surface, or a realistic picture; also of a design that is not open (`choice`) |
 | `undo` | Takes back its own changes one by one, or puts an earlier version back |

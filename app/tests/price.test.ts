@@ -25,7 +25,7 @@ function rooms(): Job {
 const round = (o: object) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v)]));
 
 test('the drawing gives the areas, lengths and pieces that work is charged by', () => {
-  assert.deepEqual(round(workIn(rooms())), { floors: 6e6, 'wet-floors': 1e6, walls: 7.5e6, tops: 0, boards: 0, waterproofing: 8.5e6, trim: 2000, niches: 1, holes: 0 });
+  assert.deepEqual(round(workIn(rooms())), { floors: 6e6, 'wet-floors': 1e6, walls: 7.5e6, tops: 0, boards: 0, waterproofing: 8.5e6, heat: 0, trim: 2000, niches: 1, holes: 0 });
   const job = rooms(), work = workIn(job);
   assert.equal(amountOfWork(line({ of: 'walls', per: 'm2' }), work), 7.5); assert.equal(amountOfWork(line({ of: 'walls', per: 'sqft' }), work), 80.7); // 7.5 / 0.09290304 = 80.73
   assert.equal(amountOfWork(line({ of: 'trim', per: 'ft' }), work), 6.6); assert.equal(amountOfWork(line({ of: 'niches', per: 'piece' }), work), 1);

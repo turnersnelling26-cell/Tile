@@ -8,6 +8,7 @@ import { atDrain, GROUP_WORDS, inGroups, packsFor, workGroups } from './amounts.
 import { BOARD_RULES } from './boards.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
 import { sealAll } from './edges.ts';
+import { HEAT_RULES, heatsOf, withMat } from './heat.ts';
 import { cutFrom, newId, withoutMaterial, type Build, type Counts, type Group, type Job, type Material, type NOTCHES, type Opening, type Part, type Surface } from './job.ts';
 import { matchingSealants } from './grouts.ts';
 import { asMaterial, asPart, coverageOf, groutLitres, isListPrice, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
@@ -280,7 +281,12 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
 
   // ---- Floors and outdoors ----
   const mats: Record<System, Want[]> = { schluter: [['schluter-ditra'], ['schluter-ditra-xl']], laticrete: [['laticrete-strata-mat']], custom: [['custom-redgard-uncoupling-mat']], mapei: [] };
-  if (has('floors')) {
+  // A warmed floor needs the mat that holds the cable. When only some are warmed, the others keep the usual mat.
+  const heats = heatsOf(job), heated = heats.map(h => h.surface.id), hot = HEAT_RULES[heats[0]?.heat.system ?? 'schluter'], warm = (w.groups.get('floors') ?? []).filter(s => heated.includes(s.id)), heatMats = hot.mats.map((id): Want => { const [, better] = byArea(id, /./, ['floors']); return [id, undefined, better]; });
+  if (has('floors') && warm.length && warm.length === w.groups.get('floors')!.length) {
+    const line = choose('floor-mat', 'Mat that holds the heating cable', ['floors'], heatMats, 'The floor is warmed: its studs hold the cable, and it lets the floor move a little without cracking the tile.', hot.maker === name ? '' : `It is ${hot.maker}’s: the warmed floor was chosen from them.`); membrane(['floors'], material(line));
+    if (line) under('mat-mortar', 'Mortar under the mat', ['floors'], S && hot.maker === name ? /^DITRA-HEAT/ : /^(?!.*DITRA).*1\/4 x 1\/4|^1\/4 x 1\/4/, 'a 1/4 x 1/4 in trowel');
+  } else if (has('floors')) {
     const wants = mats[system].map(([id]): Want => { const [, better] = byArea(id, /./, ['floors']); return [id, i => !/full pallets only/.test(i.name), better]; });
     if (floorBoard) cement(['floors'], 'floor', true, floorBoard);
     else if (wants.length) {
@@ -292,6 +298,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
       if (line?.product.id === 'schluter-ditra' && build.floor === 'wood') line.check = `For joists ${factOf(line.product, 'Joist spacing, single-layer plywood or OSB subfloor') ?? ''} For wider ones choose DITRA-XL.`;
     } else { if (build.floor === 'wood') cement(['floors'], 'floor', true); liquid('floor-membrane', ['floors']); lines.at(-1)!.why = 'Keeps small cracks of the floor out of the tile. The catalog has no uncoupling mat of this maker.'; }
   }
+  for (const s of warm) { const had = job, now = job.surfaces.find(x => x.id === s.id)!; const { heat } = heats.find(h => h.surface.id === s.id)!; job = withMat(job, c, now, heat.system); if (job !== had && warm.length < w.groups.get('floors')!.length) warnings.push(`${s.name} is warmed, so ${HEAT_RULES[heat.system].mat} goes under its tile in place of what the other floors have. Its mortar is counted with theirs: use a 1/4 x 1/4 in trowel there.`); }
   if (has('outdoors')) {
     if (S) { const [, better] = byArea('schluter-ditra', /./, ['outdoors']), line = choose('outdoor-mat', 'Uncoupling mat', ['outdoors'], [['schluter-ditra', i => !/full pallets only/.test(i.name), better]], 'Listed by Schluter for use outdoors, over concrete.', 'Water has to drain off below the tile too: plan the slope and the edges.'); membrane(['outdoors'], material(line)); if (line) under('outdoor-mortar', 'Mortar under the mat', ['outdoors'], /^DITRA-TROWEL/, 'the 11/64 in trowel made for DITRA'); }
     else { liquid('outdoor-membrane', ['outdoors']); lines.at(-1)!.check = 'Water has to drain off below the tile too: plan the slope and the edges.'; }
