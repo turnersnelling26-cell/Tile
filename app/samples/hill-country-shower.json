@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 43,
+  "schemaVersion": 44,
   "id": "sample-hill-country-shower",
   "name": "Sample: Hill Country shower",
   "client": "",
@@ -194,6 +194,15 @@
       "edges": [
         {
           "opening": null,
+          "side": 0,
+          "sealant": null,
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
           "side": 1,
           "sealant": null,
           "strips": [
@@ -246,15 +255,6 @@
           "free": true,
           "against": false,
           "laps": 3.175
-        },
-        {
-          "opening": null,
-          "side": 0,
-          "sealant": null,
-          "strips": [],
-          "free": false,
-          "against": true,
-          "laps": null
         }
       ],
       "movementJoints": []
@@ -2823,6 +2823,208 @@
   "onHand": [],
   "parts": [
     {
+      "id": "delta-t17297-rb",
+      "name": "Cassidy Monitor 17 Series shower trim, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "T17297-RB",
+      "product": "delta-cassidy-t17297",
+      "count": 1,
+      "unit": "piece",
+      "note": "Shower valve trim. In the box: shower head, shower arm and flange.",
+      "price": null,
+      "source": "ShopGPS product page, Delta T17297, https://shopgps.com/products/t17297, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "valve",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": 177.8,
+        "depth": null,
+        "opening": null,
+        "notes": "Plasterguard of the rough valve: Face of plasterguard should be flush with finished wall line. Thicker wall: stem extension kit RP77992 allows for an additional 1 3/4\" wall thickness",
+        "needs": [
+          "delta-r10000",
+          "delta-r10000-stops",
+          "delta-r10000-hf"
+        ]
+      }
+    },
+    {
+      "id": "delta-r10000-un",
+      "name": "MultiChoice Universal rough valve body, without stops, Universal Inlets/Outlets",
+      "maker": "Delta",
+      "sku": "R10000-UN",
+      "product": "delta-r10000",
+      "count": 1,
+      "unit": "piece",
+      "note": "Valve behind the wall",
+      "price": null,
+      "source": "Delta specification sheet DSP-B-R10000 Rev. K (hosted by Lowe's) (2023), page 1, https://pdf.lowes.com/productdocuments/23f86af3-082c-4368-85ee-1ccd6031ade0/66074908.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "rough-valve",
+        "finish": "Universal Inlets/Outlets",
+        "hole": null,
+        "plate": null,
+        "depth": [
+          63.5,
+          76.2
+        ],
+        "opening": null,
+        "notes": "Depth is measured: from the finished wall to the face of the stringer behind the valve, not to the middle of the valve. Plasterguard: 4\" (102 mm) by 4\" (102 mm). Tub spout drop: no less than 8\" (203 mm) but no more than 18\" (457 mm) long. Thicker wall: extension kits: RP77991 (13/14 Series), RP77992 (17 Series), RP75136 (17T Series). Thin wall: RP47202 might be needed",
+        "needs": []
+      }
+    },
+    {
+      "id": "delta-51308-rb",
+      "name": "Cassidy hand shower with 29\" slide bar, 3 settings, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "51308-RB",
+      "product": "delta-51308",
+      "count": 1,
+      "unit": "piece",
+      "note": "Hand shower",
+      "price": null,
+      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 137 (printed 135), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "hand-shower",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": null,
+        "depth": null,
+        "opening": null,
+        "notes": "",
+        "needs": []
+      }
+    },
+    {
+      "id": "delta-t11894-rb",
+      "name": "Linden 3-setting diverter trim, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "T11894-RB",
+      "product": "delta-linden-t11894",
+      "count": 1,
+      "unit": "piece",
+      "note": "Diverter trim, between head and hand shower",
+      "price": null,
+      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 82-83 (printed 80-81), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "diverter",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": 114.3,
+        "depth": [
+          50.8,
+          69.85
+        ],
+        "opening": null,
+        "notes": "Thicker wall: RP75137 Available Extension Kit",
+        "needs": [
+          "delta-r11000"
+        ]
+      }
+    },
+    {
+      "id": "delta-r11000",
+      "name": "Diverter rough valve body, three port",
+      "maker": "Delta",
+      "sku": "R11000",
+      "product": "delta-r11000",
+      "count": 1,
+      "unit": "piece",
+      "note": "Diverter behind the wall",
+      "price": null,
+      "source": "Delta specification sheet DSP-B-R11000 Rev. F (hosted by a plumbing wholesaler) (2018), page 1, https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_R11000_Specification_Sheet.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "diverter-valve",
+        "finish": "Diverter rough valve body, three port",
+        "hole": null,
+        "plate": null,
+        "depth": [
+          50.8,
+          69.85
+        ],
+        "opening": null,
+        "notes": "Rough-in: 1/2\" Rough-In. Finished wall to the back of the mounting bracket: 2 3/4 +/-1/8\" (70 mm). Thicker wall: RP75137 Available Extension Kit",
+        "needs": []
+      }
+    },
+    {
+      "id": "delta-50560-rb",
+      "name": "Wall elbow for a hand shower, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "50560-RB",
+      "product": "delta-50560",
+      "count": 1,
+      "unit": "piece",
+      "note": "Supply elbow for the hand shower",
+      "price": null,
+      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 139 (printed 137), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "elbow",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": 55.5625,
+        "depth": null,
+        "opening": null,
+        "notes": "",
+        "needs": []
+      }
+    },
+    {
+      "id": "dreamline-shdr-1660760-06",
+      "name": "Encore bypass shower door, 56 to 60 in x 76 in, Oil Rubbed Bronze",
+      "maker": "DreamLine",
+      "sku": "SHDR-1660760-06",
+      "product": "dreamline-encore-56-60x76",
+      "count": 1,
+      "unit": "piece",
+      "note": "Glass door or screen",
+      "price": null,
+      "source": "Kitchen and Bath Authority, DreamLine SHDR-1660760 Encore, https://www.kbauthority.com/dreamline-shdr-1660760-06-encore-56-60-w-x-76-h-frameless-bypass-sliding-shower-door-with-clear-glass-oil-rubbed-bronze.html, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "shower-door",
+        "finish": "Oil Rubbed Bronze",
+        "hole": null,
+        "plate": null,
+        "depth": null,
+        "opening": [
+          1422.4,
+          1524
+        ],
+        "notes": "Curb width needed: 2-1/4” minimum threshold. Out of plumb: up to 3/8 in. Threshold: must be level",
+        "needs": []
+      }
+    },
+    {
+      "id": "delta-79735-rb",
+      "name": "Cassidy double robe hook, Venetian Bronze",
+      "maker": "Delta",
+      "sku": "79735-RB",
+      "product": "delta-cassidy-79735",
+      "count": 1,
+      "unit": "piece",
+      "note": "Robe hook",
+      "price": null,
+      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 62-63 (printed 60-61), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "hook",
+        "finish": "Venetian Bronze",
+        "hole": null,
+        "plate": 63.5,
+        "depth": null,
+        "opening": null,
+        "notes": "Without blocking in tile: Tile/Masonry-Plastic Anchors",
+        "needs": []
+      }
+    },
+    {
       "id": "bed-speedslope-rapid-setting-sloping-mortar",
       "name": "SpeedSlope Rapid Setting Sloping Mortar, 50 lb bag",
       "maker": "Custom Building Products",
@@ -3109,205 +3311,32 @@
       }
     },
     {
-      "id": "delta-t17297-rb",
-      "name": "Cassidy Monitor 17 Series shower trim, Venetian Bronze",
-      "maker": "Delta",
-      "sku": "T17297-RB",
-      "product": "delta-cassidy-t17297",
+      "id": "pipe-seals-kms172-12",
+      "name": "KERDI-SEAL-PS, 1/2 in pipe",
+      "maker": "Schluter",
+      "sku": "KMS172/12",
+      "product": "schluter-kerdi-seal-ps",
       "count": 1,
       "unit": "piece",
-      "note": "Shower valve trim. In the box: shower head, shower arm and flange.",
+      "note": "Besides those boxed with the drain",
       "price": null,
-      "source": "ShopGPS product page, Delta T17297, https://shopgps.com/products/t17297, read 2026-12-24",
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 111, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
       "verified": false,
-      "fixture": {
-        "slot": "valve",
-        "finish": "Venetian Bronze",
-        "hole": null,
-        "plate": 177.8,
-        "depth": null,
-        "opening": null,
-        "notes": "Plasterguard of the rough valve: Face of plasterguard should be flush with finished wall line. Thicker wall: stem extension kit RP77992 allows for an additional 1 3/4\" wall thickness",
-        "needs": [
-          "delta-r10000",
-          "delta-r10000-stops",
-          "delta-r10000-hf"
-        ]
-      }
-    },
-    {
-      "id": "delta-r10000-un",
-      "name": "MultiChoice Universal rough valve body, without stops, Universal Inlets/Outlets",
-      "maker": "Delta",
-      "sku": "R10000-UN",
-      "product": "delta-r10000",
-      "count": 1,
-      "unit": "piece",
-      "note": "Valve behind the wall",
-      "price": null,
-      "source": "Delta specification sheet DSP-B-R10000 Rev. K (hosted by Lowe's) (2023), page 1, https://pdf.lowes.com/productdocuments/23f86af3-082c-4368-85ee-1ccd6031ade0/66074908.pdf, read 2026-12-24",
-      "verified": false,
-      "fixture": {
-        "slot": "rough-valve",
-        "finish": "Universal Inlets/Outlets",
-        "hole": null,
-        "plate": null,
-        "depth": [
-          63.5,
-          76.2
+      "role": "pipe-seals",
+      "counts": {
+        "by": "pipes",
+        "on": [
+          "pan",
+          "curb",
+          "wet-walls",
+          "niches"
         ],
-        "opening": null,
-        "notes": "Depth is measured: from the finished wall to the face of the stringer behind the valve, not to the middle of the valve. Plasterguard: 4\" (102 mm) by 4\" (102 mm). Tub spout drop: no less than 8\" (203 mm) but no more than 18\" (457 mm) long. Thicker wall: extension kits: RP77991 (13/14 Series), RP77992 (17 Series), RP75136 (17T Series). Thin wall: RP47202 might be needed",
-        "needs": []
-      }
-    },
-    {
-      "id": "delta-51308-rb",
-      "name": "Cassidy hand shower with 29\" slide bar, 3 settings, Venetian Bronze",
-      "maker": "Delta",
-      "sku": "51308-RB",
-      "product": "delta-51308",
-      "count": 1,
-      "unit": "piece",
-      "note": "Hand shower",
-      "price": null,
-      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 137 (printed 135), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
-      "verified": false,
-      "fixture": {
-        "slot": "hand-shower",
-        "finish": "Venetian Bronze",
-        "hole": null,
-        "plate": null,
-        "depth": null,
-        "opening": null,
-        "notes": "",
-        "needs": []
-      }
-    },
-    {
-      "id": "delta-t11894-rb",
-      "name": "Linden 3-setting diverter trim, Venetian Bronze",
-      "maker": "Delta",
-      "sku": "T11894-RB",
-      "product": "delta-linden-t11894",
-      "count": 1,
-      "unit": "piece",
-      "note": "Diverter trim, between head and hand shower",
-      "price": null,
-      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 82-83 (printed 80-81), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
-      "verified": false,
-      "fixture": {
-        "slot": "diverter",
-        "finish": "Venetian Bronze",
-        "hole": null,
-        "plate": 114.3,
-        "depth": [
-          50.8,
-          69.85
+        "per": 1,
+        "step": [
+          0,
+          0
         ],
-        "opening": null,
-        "notes": "Thicker wall: RP75137 Available Extension Kit",
-        "needs": [
-          "delta-r11000"
-        ]
-      }
-    },
-    {
-      "id": "delta-r11000",
-      "name": "Diverter rough valve body, three port",
-      "maker": "Delta",
-      "sku": "R11000",
-      "product": "delta-r11000",
-      "count": 1,
-      "unit": "piece",
-      "note": "Diverter behind the wall",
-      "price": null,
-      "source": "Delta specification sheet DSP-B-R11000 Rev. F (hosted by a plumbing wholesaler) (2018), page 1, https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_R11000_Specification_Sheet.pdf, read 2026-12-24",
-      "verified": false,
-      "fixture": {
-        "slot": "diverter-valve",
-        "finish": "Diverter rough valve body, three port",
-        "hole": null,
-        "plate": null,
-        "depth": [
-          50.8,
-          69.85
-        ],
-        "opening": null,
-        "notes": "Rough-in: 1/2\" Rough-In. Finished wall to the back of the mounting bracket: 2 3/4 +/-1/8\" (70 mm). Thicker wall: RP75137 Available Extension Kit",
-        "needs": []
-      }
-    },
-    {
-      "id": "delta-50560-rb",
-      "name": "Wall elbow for a hand shower, Venetian Bronze",
-      "maker": "Delta",
-      "sku": "50560-RB",
-      "product": "delta-50560",
-      "count": 1,
-      "unit": "piece",
-      "note": "Supply elbow for the hand shower",
-      "price": null,
-      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 139 (printed 137), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
-      "verified": false,
-      "fixture": {
-        "slot": "elbow",
-        "finish": "Venetian Bronze",
-        "hole": null,
-        "plate": 55.5625,
-        "depth": null,
-        "opening": null,
-        "notes": "",
-        "needs": []
-      }
-    },
-    {
-      "id": "dreamline-shdr-1660760-06",
-      "name": "Encore bypass shower door, 56 to 60 in x 76 in, Oil Rubbed Bronze",
-      "maker": "DreamLine",
-      "sku": "SHDR-1660760-06",
-      "product": "dreamline-encore-56-60x76",
-      "count": 1,
-      "unit": "piece",
-      "note": "Glass door or screen",
-      "price": null,
-      "source": "Kitchen and Bath Authority, DreamLine SHDR-1660760 Encore, https://www.kbauthority.com/dreamline-shdr-1660760-06-encore-56-60-w-x-76-h-frameless-bypass-sliding-shower-door-with-clear-glass-oil-rubbed-bronze.html, read 2026-12-24",
-      "verified": false,
-      "fixture": {
-        "slot": "shower-door",
-        "finish": "Oil Rubbed Bronze",
-        "hole": null,
-        "plate": null,
-        "depth": null,
-        "opening": [
-          1422.4,
-          1524
-        ],
-        "notes": "Curb width needed: 2-1/4” minimum threshold. Out of plumb: up to 3/8 in. Threshold: must be level",
-        "needs": []
-      }
-    },
-    {
-      "id": "delta-79735-rb",
-      "name": "Cassidy double robe hook, Venetian Bronze",
-      "maker": "Delta",
-      "sku": "79735-RB",
-      "product": "delta-cassidy-79735",
-      "count": 1,
-      "unit": "piece",
-      "note": "Robe hook",
-      "price": null,
-      "source": "Delta full line catalog of Masco Canada (hosted by a plumbing wholesaler) (Dec. 2017), page 62-63 (printed 60-61), https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents1/DELTA_76450BL_Catalog.pdf, read 2026-12-24",
-      "verified": false,
-      "fixture": {
-        "slot": "hook",
-        "finish": "Venetian Bronze",
-        "hole": null,
-        "plate": 63.5,
-        "depth": null,
-        "opening": null,
-        "notes": "Without blocking in tile: Tile/Masonry-Plastic Anchors",
-        "needs": []
+        "less": 1
       }
     }
   ],

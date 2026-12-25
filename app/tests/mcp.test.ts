@@ -183,8 +183,17 @@ test('a niche goes into a wall that is tiled already, is sized for whole tile, m
   for (const [args, says] of [[{ add: 'niche', centered: true }, /Say where/], [{ add: 'outlet', left: '11 in', up: '44 in' }, /overlap Niche 1/], [{ add: 'niche', left: '55 in', up: '40 in' }, /past the edge.*runs from 0 in to 60 in/], [{ opening: 'x' }, /no opening/], [{}, /not both/], [{ add: 'outlet', left: 5, up: 5, depth: 3 }, /only a niche or window/]] as const) {
     const a = await call('put_in_wall', { job, surface: wall, ...args }); assert.ok(a.failed); assert.match(a.text, says);
   }
-  assert.match((await good('put_in_wall', { job, surface: wall, opening: id, remove: true })).text, /taken out, with its inside/);
-  const after = await kept(job); assert.deepEqual(after.surfaces.map(s => s.id), before.surfaces.map(s => s.id)); assert.deepEqual(after.layers, before.layers);
+  // Drawn after the build-up: every answer says what is missing, and a ready-made one needs none of it.
+  await good('put_in_wall', { job, surface: wall, opening: id, remove: true }); await good('build_up', { job, system: 'schluter' }); assert.doesNotMatch((await good('buying_list', { job })).text, /NOT COUNTED YET/);
+  const late = { job, surface: wall, opening: 'niche' }, added = await good('put_in_wall', { job, surface: wall, add: 'niche', centered: true, up: '42 in' }); assert.match(added.text, /NOT COUNTED YET.*waterproof foam board[\s\S]*build_up without choices/);
+  const own = (await kept(job)).surfaces.find(s => s.id === wall)!.openings.at(-1)!.id; late.opening = own; assert.match((await good('check_job', { job })).text, /NOT COUNTED YET/);
+  assert.match((await good('put_in_wall', { ...late, ready: { product: 'schluter-kerdi-board-sn', item: 'KB 12 SN 305 508 A1' } })).text, /ready-made now: Schluter.*KB 12 SN 305 508 A1.*16 in x 24 in[\s\S]*12 in wide and 20 in high/);
+  assert.match((await good('buying_list', { job })).text, /1 piece of KERDI-BOARD-SN/); assert.doesNotMatch((await good('buying_list', { job })).text, /NOT COUNTED YET/);
+  { const a = await call('put_in_wall', { ...late, whole_tile: true }); assert.ok(a.failed); assert.match(a.text, /has its own size/); const b = await call('put_in_wall', { ...late, ready: { product: 'laticrete-hydro-ban-niche', item: '9312-1212-WC' } }); assert.ok(b.failed); assert.match(b.text, /one plain opening[\s\S]*9314-1220-M/); }
+  assert.match((await good('put_in_wall', { ...late, ready: false })).text, /built on site[\s\S]*NOT COUNTED YET/); assert.match((await good('build_up', { job })).text, /BUILD-UP with Schluter/); assert.doesNotMatch((await good('check_job', { job })).text, /NOT COUNTED YET/);
+  const last = own;
+  assert.match((await good('put_in_wall', { job, surface: wall, opening: last, remove: true })).text, /taken out, with its inside/);
+  const after = await kept(job); assert.deepEqual(after.surfaces.map(s => s.id), before.surfaces.map(s => s.id)); assert.deepEqual(after.layers.map(l => ({ ...l, mortar: null })), before.layers.map(l => ({ ...l, mortar: null })));
 });
 
 test('a job is priced at rates the contractor gives, and the next one starts with them', async () => {

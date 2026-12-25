@@ -34,7 +34,7 @@ const SURFACE: Fields = {
   name: ['name', text], type: ['kind', plain], outline: ['outline', box], place: ['position in the room'], color: ['bare color', plain], wet: ['gets wet', yes], outdoors: ['outdoors', yes], substrate: ['tile is set on', text],
   waterproofing: ['waterproofing', material], edges: ['sealant, trim or corners along the edges'], movementJoints: ['movement joints'],
 };
-const OPENING: Fields = { name: ['name', text], type: ['kind', plain], outline: ['size', box] };
+const OPENING: Fields = { name: ['name', text], type: ['kind', plain], outline: ['size', box], ready: ['ready-made niche', v => v ? v.item : 'none, built on site'] };
 const LAYER: Fields = {
   name: ['name', text], surface: ['surface', (id, job) => job.surfaces.find(s => s.id === id)?.name ?? id], region: ['area', box], material: ['tile', material], grout: ['grout', material], mortar: ['mortar', material], bed: ['mortar thickness', len],
   pattern: ['pattern', (v, job) => v.type === 'running-bond' ? `running bond, ${+(v.offset * 100).toFixed(1)}%` : `${v.type.replace('-', ' ')}${v.type === 'chevron' ? `, ${+v.angleDeg.toFixed(1)}°` : ''}${v.type === 'random-bond' ? `, rows moved ${+(v.least * 100).toFixed(1)} to ${+(v.most * 100).toFixed(1)}% (${v.seed})` : ''}${v.others ? ` with ${v.others.map((id: string) => material(id, job)).join(', ')}` : ''}${v.offset ? `, rows moved ${+(v.offset * 100).toFixed(1)}%` : ''}`],

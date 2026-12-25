@@ -32,6 +32,7 @@ export function surfaceProblems(s: Surface): string[] {
   const whole = [poly(s.outline)];
   for (const o of s.openings) {
     if (crossesItself(o.outline)) { problems.push(`${o.name}: the outline crosses itself.`); continue; }
+    if (o.ready) { const b = bounds([o.outline]); if (Math.abs(b.x1 - b.x0 - o.ready.size[0]) > 1 || Math.abs(b.y1 - b.y0 - o.ready.size[1]) > 1) problems.push(`${o.name} is not drawn in the size of its ready-made niche. Pick the niche again.`); }
     const outside = area(subtract([poly(o.outline)], whole));
     if (outside >= area([poly(o.outline)]) - 1) problems.push(`${o.name} is not on the surface.`);
     else if (outside > 1) problems.push(`${o.name} runs past the edge of the surface.`);

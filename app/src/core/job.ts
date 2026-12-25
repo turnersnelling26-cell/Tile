@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 43;
+export const SCHEMA_VERSION = 44;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -20,6 +20,9 @@ const opening = obj({
   /** `pipe` is a round hole for a pipe or valve, see round.ts. */
   type: oneOf('outlet', 'window', 'door', 'niche', 'fixture', 'drain', 'obstacle', 'pipe'),
   outline: ring,
+}, {
+  /** A niche that is bought ready-made (niches.ts): its product and item in the catalog, its inside width and height, and how far its flange goes past them at each side and above and below (mm). */
+  ready: obj({ product: str(/\S/), item: str(/\S/), size: pair(positive), flange: pair(num(0, 1000)) }),
 });
 
 const ending: Check<number | 'miter'> = (v, path) => v === 'miter' ? v : num(0, 100)(v, path);
@@ -397,8 +400,8 @@ const stock = obj({ id, material: id, /** Whatever is written on it, or where it
 const onHand = obj({ material: id, count: num(0, 1e6) });
 
 /** What a surface is for the work behind its tile, as amounts.ts tells them apart. */
-export const GROUPS = ['pan', 'wet-walls', 'curb', 'niches', 'seats', 'floors', 'dry-walls', 'outdoors'] as const;
-export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath'] as const;
+export const GROUPS = ['pan', 'wet-walls', 'curb', 'niches', 'ready-niches', 'seats', 'floors', 'dry-walls', 'outdoors'] as const;
+export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'ready-niches', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath'] as const;
 /** Trowels that the data sheets of mortars give amounts for: square notches, and the 3/4 in U-notch. */
 export const NOTCHES = ['1/4 x 1/4', '1/4 x 3/8', '1/2 x 1/2', '3/4'] as const;
 export const SYSTEMS = ['schluter', 'laticrete', 'custom', 'mapei'] as const;
@@ -419,6 +422,7 @@ const part = obj({
     /** Backer board, laid out sheet by sheet (boards.ts): its product in the catalog, and the width and length of a sheet (mm). */ board: obj({ product: str(), sheet: pair(positive) }),
     /** Clips, wedges and spacers, counted from the tiles themselves on every surface (spacing.ts): the leveling system, the least length of tile that is leveled, the joint this item makes, and tile over and up to how thick it holds (mm). */
     tile: obj({ system: oneOf('none', 'lash', 'rls'), from: num(0, 1e5), joint: num(0, 50), thick: pair(num(0, 1000)) }),
+    /** Ready-made niches: which one, or whichever of that product when `item` is empty. */ niche: obj({ product: str(/\S/), item: str() }),
     /** Self-leveler, its primer and lath: the floor that is poured (prep.ts). */ floor: id }),
   /** Kinds of surface that it keeps dry by itself, such as a ready tray or curb. */ dry: list(oneOf(...GROUPS)),
   /** A plumbing fixture, glass or fitting: which place it fills (fixtures.ts), its finish in the maker's words, and what its sheet asks of the wall (mm), copied from the catalog. */
@@ -670,9 +674,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 43) return d; // version 44 added ready-made niches
   if (from === 42) return d; // version 43 added a furnished room, and more kinds of things to stand in it
   if (from === 41) return d; // version 42 added what the job really took: hours, receipts, what was left over
   if (from === 40) return d; // version 41 added the closing file: water tests, tile left with the client, and what a photo shows

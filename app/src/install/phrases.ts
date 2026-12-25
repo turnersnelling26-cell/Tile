@@ -1697,4 +1697,21 @@ Polished Chrome → Cromo pulido
 gloss → brillante
 matte → mate
 satin → satinado
+*: ready-made. → *: prefabricado.
+Ready-made niche → Nicho prefabricado
+Ready-made niches → Nichos prefabricados
+Ready-made niche, ~ → Nicho prefabricado, ~
+In a stud wall → En una pared de montantes
+Round the flange → Alrededor de la brida
+Sealant for the ready-made niche → Sellador para el nicho prefabricado
+Trace round its flange, cut the board out there, and screw the flange to the studs: every corner, and at most @ apart. → Marque alrededor de su brida, recorte ahí el tablero y atornille la brida a los montantes: cada esquina, y como máximo cada @.
+Screws with washers go along the seam between board and niche. → Los tornillos con arandela van a lo largo de la junta entre el tablero y el nicho.
+Seal the seam with the KERDI-BAND frame from its box, @ over it in all directions. → Selle la junta con el marco de KERDI-BAND que viene en su caja, @ por encima en todas las direcciones.
+Screws without washers, about @ from its edge. → Tornillos sin arandela, a unas @ de su borde.
+KERDI on the wall runs over the flange and is cut at the opening. → El KERDI de la pared pasa sobre la brida y se corta en la abertura.
+Put cross pieces between the studs to carry it, glue its flange to the framing with HYDRO BAN Adhesive & Sealant, and bring the @ board flush up to the flange. → Ponga travesaños entre los montantes para sostenerlo, pegue su brida a la estructura con HYDRO BAN Adhesive & Sealant y lleve el tablero de @ al ras hasta la brida.
+Coat the joint between niche and board with HYDRO BAN; wider than @ it takes the fabric too. → Cubra con HYDRO BAN la junta entre el nicho y el tablero; si mide más de @, lleva también la malla.
+Cut the board out for its flange and screw that to the middle of studs @ apart: every corner, and every @ at the sides. → Recorte el tablero para su brida y atorníllela al centro de montantes separados @: cada esquina, y cada @ en los lados.
+Set wedi Joint Sealant all along the joint between wall and niche. → Ponga wedi Joint Sealant a todo lo largo de la junta entre la pared y el nicho.
+Ask the maker of the membrane how it joins. → Pregunte al fabricante de la membrana cómo se une.
 `;

@@ -12,6 +12,8 @@ import { HEAT_RULES, heatsOf, withMat } from './heat.ts';
 import { cutFrom, newId, withoutMaterial, type Build, type Counts, type Group, type Job, type Material, type NOTCHES, type Opening, type Part, type Surface } from './job.ts';
 import { matchingSealants } from './grouts.ts';
 import { asMaterial, asPart, coverageOf, groutLitres, isListPrice, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
+import { readyCounts } from './fitted.ts';
+import { flangeSize, readyIn, READY_NICHES } from './niches.ts';
 import { edgeAt, sidesOf, withEdge } from './sides.ts';
 import { jobTakeoff } from './takeoff.ts';
 import { facesOf, laySheets, WET_RULES } from './wet.ts';
@@ -91,7 +93,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   let job: Job = { ...start, build, parts: start.parts.filter(p => !p.role) };
   const w = workGroups(job), lines: Line[] = [], warnings: string[] = [], had = new Map(start.parts.filter(p => p.role).map(p => [`${p.role}/${p.product}/${p.sku}`, p]));
   const has = (...g: Group[]) => g.some(x => w.groups.get(x)?.length), len = (n: number) => formatLength(n, job.units), count = (x: Omit<Counts, 'per' | 'less'> & Partial<Counts>, per = 1): number => packsFor(job, { per, less: 0, ...x }, w);
-  const only = (...g: Group[]) => g.filter(x => has(x)), groups = only('pan', 'curb', 'wet-walls', 'niches', 'seats', 'floors', 'dry-walls', 'outdoors');
+  const only = (...g: Group[]) => g.filter(x => has(x)), groups = only('pan', 'curb', 'wet-walls', 'niches', 'ready-niches', 'seats', 'floors', 'dry-walls', 'outdoors');
 
   /** Chooses among the products that would do, or what the user picked instead. */
   function choose(role: string, does: string, on: Group[], wants: Want[], why: string, check = ''): (Line & { product: Product; item: Item }) | null {
@@ -263,6 +265,21 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     const id = LIQUID[system as Exclude<System, 'schluter'>], how = role === 'pan-membrane' ? /shower pan liner/ : /waterproofing, all coats|all coats|2 coats/, [fits, better] = byArea(id, how, on), line = choose(role, 'Liquid membrane', on, [[id, fits, better], ...(system === 'laticrete' ? [['laticrete-hydro-barrier'], ['laticrete-9235']] : system === 'custom' ? [['custom-redgard-speedcoat'], ['custom-9240']] : []) as Want[]], `Rolled on in two coats over ${on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}. One pail counts for all its coats.`, on.includes('pan') ? 'Build it up to the wet thickness on the pail, and flood-test the shower floor before you tile.' : 'Build it up to the wet thickness on the pail.');
     membrane(on, material(line, line ? cover(line.product, line.item, how)?.how : undefined));
   }
+  // ---- Ready-made niches: chosen on the drawing, because their size is part of it ----
+  const niches = [...Map.groupBy(readyIn(job), x => `${x.ready.product}/${x.ready.item}`).values()].map(all => all[0].ready), letter = (k: number) => k ? `-${String.fromCharCode(97 + k)}` : '';
+  niches.forEach((r, k) => {
+    const rule = READY_NICHES[r.product], line = choose(`ready-niche${letter(k)}`, 'Ready-made niche', ['ready-niches'], [[r.product, i => i.sku === r.item]], 'Chosen on the drawing, which has its size. Waterproof by itself, so its inside needs no board and no membrane.', [rule?.fix, rule?.note].filter(Boolean).join(' '));
+    if (line) line.others = [];
+    part(line, readyCounts(r), 'In a stud wall', ['ready-niches']);
+  });
+  for (const [k, id] of [...new Set(niches.map(r => r.product))].entries()) {
+    const s = READY_NICHES[id]?.sealant, mine = niches.filter(r => r.product === id); if (!s) continue;
+    // By the largest of them, so that it is enough for each.
+    const round = Math.max(...mine.map(r => { const [a, b] = flangeSize(r); return 2 * (a + b); }));
+    part(choose(`niche-sealant${letter(k)}`, 'Sealant for the ready-made niche', ['ready-niches'], [[s.product, i => !s.item || i.sku === s.item]], s.why), { by: 'ready-niches', on: ['ready-niches'], per: s.inches ? inches(s.inches) / round : 1, niche: { product: id, item: '' } }, 'Round the flange');
+  }
+  if (niches.length && build.walls === 'concrete') warnings.push('A ready-made niche stands between studs, and the wet walls here are concrete or masonry. Fur the wall out or build the niche another way.');
+
   // The seams between the surfaces, and what goes through them.
   const wetAll = only('pan', 'curb', 'wet-walls', 'niches', 'seats').filter(g => !sealed || g === 'pan' || sheets.includes(g)); // sealed boards have sealant there
   if (wetAll.length) {
@@ -345,7 +362,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
 
   // ---- What the tile is set on, in words ----
   const said = (g: Group): string => {
-    const on = lines.filter(l => l.on.includes(g) && l.product && !l.skipped && /board|tray|bed|membrane|mat$|curb$/.test(l.role) && !/mortar/.test(l.role)).map(l => l.product!.name), base = g === 'pan' ? FLOOR_WORDS[build.floor] : g === 'floors' ? FLOOR_WORDS[build.floor] : g === 'outdoors' ? 'Concrete' : BASE_WORDS[g === 'dry-walls' ? build.dryWalls : build.walls];
+    const on = lines.filter(l => l.on.includes(g) && l.product && !l.skipped && /board|tray|bed|membrane|mat$|curb$|^ready-niche/.test(l.role) && !/mortar/.test(l.role)).map(l => l.product!.name), base = g === 'pan' ? FLOOR_WORDS[build.floor] : g === 'floors' ? FLOOR_WORDS[build.floor] : g === 'outdoors' ? 'Concrete' : BASE_WORDS[g === 'dry-walls' ? build.dryWalls : build.walls];
     return [base, ...new Set(on)].join(', then ');
   };
   const words = new Map(groups.flatMap(g => w.groups.get(g)!.map(s => [s.id, said(g)] as const)));
@@ -356,6 +373,31 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const makers = [...new Set(lines.filter(l => l.product && !l.skipped && !/^(grout|sealant)/.test(l.role)).map(l => l.product!.maker))], boards = new Set(['USG', 'James Hardie', 'Johns Manville', 'Buildex', 'Backer-On', 'Saint-Gobain ADFORS', 'Custom Building Products'].filter(m => m !== 'Custom Building Products' || lines.every(l => l.product?.maker !== m || /-(board|screws|tape)$/.test(l.role)))), mixed = makers.filter(m => !boards.has(m) && m !== name);
   if (mixed.length) warnings.push(`${mixed.join(' and ')} ${mixed.length === 1 ? 'is' : 'are'} mixed into the ${name} system. A system warranty often asks for one maker’s parts throughout: ask ${name} before you count on it.`);
   return { job, lines, warnings, groups, drain: drawnDrain, trays };
+}
+
+/** What the build-up would add now, because something was drawn after it was worked out: a first niche or valve, another wall. */
+export type Behind = { /** What it does, in the words of the plan, and for which kinds of surface. */ lines: { role: string; does: string; on: Group[]; part: boolean }[]; /** Its result with the choices of the job. */ job: Job };
+export function behindWords(b: Behind): string {
+  const words = [...new Set(b.lines.map(l => l.does.replace(/^[A-Z](?=[a-z])/, x => x.toLowerCase())))], on = [...new Set(b.lines.flatMap(l => l.on))], where = on.length <= 2 ? ` (${on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')})` : '';
+  return words.join(', ') + where;
+}
+/** Null when the job has no build-up, or nothing is missing. Amounts of what is there follow the drawing by themselves; what was changed by hand is not held against it. */
+export function behind(job: Job, c: Catalog): Behind | null {
+  if (!job.build) return null;
+  const plan = assemble(job, c, job.build), was = new Map(job.surfaces.map(s => [s.id, s])), laid = new Map(job.layers.map(l => [l.id, l])), w = workGroups(job), groupOf = new Map([...w.groups].flatMap(([g, all]) => all.map(s => [s.id, g] as const)));
+  const lines = plan.lines.flatMap((l): Behind['lines'] => {
+    if (!l.product || l.skipped || !l.id) return [];
+    let on: Group[] = [];
+    if (l.part) {
+      const now = plan.job.parts.find(p => p.id === l.id)!, had = job.parts.filter(p => p.role === l.role);
+      on = !had.length ? now.count > 0 ? l.on : [] : now.counts ? now.counts.on.filter(g => had.every(p => p.counts && !p.counts.on.includes(g))) : [];
+    } else {
+      const bare = plan.job.surfaces.filter(s => s.waterproofing === l.id && !was.get(s.id)?.waterproofing || s.edges.some(e => e.strips.includes(l.id) && !(was.get(s.id)?.edges.find(x => x.side === e.side && x.opening === e.opening)?.strips.length))).map(s => s.id), under = plan.job.layers.filter(x => x.mortar === l.id && !laid.get(x.id)?.mortar).map(x => x.surface);
+      on = [...new Set([...bare, ...under].flatMap(id => groupOf.get(id) ?? []))];
+    }
+    return on.length ? [{ role: l.role, does: l.does, on, part: l.part }] : [];
+  });
+  return lines.length ? { lines, job: plan.job } : null;
 }
 
 const size = (r: Surface['outline']): [number, number] => { const b = bounds([r]); return [b.x1 - b.x0, b.y1 - b.y0]; };

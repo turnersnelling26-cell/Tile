@@ -187,6 +187,10 @@ function cut(sizes: Point[], [wide, long]: Point, quick = false): Bin[] {
   return best ?? [];
 }
 
+/** The surface as the board has it: round a ready-made niche the hole is as large as its flange. */
+function forBoard(s: Surface): Surface {
+  return !s.openings.some(o => o.ready) ? s : { ...s, openings: s.openings.map(o => { if (!o.ready) return o; const b = bounds([o.outline]), [x, y] = o.ready.flange; return { ...o, outline: rect(b.x0 - x, b.y0 - y, b.x1 - b.x0 + 2 * x, b.y1 - b.y0 + 2 * y) }; }) };
+}
 const inRing = (r: Ring, [x, y]: Point) => { let odd = false; r.forEach(([x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length]; if (y1 > y !== y2 > y && x < x1 + (y - y1) / (y2 - y1) * (x2 - x1)) odd = !odd; }); return odd; };
 const inside = (s: Poly, p: Point) => inRing(s.outer, p) && !s.holes.some(r => inRing(r, p));
 /** Rows from one end to the other, no farther apart than `every`. */
@@ -225,11 +229,11 @@ export function layBoards(job: Job, work: Work, { on, product, sheet }: BoardOf)
   const short: Point = [Math.min(...sheet), Math.max(...sheet)], key = JSON.stringify([product, short, spacing, here.map(s => [s.id, s.name, s.type, s.outline, s.openings, floors.has(s), asked.find(a => a.surface === s.id)])]);
   const plan = kept(key, () => {
     let n = 0;
-    const chosen = together(here.map(s => { const floor = floors.has(s), wish = asked.find(a => a.surface === s.id); return kept(JSON.stringify([product, short, spacing, s.type, s.outline, s.openings, floor, wish]), () => layOut(s, floor, short, rule, spacing, { way: wish?.way, first: wish?.first })); }), short);
+    const chosen = together(here.map(s => { const floor = floors.has(s), wish = asked.find(a => a.surface === s.id); return kept(JSON.stringify([product, short, spacing, s.type, s.outline, s.openings, floor, wish]), () => layOut(forBoard(s), floor, short, rule, spacing, { way: wish?.way, first: wish?.first })); }), short);
     const surfaces = here.map((s, i): BoardSurface => {
       const floor = floors.has(s), laid = chosen[i];
       const pieces = laid.raw.map((r): BoardPiece => {
-        const size = sizeOf(r), cutOuts = [...cutOutsOf(s, r), ...stepsOf(s, r)], full = Math.abs(Math.min(...size) - short[0]) < EPS && Math.abs(Math.max(...size) - short[1]) < EPS && !cutOuts.length;
+        const size = sizeOf(r), cutOuts = [...cutOutsOf(forBoard(s), r), ...stepsOf(forBoard(s), r)], full = Math.abs(Math.min(...size) - short[0]) < EPS && Math.abs(Math.max(...size) - short[1]) < EPS && !cutOuts.length;
         const skew = r.shape.outer.some((p, i) => { const q = r.shape.outer[(i + 1) % r.shape.outer.length]; return Math.min(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) > 1.5 && Math.hypot(p[0] - q[0], p[1] - q[1]) > 25; }); // not the short sides of a round notch
         return { label: `B${++n}`, surface: s, shape: r.shape, box: r.box, size, cutOuts, screws: screwsOf(r, laid, s.type === 'wall' && !floor, floor, rule), whole: full && !skew, skew, thin: Math.min(...size) < THIN && Math.min(w(bounds([s.outline])), h(bounds([s.outline]))) > THIN };
       });
@@ -240,7 +244,7 @@ export function layBoards(job: Job, work: Work, { on, product, sheet }: BoardOf)
     // Whole sheets first, then those that are cut, in the order in which their first piece goes up.
     const first = (x: BoardSheet) => Math.min(...x.pieces.map(p => pieces.indexOf(p.piece)));
     sheets.sort((a, b) => Number(b.pieces.every(p => p.piece.whole)) - Number(a.pieces.every(p => p.piece.whole)) || first(a) - first(b));
-    return { product, rule, sheet: short, surfaces, sheets, pieces, screws: pieces.reduce((t, p) => t + p.screws.length, 0), seamLength: surfaces.reduce((t, x) => t + x.seamLength, 0), area: here.reduce((t, s) => t + area(tileable(s)), 0) };
+    return { product, rule, sheet: short, surfaces, sheets, pieces, screws: pieces.reduce((t, p) => t + p.screws.length, 0), seamLength: surfaces.reduce((t, x) => t + x.seamLength, 0), area: here.reduce((t, s) => t + area(tileable(forBoard(s))), 0) };
   });
   // The same outlines can belong to a job that was read again: hand out its own surfaces.
   return plan.surfaces.every((x, i) => x.surface === here[i]) ? plan : relinked(plan, here);

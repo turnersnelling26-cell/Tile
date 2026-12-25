@@ -9,6 +9,7 @@
 ["lay_tile",{"surfaces":["shower-floor","shower-niche-back"],"tile":"daltile-d617-2-hexagon","grout":"custom-building-products-pg38017t","mix":{"type":"flowers","material":"daltile-d161-2-hexagon"}}],
 ["build_up",{"system":"schluter","walls":"studs","floor":"wood","fit_drain":true}],
 ["choose_fixtures",{"finish":"bronze","like":"traditional","add":["hand-shower","hook"]}],
+["build_up",{}],
 ["set_behind_and_edges",{"trim":{"strip":"schluter-j-100-abgb","shows":"1/8 in","at":"outside-corners"}}],
 ["move_tile",{"layer":"shower-floor-tile","fewest":true}],
 ["move_tile",{"layer":"shower-niche-back-tile","fewest":true}],

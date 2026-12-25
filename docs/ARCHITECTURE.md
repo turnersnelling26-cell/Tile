@@ -407,6 +407,10 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
   (`ui/BuildView.tsx`) and the MCP tool `build_up` both use it. Running it again first takes out what it put in (parts with a `role`), keeps prices, and with the same choices changes nothing.
 - `workGroups` in `core/amounts.ts` sorts surfaces by the work behind them: shower floor, shower walls, curb, niches, seats, floors, dry walls, outdoors. It goes by
   wet, outdoors, kind, slope, drain and what they touch.
+- **Ready-made niches** (`core/niches.ts`, `ready` on an opening, version 44 of the job file). Sizes come from the catalog; flange, fixing and sealing of each maker stand in `READY_NICHES` with their page. The opening keeps product, item, size and flange, so that boards and sheets need no catalog.
+  Its inside is a group of its own (`ready-niches`), which is why no board, membrane, band or corner is counted there; tile and mortar are. `boards.ts` cuts the board for the flange. Its part is counted by `ready-niches`. `resize` to another size makes it one built on site again.
+- **Drawn after the build-up** (`behind` in `core/assembly.ts`). Amounts follow the drawing, but a rule only counts the kinds of surface that were there when it was made. `behind` works the build-up out again with the choices of the job and names lines and surfaces that are missing;
+  its result is what the button puts in. It never objects to what was changed by hand, only to what is absent; “Leave out” adds to `skip`. The screen asks half a second after the last change (`ui/BehindPart.tsx`), since it takes up to 0.2 s.
 - **Parts follow the drawing.** A part with `counts` (area, seams, screws, bed, corners, pipes, drains ...) has its number worked out whenever it is read:
   use `liveParts(job)`, not `job.parts`. Typing a count on the buying list ends that. Waste of the job is added to what is cut, not to pieces.
 - Leveling clips, wedges and spacers (`core/spacing.ts`, `ui/SpacingPart.tsx`, MCP `spacers_and_clips`) are parts with `counts.tile`. `spacedLayers` finds, from the laid pieces, the sides with a tile across the joint and the places where corners meet;

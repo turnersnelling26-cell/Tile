@@ -5,6 +5,7 @@ import { atDrain, cornerSpots, keptDry, workGroups, type Work } from './amounts.
 import { boardPlans, lengthOf, screwRows } from './boards.ts';
 import { area, bounds, intersect, offset, poly, rect, subtract, type Box, type Point, type Poly } from './geometry.ts';
 import type { Group, Job, Material, Surface } from './job.ts';
+import { readyIn, type InWall } from './niches.ts';
 import { roundOf } from './round.ts';
 import { toRoom, type Vec3 } from './surface.ts';
 import { onSurface } from './things.ts';
@@ -68,10 +69,10 @@ export type Coating = { material: Material; rule: WetRule; faces: { face: Face; 
 export type Run = { /** T1, T2 ... Corners of one niche, bench or curb, and rows on one wall, share theirs. */ label: string; /** Where it is, in words. */ where: string; kind: 'inside' | 'outside' | 'seam' | 'screws'; /** What seals it: a band or fabric, or a bead of sealant. */ by: 'band' | 'sealant'; length: number; /** Between floor and wall. */ cove: boolean; on: { face: Face; a: Point; b: Point; /** How far it covers this face (mm). */ wide: number; inward: Point | null }[]; /** How many there are, for the seams of boards. */ count: number };
 export type Spot = { kind: 'inside' | 'outside' | 'pipe' | 'valve' | 'drain'; name: string; on: { face: Face; at: Point; /** Width and height of a drain or valve (mm). */ size: Point }[] };
 export type WetFace = { face: Face; /** Ready: a board, tray or curb that is waterproof itself. Open: nothing is chosen. */ how: 'sheet' | 'liquid' | 'ready' | 'open'; by: string };
-export type WetPlan = { faces: WetFace[]; sheets: Sheeting[]; coats: Coating[]; runs: Run[]; spots: Spot[]; /** The rules for corners, pipes, drain and test: of the membrane, or of the maker of the boards. */ rule: WetRule | null; problems: string[] };
+export type WetPlan = { faces: WetFace[]; sheets: Sheeting[]; coats: Coating[]; runs: Run[]; spots: Spot[]; /** Ready-made niches in wet walls, and whether a membrane goes over that wall. */ niches: (InWall & { membrane: boolean })[]; /** The rules for corners, pipes, drain and test: of the membrane, or of the maker of the boards. */ rule: WetRule | null; problems: string[] };
 
 /** The groups in the order they are waterproofed: walls first, the shower floor laps onto them (Schluter handbook, page 22; for the others our own order). */
-const ORDER: Group[] = ['wet-walls', 'niches', 'seats', 'pan', 'curb', 'floors', 'outdoors', 'dry-walls'], WET: Group[] = ['wet-walls', 'niches', 'seats', 'pan', 'curb'];
+const ORDER: Group[] = ['wet-walls', 'niches', 'ready-niches', 'seats', 'pan', 'curb', 'floors', 'outdoors', 'dry-walls'], WET: Group[] = ['wet-walls', 'niches', 'seats', 'pan', 'curb'];
 /** mm: strips narrower than this are avoided where there is another way. Our starting value. */
 const NARROW = inches(6);
 const w = (b: Box) => b.x1 - b.x0, h = (b: Box) => b.y1 - b.y0, box = (p: Poly[]) => bounds(p.map(x => x.outer));
@@ -164,7 +165,7 @@ function plan(job: Job): WetPlan {
   const work = workGroups(job), ready = keptDry(job), stuff = new Map(job.materials.map(m => [m.id, m])), membraneOf = (s: Surface) => s.waterproofing ? stuff.get(s.waterproofing) ?? null : null, problems: string[] = [];
   const rule = (m: Material): WetRule => WET_RULES[m.product ?? ''] ?? plain(rollOf(m) ? 'sheet' : 'liquid');
   // A mat under a dry floor is not waterproofing; a membrane that is known is drawn wherever it is.
-  const list = ORDER.flatMap(g => (work.groups.get(g) ?? []).filter(s => WET.includes(g) || WET_RULES[membraneOf(s)?.product ?? ''] || s.wet && membraneOf(s) && membraneOf(s)!.pack.kind !== 'roll'));
+  const list = ORDER.flatMap(g => (work.groups.get(g) ?? []).filter(s => WET.includes(g) || g === 'ready-niches' && s.wet || WET_RULES[membraneOf(s)?.product ?? ''] || s.wet && membraneOf(s) && membraneOf(s)!.pack.kind !== 'roll'));
   const faces = [...Map.groupBy(list, s => `${s.waterproofing ?? ''}/${ready.get(s)?.id ?? ''}`).values()].flatMap(same => facesOf(work, same)).sort((a, b) => list.indexOf(a.surfaces[0]) - list.indexOf(b.surfaces[0]));
   const about = faces.map((face): WetFace => { const [s] = face.surfaces, m = membraneOf(s), dry = ready.get(s); return m ? { face, how: rule(m).kind, by: m.name } : dry ? { face, how: 'ready', by: dry.name } : { face, how: 'open', by: '' }; });
   const open = about.filter(x => x.how === 'open'); if (open.length) problems.push(`Gets wet, and nothing keeps it dry yet: ${open.map(x => x.face.name).join(', ')}.`);
@@ -195,6 +196,7 @@ function plan(job: Job): WetPlan {
   for (const m of work.all) {
     const [f, g] = [at.get(m.one.surface), at.get(m.other.surface)]; if (!main || !f || !g || f === g || atDrain(m) || m.length < 10) continue;
     if (m.corner !== 'inside' && (!sheet || ready.get(m.one.surface) && ready.get(m.one.surface) === ready.get(m.other.surface) && f.group === 'curb' && g.group === 'curb')) continue; // a ready curb has no seam at its own edges, and a liquid runs over an edge
+    if (f.group === 'ready-niches' || g.group === 'ready-niches') continue; // sealed the way its maker says, see niches.ts
     const s = m.one, along = (d: number): Point => [s.a[0] + (s.b[0] - s.a[0]) * d / s.length, s.a[1] + (s.b[1] - s.a[1]) * d / s.length], [p, q] = [toRoom(s.surface, along(m.from)), toRoom(s.surface, along(m.from + m.length))], step = (x: typeof s): Vec3 => { const n = toRoom(x.surface, [x.a[0] + x.inward[0], x.a[1] + x.inward[1]]), o = toRoom(x.surface, x.a); return [p[0] + n[0] - o[0], p[1] + n[1] - o[1], p[2] + n[2] - o[2]]; };
     const flat = (x: Surface) => Math.abs(x.place.tiltDeg) < 45, cove = m.corner === 'inside' && flat(m.one.surface) !== flat(m.other.surface), wide = (x: Surface) => cove && main.cove ? inches(flat(x) ? main.cove[0] : main.cove[1]) : corner;
     runs.push({ kind: m.corner === 'inside' ? 'inside' : m.corner === 'outside' ? 'outside' : 'seam', by: sealantOnly(m.one.surface) && sealantOnly(m.other.surface) ? 'sealant' : 'band', names: [f.name, g.name], length: m.length, cove, count: 1, on: [lined(f, p, q, wide(m.one.surface), step(m.one)), lined(g, p, q, wide(m.other.surface), step(m.other))] });
@@ -219,7 +221,7 @@ function plan(job: Job): WetPlan {
   for (const c of coats) if (c.mils && c.rule.wet && (c.mils < c.rule.wet[0] - 0.5 || c.mils > c.rule.wet[1] + 0.5)) problems.push(`${c.material.name}: the coverage entered comes to ${Math.round(c.mils)} mils wet for each coat, and its sheet asks for ${c.rule.wet.join(' to ')}.`);
   if (sheets.some(x => !x.rule.source) || coats.some(x => !x.rule.source)) problems.push(`The instructions of ${[...sheets, ...coats].filter(x => !x.rule.source).map(x => x.material.name).join(', ')} were not read: laps, coats and waiting times here are for you to fill in from its data sheet.`);
   const base = (n: string) => n.split(',')[0], named = runs.map((r): Omit<Run, 'label'> => { const { names, ...rest } = r, [p, q] = names, inside = groupOf(r.on) !== 'pan' && q !== undefined && base(p) === base(q); return { ...rest, where: q === undefined ? r.on[0].face.group === 'niches' ? base(p) : p : inside ? base(p) : [r.on[0], r.on[1]].map((o, i) => o.face.group === 'niches' ? base(names[i]) : names[i]).join(' to ') }; }), keys = [...new Set(named.map(r => `${r.kind} ${r.where}`))];
-  return { faces: about, sheets, coats, runs: named.map(r => ({ ...r, label: `T${keys.indexOf(`${r.kind} ${r.where}`) + 1}` })), spots, rule: main, problems };
+  return { faces: about, sheets, coats, runs: named.map(r => ({ ...r, label: `T${keys.indexOf(`${r.kind} ${r.where}`) + 1}` })), spots, niches: readyIn(job).filter(x => x.wall.wet).map(x => ({ ...x, membrane: !!x.wall.waterproofing })), rule: main, problems };
 }
 const groupOf = (on: Run['on']): Group => on[0].face.group;
 /** The runs that share a label, as one line of a list. */

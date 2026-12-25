@@ -32,7 +32,8 @@ import { useKeeping } from './keeping.ts';
 import { Versions } from './Versions.tsx';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { circle, newHole, roundOf } from '../core/round.ts';
-import { fillIn, fitIn, hollowOut, resize, toWhole, usualSize, type Fit } from '../core/fitted.ts';
+import { byHand, fillIn, fitIn, hollowOut, resize, setReady, toWhole, usualSize, type Fit } from '../core/fitted.ts';
+import { BehindPart } from './BehindPart.tsx';
 import { OpeningPart } from './OpeningPart.tsx';
 import { Icon, Mark } from './icons.tsx';
 import { pictureOf, rememberJob } from './recents.ts';
@@ -184,15 +185,15 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const picked = surface?.openings.find(o => o.id === pickedId) ?? null;
   /** Another size, with the inside following; what does not fit says why and changes nothing. */
   const sizeOpening = (o: Opening, to: Box, depth?: number, done = '') => {
-    try { const { job: next, loose } = resize(job, surface.id, o.id, to, depth); edit({ surfaces: next.surfaces, layers: next.layers }); setMessage(loose ? `The inside of ${o.name} was drawn by hand and keeps its size. Change it too.` : done); }
+    try { const { job: next, loose, unready } = resize(job, surface.id, o.id, to, depth); edit({ surfaces: next.surfaces, layers: next.layers, ...unready ? { parts: next.parts } : {} }); setMessage(unready ? `${o.name} is no longer a ready-made one, which comes in its own size only.` : loose ? `The inside of ${o.name} was drawn by hand and keeps its size. Change it too.` : done); }
     catch (e) { setMessage(`${o.name} keeps its size. ${(e as Error).message}`); }
   };
   const putIn = (kind: Fit, at: Point) => {
     try { const { job: next, opening, inside, notes } = fitIn(job, surface.id, kind, at); edit({ surfaces: next.surfaces, layers: next.layers }); setPickedId(opening); setAdding(null);
-      setMessage(inside.length ? `Niche added with back, sill, top and sides${next.layers.length > job.layers.length ? ', tiled like this wall' : ''}.${job.build && !job.surfaces.some(s => s.openings.some(o => o.type === 'niche')) ? ' Choose the system again under Setting, so that boards and membrane are counted for it.' : ''}` : notes[0] ?? ''); }
+      setMessage(inside.length ? `Niche added with back, sill, top and sides${next.layers.length > job.layers.length ? ', tiled like this wall' : ''}. Its panel offers ready-made ones too.` : notes[0] ?? ''); }
     catch (e) { setMessage(`There is no room for it here. ${(e as Error).message}`); }
   };
-  const removeOpening = (o: Opening) => { const { surfaces, layers, site } = fillIn(job, surface.id, o.id); edit({ surfaces, layers, site }); setPickedId(null); setMessage(surfaces.length < job.surfaces.length ? `${o.name} taken out, with its inside.` : ''); };
+  const removeOpening = (o: Opening) => { const { surfaces, layers, site, parts } = fillIn(job, surface.id, o.id); edit({ surfaces, layers, site, ...parts !== job.parts ? { parts } : {} }); setPickedId(null); setMessage(surfaces.length < job.surfaces.length ? `${o.name} taken out, with its inside.` : ''); };
   // One that is only moved takes its inside along, such as the back and sides of a niche.
   const setOpening = (id: string, patch: Partial<Opening>) => { const by = patch.outline && movedBy(surface.openings.find(o => o.id === id)!.outline, patch.outline); if (by) edit(moveOpening(job, surface.id, id, by)); else if (patch.outline && !patch.type && !roundOf({ type: 'pipe', outline: patch.outline })) sizeOpening(surface.openings.find(o => o.id === id)!, bounds([patch.outline])); else setSurface({ openings: change(surface.openings, id, patch) }); };
   const meetJoint = (l: FieldLayer, id: string, axis: Axis) => {
@@ -406,6 +407,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         : <div className="empty"><SpaceArt kind="room" /><h2>Add a surface to start</h2><p>Build a shower or another space from its measurements, or draw the outline of a wall or floor.</p></div>}
       {tray}
       {surface && !drawing && !tray && FIELDS.includes(tab) && <WayLine job={job} onUse={w => void useWay(w)} onLook={() => goTo('setting')} />}
+      {surface && !drawing && !tray && FIELDS.includes(tab) && <BehindPart line job={job} onEdit={(patch, done) => { edit(patch); setMessage(done); }} />}
       {surface && !drawing && (tab === 'drawing' || tab === 'room') && <footer>
         <div className="facts">
         {layout && <span>To tile: <b>{formatArea(layout.net, units)}</b></span>}
@@ -419,6 +421,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
         <h2>Openings</h2>
         <OpeningPart job={job} surface={surface} field={field} picked={picked?.id ?? null} onPick={setPickedId} onChange={setOpening} onKind={(o, type) => setOpening(o.id, { type, ...reform(o, type) })} onRemove={removeOpening}
           onWhole={id => { const to = field && toWhole(job, field, id), o = surface.openings.find(x => x.id === id)!; if (to) sizeOpening(o, to.box, undefined, `${o.name} now ends at joints. Check that the framing allows this size.`); }}
+          onReady={(id, to, c) => { const o = surface.openings.find(x => x.id === id)!; try { const { surfaces, layers, parts } = to ? setReady(job, c, surface.id, id, to) : byHand(job, surface.id, id); edit({ surfaces, layers, parts }); setMessage(to ? `${o.name} is now ${to.p.name}, item ${to.i.sku}. It is on the buying list.` : `${o.name} is built on site again.`); } catch (e) { setMessage(`${o.name} stays as it is. ${(e as Error).message}`); } }}
           onDepth={(id, depth) => { const o = surface.openings.find(x => x.id === id)!; sizeOpening(o, bounds([o.outline]), depth); }}
           onInside={id => { try { const { job: next } = hollowOut(job, surface.id, id, usualSize('niche', units).depth); edit({ surfaces: next.surfaces, layers: next.layers }); setMessage('Back, sill, top and sides added.'); } catch (e) { setMessage((e as Error).message); } }} />
         <button onClick={addOpening}>Add opening</button> <button onClick={addHole}>Add round hole</button>

@@ -8,6 +8,7 @@ import { madeBy, money, perWords, plural } from '../core/words.ts';
 import { listPrices, takePrices, type Priced } from '../core/products.ts';
 import { useCatalog } from './catalog.ts';
 import { spacingGaps } from '../core/spacing.ts';
+import { BehindPart } from './BehindPart.tsx';
 import { TapePart } from './TapePart.tsx';
 import { SpacingPart } from './SpacingPart.tsx';
 import { MoneyInput, NumberInput, Row, TextInput } from './fields.tsx';
@@ -24,6 +25,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
   const { catalog } = useCatalog(), offer = useMemo(() => catalog?.own?.size ? listPrices(job, catalog) : null, [job.materials, job.parts, job.currency, catalog]), take = (some: Priced[]) => { const next = takePrices(job, some); onEdit({ materials: next.materials, parts: next.parts }); };
   return <div className="buying">
     <TapePart job={job} onEdit={onEdit} />
+    <BehindPart job={job} onEdit={onEdit} />
     <h2>To buy for the whole job</h2>
     <div className="actions"><button onClick={() => print(buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' })))}>Print the list</button>
       <button onClick={() => download(buyingCsv(job), `${newId(job.name, [])}-buying-list.csv`, 'text/csv')}>Save for a spreadsheet (CSV)</button></div>

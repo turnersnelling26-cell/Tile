@@ -8,7 +8,9 @@ import { area, bounds, intersect, poly, rect, subtract, type Box, type Point } f
 import { newId, siteWithout, type Edge, type FieldLayer, type Job, type Layer, type Opening, type Surface } from './job.ts';
 import { contains, layerAreas } from './layout.ts';
 import { insideOf } from './openings.ts';
+import { flangeSize, READY_DEPTH, readyIn, type Ready, type ReadyChoice } from './niches.ts';
 import { ENDS, repeatOf, toMeet, type Axis } from './place.ts';
+import { asPart, type Catalog } from './products.ts';
 import { newHole, roundOf } from './round.ts';
 import { corners, decideCorners, edgeAt, meetings, outsides, reshape, withEdge, type Meeting, type Side } from './sides.ts';
 import { newOpening } from './starter.ts';
@@ -143,8 +145,14 @@ export function hollowOut(job: Job, surface: string, id: string, depth: number):
   return { job: of ? finished(next, surface, id, new Set(ids)) : next, opening: id, inside: ids, notes };
 }
 
-/** Another size or place for an opening, and another depth, with its inside and the tile there following. `loose` says that an inside is there that could not follow, because it was drawn or measured by hand. */
-export function resize(job: Job, surface: string, id: string, to: Box, depth?: number): { job: Job; loose: boolean } {
+/** Another size or place for an opening, and another depth, with its inside and the tile there following. `loose` says that an inside is there that could not follow, because it was drawn or measured by hand;
+ *  `unready` that it was a ready-made niche and is none any more, because that comes in its own size only. */
+export function resize(job: Job, surface: string, id: string, to: Box, depth?: number): { job: Job; loose: boolean; unready: boolean } {
+  const next = resized(job, surface, id, to, depth), o = findSurface(job, surface).openings.find(x => x.id === id)!, r = o.ready;
+  if (!r || Math.abs(to.x1 - to.x0 - r.size[0]) < 1 && Math.abs(to.y1 - to.y0 - r.size[1]) < 1 && (depth === undefined || Math.abs(depth - READY_DEPTH) < 1)) return { ...next, unready: false };
+  return { ...next, job: byHand(next.job, surface, id), unready: true };
+}
+function resized(job: Job, surface: string, id: string, to: Box, depth?: number): { job: Job; loose: boolean } {
   const wall = findSurface(job, surface), o = wall.openings.find(x => x.id === id)!, was = bounds([o.outline]), round = roundOf(o), is = round ? null : readInside(job, wall, o);
   const map = ([x, y]: Point): Point => [tidy(to.x0 + (x - was.x0) * (to.x1 - to.x0) / (was.x1 - was.x0)), tidy(to.y0 + (y - was.y0) * (to.y1 - to.y0) / (was.y1 - was.y0))], outline = o.outline.map(map), no = whyNot(wall, outline, id);
   if (!(to.x1 - to.x0 > 1 && to.y1 - to.y0 > 1) || depth !== undefined && !(depth > 1)) throw new Error('Every size must be more than zero.');
@@ -161,10 +169,42 @@ export function resize(job: Job, surface: string, id: string, to: Box, depth?: n
   return { job: { ...next, surfaces, layers }, loose: false };
 }
 
+/** The parts of the job with one line for each kind of ready niche in it: a new one is counted from the drawing, and one that is gone leaves the list. */
+function withParts(job: Job, c: Catalog | null): Job {
+  const inside = readyIn(job), same = (r: Ready, n?: { product: string; item: string }) => n?.product === r.product && n.item === r.item;
+  const parts = job.parts.filter(p => p.counts?.by !== 'ready-niches' || !p.role?.startsWith('ready-niche') || inside.some(x => same(x.ready, p.counts!.niche)));
+  for (const { ready: r } of inside) {
+    const p = c?.products.find(x => x.id === r.product), i = p?.items.find(x => x.sku === r.item); if (!c || !p || !i || parts.some(x => x.role?.startsWith('ready-niche') && same(r, x.counts?.niche))) continue;
+    parts.push({ ...asPart(c, p, i, newId(`ready-niche ${r.item}`, parts.map(x => x.id)), 1, ''), role: `ready-niche`, counts: readyCounts(r), dry: ['ready-niches'] });
+  }
+  return parts.length === job.parts.length && parts.every((p, k) => p === job.parts[k]) ? job : { ...job, parts };
+}
+export const readyCounts = (r: Ready): NonNullable<Job['parts'][number]['counts']> => ({ by: 'ready-niches', on: ['ready-niches'], per: 1, step: [0, 0], less: 0, niche: { product: r.product, item: r.item } });
+/** The faces inside an opening, changed. */
+const within = (job: Job, wall: string, id: string, change: (s: Surface) => Surface): Job => { const w = findSurface(job, wall), ids = new Set(insideOf(w, w.openings.find(o => o.id === id)!, meetings(job))); return { ...job, surfaces: job.surfaces.map(s => ids.has(s.id) ? change(s) : s) }; };
+/** A niche that was ready-made is built on site after all, in the size it has: its inside is lined and kept dry as its wall is. */
+export function byHand(job: Job, surface: string, id: string): Job {
+  const wall = findSurface(job, surface), next = { ...job, surfaces: job.surfaces.map(s => s === wall ? { ...s, openings: s.openings.map(o => { if (o.id !== id) return o; const { ready: _, ...plain } = o; return plain; }) } : s) };
+  return withParts(within(next, surface, id, s => ({ ...s, waterproofing: wall.waterproofing, substrate: wall.substrate })), null);
+}
+/** Makes a niche a ready-made one: it takes that size, its lower edge and its middle stay, its inside needs neither board nor membrane, and it goes on the buying list. Throws, in words, when it does not fit. */
+export function setReady(job: Job, c: Catalog, surface: string, id: string, { ready, p }: ReadyChoice): Job {
+  const wall = findSurface(job, surface), o = wall.openings.find(x => x.id === id)!, is = roundOf(o) ? 'other' as const : readInside(job, wall, o);
+  if (o.type !== 'niche' || is === 'other' || o.outline.length !== 4) throw new Error(`${o.name} was not drawn as a plain niche, so its size cannot be changed for a ready-made one.`);
+  const b = bounds([o.outline]), mid = (b.x0 + b.x1) / 2, [w, h] = ready.size, to: Box = { x0: tidy(mid - w / 2), y0: b.y0, x1: tidy(mid - w / 2 + w), y1: tidy(b.y0 + h) }, [W, H] = flangeSize(ready);
+  const no = whyNot(wall, rect(mid - W / 2, b.y0 - ready.flange[1], W, H), id); if (no) throw new Error(`With its flange it is ${formatLength(W, job.units)} x ${formatLength(H, job.units)}. ${no}`);
+  let next = resized(job, surface, id, to, is ? READY_DEPTH : undefined).job; if (!is) next = hollowOut(next, surface, id, READY_DEPTH).job;
+  next = { ...next, surfaces: next.surfaces.map(s => s.id === surface ? { ...s, openings: s.openings.map(x => x.id === id ? { ...x, ready } : x) } : s) };
+  // Bands and membrane inside it came from building it by hand.
+  const bands = new Set(next.materials.filter(m => m.type === 'strip' && m.product && c.products.find(x => x.id === m.product)?.kind === 'band').map(m => m.id));
+  next = within(next, surface, id, s => ({ ...s, waterproofing: null, substrate: `Ready-made niche, ${p.name}`, edges: s.edges.map(e => e.strips.some(x => bands.has(x)) ? { ...e, strips: e.strips.filter(x => !bands.has(x)) } : e) }));
+  return withParts(next, c);
+}
+
 /** Takes an opening out, with its inside and the tile on it. */
 export function fillIn(job: Job, surface: string, id: string): Job {
   const wall = findSurface(job, surface), o = wall.openings.find(x => x.id === id)!, gone = new Set(roundOf(o) ? [] : insideOf(wall, o, meetings(job)));
-  return { ...job, surfaces: job.surfaces.flatMap(s => gone.has(s.id) ? [] : s === wall ? [reshape(s, { openings: s.openings.filter(x => x !== o) })] : [s]), layers: job.layers.filter(l => !gone.has(l.surface)), site: gone.size ? siteWithout(job.site, job.surfaces.filter(s => gone.has(s.id))) : job.site };
+  return withParts({ ...job, surfaces: job.surfaces.flatMap(s => gone.has(s.id) ? [] : s === wall ? [reshape(s, { openings: s.openings.filter(x => x !== o) })] : [s]), layers: job.layers.filter(l => !gone.has(l.surface)), site: gone.size ? siteWithout(job.site, job.surfaces.filter(s => gone.has(s.id))) : job.site }, null);
 }
 
 /** mm: no niche is made lower or narrower than this to end at joints. Our own choice. */

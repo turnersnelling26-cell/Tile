@@ -24,7 +24,7 @@ import { layerAreas } from '../src/core/layout.ts';
 import { moveOpening, toJoint, wayOf } from '../src/core/openings.ts';
 import { repeatOf, roomBox, runOn, startBeside, startFor, startForCut, toMeet, type Balance, type End } from '../src/core/place.ts';
 import { largestCuts } from '../src/core/largest.ts';
-import { distances, fillIn, fitIn, FITS, framing, hollowOut, readInside, resize, toWhole, usualSize, type Fit } from '../src/core/fitted.ts';
+import { byHand, distances, fillIn, fitIn, FITS, framing, hollowOut, readInside, resize, setReady, toWhole, usualSize, type Fit } from '../src/core/fitted.ts';
 import { circle } from '../src/core/round.ts';
 import { buildShower, newShower, type Shower, type Side as Wall } from '../src/core/shower.ts';
 import { buildSpace, freePlace, newShape, type Shape } from '../src/core/spaces.ts';
@@ -58,10 +58,11 @@ import { BODIES, FIELD_NAMES, FIELDS, freeId, guessLayout, guessUsual, keep, old
 import { newsOf } from '../src/core/news.ts';
 import { findGrouts, groutMake, isGroutLine, matchingSealants, sealantToMatch, takesJoint } from '../src/core/grouts.ts';
 import { isStandIn, layingOf } from '../src/core/sheeted.ts';
-import { coverageChoices, enoughFor, findProducts, KIND_NAMES, listPrices, materialType, nearest, SHELVES, sourcesOf, takePrices, useProduct, type Found, type Priced } from '../src/core/products.ts';
+import { coverageChoices, enoughFor, findProducts, itemName, KIND_NAMES, listPrices, materialType, nearest, SHELVES, sourcesOf, takePrices, useProduct, type Found, type Priced } from '../src/core/products.ts';
 import type { Item, Kind, Product } from '../src/core/catalog.ts';
 import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usualPattern, wear, type GroutLook, type Worn } from '../src/core/wear.ts';
-import { assemble, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
+import { flangeSize, READY_NICHES, readyChoices } from '../src/core/niches.ts';
+import { assemble, behind, behindWords, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
 import { addHours, addReceipt, keepRate, keepSpeed, leftable, loggable, resultOf, setLeft, wasteToAllow, withSpent } from '../src/core/result.ts';
@@ -448,7 +449,10 @@ export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; sai
 }
 
 // ---- What is put into a wall ----
-type InWall = { surface: string; add?: Fit; opening?: string; remove?: boolean; name?: string; left?: string | number; up?: string | number; centered?: boolean; width?: string | number; height?: string | number; depth?: string | number; whole_tile?: boolean };
+type InWall = { surface: string; add?: Fit; opening?: string; remove?: boolean; name?: string; left?: string | number; up?: string | number; centered?: boolean; width?: string | number; height?: string | number; depth?: string | number; whole_tile?: boolean; ready?: false | { product: string; item?: string } };
+/** What was drawn after the build-up and is not counted yet, as lines for the end of an answer. */
+function notCounted(job: Job): string[] { let b = null; try { b = behind(job, catalog()); } catch { /* the job says elsewhere what cannot be laid out */ } return b ? [`NOT COUNTED YET, because it was drawn after the build-up: ${behindWords(b)}. Run build_up without choices to bring it up to date, or with leave_out: ${JSON.stringify([...job.build!.skip, ...new Set(b.lines.filter(l => l.part).map(l => l.role))])} when it is not wanted.`] : []; }
+const readyList = (units: Units) => readyChoices(catalog()).map(x => `${x.p.id} ${x.i.sku} (${x.ready.size.map(n => formatLength(n, units)).join(' x ')})`).join(', ');
 /** Puts a niche, valve, outlet, window or door into a wall, changes one, or takes it out. */
 export function inWall(start: Job, a: InWall): { job: Job; said: string[]; opening: string | null } {
   const wall = start.surfaces.find(s => s.id === a.surface), { units } = start, f = (n: number) => formatLength(n, units), given = (k: 'left' | 'up' | 'width' | 'height' | 'depth') => a[k] === undefined ? undefined : mm(a[k], units, k), said: string[] = [];
@@ -474,10 +478,18 @@ export function inWall(start: Job, a: InWall): { job: Job; said: string[]; openi
     if (is === 'other' && moved && depth === undefined) job = { ...job, ...moveOpening(job, wall.id, id, [x - o.x0, y - o.y0]) };
     else {
       const next = try_(() => resize(job, wall.id, id, { x0: x, y0: y, x1: x + w, y1: y + h }, is && is !== 'other' ? depth : undefined)); job = next.job;
+      if (next.unready) said.push('It is no longer a ready-made niche, which comes in its own size only.');
       if (next.loose) said.push('Its inside was drawn or measured by hand and keeps its size: change those surfaces with edit_job.');
       if (depth !== undefined && is === null) { if (had!.type !== 'niche' && had!.type !== 'window') throw new ToolError(`depth: only a niche or window has one, not a ${had!.type}.`); const deep = try_(() => hollowOut(job, wall.id, id, depth)); job = deep.job; said.push(`Built its inside: ${deep.inside.join(', ')}.`); }
     }
   }
+  if (a.ready) {
+    const { p, i } = chosen(a.ready.product, a.ready.item), x = readyChoices(catalog()).find(x => x.p.id === p.id && x.i.sku === i.sku); if (!x) throw new ToolError(`${itemName(p, i)} is not a ready-made niche with one plain opening of known size. There are: ${readyList(units)}.`);
+    if (['width', 'height', 'depth', 'whole_tile'].some(k => a[k as 'width'] !== undefined)) throw new ToolError('A ready-made niche has its own size: leave width, height, depth and whole_tile away.');
+    job = try_(() => setReady(job, catalog(), wall.id, id, x)); const r = READY_NICHES[p.id];
+    said.push(`It is ready-made now: ${p.maker} ${itemName(p, i)}, item ${i.sku}, on the buying list. Its inside takes no board and no membrane; the hole in the board is ${flangeSize(x.ready).map(f).join(' x ')}. ${r.fix} ${r.note}${x.shelf ? ' Its shelf is not drawn.' : ''} (${r.source})`);
+  } else if (a.ready === false) { job = byHand(job, wall.id, id); said.push('It is built on site.'); }
+  if (a.whole_tile && job.surfaces.some(s => s.id === wall.id && s.openings.some(q => q.id === id && q.ready))) throw new ToolError('It is a ready-made niche, which has its own size. Move it to a joint with move_tile, opening_to_joint, or give ready: false.');
   if (a.whole_tile) {
     const l = job.layers.findLast((x): x is FieldLayer => x.type === 'field' && x.surface === wall.id && !x.region), to = l && toWhole(job, l, id);
     if (!to) said.push(`whole_tile: ${l ? 'this tile has no straight rows, or no size that ends at joints fits here' : 'there is no field tile on this wall yet'}, so the size is as given.`);
@@ -961,13 +973,14 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: [...more.said, ...more.layers.map(id => laidLine(job, id))].join('\n') };
     }),
 
-    tool('put_in_wall', 'Niche, valve, outlet, window or door in a wall', 'Puts one into a wall that is there already, also when it is tiled: a niche comes with back, sill, top and sides, the wall’s tile running on into it at the same rows, and corners, trim and sealant done as in the rest of the job. Also changes the size, depth or place of an opening with its inside following, sizes it so that whole tile goes round it (whole_tile), or takes it out. For the holes of real fixtures use choose_fixtures. After build_up, run build_up again so that boards, membrane and corners for it are counted.', {
+    tool('put_in_wall', 'Niche, valve, outlet, window or door in a wall', 'Puts one into a wall that is there already, also when it is tiled: a niche comes with back, sill, top and sides, the wall’s tile running on into it at the same rows, and corners, trim and sealant done as in the rest of the job. Also changes the size, depth or place of an opening with its inside following, sizes it so that whole tile goes round it (whole_tile), or takes it out. For the holes of real fixtures use choose_fixtures. A niche can be a ready-made one from the catalog (ready). After build_up, the answer says what is not counted for it yet; build_up without choices brings that up to date.', {
       job: jobId, surface: z.string().describe('Id of the wall'), add: z.enum(FITS as [Fit, ...Fit[]]).optional().describe('What to put in. valve: a round hole, its width is the diameter'), opening: z.string().optional().describe('Id of an opening that is there, to change or remove'), remove: z.boolean().optional(), name: z.string().min(1).optional(),
       left: length.optional().describe('From the left end of the wall to the opening'), up: length.optional().describe('From the foot of the wall to its lower edge'), centered: z.boolean().optional().describe('In the middle of the wall, in place of left'), width: length.optional(), height: length.optional(),
       depth: length.optional().describe('Of a niche, or of the sides of a window; gives an inside to a niche that is only a hole'), whole_tile: z.boolean().optional().describe('Takes the nearest size whose sides lie at joints of the wall’s tile. A niche that fits between two studs is not made wider than that. Lay the tile first'),
+      ready: z.union([z.literal(false), PRODUCT]).optional().describe('A ready-made niche to buy: product and item from find_products (kind niche; Schluter, LATICRETE, wedi). The niche takes its size, its lower edge and middle stay. false: built on site again'),
     }, async a => {
       const { more, job } = await change(a.job, was => { const { job, ...more } = inWall(was, a as InWall); return { job, more }; });
-      return { text: [...more.said, ...job.layers.filter(l => l.surface === a.surface && l.type === 'field').map(l => laidLine(job, l.id))].join('\n') };
+      return { text: [...more.said, ...job.layers.filter(l => l.surface === a.surface && l.type === 'field').map(l => laidLine(job, l.id)), ...notCounted(job)].join('\n') };
     }),
 
     tool('set_behind_and_edges', 'Set what is behind and round the tile', 'For the whole job at once: mortar behind all tile, waterproofing on every wet surface, band in the inside corners of wet surfaces, trim along edges that show, sealant in every movement joint that is still missing one, and which tile runs behind or laps over in each corner. Add these products first with use_product or set_material (types mortar, waterproofing, sealant, strip). It changes the cuts, so lay the tile first, run this, then look at the cuts again; lay_tile afterwards keeps all of it. Which products belong together is for their makers’ data sheets to say.', {
@@ -1160,16 +1173,16 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         return plan;
       };
       const plan = a.preview ? make(readJob((await known(a.job)).text)) : (await change(a.job, was => { const plan = make(was); return { job: plan.job, more: plan }; })).more;
-      return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${held(plan.job, () => fitted(plan))}` };
+      return { text: [`${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${held(plan.job, () => fitted(plan))}`, ...notCounted(plan.job)].join('\n') };
     }),
 
     tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Examples: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 3/4 in","height":"4 1/2 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}}; {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}; the light in 3D and pictures {"at":"lighting","set":{"mood":"evening"}} (day, evening, graze or even); the room drawn round the job in 3D and pictures (floor: oak, walnut, concrete or stone): {"at":"","set":{"room":{"paint":"#cfc8bb","floor":"oak","ceiling":"9 ft"}}}; {"at":"","set":{"room":{"furnished":true}}} stands a vanity, mirror, toilet, towels, bottles or a plant in it, clear of the tile, for the pictures only and in no price. Read an item first to see its fields.', {
       job: jobId, changes: z.array(z.strictObject({ at: z.string().describe('Empty for the job itself, a list (surfaces, layers, materials, parts, things, views, stock, surfaces/<id>/openings) to add to, or one item in it'), set: z.record(z.string(), z.unknown()).optional(), add: z.record(z.string(), z.unknown()).optional(), remove: z.boolean().optional() })).min(1),
     }, async a => { const { changes } = await change(a.job, was => ({ job: applyChanges(was, a.changes), more: null })); return { text: told(changes) }; }),
 
-    tool('check_job', 'Check a job', 'Looks for problems on every surface: narrow cuts, rows that do not meet, slope, missing movement joints and sealant, tile not suited to wet areas, floors or outdoors, and what the buying list lacks. Run it after a change and put right what it calls a problem.', { job: jobId }, async a => ({ text: checked(readJob((await known(a.job)).text)) }), true),
+    tool('check_job', 'Check a job', 'Looks for problems on every surface: narrow cuts, rows that do not meet, slope, missing movement joints and sealant, tile not suited to wet areas, floors or outdoors, and what the buying list lacks. Run it after a change and put right what it calls a problem.', { job: jobId }, async a => { const job = readJob((await known(a.job)).text); return { text: [checked(job), ...notCounted(job)].join('\n') }; }, true),
 
-    tool('buying_list', 'Buying list', 'What to buy for the whole job, with waste, in packs and cost as far as the pack contents and prices are entered.', { job: jobId }, async a => ({ text: buying(readJob((await known(a.job)).text)) }), true),
+    tool('buying_list', 'Buying list', 'What to buy for the whole job, with waste, in packs and cost as far as the pack contents and prices are entered.', { job: jobId }, async a => { const job = readJob((await known(a.job)).text); return { text: [buying(job), ...notCounted(job)].join('\n') }; }, true),
 
     tool('price_job', 'Price the job', 'The estimate and proposal: materials from the buying list with a markup, labor counted in the drawing (floor, shower floor and wall tile, benches and curbs, waterproofing, trim, niches, holes) at the contractor’s rates, other work and amounts, options, tax, deposit and conditions. With “start”, adds the lines a job like this has, at the rates the contractor kept from earlier jobs. Without changes it only reads. Rates, markup and tax are the contractor’s own: use what they told you or kept, never invent one; a line without a rate is named as missing.', {
       job: jobId, start: z.boolean().optional().describe('Add the usual lines and rates for what is in the drawing; lines that are there stay'),
