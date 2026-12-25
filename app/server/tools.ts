@@ -48,6 +48,9 @@ import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/co
 import { boardsOf, offered, pagesIn, papersOf, proposalHtml, wetOf } from './papers.ts';
 import { versionOf } from '../src/share/stamp.ts';
 import type { FileIn } from './store.ts';
+import { sameWord } from './issues.ts';
+import { pictured } from './shown.ts';
+import { approvalNow, bookNeeds, COPIES } from '../src/core/issue.ts';
 import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
 import { hasBefore, withFrames } from '../src/core/before.ts';
 import { scanRecord, SIZES, tapeFirst } from '../src/core/taped.ts';
@@ -58,7 +61,6 @@ import { boxSize, buildScan, MARKS, onWall, readScan, SCAN_KINDS, scaleOf, scanH
 import { Refused, type Client } from './client.ts';
 import type { Eyes } from './eyes.ts';
 import { isCurrent } from '../src/share/presentation.ts';
-import { sceneMark } from '../src/core/marks.ts';
 import { FILMS, MESHES } from './scans.ts';
 import { catalog, withoutLists } from './catalog.ts';
 import { LISTS as LIST_TYPES, Unreadable } from './readers/table.ts';
@@ -77,7 +79,7 @@ import { assemble, behind, behindWords, BOARDS, fitDrain, groutLines, startBuild
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
 import { addHours, addReceipt, keepRate, keepSpeed, leftable, loggable, resultOf, setLeft, wasteToAllow, withSpent } from '../src/core/result.ts';
-import { resulted, billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
+import { approvalSaid, resulted, billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
 import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
 import { newPlan, paceOf, speedFrom, TASK_WORDS, TASKS, tasksOf, withTime } from '../src/core/days.ts';
 import { agreedOf, withoutOrder, withOrder, writeOrder } from '../src/core/orders.ts';
@@ -636,16 +638,6 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     const of = offered(job);
     if (of.length > 1) for (const d of of) if (!d.picture && d.job.layers.length) d.picture = await eyes.look(writeJob(d.job), { what: '3d', view: d.job.views[0]?.id, width: 1080, height: 720 }).then(s => `data:image/jpeg;base64,${s.jpeg.toString('base64')}`, () => undefined);
     return proposalHtml(job, day, of);
-  };
-  /** The job with pictures for its book. Those in the presentation come first; where none shows the design as it is now, the 3D view is taken from where a photographer would stand. */
-  const pictured = async (job: Job): Promise<Job> => {
-    if (job.pictures.some(p => isCurrent(job, p))) return job;
-    const [width, height] = [1500, 1000], made = sceneMark(job), out: Job['pictures'] = [];
-    for (const [place, name] of [['front', 'The design from the front'], ['side', 'From the side'], ['close', 'Close up'], ['floor', 'The floor']] as const) {
-      const look = photo(job, place, width / height), seen = look && await eyes.look(writeJob(job), { what: '3d', width, height, look }).catch(() => undefined);
-      if (look && seen) out.push({ id: `book-${place}`, name, from: look.from, to: look.to, fovDeg: look.fovDeg, width, height, surroundings: false, made, jpeg: `data:image/jpeg;base64,${seen.jpeg.toString('base64')}` });
-    }
-    return { ...job, pictures: [...out, ...job.pictures] };
   };
   return [
     tool('list_jobs', 'List jobs', 'Lists the tile jobs on this PC, newest first, and the finished samples a job can start from.', {}, async () => {
@@ -1510,7 +1502,8 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       if (!a.version && !last) throw new ToolError(`You have changed nothing in this job since you connected. ${await names()}`);
       if (!a.version && last!.after !== rev) throw new ToolError(`The job was changed by someone else after your last change, and undoing yours would take that away too. To go back all the same, give a version. ${await names()}`);
       const old = readJob(a.version ? await client.version(a.job, a.version).catch(async e => { throw new ToolError(`${(e as Error).message} ${await names()}`); }) : last!.before);
-      const { changes } = await change(a.job, was => ({ job: { ...old, history: was.history }, more: null }));
+      // What a person wrote down since stays: the client's yes, their answers to change orders, payments.
+      const { changes } = await change(a.job, was => ({ job: { ...old, history: was.history, ...sameWord(old, was) ? {} : { approvals: was.approvals, orders: was.orders, bills: was.bills } }, more: null }));
       if (!a.version) {
         // What was before the undone change can be undone next.
         const now = (await client.read(a.job)).rev, rest = mine.slice(0, -1);
@@ -1548,10 +1541,35 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: closed(job, closingOf(job, catalog())) };
     }),
 
+    tool('approval', 'Approval, and the finished book', 'The last part of a job, from “it looks good” to the PDF the user is left with. Without options it only reads: which steps are done, what is still open and what to ask the user for, whether the design as it is now is approved, and which books there are. Settle what you can and ask the user the rest in one go; whatever stays open is said on the page and in the book. Then tell the user in a few lines what they would approve (space, tile, fixtures, price, days, open points) and use “open”: it shows them a page with pictures, products, price and open points, and a button. Only a person can press it; you cannot approve, and must not claim that somebody did. Once they have, the app makes the book by itself from exactly that version, in less than a minute: a complete copy, and copies for client, installer and buyer. Call this again without options to hear that it is ready and where it is, and with “page” to see its pages. A later change of the design leaves that book as it is and out of date; ask for approval again, and the next book says what changed.', {
+      job: jobId, open: z.boolean().optional().describe('Show the approval page to the user. Where no picture shows the design as it is now, it takes some from the 3D view first; for a realistic one use look, picture, with keep, before'),
+      page: z.number().int().min(1).optional().describe('Return this page of the newest finished book as a picture'), copy: z.enum(COPIES).default('complete').describe('Of which copy'), book: z.number().int().min(1).optional().describe('An older book, by its number'),
+      make: z.boolean().optional().describe('Make the book of an approved design that has none, or whose book went wrong'),
+    }, async a => {
+      let job = readJob((await known(a.job)).text); const c = catalog();
+      if (a.page !== undefined) {
+        const { issues } = await client.books(a.job), ready = issues.filter(i => i.state === 'ready'), issue = a.book === undefined ? ready[0] : ready.find(i => i.number === a.book), file = issue?.files.find(f => f.copy === a.copy);
+        if (!issue || !file) throw new ToolError(ready.length ? `There is no finished book ${a.book}. There are: ${ready.map(i => i.number).join(', ')}.` : issues[0]?.state === 'making' ? 'The book is still being made. Ask again in half a minute.' : 'There is no finished book yet. It is made once a person has approved the design.');
+        if (a.page > file.pages) throw new ToolError(`This copy has ${plural(file.pages, 'page')}.`);
+        const { png } = await readPlan(file.name, await client.bookFile(a.job, issue.number, file.name), a.page), { createCanvas, loadImage } = await import('@napi-rs/canvas'), whole = await loadImage(png), by = Math.min(1, 1600 / Math.max(whole.width, whole.height)), canvas = createCanvas(Math.round(whole.width * by), Math.round(whole.height * by));
+        canvas.getContext('2d').drawImage(whole, 0, 0, canvas.width, canvas.height);
+        return { text: `Book ${issue.number}, ${file.name}, page ${a.page} of ${file.pages}.`, jpeg: await canvas.encode('jpeg', 85) };
+      }
+      if (a.make) { try { await client.makeBook(a.job); } catch (e) { throw e instanceof Refused ? new ToolError(e.message) : e; } }
+      if (!a.open) return { text: approvalSaid(job, bookNeeds(job, c), await client.books(a.job)) };
+      const needs = bookNeeds(job, c), stop = needs.filter(n => n.state === 'missing'); if (stop.length) throw new ToolError(`There is nothing to approve yet. ${stop.map(n => `${n.step}: ${n.text} Use ${n.tool}.`).join(' ')}`);
+      if (!job.pictures.some(p => isCurrent(job, p))) {
+        const { pictures } = await pictured(job, eyes);
+        if (pictures !== job.pictures) job = (await change(a.job, was => ({ job: { ...was, pictures }, more: null }))).job;
+      }
+      const { windows } = await client.show(a.job, true); if (!windows) open(`#approve=${a.job}`);
+      return { text: `${windows ? 'The app is open. It shows the approval page, or offers it when the user is working on something else.' : 'Opened the approval page.'} ${approvalNow(job) ? 'The design is approved already as it is.' : 'Only the user can press the button there. Call approval again after they say they did.'}\n\n${approvalSaid(job, needs, await client.books(a.job))}` };
+    }),
+
     tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder as PDF files, with the version of the job on every page and drawings to a true scale. First the whole job as one book (book.pdf, with cover, pictures, contents and bookmarks; it holds costs and notes, so it is for the contractor alone) and its copies: book-client.pdf and book-installer.pdf without costs, markup or notes, and book-buyer.pdf with the buying list and its prices. Until the client’s approval of the design as it is now is recorded, every page of a book says “draft, not approved”. Then each part as a paper of its own: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, the tear-out sheet of a renovation, the sheet of a floor that was looked at with floor_ready, backer board sheets, waterproofing sheets, the floor warming sheet, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, the proposal once the job is priced (price_job), change orders, invoices, and the closing file once the work is finished (closing_file). With `language`, the sheets for the crew are written in Spanish as well, or in Spanish with the English beside it. Run check_job first.', { job: jobId, language: z.enum(['en', 'es', 'both']).optional().describe('Language of the sheets for the crew: en (the usual), es (Spanish), or both side by side. The English ones are always written too. Papers for the client and the buying list for the shop stay in English.') }, async a => {
       const job = readJob((await known(a.job)).text), day = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
       if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
-      const speech = a.language ?? 'en', left = new Set<string>(), papers = await papersOf(job, day, { catalog: catalog(), speech, left, proposal: () => proposal(job, day), shown: await pictured(job) });
+      const speech = a.language ?? 'en', left = new Set<string>(), papers = await papersOf(job, day, { catalog: catalog(), speech, left, proposal: () => proposal(job, day), shown: await pictured(job, eyes) });
       const files: FileIn[] = [], said: string[] = [];
       for (const p of papers) {
         if (p.text !== undefined) { files.push({ name: `${p.name}.csv`, text: p.text }); said.push(`${p.name}.csv`); continue; }

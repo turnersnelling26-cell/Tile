@@ -144,7 +144,8 @@ test('the start page says what clients still have to pay, over all jobs, the lat
   const ids = [add('Paidup', [bill(1, 100, '2020-01-01', 100)]), add('Later', [bill(2, 250.5, '2099-01-01')]), add('Overdue', [bill(3, 400, '2020-01-01', 150)])], page = await app(), owed = page.getByRole('region', { name: 'Not paid yet' });
   await owed.getByRole('heading', { name: 'Not paid yet: $500.50$250.00 of it late' }).waitFor(); const rows = await owed.getByRole('listitem').allInnerTexts(); assert.equal(rows.length, 2); assert.match(rows[0], /Overdue[^]*was due 2020-01-01[^]*\$250\.00/); assert.match(rows[1], /Later[^]*due 2099-01-01[^]*\$250\.50/);
   await owed.scrollIntoViewIfNeeded(); await shot(page, 'owed');
-  await other('overdue', j => ({ ...j, bills: [bill(3, 400, '2020-01-01', 400)] })); await owed.getByText('Overdue').waitFor({ state: 'detached' }); // paid in another window
+  const pays = (j: Job): Job => ({ ...j, bills: [bill(3, 400, '2020-01-01', 400)] }); await assert.rejects(other('overdue', pays), /Only a person can record/); assert.equal(kept('overdue').bills![0].paid[0].amount, 150);
+  await other('overdue', pays, 'app:other-window'); await owed.getByText('Overdue').waitFor({ state: 'detached' }); // paid in another window
   await owed.getByRole('button', { name: /Later/ }).click(); await until(() => /#job=later$/.test(page.url()), 'the job did not open');
   await page.context().close(); for (const id of ids) server.store.remove(id);
 });

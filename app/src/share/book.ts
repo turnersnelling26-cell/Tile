@@ -8,14 +8,14 @@ import { ringArea } from '../core/geometry.ts';
 import { framing } from '../core/framing.ts';
 import { fixtureProblems, schedule } from '../core/fixtures.ts';
 import { cutFrom, isTile, settingOf, type Job, type Material } from '../core/job.ts';
-import { agreements, jobMarks, standing } from '../core/marks.ts';
+import { approvalNow, differs, otherPrice } from '../core/issue.ts';
 import { dateWords, signed } from '../core/orders.ts';
 import { priceOf } from '../core/price.ts';
 import type { Catalog } from '../core/products.ts';
 import { faceWords } from '../core/tileShape.ts';
 import { formatCut, formatLength } from '../core/units.ts';
 import { usedIn } from '../core/warranty.ts';
-import { KIND_WORDS, madeBy } from '../core/words.ts';
+import { KIND_WORDS, madeBy, money } from '../core/words.ts';
 import { buyingTable } from '../install/buying.ts';
 import { clientPlan, tellable } from '../install/daySheet.ts';
 import { page, packageParts, sheets, type Sheet } from '../install/package.ts';
@@ -25,15 +25,22 @@ import { escape as e } from '../make/cutfile.ts';
 import { careHtml, LOOK, warrantyHtml } from './closing.ts';
 import { colorSvg, presentationParts } from './presentation.ts';
 import { design, STYLE as SIGNED } from './proposal.ts';
+import { versionOf } from './stamp.ts';
 
 /** Whose copy it is. `complete` is the contractor's own. */
 export const READERS = { complete: 'Complete book', client: 'Client’s copy', installer: 'Installer’s copy', buyer: 'Buyer’s copy' } as const;
 export type Reader = keyof typeof READERS;
 
 /** Who approved the design as it is now, or null: then every page says that it is a draft. */
-export function approvedBy(job: Job): { by: string; on: string } | null {
-  const marks = jobMarks(job), a = agreements(job).filter(a => a.role === 'client' && marks.size && standing(job, a, marks).every(s => s.state === 'same')).at(-1);
-  return a ? { by: a.by, on: a.on } : null;
+export function approvedBy(job: Job): { by: string; on: string } | null { const a = approvalNow(job); return a ? { by: a.by, on: a.on } : null; }
+
+/** Which book of the job it is, and the job in the book before it. */
+export type Edition = { number: number; before: { number: number; job: Job; by: string; on: string } | null };
+/** What is different from the book before, for whoever still has that one. Money is only for those who may see it. */
+function changed(job: Job, { number, before }: Edition, cash: boolean): string {
+  if (!before) return '';
+  const { changes, seen } = differs(before.job, job), on = job.surfaces.filter(s => seen.has(s.id)).map(s => s.name), [a, b] = [before.job, job].map(j => priceOf(j).total), names = before.job.name !== job.name;
+  return `<section data-changed=""><h2>Since book ${before.number}</h2><p>This is book ${number}. It takes the place of book ${before.number}, version ${versionOf(before.job)}, approved by ${e(before.by)} on ${dateWords(before.on)}. Put every page of that one away.</p>${changes.length ? `<ul>${changes.map(c => `<li>${e(c)}</li>`).join('')}</ul>` : '<p>Nothing in the design or its products is different.</p>'}${on.length ? `<p>Look at the new sheets of: <b>${on.map(e).join(', ')}</b>.</p>` : ''}${cash && Math.abs(a - b) >= 0.005 ? `<p>Price: ${e(money(a, before.job.currency))} before, ${e(money(b, job.currency))} now.</p>` : ''}${names ? `<p>The job was called ${e(before.job.name)}.</p>` : ''}</section>`;
 }
 
 /** The rules of a paper, holding only inside its own part of the book. */
@@ -75,18 +82,20 @@ function sources(job: Job, used: Material[]): string {
   return `<section data-sources=""><h2>Sources</h2>${by.size ? `<table><tr><th>Read for</th><th>Page</th></tr>${[...by].map(([url, names]) => `<tr><td class="wide">${[...names].map(e).join('<br>')}</td><td style="overflow-wrap: anywhere">${link(url, url)}</td></tr>`).join('')}</table>` : ''}${none.length ? `<p>No page is noted for: ${e([...new Set(none)].join(', '))}.</p>` : ''}</section>`;
 }
 
-export function bookHtml(job: Job, day: string, { catalog, reader = 'complete', list = sheets(job) }: { catalog: Catalog; reader?: Reader; list?: Sheet[] }): string {
+export function bookHtml(job: Job, day: string, { catalog, reader = 'complete', list = sheets(job), edition }: { catalog: Catalog; reader?: Reader; list?: Sheet[]; edition?: Edition }): string {
   const mine = (...who: Reader[]) => who.includes(reader), full = mine('complete'), used = usedIn(job), p = packageParts(job, list, true), look = presentationParts(job, list), { care, warranties } = closingOf(job, catalog), { offer } = job;
   const plan = job.plan, days = plan && tellable(plan, planDays(job, plan)), priced = offer.labor.length > 0 || offer.lines.length > 0, agreed = (job.orders ?? []).filter(o => o.state === 'agreed'), yes = approvedBy(job);
   const section = (title: string, body: string, on = false) => body ? `<section${on ? ' class="on"' : ''}><h2>${title}</h2>${body}</section>` : '';
+  const other = yes && priced && mine('complete', 'client') ? otherPrice(job) : null;
   const parts: { title: string; look?: string; body: string[] }[] = [
+    { title: 'What changed', body: edition ? [changed(job, edition, priced && mine('complete', 'client'))] : [] },
     { title: 'The design', look: 'as-shown', body: mine('buyer') ? [] : [look.others.length ? section('More pictures', look.others.join('')) : '', look.drawings.length ? section('Every surface in its colors', `<div class="faces">${look.drawings.join('\n').replace(/<(\/?)h2>/g, '<$1h3>')}</div>`) : '', look.missing.length ? `<p class="bad">Not shown yet: ${e(look.missing.join(', '))}.</p>` : '', look.note] },
     { title: 'Products', body: [section('Tile, stone and setting materials', productTable(job, list, used)), mine('client') ? look.fixtures.replace(' style="break-before: auto"', ' class="on"') : p.parts ? section('Fixtures and what is behind the tile', p.parts) : ''] },
     { title: 'Before the tile', body: mine('complete', 'installer') ? [section('Start here', `${p.start}</div></div>`), p.tearout, p.prep, p.stairs, p.frame, p.boards, p.base, p.wet, p.heat] : [] },
     { title: 'Setting the tile', body: mine('complete', 'installer') ? [section('Which tile goes where', p.where.replace(/^<h3>.*?<\/h3>/, '')), p.saw, ...p.surfaces] : [] },
     { title: 'Days', body: mine('complete', 'installer') ? [p.plan] : mine('client') && plan && days ? [`<section>${clientPlan(job, plan)}</section>`] : [] },
     { title: 'Buying', body: mine('client') ? [] : [section('Buying list', `<p class="bad">Counted from the drawings. Check it against the measured surfaces and the makers’ data sheets before ordering.</p>${buyingTable(job, true, !mine('installer'))}`)] },
-    { title: 'Price', look: 'as-signed', body: mine('complete', 'client') && priced ? [`<section>${design(job, list, priceOf(job))}</section>`, agreed.length ? section('Agreed changes', `<table>${agreed.map(o => `<tr><td>${o.number}. ${e(o.title)}</td><td class="n">${e(signed(o.amount, job.currency))}</td></tr>`).join('')}</table>`, true) : '', offer.excludes.trim() ? section('Not included', `<p class="lines">${e(offer.excludes.trim())}</p>`, true) : '', offer.terms.trim() ? section('Conditions', `<p class="lines">${e(offer.terms.trim())}</p>`, true) : '', job.approvals.length ? section('Agreed', agreedHtml(job), true) : ''] : [] },
+    { title: 'Price', look: 'as-signed', body: mine('complete', 'client') && priced ? [other ? `<p class="bad">The price agreed on is ${e(money(other.agreed, job.currency))}. The one below was worked out later, with other rates, prices or tile already bought.</p>` : '', `<section>${design(job, list, priceOf(job))}</section>`, agreed.length ? section('Agreed changes', `<table>${agreed.map(o => `<tr><td>${o.number}. ${e(o.title)}</td><td class="n">${e(signed(o.amount, job.currency))}</td></tr>`).join('')}</table>`, true) : '', offer.excludes.trim() ? section('Not included', `<p class="lines">${e(offer.excludes.trim())}</p>`, true) : '', offer.terms.trim() ? section('Conditions', `<p class="lines">${e(offer.terms.trim())}</p>`, true) : '', job.approvals.length ? section('Agreed', agreedHtml(job), true) : ''] : [] },
     { title: 'Looking after it', look: 'as-kept', body: mine('buyer') ? [] : [mine('installer') || !care.length ? '' : section('Care', careHtml(care)), section('Warranties', warrantyHtml(warranties)), mine('client') && offer.from.trim() && job.site.closing?.promise.trim() ? section('Our own warranty', `<p class="lines">${e(job.site.closing.promise.trim())}</p>`, true) : ''] },
     { title: 'Open points and sources', body: [mine('complete', 'installer') ? openPoints(job, list, used, reader) : '', full && job.notes.trim() ? section('Notes', `<p class="lines">${e(job.notes.trim())}</p>`, true) : '', sources(job, used), full && isRecorded(job) ? section('As built', recordHtml(job)) : ''] },
   ].filter(x => x.body.some(Boolean));
@@ -99,7 +108,7 @@ export function bookHtml(job: Job, day: string, { catalog, reader = 'complete', 
     const inner = x.body.filter(Boolean).join('\n').replace(/<h2>(.*?)<\/h2>/g, (_, t: string) => { const at = `at-${++n}`; row(at, t.replace(/<[^>]*>/g, ''), false); return `<h2 id="${at}">${t}</h2>`; });
     return `<div class="bookpart${x.look ? ` ${x.look}` : ''}"><h1 id="${id}">${x.title}</h1>${inner}</div>`;
   }).join('\n');
-  const state = yes ? `<p><b>Approved by ${e(yes.by)} on ${dateWords(yes.on)}.</b></p>` : '<p class="bad"><b>Draft, not approved.</b></p>';
+  const state = yes ? `<p><b>Approved by ${e(yes.by)} on ${dateWords(yes.on)}.</b>${edition ? ` Book ${edition.number}, version ${versionOf(job)}.` : ''}</p>` : '<p class="bad"><b>Draft, not approved.</b></p>';
   // Without a picture the largest surface stands on the cover, in its colors.
   const [largest] = look.shown.toSorted((a, b) => ringArea(b.surface.outline) - ringArea(a.surface.outline)), drawn = largest ? `<figure>${colorSvg(job, largest.surface, largest.layout!, [180, 100])}<figcaption>${e(largest.surface.name)}</figcaption></figure>` : '';
   const cover = `<div class="cover"><p class="kind">${READERS[reader]}</p><h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}${e(day)}.</p>${state}${look.first ?? drawn}<p class="who">${e(offer.from.trim())}</p></div>`;

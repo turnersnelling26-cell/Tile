@@ -16,6 +16,7 @@ import { agreedOf, dayWordsOf, draft, isBehind, signed } from '../src/core/order
 import { testsOf, type Closing } from '../src/core/closing.ts';
 import { usedIn, warrantyWords, type Judged } from '../src/core/warranty.ts';
 import { SURFACES } from '../src/core/finishes.ts';
+import { newest, sinceYes, type Issue, type Need, type Shelf } from '../src/core/issue.ts';
 import { BUMP_WORDS } from '../src/core/looks.ts';
 import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Order, type Part } from '../src/core/job.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
@@ -258,4 +259,25 @@ export function closed(job: Job, c: Closing): string {
     ...testsOf(job).map(t => `Water test, filled ${t.on}, ${plural(t.hours, 'hour')}, ${t.surface ? job.surfaces.find(s => s.id === t.surface)!.name : 'the whole shower'}: ${t.tight ? 'the level held' : 'IT LOST WATER'}${t.by ? `, by ${t.by}` : ''}`),
     ...(site.spare ?? []).map(x => `Left with the client: ${name(x.material)}, ${x.amount}${x.note ? `, ${x.note}` : ''}`), ...open.map(p => `Open on the punch list: ${p.id}, ${p.text}`), ...site.closing?.finished ? [`Finished on ${site.closing.finished}.`] : [], ...site.closing?.promise.trim() ? [`The contractor’s own warranty: ${site.closing.promise.trim()}`] : []].join('\n')
     + (warrantied(c.warranties) || '\n\nNo system warranty of Schluter, LATICRETE, Custom or MAPEI matches: the job has no mortar or waterproofing of theirs from the catalog.') + (c.warranties.length ? `\n${c.warranties.map(j => `What ${j.doc.maker} asks for: ${j.doc.asks.join(' ')} Claim: ${j.doc.claim} ${j.doc.not.join(' ')} Read in ${j.doc.version}: ${j.doc.url}`).join('\n')}` : '');
+}
+
+/** Where a job stands on its way to the book: steps, what to ask the user, what they would approve, and the books that are there. */
+export function approvalSaid(job: Job, needs: Need[], { issues, folder }: Shelf): string {
+  const since = sinceYes(job), yes = since && !since.changes.length ? since.approval : null, last = newest(job, issues, yes), top = issues[0], ask = needs.filter(n => n.state !== 'done' && n.who === 'user'), mine = needs.filter(n => n.state !== 'done' && n.who === 'app');
+  const priced = job.offer.showPrice && (job.offer.labor.length > 0 || job.offer.lines.length > 0), p = priced ? priceOf(job) : null, days = job.plan && planDays(job, job.plan);
+  const used = new Map<string, string[]>(); for (const l of job.layers) { const s = job.surfaces.find(s => s.id === l.surface)!.name; for (const id of cutFrom(l)) used.set(id, [...used.get(id) ?? [], s]); }
+  const file = (i: Issue) => i.files.map(f => `  - ${f.name} (${f.copy}, ${plural(f.pages, 'page')})`);
+  return [
+    `APPROVAL: ${!since ? 'not approved yet. Only the user can do it, on the page that “open” shows.' : yes ? `approved as it is now, by ${yes.by} on ${yes.on}.` : `OUT OF DATE. ${since.approval.by} approved an earlier version on ${since.approval.on}. Different now:`}`, ...(since?.changes ?? []).slice(0, 12).map(c => `- ${c}`),
+    ...since && !yes && agreedOf(job)?.total != null ? ['A price was agreed on, so write the change with change_orders. Once the client says yes to it, the next book is made.'] : [],
+    '', 'STEPS', ...needs.map(n => `- ${n.step}: ${n.state === 'done' ? 'done' : n.state === 'missing' ? 'MISSING' : 'open'}. ${n.text}`),
+    ...mine.length && !yes ? ['', 'FOR YOU TO SETTLE', ...mine.map(n => `- ${n.step}, with ${n.tool}`)] : [],
+    ...ask.length && !yes ? ['', 'ASK THE USER, in one go. They may leave any of it open:', ...ask.map(n => `- ${n.step}: ${n.text} (then ${n.tool})`)] : [],
+    '', yes ? 'WHAT WAS APPROVED' : 'WHAT THEY WOULD APPROVE', `- ${job.name}${job.client ? `, for ${job.client}` : ''}: ${plural(job.surfaces.length, 'surface')}`, ...[...used].map(([id, on]) => `- ${job.materials.find(m => m.id === id)!.name}: ${[...new Set(on)].slice(0, 5).join(', ')}${new Set(on).size > 5 ? ` and ${new Set(on).size - 5} more` : ''}`),
+    ...schedule(job).filter(r => !r.hidden).map(r => `- ${r.slot}: ${r.part.name}`), `- Price: ${p ? `${money(p.total, job.currency)}${p.missing.length ? `, with ${plural(p.missing.length, 'item')} left out for want of a price` : ''}` : 'none shown'}`, `- Days: ${days && !days.missing.length ? `${plural(days.days.length, 'day')} of work${job.plan!.start ? ` from ${job.plan!.start}` : ''}` : 'not planned'}`,
+    '', 'BOOKS', ...!issues.length ? ['None yet. The first is made by itself when the design is approved.'] : [
+      ...top.state === 'making' ? [`Book ${top.number} is being made now: ${top.files.length} of 4 copies are done. Ask again in half a minute.`] : top.state === 'failed' ? [`Book ${top.number} could not be made: ${top.problem} Try again with “make”.`] : [],
+      ...last ? [`Book ${last.issue.number}, version ${last.issue.version}, approved by ${last.issue.by} on ${last.issue.on}, is ready${last.current ? '' : ', but OUT OF DATE: the design changed since'}. In ${folder}, folder ${last.issue.number}:`, ...file(last.issue)] : [], ...issues.filter(i => i.state === 'ready' && i !== last?.issue).map(i => `Older: book ${i.number}, version ${i.version}, ${i.on}.`)],
+    ...yes && !issues.some(i => i.agreement === yes.id) ? ['The approved design has no book yet: “make” makes it.'] : [],
+  ].join('\n');
 }

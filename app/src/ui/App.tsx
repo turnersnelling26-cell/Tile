@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Units } from '../core/units.ts';
+import { ApproveView } from './ApproveView.tsx';
 import { Editor } from './Editor.tsx';
 import type { Opened } from './files.ts';
 import { atHome, hear, openKept } from './home.ts';
@@ -12,29 +13,32 @@ const Shot = lazy(() => import('./Shot.tsx')), SHOT = location.hash === '#shot';
 
 export function App() {
   const [home, setHome] = useState<boolean | null>(null), [open, setOpen] = useState<Opened | null>(null), [rating, setRating] = useState<Units | null>(null), [scanning, setScanning] = useState<Units | null>(null), [taking, setTaking] = useState<{ units: Units; name: string } | null>(null);
-  const [offered, setOffered] = useState<{ id: string; name: string } | null>(null), [problem, setProblem] = useState(''), busy = useRef(false);
-  busy.current = open !== null || rating !== null || scanning !== null || taking !== null;
-  const show = (o: Opened | null) => { setOffered(null); setProblem(''); setScanning(null); setTaking(null); setOpen(o); window.history.replaceState(null, '', o?.kept ? `#job=${o.kept.id}` : location.pathname); };
+  const [offered, setOffered] = useState<{ id: string; name: string; approve: boolean } | null>(null), [asking, setAsking] = useState<Opened | null>(null), [problem, setProblem] = useState(''), busy = useRef(false);
+  busy.current = open !== null || rating !== null || scanning !== null || taking !== null || asking !== null;
+  const show = (o: Opened | null) => { setOffered(null); setProblem(''); setScanning(null); setTaking(null); setAsking(null); setOpen(o); window.history.replaceState(null, '', o?.kept ? `#job=${o.kept.id}` : location.pathname); };
+  /** The page to approve a job on. */
+  const ask = (o: Opened) => { show(null); setRating(null); setAsking(o); window.history.replaceState(null, '', `#approve=${o.kept!.id}`); };
   useEffect(() => {
     if (SHOT) return;
     void (async () => {
-      const is = await atHome(), id = /^#job=([a-z0-9-]+)$/.exec(location.hash)?.[1];
-      if (is && id) await openKept(id).then(show, e => setProblem((e as Error).message));
+      const is = await atHome(), [, page, id] = /^#(job|approve)=([a-z0-9-]+)$/.exec(location.hash) ?? [];
+      if (is && id) await openKept(id).then(page === 'job' ? show : ask, e => setProblem((e as Error).message));
       setHome(is);
     })();
   }, []);
   // Whoever drives the app through MCP can ask to show a job. It opens by itself only when no other work is on the screen.
   useEffect(() => home ? hear(t => {
-    if (t.type !== 'show' || location.hash === `#job=${t.id}`) return;
-    openKept(t.id).then(o => busy.current ? setOffered({ id: t.id, name: o.job.name }) : show(o)).catch(e => setProblem((e as Error).message));
+    if (t.type !== 'show' || location.hash === `#${t.approve ? 'approve' : 'job'}=${t.id}`) return;
+    openKept(t.id).then(o => busy.current ? setOffered({ id: t.id, name: o.job.name, approve: !!t.approve }) : t.approve ? ask(o) : show(o)).catch(e => setProblem((e as Error).message));
   }) : undefined, [home]);
 
   if (SHOT) return <Suspense><Shot /></Suspense>;
   if (home === null) return null;
   return <>
-    {offered && <div className="offer" role="status"><span>The assistant is showing <b>{offered.name}</b>.</span>
-      <button className="main" onClick={() => openKept(offered.id).then(o => { setRating(null); show(o); }, e => setProblem((e as Error).message))}>Open it</button><button className="bare" onClick={() => setOffered(null)}>Not now</button></div>}
+    {offered && <div className="offer" role="status"><span>{offered.approve ? <>The assistant asks you to approve <b>{offered.name}</b>.</> : <>The assistant is showing <b>{offered.name}</b>.</>}</span>
+      <button className="main" onClick={() => openKept(offered.id).then(o => { setRating(null); if (offered.approve) ask(o); else show(o); }, e => setProblem((e as Error).message))}>{offered.approve ? 'Look at it' : 'Open it'}</button><button className="bare" onClick={() => setOffered(null)}>Not now</button></div>}
     {rating ? <RatingView units={rating} onClose={() => setRating(null)} />
-      : open ? <Editor key={open.kept?.id ?? 'own'} opened={open} onClose={() => show(null)} /> : scanning ? <ScanView units={scanning} onOpen={show} onClose={() => setScanning(null)} /> : taking ? <PlanView units={taking.units} title={taking.name} onOpen={show} onClose={() => setTaking(null)} /> : <Start home={home} problem={problem} onOpen={show} onRate={setRating} onScan={setScanning} onPlan={(units, name) => setTaking({ units, name })} />}
+      : asking?.kept ? <ApproveView key={asking.kept.id} opened={{ ...asking, kept: asking.kept }} onClose={() => show(null)} onOpen={() => openKept(asking.kept!.id).then(show, e => setProblem((e as Error).message))} />
+      : open ? <Editor key={open.kept?.id ?? 'own'} opened={open} onClose={() => show(null)} onApprove={id => openKept(id).then(ask, e => setProblem((e as Error).message))} /> : scanning ? <ScanView units={scanning} onOpen={show} onClose={() => setScanning(null)} /> : taking ? <PlanView units={taking.units} title={taking.name} onOpen={show} onClose={() => setTaking(null)} /> : <Start home={home} problem={problem} onOpen={show} onRate={setRating} onScan={setScanning} onPlan={(units, name) => setTaking({ units, name })} />}
   </>;
 }

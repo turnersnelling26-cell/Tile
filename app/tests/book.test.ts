@@ -6,7 +6,9 @@ import { catalog } from '../server/catalog.ts';
 import { Press } from '../server/press.ts';
 import { readPlan } from '../server/readers/plan.ts';
 import { approve } from '../src/core/approve.ts';
+import { approvalNow, bookNeeds, otherPrice, sinceYes } from '../src/core/issue.ts';
 import { readJob, type Job } from '../src/core/job.ts';
+import { priceOf } from '../src/core/price.ts';
 import { speak } from '../src/install/spanish.ts';
 import { buyingCsv } from '../src/install/buying.ts';
 import { packageHtml } from '../src/install/package.ts';
@@ -48,6 +50,31 @@ test('a book is a draft until the client has approved the design as it is', () =
   assert.deepEqual(approvedBy(job), { by: 'The client', on: '2026-12-24' }); assert.doesNotMatch(bookHtml(job, DAY, { catalog: c }), /not approved/i); assert.match(copy(job, 'installer'), /Approved by The client on December 24, 2026/);
   assert.equal(approvedBy({ ...job, approvals: [{ ...yes, role: 'installer' }] }), null, 'only the client’s word counts');
   const [first, ...rest] = job.layers; assert.equal(approvedBy({ ...job, layers: [{ ...first, joint: first.joint + 1 }, ...rest] }), null, 'changed since');
+});
+
+test('approved means the whole design: products and fixtures count, notes and prices do not, and only the last yes stands', () => {
+  const says = (job: Job, on = '2026-12-24', surfaces = job.surfaces.map(s => s.id)) => approve(job, { by: 'The client', role: 'client', on, note: '', total: priceOf(job).total, surfaces }), job = { ...shower, approvals: [says(shower)] };
+  assert.ok(approvalNow({ ...job, notes: 'Another note', materials: job.materials.map(m => m.price ? { ...m, price: { ...m.price, amount: 20 } } : m) }));
+  const taps = job.parts.findIndex(p => p.fixture), other = { ...job, parts: job.parts.map((p, i) => i === taps ? { ...p, name: 'Another valve', sku: 'X1' } : p) };
+  assert.equal(approvalNow(other), null, 'no piece of tile moved, but it is not what was approved'); assert.match(sinceYes(other)!.changes.join(), /→ Another valve/); assert.equal(sinceYes(shower), null);
+  const both = { ...other, approvals: [...other.approvals, says(other, '2026-12-25')] }; assert.equal(approvalNow(both)!.on, '2026-12-25'); assert.equal(approvalNow({ ...both, parts: job.parts }), null, 'back to what was approved first is a change too');
+  const some = { ...job, approvals: [...job.approvals, says(job, '2026-12-25', [job.surfaces[0].id])] }; assert.equal(approvalNow(some)!.on, '2026-12-24', 'a yes to one wall takes nothing back');
+  const dear = { ...job, offer: { ...job.offer, markupPercent: 60 } }, text = copy(dear, 'client'); assert.ok(otherPrice(dear)); assert.equal(otherPrice(job), null); assert.match(text, /The price agreed on is \$[\d,.]+\. The one below was worked out later/); assert.doesNotMatch(copy(dear, 'installer'), /price agreed on/);
+});
+
+test('a book that takes the place of another says what is different, to each reader what they may know', () => {
+  const [first, ...rest] = shower.layers, now = { ...shower, offer: { ...shower.offer, lines: [{ ...shower.offer.lines[0], amount: 5000 }] }, layers: [{ ...first, joint: first.joint * 2 }, ...rest] }, edition = { number: 2, before: { number: 1, job: shower, by: 'The client', on: '2026-12-24' } };
+  const read = (reader: Reader) => words(bookHtml(now, DAY, { catalog: c, reader, edition })), name = shower.surfaces.find(s => s.id === first.surface)!.name;
+  for (const r of Object.keys(READERS) as Reader[]) { assert.match(read(r), /What changed .*This is book 2\. It takes the place of book 1, version \w{3}-\w{3}, approved by The client on December 24, 2026/, r); assert.ok(read(r).includes(`Look at the new sheets of: ${name}`), r); }
+  assert.match(read('client'), /Price: \$[\d,.]+ before, \$[\d,.]+ now/); for (const r of ['installer', 'buyer'] as const) assert.doesNotMatch(read(r), /before, \$|4,242|5,000/, r);
+  assert.doesNotMatch(words(bookHtml(now, DAY, { catalog: c, edition: { number: 1, before: null } })), /What changed/);
+});
+
+test('the steps to the book say what is missing, and whom to ask', () => {
+  const bare = bookNeeds({ ...shower, surfaces: [], layers: [], parts: [], things: [] }, c); assert.deepEqual(bare.map(n => [n.step, n.state]), [['Space', 'missing']]);
+  const needs = new Map(bookNeeds(shower, c).map(n => [n.step, n])); assert.equal(needs.get('Design')!.state, 'done'); assert.equal(needs.get('Behind the tile')!.state, 'done'); assert.deepEqual([needs.get('Days')!.state, needs.get('Days')!.who, needs.get('Days')!.tool], ['open', 'user', 'work_plan']);
+  assert.match(needs.get('Names and conditions')!.text, /contractor’s name/); assert.doesNotMatch(needs.get('Names and conditions')!.text, /client’s name/); assert.match(needs.get('Checks')!.text, /Shower floor: 4 cut pieces/);
+  assert.equal(new Map(bookNeeds({ ...shower, build: undefined }, c).map(n => [n.step, n])).get('Behind the tile')!.state, 'open');
 });
 
 for (const speech of ['en', 'es'] as const) test(`the contents say the page each part is on, and the PDF has bookmarks (${speech})`, async () => {

@@ -15,7 +15,7 @@ type Asked = {
 };
 const SOON = 500, AGAIN = 3000;
 
-export function useKeeping(asked: Asked): { kept: Kept | null; problem: string; /** Saves at once; false when that failed. */ now: () => Promise<boolean> } {
+export function useKeeping(asked: Asked): { kept: Kept | null; problem: string; /** Saves at once; false when that failed. */ now: () => Promise<boolean>; /** Of the job in the folder, also right after it was first saved. */ id: () => string | null } {
   const home = asked.opened.kept !== undefined;
   const [kept, setKept] = useState(asked.opened.kept ?? null), [problem, setProblem] = useState(''), [tries, setTries] = useState(0);
   const last = useRef(asked), at = useRef(kept), line = useRef<Promise<unknown>>(Promise.resolve()), alive = useRef(true);
@@ -77,7 +77,7 @@ export function useKeeping(asked: Asked): { kept: Kept | null; problem: string; 
     document.addEventListener('visibilitychange', hidden);
     return () => { alive.current = false; heard(); document.removeEventListener('visibilitychange', hidden); };
   }, []);
-  return { kept, problem, now: () => inLine(save) };
+  return { kept, problem, now: () => inLine(save), id: () => at.current?.id ?? null };
 }
 /** The address of the job, so that reloading the page opens it again. */
 function remember(id: string) { window.history.replaceState(null, '', `#job=${id}`); }

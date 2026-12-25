@@ -19,12 +19,13 @@ import { BillsPart } from './BillsPart.tsx';
 import { OrdersPart } from './OrdersPart.tsx';
 import { Choice, DayInput, Row, TextInput, Words } from './fields.tsx';
 import { download } from './files.ts';
+import { ShelfPart, useShelf } from './ShelfPart.tsx';
 import { today, todayWords } from './today.ts';
 
 const ROLES = Object.entries(ROLE_WORDS) as [Approval['role'], string][];
 
 /** What the client gets to see and agrees to: the presentation, approvals, and the history of the job. */
-export function ClientView({ job, history, onEdit }: { job: Job; history: Job['history']; onEdit: (patch: Partial<Job>) => void }) {
+export function ClientView({ job, history, onEdit, id, onApprove }: { job: Job; history: Job['history']; onEdit: (patch: Partial<Job>) => void; /** Of the job in the folder; null when it is not in one. */ id: string | null; onApprove: () => void }) {
   const design = [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.rules, job.units];
   const list = useMemo(() => sheets(job), design), marks = useMemo(() => jobMarks(job), design);
   const html = useMemo(() => presentationHtml(job, todayWords(), list), [job, list]);
@@ -35,6 +36,7 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
   return <div className="client">
     <section aria-label="For the client">
       {openName(job) && <p className="hint">For the design that is open: {openName(job)!.letter}. {openName(job)!.name}. The proposal, under Estimate, has them all.</p>}
+      {id && <p className="to-approve"><button className="main" disabled={!job.layers.length} onClick={onApprove}>Open the approval page</button><small>Pictures, products, price and open points on one page. After the yes, the finished book is made by itself.</small></p>}
       <div className="actions"><PaperActions job={job} html={() => html} what="presentation" file="presentation" disabled={!list.length} /></div>
       <BookPart job={job} first="client" />
       <Row label="Client"><TextInput optional label="Client" value={job.client} onChange={client => onEdit({ client })} /></Row>
@@ -50,6 +52,7 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
       <p className="hint">Labor, tax and the lines of the price are under Estimate.</p>
 
       <h2>Approvals</h2>
+      {id && <Books id={id} job={job} />}
       {job.approvals.map(a => <ApprovalCard key={a.id} job={job} approval={a} marks={marks} total={price.total} onRemove={() => { const own = (job.orders ?? []).filter(o => o.contract === a.id); if (confirm(`Remove the approval by ${a.by}?${own.length ? ` Its ${plural(own.length, 'change order')} would go too.` : ''}`)) onEdit({ approvals: job.approvals.filter(x => x !== a), ...own.length ? { orders: (job.orders ?? []).filter(o => !own.includes(o)) } : {} }); }}
         onSave={() => download(writeJob({ ...approvedJob(a), name: `${job.name}, approved ${a.on}` }), name(`approved-${a.on}`, 'json'))} onBack={() => onEdit(backTo(job, a))} />)}
       <NewApproval key={job.approvals.length} job={job} marks={marks} total={offer.showPrice ? price.total : null} onAdd={a => onEdit({ approvals: [...job.approvals, a] })} />
@@ -66,6 +69,8 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
       : list.length ? <iframe title="Presentation" srcDoc={html} sandbox="allow-same-origin" /> : <p className="empty">Lay some tile first. The presentation is made from it.</p>}
   </div>;
 }
+
+function Books({ id, job }: { id: string; job: Job }) { return <ShelfPart id={id} job={job} shelf={useShelf(id)} />; }
 
 function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch: Partial<Job>) => void }) {
   const [quality, setQuality] = useState<QualityKey>('clean'), [working, setWorking] = useState<{ name: string; part: number } | null>(null), [problem, setProblem] = useState('');

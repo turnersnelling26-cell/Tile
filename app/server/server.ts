@@ -10,6 +10,7 @@ import { Keeper, type KeeperState } from './readers/keeper.ts';
 import { MAKERS } from './readers/makers.ts';
 import { join } from 'node:path';
 import { Copies } from './copies.ts';
+import { Issues, speaksFor } from './issues.ts';
 import { Press } from './press.ts';
 import { readPlan } from './readers/plan.ts';
 import { readTables, Unreadable } from './readers/table.ts';
@@ -20,9 +21,10 @@ import { Store, StoreError, pictureType } from './store.ts';
 export const HOST = '127.0.0.1';
 /** Pictures and photos are inside the job, so a job can be large. */
 const LARGEST = 300 * 1024 * 1024;
+const NOT_YOURS = { error: 'Only a person can record or remove an approval, an answer to a change order or a payment, in the app.' };
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 /** What the windows hear. `by` is whoever did it, as they named themselves. */
-export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan' | 'copies' | 'phone'; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
+export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan' | 'copies' | 'phone' | 'books'; /** With `show`: the page to approve the job on, and not the job itself. */ approve?: boolean; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
 export type Hello = { app: 'tile'; version: string; jobs: string; /** App windows that are open. */ windows: number };
 export type Running = { url: string; port: number; store: Store; close: () => Promise<void> };
 
@@ -40,7 +42,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
   if (renew) keeper.start();
   const scans = new Scans(jobs, id => tell({ type: 'scan', id, by: 'scanner' }), scanner), phone = new Phone(scans, () => tell({ type: 'phone', id: '', by: 'phone' }), near);
 
-  const press = new Press();
+  const press = new Press(), issues = new Issues(store, id => tell({ type: 'books', id, by: 'books' }), press, () => `http://${HOST}:${own}/`);
   const copies = new Copies(store, () => tell({ type: 'copies', id: '', by: 'copies' }));
   copies.start();
 
@@ -77,7 +79,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     }
     if (is('POST', 'stop')) { json(res, { stopping: true }); setTimeout(() => { void close().then(onStop); }, 50); return; }
     if (is('GET', 'jobs')) return json(res, store.list());
-    if (is('POST', 'jobs')) { const made = store.create((await body(req)).toString('utf8'), by); tell({ type: 'job', id: made.id, rev: made.rev, by }); return json(res, { id: made.id, rev: made.rev }, 201); }
+    if (is('POST', 'jobs')) { const text = (await body(req)).toString('utf8'); if (by.startsWith('mcp') && speaksFor(null, text)) return json(res, NOT_YOURS, 403); const made = store.create(text, by); tell({ type: 'job', id: made.id, rev: made.rev, by }); return json(res, { id: made.id, rev: made.rev }, 201); }
     if (is('GET', 'shared', true)) { const { rev, text } = store.shared(id); return send(res, 200, text ?? '', 'application/json', { 'X-Tile-Rev': rev }); }
     if (is('PUT', 'shared', true)) {
       const was = String(req.headers['x-tile-rev'] ?? ''), { rev } = store.setShared(id, (await body(req)).toString('utf8'), was);
@@ -122,8 +124,11 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     if (what === 'jobs' && id) {
       if (is('GET', 'jobs', true)) { const { rev, text } = store.read(id); return send(res, 200, text, 'application/json', { 'X-Tile-Rev': rev, 'X-Tile-Last': store.lastBy(id) }); }
       if (is('PUT', 'jobs', true)) {
-        const was = String(req.headers['x-tile-rev'] ?? ''), { rev } = store.write(id, (await body(req)).toString('utf8'), was, by);
-        if (rev !== was) tell({ type: 'job', id, rev, by });
+        const was = String(req.headers['x-tile-rev'] ?? ''), text = (await body(req)).toString('utf8'), before = store.read(id).text;
+        // What a client agreed to or paid is for a person to write down, not for a program that drives the app.
+        if (by.startsWith('mcp') && store.read(id).rev === was && speaksFor(before, text)) return json(res, NOT_YOURS, 403);
+        const { rev, text: kept } = store.write(id, text, was, by);
+        if (rev !== was) { tell({ type: 'job', id, rev, by }); issues.after(id, before, kept); }
         return json(res, { id, rev });
       }
       if (is('DELETE', 'jobs', true)) { store.remove(id); tell({ type: 'removed', id, by }); return json(res, { id }); }
@@ -132,8 +137,12 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
       if (is('GET', 'jobs', true, 'picture')) { const p = store.picture(id); return p ? send(res, 200, p, pictureType(p)!) : json(res, { error: 'This job has no picture yet.' }, 404); }
       if (is('PUT', 'jobs', true, 'picture')) { store.setPicture(id, await body(req)); return json(res, { id }); }
       if (is('PUT', 'jobs', true, 'files', true)) return json(res, { folder: store.setFiles(id, which, JSON.parse((await body(req)).toString('utf8'))) });
-      if (is('POST', 'jobs', true, 'show')) { store.read(id); tell({ type: 'show', id, by }); return json(res, { windows: windows.size }); }
+      if (is('POST', 'jobs', true, 'show')) { store.read(id); const approve = (await body(req)).toString('utf8') === 'approve'; tell({ type: 'show', id, by, ...approve ? { approve } : {} }); return json(res, { windows: windows.size }); }
+      if (is('GET', 'jobs', true, 'books')) return json(res, issues.list(id));
+      // Makes the book of a job that is approved as it is, where there is none yet or making it went wrong.
+      if (is('POST', 'jobs', true, 'books')) return json(res, issues.make(id), 202);
     }
+    if (what === 'jobs' && path[2] === 'books' && how === 'GET' && path.length === 5) return send(res, 200, issues.file(id, path[3], path[4]), 'application/pdf', { 'Content-Disposition': `inline; filename="${path[4]}"` });
     json(res, { error: `There is no ${how} /api/${path.join('/')} here.` }, 404);
   }
 
@@ -166,11 +175,11 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
 
   const beat = setInterval(() => {
     for (const w of windows) w.write(': still here\n\n'); // a window that is gone is noticed when it is written to
-    if (idle !== undefined && !windows.size && !scans.list().some(s => s.state === 'waiting' || s.state === 'reading') && Date.now() - asked > idle) void close().then(onStop);
+    if (idle !== undefined && !windows.size && !issues.busy && !scans.list().some(s => s.state === 'waiting' || s.state === 'reading') && Date.now() - asked > idle) void close().then(onStop);
   }, Math.min(25000, idle ?? 25000));
   let closing: Promise<void> | null = null;
   const close = () => closing ??= copies.stop().then(() => new Promise<void>(done => {
-    clearInterval(beat); keeper.stop(); void press.close(); phone.close(); scans.close();
+    clearInterval(beat); keeper.stop(); void issues.close(); void press.close(); phone.close(); scans.close();
     for (const w of windows) w.end();
     server.close(() => done());
     server.closeAllConnections();

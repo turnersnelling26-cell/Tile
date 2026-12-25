@@ -8,6 +8,7 @@ import type { PhoneState } from '../../server/phone.ts';
 import type { ScanState } from '../../server/scans.ts';
 import type { Table } from '../core/brand.ts';
 import type { Sheet } from '../core/plan.ts';
+import type { Issue, Shelf } from '../core/issue.ts';
 import { readJob } from '../core/job.ts';
 import type { Opened } from './files.ts';
 
@@ -73,6 +74,10 @@ export const letPhone = (open: boolean, units?: 'in' | 'mm', address?: string) =
 /** Films and room scans in the jobs folder, newest first (server/scans.ts). */
 /** A page of a job as a PDF. */
 export const makePdf = async (html: string): Promise<Blob> => (await ask('pdf', { method: 'POST', body: html })).blob();
+/** The books made after approvals (server/issues.ts). */
+export const booksOf = (id: string) => json<Shelf>(`jobs/${id}/books`);
+export const makeBook = (id: string) => json<Issue>(`jobs/${id}/books`, { method: 'POST' });
+export const bookUrl = (id: string, number: number, name: string) => `/api/jobs/${id}/books/${number}/${name}`;
 export const listScans = () => json<ScanState[]>('scans');
 export const addScan = (file: File) => json<ScanState>(`scans/new/${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
 export const scanAgain = (id: string) => json<ScanState>(`scans/${id}/again`, { method: 'POST' });

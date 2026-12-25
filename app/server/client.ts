@@ -4,6 +4,7 @@ import type { PhoneState } from './phone.ts';
 import type { ScanState } from './scans.ts';
 import type { Table } from '../src/core/brand.ts';
 import type { BroughtBack, CopyListed, CopyState } from './copies.ts';
+import type { Issue, Shelf } from '../src/core/issue.ts';
 import type { FileIn, Listed, SharedName, Version } from './store.ts';
 
 export class Refused extends Error {
@@ -41,7 +42,11 @@ export class Client {
   /** A page of a job as a PDF. */
   pdf = async (html: string) => Buffer.from(await (await this.#ask('pdf', { method: 'POST', body: html })).arrayBuffer());
   setFiles = (id: string, folder: string, files: FileIn[]) => this.#json<{ folder: string }>(`jobs/${encodeURIComponent(id)}/files/${folder}`, { method: 'PUT', body: JSON.stringify(files) });
-  show = (id: string) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/show`, { method: 'POST' });
+  show = (id: string, approve = false) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/show`, { method: 'POST', body: approve ? 'approve' : '' });
+  /** The books made after approvals. */
+  books = (id: string) => this.#json<Shelf>(`jobs/${encodeURIComponent(id)}/books`);
+  makeBook = (id: string) => this.#json<Issue>(`jobs/${encodeURIComponent(id)}/books`, { method: 'POST' });
+  bookFile = async (id: string, number: number, name: string) => Buffer.from(await (await this.#ask(`jobs/${encodeURIComponent(id)}/books/${number}/${encodeURIComponent(name)}`)).arrayBuffer());
   /** The user's library of materials or ratings of designs; null when there is none yet. */
   async shared(name: SharedName): Promise<{ text: string | null; rev: string }> { const a = await this.#ask(`shared/${name}`), rev = a.headers.get('X-Tile-Rev') ?? ''; return { text: rev ? await a.text() : null, rev }; }
   setShared = (name: SharedName, text: string, rev: string) => this.#json<{ rev: string }>(`shared/${name}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev } });
