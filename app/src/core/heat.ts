@@ -60,7 +60,7 @@ export const heatsOf = (job: Job): { heat: Heat; surface: Surface }[] => (job.he
 export const isHeatMat = (product: string | undefined): boolean => ALL_MATS.includes(product ?? '');
 
 export type Zone = { name: string; kind: KeepKind; /** What it covers itself. */ shape: Ring; /** That and the space the cable keeps from it. */ clear: Ring; /** The entry it was typed as. */ keep?: string };
-const FLOOR_THINGS: Partial<Record<Thing['kind'], KeepKind>> = { 'base-cabinets': 'cabinet', tub: 'cabinet', box: 'cabinet', range: 'cabinet', toilet: 'toilet' };
+const FLOOR_THINGS: Partial<Record<Thing['kind'], KeepKind>> = { 'base-cabinets': 'cabinet', tub: 'cabinet', box: 'cabinet', range: 'cabinet', vanity: 'cabinet', toilet: 'toilet' };
 const disc = ([x, y]: Point, r: number): Ring => Array.from({ length: 24 }, (_, i): Point => [x + r * Math.cos(i * Math.PI / 12), y + r * Math.sin(i * Math.PI / 12)]);
 const middle = (r: Ring): Point => { const b = bounds([r]); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; };
 

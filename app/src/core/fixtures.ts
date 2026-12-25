@@ -7,7 +7,7 @@ import { lengthMm, type Item, type Product } from './catalog.ts';
 import { bounds } from './geometry.ts';
 import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
 import { asPart, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
-import { asksOf, backOf, COVER, cutHole, faceOf, gapAt, holeFor, holeId, newThing, onSurface, PIPES, type Preset } from './things.ts';
+import { asksOf, backOf, COVER, cutHole, faceOf, gapAt, holeFor, holeId, newThing, onSurface, PIPES, PRESETS, type Preset } from './things.ts';
 import { roundOf } from './round.ts';
 import { toRoom } from './surface.ts';
 import { formatLength, inches, tidy } from './units.ts';
@@ -123,9 +123,11 @@ const SETS = /depth|rough|plaster|thick|thin|mounting|plumb|curb|threshold|flang
 /** mm: a hole is drawn in steps the trade has bits for. */
 const EIGHTH = 3.175;
 
+/** Finds a place along a wall for a toilet or basin that is not drawn yet, with what it stands on (view/stage.ts, which knows the room). Null when there is none. */
+export type Stand = (job: Job, kind: 'toilet' | 'basin', size: Thing['size']) => Thing[] | null;
 /** Chooses the fixtures and puts them into a copy of the job. What an earlier run put in is taken out first. */
-export function chooseFixtures(start: Job, c: Catalog, wish: Wish): FixturePlan {
-  const w = workGroups(start), called = calledFor(start, w), asked = new Set([...called, ...wish.add]), wanted = SLOT_IDS.filter(s => { if (asked.has('hand-shower')) withHand(asked); return asked.has(s); }), had = start.parts.filter(p => p.fixture), lines: FixtureLine[] = [], warnings: string[] = [], len = (n: number) => formatLength(n, start.units), about8 = (n: number) => len(rough(n, start.units));
+export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand = () => null): FixturePlan {
+  const w = workGroups(start), called = calledFor(start, w), asked = new Set([...called, ...wish.add]), wanted = SLOT_IDS.filter(s => { if (asked.has('hand-shower')) withHand(asked); if (asked.has('basin')) asked.add('faucet'); return asked.has(s); }), had = start.parts.filter(p => p.fixture), lines: FixtureLine[] = [], warnings: string[] = [], len = (n: number) => formatLength(n, start.units), about8 = (n: number) => len(rough(n, start.units));
   let job: Job = { ...start, parts: start.parts.filter(p => !p.fixture) };
   const tub = wanted.includes('tub-spout'), foot = tub ? tileOver(start, w) : null, door = doorway(start, w), boxed = new Map<SlotId, string>();
   let lead: Product | null = null, wall: Surface | null | undefined;
@@ -178,6 +180,14 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish): FixturePlan 
       const d = slotOf(draw);
       if (!d.draws) continue;
       const old = job.things.filter(t => drawsAs(t, draw, start));
+      if (!old.length && (draw === 'toilet' || draw === 'basin')) {
+        const usual = PRESETS[d.draws].size.map(inches), made = stand(job, draw, usual.map((n, k) => { const own = f?.body[k]; return own ? lengthMm(own) : n; }) as Thing['size']);
+        if (made) { job = { ...job, things: [...job.things, ...made] }; old.push(made.at(-1)!); }
+        line.check = [line.check, made ? `Drawn at a wall where there was room, as a start: move it to where its drain is.${draw === 'basin' ? ' The cabinet under it is only drawn, and on no list.' : ''}` : 'No free wall was found for it, so it is on the list and not drawn.'].filter(Boolean).join(' ');
+      }
+      // A faucet for a basin that stands on a cabinet goes behind it.
+      const bowl = draw === 'faucet' && !old.length && job.things.find(t => t.kind === 'basin'), under = bowl && job.things.find(t => t.name === UNDER && Math.abs(t.at.z + t.size[2] - bowl.at.z) < 5);
+      if (bowl && under) { const fresh = newThing(job, d.draws), [x, y, z] = toRoom(backOf(bowl), [(bowl.size[0] - fresh.size[0]) / 2, 0], -inches(3.5)); old.push({ ...fresh, at: { x: tidy(x), y: tidy(y), z: tidy(z) }, turnDeg: bowl.turnDeg }); job = { ...job, things: [...job.things, ...old] }; }
       if (!old.length) {
         const on = d.wall ? wall ??= valveWall(start, w, wish.wall) : draw === 'grab-bar' ? widest(w) : draw === 'shower-door' ? door?.curb ?? null : null;
         if (!on) continue; // where a toilet or a tub goes is not guessed
@@ -209,6 +219,8 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish): FixturePlan 
   return { job, lines, warnings, more: SLOT_IDS.filter(s => !wanted.includes(s) && !slotOf(s).behind && c.products.some(p => slotOf(s).kinds.includes(p.kind) && suits(s, p))) };
 }
 
+/** What a basin without a place of its own is stood on. */
+export const UNDER = 'Cabinet under the basin';
 /** Our own starting height of a grab bar (in), and how far a hand shower starts beside the valve. */
 const GRAB = 34, ASIDE = 12;
 /** The widest wet wall, for what is not plumbed. */

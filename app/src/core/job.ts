@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 42;
+export const SCHEMA_VERSION = 43;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -293,11 +293,12 @@ const lighting = obj({
 
 /** The painted room drawn round the job in 3D and pictures, which is not part of the job. `ceiling` is its height (mm); null works it out from the walls. */
 export const ROOM_FLOORS = ['oak', 'walnut', 'concrete', 'stone'] as const;
-const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: nullable(num(1800, 12000)) }, { /** Every tile lies dead level with the next. Left out, each is tipped by a hair, as tile set by hand is (`tipOf` in view/scene.ts). */ flat: bool });
+const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: nullable(num(1800, 12000)) }, { /** Every tile lies dead level with the next. Left out, each is tipped by a hair, as tile set by hand is (`tipOf` in view/scene.ts). */ flat: bool,
+  /** Furniture, towels and plants are drawn in the room, worked out from it (view/stage.ts). They are in no list. */ furnished: bool });
 
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
  *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
-const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door', 'glass-slider', 'mantel'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
+const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door', 'glass-slider', 'mantel', 'vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
   color, finish: oneOf('gloss', 'satin', 'matte', 'textured') }, {
   /** The part of the job it is a picture of: a real fixture, see fixtures.ts. It may be gone. */ part: id, /** The metal on glass: hinges, rail and pull. */ metal: color });
 
@@ -669,9 +670,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 42) return d; // version 43 added a furnished room, and more kinds of things to stand in it
   if (from === 41) return d; // version 42 added what the job really took: hours, receipts, what was left over
   if (from === 40) return d; // version 41 added the closing file: water tests, tile left with the client, and what a photo shows
   if (from === 39) return d; // version 40 added the mantel to the kinds of things

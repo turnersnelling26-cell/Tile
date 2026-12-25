@@ -67,6 +67,16 @@ const without = (from: number, to: number, holes: [number, number][]): [number, 
   holes.reduce<[number, number][]>((parts, [a, b]) => parts.flatMap(([p, q]): [number, number][] => b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]]), [[from, to]]).filter(([p, q]) => q - p > 30);
 
 export function shellOf(job: Job): Shell | null {
+  const bare = shellFor(job, []); if (!bare || !job.things.length) return bare;
+  // What stands at a wall of the room or away from the job, such as a toilet across from the shower, has found its place in it: the room does not grow for it.
+  const { box: b, held: h, turnDeg } = bare, { to } = intoRoom(turnDeg), reach = job.things.filter(t => {
+    const f = bounds([[0, t.size[0]].flatMap(x => [0, t.size[1]].map(d => to(toRoom(backOf(t), [x, 0], d))))]), [bx, by] = to([t.at.x, t.at.y]), at = (n: number, m: number) => Math.abs(n - m) < 60, within = f.x0 > b.p0 - 5 && f.x1 < b.p1 + 5 && f.y0 > b.q0 - 5 && f.y1 < b.q1 + 5;
+    return !within || !(at(bx, b.p0) || at(bx, b.p1) || at(by, b.q0) || at(by, b.q1)) && f.x0 < h.p1 + 5 && f.x1 > h.p0 - 5 && f.y0 < h.q1 + 5 && f.y1 > h.q0 - 5;
+  });
+  return shellFor(job, reach);
+}
+/** `round`: the things the room has to go round. */
+function shellFor(job: Job, round: Job['things']): Shell | null {
   if (!job.surfaces.length || outdoors(job)) return null;
   const big = job.surfaces.filter(s => s.type === 'wall' && upright(s) && sizeOf(s) >= BIG);
   const lead = [...big].sort((a, b) => sizeOf(b) - sizeOf(a))[0] ?? [...job.surfaces].sort((a, b) => sizeOf(b) - sizeOf(a))[0], turnDeg = lead.place.turnDeg, turn = intoRoom(turnDeg);
@@ -74,7 +84,7 @@ export function shellOf(job: Job): Shell | null {
   // A niche or a firebox lies behind its wall, so only what is large or lies flat says how far the job reaches.
   const solid = job.surfaces.filter(s => sizeOf(s) >= BIG || s.type === 'floor' || s.type === 'countertop' || s.type === 'panel');
   const around = (rings: Ring[]): RoomBox => { const b = bounds(rings); return { p0: b.x0, p1: b.x1, q0: b.y0, q1: b.y1 }; };
-  const held = around((solid.length ? solid : job.surfaces).map(plan)), feet = job.things.map(t => [[0, 0], [t.size[0], 0]].flatMap(p => [0, t.size[1]].map(d => turn.to(toRoom(backOf(t), p as Point, d)))));
+  const held = around((solid.length ? solid : job.surfaces).map(plan)), feet = round.map(t => [[0, 0], [t.size[0], 0]].flatMap(p => [0, t.size[1]].map(d => turn.to(toRoom(backOf(t), p as Point, d)))));
   const full = around([[[held.p0, held.q0], [held.p1, held.q1]], ...feet]);
 
   // Inward directions of the four sides, and the job's wall that stands there, if one does.

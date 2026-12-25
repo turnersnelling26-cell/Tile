@@ -33,14 +33,24 @@ export const PRESETS = {
   'glass-slider': { words: 'Shower door, sliding glass', kind: 'glass-slider', size: [60, 2.5, 76], up: 0, on: 0, color: '#7fa396', finish: 'gloss' },
   mirror: { words: 'Mirror', kind: 'mirror', size: [24, 1, 36], up: 42, color: '#3a3b3c', finish: 'satin' },
   mantel: { words: 'Mantel', kind: 'mantel', size: [72, 8, 6], up: 54, color: '#6f4c31', finish: 'satin' },
+  vanity: { words: 'Vanity with basin and faucet', kind: 'vanity', size: [36, 21, 34.5], up: 0, color: '#a37d58', finish: 'satin' },
+  towel: { words: 'Towel on a bar', kind: 'towel', size: [24, 3.5, 27], up: 21, color: '#efece4', finish: 'textured' },
+  plant: { words: 'Potted plant', kind: 'plant', size: [22, 22, 38], up: 0, color: '#e4ded2', finish: 'matte' },
+  bench: { words: 'Wooden bench', kind: 'bench', size: [42, 14, 18], up: 0, color: '#a37d58', finish: 'satin' },
+  mat: { words: 'Bath mat', kind: 'mat', size: [32, 20, 0.6], up: 0, color: '#dcd6c9', finish: 'textured' },
+  bottles: { words: 'Bottles', kind: 'bottles', size: [9, 2.75, 7.5], up: 36, on: 0, color: '#7a4a22', finish: 'gloss' },
+  vase: { words: 'Vase with branches', kind: 'vase', size: [12, 12, 22], up: 36, on: 0, color: '#d9d2c4', finish: 'satin' },
+  bowl: { words: 'Bowl of fruit', kind: 'bowl', size: [12, 12, 5], up: 36, on: 0, color: '#efece6', finish: 'satin' },
   baseboard: { words: 'Baseboard', kind: 'box', size: [96, 0.625, 5.5], up: 0, color: '#f4f2ec', finish: 'satin' },
   box: { words: 'Plain box', kind: 'box', size: [24, 18, 18], up: 0, color: '#c9c5bc', finish: 'matte' },
 } as const satisfies Record<string, { words: string; kind: Thing['kind']; size: readonly [number, number, number]; up: number; on?: number; color: string; finish: Thing['finish'] }>;
 export type Preset = keyof typeof PRESETS;
 export const KINDS: Record<Thing['kind'], string> = { 'wall-cabinets': 'Wall cabinets', 'base-cabinets': 'Base cabinets', hood: 'Range hood', door: 'Door', glass: 'Glass screen', box: 'Plain box', range: 'Range', sink: 'Sink', basin: 'Wash basin', faucet: 'Faucet', tub: 'Bathtub', toilet: 'Toilet',
-  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door', 'glass-slider': 'Sliding glass door', mantel: 'Mantel' };
+  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door', 'glass-slider': 'Sliding glass door', mantel: 'Mantel', vanity: 'Vanity', towel: 'Towel on a bar', plant: 'Potted plant', bench: 'Bench', mat: 'Bath mat', bottles: 'Bottles', vase: 'Vase', bowl: 'Bowl' };
+/** Things that only make a room look lived in, never part of the work. */
+export const STAGING = new Set<Thing['kind']>(['vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl']);
 /** Things that hang on the wall. The others stand on something. */
-export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'mantel']);
+export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'mantel', 'towel']);
 
 /** The upright plane at the back of a thing, from its lower left corner, seen from its front. */
 export const backOf = (t: Pick<Thing, 'at' | 'turnDeg' | 'size'>): Surface => ({ ...newSurface('back', 'Back', 'wall', t.size[0], t.size[2]), place: { ...t.at, turnDeg: t.turnDeg, tiltDeg: 90 } });

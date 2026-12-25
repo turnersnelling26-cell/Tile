@@ -231,6 +231,9 @@ test('a tiled backsplash from nothing, with its pictures and papers', async () =
   // A ready light is tried without changing the job, and given to it by edit_job.
   const before = (await kept(job)).lighting, tried = await good('look', { job, light: 'evening', place: 'front', width: 500, height: 400 }), plain = await good('look', { job, place: 'front', width: 500, height: 400 });
   assert.notEqual(tried.picture!.data, plain.picture!.data); assert.deepEqual((await kept(job)).lighting, before);
+  // So is a furnished room, which stays out of the job unless asked for.
+  const lived = await good('look', { job, furnished: true, place: 'front', width: 500, height: 400 }); assert.notEqual(lived.picture!.data, plain.picture!.data); assert.equal((await kept(job)).room?.furnished, undefined);
+  await good('edit_job', { job, changes: [{ at: '', set: { room: { furnished: true } } }] }); assert.equal((await kept(job)).room!.furnished, true); assert.equal((await kept(job)).things.length, now.things.length);
   await good('edit_job', { job, changes: [{ at: 'lighting', set: { mood: 'graze', daylightFromDeg: -45 } }] });
   const lit = (await kept(job)).lighting; assert.ok(lit.lamps.some(l => l.beam) && lit.daylightFromDeg === -45);
   assert.match((await call('edit_job', { job, changes: [{ at: 'lighting', set: { mood: 'disco' } }] })).text, /one of day, evening, graze, even/);

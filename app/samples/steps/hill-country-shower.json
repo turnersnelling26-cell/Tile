@@ -12,7 +12,7 @@
 ["set_behind_and_edges",{"trim":{"strip":"schluter-j-100-abgb","shows":"1/8 in","at":"outside-corners"}}],
 ["move_tile",{"layer":"shower-floor-tile","fewest":true}],
 ["move_tile",{"layer":"shower-niche-back-tile","fewest":true}],
-["edit_job",{"changes":[{"at":"","set":{"notes":"Sample job, made only with the MCP tools: samples/steps/hill-country-shower.json. Sizes are made up. Check every product with its maker before ordering."}},{"at":"lighting","set":{"mood":"graze"}},{"at":"views","add":{"id":"from-the-room","name":"From the room","from":{"x":560,"y":-3300,"z":1600},"to":{"x":800,"y":0,"z":1050}}},{"at":"views","add":{"id":"floor","name":"Floor and drain","from":{"x":1050,"y":-1900,"z":1750},"to":{"x":740,"y":-450,"z":0}}}]}],
+["edit_job",{"changes":[{"at":"","set":{"notes":"Sample job, made only with the MCP tools: samples/steps/hill-country-shower.json. Sizes are made up. Check every product with its maker before ordering."}},{"at":"","set":{"room":{"furnished":true}}},{"at":"lighting","set":{"mood":"graze"}},{"at":"views","add":{"id":"from-the-room","name":"From the room","from":{"x":560,"y":-3300,"z":1600},"to":{"x":800,"y":0,"z":1050}}},{"at":"views","add":{"id":"floor","name":"Floor and drain","from":{"x":1050,"y":-1900,"z":1750},"to":{"x":740,"y":-450,"z":0}}}]}],
 ["set_material",{"id":"anatolia-4500-0040-0","look":"limestone","veinColor":"#bfa57e"}],
 ["check_job",{}],
 ["look",{"what":"picture","view":"from-the-room"}],["look",{"what":"picture","view":"floor"}],["look",{"what":"drawing","surface":"shower-floor"}],["save_package",{}]]

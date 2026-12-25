@@ -1,13 +1,15 @@
 // The shapes of the things that stand in the room. They only make a picture readable: doors, handles and panels are drawn to our own taste.
-import { Box3, CatmullRomCurve3, LatheGeometry, Matrix4, TubeGeometry, Vector2, Vector3, type BufferGeometry } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, CatmullRomCurve3, LatheGeometry, Matrix4, TubeGeometry, Vector2, Vector3 } from 'three';
 import type { Thing } from '../core/job.ts';
 import type { SinkIn } from '../core/things.ts';
 import { poly, rect, subtract, union, type Poly, type Point, type Ring } from '../core/geometry.ts';
+import { hash, randoms } from './slab.ts';
 import { solids } from './solid.ts';
 
 /** `metal` is drawn like brushed steel, `dark` like black glass and `mirror` like one, whatever the color of the thing. `chrome` is metal in its color.
  *  `clear` lets most light through and mirrors the rest. */
-export type Part = { name: string; geometry: BufferGeometry; metal?: boolean; chrome?: boolean; dark?: boolean; mirror?: boolean; clear?: boolean; /** Wood in the color of the thing, its grain along it. */ wood?: boolean };
+export type Part = { name: string; geometry: BufferGeometry; metal?: boolean; chrome?: boolean; dark?: boolean; mirror?: boolean; clear?: boolean; /** Wood in the color of the thing, its grain along it. */ wood?: boolean;
+  /** A color of its own instead of that of the thing, and how rough it is. */ tint?: string; rough?: number };
 /** mm */
 const RIM = 12, GAP = 3, RAIL = 57, FRONT = 20, TOE = 100, DOOR = 460;
 
@@ -44,9 +46,36 @@ function hollow(w: number, d: number, h: number, rim: number, floor: number, rou
   return [standing(plan, [], 0, floor), standing(plan, [inner], floor, h, 4, (p, z) => inside(p) ? slope(p, z) : p)];
 }
 
+/** Leaves in one mesh. Each is a thin body with two faces, so it is seen from both sides: from where it grows, which way, how long and wide (mm), and how far it hangs over. */
+type Leaf = { at: Vector3; way: Vector3; long: number; wide: number; hang: number };
+function leaves(all: Leaf[]): BufferGeometry {
+  const at: number[] = [], index: number[] = [], STEPS = 6;
+  for (const { at: from, way, long, wide, hang } of all) {
+    const flat = new Vector3().crossVectors(way, new Vector3(0, 1, 0)); if (flat.lengthSq() < 1e-4) flat.set(1, 0, 0); flat.normalize();
+    const up = new Vector3().crossVectors(flat, way).normalize();
+    for (const face of [1, -1]) {
+      const first = at.length / 3;
+      for (let i = 0; i <= STEPS; i++) {
+        const t = i / STEPS, half = wide / 2 * Math.sin(Math.PI * (0.03 + 0.94 * t ** 0.85)), mid = from.clone().addScaledVector(way, long * t).add(new Vector3(0, -hang * long * t * t, 0));
+        for (const k of [-1, 0, 1]) { const p = mid.clone().addScaledVector(flat, k * half).addScaledVector(up, (k ? half * 0.28 : 0) + face * 0.6); at.push(p.x / 1000, p.y / 1000, p.z / 1000); }
+        if (i) for (const k of [0, 1]) { const a = first + 3 * (i - 1) + k, b = a + 1, c = a + 3, d = a + 4; index.push(...face > 0 ? [a, b, d, a, d, c] : [a, d, b, a, c, d]); }
+      }
+    }
+  }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setIndex(index); g.computeVertexNormals(); return g;
+}
+/** A direction from how far round and how far up it points (radians). */
+const towards = (round: number, up: number) => new Vector3(Math.cos(up) * Math.cos(round), Math.sin(up), Math.cos(up) * Math.sin(round));
+/** Cloth hanging in soft folds: a band whose plan is a wave, `from` to `to` across. */
+const drape = (from: number, to: number, out: number, thick: number, low: number, high: number): BufferGeometry => {
+  const n = 48, wave = (t: number) => out + 3.5 * Math.sin(t * 17) + 2 * Math.sin(t * 31 + 1), line = Array.from({ length: n + 1 }, (_, i) => i / n), x = (t: number) => from + (to - from) * t;
+  return standing([...line.map((t): Point => [x(t), wave(t)]), ...line.toReversed().map((t): Point => [x(t), wave(t) - thick])].reverse(), [], low, high, 2);
+};
+
 /** Shapes drawn at one size of their own (mm) and then stretched to the size entered. Null for those that are drawn at any size. */
 export function drawn(kind: Thing['kind']): Omit<Part, 'name'>[] | null {
   const chrome = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry, chrome: true })), own = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry })), slab = (r: Ring, low: number, high: number, ease = 1) => solids([{ shape: poly(r) }], low, high, ease);
+  const steel = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry, metal: true }));
   switch (kind) {
     case 'tub': return [...own(...hollow(1524, 813, 508, 75, 110, 170, 30)), ...chrome(turned(disc(30, 110, 114), [1300, 0, 406], 'up'))];
     case 'basin': return [...own(...hollow(508, 406, 152, 24, 25, 110, 60)), ...chrome(turned(disc(22, 25, 28), [254, 0, 203], 'up'))];
@@ -71,8 +100,37 @@ export function drawn(kind: Thing['kind']): Omit<Part, 'name'>[] | null {
       return [...own(slab(rect(0, 90, 762, 814), 0, 600), slab(rect(4, 250, 754, 520), 600, 625, 2), slab(rect(4, 96, 754, 148), 600, 625, 2), slab(rect(4, 780, 754, 120), 600, 632, 2)), { geometry: slab(rect(20, 0, 722, 90), 0, 560, 0), dark: true }, { geometry: slab(rect(110, 330, 542, 300), 625, 627, 0.5), dark: true },
         { geometry: slab(rect(0, 904, 762, 10), 0, 640, 1), dark: true }, ...[...knobs, tube([[70, 715, 650], [250, 715, 650], [500, 715, 650], [692, 715, 650]], 9), ...[90, 672].map(x => turned(disc(7, 625, 650), [x, 715, 0], 'out')), tube([[70, 205, 650], [250, 205, 650], [500, 205, 650], [692, 205, 650]], 9), ...[90, 672].map(x => turned(disc(7, 625, 650), [x, 205, 0], 'out'))].map(geometry => ({ geometry, metal: true }))];
     }
+    // ---- Only to make a room look lived in ----
+    case 'towel': return [...steel(tube([[12, 640, 58], [200, 640, 58], [400, 640, 58], [598, 640, 58]], 8), ...[12, 598].flatMap(x => [turned(disc(20, 0, 8, 2), [x, 640, 0], 'out'), turned(disc(8, 8, 60), [x, 640, 0], 'out')])),
+      ...own(drape(95, 515, 88, 11, 0, 640), drape(95, 515, 42, 11, 150, 640), slabRound(95, 515, 640, 60, 22))];
+    case 'plant': {
+      const random = randoms(hash('plant')), stems = [0, 1, 2, 3, 4].map(i => { const a = i * 2.5 + 0.4, lean = i ? 0.2 + 0.12 * random() : 0.02, top = 860 - i * 85; return { a, foot: new Vector3(18 * Math.cos(a), 250, 18 * Math.sin(a)), tip: new Vector3(Math.cos(a) * lean * top, top, Math.sin(a) * lean * top) }; });
+      const grown = stems.flatMap(({ a, foot, tip }) => Array.from({ length: 11 }, (_, k): Leaf => { const t = 0.3 + 0.7 * k / 10; return { at: foot.clone().lerp(tip, t), way: towards(a + k * 2.4 + random() * 0.5, 0.75 - 0.35 * (1 - t) + random() * 0.3), long: 150 + 60 * random(), wide: 78 + 22 * random(), hang: 0.25 + 0.3 * random() }; }));
+      return [...own(turned([[0, 0], [112, 0], [122, 8], [150, 255], [150, 268], [138, 268], [134, 240], [0, 240]], [0, 0, 0], 'up')), { geometry: turned([[0, 236], [135, 236], [130, 246], [0, 250]], [0, 0, 0], 'up'), tint: '#3a2d22', rough: 1 },
+        ...stems.map(({ foot, tip }) => ({ geometry: tube([foot, foot.clone().lerp(tip, 0.5).add(new Vector3(6, 0, -5)), tip].map(v => v.toArray() as Spot), 5), tint: '#5d5236', rough: 0.9 })), { geometry: leaves(grown.filter((_, i) => i % 3)), tint: '#3f6238', rough: 0.42 }, { geometry: leaves(grown.filter((_, i) => i % 3 === 0)), tint: '#5a7c46', rough: 0.42 }];
+    }
+    case 'bench': return [slab(rect(0, 415, 1067, 42), 0, 356, 5), ...[45, 977].flatMap(x => [30, 281].map(z => slab(rect(x, 0, 45, 415), z, z + 45, 4))), ...[45, 977].map(x => slab(rect(x + 8, 330, 29, 60), 75, 281, 2)), slab(rect(90, 340, 887, 50), 165, 190, 2)].map(geometry => ({ geometry, wood: true }));
+    case 'mat': return own(standing(soft(0, 0, 813, 508, 30), [], 0, 15, 7));
+    case 'bottles': return [
+      { geometry: turned([[0, 0], [31, 0], [34, 4], [34, 118], [30, 130], [12, 138], [12, 146], [0, 146]], [34, 0, 35], 'up') }, { geometry: turned([[0, 144], [15, 144], [15, 160], [6, 162], [6, 176], [0, 176]], [34, 0, 35], 'up'), tint: '#1c1c1c', rough: 0.4 }, { geometry: slab(soft(26, 174, 42, 9, 4), 28, 42, 2), tint: '#1c1c1c', rough: 0.4 },
+      { geometry: turned([[0, 0], [28, 0], [31, 4], [31, 150], [27, 158], [0, 160]], [112, 0, 35], 'up'), tint: '#e9e3d6', rough: 0.5 }, { geometry: turned([[0, 158], [20, 158], [20, 184], [18, 187], [0, 187]], [112, 0, 35], 'up'), tint: '#b08d62', rough: 0.6 },
+      { geometry: turned([[0, 0], [32, 0], [35, 4], [35, 62], [31, 66], [0, 66]], [194, 0, 35], 'up'), tint: '#51604f', rough: 0.35 }, { geometry: turned([[0, 65], [35, 65], [35, 80], [33, 82], [0, 82]], [194, 0, 35], 'up'), tint: '#c9c2b4', rough: 0.4 }];
+    case 'vase': {
+      const random = randoms(hash('vase')), stems = [0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.9, lean = 0.1 + 0.3 * random(); return { a, tip: new Vector3(Math.cos(a) * lean * 330, 430 + 110 * random(), Math.sin(a) * lean * 330) }; }), foot = new Vector3(0, 150, 0);
+      const grown = stems.flatMap(({ a, tip }) => Array.from({ length: 12 }, (_, k): Leaf => ({ at: foot.clone().lerp(tip, 0.42 + 0.58 * k / 11), way: towards(a + k * Math.PI + 0.7 * random(), 0.55 + 0.4 * random()), long: 34 + 14 * random(), wide: 24 + 6 * random(), hang: 0.2 })));
+      return [...own(turned([[0, 0], [42, 0], [48, 4], [78, 55], [84, 95], [70, 145], [36, 185], [30, 205], [34, 225], [28, 225], [24, 205], [30, 180], [0, 150]], [0, 0, 0], 'up')), ...stems.map(({ tip }) => ({ geometry: tube([foot, foot.clone().lerp(tip, 0.5), tip].map(v => v.toArray() as Spot), 1.8), tint: '#6d6146', rough: 0.9 })), { geometry: leaves(grown), tint: '#8a9b7d', rough: 0.7 }];
+    }
+    case 'bowl': {
+      const fruit = ([x, y, z]: Spot, r: number, tint: string) => ({ geometry: turned(Array.from({ length: 17 }, (_, i): Point => { const a = -Math.PI / 2 + i * Math.PI / 16; return [Math.max(0, r * Math.cos(a)), r * 0.94 * Math.sin(a)]; }), [x, y, z], 'up'), tint, rough: 0.45 });
+      return [...own(turned([[0, 0], [55, 0], [58, 8], [105, 40], [142, 88], [152, 100], [146, 100], [100, 50], [50, 18], [0, 14]], [0, 0, 0], 'up')), fruit([-48, 68, 20], 37, '#d8a92f'), fruit([30, 66, 48], 36, '#dcb23a'), fruit([34, 70, -36], 38, '#cf9f28'), fruit([-26, 72, -54], 35, '#7f9a3c'), fruit([-4, 104, -2], 36, '#d8a92f')];
+    }
     default: return null;
   }
+}
+/** The top of a towel, rolled over its bar. */
+function slabRound(from: number, to: number, y: number, out: number, r: number): BufferGeometry {
+  const g = turned([[0, 0], [r, 0], [r, to - from], [0, to - from]], [0, 0, 0], 'up'); // along x instead of up
+  return g.applyMatrix4(new Matrix4().makeRotationZ(-Math.PI / 2)).translate(from / 1000, y / 1000, out / 1000);
 }
 /** Stretches parts so that together they fill a box from zero (mm). */
 function fitted(parts: Omit<Part, 'name'>[], size: Spot): Part[] {
@@ -85,6 +143,14 @@ function fitted(parts: Omit<Part, 'name'>[], size: Spot): Part[] {
 const WIDEST = 950;
 /** In the thing's own directions: across, up, and out from the wall behind it. `sinks`: where sinks hang in base cabinets, or in a countertop. */
 export function partsOf({ kind, size: [w, d, h] }: Pick<Thing, 'kind' | 'size'>, sinks: SinkIn[] = []): Part[] {
+  if (kind === 'vanity' && w >= 400 && d >= 300 && h >= 500) {
+    // Doors and drawers of wood, a pale top, and a basin hung under a hole in it. The faucet stands above the size entered.
+    const top = 30, wide = Math.min(460, w - 160), deep = Math.min(330, d - 170), from = (w - wide) / 2, near = d - 60 - deep, high = 140, sink: SinkIn = { from, to: from + wide, low: h - top - high, rim: top, near, far: near + deep };
+    const stone = { tint: '#efece6', rough: 0.2 }, white = { tint: '#f8f8f5', rough: 0.07 }, tap = fitted(drawn('faucet')!, [82, 215, 150]);
+    return [...partsOf({ kind: 'base-cabinets', size: [w, d - 18, h - top] }, [sink]).map(p => p.metal ? p : { ...p, wood: true }), ...partsOf({ kind: 'box', size: [w, d, top] }, [sink]).map(p => ({ ...p, name: 'top', ...stone, geometry: p.geometry.translate(0, (h - top) / 1000, 0) })),
+      ...fitted(hollow(508, 406, 152, 14, 25, 120, 60).map(geometry => ({ geometry })), [wide, high, deep]).map((p, i) => ({ ...p, name: `basin-${i}`, ...white, geometry: p.geometry.translate(from / 1000, (h - top - high) / 1000, near / 1000) })),
+      ...tap.map((p, i) => ({ name: `handles-tap-${i}`, metal: true, geometry: p.geometry.translate((w / 2 - 33) / 1000, h / 1000, Math.max(10, near - 58) / 1000) }))];
+  }
   const shape = drawn(kind);
   if (shape) return fitted(shape, [w, h, d]);
   const block = (name: string, shapes: Poly[], low: number, high: number, ease = 1, metal = false): Part => ({ name, geometry: solids(shapes.map(shape => ({ shape })), low, high, ease), metal });

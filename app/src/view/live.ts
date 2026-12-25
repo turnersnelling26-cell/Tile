@@ -137,15 +137,17 @@ export class LiveView {
     const meshes = this.#built!.scene.children.filter(o => o instanceof Mesh && o.visible && !(o.material as MeshBasicMaterial).transparent), id = this.#ray(e).intersectObjects(meshes, false)[0]?.object.name.split('/')[0];
     return this.#job!.surfaces.some(s => s.id === id) ? id! : null;
   }
+  /** The job with what furnishes its room, so that nobody walks through a vanity. */
+  #furnished(): Job { return { ...this.#job!, things: [...this.#job!.things, ...this.#built!.scene.userData.stood as Thing[]] }; }
   #press = (e: PointerEvent) => {
     if (this.#walk) this.#walk.pull = { x: e.clientX, y: e.clientY };
     this.#pressed = e.button || !e.isPrimary ? null : { x: e.clientX, y: e.clientY };
     if (e.button || !this.arrange || !this.#built || !this.#job) return;
     const meshes = this.#built.scene.children.filter(o => o instanceof Mesh && o.visible) as Mesh[], hit = this.#ray(e).intersectObjects(meshes, false)[0], id = /^thing:([^/]+)/.exec(hit?.object.name ?? '')?.[1];
-    if (!id) return;
-    this.#down = { id, x: e.clientX, y: e.clientY };
     const t = this.#job.things.find(t => t.id === id);
-    if (!t || id !== this.arrange.chosen) return; // others still turn the view, so nothing is moved by accident
+    if (!id || !t) return; // what only furnishes the room is not in the job
+    this.#down = { id, x: e.clientX, y: e.clientY };
+    if (id !== this.arrange.chosen) return; // others still turn the view, so nothing is moved by accident
     const back = backOf(t), out = toScene(toRoom(back, [0, 0], 1000)).sub(toScene(toRoom(back, [0, 0]))).normalize();
     this.#drag = { t, at: t.at, from: hit.point.clone(), plane: new Plane().setFromNormalAndCoplanarPoint(HANGS.has(t.kind) ? out : new Vector3(0, 1, 0), hit.point),
       meshes: meshes.filter(m => m.name.startsWith(`thing:${id}/`)).map(mesh => ({ mesh, was: mesh.matrix.clone() })) };
@@ -189,7 +191,7 @@ export class LiveView {
   walk(on: boolean) {
     if (on === this.walking || !this.#job || !this.#built) return;
     if (!on) { this.#walk = null; this.#controls.enabled = true; this.#controls.update(); this.draw(); return; }
-    const { from, to } = this.current(), at = standingFrom(this.#job, this.#built.scene.userData.shell as Shell | null, [from.x, from.y], [to.x, to.y]);
+    const { from, to } = this.current(), at = standingFrom(this.#furnished(), this.#built.scene.userData.shell as Shell | null, [from.x, from.y], [to.x, to.y]);
     this.#controls.enabled = false;
     const [dx, dy] = [to.x - at[0], to.y - at[1]];
     this.#walk = { turn: Math.hypot(dx, dy) > 50 ? Math.atan2(dy, dx) : Math.atan2(to.y - from.y, to.x - from.x), tip: Math.max(-0.5, Math.min(-0.06, Math.atan2(to.z - EYE, Math.hypot(dx, dy) || 1))), held: new Set(), last: 0, pull: null };
@@ -210,7 +212,7 @@ export class LiveView {
     const now = performance.now(), time = Math.min(0.1, (now - w.last) / 1000), has = (s: Step) => Number(w.held.has(s)); w.last = now;
     w.turn += (has('turn-left') - has('turn-right')) * 1.5 * time;
     const on = has('forward') - has('back'), aside = has('right') - has('left'), k = PACE * time / Math.max(1, Math.hypot(on, aside)), from = fromScene(this.#camera.position), c = Math.cos(w.turn), n = Math.sin(w.turn);
-    this.#stand(walkTo(this.#job!, this.#built!.scene.userData.shell as Shell | null, [from.x, from.y], [from.x + (c * on + n * aside) * k, from.y + (n * on - c * aside) * k]));
+    this.#stand(walkTo(this.#furnished(), this.#built!.scene.userData.shell as Shell | null, [from.x, from.y], [from.x + (c * on + n * aside) * k, from.y + (n * on - c * aside) * k]));
   }
 
   look(l: Look) {

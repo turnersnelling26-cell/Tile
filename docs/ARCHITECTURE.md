@@ -658,6 +658,10 @@ rows that start half a tile on often leave slivers at both walls when they are c
 - The other relief (uneven, woven, rounds, grain) only changes how light falls. For every kind, amounts, cuts, trim, lippage and grout still take the face as flat.
 - Grout set flush is drawn 0.25 mm below the tile faces, because it also lies under the tiles in the scene.
 - A niche whose inside exists as surfaces is drawn from them; otherwise it gets a stand-in. A window pane or firebox with a tiled inside stands at the back of it.
+- **Furniture for the pictures** (`view/stage.ts`, `room.furnished` in the job file, version 43). `furniture` works it out from the room and the drawing each time, so nothing is stored: a vanity with
+  mirror, a toilet, a towel, bottles in the niche, a mat or a plant for a bathroom; cabinets, a bowl and a vase for a backsplash. `place` tries every spot along the four sides of the room and refuses those before tile, doors,
+  the way into the shower or the line between a camera and the tile. `keptFurniture` makes it things of the job. `standAtWall` finds a place for a real toilet or basin that `chooseFixtures` was asked for; `core/` gets it as a function, since it does not know the room.
+  Because of these `shellOf` no longer lets the room grow for things that stand at one of its walls or away from the job.
 - **Things in the room** (`things`, `core/things.ts`, `view/things.ts`, "In the room" on the 3D tab) stand with their back to a wall and make a picture readable. They are in no list, sheet or
   approval, and no tile is cut round them unless the user asks for the hole of a sink or fitting (see Holes for pipes). Doors, handles and panels are drawn from the size entered, to our own taste. One that stands against a wall seen from
   behind is left out with it. While that part of the panel is open, a thing that is clicked is chosen, and can then be dragged (`dragged`): over its wall if it hangs there, else over the floor, staying at its wall until pulled

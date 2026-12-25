@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { newId, type Job, type Surface, type Thing } from '../core/job.ts';
 import { baseboards, cutHole, holeFor, holeState, KINDS, newThing, PIPES, PRESETS, turned, type Preset } from '../core/things.ts';
+import { keptFurniture } from '../view/stage.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 const FINISHES = [['gloss', 'Gloss'], ['satin', 'Satin'], ['matte', 'Matte'], ['textured', 'Textured']] as const;
@@ -17,8 +18,8 @@ function Hole({ job, t, onEdit }: { job: Job; t: Thing; onEdit: (patch: Partial<
 }
 
 /** Cabinets, a hood, a door and the like, to make the room around the tile readable. */
-export default function ThingsPart({ job, surface, chosen, onChoose, onFixtures, onEdit }: {
-  job: Job; surface?: Surface; /** The one that is open and can be dragged: '' for none, and null while this part is closed. */ chosen: string | null; onChoose: (id: string | null) => void; /** Opens the choice of real fixtures. */ onFixtures: () => void; onEdit: (patch: Partial<Job>) => void;
+export default function ThingsPart({ job, surface, chosen, onChoose, onFixtures, furnished, onEdit }: {
+  job: Job; surface?: Surface; /** The one that is open and can be dragged: '' for none, and null while this part is closed. */ chosen: string | null; onChoose: (id: string | null) => void; /** Opens the choice of real fixtures. */ onFixtures: () => void; /** The room is furnished by itself. */ furnished: boolean; onEdit: (patch: Partial<Job>) => void;
 }) {
   const [preset, setPreset] = useState<Preset>('wall-cabinets'), open = chosen ?? '', setOpen = onChoose;
   const { units, things } = job, put = (t: Thing, patch: Partial<Thing>) => onEdit({ things: things.map(x => x === t ? { ...t, ...patch } : x) });
@@ -27,6 +28,7 @@ export default function ThingsPart({ job, surface, chosen, onChoose, onFixtures,
   return <details onToggle={e => { if (e.target === e.currentTarget) onChoose((e.target as HTMLDetailsElement).open ? open : null); }}><summary>In the room</summary>
     <p className="hint">Cabinets, a tub, a faucet: only for the 3D view and pictures. They are on no list unless a real product was chosen for them, and tile is cut only for the holes you ask for. Click one in the 3D view to choose it, then drag it: along the wall if it hangs there, over the floor otherwise. What tile has to go round is an opening of the surface.</p>
     <button onClick={onFixtures}>Choose real fixtures</button>
+    {furnished && <p className="hint">The room is furnished by itself, clear of your tile. To move or change a piece: <button onClick={() => onEdit(keptFurniture(job))}>Put the furniture on this list</button></p>}
     {things.map(t => <details key={t.id} open={open === t.id} onToggle={e => { const on = (e.target as HTMLDetailsElement).open; if (on) setOpen(t.id); else if (open === t.id) setOpen(''); }}><summary>{t.name}</summary>{open === t.id && <>
       <Row label="Name"><TextInput label="Name in the room" value={t.name} onChange={name => put(t, { name })} /></Row>
       <Row label="Kind"><Choice label="Kind of thing" value={t.kind} options={Object.entries(KINDS) as [Thing['kind'], string][]} onChange={kind => put(t, { kind })} /></Row>

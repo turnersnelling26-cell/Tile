@@ -8,6 +8,7 @@ import { cutHole, PRESETS } from '../src/core/things.ts';
 import { parseArea, parseLength, tidy } from '../src/core/units.ts';
 import { addSetting, addTrim, sell } from './setting.ts';
 import type { Ring } from '../src/core/geometry.ts';
+import { lookOf } from '../src/view/shell.ts';
 
 const len = (text: string): number => {
   const mm = parseLength(text, 'in');
@@ -68,6 +69,7 @@ export function backsplash(): Job {
     { ...strip, id: 'under-cabinet-right', name: 'Under-cabinet strip, right', at: { x: len('97'), y: len('-6'), z: above('17 1/2') } },
     { id: 'ceiling', name: 'Ceiling panel', at: { x: len('66'), y: len('-60'), z: len('96') }, size: [600, 600], turnDeg: 0, lumens: 3500, kelvin: 4500 },
   ];
+  job.room = { ...lookOf(job), furnished: true };
   // For the pictures only: what the backsplash runs up to. The tile was laid out first; nothing here changes a cut.
   const stand = (id: string, name: string, preset: keyof typeof PRESETS, at: [string, string], size: [string, string, string]): Thing => {
     const { kind, color, finish } = PRESETS[preset];

@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 42,
+  "schemaVersion": 43,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -2663,5 +2663,11 @@
     "level": [],
     "photos": []
   },
-  "history": []
+  "history": [],
+  "room": {
+    "paint": "#ebe8e1",
+    "floor": "stone",
+    "ceiling": null,
+    "furnished": true
+  }
 }

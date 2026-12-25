@@ -14,6 +14,7 @@ import { COARSE, grain, hash, randoms, swing, type Skin, type Slab } from './sla
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { rises, solids, type Solid } from './solid.ts';
+import { furniture } from './stage.ts';
 import { partsOf } from './things.ts';
 import { backOf, holeId, onSurface, sinksIn } from '../core/things.ts';
 
@@ -287,11 +288,12 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     const map = skinTexture(grain(color, `#${new Color(color).multiplyScalar(0.3).getHexString()}`, Math.min(slabPixels, COARSE)), true); textures.push(map);
     return new MeshPhysicalMaterial({ map, roughness });
   };
-  for (const t of job.things) {
+  const stood = shell && around.furnished ? furniture(job, shell) : [];
+  for (const t of [...job.things, ...stood]) {
     const at = placement(backOf(t));
-    for (const { name, geometry, metal, chrome, dark, mirror, clear, wood } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: t.metal ?? '#8d9092', roughness: 0.3, metalness: 1 })
+    for (const { name, geometry, metal, chrome, dark, mirror, clear, wood, tint, rough } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: t.metal ?? '#8d9092', roughness: 0.3, metalness: 1 })
       : chrome ? new MeshPhysicalMaterial({ color: t.color, roughness: t.finish === 'gloss' ? 0.08 : roughOf(t.finish), metalness: 1 }) : mirror ? new MeshPhysicalMaterial({ color: '#eef1f1', roughness: 0.01, metalness: 1 }) : dark ? plain('#0d0e10', 0.08)
-      : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.1, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish)) : plain(t.color, roughOf(t.finish)), at);
+      : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.1, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish)) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
   }
 
   const sky = daylight(job.lighting);
@@ -303,7 +305,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     if (shell) light.position.y = Math.min(light.position.y, (shell.ceiling - ('isSpotLight' in light ? 6 : HANGS)) / 1000); // above the ceiling it would light nothing
     scene.add(light);
   }
-  scene.userData.shell = shell;
+  scene.userData.shell = shell; scene.userData.stood = stood;
   // Read by the live view, which has to be told that a window lights the room, and by pictures, which can work it out.
   scene.userData.windows = only ? panes.map(({ at, wide, high }) => { const l = paneLight(glow, wide, high), o = toScene(at.from), out = toScene(at.out).sub(o); l.position.copy(o).addScaledVector(out, 0.06); l.lookAt(new Vector3().copy(l.position).add(out)); return l; }) : [];
   scene.updateMatrixWorld(true);
@@ -353,6 +355,6 @@ export function openTowards(scene: Scene, job: Job, { x, y, z }: Look['from']): 
     return s.type === 'wall' && [x, y, z].reduce((t, v, i) => t + (v - o[i]) * (n[i] - o[i]), 0) < -BEHIND.wall;
   });
   const eye = [x, y, z], shell = scene.userData.shell as Shell | null, past = (s: Surface) => { const o = toRoom(s, [0, 0]), n = toRoom(s, [0, 0], 1); return eye.reduce((t, v, i) => t + (v - o[i]) * (n[i] - o[i]), 0) < 0; };
-  const behind = new Set([...shell ? [...shell.walls.filter(w => past(w.surface)).map(w => `room-${w.name}`), ...z > shell.ceiling ? ['room-ceiling'] : []] : [], ...hidden.map(s => s.id), ...job.things.filter(t => hidden.some(s => against(s, t))).map(t => `thing:${t.id}`)]);
+  const behind = new Set([...shell ? [...shell.walls.filter(w => past(w.surface)).map(w => `room-${w.name}`), ...z > shell.ceiling ? ['room-ceiling'] : []] : [], ...hidden.map(s => s.id), ...[...job.things, ...scene.userData.stood as Job['things']].filter(t => [...hidden, ...shell?.walls.filter(w => past(w.surface)).map(w => w.surface) ?? []].some(s => against(s, t))).map(t => `thing:${t.id}`)]);
   for (const o of scene.children) if (o instanceof Mesh) o.visible = !behind.has(o.name.split('/')[0]);
 }

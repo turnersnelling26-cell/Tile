@@ -13,7 +13,7 @@
 ["move_tile",{"layer":"shower-back-wall-tile","largest":"everywhere"}],
 ["move_tile",{"layer":"shower-floor-tile","fewest":true}],
 ["move_tile",{"layer":"shower-niche-back-tile","fewest":true}],
-["edit_job",{"changes":[{"at":"","set":{"notes":"Sample job, made only with the MCP tools: samples/steps/marble-bathroom.json. Sizes are made up. Check every product with its maker before ordering."}},{"at":"lighting","set":{"mood":"day"}},{"at":"views","add":{"id":"from-the-door","name":"From the door","from":{"x":1180,"y":-2680,"z":1380},"to":{"x":860,"y":0,"z":1010},"fovDeg":66}}]}],
+["edit_job",{"changes":[{"at":"","set":{"notes":"Sample job, made only with the MCP tools: samples/steps/marble-bathroom.json. Sizes are made up. Check every product with its maker before ordering."}},{"at":"","set":{"room":{"furnished":true}}},{"at":"lighting","set":{"mood":"day"}},{"at":"views","add":{"id":"from-the-door","name":"From the door","from":{"x":1180,"y":-2680,"z":1380},"to":{"x":860,"y":0,"z":1010},"fovDeg":66}}]}],
 ["check_job",{}],
 ["look",{"what":"picture","view":"from-the-door"}],
 ["look",{"what":"drawing","surface":"bathroom-floor"}],

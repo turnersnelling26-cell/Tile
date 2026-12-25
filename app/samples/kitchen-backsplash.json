@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 42,
+  "schemaVersion": 43,
   "id": "sample-kitchen-backsplash",
   "name": "Sample: kitchen backsplash",
   "client": "",
@@ -1320,5 +1320,11 @@
     "level": [],
     "photos": []
   },
-  "history": []
+  "history": [],
+  "room": {
+    "paint": "#ebe8e1",
+    "floor": "oak",
+    "ceiling": null,
+    "furnished": true
+  }
 }

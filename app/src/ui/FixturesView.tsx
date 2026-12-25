@@ -5,6 +5,7 @@ import type { Job } from '../core/job.ts';
 import type { Catalog } from '../core/products.ts';
 import { workGroups } from '../core/amounts.ts';
 import { plural } from '../core/words.ts';
+import { standAtWall } from '../view/stage.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, Row, TextInput } from './fields.tsx';
 import { ProductArt } from './ProductArt.tsx';
@@ -24,7 +25,7 @@ const SLOTS_OWN = (id: SlotId) => 'own' in SLOTS[id];
 
 export function FixturesView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; onClose: () => void }) {
   const { catalog, problem } = useCatalog(), [wish, setWish] = useState(() => startWish(job)), [open, setOpen] = useState<SlotId | ''>(''), set = (patch: Partial<Wish>) => setWish({ ...wish, ...patch });
-  const made = useMemo((): FixturePlan | string | null => { if (!catalog) return null; try { return chooseFixtures(job, catalog, wish); } catch (e) { return (e as Error).message; } }, [catalog, job, wish]);
+  const made = useMemo((): FixturePlan | string | null => { if (!catalog) return null; try { return chooseFixtures(job, catalog, wish, standAtWall); } catch (e) { return (e as Error).message; } }, [catalog, job, wish]);
   const walls = useMemo(() => (workGroups(job).groups.get('wet-walls') ?? []).filter(s => s.type === 'wall'), [job]), called = useMemo(() => calledFor(job), [job]);
   if (problem) return <p className="problem empty" role="alert">The catalog could not be read. {problem}</p>;
   if (!made || !catalog) return <p className="empty">Loading the catalog</p>;

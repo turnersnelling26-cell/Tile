@@ -5,6 +5,7 @@ import { bounds, type Ring } from '../core/geometry.ts';
 import { cutFrom, isTile, type Job, type Material, type Picture, type Surface } from '../core/job.ts';
 import { otherPictures } from '../core/choices.ts';
 import { schedule } from '../core/fixtures.ts';
+import { STAGING } from '../core/things.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { sceneMark } from '../core/marks.ts';
 import { priceOf, type Price } from '../core/price.ts';
@@ -73,7 +74,7 @@ export function presentationHtml(job: Job, day: string, list: Sheet[] = sheets(j
     return `<section data-surface="${e(s.id)}"${i || first ? '' : ' style="break-before: avoid"'}><h2>${e(s.name)}</h2><p class="soft">${len(b.x1 - b.x0)} × ${len(b.y1 - b.y0)} overall</p>${colorSvg(job, s, layout!)}<p>${on.map(l => `${e(l.name)}: ${e(cutFrom(l).map(id => job.materials.find(m => m.id === id)!.name).join(', '))}`).join('<br>')}</p></section>`;
   });
   const materials = `<section><h2>Materials</h2><table><tr><th>Material</th><th>Size</th><th>Finish</th><th>Where</th></tr>${[...used].sort(([a], [b]) => Number(isTile(b)) - Number(isTile(a))).map(([m, where]) => materialRow(job, m, [...where])).join('')}</table>
-<p class="soft">Pictures and drawings are our own likeness of each material, made by computer and not the maker’s pictures, and screens and paper change colors. Real tile and stone differ from piece to piece. Judge color, finish and grout from real samples in the light of the room.</p></section>`;
+<p class="soft">Pictures and drawings are our own likeness of each material, made by computer and not the maker’s pictures, and screens and paper change colors. Real tile and stone differ from piece to piece. Judge color, finish and grout from real samples in the light of the room.${job.pictures.length && (job.room?.furnished || job.things.some(t => STAGING.has(t.kind))) ? ' Furniture, mirrors, towels, plants and the like in the pictures only show the room: they are not part of the work or the price.' : ''}</p></section>`;
   const chosen = schedule(job).filter(r => !r.hidden), fixtures = chosen.length ? `<section><h2>Fixtures and glass</h2><table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th></tr>${chosen.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}<br><span class="soft">${e([r.part.maker, r.part.sku && `item ${r.part.sku}`].filter(Boolean).join(', '))}</span></td><td>${e(r.finish)}</td></tr>`).join('')}</table></section>` : '';
   const p = job.offer.showPrice ? priceOf(job) : null, price = p ? `<h2>Price</h2>${priceTable(job, p)}` : '';
   const agreed = agreedHtml(job), line = '<span class="write" style="min-width:55mm"></span>';

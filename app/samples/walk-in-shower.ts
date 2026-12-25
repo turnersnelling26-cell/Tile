@@ -12,6 +12,7 @@ import { lineUp } from '../src/core/courses.ts';
 import { cutHole, newThing } from '../src/core/things.ts';
 import { inches, SQFT_MM2, tidy } from '../src/core/units.ts';
 import { moodLight } from '../src/view/moods.ts';
+import { lookOf } from '../src/view/shell.ts';
 import { addSetting, addTrim, sell } from './setting.ts';
 
 export function shower(): Job {
@@ -60,6 +61,7 @@ export function shower(): Job {
     { id: 'floor', name: 'Floor and drain', from: { x: 500, y: -1500, z: 1650 }, to: { x: 720, y: -350, z: 0 }, fovDeg: 45 },
   ];
   job.lighting = moodLight(job, 'day');
+  job.room = { ...lookOf(job), furnished: true };
   return job;
 }
 

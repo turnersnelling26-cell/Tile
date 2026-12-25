@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 42,
+  "schemaVersion": 43,
   "id": "sample-marble-bathroom",
   "name": "Sample: marble bathroom",
   "client": "",
@@ -3378,5 +3378,11 @@
     "grout": "custom",
     "picks": [],
     "skip": []
+  },
+  "room": {
+    "paint": "#ebe8e1",
+    "floor": "stone",
+    "ceiling": null,
+    "furnished": true
   }
 }

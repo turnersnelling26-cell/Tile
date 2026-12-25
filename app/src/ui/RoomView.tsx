@@ -125,6 +125,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
         <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}
       <form onSubmit={e => { e.preventDefault(); saveView(); }}><input aria-label="View name" placeholder="Name this view" value={name} onChange={e => setName(e.target.value)} /><button>Save view</button></form>
       <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> Room around the job</label>
+      {walls && high !== undefined && <label className="check" title="A vanity, towels, a plant: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> Furnish the room</label>}
     </div>
     {walking && <div className="walking" role="group" aria-label="Walk">
       <p>Drag to look round. Walk with the arrows, or W A S D. Esc stops.</p>
@@ -164,7 +165,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
         <label className="check"><input type="checkbox" checked={!look.flat} onChange={e => { const { flat: _, ...rest } = look; onEdit({ room: e.target.checked ? rest : { ...rest, flat: true } }); }} /> Tile set by hand: each leans by a hair, for looks only</label>
         <p className="hint">Only for the pictures: none of it is measured, priced or bought. The ceiling is never lower than the tile and what stands in the room.</p>
       </details>}
-      <ThingsPart onFixtures={onFixtures} job={job} surface={surface} chosen={chosen} onChoose={setChosen} onEdit={onEdit} />
+      <ThingsPart furnished={walls && !!look.furnished} onFixtures={onFixtures} job={job} surface={surface} chosen={chosen} onChoose={setChosen} onEdit={onEdit} />
       <details><summary>Realistic picture</summary>
         <Row label="Size"><select aria-label="Picture size" value={size} onChange={e => setSize(e.target.value)}>{SIZES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Row>
         {size === 'own' && <>

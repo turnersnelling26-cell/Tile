@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 42,
+  "schemaVersion": 43,
   "id": "sample-hill-country-shower",
   "name": "Sample: Hill Country shower",
   "client": "",
@@ -3692,5 +3692,11 @@
     "grout": "keep",
     "picks": [],
     "skip": []
+  },
+  "room": {
+    "paint": "#ebe8e1",
+    "floor": "stone",
+    "ceiling": null,
+    "furnished": true
   }
 }
