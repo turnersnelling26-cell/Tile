@@ -2,6 +2,21 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25: front steps of a house through the MCP tools, as a contractor
+
+Four concrete steps, 6 ft wide, with a 5 ft landing, open to the weather: slate-look porcelain. A kind of job no session had tried.
+
+| What fell short | State |
+|---|---|
+| No nosing: 200 item numbers in the catalog, and nothing that puts one on a tread | mended: `stairs`, and **Steps** under Setting |
+| Nothing said that tile makes the first step higher and the last one lower, which trips people and fails inspections | mended: heights with the tile on, compared with the building code |
+| Tile centered on each tread, with a cut at the nosing and slivers after the corners were decided | mended: whole at the nosing, cut at the back, joints running on |
+| Steps all had to be equal, and their open sides were missing | mended: each rise as measured, tiled sides |
+| Slate-look tile in Multi Brown looks like polished wood: it was drawn with the veins of marble | mended: split layers with ragged edges, not compared with real slate |
+| `look` had no place to stand for steps (“nothing tiled to see”) | mended: front, side and close |
+| Outdoors is bare ground without a house: the steps lead nowhere | open (in "3D rooms, the rest") |
+| No bullnose or stair tread tile suggested where a maker has it | open |
+
 ## 2026-12-25: a marble bathroom through the MCP tools, as a homeowner who has seen many marble showers
 
 A 10 x 9 ft bathroom with a shower in the corner: Calacatta look on the walls, black mosaic, a black and white floor, black fixtures. Kept as the sample "Marble bathroom" (`app/samples/steps/marble-bathroom.json`).

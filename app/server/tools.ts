@@ -34,6 +34,7 @@ import { SURFACE_IDS, SURFACES } from '../src/core/finishes.ts';
 import { faceOf, LIKENESS, lookWords, recolored, TILE_KINDS, tileLookOf, USUAL_RELIEF, type TileKind } from '../src/core/looks.ts';
 import { LOOKS, newBorder, newField, newJob, startedJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
 import { sealAll } from '../src/core/edges.ts';
+import { evenOut, flightLine, flightProblems, flightsOf, nosingOf, nosings, putNosing, risesOf, STAIR_SOURCE, startStairs, wholeAtNosing, type Dressed } from '../src/core/stairs.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, type Meeting, type Side } from '../src/core/sides.ts';
 import { holeFor, newThing, PRESETS, withThings, type Preset } from '../src/core/things.ts';
 import { pipesToTile, pipeWords } from '../src/core/pipes.ts';
@@ -119,7 +120,8 @@ const SPACES = [
   z.strictObject({ kind: z.literal('backsplash'), width: length.optional(), height: length.optional().describe('Above the counter'), counter: length.optional().describe('Height of the counter'), left: length.optional().describe('Length of tile on the wall at the left end; 0 for none'), right: length.optional(), range: z.strictObject({ across: length, width: length, top: length.describe('Above the counter'), below: length.default(0) }).nullable().optional().describe('A part that goes higher, behind the range'), top: length.nullable().optional().describe('Depth of the counter when it is tiled too'), holes: z.array(hole).optional() }),
   z.strictObject({ kind: z.literal('room'), width: length.optional(), depth: length.optional(), walls: sides4.describe('Walls to tile; none when left out'), height: length.optional().describe('Of the wall tile'), notch: z.strictObject({ corner: z.enum(['back-left', 'back-right', 'front-left', 'front-right']), width: length, depth: length }).nullable().optional().describe('A corner that is not part of the room'), outdoors: z.boolean().optional(), holes: z.array(hole).optional() }),
   z.strictObject({ kind: z.literal('fireplace'), width: length.optional(), height: length.optional(), projection: length.optional(), opening: z.strictObject(recess).partial().optional(), hearth: z.strictObject({ width: length, depth: length, height: length.default(0) }).nullable().optional(), mantel: z.strictObject({ width: length.describe('May be more than that of the tile'), height: length, up: length.describe('Its underside, from the floor; at the top of the tile or higher it sits on top of it'), depth: length.optional().describe('How far it stands out; 8 in when left out') }).nullable().optional() }),
-  z.strictObject({ kind: z.literal('steps'), width: length.optional(), count: z.number().int().min(1).max(100).optional(), rise: length.optional(), tread: length.optional(), landing: length.optional(), fall: z.number().min(0).max(20).optional(), outdoors: z.boolean().optional() }),
+  z.strictObject({ kind: z.literal('steps'), width: length.optional(), count: z.number().int().min(1).max(100).optional(), rise: length.optional(), tread: length.optional(), landing: length.optional(), fall: z.number().min(0).max(20).optional(), outdoors: z.boolean().optional(),
+    rises: z.array(length).min(1).max(40).optional().describe('Each rise as measured on site, from the lowest up, in place of count and rise. Old stairs are seldom even, and one that is off is a tripping hazard: ask for them'), sides: z.strictObject({ left: z.boolean(), right: z.boolean() }).partial().optional().describe('Open ends of the steps that are tiled too, seen from the foot') }),
   z.strictObject({ kind: z.literal('block'), width: length.optional(), depth: length.optional(), height: length.optional(), up: length.optional(), faces: z.strictObject({ back: z.boolean(), left: z.boolean(), right: z.boolean(), front: z.boolean(), top: z.boolean() }).partial().optional() }).describe('A mural panel, column or island'),
 ] as const;
 
@@ -1199,6 +1201,28 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         return { job, more: null };
       });
       return { text: `${told(changes)}\n\n${warmed(job)}` };
+    }),
+
+    tool('stairs', 'Steps: nosing, whole tile and even heights', 'For steps in the job (add_space with kind steps). Puts a real stair nosing on the front of every tread in the height that fits the tile, starts the tile whole at the nosing so that cuts lie at the back, lets joints run on from step to step, and works out how high each step is once the tile is on: the first gets higher and the last lower by the whole thickness of the tile. Says when steps differ by more than the building code allows and what evens them out. Lay tile on treads and risers first. Without choices it only reads.', {
+      job: jobId, nosing: z.string().optional().describe(`Id of the nosing, or “usual”: a grip nosing outdoors, a plain square one indoors. One of: ${nosings(catalog()).map(p => p.id).join(', ')}`), finish: z.string().optional().describe('Its finish or color, in words: "matte black"'),
+      whole_tile: z.boolean().optional().describe('Start the tile whole at the front of the treads and the top of the risers; done with “nosing” when left out'),
+      foot: length.optional().describe('How much higher the finished floor at the foot becomes with this work, such as new tile on the walk; 0 for none. A floor of the job at the foot counts by itself'), top: length.optional().describe('How much higher the finished floor on top stands than the last riser was drawn, when that floor is not in the job'), under: length.optional().describe('A mat or board under the tile of the treads'),
+      use: z.enum(['home', 'public']).optional().describe('Whose limits count; home when left out'),
+    }, async a => {
+      const need = (job: Job) => { const f = flightsOf(job); if (!f.length) throw new ToolError('There are no steps in this job. Add them with add_space, kind “steps”.'); return f; };
+      const out = (job: Job) => need(job).flatMap(f => { const r = risesOf(job, f), name = f.steps[0].riser.name; return [`${name}: ${flightLine(job, f)}.`, ...f.steps.map((s, i) => `- step ${i + 1}: rises ${formatLength(r.now[i], job.units)} (${formatLength(r.bare[i], job.units)} before tile)${s.tread ? `, ${s.tread.surface.id}` : ', to the floor on top'}`), ...flightProblems(job, f).map(p => `PROBLEM: ${p}`), ...evenOut(job, f)]; });
+      const nose = (job: Job) => { const n = nosingOf(job, catalog()); return n ? [`Nosing: ${n.product.name}${n.item ? `, ${n.item.name}` : ''}${n.missing ? `; ${n.missing} treads have none` : ''}.`] : ['Nosing: none yet. Give “nosing”, such as “usual”.']; };
+      if ([a.nosing, a.finish, a.whole_tile, a.foot, a.top, a.under, a.use].every(v => v === undefined)) { const job = readJob((await known(a.job)).text); return { text: [...out(job), ...nose(job), STAIR_SOURCE].join('\n') }; }
+      const { job, more, changes } = await change(a.job, was => {
+        need(was);
+        const say = startStairs(was), size = (v: string | number | undefined, now: number, what: string) => v === undefined ? now : mm(v, was.units, what), next = { use: a.use ?? say.use, foot: size(a.foot, say.foot, 'foot'), top: size(a.top, say.top, 'top'), under: size(a.under, say.under, 'under') };
+        let job: Job = JSON.stringify(next) === JSON.stringify(say) ? was : { ...was, stairs: next };
+        const said: string[] = [], open: string[] = [], take = (d: Dressed) => { job = d.job; said.push(...d.said); open.push(...d.open); };
+        if (a.nosing !== undefined || a.finish !== undefined) { const d = putNosing(job, catalog(), { product: a.nosing === undefined ? nosingOf(job, catalog())?.product.id : a.nosing === 'usual' ? undefined : a.nosing, finish: a.finish }); if (d.job === job) throw new ToolError(d.open.join(' ')); take(d); }
+        if (a.whole_tile ?? a.nosing !== undefined) take(wholeAtNosing(job));
+        return { job, more: { said, open } };
+      });
+      return { text: [told(changes), '', ...more.said, ...more.open.map(o => `CHECK: ${o}`), '', ...out(job), STAIR_SOURCE].join('\n') };
     }),
 
     tool('spacers_and_clips', 'Spacers and leveling clips', 'Puts tile spacers, leveling clips and their wedges on the buying list as real products, counted from the tiles as drawn: clips by the maker’s own table for the size of the tile, the right clip for joint and thickness, spacers where the corners of tiles meet. The numbers then follow every change of the drawing. Without choices it only reads. Lay the tile first.', {

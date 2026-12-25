@@ -43,7 +43,7 @@ type LookOf = Pick<Material, 'veins' | 'relief' | 'marks' | 'bumps'>;
 const lookFor = (m: Material, k: Start): LookOf => { const made = MADE.find(x => x.key === k); return made ? faceOf(made.kind, m.color, null, m.finish, Math.max(...m.size), m.variation) : STARTS[k as keyof typeof STARTS].look; };
 const isLook = (m: Material, k: Start) => { const l = lookFor(m, k); return JSON.stringify([m.veins, m.relief, m.marks, m.bumps]) === JSON.stringify([l.veins, l.relief, l.marks, l.bumps]); };
 const ALL_STARTS: (readonly [Start, string])[] = [...(Object.keys(STARTS) as (keyof typeof STARTS)[]).map(k => [k, STARTS[k].name] as const), ...MADE.map(x => [x.key, x.name] as const)];
-const MARKS = [['veins', 'Veins'], ['layers', 'Layers'], ['chips', 'Chips or grains'], ['trowel', 'Trowel strokes'], ['wood', 'Wood grain'], ['cloth', 'Threads']] as const;
+const MARKS = [['veins', 'Veins'], ['layers', 'Layers'], ['chips', 'Chips or grains'], ['trowel', 'Trowel strokes'], ['wood', 'Wood grain'], ['cloth', 'Threads'], ['cleft', 'Split layers']] as const;
 const BUMPS = [['uneven', 'Uneven, like stone or glaze'], ['flutes', 'Ribs'], ['waves', 'Waves'], ['bevel', 'Beveled edges'], ['cushion', 'Cushion edges'], ['pyramid', 'Pyramid'], ['ledger', 'Stacked stone (ledger)'], ['weave', 'Woven'], ['dots', 'Raised rounds'], ['grain', 'Brushed grain']] as const;
 
 /** Veins, clouds and relief, with a picture of one face. */

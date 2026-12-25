@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 45;
+export const SCHEMA_VERSION = 46;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -124,7 +124,7 @@ const material = obj({
   // Left out when there is nothing to say: a stand-in has none of these.
   /** What the markings are when they are not veins, and what the relief is when it is not uneven like stone or glaze. For pictures only. Layers, wood grain, ribs and waves run
    *  along the long side of the tile. `spacing` is then the size of a chip, a thread or a board's rings, or how far apart the ribs are. */
-  marks: oneOf('layers', 'chips', 'trowel', 'wood', 'cloth'), bumps: oneOf('flutes', 'waves', 'bevel', 'cushion', 'pyramid', 'ledger', 'weave', 'dots', 'grain'),
+  marks: oneOf('layers', 'chips', 'trowel', 'wood', 'cloth', 'cleft'), bumps: oneOf('flutes', 'waves', 'bevel', 'cushion', 'pyramid', 'ledger', 'weave', 'dots', 'grain'),
   /** What its finish is made of (finishes.ts), where that is known: `finish` is then only the short answer. And how its sides are made. For pictures only. */
   surface: oneOf('polished', 'glazed', 'handmade', 'satin', 'honed', 'matte', 'structured', 'grip', 'metallic', 'glass', 'natural'), edge: oneOf('rectified', 'pressed'),
   /** The maker's own words for the finish, kept as they stand. */ finishWords: str(),
@@ -533,6 +533,9 @@ const spent = obj({
   left: list(obj({ material: id, name: str(), count: num(0, 1e6), bought: nullable(num(0, 1e6)) })),
 });
 
+/** What the drawing does not show of steps (stairs.ts): the limits that count, how much higher the floor at the foot and on top becomes, and a mat or board under the tile of the treads (mm). */
+const stairs = obj({ use: oneOf('home', 'public'), foot: num(-500, 500), top: num(-500, 500), under: num(0, 200) });
+
 const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
   id: str(JOB_ID), name: str(), client: str(), notes: str(),
@@ -557,7 +560,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, heat: list(heat), prep: list(prep), plan: workPlan, tearout, scans: list(fromScan), room: roomLook, orders: list(order), bills: list(bill), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, heat: list(heat), prep: list(prep), stairs, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, orders: list(order), bills: list(bill), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -678,9 +681,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 45) return d; // version 46 added what is known of steps: who uses them, and the floors at both ends; and split layers to the markings of a material
   if (from === 44) return d; // version 45 added shelves to the kinds of things
   if (from === 43) return d; // version 44 added ready-made niches
   if (from === 42) return d; // version 43 added a furnished room, and more kinds of things to stand in it

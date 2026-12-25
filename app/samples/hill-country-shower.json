@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 45,
+  "schemaVersion": 46,
   "id": "sample-hill-country-shower",
   "name": "Sample: Hill Country shower",
   "client": "",

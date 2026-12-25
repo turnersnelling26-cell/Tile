@@ -464,7 +464,42 @@ Hang backer board → Poner tablero de respaldo
 Has a very narrow part → Tiene una parte muy angosta
 Have a licensed electrician plan the circuit, the box and the connection for # W at # V before the wall is closed. → Pida a un electricista con licencia que planee el circuito, la caja y la conexión para # W a # V antes de cerrar la pared.
 Have the power to the room switched off at the panel, and test that it is. → Haga cortar la luz del cuarto en el tablero eléctrico, y compruebe que no hay corriente.
-Heat near a fireplace or cooktop, and the size of steps, are not checked either. → Tampoco se revisan el calor cerca de una chimenea o estufa ni la medida de los escalones.
+Heat near a fireplace or cooktop, and handrails, are not checked either. → Tampoco se revisan el calor cerca de una chimenea o estufa ni los pasamanos.
+Steps, * → Escalones, *
+Steps from the side → Escalones vistos de lado
+Step → Escalón
+Nosing → Perfil de borde
+Before tile → Antes del azulejo
+With the tile on → Con el azulejo puesto
+floor on top → piso de arriba
+# steps, each @ high with the tile on → # escalones, cada uno de @ de alto con el azulejo puesto
+# steps, each @ high with the tile on, treads @ deep from nosing to nosing → # escalones, cada uno de @ de alto con el azulejo puesto, huellas de @ de fondo de borde a borde
+# steps, @ to @ high with the tile on → # escalones, de @ a @ de alto con el azulejo puesto
+# steps, @ to @ high with the tile on, treads @ deep from nosing to nosing → # escalones, de @ a @ de alto con el azulejo puesto, huellas de @ de fondo de borde a borde
+One step, each @ high with the tile on → Un escalón, de @ de alto con el azulejo puesto
+With the tile on, the steps are not even: @ at step #, @ at step #. They may differ by @ in one flight. → Con el azulejo puesto, los escalones no son parejos: @ en el escalón #, @ en el escalón #. Pueden variar @ en un mismo tramo.
+With the tile on, the steps are not even: @ at step #, @ at steps # to #. They may differ by @ in one flight. → Con el azulejo puesto, los escalones no son parejos: @ en el escalón #, @ en los escalones # a #. Pueden variar @ en un mismo tramo.
+With the tile on, the steps are not even: @ at step #, @ at steps # and #. They may differ by @ in one flight. → Con el azulejo puesto, los escalones no son parejos: @ en el escalón #, @ en los escalones # y #. Pueden variar @ en un mismo tramo.
+With the tile on, the steps are not even: @ at steps # to #, @ at step #. They may differ by @ in one flight. → Con el azulejo puesto, los escalones no son parejos: @ en los escalones # a #, @ en el escalón #. Pueden variar @ en un mismo tramo.
+With the tile on, the steps are not even: @ at steps # and #, @ at step #. They may differ by @ in one flight. → Con el azulejo puesto, los escalones no son parejos: @ en los escalones # y #, @ en el escalón #. Pueden variar @ en un mismo tramo.
+A step rises @ with the tile on, at step #. The most is @. → Un escalón sube @ con el azulejo puesto: el escalón #. Lo máximo es @.
+A step rises @ with the tile on, at steps # to #. The most is @. → Hay escalones que suben @ con el azulejo puesto: del # al #. Lo máximo es @.
+A step rises only @ with the tile on, at step #. The least is @. → Un escalón sube solo @ con el azulejo puesto: el escalón #. Lo mínimo es @.
+A tread is @ deep from nosing to nosing. The least is @. → Una huella tiene @ de fondo de borde a borde. Lo mínimo es @.
+The treads differ by @ in depth. They may differ by @ in one flight. → Las huellas varían @ en fondo. Pueden variar @ en un mismo tramo.
+Raise the floor at the foot by @, for example with the same tile and mortar in front of the steps, or take the first tread down that much before tiling. → Suba @ el piso al pie, por ejemplo con el mismo azulejo y mortero frente a los escalones, o rebaje esa medida la primera huella antes de poner azulejo.
+The first step is @ lower than the others: build its tread up by that much before tiling. → El primer escalón es @ más bajo que los demás: suba su huella esa medida antes de poner azulejo.
+The last step to the floor on top is @ lower than the others: that floor has to come up by as much, or every tread down. → El último escalón hasta el piso de arriba es @ más bajo que los demás: ese piso tiene que subir lo mismo, o bajar todas las huellas.
+The last step to the floor on top is @ higher than the others: build the treads up, each by its share. → El último escalón hasta el piso de arriba es @ más alto que los demás: suba las huellas, cada una la parte que le toca.
+Limits taken here: a step at most @ high, treads at least @ deep, @ between the highest and the lowest. → Límites usados aquí: escalón de @ de alto como máximo, huellas de @ de fondo como mínimo, @ entre el más alto y el más bajo.
+Measure every step from edge to edge, left and right, and write the heights beside those above. → Mida cada escalón de borde a borde, a la izquierda y a la derecha, y anote las alturas junto a las de arriba.
+Even out the steps first, with patch or mortar that its maker allows on this base, and let it cure. → Primero empareje los escalones, con un mortero o compuesto que su fabricante permita sobre esta base, y déjelo curar.
+Lay a tread and a riser dry, with the nosing, and check the height to the next step. → Presente en seco una huella y una contrahuella, con el perfil de borde, y revise la altura hasta el siguiente escalón.
+Start at the top or keep people off: a tread that is stepped on early comes loose. → Empiece por arriba o no deje pasar a nadie: una huella que se pisa antes de tiempo se despega.
+Cut each nosing to the width of the step and press it into fresh mortar, level and in line with the riser tile, then set the tread tile against it with a joint between. → Corte cada perfil al ancho del escalón y asiéntelo en mortero fresco, a nivel y alineado con el azulejo de la contrahuella; luego ponga el azulejo de la huella contra él, con una junta entre los dos.
+Leave a joint for sealant where a tread meets the riser behind it. → Deje una junta para sellador donde la huella se encuentra con la contrahuella de atrás.
+Measure the finished steps again before grouting. → Mida otra vez los escalones terminados antes de poner la lechada.
+Limits: International Building Code 2021, sections 1011.5.2 and 1011.5.4, read on up.codes on 2026-12-25. Homes often come under another code (IRC), which was not read. The local building department decides, also about handrails, landings and how far a nosing stands out. → Límites: International Building Code 2021, secciones 1011.5.2 y 1011.5.4, leídas en up.codes el 2026-12-25. Las casas suelen regirse por otro código (IRC), que no se leyó. Decide la oficina local de construcción, también sobre pasamanos, descansos y cuánto sobresale el borde.
 Height: * → Altura: *
 At least up to the shower head (page #). → Por lo menos hasta la regadera (página #).
 The sheet names no height. → La hoja no indica altura.

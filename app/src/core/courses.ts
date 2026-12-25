@@ -58,6 +58,8 @@ function pairs(job: Job, all: Meeting[]): Step[] {
     if (m.length < 100 || !isWall(m.one.surface) || !isWall(m.other.surface)) return [];
     const [a, b] = [toRoom(m.one.surface, m.one.a), toRoom(m.one.surface, m.one.b)];
     if (Math.abs(b[2] - a[2]) < 0.9 * m.one.length) return []; // not an upright corner
+    // The stepped side of a stair: every riser starts anew under its nosing, so rows cannot meet all of them.
+    if (m.corner === 'outside' && [m.one.surface, m.other.surface].every(s => s.type === 'other') && [m.one.surface, m.other.surface].some(s => s.outline.length > 4)) return [];
     const o = m.other, from = Math.max(0, Math.min(...[m.from, m.from + m.length].map(t => { const z = a[2] + (b[2] - a[2]) * t / m.one.length, p = toRoom(o.surface, o.a)[2], q = toRoom(o.surface, o.b)[2]; return (z - p) / (q - p) * o.length; })));
     const here = showing(job, m.one, m.from, m.length), there = showing(job, o, from, m.length);
     return here.flatMap(x => there.flatMap(y => {

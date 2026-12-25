@@ -11,6 +11,7 @@ import { SYSTEM_NAMES } from '../core/words.ts';
 import { tearoutOf } from '../core/tearout.ts';
 import { prepable, prepLine, prepSums } from '../core/prep.ts';
 import { tearoutLine } from '../install/tearoutSheet.ts';
+import { StairsPart } from './StairsPart.tsx';
 import { WaysPart, type Used } from './WaysPart.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
@@ -66,6 +67,7 @@ export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem,
       <button onClick={onFloor}>{floors.length ? 'Look at it or change it' : 'Check the floor'}</button></div>}
     <div className="lead"><div><h2>{job.build ? `Built up with ${SYSTEM_NAMES[job.build.system]}` : 'Everything behind the tile, from one system'}</h2><p>{job.build ? 'Boards, membranes, mortar, drain, seals, grout and sealant are in the job, and their amounts follow the drawing.' : 'Say what is there now and whose system you use. Boards, screws, membranes, mortar, drain, seals, grout and sealant are filled in with real products, in the amounts the drawing asks for.'}</p></div>
       <button className={job.build ? '' : 'main'} onClick={onSystem}>{job.build ? 'Look at it or change it' : 'Choose a system'}</button></div>
+    <StairsPart job={job} onEdit={onEdit} />
     <WaysPart job={job} used={used} onUse={onWay} />
     <h2>For the whole job</h2>
     <div>

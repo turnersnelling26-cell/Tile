@@ -238,6 +238,8 @@ export function reachOf(job: Job, l: Layer, all = meetings(job), end = l.type ==
   const inner = corners(job, all);
   // Where this layer is the one that shows along an edge.
   const later = job.layers.slice(job.layers.indexOf(l) + 1).filter(x => x.surface === s.id).flatMap(x => { try { return regionOf(job, x) ?? bare; } catch { return []; } });
+  // A trim wider than the tile runs past the edge, such as a stair nosing, goes on to the face of the next side: no tile beside its end.
+  const trims = mine.flatMap(c => { const laps = edgeAt(c.one).laps; return endOf(c) === 'over' && typeof laps === 'number' && laps > c.over ? [beside(c.one, -1, laps - c.over, c.from, c.from + c.length)] : []; });
   const more: Poly[] = [], less: Poly[] = [], runs: { side: Side; from: number; to: number; by: number }[] = [];
   for (const c of mine) {
     const does = endOf(c), laps = edgeAt(c.one).laps, x = c.one, way = [(x.b[0] - x.a[0]) / x.length, (x.b[1] - x.a[1]) / x.length];
@@ -246,7 +248,7 @@ export function reachOf(job: Job, l: Layer, all = meetings(job), end = l.type ==
     const by = does === 'under' ? c.under : does === 'miter' ? c.over + end - end * c.half : laps ? c.over - (laps as number) : c.over + end;
     if (by < 0) less.push(beside(x, -1, -by, c.from, c.from + c.length));
     const [start, stop] = does === 'under' ? [c.from, c.from + c.length] : betweenEnds(c, inner);
-    if (by >= 0 && stop - start > 1) for (const p of subtract(intersect([beside(x, 0.2, 1, start, stop)], own), later)) {
+    if (by >= 0 && stop - start > 1) for (const p of subtract(intersect([beside(x, 0.2, 1, start, stop)], own), [...later, ...trims])) {
       const at = p.outer.map(([u, v]) => (u - x.a[0]) * way[0] + (v - x.a[1]) * way[1]), from = Math.min(...at), to = Math.max(...at);
       if (to - from > 1) runs.push({ side: x, from, to, by });
     }

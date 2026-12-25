@@ -68,7 +68,7 @@ const slope = (f: Float32Array, px: number, step: number, k: number, j: number, 
 };
 
 /** Whether its markings or relief run along the tile, so that it must not be laid askew on the slab. */
-export const hasDirection = (m: Pick<Material, 'marks' | 'bumps'>): boolean => !!m.marks && m.marks !== 'chips' && m.marks !== 'trowel' || !!m.bumps && m.bumps !== 'dots';
+export const hasDirection = (m: Pick<Material, 'marks' | 'bumps'>): boolean => !!m.marks && m.marks !== 'chips' && m.marks !== 'trowel' && m.marks !== 'cleft' || !!m.bumps && m.bumps !== 'dots';
 
 /** How far tiles of it lie askew on the slab (radians, from one end to the other), so that no two look alike. Large veined tile hardly does: its veins run much the same way on every
  *  piece, up or down. Small pieces are cut from anywhere. */
@@ -88,6 +88,16 @@ function mark(part: Float32Array, m: Faced, px: number, world: number, random: (
       const f = new Float32Array(px * px), w = addNoise(new Float32Array(px * px), px, random, count(n), count(n));
       addNoise(f, px, random, count(n * 1.2), count(n * 5), 0.8); addNoise(f, px, random, count(n * 6), count(n * 1.6), 0.6); addNoise(f, px, random, count(world / 14), count(world / 14), 0.35); addNoise(f, px, random, count(world / 5), count(world / 5), 0.25);
       for (let i = 0; i < part.length; i++) put(i, 0.4 + 1.1 * f[i] * (0.8 + w[i]));
+      return;
+    }
+    case 'cleft': { // stone split along its layers: patches of one layer beside the next, each in a tone of its own, with ragged edges, and a fine grain over all
+      const high = new Float32Array(px * px), grit = new Float32Array(px * px), tones = Float32Array.from({ length: 64 }, random);
+      [[0.7, 1], [1.7, 0.5], [4, 0.24], [10, 0.13], [26, 0.07]].forEach(([x, s]) => addNoise(high, px, random, count(n * x), count(n * x), s));
+      addNoise(grit, px, random, count(world / 9), count(world / 9), 0.6); addNoise(grit, px, random, count(world / 3.5), count(world / 3.5), 0.5);
+      for (let i = 0; i < part.length; i++) {
+        const t = high[i] * 3.2 + 32, level = Math.floor(t), into = t - level, soft = Math.min(1, into / 0.1), tone = tones[(level - 1) & 63] * (1 - soft) + tones[level & 63] * soft;
+        put(i, 0.08 + 0.62 * tone + 0.16 * into + 0.3 * grit[i] + 0.3 * Math.max(0, 1 - into / 0.05)); // the edge of a layer shows as a thin line
+      }
       return;
     }
     case 'wood': { // boards sawn along the trunk: the rings show as long flames, over fine streaks, with a knot here and there

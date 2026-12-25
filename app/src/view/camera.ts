@@ -1,4 +1,5 @@
 // Where a picture is taken from. The live view, the still pictures and the tests all get their camera here.
+import { flightsOf } from '../core/stairs.ts';
 import { PerspectiveCamera, Vector3 } from 'three';
 import type { Job, Surface, View } from '../core/job.ts';
 import { area, bounds, poly } from '../core/geometry.ts';
@@ -121,6 +122,14 @@ export function photo(job: Job, shot: Shot, aspect: number): Look | null {
     const points = floors.flatMap(s => s.outline.map(p => toRoom(s, p))), [x, y] = [0, 1].map(i => (Math.min(...points.map(p => p[i])) + Math.max(...points.map(p => p[i]))) / 2), mid: Vec3 = [x, y, points[0][2]];
     const dir = turned([0, -1], (wall ?? floor).place.turnDeg), steep = 48 * Math.PI / 180, top = (shell?.ceiling ?? Infinity) - FROM_WALL;
     return back(points, (away, fovDeg) => ({ from: xyz([mid[0] + dir[0] * away * Math.cos(steep), mid[1] + dir[1] * away * Math.cos(steep), mid[2] + away * Math.sin(steep)]), to: xyz(mid), fovDeg }), Math.min((top - mid[2]) / Math.sin(steep), roomFrom(mid, dir) / Math.cos(steep)), 0.94);
+  }
+  // Steps without a wall: from the foot, by someone who stands there. Close up: the nosing of a step in the middle, from beside it.
+  const [flight] = wall ? [] : flightsOf(job);
+  if (flight) {
+    const near = shot === 'close', step = flight.steps[Math.min(1, flight.steps.length - 1)], riser = flight.steps[0].riser, at = near ? step.head : null, all = tiled.flatMap(s => s.outline.map(p => toRoom(s, p))), dir = turned([0, -1], riser.place.turnDeg + (shot === 'front' ? 0 : near ? 32 : 28));
+    const mid: Vec3 = at ? toRoom(at.surface, [(at.a[0] + at.b[0]) / 2, (at.a[1] + at.b[1]) / 2]) : [0, 1, 2].map(i => (Math.min(...all.map(p => p[i])) + Math.max(...all.map(p => p[i]))) / 2) as Vec3, ground = Math.min(...all.map(p => p[2]));
+    const see = (away: number, fovDeg: number): Look => ({ from: xyz([mid[0] + dir[0] * away, mid[1] + dir[1] * away, near ? mid[2] + away * 0.55 : Math.max(ground + CAMERA + 250, mid[2] + away * 0.22)]), to: xyz(mid), fovDeg });
+    return near ? see(CLOSE, 45) : back(all, see, roomFrom(mid, dir), 0.88);
   }
   if (!wall) return null;
   const facing = turned([0, -1], wall.place.turnDeg);

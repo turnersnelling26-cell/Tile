@@ -110,7 +110,7 @@ export function faceOf(kind: TileKind, color: string, second: string | null, fac
     }
     case 'travertine': return { marks: 'layers', veins: veins(38, 30, 34 * small, dark ? shift(color, 22) : shift(color, -21, 1.05)), relief: rough ? { height: 0.6, spacing: 40 } : flat };
     case 'limestone': return { marks: 'chips', veins: veins(30, 24, 3.4, dark ? shift(color, 18) : shift(color, -17, 1.2)), relief: rough ? { height: 0.8, spacing: 35 } : flat };
-    case 'slate': return { veins: veins(14, 58, 95 * small, second ?? (dark ? shift(color, 17, 1.4, 4) : shift(color, -24, 1.3, 3))), relief: { height: rough ? 2 : 1.1, spacing: 60 } };
+    case 'slate': return { marks: 'cleft', veins: veins(58, 26, 120 * small, second ?? (dark ? shift(color, 15, 0.55) : shift(color, -20, 0.7))), relief: { height: rough ? 2 : 1.1, spacing: 60 } };
     case 'stone': return { veins: veins(20, 46, 75 * small, dark ? shift(color, 20) : shift(color, -20, 1.15)), relief: rough ? { height: 1.1, spacing: 45 } : flat };
     case 'concrete': return { marks: 'trowel', veins: veins(24, 40, 230 * small, dark ? shift(color, 13) : shift(color, -13)), relief: rough ? { height: 0.5, spacing: 18 } : flat };
     case 'wood': return { marks: 'wood', veins: veins(66, 22, 26, dark ? shift(color, -15, 1) : shift(color, -27, 1.15, 2)), relief: { height: rough ? 0.8 : 0.35, spacing: 9 }, bumps: 'grain' };

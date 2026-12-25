@@ -103,9 +103,11 @@ export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCanc
     </>}
     {s.kind === 'steps' && <>
       {size('Width', s.width, width => put({ ...s, width }))}
-      <Row label="Steps up"><NumberInput label="Steps up" min={1} max={40} value={s.count} onChange={n => put({ ...s, count: Math.round(n) })} /></Row>
-      {size('Each rises', s.rise, rise => put({ ...s, rise }))}{size('Tread depth', s.tread, tread => put({ ...s, tread }))}{size('Landing on top', s.landing, landing => put({ ...s, landing }), 'Landing on top', 0)}
+      <Row label="Steps up"><NumberInput label="Steps up" min={1} max={40} value={s.rises?.length ?? s.count} onChange={v => { const n = Math.min(40, Math.max(1, Math.round(v))); put({ ...s, count: n, ...s.rises ? { rises: Array.from({ length: n }, (_, i) => s.rises![i] ?? s.rise) } : {} }); }} /></Row>
+      {tick('Each step measured', !!s.rises, on => { const { rises, ...rest } = s; put(on ? { ...rest, rises: Array.from({ length: s.count }, () => s.rise) } : rest); })}
+      {s.rises ? s.rises.map((r, i) => size(`Step ${i + 1} rises`, r, v => put({ ...s, rises: s.rises!.map((x, k) => k === i ? v : x) }))) : size('Each rises', s.rise, rise => put({ ...s, rise }))}{size('Tread depth', s.tread, tread => put({ ...s, tread }))}{size('Landing on top', s.landing, landing => put({ ...s, landing }), 'Landing on top', 0)}
       <Row label="Treads fall"><NumberInput label="Treads fall" unit="%" min={0} max={20} value={s.fall} onChange={fall => put({ ...s, fall })} /></Row>
+      {tick('Left side is open and tiled', !!s.sides?.left, left => put({ ...s, sides: { left, right: !!s.sides?.right } }))}{tick('Right side is open and tiled', !!s.sides?.right, right => put({ ...s, sides: { left: !!s.sides?.left, right } }))}
       {tick('Outdoors', s.outdoors, outdoors => put({ ...s, outdoors }))}
     </>}
     {s.kind === 'block' && <>

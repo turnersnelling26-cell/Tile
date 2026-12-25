@@ -31,7 +31,8 @@ export type Tub = { kind: 'tub'; width: number; depth: number; rim: number; /** 
   /** How far the tile on the side walls goes on past the tub, down to the floor. */ past: number; apron: boolean; /** `up` is from the floor. */ niches: (Recess & { wall: Exclude<WallName, 'front'> })[];
   /** Whole lengths of the side walls where they differ, in place of `depth` and `past`. */ ends?: { left: number; right: number }; /** `up` is from the floor. */ holes?: Hole[] };
 export type Steps = { kind: 'steps'; width: number; count: number; rise: number; tread: number; /** Depth of the landing on top, 0 when the last step ends at a floor that is there. */ landing: number;
-  /** How much each tread drops towards its front, in percent. */ fall: number; outdoors: boolean };
+  /** How much each tread drops towards its front, in percent. */ fall: number; outdoors: boolean;
+  /** Each rise as measured, from the lowest up, where they differ. Then `count` and `rise` are not used. */ rises?: number[]; /** Ends that are open and tiled, seen from the foot. */ sides?: { left: boolean; right: boolean } };
 export type Block = { kind: 'block'; width: number; depth: number; height: number; /** Its underside above the floor. */ up: number; faces: Walls & { top: boolean } };
 export type Shape = Backsplash | Room | Fireplace | Tub | Steps | Block;
 export type Space = { name: string; place: Place; shape: Shape };
@@ -196,18 +197,26 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
     holes(s.holes ?? [], walls, 0, NICHE_FALL);
     if (s.niches.length || s.holes?.some(h => h.depth > 0)) notes.push(`The sill of a niche${s.holes?.length ? ' or window' : ''} falls ${NICHE_FALL * 100}% towards the tub, our own starting value.`);
   } else if (s.kind === 'steps') {
-    const { width: W, count: n, rise: R, tread: T, landing: L } = s, k = s.fall / 100;
-    if (!more(W, R, T) || L < 0 || k < 0) return none('Every size must be more than zero.');
+    const { width: W, tread: T, landing: L } = s, k = s.fall / 100, n = s.rises?.length ?? s.count;
     if (!Number.isInteger(n) || n < 1 || n > 40) return none('Enter 1 to 40 steps.');
-    if (k * T >= R) return none('The treads fall more than a step rises.');
+    const each = s.rises ?? Array.from({ length: n }, () => s.rise);
+    if (!more(W, T, ...each) || L < 0 || k < 0) return none('Every size must be more than zero.');
+    if (each.some(r => k * T >= r)) return none('The treads fall more than a step rises.');
+    /** Height of each front edge. */ const tops = each.map((_, i) => each.slice(0, i + 1).reduce((a, r) => a + r, 0));
     for (let i = 0; i < n; i++) {
-      const y = i * T, top = (i + 1) * R, deep = i < n - 1 ? T : L;
-      upright(`riser ${i + 1}`, 'other', [0, y], 0, ((z): Point[] => [[0, z], [W, z]])(i ? i * R + k * T : 0), [[0, top], [W, top]]);
+      const y = i * T, top = tops[i], deep = i < n - 1 ? T : L;
+      upright(`riser ${i + 1}`, 'other', [0, y], 0, ((z): Point[] => [[0, z], [W, z]])(i ? tops[i - 1] + k * T : 0), [[0, top], [W, top]]);
       if (deep) sloped(i < n - 1 ? `tread ${i + 1}` : 'landing', 'floor', [[0, y], [W, y], [W, y + deep], [0, y + deep]], [0, y, top] as Spot, 0, k);
+    }
+    // The open ends under the treads, as one stepped face each, from the first riser to the back of the last tread.
+    const D = (n - 1) * T + L, up = tops.flatMap((top, i): Point[] => { const deep = i < n - 1 ? T : L; return deep ? [[i * T, top], [i * T + deep, top + k * deep]] : []; });
+    if (D > 0) for (const [on, title, from, turn, at] of [[s.sides?.left, 'left side', [0, D], -90, (y: number) => D - y], [s.sides?.right, 'right side', [W, 0], 90, (y: number) => y]] as [boolean | undefined, string, Point, number, (y: number) => number][]) if (on) {
+      const ring = clean([[0, 0], [D, 0], ...up.slice().reverse()]).map(([y, z]): Point => [at(y), z]);
+      put(title, 'other', [...from, 0], turn, 90, turn < 0 ? ring.reverse() : ring);
     }
     if (s.outdoors) for (const x of surfaces) x.outdoors = true;
     if (s.outdoors && !k) notes.push('The treads are level. Outdoors, water has to run off them.');
-    notes.push('The app does not check the size of steps, their edges or handrails: that comes from the local code. Sizes are before tile, which changes the height of the first and last step.');
+    notes.push('Sizes are before tile, which changes the height of the first and last step. Once tile is laid, the app works out each step with it and compares them with the building code. It does not check handrails.');
   } else {
     const { width: W, depth: D, height: H, up, faces: f } = s;
     if (!more(W, D, H) || up < 0) return none('Every size must be more than zero.');

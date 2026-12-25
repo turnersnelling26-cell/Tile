@@ -32,9 +32,9 @@ export const freshId = (type: string) => `${type}-${crypto.randomUUID().slice(0,
 export const LOOKS = {
   marble: { name: 'Veined marble', look: { veins: { amount: 75, clouds: 25, spacing: 90, color: '#7d8289' }, relief: { height: 0, spacing: 40 } } },
   limestone: { name: 'Cloudy stone', look: { veins: { amount: 0, clouds: 45, spacing: 40, color: '#a08c6c' }, relief: { height: 0, spacing: 40 } } },
-  slate: { name: 'Split stone', look: { veins: { amount: 15, clouds: 50, spacing: 80, color: '#2f3437' }, relief: { height: 2, spacing: 60 } } },
+  slate: { name: 'Split stone', look: { marks: 'cleft' as const, veins: { amount: 55, clouds: 26, spacing: 110, color: '#2f3437' }, relief: { height: 2, spacing: 60 } } },
   handmade: { name: 'Hand-made glaze', look: { veins: { amount: 0, clouds: 30, spacing: 30, color: '#6f7a70' }, relief: { height: 1, spacing: 60 } } },
-} satisfies Record<string, { name: string; look: Pick<Material, 'veins' | 'relief'> }>;
+} satisfies Record<string, { name: string; look: Pick<Material, 'veins' | 'relief'> & { marks?: Material['marks'] } }>;
 
 // Sizes are written long side first, so a new layout lies flat.
 export const starterMaterials = (): Material[] => [

@@ -6,6 +6,7 @@ import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { prepProblems } from './prep.ts';
 import { heatPlans, heatProblems } from './heat.ts';
 import { looseSizes, SIZE_WORDS } from './taped.ts';
+import { stairProblems } from './stairs.ts';
 import { outdated, surfaceMark } from './marks.ts';
 
 /** Lays a surface out, or says why that cannot be done. Both are empty when its own outline is wrong, which `openProblems` reports. */
@@ -27,7 +28,7 @@ export function findings(job: Job, surface: Surface, { layout, error } = tryLayo
   const stale = layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [];
   const loose = looseSizes(job).filter(l => l.scan.surfaces.includes(surface.id));
   return {
-    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...cold, ...prepProblems(job, surface.id), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
+    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
     unsure: [...loose.length ? [`Sizes are from a video. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
   };
 }
