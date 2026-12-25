@@ -1,4 +1,5 @@
 // A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
+import { resultOf } from '../src/core/result.ts';
 import { daysLine, dayWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
 import { PLAN_NOTES, planGaps, waitWords } from '../src/install/daySheet.ts';
 import type { WorkPlan } from '../src/core/job.ts';
@@ -138,6 +139,17 @@ export function fitted({ job, lines, warnings, more }: FixturePlan): string {
 }
 
 /** The designs of a job side by side: price, what each is made of, and how they differ in size. */
+/** What a job really took and brought in, and what the next one could learn from it. */
+export function resulted(job: Job, goal: number | null): string {
+  const r = resultOf(job, goal), s = job.spent, cash = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n), job.currency)}`, h = (n: number) => `${+n.toFixed(2)} h`, u = job.units;
+  return [r.perHour === null ? 'What an hour brought in cannot be told yet.' : `${r.finished ? 'An hour of work brought in' : 'So far an hour of work brings in'} ${cash(r.perHour)}${goal === null ? '' : `; it should be ${cash(goal)}, so the job is ${cash(Math.abs(r.short!))} ${r.short! > 0 ? 'SHORT' : 'over'}`}.`, ...goal === null ? ['Nobody has said yet what an hour has to bring in (hour_should_bring).'] : [], ...r.notes.map(n => `- NOTE: ${n}`),
+    `MONEY, without the client’s tax: ${r.income === null ? 'nothing priced' : `${cash(r.income)} ${r.agreed ? 'agreed' : 'by the estimate'}`}; materials ${cash(r.materials.paid ?? r.materials.planned)} ${r.materials.paid === null ? 'by the buying list' : `paid, ${cash(r.materials.planned)} by the buying list`}; other costs ${cash(r.other)}; left for the work ${r.left === null ? 'not known' : cash(r.left)}; ${h(r.hours)} of all people together.`,
+    'WORK (hours each task took; a task can be given to “hours” by its id)', ...r.did.map(d => `- ${d.task ?? 'other'} (${d.name}${d.amount === null ? '' : `, ${formatArea(d.amount, u)}`}): ${d.crew ? `${h(d.crew)} of work, ${h(d.people)} of all people` : 'no hours yet'}${d.planned === null ? '' : `, planned ${h(d.planned)}`}${d.speed === null ? '' : `. ${speedOf(d.speed, u)} ${unitOf(d.task!, u)}${d.plannedSpeed === null ? '' : `, planned ${speedOf(d.plannedSpeed, u)}`}`}`),
+    ...r.stages.length ? ['EARNED BY', ...r.stages.map(x => `- ${x.name}: charged ${cash(x.charged)}, ${h(x.people)}${x.perHour === null ? '' : `, ${cash(x.perHour)} an hour`}`)] : [], ...r.unplaced.length ? [`Charged, but not placed with any work: ${r.unplaced.join(', ')}.`] : [],
+    ...r.rates.length ? [`RATES that would bring in ${cash(goal!)} an hour`, ...r.rates.map(x => `- ${x.labor.of} (${x.labor.text}): ${cash(x.needed)} a ${x.per} instead of ${cash(x.labor.rate!)}`)] : [],
+    ...r.leftovers.length ? ['LEFT OVER', ...r.leftovers.map(x => `- ${x.material} (${x.name}): ${x.count} ${x.unit} left of ${x.bought ?? 'an unknown number'}${x.typed ? ' bought' : ' on the buying list'}${x.beyond === null ? '' : `, ${x.beyond.toFixed(1)}% used beyond the drawing`}`)] : [], ...r.waste === null ? [] : [`Tile took ${r.waste.toFixed(1)}% beyond a whole tile for every cut; the job allowed ${job.rules.wastePercent}%.`],
+    ...s?.hours.length || s?.receipts.length ? ['WRITTEN DOWN', ...(s.hours).map(x => `- ${x.id}: ${x.on}, ${x.task ?? 'other'}, ${x.people} × ${h(x.hours)}${x.note ? `, ${x.note}` : ''}`), ...s.receipts.map(x => `- ${x.id}: ${x.on}, ${x.kind}, ${cash(x.amount)}${x.from ? `, ${x.from}` : ''}${x.text ? `, ${x.text}` : ''}`)] : []].join('\n');
+}
 /** What is billed of the agreed total, and paid. */
 export function billed(job: Job): string {
   const a = account(job), day = dayOf(new Date()), cash = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n), job.currency)}`, loose = unbilledOrders(job);

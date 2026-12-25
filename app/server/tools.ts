@@ -34,7 +34,8 @@ import { sealAll } from '../src/core/edges.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, type Meeting, type Side } from '../src/core/sides.ts';
 import { newThing, PRESETS, withThings, type Preset } from '../src/core/things.ts';
 import { SQFT_MM2, formatCut, formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
-import { patternWords, plural } from '../src/core/words.ts';
+import { money, patternWords, plural } from '../src/core/words.ts';
+import { jobTakeoff } from '../src/core/takeoff.ts';
 import { gridOf, LEVELERS, pourOn, prepable, prepsOf, startPrep, withoutPour, withoutPrep, withPrep, withReading } from '../src/core/prep.ts';
 import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/core/heat.ts';
 import { boardHtml, tearoutHtml, prepHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, heatHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, speak, offered, presentationHtml, proposalHtml, changeOrderHtml, billHtml } from './papers.ts';
@@ -61,7 +62,8 @@ import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usua
 import { assemble, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
-import { billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
+import { addHours, addReceipt, keepRate, keepSpeed, leftable, loggable, resultOf, setLeft, wasteToAllow, withSpent } from '../src/core/result.ts';
+import { resulted, billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
 import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
 import { newPlan, paceOf, planDays, speedFrom, TASK_WORDS, TASKS, tasksOf, withTime } from '../src/core/days.ts';
 import { agreedOf, withoutOrder, withOrder, writeOrder } from '../src/core/orders.ts';
@@ -71,7 +73,7 @@ import { closingOf, withLot } from '../src/core/closing.ts';
 import { usedIn, warranties } from '../src/core/warranty.ts';
 import { closingHtml } from '../src/share/closing.ts';
 import { tellable } from '../src/install/daySheet.ts';
-import { learn, noUsual, PER_WORDS, readUsual, startOffer, usualUnit, WORK_WORDS, writeUsual } from '../src/core/price.ts';
+import { learn, noUsual, PER_WORDS, readUsual, startOffer, usualUnit, WORK_WORDS, writeUsual, type Usual } from '../src/core/price.ts';
 
 export type Reply = { text: string; jpeg?: Buffer };
 /** Something the caller can put right, said so that it knows how. */
@@ -229,7 +231,7 @@ export function applyChanges(start: Job, changes: Change[]): Job {
     if (!list) {
       if (!c.set) throw new ToolError(`${where}: the job itself can only be “set”. To add or remove, name a list: ${LISTS.join(', ')}.`);
       if ('choices' in values || 'openChoice' in values) throw new ToolError(`${where}: designs to choose from are added, opened and changed with the tool “choices”.`);
-      const lists = Object.keys(values).filter(k => LISTS.includes(k) || ['id', 'kind', 'schemaVersion', 'history', 'approvals', 'orders', 'bills'].includes(k));
+      const lists = Object.keys(values).filter(k => LISTS.includes(k) || ['id', 'kind', 'schemaVersion', 'history', 'approvals', 'orders', 'bills', 'spent'].includes(k));
       if (lists.length) throw new ToolError(`${where}: ${lists.join(', ')} cannot be set as a whole. Change single items, such as ${LISTS.includes(lists[0]) ? lists[0] : 'surfaces'}/<id>.`);
       job = put('room' in values ? { ...job, room: lookOf(job) } : job, values) as Job; return;
     }
@@ -537,14 +539,14 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
   return [
     tool('list_jobs', 'List jobs', 'Lists the tile jobs on this PC, newest first, and the finished samples a job can start from.', {}, async () => {
       const jobs = await client.list();
-      return { text: `${jobs.length ? jobs.map(j => `- ${j.id}: “${j.name}”${j.client ? ` for ${j.client}` : ''}, ${plural(j.surfaces, 'surface')}, changed ${j.at.slice(0, 16).replace('T', ' ')} UTC${j.problem ? `. Cannot be opened: ${j.problem}` : ''}`).join('\n') : 'No jobs yet.'}\n\nSamples for create_job: ${sampleNames().join(', ')}.` };
+      return { text: `${jobs.length ? jobs.map(j => `- ${j.id}: “${j.name}”${j.client ? ` for ${j.client}` : ''}, ${plural(j.surfaces, 'surface')}, changed ${j.at.slice(0, 16).replace('T', ' ')} UTC${j.problem ? `. Cannot be opened: ${j.problem}` : ''}${j.owed.map(o => `. Invoice ${o.invoice}: ${money(o.amount, o.currency)} not paid${o.due ? `, due ${o.due}${o.due < dayOf(new Date()) ? ', LATE' : ''}` : ''}`).join('')}`).join('\n') : 'No jobs yet.'}\n\nSamples for create_job: ${sampleNames().join(', ')}.` };
     }, true),
 
     tool('create_job', 'Create a job', 'Starts a new job, empty or as a copy of a sample or of another job. It is saved at once and stays saved: there is no save tool. Then use add_space, set_material and lay_tile.', {
       name: z.string().min(1), client: z.string().optional(), notes: z.string().optional().describe('The brief, or anything to remember'), units: z.enum(['in', 'mm']).default('in'), from: z.string().optional().describe('A sample or the id of a job to copy'),
     }, async a => {
       const start = a.from === undefined ? startedJob(newId(a.name, []), a.name, a.units) : readJob(sampleNames().includes(a.from) ? readFileSync(`${SAMPLES}${a.from}.json`, 'utf8') : (await known(a.from)).text);
-      const { id } = await client.create(writeJob({ ...start, id: newId(a.name, []), name: a.name, client: a.client ?? (a.from ? '' : start.client), notes: a.notes ?? start.notes, ...a.from ? { approvals: [], orders: undefined, bills: undefined, history: [] } : {} }));
+      const { id } = await client.create(writeJob({ ...start, id: newId(a.name, []), name: a.name, client: a.client ?? (a.from ? '' : start.client), notes: a.notes ?? start.notes, ...a.from ? { approvals: [], orders: undefined, bills: undefined, spent: undefined, history: [] } : {} }));
       return { text: `Created and saved.\n${summary(readJob((await client.read(id)).text))}` };
     }),
 
@@ -554,7 +556,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       const job = readJob((await known(a.job)).text);
       if (!a.item) return { text: summary(job) };
       const [list, id] = a.item.split('/'), whole = (job as unknown as Record<string, unknown>)[list], found = Array.isArray(whole) && id ? whole.find(x => x.id === id) : whole;
-      if (found === undefined || list === 'pictures' || list === 'approvals' || list === 'orders' || list === 'bills') throw new ToolError(`There is no “${a.item}”.${Array.isArray(whole) ? ` ${listed(whole)}` : ' Try surfaces/<id>, layers/<id>, materials/<id>, rules, lighting or offer.'}`);
+      if (found === undefined || list === 'pictures' || list === 'approvals' || list === 'orders' || list === 'bills' || list === 'spent') throw new ToolError(`There is no “${a.item}”.${Array.isArray(whole) ? ` ${listed(whole)}` : ' Try surfaces/<id>, layers/<id>, materials/<id>, rules, lighting or offer.'}`);
       return { text: JSON.stringify(found, (k, v) => k === 'parts' && Array.isArray(v) ? `${v.length} drawn parts, left out here` : k === 'jpeg' || typeof v === 'string' && v.startsWith('data:image/') ? 'left out here' : v, 1) };
     }, true),
 
@@ -1183,6 +1185,36 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         try { return { job: { ...was, bills: withBill(was, writeBill(was, { ...w, on: dayOf(new Date()), ...how_to_pay === undefined ? {} : { note: how_to_pay } })) }, more: null }; } catch (e) { throw new ToolError((e as Error).message); }
       });
       return { text: `${a.take_back ? 'Removed.' : 'Written. save_package puts it into the job folder as a page to print.'}\n\n${billed(job)}` };
+    }),
+
+    tool('job_result', 'Was it worth it', 'What a job really took beside what was estimated: hours, receipts and leftovers, what an hour of work brought in, which work earned it, real speeds, the rate it would have taken, and the real waste. For the contractor alone: never put any of it before the client. Write down only what the user tells you. Compare a few jobs before suggesting another rate, and keep a speed, rate or waste for later jobs only when the user asks for it. Without anything to write it only reads.', {
+      job: jobId, hours: z.array(z.strictObject({ task: z.enum([...TASKS, 'other']).describe('other: driving, buying, meetings'), on: z.string().regex(/^\d{4}-\d\d-\d\d$/), people: z.number().int().min(1).max(100).default(1), hours: z.number().min(0.01).max(2000).describe('Hours each of them worked'), note: z.string().optional() })).optional().describe('Added to those that are there'),
+      receipts: z.array(z.strictObject({ on: z.string().regex(/^\d{4}-\d\d-\d\d$/), kind: z.enum(['materials', 'other']).describe('other: dump fees, rental, a helper, a permit'), amount: z.number().min(-1e7).max(1e7).describe('With its tax; below zero for money back'), from: z.string().optional(), text: z.string().optional() })).optional().describe('Added to those that are there'),
+      left: z.array(z.strictObject({ material: z.string().describe('Id of a material on the buying list'), left: z.number().min(0).max(1e6).nullable().describe('Tiles, sheets or pieces of trim; packs of the rest, half a bag is 0.5. null takes the line out'), bought: z.number().min(0).max(1e6).optional().describe('In the same unit; as on the buying list when left out') })).optional(),
+      remove: z.array(z.string()).optional().describe('Ids of hours or receipts that were wrong'), hour_should_bring: z.number().positive().max(1e5).optional().describe('What an hour of one person has to bring in, as the user says: wages, their taxes, insurance, truck, tools, profit. Kept for all jobs'),
+      keep_speeds: z.array(z.enum(TASKS)).optional().describe('Keep how fast these went here for later work plans'), keep_rates: z.array(z.enum(['floors', 'wet-floors', 'walls', 'tops', 'boards', 'waterproofing', 'leveling'])).optional().describe('Keep the rates under RATES for later estimates'), keep_waste_in: z.string().optional().describe('Name of one of the kept ways of building (my_usual) that should allow the waste found here'),
+    }, async a => {
+      const now = dayOf(new Date()), writes = !!(a.hours?.length || a.receipts?.length || a.left?.length || a.remove?.length), said: string[] = [];
+      const { job } = writes ? await change(a.job, was => {
+        let j = was; const there = loggable(was);
+        for (const h of a.hours ?? []) { if (h.on > now) throw new ToolError(`${h.on} has not come yet. Write down hours once they are worked.`); if (h.task !== 'other' && !there.includes(h.task)) throw new ToolError(`This job has no work of the kind “${h.task}”. It has: ${there.join(', ')}, other.`); j = { ...j, ...addHours(j, { task: h.task === 'other' ? null : h.task, on: h.on, people: h.people, hours: h.hours, note: h.note ?? '' }) }; }
+        for (const r of a.receipts ?? []) { if (r.on > now) throw new ToolError(`${r.on} has not come yet.`); j = { ...j, ...addReceipt(j, { on: r.on, kind: r.kind, amount: r.amount, from: r.from ?? '', text: r.text ?? '' }) }; }
+        const can = a.left?.length ? leftable(jobTakeoff(was).items) : [];
+        for (const x of a.left ?? []) { if (x.left !== null && !can.some(c => c.purchase.material.id === x.material)) throw new ToolError(`“${x.material}” is not on the buying list. There are: ${can.map(c => `${c.purchase.material.id} (${c.unit})`).join(', ')}.`); j = { ...j, ...setLeft(j, x.material, x.left === null ? null : { count: x.left, bought: x.bought ?? null }) }; }
+        for (const id of a.remove ?? []) { const s = j.spent; if (!s || ![...s.hours, ...s.receipts].some(x => x.id === id)) throw new ToolError(`There are no hours and no receipt “${id}”.`); j = { ...j, ...withSpent(j, { hours: s.hours.filter(x => x.id !== id), receipts: s.receipts.filter(x => x.id !== id) }) }; }
+        return { job: j, more: null };
+      }) : { job: readJob((await known(a.job)).text) };
+      const { text, rev } = await client.shared('usual'); let kept: Usual; try { kept = text === null ? noUsual() : readUsual(text); } catch (e) { throw new ToolError((e as Error).message); }
+      const goal = a.hour_should_bring ?? kept.hour ?? null, r = resultOf(job, goal); let next = goal === null ? kept : { ...kept, hour: goal };
+      for (const t of a.keep_speeds ?? []) { const d = r.did.find(d => d.task === t); if (!d || d.speed === null) throw new ToolError(`There is no speed for “${t}”: it needs hours, and work that goes by area.`); next = keepSpeed(next, job, d); said.push(`Kept the speed of ${t}.`); }
+      for (const of of a.keep_rates ?? []) { const x = r.rates.find(x => x.labor.of === of); if (!x) throw new ToolError(`There is no rate to keep for “${of}”. It takes hours for that work, one line for it in the estimate, and hour_should_bring.`); next = keepRate(next, x.labor, x.needed); said.push(`Kept the rate for ${of}.`); }
+      if (next !== kept && writeUsual(next) !== text) await client.setShared('usual', writeUsual(next), rev);
+      if (a.keep_waste_in !== undefined) {
+        const w = await client.shared('ways'), all = w.text === null ? [] : readWays(w.text), way = all.find(x => x.id === a.keep_waste_in || x.name.toLowerCase() === a.keep_waste_in!.toLowerCase()), waste = wasteToAllow(r);
+        if (!way) throw new ToolError(`No way of building is kept as “${a.keep_waste_in}”. ${all.length ? `There are: ${all.map(x => x.name).join(', ')}.` : 'None is kept yet: see my_usual.'}`); if (waste === null) throw new ToolError('The real waste is not known: write down with “left” how much tile is over.');
+        await client.setShared('ways', writeWays(keepWay(all, { ...way, waste: [waste, way.waste?.[1] ?? job.rules.minPiece] })), w.rev); said.push(`“${way.name}” now allows ${waste}% waste.`);
+      }
+      return { text: [...said, resulted(job, goal)].join('\n') };
     }),
 
     tool('my_usual', 'The contractor’s usual way', 'How this contractor builds, kept by name: system, boards, trowels, grout line, trim and finish, spacers and clips, waste. When the user says “my usual way” or names one of these, use it after the tile is laid; it does the work of build_up, spacers_and_clips and trim in one call, chosen again for the sizes and colors of this job, and starts the estimate at the kept rates. Without “use”, “keep” or “remove” it lists what is kept. Keep one only when the user asks for it: it is learned from a job that is built the way they like.', {

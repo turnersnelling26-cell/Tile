@@ -29,7 +29,7 @@ export const unbilledOrders = (job: Job) => (agreedOf(job)?.orders ?? []).filter
 export const depositOf = (job: Job): number => { const c = agreedOf(job)?.contract; return c ? approvedJob(c).offer.depositPercent : 0; };
 
 /** The tax in what was agreed: in the approved price, and in the change orders since. */
-function taxOf(job: Job): number { const a = agreedOf(job); return a ? cents(priceOf(approvedJob(a.contract)).tax + a.orders.filter(o => o.state === 'agreed').reduce((n, o) => n + o.tax, 0)) : 0; }
+export function taxOf(job: Job): number { const a = agreedOf(job); return a ? cents(priceOf(approvedJob(a.contract)).tax + a.orders.filter(o => o.state === 'agreed').reduce((n, o) => n + o.tax, 0)) : 0; }
 /** The tax in one bill: the same share of the tax as of the total, and what is left of it in the bill that takes the rest. */
 export function taxIn(job: Job, amount: number, rest: boolean, bills = job.bills ?? []): number {
   const { agreed } = account(job), all = taxOf(job); if (!agreed || !all) return 0;

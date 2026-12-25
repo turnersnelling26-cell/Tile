@@ -26,6 +26,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `parts` | What is bought by the piece and not counted from the drawings: drains, corners, seals, trays, tools, each with item number, count, place and price | Built |
 | `clay` | Tool sizes for making tile from clay: cutter, slab, spares, and the limits for shapes. Shrinkage sits with each material | Built |
 | `approvals`, `orders`, `bills`, `history` | Who agreed to which surfaces and when, with the job as it was; change orders since; invoices and payments; what changed at each save | Built |
+| `spent` | What the job really took, for the contractor alone: hours, receipts, leftovers | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
 | `site` | Sizes measured on site, how flat and level it was found, work done, lots used, punch list, photos | Built |
 | `prep` | For each floor that was looked at: joists or slab, subfloor, heights below one level line, and the self-leveler poured over them | Built (version 39) |
@@ -588,6 +589,12 @@ rows that start half a tile on often leave slivers at both walls when they are c
 - **Invoices** (`core/bills.ts`, `share/bill.ts`, `ui/BillsPart.tsx`, MCP `invoices`; `bills` in the job file). Parts of `agreedOf(job).total`, tax included. The final one takes what is left, of the tax too, so
   the parts add up to the cent; the tax is split evenly over the others, which is our own choice and is said on the screen. A bill stores the agreed total and what was billed before it, so its paper stays as it was. Only a
   person records a payment. Change orders and invoices belong to the job: `keep` in `core/choices.ts` and `designOnly` leave them out of a kept design.
+  What is open over all jobs is on the start page (`owed` in the list of `server/store.ts`, worked out when a job file changed; whether it is late is told where it is shown).
+- **Was it worth it** (`core/result.ts`, `ui/ResultView.tsx`, MCP `job_result`; `spent` in the job file, version 42). For the contractor alone: `designOnly` and `keep` leave it out, and no paper reads it. Keep it that way.
+  - An hour brought in = (agreed total without tax, or else the estimate) less receipts, over the hours of all people. Without a receipt for materials the buying list stands in, and that is said.
+  - Speed = area over the hours there was work, however many were there. The rate it would take counts the hours of everybody, and tile carries grout and sealant by its area; trim, niches and holes are taken off wall tile.
+  - Labor lines go to a kind of work by what they count (`TASK_OF`), typed ones only by the app's own words (`TYPED`); the rest is named as not placed. Leftovers are held against `used` of the buying list, a whole tile for every cut.
+  - Speeds, rates and what an hour has to bring in (`hour`) are kept in `usual.json`, waste in a kept way of building, each only when the user presses for it. What an hour should bring in is theirs: the app knows no usual one.
 - **Closing file** (`core/closing.ts`, `core/warranty.ts`, `share/closing.ts`, `ui/ClosingView.tsx`, MCP `closing_file`; version 41 of the job file: `site.tests`, `site.spare`, `site.closing`, and `stage` of a photo). Made each time from the site
   record, never kept by itself. `closingPoints` says what is missing. The paper leaves out what was not recorded, except a water test for a wet job and lot numbers, which it says are missing. The client sees a system warranty only when every layer it speaks of
   is on its list; the contractor sees the others too, with what stands in the way, also in the build-up, where a product can still be changed.

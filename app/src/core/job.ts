@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 41;
+export const SCHEMA_VERSION = 42;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -516,6 +516,14 @@ const workPlan = obj({
   /** How long each task takes them: mm² in a day for work that is counted by area, and hours for the rest. A task that is not here was not entered. */ times: list(obj({ task: oneOf(...TASKS), value: num(0, 1e10) })),
 });
 
+/** What the job really took, for the contractor alone (result.ts): never on a paper for the client, nor in a design that is kept or approved. */
+const spent = obj({
+  /** So many people worked so many hours each at one task that day. Task null: driving, buying, meetings. */ hours: list(obj({ id, on: day, task: nullable(oneOf(...TASKS)), people: num(1, 100), hours: num(0.01, 2000), note: str() })),
+  /** What was paid, with its tax; below zero for what was taken back. */ receipts: list(obj({ id, on: day, kind: oneOf('materials', 'other'), from: str(), text: str(), amount: num(-1e8, 1e8) })),
+  /** What was over at the end: tiles, sheets or pieces, or packs of the rest, also part of one. `bought` null: as the buying list said. The material may be gone from the drawing since, so its name is kept. */
+  left: list(obj({ material: id, name: str(), count: num(0, 1e6), bought: nullable(num(0, 1e6)) })),
+});
+
 const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
   id: str(JOB_ID), name: str(), client: str(), notes: str(),
@@ -540,7 +548,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, heat: list(heat), prep: list(prep), plan: workPlan, tearout, scans: list(fromScan), room: roomLook, orders: list(order), bills: list(bill), choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, heat: list(heat), prep: list(prep), plan: workPlan, tearout, scans: list(fromScan), room: roomLook, orders: list(order), bills: list(bill), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -554,6 +562,7 @@ export type Part = Infer<typeof part>;
 export type Build = Infer<typeof build>;
 export type WorkPlan = Infer<typeof workPlan>;
 export type Tearout = Infer<typeof tearout>;
+export type Spent = Infer<typeof spent>;
 export type Prep = Infer<typeof prep>;
 export type FromScan = Infer<typeof fromScan>;
 export type Choice = Infer<typeof choice>;
@@ -660,9 +669,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 41) return d; // version 42 added what the job really took: hours, receipts, what was left over
   if (from === 40) return d; // version 41 added the closing file: water tests, tile left with the client, and what a photo shows
   if (from === 39) return d; // version 40 added the mantel to the kinds of things
   if (from === 38) return d; // version 39 added the floor under the tile: joists, flatness and self-leveler
@@ -817,7 +827,7 @@ export function checkJob(data: unknown): Job {
     for (const c of job.choices) { unique(c.lines, `choices.${c.id}.lines`); if ((c.design === '') !== (c.id === job.openChoice)) throw new FormatError(`choices.${c.id}.design: must be there, except for the choice that is open`); }
   }
   for (const o of job.orders ?? []) if (!job.approvals.some(a => a.id === o.contract)) throw new FormatError(`orders.${o.id}: there is no approval "${o.contract}"`);
-  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.orders ?? [], 'orders'); unique(job.bills ?? [], 'bills'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
+  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.orders ?? [], 'orders'); unique(job.bills ?? [], 'bills'); unique(job.spent?.hours ?? [], 'spent.hours'); unique(job.spent?.receipts ?? [], 'spent.receipts'); unique((job.spent?.left ?? []).map(x => ({ id: x.material })), 'spent.left'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
   for (const l of job.offer.labor) if (!(WORK_UNITS[l.of] as readonly string[]).includes(l.per)) throw new FormatError(`offer.labor.${l.id}.per: ${l.of} is counted by ${WORK_UNITS[l.of].join(' or ')}, not by ${l.per}`);
   for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');

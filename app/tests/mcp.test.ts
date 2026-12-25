@@ -37,7 +37,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'renovation', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'renovation', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -479,6 +479,18 @@ test('a change order: written from the job after the client agreed, and only a p
   const none = await call('invoices', { job: id, write: { kind: 'change' } }); assert.ok(none.failed); assert.match(none.text, /no agreed change order/); await good('invoices', { job: id, write: { kind: 'final' } }); assert.match((await good('save_package', { job: id })).text, /invoice-\d{8}-2\.html/);
   assert.match((await good('invoices', { job: id, take_back: (await kept(id)).bills![1].name })).text, /Still to be billed: \$150\.00/);
   assert.equal((await kept(id)).orders![0].state, 'waiting'); await good('change_orders', { job: id, take_back: true }); assert.equal((await kept(id)).orders, undefined);
+});
+
+test('was it worth it: hours, receipts and leftovers against the estimate, and what is kept for the next job', async () => {
+  const id = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Worth it' })).text)![1]; await good('add_space', { job: id, space: { kind: 'backsplash', width: '10 ft', height: '18 in' } }); await good('lay_tile', { job: id, surfaces: 'all', tile: 'white-gloss-3x6' });
+  assert.match((await good('job_result', { job: id })).text, /cannot be told yet[^]*Nothing is priced yet[^]*- walls \(Set wall tile[^\n]*no hours yet/);
+  await good('price_job', { job: id, materials: false, labor: [{ of: 'walls', rate: 20 }] }); // 15 sq ft at 20 is 300
+  const told = await good('job_result', { job: id, hours: [{ task: 'walls', on: '2026-12-01', people: 2, hours: 2 }, { task: 'other', on: '2026-12-01', hours: 1 }], receipts: [{ on: '2026-12-01', kind: 'other', amount: 50, from: 'Dump' }], hour_should_bring: 60 });
+  assert.match(told.text, /So far an hour of work brings in \$50\.00; it should be \$60\.00, so the job is \$50\.00 SHORT[^]*left for the work \$250\.00; 5 h[^]*60 sq ft a day[^]*walls \(Wall tile\): \$16\.00 a sq ft instead of \$20\.00/); // (15 sq ft in 2 h; 4 h at 60 over 15 sq ft)
+  const no = await call('job_result', { job: id, hours: [{ task: 'demo', on: '2026-12-01', hours: 1 }] }); assert.ok(no.failed); assert.match(no.text, /no work of the kind “demo”/); assert.ok((await call('job_result', { job: id, hours: [{ task: 'walls', on: '2099-12-01', hours: 1 }] })).failed); assert.ok((await call('job_result', { job: id, left: [{ material: 'nothing', left: 1 }] })).failed);
+  const over = await good('job_result', { job: id, left: [{ material: 'white-gloss-3x6', left: 4 }], keep_speeds: ['walls'], keep_rates: ['walls'] }); assert.match(over.text, /Kept the speed of walls[^]*Kept the rate for walls[^]*white-gloss-3x6[^\n]*4 tiles left of/); assert.match((await good('work_plan', { job: id })).text, /- walls \([^)]*\)[^\n]*60 sq ft a day/);
+  const spent = (await kept(id)).spent!; assert.match((await good('job_result', { job: id, remove: [spent.hours[1].id, spent.receipts[0].id] })).text, /brings in \$75\.00/); assert.match((await call('edit_job', { job: id, changes: [{ at: '', set: { spent: undefined } }] })).text, /./);
+  await good('invoices', { job: id, write: { kind: 'other', amount: 120, due: '2026-01-05' } }); assert.match((await good('list_jobs')).text, /Worth it[^\n]*Invoice \d{8}-1: \$120\.00 not paid, due 2026-01-05, LATE/);
 });
 
 test('the closing file: says what is missing and which warranty the products are on the list of, and writes down what the user tells', async () => {

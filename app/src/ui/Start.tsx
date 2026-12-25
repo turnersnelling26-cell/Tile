@@ -24,6 +24,8 @@ import { forgetJob, recentJobs, type Recent } from './recents.ts';
 import { hear, keepNew, listJobs, openKept, pictureUrl, removeKept, type Listed } from './home.ts';
 import { SpaceArt, type SpaceKind } from './SpaceArt.tsx';
 import { switchTheme } from './theme.ts';
+import { today } from './today.ts';
+import { money } from '../core/words.ts';
 
 /** What to start from: its drawing, its name, what comes next, and what the editor opens with. */
 const SPACES: [art: SpaceKind, name: string, words: string, begin: Beginning][] = [
@@ -91,6 +93,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home:
         <button className="card scan-in" onClick={() => onPlan(units, name.trim())}><Icon name="plan" /><span><b>Start from a floor plan</b><small>Take the rooms off a PDF or picture from the architect or builder</small></span></button></div>}
     </section>
     {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
+    <Owed jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
     {home && <CopiesPart any={jobs.length > 0} />}
     {recent.length > 0 && <section aria-label="Recent jobs"><h2>{home ? 'Files opened before' : 'Recent'}</h2>
       <ul className="recent">{recent.map(r => <li key={r.key}>
@@ -113,6 +116,14 @@ function Jobs({ jobs, onOpen, onRemove }: { jobs: Listed[]; onOpen: (id: string)
       <button className="card" disabled={!!j.problem} title={j.problem} onClick={() => onOpen(j.id)}>{url ? <img src={url} alt="" /> : <span className="none"><Mark /></span>}<b>{j.name}</b><small>{j.problem ? 'Cannot be opened' : [j.client, day(j.at)].filter(Boolean).join(', ')}</small></button>
       <button className="bare forget" aria-label={`Take ${j.name} off this list`} title="Take off this list" onClick={() => onRemove(j)}>×</button></li>; })}</ul>
     {shown.length < found.length && <button onClick={() => setAll(true)}>Show all {found.length}</button>}</section>;
+}
+
+/** What clients still have to pay, over all jobs: what is late first, then by the day it is due. */
+function Owed({ jobs, onOpen }: { jobs: Listed[]; onOpen: (id: string) => void }) {
+  const now = today(), all = jobs.flatMap(j => j.owed.map(o => ({ ...o, job: j, late: o.due !== null && o.due < now }))).sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999')), sums = (list: typeof all) => [...Map.groupBy(list, o => o.currency)].map(([c, own]) => money(Math.round(own.reduce((n, o) => n + o.amount, 0) * 100) / 100, c)).join(' and '), late = all.filter(o => o.late);
+  if (!all.length) return null;
+  return <section aria-label="Not paid yet" className="owed"><h2>Not paid yet: {sums(all)}{late.length > 0 && <span className="late">{sums(late)} of it late</span>}</h2>
+    <ul>{all.map(o => <li key={`${o.job.id} ${o.invoice}`}><button className="bare" onClick={() => onOpen(o.job.id)}><b>{o.job.name}</b><small>{[o.job.client, `invoice ${o.invoice}`].filter(Boolean).join(', ')}</small></button><span className={o.late ? 'late' : ''}>{o.due === null ? 'no day set' : `${o.late ? 'was due' : 'due'} ${o.due}`}</span><b>{money(o.amount, o.currency)}</b></li>)}</ul></section>;
 }
 
 function Shown({ picture }: { picture: Blob | null }): ReactNode {

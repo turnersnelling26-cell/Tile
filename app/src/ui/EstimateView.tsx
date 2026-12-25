@@ -13,7 +13,7 @@ import { useShots } from './shots.ts';
 import { todayWords } from './today.ts';
 
 /** What the job costs the client, worked out beside the proposal that says so. */
-export function EstimateView({ job, onEdit, onBuying, onChoices }: { job: Job; onEdit: (patch: Partial<Job>) => void; onBuying: () => void; /** To the designs side by side. */ onChoices: () => void }) {
+export function EstimateView({ job, onEdit, onBuying, onChoices, onResult }: { job: Job; onEdit: (patch: Partial<Job>) => void; onBuying: () => void; /** To the designs side by side. */ onChoices: () => void; /** To what the job really took. */ onResult: () => void }) {
   const design = [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units, job.tearout];
   const work = useMemo(() => workIn(job), design), several = !!job.choices, price = useMemo(() => priceOf(job, work), [...design, job.offer, job.currency, job.choices]);
   // The drawings of every design take a while; rates and words change often, and change none of them.
@@ -90,7 +90,7 @@ export function EstimateView({ job, onEdit, onBuying, onChoices }: { job: Job; o
         <span className="sum">Total{now && ` of ${now.letter}`}</span><span className="sum">{cash(price.total)}</span>
         {agreed && agreed.total !== null && <><span>Agreed with the client{agreed.added ? ', with change orders' : ''}</span><span>{cash(agreed.total)}</span>{Math.abs(agreed.total - price.total) >= 0.005 && <span className="caution">What is different becomes a change order, under Client.</span>}</>}
         {price.missing.length > 0 && <span className="caution">Without {price.missing.length} {price.missing.length === 1 ? 'thing' : 'things'} that {price.missing.length === 1 ? 'has' : 'have'} no price yet</span>}
-        <span className="actions"><button className="main" onClick={() => print(html)}>Print the proposal</button><button onClick={() => download(html, name, 'text/html')}>Save it as a web page</button>{!several && <button onClick={onChoices}>Offer a second design</button>}</span>
+        <span className="actions"><button className="main" onClick={() => print(html)}>Print the proposal</button><button onClick={() => download(html, name, 'text/html')}>Save it as a web page</button>{!several && <button onClick={onChoices}>Offer a second design</button>}<button className="bare" onClick={onResult}>How it really went</button></span>
       </div>
     </section>
     <iframe title="Proposal" srcDoc={html} sandbox="allow-same-origin" />

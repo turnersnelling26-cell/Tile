@@ -17,7 +17,7 @@ import { dayOf, today, todayWords } from './today.ts';
 const WORK = ['Surface checked and flat', 'Waterproofing put on', 'Waterproofing tested', 'Tile set', 'Grouted', 'Sealant put in', 'Sealed', 'Cleaned and handed over'];
 
 /** What was measured, done and used on site, and what is still open. All of it is kept in the job file and prints with the job package. */
-export function SiteView({ job, surface, onEdit, onClosing }: { job: Job; surface: Surface | undefined; onEdit: (patch: Partial<Job>) => void; onClosing: () => void }) {
+export function SiteView({ job, surface, onEdit, onClosing, onResult }: { job: Job; surface: Surface | undefined; onEdit: (patch: Partial<Job>) => void; onClosing: () => void; onResult: () => void }) {
   const { site, units } = job, set = (patch: Partial<Site>) => onEdit({ site: { ...site, ...patch } });
   const [who, setWho] = useState(site.work.at(-1)?.by ?? ''), [doing, setDoing] = useState(''), [open, setOpen] = useState('');
   const change = <K extends 'work' | 'lots' | 'punch' | 'photos'>(list: K, id: string, patch: Partial<Site[K][number]>) => set({ [list]: (site[list] as { id: string }[]).map(x => x.id === id ? { ...x, ...patch } : x) });
@@ -27,7 +27,7 @@ export function SiteView({ job, surface, onEdit, onClosing }: { job: Job; surfac
   const used = new Set([...job.layers.flatMap(l => [...cutFrom(l), l.grout, ...(l.type === 'field' && l.soldAs ? [l.soldAs] : [])]), ...job.surfaces.flatMap(s => settingOf(job, s))]);
   const waiting = site.punch.filter(p => p.done === null).length;
   return <div className="record">
-    <div className="actions"><button className="main" onClick={onClosing}>Closing file for the client</button> <button onClick={() => print(siteHtml(job, todayWords()))}>Print the as-built record</button></div>
+    <div className="actions"><button className="main" onClick={onClosing}>Closing file for the client</button> <button onClick={() => print(siteHtml(job, todayWords()))}>Print the as-built record</button> <button onClick={onResult}>Hours, receipts, was it worth it?</button></div>
 
     <TapePart job={job} onEdit={onEdit} always />
     <h2>Measured on site{surface && `: ${surface.name}`}</h2>

@@ -137,3 +137,14 @@ test('nothing is lost when the app’s server stops, and it goes on when it is b
   }
   assert.equal(server.store.list().filter(j => j.name === kept(id).name).length <= 2, true);
 });
+
+test('the start page says what clients still have to pay, over all jobs, the late ones first', async () => {
+  const bill = (number: number, amount: number, due: string | null, paid = 0) => ({ id: `b${number}`, number, name: `2026-${number}`, on: '2026-12-01', due, text: 'Tile set', amount, tax: 0, order: null, note: '', agreed: null, before: 0, paid: paid ? [{ id: 'p', on: '2026-12-02', amount: paid, how: '' }] : [] });
+  const sample = readJob(readFileSync(new URL('../samples/kitchen-backsplash.json', import.meta.url), 'utf8')), add = (name: string, bills: Job['bills']) => server.store.create(writeJob({ ...sample, id: name.toLowerCase(), name, client: 'Ann', bills }), 'app').id;
+  const ids = [add('Paidup', [bill(1, 100, '2020-01-01', 100)]), add('Later', [bill(2, 250.5, '2099-01-01')]), add('Overdue', [bill(3, 400, '2020-01-01', 150)])], page = await app(), owed = page.getByRole('region', { name: 'Not paid yet' });
+  await owed.getByRole('heading', { name: 'Not paid yet: $500.50$250.00 of it late' }).waitFor(); const rows = await owed.getByRole('listitem').allInnerTexts(); assert.equal(rows.length, 2); assert.match(rows[0], /Overdue[^]*was due 2020-01-01[^]*\$250\.00/); assert.match(rows[1], /Later[^]*due 2099-01-01[^]*\$250\.50/);
+  await owed.scrollIntoViewIfNeeded(); await shot(page, 'owed');
+  await other('overdue', j => ({ ...j, bills: [bill(3, 400, '2020-01-01', 400)] })); await owed.getByText('Overdue').waitFor({ state: 'detached' }); // paid in another window
+  await owed.getByRole('button', { name: /Later/ }).click(); await until(() => /#job=later$/.test(page.url()), 'the job did not open');
+  await page.context().close(); for (const id of ids) server.store.remove(id);
+});
