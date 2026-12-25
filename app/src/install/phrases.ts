@@ -52,6 +52,7 @@ The rules named here are for the United States, and the local building departmen
 # kits → # kits
 # bags for @ → # bolsas para @
 # bag for @ → # bolsa para @
+# of a bag, from the bags bought for the tile → # de una bolsa, de las bolsas compradas para el azulejo
 # bags of *; # piece of *; # sheets of * → # bolsas de *; # pieza de *; # hojas de *
 # box for # litres → # caja para # litros
 # tube for # litres → # tubo para # litros
@@ -64,6 +65,8 @@ The rules named here are for the United States, and the local building departmen
 @ long → @ de largo
 @ wide → @ de ancho
 @ to @ on the roll → de @ a @ en el rollo
+Not measured yet. → Sin medir todavía.
+Size, spacing and free span are to be taken below the floor; until then *, @ apart is only what the form starts with. → El tamaño, la separación y el claro libre se toman debajo del piso; hasta entonces *, separadas @ es solo lo que trae el formulario al empezar.
 @, in runs @ apart (# pegs) → @, en tramos separados @ (# clavijas)
 @, in runs @ apart (# studs) → @, en tramos separados @ (# botones del tapete)
 @ from the left, @ up → a @ de la izquierda, a @ de altura
@@ -72,6 +75,7 @@ The rules named here are for the United States, and the local building departmen
 @ to @; tile and mortar take @ of it → de @ a @; el azulejo y el mortero ocupan @ de eso
 @ in × @ in hexagon → hexágono de @ × @
 # cut pieces have a part narrower than @ (red). → # piezas cortadas tienen una parte más angosta que @ (en rojo).
+# cut pieces have a part narrower than @, or half a tile for mosaic (a quarter where every other row is offset) (red). → # piezas cortadas tienen una parte más angosta que @, o que media pieza en mosaico (un cuarto donde las hileras van alternadas) (en rojo).
 # cut piece has a part narrower than @ (red). → # pieza cortada tiene una parte más angosta que @ (en rojo).
 One cut piece has a part narrower than @ (red). → Una pieza cortada tiene una parte más angosta que @ (en rojo).
 # lb per sq ft of new work, # lb per sq ft in all with # lb per sq ft of floor and framing and # lb per sq ft of people and furniture → # lb por pie² de obra nueva, # lb por pie² en total con # lb por pie² de piso y estructura y # lb por pie² de personas y muebles
@@ -770,6 +774,10 @@ One is connected, the other is the spare. → Uno se conecta, el otro es el repu
 Only from the scan so far: *. → Hasta ahora solo del escaneo: *.
 Options → Opciones
 Outlet → Tomacorriente
+Outlets and switches are drawn as the box in the wall, without its cover plate. → Los tomacorrientes y apagadores están dibujados como la caja en la pared, sin su placa.
+Measure the real box before cutting. → Mida la caja real antes de cortar.
+Leave no more than @ beside it, so that the plate covers the cut. → No deje más de @ a su lado, para que la placa cubra el corte.
+Where the box lies more than @ behind the face of the tile, it needs a box extender: ask the electrician. → Donde la caja quede a más de @ detrás de la cara de la pieza, necesita una extensión de caja: pregunte al electricista.
 Over DITRA-HEAT Schluter wants its own SET, ALL-SET or FAST-SET, or an unmodified thin-set. → Sobre DITRA-HEAT, Schluter pide su propio SET, ALL-SET o FAST-SET, o un mortero de capa delgada sin modificar.
 Part → Parte
 Photos → Fotos

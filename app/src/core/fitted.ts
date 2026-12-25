@@ -22,7 +22,7 @@ import { grouped } from './words.ts';
 export type Fit = 'niche' | 'valve' | 'outlet' | 'window' | 'door';
 /** Usual sizes to start from, in inches and in mm: ours, not from a standard. `up` is the height of the middle over the foot of the wall, where one is usual. */
 const USUAL: Record<Fit, { name: string; in: [number, number, number]; mm: [number, number, number] }> = {
-  niche: { name: 'Niche', in: [12, 24, 3.5], mm: [300, 600, 90] }, valve: { name: 'Valve', in: [4, 4, 0], mm: [100, 100, 0] }, outlet: { name: 'Outlet', in: [2.75, 4.5, 0], mm: [70, 115, 0] },
+  niche: { name: 'Niche', in: [12, 24, 3.5], mm: [300, 600, 90] }, valve: { name: 'Valve', in: [4, 4, 0], mm: [100, 100, 0] }, outlet: { name: 'Outlet', in: [2.25, 3.75, 0], mm: [57, 95, 0] } /* the box, not its plate: boxes.ts */,
   window: { name: 'Window', in: [24, 36, 0], mm: [600, 900, 0] }, door: { name: 'Door', in: [32, 80, 0], mm: [800, 2050, 0] },
 };
 export const FITS = Object.keys(USUAL) as Fit[];

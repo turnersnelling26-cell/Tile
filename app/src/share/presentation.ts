@@ -62,6 +62,7 @@ function materialRow(job: Job, m: Material, where: string[]): string {
 
 /** The price as the client sees it: every line or only the total, tax, and what is still open. */
 export function priceTable(job: Job, p: Price): string {
+  if (!p.total && !p.lines.some(l => l.amount)) return '<p data-no-price=""><b>The price follows.</b> Nothing has a price yet, so this paper shows the work alone.</p>'; // a total of 0 over a line to sign would be an offer to work for nothing
   const amount = (n: number) => e(n < 0 ? `−${money(-n, job.currency)}` : money(n, job.currency)), row = (text: string, n: number, detail = '') => `<tr><td>${e(text)}${detail ? `<br><span class="soft">${e(detail)}</span>` : ''}</td><td class="n">${amount(n)}</td></tr>`, { itemized, taxPercent, taxOn } = job.offer;
   const lines = itemized ? p.lines.map(l => row(l.text, l.amount, l.detail)) : [], tax = p.tax ? [...itemized ? [] : [row('Work and materials', p.subtotal)], row(`Tax, ${taxPercent}%${taxOn === 'materials' ? ' on materials' : ''}`, p.tax)] : [];
   return `<table class="price">${[...lines, ...tax].join('')}<tr><th>Total</th><th class="n">${amount(p.total)}</th></tr></table>${p.missing.length ? `<p class="bad">Not in this price yet: ${e(p.missing.join(', '))}.</p>` : ''}${p.gaps.length ? '<p class="bad">Some materials are still to be chosen or counted, so this price will change.</p>' : ''}`;

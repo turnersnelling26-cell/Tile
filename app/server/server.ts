@@ -22,6 +22,8 @@ export const HOST = '127.0.0.1';
 /** Pictures and photos are inside the job, so a job can be large. */
 const LARGEST = 300 * 1024 * 1024;
 const NOT_YOURS = { error: 'Only a person can record or remove an approval, an answer to a change order or a payment, in the app.' };
+/** Who changed a job when the client's answer to a paper was written into it. */
+export const ANSWERED = 'app:answer';
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 /** What the windows hear. `by` is whoever did it, as they named themselves. */
 export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan' | 'copies' | 'phone' | 'books'; /** With `show`: the page to approve the job on, and not the job itself. */ approve?: boolean; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
@@ -141,8 +143,20 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
       if (is('GET', 'jobs', true, 'books')) return json(res, issues.list(id));
       // Makes the book of a job that is approved as it is, where there is none yet or making it went wrong.
       if (is('POST', 'jobs', true, 'books')) return json(res, issues.make(id), 202);
+      // The paper the client answers at home. Anybody may make it, but what the client said is for a person to write down.
+      if (is('POST', 'jobs', true, 'sent')) return json(res, issues.ask(id), 202);
+      if (is('GET', 'jobs', true, 'sent', true, 'since')) return json(res, issues.sincePaper(id, path[3]));
+      if (is('POST', 'jobs', true, 'sent', true, 'answer')) {
+        if (!by.startsWith('app')) return json(res, NOT_YOURS, 403);
+        let said: unknown; try { said = JSON.parse((await body(req)).toString('utf8')); } catch { throw new StoreError(422, 'That is not an answer.'); }
+        const { before, kept } = issues.answer(id, path[3], said, ANSWERED);
+        // Told under a name of its own, so that the window it was pressed in reads the job again too.
+        tell({ type: 'job', id, rev: kept.rev, by: ANSWERED }); issues.after(id, before, kept.text);
+        return json(res, { id, rev: kept.rev });
+      }
     }
     if (what === 'jobs' && path[2] === 'books' && how === 'GET' && path.length === 5) return send(res, 200, issues.file(id, path[3], path[4]), 'application/pdf', { 'Content-Disposition': `inline; filename="${path[4]}"` });
+    if (what === 'jobs' && path[2] === 'sent' && how === 'GET' && path.length === 5) return send(res, 200, issues.paperFile(id, path[3], path[4]), 'application/pdf', { 'Content-Disposition': `inline; filename="${path[4]}"` });
     json(res, { error: `There is no ${how} /api/${path.join('/')} here.` }, 404);
   }
 

@@ -1,6 +1,6 @@
 // The cut list for field tile and rows of border tile: which tiles have to be cut, how, and how many of each.
 // Small tile on sheets is listed by the sheet (core/sheets.ts). Inlay is numbered in nest.ts instead, because every piece of it is cut. Mosaic chips are nipped by hand on their pattern (sections.ts).
-import { isNarrow, leastCut } from '../core/checks.ts';
+import { flagCut, isNarrow } from '../core/checks.ts';
 import { bounds, ringArea, rotate, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { meetings, miters, sameSide, type Side } from '../core/sides.ts';
 import { hasMap, type Job, type Layer, type Material, type Surface } from '../core/job.ts';
@@ -116,7 +116,7 @@ export function surfaceCuts(job: Job, surface: Surface, layout: SurfaceLayout): 
       const b = bounds([shape.outer]), middle = [0, 1].map(k => tile.length === 3 ? tile.reduce((t, q) => t + q[k], 0) / 3 : Math.max(...tile.map(q => q[k])) / 2) as Point;
       const spin = (by: number) => (r: Ring) => r.map(q => rotate(q, by, middle)), step = [45, 60, 90, 120, 180].find(by => alike(spin(by)(tile), tile, 0.01)) ?? 360, number = cuts.length + own.length + 1;
       const turned = Array.from({ length: 360 / step }, (_, k): Poly => { const by = spin(k * step); return { outer: by(shape.outer), holes: shape.holes.map(by) }; });
-      own.push({ number, label: `${index}-${number}`, layer, material: p.material, kind: kindOf(shape, tile, rounds), shape, tile, rounds, size: [b.x1 - b.x0, b.y1 - b.y0], pieces: [p], narrow: isNarrow(p, leastCut(job, p.material)), turned, area: ringArea(shape.outer) - shape.holes.reduce((s, r) => s + ringArea(r), 0) });
+      own.push({ number, label: `${index}-${number}`, layer, material: p.material, kind: kindOf(shape, tile, rounds), shape, tile, rounds, size: [b.x1 - b.x0, b.y1 - b.y0], pieces: [p], narrow: isNarrow(p, flagCut(job, p.material, layer)), turned, area: ringArea(shape.outer) - shape.holes.reduce((s, r) => s + ringArea(r), 0) });
     }
     cuts.push(...own.map(({ turned, area, ...c }) => c));
   }

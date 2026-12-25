@@ -3,6 +3,7 @@
 //   jobs/<id>/job.json        the job, the same file as "Save a copy" gives
 //   jobs/<id>/picture         for the start page (WebP or JPEG)
 //   jobs/<id>/books/          the finished books, one folder for each approval (issues.ts)
+//   jobs/<id>/sent/           the papers for the client's approval, and what they answered (issues.ts)
 //   jobs/<id>/earlier/        earlier versions, packed; the name says when it was replaced and by whom
 //   jobs/removed/<id> <when>  jobs taken off the list: nothing is deleted by the app
 //   jobs/materials.json       the user's material library, for all jobs
@@ -197,7 +198,7 @@ export class Store {
   /** Writes finished files of a job, such as its package, into a folder of their own beside it. Returns where they are. */
   setFiles(id: string, folder: string, files: FileIn[]): string {
     this.#file(id);
-    if (!/^[a-z][a-z-]{0,30}$/.test(folder) || folder === EARLIER || folder === PICTURE || folder === 'books' || files.some(f => !/^[a-z0-9][a-z0-9-]*\.[a-z]{2,4}$/.test(f.name))) throw new StoreError(400, 'Not a name for a file here.');
+    if (!/^[a-z][a-z-]{0,30}$/.test(folder) || folder === EARLIER || folder === PICTURE || folder === 'books' || folder === 'sent' || files.some(f => !/^[a-z0-9][a-z0-9-]*\.[a-z]{2,4}$/.test(f.name))) throw new StoreError(400, 'Not a name for a file here.');
     const dir = join(this.#dir(id), folder);
     mkdirSync(dir, { recursive: true });
     for (const f of files) {

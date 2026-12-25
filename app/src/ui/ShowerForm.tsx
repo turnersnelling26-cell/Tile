@@ -31,7 +31,7 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
     {size('Width', s.width, width => set({ width }), 'Shower width')}
     {size('Depth', s.depth, depth => set({ depth }), 'Shower depth')}
     {size('Tile up to', s.height, height => set({ height }), 'Shower height')}
-    {WALLS.map(([w, words]) => <label key={w} className="tick"><input type="checkbox" checked={s.walls[w]} onChange={e => set({ walls: { ...s.walls, [w]: e.target.checked } })} /> {words}</label>)}
+    {WALLS.map(([w, words]) => <label key={w} className="tick"><input type="checkbox" checked={s.walls[w]} onChange={e => set({ walls: { ...s.walls, [w]: e.target.checked }, ...curb && w !== 'back' && !e.target.checked ? { curb: { ...curb, round: { ...curb.round, [w]: true } } } : {} })} /> {words}</label>)}
     <h3>Floor and drain</h3>
     <Row label="Drain"><Choice label="Drain" value={drain.type} options={[['linear', 'Linear'], ['point', 'Square or round']]}
       onChange={type => set({ drain: type === 'linear' ? { type, along: 'back', length: side(s, 'back'), width: u(2.5, 65) } : { type, fromLeft: s.width / 2, fromBack: s.depth / 2, size: u(4, 100) } })} /></Row>
@@ -47,8 +47,9 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
     <Row label="Falls"><NumberInput label="Fall" unit="%" min={0} max={20} value={s.fall} onChange={fall => set({ fall })} /></Row>
     <p className="hint">2% is about 1/4 in per foot. Secondary sources quote it as the least allowed by section P2709 of the International Residential Code. That was not checked in the code itself, so confirm the figure that applies to you.</p>
     <h3>Curb, bench and niches</h3>
-    <label className="tick"><input type="checkbox" checked={curb !== null} onChange={e => set({ curb: e.target.checked ? { height: u(4, 100), width: u(5, 125) } : null })} /> Curb at the entrance</label>
-    {curb && <>{size('Height', curb.height, height => set({ curb: { ...curb, height } }), 'Curb height')}{size('Thickness', curb.width, width => set({ curb: { ...curb, width } }), 'Curb thickness')}</>}
+    <label className="tick"><input type="checkbox" checked={curb !== null} onChange={e => set({ curb: e.target.checked ? { height: u(4, 100), width: u(5, 125), round: { left: !s.walls.left, right: !s.walls.right } } : null })} /> Curb at the entrance</label>
+    {curb && <>{size('Height', curb.height, height => set({ curb: { ...curb, height } }), 'Curb height')}{size('Thickness', curb.width, width => set({ curb: { ...curb, width } }), 'Curb thickness')}
+      {!bench && (['left', 'right'] as const).filter(w => !s.walls[w]).map(w => <label key={w} className="tick"><input type="checkbox" checked={!!curb.round?.[w]} onChange={e => set({ curb: { ...curb, round: { ...curb.round, [w]: e.target.checked } } })} /> Curb along the open {w} side too</label>)}</>}
     <Row label="Bench"><Choice label="Bench" value={bench?.along ?? 'none'} options={[['none', 'None'], ...WALLS]}
       onChange={v => set({ bench: v === 'none' ? null : { depth: u(15, 380), height: u(18, 460), ...bench, along: v as Wall } })} /></Row>
     {bench && <>{size('Depth', bench.depth, depth => set({ bench: { ...bench, depth } }), 'Bench depth')}{size('Seat height', bench.height, height => set({ bench: { ...bench, height } }))}</>}

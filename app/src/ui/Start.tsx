@@ -20,8 +20,9 @@ import { CopiesPart } from './CopiesPart.tsx';
 import { dropDraft, leftDrafts, type Draft } from './drafts.ts';
 import { download, openJob, reopenJob, type Beginning, type Opened } from './files.ts';
 import { Icon, Mark } from './icons.tsx';
+import { useCards } from './cards.ts';
 import { forgetJob, recentJobs, type Recent } from './recents.ts';
-import { hear, keepNew, listJobs, openKept, pictureUrl, removeKept, type Listed } from './home.ts';
+import { hear, keepNew, listJobs, openKept, removeKept, type Listed } from './home.ts';
 import { SpaceArt, type SpaceKind } from './SpaceArt.tsx';
 import { switchTheme } from './theme.ts';
 import { today } from './today.ts';
@@ -114,10 +115,10 @@ const TiledWall = () => <svg className="tiled-wall" viewBox="0 0 1920 540" prese
 const FEW = 8;
 /** The jobs of the folder, newest first, and found by name or client once there are many. */
 function Jobs({ jobs, onOpen, onRemove }: { jobs: Listed[]; onOpen: (id: string) => void; onRemove: (j: Listed) => void }) {
-  const [find, setFind] = useState(''), [all, setAll] = useState(false), words = find.trim().toLowerCase(), found = jobs.filter(j => `${j.name} ${j.client}`.toLowerCase().includes(words)), shown = all || words ? found : found.slice(0, FEW);
+  const [find, setFind] = useState(''), [all, setAll] = useState(false), words = find.trim().toLowerCase(), found = jobs.filter(j => `${j.name} ${j.client}`.toLowerCase().includes(words)), shown = all || words ? found : found.slice(0, FEW), picture = useCards(shown);
   return <section aria-label="Your jobs"><div className="heading"><h2>Your jobs</h2>{jobs.length > FEW && <input type="search" aria-label="Find a job" placeholder="Find by name or client" value={find} onChange={e => setFind(e.target.value)} />}</div>
     {!found.length && <p>No job or client has “{find.trim()}” in its name.</p>}
-    <ul className="recent">{shown.map(j => { const url = pictureUrl(j); return <li key={j.id}>
+    <ul className="recent">{shown.map(j => { const url = picture(j); return <li key={j.id}>
       <button className="card" disabled={!!j.problem} title={j.problem} onClick={() => onOpen(j.id)}>{url ? <img src={url} alt="" /> : <span className="none"><Mark /></span>}<b>{j.name}</b><small>{j.problem ? 'Cannot be opened' : [j.client, day(j.at)].filter(Boolean).join(', ')}</small></button>
       <button className="bare forget" aria-label={`Take ${j.name} off this list`} title="Take off this list" onClick={() => onRemove(j)}>×</button></li>; })}</ul>
     {shown.length < found.length && <button onClick={() => setAll(true)}>Show all {found.length}</button>}</section>;

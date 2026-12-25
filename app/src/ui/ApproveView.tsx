@@ -34,7 +34,8 @@ export function ApproveView({ opened, onOpen, onClose }: { opened: Opened & { ke
   const again = async () => {
     const { kept, text, by } = await readKept(at.current.id); if (kept.rev === at.current.rev) return false;
     const next = readJob(text), changes = describeChanges(now.current, next); at.current = kept; setJob(next);
-    if (changes.length) setNews(`Changed a moment ago by ${whoWords(by)}: ${changes.slice(0, 3).join('; ')}${changes.length > 3 ? `; and ${changes.length - 3} more` : ''}. The page shows it as it is now.`);
+    // What was just written down here is no news to whoever pressed it.
+    if (by === 'app:answer') setNews(''); else if (changes.length) setNews(`Changed a moment ago by ${whoWords(by)}: ${changes.slice(0, 3).join('; ')}${changes.length > 3 ? `; and ${changes.length - 3} more` : ''}. The page shows it as it is now.`);
     return true;
   };
   useEffect(() => hear(t => { if (t.type === 'back' || t.type === 'job' && t.id === at.current.id && t.rev !== at.current.rev) void again().catch(e => setProblem((e as Error).message)); }), []);

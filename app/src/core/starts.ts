@@ -95,7 +95,7 @@ function wholeAt(edges: Edge[], axis: 0 | 1, most: number): number[] {
 /** What a layer leaves when it is really cut. `small` pieces are smaller than a quarter of their tile, or narrower than the job allows. */
 type Left = { cost: number; small: number; cuts: number };
 function leftBy(job: Job, l: FieldLayer, room: Poly[]): Left {
-  const m = job.materials.find(x => x.id === l.material)!, { pieces } = cutToArea(l, m, room, false, job), main = m.size[0] * m.size[1], narrow = new Set<Piece>(narrowPieces(job, { layers: [{ layer: l, pieces, depth: 0, note: null, room, grouted: room }], net: 0, tiled: 0 })), sheets = laidSheets(l, m, pieces)?.length ?? 0;
+  const m = job.materials.find(x => x.id === l.material)!, { pieces } = cutToArea(l, m, room, false, job), main = m.size[0] * m.size[1], narrow = new Set<Piece>(narrowPieces(job, { layers: [{ layer: l, pieces, depth: 0, note: null, room, grouted: room }], net: 0, tiled: 0 }, leastCut)), sheets = laidSheets(l, m, pieces)?.length ?? 0;
   let cost = sheets, small = 0, cuts = 0;
   for (const p of pieces) {
     if (!p.cut) continue;

@@ -2,6 +2,27 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25: a coastal mudroom with a dog wash, by an AI that had only the MCP tools
+
+An open corner shower on a laundry floor, hexagon floor, washer and dryer, from first size to package. Nobody who sets tile took part.
+
+| What fell short | State |
+|---|---|
+| A shower open at one side had neither wall nor curb there, and nothing said so | mended: reported, and the curb goes round by itself |
+| A mixed tile was scattered in the same order on every wall | mended |
+| *Largest cuts* undid the niche that had been sized for whole tile | mended |
+| Edges reported a strip of sealing band as trim that was too thin | mended |
+| A shower head that was left out came back in the box of a set, with a diverter nobody needs | mended |
+| One grey mortar was rounded up on five lines: seven bags for about five | mended |
+| Mat under the floor was charged like waterproofing | mended |
+| $0.00 as the total, and a place to sign, while nothing had a price; joists shown as a verdict before they were measured | mended |
+| Slip resistance at an outside door: the search could not ask for it | partly: `least_dcof` in `find_products`; the check still looks at wet floors only |
+| The right wall is hidden in pictures, which leaves the end of the curb hollow and white | open |
+| A door in a room without tiled walls cannot be named, no threshold comes on the list, and grey floor runs on past the room | open |
+| No washer, dryer or bench to draw; the switch that furnishes puts a vanity there instead | open |
+| Sides of a notched wall are numbers that a program cannot know; a second profile on an edge is added, not exchanged | open |
+| The approval lists the drain as "Without tile" | open |
+
 ## 2026-12-25: every screen, by someone who had not seen the app: a contractor on a small laptop and a tablet, the client beside them, and a designer
 
 Looked at in light and dark at 1440 x 900, 1024 x 700 and 820 x 1180, with the walk-in shower, Hill Country and marble samples.
@@ -15,16 +36,16 @@ Looked at in light and dark at 1440 x 900, 1024 x 700 and 820 x 1180, with the w
 | Contractor | Materials began with six stand-ins that are in no drawing; the real tile was below them | mended: what is used comes first |
 | Contractor | The estimate opened on a block of 30 product names without a price | mended: one line that opens |
 | Contractor | The buying list named the space and the tile again for each of twelve surfaces, and showed no material | mended: said once, with a swatch |
-| Contractor | "Not checked" on every line of Materials and the buying list | open |
+| Contractor | "Not checked" on every line of Materials and the buying list | mended: said once, with a way to check them off |
 | Client | The first page looked like a form; nothing on it said tile | mended: a wall of dark tile, the kinds of job laid along its edge |
 | Client | A new shower began as white walls on white | mended: bare walls are grey |
-| Client | The presentation of a job without pictures starts with a drawing of the floor, not with the room | open: it could offer to make the first picture by itself |
-| Client | Cards of jobs that were never opened here show only the mark | open |
+| Client | The presentation of a job without pictures starts with a drawing of the floor, not with the room | mended: it opens with a quick 3D picture that can be kept |
+| Client | Cards of jobs that were never opened here show only the mark | mended |
 | Designer | Frame, panels and paper were all the same white, so nothing led to the work | mended: bar and steps are a dark slab, the open step a cobalt tile |
 | Designer | *Stone floors made for this drain* was squeezed into half the panel: two parts shared one class name | mended |
 | Designer | Six add buttons of different heights in the left panel | mended: one grid; still a lot of buttons |
-| Designer | Cut labels overlap where a panel lies in a wall, as in the kitchen sample | open |
-| Designer | The form of a material is one long column with half the screen empty beside it | open: a large picture of the tile belongs there |
+| Designer | Cut labels overlap where a panel lies in a wall, as in the kitchen sample | mended |
+| Designer | The form of a material is one long column with half the screen empty beside it | mended: a large picture of the tile as it is laid |
 | Designer | The editor for inlay drawings is cramped upright | open |
 
 ## 2026-12-25: a 16 x 20 ft patio on a slab with a saw cut, as an installer who gets called back for cracked tile

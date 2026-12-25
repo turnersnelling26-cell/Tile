@@ -4,7 +4,7 @@
 import type { Place } from './build.ts';
 import { area, bounds, intersect, poly, rect, ringArea, signedArea, subtract, type Point, type Ring } from './geometry.ts';
 import { newId, type Edge, type Job, type Surface, type Thing } from './job.ts';
-import type { Shower } from './shower.ts';
+import { curbRound, type Shower } from './shower.ts';
 import { openSides } from './edges.ts';
 import { sidesOf, withEdge } from './sides.ts';
 import type { Shape, WallName } from './spaces.ts';
@@ -44,7 +44,7 @@ const range = (s: Standable) => s.kind === 'backsplash' && s.range ? RANGES.map(
 function takes(s: Standable): { x0: number; x1: number; deep: number }[] {
   const all = (deep: number) => [{ x0: 0, x1: s.width, deep }];
   if (s.kind === 'tub') return all(s.depth);
-  if (s.kind === 'shower') return all(s.depth + (s.curb?.width ?? 0));
+  if (s.kind === 'shower') { const { left, right } = curbRound(s); return [{ x0: -left, x1: s.width + right, deep: s.depth + (s.curb?.width ?? 0) }]; }
   if (s.kind === 'block') return s.up > 0 ? [] : all(s.depth);
   if (s.kind === 'fireplace') { const h = s.hearth, x = h ? (s.width - h.width) / 2 : 0; return [...s.projection ? all(s.projection) : [], ...h ? [{ x0: x, x1: x + h.width, deep: s.projection + h.depth }] : []]; }
   return cabinets(s).map(([x0, x1]) => ({ x0, x1, deep: inches(CABINET - TOE_KICK) }));
@@ -63,6 +63,14 @@ export function freeWalls(job: Job, stand: Stand, s: Standable): { side: 'left' 
   return [...s.walls.left && from > 10 ? [{ side: 'left' as const, room: from, x0: -Math.min(thick, from), x1: 0, deep }] : [], ...s.walls.right && rest > 10 ? [{ side: 'right' as const, room: rest, x0: s.width, x1: s.width + Math.min(thick, rest), deep }] : []];
 }
 
+/** The curb of a shower with an open side, run round to it, unless that side is so near a corner of the room that the wall of the room must be what closes it. */
+export function curbTurned(job: Job, stand: Stand | null, s: Shower): Shower['curb'] {
+  if (!s.curb || s.bench) return s.curb;
+  const floor = stand && job.surfaces.find(x => x.id === stand.floor), wall = floor && wallOf(floor, stand.wall), from = stand?.across ?? 0, room = { left: wall ? from : Infinity, right: wall ? wall.length - from - s.width : Infinity };
+  const turns = (w: 'left' | 'right') => !s.walls[w] && room[w] > s.curb!.width - 1;
+  return { ...s.curb, round: { left: turns('left'), right: turns('right') } };
+}
+
 /** Where the space goes, or why it cannot go there. */
 export function placeIn(job: Job, stand: Stand, s: Standable): { place: Place; problem: null } | { place: null; problem: string } {
   const floor = floorsToStandOn(job).find(f => f.id === stand.floor), no = (problem: string) => ({ place: null, problem });
@@ -71,6 +79,7 @@ export function placeIn(job: Job, stand: Stand, s: Standable): { place: Place; p
   const f = (n: number) => formatLength(n, job.units), across = stand.across ?? (s.kind === 'shower' || s.kind === 'tub' ? 0 : Math.max(0, (wall.length - s.width) / 2));
   if (s.width > wall.length + 1) return no(`The ${stand.wall} wall of ${floor.name} is ${f(wall.length)} long, and this is ${f(s.width)} wide.`);
   if (across < -0.01 || across + s.width > wall.length + 1) return no(`From ${f(across)} along, ${f(s.width)} runs past the end of the ${stand.wall} wall, which is ${f(wall.length)} long.`);
+  if (s.kind === 'shower') { const { left, right } = curbRound(s); if (across - left < -1 || across + s.width + right > wall.length + 1) return no(`There is no room for the curb along the open ${across - left < -1 ? 'left' : 'right'} side: it is ${f(s.curb!.width)} wide, and ${f(across - left < -1 ? across : wall.length - across - s.width)} are left to the corner of the room. Put a wall there, or move the shower.`); }
   const back = backOf(s), [x, y, z] = toRoom(floor, [wall.left[0] + wall.along[0] * across - wall.away[0] * back, wall.left[1] + wall.along[1] * across - wall.away[1] * back]);
   const turn = floor.place.turnDeg + Math.atan2(wall.along[1], wall.along[0]) * 180 / Math.PI;
   return { place: { x: tidy(x), y: tidy(y), z: tidy(z), turnDeg: tidy(((turn + 180) % 360 + 360) % 360 - 180) || 0 }, problem: null };

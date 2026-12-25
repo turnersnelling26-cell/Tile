@@ -1,5 +1,5 @@
 // What to buy, counted from the real pieces.
-import { keptDry, liveParts } from './amounts.ts';
+import { keptDry, liveParts, packsUsed, workGroups } from './amounts.ts';
 import { sealantAt, profilesThrough, sealantThrough, stripsNeeded, undecidedEdge } from './edges.ts';
 import { spacingGaps } from './spacing.ts';
 import { wetPlan } from './wet.ts';
@@ -63,8 +63,9 @@ export type Purchase = {
   /** Whole packs to buy; null when the pack's contents are not entered. */ packs: number | null;
   /** Null when there is no price, or it cannot be worked out. */ cost: number | null;
   /** What is still missing or worth knowing, in words. */ notes: string[];
+  /** Nothing is bought for this line: it comes out of bags that are counted on another. In words, with how much. */ shared?: string;
 };
-export type JobTakeoff = { items: Purchase[]; /** What is bought by the piece, as entered, with what it costs. */ parts: { part: Part; cost: number | null }[]; /** Sum of the known costs. */ total: number; /** Items without a cost. */ unpriced: number; /** Surfaces that could not be laid out, so are not counted. */ failed: string[];
+export type JobTakeoff = { items: Purchase[]; /** What is bought by the piece, as entered, with what it costs. */ parts: { part: Part; cost: number | null; /** As with `shared` of a purchase. */ shared?: string }[]; /** Sum of the known costs. */ total: number; /** Items without a cost. */ unpriced: number; /** Surfaces that could not be laid out, so are not counted. */ failed: string[];
   /** What the job does not say yet, so is not in the list, in words. */ gaps: string[]; /** Edges of the tile of which nobody has said how they end, so that nothing is counted for them; empty when there are none. */ undecided: string };
 
 // Rounded first, so 70 tiles plus 10% is 77 and not 78 from a stray 0.0000001.
@@ -262,11 +263,36 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const met = meetings(job), open = job.surfaces.filter(s => !crossed(job, s)).flatMap(s => sidesOf(s).some(x => undecidedEdge(job, x, met)) ? [s.name] : []);
   const undecided = open.length ? `No trim or sealant chosen yet for edges of ${names(open)}.` : '';
   const gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : []), ...spacingGaps(job)];
-  const parts = liveParts(job).map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) })), all = [...items, ...parts];
-  return { items, parts, failed, gaps, undecided, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
+  const each: JobTakeoff['parts'] = liveParts(job).map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) }));
+  const { items: list, parts } = shareBags(job, items, each, (p, laid) => areaPurchase(p.material, p.layers, p.used, waste, p.have ?? 0, laid)), all = [...list, ...parts];
+  return { items: list, parts, failed, gaps, undecided, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
 }
 
 /** What `have` of a purchase is counted in. */
+/** One mortar is bought once, whatever it is for: the bag that beds the tray also beds the tile. Each line was rounded up to whole bags by itself, which bought
+ *  seven bags where four do. Lines with the same item number now share: the line that takes the most has all the bags, and the others say what they take from them. */
+function shareBags(job: Job, items: Purchase[], parts: JobTakeoff['parts'], again: (p: Purchase, laid: { need: number; packs: number; note: string }) => Purchase): Pick<JobTakeoff, 'items' | 'parts'> {
+  type Line = { at: number; part: boolean; bags: number; priced: boolean; name: string };
+  const lines = new Map<string, Line[]>(), put = (product: string | undefined, sku: string | undefined, l: Line) => { if (product && sku) { const k = `${product}/${sku}`; lines.set(k, [...lines.get(k) ?? [], l]); } };
+  items.forEach((p, at) => { const { material: m } = p; if (m.type === 'mortar' && m.pack.kind === 'bag' && m.pack.area && p.packs !== null) put(m.product, m.sku, { at, part: false, bags: p.need / m.pack.area, priced: p.cost !== null, name: m.name }); });
+  if (!lines.size) return { items, parts };
+  const w = workGroups(job);
+  parts.forEach(({ part: p, cost }, at) => { if (p.counts && p.unit === 'bag') { const bags = packsUsed(job, p.counts, w); if (bags > 0) put(p.product, p.sku, { at, part: true, bags, priced: cost !== null, name: p.name }); } });
+  const bought = [...items], pieces = [...parts];
+  for (const l of lines.values()) {
+    if (l.length < 2 || l.every(x => x.part)) continue;
+    const have = (x: Line) => x.part ? 0 : items[x.at].have ?? 0, [lead] = l.filter(x => !x.part).toSorted((a, b) => have(b) - have(a) || Number(b.priced) - Number(a.priced) || b.bags - a.bags);
+    const all = l.filter(x => x === lead || !have(x)), whole = all.reduce((n, x) => n + x.bags, 0), say = (n: number) => String(Math.max(0.01, Math.round(n * 100) / 100));
+    if (all.length < 2) continue; // a line with bags of its own on hand stays by itself
+    for (const x of all) if (x !== lead) {
+      const shared = `${say(x.bags)} of a bag, from the bags bought for the tile`;
+      if (x.part) pieces[x.at] = { part: { ...parts[x.at].part, count: 0 }, cost: 0, shared }; else bought[x.at] = { ...items[x.at], have: null, packs: 0, cost: 0, shared, notes: items[x.at].notes.filter(n => !/^No price entered/.test(n)) };
+    }
+    bought[lead.at] = again(items[lead.at], { need: items[lead.at].need, packs: up(whole), note: `These bags are for ${all.length} lines of this list together: ${say(whole)} bags in all, before rounding up.` });
+  }
+  return { items: bought, parts: pieces };
+}
+
 export const haveWord = (p: Purchase): string => p.unit === 'tiles' ? 'tiles' : p.unit === 'sheets' ? 'sheets' : p.unit === 'length' ? 'pieces' : plural(p.material.pack.kind);
 /** An amount in words, before waste (`used`) or with it. */
 export function amountOf(p: Purchase, which: 'used' | 'need', units: Units): string {

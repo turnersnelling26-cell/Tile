@@ -45,9 +45,9 @@ function CutAway({ list, title }: { list: Slab[]; title: string }) {
 
 /** How much of it there is to buy, in the words of the buying list. */
 function amount(line: Line, plan: Plan, bought: JobTakeoff): string {
-  if (line.part) { const p = bought.parts.find(x => x.part.id === line.id)?.part; return p ? plural(p.count, p.unit) : ''; }
+  if (line.part) { const x = bought.parts.find(x => x.part.id === line.id), p = x?.part; return x?.shared ?? (p ? plural(p.count, p.unit) : ''); }
   const p = bought.items.find(x => x.material.id === line.id);
-  return !p ? '' : p.packs === null ? amountOf(p, 'need', plan.job.units) : plural(p.packs, p.material.pack.kind);
+  return !p ? '' : p.shared ? p.shared : p.packs === null ? amountOf(p, 'need', plan.job.units) : plural(p.packs, p.material.pack.kind);
 }
 
 export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; onClose: () => void }) {

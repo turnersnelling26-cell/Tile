@@ -2,7 +2,6 @@
 //
 // For the contractor alone: nothing here goes on a paper for the client. Everything is worked out from what was written down; where something was not, that is
 // said. The app knows no usual wages, speeds or rates of its own.
-import { hasWet, wetPlan } from './wet.ts';
 import { taskName, planDays, TASK_WORDS, tasksOf } from './days.ts';
 import { isTile, newId, type Job, type Labor, type Spent, type Task, TASKS, type WorkOf } from './job.ts';
 import { agreedOf } from './orders.ts';
@@ -26,7 +25,7 @@ export const setLeft = (job: Job, material: string, left: { count: number; bough
 export const loggable = (job: Job, tasks = tasksOf(job)): Task[] => TASKS.filter(t => t !== 'test' && tasks.has(t) || job.spent?.hours.some(h => h.task === t));
 
 /** Which task a counted line of the estimate is for. Null: it is part of several, such as trim, or a line of the user's own. */
-const TASK_OF: Partial<Record<WorkOf, Task>> = { floors: 'floors', 'wet-floors': 'wet-floors', walls: 'walls', tops: 'tops', boards: 'boards', leveling: 'level', 'old-walls': 'demo', 'old-floors': 'demo', 'old-things': 'demo', debris: 'demo', heat: 'mat', trim: 'walls', niches: 'walls', holes: 'walls' };
+const TASK_OF: Partial<Record<WorkOf, Task>> = { floors: 'floors', 'wet-floors': 'wet-floors', walls: 'walls', tops: 'tops', boards: 'boards', leveling: 'level', 'old-walls': 'demo', 'old-floors': 'demo', 'old-things': 'demo', debris: 'demo', heat: 'mat', mats: 'mat', trim: 'walls', niches: 'walls', holes: 'walls' };
 export const STAGES = [['out', 'Taking out, preparing, boards', ['demo', 'prep', 'level', 'boards', 'bed']], ['wet', 'Waterproofing and mats', ['wet', 'test', 'mat']], ['tile', 'Tile, grout and sealant', ['walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal']], ['end', 'Fixtures, glass and clean up', ['finish']]] as const satisfies readonly (readonly [string, string, readonly Task[]])[];
 const stageOf = (t: Task) => STAGES.find(s => (s[2] as readonly Task[]).includes(t))![0];
 /** The app's own words for a line that is typed (START in price.ts). Anything else is not guessed. */
@@ -66,7 +65,7 @@ export function resultOf(job: Job, goal: number | null): Result {
   if (!finished && hours) notes.push('The job is not marked as finished. Speeds are only right for work that is done.');
 
   // ---- Which work earned what ----
-  const lineTask = (l: Labor): Task | null => l.of === 'typed' ? TYPED.find(([w]) => w.test(l.text.trim()))?.[1] ?? null : l.of === 'waterproofing' ? hasWet(wetPlan(job)) ? 'wet' : 'mat' : TASK_OF[l.of] ?? null;
+  const lineTask = (l: Labor): Task | null => l.of === 'typed' ? TYPED.find(([w]) => w.test(l.text.trim()))?.[1] ?? null : l.of === 'waterproofing' ? 'wet' : TASK_OF[l.of] ?? null;
   const lines = job.offer.labor.filter(l => !l.optional && l.rate !== null).map(l => ({ l, task: lineTask(l), amount: cents(amountOfWork(l, work) * l.rate!) })).filter(x => x.amount), peopleIn = (all: readonly Task[]) => sum(did.filter(d => d.task !== null && all.includes(d.task)).map(d => d.people));
   const stages = STAGES.map(([id, name, all]) => { const charged = cents(sum(lines.filter(x => x.task && stageOf(x.task) === id).map(x => x.amount))), people = peopleIn(all); return { id, name, charged, people, perHour: charged && people ? cents(charged / people) : null }; }).filter(s => s.charged || s.people);
   const unplaced = [...lines.filter(x => !x.task).map(x => x.l.text), ...job.offer.lines.filter(l => !l.optional && l.amount).map(l => l.text)];
@@ -75,7 +74,7 @@ export function resultOf(job: Job, goal: number | null): Result {
   // Grout and sealant are in no line of their own, so the tile carries them, by area.
   const TILE: Task[] = ['walls', 'tops', 'wet-floors', 'floors'], tiled = sum(TILE.map(t => tasks.get(t) ?? 0)), after = peopleIn(['grout', 'seal']), rates: RateNeeded[] = [];
   if (goal) for (const { l, task } of lines) {
-    if (!task || !['walls', 'tops', 'wet-floors', 'floors', 'boards', 'level', 'wet'].includes(l.of === 'leveling' ? 'level' : l.of === 'waterproofing' ? 'wet' : l.of) || l.of === 'waterproofing' && tasks.has('wet') && tasks.has('mat')) continue;
+    if (!task || !['walls', 'tops', 'wet-floors', 'floors', 'boards', 'level', 'wet'].includes(l.of === 'leveling' ? 'level' : l.of === 'waterproofing' ? 'wet' : l.of)) continue;
     const own = peopleIn([task]), area = tasks.get(task) ?? 0, n = amountOfWork(l, work); if (!own || !area || !n || lines.filter(x => x.l.of === l.of).length > 1) continue;
     // What trim, niches and holes bring in is part of setting wall tile.
     const beside = task === 'walls' ? sum(lines.filter(x => ['trim', 'niches', 'holes'].includes(x.l.of)).map(x => x.amount)) : 0, people = own + (TILE.includes(task) ? after * area / tiled : 0);

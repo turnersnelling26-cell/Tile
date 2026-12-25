@@ -22,6 +22,8 @@ const start = readJob(readFileSync(new URL('../samples/marble-bathroom.json', im
 const shower: Job = { ...start, client: 'The client', notes: 'PRIVATE-NOTE', materials: start.materials.map(m => m.type === 'tile' ? { ...m, price: { amount: 13.37, per: 'sqft' } as Job['materials'][number]['price'] } : m), parts: start.parts.map((p, i) => i ? p : { ...p, price: 717.17 }),
   offer: { ...start.offer, markupPercent: 43.21, taxPercent: 0, itemized: true, lines: [{ id: 'a', text: 'Setting tile', amount: 4242.42, optional: false }] },
   spent: { hours: [{ id: 'h', task: null, on: '2026-12-01', people: 1, hours: 98.76, note: 'SECRET-HOURS' }], receipts: [{ id: 'r', on: '2026-12-01', kind: 'other', amount: 565.65, from: 'SECRET-SHOP', text: '' }], left: [] } as Job['spent'] };
+/** The same with the rows of one wall moved, which leaves narrow cuts there. */
+const moved: Job = { ...shower, layers: shower.layers.map(l => l.type === 'field' && l.surface === 'shower-back-wall' ? { ...l, origin: [l.origin[0], l.origin[1] + 80] } : l) };
 const words = (html: string) => html.replace(/<style>.*?<\/style>/gs, ' ').replace(/<svg.*?<\/svg>/gs, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), copy = (job: Job, reader: Reader) => words(bookHtml(job, DAY, { catalog: c, reader }));
 
 test('costs, markup, notes and hours stay out of the copies for others', () => {
@@ -41,7 +43,7 @@ test('each copy holds what its reader needs, and only parts that apply', () => {
   assert.deepEqual(heads('installer'), ['The design', 'Products', 'Before the tile', 'Setting the tile', 'Buying', 'Looking after it', 'Open points and sources']);
   assert.deepEqual(heads('buyer'), ['Products', 'Buying', 'Open points and sources']);
   assert.ok(!heads('client', { ...shower, offer: { ...shower.offer, lines: [], labor: [] } }).includes('Price'));
-  assert.match(copy(shower, 'installer'), /Not known or not checked.*narrower than 1 in/);
+  assert.match(copy(moved, 'installer'), /Not known or not checked.*3 cut pieces have a part narrower than 1 in/); assert.doesNotMatch(copy(shower, 'installer'), /narrower than/);
 });
 
 test('a book is a draft until the client has approved the design as it is', () => {
@@ -73,7 +75,7 @@ test('a book that takes the place of another says what is different, to each rea
 test('the steps to the book say what is missing, and whom to ask', () => {
   const bare = bookNeeds({ ...shower, surfaces: [], layers: [], parts: [], things: [] }, c); assert.deepEqual(bare.map(n => [n.step, n.state]), [['Space', 'missing']]);
   const needs = new Map(bookNeeds(shower, c).map(n => [n.step, n])); assert.equal(needs.get('Design')!.state, 'done'); assert.equal(needs.get('Behind the tile')!.state, 'done'); assert.deepEqual([needs.get('Days')!.state, needs.get('Days')!.who, needs.get('Days')!.tool], ['open', 'user', 'work_plan']);
-  assert.match(needs.get('Names and conditions')!.text, /contractor’s name/); assert.doesNotMatch(needs.get('Names and conditions')!.text, /client’s name/); assert.match(needs.get('Checks')!.text, /Shower floor: 4 cut pieces/);
+  assert.match(needs.get('Names and conditions')!.text, /contractor’s name/); assert.doesNotMatch(needs.get('Names and conditions')!.text, /client’s name/); assert.match(bookNeeds(moved, c).find(n => n.step === 'Checks')!.text, /Shower back wall: .*its rows do not meet/);
   assert.equal(new Map(bookNeeds({ ...shower, build: undefined }, c).map(n => [n.step, n])).get('Behind the tile')!.state, 'open');
 });
 

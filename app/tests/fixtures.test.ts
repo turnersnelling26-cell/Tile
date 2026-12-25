@@ -113,6 +113,17 @@ test('a tub surround takes a spout, and a set brings what is in its box', () => 
   const stood = choose({ ...tub, things: [newThing(tub, 'tub')] }); assert.deepEqual(stood.job.things.find(t => t.kind === 'tub')!.size.map(Math.round), [60, 30, 19].map(n => Math.round(inches(n))));
 });
 
+test('what is left out stays out: no set that brings it, no diverter for a hand shower alone, and a picture that stays is named', () => {
+  const only = { finish: 'nickel', add: ['hand-shower'], without: ['shower-head', 'shower-arm', 'shower-door'] } satisfies Partial<Wish>, p = choose(shower(), only), on = p.lines.filter(l => !l.skipped && l.product).map(l => l.slot);
+  assert.equal(p.lines[0].product!.id, 'a-trim'); assert.match(p.lines[0].check, /Not found in/); assert.ok(!on.includes('shower-head')); assert.ok(!p.lines.some(l => /^diverter/.test(l.slot))); assert.ok(p.lines.some(l => l.slot === 'elbow'));
+  assert.ok(!p.job.things.some(t => t.kind === 'shower-head')); assert.doesNotMatch(p.notes.join(' '), /still drawn/);
+  // A set somebody picked still brings its head, and that is said.
+  const job = startedJob('t', 'T', 'in'), tub = layTile({ ...job, surfaces: buildSpace({ name: 'Tub', place: { x: 0, y: 0, z: 0, turnDeg: 0 }, shape: newShape('tub', 'in') }).surfaces }, { surfaces: 'walls', tile: 'white-gloss-3x6' }).job;
+  assert.match(choose(tub, { finish: 'nickel', without: ['shower-head'], picks: [{ slot: 'valve', product: 'a-set', item: 'K-B' }] }).warnings.join(' '), /Shower head: left out, but it comes in the box of Oak tub and shower set/);
+  // Drawn before and left out now: the picture stays, for the plumber may bring it, and the answer says so.
+  assert.match(choose(choose(shower()).job, only).notes.join(' '), /still drawn: shower head/);
+});
+
 test('what does not go together is said, on the wall it belongs to', () => {
   const p = choose(shower()).job, lone = { ...p, parts: p.parts.filter(x => x.sku !== 'R1') }, [first] = fixtureProblems(lone); assert.match(first.text, /needs a valve behind the wall/); assert.equal(first.surface, 'shower-left-wall');
   const valve = p.things.find(t => t.kind === 'shower-valve')!, wide = { ...p, surfaces: p.surfaces.map(s => ({ ...s, openings: s.openings.map(o => o.id === `for-${valve.id}` ? { ...o, outline: o.outline.map(([x, y]): [number, number] => { const c = roundOf(o)!; return [c.at[0] + (x - c.at[0]) * 1.4, c.at[1] + (y - c.at[1]) * 1.4]; }) } : o) })) };

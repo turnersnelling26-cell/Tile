@@ -1,10 +1,9 @@
 import { PaperActions } from './PdfButtons.tsx';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { newId, type Job, type Part } from '../core/job.ts';
 import { amountOf, haveWord, jobTakeoff } from '../core/takeoff.ts';
 import { buyingCsv, leftOut } from '../install/buying.ts';
 import { buyingHtml } from '../install/package.ts';
-import { standing } from '../core/library.ts';
 import { grouped, madeBy, money, perWords, plural } from '../core/words.ts';
 import { listPrices, takePrices, type Priced } from '../core/products.ts';
 import { useCatalog } from './catalog.ts';
@@ -12,6 +11,8 @@ import { spacingGaps } from '../core/spacing.ts';
 import { BehindPart } from './BehindPart.tsx';
 import { TapePart } from './TapePart.tsx';
 import { SpacingPart } from './SpacingPart.tsx';
+import { openOf, OPEN_WORDS } from './open.ts';
+import { UnprovenLine, UnprovenMark } from './Unproven.tsx';
 import { MoneyInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
 
@@ -25,6 +26,7 @@ function whereUsed(job: Job, layers: string[]): string {
 }
 /** What to buy for the whole job, and what it costs at the prices the user entered. */
 export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
+  const [checking, setChecking] = useState(false);
   const { items, parts, total, unpriced, failed, gaps, undecided } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units]);
   if (!items.length && !failed.length && !parts.length) return <p className="empty">Lay some tile first. This list is counted from it.</p>;
   const loose = spacingGaps(job);
@@ -44,19 +46,20 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
       {offer.empty.length > 0 && <p><span>Your price lists have {plural(offer.empty.length, 'price')} this job lacks.</span><button className="main" onClick={() => take(offer.empty)}>Fill {offer.empty.length === 1 ? 'it' : 'them'} in</button></p>}
       {offer.other.length > 0 && <details><summary>{plural(offer.other.length, 'price')} here {offer.other.length === 1 ? 'is' : 'are'} not as in your list</summary><ul>{offer.other.map(o => <li key={`${o.part} ${o.id}`}><span><b>{o.name}</b><small>{o.was} here, {o.now} in {o.from}</small></span><button onClick={() => take([o])}>Use the list</button></li>)}</ul></details>}
     </section>}
+    <UnprovenLine of={items.map(i => i.material)} open={checking} onOpen={setChecking} how="Compare size, item number and what a pack holds with the box or the data sheet, then tick the line." />
     <table>
       <thead><tr><th>Material</th><th>Used</th><th>With {job.rules.wastePercent}% waste</th><th>On hand</th><th>Buy</th><th>Price</th><th>Cost</th></tr></thead>
       <tbody>{items.map(p => {
         const { material: m, layers, unit, packs, cost, notes } = p;
         return <tr key={m.id + unit}>
-          <td className="swatched"><i style={{ background: m.color }} aria-hidden="true" /><b>{m.name}</b>{madeBy(m) && <small>{madeBy(m)}</small>}<small>{whereUsed(job, layers)}</small>
-            {standing(m) && <small className={m.product ? '' : 'caution'}>{standing(m)}</small>}{m.packFor && <small>Coverage for: {m.packFor}</small>}{notes.map(n => <small key={n} className="caution">{n}</small>)}</td>
+          <td className="swatched"><i style={{ background: m.color }} aria-hidden="true" /><b>{m.name}</b>{openOf(m) && <UnprovenMark of={m} />}{madeBy(m) && <small>{madeBy(m)}</small>}<small>{whereUsed(job, layers)}</small>
+            {checking && openOf(m) && (openOf(m) === 'stand-in' ? <small className="caution">{OPEN_WORDS['stand-in']}</small> : <label className="tick checked-now"><input type="checkbox" aria-label={`I checked ${m.name} against the real product`} checked={false} onChange={() => onEdit({ materials: job.materials.map(x => x.id === m.id ? { ...x, verified: true } : x) })} /> I checked this</label>)}{m.packFor && <small>Coverage for: {m.packFor}</small>}{notes.map(n => <small key={n} className="caution">{n}</small>)}</td>
           <td>{amountOf(p, 'used', job.units)}</td><td>{amountOf(p, 'need', job.units)}</td>
-          <td className="have">{p.have !== null && <><NumberInput label={`On hand: ${m.name}`} min={0} max={1e6} value={p.have} onChange={n => put(m.id, n)} /><small>{haveWord(p)}</small></>}</td><td><b>{packs === null ? '' : plural(packs, m.pack.kind)}</b></td>
+          <td className="have">{p.have !== null && <><NumberInput label={`On hand: ${m.name}`} min={0} max={1e6} value={p.have} onChange={n => put(m.id, n)} /><small>{haveWord(p)}</small></>}</td><td>{p.shared ? <small>{p.shared}</small> : <b>{packs === null ? '' : plural(packs, m.pack.kind)}</b>}</td>
           <td>{m.price && `${money(m.price.amount, job.currency)} per ${perWords(m)}`}</td><td>{cost !== null && money(cost, job.currency)}</td></tr>;
-      })}{parts.map(({ part: p, cost }) => <tr key={`part/${p.id}`}>
+      })}{parts.map(({ part: p, cost, shared }) => <tr key={`part/${p.id}`}>
         <td><b>{p.name}</b>{madeBy(p) && <small>{madeBy(p)}</small>}{p.note && <small>{p.note}</small>}<button className="bare remove" aria-label={`Remove ${p.name}`} onClick={() => onEdit({ parts: job.parts.filter(x => x.id !== p.id) })}>Remove</button></td>
-        <td colSpan={2}><small>{p.counts ? 'Counted from the drawing' : 'Bought by the piece'}</small></td><td /><td className="have"><NumberInput label={`How many: ${p.name}`} min={0} max={1e6} value={p.count} onChange={count => change(p, { count, counts: undefined })} /><small>{plural(p.count, p.unit).replace(/^\S+ /, '')}</small></td>
+        <td colSpan={2}><small>{shared ? `${shared}. Counted from the drawing` : p.counts ? 'Counted from the drawing' : 'Bought by the piece'}</small></td><td /><td className="have">{!shared && <><NumberInput label={`How many: ${p.name}`} min={0} max={1e6} value={p.count} onChange={count => change(p, { count, counts: undefined })} /><small>{plural(p.count, p.unit).replace(/^\S+ /, '')}</small></>}</td>
         <td className="have"><MoneyInput label={`Price: ${p.name}`} currency={job.currency} value={p.price} onChange={price => change(p, { price })} /><small>per {p.unit}</small></td><td>{cost !== null && money(cost, job.currency)}</td></tr>)}</tbody>
       <tfoot><tr><th colSpan={6}>{unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}</th><td><b>{money(total, job.currency)}</b></td></tr></tfoot>
     </table>

@@ -37,19 +37,37 @@ export function isNarrow(drawn: Piece, width: number): boolean {
   return !own.length || !offset([piece.shape], -width / 2).length || thin.some(p => area([p]) > Math.max(1, POINT * area(own.filter(o => intersect([o], [p]).length))));
 }
 
-/** The narrowest cut to accept (mm): the user's limit, but for small tile on sheets no more than half a tile, or every cut would be flagged.
+/** The narrowest cut to aim for (mm) when a start is looked for: the user's limit, but for small tile on sheets no more than half a tile, or every cut would count.
  *  A penny round is so small that less than a quarter of one is what a setter leaves out: our own choice. */
 export const leastCut = (job: Job, m: Material): number => m.sheet || m.pack.kind === 'sheet' ? Math.min(job.rules.minPiece, Math.min(...m.size) / (m.shape === 'round' ? 4 : 2)) : job.rules.minPiece;
+/** mm²: tile with a face under 9 sq in is mosaic, by the usual meaning of the word in the trade. */
+const MOSAIC = 9 * 645.16;
+const small = (m: Material): boolean => !!m.sheet || m.pack.kind === 'sheet' || m.size[0] * m.size[1] < MOSAIC && Math.min(...m.size) > 0;
+/** The narrowest cut that is not reported as a problem (mm). For mosaic that is the least which a good start can always reach, whatever the width of the room, because nobody can
+ *  put right what no start avoids. Cuts at both ends of a straight row can be brought to half a tile less half a joint. Where every other row starts half a tile on, as hexagons do, moving
+ *  one row moves the other the wrong way, and what is left is half of that again less a joint: a quarter of a tile less three quarters of a joint. */
+export const flagCut = (job: Job, m: Material, layer?: Layer): number => {
+  const least = leastCut(job, m), t = Math.min(...m.size), j = m.sheet?.joint ?? (layer?.type === 'field' ? layer.joint : 0), p = layer?.type === 'field' ? layer.pattern : null;
+  return !small(m) ? least : Math.min(least, m.shape === 'round' || m.shape === 'hexagon' || m.sheet?.offset || p?.type === 'running-bond' && p.offset ? t / 4 - 0.75 * j : (t - j) / 2);
+};
 
 /** The same for a piece of field tile. The dots on a sheet of octagons are cut along with them wherever the wall falls, so they are not judged. */
-export const tooNarrow = (job: Job, layer: Layer, p: Piece, width = leastCut(job, p.material)): boolean => !(layer.type === 'field' && layer.soldAs && othersOf(layer.pattern).includes(p.material.id) && layer.material !== p.material.id && Math.max(...p.material.size) < DOT) && isNarrow(p, width);
+export const tooNarrow = (job: Job, layer: Layer, p: Piece, width = flagCut(job, p.material, layer)): boolean => !(layer.type === 'field' && layer.soldAs && othersOf(layer.pattern).includes(p.material.id) && layer.material !== p.material.id && Math.max(...p.material.size) < DOT) && isNarrow(p, width);
 /** mm: no more than this is a dot. Our own choice. */
 const DOT = 30;
+/** mm²: a chip of mosaic no larger than this, 3/16 in square, is left out and the grout fills its place. Our own choice. */
+const CHIP = 23;
+/** Whether a small tile is cut on the slant: where the slopes of a shower floor meet, or at a wall that runs askew. Every size of cut comes along there wherever the mosaic starts, so none is reported. */
+function slanted(p: Piece, layer: Layer): boolean {
+  if (!p.cut || layer.type !== 'field') return false;
+  const way = ([a, b]: Point, [c, d]: Point) => ((Math.atan2(d - b, c - a) * 180 / Math.PI - layer.rotationDeg) % 180 + 180) % 180, off = (u: number, v: number) => Math.min(Math.abs(u - v), 180 - Math.abs(u - v)), r = p.shape.outer, own = [0, 90, ...p.whole.map((q, i) => way(q, p.whole[(i + 1) % p.whole.length]))];
+  return r.length <= p.whole.length + 4 /* not round a hole */ && r.some((q, i) => { const to = r[(i + 1) % r.length]; return Math.hypot(to[0] - q[0], to[1] - q[1]) > 3 && own.every(o => off(way(q, to), o) > 3); });
+}
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
-export const narrowPieces = (job: Job, layout: SurfaceLayout): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
+export const narrowPieces = (job: Job, layout: SurfaceLayout, least: typeof flagCut = flagCut): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
   const shop = inlayOf(layer);
   if (layer.type === 'mosaic') return []; // no chip is nipped narrower than its own limit
-  return pieces.filter(p => shop ? p.thin || p.weak : tooNarrow(job, layer, p));
+  return pieces.filter(p => shop ? p.thin || p.weak : !(small(p.material) && (p.area < CHIP || slanted(p, layer))) && tooNarrow(job, layer, p, least(job, p.material, layer)));
 });
 
 /** Things about an inlay to settle before it is cut, in words for the user. */
@@ -84,7 +102,7 @@ export function trimProblems(job: Job, surface: Surface): string[] {
   const shown = [...fields.flatMap(l => l.trim ? [{ id: l.trim.strip, tiles: [l.material] }] : []), ...surface.edges.filter(e => e.free || typeof e.laps === 'number' && e.laps > 0).flatMap(e => e.strips.map(id => ({ id, tiles: fields.map(l => l.material) })))];
   return [...new Set(shown.flatMap(({ id, tiles }) => {
     const trim = find(id), all = tiles.flatMap(t => find(t) ?? []);
-    if (!trim?.product || !trim.thickness || !all.length || all.some(t => trim.thickness >= t.thickness - 0.3 && trim.thickness <= t.thickness + 3.2)) return [];
+    if (!trim?.product || !trim.thickness || trim.thickness < 1 /* a sealing band, not a profile */ || !all.length || all.some(t => trim.thickness >= t.thickness - 0.3 && trim.thickness <= t.thickness + 3.2)) return [];
     const t = all[0], low = trim.thickness < t.thickness;
     return [`${trim.name} is ${len(trim.thickness)} high and ${t.name} is ${len(t.thickness)} thick, so the ${low ? 'edge of the tile would stand out above it' : 'trim would stand out above the tile'}. Choose the ${low ? 'next height up' : 'height that goes with the tile'}.`];
   }))];
@@ -95,7 +113,7 @@ export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout |
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
   return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
-    ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && leastCut(job, p.material) < job.rules.minPiece)) ? ', or half a tile for tile on sheets' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
+    ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && flagCut(job, p.material, l.layer) < job.rules.minPiece)) ? ', or half a tile for mosaic (a quarter where every other row is offset)' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
 
@@ -130,7 +148,7 @@ export const tryAt = (job: Job, layer: FieldLayer) => ({ name, origin }: { name:
   const { pieces, sheets } = layoutSurface(tried, layer.surface).layers.find(l => l.layer.id === layer.id)!;
   return {
     name, origin, sheets: sheets?.length ?? null, cuts: pieces.filter(p => p.cut).length,
-    narrow: pieces.filter(p => tooNarrow(job, layer, p)).length, slivers: pieces.filter(p => tooNarrow(job, layer, p, Math.min(leastCut(job, p.material), Math.min(...p.material.size) / 5))).length,
+    narrow: pieces.filter(p => tooNarrow(job, layer, p, leastCut(job, p.material))).length, slivers: pieces.filter(p => tooNarrow(job, layer, p, Math.min(leastCut(job, p.material), Math.min(...p.material.size) / 5))).length,
     smallest: pieces.reduce((least, p) => Math.min(least, p.area), Infinity),
   };
 };

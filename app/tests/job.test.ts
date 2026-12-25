@@ -62,9 +62,9 @@ test('ids are made from names and never repeat', () => {
 test('the backsplash with outlets has the area worked out by hand', () => {
   const [main, side] = backsplash().surfaces;
   // Left 42 x 18, middle 36 x 30, right 42 wide sloping from 18 1/8 to 18 1/4; two outlets.
-  const byHand = 42 * 18 + 36 * 30 + 42 * (18.125 + 18.25) / 2 - 2.75 * 4.5 - 4.5625 * 4.5;
+  const byHand = 42 * 18 + 36 * 30 + 42 * (18.125 + 18.25) / 2 - 2.25 * 3.75 - 4.0625 * 3.75; // the boxes, not their plates
   near(area(tileable(main)) / SQIN, byHand, 0.001);
-  near(area(tileable(side)) / SQIN, 48 * 18 - 30 * 12 - 2.75 * 4.5, 0.001);
+  near(area(tileable(side)) / SQIN, 48 * 18 - 30 * 12 - 2.25 * 3.75, 0.001);
   assert.deepEqual(surfaceProblems(main), []);
   assert.deepEqual(surfaceProblems(side), []);
 });

@@ -36,7 +36,7 @@ export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview,
   const holes = (list: Hole[], walls: readonly (readonly [WallName, string])[], from: string, onChange: (holes: Hole[]) => void) => {
     const set = (i: number, patch: Partial<Hole>) => onChange(list.map((h, k) => k === i ? { ...h, ...patch } : h));
     const add = (type: Hole['type']) => onChange([...list, { wall: walls[0]?.[0] ?? 'back', type, depth: 0, across: u(24, 600),
-      ...{ window: { up: u(6, 150), width: u(24, 600), height: u(36, 900) }, door: { up: 0, width: u(32, 800), height: u(80, 2000) }, outlet: { up: u(5, 125), width: u(2.75, 70), height: u(4.5, 115) } }[type] }]);
+      ...{ window: { up: u(6, 150), width: u(24, 600), height: u(36, 900) }, door: { up: 0, width: u(32, 800), height: u(80, 2000) }, outlet: { up: u(5, 125), width: u(2.25, 57), height: u(3.75, 95) } }[type] }]);
     return <><h3>Openings</h3>
       {list.map((h, i) => { const n = `Opening ${i + 1}`; return <details key={i} open><summary>{HOLES.find(([t]) => t === h.type)![1]}</summary>
         <Row label="In the"><Choice label={`${n} wall`} value={h.wall} options={walls} onChange={wall => set(i, { wall })} /></Row>

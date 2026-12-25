@@ -96,7 +96,7 @@ test('prices reach the buying list in the units it counts in', async () => {
 test('the build-up takes prices of a list, and leaves no replaced product behind because it has one', () => {
   const sample = readJob(readFileSync(new URL('../samples/walk-in-shower.json', import.meta.url), 'utf8')), allSet = real.products.find(p => p.id === 'schluter-all-set')!;
   const { r, l, u } = readAll(table(`Item No.,Description,List Price,Unit\n${allSet.items.map(i => `${i.sku},ALL-SET 50 LB,31.5,BAG`).join('\n')}\nXX-1,OTHER,1.00,EA`), told('Schluter'), { kind: 'tool' }), c = withLists(real, [keep(r, l, u, told('Schluter'))]); assert.equal(r.rows.filter(x => x.state === 'known').length, allSet.items.length);
-  const start = startBuild(sample), one = assemble(sample, c, { ...start, system: 'schluter' }), bags = one.job.materials.filter(m => m.product === 'schluter-all-set'); assert.ok(bags.length > 0 && bags.every(m => m.price?.amount === 31.5 && m.price.per === 'pack')); assert.ok(jobTakeoff(one.job).items.some(i => i.material.id === bags[0].id && i.cost! > 0 && i.cost! % 31.5 === 0));
+  const start = startBuild(sample), one = assemble(sample, c, { ...start, system: 'schluter' }), bags = one.job.materials.filter(m => m.product === 'schluter-all-set'); assert.ok(bags.length > 0 && bags.every(m => m.price?.amount === 31.5 && m.price.per === 'pack')); const lines = jobTakeoff(one.job).items.filter(i => bags.includes(i.material)); assert.equal(lines.length, bags.length); assert.ok(lines.some(i => i.packs! > 0)); for (const i of lines) assert.equal(i.cost, i.packs! * 31.5);
   const two = assemble(one.job, c, { ...start, system: 'laticrete' }); assert.ok(!two.job.materials.some(m => m.product === 'schluter-all-set'), 'the other system took its place');
 });
 

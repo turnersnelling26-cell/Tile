@@ -4,27 +4,45 @@
 //   jobs/<id>/books/<number>/job.json            the job as it was approved, with its pictures
 //   jobs/<id>/books/<number>/<job>-book-….pdf    the complete book, and the copies for client, installer and buyer
 //
+// Before that, “For your approval”: a short paper the client answers at home, with the job that was on it, so that a yes is a yes to exactly that:
+//
+//   jobs/<id>/sent/<number>/paper.json           which version, when, its pages, and the answer once a person wrote it down
+//   jobs/<id>/sent/<number>/job.json             the job as it was on the paper
+//   jobs/<id>/sent/<number>/<job>-….pdf          the paper. The app sends it to nobody
+//
 // A finished book is never changed. A later approval, or a change order the client agreed to, makes the next number, which says what is different since the one before.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { newId, readJob, writeJob, type Job } from '../src/core/job.ts';
-import { approvalNow, COPIES, type Issue, type Shelf } from '../src/core/issue.ts';
+import { recordSave } from '../src/core/approve.ts';
+import { answered, approvalNow, askedPrice, COPIES, noPaper, readAnswer, saidYes, sincePaper, type Issue, type Paper, type Shelf } from '../src/core/issue.ts';
 import { agreements } from '../src/core/marks.ts';
 import { dateWords } from '../src/core/orders.ts';
+import { FormatError } from '../src/core/schema.ts';
 import { bookHtml, type Edition } from '../src/share/book.ts';
+import { forApprovalHtml } from '../src/share/forApproval.ts';
 import { stamped, versionOf } from '../src/share/stamp.ts';
 import { catalog } from './catalog.ts';
 import { Eyes } from './eyes.ts';
 import { pagesIn } from './papers.ts';
 import type { Press } from './press.ts';
 import { pictured } from './shown.ts';
-import { replace, StoreError, type Store } from './store.ts';
+import { replace, StoreError, type Kept, type Store } from './store.ts';
+
+/** Today on this PC: 2026-12-25. */
+const today = () => new Date().toLocaleDateString('sv');
 
 /** What only a person writes down: what the client approved, what they said to a change order, and what was paid. */
 const saidBy = (job: Job) => JSON.stringify([job.approvals, (job.orders ?? []).filter(o => o.state !== 'waiting').map(o => [o.id, o.state, o.settled]), (job.bills ?? []).filter(b => b.paid.length).map(b => [b.id, b.paid])]);
 export const sameWord = (a: Job, b: Job): boolean => saidBy(a) === saidBy(b);
 /** Whether a program would write any of it. What cannot be read is refused elsewhere, in better words. */
 export function speaksFor(before: string | null, text: string): boolean { try { const now = readJob(text); return before === null ? now.approvals.length > 0 : !sameWord(readJob(before), now); } catch { return false; } }
+
+/** The papers of a job, asked for by a program that drives the app. There is nothing in here to answer one with: that is for a person. */
+export function papersOf({ url, by }: { url: string; by: string }, id: string) {
+  const ask = async (path: string, options: RequestInit = {}) => { const a = await fetch(new URL(`api/jobs/${encodeURIComponent(id)}/sent${path}`, url), { ...options, headers: { 'X-Tile-By': by } }); if (!a.ok) throw new StoreError(a.status, ((await a.json().catch(() => null)) as { error?: string } | null)?.error ?? `The app answered ${a.status}.`); return a; };
+  return { make: async () => await (await ask('', { method: 'POST' })).json() as Paper, since: async (n: number) => await (await ask(`/${n}/since`)).json() as string[], file: async (p: Paper) => Buffer.from(await (await ask(`/${p.number}/${encodeURIComponent(p.file)}`)).arrayBuffer()) };
+}
 
 export class Issues {
   readonly #store: Store; readonly #tell: (id: string) => void; readonly #press: Pick<Press, 'print'>; readonly #eyes: () => Eyes;
@@ -37,7 +55,7 @@ export class Issues {
   list(id: string): Shelf {
     const folder = this.#dir(id), issues = (existsSync(folder) ? readdirSync(folder) : []).filter(n => /^\d{1,4}$/.test(n)).flatMap((n): Issue[] => { try { return [JSON.parse(readFileSync(join(folder, n, 'issue.json'), 'utf8')) as Issue]; } catch { return []; } }).sort((a, b) => b.number - a.number);
     // One that was being made when the app stopped will not go on by itself.
-    return { folder, issues: issues.map(i => i.state === 'making' && !this.#working.has(`${id}/${i.number}`) ? { ...i, state: 'failed', problem: 'Tile was stopped while it was making this book.' } : i) };
+    return { folder, papers: this.#papers(id), sent: this.#paperDir(id), issues: issues.map(i => i.state === 'making' && !this.#working.has(`${id}/${i.number}`) ? { ...i, state: 'failed', problem: 'Tile was stopped while it was making this book.' } : i) };
   }
   /** One of the finished files. */
   file(id: string, number: string, name: string): Buffer {
@@ -78,6 +96,46 @@ export class Issues {
     }
     this.#working.delete(`${id}/${issue.number}`);
     this.#write(id, { ...issue, state: 'ready', files, made: new Date().toISOString() });
+  }
+  #paperDir = (id: string, number?: number) => join(this.#store.dir(id), 'sent', ...number === undefined ? [] : [String(number)]);
+  #papers(id: string): Paper[] {
+    const folder = this.#paperDir(id), all = (existsSync(folder) ? readdirSync(folder) : []).filter(n => /^\d{1,4}$/.test(n)).flatMap((n): Paper[] => { try { return [JSON.parse(readFileSync(join(folder, n, 'paper.json'), 'utf8')) as Paper]; } catch { return []; } }).sort((a, b) => b.number - a.number);
+    return all.map(p => p.state === 'making' && !this.#working.has(`${id}/paper ${p.number}`) ? { ...p, state: 'failed', problem: 'Tile was stopped while it was making this paper.' } : p);
+  }
+  #writePaper(id: string, p: Paper): void { replace(join(this.#paperDir(id, p.number), 'paper.json'), JSON.stringify(p, null, 2) + '\n'); this.#tell(id); }
+  #paper(id: string, number: string): { paper: Paper; job: Job } {
+    const paper = this.#papers(id).find(p => String(p.number) === number && p.state === 'ready'); if (!paper) throw new StoreError(404, 'There is no such paper.');
+    return { paper, job: readJob(readFileSync(join(this.#paperDir(id, paper.number), 'job.json'), 'utf8')) };
+  }
+  paperFile(id: string, number: string, name: string): Buffer { const { paper } = this.#paper(id, number); if (paper.file !== name) throw new StoreError(404, 'There is no such paper.'); return readFileSync(join(this.#paperDir(id, paper.number), name)); }
+  /** What the job has different from the paper by now. */
+  sincePaper(id: string, number: string): string[] { return sincePaper(this.#paper(id, number).job, readJob(this.#store.read(id).text)); }
+
+  /** Makes “For your approval” of the job as it is now. A second call while one is being made gives that one. */
+  ask(id: string): Paper {
+    const job = readJob(this.#store.read(id).text), no = noPaper(job), old = this.#papers(id); if (no) throw new StoreError(409, no);
+    if (old[0]?.state === 'making') return old[0];
+    // One that went wrong was never seen by anybody, so its number is used again.
+    const number = old[0]?.state === 'failed' ? old[0].number : (old[0]?.number ?? 0) + 1, dir = this.#paperDir(id, number), key = `${id}/paper ${number}`;
+    const paper: Paper = { number, version: versionOf(job), on: today(), made: null, state: 'making', problem: '', file: `${newId(job.name, []).slice(0, 60)}-for-approval-${number}.pdf`, pages: 0, total: askedPrice(job), answer: null };
+    rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); this.#working.add(key); this.#writePaper(id, paper);
+    const make = async () => {
+      const shown = await pictured(job, this.#eyes()), day = dateWords(paper.on), pdf = await this.#press.print(stamped(forApprovalHtml(shown, day), shown, day)); if (this.#ended) return;
+      replace(join(dir, 'job.json'), writeJob(shown)); replace(join(dir, paper.file), pdf); this.#working.delete(key);
+      this.#writePaper(id, { ...paper, state: 'ready', pages: pagesIn(pdf), made: new Date().toISOString() });
+    };
+    this.#line = this.#line.then(make).catch(e => { if (this.#ended) return; try { this.#writePaper(id, { ...paper, state: 'failed', problem: (e as Error).message }); } catch { /* the job was taken off the list meanwhile */ } }).finally(() => { this.#working.delete(key); if (!this.#ended) this.#tell(id); });
+    return paper;
+  }
+  /** Writes down what the client said to a paper. The caller has made sure that a person is doing it. Returns the job before and after. */
+  answer(id: string, number: string, said: unknown, by: string): { before: string; kept: Kept } {
+    const { paper, job: was } = this.#paper(id, number), { text: before, rev } = this.#store.read(id), now = readJob(before);
+    if (saidYes(now, paper)) throw new StoreError(409, 'Their yes to this paper is written down already.');
+    try {
+      const { job, answer } = answered(now, was, paper, readAnswer(said, today()));
+      const kept = this.#store.write(id, writeJob({ ...job, history: recordSave(now.history, now, job, new Date().toISOString()) }), rev, by);
+      this.#writePaper(id, { ...paper, answer }); return { before, kept };
+    } catch (e) { throw e instanceof FormatError ? new StoreError(422, e.message) : e; }
   }
   /** Waits for what is being made. */
   done = async (): Promise<void> => { await this.#line; };

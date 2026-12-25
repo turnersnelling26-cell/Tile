@@ -35,6 +35,7 @@ import { Versions } from './Versions.tsx';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { circle, newHole, roundOf } from '../core/round.ts';
 import { CornerPart } from './CornerPart.tsx';
+import { boxSize } from '../core/boxes.ts';
 import { byHand, fillIn, fitIn, hollowOut, resize, setReady, toWhole, usualSize, type Fit } from '../core/fitted.ts';
 import { BehindPart } from './BehindPart.tsx';
 import { OpeningPart } from './OpeningPart.tsx';
@@ -220,7 +221,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const preview = useMemo(() => ({ ...job, things: roomThen?.things ?? job.things, surfaces: [...(roomThen ? roomThen.surfaces.filter(s => !planned.includes(s)) : job.surfaces).map(s => ({ ...s, color: '#9c9d9e' })), ...planned.map(s => ({ ...s, color: '#c4c5c6' }))], layers: [] }), [job.surfaces, planned, roomThen]);
   const removeSurface = () => edit(withoutSurface(job, surface.id));
   const addOpening = () => {
-    const b = bounds([surface.outline]), w = units === 'in' ? inches(2.75) : 70, h = units === 'in' ? inches(4.5) : 115;
+    const b = bounds([surface.outline]), [w, h] = boxSize(units);
     const id = newId('opening', surface.openings.map(o => o.id));
     setSurface({ openings: [...surface.openings, newOpening(id, `Opening ${surface.openings.length + 1}`, 'outlet', tidy((b.x0 + b.x1 - w) / 2), tidy((b.y0 + b.y1 - h) / 2), w, h)] });
   };

@@ -1,5 +1,6 @@
 // Builds the one 3D scene that both the live view and the still pictures use, from the same pieces as the drawing.
 // Nothing here needs a browser, so tests can measure it.
+import { plateOver } from '../core/boxes.ts';
 import { Box3, BufferAttribute, BufferGeometry, Color, DataTexture, type DirectionalLight, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
 import { BARE, cutFrom, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
@@ -110,7 +111,7 @@ const isFirebox = (o: Opening) => o.type === 'fixture' && /^firebox/.test(o.id),
 /** Stand-ins for what fills an opening. Doors stay open; windows get a bright pane. */
 function filling(o: Opening, face: number): { low: number; high: number; color: string; roughness: number } | null {
   switch (o.type) {
-    case 'outlet': return { low: 0, high: face + 3, color: '#f4f3ef', roughness: 0.3 };
+    case 'outlet': return { low: Math.max(0, face - 0.5), high: face + 5.5, /* the plate, which lies on the tile */ color: '#f4f3ef', roughness: 0.3 };
     case 'drain': return { low: 0, high: Math.max(face, 1), color: '#8f9396', roughness: 0.25 };
     case 'fixture': return { low: 0, high: face + 5, color: '#1b1c1e', roughness: 0.15 };
     case 'pipe': return { low: 0, high: 0.5, color: '#2b2c2d', roughness: 0.9 }; // the dark of the hole, which a fitting covers
@@ -249,7 +250,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     }
     for (const o of s.openings) {
       // A sink drawn in its hole takes the place of the stand-in.
-      const deep = insideOf(job, s, o), stand = job.things.some(t => t.kind === 'sink' && holeId(t) === o.id || o.type === 'obstacle' && t.kind === 'mantel' && covers(s, o, t)) ? null : filling(o, face), hole = flat(intersect([poly(o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      const deep = insideOf(job, s, o), stand = job.things.some(t => t.kind === 'sink' && holeId(t) === o.id || o.type === 'obstacle' && t.kind === 'mantel' && covers(s, o, t)) ? null : filling(o, face), p = plateOver(o), hole = flat(intersect([poly(o.type === 'outlet' ? [[p.x0, p.y0], [p.x1, p.y0], [p.x1, p.y1], [p.x0, p.y1]] : o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
       // With a real inside, a niche needs no stand-in, and a firebox or a pane stands at the back of it.
       const f = !stand || deep === null || o.type === 'drain' ? stand : o.type === 'niche' ? null : { ...stand, low: -deep - 10, high: -deep }, pane = deep ? -deep - 5 : -BEHIND[s.type] + 10;
       if (f && deep === null && isFirebox(o)) {

@@ -14,7 +14,9 @@ import { AreaInput, Choice, CountInput, DecimalInput, LengthInput, MaybeLengthIn
 import { useCatalog } from './catalog.ts';
 import { CatalogView } from './CatalogView.tsx';
 import { FixturesView } from './FixturesView.tsx';
-import { FacePreview } from './FacePreview.tsx';
+import { MaterialPicture } from './MaterialPicture.tsx';
+import { openOf } from './open.ts';
+import { UnprovenLine, UnprovenMark } from './Unproven.tsx';
 import { download, openText } from './files.ts';
 import { atHome } from './home.ts';
 import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOthersChange, type Library } from './libraryStore.ts';
@@ -46,14 +48,13 @@ const ALL_STARTS: (readonly [Start, string])[] = [...(Object.keys(STARTS) as (ke
 const MARKS = [['veins', 'Veins'], ['layers', 'Layers'], ['chips', 'Chips or grains'], ['trowel', 'Trowel strokes'], ['wood', 'Wood grain'], ['cloth', 'Threads'], ['cleft', 'Split layers']] as const;
 const BUMPS = [['uneven', 'Uneven, like stone or glaze'], ['flutes', 'Ribs'], ['waves', 'Waves'], ['bevel', 'Beveled edges'], ['cushion', 'Cushion edges'], ['pyramid', 'Pyramid'], ['ledger', 'Stacked stone (ledger)'], ['weave', 'Woven'], ['dots', 'Raised rounds'], ['grain', 'Brushed grain']] as const;
 
-/** Veins, clouds and relief, with a picture of one face. */
+/** Veins, clouds and relief. */
 function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Partial<Material>) => void }) {
   const { veins, relief } = m, marked = veins.amount > 0 || veins.clouds > 0;
   const start = !marked && !relief.height ? 'plain' : ALL_STARTS.find(([k]) => isLook(m, k))?.[0] ?? 'own';
   const vein = (patch: Partial<Material['veins']>) => set({ veins: { ...veins, ...patch } }), bump = (patch: Partial<Material['relief']>) => set({ relief: { ...relief, ...patch } });
   return <>
     <h3>Markings and surface</h3>
-    <FacePreview m={m} />
     <Row label="Start from"><Choice label="Look" value={start as Start | 'own'} options={[...(start === 'own' ? [['own', 'Your own settings'] as const] : []), ...ALL_STARTS]}
       onChange={k => { if (k !== 'own') set({ marks: undefined, bumps: undefined, ...structuredClone(lookFor(m, k)) }); }} /></Row>
     {veins.amount > 0 && <Row label="Markings are"><Choice label="Kind of markings" value={m.marks ?? 'veins'} options={MARKS} onChange={k => set({ marks: k === 'veins' ? undefined : k })} /></Row>}
@@ -96,7 +97,7 @@ function describe(m: Material, units: Units, currency: string): string {
 
 /** The job's materials and the user's library side by side, with the chosen material to edit. */
 export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job; /** Choosing fixtures is open. */ fixtures: boolean; onFixtures: () => void; onEdit: (patch: Partial<Job>) => void }) {
-  const [id, setId] = useState((job.layers[0] && cutFrom(job.layers[0])[0]) ?? job.materials[0]?.id ?? ''), [library, setLibrary] = useState<Library>({ materials: [], problem: '' }), [home, setHome] = useState(false), [message, setMessage] = useState(''), [shop, setShop] = useState<{ replace: Material | null } | null>(null);
+  const [id, setId] = useState((job.layers[0] && cutFrom(job.layers[0])[0]) ?? job.materials[0]?.id ?? ''), [library, setLibrary] = useState<Library>({ materials: [], problem: '' }), [home, setHome] = useState(false), [only, setOnly] = useState(false), [message, setMessage] = useState(''), [shop, setShop] = useState<{ replace: Material | null } | null>(null);
   useEffect(() => { let here = true; const load = () => void loadLibrary().then(l => { if (here) setLibrary(l); }), stop = onOthersChange(load); load(); void atHome().then(h => { if (here) setHome(h); }); return () => { here = false; stop(); }; }, []);
   const units = job.units, m = job.materials.find(x => x.id === id), kept = library.materials.find(x => x.id === id);
 
@@ -129,18 +130,19 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
   const swap = (n: News, at: News['instead'][number]) => { try { const p = catalog!.products.find(p => p.id === at.product)!, i = p.items.find(i => (i.sku ?? i.name) === at.item)!, had = job.materials.find(x => x.id === n.id)!; onEdit({ materials: useProduct(job, catalog!, p, i, { replace: n.id, coverage: had.packFor && coverageChoices(p, i).some(c => c.how === had.packFor) ? had.packFor : undefined }).job.materials }); setMessage(''); } catch (e) { setMessage((e as Error).message); } };
   const item = (x: Material, action: React.ReactNode = null, chosen = false) => <li key={x.id}>
     <button className="material" aria-pressed={chosen} disabled={action !== null} onClick={() => { setId(x.id); setMessage(''); }}>
-      <i style={{ background: x.color }} /><span>{x.name}<small>{describe(x, units, job.currency)}</small>{x.sku && <small>{x.maker}, item {x.sku}</small>}{!x.verified && !x.product && <small className="caution">{hasSource(x) ? 'Not checked' : 'Stand-in'}</small>}{action === null && news.has(x.id) && <small className="caution">{news.get(x.id)!.what === 'gone' ? 'Perhaps discontinued' : 'Changed since you chose it'}</small>}</span></button>{action}</li>;
+      <i style={{ background: x.color }} /><span>{x.name}{action === null && (openOf(x) === 'own' || openOf(x) === 'catalog') && <UnprovenMark of={x} />}<small>{describe(x, units, job.currency)}</small>{x.sku && <small>{x.maker}, item {x.sku}</small>}{action === null && openOf(x) === 'stand-in' && used.includes(x) && <small className="caution">Stand-in</small>}{action === null && news.has(x.id) && <small className="caution">{news.get(x.id)!.what === 'gone' ? 'Perhaps discontinued' : 'Changed since you chose it'}</small>}</span></button>{action}</li>;
 
   // What the drawing uses comes first; the stand-ins every job starts with would otherwise push it out of sight.
-  const drawn = JSON.stringify([job.surfaces, job.layers]), all = [...job.materials.filter(isTile), ...job.materials.filter(x => !isTile(x))], [used, spare] = [true, false].map(on => all.filter(x => drawn.includes(`"${x.id}"`) === on));
+  const drawn = JSON.stringify([job.surfaces, job.layers]), all = [...job.materials.filter(isTile), ...job.materials.filter(x => !isTile(x))], [used, spare] = [true, false].map(on => all.filter(x => drawn.includes(`"${x.id}"`) === on)), shown = only && used.some(openOf) ? used.filter(openOf) : used;
 
   return <div className="materials">
     <section aria-label="Material lists">
       <button className="main shop" onClick={() => setShop({ replace: null })}>Find real products</button>
       <button className="shop" onClick={onFixtures}>{job.parts.some(p => p.fixture) ? 'Change the fixtures' : 'Choose fixtures and glass'}</button>
       <h2>In this job</h2>
-      {used.length > 0 ? <ul>{used.map(x => item(x, null, x === m))}</ul> : <p className="hint">Nothing is laid yet.</p>}
-      {spare.length > 0 && <><h2>At hand, not used yet</h2><ul>{spare.map(x => item(x, null, x === m))}</ul></>}
+      <UnprovenLine of={used} open={only} onOpen={setOnly} how="Compare each with the box or the data sheet, then tick it at the end of its form." />
+      {used.length > 0 ? <ul>{shown.map(x => item(x, null, x === m))}</ul> : <p className="hint">Nothing is laid yet.</p>}
+      {spare.length > 0 && <><h2>At hand, not used yet</h2>{spare.every(x => openOf(x) === 'stand-in') && <p className="hint">Stand-ins to start from, not products you can order.</p>}<ul>{spare.map(x => item(x, null, x === m))}</ul></>}
       <div className="actions">{ADD.map(([type, words]) => <button key={type} onClick={() => setJobMaterial(newMaterial(type))}>{words}</button>)}</div>
       <h2>Your library</h2>
       {library.problem ? <>
@@ -160,7 +162,7 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
     </section>
     <section aria-label="Material">
       {message && <p role="alert" className="caution">{message}</p>}
-      {!m ? <p className="hint">Choose a material to see or change it.</p> : <>
+      {!m ? <p className="hint">Choose a material to see or change it.</p> : <div className="material-page"><MaterialPicture m={m} job={job} catalog={catalog} /><div className="material-form">
         <h2>{m.name}</h2>
         {!hasSource(m) && <p className="standin">This is a stand-in, not a product you can order. <button onClick={() => setShop({ replace: m })}>Choose a real product</button></p>}
         {news.has(m.id) && <p className="standin">{news.get(m.id)!.says} {news.get(m.id)!.instead.map(x => <button key={`${x.product}/${x.item}`} onClick={() => swap(news.get(m.id)!, x)}>{news.get(m.id)!.what === 'gone' ? `Use ${x.name}` : 'Take it as it is now'}</button>)}</p>}
@@ -244,7 +246,7 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
           <button className="remove" disabled={usedBy(job, m.id).length > 0} onClick={remove}>Remove from job</button>
         </div>
         {usedBy(job, m.id).length > 0 && <p className="hint">Used by {usedBy(job, m.id).map(l => l.name).join(', ')}.</p>}
-      </>}
+      </div></div>}
     </section>
   </div>;
 }

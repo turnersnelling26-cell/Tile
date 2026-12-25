@@ -25,10 +25,21 @@ function rooms(): Job {
 const round = (o: object) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v)]));
 
 test('the drawing gives the areas, lengths and pieces that work is charged by', () => {
-  assert.deepEqual(round(workIn(rooms())), { floors: 6e6, 'wet-floors': 1e6, walls: 7.5e6, tops: 0, boards: 0, waterproofing: 8.5e6, heat: 0, leveling: 0, 'old-walls': 0, 'old-floors': 0, 'old-things': 0, debris: 0, trim: 2000, niches: 1, holes: 0 });
+  assert.deepEqual(round(workIn(rooms())), { floors: 6e6, 'wet-floors': 1e6, walls: 7.5e6, tops: 0, boards: 0, waterproofing: 8.5e6, mats: 0, heat: 0, leveling: 0, 'old-walls': 0, 'old-floors': 0, 'old-things': 0, debris: 0, trim: 2000, niches: 1, holes: 0 });
   const job = rooms(), work = workIn(job);
   assert.equal(amountOfWork(line({ of: 'walls', per: 'm2' }), work), 7.5); assert.equal(amountOfWork(line({ of: 'walls', per: 'sqft' }), work), 80.7); // 7.5 / 0.09290304 = 80.73
   assert.equal(amountOfWork(line({ of: 'trim', per: 'ft' }), work), 6.6); assert.equal(amountOfWork(line({ of: 'niches', per: 'piece' }), work), 1);
+});
+
+test('the mat under a dry floor is charged by itself, and an older job keeps its price', () => {
+  const job = rooms(); job.surfaces = job.surfaces.map(s => s.id === 'floor' ? { ...s, waterproofing: 'wp' } : s);
+  const work = workIn(job); assert.deepEqual([Math.round(work.mats), Math.round(work.waterproofing)], [6e6, 8.5e6]);
+  assert.deepEqual(startLabor(job, noUsual()).filter(l => ['mats', 'waterproofing'].includes(l.of)).map(l => l.text), ['Waterproofing', 'Lay mat under floor tile']);
+  // Version 48 had one line for both: 14.5 m² at 10.
+  const old = JSON.parse(writeJob({ ...job, offer: { ...job.offer, markupPercent: 0, taxPercent: 0, labor: [line({ id: 'w', text: 'Waterproofing', of: 'waterproofing', per: 'm2', rate: 10 })] } })); old.schemaVersion = 48;
+  const now = readJob(JSON.stringify(old)), lines = now.offer.labor;
+  assert.deepEqual(lines.map(l => [l.of, l.rate, amountOfWork(l, workIn(now))]), [['waterproofing', 10, 8.5], ['mats', 10, 6]]); assert.equal(new Set(lines.map(l => l.id)).size, 2);
+  assert.deepEqual(readJob(writeJob(now)), now);
 });
 
 test('labor, options, tax and deposit add up, and what has no rate is said', () => {

@@ -109,6 +109,8 @@ function Fixture({ kind, name, color }: { kind: Product['kind']; name: string; c
 }
 
 const NEUTRAL: Partial<Record<Product['kind'], string>> = { 'waterproof-sheet': '#f08a3c', band: '#f08a3c', corner: '#f08a3c', seal: '#f08a3c', uncoupling: '#e8833a', board: '#e59a5c', drain: '#aeb4b8', grate: '#aeb4b8', trowel: '#aeb4b8' };
+/** Something of a kind, for a material that is not from the catalog. */
+export const KindArt = ({ kind, name, color }: { kind: Product['kind']; name: string; color: string }) => <svg className="drawn" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Thing kind={kind} name={name} color={color} /></svg>;
 /** Orange is one maker's color, so the membranes of others are drawn grey. */
 export function ProductArt({ p, items }: { p: Product; items: Item[] }) {
   const tile = p.kind === 'tile' || p.kind === 'mosaic', own = items[0].color ?? (p.maker === 'Schluter' ? NEUTRAL[p.kind] : undefined) ?? '#b4b9bc';

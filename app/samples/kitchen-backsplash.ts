@@ -26,8 +26,8 @@ export function backsplash(): Job {
   main.outline = at([['0', '0'], ['120', '0'], ['120', '18 1/4'], ['78', '18 1/8'], ['78', '30'], ['42', '30'], ['42', '18'], ['0', '18']]);
   main.place.z = len('36');
   main.openings = [
-    newOpening('outlet-left', 'Outlet, left', 'outlet', len('14 1/2'), len('7'), len('2 3/4'), len('4 1/2')),
-    newOpening('outlet-right', 'Outlet and switch, right', 'outlet', len('96'), len('7'), len('4 9/16'), len('4 1/2')),
+    newOpening('outlet-left', 'Outlet, left', 'outlet', len('14 3/4'), len('7 3/8'), len('2 1/4'), len('3 3/4')),
+    newOpening('outlet-right', 'Outlet and switch, right', 'outlet', len('96 1/4'), len('7 3/8'), len('4 1/16'), len('3 3/4')),
   ];
 
   const side = newSurface('window-wall', 'Window wall', 'wall', len('48'), len('18'));
@@ -35,7 +35,7 @@ export function backsplash(): Job {
   side.place = { x: 0, y: len('-48'), z: len('36'), turnDeg: 90, tiltDeg: 90 };
   side.openings = [
     newOpening('window', 'Window', 'window', len('6'), len('6'), len('30'), len('12')),
-    newOpening('outlet-window', 'Outlet by the window', 'outlet', len('41'), len('6 3/4'), len('2 3/4'), len('4 1/2')),
+    newOpening('outlet-window', 'Outlet by the window', 'outlet', len('41 1/4'), len('7 1/8'), len('2 1/4'), len('3 3/4')),
   ];
   // The counter goes round the corner. Nothing is laid on it: it is here for the 3D view and pictures.
   const counter = newSurface('counter', 'Countertop', 'countertop', len('120'), len('48'));

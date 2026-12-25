@@ -66,7 +66,9 @@ What follows from it for the screens:
 | Over the drawing | The two tools at the top left, zoom at the lower right. On a wall five more stand beside them: niche, valve, outlet, window, door. One click chooses what, the next says where; until then it follows the pointer at its usual size, with the distances to the edges of the wall in blue, red with the reason where it cannot go. What was put in is chosen at once: corners to pull, distances, and only its own fields on the right. On a narrow stage the words go under the icons. With *Move tile* a bar above the drawing: cuts to type, four balanced starts each way as pictures, *Whole tile beside* a niche or window, where a niche can also be moved to a joint, and *Largest cuts*. Where the sizes at an edge do not fit, only the smallest is shown ("from 4 11/16 in"). Several sizes at an upright edge stand under each other, so they cover less |
 | Stage | Middle grey behind drawings. Lists and tables are on paper, at most 1080 px wide, in the middle |
 | Under the stage | Areas and counts on the left, what was found on the right |
-| Materials | What the drawing uses comes first; stand-ins that every job starts with stand below, under *At hand, not used yet* |
+| Materials | What the drawing uses comes first; stand-ins that every job starts with stand below, under *At hand, not used yet*. That products are not checked is said once above the list, with *Check them off*; each has only a small question mark. Beside the fields stands a large picture of the material as it is laid in this job, with its joint and grout |
+| Cut labels | They keep clear of each other: moved along their edge, or two sizes put in one label |
+| Cards of jobs | A small drawing of the job's main tile, made beside the screen and kept in its folder |
 | Buying list | A swatch for each material. Where it goes is said once: the tile, then the space with its surfaces in brackets |
 | Shelves of products | Materials, "Find real products": shelves on the left in the order of a shop, search and cards in the middle, the chosen product on the right at 372 px with sizes as buttons, finishes as swatches, one filled button to use it, then what its source says and the link to it. Profiles are drawn as a cut through the tile edge, because that is how the trade tells them apart |
 | Measuring step by step | One question at a time, for a tablet in one hand: what is measured on a picture with the tape in blue, the size in a 68 px field that is always ready to type in, a keypad with eighths, 44 px and larger. Enter or Tab goes on. A size far from the one it should match is asked about once, not refused. What the sizes say about the walls stands under the question as soon as it is known. All sizes so far on the left, each a button to correct it. Sizes are kept in the browser until they are used |
@@ -99,8 +101,7 @@ What follows from it for the screens:
 ## Known gaps
 
 - The editor for inlay drawings and *Measure step by step* keep their own layout in a narrow window; the first is cramped upright.
-- Below about 800 px wide (a phone) the app is not laid out.
+- At 390 px (a phone) the start page, Materials and Buying list are laid out; the other steps are not, and labels are crowded on the drawing.
 - Borders, inlay and mosaic in the right panel still show every field at once.
 - The stones of inlays and mosaics, and trim, are still chosen from lists of words. Tile cards show the color only: no veins or glaze, and no penny rounds or pebbles, which cannot be laid yet.
-- "Not checked" is repeated on every line of Materials and the buying list.
 - The room around a job in 3D has no furniture or vanity, no vaulted ceiling and one kind of window. A shower whose bathroom floor is as wide as itself stands at the end of a narrow room.

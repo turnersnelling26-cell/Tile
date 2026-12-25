@@ -1,11 +1,9 @@
 // The work plan: which work on which day, what has to dry in between, and what must be on site. One crew does one thing after the other. How fast they are
 // is only what they entered; how long to wait is only what the sheets of the products in the job say (waits.ts, wet.ts), and where a sheet is silent that is said.
 import { liveParts } from './amounts.ts';
-import { area } from './geometry.ts';
 import { TASKS, type Job, type Material, type Surface, type Task, type WorkPlan } from './job.ts';
 import { tileWork, workIn, type Usual } from './price.ts';
 import { tearoutOf } from './tearout.ts';
-import { crossed, tileable } from './surface.ts';
 import { amountOf, jobTakeoff } from './takeoff.ts';
 import { formatArea, SQFT_MM2 } from './units.ts';
 import { WAITS } from './waits.ts';
@@ -47,15 +45,15 @@ const BEGIN = 8, EPS = 1e-6;
 
 /** The work there is, and how much of it (mm²; null where hours are entered). */
 export function tasksOf(job: Job): Map<Task, number | null> {
-  const work = workIn(job), wet = wetPlan(job), parts = liveParts(job).filter(p => p.count > 0), mats = job.surfaces.filter(s => s.waterproofing && !s.wet && tileWork(s) === 'floors' && !crossed(job, s)).reduce((n, s) => n + area(tileable(s)), 0), out = new Map<Task, number | null>(), tiled = TILE.reduce((n, k) => n + work[k as 'walls'], 0);
+  const work = workIn(job), wet = wetPlan(job), parts = liveParts(job).filter(p => p.count > 0), out = new Map<Task, number | null>(), tiled = TILE.reduce((n, k) => n + work[k as 'walls'], 0);
   const put = (task: Task, n: number | null) => { if (n === null || n > 1) out.set(task, n); };
   if (tiled <= 1) return out;
   const old = tearoutOf(job); if (old) put('demo', old.walls + old.floors);
   put('prep', null); put('level', work.leveling); put('boards', work.boards);
   if (parts.some(p => p.role === 'bed')) put('bed', null);
-  put('wet', work.waterproofing - mats);
+  put('wet', work.waterproofing);
   if (out.has('wet') && hasWet(wet) && wet.rule && (wet.spots.some(s => s.kind === 'drain') || wet.faces.some(f => f.face.group === 'pan'))) put('test', null);
-  put('mat', mats);
+  put('mat', work.mats);
   for (const k of TILE) put(k, work[k as 'walls']);
   put('grout', tiled); put('seal', null); put('finish', null);
   return out;
@@ -71,12 +69,13 @@ function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
     const on = new Set(job.surfaces.filter(s => job.layers.some(l => l.surface === s.id && (JSON.stringify(l).includes(`"${m.id}"`)))).map(tileWork)); return tiles.find(t => on.has(t as 'walls')) ?? first(...tiles);
   };
   const old = tearoutOf(job); if (old?.bags) put('demo', 'Bags for debris', `${old.bags}`);
-  for (const i of jobTakeoff(job).items) put(at(i.material), i.material.name, (i.unit === 'litres' || i.unit === 'area') && i.packs !== null ? `${plural(i.packs + (i.have ?? 0), i.material.pack.kind)} for ${amountOf(i, 'need', job.units)}` : amountOf(i, 'need', job.units));
+  const list = jobTakeoff(job), from = new Map(list.parts.map(p => [p.part.id, p.shared]));
+  for (const i of list.items) put(at(i.material), i.material.name, i.shared ? i.shared : (i.unit === 'litres' || i.unit === 'area') && i.packs !== null ? `${plural(i.packs + (i.have ?? 0), i.material.pack.kind)} for ${amountOf(i, 'need', job.units)}` : amountOf(i, 'need', job.units));
   for (const p of liveParts(job)) if (p.count > 0) {
-    const r = p.role ?? '', behind = /behind the wall/i.test(p.note);
-    if (p.counts?.floor) { put(first('level'), p.name, plural(p.count, p.unit)); continue; }
-    if (p.heat) { put(first('mat', 'floors'), p.name, plural(p.count, p.unit)); continue; }
-    put(p.fixture ? behind ? 'prep' : first('finish') : /board|screws|tape/.test(r) && !/band/.test(r) ? first('boards', 'wet', 'mat') : r === 'bed' ? 'bed' : /^(drain|grate|tray|curb)/.test(r) ? r === 'grate' ? first('wet-floors', 'finish') : first('bed', 'wet') : /^mat-/.test(r) ? first('mat') : /membrane|band|corners|seals|joint-sealant|floor-mortar/.test(r) ? first('wet', 'mat', 'boards') : p.counts?.by === 'clips' || p.counts?.by === 'wedges' || p.counts?.by === 'spacers' ? first(...tiles) : first('finish'), p.name, plural(p.count, p.unit));
+    const many = from.get(p.id) ?? plural(p.count, p.unit), r = p.role ?? '', behind = /behind the wall/i.test(p.note);
+    if (p.counts?.floor) { put(first('level'), p.name, many); continue; }
+    if (p.heat) { put(first('mat', 'floors'), p.name, many); continue; }
+    put(p.fixture ? behind ? 'prep' : first('finish') : /board|screws|tape/.test(r) && !/band/.test(r) ? first('boards', 'wet', 'mat') : r === 'bed' ? 'bed' : /^(drain|grate|tray|curb)/.test(r) ? r === 'grate' ? first('wet-floors', 'finish') : first('bed', 'wet') : /^mat-/.test(r) ? first('mat') : /membrane|band|corners|seals|joint-sealant|floor-mortar/.test(r) ? first('wet', 'mat', 'boards') : p.counts?.by === 'clips' || p.counts?.by === 'wedges' || p.counts?.by === 'spacers' ? first(...tiles) : first('finish'), p.name, many);
   }
   return out;
 }

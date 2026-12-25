@@ -1,10 +1,13 @@
 // The shower builder: its surfaces must close up, face inwards and drain, whatever the drain, curb and bench.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { area, type Point } from '../src/core/geometry.ts';
+import { area, bounds, ringArea, type Point } from '../src/core/geometry.ts';
+import { findings } from '../src/core/findings.ts';
 import { checkJob, type Surface } from '../src/core/job.ts';
 import { buildShower, fallOf, newShower, tooLevel, type Shower, type Side } from '../src/core/shower.ts';
+import { meetings } from '../src/core/sides.ts';
 import { newJob } from '../src/core/starter.ts';
+import { inches } from '../src/core/units.ts';
 import { tileable, toRoom, type Vec3 } from '../src/core/surface.ts';
 
 const near = (a: number, b: number, tolerance: number, what = '') => assert.ok(Math.abs(a - b) <= tolerance, `${what} ${a} is not ${b}`);
@@ -131,4 +134,21 @@ test('a wet floor that is too level is reported against the limit the user set',
   assert.equal(tooLevel(job, { ...floor(0), wet: false }), null);
   job.rules.minFall = 1;
   assert.equal(tooLevel(job, floor(1.5)), null);
+});
+
+test('a curb runs on along an open side, mitered at the corner, with the back wall standing on its end', () => {
+  const s = { ...newShower('in', 2), width: inches(42), depth: inches(36), walls: { back: true, left: true, right: false }, drain: { type: 'point' as const, fromLeft: inches(21), fromBack: inches(18), size: inches(4) }, curb: { height: inches(6), width: inches(4.5), round: { right: true } } };
+  const built = buildShower(s), of = (name: string) => built.surfaces.find(x => x.name === `Shower ${name}`)!, wide = (name: string) => { const b = bounds([of(name).outline]); return (b.x1 - b.x0) / 25.4; };
+  assert.deepEqual(built.problems, []); assert.match(built.notes.join(' '), /runs on along the open side/);
+  // By hand: outside 42 + 4 1/2 across and 36 + 4 1/2 deep; the top of each run is a trapezoid of its inner and outer length.
+  for (const [name, inch] of [['back wall', 46.5], ['curb, outside', 46.5], ['curb, inside', 42], ['curb right, inside', 36], ['curb right, outside', 40.5]] as const) assert.ok(Math.abs(wide(name) - inch) < 0.01, `${name}: ${wide(name)}`);
+  const up = Math.hypot(1, 0.02), flat = (name: string) => ringArea(of(name).outline) / 645.16;
+  assert.ok(Math.abs(flat('curb, top') - (42 + 46.5) / 2 * 4.5 * up) < 0.01); assert.ok(Math.abs(flat('curb right, top') - (36 + 40.5) / 2 * 4.5 * up) < 0.01);
+  // Both tops meet along the miter at one height.
+  const job = { ...newJob('c', 'Corner', 'in'), surfaces: built.surfaces }, miter = meetings(job).filter(m => [m.one.surface.name, m.other.surface.name].sort().join() === 'Shower curb right, top,Shower curb, top');
+  assert.equal(miter.length, 1); assert.ok(Math.abs(miter[0].length / 25.4 - 4.5 * Math.hypot(1, 1, 0.02)) < 0.01);
+  assert.equal(findings(job, of('floor, back')).wrong.some(w => /floor is open/.test(w)), false);
+  // Without it, the open side is told; with no curb at all it is meant to be open.
+  const told = (curb: Shower['curb']) => { const j = { ...newJob('c', 'Corner', 'in'), surfaces: buildShower({ ...s, curb }).surfaces }; return j.surfaces.flatMap(x => findings(j, x).wrong).filter(w => /floor is open/.test(w)); };
+  assert.equal(told({ height: inches(6), width: inches(4.5) }).length, 1); assert.match(told({ height: inches(6), width: inches(4.5) })[0], /open along 36 in, with neither a wall nor a curb/); assert.deepEqual(told(null), []);
 });

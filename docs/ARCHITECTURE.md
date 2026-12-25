@@ -37,7 +37,7 @@ saved back with something missing. To change the format, raise `SCHEMA_VERSION`,
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
-Version 40 added the mantel to the kinds of things. Version 39 added `prep`. Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
+Version 49 split the labor for mats under dry floors (`mats`) from waterproofing; an older job gets a second line at the same rate, so its price stays. Version 40 added the mantel to the kinds of things. Version 39 added `prep`. Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
 tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`. Version 20 added `onHand`, the shapes `lantern`, `triangle`, `star` and `cross`, and the patterns `lantern`, `triangle` and `star-cross`. Version 21 added `clear` seams to inlay designs. Version 22 added `sure` to them (see Shower floors).
 
@@ -213,6 +213,8 @@ The material library and the ratings given in the app and the contractor's usual
   remember the measurements, so a surface can be corrected to what was really built, and a second build adds a second shower.
 - A linear drain gives one sloped plane. A point drain gives four, with a level edge all round: the longest side has the fall
   entered and the others are steeper. Tests roll water down the pan for every mix of drain, bench and curb.
+- **A curb round an open side** (`curb.round` in `core/shower.ts`): the curb turns the corner and runs back to the wall, mitered on top, its second run in the names `curb left` or `curb right`. `stand.ts` counts its width in the
+  space it needs. `openSide` in `core/findings.ts` reports a side of a pan with neither wall nor curb. A door is only offered for a single run.
 - Sizes are to the board or pan behind the tile. How cuts allow for the tile on the next surface is under Setting.
 - The 2% starting value is quoted by secondary sources from section P2709 of the International Residential Code; the code itself
   was not checked. It is a value in the job (`rules.minFall`) and the user is told to confirm it.
@@ -265,7 +267,7 @@ there is nothing to say. `fillProblems` in `core/checks.ts` compares joints with
 - **Sheets as their maker lays them** (`core/sheeted.ts`): `layingOf` reads from the names in the catalog which shape and pattern a product is, or that its arrangement is not known. What a tile is made for is kept in it as `laidAs` (a pattern and the
   second piece, optional, no new version). Laying such a tile (`withPattern` in `core/companions.ts`) brings its dot and a `set` for the whole sheet; it fits no other pattern. What was assumed (the size of a dot, points of 90°) stands in the source line of the material.
 - **Penny rounds and pebbles**: `round` is a circle of 24 sides in rows like hexagons. `pebble` (`core/pebble.ts`) has a stone of its own at every place, worked out from row and column, so the same job always gives the same stones. They show the look; the real sheet has other stones.
-- For small tile on sheets a cut counts as too narrow under half a tile (a quarter for penny rounds), if that is less than the usual limit; pebbles and dots never do (`core/checks.ts`). Our own rule.
+- For mosaic (on sheets, or a face under 9 sq in) two limits exist in `core/checks.ts`. `leastCut` is what the search for a start aims at: half a tile, a quarter for penny rounds. `flagCut` is what is reported: half a tile less the joint in straight rows, a quarter where every other row is offset, because no start can do better there. Tips cut on the slant of a pan and chips under 23 mm² are not reported; pebbles and dots never are. Our own rules.
 - A new field that says nothing must not change `sceneMark`, or every client picture made before looks out of date: `tests/set.test.ts` compares with the value the version before gave.
 - Tile on sheets that is mixed with another counts as loose. On the installer's sheet tiles that differ are hatched, so it still works printed in black and white.
 - Notes about edges that show or are mitered go to the main tile of a layer, also where some of that edge is another tile.
@@ -307,6 +309,7 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 - They use `sure: 1` in the design. In designs of hundreds of pieces that share edges the engine could lay ground over a piece. With `sure` the pieces are taken off the ground in a few rounds of pieces that lie apart, and each is looked at afterwards. Designs without it are cut exactly as before, because the
   owner judged them that way. They have not been searched for the same fault.
 - 72 combinations of size and design were tried (36 to 72 in wide, 30 to 41 in deep). None had overlapping pieces, and one had a fragile piece: Shoreline on 48 x 41 in, which the findings report.
+- Pictures (`core/pictureArt*.ts`) are painted on a fine grid, so pieces can neither overlap nor leave a gap; what is under about 1/2 in goes to its neighbor, and each joint is smoothed once, the same for both sides. They are drawn anew for each size.
 - Cutting a shower floor takes 1 to 4 s beside the screen, a geometric floor of 144 x 96 in up to 12 s. (Until 2026-12-25 one size took a minute: the slivers of ground hung together in one net across the floor, and every piece was compared with all of it. Now each sees only the part near it.)
 
 **A drain in the middle** (`core/centerArt.ts`): Tide pool, Drain star and Agate. `centerFloor` finds the four slopes that meet round a drain, and `centerArt` gives each slope a drawing of its own whose rows end at the valleys, as far out as those of the slope
@@ -373,7 +376,7 @@ are reported. A crumb of ground under about 0.15 sq in at the blunted tip of a r
 - The pieces stay single tiles. `laidSheets` in `core/sheets.ts` says which are on which sheet, from their place in the pattern, so drawings, 3D and checks need nothing new.
 - **Every cut sheet is counted whole**, like cut tiles. Packs hold sheets, and "per piece" means per sheet.
 - The cut list has no numbers for such tile: the installer's sheet lists how many sheets are cut, what is left of each and at which sides.
-- Tile on sheets is flagged as narrow under half a tile, when that is less than the job's own limit. Our own choice.
+- Tile on sheets is flagged as narrow by `flagCut`, when that is less than the job's own limit (see above).
 
 ## Joints, level faces and rows
 
@@ -461,6 +464,9 @@ are reported. A crumb of ground under about 0.15 sq in at the blunted tip of a r
   `LEVELERS` turns the length of a side into clips by each maker's table. `spacingGaps` says when a changed joint or tile no longer has a fitting clip or spacer on the list.
 - **Steps** (`core/stairs.ts`, `ui/StairsPart.tsx`, `install/stairSheet.ts`, MCP `stairs`) are ordinary surfaces. `flightsOf` finds them where a plumb face of type `other` meets a level floor along its upper edge; one step alone counts only outdoors, because indoors it may be a raised hearth.
   `risesOf` adds tile and mortar to both ends of each step. What the drawing cannot show (floors at both ends, a mat, whose limits count) is in `job.stairs`. The nosing is a strip on the front edge of the tread, with `laps` as wide as it lies on the tread.
+- **Bags are shared** (`shareBags` in `core/takeoff.ts`): lines with the same product and item number of a mortar are added up before they are rounded to bags. One line has them all; the others have none and say in `shared` how much they
+  take. Lines with bags of their own on hand, and parts whose number was typed, stay by themselves. Lists read `jobTakeoff`, not `liveParts`, for how many to buy.
+- **Outlets are holes for the box** (`core/boxes.ts`): the plate is only drawn over the tile. `plateSized` finds openings of older jobs that have the size of a plate.
 - A tray or curb that is waterproof itself has `dry`, the kinds of surface it covers. They then need no membrane (`keptDry`). Foam board counts as the waterproofing material of its walls.
 - **Backer board** is laid sheet by sheet in `core/boards.ts`: `layBoards` tries rows of lying and standing sheets with their joints on studs, keeps seams, where it can, off the
   corners of openings, and weighs sheets against pieces for all surfaces together (one more piece has to save a third of a sheet, our own choice). Offcuts are used again; every cut
@@ -615,6 +621,7 @@ rows that start half a tile on often leave slivers at both walls when they are c
 - Every paper is a page of text and SVG first. `papersOf` in `server/papers.ts` makes all that a job has something to say on; `stamped` (`share/stamp.ts`) gives one its paper size and
   the foot with job, paper, version, day and page number; `server/press.ts` prints it with the Edge or Chrome of this PC, without a window. In that page no script runs and nothing can be fetched.
   The app asks for the same through `POST /api/pdf`. Without the server (development, tests) the screens offer a web page instead.
+- **Papers for home** (`share/forApproval.ts`): `Issues.ask` keeps each paper with the job as it was in `jobs/<id>/sent/<n>/`; `answered` in `core/issue.ts` approves that job, not today's. No price is asked for while anything lacks one. These folders are not in the copies of the jobs.
 - **Version** (`versionOf`) is a fingerprint of the design, products and price. Notes from the site, pictures and approvals do not change it.
 - **Scale** (`make/scale.ts`): every drawing of a surface, board, membrane, heating cable or stair is at a scale that a scale rule has, says it, and has a line of a known length under it. Drawings of single cuts, sheets and rolls have sizes but no scale.
   `tests/pdf.test.ts` measures those lines in the PDF. **Nothing may run past the side of a page:** the browser then prints every page of the file smaller, and no scale is true any more.

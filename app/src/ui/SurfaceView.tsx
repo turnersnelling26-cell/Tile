@@ -1,24 +1,25 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Press } from 'react';
 import { isDrawing, type FieldLayer, type InlayLayer, type Job, type MosaicLayer, type Surface } from '../core/job.ts';
-import { bounds, intersect, poly, rect, signedArea, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import { bounds, intersect, poly, rect, signedArea, type Box, type Point, type Ring } from '../core/geometry.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { contains, cutToArea, type Piece, type SurfaceLayout } from '../core/layout.ts';
-import { cutWords, edgeCuts, pulled, type Axis } from '../core/place.ts';
+import { edgeCuts, pulled, type Axis } from '../core/place.ts';
 import { sheetLines } from '../core/sheets.ts';
 import { movementArea } from '../core/surface.ts';
 import { formatCut, formatLength, inches, tidy } from '../core/units.ts';
 import { distances, FITS, usualSize, whyNot, type Fit } from '../core/fitted.ts';
 import { isWall } from '../core/courses.ts';
 import { roundOf } from '../core/round.ts';
+import { boxOf, placeCuts } from './cutLabels.ts';
 import { FacedPieces } from './Face.tsx';
 import { Icon } from './icons.tsx';
+import { path, shapes } from './paths.ts';
 import { PlaceBar } from './PlaceBar.tsx';
 
 type View = { x: number; y: number; scale: number }; // the surface point at the middle of the drawing, and pixels per mm
 type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'tile'; layer: FieldLayer; from: Point; origin: Point } | { kind: 'corner'; index: number } | { kind: 'place'; fit: Fit } | { kind: 'size'; id: string; /** The corner of the box that stays. */ from: Point } | { kind: 'opening'; id: string; from: Point } | { kind: 'inlay'; layer: InlayLayer | MosaicLayer; from: Point; to: Point };
 
-const path = (rings: Ring[]) => rings.map(r => 'M' + r.map(p => `${+p[0].toFixed(3)} ${+(-p[1]).toFixed(3)}`).join('L') + 'Z').join('');
-export const shapes = (polys: Poly[]) => path(polys.flatMap(p => [p.outer, ...p.holes]));
+export { shapes };
 
 const FIT_WORDS: Record<Fit, [string, string]> = { niche: ['Niche', 'Put in a niche, with its back, sill, top and sides'], valve: ['Valve', 'Cut a round hole for a valve or pipe'], outlet: ['Outlet', 'Cut out an outlet or switch'], window: ['Window', 'Put in a window'], door: ['Door', 'Put in a door'] };
 
@@ -45,8 +46,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
   // While it is dragged only the tile itself is laid again: its area does not depend on where it starts.
   const shown = useMemo(() => !layout || !dragged ? layout?.layers ?? [] : layout.layers.map(l => l.layer.id !== dragged.id ? l
     : { ...l, layer: dragged, sheets: undefined, pieces: cutToArea(dragged, job.materials.find(m => m.id === dragged.material)!, l.room, false, job).pieces }), [layout, dragged?.id, dragged?.origin[0], dragged?.origin[1]]);
-  // Those beside openings first: they have less room for a label than the edges of the surface.
-  const cuts = useMemo(() => shown.flatMap(l => l.layer.type === 'field' ? edgeCuts(job, l.layer, l.room, l.pieces) : []).sort((a, b) => +b.opening - +a.opening), [shown, job.rules, job.materials]);
+  const cuts = useMemo(() => shown.flatMap(l => l.layer.type === 'field' ? edgeCuts(job, l.layer, l.room, l.pieces) : []), [shown, job.rules, job.materials]);
   useLayoutEffect(() => setDrawn([]), [tracing]);
 
   const fit = (w: number, h: number) => {
@@ -183,7 +183,11 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
     const at: Point = level && d.length < wide * 1.2 ? [mid[0], mid[1] + 15 * px] : !level && d.length < high * 1.4 ? [mid[0] + wide / 2 + 5 * px, mid[1]] : mid;
     return [{ ...d, words, at, wide, high }];
   }) : [];
-  const taken: Box[] = [...surface?.openings.map(o => bounds([o.outline])) ?? [], ...measures.map(m => ({ x0: m.at[0] - m.wide / 2, x1: m.at[0] + m.wide / 2, y0: m.at[1] - m.high / 2, y1: m.at[1] + m.high / 2 }))]; // what the labels of the cuts keep clear of
+  // The lengths of the sides, written outside the outline.
+  const sideBoxes = outline.flatMap((p, i) => { const q = outline[(i + 1) % outline.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len * v.scale < 34) return [];
+    const way = signedArea(outline) < 0 ? -1 : 1, off = 15 * px * way, long = formatLength(len, job.units).length * 6.8 * px, high = 15 * px, c = Math.abs(q[0] - p[0]) / len, n = Math.abs(q[1] - p[1]) / len;
+    return [boxOf({ at: [(p[0] + q[0]) / 2 + (q[1] - p[1]) / len * off, (p[1] + q[1]) / 2 - (q[0] - p[0]) / len * off], wide: long * c + high * n, high: long * n + high * c })]; });
+  const cutLabels = drag?.kind === 'corner' || tracing || !surface ? [] : placeCuts(cuts, { outline, px, units: job.units, besideOpenings: placing, keepOff: [...surface.openings.map(o => bounds([o.outline])), ...sideBoxes, ...measures.map(boxOf)] });
   return <>{placing && <PlaceBar job={job} layers={fields} now={dragged ?? own} room={layout!.layers.find(l => l.layer.id === (dragged ?? own).id)?.room ?? []} onChoose={setChosen} onMove={o => onStart(own.id, o)} onRunOn={() => onRunOn(own)} onMeet={(id, axis) => onMeet(own, id, axis)} onLargest={all => onLargest(own, all)} />}
   <div className="board">
     {surface && !tracing && (fields.length > 0 || wall) && <div className="pick-tool" role="group" aria-label="Tools"><button className="bare" aria-pressed={!placing && !adding} title="Drag to look round, and drag corners and openings (V)" onClick={() => onMoving(false)}><Icon name="hand" />Look round</button>
@@ -215,26 +219,8 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
       {surface.openings.map(o => <path key={o.id} className="opening" strokeWidth={1.5 * px}
         d={path([(drag?.kind === 'opening' || drag?.kind === 'size') && drag.id === o.id && ghost ? ghost : o.outline])} data-chosen={o.id === picked || undefined} onPointerDown={e => adding ? press(e) : start(e, { kind: 'opening', id: o.id, from: at(e) })}><title>{o.name}</title></path>)}
       <path className="outline" strokeWidth={2 * px} d={path([outline])} />
-      {drag?.kind !== 'corner' && !tracing && cuts.map((c, i) => {
-        if (c.opening && !placing) return null; // beside a niche or window they matter while the tile is being moved
-        // A small label just inside the edge, where a setter would write the size on the wall.
-        // At an upright edge several sizes stand under each other, which leaves the drawing in sight.
-        const level = c.end === 'bottom' || c.end === 'top', words = cutWords(c, job.units), along = Math.hypot(c.to[0] - c.from[0], c.to[1] - c.from[1]);
-        const place = (lines: string[]) => {
-          const wide = (Math.max(...lines.map(l => l.trim().length)) * 6.4 + 14) * px, high = (lines.length * 14 + 5) * px;
-          // In the middle of the edge, or beside it where an opening or another label is in the way.
-          const spot = (t: number): Point => [c.from[0] + (c.to[0] - c.from[0]) * t + c.inward[0] * (wide / 2 + 7 * px), c.from[1] + (c.to[1] - c.from[1]) * t + c.inward[1] * (high / 2 + 7 * px)];
-          const free = ([x, y]: Point) => !(c.opening && (x - wide / 2 < Math.min(...outline.map(p => p[0])) || x + wide / 2 > Math.max(...outline.map(p => p[0])))) && !taken.some(b => x + wide / 2 > b.x0 && x - wide / 2 < b.x1 && y + high / 2 > b.y0 && y - high / 2 < b.y1);
-          const fits = along >= (level ? wide * 1.15 : high * 1.3) * (c.opening ? 0.75 : 1); // beside a niche there is room past its corners
-          return { lines, wide, high, fits, at: [0.5, 0.35, 0.65, 0.2, 0.8].map(spot).find(free), middle: spot(0.5) };
-        };
-        // Where all sizes do not fit, the smallest alone: it is the one that matters.
-        const all = place(level ? [words] : words.split(/(?<=, )/)), least = c.sizes.length > 1 ? place([`from ${cutWords({ ...c, full: false, sizes: [Math.min(...c.sizes)] }, job.units)}`]) : all;
-        const label = [all, least].find(l => l.fits && l.at) ?? (c.opening ? undefined : [least, all].find(l => l.fits));
-        if (!label) return null;
-        const { lines, wide, high } = label, at = label.at ?? label.middle, [x] = at, y = -at[1];
-        taken.push({ x0: x - wide / 2, x1: x + wide / 2, y0: at[1] - high / 2, y1: at[1] + high / 2 });
-        return <g key={i} className={c.small ? 'cut small' : 'cut'} data-end={c.end} data-opening={c.opening || undefined}><rect x={x - wide / 2} y={y - high / 2} width={wide} height={high} rx={5 * px} strokeWidth={px} /><text fontSize={11.5 * px}>{lines.map((l, k) => <tspan key={k} x={x} y={y + (k - (lines.length - 1) / 2) * 14 * px}>{l}</tspan>)}</text></g>;
+      {cutLabels.map(({ cut: c, lines, at: [x, up], wide, high, lead }, i) => { const y = -up; // a small label just inside the edge, where a setter would write the size on the wall
+        return <g key={i} className={c.small ? 'cut small' : 'cut'} data-end={c.end} data-opening={c.opening || undefined}>{lead && <path className="cut-lead" strokeWidth={1.5 * px} d={`M${lead[0][0]} ${-lead[0][1]}L${lead[1][0]} ${-lead[1][1]}`} />}<rect x={x - wide / 2} y={y - high / 2} width={wide} height={high} rx={5 * px} strokeWidth={px} /><text fontSize={11.5 * px}>{lines.map((l, k) => <tspan key={k} x={x} y={y + (k - (lines.length - 1) / 2) * 14 * px}>{l}</tspan>)}</text></g>;
       })}
       {drag?.kind === 'inlay' && <path className="moving" strokeWidth={2 * px} d={path([inlayOutline({ ...drag.layer, center: drag.to })])} />}
       {outline.map((p, i) => { const q = outline[(i + 1) % outline.length]; return <line key={i} className="edge" x1={p[0]} y1={-p[1]} x2={q[0]} y2={-q[1]} strokeWidth={10 * px} onDoubleClick={e => addCorner(e, i)} />; })}

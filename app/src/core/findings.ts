@@ -1,6 +1,6 @@
 // Everything there is to settle on one surface, worst first. The screen, and whoever drives the app through MCP, read the same list.
 import { materialWarnings, narrowPieces, openProblems } from './checks.ts';
-import { crossesItself } from './geometry.ts';
+import { crossesItself, type Point } from './geometry.ts';
 import { cutFrom, isDrawing, type Job, type Material, type Surface } from './job.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { prepProblems } from './prep.ts';
@@ -28,7 +28,17 @@ function curbDrawn(job: Job, surface: Surface): string[] {
   if (surface.type !== 'other' || Math.abs(surface.place.tiltDeg) > 45 || !job.parts.some(p => p.role === 'curb' && p.count > 0)) return [];
   const b = bases(job).find(b => b.curb?.id === surface.id), off = b && curbOff(b); if (!off || !(off.wide || off.inside || off.outside)) return [];
   const len = (mm: number) => formatCut(mm, job.units), { bought, wide } = b.curb!;
-  return [`The curb is not drawn as the one that is bought, ${len(bought!.wide)} wide and ${len(bought!.high)} high${off.wide ? `: here it is ${len(wide)} wide` : off.inside || off.outside ? ': it stands higher or lower here' : ''}. The tile that meets it would be cut wrong. “Build up behind the tile” under Setting can draw it as it is bought.`];
+  return [`The curb is not drawn as the one that is bought, ${len(bought!.wide)} wide and ${len(bought!.high)} high${off.wide ? `: here it is ${len(wide)} wide` : off.inside || off.outside ? ': it stands higher or lower here' : ''}. The tile that meets it would be cut wrong. ${b.sides.filter(x => x.kind === 'curb').length > 1 ? `The app cannot redraw a curb that turns a corner. Add the shower again with a curb ${len(bought!.wide)} wide${b.high === null ? '' : ` and ${len(bought!.high - b.high)} high over its floor`}, and measure the outside once it stands.` : '“Build up behind the tile” under Setting can draw it as it is bought.'}`];
+}
+
+/** mm: a gap shorter than this beside a curb is a matter of drawing. */
+const GAP = 100;
+/** A shower floor that has a curb on one side and nothing on another: the water the curb holds back runs out there. One without any curb is meant to be open. */
+function openSide(job: Job, surface: Surface): string[] {
+  if (surface.type !== 'floor' || !surface.wet) return [];
+  const b = bases(job).find(b => b.id === surface.id), long = (x: { a: Point; b: Point }) => Math.hypot(x.a[0] - x.b[0], x.a[1] - x.b[1]); if (!b?.sides.some(x => x.kind === 'curb')) return [];
+  const open = b.sides.filter(x => x.kind === 'open' && long(x) > GAP), len = (mm: number) => formatCut(mm, job.units);
+  return open.length ? [`The shower floor is open along ${open.map(x => len(long(x))).join(' and ')}, with neither a wall nor a curb there, so water runs out past the end of the curb. Let the curb run on round that side, or tile the wall that closes it.`] : [];
 }
 
 export type Findings = { /** To put right. */ wrong: string[]; /** Not known yet. */ unsure: string[] };
@@ -38,7 +48,7 @@ export function findings(job: Job, surface: Surface, { layout, error } = tryLayo
   const stale = layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [];
   const loose = looseSizes(job).filter(l => l.scan.surfaces.includes(surface.id));
   return {
-    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
+    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...openSide(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
     unsure: [...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
   };
 }

@@ -71,7 +71,7 @@ test('panels show where they are needed, keys change the step, and what was foun
   const page = await app();
   page.setDefaultTimeout(10000);
   await page.evaluate(() => localStorage.removeItem('tile-checks-open')); // the other tests keep the list open
-  await page.getByRole('button', { name: 'Open the walk-in shower sample' }).click();
+  await page.getByRole('button', { name: 'Open the kitchen backsplash sample' }).click();
   const surfaces = page.getByRole('complementary', { name: 'Surfaces' }), layout = page.getByRole('complementary', { name: 'Layout' }), found = page.getByRole('list', { name: 'What was found' });
   await surfaces.waitFor(); await layout.waitFor();
   const count = page.locator('footer').getByRole('button', { name: /^\d+ problems?, \d+ to check$/ });
@@ -90,7 +90,7 @@ test('panels show where they are needed, keys change the step, and what was foun
   await page.keyboard.press('1');
   await layout.waitFor();
   // Typed into a field, a number is a number.
-  await page.getByLabel('Joint', { exact: true }).focus();
+  await page.getByLabel('Joint', { exact: true }).first().focus();
   await page.keyboard.type('5');
   assert.equal(await page.getByRole('navigation').getByRole('button', { name: 'Drawing' }).getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('Escape');

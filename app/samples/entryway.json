@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 48,
+  "schemaVersion": 49,
   "id": "sample-entryway",
   "name": "Sample: entryway floor",
   "client": "",

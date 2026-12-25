@@ -103,10 +103,9 @@ export function measure(w: Work, { by, on, step, board, tile, floor: under, nich
 /** What is cut to fit needs the job's waste; what is a piece in itself does not, nor do boards, whose cuts are laid out. */
 const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath']);
 /** Whole packs of it for the drawing as it is now. */
-export function packsFor(job: Job, c: Counts, w = workGroups(job)): number {
-  const n = Math.max(0, measure(w, c) * (CUT.has(c.by) ? 1 + job.rules.wastePercent / 100 : 1) - c.less);
-  return Math.ceil(+(n / c.per).toFixed(6));
-}
+export const packsFor = (job: Job, c: Counts, w = workGroups(job)): number => Math.ceil(+packsUsed(job, c, w).toFixed(6));
+/** The same before it is rounded up: 0.35 of a bag. */
+export const packsUsed = (job: Job, c: Counts, w = workGroups(job)): number => Math.max(0, measure(w, c) * (CUT.has(c.by) ? 1 + job.rules.wastePercent / 100 : 1) - c.less) / c.per;
 /** The parts with the number the drawing asks for now, in place of the one that was right when they were put in. */
 export function liveParts(job: Job): Part[] {
   if (!job.parts.some(p => p.counts)) return job.parts;

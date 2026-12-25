@@ -19,6 +19,7 @@ import { BillsPart } from './BillsPart.tsx';
 import { OrdersPart } from './OrdersPart.tsx';
 import { Choice, DayInput, Row, TextInput, Words } from './fields.tsx';
 import { download } from './files.ts';
+import { useRoomPicture, type RoomPicture } from './roomPicture.ts';
 import { ShelfPart, useShelf } from './ShelfPart.tsx';
 import { today, todayWords } from './today.ts';
 
@@ -28,7 +29,7 @@ const ROLES = Object.entries(ROLE_WORDS) as [Approval['role'], string][];
 export function ClientView({ job, history, onEdit, id, onApprove }: { job: Job; history: Job['history']; onEdit: (patch: Partial<Job>) => void; /** Of the job in the folder; null when it is not in one. */ id: string | null; onApprove: () => void }) {
   const design = [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.rules, job.units];
   const list = useMemo(() => sheets(job), design), marks = useMemo(() => jobMarks(job), design);
-  const html = useMemo(() => presentationHtml(job, todayWords(), list), [job, list]);
+  const room = useRoomPicture(job), html = useMemo(() => presentationHtml(room.picture ? { ...job, pictures: [room.picture] } : job, todayWords(), list), [job, list, room.picture]);
   const now = sceneMark(job), offer = job.offer, setOffer = (patch: Partial<Offer>) => onEdit({ offer: { ...offer, ...patch } });
   const price = useMemo(() => priceOf(job), [...design, job.offer]);
   const [paper, setPaper] = useState<string | null>(null), order = job.orders?.find(o => o.id === paper) ?? null, bill = job.bills?.find(b => b.id === paper) ?? null, page = useMemo(() => order ? { title: `Change order ${order.number}`, file: `change-order-${order.number}`, kind: 'Change order', html: changeOrderHtml(job, order) } : bill ? { title: `Invoice ${bill.name}`, file: `invoice-${newId(bill.name, [])}`, kind: 'Invoice', html: billHtml(job, bill) } : null, [order, bill, job.name, job.client, job.approvals, job.orders, job.offer.from, job.currency]);
@@ -43,7 +44,7 @@ export function ClientView({ job, history, onEdit, id, onApprove }: { job: Job; 
       <label className="long">Words at the start<Words label="Words at the start" value={offer.intro} onChange={intro => setOffer({ intro })} /></label>
 
       <h2>Pictures</h2>
-      <Pictures job={job} now={now} onEdit={onEdit} />
+      <Pictures job={job} now={now} room={room} onEdit={onEdit} />
 
       <h2>Price</h2>
       <label className="tick"><input type="checkbox" checked={offer.showPrice} onChange={e => setOffer({ showPrice: e.target.checked })} /> Show a price</label>
@@ -72,7 +73,7 @@ export function ClientView({ job, history, onEdit, id, onApprove }: { job: Job; 
 
 function Books({ id, job }: { id: string; job: Job }) { return <ShelfPart id={id} job={job} shelf={useShelf(id)} />; }
 
-function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch: Partial<Job>) => void }) {
+function Pictures({ job, now, room, onEdit }: { job: Job; now: string; /** What the front shows while the job has no pictures. */ room: RoomPicture; onEdit: (patch: Partial<Job>) => void }) {
   const [quality, setQuality] = useState<QualityKey>('clean'), [working, setWorking] = useState<{ name: string; part: number } | null>(null), [problem, setProblem] = useState('');
   const stop = useRef<AbortController | null>(null), latest = useRef({ job, onEdit });
   latest.current = { job, onEdit }; // a picture takes a while, and the job may be edited meanwhile
@@ -103,12 +104,14 @@ function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch:
       <TextInput label="Picture name" value={p.name} onChange={n => set(job.pictures.map(x => x === p ? { ...x, name: n } : x))} />
       {beforeOf(job, p) && <small>Shown beside the room as it was filmed</small>}{other.has(p.made) && !isCurrent(job, p, now) && <small>Shows {other.get(p.made)}</small>}{old.includes(p) && <small className="caution">Made before the last change of the design.</small>}
       <button disabled={i === 0} onClick={() => set(job.pictures.map((x, k) => k === i - 1 ? p : k === i ? job.pictures[i - 1] : x))}>Move up</button> <button aria-label={`Remove picture ${p.name}`} onClick={() => set(job.pictures.filter(x => x !== p))}>Remove</button></div></div>)}
+    {room.working && <p role="status">Taking a picture of the room for the front…</p>}
+    {room.picture && <div className="picture"><img src={room.picture.jpeg} alt="The design, from the 3D view" /><div><p>On the front for now: a quick picture from the 3D view. It follows the design until you keep it.</p><button onClick={() => set([{ ...room.picture!, id: newId(room.picture!.name, []) }])}>Keep it in the job</button></div></div>}
     {working ? <p role="status">Working on {working.name}: {Math.round(working.part * 100)}% <button onClick={() => stop.current?.abort()}>Stop</button></p> : <>
       {old.length > 0 && <button onClick={() => make(old.map(again))}>Make {plural(old.length, 'old picture')} again</button>}
       {views.length > 0 && <button onClick={() => make(views.map(v => ({ id: null, name: v.name, look: v, surroundings: true })))}>Make {views.length === 1 ? `a picture of ${views[0].name}` : `pictures of ${views.length} saved views`}</button>}
       {(old.length > 0 || views.length > 0) && <Row label="Quality"><Choice label="Picture quality" value={quality} options={QUALITIES} onChange={setQuality} /></Row>}</>}
     {problem && <p className="problem" role="alert">{problem}</p>}
-    <p className="hint">{job.views.length ? 'The first one goes on the front.' : 'Save a view under 3D view first, then make a picture of it here.'} Pictures are kept in the job file, which grows by up to 1 MB for each.</p>
+    <p className="hint">{job.views.length ? 'The first one goes on the front.' : 'For a realistic one, save a view under 3D view, then make a picture of it here.'} Pictures are kept in the job file, which grows by up to 1 MB for each.</p>
   </>;
 }
 

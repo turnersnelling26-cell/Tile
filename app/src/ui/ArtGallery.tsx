@@ -1,6 +1,6 @@
 // The design library as a wall of pictures: what is drawn by rule for the size of the surface, and the inlay project's drawings, sorted by what they show.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FAMILIES, drawingFits, fillOf, GEO_ART, geoArt, madeFits, MOST_MADE, shelfOf, SHELVES, spokenName, type Shelf } from '../core/artShelf.ts';
+import { drawingFits, fillOf, MADE_ART, madeArt, madeFits, madeKind, madeShelf, MOST_MADE, shelfOf, SHELVES, spokenName, type MadeArt, type Shelf } from '../core/artShelf.ts';
 import { MAT } from '../core/inlay-engine.js';
 import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
 import type { Surface } from '../core/job.ts';
@@ -14,7 +14,7 @@ import './art.css';
 
 // Made by tools/design-pictures.ts, so that the wall is there at once.
 const PICTURES = Object.fromEntries(Object.entries(import.meta.glob<string>('../assets/designs/*.webp', { eager: true, import: 'default' })).map(([path, url]) => [path.split('/').at(-1)!.slice(0, -5), url]));
-type Entry = { id: string; name: string; shelf: Shelf; words: string; made?: typeof GEO_ART[number]; design?: InlayDesign; rating?: Rating | null; from: string };
+type Entry = { id: string; name: string; shelf: Shelf; words: string; made?: MadeArt; design?: InlayDesign; rating?: Rating | null; from: string };
 const LIKED = 'tile-liked-designs';
 const readLiked = (): string[] => { try { const x = JSON.parse(localStorage.getItem(LIKED) ?? '[]'); return Array.isArray(x) ? x.filter(i => typeof i === 'string') : []; } catch { return []; } };
 
@@ -24,8 +24,8 @@ export function PlainPicture({ design, className }: { design: InlayDesign; class
   return <svg className={className} viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} aria-hidden="true"><rect x={-w / 2} y={-h / 2} width={w} height={h} fill={MAT[design.stones[design.ground]]?.c ?? '#999'} />
     {design.parts.map((p, i) => p.t === 'shape' && <path key={i} fill={MAT[design.stones[p.s]]?.c ?? '#999'} stroke="#8f8b84" strokeWidth={0.07} fillRule="evenodd" d={[p.p, ...(p as { holes?: [number, number][][] }).holes ?? []].map(r => 'M' + r.map(q => q.join(' ')).join('L') + 'Z').join('')} />)}</svg>;
 }
-/** Draws when it comes into view: thirteen of them at the size of a floor take a moment. */
-function Made({ of, size }: { of: typeof GEO_ART[number]; size: [number, number] }) {
+/** Draws when it comes into view: a wall full of them at the size of a floor takes a moment. */
+function Made({ of, size }: { of: MadeArt; size: [number, number] }) {
   const box = useRef<HTMLSpanElement>(null), [drawn, setDrawn] = useState<InlayDesign | null>(null);
   useEffect(() => {
     let wait = 0;
@@ -37,7 +37,7 @@ function Made({ of, size }: { of: typeof GEO_ART[number]; size: [number, number]
 }
 
 /** A thumbnail need not be as big as a hall: the same proportions, large enough to read. */
-const thumb = (g: typeof GEO_ART[number], [w, h]: [number, number]): [number, number] => {
+const thumb = (g: MadeArt, [w, h]: [number, number]): [number, number] => {
   const k = Math.min(1, 72 / Math.max(w, h)), a = w * k, b = h * k, up = Math.max(1, g.least[0] / a, g.least[1] / b);
   return [Math.min(MOST_MADE, a * up), Math.min(MOST_MADE, b * up)];
 };
@@ -48,14 +48,14 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => { let here = true; loadGroups().then(g => { if (here) setGroups(g); }, e => { if (here) setError(`The designs could not be read. ${(e as Error).message}`); }); return () => { here = false; }; }, []);
-  const all = useMemo((): Entry[] => [...own, ...GEO_ART.map((g): Entry => ({ id: g.id, name: g.name, shelf: 'geometric', words: g.words, made: g, from: `${FAMILIES[g.family]}, drawn to size` })),
+  const all = useMemo((): Entry[] => [...own, ...MADE_ART.map((g): Entry => ({ id: g.id, name: g.name, shelf: madeShelf(g), words: g.words, made: g, from: `${madeKind(g)}, drawn to size` })),
     ...groups.flatMap(g => g.designs.map(({ design, rating }): Entry => ({ id: design.id, name: spokenName(design.id), shelf: shelfOf(design.id), words: design.request ?? '', design, rating, from: '' })))
       // What the owner turned down comes last.
       .sort((a, b) => Number(a.rating?.verdict === 'reject') - Number(b.rating?.verdict === 'reject'))], [own, groups]);
   const canLie = (e: Entry) => e.made ? madeFits(e.made, fill) : drawingFits(e.design!, fill), word = find.trim().toLowerCase();
   const base = all.filter(e => (rejected || e.rating?.verdict !== 'reject') && (!fits || canLie(e)) && (!word || `${e.name} ${e.id} ${e.words} ${e.from} ${SHELVES[e.shelf]}`.toLowerCase().includes(word)));
   const list = base.filter(e => shelf === 'all' || (shelf === 'liked' ? liked.includes(e.id) : e.shelf === shelf)), chosen = all.find(e => e.id === chosenId) ?? null;
-  const drawn = useMemo(() => { if (!chosen) return null; try { return { design: chosen.design ?? geoArt(chosen.id, ...size), problem: '' }; } catch (e) { return { design: null, problem: (e as Error).message }; } }, [chosen, size[0], size[1]]);
+  const drawn = useMemo(() => { if (!chosen) return null; try { return { design: chosen.design ?? madeArt(chosen.id, ...size), problem: '' }; } catch (e) { return { design: null, problem: (e as Error).message }; } }, [chosen, size[0], size[1]]);
   const like = (id: string) => { const next = liked.includes(id) ? liked.filter(x => x !== id) : [...liked, id]; setLiked(next); try { localStorage.setItem(LIKED, JSON.stringify(next)); } catch { /* only for now, then */ } };
   const read = async () => {
     try {

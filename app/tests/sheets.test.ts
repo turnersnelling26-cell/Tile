@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describeChanges } from '../src/core/changes.ts';
-import { openProblems, suggestStarts } from '../src/core/checks.ts';
+import { flagCut, leastCut, openProblems, suggestStarts } from '../src/core/checks.ts';
 import { area, intersect, poly, ringArea, subtract, type Point } from '../src/core/geometry.ts';
 import { readJob, writeJob, type FieldLayer, type Job, type Material } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
@@ -92,6 +92,13 @@ test('small tile is only flagged when less than half of it is left', () => {
   const red = (w: number) => { const j = wall(w, 600); j.rules.minPiece = 25; return sheetsOf(j); }, sheetsOf = (j: Job) => /cut pieces have a part/.test(sheets(j)[0].problems.join(' '));
   assert.equal(red(914), false); // 13 of 23 are left in the last row across
   assert.equal(red(908), true); // 7
+});
+
+test('a mosaic cut is only reported where another start would avoid it', () => {
+  // 2 in tile with 1/8 in joints: two cuts at the ends of a row can always be 15/16 in or more; with hexagons every other row is half a tile on, so 13/32 in.
+  const inch = 25.4, chip2 = (shape: Material['shape'], size = 2 * inch) => ({ ...chip(), shape, size: [size, size], sheet: null }) as Material, job = wall(600, 600), layer = { ...job.layers[0], joint: inch / 8 } as FieldLayer; job.rules.minPiece = inch;
+  assert.ok(Math.abs(flagCut(job, chip2('rectangle'), layer) - 15 / 16 * inch) < 0.01); assert.ok(Math.abs(flagCut(job, chip2('hexagon'), layer) - 13 / 32 * inch) < 0.01);
+  assert.equal(flagCut(job, chip2('rectangle', 4 * inch), layer), inch, 'a 4 in tile is no mosaic: the limit of the job holds'); assert.equal(leastCut(job, chip2('hexagon')), inch, 'a start is still looked for that leaves half a tile');
 });
 
 test('the installer gets sheets, not a number on every small tile', () => {

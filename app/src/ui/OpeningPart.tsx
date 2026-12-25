@@ -36,6 +36,7 @@ function One({ job, surface, field, o, onChange, onKind, onWhole, onDepth, onIns
     {inside === null && o.type === 'niche' && <><p className="hint">Only a hole so far, without back, sill, top and sides.</p><button onClick={onInside}>Build its inside</button></>}
     {o.type === 'niche' && !round && inside !== 'other' && <ReadyMade job={job} o={o} onReady={onReady} />}
     {inside === 'other' && <p className="hint">Its inside was drawn or measured by hand. It moves along, but another size has to be entered there too.</p>}
+    {o.type === 'outlet' && <p className="hint">The size of the box in the wall, not of its cover plate: the plate has to hide the cut.</p>}
     {about.map(t => <p key={t} className="hint">{t}</p>)}
     <button className="remove" onClick={onRemove}>Remove opening</button>
   </>;
