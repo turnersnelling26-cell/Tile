@@ -3,7 +3,7 @@ import type { BorderLayer, FieldLayer, InlayLayer, Job, Layer, Material, MosaicL
 import { cutFrom, isDrawing } from './job.ts';
 import { plainBlock } from './borderDesign.ts';
 import { borderScale, planBorder, type BorderPlan } from './border.ts';
-import { area, bounds, intersect, offset, poly, ringArea, rotate, smallestRect, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
+import { area, bounds, intersect, offset, poly, rect, ringArea, rotate, smallestRect, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
 import { hasSpur, inlayArea, placeInlay, placePanel, type Inlay } from './inlay.ts';
 import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
@@ -12,6 +12,7 @@ import { layMosaic, lostStones, narrowest, partsLaid } from './mosaic.ts';
 import { shadesOf } from './shades.ts';
 import { patternTiles } from './patterns.ts';
 import { laidSheets, whyLoose, type LaidSheet } from './sheets.ts';
+import { baysOf } from './movement.ts';
 import { lineOf, meetings, reachOf } from './sides.ts';
 import { findSurface, movementArea, tileable } from './surface.ts';
 import { faceArea } from './tileShape.ts';
@@ -102,7 +103,10 @@ export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], c
 
 /** Field tile, with the sheets it comes on if it can be laid in them. */
 function layField(job: Job, layer: FieldLayer, room: Poly[]): Pick<LayerPieces, 'pieces' | 'note' | 'about' | 'sheets'> {
-  const all = cutFrom(layer).map(id => job.materials.find(x => x.id === id)!), m = all[0], { pieces, note, about } = cutToArea(layer, m, room, false, job), sheets = laidSheets(layer, m, pieces);
+  const all = cutFrom(layer).map(id => job.materials.find(x => x.id === id)!), m = all[0], bays = baysOf(job, layer);
+  // Tile beyond a movement joint wider than the grout moves over by the difference, as a setter would lay it, instead of being cut. Each part is laid from the same start, moved.
+  const parts = !bays || !room.length ? [{ layer, room }] : bays[0].flatMap(x => bays[1].flatMap(y => { const part = intersect(room, [poly(rect(x.from, y.from, x.to - x.from, y.to - y.from))]); return part.length ? [{ layer: { ...layer, origin: [layer.origin[0] + x.by, layer.origin[1] + y.by] as Point }, room: part }] : []; }));
+  const laid = parts.map(p => ({ ...cutToArea(p.layer, m, p.room, false, job), of: p.layer })), pieces = laid.flatMap(l => l.pieces), { note = null, about } = laid[0] ?? {}, own = laid.map(l => laidSheets(l.of, m, l.pieces)), sheets = own.some(x => x === null) || !own.length ? null : own.flatMap(x => x!);
   const uneven = sheets && Math.abs(layer.joint - m.sheet!.joint) > 0.05 ? `Its joint is not the one inside the sheets of ${m.name}, so every sheet would show. Use the joint of the sheet.` : null;
   return { pieces, note: [note, ...layer.soldAs ? [] : all.map(x => whyLoose(layer, x)), uneven].filter(n => n !== null).join(' ') || null, ...about && !m.laidAs?.other /* a sheet brings its octagons ready made */ ? { about } : {}, ...sheets ? { sheets } : {} };
 }

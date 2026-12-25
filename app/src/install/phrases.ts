@@ -762,6 +762,22 @@ That has to be settled and in place before any tile. → Eso tiene que estar res
 Keep a movement joint @ wide free of mortar and grout, level across the sheet, with its middle @ up from the lowest point of the surface. → Deje libre de mortero y lechada una junta de movimiento de @ de ancho, a nivel a lo ancho de la hoja, con su centro a @ del punto más bajo de la superficie.
 Keep a movement joint @ wide free of mortar and grout, straight up the sheet, with its middle @ from the leftmost point of the surface. → Deje libre de mortero y lechada una junta de movimiento de @ de ancho, vertical en la hoja, con su centro a @ del punto más a la izquierda de la superficie.
 Fill it with sealant at the end. → Rellénela con sellador al final.
+Set the profile there, *, into the mortar with the tile. → Coloque ahí el perfil, *, en el mortero junto con el azulejo.
+Rake the mortar out of the movement joints. → Saque el mortero de las juntas de movimiento.
+Sealant goes over a backer rod: @ deep in joints up to @ wide, half as deep as wide in wider ones, unless its maker says otherwise. → El sellador va sobre un cordón de respaldo: @ de profundidad en juntas de hasta @ de ancho, y la mitad del ancho en las más anchas, salvo que su fabricante diga otra cosa.
+Sealant goes over a backer rod, @ to @ deep where the tile is thick enough, unless its maker says otherwise. → El sellador va sobre un cordón de respaldo, de @ a @ de profundidad donde el grueso del azulejo alcance, salvo que su fabricante diga otra cosa.
+The movement joint @ up lies over a joint of the slab. → La junta de movimiento a @ de altura queda sobre una junta de la losa.
+The movement joint @ from the left lies over a joint of the slab. → La junta de movimiento a @ de la izquierda queda sobre una junta de la losa.
+Measure that joint again before you snap the first line: the tile follows it. → Vuelva a medir esa junta antes de marcar la primera línea: el azulejo se guía por ella.
+A joint of the slab lies @ beside the movement joint. → Una junta de la losa queda a @ de la junta de movimiento.
+Cover the whole floor with a crack isolation membrane that its maker approves for this. → Cubra todo el piso con una membrana antifractura que su fabricante apruebe para esto.
+A movement joint is @ wide. → Una junta de movimiento mide @ de ancho.
+Outdoors at least @ is asked for where joints are up to @ apart, and @ up to @. → En exteriores se piden al menos @ con juntas a no más de @ entre sí, y @ hasta @.
+The least is @, and @ is better. → El mínimo es @, y @ es mejor.
+A joint where the slab moves is not carried through the tile. → Una junta donde la losa se mueve no continúa a través del azulejo.
+The movement joint has to lie right over it: no membrane bridges it. → La junta de movimiento tiene que quedar justo encima: ninguna membrana la salva.
+* is @ high, and the tile @ thick. → * mide @ de alto, y el azulejo @ de grueso.
+Choose the height that fits. → Elija la altura que corresponda.
 Movement joint across, middle @ up → Junta de movimiento horizontal, centro a @ de altura
 Movement joint up, middle @ from the left → Junta de movimiento vertical, centro a @ de la izquierda
 This wall is drawn as it was found, out of plumb: its top leans @ into the room over @. → Esta pared está dibujada como se encontró, fuera de plomo: arriba se inclina @ hacia el cuarto en @ de altura.

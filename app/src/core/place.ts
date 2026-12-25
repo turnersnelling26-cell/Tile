@@ -5,9 +5,13 @@ import { heightOn, isWall } from './courses.ts';
 import { bounds, ringArea, type Box, type Point, type Poly } from './geometry.ts';
 import type { FieldLayer, Job, Layer, Opening, Surface } from './job.ts';
 import { layerAreas, type Piece } from './layout.ts';
+import { repeatOf, type Repeat } from './rows.ts';
+import { closedUp, openJoints } from './movement.ts';
 import { meetings, type Side } from './sides.ts';
 import { findSurface } from './surface.ts';
 import { formatCut, tidy } from './units.ts';
+
+export { repeatOf, type Repeat };
 
 export type End = 'left' | 'right' | 'bottom' | 'top';
 export type Axis = 0 | 1; // side to side, up and down
@@ -17,16 +21,6 @@ const axisOf = (e: End): Axis => e === 'left' || e === 'right' ? 0 : 1, mod = (n
 const SAME = 0.05;
 /** mm of a tile lost to the blade when both halves of it are used. Our own choice. */
 const KERF = 2;
-
-/** Tile in straight rows, seen on the drawing. */
-export type Repeat = { /** The lower left corner of the tile at the starting point. */ low: Point; tile: Point; step: Point; /** False along rows of uneven length, where one row says nothing of the next. */ even: [boolean, boolean] };
-/** Null for patterns without straight rows, or turned at an angle: their edges have cuts of every size. */
-export function repeatOf(job: Job, l: FieldLayer): Repeat | null {
-  const { type } = l.pattern, m = job.materials.find(x => x.id === l.material);
-  if (!m || l.rotationDeg % 90 || type !== 'grid' && type !== 'running-bond' && type !== 'random-bond') return null;
-  const turn = mod(l.rotationDeg / 90, 4), [w, h] = m.size, tile: Point = turn % 2 ? [h, w] : [w, h], [x, y] = l.origin;
-  return { low: [x - (turn === 1 ? h : turn === 2 ? w : 0), y - (turn === 2 ? h : turn === 3 ? w : 0)], tile, step: [tile[0] + l.joint, tile[1] + l.joint], even: type !== 'random-bond' ? [true, true] : turn % 2 ? [true, false] : [false, true] };
-}
 
 /** The area the tile of a layer may cover, as a box. Its start does not change it. */
 export const roomBox = (room: Poly[]): Box | null => room.length ? bounds(room.map(p => p.outer)) : null;
@@ -77,7 +71,7 @@ export const startBeside = (l: FieldLayer, r: Repeat, { box: b }: Beside, side: 
 export const balanceOf = (r: Repeat, b: Box, axis: Axis): Balance[] => balanced(r, b, axis).filter(([, at]) => { const off = mod(at - r.low[axis] + SAME, r.step[axis]); return off < 2 * SAME; }).map(([n]) => n);
 /** The start pulled to a balanced one, or to whole tile at the edge of a niche or window, that is closer than `reach`, in each direction by itself. For small tile the pull is weaker, or it could stand nowhere else. */
 export function pulled(job: Job, l: FieldLayer, room: Poly[], reach: number): Point {
-  const b = roomBox(room);
+  const whole = roomBox(room), b = whole && closedUp(job, l, whole);
   let now = l;
   const r = repeatOf(job, l);
   if (r && b) for (const axis of [0, 1] as const) if (r.even[axis]) {
@@ -97,12 +91,14 @@ const SHORT = 60; // mm: shorter edges are the returns of an outline, not worth 
 
 /** The cuts along the edges of a layer: how far each reaches in from the edge. Along patterns without straight rows there are many sizes. Nothing for pebbles, which are left out or turned instead of cut. */
 export function edgeCuts(job: Job, l: FieldLayer, room: Poly[], pieces: Piece[]): EdgeCut[] {
+  // Along a movement joint that the tile moves apart at there is nothing to choose.
+  const s = findSurface(job, l.surface), open = s.movementJoints.length ? openJoints(job, s) : null, joints = s.movementJoints.filter(j => open!.has(j.id)), atJoint = (a: Point, b: Point) => joints.some(j => { const k = j.runs === 'up' ? 0 : 1; return [a, b].every(p => Math.abs(Math.abs(p[k] - j.at) - j.width / 2) < 0.1); });
   const m = job.materials.find(x => x.id === l.material);
   if (!m || l.pattern.type === 'pebble') return [];
   const least = leastCut(job, m), main = m.size[0] * m.size[1] / 10; // the dots between large tiles are cut wherever the wall falls
   return room.flatMap(({ outer, holes }) => [outer, ...holes].flatMap(ring => ring.flatMap((a, i): EdgeCut[] => {
     const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), opening = ring !== outer;
-    if (long < (opening ? SIDE : SHORT)) return [];
+    if (long < (opening ? SIDE : SHORT) || atJoint(a, b)) return [];
     const u: Point = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], n: Point = [-u[1], u[0]]; // outlines run left about and holes right about, so the area is on the left
     if (Math.max(Math.abs(n[0]), Math.abs(n[1])) < 0.98) return []; // a slope across the rows cuts every size
     const deep = ([x, y]: Point) => (x - a[0]) * n[0] + (y - a[1]) * n[1], along = ([x, y]: Point) => (x - a[0]) * u[0] + (y - a[1]) * u[1];

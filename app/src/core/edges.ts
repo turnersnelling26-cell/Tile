@@ -4,6 +4,7 @@ import { area, bounds, intersect, poly, subtract, type Poly } from './geometry.t
 import type { SurfaceLayout } from './layout.ts';
 import { beside, corners, edgeAt, LEFT_OVER, meetings, metBy, sameSide, sidesOf, standOff, withEdge, type Meeting, type Side } from './sides.ts';
 import { movementArea, tileable } from './surface.ts';
+import { jointProblems } from './movement.ts';
 import { formatLength, tidy } from './units.ts';
 
 const tiled = (job: Job, s: Surface) => job.layers.some(l => l.surface === s.id);
@@ -53,7 +54,13 @@ export const sealantAt = (job: Job, side: Side, layout: SurfaceLayout): number =
 /** Sealant for the movement joints that run through the tile (cm³), by material. Null is one with none chosen. */
 export function sealantThrough(s: Surface, layout: SurfaceLayout): { id: string | null; name: string; cm3: number }[] {
   const depth = Math.max(0, ...layout.layers.map(l => l.depth));
-  return s.movementJoints.map(j => ({ id: j.sealant, name: j.id, cm3: area(intersect(movementArea({ ...s, movementJoints: [j] }), tileable(s))) * depth / 1000 }));
+  return s.movementJoints.filter(j => !j.profile).map(j => ({ id: j.sealant, name: j.id, cm3: area(intersect(movementArea({ ...s, movementJoints: [j] }), tileable(s))) * depth / 1000 }));
+}
+
+/** The profiles in the movement joints: how long each piece runs through the tile (mm). */
+export function profilesThrough(s: Surface, layout: SurfaceLayout): { id: string; runs: number[] }[] {
+  const room = layout.layers.length ? tileable(s) : [];
+  return s.movementJoints.flatMap(j => j.profile ? [{ id: j.profile, runs: intersect(movementArea({ ...s, movementJoints: [j] }), room).map(p => { const b = bounds([p.outer]); return j.runs === 'across' ? b.x1 - b.x0 : b.y1 - b.y0; }).filter(n => n > 1) }] : []);
 }
 
 /** The parts of the tile between movement joints that run further than the limit, as the longer side of each. */
@@ -68,8 +75,9 @@ export function movementProblems(job: Job, s: Surface, layout: SurfaceLayout | n
   const out: string[] = [], open = openSides(job, s, all), limit = spacingFor(job, s), long = longRuns(s, limit), len = (n: number) => formatLength(n, job.units);
   if (open.length) out.push(`No movement joint at: ${open.map(x => x.name.replace(/^Side/, 'side')).join('; ')}. Choose a sealant or mark the edge as free, under Setting.`);
   if (long.length) out.push(`Tile runs ${len(Math.max(...long))} without a movement joint. Your limit here is ${len(limit)}.`);
-  const none = s.movementJoints.filter(j => !j.sealant).length;
+  const none = s.movementJoints.filter(j => !j.sealant && !j.profile).length;
   if (none) out.push(`${none === 1 ? 'A movement joint has' : `${none} movement joints have`} no sealant chosen.`);
+  out.push(...jointProblems(job, s));
   if (layout) for (const x of sidesOf(s)) if (edgeAt(x).sealant && gapsAt(job, x, layout).some(g => g.width < 0.01)) out.push(`${x.name}: sealant is chosen, but the edge gap there is 0, so there is no room for it.`);
   return out;
 }
@@ -97,16 +105,4 @@ export function groutLine(job: Job, s: Surface, runs: MovementJoint['runs'], nea
     if (!best || Math.abs(at - near) < Math.abs(best.at - near)) best = { at: tidy(at), width: Math.max(0.5, l.joint) };
   }
   return best;
-}
-/** Movement joints that bring every run of tile within the limit, evenly spread and moved to grout joints where the pattern has them. */
-export function spreadJoints(job: Job, s: Surface, sealant: string | null): MovementJoint[] {
-  const b = bounds([s.outline]), limit = spacingFor(job, s), out: MovementJoint[] = [], width = Math.max(0.5, ...job.layers.filter(l => l.surface === s.id && l.type === 'field').map(l => l.joint));
-  for (const [runs, low, high] of [['up', b.x0, b.x1], ['across', b.y0, b.y1]] as const) for (let n = Math.ceil((high - low) / limit - 1e-9) - 1; n > 0; n++) {
-    const made = Array.from({ length: n }, (_, i) => low + (high - low) * (i + 1) / (n + 1)).map((at, i): MovementJoint => ({ id: `${runs}-${i + 1}`, runs, width, sealant, at: tidy(at), ...groutLine(job, s, runs, at) }));
-    const stops = [low, ...made.map(j => j.at), high];
-    if (stops.some((v, i) => i > 0 && v - stops[i - 1] > limit) && n < 500) continue;
-    out.push(...made);
-    break;
-  }
-  return out;
 }

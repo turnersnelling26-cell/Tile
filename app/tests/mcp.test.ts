@@ -37,7 +37,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'stairs', 'suggest_designs', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'movement_joints', 'my_library', 'my_usual', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'stairs', 'suggest_designs', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -578,6 +578,22 @@ test('a patio falls to the garden and lies in the sun', async () => {
   const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Patio' })).text)![1]; assert.doesNotMatch((await good('add_space', { job, name: 'Patio', space: { kind: 'room', width: '16 ft', depth: '12 ft', outdoors: true, fall: 2 } })).text, /The floor is level/);
   const made = await kept(job); assert.ok(Math.abs(Math.tan(made.surfaces[0].place.tiltDeg * Math.PI / 180) - 0.02) < 1e-6); assert.equal(made.lighting.daylight, 900);
   const bad = await call('add_space', { job, space: { kind: 'room', walls: { back: true }, fall: 2 } }); assert.ok(bad.failed); assert.match(bad.text, /only without tiled walls/);
+});
+
+test('movement joints: wide enough for outdoors, over the saw cut of the slab, and with the tile when it moves', async () => {
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Joints' })).text)![1];
+  await good('add_space', { job, name: 'Patio', space: { kind: 'room', width: '16 ft', depth: '20 ft', outdoors: true, fall: 2 } }); await good('lay_tile', { job, surfaces: 'all', tile: { product: 'daltile-slate-attache-matte-for-floors-outdoors', item: 'SA08 12 x 24' } });
+  const id = (await kept(job)).surfaces[0].id; assert.match((await good('movement_joints', { job })).text, /no movement joint yet; tile runs 20 ft, and your limit is 12 ft/); assert.equal((await kept(job)).surfaces[0].movementJoints.length, 0, 'reading changes nothing');
+  const early = await call('movement_joints', { job, fill: 'sealant' }); assert.ok(early.failed); assert.match(early.text, /build_up/);
+  await good('build_up', { job, system: 'laticrete', floor: 'concrete' });
+  const put = await good('movement_joints', { job, slab: [{ surface: id, runs: 'across', at: '10 ft' }], start_at_slab: true }); assert.match(put.text, /2 movement joints \(1 up and 1 across\), 1\/2 in wide/); assert.match(put.text, /Shore hardness/);
+  const made = (await kept(job)).surfaces[0]; assert.deepEqual(made.movementJoints.find(j => j.runs === 'across')!.at, 3048); assert.ok(made.movementJoints.every(j => j.sealant));
+  assert.doesNotMatch((await good('check_job', { job })).text, /movement joint|without a movement/i);
+  // The joint from side to side goes along with the tile; the one over the slab stays.
+  await good('move_tile', { job, layer: (await kept(job)).layers[0].id, across: 'joint-centered' }); const after = (await kept(job)).surfaces[0]; assert.equal(after.movementJoints.find(j => j.slab)!.at, 3048); assert.match((await good('movement_joints', { job })).text, /at the edges of the tile/);
+  const steel = await good('movement_joints', { job, fill: 'schluter-dilex-edp' }); assert.match(steel.text, /DILEX-EDP.*item EDP/); assert.match((await good('buying_list', { job })).text, /DILEX-EDP/);
+  const bad = await call('movement_joints', { job, slab: [{ surface: 'nowhere', runs: 'up', at: '3 ft' }] }); assert.ok(bad.failed); assert.match(bad.text, /no surface “nowhere”/);
+  await good('movement_joints', { job, remove: true }); assert.equal((await kept(job)).surfaces[0].movementJoints.length, 0);
 });
 
 test('stairs: heights with the tile on, a nosing on every tread, and what evens the steps out', async () => {

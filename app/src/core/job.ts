@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 47;
+export const SCHEMA_VERSION = 48;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -48,6 +48,9 @@ const movementJoint = obj({
   id,
   /** `across` runs left to right at this height; `up` runs bottom to top at this distance from the left. `at` is its middle (mm). */
   runs: oneOf('across', 'up'), at: num(-1e6, 1e6), width: num(0.5, 100), sealant: nullable(id),
+}, {
+  /** A profile set with the tile, in place of sealant. */ profile: id,
+  /** The joint of the slab it stands for: where that lies (mm), and whether the slab moves there, as at an expansion joint, or only shrinks, as at a saw cut. */ slab: obj({ at: num(-1e6, 1e6), moves: bool }),
 });
 
 /** A flat area to be tiled. The outline is measured on the surface itself, y up, so out-of-square is just its real corners. */
@@ -606,7 +609,7 @@ export const cutFrom = (l: Layer): string[] => {
 /** What a surface is covered with, as opposed to what holds, fills or trims it. */
 export const isTile = (m: Material): boolean => m.type === 'tile' || m.type === 'stone' || m.type === 'glass';
 /** Everything a job uses on a surface besides its tile and grout, by id. */
-export const settingOf = (job: Job, s: Surface): string[] => [...new Set([s.waterproofing, ...job.layers.filter(l => l.surface === s.id).flatMap(l => [l.mortar, l.type === 'field' && l.trim ? l.trim.strip : null]), ...s.movementJoints.map(j => j.sealant), ...s.edges.flatMap(e => [e.sealant, ...e.strips])].filter(id => id !== null))];
+export const settingOf = (job: Job, s: Surface): string[] => [...new Set([s.waterproofing, ...job.layers.filter(l => l.surface === s.id).flatMap(l => [l.mortar, l.type === 'field' && l.trim ? l.trim.strip : null]), ...s.movementJoints.flatMap(j => [j.sealant, j.profile ?? null]), ...s.edges.flatMap(e => [e.sealant, ...e.strips])].filter(id => id !== null))];
 export type View = Infer<typeof view>;
 export type Thing = Infer<typeof thing>;
 export type Picture = Infer<typeof picture>;
@@ -684,9 +687,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 47) return d; // version 48 added profiles in movement joints, and the joints of the slab they stand for
   if (from === 46) return d; // version 47 added a scanned space redrawn to the new board
   if (from === 45) return d; // version 46 added what is known of steps: who uses them, and the floors at both ends; and split layers to the markings of a material
   if (from === 44) return d; // version 45 added shelves to the kinds of things
@@ -782,7 +786,7 @@ export function checkJob(data: unknown): Job {
   for (const s of job.surfaces) {
     unique(s.openings, `openings of ${s.id}`); unique(s.movementJoints, `movement joints of ${s.id}`);
     typed(s.waterproofing, 'waterproofing', `surfaces.${s.id}`);
-    for (const j of s.movementJoints) typed(j.sealant, 'sealant', `surfaces.${s.id}.movementJoints.${j.id}`);
+    for (const j of s.movementJoints) { typed(j.sealant, 'sealant', `surfaces.${s.id}.movementJoints.${j.id}`); if (j.profile) typed(j.profile, 'strip', `surfaces.${s.id}.movementJoints.${j.id}`); }
     unique(s.edges.map(e => ({ id: `${e.opening ?? ''}/${e.side}` })), `edges of ${s.id}`);
     for (const e of s.edges) {
       const where = `surfaces.${s.id}.edges`, ring = e.opening === null ? s.outline : s.openings.find(o => o.id === e.opening)?.outline;

@@ -410,7 +410,13 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 - A border still follows the bare edge. Where tile stops short in a corner, a border closer to the edge than that is trimmed, not moved.
 - **Movement joints.** Each inside corner, and each edge of a floor, needs sealant or a note that it does not. A joint through the tile is a strip
   with no tile and no grout, cut out in `layerAreas`, so the drawing, cut list and 3D all show it. Runs are measured along the surface's own
-  two directions, between those joints.
+  two directions, between those joints. `core/movement.ts` (no layout, no catalog) says how wide a joint has to be and follows the joints outwards from the
+  starting tile: one whose near side lies at the edge of a row is *open*. Beyond an open joint wider than the grout, `layField` lays the tile from a start moved by the difference
+  (`baysOf`), so nothing is shaved; any other joint is cut through the tile. This is worked out from the drawing, never stored. `closedUp` gives the box as the pattern
+  sees it: use it with `cutAt`, `startFor` and the like. When tile moves, `jointsAlong` moves the open joints with it; the app's `edit` and the MCP `change` both call it.
+- `core/joints.ts` puts joints in (`putJoints`, used by **Movement joints** under Setting and the MCP tool `movement_joints`): over the joints of the slab (`slab` on a movement
+  joint), evenly between them, with sealant or a profile (`profile`, a DILEX of the catalog). Widths come from TileLetter's words on EJ171, not from the Handbook.
+- An offset typed as 33% or 0.333 is laid as a third (`evenOffset` in `core/patterns.ts`); before, rows crept further each time and left slivers at joints.
 - The spacing limits and the DCOF limit are starting values in `core/job.ts`, with what they were taken from. They come from
   secondary sources, not the standards, and the app says so. Sun, slope and bare feet are not looked at.
 - **Quantities**: mortar for the tile and its joints; waterproofing for the surface less its openings, with no overlaps; sealant at the full depth

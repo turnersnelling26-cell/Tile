@@ -5,7 +5,9 @@ import { rowsWith } from './courses.ts';
 import type { Point, Poly } from './geometry.ts';
 import type { FieldLayer, Job } from './job.ts';
 import { layoutSurface, type LayerPieces } from './layout.ts';
+import { baysOf, openJoints } from './movement.ts';
 import { repeatOf, type Axis, type Repeat } from './place.ts';
+import { findSurface } from './surface.ts';
 import { tidy } from './units.ts';
 
 /** Edges of the area that count (mm). Shorter ones are the returns of an outline, and round openings, outlets. As in place.ts. */
@@ -21,20 +23,22 @@ const mod = (n: number, by: number) => ((n % by) + by) % by;
 /** One straight edge that tile is cut to: where it is, across it, at both of its ends, and where the tiles that touch it begin. */
 type Edge = { at: Point; /** The tile begins here: a left or bottom edge. */ first: boolean; starts: number[]; tile: number; step: number; /** From where to where the area goes that way. */ span: Point };
 
-function edgesOf(room: Poly[], { pieces }: LayerPieces, r: Repeat, axis: Axis): Edge[] {
-  const tile = r.tile[axis], step = r.step[axis];
-  return room.flatMap(({ outer, holes }) => { const span: Point = [Math.min(...outer.map(q => q[axis])), Math.max(...outer.map(q => q[axis]))]; return [outer, ...holes].flatMap(ring => ring.flatMap((a, i): Edge[] => {
+/** `shift`: how far the tile at a place was moved apart by movement joints; `joints`: where those lie that go along with the tile, which are no edges to it. */
+function edgesOf(room: Poly[], { pieces }: LayerPieces, r: Repeat, axis: Axis, shift: (v: number) => number, joints: Point[]): Edge[] {
+  const tile = r.tile[axis], step = r.step[axis], back = (v: number) => v - shift(v);
+  const all = joints.length ? room.flatMap(p => p.outer.map(q => q[axis])) : [], whole: Point = [back(Math.min(...all)), back(Math.max(...all))]; // from end to end of the floor, as if the joints were closed
+  return room.flatMap(({ outer, holes }) => { const ends: Point = [Math.min(...outer.map(q => q[axis])), Math.max(...outer.map(q => q[axis]))], span: Point = joints.length ? whole : ends; return [outer, ...holes].flatMap(ring => ring.flatMap((a, i): Edge[] => {
     const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), n: Point = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long]; // into the area
-    if (long < (ring === outer ? SHORT : SIDE) || Math.abs(n[axis]) < 0.98) return [];
+    if (long < (ring === outer ? SHORT : SIDE) || Math.abs(n[axis]) < 0.98 || joints.some(j => j.some(v => Math.abs(v - a[axis]) < 0.1 && Math.abs(v - b[axis]) < 0.1))) return [];
     const other = axis ? 0 : 1, [lo, hi] = [Math.min(a[other], b[other]), Math.max(a[other], b[other])], deep = (p: Point) => (p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1], starts: number[] = [];
     for (const p of pieces) {
       // Beside this edge, over more than a joint's width of it.
       const own = p.shape.outer, near = own.filter(q => deep(q) < step + 1 && deep(q) > -1), sides = own.map(q => q[other]);
       if (!near.length || Math.min(hi, Math.max(...sides)) - Math.max(lo, Math.min(...sides)) < 10) continue;
-      const start = mod(Math.min(...p.whole.map(q => q[axis])), step);
+      const low = Math.min(...p.whole.map(q => q[axis])), start = mod(low - shift(joints.length ? low + tile / 2 : 0), step);
       if (!starts.some(s => { const d = Math.abs(s - start); return Math.min(d, step - d) < 0.2; })) starts.push(start);
     }
-    return starts.length ? [{ at: [a[axis], b[axis]], first: n[axis] > 0, starts, tile, step, span }] : [];
+    return starts.length ? [{ at: [back(a[axis]), back(b[axis])], first: n[axis] > 0, starts, tile, step, span }] : [];
   })); });
 }
 /** The smallest cut at an edge once the tile is moved by `by`, and no more than `most` (mm). */
@@ -83,7 +87,8 @@ type Laid = { layer: FieldLayer; r: Repeat; edges: Edge[] };
 function look(job: Job, id: string, axis: Axis): Laid | null {
   const layer = job.layers.find((l): l is FieldLayer => l.id === id && l.type === 'field'), r = layer && repeatOf(job, layer);
   if (!layer || !r || !r.even[axis]) return null;
-  try { const own = layoutSurface(job, layer.surface).layers.find(l => l.layer.id === id)!; return { layer, r, edges: edgesOf(own.room, own, r, axis) }; } catch { return null; }
+  try { const own = layoutSurface(job, layer.surface).layers.find(l => l.layer.id === id)!; const s = findSurface(job, layer.surface), bays = baysOf(job, layer)?.[axis], open = s.movementJoints.length ? openJoints(job, s) : null;
+    return { layer, r, edges: edgesOf(own.room, own, r, axis, v => bays?.find(x => v <= x.to)?.by ?? 0, s.movementJoints.filter(j => open!.has(j.id) && (j.runs === 'up') === (axis === 0)).map(j => [j.at - j.width / 2, j.at + j.width / 2])) }; } catch { return null; }
 }
 const move = (job: Job, by: Map<string, Point>): Job => by.size ? { ...job, layers: job.layers.map(l => { const d = by.get(l.id); return d && l.type === 'field' ? { ...l, origin: [tidy(l.origin[0] + d[0]), tidy(l.origin[1] + d[1])] } : l; }) } : job;
 

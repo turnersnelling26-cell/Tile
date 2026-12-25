@@ -22,6 +22,8 @@ import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
 import { moveOpening, toJoint, wayOf } from '../src/core/openings.ts';
 import { repeatOf, roomBox, runOn, startBeside, startFor, startForCut, toMeet, type Balance, type End } from '../src/core/place.ts';
+import { closedUp, jointsAlong, MOVEMENT_SOURCE, MOVEMENT_WORDS } from '../src/core/movement.ts';
+import { jointed, jointLine, jointProfiles, overSlab, putJoints, type SlabJoint } from '../src/core/joints.ts';
 import { bestStarts, bestWords } from '../src/core/starts.ts';
 import { byHand, distances, fillIn, fitIn, FITS, framing, hollowOut, readInside, resize, setReady, toWhole, usualSize, type Fit } from '../src/core/fitted.ts';
 import { addReadySeat, addSeat, READY_SEATS, readSeat, seatChoices, setSeat, resizeSeat, SEAT_KINDS, seatsIn, takeSeat, usualSeat, type SeatKind } from '../src/core/seats.ts';
@@ -38,7 +40,7 @@ import { evenOut, flightLine, flightProblems, flightsOf, nosingOf, nosings, putN
 import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, type Meeting, type Side } from '../src/core/sides.ts';
 import { holeFor, newThing, PRESETS, withThings, type Preset } from '../src/core/things.ts';
 import { pipesToTile, pipeWords } from '../src/core/pipes.ts';
-import { SQFT_MM2, formatCut, formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
+import { SQFT_MM2, formatCut, formatLength, formatSpan, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { money, patternWords, plural } from '../src/core/words.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
 import { gridOf, LEVELERS, pourOn, prepable, prepsOf, startPrep, withoutPour, withoutPrep, withPrep, withReading } from '../src/core/prep.ts';
@@ -416,7 +418,7 @@ export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; sai
   }
   let l: FieldLayer = was;
   if (a.fewest) { const { origin: [x, y] } = startsFor(start, l)[0]; l = { ...l, origin: [tidy(x), tidy(y)] }; }
-  const { room } = layerAreas(start, l.surface).get(was)!, box = roomBox(room), need = (axis: 0 | 1) => {
+  const { room } = layerAreas(start, l.surface).get(was)!, all = roomBox(room), box = all && closedUp(start, was, all), need = (axis: 0 | 1) => {
     const r = repeatOf(start, l);
     if (!r || !box || !r.even[axis]) throw new ToolError(`${l.name}: this pattern has no even cuts ${axis ? 'up and down' : 'side to side'} to choose. Use “fewest”, or set its “origin” with edit_job.`);
     return { r, box };
@@ -610,7 +612,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     for (let i = 0; ; i++) {
       const { text, rev } = await known(id), was = readJob(text);
       let made: { job: Job; more: T }, next: string;
-      try { made = how(was); next = writeJob({ ...made.job, history: recordSave(was.history, was, made.job, new Date().toISOString()) }); }
+      try { made = how(was); made = { ...made, job: jointsAlong(was, made.job) }; next = writeJob({ ...made.job, history: recordSave(was.history, was, made.job, new Date().toISOString()) }); }
       catch (e) { throw e instanceof ToolError ? e : new ToolError(`Nothing was changed. ${(e as Error).message}`); }
       try {
         const { rev: after } = await client.write(id, next, rev);
@@ -1230,6 +1232,29 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         return { job, more: { said, open } };
       });
       return { text: [told(changes), '', ...more.said, ...more.open.map(o => `CHECK: ${o}`), '', ...out(job), STAIR_SOURCE].join('\n') };
+    }),
+
+    tool('movement_joints', 'Movement joints through the tile', 'Puts movement joints into tiled floors, patios and long walls: as many as the job’s limit asks for, over the joints of the slab, at the edges of the rows so that the tile moves apart instead of being cut, and as wide as the sources ask (outdoors 3/8 in up to 8 ft apart, 1/2 in up to 12 ft; indoors 1/4 in). Filled with sealant, or with a real Schluter DILEX profile in the height of the tile, which goes on the buying list. Corners and edges without sealant get it too. Joints then follow when the tile is moved. Lay the tile first, and ask the user where the slab has saw cuts or expansion joints. Without choices it only reads.', {
+      job: jobId, put: z.boolean().optional().describe('true puts them in; any other choice here does too'), surfaces: z.array(z.string()).optional().describe('Ids; all that need joints or have some when left out'),
+      slab: z.array(z.strictObject({ surface: z.string(), runs: z.enum(['up', 'across']).describe('up: bottom to top on the drawing; across: left to right'), at: length.describe('How far from the left edge of the floor (up) or from its lower edge (across)'), moves: z.boolean().optional().describe('true for an expansion or isolation joint, where the slab moves; a saw cut only shrinks') })).optional().describe('Joints in the slab, all of each floor named; [] with “surfaces” forgets them'),
+      saw_cuts: z.enum(['over', 'nearest']).optional().describe('over: the tile joint right over a saw cut (when left out); nearest: at the nearest row, which needs a crack isolation membrane over the whole floor'), start_at_slab: z.boolean().optional().describe('Moves the tile so that a row ends at the joint of the slab, so nothing is cut there'),
+      width: length.optional().describe('In place of the width the sources ask for'), swing_f: z.number().min(0).max(250).optional().describe('How many °F warmer the face of the tile gets in summer than in winter; over 100 the joints get wider'),
+      fill: z.string().optional().describe(`“sealant”, the id of a sealant in the job, or a profile: ${jointProfiles(catalog()).map(p => p.id).join(', ')}`), finish: z.string().optional().describe('Color or finish of the profile, in words'), remove: z.boolean().optional().describe('Takes the joints out again'),
+    }, async a => {
+      const out = (job: Job) => { const own = jointed(job), more = overSlab(job).filter(s => !own.includes(s)); return [...own.map(s => `- ${s.name} (${s.id}): ${jointLine(job, s)}.${s.movementJoints.map(j => { const b = bounds([s.outline]); return `\n    ${j.id}: ${j.runs}, middle ${formatSpan(j.at - (j.runs === 'up' ? b.x0 : b.y0), job.units)} from the ${j.runs === 'up' ? 'left' : 'lower'} edge${j.slab ? `, for a joint of the slab at ${formatSpan(j.slab.at - (j.runs === 'up' ? b.x0 : b.y0), job.units)}` : ''}`; }).join('')}`), ...own.length ? [] : ['No surface is long enough to need one.'], ...more.length ? [`Short enough without: ${more.map(s => `${s.name} (${s.id})`).join(', ')}. Joints of the slab still carry through: ask where they are.`] : []].join('\n'); };
+      const { job: _, ...choices } = a;
+      if (Object.values(choices).every(v => v === undefined)) return { text: `${out(readJob((await known(a.job)).text))}\n\n${MOVEMENT_WORDS} ${MOVEMENT_SOURCE.widths}` };
+      const { job, more, changes } = await change(a.job, was => {
+        for (const id of [...a.surfaces ?? [], ...(a.slab ?? []).map(x => x.surface)]) if (!was.surfaces.some(s => s.id === id)) throw new ToolError(`There is no surface “${id}”. ${listed(was.surfaces)}`);
+        if (a.remove) return { job: { ...was, surfaces: was.surfaces.map(s => !a.surfaces || a.surfaces.includes(s.id) ? { ...s, movementJoints: [] } : s) }, more: { said: [], open: [] } };
+        const slab: Record<string, SlabJoint[]> = {};
+        if (a.slab) for (const id of [...a.surfaces ?? [], ...a.slab.map(x => x.surface)]) slab[id] = a.slab.filter(x => x.surface === id).map(x => { const b = bounds([was.surfaces.find(s => s.id === id)!.outline]); return { runs: x.runs, at: mm(x.at, was.units, 'slab.at') + (x.runs === 'up' ? b.x0 : b.y0), moves: x.moves ?? false }; });
+        const own = a.fill && was.materials.find(m => m.id === a.fill && m.type === 'sealant')?.id, sealant = own || (a.fill === 'sealant' ? was.surfaces.flatMap(s => s.edges).find(e => e.sealant)?.sealant ?? was.materials.find(m => m.type === 'sealant')?.id : undefined);
+        if (a.fill === 'sealant' && !sealant) throw new ToolError('There is no sealant in the job yet. Run build_up first, which chooses one in the color of the grout.');
+        const width = a.width === undefined ? undefined : mm(a.width, was.units, 'width'); if (width !== undefined && !(width >= 1 && width <= 50)) throw new ToolError('width: must be between 1 mm and 2 in.');
+        try { const d = putJoints(was, catalog(), a.surfaces ?? null, { slab, saw: a.saw_cuts, start: a.start_at_slab, width, swing: a.swing_f, edges: true, ...sealant ? { sealant } : a.fill && a.fill !== 'sealant' ? { profile: { product: a.fill, finish: a.finish } } : {} }); return { job: d.job, more: { said: d.said, open: d.open } }; } catch (e) { throw new ToolError((e as Error).message); }
+      });
+      return { text: [told(changes), '', ...more.said, ...more.open.map(o => `CHECK: ${o}`), '', out(job), '', `${MOVEMENT_WORDS} ${MOVEMENT_SOURCE.widths}`].join('\n') };
     }),
 
     tool('spacers_and_clips', 'Spacers and leveling clips', 'Puts tile spacers, leveling clips and their wedges on the buying list as real products, counted from the tiles as drawn: clips by the maker’s own table for the size of the tile, the right clip for joint and thickness, spacers where the corners of tiles meet. The numbers then follow every change of the drawing. Without choices it only reads. Lay the tile first.', {

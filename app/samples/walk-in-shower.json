@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 47,
+  "schemaVersion": 48,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -2196,7 +2196,7 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        125.29185,
+        124.883333,
         3.175
       ],
       "rotationDeg": 0,
@@ -2250,7 +2250,7 @@
       "trim": null,
       "groutRecess": 1,
       "origin": [
-        -275.491575,
+        -275.695833,
         -482.981
       ],
       "rotationDeg": 0,

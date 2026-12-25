@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { openProblems, slipping } from '../src/core/checks.ts';
-import { gapsAt, groutLine, longRuns, movementProblems, openSides, sealAll, sealantAt, spreadJoints, stripsNeeded } from '../src/core/edges.ts';
+import { gapsAt, groutLine, longRuns, movementProblems, openSides, sealAll, sealantAt, stripsNeeded } from '../src/core/edges.ts';
+import { spread } from '../src/core/joints.ts';
 import { cornerProblems, corners, decideCorners, setCorner, edgeAt, meetings, reshape, sidesOf, withEdge } from '../src/core/sides.ts';
 import { rect } from '../src/core/geometry.ts';
 import { readJob, writeJob, type FieldLayer, type Job, type Material, type Surface } from '../src/core/job.ts';
@@ -149,7 +150,7 @@ test('tile over the entered spacing is reported, and movement joints settle it',
   const floor = () => j.surfaces[0], said = () => movementProblems(j, floor(), null).filter(p => /runs|sealant chosen/.test(p));
   assert.deepEqual(said(), ['Tile runs 10000 mm without a movement joint. Your limit here is 6000 mm.']);
   // One is enough: 10000 / 6000. Tiles start at 5, 110, 215..., so joints are centred on 107.5 + 105 k; the one nearest 5000 is 4937.5 + ... k = 47: 5042.5, k = 46: 4937.5.
-  const made = spreadJoints(j, floor(), 'sealant');
+  const spreadJoints = (job: Job, s: Surface, sealant: string | null) => spread(job, s, { width: 5, sealant }), made = spreadJoints(j, floor(), 'sealant');
   assert.deepEqual(made.map(x => [x.runs, x.at, x.width]), [['up', 5042.5, 5]]);
   j = change(j, 'floor', { movementJoints: made });
   assert.deepEqual(said(), []); assert.deepEqual(longRuns(floor(), 5000).map(Math.round), [5040]);

@@ -36,7 +36,7 @@ test('everything that holds, fills and trims the tile is chosen in the app and b
   // The floor is 96 x 48 in. With a limit of 5 ft it needs one joint, on a grout joint near the middle.
   await type(page, 'Joint spacing', '5 ft');
   await page.getByText(/^Tile runs 96 in without a movement joint\. Your limit here is 60 in\./).first().waitFor();
-  await page.getByRole('button', { name: 'Add as many as the limit asks for' }).click();
+  await page.getByRole('button', { name: 'Put them in where they are needed' }).click();
   assert.equal(await page.getByText(/^Tile runs/).count(), 0);
   await type(page, 'Joint 1 at', '50');
   await page.getByRole('button', { name: 'Move to the nearest grout joint' }).click();

@@ -2,6 +2,18 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25: a 16 x 20 ft patio on a slab with a saw cut, as an installer who gets called back for cracked tile
+
+| What fell short | State |
+|---|---|
+| The app said that a joint was missing and left it to the user, one surface at a time, at the bottom of Setting; an LLM had no tool for it | mended: **Movement joints**, and `movement_joints` |
+| Joints were as wide as the grout, 1/8 in: far too narrow outdoors, where 3/8 to 1/2 in is asked for | mended: wide enough, and too narrow ones are reported |
+| A wider joint shaved the tile on both sides, where a setter moves the tile apart | mended |
+| Nothing knew of saw cuts and expansion joints in the slab | mended: over them, or beside them with a warning |
+| Moving the tile left the joints behind, in the middle of tile | mended: they go along |
+| Rows offset by 33% crept a little further each time and left 1/8 in slivers at a joint | mended: laid as a third |
+| Silicone in a floor that is walked on: the TCNA names urethane, and the catalog has none; no backer rod | open; said when joints are put in |
+
 ## 2026-12-25: front steps of a house through the MCP tools, as a contractor
 
 Four concrete steps, 6 ft wide, with a 5 ft landing, open to the weather: slate-look porcelain. A kind of job no session had tried.

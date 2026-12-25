@@ -57,6 +57,8 @@ function unevenRows({ least, most, seed }: Extract<Pattern, { type: 'random-bond
 /** All tiles touching `box`, in the pattern's own coordinates: a tile's lower-left corner is at (0, 0), except for
  *  hexagons and the other shapes but triangles, which have a tile centred there. `others` are the sizes of the pattern's other tiles, `len` writes a length for a
  *  note, and `point` is how tall the points of a picket are. */
+/** A third typed as 33% or 0.333 is a third: otherwise the rows creep a little further each time, and leave slivers at a joint they all should meet. */
+export const evenOffset = (offset: number): number => { const n = Math.round(offset * 3); return n % 3 && Math.abs(offset * 3 - n) < 0.0151 ? n / 3 : offset; };
 export function patternTiles(pattern: Pattern, size: [number, number], joint: number, box: Box, others: [number, number][] = [], len = (mm: number) => `${mm.toFixed(1)} mm`, point = 0): PatternTiles {
   const [w, h] = size, W = w + joint, H = h + joint, half = joint / 2, tiles: Tile[] = [];
   const near = ({ x0, y0, x1, y1 }: Box) => x0 <= box.x1 && y0 <= box.y1 && x1 >= box.x0 && y1 >= box.y0;
@@ -72,7 +74,7 @@ export function patternTiles(pattern: Pattern, size: [number, number], joint: nu
     case 'grid':
     case 'running-bond':
     case 'random-bond': {
-      const [r0, r1] = span(box.y0, box.y1, H), moved = pattern.type === 'random-bond' ? unevenRows(pattern, r0, r1) : (r: number) => pattern.type === 'grid' ? 0 : r * pattern.offset;
+      const [r0, r1] = span(box.y0, box.y1, H), moved = pattern.type === 'random-bond' ? unevenRows(pattern, r0, r1) : (r: number) => pattern.type === 'grid' ? 0 : r * evenOffset(pattern.offset);
       for (let r = r0; r <= r1; r++) {
         const shift = ((moved(r) % 1) + 1) % 1 * W;
         const [c0, c1] = span(box.x0 - shift, box.x1 - shift, W);

@@ -1,6 +1,6 @@
 // What to buy, counted from the real pieces.
 import { keptDry, liveParts } from './amounts.ts';
-import { sealantAt, sealantThrough, stripsNeeded } from './edges.ts';
+import { sealantAt, profilesThrough, sealantThrough, stripsNeeded } from './edges.ts';
 import { spacingGaps } from './spacing.ts';
 import { wetPlan } from './wet.ts';
 import { showing } from './courses.ts';
@@ -202,6 +202,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
       if (e.sealant && layout) add(e.sealant, s.name, sealantAt(job, side, layout));
       for (const id of e.strips) add(id, s.name, side.length);
     }
+    for (const j of layout ? profilesThrough(s, layout) : []) for (const run of j.runs) add(j.id, s.name, run);
     for (const j of layout ? sealantThrough(s, layout!) : []) if (j.id) add(j.id, s.name, j.cm3); else unsealed.push(s.name);
   };
   for (const s of job.surfaces) {

@@ -5,6 +5,7 @@ import { narrowPieces, type Start } from '../core/checks.ts';
 import { startsFor } from '../core/outlets.ts';
 import { findings, laidOn, tryLayout } from '../core/findings.ts';
 import { movedBy, moveOpening, toJoint, wayOf } from '../core/openings.ts';
+import { jointsAlong } from '../core/movement.ts';
 import { bestStarts, bestWords } from '../core/starts.ts';
 import { hasPatternRound, levelPattern } from '../core/repeats.ts';
 import { runOn, type Axis, repeatOf } from '../core/place.ts';
@@ -115,7 +116,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [wearing, setWearing] = useState<{ what: Picking; /** The layer it is for; the first field tile of the surface when null. */ layer: string | null } | null>(null); // the pictures to choose from are open
   const [trial, setTrial] = useState<{ of: Job; job: Job } | null>(null); // a tile, pattern or grout that is only pointed at
 
-  const edit = (patch: Partial<Job>) => { setPast([...past.slice(-199), job]); setFuture([]); setJob({ ...job, ...patch }); };
+  const edit = (patch: Partial<Job>) => { setPast([...past.slice(-199), job]); setFuture([]); setJob(jointsAlong(job, { ...job, ...patch })); };
   const undo = () => { if (past.length) { setFuture([job, ...future]); setJob(past.at(-1)!); setPast(past.slice(0, -1)); } };
   const redo = () => { if (future.length) { setPast([...past, job]); setJob(future[0]); setFuture(future.slice(1)); } };
   const started = saved === null && job === opened.job && !opened.draft; // a new job or a sample nobody has touched

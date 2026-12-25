@@ -3,6 +3,7 @@ import type { FieldLayer, Material } from './job.ts';
 import { area, bounds, intersect, poly, rect, rotate, type Point, type Poly, type Ring } from './geometry.ts';
 import type { Piece } from './layout.ts';
 import { isMixed } from './mix.ts';
+import { evenOffset } from './patterns.ts';
 import { faceArea } from './tileShape.ts';
 
 export type Sheet = NonNullable<Material['sheet']>;
@@ -13,7 +14,7 @@ export type LaidSheet = {
 };
 
 /** By how much of a tile each row of the pattern moves, or null for patterns that sheets here do not come in. */
-const shiftOf = (layer: Pick<FieldLayer, 'pattern'>): number | null => { const p = layer.pattern; return p.type === 'grid' || p.type === 'hexagon' ? 0 : p.type === 'running-bond' ? p.offset % 1 : null; };
+const shiftOf = (layer: Pick<FieldLayer, 'pattern'>): number | null => { const p = layer.pattern; return p.type === 'grid' || p.type === 'hexagon' ? 0 : p.type === 'running-bond' ? evenOffset(p.offset) % 1 : null; };
 const close = (a: number, b: number) => { const d = Math.abs(a - b) % 1; return Math.min(d, 1 - d) < 0.005; };
 
 /** Why a layer cannot be laid in the sheets its tile comes on, so that it has to be taken off them and set tile by tile. */

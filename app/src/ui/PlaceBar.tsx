@@ -3,6 +3,7 @@ import type { Point, Poly } from '../core/geometry.ts';
 import type { FieldLayer, Job } from '../core/job.ts';
 import { largerCut } from '../core/largest.ts';
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import { closedUp } from '../core/movement.ts';
 import { findSurface } from '../core/surface.ts';
 import { formatLength, roundCut } from '../core/units.ts';
 import { LengthInput } from './fields.tsx';
@@ -19,7 +20,7 @@ export function PlaceBar({ job, layers, now, room, onChoose, onMove, onRunOn, on
   const [larger, setLarger] = useState<{ of: FieldLayer; was: number; now: number } | null>(null);
   useEffect(() => { const wait = setTimeout(() => { try { const found = largerCut(job, saved.id); setLarger(found && { of: saved, ...found }); } catch { setLarger(null); } }, 400); return () => clearTimeout(wait); }, [job, saved]);
   const gain = larger?.of === saved && now === saved ? larger : null, len = (n: number) => n < 1 ? 'next to nothing' : formatLength(Math.round(n / 1.5875) * 1.5875, job.units);
-  const meet = toMeet(findSurface(job, now.surface), now, room), box = roomBox(room);
+  const meet = toMeet(findSurface(job, now.surface), now, room), all = roomBox(room), box = all && closedUp(job, saved, all);
   return <div className="placing" role="toolbar" aria-label="Move the tile">
     {layers.length > 1 && <select aria-label="Tile to move" value={now.id} onChange={e => onChoose(e.target.value)}>{layers.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}
     {r && box ? ENDS.map((ends, i) => r.even[i as Axis] && <Fragment key={i}><div className="way" role="group" aria-label={AXES[i]}>

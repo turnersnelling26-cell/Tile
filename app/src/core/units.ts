@@ -71,6 +71,13 @@ export function formatArea(mm2: number, units: Units): string {
 /** A length to buy: feet or metres, to one or two decimals. */
 export const formatRun = (mm: number, units: Units): string => units === 'mm' ? `${(mm / 1000).toFixed(2)} m` : `${(mm / 304.8).toFixed(1)} ft`;
 
+/** A part of a floor in feet and inches to the nearest 1/4 in, "10 ft 1 1/4 in", or whole millimetres. To read, not to cut by. */
+export function formatSpan(mm: number, units: Units): string {
+  if (units === 'mm') return `${Math.round(mm)} mm`;
+  const all = Math.round(mm / MM_PER_IN * 4) / 4, feet = Math.floor(all / 12), rest = all - feet * 12;
+  return feet < 1 ? formatLength(inches(rest), 'in') : `${feet} ft${rest ? ` ${formatLength(inches(rest), 'in')}` : ''}`;
+}
+
 /** Reads "10.76 sq ft" or "1.2 m²" and returns mm², or null. A bare number is square feet or m², by the job's units. */
 export function parseArea(text: string, units: Units): number | null {
   const m = /^(\d*\.?\d+|\d+\.)\s*(sq\.?\s*ft\.?|sqft|sf|ft2|ft²|m2|m²|sqm|sq\.?\s*m\.?|)$/i.exec(text.trim());
