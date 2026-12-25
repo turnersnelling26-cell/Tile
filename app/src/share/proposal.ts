@@ -39,7 +39,7 @@ function scope(job: Job, list: Sheet[]): string {
 }
 
 /** What is laid, what holds and trims it, the fixtures, and the price of one design. */
-function design(job: Job, list: Sheet[], p: Price, h: 'h2' | 'h3' = 'h2'): string {
+export function design(job: Job, list: Sheet[], p: Price, h: 'h2' | 'h3' = 'h2'): string {
   const { offer } = job, amount = (n: number) => e(money(n, job.currency)), title = (words: string) => `<${h}>${words}</${h}>`;
   const behind = new Set(list.flatMap(s => settingOf(job, s.surface))), system = job.materials.filter(m => behind.has(m.id)).sort((a, b) => a.type.localeCompare(b.type)), standIn = (m: Material) => m.verified || m.product ? '' : ' <span class="soft">(product to be confirmed)</span>';
   const live = liveParts(job).filter(x => x.count > 0), parts = live.filter(x => !x.fixture), fixtures = live.filter(x => x.fixture);

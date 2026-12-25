@@ -1,5 +1,6 @@
+import { PdfButton } from './PdfButtons.tsx';
 import { useState } from 'react';
-import type { Job } from '../core/job.ts';
+import { newId, type Job } from '../core/job.ts';
 import { PAPERS, printHtml, type Paper, type Print } from '../make/paper.ts';
 import { print } from './print.ts';
 
@@ -10,4 +11,4 @@ export const PaperChoice = ({ paper, onChoose }: { paper: Paper; onChoose: (p: P
 
 /** Prints a full-size drawing over as many pages as it takes. `what` tells it apart from others for a screen reader. */
 export const PaperButton = ({ plan, what }: { plan: Print; what: string }) =>
-  <button aria-label={`Print ${what} on ${plan.pages} pages`} onClick={() => print(printHtml(plan))}>Print on {plan.pages} {plan.pages === 1 ? 'page' : 'pages'}</button>;
+  <><button aria-label={`Print ${what} on ${plan.pages} pages`} onClick={() => print(printHtml(plan))}>Print on {plan.pages} {plan.pages === 1 ? 'page' : 'pages'}</button><PdfButton text="PDF" label={`Save ${what} as PDF`} name={newId(plan.title, [])} html={() => printHtml(plan)} /></>;

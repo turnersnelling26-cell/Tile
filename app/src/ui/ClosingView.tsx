@@ -1,3 +1,4 @@
+import { PaperActions } from './PdfButtons.tsx';
 import { useMemo, useState } from 'react';
 import { closingOf, testsOf, withLot, type Point } from '../core/closing.ts';
 import { newId, type Job, type Site } from '../core/job.ts';
@@ -7,8 +8,6 @@ import { usedIn, warrantyWords, READ_ON } from '../core/warranty.ts';
 import { closingHtml } from '../share/closing.ts';
 import { useCatalog } from './catalog.ts';
 import { DayInput, NumberInput, Row, TextInput, Words } from './fields.tsx';
-import { download } from './files.ts';
-import { print } from './print.ts';
 import { Photos } from './SiteView.tsx';
 import { today, todayWords } from './today.ts';
 
@@ -24,7 +23,7 @@ export function ClosingView({ job, onEdit, onClose }: { job: Job; onEdit: (patch
   const places = <><option value="">Whole job</option>{job.surfaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</>;
   return <div className="closing">
     <section aria-label="Closing file">
-      <div className="actions"><button className="main" disabled={!used.length} onClick={() => print(html)}>Print the closing file</button> <button disabled={!used.length} onClick={() => download(html, `${newId(job.name, [])}-closing-file.html`, 'text/html')}>Save it as a web page</button> <button className="bare" onClick={onClose}>Back to On site</button></div>
+      <div className="actions"><PaperActions job={job} html={() => html} what="closing file" file="closing-file" disabled={!used.length} /> <button className="bare" onClick={onClose}>Back to On site</button></div>
       <h2>Before you hand it over: {done} of {points.length}</h2>
       <ul className="points" aria-label="Before you hand it over">{points.map(p => <li key={p.id} className={p.done ? 'done' : ''}><span aria-hidden="true">{p.done ? '✓' : '○'}</span><div>{p.done ? p.text : <button className="bare" onClick={() => p.go === 'punch' ? onClose() : jump(p)}>{p.text}</button>}{!p.done && <small>{p.why}</small>}</div></li>)}</ul>
 

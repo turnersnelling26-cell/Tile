@@ -588,6 +588,20 @@ rows that start half a tile on often leave slivers at both walls when they are c
   each join; empty pages are left out, and the paper is turned if that takes fewer. Every page has a 100 mm line, because a printer that
   fits the page to its paper would make every template wrong.
 
+### Papers as PDF
+
+- Every paper is a page of text and SVG first. `papersOf` in `server/papers.ts` makes all that a job has something to say on; `stamped` (`share/stamp.ts`) gives one its paper size and
+  the foot with job, paper, version, day and page number; `server/press.ts` prints it with the Edge or Chrome of this PC, without a window. In that page no script runs and nothing can be fetched.
+  The app asks for the same through `POST /api/pdf`. Without the server (development, tests) the screens offer a web page instead.
+- **Version** (`versionOf`) is a fingerprint of the design, products and price. Notes from the site, pictures and approvals do not change it.
+- **Scale** (`make/scale.ts`): every drawing of a surface, board, membrane, heating cable or stair is at a scale that a scale rule has, says it, and has a line of a known length under it. Drawings of single cuts, sheets and rolls have sizes but no scale.
+  `tests/pdf.test.ts` measures those lines in the PDF. **Nothing may run past the side of a page:** the browser then prints every page of the file smaller, and no scale is true any more.
+- A drawing whose cut numbers would be too small on Letter gets a sheet of 11 x 17 in (A3 in metric jobs) in the PDF; when printing from the screen it is divided into parts instead.
+- **The book** (`share/book.ts`) is put together from the same sections as the separate papers (`packageParts`, `presentationParts`, `design`, `careHtml`, `warrantyHtml`). `READERS` are its copies. What costs money or is a note is decided there, by
+  reader; `packageParts` holds no price at all. A new section with money, notes or hours in it needs a line in `tests/book.test.ts`. Contents: `Press` prints a page with `data-page-of` twice, reads in the first PDF where each
+  heading landed, and fills the numbers in. Styles of the papers hold only inside their own part (`@scope`).
+- `node tools/papers.ts <job.json> <folder> [part of a name] [es|both]` in `app/` makes the PDFs of a job and pictures of their pages. Look at them after changing a paper.
+
 ## Measured sizes
 
 - `siteChecks` in `install/setout.ts` lists every side, and the diagonals that settle the shape: both for four corners, one of them as a check, and for up to 12

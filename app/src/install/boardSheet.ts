@@ -1,4 +1,5 @@
 // Backer board on paper: each wall and floor with its boards, seams, studs and screws, the list of pieces to cut, and how they come out of the sheets.
+import { scaleFrom, scaleNote } from '../make/scale.ts';
 import { workGroups } from '../core/amounts.ts';
 import { boardPlans, boardProblems, type BoardPiece, type BoardPlan, type BoardSheet, type BoardSurface, type CutOut } from '../core/boards.ts';
 import { bounds, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
@@ -30,9 +31,10 @@ export function named(p: { label: string; size: Point }, b: Box, k: number, job:
   return `<g transform="translate(${n(x)} ${n(y)})${up ? ' rotate(-90)' : ''}" text-anchor="middle" stroke="#fff" stroke-width="${n(0.7 * k)}" stroke-linejoin="round" paint-order="stroke"><text y="${n((two ? 0 : 0.35 * big) * k)}" font-size="${n(big * k)}" font-weight="700">${p.label}</text>${two ? `<text y="${n((little * 1.25) * k)}" font-size="${n(little * k)}">${e(words)}</text>` : ''}</g>`;
 }
 
+const boardScale = (x: BoardSurface, job: Job): number => { const b = bounds([x.surface.outline]); return scaleFrom(Math.max((b.x1 - b.x0) / 205, (b.y1 - b.y0) / 118, 6), job.units); };
 /** One surface with its boards as they go up, seen from the front. `zoom` makes the lettering larger, for a small drawing on the screen. */
 export function boardSvg(job: Job, x: BoardSurface, zoom = 1): string {
-  const b = bounds([x.surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = Math.max(w / 205, h / 118, 6), out: string[] = [], z = k * zoom, left = 15 * z, below = 12 * z, spare = 4 * k;
+  const b = bounds([x.surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = boardScale(x, job), out: string[] = [], z = k * zoom, left = 15 * z, below = 12 * z, spare = 4 * k;
   const line = (p: Point, q: Point, color: string, wide: number, more = '') => `<path fill="none" stroke="${color}" stroke-width="${n(wide * k)}" ${more} d="${path([p, q], false)}"/>`;
   const text = (px: number, py: number, size: number, words: string, more = '') => `<text x="${n(px)}" y="${n(-py)}" font-size="${n(size * z)}" ${more}>${e(words)}</text>`;
   out.push(`<path fill="#fff" d="${path(x.surface.outline)}"/>`, ...x.pieces.map(p => `<path data-board="${p.label}" fill="${p.thin ? '#f3b3a2' : p.whole ? '#e3e6e4' : '#f6e9c8'}" fill-rule="evenodd" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${all(p.shape)}"/>`));
@@ -94,7 +96,7 @@ ${plans.map(plan => {
     const problems = boardProblems(plan, studs), { whole, cut } = sheetsApart(plan), rows = pieceRows(job, plan), walls = plan.surfaces.some(x => x.studs.length), floors = plan.surfaces.some(x => x.floor);
     return `<h3>${e(plan.part.name)}${madeBy(plan.part) ? `, ${e(madeBy(plan.part))}` : ''}</h3><p><b>${e(planLine(job, plan))}.</b></p>${problems.length ? `<ul class="bad">${problems.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}
 <p class="soft">${walls ? `Studs are drawn ${formatLength(studs, job.units)} apart, the first one ${plan.surfaces.some(x => job.build?.boards?.some(b => b.surface === x.surface.id && b.first !== undefined)) ? 'where it was entered' : 'that far from the left end'}. Find the real ones first: if they are elsewhere, enter it under Cutting and print again. ` : ''}${floors ? 'The joints of the subfloor are not in the drawing: keep the seams off them. ' : ''}Screws: every ${plan.rule.wall === plan.rule.floor || !floors || !walls ? floors ? plan.rule.floor : plan.rule.wall : `${plan.rule.wall} in on walls and ${plan.rule.floor}`} in. ${e(plan.rule.says)} ${e(plan.rule.layout)}</p>
-${plan.surfaces.filter(isDrawn).map(x => `<div class="cut" style="border:0;padding:0;margin-bottom:4mm"><h3>${e(x.surface.name)}: ${span(x.pieces.map(p => p.label))}</h3>${boardSvg(job, x)}</div>`).join('')}
+<div class="faces">${plan.surfaces.filter(isDrawn).map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.surface.name)}: ${span(x.pieces.map(p => p.label))}</h3>${boardSvg(job, x)}${scaleNote(boardScale(x, job), job.units)}</div>`).join('')}</div>
 <p class="soft">Gray: whole sheets. Yellow: cut boards. Dots: screws. ${walls ? 'Brown dashes: studs. ' : ''}Numbers at the edges: seams from the left and from the bottom.</p>
 <h3>Pieces to cut</h3><table data-board-list=""><tr><th>Done</th><th>Piece</th><th>Goes on</th><th class="n">Width × height</th><th class="n">Sheet</th><th>Cut out of it</th></tr>${rows.map(r => `<tr><td>☐</td><td><b>${r.piece.label}</b></td><td>${e(r.piece.surface.name)}</td><td class="n">${say(r.piece.size[0], job)} × ${say(r.piece.size[1], job)}</td><td class="n">${r.sheet}</td><td>${e(r.about)}</td></tr>`).join('')}</table>
 <h3>How to cut the sheets</h3>${whole.length ? `<p>${plural(whole.length, 'sheet')} without a cut: ${whole.join(', ')}.</p>` : ''}<div class="cuts" style="grid-template-columns:repeat(3,1fr)">${cut.map(c => `<div class="cut"><b>Sheet ${c.number}</b>${sheetSvg(job, plan, c.sheet, c.number)}</div>`).join('')}</div>`;

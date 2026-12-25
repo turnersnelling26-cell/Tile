@@ -1,7 +1,7 @@
 // An LLM's whole way through a job, over MCP only: the real MCP server is started as an LLM's program does, and starts the app itself.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -15,6 +15,8 @@ import { priceOf } from '../src/core/price.ts';
 import { readMaterials, writeMaterials } from '../src/core/library.ts';
 import { newMaterial } from '../src/core/starter.ts';
 import { Client as App } from '../server/client.ts';
+import { readPlan } from '../server/readers/plan.ts';
+import { versionOf } from '../src/share/stamp.ts';
 import { dist, ending, jobs } from './home.ts';
 
 const port = await new Promise<number>(done => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address() as { port: number }; s.close(() => done(port)); }); });
@@ -26,6 +28,8 @@ const connect = async () => {
 const app = new App(`http://127.0.0.1:${port}/`, 'app:test');
 const client = await connect();
 ending.push(async () => { await client.close(); await app.stop(); await new Promise(d => setTimeout(d, 500)); });
+/** The words on every page of a paper in the job's folder. */
+const paper = async (job: string, name: string) => { const pdf = readFileSync(join(jobs, job, 'package', `${name}.pdf`)); let all = ''; for (let i = 1, n = 1; i <= n; i++) { const { sheet } = await readPlan('a.pdf', pdf, i); n = sheet.pages; all += sheet.words.map(w => w.s).join(' ') + '\n'; } return all; };
 const call = async (name: string, args: Record<string, unknown> = {}) => {
   const a = await client.callTool({ name, arguments: args }, { timeout: 120000 }), content = a.content as { type: string; text?: string; data?: string; mimeType?: string }[];
   return { failed: a.isError === true, text: content.map(c => c.text ?? '').join(''), picture: content.find(c => c.type === 'image') };
@@ -78,15 +82,15 @@ test('HardieBacker is hung on the studs and laid on a wood floor, read sheet by 
 
   const seen = await good('look', { job, what: 'boards', surface: walls[0], width: 500, height: 400 }); assert.deepEqual(sizeOf(Buffer.from(seen.picture!.data!, 'base64')), [500, 400]);
   assert.ok((await call('look', { job, what: 'boards', surface: 'roof' })).failed);
-  assert.match((await good('save_package', { job })).text, /backer-board\.html/); assert.match(readFileSync(join(jobs, job, 'package', 'backer-board.html'), 'utf8'), /Hardie ?Backer[\s\S]*B1/);
+  assert.match((await good('save_package', { job })).text, /backer-board\.pdf \(\d+ pages\)/); assert.match(await paper(job, 'backer-board'), /Hardie ?Backer[\s\S]*B1/);
 
   // The same shower with KERDI over cement board: read, turned, looked at and printed.
   await good('build_up', { job, system: 'schluter', wall_board: 'hardie-backer' }); const wet = (await good('waterproofing', { job })).text, held = JSON.stringify(await kept(job)); assert.match(wet, /STRIPS of KERDI[\s\S]*- M1: [\s\S]*Roll 1: [\s\S]*IN THIS ORDER[\s\S]*24 hours/); assert.equal(JSON.stringify(await kept(job)), held);
   const turned2 = async (way: string) => (await good('waterproofing', { job, surfaces: [{ surface: walls[0], way }] })).text, ways = [await turned2('up'), await turned2('across')]; assert.notEqual(ways[0], ways[1]); await good('waterproofing', { job, surfaces: [{ surface: walls[0], way: 'best' }] }); assert.equal((await good('waterproofing', { job })).text, wet);
   const off = await call('waterproofing', { job, surfaces: [{ surface: 'roof', way: 'up' }] }); assert.ok(off.failed); assert.match(off.text, /no sheet membrane on “roof”/);
   const film = await good('look', { job, what: 'waterproofing', surface: walls[0], width: 500, height: 400 }); assert.deepEqual(sizeOf(Buffer.from(film.picture!.data!, 'base64')), [500, 400]); assert.ok((await call('look', { job, what: 'waterproofing', surface: 'roof' })).failed);
-  assert.match((await good('save_package', { job })).text, /waterproofing\.html/);
-  const spoken = (await good('save_package', { job, language: 'both' })).text; assert.match(spoken, /installer-package-es-en\.html/); assert.match(spoken, /phrase book; no Spanish-speaking tile setter/); assert.match(readFileSync(join(jobs, job, 'package', 'waterproofing-es-en.html'), 'utf8'), /Impermeabilización <span class="en" lang="en">Waterproofing/); assert.match(readFileSync(join(jobs, job, 'package', 'installer-package.html'), 'utf8'), /<html lang="en">/);
+  assert.match((await good('save_package', { job })).text, /waterproofing\.pdf/);
+  const spoken = (await good('save_package', { job, language: 'both' })).text; assert.match(spoken, /installer-package-es-en\.pdf/); assert.match(spoken, /phrase book; no Spanish-speaking tile setter/); assert.match(await paper(job, 'waterproofing-es-en'), /Impermeabilización\s+Waterproofing/); assert.match(await paper(job, 'installer-package'), /Page 1 of [^]*Surfaces/);
 
   // A 10 x 10 ft wood floor: three rows of two sheets and one ripped, as worked out by hand in boards.test.ts.
   const floor = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Floor' })).text)![1];
@@ -99,11 +103,11 @@ test('HardieBacker is hung on the studs and laid on a wood floor, read sheet by 
   assert.match(old.text, /100\.00 sq ft[\s\S]*about 3,170 lb, 72 bags of up to 40 lb[\s\S]*about 2,870 lb[\s\S]*Toilet: set aside[\s\S]*TAKE CARE: The house is from before 1978[\s\S]*IN THIS ORDER/); assert.match((await good('price_job', { job: floor, start: true })).text, /Take out old floors/); assert.match((await good('work_plan', { job: floor })).text, /demo \(Take out the old/);
   const lost = await call('renovation', { job: floor, faces: [{ face: 'roof', on: 'stone' }] }); assert.ok(lost.failed); assert.match(lost.text, new RegExp(`no wall or floor “roof”.*${flat}`)); assert.ok((await call('renovation', { job: floor, tape: { width: '10 ft' } })).failed);
   const flatOnly = await call('renovation', { job: floor, to_board: 'new' }); assert.ok(flatOnly.failed); assert.match(flatOnly.text, /No space of this job was drawn from a scan/);
-  assert.match((await good('save_package', { job: floor })).text, /tear-out\.html/); await good('renovation', { job: floor, off: true }); assert.equal((await kept(floor)).tearout, undefined);
+  assert.match((await good('save_package', { job: floor })).text, /tear-out\.pdf/); await good('renovation', { job: floor, off: true }); assert.equal((await kept(floor)).tearout, undefined);
   // Spacers and clips: read without changes, put on the list, changed and taken off again.
   assert.match((await good('floor_warming', { job: floor })).text, /Not warmed: /); const dry = (await kept(floor)).surfaces.find(s => s.type === 'floor')!.id;
   const hot = await good('floor_warming', { job: floor, floors: [{ surface: dry, thermostat_at: [0, '20 in'], keep: [{ name: 'Vanity', kind: 'cabinet', at: ['12 in', 0], size: ['24 in', '21 in'] }] }] }); assert.match(hot.text, /DHE HK 120[\s\S]*Goes round Vanity[\s\S]*IN THIS ORDER/);
-  assert.deepEqual(sizeOf(Buffer.from((await good('look', { job: floor, what: 'warming', surface: dry, width: 500, height: 400 })).picture!.data!, 'base64')), [500, 400]); assert.match((await good('buying_list', { job: floor })).text, /DHE HK 120/); assert.match((await good('save_package', { job: floor })).text, /floor-warming\.html/);
+  assert.deepEqual(sizeOf(Buffer.from((await good('look', { job: floor, what: 'warming', surface: dry, width: 500, height: 400 })).picture!.data!, 'base64')), [500, 400]); assert.match((await good('buying_list', { job: floor })).text, /DHE HK 120/); assert.match((await good('save_package', { job: floor })).text, /floor-warming\.pdf/);
   const none = await call('floor_warming', { job: floor, floors: [{ surface: 'roof' }] }); assert.ok(none.failed); assert.match(none.text, new RegExp(`not a dry floor[\\s\\S]*${dry}`)); assert.ok((await call('floor_warming', { job: floor, floors: [{ surface: dry, cables: ['X1'] }] })).failed);
   // What carries it: joists judged, heights in rows, and a leveler that follows them.
   const bent = await good('floor_ready', { job: floor, floors: [{ surface: dry, joists: { size: '2x8', wood: 'spf', spacing: '16 in', span: "14'" }, subfloor: 'plywood', subfloor_thick: '23/32 in' }] }); assert.match(bent.text, /TO SETTLE: The joists bend too much: L\/\d+/); assert.match(bent.text, /TO LOOK AT: Measure how flat it is/);
@@ -140,7 +144,7 @@ test('a job holds several designs, each changed, looked at, priced and offered o
   const side = await good('choices', { job, change: [{ choice: 'choice-2', amounts: [{ text: 'Extra layout', amount: 75 }] }] }); assert.match(side.text, /Walls: White gloss 3 x 6/); assert.match(side.text, /Walls: Sage gloss 2 x 8/); assert.match(side.text, /Only in this one: Extra layout, \$75\.00/);
   // The other design is looked at without opening it, and the one that is open differs.
   const a = await good('look', { job, choice: 'choice-1', width: 400, height: 300 }), b = await good('look', { job, width: 400, height: 300 }); assert.notEqual(a.picture!.data, b.picture!.data); assert.equal((await kept(job)).openChoice, 'choice-2');
-  await good('save_package', { job }); const paper = readFileSync(join(jobs, job, 'package', 'proposal.html'), 'utf8'); assert.match(paper, /Choose one/); assert.equal(paper.match(/data-choice="[AB]"><img src="data:image\/jpeg/g)?.length, 2);
+  await good('save_package', { job }); assert.match(await paper(job, 'proposal'), /Choose one/); assert.equal(readFileSync(join(jobs, job, 'package', 'proposal.pdf'), 'latin1').match(/\/DCTDecode/g)?.length, 2, 'a picture of each design');
   const wrong = await call('choices', { job, open: 'choice-7' }); assert.ok(wrong.failed); assert.match(wrong.text, /There are: choice-1, choice-2/);
   const whole = await call('edit_job', { job, changes: [{ at: '', set: { openChoice: 'choice-1' } }] }); assert.ok(whole.failed); assert.match(whole.text, /tool “choices”/);
   await good('choices', { job, client_chose: 'choice-1' }); let now = await kept(job); assert.equal((now.layers[0] as FieldLayer).material, 'white-gloss-3x6'); assert.deepEqual(now.choices!.map(c => c.shown), [true, false]);
@@ -221,7 +225,7 @@ test('a job is priced at rates the contractor gives, and the next one starts wit
   for (const [args, says] of [[{ labor: [{ of: 'walls', per: 'hour' }] }, /walls is counted by sqft/], [{ labor: [{ text: 'x', remove: true }] }, /no line .x.*Set wall tile/], [{ labor: [{ rate: 3 }] }, /give .text/], [{ amounts: [{ text: 'y' }] }, /amount. is missing/]] as [Record<string, unknown>, RegExp][]) { const a = await call('price_job', { job: one, ...args }); assert.ok(a.failed); assert.match(a.text, says); }
   const two = await make('Price two'), next = await good('price_job', { job: two, start: true, materials: false });
   assert.match(next.text, /Set wall tile, 15 sq ft: \$300\.00/); assert.match(next.text, /Prep walls and floor \(no rate\)/); assert.equal((await kept(two)).offer.from, 'Hill Tile');
-  assert.match((await good('save_package', { job: two })).text, /proposal\.html/);
+  assert.match((await good('save_package', { job: two })).text, /proposal\.pdf/);
 });
 
 test('a tiled backsplash from nothing, with its pictures and papers', async () => {
@@ -262,9 +266,11 @@ test('a tiled backsplash from nothing, with its pictures and papers', async () =
   assert.match((await call('edit_job', { job, changes: [{ at: 'lighting', set: { mood: 'disco' } }] })).text, /one of day, evening, graze, even/);
   assert.ok((await call('look', { job, place: 'floor' })).failed, 'a backsplash has no tiled floor');
   assert.ok((await app.list())[0].picture, 'the start page has its picture');
-  const papers = await good('save_package', { job });
-  for (const f of ['installer-package.html', 'buying-list.csv', 'presentation.html']) assert.ok(papers.text.includes(f) && existsSync(join(jobs, job, 'package', f)), f);
-  assert.match(readFileSync(join(jobs, job, 'package', 'installer-package.html'), 'utf8'), /Backsplash back wall/);
+  // A web page from before there were PDFs goes when its PDF comes.
+  mkdirSync(join(jobs, job, 'package'), { recursive: true }); writeFileSync(join(jobs, job, 'package', 'presentation.html'), 'old');
+  const papers = await good('save_package', { job }); assert.ok(!existsSync(join(jobs, job, 'package', 'presentation.html'))); assert.ok(papers.text.includes(`version ${versionOf(await kept(job))}`));
+  for (const f of ['installer-package.pdf', 'buying-list.csv', 'presentation.pdf']) assert.ok(papers.text.includes(f) && existsSync(join(jobs, job, 'package', f)), f);
+  assert.match(await paper(job, 'installer-package'), /Backsplash back wall/);
 });
 
 test('every wall of a shower is laid with rows that meet, and its pan falls to the drain', async () => {
@@ -479,7 +485,7 @@ test('the work plan: days from the contractor’s own speeds, kept only when ask
   assert.match((await good('work_plan', { job })).text, /^At least [^]*TO SETTLE: No time is entered for[^]*- walls \(Set wall tile, [\d.]+ sq ft\): not entered/); assert.equal((await kept(job)).plan, undefined, 'reading changes nothing');
   const bad = await call('work_plan', { job, times: [{ task: 'floors', value: 50 }] }); assert.ok(bad.failed); assert.match(bad.text, /no work of the kind “floors”/); assert.ok((await call('work_plan', { job, times: [{ task: 'walls', value: 0 }] })).failed); assert.ok((await call('work_plan', { job, start: '2027-02-31' })).failed);
   const made = await good('work_plan', { job, start: '2027-01-07', times: [{ task: 'walls', value: 50 }, { task: 'test', value: 24 }], keep_speeds: true }); assert.match(made.text, /- walls [^\n]*: 50 sq ft a day[^]*Day 1, Thursday, January 7: [^]*At least 24 hours after the membrane is finished[^]*Kept as the usual speeds/);
-  assert.equal((await kept(job)).plan!.start, '2027-01-07'); assert.match((await good('save_package', { job })).text, /work-plan\.html/);
+  assert.equal((await kept(job)).plan!.start, '2027-01-07'); assert.match((await good('save_package', { job })).text, /work-plan\.pdf/);
   const next = await create('Planned next', { kind: 'backsplash', width: '10 ft', height: '18 in' }); await good('lay_tile', { job: next, surfaces: 'all', tile: 'white-gloss-3x6' });
   assert.match((await good('work_plan', { job: next })).text, /- walls [^\n]*: 50 sq ft a day/);
 });
@@ -529,9 +535,9 @@ test('a change order: written from the job after the client agreed, and only a p
   assert.match((await good('change_orders', { job: id })).text, /CHANGED SINCE[^]*120 in × 18 in → 144 in × 18 in[^]*15 sq ft → 18 sq ft\): \+\$60\.00[^]*This change: \+\$60\.00/);
   const made = await good('change_orders', { job: id, write: { title: 'Two feet more', extras: [{ text: 'Extra trip', amount: 40 }], days: 1 } }); assert.match(made.text, /Change order 1 “Two feet more”[^\n]*\+\$100\.00, WAITING[^]*Agreed in all: \$300\.00[^]*1 day later/);
   const refused = await call('edit_job', { job: id, changes: [{ at: '', set: { orders: [] } }] }); assert.ok(refused.failed); assert.match(refused.text, /orders cannot be set/);
-  assert.match((await good('read_job', { job: id })).text, /CHANGE ORDERS: 1 “Two feet more” \+\$100\.00 \(waiting for the client\)/); assert.match((await good('save_package', { job: id })).text, /change-order-1\.html/);
+  assert.match((await good('read_job', { job: id })).text, /CHANGE ORDERS: 1 “Two feet more” \+\$100\.00 \(waiting for the client\)/); assert.match((await good('save_package', { job: id })).text, /change-order-1\.pdf/);
   const first = await good('invoices', { job: id, write: { kind: 'progress', percent: 50, text: 'Tile set', due: '2030-01-01' } }); assert.match(first.text, /Agreed in all: \$300\.00\. Billed: \$150\.00[^]*Tile set, 50% of \$300\.00, \$150\.00; \$150\.00 open, due 2030-01-01/);
-  const none = await call('invoices', { job: id, write: { kind: 'change' } }); assert.ok(none.failed); assert.match(none.text, /no agreed change order/); await good('invoices', { job: id, write: { kind: 'final' } }); assert.match((await good('save_package', { job: id })).text, /invoice-\d{8}-2\.html/);
+  const none = await call('invoices', { job: id, write: { kind: 'change' } }); assert.ok(none.failed); assert.match(none.text, /no agreed change order/); await good('invoices', { job: id, write: { kind: 'final' } }); assert.match((await good('save_package', { job: id })).text, /invoice-\d{8}-2\.pdf/);
   assert.match((await good('invoices', { job: id, take_back: (await kept(id)).bills![1].name })).text, /Still to be billed: \$150\.00/);
   assert.equal((await kept(id)).orders![0].state, 'waiting'); await good('change_orders', { job: id, take_back: true }); assert.equal((await kept(id)).orders, undefined);
 });
@@ -558,7 +564,7 @@ test('the closing file: says what is missing and which warranty the products are
   const told = await good('closing_file', { job: id, lots: [{ material: 'white-gloss-3x6', lot: 'A12' }], spare: [{ material: 'white-gloss-3x6', amount: '8 pieces', where: 'Garage' }], punch: { add: [{ text: 'Clean the grout haze' }] }, finished: '2026-12-01', own_warranty: 'One year.' });
   assert.match(told.text, /1 point is still open[^]*white-gloss-3x6[^\n]*: A12[^]*8 pieces, Garage[^]*point[^\n]*Clean the grout haze[^]*Finished on 2026-12-01/); const point = (await kept(id)).site.punch[0].id;
   await good('closing_file', { job: id, punch: { done: [point] } }); const site = (await kept(id)).site; assert.ok(site.punch[0].done); assert.deepEqual([site.lots[0].lot, site.closing], ['A12', { finished: '2026-12-01', promise: 'One year.' }]);
-  assert.match((await good('save_package', { job: id })).text, /closing-file\.html/);
+  assert.match((await good('save_package', { job: id })).text, /closing-file\.pdf/);
 });
 
 test('suggest_designs: four with item numbers and nothing changed, then one laid and two kept beside it', async () => {

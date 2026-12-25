@@ -1,3 +1,5 @@
+import { BookPart } from './BookPart.tsx';
+import { PaperActions } from './PdfButtons.tsx';
 import { beforeOf } from '../core/before.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { approve, approvedJob, backTo, changesSince } from '../core/approve.ts';
@@ -17,7 +19,6 @@ import { BillsPart } from './BillsPart.tsx';
 import { OrdersPart } from './OrdersPart.tsx';
 import { Choice, DayInput, Row, TextInput, Words } from './fields.tsx';
 import { download } from './files.ts';
-import { print } from './print.ts';
 import { today, todayWords } from './today.ts';
 
 const ROLES = Object.entries(ROLE_WORDS) as [Approval['role'], string][];
@@ -34,7 +35,8 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
   return <div className="client">
     <section aria-label="For the client">
       {openName(job) && <p className="hint">For the design that is open: {openName(job)!.letter}. {openName(job)!.name}. The proposal, under Estimate, has them all.</p>}
-      <div className="actions"><button className="main" disabled={!list.length} onClick={() => print(html)}>Print the presentation</button><button disabled={!list.length} onClick={() => download(html, name('presentation', 'html'), 'text/html')}>Save it as a web page</button></div>
+      <div className="actions"><PaperActions job={job} html={() => html} what="presentation" file="presentation" disabled={!list.length} /></div>
+      <BookPart job={job} first="client" />
       <Row label="Client"><TextInput optional label="Client" value={job.client} onChange={client => onEdit({ client })} /></Row>
       <label className="long">Words at the start<Words label="Words at the start" value={offer.intro} onChange={intro => setOffer({ intro })} /></label>
 
@@ -60,7 +62,7 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
       {history.length === 0 ? <p>Not saved yet.</p> : [...history].reverse().slice(0, 50).map((h, i) => <details key={h.at + i} open={i === 0}><summary>{new Date(h.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</summary><ul className="changes">{h.changes.map((c, k) => <li key={k}>{c}</li>)}</ul></details>)}
       {history.length > 50 && <button onClick={() => download(history.map(h => [h.at, ...h.changes].join('\n  ')).join('\n') + '\n', name('history', 'txt'), 'text/plain')}>Save all {plural(history.length, 'entry', 'entries')}</button>}
     </section>
-    {page ? <div className="order-paper"><div><b>{page.title}</b> <button className="main" onClick={() => print(page.html)}>Print it</button> <button onClick={() => download(page.html, name(page.file, 'html'), 'text/html')}>Save it as a web page</button> <button className="bare" onClick={() => setPaper(null)}>Back to the presentation</button></div><iframe title={page.kind} srcDoc={page.html} sandbox="allow-same-origin" /></div>
+    {page ? <div className="order-paper"><div><b>{page.title}</b> <PaperActions key={page.file} job={job} html={() => page.html} what={page.title} printText="Print it" file={page.file} /> <button className="bare" onClick={() => setPaper(null)}>Back to the presentation</button></div><iframe title={page.kind} srcDoc={page.html} sandbox="allow-same-origin" /></div>
       : list.length ? <iframe title="Presentation" srcDoc={html} sandbox="allow-same-origin" /> : <p className="empty">Lay some tile first. The presentation is made from it.</p>}
   </div>;
 }

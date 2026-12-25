@@ -1,3 +1,5 @@
+import { PdfButton } from './PdfButtons.tsx';
+import { stamped } from '../share/stamp.ts';
 import { useMemo, useRef, useState } from 'react';
 import { cutFrom, newId, PHOTO_STAGES, settingOf, type Job, type Site, type Surface } from '../core/job.ts';
 import { STAGE_WORDS, type PhotoStage } from '../core/closing.ts';
@@ -27,7 +29,7 @@ export function SiteView({ job, surface, onEdit, onClosing, onResult }: { job: J
   const used = new Set([...job.layers.flatMap(l => [...cutFrom(l), l.grout, ...(l.type === 'field' && l.soldAs ? [l.soldAs] : [])]), ...job.surfaces.flatMap(s => settingOf(job, s))]);
   const waiting = site.punch.filter(p => p.done === null).length;
   return <div className="record">
-    <div className="actions"><button className="main" onClick={onClosing}>Closing file for the client</button> <button onClick={() => print(siteHtml(job, todayWords()))}>Print the as-built record</button> <button onClick={onResult}>Hours, receipts, was it worth it?</button></div>
+    <div className="actions"><button className="main" onClick={onClosing}>Closing file for the client</button> <button onClick={() => print(siteHtml(job, todayWords()))}>Print the as-built record</button> <PdfButton text="As-built record as PDF" name={`${newId(job.name, [])}-as-built`} html={() => stamped(siteHtml(job, todayWords()), job, todayWords())} /> <button onClick={onResult}>Hours, receipts, was it worth it?</button></div>
 
     <TapePart job={job} onEdit={onEdit} always />
     <h2>Measured on site{surface && `: ${surface.name}`}</h2>

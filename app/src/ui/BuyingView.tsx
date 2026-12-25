@@ -1,3 +1,4 @@
+import { PaperActions } from './PdfButtons.tsx';
 import { useMemo } from 'react';
 import { newId, type Job, type Part } from '../core/job.ts';
 import { amountOf, haveWord, jobTakeoff } from '../core/takeoff.ts';
@@ -13,7 +14,6 @@ import { TapePart } from './TapePart.tsx';
 import { SpacingPart } from './SpacingPart.tsx';
 import { MoneyInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
-import { print } from './print.ts';
 
 /** What to buy for the whole job, and what it costs at the prices the user entered. */
 export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
@@ -27,7 +27,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
     <TapePart job={job} onEdit={onEdit} />
     <BehindPart job={job} onEdit={onEdit} />
     <h2>To buy for the whole job</h2>
-    <div className="actions"><button onClick={() => print(buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' })))}>Print the list</button>
+    <div className="actions"><PaperActions job={job} html={() => buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }))} what="list" file="buying-list" />
       <button onClick={() => download(buyingCsv(job), `${newId(job.name, [])}-buying-list.csv`, 'text/csv')}>Save for a spreadsheet (CSV)</button></div>
     {failed.length > 0 && <p className="problem">Not counted, because {failed.length === 1 ? 'it has' : 'they have'} a problem to fix first: {failed.join(', ')}.</p>}
     {gaps.map(g => <p key={g} className="caution">{g} {loose.includes(g) ? 'Choose other clips below, or change the joint.' : 'Choose it under Setting.'}</p>)}

@@ -506,6 +506,7 @@ The sheet names no height. → La hoja no indica altura.
 Up to the shower head at least is our starting value. → Por lo menos hasta la regadera es nuestro valor inicial.
 Heights → Alturas
 Heights are from the drawing. → Las alturas son del dibujo.
+Heights are from the drawing, over the floor line of the room; the sheet of a wall measures from the bottom edge of that wall, so its numbers can differ. → Las alturas son del dibujo, sobre la línea del piso del cuarto; la hoja de una pared mide desde el borde inferior de esa pared, así que sus números pueden ser distintos.
 Heights are measured from the bathroom floor. → Las alturas se miden desde el piso del baño.
 Heights are measured from the countertop, @ above the floor. → Las alturas se miden desde la cubierta, a @ sobre el piso.
 Holes and depths are from the makers’ sheets named on the buying list. → Los huecos y las profundidades son de las hojas de los fabricantes que se nombran en la lista de compras.
@@ -696,7 +697,10 @@ Yes: ~ → Sí: ~
 Nobody can see the cable afterwards. → Después nadie puede ver el cable.
 Not counted, because of a problem to fix first: *. → No se contó, por un problema que hay que arreglar primero: *.
 Not counted, unless added by the piece: backer rod, primer, wall board and what holds it, drains, corners, spacers, leveling clips and tools. → No se cuentan, salvo que se agreguen por pieza: cordón de respaldo, imprimador, tablero de pared y su sujeción, desagües, esquinas, espaciadores, clips niveladores y herramientas.
-Not drawn to a set scale: go by the numbers. → No está a escala fija: guíese por los números.
+Go by the numbers, not by measuring the drawing. → Guíese por los números, no mida sobre el dibujo.
+Scale #:#, @ for @, printed at actual size. → Escala #:#, @ por @, impreso a tamaño real.
+Scale #:#, printed at actual size. → Escala #:#, impreso a tamaño real.
+Scale full size, printed at actual size. → Escala natural, impreso a tamaño real.
 Not known if * suit floors. → No se sabe si * sirven para pisos.
 Not known if * suit wet areas. → No se sabe si * sirven para zonas mojadas.
 Not known if * suits floors. → No se sabe si * sirve para pisos.
@@ -1835,4 +1839,53 @@ By the word of its maker it carries up to # lb there and needs no further blocki
 Set it in thin-set on floor and walls. → Asiéntelo en mortero de capa delgada sobre el piso y las paredes.
 Set wedi Joint Sealant in its joints to the walls and the floor. → Ponga wedi Joint Sealant en sus juntas con las paredes y el piso.
 Under the membrane of another maker, ask that maker how it joins. → Bajo la membrana de otro fabricante, pregunte a ese fabricante cómo se une.
+Installer’s copy → Copia para el instalador
+installer’s copy → copia para el instalador
+Draft, not approved. → Borrador, sin aprobar.
+draft → borrador
+not approved → sin aprobar
+Contents → Contenido
+The design → El diseño
+More pictures → Más imágenes
+Every surface in its colors → Cada superficie en sus colores
+Products → Productos
+Tile, stone and setting materials → Azulejo, piedra y materiales de colocación
+Fixtures and what is behind the tile → Accesorios y lo que va detrás del azulejo
+Before the tile → Antes del azulejo
+Start here → Empiece aquí
+Setting the tile → Colocación del azulejo
+Which tile goes where → Qué azulejo va en cada lugar
+Buying → Compras
+Buying list → Lista de compras
+Looking after it → Cuidado
+Warranties → Garantías
+Open points and sources → Puntos abiertos y fuentes
+Not known or not checked → Sin saber o sin comprobar
+Products nobody has compared with the real thing → Productos que nadie ha comparado con el producto real
+Their sizes and item numbers come from the maker’s pages or were typed in. → Sus medidas y números de artículo vienen de las páginas del fabricante o se escribieron a mano.
+Measure tile before cutting it, and read the label of the rest. → Mida el azulejo antes de cortarlo y lea la etiqueta de lo demás.
+What this book does not tell or judge → Lo que este libro no dice ni juzga
+Its place is not in this book → Su lugar no está en este libro
+How the shower tray, drain and curb go together: how the tray is cut, where the pipe comes up and what they are bedded in. → Cómo se arman la base, el desagüe y el bordillo de la ducha: cómo se corta la base, por dónde sube el tubo y sobre qué se asientan.
+Follow their maker’s handbook. → Siga el manual de su fabricante.
+How the framing is built: the studs round a niche, and blocking for glass, valve, seat and grab bars. → Cómo se construye la estructura: los montantes alrededor de un nicho y los refuerzos para vidrio, válvula, asiento y barras de apoyo.
+Counted for: @ x @ trowel. → Calculado para: llana de @ x @.
+Counted for: * → Calculado para: *
+Lift a tile to see that its back is covered. → Levante un azulejo para ver que su reverso esté cubierto.
+From the left and from the bottom: straight across and straight down to the edge of this surface, before tile. → Desde la izquierda y desde abajo: en línea recta de lado y hacia abajo hasta el borde de esta superficie, antes del azulejo.
+Whether the framing, the floor and the pipes are sound, and what is hidden behind the old work. → Si la estructura, el piso y las tuberías están en buen estado, y lo que está oculto detrás de lo viejo.
+The local code, permits and inspections. → El código local, los permisos y las inspecciones.
+Heat near a fireplace or cooktop, and handrails. → El calor cerca de una chimenea o estufa, y los pasamanos.
+Whether products of different makers may be used together, beyond what their pages say. → Si se pueden usar juntos productos de distintos fabricantes, más allá de lo que dicen sus páginas.
+Sources → Fuentes
+Read for → Leído para
+Page → Página
+What it is → Qué es
+@ thick → @ de grueso
+Everywhere → En todas partes
+none noted → no anotado
+No page is noted for: * → No hay página anotada para: *
+No system warranty of a single maker is named here. → Aquí no se nombra ninguna garantía de sistema de un solo fabricante.
+Each product keeps the warranty its own maker gives. → Cada producto conserva la garantía de su fabricante.
+Keep the receipts: every maker asks for them. → Guarde los recibos: todos los fabricantes los piden.
 `;

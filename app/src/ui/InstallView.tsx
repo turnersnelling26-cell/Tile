@@ -1,3 +1,6 @@
+import { BookPart } from './BookPart.tsx';
+import { PaperActions } from './PdfButtons.tsx';
+import { todayWords } from './today.ts';
 import { useMemo, useRef, useState } from 'react';
 import { newId, type Job } from '../core/job.ts';
 import { plural } from '../core/words.ts';
@@ -25,10 +28,10 @@ export function InstallView({ job, onEdit }: { job: Job; onEdit: (patch: Partial
   if (part === 'days') return <DaysPart job={job} onEdit={onEdit} parts={parts} />;
   return <div className="install">
     <TapePart job={job} onEdit={onEdit} />
+    <BookPart job={job} first="installer" />
     <div className="actions">
       {parts}
-      <button className="main" onClick={() => print(html)}>Print the package</button>
-      <button onClick={() => download(html, name(`package${FILE[speech]}`, 'html'), 'text/html')}>Save it as a web page</button>
+      <PaperActions job={job} html={() => html} pdf={() => say(packageHtml(job, todayWords(), list, true))} what="package" file={`package${FILE[speech]}`} />
       <button disabled={!cuts} onClick={() => print(say(labelsHtml(job, list)))}>Print {plural(cuts, 'label')}</button>
       <SpeechChoice />
       <label>Go to <select aria-label="Go to" value="" onChange={e => frame.current?.contentDocument?.querySelector(`[data-surface="${e.target.value}"]`)?.scrollIntoView()}>

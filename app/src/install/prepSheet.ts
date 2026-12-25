@@ -1,6 +1,7 @@
 // The floor under the tile, on paper and on the screen: heights seen from above with what is poured, what was found, and the order of work.
+import { scaleFrom, scaleNote } from '../make/scale.ts';
 import { bounds } from '../core/geometry.ts';
-import type { Job } from '../core/job.ts';
+import type { Job, Surface } from '../core/job.ts';
 import { heightAt, JOIST_WORDS, loadWords, LEVELERS, prepLine, PREP_SOURCES, prepSteps, prepSums, WOOD_WORDS, type PrepSum } from '../core/prep.ts';
 import { formatArea, formatCut, formatLength } from '../core/units.ts';
 import { liveParts } from '../core/amounts.ts';
@@ -11,9 +12,10 @@ const LOW = [46, 105, 140], HIGH = [243, 229, 206];
 /** From sand at the highest mark to blue at the lowest. */
 const tone = (t: number) => `rgb(${LOW.map((v, i) => Math.round(HIGH[i] + (v - HIGH[i]) * t)).join(' ')})`;
 
+const prepScale = (s: Surface, job: Job): number => { const b = bounds([s.outline]); return scaleFrom(Math.max((b.x1 - b.x0) / 185, (b.y1 - b.y0) / 135, 6), job.units); };
 /** The floor from above: how low every part lies under the highest mark, or how deep the leveler gets there. */
 export function prepSvg(job: Job, x: PrepSum, zoom = 1): string {
-  const { surface: s, grid: g, pour, worst } = x, b = bounds([s.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = Math.max(w / 185, h / 135, 6), z = k * zoom, left = 16 * z, below = 11 * z, spare = 7 * z, out: string[] = [];
+  const { surface: s, grid: g, pour, worst } = x, b = bounds([s.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = prepScale(s, job), z = k * zoom, left = 16 * z, below = 11 * z, spare = 7 * z, out: string[] = [];
   const text = (px: number, py: number, size: number, words: string, more = '') => `<text x="${n(px)}" y="${n(-py)}" font-size="${n(size * z)}" ${more}>${e(words)}</text>`, line = (a: readonly number[], c: readonly number[], more = `stroke="#1d2224" stroke-width="${n(0.25 * z)}"`) => `<path fill="none" ${more} d="M${n(a[0])} ${n(-a[1])}L${n(c[0])} ${n(-c[1])}"/>`;
   const known = g.at.flat().filter(v => v !== null), top = Math.max(0, ...known), range = Math.max(top, 1), clip = `prep-${s.id}`, holes = s.openings.map(o => path(o.outline)).join('');
   out.push(`<defs><clipPath id="${clip}"><path clip-rule="evenodd" d="${path(s.outline)}${holes}"/></clipPath></defs><path fill="#eceeea" d="${path(s.outline)}"/>`);
@@ -48,7 +50,7 @@ const MARK = { ok: '✓', fix: '✗', ask: '?' } as const;
 /** The pages of the installer's package. */
 export function prepSection(job: Job): string {
   return prepSums(job).map(x => `<section data-prep-sheet="${e(x.surface.id)}"><h2>The floor under the tile, ${e(x.surface.name)}</h2><p><b>${e(prepLine(x))}.</b></p>
-<figure>${prepSvg(job, x)}</figure><p class="soft">${prepKey(x)}${x.worst && Math.abs(x.worst.off) > x.worst.limit ? ' The dashed line is where the floor is worst against its limit.' : ''}</p>
+<figure>${prepSvg(job, x)}</figure>${scaleNote(prepScale(x.surface, job), job.units)}<p class="soft">${prepKey(x)}${x.worst && Math.abs(x.worst.off) > x.worst.limit ? ' The dashed line is where the floor is worst against its limit.' : ''}</p>
 <table>${prepFacts(job, x).map(([a, b]) => `<tr><th>${e(a)}</th><td>${e(b)}</td></tr>`).join('')}</table>
 <h3>What was found</h3><table>${x.checks.map(c => `<tr><td>${MARK[c.state]}</td><th>${e(c.title)}</th><td>${e(c.says)}</td></tr>`).join('')}</table>
 <h3>In this order</h3><ol>${prepSteps(job, x).map(t => `<li>☐ ${e(t)}</li>`).join('')}</ol>

@@ -8,6 +8,7 @@ import { sheetLines } from '../core/sheets.ts';
 import { formatLength, type Units } from '../core/units.ts';
 import { escape, fixed, path } from '../make/cutfile.ts';
 import { cutSides, onRound, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
+import { scaleFrom, usualScales } from '../make/scale.ts';
 import { roundOf } from '../core/round.ts';
 import { labelPoint, letterOf } from '../make/nest.ts';
 import type { LevelLine } from './levelLine.ts';
@@ -15,8 +16,12 @@ import { setOut, stations } from './setout.ts';
 
 /** A length without its unit or rounding mark: the sheet says once what they are. */
 export const short = (mm: number, units: Units) => formatLength(mm, units, false).replace('≈ ', '');
-/** The room for a drawing on a landscape page, letter or A4 (mm). */
-const PAGE: Point = [250, 132];
+/** Paper on its side, and the room on it for a drawing with the words over it, and for one part of a drawing (mm). */
+export type Leaf = { page: Point; part: Point };
+/** Letter or A4. A wall 8 ft high fits at 1:24. */
+export const USUAL: Leaf = { page: [250, 136], part: [250, 150] };
+/** 11 x 17 in or A3, for a PDF: most printers at home have no such paper. */
+export const LARGE: Leaf = { page: [390, 205], part: [390, 215] };
 
 /** Moves labels along a line apart until none are closer than `gap`, as little as possible, and keeps them below `high`. */
 export function spread(at: number[], gap: number, high: number): number[] {
@@ -51,7 +56,8 @@ export const hatchKey = (layout: SurfaceLayout, name: string): string => hatched
 
 /** Room beside the drawing for its sizes (mm on paper). */
 const LEFT = 24, BELOW = 25, SPARE = 8;
-const scaleOf = (surface: Surface): number => { const b = bounds([surface.outline]); return Math.max((b.x1 - b.x0) / (PAGE[0] - LEFT - SPARE), (b.y1 - b.y0) / (PAGE[1] - BELOW - SPARE)); }; // surface mm for one on paper
+/** Surface mm for one on paper: always a usual scale, so that a scale rule can be laid on it. */
+export const scaleOf = (surface: Surface, units: Units, { page }: Leaf = USUAL): number => { const b = bounds([surface.outline]); return scaleFrom(Math.max((b.x1 - b.x0) / (page[0] - LEFT - SPARE), (b.y1 - b.y0) / (page[1] - BELOW - SPARE)), units); };
 /** Numbers of cuts smaller than this (mm on paper), about 5 point type, are hard to read. A choice of our own. */
 const LEGIBLE = 1.7;
 /** Where the number of every cut piece goes, and its size (mm on paper): as large as the piece has room for, up to a size that reads well. On a slip of tile
@@ -71,18 +77,18 @@ function numerals(cuts: TileCut[], k: number): { cut: TileCut; at: Point; size: 
 export type Part = { /** Rows are A, B, C from the top, columns 1, 2, 3 from the left. */ name: string; /** Lower left and upper right corner. */ from: Point; to: Point; /** Numbers of the cuts in it. */ cuts: number[] };
 /** One in FEW numbers may be too small: two slips of tile side by side have no room at any scale. Never more than MOST parts. Choices of our own. */
 const FEW = 10, MOST = 12;
-/** The room for a part on its page (mm), and how far past its edges it shows. */
-const PART: Point = [250, 150], PAST = 4;
+/** How far past its edges a part shows (mm on paper). */
+const PAST = 4;
 /** The parts a drawing is divided in when the numbers of its cuts come out too small to read. Parts without any number are left out. Empty when it can be read as it is. */
-export function partsOf(surface: Surface, { cuts }: SurfaceCuts): Part[] {
-  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = scaleOf(surface);
+export function partsOf(surface: Surface, { cuts }: SurfaceCuts, units: Units, leaf: Leaf = USUAL): Part[] {
+  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = scaleOf(surface, units, leaf);
   const spots = numerals(cuts, k).sort((p, q) => p.size - q.size);
   const least = spots[Math.floor(spots.length / FEW)]?.size;
   if (!least || least >= LEGIBLE - 1e-9) return [];
-  const grid = (times: number): Point => [w, h].map((n, i) => Math.max(1, Math.ceil(n / k * times / (PART[i] - 2 * PAST) - 1e-9))) as Point;
-  let times = LEGIBLE / least;
-  while (grid(times)[0] * grid(times)[1] > MOST) times *= 0.97;
-  const [columns, rows] = grid(times), wide = w / columns, high = h / rows;
+  const grid = (scale: number): Point => [w, h].map((n, i) => Math.max(1, Math.ceil(n / scale / (leaf.part[i] - 2 * PAST) - 1e-9))) as Point;
+  // The smallest drawing that can be read, or if that takes too many pages the next one that does not. Usual scales lie far apart: letters a twentieth smaller are better than four times the pages.
+  const usual = usualScales(units), from = Math.max(0, usual.findLastIndex(s => s <= k * least / (0.95 * LEGIBLE) + 1e-9)), scale = usual.slice(from).find(s => grid(s)[0] * grid(s)[1] <= MOST) ?? k;
+  const [columns, rows] = grid(scale), wide = w / columns, high = h / rows;
   if (columns * rows === 1) return [];
   return Array.from({ length: rows * columns }, (_, i): Part => {
     const row = Math.floor(i / columns), column = i % columns, from: Point = [b.x0 + column * wide, b.y1 - (row + 1) * high], to: Point = [from[0] + wide, from[1] + high];
@@ -92,14 +98,15 @@ export function partsOf(surface: Surface, { cuts }: SurfaceCuts): Part[] {
 }
 const drawingId = (job: Job, surface: Surface) => `drawing-${job.surfaces.indexOf(surface) + 1}`;
 /** One part, larger. It shows the drawing of the whole surface again, which has to be on the same page of the browser. */
-export function partSvg(job: Job, surface: Surface, { name, from: [x0, y0], to: [x1, y1] }: Part): string {
-  const k = Math.max((x1 - x0) / (PART[0] - 2 * PAST), (y1 - y0) / (PART[1] - 2 * PAST)), W = x1 - x0 + 2 * PAST * k, H = y1 - y0 + 2 * PAST * k, n = (v: number) => fixed(v);
+export const partScale = ({ from: [x0, y0], to: [x1, y1] }: Part, units: Units, { part }: Leaf = USUAL): number => scaleFrom(Math.max((x1 - x0) / (part[0] - 2 * PAST), (y1 - y0) / (part[1] - 2 * PAST)), units);
+export function partSvg(job: Job, surface: Surface, part: Part, leaf: Leaf = USUAL): string {
+  const { name, from: [x0, y0], to: [x1, y1] } = part, k = partScale(part, job.units, leaf), W = x1 - x0 + 2 * PAST * k, H = y1 - y0 + 2 * PAST * k, n = (v: number) => fixed(v);
   return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" role="img" aria-label="${escape(surface.name)}, part ${name}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(x0 - PAST * k)} ${n(-y1 - PAST * k)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif"><use href="#${drawingId(job, surface)}"/><path fill="none" stroke="#2f5d62" stroke-width="${n(0.3 * k)}" stroke-dasharray="${n(k)} ${n(k)}" d="${path([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])}"/></svg>`;
 }
 
 /** The surface as it will be tiled, seen from the front, with everything needed to set it out. With `parts`, it shows where they are. */
-export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts }: SurfaceCuts, level: LevelLine | null = null, parts: Part[] = []): string {
-  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = LEFT, below = BELOW, spare = SPARE, k = scaleOf(surface);
+export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts }: SurfaceCuts, level: LevelLine | null = null, parts: Part[] = [], leaf: Leaf = USUAL): string {
+  const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = LEFT, below = BELOW, spare = SPARE, k = scaleOf(surface, job.units, leaf);
   const n = (v: number) => fixed(v), all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
   const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${escape(words)}</text>`;
   const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [], kinds = hatched(layout);

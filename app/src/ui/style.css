@@ -50,6 +50,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; } p { max-width: 75ch; } b { f
 .hint { color: var(--soft); font-size: 12px; margin: 4px 0 8px; } .problem { color: var(--bad); } .caution { color: var(--warn); } .good { color: var(--good); }
 em { color: var(--soft); font-style: normal; } small { display: block; font-size: 12px; } small:not(.caution, .problem) { color: var(--soft); }
 .choices, .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.book > span { flex: 1 1 260px; min-width: 0; color: var(--soft); font-size: 12px; }
 
 /* The frame: bar, steps, side panels, stage */
 .editor { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); }

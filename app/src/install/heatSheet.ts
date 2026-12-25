@@ -1,7 +1,8 @@
 // Floor warming on paper: the runs of the cable with thermostat and sensor, what it draws, the order to work in, and the readings to write down.
+import { scaleFrom, scaleNote } from '../make/scale.ts';
 import { bounds, type Point } from '../core/geometry.ts';
 import { BOX_UP, heatPlans, heatProblems, type HeatPlan } from '../core/heat.ts';
-import type { Job } from '../core/job.ts';
+import type { Job, Surface } from '../core/job.ts';
 import { formatArea, formatCut, formatLength, formatRun, SQFT_MM2 } from '../core/units.ts';
 import { escape as e, fixed as n, path } from '../make/cutfile.ts';
 
@@ -18,9 +19,10 @@ function bent(line: Point[], r: number): string {
   }).join('');
 }
 
+const heatScale = (s: Surface, job: Job): number => { const b = bounds([s.outline]); return scaleFrom(Math.max((b.x1 - b.x0) / 185, (b.y1 - b.y0) / 135, 6), job.units); };
 /** A floor seen from above. `zoom` makes the lettering larger, for a small drawing on the screen. */
 export function heatSvg(job: Job, plan: HeatPlan, zoom = 1): string {
-  const { surface: s, zones, free, runs, box, sensor } = plan, b = bounds([s.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = Math.max(w / 185, h / 135, 6), z = k * zoom, left = 15 * z, below = 11 * z, spare = 6 * z, out: string[] = [];
+  const { surface: s, zones, free, runs, box, sensor } = plan, b = bounds([s.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = heatScale(s, job), z = k * zoom, left = 15 * z, below = 11 * z, spare = 6 * z, out: string[] = [];
   const text = (px: number, py: number, size: number, words: string, more = '') => `<text x="${n(px)}" y="${n(-py)}" font-size="${n(size * z)}" ${more}>${e(words)}</text>`, halo = `stroke="#fff" stroke-width="${n(0.8 * z)}" stroke-linejoin="round" paint-order="stroke"`, line = (p: Point, q: Point, wide = 0.2, more = '') => `<path fill="none" stroke="#1d2224" stroke-width="${n(wide * z)}" ${more} d="${path([p, q], false)}"/>`;
   out.push(`<path data-floor="" fill="#eceeea" stroke="#1d2224" stroke-width="${n(0.6 * z)}" d="${path(s.outline)}"/>`, `<path data-free="" fill="#fdf3e9" fill-rule="evenodd" d="${free.flatMap(p => [p.outer, ...p.holes]).map(r => path(r)).join('')}"/>`);
   const clip = `floor-${s.id}`; out.push(`<defs><clipPath id="${clip}"><path d="${path(s.outline)}"/></clipPath></defs>`);
@@ -74,7 +76,7 @@ export function heatSection(job: Job): string {
   const plans = heatOf(job); if (!plans.length) return '';
   const blank = (count: number) => '<td style="height:9mm"></td>'.repeat(count);
   return plans.map(p => { const problems = heatProblems(job, p); return `<section data-heat-sheet="${e(p.surface.id)}"><h2>Floor warming, ${e(p.surface.name)}</h2>${problems.map(t => `<p class="bad">${e(t)}</p>`).join('')}
-<figure>${heatSvg(job, p)}</figure><p class="soft">T is the thermostat on the wall, the dashed line its cold lead, the ring the far end of the cable. The cable goes nowhere in the grey.</p>
+<figure>${heatSvg(job, p)}</figure>${scaleNote(heatScale(p.surface, job), job.units)}<p class="soft">T is the thermostat on the wall, the dashed line its cold lead, the ring the far end of the cable. The cable goes nowhere in the grey.</p>
 <table>${heatFacts(job, p).map(([a, b]) => `<tr><th>${e(a)}</th><td>${e(b)}</td></tr>`).join('')}</table>
 <h3>In this order</h3><ol>${heatSteps(job, p).map(t => `<li>${e(t)}</li>`).join('')}</ol>
 <h3>Readings</h3><table data-readings=""><tr><th>When</th>${p.heat.cables.map((_, i) => `<th>Cable${p.heat.cables.length > 1 ? ` ${i + 1}` : ''}, ohms</th>`).join('')}<th>Cable to ground</th><th>Sensors, ohms</th><th>Date</th><th>Name</th></tr>${['On the label', 'On the spool', 'Laid in the mat', 'Under the tile'].map(t => `<tr><th>${t}</th>${blank(p.heat.cables.length + 4)}</tr>`).join('')}</table>

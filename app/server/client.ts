@@ -4,7 +4,7 @@ import type { PhoneState } from './phone.ts';
 import type { ScanState } from './scans.ts';
 import type { Table } from '../src/core/brand.ts';
 import type { BroughtBack, CopyListed, CopyState } from './copies.ts';
-import type { Listed, SharedName, Version } from './store.ts';
+import type { FileIn, Listed, SharedName, Version } from './store.ts';
 
 export class Refused extends Error {
   readonly status: number;
@@ -38,7 +38,9 @@ export class Client {
   versions = (id: string) => this.#json<Version[]>(`jobs/${encodeURIComponent(id)}/versions`);
   version = async (id: string, version: string) => (await this.#ask(`jobs/${encodeURIComponent(id)}/versions/${encodeURIComponent(version)}`)).text();
   setPicture = (id: string, data: Uint8Array<ArrayBuffer>) => this.#json(`jobs/${encodeURIComponent(id)}/picture`, { method: 'PUT', body: data });
-  setFiles = (id: string, folder: string, files: { name: string; text: string }[]) => this.#json<{ folder: string }>(`jobs/${encodeURIComponent(id)}/files/${folder}`, { method: 'PUT', body: JSON.stringify(files) });
+  /** A page of a job as a PDF. */
+  pdf = async (html: string) => Buffer.from(await (await this.#ask('pdf', { method: 'POST', body: html })).arrayBuffer());
+  setFiles = (id: string, folder: string, files: FileIn[]) => this.#json<{ folder: string }>(`jobs/${encodeURIComponent(id)}/files/${folder}`, { method: 'PUT', body: JSON.stringify(files) });
   show = (id: string) => this.#json<{ windows: number }>(`jobs/${encodeURIComponent(id)}/show`, { method: 'POST' });
   /** The user's library of materials or ratings of designs; null when there is none yet. */
   async shared(name: SharedName): Promise<{ text: string | null; rev: string }> { const a = await this.#ask(`shared/${name}`), rev = a.headers.get('X-Tile-Rev') ?? ''; return { text: rev ? await a.text() : null, rev }; }

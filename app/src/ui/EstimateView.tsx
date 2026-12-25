@@ -1,3 +1,4 @@
+import { PaperActions } from './PdfButtons.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { newId, WORK_UNITS, type Job, type Labor, type Offer, type WorkOf } from '../core/job.ts';
 import { amountOfWork, learn, noUsual, PER_WORDS, priceOf, startOffer, usualUnit, workIn, WORK_WORDS, type Usual } from '../core/price.ts';
@@ -6,8 +7,6 @@ import { money } from '../core/words.ts';
 import { changeChoice, designs } from '../core/choices.ts';
 import { offered, proposalHtml } from '../share/proposal.ts';
 import { Choice, MoneyInput, NumberInput, Row, TextInput, Words } from './fields.tsx';
-import { download } from './files.ts';
-import { print } from './print.ts';
 import { usual } from './usual.ts';
 import { useShots } from './shots.ts';
 import { todayWords } from './today.ts';
@@ -28,7 +27,7 @@ export function EstimateView({ job, onEdit, onBuying, onChoices, onResult }: { j
   const setLabor = (l: Labor, patch: Partial<Labor>) => set({ labor: offer.labor.map(x => x === l ? { ...x, ...patch } : x) });
   const add = (of: WorkOf) => { const text = of === 'typed' ? 'Other work' : WORK_WORDS[of]; set({ labor: [...offer.labor, { id: newId(text, offer.labor.map(l => l.id)), text, of, count: 1, per: usualUnit(of, job.units), rate: null, optional: false }] }); };
   const keep = () => void usual.change(was => learn(was, offer)).then(now => { setKnown(now); setSaid('Kept. The next estimate starts with these rates and conditions.'); }, e => setSaid(`Not kept. ${(e as Error).message}`));
-  const name = `${newId(job.name, [])}-proposal.html`, materials = price.lines[0];
+  const materials = price.lines[0];
   if (!list.length) return <p className="empty">Lay some tile first. The estimate counts from it.</p>;
   return <div className="estimate">
     <section aria-label="Estimate">
@@ -90,7 +89,7 @@ export function EstimateView({ job, onEdit, onBuying, onChoices, onResult }: { j
         <span className="sum">Total{now && ` of ${now.letter}`}</span><span className="sum">{cash(price.total)}</span>
         {agreed && agreed.total !== null && <><span>Agreed with the client{agreed.added ? ', with change orders' : ''}</span><span>{cash(agreed.total)}</span>{Math.abs(agreed.total - price.total) >= 0.005 && <span className="caution">What is different becomes a change order, under Client.</span>}</>}
         {price.missing.length > 0 && <span className="caution">Without {price.missing.length} {price.missing.length === 1 ? 'thing' : 'things'} that {price.missing.length === 1 ? 'has' : 'have'} no price yet</span>}
-        <span className="actions"><button className="main" onClick={() => print(html)}>Print the proposal</button><button onClick={() => download(html, name, 'text/html')}>Save it as a web page</button>{!several && <button onClick={onChoices}>Offer a second design</button>}<button className="bare" onClick={onResult}>How it really went</button></span>
+        <span className="actions"><PaperActions job={job} html={() => html} what="proposal" file="proposal" />{!several && <button onClick={onChoices}>Offer a second design</button>}<button className="bare" onClick={onResult}>How it really went</button></span>
       </div>
     </section>
     <iframe title="Proposal" srcDoc={html} sandbox="allow-same-origin" />

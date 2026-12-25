@@ -71,6 +71,8 @@ export type { PhoneState, ScanState };
 export const phoneState = () => json<PhoneState>('phone');
 export const letPhone = (open: boolean, units?: 'in' | 'mm', address?: string) => json<PhoneState>('phone', { method: 'PUT', body: JSON.stringify({ open, units, address }) });
 /** Films and room scans in the jobs folder, newest first (server/scans.ts). */
+/** A page of a job as a PDF. */
+export const makePdf = async (html: string): Promise<Blob> => (await ask('pdf', { method: 'POST', body: html })).blob();
 export const listScans = () => json<ScanState[]>('scans');
 export const addScan = (file: File) => json<ScanState>(`scans/new/${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
 export const scanAgain = (id: string) => json<ScanState>(`scans/${id}/again`, { method: 'POST' });

@@ -45,7 +45,9 @@ import { money, patternWords, plural } from '../src/core/words.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
 import { gridOf, LEVELERS, pourOn, prepable, prepsOf, startPrep, withoutPour, withoutPrep, withPrep, withReading } from '../src/core/prep.ts';
 import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/core/heat.ts';
-import { boardHtml, tearoutHtml, prepHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, heatHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, speak, offered, presentationHtml, proposalHtml, changeOrderHtml, billHtml } from './papers.ts';
+import { boardsOf, offered, pagesIn, papersOf, proposalHtml, wetOf } from './papers.ts';
+import { versionOf } from '../src/share/stamp.ts';
+import type { FileIn } from './store.ts';
 import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
 import { hasBefore, withFrames } from '../src/core/before.ts';
 import { scanRecord, SIZES, tapeFirst } from '../src/core/taped.ts';
@@ -55,6 +57,8 @@ import { overRim, tileToRim } from '../src/install/torim.ts';
 import { boxSize, buildScan, MARKS, onWall, readScan, SCAN_KINDS, scaleOf, scanHints, scanNote, roundScan, startScanPlan, wallWidth, type BoxSize, type Mark, type MarkType, type ScanKind, type ScanPlan, type ScanWall } from '../src/core/scanned.ts';
 import { Refused, type Client } from './client.ts';
 import type { Eyes } from './eyes.ts';
+import { isCurrent } from '../src/share/presentation.ts';
+import { sceneMark } from '../src/core/marks.ts';
 import { FILMS, MESHES } from './scans.ts';
 import { catalog, withoutLists } from './catalog.ts';
 import { LISTS as LIST_TYPES, Unreadable } from './readers/table.ts';
@@ -75,14 +79,12 @@ import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/c
 import { addHours, addReceipt, keepRate, keepSpeed, leftable, loggable, resultOf, setLeft, wasteToAllow, withSpent } from '../src/core/result.ts';
 import { resulted, billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
 import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
-import { newPlan, paceOf, planDays, speedFrom, TASK_WORDS, TASKS, tasksOf, withTime } from '../src/core/days.ts';
+import { newPlan, paceOf, speedFrom, TASK_WORDS, TASKS, tasksOf, withTime } from '../src/core/days.ts';
 import { agreedOf, withoutOrder, withOrder, writeOrder } from '../src/core/orders.ts';
 import { BILL_KINDS, withBill, withoutBill, writeBill, type BillKind } from '../src/core/bills.ts';
 import { dayOf } from '../src/ui/today.ts';
 import { closingOf, withLot } from '../src/core/closing.ts';
 import { usedIn, warranties } from '../src/core/warranty.ts';
-import { closingHtml } from '../src/share/closing.ts';
-import { tellable } from '../src/install/daySheet.ts';
 import { learn, noUsual, PER_WORDS, readUsual, startOffer, usualUnit, WORK_WORDS, writeUsual, type Usual } from '../src/core/price.ts';
 
 export type Reply = { text: string; jpeg?: Buffer };
@@ -634,6 +636,16 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     const of = offered(job);
     if (of.length > 1) for (const d of of) if (!d.picture && d.job.layers.length) d.picture = await eyes.look(writeJob(d.job), { what: '3d', view: d.job.views[0]?.id, width: 1080, height: 720 }).then(s => `data:image/jpeg;base64,${s.jpeg.toString('base64')}`, () => undefined);
     return proposalHtml(job, day, of);
+  };
+  /** The job with pictures for its book. Those in the presentation come first; where none shows the design as it is now, the 3D view is taken from where a photographer would stand. */
+  const pictured = async (job: Job): Promise<Job> => {
+    if (job.pictures.some(p => isCurrent(job, p))) return job;
+    const [width, height] = [1500, 1000], made = sceneMark(job), out: Job['pictures'] = [];
+    for (const [place, name] of [['front', 'The design from the front'], ['side', 'From the side'], ['close', 'Close up'], ['floor', 'The floor']] as const) {
+      const look = photo(job, place, width / height), seen = look && await eyes.look(writeJob(job), { what: '3d', width, height, look }).catch(() => undefined);
+      if (look && seen) out.push({ id: `book-${place}`, name, from: look.from, to: look.to, fovDeg: look.fovDeg, width, height, surroundings: false, made, jpeg: `data:image/jpeg;base64,${seen.jpeg.toString('base64')}` });
+    }
+    return { ...job, pictures: [...out, ...job.pictures] };
   };
   return [
     tool('list_jobs', 'List jobs', 'Lists the tile jobs on this PC, newest first, and the finished samples a job can start from.', {}, async () => {
@@ -1348,7 +1360,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const { extras, todays_prices, ...rest } = a.write!, ids: string[] = [], own = extras?.map(x => { const id = newId(x.text, ids); ids.push(id); return { id, ...x }; });
         try { return { job: { ...was, orders: withOrder(was, writeOrder(was, { ...rest, on: dayOf(new Date()), ...own ? { extras: own } : {}, ...todays_prices === undefined ? {} : { hold: !todays_prices } })) }, more: null }; } catch (e) { throw new ToolError((e as Error).message); }
       });
-      return { text: `${a.take_back ? 'Taken back.' : 'Written. save_package puts it into the job folder as a page to print and sign.'}\n\n${ordered(job)}` };
+      return { text: `${a.take_back ? 'Taken back.' : 'Written. save_package puts it into the job folder as a PDF to print and sign.'}\n\n${ordered(job)}` };
     }),
 
     tool('invoices', 'Invoices', 'Bills the agreed total of a job in parts: a deposit, progress payments, a change order, and a final bill that takes all that is left, so that they add up to the cent. Shows what is agreed, billed, paid and late. Write one only when the user asks for it. It is a page to print; nothing is sent, and what the client paid is recorded by a person in the app, never here. Without “write” or “take_back” it only reads.', {
@@ -1363,7 +1375,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const { how_to_pay, ...w } = a.write!;
         try { return { job: { ...was, bills: withBill(was, writeBill(was, { ...w, on: dayOf(new Date()), ...how_to_pay === undefined ? {} : { note: how_to_pay } })) }, more: null }; } catch (e) { throw new ToolError((e as Error).message); }
       });
-      return { text: `${a.take_back ? 'Removed.' : 'Written. save_package puts it into the job folder as a page to print.'}\n\n${billed(job)}` };
+      return { text: `${a.take_back ? 'Removed.' : 'Written. save_package puts it into the job folder as a PDF.'}\n\n${billed(job)}` };
     }),
 
     tool('job_result', 'Was it worth it', 'What a job really took beside what was estimated: hours, receipts and leftovers, what an hour of work brought in, which work earned it, real speeds, the rate it would have taken, and the real waste. For the contractor alone: never put any of it before the client. Write down only what the user tells you. Compare a few jobs before suggesting another rate, and keep a speed, rate or waste for later jobs only when the user asks for it. Without anything to write it only reads.', {
@@ -1536,14 +1548,17 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: closed(job, closingOf(job, catalog())) };
     }),
 
-    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, the tear-out sheet of a renovation, the sheet of a floor that was looked at with floor_ready, backer board sheets, waterproofing sheets, the floor warming sheet, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, the proposal once the job is priced (price_job), change orders, invoices, and the closing file once the work is finished (closing_file). With `language`, the sheets for the crew are written in Spanish as well, or in Spanish with the English beside it. Run check_job first.', { job: jobId, language: z.enum(['en', 'es', 'both']).optional().describe('Language of the sheets for the crew: en (the usual), es (Spanish), or both side by side. The English ones are always written too. Papers for the client and the buying list for the shop stay in English.') }, async a => {
+    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder as PDF files, with the version of the job on every page and drawings to a true scale. First the whole job as one book (book.pdf, with cover, pictures, contents and bookmarks; it holds costs and notes, so it is for the contractor alone) and its copies: book-client.pdf and book-installer.pdf without costs, markup or notes, and book-buyer.pdf with the buying list and its prices. Until the client’s approval of the design as it is now is recorded, every page of a book says “draft, not approved”. Then each part as a paper of its own: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, the tear-out sheet of a renovation, the sheet of a floor that was looked at with floor_ready, backer board sheets, waterproofing sheets, the floor warming sheet, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, the proposal once the job is priced (price_job), change orders, invoices, and the closing file once the work is finished (closing_file). With `language`, the sheets for the crew are written in Spanish as well, or in Spanish with the English beside it. Run check_job first.', { job: jobId, language: z.enum(['en', 'es', 'both']).optional().describe('Language of the sheets for the crew: en (the usual), es (Spanish), or both side by side. The English ones are always written too. Papers for the client and the buying list for the shop stay in English.') }, async a => {
       const job = readJob((await known(a.job)).text), day = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
       if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
-      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], ...job.tearout ? [{ name: 'tear-out.html', text: tearoutHtml(job, day) }] : [], ...prepsOf(job).length ? [{ name: 'floor.html', text: prepHtml(job, day) }] : [], ...job.heat?.length ? [{ name: 'floor-warming.html', text: heatHtml(job, day) }] : [], ...job.plan ? [{ name: 'work-plan.html', text: planHtml(job, job.plan, day) }, ...tellable(job.plan, planDays(job, job.plan)) ? [{ name: 'days-for-the-client.html', text: clientPlanHtml(job, job.plan, day) }] : []] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : [], ...(job.orders ?? []).filter(o => o.state !== 'declined').map(o => ({ name: `change-order-${o.number}.html`, text: changeOrderHtml(job, o) })), ...(job.bills ?? []).map(b => ({ name: `invoice-${newId(b.name, [])}.html`, text: billHtml(job, b) })), ...job.site.closing?.finished ? [{ name: 'closing-file.html', text: closingHtml(job, catalog(), day) }] : []];
-      const crew = new Set(['installer-package.html', 'labels.html', 'backer-board.html', 'waterproofing.html', 'tear-out.html', 'floor.html', 'floor-warming.html', 'work-plan.html']), speech = a.language ?? 'en', left = new Set<string>();
-      if (speech !== 'en') for (const f of files.filter(f => crew.has(f.name))) { const said = speak(f.text, job, speech); said.left.forEach(l => left.add(l)); files.push({ name: f.name.replace('.html', speech === 'es' ? '-es.html' : '-es-en.html'), text: said.html }); }
+      const speech = a.language ?? 'en', left = new Set<string>(), papers = await papersOf(job, day, { catalog: catalog(), speech, left, proposal: () => proposal(job, day), shown: await pictured(job) });
+      const files: FileIn[] = [], said: string[] = [];
+      for (const p of papers) {
+        if (p.text !== undefined) { files.push({ name: `${p.name}.csv`, text: p.text }); said.push(`${p.name}.csv`); continue; }
+        const pdf = await client.pdf(p.html), n = pagesIn(pdf); files.push({ name: `${p.name}.pdf`, base64: pdf.toString('base64') }); said.push(`${p.name}.pdf (${plural(n, 'page')})`);
+      }
       const { folder } = await client.setFiles(a.job, 'package', files);
-      return { text: `Saved in ${folder}: ${files.map(f => f.name).join(', ')}.${tapeFirst(job) ? `\nTO SETTLE: ${tapeFirst(job)}` : ''}${speech === 'en' ? '' : `\nThe Spanish was made by the app from a phrase book; no Spanish-speaking tile setter has read it yet, and the sheets say so.${left.size ? ` Still in English: ${[...left].slice(0, 12).join(' | ')}${left.size > 12 ? ` and ${left.size - 12} more` : ''}.` : ''}`}\n\n${checked(job)}` };
+      return { text: `Saved in ${folder}, version ${versionOf(job)}: ${said.join(', ')}.${tapeFirst(job) ? `\nTO SETTLE: ${tapeFirst(job)}` : ''}${speech === 'en' ? '' : `\nThe Spanish was made by the app from a phrase book; no Spanish-speaking tile setter has read it yet, and the sheets say so.${left.size ? ` Still in English: ${[...left].slice(0, 12).join(' | ')}${left.size > 12 ? ` and ${left.size - 12} more` : ''}.` : ''}`}\n\n${checked(job)}` };
     }),
   ];
 }

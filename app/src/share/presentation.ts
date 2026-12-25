@@ -15,19 +15,26 @@ import { KIND_WORDS, money } from '../core/words.ts';
 import { page, sheets, type Sheet } from '../install/package.ts';
 import { agreedHtml } from '../install/record.ts';
 import { escape as e, fixed, path } from '../make/cutfile.ts';
+import { scaleFrom, scaleNote } from '../make/scale.ts';
 
 /** A color made lighter or darker, by a share of the way to white or black. */
 export function shade(color: string, by: number): string {
   const to = by > 0 ? 255 : 0;
   return '#' + [1, 3, 5].map(i => { const v = parseInt(color.slice(i, i + 2), 16); return Math.round(v + (to - v) * Math.min(1, Math.abs(by))).toString(16).padStart(2, '0'); }).join('');
 }
+/** The room for a drawing on a page (mm). */
+const COLOR_ROOM: [number, number] = [245, 118];
 const STEPS = 5; // shades a tile can have, so tiles of one shade can share a path
 const shadeOf = (tile: string): number => { let h = 7; for (let i = 0; i < tile.length; i++) h = Math.imul(h ^ tile.charCodeAt(i), 16777619); return (h ^ h >>> 13) >>> 0; };
 
+const reach = (surface: Surface, layout: SurfaceLayout) => bounds([surface.outline, ...layout.layers.flatMap(l => l.pieces.map(p => p.shape.outer))]);
+const colorScale = (job: Job, surface: Surface, layout: SurfaceLayout, room: [number, number] = COLOR_ROOM): number => { const b = reach(surface, layout); return scaleFrom(Math.max((b.x1 - b.x0) / room[0], (b.y1 - b.y0) / room[1]), job.units); };
+/** The scale of that drawing in words. */
+export const colorNote = (job: Job, surface: Surface, layout: SurfaceLayout, room?: [number, number]): string => scaleNote(colorScale(job, surface, layout, room), job.units);
 /** The surface square on, in the colors of its materials. */
-export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room: [number, number] = [245, 118]): string {
+export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room: [number, number] = COLOR_ROOM): string {
   // Tile can run a little past the surface, over the edge of the next.
-  const b = bounds([surface.outline, ...layout.layers.flatMap(l => l.pieces.map(p => p.shape.outer))]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = Math.max(w / room[0], h / room[1]), n = (v: number) => fixed(v), out: string[] = [];
+  const b = reach(surface, layout), w = b.x1 - b.x0, h = b.y1 - b.y0, k = colorScale(job, surface, layout, room), n = (v: number) => fixed(v), out: string[] = [];
   const all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
   out.push(`<path fill="${surface.color}" d="${path(surface.outline)}"/>`);
   for (const { layer, pieces, grouted } of layout.layers) {
@@ -60,7 +67,8 @@ export function priceTable(job: Job, p: Price): string {
   return `<table class="price">${[...lines, ...tax].join('')}<tr><th>Total</th><th class="n">${amount(p.total)}</th></tr></table>${p.missing.length ? `<p class="bad">Not in this price yet: ${e(p.missing.join(', '))}.</p>` : ''}${p.gaps.length ? '<p class="bad">Some materials are still to be chosen or counted, so this price will change.</p>' : ''}`;
 }
 
-export function presentationHtml(job: Job, day: string, list: Sheet[] = sheets(job)): string {
+/** What the presentation is made of; the complete book takes its pictures and drawings. No price is in it. */
+export function presentationParts(job: Job, list: Sheet[] = sheets(job)) {
   const now = sceneMark(job), other = otherPictures(job), [first, ...others] = job.pictures.toSorted((a, b) => Number(!isCurrent(job, a, now) && other.has(a.made)) - Number(!isCurrent(job, b, now) && other.has(b.made))).map(p => figure(p, isCurrent(job, p, now), isCurrent(job, p, now) ? undefined : other.get(p.made), beforeOf(job, p)));
   const shown = list.filter(s => s.layout), layers = job.layers.filter(l => list.some(s => s.surface.id === l.surface)), len = (v: number) => formatLength(v, job.units);
   const used = new Map<Material, Set<string>>();
@@ -68,17 +76,21 @@ export function presentationHtml(job: Job, day: string, list: Sheet[] = sheets(j
     const m = job.materials.find(x => x.id === id)!;
     used.set(m, (used.get(m) ?? new Set()).add(`${list.find(s => s.surface.id === l.surface)!.surface.name}, ${l.name}`));
   }
-  const front = `${STYLE}<h1>${e(job.name)}</h1><div class="cover"><p>${job.client ? `For ${e(job.client)}. ` : ''}${e(day)}.</p>${job.offer.intro ? `<p class="intro">${e(job.offer.intro)}</p>` : ''}</div>${first ?? ''}`;
-  const drawings = shown.map(({ surface: s, layout }, i) => {
+  const drawings = shown.map(({ surface: s, layout }) => {
     const b = bounds([s.outline]), on = layers.filter(l => l.surface === s.id);
-    return `<section data-surface="${e(s.id)}"${i || first ? '' : ' style="break-before: avoid"'}><h2>${e(s.name)}</h2><p class="soft">${len(b.x1 - b.x0)} × ${len(b.y1 - b.y0)} overall</p>${colorSvg(job, s, layout!)}<p>${on.map(l => `${e(l.name)}: ${e(cutFrom(l).map(id => job.materials.find(m => m.id === id)!.name).join(', '))}`).join('<br>')}</p></section>`;
+    return `<section data-surface="${e(s.id)}"><h2>${e(s.name)}</h2><p class="soft">${len(b.x1 - b.x0)} × ${len(b.y1 - b.y0)} overall</p>${colorSvg(job, s, layout!)}${colorNote(job, s, layout!)}<p>${on.map(l => `${e(l.name)}: ${e(cutFrom(l).map(id => job.materials.find(m => m.id === id)!.name).join(', '))}`).join('<br>')}</p></section>`;
   });
+  const note = `<p class="soft">Pictures and drawings are our own likeness of each material, made by computer and not the maker’s pictures, and screens and paper change colors. Real tile and stone differ from piece to piece. Judge color, finish and grout from real samples in the light of the room.${job.pictures.length && (job.room?.furnished || job.things.some(t => STAGING.has(t.kind))) ? ' Furniture, mirrors, towels, plants and the like in the pictures only show the room: they are not part of the work or the price.' : ''}${job.pictures.length && job.surfaces.some(s => s.outdoors) ? ' House, garden and planting in the pictures are drawn by the app and are not your own: they are not part of the work or the price.' : ''}</p>`;
   const materials = `<section><h2>Materials</h2><table><tr><th>Material</th><th>Size</th><th>Finish</th><th>Where</th></tr>${[...used].sort(([a], [b]) => Number(isTile(b)) - Number(isTile(a))).map(([m, where]) => materialRow(job, m, [...where])).join('')}</table>
-<p class="soft">Pictures and drawings are our own likeness of each material, made by computer and not the maker’s pictures, and screens and paper change colors. Real tile and stone differ from piece to piece. Judge color, finish and grout from real samples in the light of the room.${job.pictures.length && (job.room?.furnished || job.things.some(t => STAGING.has(t.kind))) ? ' Furniture, mirrors, towels, plants and the like in the pictures only show the room: they are not part of the work or the price.' : ''}${job.pictures.length && job.surfaces.some(s => s.outdoors) ? ' House, garden and planting in the pictures are drawn by the app and are not your own: they are not part of the work or the price.' : ''}</p></section>`;
-  const chosen = schedule(job).filter(r => !r.hidden), fixtures = chosen.length ? `<section><h2>Fixtures and glass</h2><table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th></tr>${chosen.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}<br><span class="soft">${e([r.part.maker, r.part.sku && `item ${r.part.sku}`].filter(Boolean).join(', '))}</span></td><td>${e(r.finish)}</td></tr>`).join('')}</table></section>` : '';
+${note}</section>`;
+  const chosen = schedule(job).filter(r => !r.hidden), fixtures = chosen.length ? `<section style="break-before: auto"><h2>Fixtures and glass</h2><table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th></tr>${chosen.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}<br><span class="soft">${e([r.part.maker, r.part.sku && `item ${r.part.sku}`].filter(Boolean).join(', '))}</span></td><td>${e(r.finish)}</td></tr>`).join('')}</table></section>` : '';
+  return { style: STYLE, note, first, others, shown, drawings, materials, fixtures, missing: list.filter(s => !s.layout).map(s => s.surface.name) };
+}
+export function presentationHtml(job: Job, day: string, list: Sheet[] = sheets(job)): string {
+  const { first, others, shown, drawings, materials, fixtures, missing } = presentationParts(job, list);
+  const front = `${STYLE}<h1>${e(job.name)}</h1><div class="cover"><p>${job.client ? `For ${e(job.client)}. ` : ''}${e(day)}.</p>${job.offer.intro ? `<p class="intro">${e(job.offer.intro)}</p>` : ''}</div>${first ?? ''}`;
   const p = job.offer.showPrice ? priceOf(job) : null, price = p ? `<h2>Price</h2>${priceTable(job, p)}` : '';
   const agreed = agreedHtml(job), line = '<span class="write" style="min-width:55mm"></span>';
   const end = `<section>${price}<h2>Approval</h2>${agreed}<p>I approve the design${p ? ' and the price' : ''} as shown here, for: ${e(shown.map(s => s.surface.name).join(', '))}.</p><p style="margin-top:9mm">Name ${line} &nbsp; Signature ${line} &nbsp; Date <span class="write"></span></p></section>`;
-  const missing = list.filter(s => !s.layout).map(s => s.surface.name);
-  return page(`${job.name}: presentation`, [front, ...(missing.length ? [`<p class="bad">Not shown yet: ${e(missing.join(', '))}.</p>`] : []), ...(others.length ? [`<section>${others.join('')}</section>`] : []), ...drawings, materials, ...fixtures ? [fixtures] : [], end].join('\n'));
+  return page(`${job.name}: presentation`, [front, ...(missing.length ? [`<p class="bad">Not shown yet: ${e(missing.join(', '))}.</p>`] : []), ...(others.length ? [`<section>${others.join('')}</section>`] : []), ...drawings.length ? [`<div class="faces"${first ? ' style="break-before: page"' : ''}>${drawings.join('\n')}</div>`] : [], materials, ...fixtures ? [fixtures] : [], end].join('\n'));
 }

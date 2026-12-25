@@ -1,5 +1,6 @@
 // Waterproofing on paper: every wall and floor with its strips, laps, bands and seals, how the strips come off the roll, how much of a liquid goes on each
 // surface, the order to work in, and the water test to sign.
+import { scaleFrom, scaleNote } from '../make/scale.ts';
 import { bounds, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
 import { READY_NICHES } from '../core/niches.ts';
@@ -21,9 +22,10 @@ export const SPOT_WORDS = { inside: 'Ready inside corner', outside: 'Ready outsi
 /** Sides of a niche are a plain piece each: the list says all there is to say. */
 export const isDrawnWet = (f: Face): boolean => Math.min(f.box.x1 - f.box.x0, f.box.y1 - f.box.y0) >= inches(14) || f.box.y1 - f.box.y0 >= inches(48);
 
+const wetScale = ({ box: b }: Face, job: Job): number => scaleFrom(Math.max((b.x1 - b.x0) / 205, (b.y1 - b.y0) / 118, 6), job.units);
 /** One face seen from the tiled side. `zoom` makes the lettering larger, for a small drawing on the screen. */
 export function wetSvg(job: Job, plan: WetPlan, face: Face, zoom = 1): string {
-  const b = face.box, w = b.x1 - b.x0, h = b.y1 - b.y0, k = Math.max(w / 205, h / 118, 6), z = k * zoom, left = 15 * z, below = 12 * z, spare = 4 * k, about = plan.faces.find(x => x.face === face)!, sheet = plan.sheets.flatMap(s => s.faces).find(x => x.face === face), out: string[] = [];
+  const b = face.box, w = b.x1 - b.x0, h = b.y1 - b.y0, k = wetScale(face, job), z = k * zoom, left = 15 * z, below = 12 * z, spare = 4 * k, about = plan.faces.find(x => x.face === face)!, sheet = plan.sheets.flatMap(s => s.faces).find(x => x.face === face), out: string[] = [];
   const text = (px: number, py: number, size: number, words: string, more = '') => `<text x="${n(px)}" y="${n(-py)}" font-size="${n(size * z)}" ${more}>${e(words)}</text>`, line = (p: Point, q: Point, color: string, wide: number, more = '') => `<path fill="none" stroke="${color}" stroke-width="${n(wide * k)}" ${more} d="${path([p, q], false)}"/>`;
   const id = `lap-${face.id.replace(/[^\w-]/g, '')}`;
   out.push(`<defs><pattern id="${id}" width="${n(1.6 * k)}" height="${n(1.6 * k)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${n(0.6 * k)}" height="${n(1.6 * k)}" fill="${LAP}"/></pattern></defs>`);
@@ -126,7 +128,7 @@ export function wetSection(job: Job): string {
   return `<section data-wet-sheets=""><h2>Waterproofing</h2>${WET_NOTES.map(t => `<p>${e(t)}</p>`).join('')}<ul>${wetLines(job, p).map(t => `<li>${e(t)}.</li>`).join('')}</ul>
 ${p.problems.length ? `<ul class="bad">${p.problems.map(t => `<li>${e(t)}</li>`).join('')}</ul>` : ''}
 ${p.rule ? `<h3>In this order</h3><ol>${wetSteps(job, p).map(t => `<li>${e(t)}</li>`).join('')}</ol><p class="soft">${e(`Height: ${high}`)}${p.rule.source ? ` Read in: ${e(p.rule.source)}.` : ''}</p>` : ''}
-${drawn.map(x => `<div class="cut" style="border:0;padding:0;margin-bottom:4mm"><h3>${e(x.face.name)}${x.by ? `: ${e(x.by)}` : ''}</h3>${wetSvg(job, p, x.face)}</div>`).join('')}
+<div class="faces">${drawn.map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.face.name)}${x.by ? `: ${e(x.by)}` : ''}</h3>${wetSvg(job, p, x.face)}${scaleNote(wetScale(x.face, job), job.units)}</div>`).join('')}</div>
 <p class="soft">Hatched: laps. Brown: bands, or corners that are coated first. Blue square: ready inside corner; open square: outside corner. Circles: pipes and valve. Numbers at the edges: where each strip begins, from the left and from the bottom.</p>
 ${p.sheets.map(s => `<h3>Strips of ${e(s.material.name)}</h3><table data-strip-list=""><tr><th>Done</th><th>Strip</th><th>Goes on</th><th class="n">Width × height</th><th class="n">Roll</th><th></th></tr>${stripRows(s).map(({ strip, roll }) => `<tr><td>☐</td><td><b>${strip.label}</b></td><td>${e(strip.face.name)}</td><td class="n">${say(strip.size[0], job)} × ${say(strip.size[1], job)}</td><td class="n">${roll}</td><td>${strip.cut ? 'cut to the drawing' : ''}</td></tr>`).join('')}</table>
 <h3>How to cut the ${s.rolls.length > 1 ? 'rolls' : 'roll'}</h3>${s.rolls.map((r, i) => `<div class="cut"><b>Roll ${i + 1}</b>, ${formatRun(r.used, job.units)} of ${formatRun(s.roll[0], job.units)}${rollSvg(job, s, r, i + 1)}</div>`).join('')}`).join('')}

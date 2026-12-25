@@ -1,8 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { newId, type Job } from '../core/job.ts';
+import type { Job } from '../core/job.ts';
 import { speak, SPEECH_WORDS, type Speech } from '../install/spanish.ts';
-import { download } from './files.ts';
-import { print } from './print.ts';
+import { PaperActions } from './PdfButtons.tsx';
 
 // The language of the sheets belongs to the person at this PC and their crew, not to the job, so it is kept in the browser.
 const KEY = 'tile-sheet-language', heard = new Set<() => void>();
@@ -26,5 +25,5 @@ export function SpeechChoice() {
 /** Prints or saves one of the sheets, in the language chosen. */
 export function SheetButtons({ job, html, what, file }: { job: Job; html: () => string; /** As in “Print the board sheets”. */ what: string; file: string }) {
   const { say, speech } = useSpeech(job);
-  return <><button className="main" onClick={() => print(say(html()))}>Print the {what}</button><button onClick={() => download(say(html()), `${newId(job.name, [])}-${file}${FILE[speech]}.html`, 'text/html')}>Save as a web page</button><SpeechChoice /></>;
+  return <><PaperActions job={job} html={() => say(html())} what={what} file={`${file}${FILE[speech]}`} saveText="Save as a web page" /><SpeechChoice /></>;
 }

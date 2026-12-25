@@ -10,6 +10,7 @@ import { Keeper, type KeeperState } from './readers/keeper.ts';
 import { MAKERS } from './readers/makers.ts';
 import { join } from 'node:path';
 import { Copies } from './copies.ts';
+import { Press } from './press.ts';
 import { readPlan } from './readers/plan.ts';
 import { readTables, Unreadable } from './readers/table.ts';
 import { Phone, type Address } from './phone.ts';
@@ -39,6 +40,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
   if (renew) keeper.start();
   const scans = new Scans(jobs, id => tell({ type: 'scan', id, by: 'scanner' }), scanner), phone = new Phone(scans, () => tell({ type: 'phone', id: '', by: 'phone' }), near);
 
+  const press = new Press();
   const copies = new Copies(store, () => tell({ type: 'copies', id: '', by: 'copies' }));
   copies.start();
 
@@ -94,6 +96,8 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     if (is('POST', 'lists', 'read', true)) { try { return json(res, await readTables(path[2], await body(req))); } catch (e) { throw e instanceof Unreadable ? new StoreError(422, e.message) : e; } }
     // One sheet of a floor plan: its picture, words and lines. Nothing of it is kept.
     if (is('POST', 'plans', 'read', true, true)) { try { const { sheet, png } = await readPlan(path[2], await body(req), Number(which) || 1); return json(res, { sheet, picture: png.toString('base64') }); } catch (e) { throw e instanceof Unreadable ? new StoreError(422, e.message) : e; } }
+    // A printed page of a job as a PDF. Nothing of it is kept.
+    if (is('POST', 'pdf')) return send(res, 200, await press.print((await body(req)).toString('utf8')), 'application/pdf');
     if (is('GET', 'scans')) return json(res, scans.list());
     // The film goes straight to the disk: it can be far larger than what is held in memory.
     if (is('POST', 'scans', 'new', true)) return json(res, await scans.add(path[2], req), 201);
@@ -166,7 +170,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
   }, Math.min(25000, idle ?? 25000));
   let closing: Promise<void> | null = null;
   const close = () => closing ??= copies.stop().then(() => new Promise<void>(done => {
-    clearInterval(beat); keeper.stop(); phone.close(); scans.close();
+    clearInterval(beat); keeper.stop(); void press.close(); phone.close(); scans.close();
     for (const w of windows) w.end();
     server.close(() => done());
     server.closeAllConnections();

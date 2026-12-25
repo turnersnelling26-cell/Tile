@@ -6,7 +6,7 @@ import { baseOf, before, compare, dateWords, dayWordsOf, signed } from '../core/
 import { money, plural } from '../core/words.ts';
 import { page } from '../install/package.ts';
 import { escape as e } from '../make/cutfile.ts';
-import { colorSvg } from './presentation.ts';
+import { colorNote, colorSvg } from './presentation.ts';
 import { STYLE } from './proposal.ts';
 
 const MOST = 4;
@@ -16,7 +16,7 @@ const LOOK = `<style>.twice { display: grid; grid-template-columns: 1fr 1fr; gap
 function drawings(job: Job, o: Order): string {
   const was = baseOf(job, o), now = readJob(o.job), seen = compare(was, now).seen, size = (j: Job, id: string) => { const s = j.surfaces.find(s => s.id === id); if (!s) return 0; const x = s.outline.map(p => p[0]), y = s.outline.map(p => p[1]); return (Math.max(...x) - Math.min(...x)) * (Math.max(...y) - Math.min(...y)); };
   const ids = [...seen].sort((a, b) => Math.max(size(now, b), size(was, b)) - Math.max(size(now, a), size(was, a)));
-  const draw = (j: Job, id: string, none: string) => { const s = j.surfaces.find(s => s.id === id); if (!s || !j.layers.some(l => l.surface === id)) return `<p class="soft">${none}</p>`; try { return colorSvg(j, s, layoutSurface(j, id), [84, 62]); } catch { return '<p class="soft">Not drawn</p>'; } };
+  const draw = (j: Job, id: string, none: string) => { const s = j.surfaces.find(s => s.id === id); if (!s || !j.layers.some(l => l.surface === id)) return `<p class="soft">${none}</p>`; try { const laid = layoutSurface(j, id); return colorSvg(j, s, laid, [84, 62]) + colorNote(j, s, laid, [84, 62]); } catch { return '<p class="soft">Not drawn</p>'; } };
   const shown = ids.slice(0, MOST).map(id => `<div data-surface="${e(id)}"><h3 class="what">${e((now.surfaces.find(s => s.id === id) ?? was.surfaces.find(s => s.id === id))!.name)}</h3><div class="twice"><div><b>As agreed before</b>${draw(was, id, 'Not there before')}</div><div><b>With this change</b>${draw(now, id, 'Left out')}</div></div></div>`);
   return shown.length ? `<h2>Before and after</h2>${shown.join('')}${ids.length > MOST ? `<p class="soft">${plural(ids.length - MOST, 'smaller surface')} ${ids.length - MOST === 1 ? 'is' : 'are'} not drawn here.</p>` : ''}` : '';
 }

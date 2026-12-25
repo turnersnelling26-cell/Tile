@@ -1,7 +1,9 @@
 // The work plan under Install: the contractor says how fast they are and when they begin; the days, the waiting and what to bring follow from the drawing.
+import { PdfButton } from './PdfButtons.tsx';
+import { stamped } from '../share/stamp.ts';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { dayWords, newPlan, paceOf, planDays, daysLine, speedFrom, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, withTime, workWords } from '../core/days.ts';
-import type { Job, WorkPlan } from '../core/job.ts';
+import { newId, type Job, type WorkPlan } from '../core/job.ts';
 import { formatArea } from '../core/units.ts';
 import { noUsual, type Usual } from '../core/price.ts';
 import { planGaps, PLAN_NOTES, tellable, waitWords } from '../install/daySheet.ts';
@@ -20,7 +22,7 @@ export function DaysPart({ job, onEdit, parts }: { job: Job; onEdit: (patch: Par
   const keep = () => void usual.change(was => ({ ...was, pace: paceOf(plan, was.pace) })).then(now => { setKnown(now); setSaid('Kept. The next work plan starts with these speeds.'); }, e => setSaid(`Not kept. ${(e as Error).message}`));
   return <div className="days">
     <div className="actions">{parts}<SheetButtons job={job} html={() => planHtml(job, plan, todayWords())} what="work plan" file="work-plan" />
-      <button disabled={!tell} title={tell ? 'Which part of the work is when, without speeds or products' : 'Set the first day and every time first'} onClick={() => print(clientPlanHtml(job, plan, todayWords()))}>Print the days for the client</button></div>
+      <button disabled={!tell} title={tell ? 'Which part of the work is when, without speeds or products' : 'Set the first day and every time first'} onClick={() => print(clientPlanHtml(job, plan, todayWords()))}>Print the days for the client</button><PdfButton disabled={!tell} text="Days for the client as PDF" name={`${newId(job.name, [])}-days-for-the-client`} html={() => stamped(clientPlanHtml(job, plan, todayWords()), job, todayWords())} /></div>
     <section className="form" aria-label="How you work">
       <h2>When you begin</h2>
       <Row label="First day"><DayInput label="First day" value={plan.start ?? ''} onChange={start => set({ start })} /></Row>

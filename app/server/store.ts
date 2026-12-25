@@ -61,6 +61,9 @@ export async function move(from: string, to: string): Promise<void> {
   for (let tries = 0; ; tries++) try { await rename(from, to); return; } catch (e) { if (tries >= 40 || !held(e)) throw e; await new Promise(done => setTimeout(done, Math.min(25 * (tries + 1), 300))); }
 }
 
+/** A file as it is, or its bytes as base64. */
+export type FileIn = { name: string } & ({ text: string; base64?: undefined } | { base64: string; text?: undefined });
+
 export class Store {
   readonly folder: string;
   #seen = new Map<string, { mark: string; listed: Omit<Listed, 'picture'> }>();
@@ -189,12 +192,16 @@ export class Store {
   }
 
   /** Writes finished files of a job, such as its package, into a folder of their own beside it. Returns where they are. */
-  setFiles(id: string, folder: string, files: { name: string; text: string }[]): string {
+  setFiles(id: string, folder: string, files: FileIn[]): string {
     this.#file(id);
     if (!/^[a-z][a-z-]{0,30}$/.test(folder) || folder === EARLIER || folder === PICTURE || files.some(f => !/^[a-z0-9][a-z0-9-]*\.[a-z]{2,4}$/.test(f.name))) throw new StoreError(400, 'Not a name for a file here.');
     const dir = join(this.#dir(id), folder);
     mkdirSync(dir, { recursive: true });
-    for (const f of files) replace(join(dir, f.name), f.text);
+    for (const f of files) {
+      replace(join(dir, f.name), f.text ?? Buffer.from(f.base64!, 'base64'));
+      // Until 2026-12-25 these papers were web pages. One beside its PDF would be an older version of the same paper.
+      if (f.name.endsWith('.pdf')) rmSync(join(dir, f.name.replace(/pdf$/, 'html')), { force: true });
+    }
     return dir;
   }
 }
