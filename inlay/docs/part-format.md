@@ -14,7 +14,7 @@ A design is a JSON object. A trained model writes this; the rule engine turns it
 }
 ```
 
-Units are inches, with the canvas centered on 0,0 and y pointing down. Stones are one-letter codes mapped to the material names in `engine/materials.js`.
+Units are inches, with the canvas centered on 0,0 and y pointing down. Stones are codes of one to four letters and digits (touching pieces of one stone need codes of their own, such as `N1` and `N2`) mapped to the material names in `engine/materials.js`.
 
 ## Parts
 Parts listed later sit on top. Touching parts of the same stone merge into one piece.

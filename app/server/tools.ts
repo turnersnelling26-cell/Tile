@@ -49,6 +49,7 @@ import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/co
 import { boardsOf, offered, pagesIn, papersOf, proposalHtml, wetOf } from './papers.ts';
 import { versionOf } from '../src/share/stamp.ts';
 import type { FileIn } from './store.ts';
+import { artList, artReport, library as artLibrary, putArt, STONES, type ArtAsk } from './art.ts';
 import { sameWord } from './issues.ts';
 import { pictured } from './shown.ts';
 import { approvalNow, bookNeeds, COPIES } from '../src/core/issue.ts';
@@ -1028,6 +1029,25 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }, async a => {
       const { more, job } = await change(a.job, was => { const { job, ...more } = moveTile(was, a as Move); return { job, more }; });
       return { text: [...more.said, ...more.layers.map(id => laidLine(job, id))].join('\n') };
+    }),
+
+    tool('stone_art', 'Inlay, opus sectile and mosaic art', 'Pictures and patterns cut from stone, for a shower floor, an entry, a feature wall, a niche or a rug in a floor. Without “design” and “draw” it lists what there is for the surface. “design” places one: geometric designs are drawn by rule for the width and height you give, or for the whole surface, and end cleanly at its edges. “draw” is your own original drawing, piece by piece or by rule, never a copy of someone’s work. The answer names every piece the shop cannot cut and where it lies: change the drawing and send it again with “replace”. Tile behind it is cut to fit round it.', {
+      job: jobId, surface: z.string().optional().describe('Id of the surface; needed to place or draw'), find: z.string().optional().describe('For the list: a word such as star, wave, gardenia, deco'), design: z.string().optional().describe('Id from the list'),
+      draw: z.looseObject({ ground: z.string(), stones: z.record(z.string(), z.string()), parts: z.array(z.looseObject({ t: z.string() })) }).optional().describe(`Your own drawing. Inches, 0,0 in the middle, y DOWN. {"canvas": {"rect": [w, h]} or {"circle": radius} (left out: the size asked for, or the whole surface), "ground": "W", "stones": {"W": "crema", "N1": "nero"}, "request": "what it shows", "parts": [...]}. Later parts lie on top. Parts: {"t":"shape","p":[[x,y],...],"s":"N1","smooth":1?,"holes":[[...]]?}; {"t":"disc","c":[x,y],"r":2,"s"}; {"t":"ring","c","r0","r1","s"}; {"t":"rib","p":[points],"w":0.6 or [start,end],"s"} for stems, waves and bands; {"t":"leaf","b":[base],"e":[tip],"w","bend":0.2?,"lobes"?,"deep"?,"s","s2"? second half}; {"t":"flower","c","n":6,"r","w","rot"?,"s","s2"?,"inner"?,"center"?,"pet":"round"?}; {"t":"blob","c","rx","ry","rot"?,"wob"?,"s"}; {"t":"radial","n":8,"items":[parts turned round 0,0],"half":[parts turned and mirrored]}; {"t":"mirror","axis":"x"|"y","items"}; {"t":"group","at":[x,y],"rot","sc","items"}. Touching parts with the same letter can become one piece, so give neighbors of one stone letters of their own (N1, N2). Keep pieces over 3/8 in wide and on a shower floor under about 5 in long, or set “longest”. Stones: ${STONES()}`),
+      width: length.optional().describe('Overall. A drawing from the library keeps its proportions'), height: length.optional(), left: length.optional().describe('Its middle, from the left end of the surface; the middle when left out'), up: length.optional().describe('Its middle, above the foot of the surface'), turned: z.number().min(-360).max(360).optional().describe('Degrees, counterclockwise'),
+      as: z.enum(['inlay', 'mosaic']).optional().describe('inlay: each shape one piece of stone, the usual. mosaic: the same drawing laid in small square chips'), replace: z.string().optional().describe('Id of an inlay or mosaic there, which this takes the place of'), clear: z.boolean().optional().describe('Takes all else off the surface first; done by itself for shower floors made for their drain'),
+      name: z.string().min(1).optional(), grout: z.string().optional().describe('Id of a grout of the job'), joint: length.optional().describe('Between its pieces; 1/16 in for geometric designs and shower floors, 1/32 in for the others'), longest: length.optional().describe('Pieces longer than this get a seam'),
+    }, async a => {
+      const { text: rated } = await client.shared('ratings'), kept = artLibrary(rated === null ? {} : readAllRatings(rated));
+      if (!a.design && !a.draw) { const { text } = await known(a.job), job = readJob(text), s = a.surface === undefined ? null : job.surfaces.find(x => x.id === a.surface); if (s === undefined) throw new ToolError(`There is no surface “${a.surface}”. ${listed(job.surfaces)}`); return { text: artList(job, s, a.find ?? '', kept) }; }
+      if (!a.surface) throw new ToolError('Say on which “surface”.');
+      const { more, job } = await change(a.job, was => {
+        const s = was.surfaces.find(x => x.id === a.surface), n = (v: string | number | undefined, name: string) => v === undefined ? undefined : mm(v, was.units, name), b = s && bounds([s.outline]), left = n(a.left, 'left'), up = n(a.up, 'up');
+        for (const k of ['width', 'height', 'joint', 'longest'] as const) { const v = n(a[k], k); if (v !== undefined && !(v > 0)) throw new ToolError(`“${k}” has to be more than 0.`); }
+        const at: Point | undefined = b && (left !== undefined || up !== undefined) ? [left === undefined ? (b.x0 + b.x1) / 2 : b.x0 + left, up === undefined ? (b.y0 + b.y1) / 2 : b.y0 + up] : undefined;
+        const { job, ...more } = putArt(was, { ...a, width: n(a.width, 'width'), height: n(a.height, 'height'), joint: n(a.joint, 'joint'), longest: n(a.longest, 'longest'), at } as ArtAsk, kept); return { job, more };
+      });
+      return { text: [...more.said, ...more.layers.map(id => artReport(job, id)), ...notCounted(job)].join('\n') };
     }),
 
     tool('put_in_wall', 'Niche, valve, outlet, window or door in a wall', 'Puts one into a wall that is there already, also when it is tiled: a niche comes with back, sill, top and sides, the wall’s tile running on into it at the same rows, and corners, trim and sealant done as in the rest of the job. Also changes the size, depth or place of an opening with its inside following, sizes it so that whole tile goes round it (whole_tile), or takes it out. For the holes of real fixtures use choose_fixtures. A niche can be a ready-made one from the catalog (ready). After build_up, the answer says what is not counted for it yet; build_up without choices brings that up to date.', {

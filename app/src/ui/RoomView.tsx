@@ -110,29 +110,33 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     } catch (e) { setStill({ state: 'failed', why: (e as Error).message }); }
   };
 
+  // In a narrow window the settings are menus over the room: one at a time, and a touch on the room puts them away.
+  const menus = useRef<HTMLDivElement>(null), shutMenus = (but?: Element) => { if (matchMedia('(max-width: 1180px)').matches) for (const d of menus.current!.children) if (d instanceof HTMLDetailsElement && d !== but) d.open = false; };
+  useEffect(() => { const all = menus.current!, one = (e: Event) => { const now = e.target as HTMLDetailsElement; if (now.open && now.parentElement === all) shutMenus(now); }; all.addEventListener('toggle', one, true); return () => all.removeEventListener('toggle', one, true); }, []);
+
   return <div className={walking ? 'room on-foot' : 'room'}>
-    <canvas ref={canvas} className="live" aria-label="3D view" onPointerDown={() => setBefore(null)} onWheel={() => setBefore(null)} />
+    <canvas ref={canvas} className="live" aria-label="3D view" onPointerDown={() => { setBefore(null); if (chosen === null) shutMenus(); }} onWheel={() => setBefore(null)} />
     {old && <div className="before" role="group" aria-label="Before and after"><div><img src={old} alt="The room as it was filmed" style={{ clipPath: `inset(0 calc(100% - ${seam}) 0 0)` }} /><i style={{ left: `calc(${seam})` }} />
       {part > 18 && <b>Before</b>}{part < 82 && <b className="new">New design</b>}<input type="range" min={0} max={100} value={part} aria-label="How much of the old room is shown" onChange={e => setPart(Number(e.target.value))} /></div></div>}
     {!problem && <p className="loading">Building the 3D view</p>}
     <div className="wearing" role="group" aria-label="The chosen surface" title="Click a surface in the room to choose it">{children}</div>
-    <div className="views" role="group" aria-label="Views">
-      <button onClick={() => go(a => wholeRoom(job, a))}>{outdoors(job) ? 'All of it' : 'Whole room'}</button>
+    <div className="views dock" role="group" aria-label="Views">
+      <div className="look-from"><button onClick={() => go(a => wholeRoom(job, a))}>{outdoors(job) ? 'All of it' : 'Whole room'}</button>
       {surface && <button onClick={() => go(a => straightOn(surface, a))}>Straight on: {surface.name}</button>}
       {places.length > 0 && <span className="places" role="group" aria-label="Places for a picture">{places.map(s => <button key={s} onClick={() => go(a => photo(job, s, Math.min(a, wide / tall)) ?? wholeRoom(job, a))}>{SHOTS[s]}</button>)}</span>}
-      <button aria-pressed={walking} onClick={() => { setBefore(null); setWalking(!walking); }}><Icon name="walk" /> {walking ? 'Stop walking' : 'Walk through'}</button>
-      {job.views.map(v => <span key={v.id} className="saved"><button aria-pressed={v.before ? before === v.id : undefined} title={v.before ? 'The new design over the room as it was filmed, from the same place' : undefined} onClick={() => go(() => v, v.before && before !== v.id ? v.id : null)}>{v.before ? v.name.replace(/^As in the video/, 'Before and after') : v.name}</button>
-        <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}
+      <button aria-pressed={walking} onClick={() => { setBefore(null); setWalking(!walking); }}><Icon name="walk" /> {walking ? 'Stop walking' : 'Walk through'}</button></div>
+      <div className="look-more">{job.views.length > 0 && <div className="kept">{job.views.map(v => <span key={v.id} className="saved"><button aria-pressed={v.before ? before === v.id : undefined} title={v.before ? 'The new design over the room as it was filmed, from the same place' : undefined} onClick={() => go(() => v, v.before && before !== v.id ? v.id : null)}>{v.before ? v.name.replace(/^As in the video/, 'Before and after') : v.name}</button>
+        <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}</div>}
       <form onSubmit={e => { e.preventDefault(); saveView(); }}><input aria-label="View name" placeholder="Name this view" value={name} onChange={e => setName(e.target.value)} /><button>Save view</button></form>
       <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> {outdoors(job) ? 'House and garden' : 'Room around the job'}</label>
-      {walls && high !== undefined && <label className="check" title="A vanity, towels, a plant: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> Furnish the room</label>}
+      {walls && high !== undefined && <label className="check" title="A vanity, towels, a plant: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> Furnish the room</label>}</div>
     </div>
     {walking && <div className="walking" role="group" aria-label="Walk">
       <p>Drag to look round. Walk with the arrows, or W A S D. Esc stops.</p>
       {STEPS.map(([step, title, deg]) => <button key={step} title={title} aria-label={title} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); live.current!.hold(step, true); }}
         onPointerUp={() => live.current!.hold(step, false)} onPointerCancel={() => live.current!.hold(step, false)}><span style={{ transform: `rotate(${deg}deg)` }}><Icon name="ahead" /></span></button>)}
     </div>}
-    <div className="panels">
+    <div className="panels" ref={menus}>
       <details><summary>Light</summary>
         <div className="moods" role="group" aria-label="Ready light">{moodsFor(job).map(m => <button key={m} aria-pressed={mood === m} title={MOODS[m].says} onClick={() => onEdit({ lighting: moodLight(job, m) })}><i data-mood={m} />{MOODS[m].words}</button>)}</div>
         <p className="hint">{mood ? MOODS[mood].says : 'A ready light takes the place of the lights below. Undo brings yours back.'}</p>

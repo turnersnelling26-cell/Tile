@@ -73,6 +73,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home:
     try { const o = await reopenJob(r.handle); if (o && home) { await keep(keepNew(writeJob(o.job)).then(k => k.id)); void forgetJob(r.key); } else if (o) onOpen(o); } catch (e) { setError((e as Error).name === 'NotFoundError' ? `${r.file} is not where it was. If you moved it, use “Open a job file”.` : `${r.file} could not be opened. ${(e as Error).message}`); }
   };
   return <main className="start">
+    <div className="hero"><TiledWall />
     <header><Mark /><b>Tile</b><span>Tile and stonework studio</span>
       <button onClick={() => onRate(units)}>Rate the designs</button><button onClick={open}><Icon name="file" />Open a job file</button>
       <button className="bare theme" aria-label="Light or dark" title="Light or dark" onClick={switchTheme}><Icon name="light" /><Icon name="dark" /></button></header>
@@ -82,16 +83,16 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home:
         <button className="main" onClick={() => resume(d)}>Continue</button><button onClick={() => download(d.text, 'unsaved-job.json')}>Save a copy</button>
         <button onClick={() => { if (confirm(`Remove the unsaved work on ${d.name}?`)) dropDraft(d.key).then(look, look); }}>Remove</button></li>)}</ul></section>}
     <section aria-label="Start a job">
-      <div className="heading"><h1>What are you tiling?</h1>
+      <div className="heading"><div><h1>What are you tiling?</h1><p>From the first measurement to the last cut: drawn, priced, ordered and set.</p></div>
         <form onSubmit={e => { e.preventDefault(); if (name.trim()) begin(name.trim()); }}>
           <input aria-label="Job name" placeholder="Job name (optional)" value={name} onChange={e => setName(e.target.value)} />
           <select aria-label="Units" value={units} onChange={e => setUnits(e.target.value as Units)}><option value="in">inches</option><option value="mm">millimetres</option></select>
           {name.trim() && <button className="main">Create job</button>}
         </form></div>
       <div className="spaces">{SPACES.map(([art, title, words, how]) => <button key={art} className="card" onClick={() => begin(name.trim() || title, how)}><SpaceArt kind={art} /><b>{title}</b><small>{words}</small></button>)}</div>
-      {home && <div className="ways-in"><button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>
-        <button className="card scan-in" onClick={() => onPlan(units, name.trim())}><Icon name="plan" /><span><b>Start from a floor plan</b><small>Take the rooms off a PDF or picture from the architect or builder</small></span></button></div>}
-    </section>
+    </section></div>
+      {home && <section aria-label="Start from what is there" className="ways-in"><button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>
+        <button className="card scan-in" onClick={() => onPlan(units, name.trim())}><Icon name="plan" /><span><b>Start from a floor plan</b><small>Take the rooms off a PDF or picture from the architect or builder</small></span></button></section>}
     {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
     <Owed jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
     {home && <CopiesPart any={jobs.length > 0} />}
@@ -104,6 +105,10 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home:
         <img src={s.picture} alt="" /><span><b>{s.name}</b><small>{s.words}</small></span></button>)}</div></section>
   </main>;
 }
+
+/** The wall behind the start of the page: large dark tile in a third bond, no two quite alike, with a few laid in glaze blue. Made by rule, so it is the same every time. */
+const WALL = Array.from({ length: 9 }, (_, r) => Array.from({ length: 17 }, (_, c) => { const n = (r * 7919 + c * 104729 + r * c * 31) % 97; return { x: c * 120 - (r % 3) * 40, y: r * 60, shade: 11 + n % 7 * 1.3, blue: r && c > 8 && n % 11 === 3 ? 0.35 + n % 4 * 0.12 : 0, mark: r > 0 && c > 9 && n % 23 === 5 }; })).flat();
+const TiledWall = () => <svg className="tiled-wall" viewBox="0 0 1920 540" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">{WALL.map(t => <g key={`${t.x} ${t.y}`} transform={`translate(${t.x} ${t.y})`}><rect width="118" height="58" fill={`hsl(220 6% ${t.shade}%)`} />{t.blue > 0 && <rect width="118" height="58" fill="#2f55d4" opacity={t.blue} />}{t.mark && <path d="M59 5 107 29 59 53 11 29z" fill="#c9d4f3" opacity=".16" />}</g>)}</svg>;
 
 /** So many are shown at first. */
 const FEW = 8;

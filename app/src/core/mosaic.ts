@@ -252,6 +252,8 @@ const KEEP = 6;
 /** The outlines of the parts that chips were laid in, by the list `layMosaic` gave. */
 export const partsLaid = new WeakMap<Chip[], Poly[]>();
 
+/** What the inlay engine is asked for a mosaic: the areas its chips are laid in, and those for `lostStones`. */
+export const mosaicShop = (l: MosaicLayer) => ({ joint: l.joint, minWidth: leastPart(l), maxPiece: 1e6 });
 /** Lays a mosaic in the drawing's own position: its middle at 0, 0, not turned. `room` is what is left for it there; null is all of it. */
 export function layMosaic(l: MosaicLayer, room: Poly[] | null): Chip[] {
   const kept = done.get(l.design) ?? new Map<string, Chip[]>(), key = JSON.stringify([l.scale, l.chip, l.joint, l.minChip, l.rows, room?.map(p => [p.outer, ...p.holes].map(r => r.map(q => q.map(v => Math.round(v * 100)))))]);

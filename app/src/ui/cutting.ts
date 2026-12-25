@@ -1,0 +1,62 @@
+// Keeps the screen moving while stone is cut. A drawing whose pieces are not known yet is cut beside the screen (`cutWorker.ts`); until then its last pieces stay, or it is left out.
+import { useEffect, useRef, useState } from 'react';
+import type { Job, Layer } from '../core/job.ts';
+import { isCut, keepCuts } from '../core/inlay.ts';
+import { mosaicShop } from '../core/mosaic.ts';
+import type { CutAnswer, CutAsk } from './cutWorker.ts';
+
+// Asked for once already. What comes back without pieces cannot be cut, and must not be asked for again: laying it out says why.
+const tried = new Set<string>(), designs = new WeakMap<object, number>();
+let last = 0;
+const number = (o: object) => { let n = designs.get(o); if (!n) designs.set(o, n = ++last); return n; };
+const nameOf = (l: Layer): string => l.type === 'inlay' ? [number(l.design), l.scale, l.joint, l.minWidth, l.maxPiece].join() : l.type === 'mosaic' ? ['m', number(l.design), l.scale, ...Object.values(mosaicShop(l))].join()
+  // The sections of a border are small. Once its drawing was cut, other lengths take no time worth waiting for.
+  : l.type === 'border' && l.fill.type === 'inlay' ? ['b', number(l.fill.design)].join() : '';
+const known = (l: Layer): boolean => l.type === 'field' || l.type === 'border' && l.fill.type !== 'inlay' || (l.type === 'inlay' ? isCut(l.design, l.scale, l) : l.type === 'mosaic' ? isCut(l.design, l.scale, mosaicShop(l)) : false) || tried.has(nameOf(l));
+/** The drawings of a job whose pieces are not known. */
+export const uncut = (job: Job): Layer[] => job.layers.filter(l => !known(l));
+
+let worker: Worker | null = null, asked = 0;
+const waiting = new Map<number, () => void>();
+/** Cuts them beside the screen. Several asked for at once are done one after the other. */
+export function cutBeside(job: Job, layers = uncut(job)): Promise<void> {
+  if (!layers.length) return Promise.resolve();
+  const end = () => { layers.forEach(l => tried.add(nameOf(l))); };
+  try {
+    if (!worker) {
+      const w = worker = new Worker(new URL('./cutWorker.ts', import.meta.url), { type: 'module' });
+      w.onmessage = (e: MessageEvent<CutAnswer>) => { keepCuts(e.data.cuts); waiting.get(e.data.n)?.(); waiting.delete(e.data.n); };
+      // Without it the screen does the cutting itself, as it always could.
+      w.onerror = () => { worker = null; w.terminate(); waiting.forEach(f => f()); waiting.clear(); };
+    }
+    const n = ++asked, done = new Promise<void>(ok => waiting.set(n, ok));
+    worker.postMessage({ n, job: { ...job, pictures: [], history: [], approvals: [], scans: [] } as Job, layers } satisfies CutAsk);
+    return done.then(end);
+  } catch { end(); return Promise.resolve(); }
+}
+
+/** The job as it can be drawn right now. A drawing that is still being cut keeps the pieces it had, and a new one comes when it is ready. Everything else is as it is. */
+export function useCut(job: Job): { job: Job; cutting: Layer[] } {
+  const [, turn] = useState(0), before = useRef<{ layers: Layer[]; materials: Job['materials'] }>({ layers: [], materials: [] }), shown = useRef<{ of: Job; job: Job; missing: string } | null>(null);
+  const missing = uncut(job), mark = missing.map(nameOf).join('|');
+  useEffect(() => {
+    if (!mark) return;
+    let here = true;
+    // Not for every step of something that is being dragged or typed.
+    const wait = setTimeout(() => void cutBeside(job, missing).then(() => { if (here) turn(n => n + 1); }), 60);
+    return () => { here = false; clearTimeout(wait); };
+  }, [mark]);
+  if (!missing.length) { before.current = job; shown.current = null; return { job, cutting: missing }; }
+  if (shown.current?.of !== job || shown.current.missing !== mark) {
+    const was = before.current, layers = job.layers.flatMap(l => { if (!missing.includes(l)) return [l]; const old = was.layers.find(x => x.id === l.id && x.surface === l.surface && x.type === l.type); return old ? [{ ...l, ...pieces(old) } as Layer] : []; });
+    const have = new Set(job.materials.map(m => m.id));
+    shown.current = { of: job, missing: mark, job: { ...job, layers, materials: [...job.materials, ...was.materials.filter(m => !have.has(m.id))] } };
+  }
+  return { job: shown.current.job, cutting: missing };
+}
+/** What decides the pieces of a layer, and the stones that go with its letters. */
+function pieces(l: Layer): Partial<Layer> {
+  if (l.type === 'inlay') { const { design, scale, joint, minWidth, maxPiece, stones } = l; return { design, scale, joint, minWidth, maxPiece, stones } as Partial<Layer>; }
+  if (l.type === 'mosaic') { const { design, scale, joint, chip, minChip, stones, shades } = l; return { design, scale, joint, chip, minChip, stones, shades } as Partial<Layer>; }
+  return l.type === 'border' ? { fill: l.fill } as Partial<Layer> : {};
+}

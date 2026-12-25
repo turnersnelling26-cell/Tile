@@ -282,7 +282,13 @@ there is nothing to say. `fillProblems` in `core/checks.ts` compares joints with
   Some of the engine's small tolerances are fixed in inches. It takes about 2 seconds for a detailed mural of 20 ft and 5 for one of 40; over 60 ft corner to corner is refused, only to keep the app quick.
 - The engine leaves half a joint at the rim. The layer's area is that much smaller than the drawing, so the tile around it stays
   exactly its own joint away.
-- Detailed designs take about half a second. The result is kept until the size or a shop limit changes; moving and turning are instant.
+- Detailed designs take about half a second, a stone floor of 400 pieces 1 to 4. The result is kept by what is drawn (`done` in `core/inlay.ts`), so moving, turning and other stones are instant, and so is the same drawing read again.
+- **The screen does not cut.** `useCut` in `ui/cutting.ts` gives the editor the job as it can be drawn now: a drawing whose pieces are not known keeps those it had, or is left out at first, while `ui/cutWorker.ts` cuts it beside the screen and hands
+  over the pieces (`recordCuts`, `keepCuts`). Without a worker the screen cuts, as it always could. Laying mosaic chips, borders and 3D shapes still happen on the screen.
+- **Design library** (`ui/ArtGallery.tsx`, `core/artShelf.ts`): all designs as pictures by kind, with search, favorites (kept in the browser), those that fit the surface, and the owner's ratings; rejected ones are hidden until asked for. Its small pictures are made ahead by
+  `tools/design-pictures.ts`: run that after a new batch or a change to the engine.
+- **Geometric designs** (`core/geoArt.ts`, `core/geoArt2.ts`) are drawn by rule for the width and height asked for, so whole repeats end at the edges and a border takes the rest. They start with 1/16 in joints.
+- **For an LLM** (`server/art.ts`, tool `stone_art`): the same library, plus drawings of its own in the part format. Its answer names each piece that is too thin or too small by its place on the surface.
 - An inlay that runs over the edge of the surface or an opening is trimmed there, after the shop rules. Trimmed pieces are checked again for narrow parts.
 - **Stone is counted by area**: finished, and as the smallest rectangle around each piece. The buying list also says how many tiles or slabs the arranged pieces take (see Cut files).
 - The list of designs is read from `inlay/designs` when the app is built, with the owner's ratings shown and never changed.
@@ -298,10 +304,14 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 
 - Pieces are cells between two lines, at most 5 in long with 1/16 in joints. Those sizes are our own choice, for many joints on the fall and for grip. Nothing here is a measured slip rating.
 - The engine joins touching pieces with the same letter, so one stone has several letters (`O1`, `O2`). `InlayFields.tsx` shows them as one choice. The ground has a letter no piece uses.
-- They use `sure: 1` in the design. In designs of hundreds of pieces that share edges the engine could lay ground over a piece. With `sure` it compares areas and lays the ground again. Designs without it are cut exactly as before, because the
+- They use `sure: 1` in the design. In designs of hundreds of pieces that share edges the engine could lay ground over a piece. With `sure` the pieces are taken off the ground in a few rounds of pieces that lie apart, and each is looked at afterwards. Designs without it are cut exactly as before, because the
   owner judged them that way. They have not been searched for the same fault.
 - 72 combinations of size and design were tried (36 to 72 in wide, 30 to 41 in deep). None had overlapping pieces, and one had a fragile piece: Shoreline on 48 x 41 in, which the findings report.
-- Cutting a floor takes 2 to 7 s and the screen waits for it. One known size takes about a minute: Ridges on a pan of 72 x 38.9 in.
+- Cutting a shower floor takes 1 to 4 s beside the screen, a geometric floor of 144 x 96 in up to 12 s. (Until 2026-12-25 one size took a minute: the slivers of ground hung together in one net across the floor, and every piece was compared with all of it. Now each sees only the part near it.)
+
+**A drain in the middle** (`core/centerArt.ts`): Tide pool, Drain star and Agate. `centerFloor` finds the four slopes that meet round a drain, and `centerArt` gives each slope a drawing of its own whose rows end at the valleys, as far out as those of the slope
+beside it, so the rings close and no piece crosses a valley. They are four inlay layers, with 1/16 in left open on each side of a valley (our own choice). In pans of 36 x 36, 48 x 36, 42 x 51 and 60 x 32 in no piece is weak; with the drain far off the middle some are, and
+are reported. A crumb of ground under about 0.15 sq in at the blunted tip of a row goes to the grout (`CRUMB` in `core/layout.ts`), only in designs with `sure`.
 
 ### Changing a drawing
 

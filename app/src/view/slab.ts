@@ -295,14 +295,17 @@ export function breathOf(vary: number): Skin {
 
 /** Pixels along a slab: enough for moving round in 3D, and for a 4K picture. */
 export const COARSE = 1024, FINE = 2048;
-const kept = new Map<string, Slab>();
+// Counted in bytes and not in slabs: a picture has a dozen stones and more, and if one is dropped before all are drawn, every change in 3D paints them all again.
+const kept = new Map<string, Slab>(), MOST = 256 * 2 ** 20;
+const bytes = (s: Slab): number => (s.color?.data.byteLength ?? 0) + (s.relief?.data.byteLength ?? 0);
 /** The slab for a material, kept while its look stays the same: a fine one takes about a second to work out. */
 export function slabOf(m: Faced, px: number): Slab {
   const key = JSON.stringify([px, m.id, m.color, m.size, m.finish, m.veins, m.relief, m.marks, m.bumps]);
   let slab = kept.get(key);
   if (!slab) {
     slab = { color: colors(m, px, randoms(hash(`${m.id}:color`))), relief: relief(m, px, randoms(hash(`${m.id}:relief`))) };
-    if (kept.size >= 8) kept.delete(kept.keys().next().value!);
+    let all = bytes(slab); for (const s of kept.values()) all += bytes(s);
+    for (const [k, s] of kept) { if (all <= MOST) break; kept.delete(k); all -= bytes(s); }
   } else kept.delete(key);
   kept.set(key, slab); // the last used go last
   return slab;

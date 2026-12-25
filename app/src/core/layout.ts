@@ -135,6 +135,8 @@ function layField(job: Job, layer: FieldLayer, room: Poly[]): Pick<LayerPieces, 
   return { pieces, note: [note, ...layer.soldAs ? [] : all.map(x => whyLoose(layer, x)), uneven].filter(n => n !== null).join(' ') || null, ...about && !m.laidAs?.other /* a sheet brings its octagons ready made */ ? { about } : {}, ...sheets ? { sheets } : {} };
 }
 
+/** Smaller than this (mm², about 0.15 sq in) and too thin to cut, a trimmed bit of ground is no piece. */
+const CRUMB = 100;
 /** An inlay's pieces, trimmed where the area is smaller than the drawing. */
 function trimInlay(job: Job, layer: InlayLayer, room: Poly[]): { pieces: Piece[]; note: string | null; fixes: Fixes } {
   const { pieces, fixes } = placeInlay(layer), stone = new Map(layer.stones.map(s => [s.code, job.materials.find(m => m.id === s.material)!]));
@@ -142,6 +144,8 @@ function trimInlay(job: Job, layer: InlayLayer, room: Poly[]): { pieces: Piece[]
   const near = trimmed ? offset(room, 0.1) : []; // the engine rounds to 1/1000 in, so its rim is never exactly ours
   const list = !room.length ? [] : pieces.flatMap(({ id, code, shape, thin, weak }): Piece[] => {
     const cut = trimmed && area(subtract([shape], near)) > 0.5; // mm²
+    // Ground that lies off the surface can reach in at the blunted tip of a piece. Such a crumb cannot be held or set, and goes to the grout. Not in designs judged before this.
+    if (cut && layer.design.sure && code === layer.design.ground) return intersect([shape], room).filter(p => area([p]) > CRUMB || !hasSpur(p, layer.minWidth) && area([p]) > NOTHING).map(p => ({ tile: id, material: stone.get(code)!, whole: smallestRect(p.outer), shape: p, area: area([p]), cut, thin, weak: hasSpur(p, layer.minWidth) }));
     return (cut ? intersect([shape], room) : [shape]).filter(p => area([p]) > NOTHING).map(p => ({ tile: id, material: stone.get(code)!, whole: smallestRect(p.outer), shape: p, area: area([p]), cut, thin, weak: cut ? hasSpur(p, layer.minWidth) : weak }));
   });
   return { pieces: list, fixes, note: null };

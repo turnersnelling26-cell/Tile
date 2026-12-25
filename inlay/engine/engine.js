@@ -105,21 +105,31 @@ function compose(d,minW,maxP){
  function share(pieces,bits){
   const m=4*r,queue=[...bits],left=[],apart=(a,b)=>a[0]>b[2]||a[2]<b[0]||a[1]>b[3]||a[3]<b[1];
   for(const p of pieces){p.b=bb(p.ps);p.more=[]}
-  const meets=(p,h)=>{const[x0,y0,x1,y1]=h.map(v=>v*SC);for(const q of p.ps)for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a.X>x0||b.X>x0)&&(a.X<x1||b.X<x1)&&(a.Y>y0||b.Y>y0)&&(a.Y<y1||b.Y<y1))return true}return false};
+  const passes=(ps,h)=>{const[x0,y0,x1,y1]=h.map(v=>v*SC);for(const q of ps)for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a.X>x0||b.X>x0)&&(a.X<x1||b.X<x1)&&(a.Y>y0||b.Y>y0)&&(a.Y<y1||b.Y<y1))return true}return false};
+  // In a floor of hundreds of cells the bits hang together at their corners in one net across the whole floor, and every piece touches it. Then each piece
+  // is only shown the part of the net near it, and what was found for a piece is kept until something close to it changes. Without that one floor took a minute.
+  // Only with sure:1, so that designs judged as they are keep every corner.
+  const around=b=>[b[0]-m,b[1]-m,b[2]+m,b[3]+m],square=w=>[P([[w[0],w[1]],[w[2],w[1]],[w[2],w[3]],[w[0],w[3]]])],within=(a,b)=>a[0]>=b[0]&&a[1]>=b[1]&&a[2]<=b[2]&&a[3]<=b[3];
   while(queue.length){const f=queue.pop(),fa=areaP(f);if(fa<TINY){left.push(f);continue}
-   const halo=offs(f,.02,0,MIT),h=bb(halo),near=[],w=[h[0]-m,h[1]-m,h[2]+m,h[3]+m],box=[P([[w[0],w[1]],[w[2],w[1]],[w[2],w[3]],[w[0],w[3]]])];
-   for(const p of pieces){if(apart(p.b,h)||!p.more.length&&!meets(p,h))continue;
-    const here=[...inter(p.ps,box),...p.more.flatMap(e=>apart(e.b,w)?[]:inter(e,box))],a=areaP(inter(halo,here));if(a>0)near.push([a,p,here])}
+   const net=d.sure&&f.reduce((n,q)=>n+q.length,0)>60,kept=f.kept||new Map(),halo=net?null:offs(f,.02,0,MIT),b=bb(f),h=halo?bb(halo):[b[0]-.02,b[1]-.02,b[2]+.02,b[3]+.02],near=[],w=around(h),box=square(w);
+   for(const p of pieces){if(apart(p.b,h))continue;
+    const was=kept.get(p);if(was&&was.grown===p.more.length){if(was.a>0)near.push(was);continue}
+    if(!p.more.length&&!passes(p.ps,h))continue;
+    const mine=around(p.b);if(net&&!passes(f,mine))continue;
+    const part=net&&!within(b,mine)?inter(f,square(mine)):f;if(!part.length)continue;
+    const here=[...inter(p.ps,box),...p.more.flatMap(e=>apart(e.b,w)?[]:inter(e,box))],a=areaP(inter(halo||offs(part,.02,0,MIT),here)),e={a,p,here,part,grown:p.more.length};if(net)kept.set(p,e);if(a>0)near.push(e)}
    // the one it touches most is tried first; one that only touches a corner has to wait for the second try
-   near.sort((a,b)=>b[0]-a[0]);let best=null,gain=[],ga=TINY/2;
-   for(const[a,p,here]of near){if(a<near[0][0]*.1&&!f.again)break;
-    const sound=uni(open(fuse([...here,...f])),true).map(exP).filter(c=>areaP(inter(c,here))>.001).flat(),g=sound.length?inter(sound,f):[],n=areaP(g);
-    if(n>ga*1.03){best=p;gain=g;ga=n;if(n>fa*.97)break}}
+   near.sort((x,y)=>y.a-x.a);let best=null,gain=[],ga=TINY/2;
+   for(const e of near){if(e.a<near[0].a*.1&&!f.again)break;
+    if(!e.g){const sound=uni(open(fuse([...e.here,...e.part])),true).map(exP).filter(c=>areaP(inter(c,e.here))>.001).flat();e.g=sound.length?inter(sound,e.part):[];e.n=areaP(e.g)}
+    if(e.n>ga*1.03){best=e.p;gain=e.g;ga=e.n;if(e.n>fa*.97)break}}
    // a bigger bit is tried once more at the end, when its neighbours have grown
-   if(!best){if(fa>.005&&!f.again){f.again=true;queue.unshift(f)}else left.push(f);continue}
+   if(!best){if(fa>.005&&!f.again){f.again=true;delete f.kept;queue.unshift(f)}else left.push(f);continue}
    const n=gain.b=bb(gain),o=best.b;best.more.push(gain);best.b=[Math.min(n[0],o[0]),Math.min(n[1],o[1]),Math.max(n[2],o[2]),Math.max(n[3],o[3])];
    // Clipper can return a shape unchanged when all of it is taken away: hence a little more is taken, and the rest must really be smaller
-   if(fa-ga<TINY/2)continue;const rest=diff(f,offs(gain,.002),true).map(exP);if(areaP(rest.flat())<fa-ga/2)queue.push(...rest);else left.push(...rest)}
+   if(fa-ga<TINY/2)continue;const rest=diff(f,offs(gain,.002),true).map(exP);if(areaP(rest.flat())>=fa-ga/2){left.push(...rest);continue}
+   if(net){const far=[...kept.values()].filter(e=>apart(around(e.p.b),n));rest.forEach((q,i)=>{q.kept=new Map(far.filter(e=>rest.every((x,j)=>j===i||!passes(x,around(e.p.b)))).map(e=>[e.p,e]))})}
+   queue.push(...rest)}
   for(const p of pieces){if(p.more.length){p.ps=fuse([...p.ps,...p.more.flat()]);p.ok=false}delete p.more}
   return left}
  // rule: round fragile tips and necks (opening) on every motif piece
@@ -127,11 +137,21 @@ function compose(d,minW,maxP){
  for(const p of raw){if(p.s===d.ground)continue;const op1=offs(offs(p.ps,-r),r);const lost=diff(p.ps,op1);const la=areaP(lost);if(la>.004){tips++;removed.push(...lost)}
   uni(op1,true).forEach(e=>{const ps=exP(e);if(areaP(ps)<.05){dropped++;removed.push(...ps);return}pieces.push({ps,s:p.s})})}
  // ground fills the rest; what is too thin of it goes to the neighbours, as far as they stay sound
- // Clipper can lose a whole piece when it joins hundreds that share edges, and the ground would then be laid over it. No piece lies on another, so the
- // areas have to add up. When they do not, the pieces are taken off one by one, which is slower and sure. Only for a design that asks for it with
- // sure:1, because it moves edges a little in designs that were judged as they are.
- let bare=diff(canvas,uni(pieces.flatMap(p=>p.ps)),true).map(exP);const open0=areaP(canvas)-pieces.reduce((a,p)=>a+areaP(p.ps),0);
- if(d.sure&&Math.abs(areaP(bare.flat())-open0)>.01){let rest=canvas;for(const p of pieces)rest=diff(rest,p.ps);bare=uni(rest,true).map(exP)}
+ // Clipper can lose a whole piece when it joins hundreds that share edges, and the ground would then be laid over it. A design that asks for it with sure:1
+ // has its pieces taken off in a few rounds of pieces that lie apart and share no edge, and is looked at afterwards: a piece that still
+ // has ground on it is taken off once more by itself, and if that does not help all of them are, one by one, which is slow. Only with sure:1, because it moves edges a little in designs that were judged as they are.
+ let bare;if(!d.sure)bare=diff(canvas,uni(pieces.flatMap(p=>p.ps)),true).map(exP);
+ else{const rounds=[],off=(a,b)=>a[0]>b[2]+.01||a[2]<b[0]-.01||a[1]>b[3]+.01||a[3]<b[1]-.01;for(const p of pieces){const b=bb(p.ps),g=rounds.find(g=>g.every(q=>off(q.b,b)));g?g.push({b,ps:p.ps}):rounds.push([{b,ps:p.ps}])}
+  const sets=rounds.map(g=>g.flatMap(q=>q.ps));let rest=canvas;for(const g of sets)rest=diff(rest,g);
+  // rounding alone leaves a hair along every edge, so each piece is judged by itself
+  // ... and against the ground in its own part of the floor only: held against all of it, each piece costs as much as the whole floor
+  const T=12,cr0=(x,y,X,Y)=>[P([[x,y],[X,y],[X,Y],[x,Y]])],under=()=>{const out=new Set(),[x0,y0,x1,y1]=bb(canvas),got=new Map();
+   for(let y=y0;y<y1;y+=T){const row=inter(rest,cr0(x0-1,y,x1+1,y+T));for(let x=x0;x<x1;x+=T){const t=inter(row,cr0(x,y,x+T,y+T));if(!t.length)continue;
+    for(const g of rounds)for(const q of g){if(q.b[0]>=x+T||q.b[2]<=x||q.b[1]>=y+T||q.b[3]<=y)continue;const a=(got.get(q)||0)+areaP(inter(t,q.ps));got.set(q,a);if(a>.004)out.add(q)}}}
+   return[...out]};let lost=under();
+  if(lost.length){for(const q of lost)rest=diff(rest,q.ps);lost=under()}
+  if(lost.length){rest=canvas;for(const p of pieces)rest=diff(rest,p.ps)}
+  bare=uni(rest,true).map(exP)}
  let ground=bare.map(ps=>({ps,s:d.ground}));let merged=0;const absorbed=[],keep=[],bits=[];
  for(const g of ground){if(areaP(g.ps)<=.15||thin(g.ps,minW)){bits.push(g.ps);continue}
   let op2=open(g.ps);

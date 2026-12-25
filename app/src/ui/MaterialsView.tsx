@@ -131,12 +131,16 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
     <button className="material" aria-pressed={chosen} disabled={action !== null} onClick={() => { setId(x.id); setMessage(''); }}>
       <i style={{ background: x.color }} /><span>{x.name}<small>{describe(x, units, job.currency)}</small>{x.sku && <small>{x.maker}, item {x.sku}</small>}{!x.verified && !x.product && <small className="caution">{hasSource(x) ? 'Not checked' : 'Stand-in'}</small>}{action === null && news.has(x.id) && <small className="caution">{news.get(x.id)!.what === 'gone' ? 'Perhaps discontinued' : 'Changed since you chose it'}</small>}</span></button>{action}</li>;
 
+  // What the drawing uses comes first; the stand-ins every job starts with would otherwise push it out of sight.
+  const drawn = JSON.stringify([job.surfaces, job.layers]), all = [...job.materials.filter(isTile), ...job.materials.filter(x => !isTile(x))], [used, spare] = [true, false].map(on => all.filter(x => drawn.includes(`"${x.id}"`) === on));
+
   return <div className="materials">
     <section aria-label="Material lists">
       <button className="main shop" onClick={() => setShop({ replace: null })}>Find real products</button>
       <button className="shop" onClick={onFixtures}>{job.parts.some(p => p.fixture) ? 'Change the fixtures' : 'Choose fixtures and glass'}</button>
       <h2>In this job</h2>
-      <ul>{[...job.materials.filter(isTile), ...job.materials.filter(x => !isTile(x))].map(x => item(x, null, x === m))}</ul>
+      {used.length > 0 ? <ul>{used.map(x => item(x, null, x === m))}</ul> : <p className="hint">Nothing is laid yet.</p>}
+      {spare.length > 0 && <><h2>At hand, not used yet</h2><ul>{spare.map(x => item(x, null, x === m))}</ul></>}
       <div className="actions">{ADD.map(([type, words]) => <button key={type} onClick={() => setJobMaterial(newMaterial(type))}>{words}</button>)}</div>
       <h2>Your library</h2>
       {library.problem ? <>

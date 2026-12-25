@@ -1,16 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { isTile, type InlayLayer, type Job, type Material, type MosaicLayer, type Surface } from '../core/job.ts';
 import { bounds, type Point } from '../core/geometry.ts';
 import { MAT, type Fixes } from '../core/inlay-engine.js';
-import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
+import { designSize, type InlayDesign } from '../core/inlayDesign.ts';
 import type { LayerPieces } from '../core/layout.ts';
+import { CENTER_ART, centerPlan, type Face } from '../core/centerArt.ts';
 import { floorArt } from '../core/floorArt.ts';
 import { inShade } from '../core/companions.ts';
 import { RUNS, type Shading } from '../core/shades.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
-import { DesignPicture, loadGroups, type Group } from './designs.tsx';
-import { openText } from './files.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
 
 /** What the engine changed so the drawing can be cut, in words. */
@@ -132,37 +131,13 @@ export function FloorPicker({ size, onPick }: { size: [number, number]; onPick: 
   </details>;
 }
 
-/** Choosing a design to lay: one of the inlay project's, or from a file. */
-export function InlayPicker({ units, onPick, onNew, onCancel }: { onNew: () => void; units: Job['units']; onPick: (d: InlayDesign) => void; onCancel: () => void }) {
-  const [groups, setGroups] = useState<Group[]>([]), [chosen, setChosen] = useState<InlayDesign | null>(null), [error, setError] = useState('');
-  useEffect(() => {
-    let here = true;
-    loadGroups().then(g => { if (here) { setGroups(now => [...now, ...g]); setChosen(now => now ?? g[0]?.designs[0]?.design ?? null); } }, e => { if (here) setError(`The designs could not be read. ${(e as Error).message}`); });
-    return () => { here = false; };
-  }, []);
-  const read = async () => {
-    try {
-      const file = await openText();
-      if (!file) return;
-      const designs = readDesigns(file.text);
-      setError('');
-      setGroups(now => [{ overall: '', name: `From your file${now.some(g => g.name.startsWith('From')) ? ` ${now.length}` : ''}`, designs: designs.map(design => ({ design, rating: null })) }, ...now]);
-      setChosen(designs[0]);
-    } catch (e) { setError(`That file could not be used. ${(e as Error).message}`); }
-  };
-  const all = groups.flatMap(g => g.designs), [w, h] = chosen ? designSize(chosen).map(inches) : [0, 0];
-  return <div className="area">
-    {error && <p className="problem" role="alert">{error}</p>}
-    {!groups.length && !error && <p className="hint">Reading the designs</p>}
-    {chosen && <>
-      <select aria-label="Design" value={all.findIndex(x => x.design === chosen)} onChange={e => setChosen(all[Number(e.target.value)].design)}>
-        {groups.map(g => <optgroup key={g.name} label={g.name}>{g.designs.map(({ design, rating }) => <option key={design.id} value={all.findIndex(x => x.design === design)}>{design.id}{!g.name.startsWith('From') && ` (${rating?.verdict ?? 'not rated'})`}</option>)}</optgroup>)}
-      </select>
-      <DesignPicture design={chosen} />
-      <p className="hint">{formatLength(w, units)} × {formatLength(h, units)}{chosen.request && `. ${chosen.request}`}</p>
-      <button className="main" onClick={() => onPick(chosen)}>Place it</button>
-    </>}
-    <button onClick={read}>Open a design file</button><button onClick={onNew}>Start a new drawing</button><button onClick={onCancel}>Cancel</button>
-  </div>;
+/** The same for a drain in the middle: one drawing over all four slopes. */
+export function CenterPicker({ faces, onPick }: { faces: Face[]; onPick: (rule: typeof CENTER_ART[number]) => void }) {
+  const made = useMemo(() => CENTER_ART.map(rule => ({ rule, ...centerPlan(rule, faces) })), [faces]);
+  return <details className="floors" open><summary>Stone floors made for this drain</summary>
+    <p className="hint">Laid on all four slopes at once. The rows close into rings round the drain, and no piece crosses a valley.</p>
+    {made.map(({ rule, box, cells }) => <button key={rule.id} className="card" onClick={() => onPick(rule)}><svg viewBox={box.join(' ')} aria-hidden="true">{cells.map((c, i) => <path key={i} fill={MAT[c.stone].c} stroke="#8f8b84" strokeWidth={1.6} d={'M' + c.ring.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z'} />)}</svg>
+      <b>{rule.name}</b><small>{rule.words}</small></button>)}
+  </details>;
 }
 export { middleOf };

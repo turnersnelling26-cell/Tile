@@ -42,10 +42,23 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'approval', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'movement_joints', 'my_library', 'my_usual', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'stairs', 'suggest_designs', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'approval', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'movement_joints', 'my_library', 'my_usual', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'stairs', 'stone_art', 'suggest_designs', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
+});
+
+test('stone art is listed, drawn by hand on a shower wall, corrected, and laid on the floor in front of the drain', async () => {
+  const { text } = await good('create_job', { name: 'Art' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  await good('add_space', { job, space: { kind: 'shower', width: '48 in', depth: '36 in', drain: { type: 'linear', along: 'back' } } }); await good('lay_tile', { job, surfaces: 'all', tile: 'white-gloss-3x6' });
+  const before = JSON.stringify(await kept(job)), list = await good('stone_art', { job, surface: 'shower-floor' }); assert.match(list.text, /drawn for this pan and its drain:\n- river-stones/); assert.match(list.text, /eight-star-lattice/); assert.equal(JSON.stringify(await kept(job)), before, 'the list changes nothing');
+  // A reed and a moon. The first try has a speck of stone beside them.
+  const moon = { t: 'disc', c: [4, -8], r: 4, s: 'M' }, reed = { t: 'rib', p: [[-5, 14], [-4, 4], [-6, -6]], w: [0.8, 0.5], s: 'V' }, draw = { canvas: { rect: [20, 30] }, ground: 'B', stones: { B: 'bardiglio', M: 'thassos', V: 'verde' }, parts: [moon, reed, { t: 'shape', p: [[4, 10], [4.4, 10], [4.4, 10.5], [4, 10.5]], s: 'M' }] };
+  const first = await good('stone_art', { job, surface: 'shower-back-wall', draw, up: '50 in' }), id = /\((inlay[a-z0-9-]*)\)/.exec(first.text)![1]; assert.match(first.text, /under 0\.3 sq in.*\n- P\d+ \(Thassos/);
+  const next = await good('stone_art', { job, surface: 'shower-back-wall', draw: { ...draw, parts: [moon, reed] }, up: '50 in', replace: id }); assert.match(next.text, /Every piece can be cut/);
+  const back = (await kept(job)).layers.filter(l => l.surface === 'shower-back-wall'); assert.deepEqual(back.map(l => l.type), ['field', 'inlay']); assert.equal(back[1].id, id);
+  await good('stone_art', { job, surface: 'shower-floor', design: 'eight-star-lattice', clear: true, longest: '5 in' }); assert.deepEqual((await kept(job)).layers.filter(l => l.surface === 'shower-floor').map(l => l.type), ['inlay']);
+  const wrong = await call('stone_art', { job, surface: 'shower-floor', draw: { ...draw, stones: { ...draw.stones, M: 'gold' } } }); assert.ok(wrong.failed); assert.match(wrong.text, /no stone called gold/);
 });
 
 test('a shower and a backsplash are built up behind the tile from one maker’s system', async () => {

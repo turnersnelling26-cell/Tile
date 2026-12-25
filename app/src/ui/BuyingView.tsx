@@ -5,7 +5,7 @@ import { amountOf, haveWord, jobTakeoff } from '../core/takeoff.ts';
 import { buyingCsv, leftOut } from '../install/buying.ts';
 import { buyingHtml } from '../install/package.ts';
 import { standing } from '../core/library.ts';
-import { madeBy, money, perWords, plural } from '../core/words.ts';
+import { grouped, madeBy, money, perWords, plural } from '../core/words.ts';
 import { listPrices, takePrices, type Priced } from '../core/products.ts';
 import { useCatalog } from './catalog.ts';
 import { spacingGaps } from '../core/spacing.ts';
@@ -15,6 +15,14 @@ import { SpacingPart } from './SpacingPart.tsx';
 import { MoneyInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
 
+/** What a material is for, each name once: "Marble 12 x 24 on Shower (back wall, left wall), Entry" instead of the space and the tile again for every surface. */
+function whereUsed(job: Job, layers: string[]): string {
+  const known = new Set(job.surfaces.map(s => s.name)), split = layers.map(l => { const s = [...known].find(n => l === n || l.startsWith(`${n}: `)); return s === undefined ? [l, null] as const : [l.slice(s.length + 2), s] as const; });
+  return [...Map.groupBy(split, ([tile]) => tile)].map(([tile, all]) => {
+    const names = new Set(all.flatMap(([, s]) => s ?? [])), on = grouped(job.surfaces).flatMap(g => { const here = g.items.filter(x => names.has(x.item.name)); return !here.length ? [] : g.title ? `${g.title} (${here.map(x => x.short[0].toLowerCase() + x.short.slice(1)).join('; ')})` : here.map(x => x.item.name).join(', '); }).join(', ');
+    return tile && on ? `${tile} on ${on}` : tile || on;
+  }).join('. ');
+}
 /** What to buy for the whole job, and what it costs at the prices the user entered. */
 export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
   const { items, parts, total, unpriced, failed, gaps, undecided } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units]);
@@ -41,7 +49,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
       <tbody>{items.map(p => {
         const { material: m, layers, unit, packs, cost, notes } = p;
         return <tr key={m.id + unit}>
-          <td><b>{m.name}</b>{madeBy(m) && <small>{madeBy(m)}</small>}<small>{layers.join('; ')}</small>
+          <td className="swatched"><i style={{ background: m.color }} aria-hidden="true" /><b>{m.name}</b>{madeBy(m) && <small>{madeBy(m)}</small>}<small>{whereUsed(job, layers)}</small>
             {standing(m) && <small className={m.product ? '' : 'caution'}>{standing(m)}</small>}{m.packFor && <small>Coverage for: {m.packFor}</small>}{notes.map(n => <small key={n} className="caution">{n}</small>)}</td>
           <td>{amountOf(p, 'used', job.units)}</td><td>{amountOf(p, 'need', job.units)}</td>
           <td className="have">{p.have !== null && <><NumberInput label={`On hand: ${m.name}`} min={0} max={1e6} value={p.have} onChange={n => put(m.id, n)} /><small>{haveWord(p)}</small></>}</td><td><b>{packs === null ? '' : plural(packs, m.pack.kind)}</b></td>

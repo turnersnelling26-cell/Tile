@@ -49,11 +49,16 @@ What follows from it for the screens:
    is known everywhere (undo).
 4. **Quiet until it matters.** What is found about a surface is counted in the bar under the drawing, worst first, and listed when asked. The choice to list is kept.
 5. **Nothing is only a color.** Red and ochre come with words and an icon; bare surfaces are dashed.
+6. **The frame is a dark slab, the work is lit.** Bar and steps are the same near-black in light and dark; the step that is open is one cobalt tile in it. The frame stays neutral (rule 1), and the eye goes to the drawing.
+7. **Nothing lies over the work in a narrow window.** Panels move beside or below the drawing; they do not float over it and need not be opened first.
 
 ## The parts
 
 | Part | Rule |
 |---|---|
+| Start page | A wall of dark tile, drawn by rule in `Start.tsx` with a few in cobalt, carries the question *What are you tiling?*; the nine kinds of job are laid across its lower edge with narrow joints, like tile. Below it: a scan or a plan, your jobs, samples |
+| Narrow window, up to 1180 px | Lying: one column of 272 px on the right, surfaces above, openings and tile of the chosen one below. Upright, up to 900 px: the drawing over the whole width, both panels side by side below it. On steps with the surfaces only, they stand in columns below. While tile is chosen from pictures the *Move tile* bar and the right panel step aside. Estimate and Client put the paper below what is typed |
+| Fingers | Where the screen is touched (`pointer: coarse`), fields are 38 px, surfaces 42 and tools 44 |
 | Bar, 48 px | Back to the start, name of the job, units, undo and redo, then what was saved, panels, light or dark, Save. Save is the only filled button of the frame |
 | Rail, 76 px | The ten steps in the order of a job, in four groups: design, prepare, build, show. Keys 1 to 9, then 0 |
 | Left panel, 244 px | The surfaces and the details of the chosen one. On Drawing, 3D, Setting and On site |
@@ -61,6 +66,8 @@ What follows from it for the screens:
 | Over the drawing | The two tools at the top left, zoom at the lower right. On a wall five more stand beside them: niche, valve, outlet, window, door. One click chooses what, the next says where; until then it follows the pointer at its usual size, with the distances to the edges of the wall in blue, red with the reason where it cannot go. What was put in is chosen at once: corners to pull, distances, and only its own fields on the right. On a narrow stage the words go under the icons. With *Move tile* a bar above the drawing: cuts to type, four balanced starts each way as pictures, *Whole tile beside* a niche or window, where a niche can also be moved to a joint, and *Largest cuts*. Where the sizes at an edge do not fit, only the smallest is shown ("from 4 11/16 in"). Several sizes at an upright edge stand under each other, so they cover less |
 | Stage | Middle grey behind drawings. Lists and tables are on paper, at most 1080 px wide, in the middle |
 | Under the stage | Areas and counts on the left, what was found on the right |
+| Materials | What the drawing uses comes first; stand-ins that every job starts with stand below, under *At hand, not used yet* |
+| Buying list | A swatch for each material. Where it goes is said once: the tile, then the space with its surfaces in brackets |
 | Shelves of products | Materials, "Find real products": shelves on the left in the order of a shop, search and cards in the middle, the chosen product on the right at 372 px with sizes as buttons, finishes as swatches, one filled button to use it, then what its source says and the link to it. Profiles are drawn as a cut through the tile edge, because that is how the trade tells them apart |
 | Measuring step by step | One question at a time, for a tablet in one hand: what is measured on a picture with the tape in blue, the size in a 68 px field that is always ready to type in, a keypad with eighths, 44 px and larger. Enter or Tab goes on. A size far from the one it should match is asked about once, not refused. What the sizes say about the walls stands under the question as soon as it is known. All sizes so far on the left, each a button to correct it. Sizes are kept in the browser until they are used |
 | Build-up | Setting, "Choose a system". On the left whose system and what is there now, with one filled button that puts it all into the job. On the right each kind of surface cut back layer by layer with numbers, then one line for each product: what it does, name and item number, why, what to check, how much, swap, and a tick to leave it out |
@@ -68,10 +75,10 @@ What follows from it for the screens:
 | Work plan | Install, beside *Sheets*. On the left the first day and one field for each task with its area; on the right one line for each day: work in bold, what dries in grey, what must be on site behind a line that opens. A missing time is ochre at the top, and the total then says "at least" |
 | Copies | One line on the start page, under the jobs: grey with a tick when all is well, ochre when there is no copy or the place cannot be reached. Everything else is behind its button |
 | Fixtures | Materials, "Choose fixtures and glass", also from *In the room* on 3D. Metals as round swatches on the left; on the right one line for each place with a drawing, product, where it goes, hole and depth. *Swap* opens a tray of pictures below the line, never a list of words |
-| Estimate | What is entered on the left, the paper the client gets on the right, changing with it. The total and Print stay at the bottom. An estimate starts with one button that adds all the work in the drawing, so nothing is forgotten; a rate that is missing is said, on the paper too |
+| Estimate | What has no price is counted in one line that opens to the list. What is entered on the left, the paper the client gets on the right, changing with it. The total and Print stay at the bottom. An estimate starts with one button that adds all the work in the drawing, so nothing is forgotten; a rate that is missing is said, on the paper too |
 | Designs to choose from | Opened from the bar at the top, not a step of the rail, because it is about the whole job. Letters A, B, C in the bar say which design is open and switch with one click, wherever you are. The page has one column for each: picture from the same place, name, total and the difference to A, then the same rows in all columns, bold where they differ and grey where they do not. A letter is what the client can say on the phone, so it is on the proposal too |
 | Pictures to choose from | Opened from the picture of a layer in the right panel, or in 3D from the bar at the top left. A tray under the drawing or the room, never over it, because the point is to see the change where it will be. Three tabs: tile (search, six color families, size, and only what its source does not rule out for this place), pattern (each drawn with the tile that is there; those that need other sizes apart, below), grout (each drawn between that tile, in three groups: blends in, shows softly, draws the pattern). Resting on a picture for 0.09 s tries it on, with cuts, counts and warnings; a click lays it as one step to undo. It goes wherever the same tile or grout is, unless *Only here* is pressed |
-| Over the 3D view | Loose buttons and panels with a shadow and no border. A click on a surface chooses it and draws a thin blue line round it; a drag only turns the view. The bar at the top left says what the chosen surface wears |
+| Over the 3D view | One dock at the bottom: first where to look from, then kept views and what is shown. In a narrow window light, paint, things and pictures are a row of menus at the top, one open at a time. No borders, one shadow. A click on a surface chooses it and draws a thin blue line round it; a drag only turns the view. The bar at the top left says what the chosen surface wears |
 | Round the job in 3D | A believable, quiet room: warm white paint, plain floor, one window. It must never compete with the tile, and nothing in it looks like part of the offer, so there is no furniture. The first view stands in it, level, so upright lines stay upright. *Walk through*: arrows or W A S D, drag to look, four 48 px buttons for a tablet; on a small screen the other panels step aside. Paint, floor and ceiling are chosen by swatch |
 | All settings | Joint, gaps, start, turn, mixes and single tiles of a layer are folded away under this until asked for, and then stay open |
 
@@ -87,10 +94,12 @@ What follows from it for the screens:
 
 ## Looking at it
 
-`node tools/screens.ts <folder> 1440x900 light "walk-in shower"` in `app/` takes a picture of every step. Do it before and after a change, also at `1024x700` and in `dark`.
+`node tools/screens.ts <folder> 1440x900 light "walk-in shower"` in `app/` takes a picture of every step. Do it before and after a change, also at `1024x700`, `820x1180` and in `dark`. `tests/narrow-ui.test.ts` checks that both small windows keep the drawing clear and that nothing runs out sideways.
 
 ## Known gaps
 
+- The editor for inlay drawings and *Measure step by step* keep their own layout in a narrow window; the first is cramped upright.
+- Below about 800 px wide (a phone) the app is not laid out.
 - Borders, inlay and mosaic in the right panel still show every field at once.
 - The stones of inlays and mosaics, and trim, are still chosen from lists of words. Tile cards show the color only: no veins or glaze, and no penny rounds or pebbles, which cannot be laid yet.
 - "Not checked" is repeated on every line of Materials and the buying list.

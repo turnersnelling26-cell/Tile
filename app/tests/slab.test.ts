@@ -94,3 +94,9 @@ test('each tile is its own part of the slab, at true size, and a split tile stay
   // A plain tile has one color and no relief, but its shine still differs from spot to spot, so it has a place on a slab too.
   assert.deepEqual([flat.material.map, flat.material.normalMap], [null, null]); assert.ok(flat.material.roughnessMap && flat.geometry.getAttribute('uv'));
 });
+
+test('the slabs of a picture of many stones are all kept, so that a change in 3D does not paint them again', () => {
+  const stones = Array.from({ length: 20 }, (_, i) => tile({ ...LOOKS.marble.look, id: `stone-${i}` }));
+  const first = stones.map(m => slabOf(m, COARSE));
+  stones.forEach((m, i) => assert.equal(slabOf(m, COARSE), first[i]));
+});

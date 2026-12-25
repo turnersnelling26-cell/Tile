@@ -2,6 +2,31 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25: every screen, by someone who had not seen the app: a contractor on a small laptop and a tablet, the client beside them, and a designer
+
+Looked at in light and dark at 1440 x 900, 1024 x 700 and 820 x 1180, with the walk-in shower, Hill Country and marble samples.
+
+| Who | What fell short | State |
+|---|---|---|
+| Contractor | On an upright tablet the panels left the shower floor as wide as a thumb, and Save, the proposal and the presentation ran out of the window | mended: panels beside or below the drawing, paper below what is typed; tested in the browser |
+| Contractor | In 3D on a small window, five rows of loose buttons and a card of settings hid the shower | mended: one dock, and a row of menus |
+| Contractor | Choosing tile from pictures on a tablet left no drawing to see it on | mended: what is not needed steps aside, and the drawing grows |
+| Contractor | Buttons of 30 px are small for a finger | mended: 38 to 44 px where the screen is touched |
+| Contractor | Materials began with six stand-ins that are in no drawing; the real tile was below them | mended: what is used comes first |
+| Contractor | The estimate opened on a block of 30 product names without a price | mended: one line that opens |
+| Contractor | The buying list named the space and the tile again for each of twelve surfaces, and showed no material | mended: said once, with a swatch |
+| Contractor | "Not checked" on every line of Materials and the buying list | open |
+| Client | The first page looked like a form; nothing on it said tile | mended: a wall of dark tile, the kinds of job laid along its edge |
+| Client | A new shower began as white walls on white | mended: bare walls are grey |
+| Client | The presentation of a job without pictures starts with a drawing of the floor, not with the room | open: it could offer to make the first picture by itself |
+| Client | Cards of jobs that were never opened here show only the mark | open |
+| Designer | Frame, panels and paper were all the same white, so nothing led to the work | mended: bar and steps are a dark slab, the open step a cobalt tile |
+| Designer | *Stone floors made for this drain* was squeezed into half the panel: two parts shared one class name | mended |
+| Designer | Six add buttons of different heights in the left panel | mended: one grid; still a lot of buttons |
+| Designer | Cut labels overlap where a panel lies in a wall, as in the kitchen sample | open |
+| Designer | The form of a material is one long column with half the screen empty beside it | open: a large picture of the tile belongs there |
+| Designer | The editor for inlay drawings is cramped upright | open |
+
 ## 2026-12-25: a 16 x 20 ft patio on a slab with a saw cut, as an installer who gets called back for cracked tile
 
 | What fell short | State |

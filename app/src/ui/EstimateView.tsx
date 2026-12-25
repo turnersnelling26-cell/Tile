@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { newId, WORK_UNITS, type Job, type Labor, type Offer, type WorkOf } from '../core/job.ts';
 import { amountOfWork, learn, noUsual, PER_WORDS, priceOf, startOffer, usualUnit, workIn, WORK_WORDS, type Usual } from '../core/price.ts';
 import { agreedOf } from '../core/orders.ts';
-import { money } from '../core/words.ts';
+import { money, plural } from '../core/words.ts';
 import { changeChoice, designs } from '../core/choices.ts';
 import { offered, proposalHtml } from '../share/proposal.ts';
 import { Choice, MoneyInput, NumberInput, Row, TextInput, Words } from './fields.tsx';
@@ -40,7 +40,7 @@ export function EstimateView({ job, onEdit, onBuying, onChoices, onResult }: { j
         {offer.materials && <><Row label="They cost you"><span>{cash(price.cost)} <button className="bare" onClick={onBuying}>Buying list</button></span></Row>
           <Row label="Added to it"><NumberInput label="Added to materials" unit="%" min={-100} max={1000} value={offer.markupPercent} onChange={markupPercent => set({ markupPercent })} /></Row>
           <Row label="To the client"><b>{cash(materials.amount)}</b></Row></>}
-        {offer.materials && price.missing.some(m => !m.endsWith('(no rate)')) && <p className="caution">No cost yet for: {price.missing.filter(m => !m.endsWith('(no rate)')).join(', ')}. Enter prices under Materials or on the buying list.</p>}
+        {offer.materials && price.missing.some(m => !m.endsWith('(no rate)')) && <details className="missing"><summary className="caution">No cost yet for {plural(price.missing.filter(m => !m.endsWith('(no rate)')).length, 'thing')}. Enter prices under Materials or on the buying list.</summary><ul>{price.missing.filter(m => !m.endsWith('(no rate)')).map((m, i) => <li key={i}>{m}</li>)}</ul></details>}
         {price.gaps.map(g => <p key={g} className="caution">{g}</p>)}
 
         <h2>Labor and extras</h2>

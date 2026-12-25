@@ -12,10 +12,10 @@ import { tileable } from './surface.ts';
 import { inches } from './units.ts';
 
 /** A line between two rows of pieces, with how far along each point is. */
-type Line = { at: Point; along: number }[];
+export type Line = { at: Point; along: number }[];
 /** The same numbers each time for the same seed. */
-const random = (seed: number) => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const round = (n: number) => Math.round(n * 1000) / 1000;
+export const random = (seed: number) => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const round = (n: number) => Math.round(n * 1000) / 1000 + 0; // never -0, which a job file does not keep
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** The part of a line from one place along it to another. */
@@ -27,7 +27,7 @@ function between(line: Line, from: number, to: number): Point[] {
 /** How many letters a stone has at most. Touching pieces with one letter would become one piece, so pieces of one stone that touch have letters of their own: O1, O2, O3. */
 const LETTERS = 4;
 /** Pieces between neighboring lines, broken like bricks. `shade` says which stone of the row of stones suits a place: 1.4 is mostly the second and at times the third. */
-function cells(rows: [Line, Line][], length: number, stones: string[], shade: (p: Point, row: number) => number, chance: () => number, /** Where along a row no joint may stand: it goes to the nearer end. */ keepOff: (row: number) => [number, number][] = () => []): Part[] {
+export function cells(rows: [Line, Line][], length: number, stones: string[], shade: (p: Point, row: number) => number, chance: () => number, /** Where along a row no joint may stand: it goes to the nearer end. */ keepOff: (row: number) => [number, number][] = () => []): Part[] {
   const out: Part[] = [];
   let before: { from: number; to: number; code: string }[] = [];
   rows.forEach(([a, b], row) => {
@@ -51,7 +51,7 @@ function cells(rows: [Line, Line][], length: number, stones: string[], shade: (p
 /** Joints of neighboring rows stay this far from each other, in inches. */
 const APART = 0.5;
 /** Every letter that is used, with the name of its stone. */
-const lettered = (parts: Part[], stones: Record<string, string>): Record<string, string> => Object.fromEntries([...new Set(parts.flatMap(p => 's' in p ? [p.s] : []))].sort().map(c => [c, stones[c.replace(/\d+$/, '')]]));
+export const lettered = (parts: Part[], stones: Record<string, string>): Record<string, string> => Object.fromEntries([...new Set(parts.flatMap(p => 's' in p ? [p.s] : []))].sort().map(c => [c, stones[c.replace(/\d+$/, '')]]));
 const SAMPLE = 0.5; // in, between the points of a line
 const steps = (from: number, to: number) => { const n = Math.ceil((to - from) / SAMPLE); return Array.from({ length: n + 1 }, (_, i) => mix(from, to, i / n)); };
 

@@ -34,17 +34,28 @@ export type Inlay = { pieces: InlayPiece[]; fixes: Fixes };
 /** Engine units to millimetres, and y down to y up. The only place where the inlay project's directions are converted. */
 const fromEngine = (p: { X: number; Y: number }): Point => [p.X / UNITS * MM_PER_IN, -p.Y / UNITS * MM_PER_IN];
 
-// The engine takes about half a second for a detailed design, so its result is kept until something it depends on changes.
-// Moving, turning or giving another stone does not.
-const done = new WeakMap<InlayDesign, Map<string, Cut>>();
-const KEEP = 24; // a border needs one for each length of side
+// The engine takes from half a second to several for a detailed design, so its result is kept until something it depends on changes.
+// Moving, turning or giving another stone does not. It is kept by what is drawn and not by the object, so the same drawing read again is not cut again,
+// and a program that runs beside the screen can do the cutting and hand it over (`recordCuts`, `keepCuts`).
+const done = new Map<string, Cut>();
+const KEEP = 160; // a border needs one for each length of side
+const texts = new WeakMap<InlayDesign, string>();
+const textOf = (d: InlayDesign): string => { let t = texts.get(d); if (t === undefined) texts.set(d, t = JSON.stringify([d.canvas, d.ground, d.parts, d.seams ?? null, d.sure ?? null])); return t; };
+const keyOf = (design: InlayDesign, scale: number, { joint, minWidth, maxPiece }: Shop, stretch: number | null): string => [scale, joint, minWidth, maxPiece, stretch, textOf(design)].join();
+const keep = (key: string, made: Cut) => { if (done.size >= KEEP) done.delete(done.keys().next().value!); done.set(key, made); };
+/** What the engine worked out, to be handed from one program to another. */
+export type Cuts = [string, Cut][];
+let recorded: Cuts | null = null;
+/** Runs something and returns every drawing that was cut for it, those known before too. */
+export function recordCuts(run: () => void): Cuts { const mine: Cuts = recorded = []; try { run(); } finally { recorded = null; } return mine; }
+export const keepCuts = (cuts: Cuts): void => { for (const [key, made] of cuts) keep(key, made); };
+/** Whether the pieces of this drawing are known, so that placing it takes no time. */
+export const isCut = (design: InlayDesign, scale: number, shop: Shop): boolean => done.has(keyOf(design, scale, shop, null));
 
 /** Cuts a drawing. A `panel` is one section of a border: it can be stretched, and what touches its sides is cut off straight there. */
 function cut(design: InlayDesign, scale: number, { joint, minWidth, maxPiece }: Shop, panel: { stretch: number } | null): Cut {
-  const kept = done.get(design) ?? new Map<string, Cut>(), key = [scale, joint, minWidth, maxPiece, panel?.stretch].join();
-  done.set(design, kept);
-  const before = kept.get(key);
-  if (before) return before;
+  const key = keyOf(design, scale, { joint, minWidth, maxPiece }, panel?.stretch ?? null), before = done.get(key);
+  if (before) { done.delete(key); done.set(key, before); recorded?.push([key, before]); return before; } // the one used last is dropped last
   const d = stretchDesign(scaleDesign(design, scale), panel?.stretch ?? 1), [w, h] = designSize(d);
   // The engine rounds every corner, also where a line only runs on into the next panel. So a panel is worked out with some
   // drawing to spare all round, and then trimmed.
@@ -60,9 +71,8 @@ function cut(design: InlayDesign, scale: number, { joint, minWidth, maxPiece }: 
     }).map((p, i) => ({ ...p, id: 'P' + String(i + 1).padStart(3, '0') }));
   }
   for (const p of result) p.weak = p.thin || hasSpur({ outer: p.rings[0], holes: p.rings.slice(1) }, minWidth);
-  if (kept.size >= KEEP) kept.delete(kept.keys().next().value!);
   const made = { pieces: result, fixes };
-  kept.set(key, made);
+  keep(key, made); recorded?.push([key, made]);
   return made;
 }
 

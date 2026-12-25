@@ -57,6 +57,7 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 | `my_usual` | How the contractor usually builds, kept by name: learns it from a job, lists what is kept, and puts it into another job in one call (system, boards, trowels, grout line, trim, spacers, waste, rates), chosen again for that job's sizes and colors. `use: best` takes the one for this kind of job; `preview`, `parts` |
 | `cut_boards` | The backer board sheet by sheet: pieces with sizes and cut-outs, seams on studs, screws, and how the pieces come out of the fewest sheets. Also turns the sheets on a surface, and moves the studs to where they really are |
 | `choose_fixtures` | Valve trim with the valve that fits behind it, shower head, arm, spout, glass that fits the opening, and tub, toilet, basin, faucet or sink where they stand in the room: real products in one metal, drawn, with their holes cut and a schedule of heights, hole sizes and depths. `finish`, `maker`, `like`, `add`, `leave_out`, `swap`, `wall`, `holes`, `tile_to_tub` (runs the tile to the rim of the tub), `preview`. New fittings go up to 3 in from the usual height to where their holes suit the tile. A toilet or basin named in `add` is drawn at a free wall as a start |
+| `stone_art` | Inlay, opus sectile and mosaic: lists the designs for a surface, places one (geometric ones are drawn by rule for its size, shower floors for their drain), or lays a drawing the LLM makes itself, piece by piece or by rule. The answer names every piece the shop cannot cut or hold and where it lies; `replace` puts a better drawing in its place |
 | `set_behind_and_edges` | For the whole job at once: mortar, waterproofing, corner band, trim, sealant, and which tile runs behind or laps over in each corner. `put_right` mends what `check_job` says is drawn better now than when an older job was made: `side-walls` (with `wall_thickness`), `sills`, `valve-holes` |
 | `edit_job` | Changes, adds or removes anything else: openings, borders, things in the room, edges, movement joints, rules, lighting, the offer, and the room drawn round the job (`room`: paint, floor, ceiling) |
 | `check_job`, `buying_list` | What is wrong or not known yet; what to buy |
@@ -84,7 +85,7 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 There is no tool to save: every change is kept at once. There is none to approve a job, to record the client's answer to a change order or a payment, or to mark a material as checked: only a person can do that,
 and the server refuses a job from an MCP program in which an approval, an answer to a change order or a payment differs. That guards against mistakes, not against a program that
 pretends to be the app: whoever can run programs on this PC can also write its files.
-Not possible through MCP yet: placing designs from the library, drawing inlay and mosaic, cutting and clay files, adding site photos, and the sizes of a drawing that is there already in an easy form.
+Not possible through MCP yet: cutting and clay files, and adding site photos.
 
 ## How it works
 

@@ -18,11 +18,11 @@ test('an inlay from the designs is placed in field tile, moved, resized, given a
   const field = page.locator('[data-layer=field] path.tiles'), before = await field.getAttribute('d');
 
   await page.getByRole('button', { name: 'Add inlay' }).click();
-  await page.locator('svg.design path').first().waitFor();
-  const choice = page.getByLabel('Design', { exact: true }), option = await choice.locator('option', { hasText: 'b6-camellia-mist-side' }).getAttribute('value');
-  assert.match(await choice.locator('option', { hasText: 'b3-camellia-earth' }).innerText(), /\(almost\)/); // the owner's own rating
-  await choice.selectOption(option);
-  await page.getByText(/36 in × 24 in/).waitFor();
+  const library = page.getByRole('dialog', { name: 'Design library' });
+  assert.match(await library.locator('[data-design=b3-camellia-earth]').innerText(), /\(almost\)/); // the owner's own rating
+  await library.getByLabel('Search designs').fill('camellia mist side');
+  await library.locator('[data-design=b6-camellia-mist-side]').click();
+  await page.getByText(/36 in × 24 in\. /).waitFor();
   await shot(page, 'inlay-pick');
   await page.getByRole('button', { name: 'Place it' }).click();
   await page.locator('.inlay path.tiles').first().waitFor({ state: 'attached' });

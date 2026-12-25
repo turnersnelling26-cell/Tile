@@ -17,21 +17,21 @@ test('a mosaic is laid in field tile, given other chips, shown in 3D, and its pa
   await page.getByRole('button', { name: 'Open a job file' }).click();
   const field = page.locator('[data-layer=field] path.tiles'), before = await field.getAttribute('d');
   await page.getByRole('button', { name: 'Add mosaic' }).click();
-  await page.locator('svg.design path').first().waitFor();
-  const choice = page.getByLabel('Design', { exact: true });
-  await choice.selectOption(await choice.locator('option', { hasText: 'b6-camellia-mist-side' }).getAttribute('value'));
-  await page.getByText(/36 in × 24 in/).waitFor();
+  await page.locator('[data-design=b6-camellia-mist-side]').click();
+  await page.getByText(/36 in × 24 in\. /).waitFor();
   await page.getByRole('button', { name: 'Place it' }).click();
   await page.locator('[data-layer=mosaic] path.tiles').first().waitFor({ state: 'attached' });
   assert.notEqual(await field.getAttribute('d'), before, 'the field is cut around it');
   const count = async () => Number(/(\d+) chips/.exec(await page.locator('footer').innerText())![1]), many = await count();
   await type(page, 'Chip size', '3/4');
+  await page.getByText(/^Cutting the stone/).waitFor({ state: 'detached' }); // the parts are cut beside the screen
   assert.ok(await count() < many / 2.5 && await count() > many / 5, 'twice the size takes about a quarter');
   await page.getByLabel('Background', { exact: true }).selectOption('all');
   assert.equal(await page.getByLabel('Rows around the drawing').count(), 0);
   await type(page, 'Chip size', '1 1/4');
   await page.locator('footer').getByText(/too thin for chips this big/).waitFor();
   await type(page, 'Chip size', '3/4');
+  await page.getByText(/^Cutting the stone/).waitFor({ state: 'detached' }); // the parts are cut beside the screen
   await page.locator('footer').getByText(/too thin for chips this big/).waitFor({ state: 'detached' });
   await shot(page, 'mosaic-drawing');
 
