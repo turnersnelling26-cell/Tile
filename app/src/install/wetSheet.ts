@@ -3,6 +3,10 @@
 import { scaleFrom, scaleNote } from '../make/scale.ts';
 import { bounds, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
+import { insideOf } from '../core/openings.ts';
+import { meetings } from '../core/sides.ts';
+import { toRoom } from '../core/surface.ts';
+import { onSurface } from '../core/things.ts';
 import { READY_NICHES } from '../core/niches.ts';
 import { READY_SEATS, seatFix, seatHangs, seatKinds } from '../core/seats.ts';
 import { formatArea, formatCut, formatLength, formatRun, inches } from '../core/units.ts';
@@ -61,6 +65,49 @@ export function wetSvg(job: Job, plan: WetPlan, face: Face, zoom = 1): string {
   for (const s of [...marks(starts('y0')), b.y1]) out.push(line([b.x0 - k, s], [b.x0 - 3 * z, s], '#1d2224', 0.2), text(b.x0 - 3.6 * z, s, 2.5, say(s - b.y0, job), 'text-anchor="end" dominant-baseline="central"'));
   const W = w + left + spare, H = h + below + spare;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" data-wet="${e(face.id)}" role="img" aria-label="Waterproofing on ${e(face.name)}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - left)} ${n(-b.y1 - spare)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif">${out.join('')}</svg>`;
+}
+
+export type Unfolded = { name: string; back: Face; /** Each face with where its points go on the flat drawing. */ parts: { face: Face; role: 'back' | 'left' | 'right' | 'sill' | 'top'; at: (p: Point) => Point }[] };
+/** Niches built on site, opened out flat: the back in the middle, and its four sides folded outwards. Ready-made ones are sealed at their flange only. */
+export function openedNiches(job: Job, plan: WetPlan): Unfolded[] {
+  const all = meetings(job);
+  return job.surfaces.flatMap(wall => wall.openings.filter(o => o.type === 'niche' && !o.ready).flatMap((o): Unfolded[] => {
+    const ids = insideOf(wall, o, all), faces = plan.faces.filter(x => x.how !== 'open' && x.face.surfaces.some(s => ids.includes(s.id))).map(x => x.face), back = faces.find(f => { const s = f.surfaces[0]; return Math.abs(s.place.tiltDeg - 90) < 1 && Math.abs(((s.place.turnDeg - wall.place.turnDeg) % 360 + 540) % 360 - 180) < 1; });
+    if (!back || faces.length < 3 || faces.some(f => f.surfaces.length > 1)) return [];
+    const b = back.box, plane = back.surfaces[0];
+    return [{ name: o.name, back, parts: faces.map(face => {
+      if (face === back) return { face, role: 'back' as const, at: (p: Point) => p };
+      const on = (p: Point) => onSurface(plane, toRoom(face.surfaces[0], p)), [u, v] = on([(face.box.x0 + face.box.x1) / 2, (face.box.y0 + face.box.y1) / 2]), off = { left: b.x0 - u, right: u - b.x1, sill: b.y0 - v, top: v - b.y1 }, role = (['left', 'right', 'sill', 'top'] as const).toSorted((p, q) => off[q] - off[p])[0];
+      return { face, role, at: (p: Point): Point => { const [x, y, out] = on(p); return role === 'left' ? [b.x0 - out, y] : role === 'right' ? [b.x1 + out, y] : role === 'sill' ? [x, b.y0 - out] : [x, b.y1 + out]; } };
+    }) }];
+  }));
+}
+/** How large the opened niche is on the drawing (mm). */
+const flatBox = (x: Unfolded): Box => bounds(x.parts.flatMap(p => p.face.shape.map(q => q.outer.map(p.at))));
+export const nicheScale = (job: Job, x: Unfolded): number => { const b = flatBox(x); return scaleFrom(Math.max((b.x1 - b.x0) / 150, (b.y1 - b.y0) / 90, 4), job.units); };
+export function nicheSvg(job: Job, plan: WetPlan, x: Unfolded, zoom = 1): string {
+  const b = flatBox(x), k = nicheScale(job, x), z = k * zoom, out: string[] = [], edge = 20 * z, back = x.back.box;
+  const text = (px: number, py: number, size: number, words: string, more = '') => `<text x="${n(px)}" y="${n(-py)}" font-size="${n(size * z)}" ${more}>${e(words)}</text>`, middle = 'text-anchor="middle" dominant-baseline="central"', halo = `stroke="#fff" stroke-width="${n(0.6 * z)}" stroke-linejoin="round" paint-order="stroke"`;
+  for (const { face, at } of x.parts) out.push(...face.shape.map(q => `<path fill="#f3f1ec" d="${path(q.outer.map(at))}"/>`));
+  const marks = new Map<string, { at: Point; long: number }>();
+  for (const { face, at } of x.parts) for (const r of plan.runs) for (const o of r.on) if (o.face === face) {
+    const q = face.box, [dx, dy] = [o.b[0] - o.a[0], o.b[1] - o.a[1]], long = Math.hypot(dx, dy) || 1, side: Point = o.inward ?? [-dy / long, dx / long], from = o.inward ? 0 : -o.wide, put = ([u, v]: Point, d: number): Point => at([Math.min(q.x1, Math.max(q.x0, u + side[0] * d)), Math.min(q.y1, Math.max(q.y0, v + side[1] * d))]);
+    out.push(`<path data-run="${r.label}" fill="${BAND}" fill-opacity="${r.kind === 'screws' ? 0.16 : 0.3}" stroke="${BAND}" stroke-width="${n(0.2 * k)}" d="${path([put(o.a, from), put(o.b, from), put(o.b, o.wide), put(o.a, o.wide)])}"/>`);
+    // The number of a band once, on its longest line.
+    const m: Point = [(o.a[0] + o.b[0]) / 2, (o.a[1] + o.b[1]) / 2], reach = o.inward ? Math.min(o.wide, side[0] ? q.x1 - q.x0 : q.y1 - q.y0) / 2 : 0;
+    if (long > (marks.get(r.label)?.long ?? 0) + 1) marks.set(r.label, { at: at([m[0] + side[0] * reach, m[1] + side[1] * reach]), long });
+  }
+  for (const { face, at } of x.parts) out.push(...face.shape.map(q => `<path fill="none" stroke="#000" stroke-width="${n(0.45 * k)}" d="${path(q.outer.map(at))}"/>`));
+  for (const s of plan.spots) if (s.kind === 'inside' || s.kind === 'outside') for (const o of s.on) { const part = x.parts.find(p => p.face === o.face); if (part) { const [u, v] = part.at(o.at), q = 1.3 * z; out.push(`<path data-spot="${s.kind}" fill="${s.kind === 'inside' ? '#1d4e6b' : '#fff'}" stroke="#1d4e6b" stroke-width="${n(0.5 * z)}" d="${path([[u - q, v - q], [u + q, v - q], [u + q, v + q], [u - q, v + q]])}"/>`); } }
+  for (const [label, m] of marks) out.push(text(m.at[0], m.at[1], 2.4, label, `${middle} fill="#7a2f0c" font-weight="700" ${halo}`));
+  const [cx, cy] = [(back.x0 + back.x1) / 2, (back.y0 + back.y1) / 2], NAMES = { back: 'Back', left: 'Left side', right: 'Right side', sill: 'Sill', top: 'Top' };
+  out.push(text(cx, cy + 2 * z, 3, NAMES.back, `${middle} ${halo}`), text(cx, cy - 2 * z, 2.6, `${say(back.x1 - back.x0, job)} × ${say(back.y1 - back.y0, job)}`, `${middle} ${halo}`));
+  for (const { face, role, at } of x.parts) if (role !== 'back') {
+    const q = bounds(face.shape.map(p => p.outer.map(at))), deep = say(role === 'left' || role === 'right' ? q.x1 - q.x0 : q.y1 - q.y0, job), words = `${NAMES[role]}, ${deep}`, up = role === 'left' ? `transform="rotate(-90 ${n(q.x0 - 5 * z)} ${n(-cy)})"` : `transform="rotate(-90 ${n(q.x1 + 5 * z)} ${n(-cy)})"`;
+    out.push(role === 'left' ? text(q.x0 - 5 * z, cy, 2.6, words, `${middle} ${up}`) : role === 'right' ? text(q.x1 + 5 * z, cy, 2.6, words, `${middle} ${up}`) : text(cx, role === 'sill' ? q.y0 - 5 * z : q.y1 + 5 * z, 2.6, words, middle));
+  }
+  const W = b.x1 - b.x0 + edge, H = b.y1 - b.y0 + edge;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" data-niche="${e(x.back.id)}" role="img" aria-label="Inside of ${e(x.name)}, opened out flat" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - edge / 2)} ${n(-b.y1 - edge / 2)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif">${out.join('')}</svg>`;
 }
 
 /** A roll as it is cut, in lengths that fit the page, each beginning at a cut that goes right across. */
@@ -128,7 +175,7 @@ export function wetSection(job: Job): string {
   return `<section data-wet-sheets=""><h2>Waterproofing</h2>${WET_NOTES.map(t => `<p>${e(t)}</p>`).join('')}<ul>${wetLines(job, p).map(t => `<li>${e(t)}.</li>`).join('')}</ul>
 ${p.problems.length ? `<ul class="bad">${p.problems.map(t => `<li>${e(t)}</li>`).join('')}</ul>` : ''}
 ${p.rule ? `<h3>In this order</h3><ol>${wetSteps(job, p).map(t => `<li>${e(t)}</li>`).join('')}</ol><p class="soft">${e(`Height: ${high}`)}${p.rule.source ? ` Read in: ${e(p.rule.source)}.` : ''}</p>` : ''}
-<div class="faces">${drawn.map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.face.name)}${x.by ? `: ${e(x.by)}` : ''}</h3>${wetSvg(job, p, x.face)}${scaleNote(wetScale(x.face, job), job.units)}</div>`).join('')}</div>
+<div class="faces">${drawn.map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.face.name)}${x.by ? `: ${e(x.by)}` : ''}</h3>${wetSvg(job, p, x.face)}${scaleNote(wetScale(x.face, job), job.units)}</div>`).join('')}${openedNiches(job, p).map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.name)}, opened out flat</h3><p class="soft">The back is in the middle and the four sides are folded outwards; their outer edges are the front of the niche.</p>${nicheSvg(job, p, x)}${scaleNote(nicheScale(job, x), job.units)}</div>`).join('')}</div>
 <p class="soft">Hatched: laps. Brown: bands, or corners that are coated first. Blue square: ready inside corner; open square: outside corner. Circles: pipes and valve. Numbers at the edges: where each strip begins, from the left and from the bottom.</p>
 ${p.sheets.map(s => `<h3>Strips of ${e(s.material.name)}</h3><table data-strip-list=""><tr><th>Done</th><th>Strip</th><th>Goes on</th><th class="n">Width × height</th><th class="n">Roll</th><th></th></tr>${stripRows(s).map(({ strip, roll }) => `<tr><td>☐</td><td><b>${strip.label}</b></td><td>${e(strip.face.name)}</td><td class="n">${say(strip.size[0], job)} × ${say(strip.size[1], job)}</td><td class="n">${roll}</td><td>${strip.cut ? 'cut to the drawing' : ''}</td></tr>`).join('')}</table>
 <h3>How to cut the ${s.rolls.length > 1 ? 'rolls' : 'roll'}</h3>${s.rolls.map((r, i) => `<div class="cut"><b>Roll ${i + 1}</b>, ${formatRun(r.used, job.units)} of ${formatRun(s.roll[0], job.units)}${rollSvg(job, s, r, i + 1)}</div>`).join('')}`).join('')}

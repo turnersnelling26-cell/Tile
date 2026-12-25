@@ -2,6 +2,7 @@
 import { resultOf } from '../src/core/result.ts';
 import { daysLine, dayWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
 import { PLAN_NOTES, planGaps, waitWords } from '../src/install/daySheet.ts';
+import { orderLines } from '../src/install/orderSheet.ts';
 import type { WorkPlan } from '../src/core/job.ts';
 import { assemble } from '../src/core/assembly.ts';
 import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
@@ -108,7 +109,7 @@ export function planned(job: Job, plan: WorkPlan): string {
   return [daysLine(plan, p), ...planGaps(p).map(t => `- TO SETTLE: ${t}`), `TIMES (first day ${plan.start ?? 'not set'}, ${plan.hours} hours a day${plan.weekends ? ', weekends too' : ''})`,
     ...[...tasks].map(([t, amount]) => { const v = plan.times.find(x => x.task === t)?.value; return `- ${t} (${taskName(t, tasks)}${amount === null ? '' : `, ${formatArea(amount, units)}`}): ${v === undefined ? 'not entered' : `${TASK_WORDS[t].by === 'area' ? speedOf(v, units) : v} ${unitOf(t, units)}`}`; }),
     'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...d.drying.map(w => `  dries: ${waitWords(w, plan, d.at)}. ${w.says} [${w.source}]`)]),
-    ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...PLAN_NOTES].join('\n');
+    ...((o: string[]) => o.length > 1 ? ['ORDER OF SETTING, as the corners ask for it', ...o] : [])(orderLines(job)), ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...PLAN_NOTES].join('\n');
 }
 
 /** Spacers, clips and wedges: what is on the list, and what each layer takes. */

@@ -18,6 +18,7 @@ test('a shower gets KERDI over cement board, and its strips are laid out to cut 
   const other = first.way === 'up' ? 'across' : 'up'; await page.getByLabel(`Strips on ${first.face.name}`).selectOption(other);
   const after = await state(); assert.deepEqual(after.build!.membrane, [{ surface: first.face.id, way: other }]); assert.equal(wetPlan(after).sheets[0].faces[0].way, other);
   await page.getByLabel(`Strips on ${first.face.name}`).selectOption('best'); assert.equal((await state()).build!.membrane, undefined);
+  const niche = part.locator('[data-wet-niche]'); assert.equal(await niche.count(), 1); assert.ok(await niche.locator('[data-run]').count() > 4, 'its bands are drawn'); await niche.evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(page, 'wet-niche');
   await part.locator('.wet-two').evaluate(e => e.scrollIntoView()); await shot(page, 'wet-steps'); await part.locator('.wet-rolls').evaluate(e => e.scrollIntoView()); await shot(page, 'wet-rolls');
   await page.setViewportSize({ width: 1024, height: 700 }); await page.emulateMedia({ colorScheme: 'dark' }); await part.evaluate(e => e.scrollIntoView()); await page.waitForTimeout(200); await shot(page, 'wet-small');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'nothing runs off the screen');

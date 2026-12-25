@@ -21,7 +21,8 @@ export const TASK_WORDS: Record<Task, { name: string; by: 'area' | 'hours' | 'cl
 };
 /** Once taking out the old is counted by itself, what is left of the first task is getting ready. */
 export const taskName = (task: Task, all: { has: (t: Task) => boolean }): string => task === 'prep' && all.has('demo') ? 'Prepare walls and floors' : TASK_WORDS[task].name;
-const TILE: Task[] = ['walls', 'tops', 'wet-floors', 'floors'];
+/** The shower floor goes in before the curb and the bench, which stand on it; the same as in order.ts. */
+const TILE: Task[] = ['walls', 'wet-floors', 'tops', 'floors'];
 export const newPlan = (usual?: Pick<Usual, 'pace'>): WorkPlan => ({ start: null, weekends: false, hours: 8, times: [], ...structuredClone(usual?.pace ?? {}) });
 /** What of a plan is the same on every job: the hours of a day, and the speed of work that is counted. Hours for one job are not. */
 export const paceOf = (p: WorkPlan, was?: Usual['pace']): NonNullable<Usual['pace']> => { const now = p.times.filter(t => TASK_WORDS[t.task].by !== 'hours'); return { weekends: p.weekends, hours: p.hours, times: TASKS.flatMap(k => now.find(t => t.task === k) ?? was?.times.find(t => t.task === k) ?? []) }; };

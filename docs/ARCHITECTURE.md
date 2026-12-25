@@ -162,6 +162,12 @@ The material library and the ratings given in the app and the contractor's usual
 - **Self-leveler** fills to a level face `least` over the highest mark. Its volume, primer and lath are `counts` of parts with `floor`, so they follow heights and drawing. `LEVELERS` holds what each maker's sheet allows; a leveler without an entry there is not offered.
 - Limits: not for shower floors or outdoors, no ramps, and the drawing itself is not raised by the pour: the app says how much higher the floor gets.
 
+## Corners of a niche and the order of setting
+
+- `decideCorners` settles open corners only. The sill of a niche or window stops against the sides, because its front stands as far out as the tile of the wall: running on under the sides it would need a notch in the wall tile at both ends.
+- Where the wall laps over two sides of an opening that meet, its tile goes right into the corner (`reachOf`), and the trims meet there (`trimsOf`).
+- `core/order.ts` reads the order of setting out of the same decisions. A wall that stops against the floor is split into its main part and its lowest row. Rings, as in jobs from before 2026-12-25, are listed with what is still missing.
+
 ## Holes for pipes
 
 - An opening of the type `pipe` is a round hole for a pipe or valve. Its outline is a circle with 48 corners like any other outline, so tile, grout, 3D and lists need nothing new; `roundOf` in `core/round.ts`

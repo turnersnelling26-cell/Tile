@@ -5,7 +5,7 @@ import { formatArea, formatCut, formatRun } from '../core/units.ts';
 import { hasWet, runRows, wetPlan, type Way, type WetFace, type WetPlan } from '../core/wet.ts';
 import { plural } from '../core/words.ts';
 import { wetHtml } from '../install/package.ts';
-import { isDrawnWet, pailWords, rollSvg, runWords, stripRows, WET_NOTES, wetLines, wetSteps, wetSvg } from '../install/wetSheet.ts';
+import { isDrawnWet, nicheSvg, openedNiches, pailWords, rollSvg, runWords, stripRows, WET_NOTES, wetLines, wetSteps, wetSvg } from '../install/wetSheet.ts';
 import { Choice, Row } from './fields.tsx';
 import { SheetButtons } from './SpeechChoice.tsx';
 
@@ -32,7 +32,10 @@ export function WetPart({ job, plan, onEdit, onSystem }: { job: Job; plan: WetPl
       <div className="actions">{open ? <button className="main" onClick={onSystem}>Choose the waterproofing</button> : <><SheetButtons job={job} html={html} what="waterproofing sheets" file="waterproofing" /></>}</div></div>
     {plan.problems.map(p => <p key={p} className="caution">{p}</p>)}
     {!open && <>
-      <div className="board-faces">{drawn.map(card)}</div>
+      <div className="board-faces">{drawn.map(card)}{openedNiches(job, plan).map(x => <figure key={x.back.id} className="board-face" data-wet-niche={x.back.id}>
+        <figcaption><b>{x.name}</b> <span>opened out flat</span></figcaption>
+        <div className="paper" dangerouslySetInnerHTML={{ __html: nicheSvg(job, plan, x, 1.5) }} />
+      </figure>)}</div>
       <p className="hint"><span className="key lap" /> laps <span className="key band" /> {plan.rule?.kind === 'sheet' ? 'band' : 'coated first'} <span className="key in" /> inside corner <span className="key out" /> outside corner. Numbers at the edges say where each strip begins.</p>
       <div className="wet-two">
         <div><h3>In this order</h3><ol className="wet-steps">{wetSteps(job, plan).map(t => <li key={t}>{t}</li>)}</ol></div>

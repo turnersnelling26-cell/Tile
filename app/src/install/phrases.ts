@@ -253,6 +253,30 @@ Brown dashes: studs. → Rayas cafés: montantes.
 Brown: bands, or corners that are coated first. → Café: bandas, o rincones que se cubren primero.
 Dots: screws. → Puntos: tornillos.
 Circles: pipes and valve. → Círculos: tubos y válvula.
+Order of setting the tile → Orden para colocar el azulejo
+This follows from the corners of the drawing: tile that runs behind goes first, and tile that stops against it or laps over it comes after and is cut to it. → Sale de las esquinas del dibujo: primero va el azulejo que pasa por detrás, y después el que termina contra él o lo tapa, cortado a su medida.
+Measure those cuts when the tile they meet is set. → Mida esos cortes cuando ya esté puesto el azulejo con el que topan.
+Where the corners leave the order open, it is our own. → Donde las esquinas no lo deciden, el orden es nuestro.
+What to set → Qué se coloca
+Cut to the tile of → Cortado contra el azulejo de
+All but the lowest row, on a straight board fixed level. → Todo menos la hilera más baja, sobre una regla fijada a nivel.
+The lowest row, cut down to the floor tile. → La hilera más baja, cortada hasta el azulejo del piso.
+Not set yet: hold a tile of it in place, with its joint, and cut to that. → Todavía sin colocar: sostenga en su lugar un azulejo de esa superficie, con su junta, y corte contra él.
+After the tile → Después del azulejo
+How long to wait → Cuánto esperar
+Grouting → Poner la lechada
+Grout stays out of the joints that get sealant. → No ponga lechada en las juntas que llevan sellador.
+Fixtures, glass and door come last, by their makers’ instructions. → Al final van los accesorios, el vidrio y la puerta, según las instrucciones de sus fabricantes.
+*: cut this hole square. → *: corte este hueco cuadrado.
+It has to take the plasterguard of the valve, @ × @, whose front stands flush with the finished tile. → Tiene que dejar pasar el protector de yeso de la válvula, @ × @, cuyo frente queda al ras del azulejo terminado.
+The drawing shows it round, @ across, only for its place. → El dibujo lo muestra redondo, de @ de diámetro, solo para indicar su lugar.
+Hold the trim against the hole before you cut: its plate has to cover it all round. → Ponga la placa de la válvula sobre el hueco antes de cortar: tiene que taparlo por todos lados.
+*, opened out flat → *, desplegado en plano
+The back is in the middle and the four sides are folded outwards; their outer edges are the front of the niche. → El fondo está en el centro y los cuatro lados están doblados hacia afuera; sus bordes exteriores son el frente del nicho.
+Left side, @ → Lado izquierdo, @
+Right side, @ → Lado derecho, @
+Sill, @ → Repisa inferior, @
+Top, @ → Parte de arriba, @
 Hatched: laps. → Rayado: traslapes.
 Boards are drawn edge to edge. → Los tableros están dibujados borde con borde.
 Screws are drawn at least # in from the edge, which is our starting value. → Los tornillos están dibujados a por lo menos # pulg del borde, un valor inicial nuestro.
@@ -1912,6 +1936,8 @@ Upright wood behind a seam of the boards → Madera vertical detrás de una junt
 From the left: to the near side of an opening, and to the middle of a pipe or of the glass. → Desde la izquierda: hasta el lado más cercano de un hueco, y hasta el centro de un tubo o del vidrio.
 An opening for a niche built of board is larger than the niche by the board on each side. → El hueco para un nicho hecho de tablero es más grande que el nicho: se suma el tablero en cada lado.
 Heights over the subfloor count the base of the shower, without thin-set. → Las alturas sobre el contrapiso incluyen la base de la ducha, sin el mortero.
+*: nothing stands behind the back board of *. → *: no hay nada detrás del tablero del fondo de *.
+Settle what its screws hold in, such as strips of wood along its edges, before the boards go in. → Decida a qué se atornilla, por ejemplo a tiras de madera a lo largo de sus bordes, antes de poner los tableros.
 *: * takes the place of a stud. → *: * ocupa el lugar de un montante.
 *: * takes the place of # studs. → *: * ocupa el lugar de # montantes.
 Frame a header over it and a sill under it between full studs. → Ponga un dintel encima y un travesaño debajo entre montantes enteros.

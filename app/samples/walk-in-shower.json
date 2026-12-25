@@ -1123,23 +1123,23 @@
         {
           "opening": null,
           "side": 1,
-          "sealant": null,
+          "sealant": "sample-sealant",
           "strips": [
             "sample-band"
           ],
           "free": false,
-          "against": false,
+          "against": true,
           "laps": null
         },
         {
           "opening": null,
           "side": 3,
-          "sealant": null,
+          "sealant": "sample-sealant",
           "strips": [
             "sample-band"
           ],
           "free": false,
-          "against": false,
+          "against": true,
           "laps": null
         }
       ],
@@ -1262,15 +1262,6 @@
         },
         {
           "opening": null,
-          "side": 0,
-          "sealant": "sample-sealant",
-          "strips": [],
-          "free": false,
-          "against": true,
-          "laps": null
-        },
-        {
-          "opening": null,
           "side": 2,
           "sealant": "sample-sealant",
           "strips": [],
@@ -1320,15 +1311,6 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": "sample-sealant",
-          "strips": [],
-          "free": false,
-          "against": true,
-          "laps": null
-        },
-        {
-          "opening": null,
-          "side": 0,
           "sealant": "sample-sealant",
           "strips": [],
           "free": false,

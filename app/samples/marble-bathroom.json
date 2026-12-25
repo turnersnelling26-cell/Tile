@@ -1327,12 +1327,12 @@
         {
           "opening": null,
           "side": 1,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc381",
           "strips": [
             "schluter-keba-100-125-5m"
           ],
           "free": false,
-          "against": false,
+          "against": true,
           "laps": null
         },
         {
@@ -1347,12 +1347,12 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": null,
+          "sealant": "custom-building-products-ccsc381",
           "strips": [
             "schluter-keba-100-125-5m"
           ],
           "free": false,
-          "against": false,
+          "against": true,
           "laps": null
         }
       ],
@@ -1466,15 +1466,6 @@
       "edges": [
         {
           "opening": null,
-          "side": 0,
-          "sealant": "custom-building-products-ccsc381",
-          "strips": [],
-          "free": false,
-          "against": true,
-          "laps": null
-        },
-        {
-          "opening": null,
           "side": 1,
           "sealant": "custom-building-products-ccsc381",
           "strips": [],
@@ -1530,15 +1521,6 @@
       "substrate": "Bare studs, then KERDI-BOARD",
       "waterproofing": null,
       "edges": [
-        {
-          "opening": null,
-          "side": 0,
-          "sealant": "custom-building-products-ccsc381",
-          "strips": [],
-          "free": false,
-          "against": true,
-          "laps": null
-        },
         {
           "opening": null,
           "side": 2,

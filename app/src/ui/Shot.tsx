@@ -8,7 +8,7 @@ import { narrowPieces } from '../core/checks.ts';
 import { tryLayout } from '../core/findings.ts';
 import { newId, readJob, type Job, type Picture, type Surface } from '../core/job.ts';
 import { boardsOf, boardSvg } from '../install/boardSheet.ts';
-import { wetOf, wetSvg } from '../install/wetSheet.ts';
+import { nicheSvg, openedNiches, wetOf, wetSvg } from '../install/wetSheet.ts';
 import { straightOn, wholeRoom, type Look } from '../view/camera.ts';
 import { keptPicture } from '../view/keep.ts';
 import { LiveView } from '../view/live.ts';
@@ -35,7 +35,7 @@ export default function Shot() {
       if (ask.what === 'boards') { const face = boardsOf(job).flatMap(p => p.surfaces).find(x => x.surface === surface); if (!face) throw new Error('This surface has no backer board.'); setDrawn({ job, surface: surface!, key: Date.now(), boards: boardSvg(job, face) }); await new Promise(d => setTimeout(d, 150)); return { failed: [] }; }
       if (ask.what === 'floor') { const sum = prepSums(job).find(p => p.surface === surface); if (!sum) throw new Error('Nothing was entered for this floor.'); setDrawn({ job, surface: surface!, key: Date.now(), boards: prepSvg(job, sum) }); await new Promise(d => setTimeout(d, 150)); return { failed: [] }; }
       if (ask.what === 'warming') { const plan = heatOf(job).find(p => p.surface === surface); if (!plan) throw new Error('This floor is not warmed.'); setDrawn({ job, surface: surface!, key: Date.now(), boards: heatSvg(job, plan) }); await new Promise(d => setTimeout(d, 150)); return { failed: [] }; }
-      if (ask.what === 'waterproofing') { const plan = wetOf(job), x = plan.faces.find(f => f.face.surfaces.includes(surface!)); if (!x) throw new Error('This surface has no waterproofing.'); setDrawn({ job, surface: surface!, key: Date.now(), boards: wetSvg(job, plan, x.face) }); await new Promise(d => setTimeout(d, 150)); return { failed: [] }; }
+      if (ask.what === 'waterproofing') { const plan = wetOf(job), x = plan.faces.find(f => f.face.surfaces.includes(surface!)); if (!x) throw new Error('This surface has no waterproofing.'); setDrawn({ job, surface: surface!, key: Date.now(), boards: ((n) => n ? nicheSvg(job, plan, n) : wetSvg(job, plan, x.face))(openedNiches(job, plan).find(n => n.parts.some(p => p.face === x.face))) }); await new Promise(d => setTimeout(d, 150)); return { failed: [] }; }
       setDrawn(null);
       const look: Look = ask.look ?? view ?? (surface ? straightOn(surface, aspect) : wholeRoom(job, aspect)), canvas = document.createElement('canvas');
       if (ask.what === '3d') {

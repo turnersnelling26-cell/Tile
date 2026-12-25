@@ -269,6 +269,17 @@ export function fixtureProblems(job: Job): FixtureProblem[] {
   return out;
 }
 
+/** Valves with a square plasterguard that stands flush with the finished wall, such as Delta's (instruction sheet 210108, page 2, read and looked at on 2026-12-25).
+ *  Holes for pipes are drawn round, and a round hole of its width does not let a square through, so the sheets have to say it. */
+export function guards(job: Job): { surface: Surface; text: string }[] {
+  const len = (n: number) => formatLength(n, job.units), said = job.parts.filter(p => p.count > 0 && p.fixture && slotOf(p.fixture.slot as SlotId)?.behind === 'valve').map(p => /Plasterguard: ([\d/ ]+)" [^.;]*?by ([\d/ ]+)"/.exec(p.fixture!.notes)).find(m => m); if (!said) return [];
+  const [a, b] = [said[1], said[2]].map(t => lengthMm(`${t.trim()} in`));
+  return job.things.filter(t => t.kind === 'shower-valve').flatMap(t => {
+    const surface = holeFor(job, t)?.surface, o = surface?.openings.find(o => o.id === holeId(t)), d = o && roundOf(o)?.d; if (!surface || !d) return [];
+    return [{ surface, text: `${o.name}: cut this hole square. It has to take the plasterguard of the valve, ${len(a)} × ${len(b)}, whose front stands flush with the finished tile. The drawing shows it round, ${len(d)} across, only for its place. Hold the trim against the hole before you cut: its plate has to cover it all round.` }];
+  });
+}
+
 export type ScheduleRow = { part: Part; slot: string; /** Empty for what nobody sees. */ finish: string; /** Behind the wall, so not of interest to the client. */ hidden: boolean; /** Where it is, as far as it is drawn. */ where: string; hole: string; /** How deep it is set, from the finished tile to where its sheet measures. */ depth: string; notes: string };
 /** The fixtures as the plumber and the tile setter need them: where, which, how big a hole and how deep. */
 export function schedule(job: Job): ScheduleRow[] {

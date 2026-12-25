@@ -64,6 +64,14 @@ test('the floor of a room, and a patio, whose tile has to say it may lie outdoor
   const patio = { ...room, surfaces: room.surfaces.map(s => ({ ...s, outdoors: true })) }; for (const i of ask(patio)) for (const x of i.chosen) assert.equal(x.tile.exterior, 'yes');
 });
 
+test('when nothing is sold for one scheme, the next turn goes on after it and shows no design twice', () => {
+  // Without tile for wood floors, two of the schemes for a room fall away.
+  const none = { ...c, products: c.products.filter(p => !/wood|plank|oak|aspen|merona/i.test(JSON.stringify([p.name, p.about, p.items.map(i => i.name)]))) };
+  const turns = [0, 1, 2].map(turn => [...suggest(bath, none, { turn })]), ids = turns.flat().map(i => i.id);
+  assert.deepEqual(turns.map(t => t.length), [4, 4, 4]); assert.equal(new Set(ids).size, 12, ids.join(' '));
+  assert.ok(turns.flat().every(i => i.name !== 'Wood underfoot'));
+});
+
 test('an idea goes in the place of the design, or beside it with its name and what speaks for it', () => {
   const [one, two] = ask(kitchen), laid = takeIdea(kitchen, one, false); assert.equal(laid.choices, undefined); assert.deepEqual(plain(laid), plain(one.job));
   const both = readJob(writeJob(takeIdea(kitchen, two, true))), [a, b] = designs(both); assert.ok(b.open); assert.equal(b.name, two.name); assert.equal(b.note, two.why); assert.deepEqual(a.job.layers, kitchen.layers); assert.deepEqual(b.job.layers, two.job.layers);

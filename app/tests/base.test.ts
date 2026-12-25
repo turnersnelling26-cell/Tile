@@ -75,7 +75,7 @@ test('framing: the opening of a niche, the stud in its way, wood for valve and g
   near(left.blocks.find(b => b.kind === 'glass')!.at[0], 5 - 1.43); near(right.blocks[0].at[0], 36 + 1.43);
   // Measured between the bare studs and from the subfloor: 1/2 in of board more at both ends of the back wall and at one of the others, and the 7/8 in of the tray below.
   assert.equal(back.lift, 0); near(back.box.x0, -0.5); near(back.box.x1, 60.5); near(left.box.x0, 0); near(left.box.x1, 41.5); near(right.box.x0, -0.5); near(right.box.x1, 41); { const floor = marble.surfaces.find(s => s.id === 'shower-floor')!; near(toRoom(back.surface, [0, back.box.y0])[2], (Math.min(...floor.outline.map(p => toRoom(floor, p)[2])) - bases(marble)[0].low!) / 25.4); }
-  assert.equal(framingPoints(marble, walls, len).length, 2); assert.match(framingPoints(marble, walls, len)[1], /only 1 1\/4 in is left between the stud and the left side/);
+  assert.equal(framingPoints(marble, walls, len).length, 3); assert.match(framingPoints(marble, walls, len)[2], /nothing stands behind the back board of Niche 1/); assert.match(framingPoints(marble, walls, len)[1], /only 1 1\/4 in is left between the stud and the left side/);
   // The first stud moved to where the valve is.
   const at = left.blocks.find(b => b.kind === 'valve')!.at[0], moved = { ...marble, build: { ...marble.build!, boards: [{ surface: left.surface.id, first: at }] } } as Job; assert.match(framingPoints(moved, framing(moved), len).join(), /a stud stands where Shower valve trim comes/);
   assert.equal(frameSection({ ...marble, build: { ...marble.build!, walls: 'concrete' }, parts: marble.parts.filter(p => p.role !== 'wall-board') }), '');

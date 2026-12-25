@@ -240,7 +240,7 @@ export function reachOf(job: Job, l: Layer, all = meetings(job), end = l.type ==
   const later = job.layers.slice(job.layers.indexOf(l) + 1).filter(x => x.surface === s.id).flatMap(x => { try { return regionOf(job, x) ?? bare; } catch { return []; } });
   // A trim wider than the tile runs past the edge, such as a stair nosing, goes on to the face of the next side: no tile beside its end.
   const trims = mine.flatMap(c => { const laps = edgeAt(c.one).laps; return endOf(c) === 'over' && typeof laps === 'number' && laps > c.over ? [beside(c.one, -1, laps - c.over, c.from, c.from + c.length)] : []; });
-  const more: Poly[] = [], less: Poly[] = [], runs: { side: Side; from: number; to: number; by: number }[] = [];
+  const more: Poly[] = [], less: Poly[] = [], runs: { side: Side; from: number; to: number; by: number; over: number }[] = [];
   for (const c of mine) {
     const does = endOf(c), laps = edgeAt(c.one).laps, x = c.one, way = [(x.b[0] - x.a[0]) / x.length, (x.b[1] - x.a[1]) / x.length];
     // The gap at the edges comes off later. An end that shows is flush, so it gets that back; before a trim the gap stays. Between two
@@ -250,9 +250,15 @@ export function reachOf(job: Job, l: Layer, all = meetings(job), end = l.type ==
     const [start, stop] = does === 'under' ? [c.from, c.from + c.length] : betweenEnds(c, inner);
     if (by >= 0 && stop - start > 1) for (const p of subtract(intersect([beside(x, 0.2, 1, start, stop)], own), [...later, ...trims])) {
       const at = p.outer.map(([u, v]) => (u - x.a[0]) * way[0] + (v - x.a[1]) * way[1]), from = Math.min(...at), to = Math.max(...at);
-      if (to - from > 1) runs.push({ side: x, from, to, by });
+      if (to - from > 1) runs.push({ side: x, from, to, by, over: c.over });
     }
     if (does === 'under') less.push(inFront(c, inner));
+  }
+  // In the corner of a niche or window the tile inside one side ends against that of the next, and nothing stands behind the last bit of either. Where the
+  // wall laps over both, its tile goes right into the corner, so that it is cut square and hides both ends.
+  for (const r of runs) {
+    const next = r.side.opening && beforeAfter(r.side)[1], n = next && !pointsOut(r.side, next) && r.by > 0 ? runs.find(q => sameSide(q.side, next) && q.by > 0 && q.from < r.over + 1) : undefined;
+    if (n && r.to > r.side.length - n.over - 1) { r.to = r.side.length; n.from = 0; }
   }
   for (const r of runs) {
     if (r.by <= 0) continue;
@@ -273,7 +279,9 @@ export function trimsOf(job: Job, s: Surface, all = meetings(job)): { side: Side
   const away = [...takenByCorners(job, s, all), ...mine.filter(c => endOf(c) === 'under').map(c => inFront(c, inner))];
   return mine.flatMap(c => {
     const e = edgeAt(c.one), [prev, next] = beforeAfter(c.one), more = (y: Side, out: boolean) => out ? mine.find(k => sameSide(k.one, y) && edgeAt(y).laps !== null)?.over ?? 0 : 0; // round a corner of the outline
-    const [start, end] = betweenEnds(c, inner), from = start - (start < 1 ? more(prev, pointsOut(prev, c.one)) : 0), to = end + (end > c.one.length - 1 ? more(next, pointsOut(c.one, next)) : 0);
+    // Inside a niche or window the trims of two sides meet in the corner, and neither runs on behind the tile.
+    const meets = (y: Side, out: boolean) => { const k = c.one.opening && !out ? mine.find(k => sameSide(k.one, y)) : undefined, laps = k && edgeAt(y).laps; return typeof laps === 'number' && laps ? k!.over - laps : 0; };
+    const [first, last] = betweenEnds(c, inner), start = Math.max(first, first < c.over + 1 ? meets(prev, pointsOut(prev, c.one)) : 0), end = Math.min(last, last > c.one.length - c.over - 1 ? c.one.length - meets(next, pointsOut(c.one, next)) : Infinity), from = start - (start < 1 ? more(prev, pointsOut(prev, c.one)) : 0), to = end + (end > c.one.length - 1 ? more(next, pointsOut(c.one, next)) : 0);
     return typeof e.laps === 'number' && e.laps ? [{ side: c.one, shapes: subtract([beside(c.one, -c.over, e.laps - c.over, from, to)], away), material: e.strips[0] ?? null }] : [];
   });
 }
@@ -296,13 +304,16 @@ const faceUp = (s: Surface) => Math.abs(s.place.tiltDeg) < 45;
 export const openLap = (c: Outside) => c.square && endOf(c) === 'open';
 
 /** Settles every corner that is still open. Inside corners: the tile of the surface earlier in the job goes first and runs behind. Outside
- *  corners: a surface that faces up laps over, so that water runs off without meeting a joint; otherwise the earlier one does. A starting
- *  point of ours. */
+ *  corners: a surface that faces up laps over, so that water runs off without meeting a joint; otherwise the earlier one does. The sill of a
+ *  niche or window fits between the sides: its front stands out as far as the tile of the wall, which would need a notch at both corners if the
+ *  sill ran on under them. A starting point of ours. */
 export function decideCorners(job: Job): Surface[] {
   let surfaces = job.surfaces;
   const first = (c: Outside) => faceUp(c.one.surface) !== faceUp(c.other.surface) ? faceUp(c.one.surface) : job.surfaces.indexOf(c.one.surface) < job.surfaces.indexOf(c.other.surface);
   for (const c of outsides(job)) if (openLap(c) && first(c)) surfaces = surfaces.map(s => s.id === c.one.surface.id ? { ...s, edges: withEdge({ ...c.one, surface: s }, { laps: 0 }) } : s);
-  for (const c of corners(job)) if (undecided(c) && job.surfaces.indexOf(c.one.surface) > job.surfaces.indexOf(c.other.surface)) surfaces = surfaces.map(s => s.id === c.one.surface.id ? { ...s, edges: withEdge({ ...c.one, surface: s }, { against: true }) } : s);
+  const met = meetings(job), holes = (s: Surface) => met.flatMap(m => m.corner !== 'outside' ? [] : m.one.surface === s ? [m.other.opening] : m.other.surface === s ? [m.one.opening] : []).filter(o => o !== null);
+  const fits = (c: Corner) => faceUp(c.one.surface) && !faceUp(c.other.surface) && holes(c.other.surface).some(o => holes(c.one.surface).includes(o)), before = (c: Corner) => fits(c) || !fits({ ...c, one: c.other, other: c.one }) && job.surfaces.indexOf(c.one.surface) > job.surfaces.indexOf(c.other.surface);
+  for (const c of corners(job, met)) if (undecided(c) && before(c)) surfaces = surfaces.map(s => s.id === c.one.surface.id ? { ...s, edges: withEdge({ ...c.one, surface: s }, { against: true }) } : s);
   return surfaces;
 }
 const undecided = (c: Corner) => !edgeAt(c.one).against && !edgeAt(c.other).against;

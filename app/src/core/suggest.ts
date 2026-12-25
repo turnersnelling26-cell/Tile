@@ -134,26 +134,33 @@ function suits(job: Job, on: Surface[], x: Cand): boolean {
 export function* suggest(job: Job, c: Catalog, wish: Wish = {}, count = 4): Generator<Idea> {
   const turn = wish.turn ?? 0, keep = new Set(wish.keep ?? []), all = placesOf(job).places, on = (p: Place) => keep.has(p) ? [] : all[p] ?? [], wet = on('wet'), walls = on('walls'), pan = on('pan'), floor = on('floor'), upright = [...wet, ...walls], tone = wish.tone && TONES[wish.tone][1];
   if (!upright.length && !pan.length && !floor.length) return;
-  const able = SCHEMES.filter(s => s.needs === 'floor' ? floor.length : upright.length || pan.length && !floor.length), start = turn * count;
+  const able = SCHEMES.filter(s => s.needs === 'floor' ? floor.length : upright.length || pan.length && !floor.length), tries = able.length * 2;
   // Those that suit the feeling first, then the others; the next turn goes on where this one ended, and round again with other tile.
-  const order = [...able.filter(s => wish.feel && s.feels.includes(wish.feel)), ...able.filter(s => !wish.feel || !s.feels.includes(wish.feel))], used = new Set<string>(), used2 = new Set<string>();
+  const order = [...able.filter(s => wish.feel && s.feels.includes(wish.feel)), ...able.filter(s => !wish.feel || !s.feels.includes(wish.feel))], given = (n: number) => ({ n, series: new Set<string>(), schemes: new Set<string>() });
   const keptColor = (p: Place) => { const s = all[p]?.find(s => job.layers.some(l => l.surface === s.id && l.type === 'field' && !l.region)); const l = s && job.layers.find(l => l.surface === s.id && l.type === 'field'); return keep.has(p) && l && l.type === 'field' ? job.materials.find(m => m.id === l.material)!.color : null; };
-  let given = 0;
-  for (let n = 0; n < order.length * 2 && given < count; n++) {
-    const at = start + n, scheme = order[at % order.length], round = Math.floor(at / order.length), key = `${scheme.id}/${round}`;
-    if (used2.has(scheme.id)) continue;
-    const idea = build(job, c, scheme, { key, round, tone, used, wet, walls, pan, floor, upright, kept: { wall: keptColor('wet') ?? keptColor('walls'), floor: keptColor('floor') ?? keptColor('pan') } });
-    if (!idea) continue;
-    used2.add(scheme.id); given++;
-    yield { ...idea, id: `${scheme.id}-${round + 1}`, ...((only) => ({ name: only ? only[0] : scheme.name, why: only ? only[1] : scheme.why }))(!pan.length && !floor.length ? scheme.alone : undefined) };
+  // A scheme for which nothing is found is passed over, so the turns before are gone through again (only choosing, not laying out) to know where this one starts.
+  // Counting `count` on for every turn would show a design twice.
+  let next = 0;
+  for (let round = 0; round <= turn; round++) {
+    const now = round === turn, got = given(0), from = next;
+    for (let at = from; at < from + tries && got.n < count; at++) {
+      const scheme = order[at % order.length], lap = Math.floor(at / order.length);
+      if (got.schemes.has(scheme.id)) continue;
+      const idea = build(job, c, scheme, { key: `${scheme.id}/${lap}`, round: lap, tone, used: got.series, wet, walls, pan, floor, upright, kept: { wall: keptColor('wet') ?? keptColor('walls'), floor: keptColor('floor') ?? keptColor('pan') } }, !now);
+      if (!idea) continue;
+      got.schemes.add(scheme.id); got.n++; next = at + 1;
+      if (now) yield { ...idea, id: `${scheme.id}-${lap + 1}`, ...((only) => ({ name: only ? only[0] : scheme.name, why: only ? only[1] : scheme.why }))(!pan.length && !floor.length ? scheme.alone : undefined) };
+    }
+    if (!got.n) return;
   }
 }
 
 type Told = { key: string; round: number; tone?: string; used: Set<string>; wet: Surface[]; walls: Surface[]; pan: Surface[]; floor: Surface[]; upright: Surface[]; kept: { wall: string | null; floor: string | null } };
-function build(start: Job, c: Catalog, scheme: Scheme, t: Told): Omit<Idea, 'id' | 'name' | 'why'> | null {
+/** `only`: just whether there is one, without the slow look for the best cuts. */
+function build(start: Job, c: Catalog, scheme: Scheme, t: Told, only = false): Omit<Idea, 'id' | 'name' | 'why'> | null {
   const all = candidates(c);
-  /** The tile of a place. `lead`: the first one chosen, whose color the user asked for; null when nothing near enough is sold for this place. */
-  const find = (spec: Spec, on: Surface[], of: Cand | null, color: string | null, lead: boolean, far = FAR): Cand | null => {
+  /** The tile of a place. `lead`: the first one chosen, whose color the user asked for; null when nothing near enough is sold for this place. `also`: what else it needs, asked last because it may be slow. */
+  const find = (spec: Spec, on: Surface[], of: Cand | null, color: string | null, lead: boolean, far = FAR, also: Fits = () => true): Cand | null => {
     const aim = lead && t.tone ? t.tone : Array.isArray(spec.aim) ? spec.aim[t.round % spec.aim.length] : spec.aim(color ?? '#e6e2d8');
     let best: Cand | null = null, least = Infinity;
     for (const x of all) {
@@ -161,7 +168,7 @@ function build(start: Job, c: Catalog, scheme: Scheme, t: Told): Omit<Idea, 'id'
       const twin = !!of && x.series === of.series && x.called === of.called, gap = twin && spec.same ? 0 : colorGap(x.m.color, aim), dull = twin && spec.same ? 0 : Math.max(0, strength(aim) - strength(x.m.color));
       if (gap + dull * 0.8 /* a gray is no answer to blue */ > far || lead && t.tone && strength(aim) > 14 && turnApart(aim, x.m.color) > 45) continue;
       const score = gap + dull * 0.8 + (spec.rather && !spec.rather(x) ? 7 : 0) + (lead && t.used.has(x.series) ? 30 : 0) + (x.p.body === 'stone' ? 4 : 0) + (x.m.bumps && x.m.bumps !== 'grain' ? 6 : 0) + (twin && spec.same ? -12 : 0) + mix32(`${t.key}/${x.m.id}`) * 8;
-      if (score < least) { least = score; best = x; }
+      if (score < least && also(x)) { least = score; best = x; }
     }
     return best;
   };
@@ -179,18 +186,19 @@ function build(start: Job, c: Catalog, scheme: Scheme, t: Told): Omit<Idea, 'id'
     const near = able.filter(i => tint(i, lab(tile.color)) < 9), colors = near.length ? near : able.filter(i => tint(i, [0, 0, 0]) < 8), hit = line && groutFor(tile.color, spec.grout, colors.length ? colors : able.length ? able : line.items);
     const grout = hit ? (() => { const made = useProduct(job, c, line, hit); job = made.job; return job.materials.find(m => m.id === made.id)!; })() : job.materials.filter(m => m.type === 'grout').toSorted((a, b) => colorGap(a.color, tile.color) - colorGap(b.color, tile.color))[0];
     if (!grout) throw new Error('This job has no grout, and the catalog none for this joint.');
-    const ids: string[] = [], one = (lay: Spec['lay']) => { for (const s of on) { const { job: next, id } = cover({ ...job, layers: job.layers.filter(l => l.surface !== s.id || l.type !== 'field' || !l.region) }, s, tile, { grout: grout.id, joint, ...lay, ...other ? { mix: { type: 'alternate', material: other.id } } : {} }); if (job.materials.length !== next.materials.length && next.materials.slice(job.materials.length).some(m => isStandIn(m) && !comesAlong(m))) throw new Error('needs a size nobody sells'); if (next.layers.some(l => l.id === id && l.type === 'field' && l.material !== tile.id)) throw new Error('the pattern is not for this tile'); job = next; ids.push(id); } };
+    const ids: string[] = [], one = (lay: Spec['lay']) => { for (const s of on) { const { job: next, id } = cover({ ...job, layers: job.layers.filter(l => l.surface !== s.id || l.type !== 'field' || !l.region) }, s, tile, { grout: grout.id, joint, ...lay, ...only ? { start: 'corner' as const } : {}, ...other ? { mix: { type: 'alternate', material: other.id } } : {} }); if (job.materials.length !== next.materials.length && next.materials.slice(job.materials.length).some(m => isStandIn(m) && !comesAlong(m))) throw new Error('needs a size nobody sells'); if (next.layers.some(l => l.id === id && l.type === 'field' && l.material !== tile.id)) throw new Error('the pattern is not for this tile'); job = next; ids.push(id); } };
     const was = job;
     try { one(tile.laidAs ? undefined : spec.lay); } catch { job = was; ids.length = 0; one(undefined); } // a size the pattern cannot use lies as it usually does
     laidOn.push(...ids); chosen.push({ place, layer: ids[0], tile, second: other, grout, surfaces: on.map(s => s.id) });
   };
   try {
+    const paired = (on: Surface[]): Fits => x => !!pairOf(x, on);
     const niches = t.upright.filter(s => /niche/.test(s.id) && /back/.test(s.id)), wide = (s: Surface) => { const b = bounds([s.outline]); return b.x1 - b.x0; }, whole = t.upright.filter(s => s.type === 'wall' && isWall(s)), main = scheme.main && whole.length > 1 ? whole.toSorted((a, b) => wide(b) - wide(a))[0] : null;
     let loud: Cand | null = null, wall: Cand | null = null, pair: Cand | null = null, floor: Cand | null = null, color = t.kept.wall ?? (t.kept.floor ? pale(t.kept.floor) : null);
     if (t.upright.length) {
       if (!scheme.wall) return null;
       // Beside a floor that stays, the walls take its warmth.
-      wall = find(t.kept.floor && !t.tone ? { ...scheme.wall, aim: () => pale(t.kept.floor!) } : scheme.wall, t.upright, null, color, true); if (!wall) return null;
+      wall = find(t.kept.floor && !t.tone ? { ...scheme.wall, aim: () => pale(t.kept.floor!) } : scheme.wall, t.upright, null, color, true, FAR, scheme.main === 'pair' && main ? paired([main]) : undefined); if (!wall) return null;
       t.used.add(wall.series); color = wall.m.color;
       // Blue walls do not want a blue floor as well: with a strong color, what is under foot stays quiet.
       if (familyOf(color) === 'color') { loud = wall; color = '#d3d0c8'; }
@@ -201,7 +209,7 @@ function build(start: Job, c: Catalog, scheme: Scheme, t: Told): Omit<Idea, 'id'
     let second: Cand | null = null;
     if (t.floor.length) {
       const spec = scheme.floor === 'pan' ? scheme.pan : scheme.floor; if (!spec) return null;
-      floor = scheme.floor === 'pan' && pan && suits(start, t.floor, pan) ? pan : find(spec, t.floor, loud ? null : wall, color, lead, 40); if (!floor) return null;
+      floor = scheme.floor === 'pan' && pan && suits(start, t.floor, pan) ? pan : find(spec, t.floor, loud ? null : wall, color, lead, 40, scheme.checker ? paired(t.floor) : undefined); if (!floor) return null;
       if (lead) t.used.add(floor.series);
       if (scheme.checker) { second = pairOf(floor, t.floor); if (!second) return null; }
     }
@@ -213,6 +221,7 @@ function build(start: Job, c: Catalog, scheme: Scheme, t: Told): Omit<Idea, 'id'
     } else if (pan) lay('pan', scheme.pan!, t.pan, pan);
     if (floor) lay('floor', scheme.floor === 'pan' ? scheme.pan! : scheme.floor!, t.floor, floor, second);
   } catch { return null; }
+  if (only) return { job, chosen, narrow: 0, chips: 0, notes: [] };
   job = meeting(job, laidOn);
   const count = (j: Job) => start.surfaces.filter(s => chosen.some(x => x.surfaces.includes(s.id))).reduce((n, s) => { const { layout } = tryLayout(j, s); for (const p of layout ? narrowPieces(j, layout) : []) n[Math.min(...p.material.size) > 70 ? 0 : 1]++; return n; }, [0, 0]);
   // Larger cuts at the edges, unless that leaves more narrow ones elsewhere, as round a niche. Chips are cut wherever they end.
