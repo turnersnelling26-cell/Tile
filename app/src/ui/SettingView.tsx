@@ -9,6 +9,7 @@ import { newMaterial } from '../core/starter.ts';
 import { formatLength, formatRun, tidy } from '../core/units.ts';
 import { SYSTEM_NAMES } from '../core/words.ts';
 import { tearoutOf } from '../core/tearout.ts';
+import { prepable, prepLine, prepSums } from '../core/prep.ts';
 import { tearoutLine } from '../install/tearoutSheet.ts';
 import { WaysPart, type Used } from './WaysPart.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
@@ -35,7 +36,7 @@ function Outline({ s, open }: { s: Surface; open: Side[] }) {
 }
 
 /** What holds the tile, keeps water out, and fills or covers its edges: for the job at once, then for the chosen surface. */
-export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem, onOld, used, onWay }: { /** What came of the usual way that was just used. */ used: Used | null; onWay: Parameters<typeof WaysPart>[0]['onUse']; /** Opens the build-up behind the tile. */ onSystem: () => void; /** Opens the list of what comes out. */ onOld: () => void;
+export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem, onOld, onFloor, used, onWay }: { /** What came of the usual way that was just used. */ used: Used | null; onWay: Parameters<typeof WaysPart>[0]['onUse']; /** Opens the build-up behind the tile. */ onSystem: () => void; /** Opens the floor under the tile. */ onFloor: () => void; /** Opens the list of what comes out. */ onOld: () => void;
   job: Job; surface: Surface; layout: SurfaceLayout | null; listed: (m: Material) => readonly [string, string]; onEdit: (patch: Partial<Job>) => void;
 }) {
   const units = job.units, all = useMemo(() => meetings(job), [job.surfaces]), sides = sidesOf(s), layers = job.layers.filter(l => l.surface === s.id);
@@ -57,10 +58,12 @@ export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem,
   };
   const stops = useMemo(() => layers.flatMap(l => { const ends = freeEnds(job, l); return l.type === 'field' && ends.length ? [{ l, ends }] : []; }), [job, s]);
   const wet = job.surfaces.filter(x => x.wet), exposed = s.wet || s.outdoors, rule = exposed ? 'jointSpacingExposed' : 'jointSpacing';
-  const old = useMemo(() => tearoutOf(job), [job]);
+  const old = useMemo(() => tearoutOf(job), [job]), floors = useMemo(() => prepSums(job), [job]);
   return <div className="setting">
     <div className="lead"><div><h2>Taking out the old</h2><p>{old ? tearoutLine(job, old) : 'For a renovation: old tile, board and fixtures by area and weight, with bags, dangers to think of, and lines for the estimate and the work plan.'}</p></div>
       <button onClick={onOld}>{old ? 'Look at it or change it' : 'List what comes out'}</button></div>
+    {prepable(job).length > 0 && <div className="lead"><div><h2>Is the floor ready for tile?</h2><p>{floors.length ? floors.map(f => `${f.surface.name}: ${prepLine(f)}.`).join(' ') : 'Joists stiff enough for this tile, subfloor or slab, how flat it is, and self-leveler counted from a few heights.'}</p></div>
+      <button onClick={onFloor}>{floors.length ? 'Look at it or change it' : 'Check the floor'}</button></div>}
     <div className="lead"><div><h2>{job.build ? `Built up with ${SYSTEM_NAMES[job.build.system]}` : 'Everything behind the tile, from one system'}</h2><p>{job.build ? 'Boards, membranes, mortar, drain, seals, grout and sealant are in the job, and their amounts follow the drawing.' : 'Say what is there now and whose system you use. Boards, screws, membranes, mortar, drain, seals, grout and sealant are filled in with real products, in the amounts the drawing asks for.'}</p></div>
       <button className={job.build ? '' : 'main'} onClick={onSystem}>{job.build ? 'Look at it or change it' : 'Choose a system'}</button></div>
     <WaysPart job={job} used={used} onUse={onWay} />

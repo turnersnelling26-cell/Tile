@@ -25,6 +25,8 @@ import { BOARD_NOTES, boardsOf, pieceRows, planLine, sheetsApart } from '../src/
 import { SIZES, tapeFirst } from '../src/core/taped.ts';
 import { HAUL_WORDS, TEAROUT_NOTES, tearoutOf, tearoutSteps, weightWords } from '../src/core/tearout.ts';
 import { GAIN_HEAD, gainRow, oldWords, tearoutLine } from '../src/install/tearoutSheet.ts';
+import { prepable, prepLine, PREP_SOURCES, prepSteps, prepSums } from '../src/core/prep.ts';
+import { prepFacts } from '../src/install/prepSheet.ts';
 import { heatProblems, warmable } from '../src/core/heat.ts';
 import { heatFacts, heatNotes, heatOf, heatSteps } from '../src/install/heatSheet.ts';
 import { hasWet, runRows } from '../src/core/wet.ts';
@@ -72,6 +74,14 @@ export function warmed(job: Job): string {
   if (!plans.length && !cold.length) return 'This job has no dry indoor floor, and only those can be warmed here.';
   return [...plans.flatMap(p => { const b = bounds([p.surface.outline]), spot = ([x, y]: [number, number]) => `${formatCut(x - b.x0, job.units)} from the left, ${formatCut(y - b.y0, job.units)} up`; return [`FLOOR WARMING of ${p.surface.id} (${p.surface.name})`, ...heatFacts(job, p).map(([a, v]) => `- ${a}: ${v}`), `- Thermostat: ${p.heat.thermostat}, on the wall at ${spot(p.box)}`, `- Runs lie ${p.way === 'up' ? 'up and down' : 'across'}`,
     ...p.zones.map(z => `- Goes round ${z.name} (${z.kind}${z.keep ? '' : ', from the drawing'})`), ...heatProblems(job, p).map(t => `- TO SETTLE: ${t}`), 'IN THIS ORDER', ...heatSteps(job, p).map((t, i) => `${i + 1}. ${t}`)]; }), ...cold.length ? [`Not warmed: ${cold.map(s => `${s.id} (${s.name})`).join(', ')}.`] : [], ...plans.length ? heatNotes(plans) : []].join('\n');
+}
+
+/** The floor under the tile: what was found, what is poured, and the order of work. */
+export function footed(job: Job): string {
+  const all = prepSums(job), left = prepable(job).filter(s => !all.some(x => x.surface.id === s.id)), u = job.units;
+  if (!all.length && !left.length) return 'This job has no dry indoor floor to look at.';
+  return [...all.flatMap(x => [`THE FLOOR UNDER ${x.surface.id} (${x.surface.name}): ${prepLine(x)}.`, ...prepFacts(job, x).map(([a, b]) => `- ${a}: ${b}`), ...x.checks.map(c => `- ${{ fix: 'TO SETTLE', ask: 'TO LOOK AT', ok: 'FINE' }[c.state]}: ${c.title}. ${c.says}`),
+    `- Marks every ${formatLength(x.prep.step, u)}: ${x.grid.ys.length} rows, up at ${x.grid.ys.map(y => formatCut(y - x.grid.ys[0], u)).join(', ')}; ${x.grid.xs.length} in each, from the left at ${x.grid.xs.map(v => formatCut(v - x.grid.xs[0], u)).join(', ')}`, 'IN THIS ORDER', ...prepSteps(job, x).map((t, i) => `${i + 1}. ${t}`)]), ...left.length ? [`Not looked at yet: ${left.map(s => `${s.id} (${s.name})`).join(', ')}.`] : [], ...all.length ? ['This is not an approval: someone qualified decides about the structure.', ...PREP_SOURCES] : []].join('\n');
 }
 
 /** Taking out the old, and which sizes of a scanned space still wait for the tape. */

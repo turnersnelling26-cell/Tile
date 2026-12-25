@@ -48,6 +48,12 @@ Read on 2026-12-24. An item without a number is in the catalog all the same, wit
 - **Bostik** (142 of 299). No number: TruColor and Dimension (the numbers around are those of older pails), and Hydroment sanded and unsanded. Vivid has none for Cashmere. Sealant in the colors of Dimension: none.
   Lines of its coverage charts that cannot be right are left out. NeverSeal is left out, because no list of its colors was found.
 
+## Self-leveler and primer
+
+What `core/prep.ts` uses beside the catalog (depths, lath, OSB, which primer) is in its `LEVELERS`, read in the makers' sheets on 2026-12-24 with the link of each. A new leveler needs an entry there and a coverage table by thickness
+("1/4 in thick": 23 sqft); one bag then counts for the lowest volume of that table. LevelQuik primer is listed as thinned with 3 parts of water, and does a quarter of that on wood, where it is not thinned. Primer Plus has no coverage in its own sheet, so PRIME-N-BOND is offered for LATICRETE.
+Not read yet: the levelers of MAPEI, ARDEX and Schluter. Metal lath is on the list without maker and item number.
+
 ## Floor warming
 
 Schluter DITRA-HEAT is in `schluter-systems.json`, LATICRETE STRATA_HEAT in `heat-laticrete.json` (28 wires, mat, 3 thermostats, from the maker's own manual and sheets, read on 2026-12-24).

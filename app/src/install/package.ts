@@ -26,6 +26,7 @@ import { boardSection, boardsOf, span } from './boardSheet.ts';
 import { wetOf, wetSection } from './wetSheet.ts';
 import { isHeatMat } from '../core/heat.ts';
 import { heatOf, heatSection } from './heatSheet.ts';
+import { prepSection } from './prepSheet.ts';
 import { tapeHtml, tearoutSection } from './tearoutSheet.ts';
 import { clientPlan, planSection } from './daySheet.ts';
 import { flatLimit, longOn } from '../core/flat.ts';
@@ -205,7 +206,7 @@ ${tapeHtml(job)}
 ${behind.length ? `<h3>Behind the tile</h3><table data-behind=""><tr><th>Part</th><th class="n">How many</th><th>Where</th></tr>${behind.map(p => `<tr><td>${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td><td class="n">${plural(p.count, p.unit)}</td><td>${e(p.note)}</td></tr>`).join('')}</table>` : ''}
 ${fixtures.length ? `<h3>Fixtures and glass</h3>${loose.map(x => `<p class="bad">${e(x.text)}</p>`).join('')}<table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th><th class="n">How many</th><th>Where, measured to the finished wall</th><th>Hole in the wall</th><th>Depth from the finished tile</th></tr>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}${madeBy(r.part) ? `, ${e(madeBy(r.part))}` : ''}${r.notes ? `<br><span class="soft">${e(r.notes)}</span>` : ''}</td><td>${e(r.finish)}</td><td class="n">${r.part.count}</td><td>${e(r.where)}</td><td>${e(r.hole)}</td><td>${e(r.depth)}</td></tr>`).join('')}</table><p class="soft">Holes and depths are from the makers’ sheets named on the buying list. Heights are from the drawing. Hold the real parts against them before the wall is closed.</p>` : ''}
 <h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${e(find(l.grout).name)}</td></tr>`).join('')}</table>${buyingTable(job)}</section>`;
-  return page(`${job.name}: job package`, [front, materials, job.plan ? planSection(job, job.plan) : '', tearoutSection(job), boardSection(job), wetSection(job), heatSection(job), sawSection(job, list, all), ...list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
+  return page(`${job.name}: job package`, [front, materials, job.plan ? planSection(job, job.plan) : '', tearoutSection(job), prepSection(job), boardSection(job), wetSection(job), heatSection(job), sawSection(job, list, all), ...list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null)), ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
 }
 
 /** One label for every cut tile, to print, cut apart and stick on. */
@@ -217,6 +218,7 @@ export function labelsHtml(job: Job, list = sheets(job)): string {
 /** The waterproofing sheets alone, for whoever sets the membrane. */
 export const wetHtml = (job: Job, day: string): string => page(`${job.name}: waterproofing`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Waterproofing, ${e(day)}.</p>${tapeHtml(job)}${wetSection(job).replace("<section", "<section style=\"break-before:auto\"")}`);
 /** Taking out the old alone, for whoever does it. */
+export const prepHtml = (job: Job, day: string): string => page(`${job.name}: the floor under the tile`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}The floor under the tile, ${e(day)}.</p>${prepSection(job).replace('<section', '<section style="break-before:auto"')}`);
 export const tearoutHtml = (job: Job, day: string): string => page(`${job.name}: taking out the old`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Taking out the old, ${e(day)}.</p>${tearoutSection(job).replace('<section', '<section style="break-before:auto"')}`);
 /** The floor warming alone, for whoever lays the cable and for the electrician. */
 export const heatHtml = (job: Job, day: string): string => page(`${job.name}: floor warming`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Floor warming, ${e(day)}.</p>${tapeHtml(job)}${heatSection(job).replace("<section", "<section style=\"break-before:auto\"")}`);

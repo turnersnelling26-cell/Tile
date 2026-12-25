@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 38;
+export const SCHEMA_VERSION = 39;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -353,7 +353,7 @@ const site = obj({
 });
 
 /** Work that is priced, and the units its rate can be for: counted in the drawing, or `typed` by the user. */
-export const WORK_UNITS = { floors: ['sqft', 'm2'], 'wet-floors': ['sqft', 'm2'], walls: ['sqft', 'm2'], tops: ['sqft', 'm2'], boards: ['sqft', 'm2'], waterproofing: ['sqft', 'm2'], heat: ['sqft', 'm2'], 'old-walls': ['sqft', 'm2'], 'old-floors': ['sqft', 'm2'], 'old-things': ['piece'], debris: ['piece'], trim: ['ft', 'm'], niches: ['piece'], holes: ['piece'], typed: ['sqft', 'm2', 'ft', 'm', 'piece', 'hour', 'day', 'job'] } as const;
+export const WORK_UNITS = { floors: ['sqft', 'm2'], 'wet-floors': ['sqft', 'm2'], walls: ['sqft', 'm2'], tops: ['sqft', 'm2'], boards: ['sqft', 'm2'], waterproofing: ['sqft', 'm2'], heat: ['sqft', 'm2'], leveling: ['sqft', 'm2'], 'old-walls': ['sqft', 'm2'], 'old-floors': ['sqft', 'm2'], 'old-things': ['piece'], debris: ['piece'], trim: ['ft', 'm'], niches: ['piece'], holes: ['piece'], typed: ['sqft', 'm2', 'ft', 'm', 'piece', 'hour', 'day', 'job'] } as const;
 export type WorkOf = keyof typeof WORK_UNITS;
 const labor = obj({ id, text: str(), of: oneOf(...Object.keys(WORK_UNITS) as WorkOf[]), /** Only used for `typed`. */ count: num(0, 1e6), per: oneOf(...WORK_UNITS.typed),
   /** The contractor's own, in the job's currency; null until it is entered. */ rate: nullable(num(0, 1e7)), /** Offered beside the price, not in it. */ optional: bool });
@@ -381,7 +381,7 @@ const onHand = obj({ material: id, count: num(0, 1e6) });
 
 /** What a surface is for the work behind its tile, as amounts.ts tells them apart. */
 export const GROUPS = ['pan', 'wet-walls', 'curb', 'niches', 'seats', 'floors', 'dry-walls', 'outdoors'] as const;
-export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers'] as const;
+export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath'] as const;
 /** Trowels that the data sheets of mortars give amounts for: square notches, and the 3/4 in U-notch. */
 export const NOTCHES = ['1/4 x 1/4', '1/4 x 3/8', '1/2 x 1/2', '3/4'] as const;
 export const SYSTEMS = ['schluter', 'laticrete', 'custom', 'mapei'] as const;
@@ -401,7 +401,8 @@ const part = obj({
     /** Pieces that come with something else. */ less: num(0, 1e4) }, {
     /** Backer board, laid out sheet by sheet (boards.ts): its product in the catalog, and the width and length of a sheet (mm). */ board: obj({ product: str(), sheet: pair(positive) }),
     /** Clips, wedges and spacers, counted from the tiles themselves on every surface (spacing.ts): the leveling system, the least length of tile that is leveled, the joint this item makes, and tile over and up to how thick it holds (mm). */
-    tile: obj({ system: oneOf('none', 'lash', 'rls'), from: num(0, 1e5), joint: num(0, 50), thick: pair(num(0, 1000)) }) }),
+    tile: obj({ system: oneOf('none', 'lash', 'rls'), from: num(0, 1e5), joint: num(0, 50), thick: pair(num(0, 1000)) }),
+    /** Self-leveler, its primer and lath: the floor that is poured (prep.ts). */ floor: id }),
   /** Kinds of surface that it keeps dry by itself, such as a ready tray or curb. */ dry: list(oneOf(...GROUPS)),
   /** A plumbing fixture, glass or fitting: which place it fills (fixtures.ts), its finish in the maker's words, and what its sheet asks of the wall (mm), copied from the catalog. */
   fixture: obj({ slot: str(/^[a-z][a-z-]{0,39}$/), finish: str(), hole: nullable(pair(positive)), plate: nullable(positive), depth: nullable(pair(num(-500, 2000))), opening: nullable(pair(positive)),
@@ -433,6 +434,21 @@ const heat = obj({
   /** Item number of the thermostat. */ thermostat: str(),
   /** What the cable goes round besides all that is drawn: its lower left corner and size (mm). */ keep: list(obj({ id, name: str(), kind: oneOf('cabinet', 'toilet', 'drain', 'heat'), at: point, size: pair(positive) })),
 }, { /** Which way the runs lie; without it whichever warms more. */ way: oneOf('across', 'up') });
+
+/** What is known of a floor before it is tiled (prep.ts): what carries it, how flat it was found, and what is poured to make it flat. */
+export const JOISTS = ['2x6', '2x8', '2x10', '2x12', 'other'] as const;
+export const WOODS = ['df', 'spf', 'sp', 'hf', 'unknown'] as const;
+const prep = obj({
+  surface: id, base: oneOf('wood', 'slab'),
+  joists: obj({ size: oneOf(...JOISTS), wood: oneOf(...WOODS), /** Middle to middle, and the free length between what they rest on (mm); null until measured. */ spacing: positive, span: nullable(positive),
+    /** A second joist of the same size fixed along the whole length of each. */ doubled: bool }),
+  /** What is on the joists now, and a layer of plywood that is put on it or lies there (mm, 0 for none). */ deck: oneOf('plywood', 'osb', 'boards', 'unknown'), deckThick: nullable(num(0, 200)), second: num(0, 200),
+  /** Of a slab. */ cracks: oneOf('none', 'still', 'step', 'unknown'), moisture: oneOf('tested', 'not-tested'),
+  /** What the floor and its framing weigh without the new tile, and people and furniture: pounds on a square foot. */ dead: num(0, 500), live: num(0, 1000),
+  /** How far apart the readings are, and each of them: where, and how far down from one level line to the floor (mm). */ step: positive, readings: list(obj({ at: point, down: num(-1e4, 1e4) })),
+  /** The self-leveler: products of the catalog with the item number or name of the pack, and the least thickness over the highest spot (mm). */
+  pour: nullable(obj({ product: str(/\S/), item: str(), primer: str(), primerItem: str(), least: num(0, 200), lath: bool })),
+});
 
 /** What is taken out before the new work begins (tearout.ts). Areas follow the drawing as long as the surface is there. */
 export const COVERS = ['tile', 'stone', 'panel', 'vinyl', 'none'] as const;
@@ -476,7 +492,7 @@ const tooling = obj({
 });
 
 /** The work of a job in the order of `days.ts`. */
-export const TASKS = ['demo', 'prep', 'boards', 'bed', 'wet', 'test', 'mat', 'walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'finish'] as const;
+export const TASKS = ['demo', 'prep', 'level', 'boards', 'bed', 'wet', 'test', 'mat', 'walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'finish'] as const;
 export type Task = typeof TASKS[number];
 /** When the work is done. Only what the contractor says: the days themselves are worked out from it (days.ts). */
 const workPlan = obj({
@@ -508,7 +524,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, heat: list(heat), plan: workPlan, tearout, scans: list(fromScan), room: roomLook, orders: list(order), bills: list(bill), choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, heat: list(heat), prep: list(prep), plan: workPlan, tearout, scans: list(fromScan), room: roomLook, orders: list(order), bills: list(bill), choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -522,6 +538,7 @@ export type Part = Infer<typeof part>;
 export type Build = Infer<typeof build>;
 export type WorkPlan = Infer<typeof workPlan>;
 export type Tearout = Infer<typeof tearout>;
+export type Prep = Infer<typeof prep>;
 export type FromScan = Infer<typeof fromScan>;
 export type Choice = Infer<typeof choice>;
 export type Group = typeof GROUPS[number];
@@ -627,9 +644,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 38) return d; // version 39 added the floor under the tile: joists, flatness and self-leveler
   if (from === 37) return d; // version 38 added round lamps with a beam, daylight through the window only, and tile set by hand
   if (from === 36) return d; // version 37 added change orders and invoices
   if (from === 35) return d; // version 36 added what a finish is made of, and how the sides of a tile are made

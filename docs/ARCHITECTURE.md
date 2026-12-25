@@ -28,6 +28,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `approvals`, `orders`, `bills`, `history` | Who agreed to which surfaces and when, with the job as it was; change orders since; invoices and payments; what changed at each save | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
 | `site` | Sizes measured on site, how flat and level it was found, work done, lots used, punch list, photos | Built |
+| `prep` | For each floor that was looked at: joists or slab, subfloor, heights below one level line, and the self-leveler poured over them | Built (version 39) |
 | `tearout`, `scans` | What comes out before the new work (old cover and what is behind it for each wall and floor, fixtures, how it is hauled); for each space built from a scan, its three sizes, how far off they may be, and which were taped | Built (version 35) |
 
 `app/src/core/job.ts` is the definition. It refuses fields it does not know instead of dropping them, so a job is never
@@ -35,7 +36,7 @@ saved back with something missing. To change the format, raise `SCHEMA_VERSION`,
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
-Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
+Version 39 added `prep`. Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
 tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`. Version 20 added `onHand`, the shapes `lantern`, `triangle`, `star` and `cross`, and the patterns `lantern`, `triangle` and `star-cross`. Version 21 added `clear` seams to inlay designs. Version 22 added `sure` to them (see Shower floors).
 
@@ -131,6 +132,18 @@ The material library and the ratings given in the app and the contractor's usual
 - Sizes closer than 1/16 in are the same, and more than 1 in apart where they should match is asked about. Both are our own choice.
 - **Lasers.** Nothing talks to a laser. Some can type as a keyboard: Leica describes a mode that sends the value with its units, such as `2'2"13/32` or `7.123m`, one that sends only the number, and Enter, Tab or nothing after it
   ([Leica's guide](https://shop.leica-geosystems.com/sites/default/files/2019-02/leica_disto_bluetooth_getting_started_on_windows_8_en.pdf), read as a search extract). Those forms are read, and a setting says what a number alone means. Not tried with a real laser.
+
+## The floor under the tile
+
+`core/prep.ts` answers whether a dry floor is ready for tile; `ui/PrepView.tsx`, `install/prepSheet.ts` and the MCP tool `floor_ready` show the same list of checks: fine, to put right, still to look at.
+
+- **Bend of the joists**: an evenly loaded joist on two supports, `5wL⁴ / 384EI`, under all the load: 10 lb per sq ft of floor and framing, 40 of people and furniture, and the new work weighed from the drawing. L/360 is asked for ceramic, porcelain and glass, L/720 for stone. Sources are in `PREP_SOURCES`.
+- **Stiffness of the wood** was worked back from the spans in the code's table that stiffness decides; the test gets those spans out again. For wood nobody knows the softest counts. Strength is not worked out: the table's own spans stand for it, for No. 2 lumber.
+- **Subfloor**: `ASSEMBLIES` holds the wood floors of the TCNA Handbook as Boise Cascade's note lists them; the check names those the floor makes, or what would have to go on it.
+- **Heights** are kept as measured, down from the line, at marks `step` apart from the lower left corner. The floor is straight from mark to mark; a mark that was not read is filled from those near it, and the count of read marks is said.
+- **Flatness** is the furthest any mark lies from the straight line between two others, up to 10 ft apart, along rows, columns and diagonals, against `flatLimit`. A floor that slopes evenly is flat.
+- **Self-leveler** fills to a level face `least` over the highest mark. Its volume, primer and lath are `counts` of parts with `floor`, so they follow heights and drawing. `LEVELERS` holds what each maker's sheet allows; a leveler without an entry there is not offered.
+- Limits: not for shower floors or outdoors, no ramps, and the drawing itself is not raised by the pour: the app says how much higher the floor gets.
 
 ## Holes for pipes
 
