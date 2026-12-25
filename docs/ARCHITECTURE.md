@@ -28,6 +28,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `approvals`, `history` | Who agreed to which surfaces and when, with the job as it was; what changed at each save | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
 | `site` | Sizes measured on site, how flat and level it was found, work done, lots used, punch list, photos | Built |
+| `tearout`, `scans` | What comes out before the new work (old cover and what is behind it for each wall and floor, fixtures, how it is hauled); for each space built from a scan, its three sizes, how far off they may be, and which were taped | Built (version 35) |
 
 `app/src/core/job.ts` is the definition. It refuses fields it does not know instead of dropping them, so a job is never
 saved back with something missing. To change the format, raise `SCHEMA_VERSION`, convert older files in `upgrade`, and
@@ -404,6 +405,16 @@ drawing changes the app says that it no longer fits instead of silently taking a
   the line is as long as the cable, so what stays cold is a margin at the edges. Two cables start side by side and go round in opposite ways.
 - **Mat and mortar** come from the build-up: a warmed floor gets the mat that holds the cable in place of the usual one. Cable, thermostat and power module are parts with `heat`, the floor they belong to, which a new build-up leaves alone.
 - Not yet: shower floors, closer spacing (3-2 studs), more than two cables on a floor, cables kept off movement joints, moving things on the drawing by dragging.
+
+## Taking out the old
+
+`core/tearout.ts`. The job keeps only what the contractor said (`tearout`, version 35): for each wall and floor the old cover, what is behind it and how thick, what else goes, how it is hauled. `tearoutOf` works out areas, weight, bags and gains each time.
+
+- **Weights** are pounds per square foot from a published table (`WEIGHT_SOURCE`). What is not in it, such as acrylic panels and fixtures, is named as not weighed. A bag holds 40 lb unless changed (our own choice).
+- Curb, bench and niches of the drawing are new work and are not counted as old. Areas are those of the new drawing, so a wall that was tiled to another height has to be given its own.
+- **What the space gains** compares the old thickness with the new board. It is a table: the drawing is not changed by it.
+- The estimate counts its own lines for it (`price.ts`), in place of the one line "Tear out and haul away"; the work plan begins with the task `demo`. The paper is `install/tearoutSheet.ts`, the screen `ui/TearView.tsx`, the MCP tool `renovation`.
+- **Sizes from a scan** (`core/taped.ts`, `scans` in the job) count as "about" until taped. `install/tape.ts` puts a taped one in: everything from the far side on moves, niches keep their size. It refuses a size more than 30% off, or when the drawing was changed since the scan.
 
 ## Your price lists
 

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as Press } from 'react';
 import { withFrames } from '../core/before.ts';
 import { newId, writeJob, type Job } from '../core/job.ts';
+import { scanRecord } from '../core/taped.ts';
 import { alongWall, boxOver, boxSize, buildScan, fromPicture, MARKS, moveBox, onWall, readScan, roundScan, SCAN_KINDS, scaleOf, scanHints, scanNote, startScanPlan, toPicture, wallWidth, type Box, type BoxSize, type Mark, type MarkType, type Scanned, type ScanPlan, type ScanWall } from '../core/scanned.ts';
 import { startedJob } from '../core/starter.ts';
 import { formatLength, inches, type Units } from '../core/units.ts';
@@ -75,7 +76,7 @@ function Found({ scan, units, onOpen, onFail }: { scan: ScanState; units: Units;
       const job = startedJob(newId(plan.name, []), plan.name, units), made = buildScan(r, plan, job), files = new Map<string, Uint8Array>();
       for (const f of Object.values(made.frames)) { const a = await fetch(scanPictureUrl(scan.id, f)); if (a.ok) files.set(f, new Uint8Array(await a.arrayBuffer())); }
       const views = withFrames(made.views, made.frames, files);
-      onOpen(await openKept((await keepNew(writeJob({ ...job, surfaces: made.surfaces, things: made.things, views, notes: scanNote(scan.name, scan.at.slice(0, 10), made.about) }))).id));
+      onOpen(await openKept((await keepNew(writeJob({ ...job, surfaces: made.surfaces, things: made.things, views, scans: [scanRecord(job, made, { name: plan.name, file: scan.name, on: scan.at.slice(0, 10), measured: plan.ruler.by === 'tile' || plan.ruler.by === 'scan' ? null : plan.ruler.by })], notes: scanNote(scan.name, scan.at.slice(0, 10), made.about) }))).id));
     } catch (e) { onFail(e); setMaking(false); }
   };
   const sent = scan.width !== undefined && plan.ruler.by === 'width' && plan.ruler.mm === scan.width;

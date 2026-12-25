@@ -14,7 +14,7 @@ import { misfit } from '../src/core/mix.ts';
 import { withPattern } from '../src/core/companions.ts';
 import { isWall } from '../src/core/courses.ts';
 import { bounds, rect } from '../src/core/geometry.ts';
-import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
+import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, COVERS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
@@ -29,12 +29,15 @@ import { LOOKS, newBorder, newField, newJob, startedJob, newMaterial, newOpening
 import { sealAll } from '../src/core/edges.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, type Meeting, type Side } from '../src/core/sides.ts';
 import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
-import { formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
+import { SQFT_MM2, formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { plural } from '../src/core/words.ts';
 import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/core/heat.ts';
-import { boardHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, heatHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
+import { boardHtml, tearoutHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, heatHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
 import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
 import { hasBefore, withFrames } from '../src/core/before.ts';
+import { scanRecord, SIZES, tapeFirst } from '../src/core/taped.ts';
+import { changeFace, faceFrom, startTearout } from '../src/core/tearout.ts';
+import { tape } from '../src/install/tape.ts';
 import { boxSize, buildScan, MARKS, onWall, readScan, SCAN_KINDS, scaleOf, scanHints, scanNote, roundScan, startScanPlan, wallWidth, type BoxSize, type Mark, type MarkType, type ScanKind, type ScanPlan, type ScanWall } from '../src/core/scanned.ts';
 import { Refused, type Client } from './client.ts';
 import type { Eyes } from './eyes.ts';
@@ -50,7 +53,7 @@ import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usua
 import { assemble, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
-import { spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, warmed } from './say.ts';
+import { renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, warmed } from './say.ts';
 import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
 import { newPlan, paceOf, planDays, speedFrom, TASK_WORDS, TASKS, tasksOf, withTime } from '../src/core/days.ts';
 import { tellable } from '../src/install/daySheet.ts';
@@ -472,6 +475,8 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       } catch (e) { if (!(e instanceof Refused) || e.status !== 409 || i > 4) throw e; }
     }
   }
+  /** An answer that sizes are cut or ordered by, headed by what has to be taped first. */
+  const held = (job: Job, say: (job: Job) => string) => `${tapeFirst(job) ? `TO SETTLE: ${tapeFirst(job)}\n\n` : ''}${say(job)}`;
   const told = (changes: string[]) => changes.length ? `Changed:\n${changes.slice(0, 14).map(c => `- ${c}`).join('\n')}${changes.length > 14 ? `\n- and ${changes.length - 14} more` : ''}` : 'That changed nothing.';
   const library = async () => { const { text } = await client.shared('materials'); try { return text === null ? [] : readMaterials(text); } catch (e) { throw new ToolError(`The user’s library cannot be read. ${(e as Error).message}`); } };
   const opened = (job: Job, id: string) => { try { return openChoice(job, id); } catch (e) { throw new ToolError((e as Error).message); } };
@@ -594,7 +599,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       const { more, job } = await change(a.job!, was => {
         const made = buildScan(r, plan, was); if (made.problems.length) throw new ToolError(made.problems.join(' '));
         const note = scanNote(s.name, s.at.slice(0, 10), made.about);
-        return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces], things: [...was.things, ...made.things], views: [...was.views, ...withFrames(made.views, made.frames, loaded)], notes: was.notes.includes(note) ? was.notes : [was.notes, note].filter(Boolean).join('\n') }, more: made };
+        return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces], things: [...was.things, ...made.things], views: [...was.views, ...withFrames(made.views, made.frames, loaded)], scans: [...was.scans ?? [], scanRecord(was, made, { name: plan.name, file: s.name, on: s.at.slice(0, 10), measured: plan.ruler.by === 'tile' || plan.ruler.by === 'scan' ? null : plan.ruler.by })], notes: was.notes.includes(note) ? was.notes : [was.notes, note].filter(Boolean).join('\n') }, more: made };
       });
       return { text: [`Added ${plural(more.surfaces.length, 'surface')} from the scan${more.things.length ? ` and ${more.things.map(t => t.name.toLowerCase()).join(', ')}` : ''}:`, ...more.surfaces.map(x => { const b = bounds([x.outline]); return `- ${x.id} “${x.name}”: ${x.type}, ${formatLength(b.x1 - b.x0, job.units)} x ${formatLength(b.y1 - b.y0, job.units)}`; }), ...more.notes, ...more.views.length ? [`Saved views from where the phone was, each with the frame of the video taken there: ${more.views.map(v => v.id).join(', ')} (look with “view” and “before”: true shows old and new side by side). A picture made of such a view with “keep” stands beside its frame in the client’s presentation.`] : [], `Sizes are from a video and may be off by about ${Math.round(more.about * 100)}%. The notes of the job say so. Before a cut list, glass or an order, have them measured (measure_space lists what to take).`].join('\n') };
     }),
@@ -842,7 +847,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     tool('cut_boards', 'Backer board, sheet by sheet', 'How the backer board of the job lies on every wall and floor: pieces with sizes and cut-outs, seams on studs, screws, and how the pieces come out of the fewest sheets. The board itself is chosen with build_up. Without changes it only reads. Say how sheets run on a surface, or where its first stud really is, and everything is laid out and counted again. See it with look, what “boards”.', {
       job: jobId, studs: length.optional().describe('Studs, middle to middle, for the whole job'), surfaces: z.array(z.strictObject({ surface: z.string(), way: z.enum(['best', 'across', 'up']).optional().describe('across: sheets lying; up: standing; best: the app chooses'), first_stud: length.nullable().optional().describe('Middle of the first stud from the left end of the wall; null for one spacing from it') })).optional(),
     }, async a => {
-      if (!a.surfaces?.length && a.studs === undefined) return { text: boarded(readJob((await known(a.job)).text)) };
+      if (!a.surfaces?.length && a.studs === undefined) return { text: held(readJob((await known(a.job)).text), boarded) };
       const { job, changes } = await change(a.job, was => {
         const on = new Set(boardsOf(was).flatMap(p => p.surfaces.map(x => x.surface.id)));
         if (!was.build || !on.size) throw new ToolError('This job has no backer board yet. Run build_up with walls “studs”, or floor “wood” and a floor_board.');
@@ -855,7 +860,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const { boards: _, ...build } = was.build;
         return { job: { ...was, build: { ...build, ...a.studs === undefined ? {} : { studs: mm(a.studs, was.units, 'studs') }, ...boards.length ? { boards } : {} } }, more: null };
       });
-      return { text: `${told(changes)}\n\n${boarded(job)}` };
+      return { text: `${told(changes)}\n\n${held(job, boarded)}` };
     }),
 
     tool('waterproofing', 'Waterproofing, strip by strip', 'How the showers and other wet surfaces of the job are kept dry: strips of a sheet membrane with laps and how they are cut from the roll, or the coats of a liquid one with gallons for each surface and coat; bands over corners, edges, seams and rows of screws; ready corners, pipes, valve and drain; the order to work in, the waiting time and the water test, from the maker’s own sheet. The system itself is chosen with build_up. Without changes it only reads. Say how the strips run on a surface, and everything is laid out and counted again. See it with look, what “waterproofing”.', {
@@ -873,6 +878,41 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         return { job: { ...was, build: { ...build, ...membrane.length ? { membrane } : {} } }, more: null };
       });
       return { text: `${told(changes)}\n\n${waterproofed(job)}` };
+    }),
+
+    tool('renovation', 'Renovation: the old out, and sizes checked by tape', 'For a job where something is there already. “start” lists the walls and floors that will be tiled as they probably are now; say what is really on and behind them, what else comes out or is set aside, and it answers with area, weight, bags, dangers to think of (lead paint, asbestos, silica) with their source, how much larger the room gets, and the order of work. price_job with “start” then has the lines for it, and work_plan the days. “tape” puts a size measured by tape into a space that was drawn from a video (scan_space): walls, floor and cuts follow. Until all three sizes are taped, lists and sheets say so: ask the user for them before anything is cut or ordered. Without changes it only reads.', {
+      job: jobId, start: z.boolean().optional().describe('List what comes out; what is listed already stays'), off: z.boolean().optional().describe('Nothing is taken out on this job'),
+      faces: z.array(z.strictObject({ face: z.string().describe('Id of a listed wall or floor, or of a surface of the job'), remove: z.boolean().optional().describe('It stays as it is'), on: z.enum(COVERS).optional().describe('What is seen; panel: acrylic or fiberglass; none: bare or painted'), on_thick: length.optional(), behind: z.enum(BEHINDS).optional().describe('What that is fixed to; mortar: a mortar bed; stays: only the covering comes off'), behind_thick: length.optional(), sqft: z.number().positive().optional().describe('Only when it is not as drawn: area in sq ft') })).optional(),
+      things: z.array(z.strictObject({ name: z.string().min(1), count: z.number().int().min(0).max(10000).optional().describe('0 takes it off the list'), put_back: z.boolean().optional().describe('Set aside and put back, instead of going out'), pounds: z.number().min(0).max(20000).nullable().optional().describe('Weight of one, only when known') })).optional().describe('Tub, toilet, vanity, glass and the like; adds them or changes those with the same name'),
+      before_1978: z.enum(['yes', 'no', 'unknown']).optional().describe('Ask the user; never guess'), haul: z.enum(['bags', 'dumpster', 'others']).optional(), bag_pounds: z.number().min(3).max(440).optional().describe('What goes into one bag'), new_board: length.optional().describe('Thickness of the new board'),
+      tape: z.strictObject({ space: z.string().optional().describe('Id of the scanned space, when there is more than one'), width: length.optional(), depth: length.optional(), height: length.optional() }).optional().describe('Only what the user measured'),
+    }, async ({ job: id, ...a }) => {
+      if (!Object.values(a).some(v => v !== undefined)) return { text: renovated(readJob((await known(id)).text)) };
+      const { job, changes } = await change(id, was => {
+        let job = was; const u = was.units;
+        if (a.tape) {
+          const scans = job.scans ?? [], scan = a.tape.space ? scans.find(s => s.id === a.tape!.space) : scans.length === 1 ? scans[0] : null;
+          if (!scan) throw new ToolError(scans.length ? `Say which space: ${scans.map(s => `${s.id} (${s.name})`).join(', ')}.` : 'No space of this job was drawn from a scan. Correct other sizes with edit_job.');
+          for (const k of SIZES) if (a.tape[k] !== undefined) try { job = tape(job, scan.id, k, mm(a.tape[k], u, `tape.${k}`)); } catch (e) { throw e instanceof ToolError ? e : new ToolError((e as Error).message); }
+        }
+        if (a.off) return { job: { ...job, tearout: undefined }, more: null };
+        if (a.start || a.faces || a.things || a.before_1978 || a.haul || a.bag_pounds !== undefined || a.new_board !== undefined) {
+          let t = job.tearout ?? startTearout(job);
+          for (const f of a.faces ?? []) {
+            const s = job.surfaces.find(s => s.id === f.face); let old = t.faces.find(x => x.id === f.face) ?? (s && t.faces.find(x => x.surface === s.id));
+            if (f.remove) { if (old) t = { ...t, faces: t.faces.filter(x => x !== old) }; continue; }
+            if (!old) { if (!s) throw new ToolError(`There is no wall or floor “${f.face}”. Listed: ${t.faces.map(x => x.id).join(', ') || 'nothing'}. Surfaces: ${job.surfaces.map(x => x.id).join(', ')}.`); old = faceFrom(s, 'drywall'); t = { ...t, faces: [...t.faces, old] }; }
+            t = changeFace(t, old.id, { ...f.on ? { cover: f.on } : {}, ...f.on_thick !== undefined ? { coverThick: mm(f.on_thick, u, 'on_thick') } : {}, ...f.behind ? { behind: f.behind } : {}, ...f.behind_thick !== undefined ? { behindThick: mm(f.behind_thick, u, 'behind_thick') } : {}, ...f.sqft !== undefined ? { area: f.sqft * SQFT_MM2 } : {} });
+          }
+          for (const x of a.things ?? []) {
+            const old = t.things.find(y => y.name.toLowerCase() === x.name.toLowerCase()), next = { id: old?.id ?? newId(x.name, t.things.map(y => y.id)), name: old?.name ?? x.name, count: x.count ?? old?.count ?? 1, keep: x.put_back ?? old?.keep ?? false, weight: x.pounds === undefined ? old?.weight ?? null : x.pounds === null ? null : x.pounds * 0.45359237 };
+            t = { ...t, things: x.count === 0 ? t.things.filter(y => y !== old) : old ? t.things.map(y => y === old ? next : y) : [...t.things, next] };
+          }
+          job = { ...job, tearout: { ...t, ...a.before_1978 ? { before1978: a.before_1978 } : {}, ...a.haul ? { haul: a.haul } : {}, ...a.bag_pounds !== undefined ? { bag: a.bag_pounds * 0.45359237 } : {}, ...a.new_board !== undefined ? { board: mm(a.new_board, u, 'new_board') } : {} } };
+        }
+        return { job, more: null };
+      });
+      return { text: `${told(changes)}\n\n${renovated(job)}` };
     }),
 
     tool('floor_warming', 'Floor warming', 'Warms a dry indoor floor: one heating cable (Schluter DITRA-HEAT or LATICRETE STRATA_HEAT) drawn round everything that stands there, the longest real cable that fits because it cannot be cut, thermostat, power module when needed, and the mat that holds it; with watts, amps, sensor, tests and the order of work. Cabinets, tub and toilet that stand in the drawing are gone round by themselves; add the others with “keep”. Without floors it only reads. Run build_up afterwards so that mat and mortar are counted. See it with look, what “warming”.', {
@@ -928,7 +968,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         return plan;
       };
       const plan = a.preview ? make(readJob((await known(a.job)).text)) : (await change(a.job, was => { const plan = make(was); return { job: plan.job, more: plan }; })).more;
-      return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${fitted(plan)}` };
+      return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${held(plan.job, () => fitted(plan))}` };
     }),
 
     tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Examples: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 3/4 in","height":"4 1/2 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}}; {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}; the room drawn round the job in 3D and pictures (floor: oak, walnut, concrete or stone): {"at":"","set":{"room":{"paint":"#cfc8bb","floor":"oak","ceiling":"9 ft"}}}. Read an item first to see its fields.', {
@@ -1071,12 +1111,12 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: windows ? 'The app is open. It shows the job, or offers to if the user is working on something else.' : 'Opened the app with this job.' };
     }),
 
-    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, backer board sheets, waterproofing sheets, the floor warming sheet, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
+    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, the tear-out sheet of a renovation, backer board sheets, waterproofing sheets, the floor warming sheet, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
       const job = readJob((await known(a.job)).text), day = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
       if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
-      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], ...job.heat?.length ? [{ name: 'floor-warming.html', text: heatHtml(job, day) }] : [], ...job.plan ? [{ name: 'work-plan.html', text: planHtml(job, job.plan, day) }, ...tellable(job.plan, planDays(job, job.plan)) ? [{ name: 'days-for-the-client.html', text: clientPlanHtml(job, job.plan, day) }] : []] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
+      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], ...job.tearout ? [{ name: 'tear-out.html', text: tearoutHtml(job, day) }] : [], ...job.heat?.length ? [{ name: 'floor-warming.html', text: heatHtml(job, day) }] : [], ...job.plan ? [{ name: 'work-plan.html', text: planHtml(job, job.plan, day) }, ...tellable(job.plan, planDays(job, job.plan)) ? [{ name: 'days-for-the-client.html', text: clientPlanHtml(job, job.plan, day) }] : []] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
       const { folder } = await client.setFiles(a.job, 'package', files);
-      return { text: `Saved in ${folder}: ${files.map(f => f.name).join(', ')}.\n\n${checked(job)}` };
+      return { text: `Saved in ${folder}: ${files.map(f => f.name).join(', ')}.${tapeFirst(job) ? `\nTO SETTLE: ${tapeFirst(job)}` : ''}\n\n${checked(job)}` };
     }),
   ];
 }

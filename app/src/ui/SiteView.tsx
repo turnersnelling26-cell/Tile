@@ -9,6 +9,7 @@ import { leanOf, leanTo, MOST_LEAN } from '../install/plumb.ts';
 import { siteSizes } from '../install/setout.ts';
 import { print } from './print.ts';
 import { DayInput, LengthInput, MaybeLengthInput, TextInput } from './fields.tsx';
+import { TapePart } from './TapePart.tsx';
 import { shrink } from './photo.ts';
 import { dayOf, today, todayWords } from './today.ts';
 
@@ -27,6 +28,7 @@ export function SiteView({ job, surface, onEdit }: { job: Job; surface: Surface 
   return <div className="record">
     <div className="actions"><button className="main" onClick={() => print(siteHtml(job, todayWords()))}>Print the as-built record</button></div>
 
+    <TapePart job={job} onEdit={onEdit} always />
     <h2>Measured on site{surface && `: ${surface.name}`}</h2>
     {!surface ? <p className="hint">Add a surface first.</p> : <>
       <p className="hint">Type what the tape says. The drawing does not change by itself. With every side and enough diagonals measured, the button below corrects it, and the cuts follow.</p>

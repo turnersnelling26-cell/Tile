@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 34;
+export const SCHEMA_VERSION = 35;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -330,7 +330,7 @@ const site = obj({
 });
 
 /** Work that is priced, and the units its rate can be for: counted in the drawing, or `typed` by the user. */
-export const WORK_UNITS = { floors: ['sqft', 'm2'], 'wet-floors': ['sqft', 'm2'], walls: ['sqft', 'm2'], tops: ['sqft', 'm2'], boards: ['sqft', 'm2'], waterproofing: ['sqft', 'm2'], heat: ['sqft', 'm2'], trim: ['ft', 'm'], niches: ['piece'], holes: ['piece'], typed: ['sqft', 'm2', 'ft', 'm', 'piece', 'hour', 'day', 'job'] } as const;
+export const WORK_UNITS = { floors: ['sqft', 'm2'], 'wet-floors': ['sqft', 'm2'], walls: ['sqft', 'm2'], tops: ['sqft', 'm2'], boards: ['sqft', 'm2'], waterproofing: ['sqft', 'm2'], heat: ['sqft', 'm2'], 'old-walls': ['sqft', 'm2'], 'old-floors': ['sqft', 'm2'], 'old-things': ['piece'], debris: ['piece'], trim: ['ft', 'm'], niches: ['piece'], holes: ['piece'], typed: ['sqft', 'm2', 'ft', 'm', 'piece', 'hour', 'day', 'job'] } as const;
 export type WorkOf = keyof typeof WORK_UNITS;
 const labor = obj({ id, text: str(), of: oneOf(...Object.keys(WORK_UNITS) as WorkOf[]), /** Only used for `typed`. */ count: num(0, 1e6), per: oneOf(...WORK_UNITS.typed),
   /** The contractor's own, in the job's currency; null until it is entered. */ rate: nullable(num(0, 1e7)), /** Offered beside the price, not in it. */ optional: bool });
@@ -411,6 +411,25 @@ const heat = obj({
   /** What the cable goes round besides all that is drawn: its lower left corner and size (mm). */ keep: list(obj({ id, name: str(), kind: oneOf('cabinet', 'toilet', 'drain', 'heat'), at: point, size: pair(positive) })),
 }, { /** Which way the runs lie; without it whichever warms more. */ way: oneOf('across', 'up') });
 
+/** What is taken out before the new work begins (tearout.ts). Areas follow the drawing as long as the surface is there. */
+export const COVERS = ['tile', 'stone', 'panel', 'vinyl', 'none'] as const;
+export const BEHINDS = ['drywall', 'cement-board', 'mortar', 'plaster', 'plywood', 'stays'] as const;
+const tearout = obj({
+  faces: list(obj({ id, name: str(), kind: oneOf('wall', 'floor'), /** The drawn surface whose area it has; null when the area was typed. */ surface: nullable(id), /** mm², as typed, or as drawn when it was put in. */ area: num(0, 1e12),
+    /** What is seen, and what it is fixed to, each with its thickness (mm), mortar included. */ cover: oneOf(...COVERS), coverThick: num(0, 200), behind: oneOf(...BEHINDS), behindThick: num(0, 300) })),
+  /** Tub, toilet, glass and the like. `keep`: set aside and put back. `weight`: kg each, null when nobody knows. */ things: list(obj({ id, name: str(), count: num(0, 1e4), keep: bool, weight: nullable(num(0, 1e4)) })),
+  /** Built before 1978: lead paint and asbestos have to be thought of. */ before1978: oneOf('yes', 'no', 'unknown'),
+  haul: oneOf('bags', 'dumpster', 'others'), /** What the contractor puts into one bag (kg). */ bag: num(1, 200),
+  /** Thickness of the new board on the walls (mm), to say how large the room will be. */ board: num(0, 100),
+});
+
+/** A space whose sizes came from a video or room scan (scanned.ts): a box with its back left corner on the floor at `at`, in the room. */
+const fromScan = obj({
+  id, name: str(), file: str(), on: day, /** How far off its sizes may be, as a share. */ about: num(0, 1), at: place3,
+  width: positive, depth: positive, height: positive, /** Which of them were checked by tape since. */ taped: list(oneOf('width', 'depth', 'height')),
+  /** What was built from it. */ surfaces: list(id),
+});
+
 /** One of several designs of the same space, for the client to choose from. One of them is open: that is the job itself. The others are kept whole (choices.ts). */
 const choice = obj({
   id, /** Empty: it is called after its main tile. */ name: str(), /** What speaks for it, in words for the client. */ note: str(),
@@ -434,7 +453,7 @@ const tooling = obj({
 });
 
 /** The work of a job in the order of `days.ts`. */
-export const TASKS = ['prep', 'boards', 'bed', 'wet', 'test', 'mat', 'walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'finish'] as const;
+export const TASKS = ['demo', 'prep', 'boards', 'bed', 'wet', 'test', 'mat', 'walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'finish'] as const;
 export type Task = typeof TASKS[number];
 /** When the work is done. Only what the contractor says: the days themselves are worked out from it (days.ts). */
 const workPlan = obj({
@@ -466,7 +485,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, heat: list(heat), plan: workPlan, room: roomLook, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, heat: list(heat), plan: workPlan, tearout, scans: list(fromScan), room: roomLook, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -479,6 +498,8 @@ export type OnHand = Infer<typeof onHand>;
 export type Part = Infer<typeof part>;
 export type Build = Infer<typeof build>;
 export type WorkPlan = Infer<typeof workPlan>;
+export type Tearout = Infer<typeof tearout>;
+export type FromScan = Infer<typeof fromScan>;
 export type Choice = Infer<typeof choice>;
 export type Group = typeof GROUPS[number];
 export type Counts = NonNullable<Part['counts']>;
@@ -581,9 +602,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 34) return d; // version 35 added taking out the old, and spaces whose sizes are from a video
   if (from === 33) return d; // version 34 added more kinds of markings and relief to a material
   if (from === 32) return d; // version 33 added the frame of the video to a view from a scan
   if (from === 31) return d; // version 32 added the look of the room round the job
@@ -724,6 +746,7 @@ export function checkJob(data: unknown): Job {
   unique(job.onHand.map(x => ({ id: x.material })), 'onHand');
   for (const x of job.onHand) if (!materials.has(x.material)) throw new FormatError(`onHand: there is no material "${x.material}"`);
   unique(job.parts, 'parts');
+  unique(job.tearout?.faces ?? [], 'tearout.faces'); unique(job.tearout?.things ?? [], 'tearout.things'); unique(job.scans ?? [], 'scans');
   if (job.choices || job.openChoice) {
     unique(job.choices ?? [], 'choices');
     if (!job.choices?.some(c => c.id === job.openChoice)) throw new FormatError('openChoice: must be one of the choices');

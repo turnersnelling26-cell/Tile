@@ -110,14 +110,15 @@ export function scanHints(r: Scanned, p: ScanPlan, units: Units): Hint[] {
 /** A video does not give more than 1/4 in or 5 mm. A size that is exact to 1/16 in or 1 mm was typed by somebody, and stays. */
 export const roundScan = (mm: number, units: Units): number => Math.abs(mm - roundCut(mm, units)) < 1e-3 ? roundCut(mm, units) : units === 'mm' ? Math.round(mm / 5) * 5 : inches(Math.round(mm / inches(0.25)) * 0.25);
 
-export type BuiltScan = { surfaces: Surface[]; things: Thing[]; /** From where the phone was, to see the new design as the old one was seen. */ views: View[]; /** The picture of the video each of those views was taken in, by its id. */ frames: Record<string, string>; sizes: Record<BoxSize, number>; about: number; problems: string[]; notes: string[] };
+export type BuiltScan = { surfaces: Surface[]; things: Thing[]; /** From where the phone was, to see the new design as the old one was seen. */ views: View[]; /** The picture of the video each of those views was taken in, by its id. */ frames: Record<string, string>; /** Its back left corner on the floor, in the room of the job. */ at: { x: number; y: number; z: number }; sizes: Record<BoxSize, number>; about: number; problems: string[]; notes: string[] };
 /** The surfaces, with the fittings that were marked. Everything is drawn plumb and square: a video is not exact enough to say otherwise. */
 export function buildScan(r: Scanned, p: ScanPlan, job: Job): BuiltScan {
   const { units } = job, { factor, about, known, problem } = scaleOf(r, p), raw = boxSize(p.box), round = (v: number) => roundScan(v * factor, units), notes: string[] = [];
   const size = (k: BoxSize) => p.ruler.by === k ? (p.ruler as { mm: number }).mm : round(raw[k]), sizes = { width: size('width'), depth: size('depth'), height: size('height') }, { width, depth, height } = sizes;
-  const none = (words: string): BuiltScan => ({ surfaces: [], things: [], views: [], frames: {}, sizes, about, problems: [words], notes });
+  const place = freePlace(job), at = { x: place.x, y: place.y, z: place.z };
+  const none = (words: string): BuiltScan => ({ surfaces: [], things: [], views: [], frames: {}, at, sizes, about, problems: [words], notes });
   if (!known) return none('The size is only guessed so far. Give the size of a tile on the wall, or one size you measured.');
-  const place = freePlace(job), taken = job.surfaces.map(s => s.id), full = (w: ScanWall) => w === 'back' || w === 'front' ? width : depth;
+  const taken = job.surfaces.map(s => s.id), full = (w: ScanWall) => w === 'back' || w === 'front' ? width : depth;
   for (const m of p.marks) if (!p.walls[m.wall]) return none(`The ${MARKS[m.type].words.toLowerCase()} is on the ${m.wall} wall, which is not tiled. Turn that wall on, or take the mark away.`);
   const recess = (m: Mark) => ({ wall: m.wall, across: round(m.across), up: round(m.up), width: round(m.width), height: round(m.height), depth: round(m.depth) }), of = (t: MarkType) => p.marks.filter(m => m.type === t).map(recess);
   for (const m of p.marks) { const x = recess(m); /* a shower head often comes out of the wall above the tile */ if (x.across < 0 || x.up < 0 || x.across + x.width > full(m.wall) + 0.5 || x.up + x.height > height + 0.5 && m.type !== 'shower-head') return none(`The ${MARKS[m.type].words.toLowerCase()} on the ${m.wall} wall reaches past the tile. Move it, or make the wall larger.`); }
@@ -148,7 +149,7 @@ export function buildScan(r: Scanned, p: ScanPlan, job: Job): BuiltScan {
     const to = { back: [mid, 0], front: [width - mid, -depth], left: [0, mid - depth], right: [width, -mid] }[m.wall], by = (place.x + to[0] - cx) * way[0] + (place.y + to[1] - cy) * way[1];
     things.push({ ...t, at: { x: tidy(t.at.x + by * way[0]), y: tidy(t.at.y + by * way[1]), z: tidy(place.z + x.up + x.height / 2 - t.size[2] / 2) } });
   }
-  return { surfaces: made.surfaces, things, ...videoViews(r, p, job, factor, [place.x, place.y, place.z]), sizes, about, problems: [], notes: [...notes, ...made.notes] };
+  return { surfaces: made.surfaces, things, ...videoViews(r, p, job, factor, [place.x, place.y, place.z]), at, sizes, about, problems: [], notes: [...notes, ...made.notes] };
 }
 /** The picture of the video that shows most of the room, from each half of the walk. The roll of the hand is left out. */
 function videoViews(r: Scanned, p: ScanPlan, job: Job, factor: number, [x0, y0, z0]: V3): Pick<BuiltScan, 'views' | 'frames'> {

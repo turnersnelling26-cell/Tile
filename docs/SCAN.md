@@ -49,7 +49,7 @@ only the upper corners moved, by up to 1.9% of the width. (2) A tile seen clearl
 1. **Tile, even plain white tile, is easy; bare walls are not.** A few strips of painter's tape on a painted wall would give it something to follow (our advice, not tried).
 2. **Film past glass, not through it.** The same tub is measured clearly worse through a glass panel. Open the door or stand inside it.
 3. **Walk, do not only turn.** From one spot nothing can be measured, and the scan refuses.
-4. **Light and slow.** In the dark video whole walls were lost. The scan says so, with the second at which it lost its way.
+4. **Light and slow.** In the dark video whole walls were lost. The scan says so, with the second at which it lost its way and what to film again (`film_again` in `scan.py`).
 5. A shaky or rolling phone, changing exposure and the rolling shutter did little harm.
 
 ## How it works, and its limits
@@ -78,7 +78,8 @@ only the upper corners moved, by up to 1.9% of the width. (2) A tile seen clearl
 - The job gets up to two saved views, **As in the video**, from where the phone was. In the alcove the new design seen from there matched the video in corners, drain, niche and valve.
 - **Before and after** (`core/before.ts`, job file version 33): each of those views keeps its frame of the video (`before`). In the 3D view a slider passes from the old room to the new design; in the client's presentation a picture made of that view stands beside the frame;
   `look` with `before` gives both side by side. The roll of the hand and a lens that is off its middle are left out, so lines can miss each other by a few pixels, and by more where sizes were corrected after the scan. Jobs made from a scan before this have no frame. An approval does not keep the frame again.
-- Sizes are to the face of the tile that is there now. Taking it out with its board makes the space larger; the app does not reckon with that yet.
+- **Until they are taped**, width, depth and height are marked as "from the scan" with how far off they may be, wherever something is cut or ordered (`core/taped.ts`). Typing the taped size there stretches the drawing to it.
+- Sizes are to the face of the tile that is there now. **List what comes out** (Setting) shows how much each size gains when old tile and board come out and new board goes in; the drawing does not take that over by itself.
 
 ## Trying it without the app
 

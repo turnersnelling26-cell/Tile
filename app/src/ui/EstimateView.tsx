@@ -13,7 +13,7 @@ import { todayWords } from './today.ts';
 
 /** What the job costs the client, worked out beside the proposal that says so. */
 export function EstimateView({ job, onEdit, onBuying, onChoices }: { job: Job; onEdit: (patch: Partial<Job>) => void; onBuying: () => void; /** To the designs side by side. */ onChoices: () => void }) {
-  const design = [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units];
+  const design = [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units, job.tearout];
   const work = useMemo(() => workIn(job), design), several = !!job.choices, price = useMemo(() => priceOf(job, work), [...design, job.offer, job.currency, job.choices]);
   // The drawings of every design take a while; rates and words change often, and change none of them.
   const drawn = useMemo(() => offered(job), [...design, job.choices, job.openChoice, job.pictures, job.lighting, job.things, job.views]), shots = useShots(several ? drawn : []), list = drawn.find(d => d.open)?.list ?? drawn[0].list;

@@ -53,6 +53,23 @@ def size_of(c):
     return {"width": gap(0, "right", "left"), "depth": gap(1, "back", "front"), "height": gap(2, "ceiling", "floor")}
 
 
+def film_again(solved, points, light, lost, missing):
+    """What was wrong with a video, and what to do about it when filming again. `solved` is the share of it that could be used, `lost` the seconds at which the way was lost."""
+    out = []
+    if solved < 0.9:
+        out.append(f"Only {solved:.0%} of the video could be used. Film again, slower, and keep something other than bare wall in view.")
+    if points < 700:
+        out.append("There is little to follow in this video. Put a few strips of painter's tape on bare walls and film again.")
+    if light < 50:
+        out.append("The video is dark. Switch on every light and film again.")
+    if lost:
+        out.append("The camera moved too fast at " + ", ".join(f"{s} s" for s in sorted({round(s) for s in lost})) + ". Watch the video there, and film again with that part of the room taken slowly.")
+    for name in missing:
+        out.append("No floor was found. Film again with the camera tilted down, so that the line where the walls meet the floor shows all the way round." if name == "floor"
+                   else f"No {name} wall was found. Film again with that wall and both of its corners in view, stepping sideways as you go.")
+    return out
+
+
 def drawn_over(views, picture, i, corners):
     """The edges of the room drawn over a picture of the video, to see at a glance whether they fit. `corners` in the scan's own directions."""
     out = picture.copy()
@@ -110,19 +127,9 @@ def scan(path, tile=None, known=None, folder=None, tell=lambda stage, share: Non
         if tile:
             warn.append("The tile was only seen clearly in one direction, so it could not set the size." if grid.across or grid.up else "No regular tile was found on the walls, so the tile could not set the size.")
     unsure = max(unsure, LEAST + grid.apart)
-    if solved < 0.9:
-        warn.append(f"Only {solved:.0%} of the video could be used. Film again, slower, and keep something other than bare wall in view.")
+    warn += film_again(solved, len(views.points), float(np.median(tracks.light)), tracks.lost, [n for n in ("back", "left", "right", "floor") if n not in found.walls])
+    if solved < 0.9 or len(views.points) < 700:
         unsure = max(unsure, 0.05)
-    if len(views.points) < 700:
-        warn.append("There is little to follow in this video. Put a few strips of painter's tape on bare walls and film again.")
-        unsure = max(unsure, 0.05)
-    if np.median(tracks.light) < 50:
-        warn.append("The video is dark. Switch on every light and film again.")
-    if tracks.lost:
-        warn.append("The camera moved too fast at " + ", ".join(f"{s} s" for s in sorted({round(s) for s in tracks.lost})) + ".")
-    for name in ("back", "left", "right", "floor"):
-        if name not in found.walls:
-            warn.append(f"No {'floor' if name == 'floor' else name + ' wall'} was found.")
     # How far off it is once something of a known size sets the scale. A guessed scale is much worse, whatever else is right.
     rest, unsure = unsure, max(unsure, 0.2 if low is not None else 0.5) if how == "guess" else unsure
     if folder:

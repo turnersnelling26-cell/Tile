@@ -1,6 +1,6 @@
 // The work plan under Install: the contractor says how fast they are and when they begin; the days, the waiting and what to bring follow from the drawing.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { dayWords, newPlan, paceOf, planDays, daysLine, speedFrom, speedOf, TASK_WORDS, tasksOf, unitOf, withTime, workWords } from '../core/days.ts';
+import { dayWords, newPlan, paceOf, planDays, daysLine, speedFrom, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, withTime, workWords } from '../core/days.ts';
 import { newId, type Job, type WorkPlan } from '../core/job.ts';
 import { formatArea } from '../core/units.ts';
 import { noUsual, type Usual } from '../core/price.ts';
@@ -15,7 +15,7 @@ import { usual } from './usual.ts';
 export function DaysPart({ job, onEdit, parts }: { job: Job; onEdit: (patch: Partial<Job>) => void; parts: ReactNode }) {
   const [known, setKnown] = useState<Usual>(noUsual), [said, setSaid] = useState('');
   useEffect(() => { const read = () => void usual.read().then(setKnown, e => setSaid(`Your usual speeds could not be read. ${(e as Error).message}`)); read(); return usual.hear(read); }, []);
-  const plan = job.plan ?? newPlan(known), set = (patch: Partial<WorkPlan>) => { setSaid(''); onEdit({ plan: { ...plan, ...patch } }); }, drawn = [job.surfaces, job.materials, job.layers, job.parts, job.build, job.rules, job.stock, job.onHand, job.units];
+  const plan = job.plan ?? newPlan(known), set = (patch: Partial<WorkPlan>) => { setSaid(''); onEdit({ plan: { ...plan, ...patch } }); }, drawn = [job.surfaces, job.materials, job.layers, job.parts, job.build, job.rules, job.stock, job.onHand, job.units, job.tearout];
   const tasks = useMemo(() => tasksOf(job), drawn), p = useMemo(() => planDays(job, plan), [...drawn, job.plan, known]), gaps = planGaps(p), tell = tellable(plan, p), file = (what: string) => `${newId(job.name, [])}-${what}.html`;
   const keep = () => void usual.change(was => ({ ...was, pace: paceOf(plan, was.pace) })).then(now => { setKnown(now); setSaid('Kept. The next work plan starts with these speeds.'); }, e => setSaid(`Not kept. ${(e as Error).message}`));
   return <div className="days">
@@ -28,8 +28,8 @@ export function DaysPart({ job, onEdit, parts }: { job: Job; onEdit: (patch: Par
       <label className="tick"><input type="checkbox" checked={plan.weekends} onChange={e => set({ weekends: e.target.checked })} /> We work on weekends too</label>
       <h2>How long it takes you</h2>
       <p className="hint">Areas are from the drawing. Enter what your crew does; 0 hours leaves the work out.</p>
-      {[...tasks].map(([task, amount]) => { const area = TASK_WORDS[task].by === 'area', v = plan.times.find(t => t.task === task)?.value ?? null; return <div key={task} className="pace"><span>{TASK_WORDS[task].name}{amount !== null && <small>{formatArea(amount, job.units)}</small>}</span>
-        <DecimalInput label={`Time: ${TASK_WORDS[task].name}`} min={area ? 0.1 : 0} max={area ? 10000 : 1000} value={v === null ? null : area ? speedOf(v, job.units) : v} onChange={n => set({ times: withTime(plan, task, n === null ? null : area ? speedFrom(n, job.units) : n).times })} /><small>{unitOf(task, job.units)}</small></div>; })}
+      {[...tasks].map(([task, amount]) => { const area = TASK_WORDS[task].by === 'area', v = plan.times.find(t => t.task === task)?.value ?? null; return <div key={task} className="pace"><span>{taskName(task, tasks)}{amount !== null && <small>{formatArea(amount, job.units)}</small>}</span>
+        <DecimalInput label={`Time: ${taskName(task, tasks)}`} min={area ? 0.1 : 0} max={area ? 10000 : 1000} value={v === null ? null : area ? speedOf(v, job.units) : v} onChange={n => set({ times: withTime(plan, task, n === null ? null : area ? speedFrom(n, job.units) : n).times })} /><small>{unitOf(task, job.units)}</small></div>; })}
       {tasks.has('test') && <p className="hint">How long the water has to stand is for your local code and inspector to say.</p>}
       <div className="adding"><button disabled={!plan.times.length} onClick={keep}>Keep my speeds for the next job</button></div>{said && <p className="hint" role="status">{said}</p>}
     </section>

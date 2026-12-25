@@ -4,6 +4,7 @@ import { plural } from '../core/words.ts';
 import { labelsHtml, packageHtml, sheets } from '../install/package.ts';
 import { templateDxf, templateSvg } from '../make/cutfile.ts';
 import { printTemplates } from '../make/paper.ts';
+import { TapePart } from './TapePart.tsx';
 import { DaysPart } from './DaysPart.tsx';
 import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
 import { download } from './files.ts';
@@ -22,6 +23,7 @@ export function InstallView({ job, onEdit }: { job: Job; onEdit: (patch: Partial
   const parts = <div className="parts" role="group" aria-label="What to show">{([['sheets', 'Sheets'], ['days', 'Work plan']] as const).map(([p, text]) => <button key={p} aria-pressed={part === p} onClick={() => setPart(p)}>{text}</button>)}</div>;
   if (part === 'days') return <DaysPart job={job} onEdit={onEdit} parts={parts} />;
   return <div className="install">
+    <TapePart job={job} onEdit={onEdit} />
     <div className="actions">
       {parts}
       <button className="main" onClick={() => print(html)}>Print the package</button>

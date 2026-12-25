@@ -8,6 +8,7 @@ import { plural } from '../core/words.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, Row, TextInput } from './fields.tsx';
 import { ProductArt } from './ProductArt.tsx';
+import { TapePart } from './TapePart.tsx';
 
 const GROUPS = ['Shower', 'Bath', 'Kitchen'] as const;
 
@@ -49,6 +50,7 @@ export function FixturesView({ job, onEdit, onClose }: { job: Job; onEdit: (patc
       <div className="put"><button className="main" disabled={!taken.length} onClick={() => { onEdit(made.job); onClose(); }}>{has ? 'Change the fixtures' : 'Put them all into the job'}</button><small>{plural(taken.length, 'product')}{missing.length ? `, ${missing.length} still to find` : ''}. Undo takes it back.</small></div>
     </section>
     <section aria-label="Fixtures">
+      <TapePart job={job} onEdit={onEdit} />
       {!lines.length && <p className="empty">Nothing here calls for fixtures yet. Build a shower or tub surround, put a sink or toilet in the room under 3D view, or add a place on the left.</p>}
       {[...warnings, ...fixtureProblems(made.job).map(x => x.text)].map(x => <p key={x} className="caution">{x}</p>)}
       {GROUPS.map(g => { const own = lines.filter(l => SLOTS[l.slot].group === g && !l.inBox); return own.length > 0 && <div key={g} className="roles"><h3>{g}</h3>{own.map(l => { const r = rows.get(l.part); return <div key={l.slot} className={l.skipped ? 'fixture off' : 'fixture'} data-slot={l.slot}>

@@ -7,7 +7,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 from roomfilm import TILE, W, film  # noqa: E402
 
-from tilescan.scan import scan  # noqa: E402
+from tilescan.scan import film_again, scan  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -88,6 +88,16 @@ def test_a_point_counts_by_its_widest_lines_of_sight():
     for order in ((1, 2, 3), (2, 1, 3), (2, 3, 1), (3, 2, 1)):
         p = N(xyz=np.array([0.0, 10.0, 0]), track=N(elements=[N(image_id=i) for i in order]))
         assert abs(_spread(p, eye) - np.degrees(2 * np.arctan(0.1))) < 1e-6
+
+
+def test_it_says_what_to_film_again():
+    assert film_again(1.0, 5000, 120, [], []) == []
+    dark, fast, left, floor = film_again(0.95, 5000, 30, [4.2, 3.9, 9.0], ["left", "floor"])
+    assert "Switch on every light" in dark
+    assert "4 s, 9 s." in fast and "slowly" in fast
+    assert "No left wall" in left and "both of its corners" in left
+    assert "No floor" in floor and "tilted down" in floor
+    assert [w[:8] for w in film_again(0.6, 300, 120, [], [])] == ["Only 60%", "There is"]
 
 
 def test_a_video_from_one_spot_is_refused(tmp_path):

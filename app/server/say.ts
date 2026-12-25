@@ -1,5 +1,5 @@
 // A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
-import { daysLine, dayWords, planDays, speedOf, TASK_WORDS, tasksOf, unitOf, workWords } from '../src/core/days.ts';
+import { daysLine, dayWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
 import { PLAN_NOTES, planGaps, waitWords } from '../src/install/daySheet.ts';
 import type { WorkPlan } from '../src/core/job.ts';
 import { assemble } from '../src/core/assembly.ts';
@@ -18,6 +18,9 @@ import { formatArea, formatCut, formatLength, formatRun, inches } from '../src/c
 import { KIND_WORDS, madeBy, money, perWords, plural, SYSTEM_NAMES } from '../src/core/words.ts';
 import { boardProblems } from '../src/core/boards.ts';
 import { BOARD_NOTES, boardsOf, pieceRows, planLine, sheetsApart } from '../src/install/boardSheet.ts';
+import { SIZES, tapeFirst } from '../src/core/taped.ts';
+import { HAUL_WORDS, TEAROUT_NOTES, tearoutOf, tearoutSteps, weightWords } from '../src/core/tearout.ts';
+import { GAIN_HEAD, gainRow, oldWords, tearoutLine } from '../src/install/tearoutSheet.ts';
 import { heatProblems, warmable } from '../src/core/heat.ts';
 import { heatFacts, heatNotes, heatOf, heatSteps } from '../src/install/heatSheet.ts';
 import { hasWet, runRows } from '../src/core/wet.ts';
@@ -67,12 +70,22 @@ export function warmed(job: Job): string {
     ...p.zones.map(z => `- Goes round ${z.name} (${z.kind}${z.keep ? '' : ', from the drawing'})`), ...heatProblems(job, p).map(t => `- TO SETTLE: ${t}`), 'IN THIS ORDER', ...heatSteps(job, p).map((t, i) => `${i + 1}. ${t}`)]; }), ...cold.length ? [`Not warmed: ${cold.map(s => `${s.id} (${s.name})`).join(', ')}.`] : [], ...plans.length ? heatNotes(plans) : []].join('\n');
 }
 
+/** Taking out the old, and which sizes of a scanned space still wait for the tape. */
+export function renovated(job: Job): string {
+  const s = tearoutOf(job), t = job.tearout, u = job.units, first = tapeFirst(job), sizes = (job.scans ?? []).map(x => `- ${x.id} (${x.name}): ${SIZES.map(k => `${k} ${formatLength(x[k], u)} ${x.taped.includes(k) ? 'by tape' : 'from the scan'}`).join(', ')}`);
+  return [...sizes.length ? ['SIZES', ...sizes, ...first ? [`TO SETTLE: ${first} Ask the user, then give “tape”.`] : []] : [],
+    ...!s || !t ? ['TAKING OUT THE OLD: nothing listed. With “start” the walls and floors that will be tiled are listed as they probably are now.'] : [`TAKING OUT THE OLD: ${tearoutLine(job, s)} ${HAUL_WORDS[t.haul]}.`,
+      ...s.rows.map(r => `- ${r.id} (${r.name}): ${oldWords(r)}, ${formatArea(r.now, u)}${r.surface ? '' : ' (typed)'}, ${formatLength(r.deep, u)} thick, ${r.kg === null ? 'weight not known' : `about ${weightWords(r.kg, u)}`}`), ...[...s.kept, ...s.out].map(x => `- ${x.name}${x.count > 1 ? ` × ${x.count}` : ''}: ${x.keep ? 'set aside and put back' : 'goes out'}`),
+      ...s.unweighed.length ? [`Not in the weight, because it is not known: ${s.unweighed.join(', ')}.`] : [], ...s.warnings.map(w => `- TAKE CARE: ${w.text} (${w.source})`),
+      ...s.gains.length ? [`HOW THE ROOM CHANGES (${GAIN_HEAD.slice(1).join('; ').toLowerCase()})`, ...s.gains.map(g => { const [name, now, open, done] = gainRow(job, g); return `- ${name}: ${[now, open, done].filter(Boolean).join('; ')}`; })] : [], 'IN THIS ORDER', ...tearoutSteps(t, s).map((x, i) => `${i + 1}. ${x}`), ...TEAROUT_NOTES]].join('\n');
+}
+
 /** The work plan: the times as entered, then each day. */
 export function planned(job: Job, plan: WorkPlan): string {
   const tasks = tasksOf(job), p = planDays(job, plan), units = job.units;
   if (!p.steps.length) return 'There is no work to plan yet. Lay the tile first.';
   return [daysLine(plan, p), ...planGaps(p).map(t => `- TO SETTLE: ${t}`), `TIMES (first day ${plan.start ?? 'not set'}, ${plan.hours} hours a day${plan.weekends ? ', weekends too' : ''})`,
-    ...[...tasks].map(([t, amount]) => { const v = plan.times.find(x => x.task === t)?.value; return `- ${t} (${TASK_WORDS[t].name}${amount === null ? '' : `, ${formatArea(amount, units)}`}): ${v === undefined ? 'not entered' : `${TASK_WORDS[t].by === 'area' ? speedOf(v, units) : v} ${unitOf(t, units)}`}`; }),
+    ...[...tasks].map(([t, amount]) => { const v = plan.times.find(x => x.task === t)?.value; return `- ${t} (${taskName(t, tasks)}${amount === null ? '' : `, ${formatArea(amount, units)}`}): ${v === undefined ? 'not entered' : `${TASK_WORDS[t].by === 'area' ? speedOf(v, units) : v} ${unitOf(t, units)}`}`; }),
     'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...d.drying.map(w => `  dries: ${waitWords(w, plan, d.at)}. ${w.says} [${w.source}]`)]),
     ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...PLAN_NOTES].join('\n');
 }
@@ -156,7 +169,7 @@ export function checked(job: Job): string {
 export function buying(job: Job): string {
   const { items, parts, total, unpriced, failed, gaps } = jobTakeoff(job);
   if (!items.length && !parts.length) return 'Nothing to buy yet: no surface has tile on it.';
-  return [`With ${job.rules.wastePercent}% waste:`, ...items.map(p => `- ${p.material.name}${madeBy(p.material) ? `, ${madeBy(p.material)}` : ''} (${p.material.id}, ${KIND_WORDS[p.material.type]}): uses ${amountOf(p, 'used', job.units)}, buy ${amountOf(p, 'need', job.units)}${p.packs !== null ? ` = ${plural(p.packs, p.material.pack.kind)}` : ''}, ${p.cost === null ? 'cost not known' : money(p.cost, job.currency)}${p.material.verified ? '' : ' (not checked)'}${p.notes.length ? `. ${p.notes.join(' ')}` : ''}`),
+  return [...tapeFirst(job) ? [`TO SETTLE: ${tapeFirst(job)}`] : [], `With ${job.rules.wastePercent}% waste:`, ...items.map(p => `- ${p.material.name}${madeBy(p.material) ? `, ${madeBy(p.material)}` : ''} (${p.material.id}, ${KIND_WORDS[p.material.type]}): uses ${amountOf(p, 'used', job.units)}, buy ${amountOf(p, 'need', job.units)}${p.packs !== null ? ` = ${plural(p.packs, p.material.pack.kind)}` : ''}, ${p.cost === null ? 'cost not known' : money(p.cost, job.currency)}${p.material.verified ? '' : ' (not checked)'}${p.notes.length ? `. ${p.notes.join(' ')}` : ''}`),
     ...parts.map(({ part, cost }) => `- ${partLine(part)}, ${cost === null ? 'cost not known' : money(cost, job.currency)}`),
     `${unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}: ${money(total, job.currency)}`,
     ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, LEFT_OUT].join('\n');

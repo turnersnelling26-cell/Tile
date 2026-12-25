@@ -35,7 +35,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_warming', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_warming', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'renovation', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -90,6 +90,12 @@ test('HardieBacker is hung on the studs and laid on a wood floor, read sheet by 
   await good('add_space', { job: floor, space: { kind: 'room', width: '10 ft', depth: '10 ft', height: '8 ft' } });
   const flat = (await kept(floor)).surfaces.find(s => s.type === 'floor')!.id; await good('lay_tile', { job: floor, surfaces: [flat], tile: 'white-gloss-3x6' });
   await good('build_up', { job: floor, system: 'custom', floor: 'wood', floor_board: 'hardie-backer' }); assert.match((await good('cut_boards', { job: floor })).text, /7 sheets of 36 in × 60 in.*387 screws/);
+  // Taking out the old: read, listed, corrected, priced and printed.
+  assert.match((await good('renovation', { job: floor })).text, /nothing listed/); const old = await good('renovation', { job: floor, start: true, before_1978: 'yes', faces: [{ face: flat, behind: 'mortar', behind_thick: '2 in' }], things: [{ name: 'Toilet', put_back: true }, { name: 'Tub', pounds: 300 }] });
+  // 100 sq ft of tile at 4.7 lb and mortar at 24 lb, and the tub.
+  assert.match(old.text, /100\.00 sq ft[\s\S]*about 3,170 lb, 72 bags of up to 40 lb[\s\S]*about 2,870 lb[\s\S]*Toilet: set aside[\s\S]*TAKE CARE: The house is from before 1978[\s\S]*IN THIS ORDER/); assert.match((await good('price_job', { job: floor, start: true })).text, /Take out old floors/); assert.match((await good('work_plan', { job: floor })).text, /demo \(Take out the old/);
+  const lost = await call('renovation', { job: floor, faces: [{ face: 'roof', on: 'stone' }] }); assert.ok(lost.failed); assert.match(lost.text, new RegExp(`no wall or floor “roof”.*${flat}`)); assert.ok((await call('renovation', { job: floor, tape: { width: '10 ft' } })).failed);
+  assert.match((await good('save_package', { job: floor })).text, /tear-out\.html/); await good('renovation', { job: floor, off: true }); assert.equal((await kept(floor)).tearout, undefined);
   // Spacers and clips: read without changes, put on the list, changed and taken off again.
   assert.match((await good('floor_warming', { job: floor })).text, /Not warmed: /); const dry = (await kept(floor)).surfaces.find(s => s.type === 'floor')!.id;
   const hot = await good('floor_warming', { job: floor, floors: [{ surface: dry, thermostat_at: [0, '20 in'], keep: [{ name: 'Vanity', kind: 'cabinet', at: ['12 in', 0], size: ['24 in', '21 in'] }] }] }); assert.match(hot.text, /DHE HK 120[\s\S]*Goes round Vanity[\s\S]*IN THIS ORDER/);

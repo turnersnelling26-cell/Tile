@@ -4,6 +4,7 @@ import { liveParts } from './amounts.ts';
 import { area } from './geometry.ts';
 import { TASKS, type Job, type Material, type Surface, type Task, type WorkPlan } from './job.ts';
 import { tileWork, workIn, type Usual } from './price.ts';
+import { tearoutOf } from './tearout.ts';
 import { crossed, tileable } from './surface.ts';
 import { amountOf, jobTakeoff } from './takeoff.ts';
 import { formatArea, SQFT_MM2 } from './units.ts';
@@ -14,10 +15,12 @@ import { plural } from './words.ts';
 export { TASKS, type Task };
 /** Each task in the words of the trade, and how its time is entered: by area in a day, in hours of work, or in hours that go by. */
 export const TASK_WORDS: Record<Task, { name: string; by: 'area' | 'hours' | 'clock' }> = {
-  prep: { name: 'Tear out and prepare', by: 'hours' }, boards: { name: 'Hang backer board', by: 'area' }, bed: { name: 'Slope the shower floor', by: 'hours' }, wet: { name: 'Waterproof', by: 'area' }, test: { name: 'Water test', by: 'clock' },
+  demo: { name: 'Take out the old', by: 'area' }, prep: { name: 'Tear out and prepare', by: 'hours' }, boards: { name: 'Hang backer board', by: 'area' }, bed: { name: 'Slope the shower floor', by: 'hours' }, wet: { name: 'Waterproof', by: 'area' }, test: { name: 'Water test', by: 'clock' },
   mat: { name: 'Set the mat on dry floors', by: 'area' }, walls: { name: 'Set wall tile', by: 'area' }, tops: { name: 'Tile benches, curbs and sills', by: 'area' }, 'wet-floors': { name: 'Set shower floor tile', by: 'area' }, floors: { name: 'Set floor tile', by: 'area' },
   grout: { name: 'Grout', by: 'area' }, seal: { name: 'Seal corners and joints', by: 'hours' }, finish: { name: 'Fixtures, glass and clean up', by: 'hours' },
 };
+/** Once taking out the old is counted by itself, what is left of the first task is getting ready. */
+export const taskName = (task: Task, all: { has: (t: Task) => boolean }): string => task === 'prep' && all.has('demo') ? 'Prepare walls and floors' : TASK_WORDS[task].name;
 const TILE: Task[] = ['walls', 'tops', 'wet-floors', 'floors'];
 export const newPlan = (usual?: Pick<Usual, 'pace'>): WorkPlan => ({ start: null, weekends: false, hours: 8, times: [], ...structuredClone(usual?.pace ?? {}) });
 /** What of a plan is the same on every job: the hours of a day, and the speed of work that is counted. Hours for one job are not. */
@@ -46,6 +49,7 @@ export function tasksOf(job: Job): Map<Task, number | null> {
   const work = workIn(job), wet = wetPlan(job), parts = liveParts(job).filter(p => p.count > 0), mats = job.surfaces.filter(s => s.waterproofing && !s.wet && tileWork(s) === 'floors' && !crossed(job, s)).reduce((n, s) => n + area(tileable(s)), 0), out = new Map<Task, number | null>(), tiled = TILE.reduce((n, k) => n + work[k as 'walls'], 0);
   const put = (task: Task, n: number | null) => { if (n === null || n > 1) out.set(task, n); };
   if (tiled <= 1) return out;
+  const old = tearoutOf(job); if (old) put('demo', old.walls + old.floors);
   put('prep', null); put('boards', work.boards);
   if (parts.some(p => p.role === 'bed')) put('bed', null);
   put('wet', work.waterproofing - mats);
@@ -65,6 +69,7 @@ function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
     if (m.type === 'strip' && WET_BAND.test(m.name)) return first('wet', ...tiles);
     const on = new Set(job.surfaces.filter(s => job.layers.some(l => l.surface === s.id && (JSON.stringify(l).includes(`"${m.id}"`)))).map(tileWork)); return tiles.find(t => on.has(t as 'walls')) ?? first(...tiles);
   };
+  const old = tearoutOf(job); if (old?.bags) put('demo', 'Bags for debris', `${old.bags}`);
   for (const i of jobTakeoff(job).items) put(at(i.material), i.material.name, (i.unit === 'litres' || i.unit === 'area') && i.packs !== null ? `${plural(i.packs + (i.have ?? 0), i.material.pack.kind)} for ${amountOf(i, 'need', job.units)}` : amountOf(i, 'need', job.units));
   for (const p of liveParts(job)) if (p.count > 0) {
     const r = p.role ?? '', behind = /behind the wall/i.test(p.note);
@@ -93,7 +98,7 @@ export function planDays(job: Job, plan: WorkPlan = job.plan ?? newPlan()): Days
 
   let free = BEGIN;
   for (const [task, amount] of tasks) {
-    const { name, by } = TASK_WORDS[task], value = plan.times.find(t => t.task === task)?.value ?? null, hours = value === null ? null : by === 'area' ? value > 0 ? amount! / value * plan.hours : null : value; let waits: Wait[] = [];
+    const name = taskName(task, tasks), { by } = TASK_WORDS[task], value = plan.times.find(t => t.task === task)?.value ?? null, hours = value === null ? null : by === 'area' ? value > 0 ? amount! / value * plan.hours : null : value; let waits: Wait[] = [];
     if (hours === 0) continue; // entered as nothing to do
     if (task === 'wet' && stop('bed') !== undefined) { const liquid = !!wet?.coats.length; for (const p of liveParts(job).filter(p => p.role === 'bed')) waits.push(...wait(p, liquid ? ['coverLiquid'] : ['cover'], stop('bed')!, 'The mortar bed, before it is covered', 'before the bed is covered')); }
     if (task === 'test' && wet?.rule) {
@@ -148,7 +153,7 @@ export const speedFrom = (n: number, units: Job['units']): number => n * (units 
 export const unitOf = (task: Task, units: Job['units']): string => ({ area: units === 'in' ? 'sq ft a day' : 'm² a day', hours: 'hours', clock: 'hours standing' })[TASK_WORDS[task].by];
 
 /** The plan as the client needs it: which part of the work is when, and from when they have their room back. */
-const PHASES: [string, Task[]][] = [['Preparing walls and floors', ['prep', 'boards', 'bed']], ['Waterproofing and its water test', ['wet', 'test', 'mat']], ['Setting tile', TILE], ['Grout and sealant', ['grout', 'seal']], ['Fixtures, glass and clean up', ['finish']]];
+const PHASES: [string, Task[]][] = [['Taking out the old, and preparing', ['demo', 'prep', 'boards', 'bed']], ['Waterproofing and its water test', ['wet', 'test', 'mat']], ['Setting tile', TILE], ['Grout and sealant', ['grout', 'seal']], ['Fixtures, glass and clean up', ['finish']]];
 export function phases(p: Days): { name: string; from: number; to: number }[] {
   return PHASES.flatMap(([name, tasks]) => { const own = p.steps.filter(s => tasks.includes(s.task)); return own.length ? [{ name, from: Math.floor(Math.min(...own.map(s => s.from)) / 24 + EPS), to: Math.floor(Math.max(...own.map(s => Math.max(s.from, s.to - EPS))) / 24 + EPS) }] : []; });
 }
