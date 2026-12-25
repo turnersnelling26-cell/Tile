@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 33,
+  "schemaVersion": 34,
   "id": "sample-hill-country-shower",
   "name": "Sample: Hill Country shower",
   "client": "",
@@ -2008,9 +2008,9 @@
       ],
       "point": 0,
       "thickness": 8.4,
-      "color": "#e3d2b8",
+      "color": "#ebe2cd",
       "finish": "matte",
-      "variation": 3,
+      "variation": 5,
       "veins": {
         "amount": 0,
         "clouds": 45,
@@ -2056,14 +2056,14 @@
       ],
       "point": 0,
       "thickness": 6.35,
-      "color": "#dfdfda",
+      "color": "#f3f2ef",
       "finish": "matte",
-      "variation": 3,
+      "variation": 2,
       "veins": {
         "amount": 0,
         "clouds": 0,
         "spacing": 60,
-        "color": "#8a8d90"
+        "color": "#cbcac8"
       },
       "relief": {
         "height": 0,
@@ -2105,14 +2105,14 @@
       ],
       "point": 0,
       "thickness": 6.35,
-      "color": "#afa48c",
+      "color": "#b7a98f",
       "finish": "matte",
-      "variation": 3,
+      "variation": 2,
       "veins": {
         "amount": 0,
         "clouds": 0,
         "spacing": 60,
-        "color": "#8a8d90"
+        "color": "#91846b"
       },
       "relief": {
         "height": 0,
@@ -2339,8 +2339,8 @@
       "product": "schluter-kerdi-band"
     },
     {
-      "id": "schluter-seta50g",
-      "name": "ALL-SET, Grey, 50 lb",
+      "id": "schluter-seta50w",
+      "name": "ALL-SET, White, 50 lb",
       "maker": "Schluter",
       "type": "mortar",
       "shape": "none",
@@ -2350,7 +2350,7 @@
       ],
       "point": 0,
       "thickness": 0,
-      "color": "#9a9a97",
+      "color": "#efefeb",
       "finish": "matte",
       "variation": 0,
       "veins": {
@@ -2383,12 +2383,12 @@
         "litres": null
       },
       "price": null,
-      "sku": "SETA50G",
+      "sku": "SETA50W",
       "product": "schluter-all-set",
       "packFor": "1/2 x 1/2 in trowel, tile over DITRA or DITRA-HEAT"
     },
     {
-      "id": "schluter-seta50g-2",
+      "id": "schluter-seta50g",
       "name": "ALL-SET, Grey, 50 lb",
       "maker": "Schluter",
       "type": "mortar",
@@ -2494,7 +2494,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2521,7 +2521,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2548,7 +2548,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2575,7 +2575,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2602,7 +2602,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2629,7 +2629,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2656,7 +2656,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2683,7 +2683,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2710,7 +2710,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2737,7 +2737,7 @@
       "region": null,
       "material": "anatolia-4500-0040-0",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g",
+      "mortar": "schluter-seta50w",
       "bed": 3.175,
       "pattern": {
         "type": "running-bond",
@@ -2764,7 +2764,7 @@
       "region": null,
       "material": "daltile-d617-2-hexagon",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g-2",
+      "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
         "type": "hexagon"
@@ -2795,7 +2795,7 @@
       "region": null,
       "material": "daltile-d617-2-hexagon",
       "grout": "custom-building-products-pg38017t",
-      "mortar": "schluter-seta50g-2",
+      "mortar": "schluter-seta50g",
       "bed": 3.175,
       "pattern": {
         "type": "hexagon"

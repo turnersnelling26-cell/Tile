@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import { readCatalog, type CatalogFile } from '../core/catalog.ts';
 import { readBrands, writeBrands, type Kept } from '../core/brand.ts';
-import { joinCatalog, withLists, type Catalog } from '../core/products.ts';
+import { joinCatalog, withLists, withLooks, type Catalog } from '../core/products.ts';
 import type { KeeperState } from '../../server/readers/keeper.ts';
+import { loadLibrary, onLibraryChange } from './libraryStore.ts';
 import { shared } from './shared.ts';
 import { atHome, catalogState, hear, newerFile } from './home.ts';
 
@@ -26,7 +27,7 @@ async function read(): Promise<Catalog> {
     try { const f = readCatalog(own); if (n < 0) all.push(f); else if (readOn(f) >= readOn(all[n])) all[n] = f; } catch { /* what came with the app stays */ }
   }
   plain = joinCatalog(all);
-  return here = withLists(plain, await lists.read().catch(() => []));
+  return here = withLooks(withLists(plain, await lists.read().catch(() => [])), (await loadLibrary()).materials);
 }
 export const loadCatalog = (): Promise<Catalog> => asked ??= read().catch(e => { asked = null; throw e; });
 const using = new Set<(c: Catalog) => void>(); let listening = false;
@@ -36,7 +37,7 @@ export const changeLists = (how: (now: Kept[]) => Kept[]): Promise<Kept[]> => li
 /** Takes over a new reading while the app is open. */
 function follow(): void {
   if (listening) return; listening = true;
-  lists.hear(again);
+  lists.hear(again); onLibraryChange(again);
   void atHome().then(home => { if (home) hear(t => { if (t.type === 'catalog') void catalogState().then(s => { if (markOf(s) !== taken) { taken = markOf(s); again(); } }, () => {}); }); });
 }
 /** The catalog, or null while it loads; an error in words when it cannot be read. */

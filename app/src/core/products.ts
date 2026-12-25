@@ -3,6 +3,7 @@
 import { areaMm2, lengthMm, type CatalogFile, type Item, type Kind, type Product, type Source } from './catalog.ts';
 import { newId, newPack, plainLook, plainMake, plainStone, type Job, type Material, type Part } from './job.ts';
 import { conflict } from './library.ts';
+import { colorKey, correct, lookFromWords, tileLookOf } from './looks.ts';
 import { tileable } from './surface.ts';
 import { area } from './geometry.ts';
 import { formatLength, tidy, type Units } from './units.ts';
@@ -13,8 +14,22 @@ export type OwnPrice = { amount: number; per: 'sqft' | 'm2' | 'piece' | 'sheet' 
 export type Catalog = { products: Product[]; sources: Map<string, Source>; /** What the user pays, by `ownKey`, with the list and day it is from. Only on this PC. */ own?: Map<string, OwnPrice & { from: string }> };
 /** Finds the price of an item again: by maker and item number, or by name where it has none. */
 export const ownKey = (p: Pick<Product, 'maker' | 'id'>, i: Pick<Item, 'sku' | 'name'>): string => i.sku ? `${tight(p.maker)}/${tight(i.sku)}` : `${p.id}/${i.name}`;
+/** Tile gets the color its name says (looks.ts), whatever a file holds: never one taken from a maker's picture. Null where the name says none. */
+const inWords = (p: Product): Product => p.kind === 'tile' || p.kind === 'mosaic' ? { ...p, items: p.items.map(i => { const look = tileLookOf(p, i)!; return { ...i, color: look.told ? look.color : null }; }) } : p;
+/** Tiles the user keeps in their library with another color or pattern than the words gave: every size of that color is drawn their way from then on. Jobs keep what they have. */
+export function withLooks(c: Catalog, mine: Material[]): Catalog {
+  const all = new Map<string, Pick<Material, 'color' | 'variation' | 'veins' | 'relief' | 'marks' | 'bumps'>>(), looks = ({ color, variation, veins, relief, marks, bumps }: Pick<Material, 'color' | 'variation' | 'veins' | 'relief' | 'marks' | 'bumps'>) => ({ color, variation, veins, relief, ...marks ? { marks } : {}, ...bumps ? { bumps } : {} });
+  for (const m of mine) {
+    const p = m.product ? c.products.find(p => p.id === m.product) : undefined, i = p?.items.find(i => m.sku ? i.sku === m.sku : itemName(p, i) === m.name), was = i && lookFromWords(p!, i);
+    if (was && JSON.stringify(looks(m)) !== JSON.stringify(looks(was)) && !flat(m)) all.set(colorKey(p!, i!), looks(m));
+  }
+  correct(all);
+  return { ...c, products: c.products.map(inWords) };
+}
+/** Kept before there were looks: its one color says nothing against the pattern. */
+const flat = (m: Material) => !m.veins.amount && !m.veins.clouds && !m.relief.height && m.variation === 3;
 /** Puts the files together. Ids are only unique within a file for sources, so those of all files must agree. */
-export const joinCatalog = (files: CatalogFile[]): Catalog => ({ products: files.flatMap(f => f.products), sources: new Map(files.flatMap(f => f.sources.map(s => [s.id, s] as const))) });
+export const joinCatalog = (files: CatalogFile[]): Catalog => ({ products: files.flatMap(f => f.products.map(inWords)), sources: new Map(files.flatMap(f => f.sources.map(s => [s.id, s] as const))) });
 
 /** Adds the price lists the user brought (brand.ts): their products, their prices, and what a box holds where a maker's page did not say. The later list wins. */
 export function withLists(c: Catalog, lists: { maker: string; file: string; read: string; catalog: CatalogFile | null; own: { key: string; price: OwnPrice | null; pieces: number | null; area: string | null }[] }[]): Catalog {
@@ -182,16 +197,16 @@ export function asMaterial(c: Catalog, p: Product, i: Item, id: string, coverage
   const tile = type === 'tile' || type === 'stone' || type === 'glass', strip = type === 'strip', line = lineFor(p, i, coverage), filled = type === 'grout' && !i.pack.litres ? groutLitres(p, i) : null,
     // A width that is not in the list is only needed to draw the piece: its height stands in for it.
     size = i.size && [lengthMm(i.size[0]), i.size[1] ? lengthMm(i.size[1]) : i.thickness ? lengthMm(i.thickness) : 0] as [number, number];
-  const hex = tile && p.shape === 'hexagon', chips = p.kind === 'mosaic', area = i.pack.area ? areaMm2(i.pack.area) : !tile && !strip && line ? areaMm2(line.least) : null, noThickness = tile && !i.thickness, kind = i.pack.kind;
+  const hex = tile && p.shape === 'hexagon', chips = p.kind === 'mosaic', area = i.pack.area ? areaMm2(i.pack.area) : !tile && !strip && line ? areaMm2(line.least) : null, noThickness = tile && !i.thickness, kind = i.pack.kind, look = tile ? tileLookOf(p, i) : null;
   return {
     id, name: itemName(p, i), maker: p.maker, type, shape: tile ? hex ? 'hexagon' : 'rectangle' : 'none',
     size: tile || strip ? hex ? [Math.min(...size!), Math.min(...size!)] : size! : [0, 0], thickness: i.thickness ? lengthMm(i.thickness) : tile ? ASSUMED : 0,
-    color: i.color ?? (strip ? '#b9bcbd' : '#c9c5bc'), finish: p.face || (strip ? 'satin' : 'matte'), variation: tile ? 3 : 0, ...plainLook(), ...plainMake(), ...plainStone(),
+    color: i.color ?? look?.color ?? (strip ? '#b9bcbd' : '#c9c5bc'), finish: p.face || (strip ? 'satin' : 'matte'), variation: look?.variation ?? (tile ? 3 : 0), ...look ? { veins: look.veins, relief: look.relief } : plainLook(), ...plainMake(), ...plainStone(),
     wetAreas: p.wet, floors: p.floors, exterior: p.exterior, dcof: p.dcof, verified: false,
     source: `${sourceLine(c, p, 'sku')}${noThickness ? `. It gives no thickness: ${formatLength(ASSUMED, 'in')} is assumed` : ''}${filled ? `. One ${i.pack.kind} fills ${filled} litres of joint, worked out from its coverage table` : ''}`,
     // A sheet of mosaic is counted by the area of its box: how many sheets that is, is not how many tiles.
     pack: { ...newPack(tile ? kind === 'sheet' ? 'sheet' : 'box' : kind === 'piece' && !strip ? 'box' : kind), pieces: (tile && !chips) || strip && kind === 'box' ? i.pack.pieces : null, area: strip ? null : area && tidy(area), litres: type === 'grout' || type === 'sealant' ? i.pack.litres ?? filled : null }, price: listPrice(c, p, i, type),
-    ...i.sku ? { sku: i.sku } : {}, product: p.id, ...p.showerFloor ? { showerFloor: p.showerFloor } : {}, ...p.joint && (type === 'grout' || type === 'sealant') ? { joints: p.joint.map(s => tidy(lengthMm(s))) as [number, number] } : {}, ...!i.pack.area && line && !tile && !strip ? { packFor: line.how } : {},
+    ...look?.marks ? { marks: look.marks } : {}, ...look?.bumps ? { bumps: look.bumps } : {}, ...i.sku ? { sku: i.sku } : {}, product: p.id, ...p.showerFloor ? { showerFloor: p.showerFloor } : {}, ...p.joint && (type === 'grout' || type === 'sealant') ? { joints: p.joint.map(s => tidy(lengthMm(s))) as [number, number] } : {}, ...!i.pack.area && line && !tile && !strip ? { packFor: line.how } : {},
   };
 }
 

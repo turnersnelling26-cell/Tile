@@ -4,7 +4,6 @@
 // The site has two kinds of page. A size page is one tile in one size, with its item number and measured size. A color page is one color of an older
 // series with its sizes; it gives no item number, so there the color code and size stand for it, which is how Daltile's sales sheets list them.
 import { createHash } from 'node:crypto';
-import { inflateSync } from 'node:zlib';
 import type { CatalogFile, Item, Product, Source } from '../../src/core/catalog.ts';
 
 export const SITE = 'https://www.daltile.com', SITEMAP = `${SITE}/sitemap.xml`, WALL_PAGE = `${SITE}/how-to/how-to-choose-the-right-tile/wall-tile`;
@@ -38,7 +37,7 @@ export type Row = {
   finish: string; shape: string; /** Mosaics: how the pieces stand on the sheet. */ pattern: string; design: string; edge: string; body: string; shade: string; sheet: boolean;
   /** Without an item number: finish and pattern, where the page has the same code and size in several. */ apart: string;
 };
-export type Page = { url: string; shelf: string; series: string; rows: Row[]; uses: Use[] | null; joint: string; absorption: string; /** It has the usage chart of natural stone, which sorts stones by soundness. */ stone: boolean; /** What its own text calls it, on pages without a body type. */ says: 'glass' | 'porcelain' | ''; trims: { name: string; size: string; shape: string }[]; /** Address of a plain picture of the tile, to take its color from. */ picture: string };
+export type Page = { url: string; shelf: string; series: string; rows: Row[]; uses: Use[] | null; joint: string; absorption: string; /** It has the usage chart of natural stone, which sorts stones by soundness. */ stone: boolean; /** What its own text calls it, on pages without a body type. */ says: 'glass' | 'porcelain' | ''; trims: { name: string; size: string; shape: string }[]; };
 
 const stopOf = (p: string[]) => { const at = ['Application', 'Usage Chart', 'You May Also Like'].map(s => p.indexOf(s)).filter(i => i > 0); return at.length ? Math.min(...at) : p.length; };
 /** One product page; without rows where the site lists a color but no size of it any more. Null when it is not laid out like either kind, which is counted by whoever asks. */
@@ -70,25 +69,7 @@ export function readPage(url: string, html: string): Page | null {
   const own = p.slice(0, stopOf(p)).join(' '), says = /\bglass (?:mosaic|tile)|\b(?:with|colored|crystallized) glass\b|Finish : Glass\b/i.test(own) ? 'glass' : /\bporcelain\b/i.test(own) ? 'porcelain' : '';
   const trims: Page['trims'] = [];
   p.forEach((s, i) => { const m = /^(?:Shape Number|Shape)\s*:\s*(\S.*)$/.exec(s); if (m && i > 1) trims.push({ name: p[i - 2], size: p[i - 1].replace(/^Size\s*:\s*/, ''), shape: m[1].trim() }); });
-  const pictures = [...html.matchAll(/https:\/\/s7d9\.scene7\.com\/is\/image\/daltile\/([^"?:]+)[^"]*"[^>]*data-asset-type="ProductImage"/g)].map(m => m[1]), 
-    // Older pages have no cut-out picture. There the first one named after the page's own color code is taken that shows tile flat, not in a room or a hand.
-    named = rows[0] ? [...html.matchAll(/https:\/\/s7d9\.scene7\.com\/is\/image\/daltile\/([^"?:&\s]+)/g)].map(m => m[1]).filter(x => x.startsWith(`DAL_${rows[0].code}_`) && !/RES|COM_|LivePanel|HandHeld|Video|Animation|Corner|Angle|Flip|Silhouette|Jolly|Trim|Bullnose/i.test(x)) : [],
-    plain = pictures.find(x => /_silo/i.test(x)) ?? pictures.find(x => /swatch/i.test(x)) ?? named[0] ?? '';
-  return { url, shelf, series, rows, uses, joint: after('Grout Joint Recommendation:'), absorption: after('ASTM C373'), stone: /^Group [A-D]: /.test(after('Soundness')), says, trims, picture: plain && `https://s7d9.scene7.com/is/image/daltile/${plain}?wid=16&hei=16&fmt=png` };
-}
-
-/** The middle color of a small picture (PNG, 8 bits, RGB or RGBA), without the plain white it stands on. */
-export function middleColor(png: Uint8Array): string | null {
-  const b = Buffer.from(png); if (b.length < 40 || b.readUInt32BE(0) !== 0x89504e47) return null;
-  const w = b.readUInt32BE(16), h = b.readUInt32BE(20), bits = b[24], kind = b[25], n = kind === 2 ? 3 : kind === 6 ? 4 : 0; if (bits !== 8 || !n || b[28] || w * h > 4096) return null;
-  const parts: Buffer[] = []; for (let at = 8; at + 8 <= b.length;) { const long = b.readUInt32BE(at); if (b.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(b.subarray(at + 8, at + 8 + long)); at += long + 12; }
-  const raw = inflateSync(Buffer.concat(parts)), row = w * n, out = Buffer.alloc(row * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < row; x++) {
-    const left = x >= n ? out[y * row + x - n] : 0, up = y ? out[(y - 1) * row + x] : 0, corner = y && x >= n ? out[(y - 1) * row + x - n] : 0, by = left + up - corner, [p, q, r] = [Math.abs(by - left), Math.abs(by - up), Math.abs(by - corner)];
-    out[y * row + x] = raw[y * (row + 1) + 1 + x] + [0, left, up, left + up >> 1, p <= q && p <= r ? left : q <= r ? up : corner][raw[y * (row + 1)]];
-  }
-  const all = Array.from({ length: w * h }, (_, i) => [...out.subarray(i * n, i * n + n)]).filter(x => n < 4 || x[3] > 200), dots = all.filter(x => Math.min(x[0], x[1], x[2]) < 252), use = dots.length > all.length / 12 ? dots : all;
-  return use.length ? `#${[0, 1, 2].map(c => use.map(x => x[c]).sort((a, b) => a - b)[use.length >> 1].toString(16).padStart(2, '0')).join('')}` : null;
+  return { url, shelf, series, rows, uses, joint: after('Grout Joint Recommendation:'), absorption: after('ASTM C373'), stone: /^Group [A-D]: /.test(after('Soundness')), says, trims };
 }
 
 const NUMBER = String.raw`(?:\d+[ -]\d+\/\d+|\d+\/\d+|\d*\.?\d+)`, SIZE = new RegExp(String.raw`^(${NUMBER})\s*[xX]\s*(${NUMBER})$`), ONE = new RegExp(`^(${NUMBER})$`);
@@ -132,15 +113,16 @@ function shapeOf(row: Row): Product['shape'] {
 const NOT_TILE = /^(marvellaire|luxora)/i;
 
 export type Told = { file: CatalogFile; /** Series with their number of items, for comparing with the site. */ series: { name: string; items: number }[]; /** What was left out, and why. */ left: string[] };
-export type Kept = { page: Page; read: string; /** Its color, from its picture. */ color: string | null };
+/** One page and the day it was read. Its pictures are the maker's and are neither asked for nor looked at: the app draws the tile from its words (core/looks.ts). */
+export type Kept = { page: Page; read: string };
 /** Item numbers another file of the catalog has already with more about them, such as the content of a box. */
 export type Had = (code: string, size: string) => boolean;
 
 /** All pages as one catalog file. Items that share everything a buyer decides by (series, finish, shape, where they may go) are one product. */
 export function daltileCatalog(all: Kept[], wall: { read: string }, had: Had = () => false): Told {
-  const left: string[] = [], bare = new Set<string>(), groups = new Map<string, { page: Page; row: Row; body: Product['body']; shape: Product['shape']; list: { page: Page; row: Row; read: string; color: string | null }[] }>(), seen = new Map<string, string>(), trims = new Map<string, Map<string, { t: Page['trims'][number]; page: Page; read: string }>>();
+  const left: string[] = [], bare = new Set<string>(), groups = new Map<string, { page: Page; row: Row; body: Product['body']; shape: Product['shape']; list: { page: Page; row: Row; read: string }[] }>(), seen = new Map<string, string>(), trims = new Map<string, Map<string, { t: Page['trims'][number]; page: Page; read: string }>>();
   const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ''), glass = new Set(all.filter(x => x.page.says === 'glass').map(x => x.page.series));
-  for (const { page, read, color } of all.toSorted((a, b) => a.page.url < b.page.url ? -1 : a.page.url > b.page.url ? 1 : 0)) {
+  for (const { page, read } of all.toSorted((a, b) => a.page.url < b.page.url ? -1 : a.page.url > b.page.url ? 1 : 0)) {
     if (!page.rows.length) { left.push(`${page.series}, ${place(page.url).page}: the site lists no size of it`); continue; }
     const other = NOT_TILE.test(page.series) || /panel|slab|cast marble/i.test(page.rows[0].body) ? 'panels for shower walls' : /vinyl|pvc|glue ?down|laminate/i.test(page.rows[0].body) || /guard ?x? technology/i.test(page.rows[0].finish) ? 'planks of vinyl or the like' : '';
     if (other) { if (!bare.has(page.series)) left.push(`${page.series}: ${other}, not tile`); bare.add(page.series); continue; }
@@ -151,7 +133,7 @@ export function daltileCatalog(all: Kept[], wall: { read: string }, had: Had = (
       const other = seen.get(key); if (other) { left.push(`${page.series} ${row.sku || numberOf(row)}: the same number is listed ${other === page.series ? 'twice' : `under ${other}`}`); continue; }
       seen.set(key, page.series);
       const id = [page.series, title(row.finish), title(row.design), row.sheet ? `${row.pattern || row.shape || 'mosaic'} ${said(row.nominal)}` : shape === 'other' ? row.shape : shape === 'hexagon' ? 'hexagon' : '', body, page.uses?.join('+') ?? '?', page.joint].join('|');
-      const g = groups.get(id) ?? groups.set(id, { page, row, body, shape, list: [] }).get(id)!; g.list.push({ page, row, read, color });
+      const g = groups.get(id) ?? groups.set(id, { page, row, body, shape, list: [] }).get(id)!; g.list.push({ page, row, read });
     }
     const mine = trims.get(page.series) ?? trims.set(page.series, new Map()).get(page.series)!; for (const t of page.trims) if (!mine.has(plain(t.shape))) mine.set(plain(t.shape), { t, page, read });
   }
@@ -169,9 +151,9 @@ export function daltileCatalog(all: Kept[], wall: { read: string }, had: Had = (
     const has = (u: Use) => page.uses?.includes(u) ?? false, finish = title(row.finish), src = sourceOf(page, list[0].read);
     const wetWall = has('walls') && (body === 'ceramic' || body === 'porcelain'), wet = has('shower') || has('pools') || has('level') || wetWall, floors = has('dry') || has('level'), same = (of: (r: Row) => string) => new Set(list.map(x => of(x.row))).size === 1 ? of(row) : '';
     const facts = [...page.uses?.length ? [{ label: 'Its maker lists it for', value: USES.filter(([u]) => has(u)).map(([, , words]) => words).join(', ') }] : [], ...page.joint ? [{ label: 'Joint its maker recommends', value: page.joint.replace(/"/g, ' in') }] : [], ...same(r => r.shade) ? [{ label: 'Shade variation', value: same(r => r.shade) }] : [], ...same(r => r.edge) ? [{ label: 'Edge', value: same(r => r.edge) }] : [], ...page.absorption ? [{ label: 'Water absorption (ASTM C373)', value: `${page.absorption}%` }] : []];
-    const items = list.map(({ row: r, color }): Item => {
+    const items = list.map(({ row: r }): Item => {
       const nominal = sizeOf(r.nominal), actual = r.sheet ? null : sizeOf(r.actual.replace(/\s+/g, ' ')), sheet = r.sheet && shape === 'rectangle' ? sizeOf(r.actual) : null, area = sheet && value(sheet[0].slice(0, -3)) * value(sheet[1].slice(0, -3)) / 144, thick = thickOf(r.thickness);
-      return { sku: r.sku || numberOf(r), seen: r.sku ? `${r.sku}; Color Code ${r.code}` : `${r.design ? `${r.shape} ${r.design}, ` : ''}Color Code: ${r.code}, Nominal Size: ${r.nominal}${r.apart && `, ${r.apart}`}`, name: `${title(r.color)}, ${sizeOf(r.nominal) && !ONE.test(r.nominal) ? said(r.nominal) : ONE.test(r.nominal) ? `${r.nominal} in` : said(r.nominal)}${row.sheet && !/mosaic/i.test(r.nominal) ? ' mosaic' : ''}`, color, size: actual ?? nominal, thickness: thick,
+      return { sku: r.sku || numberOf(r), seen: r.sku ? `${r.sku}; Color Code ${r.code}` : `${r.design ? `${r.shape} ${r.design}, ` : ''}Color Code: ${r.code}, Nominal Size: ${r.nominal}${r.apart && `, ${r.apart}`}`, name: `${title(r.color)}, ${sizeOf(r.nominal) && !ONE.test(r.nominal) ? said(r.nominal) : ONE.test(r.nominal) ? `${r.nominal} in` : said(r.nominal)}${row.sheet && !/mosaic/i.test(r.nominal) ? ' mosaic' : ''}`, color: null, size: actual ?? nominal, thickness: thick,
         pack: { kind: r.sheet ? 'sheet' : 'box', pieces: null, area: area && area > 0.2 && area < 5 ? `${area.toFixed(2)} sqft` : null, litres: null, kg: null } };
     });
     const ticks = USES.filter(([u]) => has(u)).map(([, words]) => `${words} ✔`).join('; '), quote = row.sku ? `Color Code ${row.code}, Color Name ${row.color}, Nominal Size ${row.nominal}${row.actual ? `, Actual Size ${row.actual}` : ''}` : `Color Code: ${row.code}, Nominal Size: ${row.nominal}`;

@@ -75,6 +75,7 @@ export function editMaterial(m: Material, patch: Partial<Material>): Material {
   if (m.product && (['type', 'shape', 'size', 'point', 'thickness', 'maker', 'sheet'] as const).some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]))) { delete next.product; delete next.showerFloor; if (patch.sku === undefined) delete next.sku; }
   if (m.packFor && patch.pack && patch.pack.area !== m.pack.area && patch.packFor === undefined) delete next.packFor;
   for (const k of ['sku', 'packFor', 'product'] as const) if (next[k] === '') delete next[k];
+  for (const k of ['marks', 'bumps'] as const) if (next[k] === undefined) delete next[k];
   const changed = FACTS.some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]));
   if ((changed && patch.verified === undefined) || !hasSource(next)) next.verified = false;
   return next;

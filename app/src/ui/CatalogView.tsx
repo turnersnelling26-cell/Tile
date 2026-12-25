@@ -10,6 +10,7 @@ import { money, plural } from '../core/words.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, NumberInput, Row, TextInput } from './fields.tsx';
 import { ListsPart, useLists } from './ListsPart.tsx';
+import { LIKENESS, tileLookOf } from '../core/looks.ts';
 import { ProductArt } from './ProductArt.tsx';
 import { today } from './today.ts';
 import { UpToDate, useKeeper, waiting } from './UpToDate.tsx';
@@ -54,7 +55,7 @@ export function CatalogView({ job, onEdit, replace, onClose }: { job: Job; onEdi
       {!found.length ? <p className="empty">Nothing here fits{text ? ` “${text}”` : ''}. {SHELVES.filter(s => s.id !== shelf && everywhere.some(f => s.kinds.includes(f.product.kind))).map(s => <button key={s.id} onClick={() => go(s.id)}>Look in {s.name}</button>)}</p>
         : <ul className="cards" aria-label="Results">{found.slice(0, shown).map(f => <Card key={f.product.id} f={f} units={job.units} used={used.has(f.product.id)} open={f.product.id === open} onOpen={() => setOpen(f.product.id)} />)}</ul>}
       {found.length > shown && <button onClick={() => setShown(shown + PAGE)}>Show more ({found.length - shown})</button>}
-      <p className="hint">Real products, each as read on its maker’s or a seller’s page on the day given. A part of what is sold, without prices, except those of your own lists. Drawings and colors are ours: judge color from a real sample.</p>
+      <p className="hint">Real products, each as read on its maker’s or a seller’s page on the day given. A part of what is sold, without prices, except those of your own lists. Every tile is drawn as our own likeness, made from the words of its maker: judge color and pattern on a real sample.</p>
     </section>}
     {chosen && !keeping && !listing && <Detail key={`${chosen.product.id}/${height ?? ''}`} f={chosen} job={job} catalog={catalog} replace={replace} onEdit={onEdit} onClose={onClose} onShut={() => setOpen('')} />}
   </div>;
@@ -80,7 +81,7 @@ const heightWords = (i: Item, units: Units) => { const called = /, ([\d\s/-]+ in
 function Detail({ f: { product: p, items }, job, catalog, replace, onEdit, onClose, onShut }: { f: Found; onShut: () => void; job: Job; catalog: Catalog; replace: Material | null; onEdit: (patch: Partial<Job>) => void; onClose: (chosen?: string) => void }) {
   const units = job.units, profile = SHELVES[1].kinds.includes(p.kind) && p.kind !== 'profile-part', lone = new Set(items.map(i => i.size?.join())).size === items.length && !profile, key = (i: Item) => lone ? '' : profile ? i.thickness ?? '' : i.size?.filter(Boolean).join(' × ') ?? '', order = (i: Item) => profile && i.thickness ? lengthMm(i.thickness) : i.size ? lengthMm(i.size[0]) * lengthMm(i.size[1] ?? '1 mm') : 0;
   const sizes = [...new Map(items.toSorted((a, b) => order(a) - order(b)).map(i => [key(i), i])).entries()], [size, setSize] = useState(sizes[0][0]), here = items.filter(i => key(i) === size), [at, setAt] = useState(items.indexOf(here[0])), item = items[at];
-  const tile = SHELVES[0].kinds.includes(p.kind), type = materialType(p, item), lines = coverageChoices(p, item), several = type && type !== 'strip' && !isTileType(type) && lines.length > 1, [chosen, setHow] = useState(''), how = lines.some(c => c.how === chosen) ? chosen : '', [count, setCount] = useState(1), [note, setNote] = useState(''), [message, setMessage] = useState('');
+  const tile = SHELVES[0].kinds.includes(p.kind), look = useMemo(() => tileLookOf(p, item), [p, item]), type = materialType(p, item), lines = coverageChoices(p, item), several = type && type !== 'strip' && !isTileType(type) && lines.length > 1, [chosen, setHow] = useState(''), how = lines.some(c => c.how === chosen) ? chosen : '', [count, setCount] = useState(1), [note, setNote] = useState(''), [message, setMessage] = useState('');
   const swaps = useMemo(() => type ? job.materials.filter(m => { try { return (isTileType(m.type) ? isTileType(type) : m.type === type) && !conflict(job, asMaterial(catalog, p, item, m.id)); } catch { return false; } }) : [], [job.materials, job.layers, p, item, type]);
   const [instead, setInstead] = useState<string | null>(null), target = instead ?? (replace && swaps.includes(replace) ? replace.id : '');
   const areas: [string, string, string[]][] = [['wet', 'all wet surfaces', job.surfaces.filter(s => s.wet).map(s => s.id)], ['floor', 'all floors', job.surfaces.filter(s => s.type === 'floor').map(s => s.id)], ['wall', 'all walls', job.surfaces.filter(s => s.type === 'wall').map(s => s.id)], ...job.surfaces.map(s => [s.id, s.name, [s.id]] as [string, string, string[]])];
@@ -97,6 +98,7 @@ function Detail({ f: { product: p, items }, job, catalog, replace, onEdit, onClo
     <button className="shut" aria-label="Close" onClick={onShut}>×</button>
     <ProductArt p={p} items={[item]} />
     <small>{p.maker} · {KIND_NAMES[p.kind]}</small><h2>{p.name}</h2><p>{p.about}</p>
+    {look && <><h3>How it is drawn</h3><ul className="looks">{look.from.map(f => <li key={f.words}><b>{f.words}</b> {f.gave}</li>)}</ul><p className="hint">{LIKENESS} After adding it you can change its color and pattern under Materials.</p></>}
     {sizes.length > 1 && <><h3>{profile ? 'Height' : 'Size'}</h3><div className="choices" role="group" aria-label={profile ? 'Height' : 'Size'}>{sizes.map(([s, i]) => <button key={s} aria-pressed={s === size} onClick={() => pick(s)}>{profile ? s ? heightWords(i, units) : 'Not stated' : i.size ? tile && calledSize(i) ? <span>{calledSize(i)}<small>{exactly(i.size, units)}</small></span> : sizeWords(i.size, units, p.shape === 'hexagon') : 'No size'}</button>)}</div></>}
     <h3>{here.length > 1 ? 'Choose one' : 'Item'}</h3>
     <ul className="items" aria-label="Items">{here.map(i => <li key={`${i.sku}/${i.name}`}><button className="bare" aria-pressed={i === item} onClick={() => { setAt(items.indexOf(i)); setMessage(''); }}>{i.color && <i style={{ background: i.color }} />}<span>{i.name}<small>{i.sku ? `Item ${i.sku}` : 'Item number not found'}</small></span></button></li>)}</ul>

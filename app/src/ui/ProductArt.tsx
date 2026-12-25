@@ -1,25 +1,33 @@
 // A small drawing of a product, made from its kind, size and color. Makers' photos are theirs, so none are used.
-import { useId } from 'react';
+import { cloneElement, useId, useMemo, type ReactElement } from 'react';
 import { FIXTURES, lengthMm, type Item, type Product } from '../core/catalog.ts';
+import { tileLookOf } from '../core/looks.ts';
+import { FaceFills, ReliefShade, useFace } from './Face.tsx';
 
 const W = 160, H = 100;
 /** Lighter or darker, for the sides of things. */
 const shade = (hex: string, by: number) => `#${[1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 + by)))).toString(16).padStart(2, '0')).join('')}`;
 
 function Laid({ p, items }: { p: Product; items: Item[] }) {
-  const i = items[0], size = i.size?.map(s => lengthMm(s ?? i.size![0])) ?? [300, 300], colors = [...new Set(items.map(x => x.color ?? '#cfcac0'))].slice(0, 1), color = colors[0], tones = [color, shade(color, 0.035), shade(color, -0.035), shade(color, 0.015)];
-  const long = Math.max(...size), short = Math.min(...size), across = Math.min(150, Math.max(p.kind === 'mosaic' ? 16 : 34, long / 5)), k = across / long, gap = p.kind === 'mosaic' ? 1.6 : 1.3, out = [];
+  const i = items[0], size = i.size?.map(s => lengthMm(s ?? i.size![0])) ?? [300, 300], look = useMemo(() => tileLookOf(p, i)!, [p, i]), color = look.color, spread = Math.max(0.02, look.variation / 100), id = useId(), face = useFace({ id: p.id, size: size as [number, number], finish: p.face || 'matte', ...look }, 256);
+  // Each tile in one of five tones, as far apart as its maker says the pieces are, and from one of five places on the slab.
+  const tones = [color, shade(color, 0.8 * spread), shade(color, -0.8 * spread), shade(color, 0.35 * spread), shade(color, -0.4 * spread)], veil = [0, 0.8, -0.8, 0.35, -0.4].map(t => t * spread);
+  const long = Math.max(...size), short = Math.min(...size), across = Math.min(150, Math.max(p.kind === 'mosaic' ? 16 : 34, long / 5)), k = across / long, gap = p.kind === 'mosaic' ? 1.6 : 1.3, out: ReactElement[] = [], deep: { tile: string; whole: [number, number][]; shape: { outer: [number, number][]; holes: [] } }[] = [];
+  const put = (n: number, el: ReactElement<{ fill?: string; opacity?: number }>) => {
+    const t = (n * 7 + (n >> 2)) % 5; out.push(cloneElement(el, { key: n, fill: face ? `url(#${id}-${t}-0)` : tones[t] }));
+    if (face && veil[t]) out.push(cloneElement(el, { key: `${n} tone`, fill: veil[t] > 0 ? '#fff' : '#000', opacity: Math.abs(veil[t]) }));
+  };
   if (p.shape === 'hexagon') {
     const r = Math.max(9, short * k / 2) / Math.cos(Math.PI / 6), dx = r * Math.sqrt(3) + gap, dy = r * 1.5 + gap;
-    for (let row = 0, n = 0; row * dy < H + r; row++) for (let c = 0; c * dx < W + r; c++) { const x = c * dx + (row % 2 ? dx / 2 : 0), y = row * dy; out.push(<path key={n} fill={tones[n++ * 7 % 4]} d={`M${[0, 1, 2, 3, 4, 5].map(a => `${(x + r * Math.sin(a * Math.PI / 3)).toFixed(1)} ${(y - r * Math.cos(a * Math.PI / 3)).toFixed(1)}`).join('L')}Z`} />); }
+    for (let row = 0, n = 0; row * dy < H + r; row++) for (let c = 0; c * dx < W + r; c++) { const x = c * dx + (row % 2 ? dx / 2 : 0), y = row * dy; put(n++, <path d={`M${[0, 1, 2, 3, 4, 5].map(a => `${(x + r * Math.sin(a * Math.PI / 3)).toFixed(1)} ${(y - r * Math.cos(a * Math.PI / 3)).toFixed(1)}`).join('L')}Z`} />); }
   } else if (p.shape === 'other' && /round|penny/i.test(p.name)) {
     const r = Math.max(6, short * k / 2), dx = 2 * r + gap, dy = dx * Math.sqrt(3) / 2;
-    for (let row = 0, n = 0; row * dy < H + r; row++) for (let c = 0; c * dx < W + r; c++) out.push(<circle key={n} fill={tones[n++ * 7 % 4]} cx={c * dx + (row % 2 ? dx / 2 : 0)} cy={row * dy} r={r} />);
+    for (let row = 0, n = 0; row * dy < H + r; row++) for (let c = 0; c * dx < W + r; c++) put(n++, <circle cx={c * dx + (row % 2 ? dx / 2 : 0)} cy={row * dy} r={r} />);
   } else {
     const w = long * k, h = Math.max(6, short * k), third = long / short > 4;
-    for (let row = 0, n = 0; row * (h + gap) < H; row++) { const step = w + gap, from = short === long ? 0 : -((row * (third ? 1 / 3 : 1 / 2)) % 1) * step; for (let x = from; x < W; x += step) out.push(<rect key={n} x={x} y={row * (h + gap)} width={w} height={h} fill={tones[(n++ * 7 + row) % 4]} />); }
+    for (let row = 0, n = 0; row * (h + gap) < H; row++) { const step = w + gap, from = short === long ? 0 : -((row * (third ? 1 / 3 : 1 / 2)) % 1) * step; for (let x = from; x < W; x += step) { const y = -row * (h + gap), ring: [number, number][] = [[x, y - h], [x + w, y - h], [x + w, y], [x, y]]; deep.push({ tile: `${row}/${n}`, whole: ring, shape: { outer: ring, holes: [] } }); put(n++ + row * 100, <rect x={x} y={row * (h + gap)} width={w} height={h}/>); } }
   }
-  return <><rect width={W} height={H} fill={shade(color, -0.22)} />{out}{p.face === 'gloss' && <path d="M0 0H70L20 100H0Z" fill="#fff" opacity=".13" />}</>;
+  return <>{face && <FaceFills id={id} face={face} turns={[0]} k={k} />}<rect width={W} height={H} fill={shade(color, -0.22)} />{out}<ReliefShade m={{ bumps: look.bumps, thickness: 100, relief: { height: look.relief.height * k, spacing: look.relief.spacing * k } }} pieces={deep} px={0.7} />{p.face === 'gloss' && <path d="M0 0H70L20 100H0Z" fill="#fff" opacity=".13" />}</>;
 }
 
 /** A cut through the edge of the tile with the profile in it, the way the trade tells them apart. The shape follows the family, not the measured product. */

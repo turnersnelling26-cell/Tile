@@ -28,7 +28,7 @@ export const newMaterial = (type: 'tile' | Exclude<Material['type'], 'tile' | 's
 };
 export const freshId = (type: string) => `${type}-${crypto.randomUUID().slice(0, 13)}`;
 
-/** Starting points for the look of a material, to adjust by eye. Not taken from any product. */
+/** Starting points for the look of a material, to adjust by eye. Not taken from any product. looks.ts has more, made to go with the color of a tile. */
 export const LOOKS = {
   marble: { name: 'Veined marble', look: { veins: { amount: 75, clouds: 25, spacing: 90, color: '#7d8289' }, relief: { height: 0, spacing: 40 } } },
   limestone: { name: 'Cloudy stone', look: { veins: { amount: 0, clouds: 45, spacing: 40, color: '#a08c6c' }, relief: { height: 0, spacing: 40 } } },

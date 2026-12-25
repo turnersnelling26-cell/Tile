@@ -4,22 +4,20 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { crc32, deflateSync } from 'node:zlib';
 import { faults, readCatalog } from '../src/core/catalog.ts';
 import { asMaterial, findProducts, joinCatalog } from '../src/core/products.ts';
-import { daltileCatalog, middleColor, productPages, readPage, sizeOf, type Kept } from '../server/readers/daltile.ts';
+import { daltileCatalog, productPages, readPage, sizeOf, type Kept } from '../server/readers/daltile.ts';
 import { allowed, politePages, readRobots, readSitemap, Refused, Unreachable, type Get } from '../server/readers/polite.ts';
 import { catalogText } from '../server/readers/write.ts';
 
 const saved = (name: string, url: string) => readPage(`https://www.daltile.com/products/${url}`, readFileSync(new URL(`fixtures/daltile/${name}.html`, import.meta.url), 'utf8'))!;
 const PAGES: [string, string][] = [['size-page', 'wall/artcrafted/aloe-rectangle-3x12-handcrafted-glossy'], ['sheet-page', 'wall/artcrafted/drift-straight-joint-1x6-glossy'], ['color-page', 'wall/color-wheel-classic/matte-black'], ['floor-page', 'wall/rigid-clay/brick'], ['empty-page', 'wall/aesthetic/arrow']];
-const all = (): Kept[] => PAGES.map(([name, url]) => ({ page: saved(name, url), read: '2026-12-24', color: name === 'size-page' ? '#93a78c' : null }));
+const all = (): Kept[] => PAGES.map(([name, url]) => ({ page: saved(name, url), read: '2026-12-24' }));
 
 test('a size page gives one tile with its number, measured size and where it may go', () => {
   const p = saved(...PAGES[0]), [r] = p.rows;
   assert.deepEqual([p.series, p.rows.length, r.sku, r.code, r.color, r.nominal, r.actual, r.thickness, r.finish, r.shape, r.sheet], ['Artcrafted', 1, 'AC25RCT312HDCGL', 'AC25', 'Aloe', '3X12', '3.01 X 12.09', '5/16', 'Glossy', 'Rectangle', false]);
   assert.deepEqual([p.uses, p.joint, p.absorption, p.trims], [['walls'], '1/8"', '< 20.0', [{ name: 'Jolly', size: '1/2X12', shape: 'S1/212J' }]]);
-  assert.match(p.picture, /DAL_AC25_3x12_Aloe_Silo_01\?wid=16&hei=16&fmt=png$/);
 });
 
 test('a color page gives every size, and textures with the same code and size stay apart', () => {
@@ -37,7 +35,7 @@ test('the pages become catalog entries that show where everything was read, the 
   assert.deepEqual(series.map(s => [s.name, s.items]), [['Artcrafted', 2], ['Color Wheel Classic', 3], ['Rigid Clay', 5]]); assert.deepEqual(left, ['Aesthetic, arrow: the site lists no size of it']);
   // A wall tile: for wet walls because Daltile says so of ceramic, not for floors because its table does not tick them, and nothing said about outdoors.
   const wall = get('daltile-artcrafted-handcrafted-glossy'); assert.deepEqual([wall.body, wall.wet, wall.floors, wall.exterior, wall.dcof, wall.face], ['ceramic', 'yes', 'no', 'unknown', null, 'gloss']);
-  assert.deepEqual([wall.items[0].sku, wall.items[0].size, wall.items[0].thickness, wall.items[0].color], ['AC25RCT312HDCGL', ['12.09 in', '3.01 in'], '5/16 in', '#93a78c']); assert.match(wall.proof.find(x => x.for.includes('wet'))!.says, /ceramic and porcelain for the shower wall/);
+  assert.deepEqual([wall.items[0].sku, wall.items[0].size, wall.items[0].thickness], ['AC25RCT312HDCGL', ['12.09 in', '3.01 in'], '5/16 in']); assert.match(wall.proof.find(x => x.for.includes('wet'))!.says, /ceramic and porcelain for the shower wall/);
   // A mosaic is sold by the sheet: 11.50 x 9.75 in is 0.78 sq ft.
   const sheet = file.products.find(p => p.kind === 'mosaic' && p.name.startsWith('Artcrafted'))!; assert.deepEqual([sheet.shape, sheet.items[0].size, sheet.items[0].pack.kind, sheet.items[0].pack.area], ['rectangle', ['6 in', '1 in'], 'sheet', '0.78 sqft']);
   // Four textures, one code and size: four products, none of them lost.
@@ -51,7 +49,7 @@ test('the pages become catalog entries that show where everything was read, the 
 
 test('natural stone is known by its usage chart, and what does not say what it is made of is left out by name', () => {
   const url = 'mosaic/pebble-oasis/harbor', p = saved('stone-page', url); assert.deepEqual([p.series, p.stone, p.uses, p.rows.map(r => r.code)], ['Pebble Oasis', true, null, ['PB21', 'PB25', 'PB29', 'PB45']]); assert.equal(saved(...PAGES[2]).stone, false);
-  const made = (page: typeof p) => daltileCatalog([{ page, read: '2026-12-24', color: null }], { read: '2026-12-24' }), { file, left } = made(p); assert.deepEqual(left, []); assert.deepEqual(faults(readCatalog(JSON.parse(catalogText(file)))), []);
+  const made = (page: typeof p) => daltileCatalog([{ page, read: '2026-12-24' }], { read: '2026-12-24' }), { file, left } = made(p); assert.deepEqual(left, []); assert.deepEqual(faults(readCatalog(JSON.parse(catalogText(file)))), []);
   // Its chart does not speak of showers, so neither does the catalog.
   assert.ok(file.products.length === 4 && file.products.every(x => x.body === 'stone' && x.wet === 'unknown' && x.floors === 'unknown'));
   const bare = made({ ...p, stone: false }); assert.equal(bare.file.products.length, 0); assert.match(bare.left[0], /^Pebble Oasis PB21 .*does not say what it is made of$/);
@@ -60,7 +58,7 @@ test('natural stone is known by its usage chart, and what does not say what it i
 test('finishes and patterns with one code and size stay apart, and glass is not taken for porcelain', () => {
   const rows = (list: string[][]) => list.flatMap(([name, size, finish]) => [name, 'Color Code', ':', 'FM14', 'Thickness', ':', '5/16', 'Nominal Size', ':', size, 'Finish', ':', finish, 'Order Sample']);
   const page = (series: string, text: string, list: string[][], floor: boolean, takesUp = '0.5') => readPage(`https://www.daltile.com/products/wall/${series.toLowerCase()}/fortune`, `<main><a title="${series}" href="https://www.daltile.com/products/x"></a>${['Daltile', '>', series, '>', 'Fortune', '>', 'Wall', 'Fortune', series, text, 'Additional Colors', ...rows(list), 'Application', 'Target Dcof Wet', 'Suitable', 'Dry &amp; Level - Interior Floor', 'N/A', ...floor ? ['✔'] : [], 'Walls/Backsplashes', 'N/A', '✔', 'Pool Linings', 'N/A', 'ASTM C373', `&lt; ${takesUp}`, 'You May Also Like', 'Glass tile'].map(x => `<i>${x}</i>`).join('')}</main>`)!;
-  const made = (...pages: ReturnType<typeof page>[]) => daltileCatalog(pages.map(page => ({ page, read: '2026-12-24', color: null })), { read: '2026-12-24' }), skus = (f: ReturnType<typeof made>) => f.file.products.flatMap(p => p.items.map(i => `${i.sku}: ${p.body}`)).sort();
+  const made = (...pages: ReturnType<typeof page>[]) => daltileCatalog(pages.map(page => ({ page, read: '2026-12-24' })), { read: '2026-12-24' }), skus = (f: ReturnType<typeof made>) => f.file.products.flatMap(p => p.items.map(i => `${i.sku}: ${p.body}`)).sort();
   const famed = made(page('Famed', 'For floors.', [['Fortune Rectangle', '12X24', 'Polished'], ['Fortune Rectangle', '12X24, 6X24', 'Matte'], ['Fortune Brick Joint', '1X3', 'Matte'], ['Fortune Herringbone', '1X3', 'Matte']], true));
   assert.deepEqual(skus(famed), ['FM14 1 x 3 Brick Joint: porcelain', 'FM14 1 x 3 Herringbone: porcelain', 'FM14 12 x 24 Matte: porcelain', 'FM14 12 x 24 Polished: porcelain', 'FM14 6 x 24: porcelain']); assert.deepEqual(famed.left, []); assert.deepEqual(faults(readCatalog(JSON.parse(catalogText(famed.file)))), []);
   const list = [['Fortune Rectangle', '3X6', 'Glossy']], bare = page('Wave', 'A color for every wall.', list, false);
@@ -80,11 +78,10 @@ test('sizes are read as Daltile prints them', () => {
   assert.equal(sizeOf('Penny Rounds'), null); assert.equal(sizeOf('Random Linear'), null);
 });
 
-test('a color is the middle one of its picture, without the white around it', () => {
-  const chunk = (kind: string, data: Buffer) => { const out = Buffer.alloc(12 + data.length); out.writeUInt32BE(data.length); out.write(kind, 4, 'latin1'); data.copy(out, 8); out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length); return out; };
-  const png = (rows: number[][][]) => { const head = Buffer.alloc(13); head.writeUInt32BE(rows[0].length, 0); head.writeUInt32BE(rows.length, 4); head[8] = 8; head[9] = 2; return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.from(rows.flatMap(r => [0, ...r.flat()])))), chunk('IEND', Buffer.alloc(0))]); };
-  const w = [255, 255, 255], a = [100, 110, 120], b = [102, 112, 122], c = [104, 114, 124];
-  assert.equal(middleColor(png([[w, w, w], [a, b, c], [w, w, w]])), '#66707a'); assert.equal(middleColor(png([[w, w], [w, w]])), '#ffffff'); assert.equal(middleColor(Buffer.from('not a picture')), null);
+test('no picture of the maker is asked for, kept or looked at: a color comes from its name', () => {
+  const p = saved('size-page', 'wall/artcrafted/aloe-rectangle-3x12-handcrafted-glossy'), { file } = daltileCatalog(all(), { read: '2026-12-24' });
+  assert.doesNotMatch(JSON.stringify([p, file]), /scene7|\.(?:png|jpe?g|webp)|wid=/i); assert.ok(file.products.every(x => x.items.every(i => i.color === null)));
+  const aloe = joinCatalog([file]).products.flatMap(x => x.items).find(i => i.sku === 'AC25RCT312HDCGL')!; assert.match(aloe.color!, /^#[0-9a-f]{6}$/);
 });
 
 test('robots.txt is kept, also its wildcards and its pause', () => {

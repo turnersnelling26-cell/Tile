@@ -4,11 +4,11 @@ import type { CatalogFile } from '../../src/core/catalog.ts';
 import { daltileCatalog, productPages, readPage, SITEMAP, type Page } from './daltile.ts';
 
 /** What was read of one page. */
-export type Known = { /** The day the site said it changed. */ changed: string; read: string; /** Null when the page is not laid out as expected. */ page: Page | null; /** A color judged from its small picture. */ color: string | null };
+export type Known = { /** The day the site said it changed. */ changed: string; read: string; /** Null when the page is not laid out as expected. */ page: Page | null };
 export type Maker = {
   id: string; name: string; sitemap: string;
   /** The product pages among all pages of the site. */ pages(all: { url: string; changed: string }[]): { url: string; changed: string }[];
-  read(url: string, html: string): Page | null; /** What pages share one color. */ colorKey(page: Page): string;
+  read(url: string, html: string): Page | null;
   build(known: Record<string, Known>): CatalogFile;
 };
 
@@ -20,6 +20,6 @@ export function hadDaltile(code: string, size: string): boolean {
   return listed.has(plain(code + size));
 }
 export const MAKERS: Maker[] = [{
-  id: 'daltile', name: 'Daltile', sitemap: SITEMAP, pages: productPages, read: readPage, colorKey: p => `${p.series}/${p.rows[0]?.code}`,
-  build: known => { const all = Object.values(known).filter(k => k.page); return daltileCatalog(all.map(k => ({ page: k.page!, read: k.read, color: k.color })), { read: '2026-12-24' }, hadDaltile).file; },
+  id: 'daltile', name: 'Daltile', sitemap: SITEMAP, pages: productPages, read: readPage,
+  build: known => { const all = Object.values(known).filter(k => k.page); return daltileCatalog(all.map(k => ({ page: k.page!, read: k.read })), { read: '2026-12-24' }, hadDaltile).file; },
 }];

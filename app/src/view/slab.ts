@@ -1,8 +1,10 @@
 // The look of stone and of hand-made faces: a seamless slab of color and relief worked out from a material's own settings,
 // which every tile is then cut from at a place of its own. Made from random noise, never from a maker's pictures.
 // Everything is in millimetres, so a finer slab shows the same veins, only sharper. Needs no browser and no 3D code.
-import type { Material } from '../core/job.ts';
+import { isShaped, type Material } from '../core/job.ts';
 
+/** What of a material its look is made from. */
+export type Faced = Pick<Material, 'id' | 'color' | 'size' | 'finish' | 'veins' | 'relief' | 'marks' | 'bumps'>;
 export type Skin = {
   /** Pixels along each side, and the millimetres they cover before the pattern repeats. */
   px: number; world: number;
@@ -65,11 +67,68 @@ const slope = (f: Float32Array, px: number, step: number, k: number, j: number, 
     ((j === last ? f[k] + riseV : f[row + px + k]) - (j === 0 ? f[last * px + k] - riseV : f[row - px + k])) / (2 * step)];
 };
 
-function colors(m: Material, px: number, random: () => number): Slab['color'] {
+/** Whether its markings or relief run along the tile, so that it must not be laid askew on the slab. */
+export const hasDirection = (m: Pick<Material, 'marks' | 'bumps'>): boolean => !!m.marks && m.marks !== 'chips' && m.marks !== 'trowel' || !!m.bumps && m.bumps !== 'dots';
+
+/** Adds other markings than veins to `part`: how far each pixel is on its way to the marking color. */
+function mark(part: Float32Array, m: Faced, px: number, world: number, random: () => number): void {
+  const { amount, spacing } = m.veins, step = world / px, n = world / spacing, a = amount / 100, put = (i: number, v: number) => { part[i] += (1 - part[i]) * a * Math.min(1, Math.max(0, v)); };
+  switch (m.marks) {
+    case 'layers': { // thin beds that thicken, thin out and end, with short open pores along them
+      const beds = new Float32Array(px * px), pores = addNoise(new Float32Array(px * px), px, random, count(n * 2.2), count(n * 5));
+      [[0.12, 0.5, 1.1], [0.25, 1.1, 0.8], [0.6, 2.4, 0.5], [1.6, 5, 0.3], [5, 9, 0.18]].forEach(([x, y, s]) => addNoise(beds, px, random, count(n * x), count(n * y), s));
+      for (let i = 0; i < part.length; i++) put(i, 0.38 + 0.75 * beds[i] + 4 * Math.max(0, pores[i] - 0.4));
+      return;
+    }
+    case 'trowel': { // wide strokes that cross, and a fine tooth
+      const f = new Float32Array(px * px), w = addNoise(new Float32Array(px * px), px, random, count(n), count(n));
+      addNoise(f, px, random, count(n * 1.2), count(n * 5), 0.8); addNoise(f, px, random, count(n * 6), count(n * 1.6), 0.6); addNoise(f, px, random, count(world / 14), count(world / 14), 0.35); addNoise(f, px, random, count(world / 5), count(world / 5), 0.25);
+      for (let i = 0; i < part.length; i++) put(i, 0.4 + 1.1 * f[i] * (0.8 + w[i]));
+      return;
+    }
+    case 'wood': { // boards sawn along the trunk: the rings show as long flames, over fine streaks, with a knot here and there
+      const rings = new Float32Array(px * px), fine = new Float32Array(px * px), rows = Math.max(3, world / 210); // about one flame for each width of a board
+      addNoise(rings, px, random, count(world / 900), count(rows), 2.6); addNoise(rings, px, random, count(world / 380), count(rows * 2.2), 0.5); addNoise(rings, px, random, count(world / 160), count(rows * 5), 0.12);
+      addNoise(fine, px, random, count(world / 420), count(world / 7), 0.6); addNoise(fine, px, random, count(world / 170), count(world / 2.6), 0.5);
+      const knots = Array.from({ length: Math.max(1, Math.round(world * world / 9e5)) }, () => [random() * world, random() * world, 5 + random() * 9]);
+      const reach = (d: number) => Math.abs(d) > world / 2 ? d - Math.sign(d) * world : d;
+      for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
+        let r = rings[i] * 210 / spacing, dark = 0;
+        for (const [x, y, size] of knots) { const u = reach((k + 0.5) * step - x) / (size * 2.6), v = reach((j + 0.5) * step - y) / size, d = u * u + v * v; if (d < 30) { r += 3.5 * Math.exp(-d / 5); dark += Math.exp(-d * 1.3); } }
+        const t = r - Math.floor(r); // each ring darkens slowly and ends sharply
+        put(i, 0.12 + 0.55 * t * t * (t > 0.93 ? (1 - t) / 0.07 : 1) + 0.6 * fine[i] + 0.9 * dark);
+      }
+      return;
+    }
+    case 'cloth': { // threads over and under each other, each with a tone of its own that changes along it
+      const c = Math.max(2, 2 * Math.round(world / spacing / 2)), across = Float32Array.from({ length: c }, random), up = Float32Array.from({ length: c }, random), slub = addNoise(addNoise(new Float32Array(px * px), px, random, count(world / 60), count(world / 4)), px, random, count(world / 4), count(world / 60));
+      for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
+        const x = (k + 0.5) / px * c, y = (j + 0.5) / px * c, xi = Math.floor(x), yi = Math.floor(y), over = (xi + yi) % 2 === 0, side = over ? y - yi : x - xi;
+        put(i, 0.15 + 0.6 * (over ? across[yi] : up[xi]) + 0.35 * slub[i] + 0.55 * (2 * side - 1) ** 4);
+      }
+      return;
+    }
+    case 'chips': { // broken stone in a ground: each pixel belongs to the nearest seed, and shows it where it is within its size
+      const c = count(n), seeds = Float32Array.from({ length: c * c * 4 }, random);
+      for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
+        const x = (k + 0.5) / px * c, y = (j + 0.5) / px * c, xi = Math.floor(x), yi = Math.floor(y); let best = 9, next = 9, at = 0;
+        for (let b = -1; b < 2; b++) for (let q = -1; q < 2; q++) {
+          const s = 4 * ((yi + b + c) % c * c + (xi + q + c) % c), d = Math.hypot(xi + q + seeds[s] - x, yi + b + seeds[s + 1] - y);
+          if (d < best) { next = best; best = d; at = s; } else if (d < next) next = d;
+        }
+        // Flat sides where two chips meet, and none at all from about a third of the seeds.
+        const size = seeds[at + 2] - 0.3; if (size <= 0) continue;
+        const inside = Math.min((next - best) - 0.12, 0.25 + 0.5 * size - best) * c / px > 0 ? 1 : 0; if (inside) put(i, 0.25 + 0.75 * seeds[at + 3]);
+      }
+    }
+  }
+}
+
+function colors(m: Faced, px: number, random: () => number): Slab['color'] {
   const { amount, clouds, spacing } = m.veins;
   if (!amount && !clouds) return null;
   // Large enough that one tile never shows the pattern repeating.
-  const world = Math.max(500, 5 * spacing, 1.5 * Math.hypot(...m.size)), step = world / px, n = world / spacing;
+  const world = Math.max(500, 5 * spacing, 1.5 * Math.hypot(...m.size)), step = world / px, n = world / (m.marks === 'chips' || m.marks === 'cloth' || m.marks === 'wood' ? 90 : m.marks === 'layers' ? Math.max(40, spacing) : spacing);
   const part = new Float32Array(px * px); // how far each pixel is from `color` to the marking color
   if (clouds) {
     [1, 2, 4, 8, 16].forEach((k, i) => addNoise(part, px, random, count(n * 0.5 * k), count(n * 0.8 * k), 0.6 ** i));
@@ -77,7 +136,8 @@ function colors(m: Material, px: number, random: () => number): Slab['color'] {
   }
   // Each set of veins starts as straight lines, `up` of them from bottom to top while they climb `across` steps from side to
   // side. Pushing them about makes them wander, split and cross without closing into rings.
-  if (amount) for (const [lines, lean, wide, share] of [[1, 0, 0.02, 1], [1.1, 0.7, 0.012, 0.7], [1.6, -0.8, 0.005, 0.5], [2.6, 0.5, 0.0035, 0.4]]) {
+  if (amount && m.marks) mark(part, m, px, world, random);
+  else if (amount) for (const [lines, lean, wide, share] of [[1, 0, 0.02, 1], [1.1, 0.7, 0.012, 0.7], [1.6, -0.8, 0.005, 0.5], [2.6, 0.5, 0.0035, 0.4]]) {
     const up = count(n * lines), across = Math.round(n * lean), f = new Float32Array(px * px), fade = new Float32Array(px * px);
     for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++) f[i++] = ((j + 0.5) * up + (k + 0.5) * across) / px;
     const push = (k: number, a: number) => addNoise(f, px, random, count(n * k), count(n * k), a * lines);
@@ -114,9 +174,23 @@ function colors(m: Material, px: number, random: () => number): Slab['color'] {
   return { px, world, data, lightest };
 }
 
-function relief(m: Material, px: number, random: () => number): Slab['relief'] {
+function relief(m: Faced, px: number, random: () => number): Slab['relief'] {
   const { height, spacing } = m.relief;
-  if (!height) return null;
+  // A face with true depth is built, not shaded. Stacked stone is rough on top of that.
+  if (!height || isShaped(m) && m.bumps !== 'ledger') return null;
+  if (m.bumps === 'ledger') return relief({ ...m, bumps: undefined, finish: 'textured', relief: { height: 1.6, spacing: 28 } }, px, random);
+  if (m.bumps) {
+    // A weave, rounds or grain: worked out in whole numbers of bumps, so that the slab joins up.
+    const count2 = Math.max(4, 2 * Math.round(Math.max(500, 1.5 * Math.hypot(...m.size)) / spacing / 2)), world = count2 * spacing, step = world / px, h = new Float32Array(px * px);
+    if (m.bumps === 'grain') { addNoise(h, px, random, count(world / 400), count2, 1); addNoise(h, px, random, count(world / 150), count(count2 * 2.5), 0.6); }
+    else {
+      for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
+        const x = (k + 0.5) / px * count2, y = (j + 0.5) / px * count2, xi = Math.floor(x), yi = Math.floor(y), u = 2 * (x - xi) - 1, v = 2 * (y - yi) - 1;
+        h[i] = m.bumps === 'dots' ? Math.max(0, 1 - (u * u + v * v) / 0.6) : (xi + yi) % 2 ? 1 - u * u : 1 - v * v;
+      }
+    }
+    return sloped(h, px, world, step, height);
+  }
   // A textured face is rough at every scale and breaks off in steps, like split stone. Any other only rolls, like glaze.
   const scales = m.finish === 'textured' ? [1, 2, 4, 8] : [1, 2], fall = m.finish === 'textured' ? 0.5 : 0.25;
   // Six pixels for the smallest bump, at the size used for the live view, so both views show the same face.
@@ -131,6 +205,10 @@ function relief(m: Material, px: number, random: () => number): Slab['relief'] {
       h[i] = 0.4 * h[i] + 0.35 * Math.min(1, Math.max(0, 0.35 + 1.8 * broken[i])) * (level + part * part * (3 - 2 * part));
     }
   }
+  return sloped(h, px, world, step, height);
+}
+/** A height map as slopes, `height` mm from its lowest point to its highest. */
+function sloped(h: Float32Array, px: number, world: number, step: number, height: number): Slab['relief'] {
   let low = Infinity, high = -Infinity;
   for (const v of h) { if (v < low) low = v; if (v > high) high = v; }
   const scale = height / (high - low), data = new Uint8Array(px * px * 4), slopes = new Float32Array(px * px * 2);
@@ -163,8 +241,8 @@ export function grain(color: string, dark: string, px: number): Skin & { lightes
 export const COARSE = 1024, FINE = 2048;
 const kept = new Map<string, Slab>();
 /** The slab for a material, kept while its look stays the same: a fine one takes about a second to work out. */
-export function slabOf(m: Material, px: number): Slab {
-  const key = JSON.stringify([px, m.id, m.color, m.size, m.finish, m.veins, m.relief]);
+export function slabOf(m: Faced, px: number): Slab {
+  const key = JSON.stringify([px, m.id, m.color, m.size, m.finish, m.veins, m.relief, m.marks, m.bumps]);
   let slab = kept.get(key);
   if (!slab) {
     slab = { color: colors(m, px, randoms(hash(`${m.id}:color`))), relief: relief(m, px, randoms(hash(`${m.id}:relief`))) };

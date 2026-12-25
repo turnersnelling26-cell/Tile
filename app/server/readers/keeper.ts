@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { faults, readCatalog, type CatalogFile } from '../../src/core/catalog.ts';
 import { difference, type Difference } from '../../src/core/news.ts';
-import { middleColor } from './daltile.ts';
 import type { Known, Maker } from './makers.ts';
 import { replace as put } from '../store.ts';
 import { politePages, readSitemap, Refused, Unreachable, webGet, type Get, type Pages } from './polite.ts';
@@ -107,15 +106,14 @@ export class Keeper {
       const site = this.#site(), { listed, known } = await this.#listed(m, site), before = this.file(id); let part: Record<string, Known> = {}; try { part = unpack(partFile); } catch { /* none, or half written */ }
       // What an unfinished reading of the last two weeks has already read is not asked for again.
       const recent = later(today, -14), done = (x: { url: string; changed: string }) => part[x.url] && part[x.url].read >= recent && part[x.url].changed === x.changed ? part[x.url] : !full && known[x.url] && known[x.url].changed >= x.changed ? known[x.url] : null;
-      const next: Record<string, Known> = {}, todo = listed.filter(x => { const k = done(x); if (k) next[x.url] = k; return !k; }), colors = new Map(Object.values({ ...known, ...part }).flatMap(k => k.page?.rows.length && k.color ? [[m.colorKey(k.page), k.color] as const] : [])); let odd = 0, lost = 0, down = 0, inRow = 0;
+      const next: Record<string, Known> = {}, todo = listed.filter(x => { const k = done(x); if (k) next[x.url] = k; return !k; }); let odd = 0, lost = 0, down = 0, inRow = 0;
       for (const [n, { url, changed }] of todo.entries()) {
         let body: Uint8Array | null;
         // One page that answers with an error (there is always one) stays as it was known; several after each other mean that the site is down.
         try { body = await site.bytes(url); inRow = 0; } catch (e) { if (!(e instanceof Unreachable) || ++inRow >= 5) throw e; down++; if (known[url]) next[url] = known[url]; continue; }
         const page = body && m.read(url, Buffer.from(body).toString('utf8')) || null; if (!body) { lost++; continue; }
         if (!page) odd++;
-        if (page?.rows.length && page.picture && !colors.has(m.colorKey(page))) { let color: string | null = null; try { const png = await site.bytes(page.picture); color = png && middleColor(png); } catch (e) { if (this.#stopped) throw e; } if (color) colors.set(m.colorKey(page), color); }
-        next[url] = part[url] = { changed, read: today, page, color: page?.rows.length ? colors.get(m.colorKey(page)) ?? null : null };
+        next[url] = part[url] = { changed, read: today, page };
         this.#busy.set(id, { what: 'reading', done: n + 1, of: todo.length });
         if (n % 25 === 24) { put(partFile, pack(part)); this.#tell(); }
         // A site that was built anew answers every page, only not in the way it is read here.

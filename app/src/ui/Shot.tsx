@@ -13,6 +13,7 @@ import { LiveView } from '../view/live.ts';
 import { settled } from '../view/quick.ts';
 import { QUALITY } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
+import { facesDone } from './Face.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 
 export type Ask = { what: 'drawing' | 'boards' | 'waterproofing' | 'warming' | '3d' | 'picture'; /** A surface: its drawing, its backer board or waterproofing, or square on to it. */ surface?: string; /** A saved view. */ view?: string; look?: Look; width: number; height: number; /** With a view of a scan: the frame of the video on the left. */ before?: boolean; /** Hand back what the client's presentation keeps. */ keep?: boolean };
@@ -28,7 +29,7 @@ export default function Shot() {
       const job = readJob(text), surface = job.surfaces.find(s => s.id === ask.surface), aspect = ask.width / ask.height, view = job.views.find(v => v.id === ask.view);
       live.current?.close(); live.current = null; box.current!.replaceChildren();
       setSize([ask.width, ask.height]);
-      if (ask.what === 'drawing') { setDrawn({ job, surface: surface!, key: Date.now() }); await new Promise(d => setTimeout(d, 250)); return { failed: [] }; }
+      if (ask.what === 'drawing') { setDrawn({ job, surface: surface!, key: Date.now() }); await new Promise(d => setTimeout(d, 250)); await facesDone(); await new Promise(d => setTimeout(d, 60)); return { failed: [] }; }
       if (ask.what === 'boards') { const face = boardsOf(job).flatMap(p => p.surfaces).find(x => x.surface === surface); if (!face) throw new Error('This surface has no backer board.'); setDrawn({ job, surface: surface!, key: Date.now(), boards: boardSvg(job, face) }); await new Promise(d => setTimeout(d, 150)); return { failed: [] }; }
       if (ask.what === 'warming') { const plan = heatOf(job).find(p => p.surface === surface); if (!plan) throw new Error('This floor is not warmed.'); setDrawn({ job, surface: surface!, key: Date.now(), boards: heatSvg(job, plan) }); await new Promise(d => setTimeout(d, 150)); return { failed: [] }; }
       if (ask.what === 'waterproofing') { const plan = wetOf(job), x = plan.faces.find(f => f.face.surfaces.includes(surface!)); if (!x) throw new Error('This surface has no waterproofing.'); setDrawn({ job, surface: surface!, key: Date.now(), boards: wetSvg(job, plan, x.face) }); await new Promise(d => setTimeout(d, 150)); return { failed: [] }; }

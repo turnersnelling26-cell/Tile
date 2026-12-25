@@ -421,3 +421,21 @@ test('a price list of the user: read, put right, kept, laid, and its prices stay
   assert.match((await good('price_lists', { job })).text, /1 price of the user’s lists that the job lacks/); await good('price_lists', { job, fill: 'empty' }); assert.equal((await kept(job)).materials.find(m => m.sku === 'CS-0104')!.price!.amount, 9.85);
   assert.match((await good('price_lists')).text, /cascade: Cascade, cascade\.csv/); await good('price_lists', { remove: 'cascade' }); assert.match((await good('find_products', { text: 'CS-0104' })).text, /Nothing in the catalog fits/);
 });
+
+// Last: it leaves a tile in the library.
+test('a tile says how it is drawn and why, and its look can be put right for good', async () => {
+  const { text } = await good('create_job', { name: 'Looks' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  const found = (await good('find_products', { text: 'Divinium glossy Zion 6 x 18' })).text, id = /^(?:- )?(daltile-divinium[a-z0-9-]*):/m.exec(found)![1]; assert.match(found, /name says no color|Drawn as veined marble/);
+  const used = (await good('use_product', { job, product: id, item: 'DV07RCT618MBGL' })).text; assert.match(used, /Drawn as Veined marble: .*“Zion” → no color/); assert.match(used, /not from the maker’s picture/);
+  const m = (await kept(job)).materials.find(m => m.product === id)!;
+  await good('set_material', { job, id: m.id, color: '#5a6b52', look: 'travertine' }); const next = (await kept(job)).materials.find(x => x.id === m.id)!;
+  assert.deepEqual([next.color, next.marks, next.sku, next.product], ['#5a6b52', 'layers', m.sku, id]);
+  await good('library_material', { job, save: m.id }); assert.match((await good('use_product', { job: job, product: id, item: 'DV07RCT618MBGL', replace: m.id })).text, /your library → the color and pattern you set/);
+  // Only the color: the pattern stays, and moves with it.
+  await good('set_material', { job, id: m.id, color: '#e8e4da' }); const last = (await kept(job)).materials.find(x => x.id === m.id)!; assert.equal(last.marks, 'layers'); assert.notEqual(last.veins.color, next.veins.color);
+  // Tile that is not flat: its form at the usual size, then as measured; never deeper than the tile can bear.
+  assert.match((await good('set_material', { job, id: m.id, relief: { form: 'flutes' } })).text, /not flat: ribs along its length, ≈ 3\/32 in deep/); const ribbed = (await kept(job)).materials.find(x => x.id === m.id)!; assert.deepEqual([ribbed.bumps, ribbed.relief, ribbed.marks], ['flutes', { height: 2.2, spacing: 22 }, 'layers']);
+  const deep = await call('set_material', { job, id: m.id, relief: { form: 'ledger', height: '1 in' } }); assert.ok(deep.failed); assert.match(deep.text, /too little of a tile/);
+  await good('set_material', { job, id: m.id, thickness: '1 5/8 in', relief: { form: 'ledger', height: '1 in' } }); const stacked = (await kept(job)).materials.find(x => x.id === m.id)!; assert.deepEqual([stacked.bumps, stacked.relief], ['ledger', { height: 25.4, spacing: 32 }]);
+  await good('set_material', { job, id: m.id, relief: { form: 'flat' } }); const flat = (await kept(job)).materials.find(x => x.id === m.id)!; assert.deepEqual([flat.bumps, flat.relief.height], [undefined, 0]);
+});

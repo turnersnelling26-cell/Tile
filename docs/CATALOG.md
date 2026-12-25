@@ -12,7 +12,7 @@ goes with, and where every one of those was read. The app shows it under Materia
 - **Every proof** names its source, the page, a few words copied from it, and which facts it stands for. Each source has its address and
   the day it was read. `by` says whether a maker or a seller published it.
 - **No prices.** They go out of date and differ by shop. The contractor enters their own.
-- **No photos.** Pictures of products belong to their makers. The app draws its own from the kind, size and a hex color judged by eye.
+- **No photos.** Pictures of products belong to their makers. The app draws its own from the kind, size and color; for tile from the words of its page alone (see “How tile is drawn”).
 - **Some sites refuse automated reading**, for example schluter.com. That is respected: the data then comes from documents that sellers publish.
   Schluter's come mostly from its US price list of April 2023, so numbers may have changed since. Check them when ordering.
 - **It never vouches for itself.** A product from the catalog stays "not yet compared with the real product" until a person ticks that.
@@ -72,14 +72,27 @@ The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay 
 ### Daltile
 
 `node tools/read-daltile.ts` in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json`, and what it read of each page into `server/readers/known/`. `--kept` uses only the
-pages that are there, `--tell` names what was left out. Read on 2026-12-24: 547 products with 3346 items.
+pages that are there, `--tell` names what was left out. Read on 2026-12-24: 564 products with 3501 items (another 58 pages were not read yet, or are gone).
 
 - Newer series have a page and an item number for each size. Older ones have a page for each color and **no item number**: there the color code and the size stand for it ("K711 3X6"), which is how Daltile's sales sheets list them.
 - **Not on the pages**: what is in a box, DCOF, and full numbers of trim (they are the color code with the shape number). The 29 items that were read from sales sheets have their boxes and stay in `tile.json`.
 - Porcelain is what takes up 0.5% water or less by the page's own figure; other fired tile is ceramic. Natural stone is known by its usage chart, which does not speak of showers, so neither does the catalog.
 - "For wet walls" of a ceramic or porcelain wall tile rests on Daltile's page about choosing wall tile, not on the page of the tile.
-- Colors are the middle color of the site's small picture, worked out and not kept as a picture.
+- **No pictures are asked for or looked at**, and no color is taken from one (rule of the owner). A color comes from its name, see below.
 - **Left out**: slabs, vinyl, the natural stone shelf, shower wall panels (Marvellaire, Luxora), colors the site lists without any size, and the few whose page does not say what they are made of.
+
+## How tile is drawn
+
+`core/looks.ts` gives every tile a look made from words: the kind of tile the page names (16 kinds: veined marble, layered travertine, wood grain, woven cloth, troweled concrete, slate, brick, hand-made glaze and so on), the name of its color,
+the finish, the shade variation (V1 to V4) and design words such as fluted, wave or woven. Every place a tile is chosen shows which word led to what, and says that it is our own likeness, to be checked on a real sample.
+
+- **Colors are our judgment of the word.** "Dove Grey" is a gray leaned by dove; "Calacatta Gold" is white with gold veins. About 80% of the 3,300 tiles have a name that says a color. The others ("Zion", "Las Vegas") get a middle tone and say
+  **no color: a stand-in**; the catalog gives them no color, so no color filter finds them.
+- V1 to V4 are words too: 1.5, 4, 8 and 14% lighter or darker from piece to piece is our own reading. So are the sizes of ribs, waves and chips.
+- **Printed and molded patterns of a maker are not imitated.** Names such as "deco" or "honeycomb" are drawn without the pattern, and say so.
+- **Putting one right:** change color, markings or relief of the tile under Materials and press **Save to library** (MCP: `set_material`, then `library_material` with `save`). From then on every size of that color of the series is drawn that way.
+  Jobs keep the look they were made with.
+- `node tools/look-sheet.ts <file.png> [names]` in `app/` puts many looks on one sheet, to judge by eye.
 
 ## Your price lists
 

@@ -1,7 +1,7 @@
 // Builds the one 3D scene that both the live view and the still pictures use, from the same pieces as the drawing.
 // Nothing here needs a browser, so tests can measure it.
 import { BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace } from 'three';
-import { BARE, cutFrom, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
+import { BARE, cutFrom, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { endTrim, meetings, miters, reachOf, regionOf, trimsOf, type Outside } from '../core/sides.ts';
@@ -9,7 +9,8 @@ import { crossed, tileable, toRoom } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, windowGlow } from './light.ts';
 import { BASE, besideFeet, CASING, lookOf, outdoors, shellOf, type Shell } from './shell.ts';
-import { COARSE, grain, hash, randoms, slabOf, type Skin, type Slab } from './slab.ts';
+import { COARSE, grain, hash, hasDirection, randoms, slabOf, type Skin, type Slab } from './slab.ts';
+import { edgeBelow, shapedSolids } from './shaped.ts';
 import { solids, type Solid } from './solid.ts';
 import { partsOf } from './things.ts';
 import { backOf, holeId, sinksIn } from '../core/things.ts';
@@ -38,7 +39,7 @@ export function bevel(all: Outside[], face: number, gap: number, [x, y]: Point, 
 
 /** Each tile's own shade, and its own place on the slab: it is turned with the tile, then moved and turned a little more. */
 function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab): Solid[] {
-  const base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
+  const straight = hasDirection(m), base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
   return pieces.map(({ tile, whole, shape }) => {
     const seed = hash(`${layer.id}:${tile}`), light = 1 + m.variation / 100 * (seed % SHADES / (SHADES - 1) * 2 - 1);
     const color = base.map(v => Math.min(slab.color ? most : 1, v * light)) as Solid['color'];
@@ -46,7 +47,7 @@ function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab): Sol
     // The long side is the tile's own direction, so an upright herringbone tile is the flat one stood on end.
     const sides = whole.map((p, i) => { const q = whole[(i + 1) % whole.length]; return [q[0] - p[0], q[1] - p[1]] as Point; });
     const long = sides.reduce((a, s) => Math.hypot(...s) > Math.hypot(...a) + 0.01 ? s : a), random = randoms(seed);
-    const turn = Math.atan2(long[1], long[0]) + (random() - 0.5) * 1.2 + (random() < 0.5 ? Math.PI : 0), cos = Math.cos(turn), sin = Math.sin(turn);
+    const turn = Math.atan2(long[1], long[0]) + (random() - 0.5) * (straight ? 0 : 1.2) + (random() < 0.5 ? Math.PI : 0), cos = Math.cos(turn), sin = Math.sin(turn);
     const [x0, y0] = whole[0], u = random() * 8, v = random() * 8;
     return { shape, color, slab: { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
   });
@@ -181,9 +182,11 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
         const look = new MeshPhysicalMaterial({ vertexColors: true, roughness: ROUGHNESS[m.finish] });
         if (slab.color) textures.push(look.map = skinTexture(slab.color, true));
         if (slab.relief) { textures.push(look.normalMap = skinTexture(slab.relief, false)); look.normalScale.setScalar(slab.relief.steepest); }
-        put(`${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`, solids(tileSolids(layer, m, own, slab), layer.bed, layer.bed + m.thickness, Math.min(EASE, m.thickness / 4), leaning(layer.edgeJoint)), look, at);
+        const cut = tileSolids(layer, m, own, slab), deep = layer.type === 'field' && isShaped(m);
+        put(`${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`, deep ? shapedSolids(m, cut.map((c, i) => ({ ...c, whole: own[i].whole, seed: own[i].tile })), layer.bed, layer.bed + m.thickness, leaning(layer.edgeJoint))
+          : solids(cut, layer.bed, layer.bed + m.thickness, Math.min(EASE, m.thickness / 4), leaning(layer.edgeJoint)), look, at);
       }
-      const bed = layer.bed, level = bed + Math.max(0.1, Math.min(...all.map(m => m.thickness)) - Math.max(layer.groutRecess, FLUSH));
+      const bed = layer.bed, level = bed + Math.max(0.1, Math.min(...all.map(m => m.thickness - (layer.type === 'field' ? edgeBelow(m) : 0))) - Math.max(layer.groutRecess, FLUSH));
       put(`${s.id}/${layer.id}/grout`, solids(flat(filled), bed, level, 0, leaning(layer.edgeJoint)), plain(grout.color, 0.95), at);
       // The gap at the edges takes sealant, drawn in the grout's color.
       const region = regionOf(job, layer), own = region ? intersect(base, region) : base;

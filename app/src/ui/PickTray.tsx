@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { isTile, type FieldLayer, type Job, type Material, type Surface } from '../core/job.ts';
 import { asMaterial, calledSize, findProducts, materialType, tileLook, tileSeries, useProduct } from '../core/products.ts';
 import type { Item, Product } from '../core/catalog.ts';
+import { tileLookOf } from '../core/looks.ts';
 import { othersOf } from '../core/mix.ts';
 import { findGrouts, GROUT_MAKES, groutMake, isGroutLine, sealantToMatch, takesJoint, type GroutMake } from '../core/grouts.ts';
 import { newField } from '../core/starter.ts';
@@ -35,8 +36,8 @@ function doubts(m: Material, on: Surface[]): { note: string; bad: boolean } {
   return no.length ? { note: `Not for ${no.join(', ')}`, bad: true } : { note: unsaid.length ? `Not stated for ${unsaid.join(', ')}` : '', bad: false };
 }
 
-/** A tile whose color nobody has read is drawn in plain beige, and has to say so. */
-const colorless = (i: Item, d: { note: string; bad: boolean }) => i.color ? d : { ...d, note: [d.note, 'Color not known, drawn beige'].filter(Boolean).join('. ') };
+/** A tile whose name says no color is drawn in a middle tone, and has to say so. */
+const colorless = (i: Item, d: { note: string; bad: boolean }, p: Product) => { const more = [!i.color && 'Its name says no color: a stand-in', tileLookOf(p, i)?.standIn && 'Its own pattern is not drawn'].filter(Boolean); return more.length ? { ...d, note: [d.note, ...more].filter(Boolean).join('. ') } : d; };
 
 export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   job: Job; surface: Surface; /** The field tile that is changed, or null where there is none yet. */ layer: FieldLayer | null; what: Picking; onWhat: (what: Picking | null) => void;
@@ -75,7 +76,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
     const real = !catalog ? [] : findProducts(catalog, { text: words, shelf: 'tile' }).filter(f => f.product.kind !== 'tile-trim').flatMap(({ product: p, items }) => items.flatMap((i, nth): Offer[] => {
       if (!materialType(p, i)) return [];
       const m = asMaterial(catalog, p, i, `try-${p.id}-${i.sku ?? i.name}`);
-      return had.has(`${m.product}/${m.sku ?? ''}/${m.name}`) ? [] : [{ key: m.id, m, title: i.name, sub: `${p.maker} ${p.name}`, ...colorless(i, doubts(m, on)), from: { p, i }, nth }];
+      return had.has(`${m.product}/${m.sku ?? ''}/${m.name}`) ? [] : [{ key: m.id, m, title: i.name, sub: `${p.maker} ${p.name}`, ...colorless(i, doubts(m, on), p), from: { p, i }, nth }];
     }));
     // What is here now, then what the job wears elsewhere or has as a real product, then the shelves, and last the stand-ins nobody uses.
     const worn = wornNow(job), first = mine.filter(o => o.m.product || worn.has(o.m.id)).sort((a, b) => Number(b.m.id === layer?.material) - Number(a.m.id === layer?.material));
@@ -141,7 +142,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
           <TilePicture m={o.m} job={job} layer={inPattern(o.m)} />, o.title, o.sub, o.note, o.bad))}</ul>
         {!offered.length && <p className="empty">{problem ? `The catalog could not be read. ${problem}` : catalog ? 'Nothing here fits. Take away a filter, or add your own tile under Materials.' : 'Loading the catalog'}</p>}
         {offered.length > shown && <button onClick={() => setShown(shown + PAGE)}>Show more ({offered.length - shown})</button>}
-        <p className="hint">Real products with their item numbers, after the tile of this job. Drawings and colors are ours: judge color from a real sample. Penny rounds and pebbles cannot be drawn yet; they are under Materials.</p></>}
+        <p className="hint">Real products with their item numbers, after the tile of this job. Colors and patterns are our own likeness, made from words: check a real sample. Penny rounds and pebbles cannot be drawn yet; they are under Materials.</p></>}
       {kind === 'pattern' && [['With this tile', patterns.filter(p => !p.needs)], ['Needs tile of another size or shape. What the job does not have is made as a stand-in, to replace with a real one', patterns.filter(p => p.needs)]].map(([title, list]) => (list as typeof patterns).length > 0 && <div key={title as string}><h3>{title as string}</h3>
         <ul>{(list as typeof patterns).map(p => card(p.type, p.type === layer!.pattern.type, () => p.type === layer!.pattern.type ? { job, layers: ids, added: [], pattern: null } : wear(job, ids, { pattern: p.type }), patternName(p.type), <LaidPicture job={p.job} layer={p.layer} />, p.name, ''))}</ul></div>)}
       {kind === 'grout' && GROUT_LOOKS.map(([look, title]) => { const list = groutOffers.filter(o => groutLook(tile!.color, o.m.color) === look), room = Math.max(shown - PAGE + GROUT_PAGE, GROUT_PAGE); return list.length > 0 && <div key={look}><h3>{title}{wide ? ` (${list.length})` : ''}</h3><ul className="small">{(wide ? list.slice(0, room) : list).map(o =>

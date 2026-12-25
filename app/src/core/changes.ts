@@ -22,7 +22,7 @@ const mixWords: Show = (v: Mix | null, job) => !v ? 'nothing' : v.type === 'scat
 
 const MATERIAL: Fields = {
   name: ['name', text], maker: ['brand and product', text], type: ['kind', v => KIND_WORDS[v as Material['type']]], shape: ['shape', plain], size: ['size', size], point: ['length of the points', len], thickness: ['thickness', len], color: ['color', plain], finish: ['finish', plain],
-  variation: ['light-to-dark variation', percent], veins: ['veins'], relief: ['relief'], wetAreas: ['suits wet areas', plain], floors: ['suits floors', plain], exterior: ['suits outdoors', plain], dcof: ['wet slip resistance', v => v === null ? 'not known' : String(v)],
+  variation: ['light-to-dark variation', percent], veins: ['veins'], relief: ['relief'], marks: ['kind of markings', v => v ?? 'veins'], bumps: ['kind of relief', v => v ?? 'uneven'], wetAreas: ['suits wet areas', plain], floors: ['suits floors', plain], exterior: ['suits outdoors', plain], dcof: ['wet slip resistance', v => v === null ? 'not known' : String(v)],
   spread: ['how much tiles differ', (v, job) => `${v.size === null ? 'size not known' : `${len(v.size, job)} in size`}, ${v.bow === null ? 'flatness not known' : `${len(v.bow, job)} out of flat`}`],
   sheet: ['sheets', (v, job) => v === null ? 'none' : `${v.across} × ${v.up} tiles, ${len(v.joint, job)} joints${v.offset ? `, rows moved ${+(v.offset * 100).toFixed(1)}%` : ''}`],
   clay: ['making it in clay', (v, job) => v === null ? 'no' : v.along === null || v.across === null ? 'yes, shrinkage not measured' : `yes, ${len(v.mark, job)} shrinks to ${len(v.along, job)} along and ${len(v.across, job)} across`],

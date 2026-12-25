@@ -5,6 +5,7 @@ import { perSheet, sheetArea, sheetSize } from '../core/sheets.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, standing, usedBy } from '../core/library.ts';
 import { newsOf, type News } from '../core/news.ts';
 import { coverageChoices, useProduct } from '../core/products.ts';
+import { faceOf, LIKENESS, recolored, TILE_KINDS, USUAL_RELIEF } from '../core/looks.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
 import { formatArea, formatLength, formatRun, type Units } from '../core/units.ts';
 import { KIND_WORDS, money, perWords } from '../core/words.ts';
@@ -32,28 +33,37 @@ const ADD = [['tile', 'Add a tile'], ['set', 'Add a tile set or sheet'], ['grout
 const USES = [['wetAreas', 'Wet areas'], ['floors', 'Floors'], ['exterior', 'Outdoors']] as const;
 
 const STARTS = { plain: { name: 'One flat color', look: plainLook() }, ...LOOKS };
-type Start = keyof typeof STARTS;
-const isLook = (m: Material, { look }: (typeof STARTS)[Start]) => JSON.stringify([m.veins, m.relief]) === JSON.stringify([look.veins, look.relief]);
+/** Made to go with the color and size of the tile, by the rules the catalog is drawn with. */
+const MADE = (['travertine', 'limestone', 'stone', 'concrete', 'wood', 'cloth', 'terrazzo', 'speckled', 'brick', 'metal'] as const).map(kind => ({ key: `made-${kind}` as const, kind, name: kind === 'limestone' ? 'Fine-grained stone' : kind === 'stone' ? 'Stone, veins and clouds' : TILE_KINDS[kind] }));
+type Start = keyof typeof STARTS | (typeof MADE)[number]['key'];
+type LookOf = Pick<Material, 'veins' | 'relief' | 'marks' | 'bumps'>;
+const lookFor = (m: Material, k: Start): LookOf => { const made = MADE.find(x => x.key === k); return made ? faceOf(made.kind, m.color, null, m.finish, Math.max(...m.size), m.variation) : STARTS[k as keyof typeof STARTS].look; };
+const isLook = (m: Material, k: Start) => { const l = lookFor(m, k); return JSON.stringify([m.veins, m.relief, m.marks, m.bumps]) === JSON.stringify([l.veins, l.relief, l.marks, l.bumps]); };
+const ALL_STARTS: (readonly [Start, string])[] = [...(Object.keys(STARTS) as (keyof typeof STARTS)[]).map(k => [k, STARTS[k].name] as const), ...MADE.map(x => [x.key, x.name] as const)];
+const MARKS = [['veins', 'Veins'], ['layers', 'Layers'], ['chips', 'Chips or grains'], ['trowel', 'Trowel strokes'], ['wood', 'Wood grain'], ['cloth', 'Threads']] as const;
+const BUMPS = [['uneven', 'Uneven, like stone or glaze'], ['flutes', 'Ribs'], ['waves', 'Waves'], ['bevel', 'Beveled edges'], ['cushion', 'Cushion edges'], ['pyramid', 'Pyramid'], ['ledger', 'Stacked stone (ledger)'], ['weave', 'Woven'], ['dots', 'Raised rounds'], ['grain', 'Brushed grain']] as const;
 
 /** Veins, clouds and relief, with a picture of one face. */
 function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Partial<Material>) => void }) {
   const { veins, relief } = m, marked = veins.amount > 0 || veins.clouds > 0;
-  const start = !marked && !relief.height ? 'plain' : (Object.keys(STARTS) as Start[]).find(k => isLook(m, STARTS[k])) ?? 'own';
+  const start = !marked && !relief.height ? 'plain' : ALL_STARTS.find(([k]) => isLook(m, k))?.[0] ?? 'own';
   const vein = (patch: Partial<Material['veins']>) => set({ veins: { ...veins, ...patch } }), bump = (patch: Partial<Material['relief']>) => set({ relief: { ...relief, ...patch } });
   return <>
     <h3>Markings and surface</h3>
     <FacePreview m={m} />
-    <Row label="Start from"><Choice label="Look" value={start as Start | 'own'} options={[...(start === 'own' ? [['own', 'Your own settings'] as const] : []), ...(Object.keys(STARTS) as Start[]).map(k => [k, STARTS[k].name] as const)]}
-      onChange={k => { if (k !== 'own') set(structuredClone(STARTS[k].look)); }} /></Row>
-    <Row label="Veins"><NumberInput label="Veins" unit="%" min={0} max={100} value={veins.amount} onChange={amount => vein({ amount })} /></Row>
+    <Row label="Start from"><Choice label="Look" value={start as Start | 'own'} options={[...(start === 'own' ? [['own', 'Your own settings'] as const] : []), ...ALL_STARTS]}
+      onChange={k => { if (k !== 'own') set({ marks: undefined, bumps: undefined, ...structuredClone(lookFor(m, k)) }); }} /></Row>
+    {veins.amount > 0 && <Row label="Markings are"><Choice label="Kind of markings" value={m.marks ?? 'veins'} options={MARKS} onChange={k => set({ marks: k === 'veins' ? undefined : k })} /></Row>}
+    <Row label={m.marks ? 'How strong' : 'Veins'}><NumberInput label="Veins" unit="%" min={0} max={100} value={veins.amount} onChange={amount => vein({ amount })} /></Row>
     <Row label="Clouds"><NumberInput label="Clouds" unit="%" min={0} max={100} value={veins.clouds} onChange={clouds => vein({ clouds })} /></Row>
     {marked && <>
       <Row label="Their color"><input type="color" aria-label="Marking color" value={veins.color} onChange={e => vein({ color: e.target.value })} /></Row>
       <Row label="About this far apart"><LengthInput label="Marking spacing" units={units} min={2} max={5000} value={veins.spacing} onChange={spacing => vein({ spacing })} /></Row></>}
-    <Row label="Uneven by"><LengthInput label="Relief height" units={units} min={0} max={20} value={relief.height} onChange={height => bump({ height })} /></Row>
+    <Row label="Uneven by"><LengthInput label="Relief height" units={units} min={0} max={40} value={relief.height} onChange={height => bump({ height })} /></Row>
+    {relief.height > 0 && <Row label="The relief is"><Choice label="Kind of relief" value={m.bumps ?? 'uneven'} options={BUMPS} onChange={k => set({ bumps: k === 'uneven' ? undefined : k, relief: USUAL_RELIEF[k] })} /></Row>}
     {relief.height > 0 && <Row label="High points apart"><LengthInput label="Relief spacing" units={units} min={0.5} max={2000} value={relief.spacing} onChange={spacing => bump({ spacing })} /></Row>}
-    <p className="hint">For the 3D view and pictures only, and different on every tile. The pattern is made up, not a picture of a product: match it by eye to a sample.
-      “Uneven by” is from the lowest to the highest point of a face; with the Textured finish it breaks in steps like split stone. Cuts and grout still count the face as flat.</p>
+    <p className="hint">For the 3D view and pictures only, and different on every tile. {m.product ? `${LIKENESS} Put it right here and press “Save to library”: every size of this color is then drawn your way in new jobs.` : 'The pattern is made up, not a picture of a product: match it by eye to a sample.'}
+      “Uneven by” is from the lowest to the highest point of a face; with the Textured finish it breaks in steps like split stone. Ribs, waves, beveled and cushion edges, pyramids and stacked stone stand out at their true depth, and a cut shows their profile; “Thickness” is then their highest point. Cuts, mortar and grout still count the face as flat.</p>
   </>;
 }
 
@@ -186,7 +196,7 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
         {m.type === 'tile' && m.shape === 'rectangle' && <>
           <label className="tick"><input type="checkbox" checked={m.clay !== null} onChange={e => set({ clay: e.target.checked ? { mark: 100, along: null, across: null } : null })} /> I make this tile myself, from clay</label>
           {m.clay && <Clay clay={m.clay} set={clay => { if (Object.values({ a: clay.along, b: clay.across }).some(n => n !== null && (n > clay.mark || n < clay.mark / 2))) setMessage('Clay shrinks, but not to less than half: check the lengths after firing.'); else set({ clay }); }} />}</>}
-        <Row label="Color"><input type="color" aria-label="Color" value={m.color} onChange={e => set({ color: e.target.value })} /></Row>
+        <Row label="Color"><input type="color" aria-label="Color" value={m.color} onChange={e => set(m.product && isTile(m) ? recolored(m, e.target.value) : { color: e.target.value })} /></Row>
         {isTile(m) && <>
           <Row label="Finish"><Choice label="Finish" value={m.finish} options={FINISHES} onChange={finish => set({ finish })} /></Row>
           <Row label="Shade variation"><NumberInput label="Shade variation" unit="%" min={0} max={100} value={m.variation} onChange={variation => set({ variation })} /></Row>

@@ -558,7 +558,14 @@ rows that start half a tile on often leave slivers at both walls when they are c
 - **Veins, clouds and relief** come from `view/slab.ts`: a seamless slab made from random noise and the material's own settings,
   never from a maker's pictures. Each tile is cut from the slab at a place and angle of its own, and both halves of a split tile
   match. Everything is in millimetres, so the finer slab used for pictures shows the same veins as the live view.
-- Relief changes how light falls on a face, not its shape: tile edges stay straight, and cuts, lippage and grout take it as flat.
+- **Other markings and relief** (version 34 of the job file: `marks` and `bumps` of a material, both left out for veins and uneven faces): layers, chips, trowel strokes, wood grain and threads; ribs, waves, a weave, rounds and brushed grain.
+  Those that run one way lie along the long side of the tile (`hasDirection`), so a plank turned upright has its grain upright.
+- **The drawing, the catalog and the trays show the same faces**, flat (`view/face.ts`, `ui/Face.tsx`): one slab for each material, lit from the upper left, with five cuts from it as SVG fills. They are worked out one at a time while the
+  screen is idle, so a card is first plain. In 3D each tile has a cut of its own. Inlay, mosaic and borders, the printed sheets and the client's drawing stay in plain color. Nothing is drawn while tiles are under 9 pixels long, or while tile is dragged.
+- **Tile that is not flat** (`view/shaped.ts`, `isShaped`): ribs, waves, beveled and cushion edges, pyramids and stacked stone are real shapes. `facetsOf` cuts the face of a whole tile into flat facets by rule; `pieceFacets` cuts those to each piece,
+  so a cut, notch or hole shows the profile it goes through. `thickness` is the highest point, `relief.height` how far the lowest lies below it (at most 65% of the thickness), `relief.spacing` the distance of ribs, waves or courses or the width of an edge.
+  Each material of a layer is one mesh; the grout lies below the lowest edge. The drawing, the catalog and the preview shade the same facets (`shadeOf`). Ribs run along the long side and come out whole over the tile.
+- The other relief (uneven, woven, rounds, grain) only changes how light falls. For every kind, amounts, cuts, trim, lippage and grout still take the face as flat.
 - Grout set flush is drawn 0.25 mm below the tile faces, because it also lies under the tiles in the scene.
 - A niche whose inside exists as surfaces is drawn from them; otherwise it gets a stand-in. A window pane or firebox with a tiled inside stands at the back of it.
 - **Things in the room** (`things`, `core/things.ts`, `view/things.ts`, "In the room" on the 3D tab) stand with their back to a wall and make a picture readable. They are in no list, sheet or

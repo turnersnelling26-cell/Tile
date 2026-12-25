@@ -14,7 +14,7 @@ import { misfit } from '../src/core/mix.ts';
 import { withPattern } from '../src/core/companions.ts';
 import { isWall } from '../src/core/courses.ts';
 import { bounds, rect } from '../src/core/geometry.ts';
-import { isTile, newId, readJob, withoutSurface, writeJob, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
+import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
@@ -24,6 +24,7 @@ import { largestCuts } from '../src/core/largest.ts';
 import { circle } from '../src/core/round.ts';
 import { buildShower, newShower, type Shower, type Side as Wall } from '../src/core/shower.ts';
 import { buildSpace, freePlace, newShape, type Shape } from '../src/core/spaces.ts';
+import { faceOf, LIKENESS, lookWords, recolored, TILE_KINDS, tileLookOf, USUAL_RELIEF, type TileKind } from '../src/core/looks.ts';
 import { LOOKS, newBorder, newField, newJob, startedJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
 import { sealAll } from '../src/core/edges.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, type Meeting, type Side } from '../src/core/sides.ts';
@@ -428,13 +429,15 @@ export function setPrice(offer: Offer, { labor = [], amounts = [], ...rest }: Pr
 }
 
 // ---- The catalog ----
-const itemLine = (i: Item) => `${i.sku ? `item ${i.sku}` : 'no item number found'}: ${i.name}${i.size ? `, ${i.size.filter(Boolean).join(' x ')}` : ''}${i.thickness ? `, ${i.thickness} ${'high or thick'}` : ''}${i.color ? `, ${i.color}` : ''}${i.pack.area || (i.pack.pieces ?? 1) > 1 || i.pack.kg || i.pack.litres ? `, per ${i.pack.kind}: ${[i.pack.pieces && `${i.pack.pieces} pieces`, i.pack.area, i.pack.kg && `${i.pack.kg} kg`, i.pack.litres && `${i.pack.litres} litres`].filter(Boolean).join(', ')}` : ''}`;
+const itemLine = (i: Item, tile = false) => `${i.sku ? `item ${i.sku}` : 'no item number found'}: ${i.name}${i.size ? `, ${i.size.filter(Boolean).join(' x ')}` : ''}${i.thickness ? `, ${i.thickness} ${'high or thick'}` : ''}${i.color ? `, ${i.color}` : i.size && tile ? ', name says no color' : ''}${i.pack.area || (i.pack.pieces ?? 1) > 1 || i.pack.kg || i.pack.litres ? `, per ${i.pack.kind}: ${[i.pack.pieces && `${i.pack.pieces} pieces`, i.pack.area, i.pack.kg && `${i.pack.kg} kg`, i.pack.litres && `${i.pack.litres} litres`].filter(Boolean).join(', ')}` : ''}`;
+/** What a tile is made to look like, which is all a program can know before it sees the drawing. */
+const drawnAs = (p: Product, items: Item[]): string[] => { const l = items[0] && tileLookOf(p, items[0]); return l ? [`  Drawn as ${TILE_KINDS[l.kind].toLowerCase()}, ${l.variation}% lighter or darker from piece to piece. ${LIKENESS}`] : []; };
 const SAY = { yes: 'yes', no: 'NO', unknown: 'not stated' } as const;
 /** All that is known of a product, for the one that is chosen. */
 function productText(p: Product, items: Item[], most: number): string {
   return [`${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}). ${p.about}`, `  Wet areas: ${SAY[p.wet]}. Floors: ${SAY[p.floors]}. Outdoors: ${SAY[p.exterior]}.${p.showerFloor ? ` Shower floors: ${SAY[p.showerFloor]}.` : ''}${p.dcof === null ? '' : ` Wet DCOF ${p.dcof}.`}${p.joint ? ` Joints ${p.joint.join(' to ')}.` : ''}`,
     ...p.facts.map(f => `  ${f.label}: ${f.value}`), ...p.coverage.length ? ['  Coverage of one pack:', ...p.coverage.map(c => `    “${c.how}”: ${c.least === c.most ? c.least : `${c.least} to ${c.most}`}`)] : [],
-    ...p.goesWith.map(g => `  ${g.must ? 'NEEDS' : 'Goes with'} ${g.what}${g.why ? `: ${g.why}` : ''}`), ...items.slice(0, most).map(i => `  - ${itemLine(i)}`), ...items.length > most ? [`  - and ${items.length - most} more: add words such as a color, size or finish`] : [],
+    ...p.goesWith.map(g => `  ${g.must ? 'NEEDS' : 'Goes with'} ${g.what}${g.why ? `: ${g.why}` : ''}`), ...drawnAs(p, items), ...items.slice(0, most).map(i => `  - ${itemLine(i, p.kind === 'tile' || p.kind === 'mosaic')}`), ...items.length > most ? [`  - and ${items.length - most} more: add words such as a color, size or finish`] : [],
     ...sourcesOf(catalog(), p).map(({ source: s, pages }) => `  Read on ${s.read}: ${s.title}${s.dated ? ` (${s.dated})` : ''}${pages.length ? s.by === 'own' ? `, ${pages.join(', ')}` : `, page ${pages.join(', ')}` : ''}${s.by === 'own' ? ', a list the user brought' : `, ${s.url}`}`)].join('\n');
 }
 /** The one item that is meant by a product and an item number, or by enough words. */
@@ -443,7 +446,7 @@ function chosen(product: string, item?: string): { p: Product; i: Item } {
   if (!p) { const near = findProducts(catalog(), { text: product }).slice(0, 5); throw new ToolError(`There is no product “${product}” in the catalog. ${near.length ? `Close to it: ${near.map(f => f.product.id).join(', ')}.` : 'Search with find_products.'}`); }
   if (item === undefined && p.items.length === 1) return { p, i: p.items[0] };
   const fits = item === undefined ? p.items : p.items.filter(i => i.sku !== null && tight(i.sku) === tight(item)), named = fits.length ? fits : p.items.filter(i => tight(i.name) === tight(item!)), found = named.length ? named : findProducts({ products: [p], sources: new Map() }, { text: item })[0]?.items ?? [];
-  if (found.length !== 1) throw new ToolError(`${p.name}: ${item === undefined ? 'say which “item”' : found.length ? `“${item}” fits ${found.length} items` : `there is no item “${item}”`}. ${found.length || item === undefined ? '' : 'It has: '}${(found.length ? found : p.items).slice(0, 12).map(itemLine).join('; ')}`);
+  if (found.length !== 1) throw new ToolError(`${p.name}: ${item === undefined ? 'say which “item”' : found.length ? `“${item}” fits ${found.length} items` : `there is no item “${item}”`}. ${found.length || item === undefined ? '' : 'It has: '}${(found.length ? found : p.items).slice(0, 12).map(i => itemLine(i)).join('; ')}`);
   return { p, i: found[0] };
 }
 
@@ -612,7 +615,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       const found: Found[] = a.product ? [chosenProduct(a.product, a.text)] : findProducts(all, { text: a.text, shelf: a.shelf, maker: maker || undefined, suits: a.suits, height: a.forTileThickness === undefined ? undefined : mm(a.forTileThickness, 'in', 'forTileThickness') });
       if (!found.length) return { text: `Nothing in the catalog fits. Try fewer words. Makers: ${makers.join(', ')}. What is not here can be added with set_material, from a page you have read.` };
       if (found.length <= 3) return { text: found.map(f => productText(f.product, f.items, a.product ? 60 : 20)).join('\n\n') };
-      return { text: [`${plural(found.length, 'product')}${found.length > a.most ? `, the first ${a.most}` : ''}. For all about one, call again with its id as “product”.`, ...found.slice(0, a.most).map(({ product: p, items }) => `- ${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}). ${p.about}\n    ${plural(items.length, 'item')}: ${items.slice(0, 3).map(itemLine).join('; ')}${items.length > 3 ? '; …' : ''}`)].join('\n') };
+      return { text: [`${plural(found.length, 'product')}${found.length > a.most ? `, the first ${a.most}` : ''}. For all about one, call again with its id as “product”.`, ...found.slice(0, a.most).map(({ product: p, items }) => `- ${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}). ${p.about}\n    ${plural(items.length, 'item')}: ${items.slice(0, 3).map(i => itemLine(i)).join('; ')}${items.length > 3 ? '; …' : ''}`)].join('\n') };
     }, true),
 
     tool('job_copies', 'Copies of the jobs, and the way back', 'The app copies all jobs by itself to a second place that the user chose on the start page (another disk, a synced folder). Without “do”: when the last copy was made, what is in each, and what stands in the way. Use it when a job is lost or was spoiled long ago (for a change made just now, undo is quicker), or to copy before a big change. A job that is brought back never replaces one that is there. Choosing the place is left to the user.', {
@@ -691,6 +694,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       const m = job.materials.find(x => x.id === more.id)!;
       if (coverageChoices(p, i).length > 1 && !m.packFor) warn.push(`Its coverage depends on the job, so packs are not counted yet. Call again with “replace”: "${m.id}" and “coverage” as one of: ${coverageChoices(p, i).map(c => `“${c.how}”`).join(', ')}.`);
       if (a.count !== undefined || a.enoughFor) warn.push('The drawings count this one, so the count given was not used.');
+      const drawn = tileLookOf(p, i); if (drawn) warn.push(`Drawn as ${lookWords(drawn)}. ${LIKENESS} If the user knows better, set_material changes “color” and “look”, and library_material with “save” keeps it for every size of this color.`);
       return { text: [`In the job:`, materialLine(job, m), ...warn].join('\n') + needs(p) };
     }),
 
@@ -740,7 +744,9 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     tool('set_material', 'Add or change a material', 'For what the catalog does not have (look there first, with find_products): adds a tile, stone, grout, mortar, sealant, waterproofing or trim to the job, or changes one (give its id). Use real products only with what you read on the maker’s or a seller’s page, and put that page in “source”. Never guess a SKU, price, rating or coverage: leave it out, and it stays marked as not known. Only a person can mark a material as checked.', {
       job: jobId, id: z.string().optional().describe('To change one that is there'), type: z.enum(['tile', 'stone', 'glass', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip']).optional(), name: z.string().optional(), maker: z.string().optional().describe('Brand and series'), sku: z.string().optional().describe('Its item number, as read on that page'),
       shape: z.enum(['rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star', 'cross']).optional(), size: z.tuple([length, length]).optional().describe('[long side, short side] lies flat, [short, long] stands. For a strip [length of a piece, width]. A hexagon is measured from flat side to flat side, given twice. Use the real size, not the nominal one, when it is known'), thickness: length.optional(),
-      color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Its main color, #rrggbb'), finish: z.enum(['gloss', 'satin', 'matte', 'textured']).optional(), look: z.enum(Object.keys(LOOKS) as [keyof typeof LOOKS]).optional().describe('Veins and clouds for pictures'), veinColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), variation: z.number().min(0).max(100).optional().describe('How much tiles differ in lightness, percent; 3 is even, 15 lively'),
+      color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Its main color, #rrggbb'), finish: z.enum(['gloss', 'satin', 'matte', 'textured']).optional(), look: z.enum([...new Set([...Object.keys(LOOKS), ...Object.keys(TILE_KINDS)])] as [TileKind]).optional().describe('What its face looks like in drawings and pictures, made to go with its color. Tile from the catalog has a look already, made from its maker’s words'), veinColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+      relief: z.strictObject({ form: z.enum(['flat', 'flutes', 'waves', 'bevel', 'cushion', 'pyramid', 'ledger', 'weave', 'dots', 'grain', 'uneven']).describe('flutes, waves, bevel, cushion (rounded edges), pyramid and ledger (stacked stone) have true depth: they stand out in 3D and pictures and a cut shows their profile. The others are fine relief'), height: length.optional().describe('From the lowest to the highest point of the face; “thickness” is measured at the highest'), spacing: length.optional().describe('From rib to rib or wave to wave, the width of a bevel or rounded edge, or the height of a course of stacked stone') }).optional().describe('For tile that is not flat. Only how it is drawn: cuts, mortar and grout still count the face as flat'),
+      variation: z.number().min(0).max(100).optional().describe('How much tiles differ in lightness, percent; 3 is even, 15 lively'),
       wetAreas: z.enum(['yes', 'no', 'unknown']).optional(), floors: z.enum(['yes', 'no', 'unknown']).optional(), exterior: z.enum(['yes', 'no', 'unknown']).optional(), dcof: z.number().min(0).max(2).nullable().optional(), source: z.string().optional().describe('The page these facts were read on, and the day'),
       sheet: z.strictObject({ across: z.number().int(), up: z.number().int(), joint: length, offset: z.number().min(0).max(1).default(0) }).nullable().optional().describe('For small tile on sheets: tiles across and up, and the joint between them'),
       pack: z.strictObject({ kind: z.enum(['box', 'sheet', 'bag', 'pail', 'tube', 'roll', 'piece']), pieces: z.number().nullable().default(null), sqft: z.number().nullable().default(null).describe('What one pack covers'), litres: z.number().nullable().default(null) }).optional(), price: z.strictObject({ amount: z.number().min(0), per: z.enum(['piece', 'pack', 'sqft', 'm2', 'ft', 'm']) }).nullable().optional(),
@@ -750,8 +756,17 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         if (had === undefined) throw new ToolError(`There is no material “${a.id}”. ${listed(was.materials)} To add one, leave “id” out.`);
         if (!had && (!a.type || !a.name)) throw new ToolError('A new material needs at least “type” and “name”.');
         if (!had && ['tile', 'stone', 'glass'].includes(a.type!) && (!a.size || !a.color)) throw new ToolError('A new tile needs “size” and “color” too.');
-        const base = had ?? { ...newMaterial(['stone', 'glass'].includes(a.type!) ? 'tile' : a.type as 'tile'), type: a.type! }, { job: _, id: __, size, thickness, look, veinColor, sheet, pack, ...rest } = a, u = was.units;
-        const looks = look ? LOOKS[look].look : { veins: base.veins, relief: base.relief };
+        const base = had ?? { ...newMaterial(['stone', 'glass'].includes(a.type!) ? 'tile' : a.type as 'tile'), type: a.type! }, { job: _, id: __, size, thickness, look, veinColor, relief, sheet, pack, ...rest } = a, u = was.units;
+        const looks: Partial<Material> & Pick<Material, 'veins'> = !look ? { ...a.color && base.product ? recolored(base, a.color.toLowerCase()) : { veins: base.veins }, relief: base.relief }
+          : { marks: undefined, bumps: undefined, ...look in LOOKS ? structuredClone(LOOKS[look as keyof typeof LOOKS].look) : faceOf(look, (a.color ?? base.color).toLowerCase(), null, a.finish ?? base.finish, size ? Math.max(...size.map(n => mm(n, u, 'size'))) : Math.max(...base.size), a.variation ?? base.variation) };
+        if (relief?.form === 'flat') Object.assign(looks, { bumps: undefined, relief: { ...looks.relief, height: 0 } });
+        else if (relief) {
+          const usual = USUAL_RELIEF[relief.form], known = relief.form === (base.bumps ?? 'uneven') && base.relief.height > 0 ? base.relief : usual, height = relief.height === undefined ? known.height : mm(relief.height, u, 'height'), spacing = relief.spacing === undefined ? known.spacing : mm(relief.spacing, u, 'spacing');
+          const thick = thickness === undefined ? base.thickness : mm(thickness, u, 'thickness');
+          if (height <= 0 || spacing <= 0) throw new ToolError('Relief needs a height and a spacing above 0, or the form “flat”.');
+          if (isShaped({ bumps: relief.form === 'uneven' ? undefined : relief.form, relief: { height, spacing } }) && height > thick * 0.65) throw new ToolError(`A relief ${formatLength(height, u)} high leaves too little of a tile ${formatLength(thick, u)} thick. Give “thickness” at its highest point too: at least ${formatLength(height / 0.65, u)}.`);
+          Object.assign(looks, { bumps: relief.form === 'uneven' ? undefined : relief.form, relief: { height, spacing } });
+        }
         const patch = { ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)), ...looks, ...veinColor ? { veins: { ...looks.veins, color: veinColor.toLowerCase() } } : {}, ...a.color ? { color: a.color.toLowerCase() } : {}, ...size ? { size: size.map(n => mm(n, u, 'size')) } : {}, ...thickness !== undefined ? { thickness: mm(thickness, u, 'thickness') } : {},
           ...sheet !== undefined ? { sheet: sheet && { ...sheet, joint: mm(sheet.joint, u, 'joint') } } : {}, ...pack ? { pack: { kind: pack.kind, pieces: pack.pieces, litres: pack.litres, area: pack.sqft === null ? null : tidy(pack.sqft * 304.8 ** 2) } } : {} } as Partial<Material>;
         const next = editMaterial(base, patch), why = had && conflict(was, next);

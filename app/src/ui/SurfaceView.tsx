@@ -7,6 +7,7 @@ import { cutWords, edgeCuts, pulled, type Axis } from '../core/place.ts';
 import { sheetLines } from '../core/sheets.ts';
 import { movementArea } from '../core/surface.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
+import { FacedPieces } from './Face.tsx';
 import { Icon } from './icons.tsx';
 import { PlaceBar } from './PlaceBar.tsx';
 
@@ -171,6 +172,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
           {/* Grout first, then all tiles of a material as one path: thousands of separate shapes would be slow. */}
           <path fill={grout.color} d={shapes(l.grouted)} />
           {[...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <path key={m.id} className="tiles" data-material={m.id} fill={m.color} fillRule="evenodd" d={shapes(own.map(p => p.shape))} />)}
+          {l.layer.type === 'field' && !dragged && [...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <FacedPieces key={m.id} m={m} pieces={own} px={px} draw={all => shapes(all.map(p => p.shape))} />)}
           {l.sheets && <path className="sheets" strokeWidth={1.2 * px} d={shapes(sheetLines(l.sheets, l.room))} />}
         </g>;
       })}
