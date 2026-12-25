@@ -89,4 +89,5 @@ To try the tools without an LLM: `node tools/mcp-try.ts` in `app/`. Set `TILE_JO
 
 `app/samples/steps/hill-country-shower.json` is every call that built the sample "Hill Country shower" from nothing: the space, tile, patterned floor, build-up, fixtures, trim, light and
 package. `node tools/mcp-try.ts samples/steps/hill-country-shower.json <folder for the pictures>` in `app/` runs it, with `TILE_JOBS` and `TILE_PORT` set to keep it away from the real
-jobs. `tests/headline.test.ts` runs the same calls at every check and compares the job with the sample.
+jobs. `steps/marble-bathroom.json` does the same for a whole bathroom.
+`tests/headline.test.ts` runs the calls of both at every check and compares the jobs with the samples.

@@ -2,6 +2,18 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25: a marble bathroom through the MCP tools, as a homeowner who has seen many marble showers
+
+A 10 x 9 ft bathroom with a shower in the corner: Calacatta look on the walls, black mosaic, a black and white floor, black fixtures. Kept as the sample "Marble bathroom" (`app/samples/steps/marble-bathroom.json`).
+
+| What fell short | State |
+|---|---|
+| Marble looked drawn with a pen: short dark squiggles in all directions, and white pieces beside gray ones | mended: long veins that run one way, soft drift, and pieces that differ by their veins |
+| `largest: everywhere` leaves one 1/2 in cut at the foot of both side walls, where the wall goes on below the curb; moving the rows by hand (`cut` with `round_corners`) then parts them from the niche sides and the curb | open |
+| From outside the shower, the wall between it and the room is left out of the picture, and the end of the curb is hollow | open |
+| `lay_tile` takes only a grout's id, `change_look` takes looks and products too | open |
+| A hand shower in black brings a chrome diverter, because no black one is in the catalog; the answer says so | open |
+
 ## 2026-12-24: three new briefs through the MCP tools, as a demanding client
 
 Laid and looked at in the quick 3D view on 2026-12-24; taken through build-up, fixtures, realistic picture and package on 2026-12-25. Without prices, because no price list is in.

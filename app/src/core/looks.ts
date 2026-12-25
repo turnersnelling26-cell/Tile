@@ -91,13 +91,23 @@ const UNTOLD: Partial<Record<TileKind, string>> = { marble: '#dcdad5', wood: '#a
 /** Light to dark from tile to tile, in percent, for the four grades a maker states. How much each grade means in numbers is our own judgment: the grades are words. */
 const GRADES: Record<string, number> = { 1: 1.5, 2: 4, 3: 8, 4: 14 };
 
-/** Markings and relief of each kind on a face of this color. `long` is the long side of one piece (mm): markings of a small piece are finer than those of a slab. */
-export function faceOf(kind: TileKind, color: string, second: string | null, face: Material['finish'], long: number, lively: number): Face {
+/** Marbles that everyone in the trade knows by how they are veined. How strong and how far apart is our own judgment. */
+const DRIFTING = /carrara|bardiglio|venatino/i, BOLD = /calacatta|statuar/i;
+/** Veined stone differs from piece to piece by its veins far more than by its ground, so little of its grade goes to the shade. Our own judgment. */
+const GROUND_SHARE = 0.35;
+
+/** Markings and relief of each kind on a face of this color. `long` is the long side of one piece (mm): markings of a small piece are finer than those of a slab.
+ *  `called` is the name of its color: some marbles are known for the way they are veined. */
+export function faceOf(kind: TileKind, color: string, second: string | null, face: Material['finish'], long: number, lively: number, called = ''): Face {
   const [l] = lab(color), dark = l < 45, small = Math.min(1, Math.max(0.35, long / 300)), flat = { height: 0, spacing: 40 }, k = 0.75 + Math.min(14, lively) / 16;
   const veins = (amount: number, clouds: number, spacing: number, mark: string) => ({ amount: Math.min(95, Math.round(amount * k)), clouds: Math.min(80, Math.round(clouds * k)), spacing: Math.round(Math.max(2, spacing) * 10) / 10, color: second ?? mark });
   const rough = face === 'textured';
   switch (kind) {
-    case 'marble': return { veins: veins(72, dark ? 12 : 26, 170 * small, dark ? shift(color, 52, 0.5) : l > 88 ? shift(color, -38, 1, 1) : shift(color, -26, 1)), relief: flat };
+    case 'marble': {
+      // Gray drift with fine veins close together, or a few bold ones on a clean ground. Any other lies between the two.
+      const mark = dark ? shift(color, 52, 0.5) : l > 88 ? shift(color, -38, 1, 1) : shift(color, -26, 1), [amount, clouds, apart] = DRIFTING.test(called) ? [46, 42, 115] : BOLD.test(called) ? [88, 24, 290] : [72, 32, 170];
+      return { veins: veins(amount, dark ? 7 : clouds, apart * small, mark), relief: flat };
+    }
     case 'travertine': return { marks: 'layers', veins: veins(38, 30, 34 * small, dark ? shift(color, 22) : shift(color, -21, 1.05)), relief: rough ? { height: 0.6, spacing: 40 } : flat };
     case 'limestone': return { marks: 'chips', veins: veins(30, 24, 3.4, dark ? shift(color, 18) : shift(color, -17, 1.2)), relief: rough ? { height: 0.8, spacing: 35 } : flat };
     case 'slate': return { veins: veins(14, 58, 95 * small, second ?? (dark ? shift(color, 17, 1.4, 4) : shift(color, -24, 1.3, 3))), relief: { height: rough ? 2 : 1.1, spacing: 60 } };
@@ -145,10 +155,10 @@ export function lookFromWords(p: Product, i: Item): TileLook | null {
     metal = kind === 'marble' && heard && METALS.test(heard.words) ? heard : null, said = metal ? null : heard, color = said?.color ?? UNTOLD[kind] ?? '#c9c5bc', second = metal?.color ?? (['marble', 'slate', 'terrazzo', 'speckled', 'handmade'].includes(kind) ? said?.second ?? null : null);
   if (metal) from.push({ words: metal.words, gave: 'the color of its veins' });
   from.push(said ? { words: said.words, gave: 'its color' } : { words: `“${called}”`, gave: 'no color: a middle tone stands in until you set it' });
-  const grade = /V([1-4])/.exec(p.facts.find(f => f.label === 'Shade variation')?.value ?? '')?.[1], variation = grade ? GRADES[grade] : kind === 'plain' || kind === 'glass' ? 2 : 5;
-  if (grade) from.push({ words: p.facts.find(f => f.label === 'Shade variation')!.value, gave: `${variation}% lighter or darker from piece to piece` });
+  const grade = /V([1-4])/.exec(p.facts.find(f => f.label === 'Shade variation')?.value ?? '')?.[1], variation = grade ? GRADES[grade] * (kind === 'marble' ? GROUND_SHARE : 1) : kind === 'plain' || kind === 'glass' ? 2 : 5;
+  if (grade) from.push({ words: p.facts.find(f => f.label === 'Shade variation')!.value, gave: `${Math.round(variation * 10) / 10}% lighter or darker from piece to piece${kind === 'marble' ? ', and other veins on each' : ''}` });
   const finish = p.face || 'matte', long = i.size ? Math.max(...i.size.map(s => s ? lengthMm(s) : 0)) || 300 : 300;
-  const face = faceOf(kind, color, second, finish, p.kind === 'mosaic' ? Math.min(long, 100) : long, variation), bump = p.kind === 'tile' ? RELIEFS.find(([r]) => r.test(design)) : undefined;
+  const face = faceOf(kind, color, second, finish, p.kind === 'mosaic' ? Math.min(long, 100) : long, grade ? GRADES[grade] : 5, called), bump = p.kind === 'tile' ? RELIEFS.find(([r]) => r.test(design)) : undefined;
   if (bump) { from.push({ words: bump[0].exec(design)![0], gave: BUMP_WORDS[bump[1]] }); Object.assign(face, { bumps: bump[1], relief: { height: bump[2], spacing: bump[3] } }); }
   const shine = finishSaid(p);
   if (shine.surface) from.push({ words: shine.words, gave: `the surface “${SURFACES[shine.surface].name.toLowerCase()}”` });

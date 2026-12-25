@@ -6,7 +6,7 @@ import type { Material } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { LOOKS, newField, newJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
 import { buildScene } from '../src/view/scene.ts';
-import { COARSE, slabOf, type Skin } from '../src/view/slab.ts';
+import { COARSE, slabOf, swing, type Skin } from '../src/view/slab.ts';
 
 const tile = (more: Partial<Material>): Material => ({ ...newMaterial('tile'), id: 'stone', size: [200, 100], variation: 6, ...more });
 const marble = tile({ ...LOOKS.marble.look }), slate = tile({ finish: 'textured', ...LOOKS.slate.look }), glaze = tile({ finish: 'gloss', ...LOOKS.handmade.look });
@@ -49,6 +49,17 @@ test('more veining brings the stone nearer to the vein color, and never past it'
   const [some, darkSome] = mean(look(40)!), [full, darkFull] = mean(look(100)!);
   assert.ok(255 > some && some > full && full > 200, `mean ${some}, then ${full}`); // veins are thin
   assert.ok(darkSome > darkFull && darkFull >= 0x40 && darkFull < 0x60, `darkest ${darkSome}, then ${darkFull}`);
+});
+
+test('veins and drift of a marble run one way, and large pieces are laid along it', () => {
+  // Which way the face changes least, from the slopes of its color: 31 degrees from level is meant, and turned stone has none.
+  const way = (clouds: number, amount: number) => {
+    const { px, data } = slabOf(tile({ size: [600, 300], color: '#f0f0f0', veins: { amount, clouds, spacing: 150, color: '#606060' } }), 512).color!; let xx = 0, yy = 0, xy = 0;
+    for (let j = 1; j < px - 1; j++) for (let k = 1; k < px - 1; k++) { const v = (a: number, b: number) => data[4 * (b * px + a)], x = v(k + 1, j) - v(k - 1, j), y = v(k, j + 1) - v(k, j - 1); xx += x * x; yy += y * y; xy += x * y; }
+    return { deg: 90 - Math.abs(0.5 * Math.atan2(2 * xy, xx - yy) * 180 / Math.PI), one: Math.hypot(xx - yy, 2 * xy) / (xx + yy) };
+  };
+  for (const [clouds, amount] of [[60, 1], [0, 90], [30, 70]]) { const { deg, one } = way(clouds, amount); assert.ok(deg > 18 && deg < 45 && one > 0.3, `${clouds}/${amount}: ${deg.toFixed(0)} degrees, ${one.toFixed(2)}`); }
+  assert.ok(swing(tile({ size: [600, 300], ...LOOKS.marble.look })) < 0.3); assert.ok(swing(tile({ size: [50, 50], ...LOOKS.marble.look })) > 1); assert.equal(swing(tile({ size: [600, 300], ...LOOKS.marble.look, marks: 'wood' })), 0);
 });
 
 test('each tile is its own part of the slab, at true size, and a split tile stays one piece of stone', () => {

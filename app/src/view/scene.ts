@@ -10,7 +10,7 @@ import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, paneLight, windowGlow } from './light.ts';
 import { BASE, besideFeet, CASING, lookOf, outdoors, shellOf, type Shell } from './shell.ts';
-import { COARSE, grain, hash, hasDirection, randoms, type Skin, type Slab } from './slab.ts';
+import { COARSE, grain, hash, randoms, swing, type Skin, type Slab } from './slab.ts';
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { rises, solids, type Solid } from './solid.ts';
@@ -50,7 +50,7 @@ export function tipOf(seed: number, whole: Point[]): Point {
 
 /** Each tile's own shade, and its own place on the slab: it is turned with the tile, then moved and turned a little more. */
 function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, build: Build, flat: boolean): Solid[] {
-  const straight = hasDirection(m), base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
+  const askew = swing(m), base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
   return pieces.map(({ tile, whole, shape }) => {
     const seed = hash(`${layer.id}:${tile}`), light = 1 + m.variation / 100 * (seed % SHADES / (SHADES - 1) * 2 - 1);
     // Handmade glaze differs in tone too: some pieces warmer, some cooler.
@@ -58,7 +58,7 @@ function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, buil
     // The long side is the tile's own direction, so an upright herringbone tile is the flat one stood on end.
     const sides = whole.map((p, i) => { const q = whole[(i + 1) % whole.length]; return [q[0] - p[0], q[1] - p[1]] as Point; });
     const long = sides.reduce((a, s) => Math.hypot(...s) > Math.hypot(...a) + 0.01 ? s : a), random = randoms(seed);
-    const turn = Math.atan2(long[1], long[0]) + (random() - 0.5) * (straight ? 0 : 1.2) + (random() < 0.5 ? Math.PI : 0), cos = Math.cos(turn), sin = Math.sin(turn);
+    const turn = Math.atan2(long[1], long[0]) + (random() - 0.5) * askew + (random() < 0.5 ? Math.PI : 0), cos = Math.cos(turn), sin = Math.sin(turn);
     const [x0, y0] = whole[0], u = random() * 8, v = random() * 8;
     return { shape, color, ...rim ? { rim } : {}, ...flat ? {} : { tip: tipOf(seed, whole) }, slab: { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
   });

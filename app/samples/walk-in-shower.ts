@@ -3,8 +3,9 @@
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { writeJob, type Job, type FieldLayer } from '../src/core/job.ts';
+import { faceOf } from '../src/core/looks.ts';
 import { buildShower, newShower } from '../src/core/shower.ts';
-import { LOOKS, newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
+import { newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { suggestStarts } from '../src/core/checks.ts';
 import { largestCuts } from '../src/core/largest.ts';
 import { lineUp } from '../src/core/courses.ts';
@@ -16,7 +17,7 @@ import { addSetting, addTrim, sell } from './setting.ts';
 export function shower(): Job {
   const job = newJob('sample-walk-in-shower', 'Sample: walk-in shower', 'in'), n = inches;
   job.notes = 'Sample job. Sizes are made up. Heights are measured from the bathroom floor.';
-  job.materials.push({ ...newMaterial('tile'), id: 'marble-look-12x24', name: 'Veined marble 12 x 24', type: 'stone', size: [n(24), n(12)], thickness: n(3 / 8), color: '#ecebe8', finish: 'satin', variation: 4, ...LOOKS.marble.look });
+  job.materials.push({ ...newMaterial('tile'), id: 'marble-look-12x24', name: 'Veined marble 12 x 24', type: 'stone', size: [n(24), n(12)], thickness: n(3 / 8), color: '#ecebe8', finish: 'satin', variation: 2, ...faceOf('marble', '#ecebe8', null, 'satin', n(24), 5, 'Calacatta') });
 
   job.materials.find(m => m.id === 'white-hex-2')!.sheet = { across: 6, up: 6, joint: n(1 / 8), offset: 0 };
 

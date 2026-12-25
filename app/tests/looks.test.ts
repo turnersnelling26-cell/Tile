@@ -41,8 +41,12 @@ test('names of colors are understood as the trade says them', () => {
 test('kind, shade variation and relief follow the words of the page', () => {
   const look = (series: string, color: string) => { const { p, i } = find(series, color); return tileLookOf(p, i)!; };
   assert.deepEqual([['Emerson Wood', 'Ash White'], ['Fabric Art', 'Modern Linear Beige'], ['Brickwork', 'Patio'], ['Continental Slate', 'English Grey'], ['Artcrafted', 'Aloe'], ['Marble Attache', 'Travertine'], ['Artsy', 'Studio Carrara'], ['Color Wheel Classic', 'Black']].map(([s, c]) => look(s, c).kind), ['wood', 'cloth', 'brick', 'slate', 'handmade', 'travertine', 'marble', 'plain']);
-  const grade = (v: string) => tiles.filter(x => x.p.facts.some(f => f.label === 'Shade variation' && f.value.startsWith(v))).map(x => lookFromWords(x.p, x.i)!.variation);
-  const [v1, v2, v3, v4] = ['V1', 'V2', 'V3', 'V4'].map(v => { const all = new Set(grade(v)); assert.equal(all.size, 1, v); return [...all][0]; }); assert.ok(v1 < v2 && v2 < v3 && v3 < v4);
+  // Veined marble differs by its veins, so its ground changes less from piece to piece than that of any other tile of the same grade.
+  const grade = (v: string, marble: boolean) => { const all = new Set(tiles.filter(x => x.p.facts.some(f => f.label === 'Shade variation' && f.value.startsWith(v))).map(x => lookFromWords(x.p, x.i)!).filter(l => l.kind === 'marble' === marble).map(l => l.variation)); assert.equal(all.size, 1, `${v} ${marble}`); return [...all][0]; };
+  const grades = [false, true].map(marble => ['V1', 'V2', 'V3', 'V4'].map(v => grade(v, marble))); for (const [v1, v2, v3, v4] of grades) assert.ok(v1 < v2 && v2 < v3 && v3 < v4);
+  grades[0].forEach((v, i) => assert.ok(grades[1][i] < v / 2));
+  // Carrara drifts in gray with fine veins close together, Calacatta has a few bold ones on clean ground.
+  const carrara = look('Marble Attache Lavish', 'Diamond Carrara').veins, calacatta = look('Marble Attache', 'Calacatta').veins; assert.ok(carrara.clouds > 1.4 * calacatta.clouds && calacatta.amount > 1.2 * carrara.amount && calacatta.spacing > 2 * carrara.spacing);
   const fluted = tiles.find(x => x.p.kind === 'tile' && /, fluted/.test(x.p.name))!; assert.equal(tileLookOf(fluted.p, fluted.i)!.bumps, 'flutes');
   assert.equal(look('Divinium', 'Zion').told, false);
 });

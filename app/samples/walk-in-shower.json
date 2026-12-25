@@ -1869,12 +1869,12 @@
       "thickness": 9.525,
       "color": "#ecebe8",
       "finish": "satin",
-      "variation": 4,
+      "variation": 2,
       "veins": {
-        "amount": 75,
-        "clouds": 25,
-        "spacing": 90,
-        "color": "#7d8289"
+        "amount": 94,
+        "clouds": 26,
+        "spacing": 290,
+        "color": "#86847f"
       },
       "relief": {
         "height": 0,

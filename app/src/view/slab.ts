@@ -70,6 +70,10 @@ const slope = (f: Float32Array, px: number, step: number, k: number, j: number, 
 /** Whether its markings or relief run along the tile, so that it must not be laid askew on the slab. */
 export const hasDirection = (m: Pick<Material, 'marks' | 'bumps'>): boolean => !!m.marks && m.marks !== 'chips' && m.marks !== 'trowel' || !!m.bumps && m.bumps !== 'dots';
 
+/** How far tiles of it lie askew on the slab (radians, from one end to the other), so that no two look alike. Large veined tile hardly does: its veins run much the same way on every
+ *  piece, up or down. Small pieces are cut from anywhere. */
+export const swing = (m: Faced): number => hasDirection(m) ? 0 : m.veins.amount > 0 && !m.marks && Math.max(...m.size) > 150 ? 0.24 : 1.2;
+
 /** Adds other markings than veins to `part`: how far each pixel is on its way to the marking color. */
 function mark(part: Float32Array, m: Faced, px: number, world: number, random: () => number): void {
   const { amount, spacing } = m.veins, step = world / px, n = world / spacing, a = amount / 100, put = (i: number, v: number) => { part[i] += (1 - part[i]) * a * Math.min(1, Math.max(0, v)); };
@@ -124,42 +128,59 @@ function mark(part: Float32Array, m: Faced, px: number, world: number, random: (
   }
 }
 
+/** Noise drawn out the way veined stone runs, about five times as long as wide: one along for every two up in the noise it is made from, which still joins up over the edges. */
+function drawnOut(px: number, random: () => number, nx: number, ny: number, sizes: [number, number][], push: Float32Array | null): Float32Array {
+  const level = new Float32Array(px * px), out = new Float32Array(px * px);
+  for (const [k, size] of sizes) addNoise(level, px, random, count(nx * k), count(ny * k), size);
+  for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) { const row = (k + 2 * j + (push ? Math.round(push[i]) : 0)) % px; out[i] = level[(row < 0 ? row + px : row) * px + (k + j) % px]; }
+  return out;
+}
+/** The sets of veins of a marble: how many for each one asked for, how steep (degrees), how wide as a share of the spacing, and how strong. The first is the bold one, those near its angle split
+ *  from it and join it again, and the last two are the hairlines that cross. */
+const VEINS: [lines: number, steep: number, wide: number, strong: number][] = [[0.8, 31, 0.025, 1], [1.1, 40, 0.009, 0.65], [1.5, 22, 0.006, 0.5], [2.3, 35, 0.0032, 0.36], [1.7, -48, 0.0032, 0.3]];
+/** Veins and drift of a marble. All of it is pushed about by the same slow folds, as the stone was, so that veins run with each other and the cloudy bands run with them. */
+function veined(part: Float32Array, m: Faced, px: number, world: number, random: () => number): void {
+  const { amount, clouds, spacing } = m.veins, step = world / px, n = world / spacing, fold = new Float32Array(px * px), fine = new Float32Array(px * px);
+  for (const [k, a] of [[0.35, 1.15], [0.9, 0.42], [2.5, 0.12]]) addNoise(fold, px, random, count(n * k), count(n * k), a);
+  for (const [k, a] of [[7, 0.03], [18, 0.012]]) addNoise(fine, px, random, count(n * k), count(n * k), a);
+  if (clouds) {
+    const push = fold.map(v => v * spacing / step * Math.sqrt(5)), drift = drawnOut(px, random, n * 0.7, n * 0.55, [[1, 1], [2, 0.6], [4, 0.36], [9, 0.2]], push);
+    for (let i = 0; i < part.length; i++) part[i] = clouds / 100 * Math.min(1, Math.max(0, 0.36 + 0.85 * drift[i]));
+  }
+  for (const [lines, steep, wide, strong] of VEINS) {
+    // Straight lines first, `up` of them from bottom to top while they climb `across` steps from side to side: whole numbers, so that they join up. Then the folds bend them.
+    const up = count(n * lines * Math.cos(steep * Math.PI / 180)), across = Math.round(n * lines * Math.sin(steep * Math.PI / 180)), many = Math.hypot(up, across), f = new Float32Array(px * px);
+    for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) f[i] = ((j + 0.5) * up + (k + 0.5) * across) / px + fold[i] * many / n;
+    addNoise(f, px, random, count(n * 0.8), count(n * 0.8), 0.3 * lines);
+    const shown = drawnOut(px, random, n * 0.5, n * 0.5 * lines, [[1, 1], [2.5, 0.4]], null), thick = drawnOut(px, random, n * 1.3, n * 0.6, [[1, 1], [3, 0.5]], null);
+    // Where the lines are pushed so far that they turn back, fine jitter would curl them into islands: they fade there, as they do along their way.
+    for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
+      const bent = Math.hypot(...slope(f, px, step, k, j, across, up)) * world / many;
+      shown[i] = Math.min(1, 0.22 + 1.9 * shown[i]) * Math.min(1, Math.max(0, (bent - 0.3) / 0.5));
+    }
+    for (let i = 0; i < f.length; i++) f[i] += fine[i] * many / n;
+    for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
+      if (shown[i] <= 0) continue;
+      // Millimetres to the middle of the nearest vein, near enough: the value over how fast it changes.
+      const [sx, sy] = slope(f, px, step, k, j, across, up), off = f[i] - Math.round(f[i]), away = Math.abs(off) / (Math.hypot(sx, sy) + 1e-6), w = wide * spacing * Math.min(1.7, Math.max(0.3, 0.75 + 1.5 * thick[i]));
+      // Sharp on one side; on the other its color bleeds into the stone.
+      const bleed = 0.34 * Math.exp(-away / ((off > 0 ? 7 : 1.6) * w)), line = Math.exp(-((away / w) ** 2)) * Math.min(1, Math.max(0.35, 0.8 + 0.9 * thick[i]));
+      part[i] += (1 - part[i]) * amount / 100 * strong * shown[i] * Math.min(1, line * 0.8 + bleed);
+    }
+  }
+}
+
 function colors(m: Faced, px: number, random: () => number): Slab['color'] {
   const { amount, clouds, spacing } = m.veins;
   if (!amount && !clouds) return null;
   // Large enough that one tile never shows the pattern repeating.
-  const world = Math.max(500, 5 * spacing, 1.5 * Math.hypot(...m.size)), step = world / px, n = world / (m.marks === 'chips' || m.marks === 'cloth' || m.marks === 'wood' ? 90 : m.marks === 'layers' ? Math.max(40, spacing) : spacing);
+  const world = Math.max(500, 5 * spacing, 1.5 * Math.hypot(...m.size)), n = world / (m.marks === 'chips' || m.marks === 'cloth' || m.marks === 'wood' ? 90 : m.marks === 'layers' ? Math.max(40, spacing) : spacing);
   const part = new Float32Array(px * px); // how far each pixel is from `color` to the marking color
-  if (clouds) {
+  if (clouds && (m.marks || !amount)) {
     [1, 2, 4, 8, 16].forEach((k, i) => addNoise(part, px, random, count(n * 0.5 * k), count(n * 0.8 * k), 0.6 ** i));
     for (let i = 0; i < part.length; i++) part[i] = clouds / 100 * Math.min(1, Math.max(0, 0.4 + 0.7 * part[i]));
   }
-  // Each set of veins starts as straight lines, `up` of them from bottom to top while they climb `across` steps from side to
-  // side. Pushing them about makes them wander, split and cross without closing into rings.
-  if (amount && m.marks) mark(part, m, px, world, random);
-  else if (amount) for (const [lines, lean, wide, share] of [[1, 0, 0.02, 1], [1.1, 0.7, 0.012, 0.7], [1.6, -0.8, 0.005, 0.5], [2.6, 0.5, 0.0035, 0.4]]) {
-    const up = count(n * lines), across = Math.round(n * lean), f = new Float32Array(px * px), fade = new Float32Array(px * px);
-    for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++) f[i++] = ((j + 0.5) * up + (k + 0.5) * across) / px;
-    const push = (k: number, a: number) => addNoise(f, px, random, count(n * k), count(n * k), a * lines);
-    push(0.35, 1.5); push(0.9, 0.55); push(2.5, 0.2);
-    addNoise(fade, px, random, count(n * 0.6), count(n * lines));
-    // Veins fade in and out. Where the lines are pushed so far that they turn back, fine jitter would curl them into islands, so
-    // they fade there too.
-    for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
-      const steep = Math.hypot(...slope(f, px, step, k, j, across, up)) * world / Math.hypot(up, across);
-      fade[i] = Math.min(1, 0.3 + 1.7 * fade[i]) * Math.min(1, Math.max(0, (steep - 0.25) / 0.6));
-    }
-    push(7, 0.07); push(18, 0.025);
-    for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
-      const strong = fade[i];
-      if (strong <= 0) continue;
-      // Millimetres to the middle of the nearest vein, near enough: the value over how fast it changes.
-      const [sx, sy] = slope(f, px, step, k, j, across, up), away = Math.abs(f[i] - Math.round(f[i])) / (Math.hypot(sx, sy) + 1e-6);
-      const w = wide * spacing * (0.35 + strong);
-      if (away > 15 * w) continue;
-      part[i] += (1 - part[i]) * amount / 100 * share * strong * Math.min(1, Math.exp(-((away / w) ** 2)) + 0.3 * Math.exp(-away / (3 * w)));
-    }
-  }
+  if (amount && m.marks) mark(part, m, px, world, random); else if (amount) veined(part, m, px, world, random);
   const base = lightOf(m.color), vein = lightOf(m.veins.color), mix = (p: number) => base.map((v, i) => v + (vein[i] - v) * p), data = new Uint8Array(px * px * 4);
   // Turned into sRGB through a table: one step of it is far finer than 8 bits can hold.
   const table = Array.from({ length: 4097 }, (_, i) => mix(i / 4096).map(srgb));
