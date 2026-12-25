@@ -1,3 +1,4 @@
+import { beforeOf } from '../core/before.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { approve, approvedJob, backTo, changesSince } from '../core/approve.ts';
 import { openName, otherPictures } from '../core/choices.ts';
@@ -84,7 +85,7 @@ function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch:
   return <>
     {job.pictures.map((p, i) => <div key={p.id} className="picture"><img src={p.jpeg} alt={p.name} /><div>
       <TextInput label="Picture name" value={p.name} onChange={n => set(job.pictures.map(x => x === p ? { ...x, name: n } : x))} />
-      {other.has(p.made) && !isCurrent(job, p, now) && <small>Shows {other.get(p.made)}</small>}{old.includes(p) && <small className="caution">Made before the last change of the design.</small>}
+      {beforeOf(job, p) && <small>Shown beside the room as it was filmed</small>}{other.has(p.made) && !isCurrent(job, p, now) && <small>Shows {other.get(p.made)}</small>}{old.includes(p) && <small className="caution">Made before the last change of the design.</small>}
       <button disabled={i === 0} onClick={() => set(job.pictures.map((x, k) => k === i - 1 ? p : k === i ? job.pictures[i - 1] : x))}>Move up</button> <button aria-label={`Remove picture ${p.name}`} onClick={() => set(job.pictures.filter(x => x !== p))}>Remove</button></div></div>)}
     {working ? <p role="status">Working on {working.name}: {Math.round(working.part * 100)}% <button onClick={() => stop.current?.abort()}>Stop</button></p> : <>
       {old.length > 0 && <button onClick={() => make(old.map(again))}>Make {plural(old.length, 'old picture')} again</button>}

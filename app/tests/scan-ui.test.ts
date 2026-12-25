@@ -65,6 +65,12 @@ test('a video becomes a shower on the screen, and a tiled one through MCP', asyn
   assert.ok(job.surfaces.some(s => s.name.includes('niche'))); assert.equal(job.things.length, 1); assert.equal(job.things[0].kind, 'shower-valve');
   assert.ok(Math.abs(job.things[0].at.x) < 40, 'the valve hangs on the left wall'); assert.match(job.notes, /from a video \(My shower\.mp4.*tape before anything is cut/);
   await shot(page, 'scan-job');
+  // The new design over the old room, from where the phone was; turning the view puts the old one away.
+  assert.equal(job.views.length, 2); assert.ok(job.views.every(v => v.before!.length > 20000 && v.before!.length < 700000));
+  await page.getByRole('button', { name: '3D view' }).click(); await page.getByRole('button', { name: 'Before and after, 1', exact: true }).click(); const both = page.getByRole('group', { name: 'Before and after' }), slide = both.getByLabel('How much of the old room is shown'); await both.waitFor();
+  await page.locator('.room .loading').waitFor({ state: 'detached' }).catch(() => {}); await shot(page, 'before-half'); await slide.fill('90'); assert.equal(await both.getByText('New design').count(), 0); assert.ok(await both.getByText('Before', { exact: true }).isVisible());
+  await page.setViewportSize({ width: 1024, height: 700 }); await slide.fill('30'); await shot(page, 'before-small'); await page.setViewportSize({ width: 1440, height: 900 });
+  const live = (await page.locator('canvas.live').boundingBox())!; await page.mouse.move(live.x + 30, live.y + live.height / 2); await page.mouse.down(); await page.mouse.up(); await both.waitFor({ state: 'detached' });
 
   // The same scan through the tools, to a tiled shower.
   const eyes = new Eyes(server.url), tools = makeTools({ client, eyes, open: () => {} }), call = async (name: string, args: object) => { const t = tools.find(t => t.name === name)!; return t.run(t.input.parse(args)); };
@@ -82,6 +88,8 @@ test('a video becomes a shower on the screen, and a tiled one through MCP', asyn
   await call('lay_tile', { job: id, surfaces: readJob(tiled).surfaces.filter(s => /back wall|left wall|right wall/.test(s.name.toLowerCase())).map(s => s.id), tile: 'white-gloss-3x6', pattern: 'running-bond' });
   assert.equal(readJob((await client.read(id)).text).layers.length, 3);
   const view = await call('look', { job: id, what: '3d', view: 'as-in-the-video-1', width: 540, height: 960 }); if (process.env.SCREENSHOTS) await import('node:fs').then(fs => fs.writeFileSync(join(process.env.SCREENSHOTS!, 'scan-as-video.jpg'), view.jpeg!));
+  const pair = await call('look', { job: id, what: '3d', view: 'as-in-the-video-1', before: true, width: 1080, height: 960 }); assert.match(pair.text, /before \(left\) and the new design/); if (process.env.SCREENSHOTS) await import('node:fs').then(fs => fs.writeFileSync(join(process.env.SCREENSHOTS!, 'before-pair.jpg'), pair.jpeg!));
+  await assert.rejects(call('look', { job: id, what: '3d', before: true }), /Those are: as-in-the-video-1/); assert.doesNotMatch((await call('read_job', { job: id, item: 'views/as-in-the-video-1' })).text, /base64/);
   const picture = await call('look', { job: id, what: '3d', width: 900, height: 700 }); assert.ok(picture.jpeg!.length > 10000);
   if (process.env.SCREENSHOTS) await import('node:fs').then(fs => fs.writeFileSync(join(process.env.SCREENSHOTS!, 'scan-tiled.jpg'), picture.jpeg!));
 

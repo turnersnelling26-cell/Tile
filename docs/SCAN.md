@@ -67,12 +67,17 @@ only the upper corners moved, by up to 1.9% of the width. (2) A tile seen clearl
 
 ## In the app
 
+- **Send it from your phone** (`app/server/phone.ts`): the screen shows a code, the phone opens a page that shows how to film and sends the video, and the scan starts by itself. The width between the walls can be typed on the phone; it then sets the size
+  (`width` in `scan.json`), here and in `scan_space`. Tried with a browser made to act as an iPhone on this PC. **Not tried: a real phone, real Wi-Fi, and the question the Windows firewall asks the first time.**
+- An iPhone's kind of file is read: the made-up test film as HEVC, 10 bit, stored sideways with a note to turn it, gave a width of 1506 mm; the plain one gave 1509, true is 1500 (2026-12-24, one run, made with ffmpeg).
 - `app/server/scans.ts` keeps each video in `jobs/_scans/<id>/`, runs `python -m tilescan --progress` on it and tells the windows how far it is. Deleting a scan deletes its video. A video of several GB goes straight to the disk.
 - `app/src/core/scanned.ts` makes the job. The scan stays in its own measure; a **ruler** (the tile on the wall, or one measured size) turns it into mm, and can be changed at any time. **Nothing is built on a guessed size.**
 - The room is a box with square corners there: a video cannot tell a wall that leans from its own error. Its sides are dragged on the straight-on pictures of the walls (which show 20% more than was found, for the top and the front), its corners on the video.
 - Sizes from the video are rounded to 1/4 in or 5 mm. A typed one stays as typed.
 - The notes of the job say the sizes are from a video, how far off they may be, and to measure before cutting; the installer's package prints that first.
 - The job gets up to two saved views, **As in the video**, from where the phone was. In the alcove the new design seen from there matched the video in corners, drain, niche and valve.
+- **Before and after** (`core/before.ts`, job file version 33): each of those views keeps its frame of the video (`before`). In the 3D view a slider passes from the old room to the new design; in the client's presentation a picture made of that view stands beside the frame;
+  `look` with `before` gives both side by side. The roll of the hand and a lens that is off its middle are left out, so lines can miss each other by a few pixels, and by more where sizes were corrected after the scan. Jobs made from a scan before this have no frame. An approval does not keep the frame again.
 - Sizes are to the face of the tile that is there now. Taking it out with its board makes the space larger; the app does not reckon with that yet.
 
 ## Trying it without the app

@@ -6,7 +6,7 @@
 //   _catalog/<maker>.json          its products as last read; used instead of the file that came with the app when it is newer
 //   _catalog/<maker>.known.gz      what was read of each page, so that only changed pages are asked for again
 //   _catalog/<maker>.part.gz       a reading that is not finished; the next one goes on from it
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -14,6 +14,7 @@ import { faults, readCatalog, type CatalogFile } from '../../src/core/catalog.ts
 import { difference, type Difference } from '../../src/core/news.ts';
 import { middleColor } from './daltile.ts';
 import type { Known, Maker } from './makers.ts';
+import { replace as put } from '../store.ts';
 import { politePages, readSitemap, Refused, Unreachable, webGet, type Get, type Pages } from './polite.ts';
 import { catalogText } from './write.ts';
 
@@ -37,7 +38,6 @@ export type Files = { name: string; file: CatalogFile }[];
 const SHIPPED = fileURLToPath(new URL('known/', import.meta.url));
 const later = (day: string, days: number) => day && new Date(Date.parse(`${day}T12:00:00Z`) + days * 864e5).toISOString().slice(0, 10), newest = (f: CatalogFile) => f.sources.reduce((d, s) => s.read > d ? s.read : d, '');
 const count = (f: CatalogFile) => f.products.reduce((n, p) => n + p.items.length, 0);
-const put = (file: string, data: string | Uint8Array) => { writeFileSync(`${file}.new`, data); renameSync(`${file}.new`, file); };
 const pack = (known: Record<string, Known>) => gzipSync(JSON.stringify(known)), unpack = (file: string) => JSON.parse(gunzipSync(readFileSync(file)).toString('utf8')) as Record<string, Known>;
 
 /** The newer of what came with the app and what the owner's app has read since. An unreadable file of the owner's folder is passed over. */

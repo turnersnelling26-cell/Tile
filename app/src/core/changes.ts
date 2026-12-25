@@ -130,6 +130,6 @@ export function describeChanges(first: Job, after: Job): string[] {
   return out;
 }
 
-/** The job without its pictures, approvals, site records and history, and without the designs that are not open: what is kept with an approval. The offer stays, for its
+/** The job without its pictures, frames of a video, approvals, site records and history, and without the designs that are not open: what is kept with an approval. The offer stays, for its
  *  price, with the amounts that only this design has. */
-export const designOnly = ({ choices, openChoice, ...job }: Job): Job => ({ ...job, ...newRecords(), offer: choices ? { ...job.offer, lines: [...job.offer.lines, ...ownLines({ ...job, choices, openChoice })] } : job.offer });
+export const designOnly = ({ choices, openChoice, ...job }: Job): Job => ({ ...job, ...newRecords(), views: job.views.map(({ before, ...v }) => v), offer: choices ? { ...job.offer, lines: [...job.offer.lines, ...ownLines({ ...job, choices, openChoice })] } : job.offer });

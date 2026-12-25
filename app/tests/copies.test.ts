@@ -1,7 +1,7 @@
 // Copies of the jobs folder in a second place, and the way back.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readJob, writeJob } from '../src/core/job.ts';
@@ -57,6 +57,13 @@ test('a disk that is not there, or a copy that breaks off, leaves the last good 
   store.write('bath', text('Bath 2'), rev, 'app:1'); renameSync(to, `${to}-out`); await assert.rejects(copies.run(), refused(/cannot be reached. Plug the disk in/)); assert.match(copies.state().problem, /cannot be reached/); assert.equal(existsSync(to), false, 'no folder is made where the disk was'); await assert.rejects(copies.list(), refused(/cannot be reached/));
   renameSync(`${to}-out`, to); mkdirSync(join(to, 'Tile copies', 'p', '2026-12-24.new', 'half'), { recursive: true }); assert.equal((await copies.list()).length, 1, 'a half one does not count');
   await copies.run(); assert.equal(copies.state().problem, ''); assert.deepEqual(readdirSync(join(to, 'Tile copies', 'p')), ['2026-12-24']); assert.equal((await copies.list())[0].jobs[0].name, 'Bath 2');
+});
+
+test('a file that a virus scanner has open for a moment does not spoil the copy', async () => {
+  const to = folder(), store = new Store(folder()), copies = new Copies(store, () => {}, { now: () => new Date(2026, 11, 24, 9, 0), pc: 'p' }), { rev } = store.create(text('Bath'), 'app:1'), own = join(to, 'Tile copies', 'p'); copies.set(to); await copies.run();
+  store.write('bath', text('Bath 2'), rev, 'app:1'); const held = openSync(join(own, '2026-12-24', 'bath', 'job.json'), 'r');
+  const made = copies.run(); setTimeout(() => closeSync(held), 700); await made;
+  assert.equal(copies.state().problem, ''); assert.deepEqual(readdirSync(own), ['2026-12-24']); assert.equal((await copies.list())[0].jobs[0].name, 'Bath 2');
 });
 
 test('two weeks of days are kept, then one of each month, and only the app’s own folders are cleared', async () => {

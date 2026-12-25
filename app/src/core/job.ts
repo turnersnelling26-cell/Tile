@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 32;
+export const SCHEMA_VERSION = 33;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -258,8 +258,13 @@ const layer = variant({
 });
 
 const place3 = obj({ x: num(-1e6, 1e6), y: num(-1e6, 1e6), z: num(-1e6, 1e6) });
+const JPEG = 'data:image/jpeg;base64,';
+const jpeg: Check<string> = (v, path) => {
+  if (typeof v !== 'string' || !v.startsWith(JPEG) || /[^A-Za-z0-9+/=]/.test(v.slice(JPEG.length))) throw new FormatError(`${path}: must be a JPEG picture`);
+  return v;
+};
 /** A saved camera, in room millimetres. `fovDeg` is the angle seen from the bottom to the top of the picture. */
-const view = obj({ id, name: str(), from: place3, to: place3, fovDeg: num(5, 120) });
+const view = obj({ id, name: str(), from: place3, to: place3, fovDeg: num(5, 120) }, { /** How the room was, seen from there: a frame of the video it was scanned from (before.ts). */ before: jpeg });
 
 const lighting = obj({
   /** Light from the sky and windows (lux on something facing it), and the direction it mostly comes from: 0 is along x, 90 along y. */
@@ -286,11 +291,6 @@ const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets
 const day = str(/^\d{4}-\d\d-\d\d$/);
 /** Made by `fingerprint` in marks.ts. */
 const mark = str(/^[0-9a-f]{16}$/);
-const JPEG = 'data:image/jpeg;base64,';
-const jpeg: Check<string> = (v, path) => {
-  if (typeof v !== 'string' || !v.startsWith(JPEG) || /[^A-Za-z0-9+/=]/.test(v.slice(JPEG.length))) throw new FormatError(`${path}: must be a JPEG picture`);
-  return v;
-};
 /** A finished picture kept for the client. Unlike the rest of the file it is a result, because it takes minutes to make; `made` tells
  *  whether the design still looks the same. */
 const picture = obj({ id, name: str(), from: place3, to: place3, fovDeg: num(5, 120), width: num(1, 20000), height: num(1, 20000), surroundings: bool, made: mark, jpeg });
@@ -579,6 +579,7 @@ function upgrade(data: any): unknown {
   if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 32) return d; // version 33 added the frame of the video to a view from a scan
   if (from === 31) return d; // version 32 added the look of the room round the job
   if (from === 30) return d; // version 31 added floor warming
   if (from === 29) return d; // version 30 added any grout of the catalog and the setter's own trowels to the build-up, and the work plan

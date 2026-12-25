@@ -82,6 +82,9 @@ window, and opens the browser; a server that runs older code is replaced. It sto
 
 - **Only for this PC** (`server.ts`): it listens on 127.0.0.1, answers only to that name and `localhost`, refuses requests from other sites' pages, gives them no leave to read an answer, and wants a header on every change that
   a browser lets no other site send. There is no password: any program run on this PC can reach it, as it can the folder itself.
+- **One door for a phone** (`phone.ts`, `phonePage.ts`): while the user has asked for it, a second small server listens on one private address of this PC, for one film. It gives one page and takes one film at an address with a code of 8 characters in it,
+  answers only devices of the same network, and nothing of the jobs or the app can be reached through it. It closes after the film, after 20 minutes, after 20 wrong codes, when the scan screen is left and with the app. Only a window of the app may open it, not a program through MCP.
+  The film is not encrypted on its way (a PC at home has no certificate a phone would trust), so the screen says to use one's own Wi-Fi. `core/qr.ts` writes the code. Tests listen on 127.0.0.1 only.
 - **The jobs folder** (`store.ts`): `jobs/<id>/job.json` with a picture and earlier versions. A write names the version it is based on, and is refused when that is no longer the newest. Files are written beside the old one and moved over it.
   One earlier version is kept for the changes one window makes in ten minutes, and one before every change through MCP: the 60 newest, then one for each day. A job taken off the list moves to `jobs/removed`.
 - **Saving by itself** (`ui/keeping.ts`): half a second after a change. When somebody else changed the job, the window takes that over; with unsaved changes of its own the two are put together item by item (`core/merge.ts`), and the user's

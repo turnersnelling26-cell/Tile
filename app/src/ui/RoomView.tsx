@@ -46,7 +46,10 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   const url = still?.state === 'done' ? still.url : '';
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
-  const go = (make: (aspect: number) => Look) => { setWalking(false); live.current!.look(make(live.current!.aspect)); };
+  // How the room was, over the live view from the same place. It goes when the view is turned or left.
+  const [before, setBefore] = useState<string | null>(null), [part, setPart] = useState(50), old = job.views.find(v => v.id === before)?.before;
+  const seam = part <= 0 ? '0%' : part >= 100 ? '100%' : `(22px + (100% - 44px) * ${part / 100})`; // under the middle of the knob, which is 44 wide and stays inside
+  const go = (make: (aspect: number) => Look, over: string | null = null) => { setWalking(false); setBefore(over); setPart(50); live.current!.look(make(live.current!.aspect)); };
   const [walking, setWalking] = useState(false);
   useEffect(() => { live.current!.walk(walking); }, [walking]);
   useEffect(() => {
@@ -104,14 +107,16 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   };
 
   return <div className={walking ? 'room on-foot' : 'room'}>
-    <canvas ref={canvas} className="live" aria-label="3D view" />
+    <canvas ref={canvas} className="live" aria-label="3D view" onPointerDown={() => setBefore(null)} onWheel={() => setBefore(null)} />
+    {old && <div className="before" role="group" aria-label="Before and after"><div><img src={old} alt="The room as it was filmed" style={{ clipPath: `inset(0 calc(100% - ${seam}) 0 0)` }} /><i style={{ left: `calc(${seam})` }} />
+      {part > 18 && <b>Before</b>}{part < 82 && <b className="new">New design</b>}<input type="range" min={0} max={100} value={part} aria-label="How much of the old room is shown" onChange={e => setPart(Number(e.target.value))} /></div></div>}
     {!problem && <p className="loading">Building the 3D view</p>}
     <div className="wearing" role="group" aria-label="The chosen surface" title="Click a surface in the room to choose it">{children}</div>
     <div className="views" role="group" aria-label="Views">
       <button onClick={() => go(a => wholeRoom(job, a))}>Whole room</button>
       {surface && <button onClick={() => go(a => straightOn(surface, a))}>Straight on: {surface.name}</button>}
-      <button aria-pressed={walking} onClick={() => setWalking(!walking)}><Icon name="walk" /> {walking ? 'Stop walking' : 'Walk through'}</button>
-      {job.views.map(v => <span key={v.id} className="saved"><button onClick={() => go(() => v)}>{v.name}</button>
+      <button aria-pressed={walking} onClick={() => { setBefore(null); setWalking(!walking); }}><Icon name="walk" /> {walking ? 'Stop walking' : 'Walk through'}</button>
+      {job.views.map(v => <span key={v.id} className="saved"><button aria-pressed={v.before ? before === v.id : undefined} title={v.before ? 'The new design over the room as it was filmed, from the same place' : undefined} onClick={() => go(() => v, v.before && before !== v.id ? v.id : null)}>{v.before ? v.name.replace(/^As in the video/, 'Before and after') : v.name}</button>
         <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}
       <form onSubmit={e => { e.preventDefault(); saveView(); }}><input aria-label="View name" placeholder="Name this view" value={name} onChange={e => setName(e.target.value)} /><button>Save view</button></form>
       <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> Room around the job</label>

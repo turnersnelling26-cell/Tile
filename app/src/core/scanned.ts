@@ -110,12 +110,12 @@ export function scanHints(r: Scanned, p: ScanPlan, units: Units): Hint[] {
 /** A video does not give more than 1/4 in or 5 mm. A size that is exact to 1/16 in or 1 mm was typed by somebody, and stays. */
 export const roundScan = (mm: number, units: Units): number => Math.abs(mm - roundCut(mm, units)) < 1e-3 ? roundCut(mm, units) : units === 'mm' ? Math.round(mm / 5) * 5 : inches(Math.round(mm / inches(0.25)) * 0.25);
 
-export type BuiltScan = { surfaces: Surface[]; things: Thing[]; /** From where the phone was, to see the new design as the old one was seen. */ views: View[]; sizes: Record<BoxSize, number>; about: number; problems: string[]; notes: string[] };
+export type BuiltScan = { surfaces: Surface[]; things: Thing[]; /** From where the phone was, to see the new design as the old one was seen. */ views: View[]; /** The picture of the video each of those views was taken in, by its id. */ frames: Record<string, string>; sizes: Record<BoxSize, number>; about: number; problems: string[]; notes: string[] };
 /** The surfaces, with the fittings that were marked. Everything is drawn plumb and square: a video is not exact enough to say otherwise. */
 export function buildScan(r: Scanned, p: ScanPlan, job: Job): BuiltScan {
   const { units } = job, { factor, about, known, problem } = scaleOf(r, p), raw = boxSize(p.box), round = (v: number) => roundScan(v * factor, units), notes: string[] = [];
   const size = (k: BoxSize) => p.ruler.by === k ? (p.ruler as { mm: number }).mm : round(raw[k]), sizes = { width: size('width'), depth: size('depth'), height: size('height') }, { width, depth, height } = sizes;
-  const none = (words: string): BuiltScan => ({ surfaces: [], things: [], views: [], sizes, about, problems: [words], notes });
+  const none = (words: string): BuiltScan => ({ surfaces: [], things: [], views: [], frames: {}, sizes, about, problems: [words], notes });
   if (!known) return none('The size is only guessed so far. Give the size of a tile on the wall, or one size you measured.');
   const place = freePlace(job), taken = job.surfaces.map(s => s.id), full = (w: ScanWall) => w === 'back' || w === 'front' ? width : depth;
   for (const m of p.marks) if (!p.walls[m.wall]) return none(`The ${MARKS[m.type].words.toLowerCase()} is on the ${m.wall} wall, which is not tiled. Turn that wall on, or take the mark away.`);
@@ -148,21 +148,22 @@ export function buildScan(r: Scanned, p: ScanPlan, job: Job): BuiltScan {
     const to = { back: [mid, 0], front: [width - mid, -depth], left: [0, mid - depth], right: [width, -mid] }[m.wall], by = (place.x + to[0] - cx) * way[0] + (place.y + to[1] - cy) * way[1];
     things.push({ ...t, at: { x: tidy(t.at.x + by * way[0]), y: tidy(t.at.y + by * way[1]), z: tidy(place.z + x.up + x.height / 2 - t.size[2] / 2) } });
   }
-  return { surfaces: made.surfaces, things, views: videoViews(r, p, job, factor, [place.x, place.y, place.z]), sizes, about, problems: [], notes: [...notes, ...made.notes] };
+  return { surfaces: made.surfaces, things, ...videoViews(r, p, job, factor, [place.x, place.y, place.z]), sizes, about, problems: [], notes: [...notes, ...made.notes] };
 }
 /** The picture of the video that shows most of the room, from each half of the walk. The roll of the hand is left out. */
-function videoViews(r: Scanned, p: ScanPlan, job: Job, factor: number, [x0, y0, z0]: V3): View[] {
+function videoViews(r: Scanned, p: ScanPlan, job: Job, factor: number, [x0, y0, z0]: V3): Pick<BuiltScan, 'views' | 'frames'> {
   const { frames = [], camera, pictures = [] } = r;
-  if (!camera || !frames.length) return [];
-  const shows = (i: number) => boxOver(r, i, p.box).flat().filter(([x, y]) => x > 0 && y > 0 && x < camera.width && y < camera.height).length, half = Math.ceil(frames.length / 2), views: View[] = [];
+  if (!camera || !frames.length) return { views: [], frames: {} };
+  const shows = (i: number) => boxOver(r, i, p.box).flat().filter(([x, y]) => x > 0 && y > 0 && x < camera.width && y < camera.height).length, half = Math.ceil(frames.length / 2), views: View[] = [], taken: Record<string, string> = {};
   const put = (v: number[]) => ({ x: tidy(x0 + (v[0] - p.box.left) * factor), y: tidy(y0 + (v[1] - p.box.back) * factor), z: tidy(z0 + (v[2] - p.box.floor) * factor) });
   for (const some of [frames.slice(0, half), frames.slice(half)]) {
-    const best = some.map(f => ({ i: f.picture, n: shows(f.picture) })).sort((a, b) => b.n - a.n)[0];
+    const best = some.map(f => ({ file: f.file, i: f.picture, n: shows(f.picture) })).sort((a, b) => b.n - a.n)[0];
     if (!best?.n) continue;
     const { from, turn } = pictures[best.i], name = `As in the video, ${views.length + 1}`;
     views.push({ id: newId(name, [...job.views, ...views].map(v => v.id)), name, from: put(from), to: put(from.map((v, k) => v + turn[2][k] * 2000 / factor)), fovDeg: tidy(Math.min(120, Math.max(5, 2 * Math.atan(camera.height / 2 / camera.lens[0]) * 180 / Math.PI))) });
+    taken[views.at(-1)!.id] = best.file;
   }
-  return views;
+  return { views, frames: taken };
 }
 const middle = (s: Surface) => { const xs = s.outline.map(p => p[0]); return (Math.min(...xs) + Math.max(...xs)) / 2; };
 

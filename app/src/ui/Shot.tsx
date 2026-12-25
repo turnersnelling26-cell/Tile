@@ -15,7 +15,7 @@ import { QUALITY } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
 import { SurfaceView } from './SurfaceView.tsx';
 
-export type Ask = { what: 'drawing' | 'boards' | 'waterproofing' | 'warming' | '3d' | 'picture'; /** A surface: its drawing, its backer board or waterproofing, or square on to it. */ surface?: string; /** A saved view. */ view?: string; look?: Look; width: number; height: number; /** Hand back what the client's presentation keeps. */ keep?: boolean };
+export type Ask = { what: 'drawing' | 'boards' | 'waterproofing' | 'warming' | '3d' | 'picture'; /** A surface: its drawing, its backer board or waterproofing, or square on to it. */ surface?: string; /** A saved view. */ view?: string; look?: Look; width: number; height: number; /** With a view of a scan: the frame of the video on the left. */ before?: boolean; /** Hand back what the client's presentation keeps. */ keep?: boolean };
 /** `jpeg` is a data URL; a drawing or 3D view is instead photographed off the page. */
 export type Answer = { look?: Look; jpeg?: string; picture?: Picture; failed: string[] };
 declare global { interface Window { shot?: (job: string, ask: Ask) => Promise<Answer> } }
@@ -35,7 +35,10 @@ export default function Shot() {
       setDrawn(null);
       const look: Look = ask.look ?? view ?? (surface ? straightOn(surface, aspect) : wholeRoom(job, aspect)), canvas = document.createElement('canvas');
       if (ask.what === '3d') {
-        canvas.className = 'live'; Object.assign(canvas.style, { width: `${ask.width}px`, height: `${ask.height}px`, display: 'block' });
+        canvas.className = 'live'; const half = ask.before && view?.before ? Math.floor(ask.width / 2) : 0;
+        Object.assign(canvas.style, { position: 'absolute', left: `${half}px`, top: '0', width: `${ask.width - half}px`, height: `${ask.height}px`, display: 'block' });
+        // Both are as high as the window, and a view is measured by its height, so they show the same room at the same size.
+        if (half) { const old = Object.assign(new Image(), { src: view!.before! }); Object.assign(old.style, { position: 'absolute', left: '0', top: '0', width: `${half}px`, height: `${ask.height}px`, objectFit: 'cover' }); await old.decode(); box.current!.append(old); }
         box.current!.append(canvas);
         let wrong: Error | null = null;
         live.current = new LiveView(canvas, e => { wrong = e; });

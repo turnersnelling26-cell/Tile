@@ -32,7 +32,7 @@ export function backTo(job: Job, a: Approval): Partial<Job> {
 /** Everything about the design and its price that differs from what was approved. Saved views, light and the things in the room are not part of either. */
 export function changesSince(job: Job, a: Approval): string[] {
   const { views, lighting, things } = job;
-  return describeChanges({ ...designOnly(approvedJob(a)), views, lighting, things }, designOnly(job));
+  return describeChanges(designOnly({ ...approvedJob(a), views, lighting, things }), designOnly(job));
 }
 
 /** The most entries kept. The oldest go first. */

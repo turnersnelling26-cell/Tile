@@ -1,5 +1,6 @@
 // Talks to the running app from another program on this PC: the launcher and the MCP server.
 import { HOST, type Hello, type KeeperState } from './server.ts';
+import type { PhoneState } from './phone.ts';
 import type { ScanState } from './scans.ts';
 import type { Table } from '../src/core/brand.ts';
 import type { BroughtBack, CopyListed, CopyState } from './copies.ts';
@@ -51,6 +52,8 @@ export class Client {
   catalogTake = (maker: string, full: boolean) => this.#json<KeeperState>(`catalog/${encodeURIComponent(maker)}/take`, { method: 'POST', body: full ? 'full' : '' });
   /** Films and room scans that were read, or are being read. */
   scans = () => this.#json<ScanState[]>('scans');
+  /** Whether a phone is let in to send a film. Only the user can open that. */
+  phone = () => this.#json<PhoneState>('phone');
   scan = (id: string) => this.#json<ScanState>(`scans/${encodeURIComponent(id)}`);
   scanNew = (name: string, data: Blob) => this.#json<ScanState>(`scans/new/${encodeURIComponent(name)}`, { method: 'POST', body: data });
   scanAgain = (id: string) => this.#json<ScanState>(`scans/${encodeURIComponent(id)}/again`, { method: 'POST' });

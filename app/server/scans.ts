@@ -22,7 +22,7 @@ export const FILMS = ['.mp4', '.mov', '.m4v', '.avi', '.mkv', '.webm', '.3gp'], 
 /** An hour of phone video is less than this. */
 const LARGEST = 8 * 1024 ** 3;
 export type ScanState = { id: string; /** The file as the user knows it. */ name: string; at: string; kind: 'film' | 'mesh'; state: 'waiting' | 'reading' | 'done' | 'failed';
-  stage: string; /** How much is done, 0 to 1. */ share: number; /** Why it failed, for a person. */ error: string; files: string[] };
+  stage: string; /** How much is done, 0 to 1. */ share: number; /** Why it failed, for a person. */ error: string; files: string[]; /** Width between the side walls in mm, measured by tape and sent along with it. */ width?: number };
 
 export class Scans {
   readonly folder: string; readonly #tell: (id: string) => void; readonly #program: string[];
@@ -45,21 +45,21 @@ export class Scans {
     this.#tell(id);
   }
 
-  /** Keeps the file and puts it in the line. */
-  async add(name: string, data: Readable): Promise<ScanState> {
+  /** Keeps the file and puts it in the line. A film that is still arriving, which can take minutes from a phone, is not in the list yet. */
+  async add(name: string, data: Readable, width?: number): Promise<ScanState> {
     const type = extname(name).toLowerCase(), kind = FILMS.includes(type) ? 'film' : MESHES.includes(type) ? 'mesh' : null;
     if (!kind) throw new StoreError(415, `“${name}” is not a video or a room scan that can be read. Videos: ${FILMS.join(' ')}. Room scans: ${MESHES.join(' ')}; phone apps can export those.`);
     this.#ready();
     const at = new Date().toISOString();
     let id = at.slice(0, 19).replace(/\D/g, '');
-    while (this.#all.has(id)) id = String(Number(id) + 1);
-    const dir = join(this.folder, id), fresh: ScanState = { id, name: name.slice(0, 200), at, kind, state: 'waiting', stage: '', share: 0, error: '', files: [] };
+    while (this.#all.has(id) || existsSync(join(this.folder, id))) id = String(Number(id) + 1);
+    const dir = join(this.folder, id), fresh: ScanState = { id, name: name.slice(0, 200), at, kind, state: 'waiting', stage: '', share: 0, error: '', files: [], ...width === undefined ? {} : { width } };
     mkdirSync(dir, { recursive: true });
-    this.#all.set(id, fresh);
     let size = 0;
     const limit = new Transform({ transform(part: Buffer, _, next) { size += part.length; next(size > LARGEST ? new StoreError(413, 'That video is too large.') : null, part); } });
     try { await pipeline(data, limit, createWriteStream(join(dir, `film${type}`))); if (!size) throw new StoreError(400, 'The file is empty.'); }
-    catch (e) { this.#all.delete(id); rmSync(dir, { recursive: true, force: true }); throw e; }
+    catch (e) { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); throw e; }
+    this.#all.set(id, fresh);
     this.#set(id, {});
     this.#next();
     return this.get(id);

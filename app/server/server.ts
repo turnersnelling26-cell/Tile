@@ -1,7 +1,7 @@
 // The app's own web server. It gives the app to the browser, keeps the jobs (store.ts) and tells every open window when one changes.
 //
 // It is for this PC only: it listens on 127.0.0.1, answers only to that name (so a site cannot reach it by pointing its own name here), refuses
-// what other sites' pages send, and gives no page of another site leave to read an answer.
+// what other sites' pages send, and gives no page of another site leave to read an answer. A phone can send one film through a door of its own (phone.ts).
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
@@ -11,6 +11,7 @@ import { MAKERS } from './readers/makers.ts';
 import { join } from 'node:path';
 import { Copies } from './copies.ts';
 import { readTables, Unreadable } from './readers/table.ts';
+import { Phone, type Address } from './phone.ts';
 import { Scans } from './scans.ts';
 import { Store, StoreError, pictureType } from './store.ts';
 
@@ -19,23 +20,23 @@ export const HOST = '127.0.0.1';
 const LARGEST = 300 * 1024 * 1024;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 /** What the windows hear. `by` is whoever did it, as they named themselves. */
-export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan' | 'copies'; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
+export type Told = { type: 'job' | 'removed' | 'show' | 'shared' | 'catalog' | 'scan' | 'copies' | 'phone'; /** Of the job or scan, or the name of what is shared. */ id: string; rev?: string; by: string };
 export type Hello = { app: 'tile'; version: string; jobs: string; /** App windows that are open. */ windows: number };
 export type Running = { url: string; port: number; store: Store; close: () => Promise<void> };
 
 export type { KeeperState };
 
-export async function startServer({ port, jobs, dist, version, idle, onStop, keeper: given, renew = false, scanner }: {
+export async function startServer({ port, jobs, dist, version, idle, onStop, keeper: given, renew = false, scanner, phone: near }: {
   port: number; /** The folder of jobs. */ jobs: string; /** The built app. */ dist: string; version: string;
   /** Stops by itself after this long (ms) without an open window or a question; never when left out. */ idle?: number; onStop?: () => void;
-  /** Another keeper of the catalog, for tests. */ keeper?: (tell: () => void) => Keeper; /** Looks for changes at the makers by itself when they are due. */ renew?: boolean; /** Another program to read videos with, for tests. */ scanner?: string[];
+  /** Another keeper of the catalog, for tests. */ keeper?: (tell: () => void) => Keeper; /** Looks for changes at the makers by itself when they are due. */ renew?: boolean; /** Another program to read videos with, for tests. */ scanner?: string[]; /** Where phones are answered, and for how long, for tests. */ phone?: { addresses?: () => Address[]; minutes?: number };
 }): Promise<Running> {
   const store = new Store(jobs), root = resolve(dist), windows = new Set<ServerResponse>();
   let own = 0, asked = Date.now();
   const tell = (t: Told) => { for (const w of windows) w.write(`data: ${JSON.stringify(t)}\n\n`); };
   const news = () => tell({ type: 'catalog', id: '', by: 'keeper' }), keeper = given?.(news) ?? new Keeper({ folder: join(jobs, CATALOG_FOLDER), makers: MAKERS, bundled: bundledFiles, tell: news });
   if (renew) keeper.start();
-  const scans = new Scans(jobs, id => tell({ type: 'scan', id, by: 'scanner' }), scanner);
+  const scans = new Scans(jobs, id => tell({ type: 'scan', id, by: 'scanner' }), scanner), phone = new Phone(scans, () => tell({ type: 'phone', id: '', by: 'phone' }), near);
 
   const copies = new Copies(store, () => tell({ type: 'copies', id: '', by: 'copies' }));
   copies.start();
@@ -98,6 +99,9 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
     if (is('POST', 'scans', true, 'again')) return json(res, scans.again(id), 202);
     if (is('GET', 'scans', true, 'result')) return send(res, 200, scans.result(id));
     if (is('GET', 'scans', true, 'pictures', true)) return send(res, 200, scans.picture(id, which), 'image/jpeg');
+    if (is('GET', 'phone')) return json(res, phone.state());
+    // Whether other devices are answered at all is for the person at the screen to say, not for a program that drives the app.
+    if (is('PUT', 'phone')) { if (!by.startsWith('app')) return json(res, { error: 'Only the user can let a phone in: start page, Scan a room, Send it from your phone.' }, 403); const a = JSON.parse((await body(req)).toString('utf8')) as { open?: unknown; units?: unknown; address?: unknown }; return json(res, a.open === true ? await phone.open(a.units === 'mm' ? 'mm' : 'in', typeof a.address === 'string' ? a.address : undefined) : phone.close()); }
     if (is('GET', 'copies')) return json(res, copies.state());
     if (is('GET', 'copies', 'list')) return json(res, await copies.list());
     // Where the jobs are copied to is for the person at the screen to say, not for a program that drives the app.
@@ -159,7 +163,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
   }, Math.min(25000, idle ?? 25000));
   let closing: Promise<void> | null = null;
   const close = () => closing ??= copies.stop().then(() => new Promise<void>(done => {
-    clearInterval(beat); keeper.stop(); scans.close();
+    clearInterval(beat); keeper.stop(); phone.close(); scans.close();
     for (const w of windows) w.end();
     server.close(() => done());
     server.closeAllConnections();

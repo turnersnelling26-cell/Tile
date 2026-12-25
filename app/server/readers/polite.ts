@@ -1,9 +1,10 @@
 // Reads a maker's public pages the way a careful visitor would: only what robots.txt allows, one page at a time with a pause between, never again when the
 // site says a page has not changed, and not one more request once the site refuses. Pages are kept packed in a folder, so that a reading which was broken off goes on where it stopped.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { replace } from '../store.ts';
 
 /** The site does not want to be read. Nobody may try again in another way. */
 export class Refused extends Error {}
@@ -55,7 +56,7 @@ export function politePages({ folder, get = webGet, pause = 1500, today = new Da
   const listed = join(folder, 'index.json'), index: Record<string, Entry> = folder && existsSync(listed) ? JSON.parse(readFileSync(listed, 'utf8')) : {}, robots = new Map<string, Robots>(), last = new Map<string, number>();
   let asked = 0, unsaved = 0; const refused = new Map<string, Refused>();
   const file = (url: string) => join(folder, `${createHash('sha1').update(url).digest('hex')}.gz`);
-  const save = () => { writeFileSync(`${listed}.new`, `${JSON.stringify(index, null, 0)}\n`); renameSync(`${listed}.new`, listed); unsaved = 0; };
+  const save = () => { replace(listed, `${JSON.stringify(index, null, 0)}\n`); unsaved = 0; };
   async function ask(url: string, only?: 'head'): Promise<Answer> {
     const host = new URL(url).host, wait = Math.max(pause, (robots.get(host)?.delay ?? 0) * 1000);
     for (let turn = 0; ; turn++) {

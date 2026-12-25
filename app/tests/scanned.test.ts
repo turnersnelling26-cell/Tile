@@ -1,6 +1,8 @@
 // What a room scan found, made into surfaces: sizes worked out by hand, no video.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { beforeOf, withFrames } from '../src/core/before.ts';
+import { designOnly } from '../src/core/changes.ts';
 import { bounds } from '../src/core/geometry.ts';
 import { readJob, writeJob, type Job } from '../src/core/job.ts';
 import { alongWall, boxOver, boxSize, buildScan, fromPicture, moveBox, onWall, readScan, scaleOf, scanHints, startScanPlan, toPicture, type Scanned, type ScanPlan } from '../src/core/scanned.ts';
@@ -50,6 +52,10 @@ test('a shower with a niche, a drain and its fittings where they were marked', (
   assert.ok(!b.notes.some(n => /drain was marked/.test(n))); assert.ok(b.notes.some(n => /depth only goes as far/.test(n)));
   // The phone stood 1500 in front of the back wall, 1400 up, and looked straight at it.
   assert.deepEqual(b.views.map(v => [v.name, v.from, v.to]), [['As in the video, 1', { x: 750, y: -1500, z: 1400 }, { x: 750, y: 500, z: 1400 }]]); near(b.views[0].fovDeg, 70.83);
+  // The frame of the video goes with the view, and a view without one is kept.
+  assert.deepEqual(b.frames, { [b.views[0].id]: 'frame-1.jpg' }); const [framed] = withFrames(b.views, b.frames, new Map([['frame-1.jpg', new Uint8Array([255, 216, 255])]])); assert.equal(framed.before, 'data:image/jpeg;base64,/9j/'); assert.deepEqual(withFrames(b.views, b.frames, new Map()), b.views);
+  const kept = readJob(writeJob({ ...start, views: [framed] })), shot = { ...framed, before: undefined, id: 'p', name: 'P', width: 2, height: 1, surroundings: true, made: '0'.repeat(16), jpeg: 'data:image/jpeg;base64,AAAA' };
+  assert.equal(beforeOf(kept, shot), framed.before); assert.equal(beforeOf(kept, { ...shot, fovDeg: 50 }), null); assert.equal(designOnly(kept).views[0].before, undefined, 'an approval does not keep it again');
   readJob(writeJob({ ...start, surfaces: b.surfaces, things: b.things, views: b.views })); // a job that can be kept
 });
 

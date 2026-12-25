@@ -12,6 +12,7 @@
 //   jobs/earlier/             those as they were at the start of each day they changed
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { JOB_ID, newId, readJob, writeJob } from '../src/core/job.ts';
@@ -45,11 +46,17 @@ const NEWEST = 60;
 /** Written beside the file and moved over it, so a power cut cannot leave half a job. Windows refuses for a moment while a virus scanner reads the file. */
 export function replace(file: string, data: string | Uint8Array): void {
   const fresh = `${file}.new`;
-  writeFileSync(fresh, data);
-  for (let tries = 0; ; tries++) {
-    try { renameSync(fresh, file); return; }
-    catch (e) { if (tries > 20 || !['EPERM', 'EACCES', 'EBUSY'].includes((e as NodeJS.ErrnoException).code ?? '')) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25); }
-  }
+  writeFileSync(fresh, data); moveSync(fresh, file);
+}
+/** Whether Windows refused only because something, mostly a virus scanner or the search index, has a file open that was just written. It lets go in a moment. */
+const held = (e: unknown) => ['EPERM', 'EACCES', 'EBUSY'].includes((e as NodeJS.ErrnoException).code ?? '');
+/** Renames a file or folder, waiting up to half a second for whoever has it open. */
+export function moveSync(from: string, to: string): void {
+  for (let tries = 0; ; tries++) try { renameSync(from, to); return; } catch (e) { if (tries > 20 || !held(e)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25); }
+}
+/** The same without holding up the server, so it can wait longer: about ten seconds. A folder is refused as long as any one file in it is open. */
+export async function move(from: string, to: string): Promise<void> {
+  for (let tries = 0; ; tries++) try { await rename(from, to); return; } catch (e) { if (tries >= 40 || !held(e)) throw e; await new Promise(done => setTimeout(done, Math.min(25 * (tries + 1), 300))); }
 }
 
 export class Store {
@@ -147,7 +154,7 @@ export class Store {
     this.#file(id);
     const to = join(this.folder, REMOVED);
     mkdirSync(to, { recursive: true });
-    renameSync(this.#dir(id), join(to, `${id} ${new Date().toISOString().replaceAll(':', '-').replace('.', '-')}`));
+    moveSync(this.#dir(id), join(to, `${id} ${new Date().toISOString().replaceAll(':', '-').replace('.', '-')}`));
     this.#seen.delete(id); this.#last.delete(id);
   }
 

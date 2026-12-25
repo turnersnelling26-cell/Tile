@@ -4,6 +4,7 @@ import type { Listed, Version } from '../../server/store.ts';
 import type { Hello, KeeperState, Told } from '../../server/server.ts';
 
 import type { BroughtBack, CopyListed, CopyState } from '../../server/copies.ts';
+import type { PhoneState } from '../../server/phone.ts';
 import type { ScanState } from '../../server/scans.ts';
 import type { Table } from '../core/brand.ts';
 import { readJob } from '../core/job.ts';
@@ -62,7 +63,10 @@ export const copyTo = (to: string | null) => json<CopyState>('copies', { method:
 export const copyNow = () => json<CopyState>('copies/now', { method: 'POST' });
 export const listCopies = () => json<CopyListed[]>('copies/list');
 export const bringBack = (copy: string, jobs: string[] | null) => json<BroughtBack>('copies/back', { method: 'POST', body: JSON.stringify({ copy, jobs }) });
-export type { ScanState };
+export type { PhoneState, ScanState };
+/** Lets a phone in the same network send one film (server/phone.ts), or closes that again. */
+export const phoneState = () => json<PhoneState>('phone');
+export const letPhone = (open: boolean, units?: 'in' | 'mm', address?: string) => json<PhoneState>('phone', { method: 'PUT', body: JSON.stringify({ open, units, address }) });
 /** Films and room scans in the jobs folder, newest first (server/scans.ts). */
 export const listScans = () => json<ScanState[]>('scans');
 export const addScan = (file: File) => json<ScanState>(`scans/new/${encodeURIComponent(file.name)}`, { method: 'POST', body: file });

@@ -8,11 +8,11 @@
 // a disk pulled out half way leaves the last good one. Nothing in the jobs folder is ever overwritten from a copy: a job that is brought back becomes a job of its own.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { isAbsolute, join, parse, resolve, sep } from 'node:path';
 import { JOB_ID, readJob, writeJob } from '../src/core/job.ts';
-import { replace, SHARED_NAMES, StoreError, type SharedName, type Store } from './store.ts';
+import { move, replace, SHARED_NAMES, StoreError, type SharedName, type Store } from './store.ts';
 
 const FOLDER = 'Tile copies', LIST = 'tile-copy.json', DAY = /^\d{4}-\d\d-\d\d$/, PC = /^[A-Za-z0-9][\w-]{0,62}$/;
 /** So many days are kept, and beyond those the newest of each month. */
@@ -89,7 +89,7 @@ export class Copies {
     if (!existsSync(to)) throw new StoreError(507, `${to} cannot be reached. Plug the disk in, or choose another place.`);
     if (!files.length) throw new StoreError(409, 'There are no jobs to copy yet.');
     const day = dayOf(now), fresh = join(own, `${day}.new`), place = join(own, day), list: Listing = { kind: 'tile-copy', at: now.toISOString(), mark, jobs: [], files: {} };
-    await rm(fresh, { recursive: true, force: true }); await mkdir(fresh, { recursive: true });
+    await rm(fresh, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); await mkdir(fresh, { recursive: true });
     for (const f of files) {
       let data: Buffer;
       try { data = await readFile(join(from, f)); } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') continue; throw e; } // taken off the list a moment ago
@@ -100,14 +100,14 @@ export class Copies {
       if (f.endsWith('/job.json')) { const id = f.split('/')[0]; try { const { name, client } = readJob(data.toString('utf8')); list.jobs.push({ id, name, client }); } catch { list.jobs.push({ id, name: id, client: '' }); } }
     }
     await writeFile(join(fresh, LIST), JSON.stringify(list, null, 2) + '\n');
-    const old = join(own, `${day}.old`); await rm(old, { recursive: true, force: true });
-    if (existsSync(place)) await rename(place, old);
-    try { await rename(fresh, place); } catch (e) { if (existsSync(old)) await rename(old, place); throw e; }
-    await rm(old, { recursive: true, force: true });
+    const old = join(own, `${day}.old`); await rm(old, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    if (existsSync(place)) await move(place, old);
+    try { await move(fresh, place); } catch (e) { if (existsSync(old)) await move(old, place); throw e; }
+    await rm(old, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     this.#last = { at: list.at, mark, jobs: list.jobs.length }; this.#save();
     // Only folders that this app made and that have its list in them are ever deleted.
     const days = (await readdir(own, { withFileTypes: true })).filter(d => d.isDirectory() && DAY.test(d.name) && existsSync(join(own, d.name, LIST))).map(d => d.name), keep = staying(days);
-    for (const d of days) if (!keep.has(d) && d !== day) await rm(join(own, d), { recursive: true, force: true });
+    for (const d of days) if (!keep.has(d) && d !== day) await rm(join(own, d), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 
   async #listing(pc: string, day: string): Promise<Listing | null> {

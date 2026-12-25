@@ -186,6 +186,8 @@ test('a picture is marked as old when the design changes, and not when the paper
     assert.match(presentationHtml(j, 'today'), /<img src="data:image\/jpeg;base64,AAAA" alt="Front &lt;view&gt;">.*Made before the last change/);
   }
   // The picture goes into a page, so nothing but picture data may be in there.
+  // A picture made from where the room was filmed stands beside the frame of the video.
+  assert.doesNotMatch(presentationHtml(readJob(writeJob(job)), '2026-12-24'), /class="pair"/); assert.match(presentationHtml(readJob(writeJob({ ...job, views: [{ id: 'v', name: 'V', ...look, before: 'data:image/jpeg;base64,BBBB' }] })), '2026-12-24'), /class="pair"><div><div><img src="data:image\/jpeg;base64,BBBB" alt="Before">/);
   for (const jpeg of ['data:image/jpeg;base64,AA"onerror="x', 'data:image/svg+xml;base64,AAAA', 'http://example.com/a.jpg']) assert.throws(() => writeJob({ ...job, pictures: [{ ...job.pictures[0], jpeg }] }), /JPEG/);
 });
 
