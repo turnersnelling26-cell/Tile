@@ -3,20 +3,23 @@ import type { Job, Surface } from '../core/job.ts';
 import { buildShower, newShower, type Niche, type Shower, type Side, type Wall } from '../core/shower.ts';
 import type { WalkKind } from '../install/walk.ts';
 import { freePlace } from '../core/spaces.ts';
+import type { MadeRoom, Standable } from '../core/stand.ts';
 import { formatLength, inches } from '../core/units.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { builtIn, StandPart, startStanding } from './StandPart.tsx';
 
 const WALLS = [['back', 'Back wall'], ['left', 'Left wall'], ['right', 'Right wall']] as const;
 const SIDES = [['back', 'Back wall'], ['front', 'Entrance'], ['left', 'Left wall'], ['right', 'Right wall']] as const;
 
 /** Measurements of a shower, turned into surfaces when the user is happy with them. */
-export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job: Job; onBuild: (surfaces: Surface[]) => void; onPreview: (surfaces: Surface[]) => void; onCancel: () => void; onWalk: (kind: WalkKind) => void }) {
+export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job: Job; onBuild: (surfaces: Surface[], room?: MadeRoom | null) => void; onPreview: (surfaces: Surface[], room?: MadeRoom | null) => void; onCancel: () => void; onWalk: (kind: WalkKind) => void }) {
   const { units } = job, u = (inch: number, mm: number) => units === 'in' ? inches(inch) : mm;
   const [s, setS] = useState<Shower>(() => ({ ...newShower(units, job.rules.minFall), place: freePlace(job) }));
   const set = (patch: Partial<Shower>) => setS(resize({ ...s, ...patch }, s)), { drain, curb, bench } = s;
-  const built = buildShower(s, job.surfaces.map(x => x.id));
-  useEffect(() => onPreview(built.surfaces), [s]);
-  const drop = Math.max(0, ...built.surfaces.map(x => s.place.z - x.place.z));
+  const what: Standable = { kind: 'shower', ...s }, [stand, setStand] = useState(() => startStanding(job, what));
+  const { built, room, problems, notes, place } = builtIn(job, stand, what, s.place, place => buildShower({ ...s, place }, job.surfaces.map(x => x.id)));
+  useEffect(() => onPreview(problems.length ? [] : built.surfaces, room), [s, stand]);
+  const drop = Math.max(0, ...built.surfaces.map(x => place.z - x.place.z));
   const size = (label: string, value: number, onChange: (mm: number) => void, name = label) => <Row label={label}><LengthInput label={name} units={units} min={1} value={value} onChange={onChange} /></Row>;
   const setNiche = (i: number, patch: Partial<Niche>) => set({ niches: s.niches.map((n, k) => k === i ? { ...n, ...patch } : n) });
 
@@ -56,14 +59,15 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
       <button className="remove" onClick={() => set({ niches: s.niches.filter((_, k) => k !== i) })}>Remove niche</button>
     </details>)}
     <button onClick={() => set({ niches: [...s.niches, { wall: 'back', across: u(24, 575), up: u(44, 1100), width: u(12, 350), height: u(12, 300), depth: u(3.5, 90) }] })}>Add niche</button>
-    <h3>Where it is in the room</h3>
+    <StandPart job={job} stand={stand} space={what} onChange={setStand} />
+    {!stand && <><h3>Its place</h3>
     <p className="hint">The back left corner, at the height of the floor at the entrance.</p>
     {([['x', 'Along'], ['y', 'Back'], ['z', 'Up']] as const).map(([k, words]) => <Row key={k} label={words}><LengthInput label={`Shower ${k}`} units={units} value={s.place[k]} onChange={v => set({ place: { ...s.place, [k]: v } })} /></Row>)}
-    <Row label="Turned"><NumberInput label="Shower turned" unit="°" value={s.place.turnDeg} onChange={turnDeg => set({ place: { ...s.place, turnDeg } })} /></Row>
-    {built.problems.map(p => <p key={p} className="problem" role="alert">{p}</p>)}
-    {built.notes.map(n => <p key={n} className="caution">{n}</p>)}
+    <Row label="Turned"><NumberInput label="Shower turned" unit="°" value={s.place.turnDeg} onChange={turnDeg => set({ place: { ...s.place, turnDeg } })} /></Row></>}
+    {problems.map(p => <p key={p} className="problem" role="alert">{p}</p>)}
+    {notes.map(n => <p key={n} className="caution">{n}</p>)}
     {built.surfaces.length > 0 && <p>The floor falls {built.falls[0].toFixed(1)}%{built.falls[1] > built.falls[0] + 0.05 ? ` to ${built.falls[1].toFixed(1)}%` : ''} towards the drain{drop > 0.5 ? `, which is ${formatLength(drop, units)} below its edge at the entrance` : ''}.</p>}
-    <button className="main" disabled={built.problems.length > 0} onClick={() => onBuild(built.surfaces)}>Add {built.surfaces.length} surfaces</button> <button onClick={onCancel}>Cancel</button>
+    <button className="main" disabled={problems.length > 0} onClick={() => onBuild(built.surfaces, room)}>Add {built.surfaces.length} surfaces</button> <button onClick={onCancel}>Cancel</button>
   </div>;
 }
 

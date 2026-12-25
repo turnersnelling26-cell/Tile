@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { Job, Surface } from '../core/job.ts';
 import { buildSpace, freePlace, newShape, SPACES, type Hole, type Shape, type Space, type WallName } from '../core/spaces.ts';
+import { canStand, type MadeRoom } from '../core/stand.ts';
 import { inches } from '../core/units.ts';
 import type { WalkKind } from '../install/walk.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { builtIn, StandPart, startStanding } from './StandPart.tsx';
 
 const WALLS: readonly (readonly [WallName, string])[] = [['back', 'Back wall'], ['left', 'Left wall'], ['right', 'Right wall'], ['front', 'Front wall']];
 const HOLES = [['window', 'Window'], ['door', 'Door'], ['outlet', 'Outlet or switch']] as const;
@@ -17,15 +19,16 @@ const HELP: Record<Shape['kind'], string> = {
 };
 
 /** Measurements of a space, turned into surfaces when the user is happy with them. */
-export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCancel, onWalk }: { job: Job; /** What it starts as. */ kind?: Shape['kind']; onBuild: (surfaces: Surface[]) => void; onPreview: (surfaces: Surface[]) => void; onCancel: () => void; onWalk: (kind: WalkKind) => void }) {
+export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCancel, onWalk }: { job: Job; /** What it starts as. */ kind?: Shape['kind']; onBuild: (surfaces: Surface[], room?: MadeRoom | null) => void; onPreview: (surfaces: Surface[], room?: MadeRoom | null) => void; onCancel: () => void; onWalk: (kind: WalkKind) => void }) {
   const { units } = job, u = (inch: number, mm: number) => units === 'in' ? inches(inch) : mm;
   const [space, setSpace] = useState<Space>(() => ({ name: SPACES.find(([k]) => k === kind)![1], place: freePlace(job), shape: newShape(kind, units) }));
-  const s = space.shape, built = buildSpace(space, job.surfaces.map(x => x.id));
-  useEffect(() => onPreview(built.surfaces), [space]);
+  const s = space.shape, ids = job.surfaces.map(x => x.id), [stand, setStand] = useState(() => canStand(s) ? startStanding(job, s) : null);
+  const { built, room, problems, notes } = canStand(s) ? builtIn(job, stand, s, space.place, place => buildSpace({ ...space, place }, ids)) : builtIn(job, null, null!, space.place, () => buildSpace(space, ids));
+  useEffect(() => onPreview(problems.length ? [] : built.surfaces, room), [space, stand]);
   const put = <T extends Shape>(shape: T) => setSpace({ ...space, shape });
   const size = (label: string, value: number, onChange: (mm: number) => void, name = label, min = 1) => <Row key={name} label={label}><LengthInput label={name} units={units} min={min} value={value} onChange={onChange} /></Row>;
   const tick = (label: string, checked: boolean, onChange: (on: boolean) => void) => <label key={label} className="tick"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /> {label}</label>;
-  const pick = (kind: Shape['kind']) => { const names = SPACES.map(([, words]) => words as string); setSpace({ ...space, shape: newShape(kind, units), name: names.includes(space.name) ? SPACES.find(([k]) => k === kind)![1] : space.name }); };
+  const pick = (kind: Shape['kind']) => { const names = SPACES.map(([, words]) => words as string), shape = newShape(kind, units); setStand(canStand(shape) ? startStanding(job, shape) : null); setSpace({ ...space, shape, name: names.includes(space.name) ? SPACES.find(([k]) => k === kind)![1] : space.name }); };
 
   const holes = (list: Hole[], walls: readonly (readonly [WallName, string])[], from: string, onChange: (holes: Hole[]) => void) => {
     const set = (i: number, patch: Partial<Hole>) => onChange(list.map((h, k) => k === i ? { ...h, ...patch } : h));
@@ -109,13 +112,14 @@ export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCanc
       <h3>Tiled faces</h3>
       {([['front', 'Front'], ['back', 'Back'], ['left', 'Left side'], ['right', 'Right side'], ['top', 'Top']] as const).map(([f, words]) => tick(words, s.faces[f], on => put({ ...s, faces: { ...s.faces, [f]: on } })))}
     </>}
-    <h3>Where it is in the room</h3>
+    {canStand(s) && <StandPart job={job} stand={stand} space={s} onChange={setStand} />}
+    {!(canStand(s) && stand) && <><h3>Its place</h3>
     <p className="hint">{s.kind === 'room' || s.kind === 'tub' || s.kind === 'backsplash' ? 'The back left corner, at the height of the floor.' : 'The front left corner, at the height of the floor.'}</p>
     {([['x', 'Along'], ['y', 'Back'], ['z', 'Up']] as const).map(([k, words]) => size(words, space.place[k], v => setSpace({ ...space, place: { ...space.place, [k]: v } }), `Space ${k}`, -1e5))}
-    <Row label="Turned"><NumberInput label="Space turned" unit="°" value={space.place.turnDeg} onChange={turnDeg => setSpace({ ...space, place: { ...space.place, turnDeg } })} /></Row>
-    {built.problems.map(p => <p key={p} className="problem" role="alert">{p}</p>)}
-    {built.notes.map(n => <p key={n} className="caution">{n}</p>)}
-    <button className="main" disabled={built.problems.length > 0} onClick={() => onBuild(built.surfaces)}>Add {built.surfaces.length} {built.surfaces.length === 1 ? 'surface' : 'surfaces'}</button> <button onClick={onCancel}>Cancel</button>
+    <Row label="Turned"><NumberInput label="Space turned" unit="°" value={space.place.turnDeg} onChange={turnDeg => setSpace({ ...space, place: { ...space.place, turnDeg } })} /></Row></>}
+    {problems.map(p => <p key={p} className="problem" role="alert">{p}</p>)}
+    {notes.map(n => <p key={n} className="caution">{n}</p>)}
+    <button className="main" disabled={problems.length > 0} onClick={() => onBuild(built.surfaces, room)}>Add {built.surfaces.length} {built.surfaces.length === 1 ? 'surface' : 'surfaces'}</button> <button onClick={onCancel}>Cancel</button>
   </div>;
 }
 

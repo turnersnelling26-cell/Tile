@@ -26,6 +26,7 @@ import { largestCuts } from '../src/core/largest.ts';
 import { circle } from '../src/core/round.ts';
 import { buildShower, newShower, type Shower, type Side as Wall } from '../src/core/shower.ts';
 import { buildSpace, freePlace, newShape, type Shape } from '../src/core/spaces.ts';
+import { canStand, floorsToStandOn, placeIn, standIn, STANDS, type MadeRoom, type Stand, type Standable } from '../src/core/stand.ts';
 import { SURFACE_IDS, SURFACES } from '../src/core/finishes.ts';
 import { faceOf, LIKENESS, lookWords, recolored, TILE_KINDS, tileLookOf, USUAL_RELIEF, type TileKind } from '../src/core/looks.ts';
 import { LOOKS, newBorder, newField, newJob, startedJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
@@ -110,7 +111,7 @@ const SPACES = [
 ] as const;
 
 const NAMES: Record<string, string> = { shower: 'Shower', tub: 'Tub surround', backsplash: 'Backsplash', room: 'Room', fireplace: 'Fireplace', steps: 'Steps', block: 'Panel' };
-function addSpace(job: Job, name: string, given: Record<string, any>): { surfaces: Surface[]; notes: string[]; taken: string[] } {
+function addSpace(job: Job, name: string, given: Record<string, any>): { surfaces: Surface[]; notes: string[]; taken: string[]; full: Standable } {
   const { kind, place: where, ...sizes } = given, u = job.units, taken = job.surfaces.map(s => s.id), spot = where ? sized(where, u, 'place') as Shower['place'] : freePlace(job), own = sized(sizes, u, '') as Record<string, any>;
   const start: Record<string, any> = kind === 'shower' ? newShower(u, job.rules.minFall) : newShape(kind as Shape['kind'], u), full: Record<string, any> = { ...start };
   for (const [k, v] of Object.entries(own)) full[k] = v && typeof v === 'object' && !Array.isArray(v) && start[k] && !['drain'].includes(k) ? { ...start[k], ...v } : v;
@@ -122,11 +123,26 @@ function addSpace(job: Job, name: string, given: Record<string, any>): { surface
       : { type: 'linear', along: d.along ?? 'back', length: d.length ?? (d.along === 'left' || d.along === 'right' ? h : w), width: d.width ?? n(2.5, 65) };
     const { surfaces, problems, notes } = buildShower({ ...s, name, place: spot }, taken);
     if (problems.length) throw new ToolError(problems.join(' '));
-    return { surfaces, notes, taken: assumed(start, own, u) };
+    return { surfaces, notes, taken: assumed(kind === 'room' && !Object.values(full.walls).some(Boolean) ? { ...start, height: null } : start, own, u), full: { ...full, kind } as Standable };
   }
   const { surfaces, problems, notes } = buildSpace({ name, place: spot, shape: full as Shape }, taken);
   if (problems.length) throw new ToolError(problems.join(' '));
-  return { surfaces, notes, taken: assumed(start, own, u) };
+  return { surfaces, notes, taken: assumed(kind === 'room' && !Object.values(full.walls).some(Boolean) ? { ...start, height: null } : start, own, u), full: { ...full, kind } as Standable };
+}
+/** A space for the job: by itself, or standing in a room that is there, which then makes way for it. */
+function spaceIn(was: Job, a: Record<string, any>): { made: ReturnType<typeof addSpace>; room: MadeRoom | null } {
+  const name = a.name ?? NAMES[a.space.kind as keyof typeof NAMES];
+  if (!a.in) return { made: addSpace(was, name, { ...a.space, place: a.place }), room: null };
+  if (a.place) throw new ToolError('Give “in” or “place”, not both.');
+  if (!canStand(a.space)) throw new ToolError(`“in” is for ${STANDS.map(k => k === 'block' ? 'panel or island (block)' : k).join(', ')}.`);
+  const floors = floorsToStandOn(was); if (!floors.length) throw new ToolError('The job has no level, dry floor to stand it on. Add the room first: {"kind": "room", "width": …, "depth": …}.');
+  if (!floors.some(x => x.id === a.in.floor)) throw new ToolError(`There is no level, dry floor “${a.in.floor}”. ${listed(floors)}`);
+  // Built once by itself for its sizes, with those that were not given, and once where it goes.
+  const stand: Stand = { floor: a.in.floor, wall: a.in.wall, across: a.in.across === undefined ? null : mm(a.in.across, was.units, 'across') }, { full } = addSpace(was, name, a.space);
+  const spot = placeIn(was, stand, full); if (spot.place === null) throw new ToolError(spot.problem);
+  const made = addSpace(was, name, { ...a.space, place: { ...spot.place, ...Object.fromEntries((['x', 'y', 'z'] as const).map(k => [k, `${spot.place[k]} mm`])) } }), room = standIn(was, stand, full, spot.place, made.surfaces, a.in.draw);
+  if (room.problems.length) throw new ToolError(room.problems.join(' '));
+  return { made, room };
 }
 /** Sizes nobody gave, with what was taken for them. */
 const assumed = (start: Record<string, any>, own: Record<string, any>, u: Units) => Object.entries(start).filter(([k, v]) => typeof v === 'number' && own[k] === undefined).map(([k, v]) => `${k} ${NOT_LENGTHS.has(k) ? v : formatLength(v, u)}`);
@@ -528,10 +544,13 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: JSON.stringify(found, (k, v) => k === 'parts' && Array.isArray(v) ? `${v.length} drawn parts, left out here` : k === 'jpeg' || typeof v === 'string' && v.startsWith('data:image/') ? 'left out here' : v, 1) };
     }, true),
 
-    tool('add_space', 'Add a space', 'Builds the surfaces of a space from its measurements: a shower (pan with slope and drain, walls, curb, bench, niches), tub surround, backsplash, room or entryway, fireplace, steps, or a panel, column or island. Sizes are to the bare board or pan, before tile. What is not given gets a common size, which the answer names: tell the user, because real sizes come from the site.', {
+    tool('add_space', 'Add a space', 'Builds the surfaces of a space from its measurements: a shower (pan with slope and drain, walls, curb, bench, niches), tub surround, backsplash, room or entryway, fireplace, steps, or a panel, column or island. Sizes are to the bare board or pan, before tile. What is not given gets a common size, which the answer names: tell the user, because real sizes come from the site. For a whole bathroom or kitchen add the room first and then the tub, shower or backsplash with “in”, so that it stands in that room.', {
       job: jobId, name: z.string().optional().describe('Put in front of the names of its surfaces'), space: z.discriminatedUnion('kind', SPACES), place,
+      in: z.strictObject({ floor: z.string().describe('Id of the floor of the room'), wall: z.enum(['back', 'left', 'right', 'front']).describe('The wall it stands against'), across: length.optional().describe('From the left end of that wall, seen from inside the room. Left out: a shower or tub in the left corner, anything else in the middle'),
+        draw: z.boolean().default(true).describe('Also draws the tub, or base cabinets, counter and range below a backsplash, for the pictures only') }).optional().describe('Stands it in a room of the job: the floor then ends at it, and room tile behind it goes. For a shower, tub, backsplash, fireplace or block'),
     }, async a => {
-      const { more, job } = await change(a.job, was => { const made = addSpace(was, a.name ?? NAMES[a.space.kind], { ...a.space, place: a.place }); return { job: { ...was, surfaces: [...was.surfaces, ...made.surfaces] }, more: made }; });
+      const { more, job } = await change(a.job, was => { const { made, room } = spaceIn(was, a), beside = !room && !a.place && canStand(a.space) ? floorsToStandOn(was) : []; return { job: room ? { ...was, surfaces: room.surfaces, things: room.things } : { ...was, surfaces: [...was.surfaces, ...made.surfaces] },
+        more: { ...made, notes: [...room?.notes ?? [], ...made.notes, ...beside.length ? [`It stands by itself, beside what was there. If it belongs in the room of ${beside.map(s => s.id).join(' or ')}, call undo and add it again with “in”: {"floor": "${beside[0].id}", "wall": "back"}.`] : []] } }; });
       return { text: [`Added ${plural(more.surfaces.length, 'surface')}:`, ...more.surfaces.map(s => { const b = bounds([s.outline]); return `- ${s.id} “${s.name}”: ${s.type}, ${formatLength(b.x1 - b.x0, job.units)} x ${formatLength(b.y1 - b.y0, job.units)}${s.openings.length ? `, with ${s.openings.map(o => o.id).join(', ')}` : ''}`; }),
         ...more.taken.length ? [`Not given, so taken: ${more.taken.join(', ')}.`] : [], ...more.notes].join('\n') };
     }),
@@ -662,7 +681,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }),
 
     tool('find_products', 'Find real products', 'Searches the app’s catalog of real tile-installation products: tile, trim, profiles, mortar, grout, waterproofing, drains, tools and more, each with its maker’s item number, sizes, limits and the page it was read on. Search by words, size, item number, shelf, maker, or profile height to match a tile. With few results, or with “product”, all that is known is given: coverage by trowel, cure times, what it needs beside it. Then use_product puts one into the job. It holds a part of what is sold, and no prices.', {
-      text: z.string().optional().describe('Words that must all fit, in any order: "white subway 3 x 6", "jolly satin aluminum", an item number'), shelf: z.enum(SHELVES.map(s => s.id) as [string, ...string[]]).optional().describe(SHELVES.map(s => `${s.id}: ${s.kinds.map(k => KIND_NAMES[k].toLowerCase()).join(', ')}`).join('; ')), maker: z.string().optional(), product: z.string().optional().describe('The id of one product, for everything about it'),
+      text: z.string().optional().describe('Words that must all fit, in any order: "white subway 3 x 6", "jolly satin aluminum", an item number. pink, red, orange, yellow, green, teal, blue, purple and brown also find tile whose color is that but whose name is not, such as Blush'), shelf: z.enum(SHELVES.map(s => s.id) as [string, ...string[]]).optional().describe(SHELVES.map(s => `${s.id}: ${s.kinds.map(k => KIND_NAMES[k].toLowerCase()).join(', ')}`).join('; ')), maker: z.string().optional(), product: z.string().optional().describe('The id of one product, for everything about it'),
       suits: z.array(z.enum(['wet', 'floors', 'exterior'])).optional().describe('Only what its source says suits all of these'), forTileThickness: length.optional().describe('For edge profiles: heights that match a tile this thick'), grout: z.string().optional().describe('Finds grout by color and kind over all makers: "warm gray epoxy", "cream, ready-mixed", "dark sanded". Answers with the colors of each line and the sealant that matches'), forJoint: length.optional().describe('For grout: only lines whose maker allows this joint'), most: z.number().int().min(1).max(60).default(12),
     }, async a => {
       const all = catalog(), makers = [...new Set(all.products.map(p => p.maker))].sort(), maker = a.maker && makers.find(m => m.toLowerCase().includes(a.maker!.toLowerCase()));

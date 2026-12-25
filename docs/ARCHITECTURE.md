@@ -112,6 +112,7 @@ The material library and the ratings given in the app and the contractor's usual
 
 ## Backsplashes, rooms, fireplaces, tubs, steps and panels
 
+- `core/stand.ts` stands a shower, tub, backsplash, fireplace or panel in a room of the job: `placeIn` finds the place from a floor, one of its walls and how far along; `standIn` ends the floor there, takes away tile of the room in the same plane, and draws tub or cabinets. Used by both forms (`ui/StandPart.tsx`) and `add_space` with `in`. Nothing remembers it afterwards. In `view/shell.ts` a dry floor at least 2.4 m each way is the whole room, so the painted walls stand at its edge.
 - `buildSpace` in `core/spaces.ts` turns measurements into ordinary surfaces, as the shower builder does; both use `core/build.ts`. Nothing remembers the measurements,
   so the job file did not change, and each surface can be corrected to what was really built.
 - Windows, doors, outlets, a firebox and a mantel are openings in the wall, cut off where the tile stops. A window or door, and the firebox, can have tiled insides, which are surfaces too.

@@ -52,6 +52,7 @@ import type { Way, WayPart } from '../core/ways.ts';
 import { SiteView } from './SiteView.tsx';
 import { TearView } from './TearView.tsx';
 import { PrepView } from './PrepView.tsx';
+import type { MadeRoom } from '../core/stand.ts';
 import { ShowerForm } from './ShowerForm.tsx';
 import { PlanView } from './PlanView.tsx';
 import { SpaceForm, WallsRound } from './SpaceForm.tsx';
@@ -88,7 +89,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [surfaceId, setSurfaceId] = useState(opened.job.surfaces[0]?.id ?? ''), [drawing, setDrawing] = useState(opened.begin === 'draw'), [tab, setTab] = useState<Tab>('drawing');
   const [tracing, setTracing] = useState<string | null>(null); // the layer whose area is being drawn
   const [painting, setPainting] = useState<{ layer: string; material: string } | null>(null); // clicking single tiles of a layer to change them to a material
-  const [building, setBuilding] = useState<'shower' | 'space' | 'walk' | 'plan' | null>(!opened.begin || opened.begin === 'draw' ? null : opened.begin === 'shower' ? 'shower' : 'space'), [planned, setPlanned] = useState<Surface[]>([]); // the form for a shower or another space is open, and what it would add
+  const [building, setBuilding] = useState<'shower' | 'space' | 'walk' | 'plan' | null>(!opened.begin || opened.begin === 'draw' ? null : opened.begin === 'shower' ? 'shower' : 'space'), [{ made: planned, room: roomThen }, setPlanned] = useState<{ made: Surface[]; room: MadeRoom | null }>({ made: [], room: null }); // the form for a shower or another space is open, and what it would add
   const [moving, setMoving] = useState(false); // dragging on the drawing moves the tile
   const [picking, setPicking] = useState<'inlay' | 'mosaic' | 'border' | null>(null); // choosing a design
   const [redrawing, setRedrawing] = useState<{ design: InlayDesign; /** The layer it is in, or the kind to make of it. */ of: InlayLayer | MosaicLayer | 'inlay' | 'mosaic' | BorderLayer; /** Which drawing of a border it is. */ panel?: Panel } | null>(null); // the drawing being changed
@@ -187,9 +188,9 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     edit({ surfaces: [...job.surfaces, outline ? { ...s, outline } : s] });
     setSurfaceId(s.id); setDrawing(false);
   };
-  const build = (what: typeof building) => { setBuilding(what); setPlanned([]); setDrawing(false); setTracing(null); };
+  const build = (what: typeof building) => { setBuilding(what); setPlanned({ made: [], room: null }); setDrawing(false); setTracing(null); };
   const addWalls = (height: number) => { const made = wallsRound(job, surface, height); if (made.length) edit({ surfaces: [...job.surfaces, ...made] }); setMessage(made.length ? `Added ${made.length} ${made.length === 1 ? 'wall' : 'walls'}.` : 'Every side of this floor has a wall already.'); };
-  const preview = useMemo(() => ({ ...job, surfaces: [...job.surfaces.map(s => ({ ...s, color: '#aeb6b8' })), ...planned.map(s => ({ ...s, color: '#dfe3e2' }))], layers: [] }), [job.surfaces, planned]);
+  const preview = useMemo(() => ({ ...job, things: roomThen?.things ?? job.things, surfaces: [...(roomThen ? roomThen.surfaces.filter(s => !planned.includes(s)) : job.surfaces).map(s => ({ ...s, color: '#aeb6b8' })), ...planned.map(s => ({ ...s, color: '#dfe3e2' }))], layers: [] }), [job.surfaces, planned, roomThen]);
   const removeSurface = () => edit(withoutSurface(job, surface.id));
   const addOpening = () => {
     const b = bounds([surface.outline]), w = units === 'in' ? inches(2.75) : 70, h = units === 'in' ? inches(4.5) : 115;
@@ -314,7 +315,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   };
   const [walking, setWalking] = useState<WalkKind | null>(null), walkRound = (kind: WalkKind | null) => { setWalking(kind); build('walk'); };
   const named = useMemo(() => job.choices ? designs(job) : [], [job.choices, job.openChoice, job.layers, job.materials]);
-  const form = { job, onWalk: walkRound, onPreview: setPlanned, onCancel: () => build(null), onBuild: (made: Surface[]) => { edit({ surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); } };
+  const form = { job, onWalk: walkRound, onPreview: (made: Surface[], room: MadeRoom | null = null) => setPlanned({ made, room }), onCancel: () => build(null), onBuild: (made: Surface[], room?: MadeRoom | null) => { edit(room ? { surfaces: room.surfaces, things: room.things } : { surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); } };
   const close = async () => {
     if (home && dirty && !started && !await keeping.now() && !confirm('The last changes could not be saved. Close all the same?')) return;
     if (home || !dirty || confirm('Close without saving your changes?')) { closing.current = true; void later(() => dropDraft(draft)).then(onClose); }

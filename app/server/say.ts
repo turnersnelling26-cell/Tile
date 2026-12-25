@@ -222,6 +222,9 @@ export function priced(job: Job): string {
 export function laidLine(job: Job, layerId: string): string {
   const l = job.layers.find(x => x.id === layerId)!, s = job.surfaces.find(x => x.id === l.surface)!, laid = tryLayout(job, s), own = laid.layout?.layers.find(x => x.layer.id === layerId), { wrong } = findings(job, s, laid);
   if (!own) return `- ${s.name}: layer ${layerId} could not be laid out. ${laid.error}`;
+  const bad = wrong.filter(w => !LATER.test(w)), later = wrong.filter(w => LATER.test(w));
   const edges = own.layer.type === 'field' ? cutsLine(job, edgeCuts(job, own.layer, own.room, own.pieces)) : '';
-  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${wrong.length ? `\n    PROBLEM: ${wrong.join('\n    PROBLEM: ')}` : ''}`;
+  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${bad.length ? `\n    PROBLEM: ${bad.join('\n    PROBLEM: ')}` : ''}${later.length ? '\n    still open, as after every laying: which tile runs behind in the corners, and movement joints. build_up or set_behind_and_edges settles them; check_job lists them' : ''}`;
 }
+/** What the next steps settle by themselves, so it is not a fault of the laying. */
+const LATER = /^(Cuts do not allow for the tile on the next surface|Neither tile covers the edge|No movement joint at)/;

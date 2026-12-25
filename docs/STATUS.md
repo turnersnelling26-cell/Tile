@@ -28,6 +28,7 @@ Kept honest: **yes** means built and tested, with the test named; **partly** say
 | Step | State | Proof |
 |---|---|---|
 | Type sizes, or measure step by step | yes; no real laser tried | `spaces`, `walk` |
+| A tub, shower, backsplash or fireplace standing in a room | yes, on screen and through MCP (`add_space` with `in`): pick the wall, the floor ends there, tub or cabinets and range are drawn. Limits: not yet for **Measure step by step**, scans and floor plans; a space that is in the job already is not moved; the floor under base cabinets is left out by our own starting value (tile 3 in under the toe kick) | `stand`, `stand-ui` |
 | **Scan a room from a video** | partly: works in the app and through MCP (`scan_space`) for showers, tubs and rooms, on made-up videos only; **no real video tried**. Bare walls and dark videos are refused; windows, valves and drains are marked by hand (`docs/SCAN.md`) | `scan/tests/test_video.py`, `scanned`, `scan-ui` |
 | Send the video from the phone | partly: a code on the screen, a page with a filming guide, one film, and it closes by itself. Tried with a browser acting as a phone on this PC; **no real phone, Wi-Fi or firewall tried** | `phone` |
 | Before and after, from where the room was filmed | yes, for jobs made from a video scan: slider in 3D, side by side in the presentation and through MCP. Made-up video only | `scan-ui`, `scanned`, `share` |

@@ -15,6 +15,8 @@ const RECESS = 2300;
 const BIG = 5e5;
 /** The least room round a job (mm): wide enough to stand back in. */
 const ROOM = 3400, STEP_BACK = 1900, BESIDE = 900;
+/** A tiled floor that is at least this long and wide is the floor of a whole room (mm). In a smaller one a camera has no room to stand back. */
+const ROOMY = 2400;
 const BASE = { high: 110, deep: 14 };
 const CASING = { wide: 75, deep: 18 };
 export const WINDOW = { width: 1000, low: 950, high: 2050 }, DOOR = { width: 810, height: 2030 };
@@ -97,11 +99,15 @@ export function shellOf(job: Job): Shell | null {
     const beside = Math.max(BESIDE, (ROOM - (high.at - low.at)) / 2), far = mouth + out * ROOM;
     box = axis(open) ? { p0: low.at - beside, p1: high.at + beside, q0: Math.min(mouth, far), q1: Math.max(mouth, far) } : { q0: low.at - beside, q1: high.at + beside, p0: Math.min(mouth, far), p1: Math.max(mouth, far) };
   }
+  const wide = job.surfaces.filter(s => s.type === 'floor' && !s.wet && !s.outdoors && Math.abs(s.place.tiltDeg) < 0.5 && s.place.z < 60).map(s => around([plan(s)])).find(b => Math.min(b.p1 - b.p0, b.q1 - b.q0) >= ROOMY);
   if (!recess) for (const [a, b] of [['left', 'right'], ['front', 'back']] as const) {
     const lowKey = a === 'left' ? 'p0' : 'q0', highKey = a === 'left' ? 'p1' : 'q1', low = closed[a], high = closed[b], from = full[lowKey], to = full[highKey];
-    if (a === 'front' && !low && !high) { box.q0 = from - ROOM + BESIDE; box.q1 = to + BESIDE; continue; } // a panel that stands free, with room to stand back before it
+    if (a === 'front' && !low && !high && !wide) { box.q0 = from - ROOM + BESIDE; box.q1 = to + BESIDE; continue; } // a panel that stands free, with room to stand back before it
     box[lowKey] = low?.at ?? (high ? Math.min(from - BESIDE, high.at - ROOM, from - (a === 'front' ? STEP_BACK : 0)) : Math.min(from - BESIDE, (from + to - ROOM) / 2));
     box[highKey] = high?.at ?? (low ? Math.max(to + BESIDE, low.at + ROOM, a === 'front' ? to + STEP_BACK : 0) : Math.max(to + BESIDE, (from + to + ROOM) / 2));
+    // A floor as large as a room is the room's own: the walls stand at its edge, not further out on a floor nobody lays.
+    if (wide && !low && Math.abs(wide[lowKey] - held[lowKey]) < 30 && from > wide[lowKey] - 30) box[lowKey] = wide[lowKey];
+    if (wide && !high && Math.abs(wide[highKey] - held[highKey]) < 30 && to < wide[highKey] + 30) box[highKey] = wide[highKey];
   }
 
   const tops = big.map(s => Math.max(...s.outline.map(p => toRoom(s, p)[2]))), top = Math.max(0, ...tops), stands = Math.max(0, ...job.things.map(t => t.at.z + t.size[2]));

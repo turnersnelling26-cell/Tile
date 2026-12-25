@@ -58,7 +58,10 @@ export function wholeRoom(job: Job, aspect: number): Look {
   // How much of what is tiled lies flat. Bare walls round a tiled floor, and a counter below a backsplash, do not count.
   const tiled = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id)), sizes = (tiled.length ? tiled : job.surfaces).map(s => ({ size: area([poly(s.outline)]), lies: Math.abs(Math.cos(s.place.tiltDeg * Math.PI / 180)) }));
   const flat = Math.hypot(x, y) || 1, floor = sizes.reduce((t, s) => t + s.size * s.lies, 0) / (sizes.reduce((t, s) => t + s.size, 0) || 1);
-  if (floor > 0.6 || outdoors(job)) {
+  // A kitchen or bathroom whose floor and walls are both tiled is seen from inside, looking down a little so that its floor shows too. A shower stays
+  // level, so that its tall walls stand straight.
+  const both = !outdoors(job) && !job.surfaces.some(s => s.type === 'floor' && s.wet) && tiled.some(s => s.type === 'floor' && !s.wet) && tiled.filter(s => s.type === 'wall' && uprightWall(s)).reduce((t, s) => t + area([poly(s.outline)]), 0) > 1e6;
+  if (floor > 0.6 && !both || outdoors(job)) {
     const fovDeg = 40, lift = 0.08 + 0.3 * Math.min(1, floor * 1.2), away = reach / (Math.tan(fovDeg * Math.PI / 360) * Math.min(1, aspect));
     return { from: xyz([to[0] + x / flat * away * 0.93, to[1] + y / flat * away * 0.93, to[2] + away * lift]), to: xyz(to), fovDeg };
   }
@@ -67,7 +70,7 @@ export function wholeRoom(job: Job, aspect: number): Look {
   // As far back as the room goes, and then with a wider view.
   const { to: into } = intoRoom(shell?.turnDeg ?? 0), at = into(to), d = into(dir as [number, number]), box = shell?.box;
   const room = !box ? Infinity : Math.min(...([[d[0], at[0], box.p0, box.p1], [d[1], at[1], box.q0, box.q1]] as const).map(([v, p, a, b]) => Math.abs(v) < 1e-3 ? Infinity : ((v > 0 ? b : a) - p) / v)) - FROM_WALL;
-  const look = (away: number, fovDeg: number): Look => ({ from: xyz([to[0] + dir[0] * away, to[1] + dir[1] * away, CAMERA]), to: xyz([to[0], to[1], CAMERA]), fovDeg });
+  const look = (away: number, fovDeg: number): Look => ({ from: xyz([to[0] + dir[0] * away, to[1] + dir[1] * away, CAMERA]), to: xyz([to[0], to[1], CAMERA - (both ? away * LOOK_DOWN : 0)]), fovDeg });
   // The walls have to be in the picture; the near end of a floor or counter may run out of it.
   const walls = job.surfaces.filter(s => s.type === 'wall' || s.type === 'panel'), corners = walls.length ? walls.flatMap(s => s.outline.map(p => toRoom(s, p))) : points;
   const camera = new PerspectiveCamera(), fits = (l: Look) => { aim(camera, l, aspect); return corners.every(p => { const q = toScene(p).project(camera); return q.z < 1 && Math.max(Math.abs(q.x), Math.abs(q.y)) < 0.96; }); };
@@ -76,6 +79,8 @@ export function wholeRoom(job: Job, aspect: number): Look {
   return look(Math.max(1200, Math.min(room, reach * 3)), WIDEST);
 }
 
+/** How far the first view of a room with a tiled floor looks down, as a share of its distance: about 10 degrees. */
+const LOOK_DOWN = 0.18;
 /** Places a photographer would stand for pictures of a job, besides `wholeRoom`. */
 export const SHOTS = { front: 'Front', side: 'From one side', close: 'Close up', floor: 'Floor' } as const;
 export type Shot = keyof typeof SHOTS;

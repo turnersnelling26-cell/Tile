@@ -1,5 +1,6 @@
 // Finding real products in the catalog and putting them into a job. A product becomes a material when the drawings count it (tile, grout, mortar,
 // membrane, trim), and a part when it is bought by the piece (drain, corner, pipe seal, tool). Nothing is filled in that its source does not say.
+import { lab } from './wear.ts';
 import { areaMm2, lengthMm, type CatalogFile, type Item, type Kind, type Product, type Source } from './catalog.ts';
 import { newId, newPack, plainLook, plainMake, plainStone, type Job, type Material, type Part } from './job.ts';
 import { conflict } from './library.ts';
@@ -120,6 +121,15 @@ const itemText = (i: Item) => once(i, () => `${tidyText([i.name, ...i.size ?? []
 /** A word counts where another begins with it, so "roll" does not find "controlled"; numbers must be whole, so "2x2" does not find "12x24". */
 const holds = (text: string, word: string) => { let at = -1; while ((at = text.indexOf(word, at + 1)) >= 0) if ((at === 0 || !/[a-z0-9./]/.test(text[at - 1])) && !(/\d$/.test(word) && /[0-9./]/.test(text[at + word.length] ?? ''))) return true; return false; };
 
+const TILE_KINDS: readonly Kind[] = ['tile', 'mosaic', 'tile-trim'];
+/** Everyday words for a color with a hue, by lightness, strength and hue (CIE Lab). Makers call a pink tile "Blush" or "Rose", so the word is looked for in the color too.
+ *  The limits are our own, judged by eye. White, gray and black are left to the names, which say them. */
+const HUES: Record<string, (l: number, c: number, h: number) => boolean> = {
+  pink: (l, c, h) => l > 62 && c > 8 && (h > 330 || h < 52) && c < 50, red: (l, c, h) => l <= 62 && c > 25 && (h > 340 || h < 42), orange: (l, c, h) => l > 45 && c > 40 && h >= 42 && h < 75, yellow: (l, c, h) => l > 60 && c > 30 && h >= 75 && h < 108,
+  green: (_, c, h) => c > 7 && h >= 108 && h < 190, teal: (_, c, h) => c > 7 && h >= 175 && h < 235, blue: (_, c, h) => c > 7 && h >= 225 && h < 300, purple: (_, c, h) => c > 9 && h >= 300 && h < 345, brown: (l, c, h) => l < 55 && c > 10 && c < 45 && h >= 35 && h < 90,
+};
+const hued = (i: Item, word: string): boolean => { if (!HUES[word] || !i.color) return false; const [l, a, b] = lab(i.color); return HUES[word](l, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360); };
+
 export function findProducts({ products }: Catalog, q: Query): Found[] {
   const words = tidyText(q.text ?? '').split(/[\s,;]+/).filter(Boolean), code = tight(q.text ?? ''), kinds = q.kind ? [q.kind] : SHELVES.find(s => s.id === q.shelf)?.kinds;
   return products.flatMap((product): (Found & { rank: number })[] => {
@@ -130,10 +140,14 @@ export function findProducts({ products }: Catalog, q: Query): Found[] {
     const exact = /\d/.test(code) && code.length > 2 ? items.filter(i => i.sku && tight(i.sku) === code) : [];
     if (exact.length) return [{ product, items: exact, rank: 0 }];
     const own = productText(product), rest = words.filter(w => !holds(own, w));
-    if (rest.length) items = items.filter(i => { const t = itemText(i); return rest.every(w => holds(t, w)); });
+    let byColor = false;
+    if (rest.length) {
+      const named = items.filter(i => { const t = itemText(i); return rest.every(w => holds(t, w)); }), like = TILE_KINDS.includes(product.kind) && rest.some(w => HUES[w]) ? items.filter(i => { const t = itemText(i); return !named.includes(i) && rest.every(w => holds(t, w) || hued(i, w)); }) : [];
+      byColor = !named.length; items = [...named, ...like];
+    }
     if (!items.length) return [];
     const name = tidyText(`${product.maker} ${product.name}`);
-    return [{ product, items, rank: words.every(w => holds(name, w)) ? 1 : rest.length ? 2 : 3 }];
+    return [{ product, items, rank: words.every(w => holds(name, w)) ? 1 : byColor ? 4 : rest.length ? 2 : 3 }];
   }).sort((a, b) => a.rank - b.rank || (kinds ? kinds.indexOf(a.product.kind) - kinds.indexOf(b.product.kind) : 0)).map(({ product, items }) => ({ product, items }));
 }
 
