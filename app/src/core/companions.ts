@@ -2,17 +2,18 @@
 // the user to replace with real products.
 import { isTile, newPack, type FieldLayer, type Job, type Material, type Pattern } from './job.ts';
 import { idealSizes, misfit, onlyFitting, sameFace } from './mix.ts';
+import { sheetParts } from './sheeted.ts';
 import { likeSheet } from './sheets.ts';
 import { freshId, PLACEHOLDER } from './starter.ts';
 import { makesCube, oneSize, SHAPE_WORDS, shapeFor, type Shape } from './tileShape.ts';
 import { formatLength, inches, type Units } from './units.ts';
 
 /** Nothing of the real product is known for a copy: not its price, its boxes or whether anyone checked it. */
-const copy = (m: Material, patch: Partial<Material>): Material => ({ ...m, id: freshId('tile'), verified: false, source: PLACEHOLDER, price: null, pack: newPack(), sheet: null, ...patch });
+const copy = ({ laidAs: _, ...m }: Material, patch: Partial<Material>): Material => ({ ...m, id: freshId('tile'), verified: false, source: PLACEHOLDER, price: null, pack: newPack(), sheet: null, ...patch });
 /** The same tile in another size. */
 export function inSize(m: Material, size: [number, number], units: Units): Material {
   const step = units === 'in' ? inches(1 / 64) : 0.1, [w, h] = size.map(n => Math.max(step, +(Math.floor(n / step + 0.01) * step).toFixed(6))); // never larger, or it would not fit
-  const name = m.name.replace(/(\s+[≈\d][≈\d\s/.-]*([x×]\s*[≈\d][≈\d\s/.-]*)?(in|mm)?)?\s+(hexagon|picket|diamond|fish scale|lantern|triangle|star|cross)$|\s+[≈\d][≈\d\s/.-]*[x×]\s*[≈\d][≈\d\s/.-]*(in|mm)?$/, '') || m.name;
+  const name = m.name.replace(/(\s+[≈\d][≈\d\s/.-]*([x×]\s*[≈\d][≈\d\s/.-]*)?(in|mm)?)?\s+(hexagon|picket|diamond|fish scale|lantern|triangle|star|cross|round|pebble)$|\s+[≈\d][≈\d\s/.-]*[x×]\s*[≈\d][≈\d\s/.-]*(in|mm)?$/, '') || m.name;
   return copy(m, { size: [w, h], name: `${name} ${formatLength(w, units).replace(/ (in|mm)$/, '')} × ${formatLength(h, units)}` });
 }
 /** The same tile in a color that can be told from it, to set to the real one. */
@@ -45,15 +46,22 @@ function inShape(m: Material, shape: Shape, units: Units): Material {
 const CLOSE = 1.5;
 /** A layer in another pattern, with the tiles that needs. Null when the job has no tile to start from. */
 export function withPattern(job: Job, l: FieldLayer, type: Pattern['type']): { layer: FieldLayer; added: Material[] } | null {
-  const added: Material[] = [], shape = shapeFor(type), right = (m?: Material) => m !== undefined && isTile(m) && m.shape === shape && (type !== 'cubes' || makesCube(m.size));
+  const added: Material[] = [], shape = shapeFor(type), right = (m?: Material) => m !== undefined && isTile(m) && m.shape === shape && (!m.laidAs || m.laidAs.pattern === type) && (type !== 'cubes' || makesCube(m.size));
   const had = job.materials.find(m => m.id === l.material), from = had && isTile(had) ? had : job.materials.find(isTile);
   if (!from) return null;
   let start = right(had) ? had! : job.materials.find(right);
   if (!start) { start = inShape(from, shape, job.units); added.push(start); }
+  // A sheet that holds both tiles of its pattern brings the second one along, and is bought as a sheet.
+  const parts = start.laidAs?.pattern === type ? sheetParts(job.materials, start) : null;
+  if (parts) {
+    added.push(...parts.added);
+    const find = (id: string) => [...job.materials, ...added].find(m => m.id === id)!, layer = onlyFitting({ ...l, material: start.id, pattern: { type, others: [parts.other.id] } as Pattern, swaps: [], soldAs: parts.sheet.id }, find);
+    return misfit(layer, find) ? null : { layer, added };
+  }
   const { main, others } = idealSizes(type, start.size, l.joint), off = (m: Material, size: [number, number]) => Math.max(...m.size.map((n, i) => Math.abs(n - size[i])));
   const get = (size: [number, number], from: Material, color = from.color, role = 0): Material => {
     // Of those that would do, one that looks like the main tile.
-    const near = job.materials.filter(m => (role ? isTile(m) && m.shape === shapeFor(type, role) : right(m)) && off(m, size) <= CLOSE).sort((a, b) => Number(b.color === from.color) - Number(a.color === from.color))[0];
+    const near = job.materials.filter(m => !m.laidAs && (role ? isTile(m) && m.shape === shapeFor(type, role) : right(m)) && off(m, size) <= CLOSE).sort((a, b) => Number(b.color === from.color) - Number(a.color === from.color))[0];
     if (near) return near;
     const kind = shapeFor(type, role), made = { ...kind === from.shape ? inSize(from, size, job.units) : inShape(from, kind, job.units), color };
     added.push(made);
@@ -69,7 +77,7 @@ export function withPattern(job: Job, l: FieldLayer, type: Pattern['type']): { l
     }
     return found.map(m => m.id);
   };
-  const rest = type === 'cubes' ? shades(2) : others.map((size, i) => get(size, one, small, i + 1).id);
+  const rest = type === 'cubes' ? one.laidAs?.pattern === 'cubes' ? [one.id, one.id] /* sold in one color: a second one is mixed in by hand */ : shades(2) : others.map((size, i) => get(size, one, small, i + 1).id);
   const pattern = ((): Pattern => {
     if (type === 'running-bond') return { type, offset: 0.5 };
     if (type === 'random-bond') return { type, least: 0.15, most: 0.33, seed: 1 }; // our own start, within the usual limit for long tile (`longOffset`)

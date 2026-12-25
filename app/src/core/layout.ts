@@ -104,7 +104,7 @@ export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], c
 function layField(job: Job, layer: FieldLayer, room: Poly[]): Pick<LayerPieces, 'pieces' | 'note' | 'about' | 'sheets'> {
   const all = cutFrom(layer).map(id => job.materials.find(x => x.id === id)!), m = all[0], { pieces, note, about } = cutToArea(layer, m, room, false, job), sheets = laidSheets(layer, m, pieces);
   const uneven = sheets && Math.abs(layer.joint - m.sheet!.joint) > 0.05 ? `Its joint is not the one inside the sheets of ${m.name}, so every sheet would show. Use the joint of the sheet.` : null;
-  return { pieces, note: [note, ...layer.soldAs ? [] : all.map(x => whyLoose(layer, x)), uneven].filter(n => n !== null).join(' ') || null, ...about ? { about } : {}, ...sheets ? { sheets } : {} };
+  return { pieces, note: [note, ...layer.soldAs ? [] : all.map(x => whyLoose(layer, x)), uneven].filter(n => n !== null).join(' ') || null, ...about && !m.laidAs?.other /* a sheet brings its octagons ready made */ ? { about } : {}, ...sheets ? { sheets } : {} };
 }
 
 /** An inlay's pieces, trimmed where the area is smaller than the drawing. */

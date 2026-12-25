@@ -2,15 +2,16 @@
 // one `step` apart, every second row moved by half a step, the cells of a hexagon, picket, diamond, fish scale or lantern fill the plane. Triangles take
 // turns pointing up and down, and stars leave room for crosses between them: see patterns.ts.
 import type { Material, Pattern } from './job.ts';
+import { pebbleAt } from './pebble.ts';
 import { bounds, offset, poly, ringArea, type Point, type Ring } from './geometry.ts';
 
 export type Shape = Exclude<Material['shape'], 'none'>;
 /** The shape a pattern is laid with. `role` is 0 for its main tile, 1 for the first of the others. */
-export const shapeFor = (type: Pattern['type'], role = 0): Shape => type === 'hexagon' || type === 'picket' || type === 'diamond' || type === 'fish-scale' || type === 'lantern' || type === 'triangle' ? type : type === 'cubes' ? 'diamond' : type === 'star-cross' ? role ? 'cross' : 'star' : 'rectangle';
+export const shapeFor = (type: Pattern['type'], role = 0): Shape => type === 'hexagon' || type === 'picket' || type === 'diamond' || type === 'fish-scale' || type === 'lantern' || type === 'triangle' || type === 'round' || type === 'pebble' ? type : type === 'cubes' ? 'diamond' : type === 'star-cross' ? role ? 'cross' : 'star' : 'rectangle';
 /** What to call a tile of each shape, after its size. */
-export const SHAPE_WORDS: Record<Shape, string> = { rectangle: 'rectangle', hexagon: 'hexagon', picket: 'picket', diamond: 'diamond', 'fish-scale': 'fish scale', lantern: 'lantern', triangle: 'triangle', star: 'star', cross: 'cross' };
-/** Shapes with one size, across. */
-export const oneSize = (shape: Material['shape']): boolean => shape === 'hexagon' || shape === 'fish-scale' || shape === 'star' || shape === 'cross';
+export const SHAPE_WORDS: Record<Shape, string> = { rectangle: 'rectangle', hexagon: 'hexagon', picket: 'picket', diamond: 'diamond', 'fish-scale': 'fish scale', lantern: 'lantern', triangle: 'triangle', star: 'star', cross: 'cross', round: 'round', pebble: 'pebble' };
+/** Shapes with one size, across. For pebbles it is about that, no two being alike. */
+export const oneSize = (shape: Material['shape']): boolean => shape === 'hexagon' || shape === 'fish-scale' || shape === 'star' || shape === 'cross' || shape === 'round' || shape === 'pebble';
 /** The size of a tile with its shape, in the way of writing that `len` has. */
 export const faceWords = (m: Material, len: (mm: number) => string): string =>
   `${oneSize(m.shape) ? len(m.size[0]) : `${len(m.size[0])} × ${len(m.size[1])}`}${m.shape === 'rectangle' || m.shape === 'none' ? '' : ` ${SHAPE_WORDS[m.shape]}`}`;
@@ -52,6 +53,9 @@ function lantern(w: number, h: number, d: number): Ring | null {
   const left = quarter.map(([x, y]): Point => [x && -x, y]), low = quarter.slice(1).reverse(); // round the other way: top, left, bottom, right
   return [...left, [-end[0], 0], ...low.map(([x, y]): Point => [-x, -y]), [0, -start[1]], ...quarter.slice(1).map(([x, y]): Point => [x, -y]), end, ...low];
 }
+/** A circle, as an outline of so many sides, which keeps its area within 1.2%. It starts at the top. */
+const SIDES = 24;
+const circle = (across: number): Ring => Array.from({ length: SIDES }, (_, i) => { const a = Math.PI / 2 + 2 * Math.PI * i / SIDES; return [across / 2 * Math.cos(a), across / 2 * Math.sin(a)]; });
 /** A star of eight points: two squares, one turned by 45 degrees. `across` is from point to point. It starts at the top. */
 const star = (across: number): Ring => Array.from({ length: 16 }, (_, i) => { const r = across / 2 * (i % 2 ? Math.cos(Math.PI / 4) / Math.cos(Math.PI / 8) : 1), a = (90 + i * 22.5) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; });
 /** What four stars leave open between them, with this joint all round. Their middles are `apart`. It starts at the top. */
@@ -77,6 +81,8 @@ export function laid(shape: Exclude<Shape, 'rectangle'>, [w, h]: [number, number
     if (!ring) throw new Error('This tile is too small for a joint this wide.');
     return { ring, cell: lantern(a, b, 0)!, step: [a, b / 2] };
   }
+  if (shape === 'round') return { ring: circle(w), cell: pointed(W / 2, W / Math.sqrt(3) / 2, W / Math.sqrt(3)), step: [W, W * Math.sqrt(3) / 2] };
+  if (shape === 'pebble') return { ...pebbleAt(0, 0, w, joint), step: [W, W * Math.sqrt(3) / 2] };
   if (shape === 'fish-scale') { const cell = scale(W); return { cell, ring: inside(cell, joint), step: [W, W / 2] }; }
   if (shape === 'diamond') {
     // Its sides move out by half a joint, which makes a larger diamond of the same shape.
@@ -91,7 +97,7 @@ export const faceRing = (m: Material): Ring => { const [w, h] = m.size; return m
 
 /** Area of one tile's face (mm²), or with a joint, of the tile and its share of the joints around it. */
 export const faceArea = (m: Material, joint = 0): number =>
-  m.shape === 'rectangle' || m.shape === 'none' ? (m.size[0] + joint) * (m.size[1] + joint) : m.shape === 'hexagon' ? (m.size[0] + joint) * (m.size[0] + joint) * Math.sqrt(3) / 2 : ringArea(laid(m.shape, m.size, m.point, joint).cell);
+  m.shape === 'rectangle' || m.shape === 'none' ? (m.size[0] + joint) * (m.size[1] + joint) : m.shape === 'hexagon' || joint && (m.shape === 'round' || m.shape === 'pebble') ? (m.size[0] + joint) * (m.size[0] + joint) * Math.sqrt(3) / 2 : ringArea(laid(m.shape, m.size, m.point, joint).cell);
 
 /** Whether an outline is a diamond stood on its point, or lying: four equal sides, and no square corner. */
 export function isDiamond(r: Ring): boolean {

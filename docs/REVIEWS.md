@@ -10,7 +10,7 @@ Begun, not finished: the jobs were laid and looked at in the quick 3D view, not 
 |---|---|---|
 | 1950s pink and black family bathroom: tub surround and floor, small budget | The tub surround floated beside the bathroom floor, without a tub | mended: `add_space` with `in`, and the same choice in the forms |
 | | Searching for "pink" found only waterproofing | mended: color words look at the color too |
-| | Real octagon and dot sheets go on the buying list as a part but cannot be laid; the pattern makes stand-ins | open |
+| | Real octagon and dot sheets go on the buying list as a part but cannot be laid; the pattern makes stand-ins | mended: `lay_tile` with the product lays it as made, dots included, and buys sheets |
 | 1915 Craftsman fireplace, green handmade tile | The mantel is a flat gray rectangle, cut off at the width of the tile | open |
 | | A mantel that sits on top of the tile is refused, without saying what to do | open |
 | | A tile that is not for floors goes on the hearth with "bare", with only a warning | open |

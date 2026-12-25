@@ -79,7 +79,7 @@ function less(need: number, have: number, one: string, check: string): { buy: nu
   return { buy, enough: have > 0 && buy === 0, notes: have ? [`${many(have)} on hand${buy ? `, so ${many(buy)} to buy` : ', which is enough'}. ${check}`.trim()] : [] };
 }
 
-function tilePurchase(material: Material, layers: string[], used: number, cells: number, waste: number, have: number): Purchase {
+function tilePurchase(material: Material, layers: string[], used: number, cells: number, waste: number, have: number, units: Units): Purchase {
   const { price } = material, notes: string[] = [], need = up(used * waste), sheeted = material.sheet !== null, one = sheeted ? 'sheet' : 'piece';
   // A pack of one sheet holds just that, whatever else was entered before the tile was put on sheets.
   const pack = sheeted && material.pack.kind === 'sheet' ? { ...material.pack, pieces: 1, area: null } : material.pack;
@@ -89,7 +89,7 @@ function tilePurchase(material: Material, layers: string[], used: number, cells:
   notes.push(...own);
   if (enough) return { material, layers, unit: sheeted ? 'sheets' : 'tiles', used: sheeted ? up(used) : used, need, have, packs: 0, cost: 0, notes };
   const packs = pack.pieces ? up(buy / pack.pieces) : pack.area ? up(buy * cell / pack.area) : null;
-  if (packs === null) notes.push(`Enter what one ${pack.kind} holds to count ${plural(pack.kind)}.`);
+  if (packs === null) notes.push(pack.kind === 'sheet' ? `Ask for sheets for ${formatArea(buy * cell, units)}, waste included. Enter the area one sheet covers to have them counted.` : `Enter what one ${pack.kind} holds to count ${plural(pack.kind)}.`);
   let cost: number | null = null;
   if (!price) notes.push('No price entered.');
   else if (price.per === 'pack') cost = packs === null ? null : packs * price.amount;
@@ -252,7 +252,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const strips = (m: Material) => { const x = m.pack.kind === 'roll' ? wetPlan(job).sheets.find(x => x.material.id === m.id) : undefined; return x && { need: x.cut, packs: x.rolls.length, note: `${count(x.strips.length, 'strip')} laid out on the waterproofing sheets, with laps of ${formatLength(inches(x.rule.lap), job.units)}. No spare is counted: ${formatRun(x.roll[0] * x.rolls.length - x.rolls.reduce((t, r) => t + r.used, 0), job.units)} is left on the ${x.rolls.length > 1 ? 'rolls' : 'roll'}.` }; };
   const items = [...sums].map(([id, s]): Purchase => {
     const m = find(id);
-    const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste, have(m)) : null;
+    const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste, have(m), job.units) : null;
     return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units, have(m))
       : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste, have(m)) : areaPurchase(m, s.layers, s.used, waste, have(m), m.type === 'waterproofing' ? strips(m) : undefined);
   }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));

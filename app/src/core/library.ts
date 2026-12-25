@@ -73,7 +73,7 @@ export function editMaterial(m: Material, patch: Partial<Material>): Material {
   if (next.shape !== 'rectangle' && next.shape !== 'hexagon') next.sheet = null;
   if (next.type !== 'tile') next.clay = null;
   // Another size or make of tile has another item number, and is no longer what the catalog says.
-  if (m.product && (['type', 'shape', 'size', 'point', 'thickness', 'maker', 'sheet'] as const).some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]))) { delete next.product; delete next.showerFloor; if (patch.sku === undefined) delete next.sku; }
+  if (m.product && (['type', 'shape', 'size', 'point', 'thickness', 'maker', 'sheet'] as const).some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]))) { delete next.product; delete next.showerFloor; delete next.laidAs; if (patch.sku === undefined) delete next.sku; }
   if (m.packFor && patch.pack && patch.pack.area !== m.pack.area && patch.packFor === undefined) delete next.packFor;
   for (const k of ['sku', 'packFor', 'product'] as const) if (next[k] === '') delete next[k];
   // A surface and a short finish say one thing: the one that is changed takes the other along.

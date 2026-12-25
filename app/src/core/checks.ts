@@ -1,11 +1,11 @@
 // Looks for pieces that are too narrow to cut or that would look poor, and for a better place to start the pattern.
-import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type Material, type Surface } from './job.ts';
+import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type Layer, type Material, type Surface } from './job.ts';
 import { movementProblems } from './edges.ts';
 import { courseProblems } from './courses.ts';
 import { levelProblems } from './level.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
-import { stepSize } from './mix.ts';
+import { othersOf, stepSize } from './mix.ts';
 import { area, bounds, intersect, offset, poly, rotate, sides, type Point } from './geometry.ts';
 import { narrowParts } from './inlay.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
@@ -22,7 +22,7 @@ const POINT = 3;
 const EVEN = 0.05;
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
 export function isNarrow(piece: Piece, width: number): boolean {
-  if (!piece.cut || width <= 0) return false;
+  if (!piece.cut || width <= 0 || piece.material.shape === 'pebble') return false; // along an edge a setter takes another pebble instead of cutting one
   const thin = narrowParts([piece.shape], width - EVEN);
   if (area(thin) <= 1) return false;
   // A tile that comes with sharp points, such as a fish scale, is not flagged for having them. Cut down its middle, half a point stays, which is
@@ -31,14 +31,19 @@ export function isNarrow(piece: Piece, width: number): boolean {
   return !own.length || !offset([piece.shape], -width / 2).length || thin.some(p => area([p]) > Math.max(1, POINT * area(own.filter(o => intersect([o], [p]).length))));
 }
 
-/** The narrowest cut to accept (mm): the user's limit, but for small tile on sheets no more than half a tile, or every cut would be flagged. */
-export const leastCut = (job: Job, m: Material): number => m.sheet ? Math.min(job.rules.minPiece, Math.min(...m.size) / 2) : job.rules.minPiece;
+/** The narrowest cut to accept (mm): the user's limit, but for small tile on sheets no more than half a tile, or every cut would be flagged.
+ *  A penny round is so small that less than a quarter of one is what a setter leaves out: our own choice. */
+export const leastCut = (job: Job, m: Material): number => m.sheet || m.pack.kind === 'sheet' ? Math.min(job.rules.minPiece, Math.min(...m.size) / (m.shape === 'round' ? 4 : 2)) : job.rules.minPiece;
 
+/** The same for a piece of field tile. The dots on a sheet of octagons are cut along with them wherever the wall falls, so they are not judged. */
+const tooNarrow = (job: Job, layer: Layer, p: Piece, width = leastCut(job, p.material)): boolean => !(layer.type === 'field' && layer.soldAs && othersOf(layer.pattern).includes(p.material.id) && layer.material !== p.material.id && Math.max(...p.material.size) < DOT) && isNarrow(p, width);
+/** mm: no more than this is a dot. Our own choice. */
+const DOT = 30;
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
 export const narrowPieces = (job: Job, layout: SurfaceLayout): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
   const shop = inlayOf(layer);
   if (layer.type === 'mosaic') return []; // no chip is nipped narrower than its own limit
-  return pieces.filter(p => shop ? p.thin || p.weak : isNarrow(p, leastCut(job, p.material)));
+  return pieces.filter(p => shop ? p.thin || p.weak : tooNarrow(job, layer, p));
 });
 
 /** Things about an inlay to settle before it is cut, in words for the user. */
@@ -84,7 +89,7 @@ export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout |
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
   return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
-    ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.sheets && l.pieces.some(p => red.has(p))) ? ', or half a tile for tile on sheets' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
+    ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && leastCut(job, p.material) < job.rules.minPiece)) ? ', or half a tile for tile on sheets' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
 
@@ -93,6 +98,7 @@ export type Start = { name: string; origin: Point; narrow: number; cuts: number;
 /** Tries the pattern centred on a tile and on a joint, each way, and where it is now.
  *  Tile on sheets is also tried with whole sheets from the lower left. The one with the fewest narrow pieces comes first, then the fewest sheets, so a good start the user already has is not talked down. */
 export function suggestStarts(job: Job, layer: FieldLayer): Start[] {
+  if (layer.pattern.type === 'pebble') return [tryAt(job, layer)({ name: 'where it is now', origin: layer.origin })]; // it has no middle, and no start is better than another
   const tile = job.materials.find(m => m.id === layer.material)!, half = layer.joint / 2, size = stepSize(layer.pattern, tile, layer.joint);
   const b = bounds([layer.region ?? findSurface(job, layer.surface).outline]), centre: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
   const hex = !['rectangle', 'triangle'].includes(shapeFor(layer.pattern.type)); // the starting point of a hexagon, or any other shape but these, is its middle, not its corner
@@ -113,7 +119,7 @@ const tryAt = (job: Job, layer: FieldLayer) => ({ name, origin }: { name: string
   const { pieces, sheets } = layoutSurface(tried, layer.surface).layers.find(l => l.layer.id === layer.id)!;
   return {
     name, origin, sheets: sheets?.length ?? null, cuts: pieces.filter(p => p.cut).length,
-    narrow: pieces.filter(p => isNarrow(p, leastCut(job, p.material))).length, slivers: pieces.filter(p => isNarrow(p, Math.min(leastCut(job, p.material), Math.min(...p.material.size) / 5))).length,
+    narrow: pieces.filter(p => tooNarrow(job, layer, p)).length, slivers: pieces.filter(p => tooNarrow(job, layer, p, Math.min(leastCut(job, p.material), Math.min(...p.material.size) / 5))).length,
     smallest: pieces.reduce((least, p) => Math.min(least, p.area), Infinity),
   };
 };

@@ -9,7 +9,7 @@ import { newJob, newSurface } from '../src/core/starter.ts';
 import { toRoom } from '../src/core/surface.ts';
 import { toScene, wholeRoom } from '../src/view/camera.ts';
 import { aim } from '../src/view/camera.ts';
-import { buildScene, openTowards } from '../src/view/scene.ts';
+import { buildScene, closedIn, openTowards } from '../src/view/scene.ts';
 import { lookOf, shellOf, standingFrom, standsAt, walkTo } from '../src/view/shell.ts';
 import { PerspectiveCamera } from 'three';
 
@@ -35,6 +35,20 @@ test('where the job goes on in front of the shower, its walls run on and the roo
   assert.equal(shell.recess, null); near(shell.box.p0, 0, 1); near(shell.box.p1, 1676.4, 1); assert.ok(shell.box.q0 < -2286 - 1500);
   // The floor of the room begins where that of the job ends.
   near(Math.max(...shell.floor.filter(p => area([p]) > 1e6).map(p => bounds([p.outer]).y1)), -2286, 1);
+});
+
+test('a shower beside a bathroom floor: the wall behind both runs on past the side of the shower, but not into the corner an L-shaped room leaves out', () => {
+  const j = newJob('t', 'T', 'mm'), wall = (id: string, w: number, x: number, y: number, turnDeg: number) => { const s = newSurface(id, id, 'wall', w, 2100); return { ...s, wet: true, place: { ...s.place, x, y, turnDeg, tiltDeg: 90 } }; }, floor = (id: string, w: number, d: number, x: number, y: number) => { const s = newSurface(id, id, 'floor', w, d); return { ...s, place: { ...s.place, x, y } }; };
+  const shower = [wall('back', 1200, 3000, 0, 0), wall('left', 900, 3000, -900, 90), wall('right', 900, 4200, 0, -90)], paint = (job: Job) => bounds(shellOf(job)!.beside.get('back')!.map(p => p.outer));
+  j.surfaces = [...shower, floor('pan', 1200, 900, 3000, -900), floor('bath', 2700, 2100, 0, -2100)];
+  assert.ok(paint(j).x0 < -2900, `${paint(j).x0}`); near(paint(j).x1, 1200, 1);
+  // Seen from the bathroom floor the left side of the shower is left out, but the room is still shut: its window stays the only daylight. From outside a wall of the room goes.
+  const from = (x: number, y: number) => { const { scene } = buildScene(j); openTowards(scene, j, { x, y, z: 1500 }); return scene; };
+  const beside = from(1500, -1800), outside = from(1500, -9000);
+  assert.ok(beside.children.some(o => !o.visible && o.name.startsWith('left/')), 'the side of the shower'); assert.ok(closedIn(beside));
+  assert.ok(outside.children.some(o => !o.visible && o.name.startsWith('room-'))); assert.ok(!closedIn(outside));
+  const l = newSurface('l', 'L', 'floor', 4200, 2400), ell = { ...l, outline: [[0, 0], [4200, 0], [4200, 2400], [3000, 2400], [3000, 1500], [0, 1500]] as [number, number][], place: { ...l.place, x: 0, y: -2400 } };
+  j.surfaces = [...shower, ell]; assert.ok(paint(j).x0 > -5, `${paint(j).x0}`);
 });
 
 test('a room with walls all round gets no walls of its own, only a ceiling; a job out of doors gets no room', () => {

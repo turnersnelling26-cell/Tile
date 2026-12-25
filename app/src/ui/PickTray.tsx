@@ -4,6 +4,8 @@ import { isTile, type FieldLayer, type Job, type Material, type Surface } from '
 import { asMaterial, calledSize, findProducts, materialType, tileLook, tileSeries, useProduct } from '../core/products.ts';
 import type { Item, Product } from '../core/catalog.ts';
 import { tileLookOf } from '../core/looks.ts';
+import { withPattern } from '../core/companions.ts';
+import { comesAlong, isStandIn } from '../core/sheeted.ts';
 import { othersOf } from '../core/mix.ts';
 import { findGrouts, GROUT_MAKES, groutMake, isGroutLine, sealantToMatch, takesJoint, type GroutMake } from '../core/grouts.ts';
 import { newField } from '../core/starter.ts';
@@ -58,7 +60,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
     try {
       const made = make(), n = new Set(made.job.layers.filter(l => made.layers.includes(l.id)).map(l => l.surface)).size, first = made.job.layers.find((l): l is FieldLayer => l.id === made.layers[0] && l.type === 'field')!;
       setWrong('');
-      onUse(made.job, `${name} on ${n === 1 ? job.surfaces.find(s => s.id === first.surface)!.name : `${n} surfaces`}${made.pattern ? `, now in ${patternName(made.pattern).toLowerCase()}` : ''}.${made.also ? ` ${made.also}.` : ''}${made.added.length ? ` Made as stand-ins, to replace with real tile: ${made.added.map(m => m.name).join(', ')}.` : ''}`);
+      onUse(made.job, `${name} on ${n === 1 ? job.surfaces.find(s => s.id === first.surface)!.name : `${n} surfaces`}${made.pattern ? `, now in ${patternName(made.pattern).toLowerCase()}` : ''}.${made.also ? ` ${made.also}.` : ''}${made.added.some(isStandIn) ? ` Made as stand-ins, to replace with real tile: ${made.added.filter(isStandIn).map(m => m.name).join(', ')}.` : ''}`);
     } catch (e) { onTry(null); setWrong((e as Error).message); }
   };
   useEffect(() => () => rest(), []);
@@ -72,7 +74,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   const tiles = useMemo((): Offer[] => {
     if (kind !== 'tile') return [];
     const like = (s: string) => words.toLowerCase().split(/\s+/).every(w => s.toLowerCase().includes(w));
-    const mine = job.materials.filter(m => isTile(m) && like(`${m.maker} ${m.name}`)).map((m): Offer => ({ key: m.id, m, title: m.name, sub: m.product ? m.maker : m.maker || 'In this job', ...doubts(m, on), from: null })), had = new Set(job.materials.map(m => `${m.product}/${m.sku ?? ''}/${m.name}`));
+    const mine = job.materials.filter(m => isTile(m) && !comesAlong(m) && like(`${m.maker} ${m.name}`)).map((m): Offer => ({ key: m.id, m, title: m.name, sub: m.product ? m.maker : m.maker || 'In this job', ...doubts(m, on), from: null })), had = new Set(job.materials.map(m => `${m.product}/${m.sku ?? ''}/${m.name}`));
     const real = !catalog ? [] : findProducts(catalog, { text: words, shelf: 'tile' }).filter(f => f.product.kind !== 'tile-trim').flatMap(({ product: p, items }) => items.flatMap((i, nth): Offer[] => {
       if (!materialType(p, i)) return [];
       const m = asMaterial(catalog, p, i, `try-${p.id}-${i.sku ?? i.name}`);
@@ -88,7 +90,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
   const seriesList = useMemo(() => tileMaker ? [...new Set(tiles.flatMap(o => o.from && o.m.maker === tileMaker ? tileSeries(o.from.p) : []))].sort() : [], [tiles, tileMaker]);
   const offered = tiles.filter(o => (!tileMaker || o.m.maker === tileMaker) && (!series || o.from && tileSeries(o.from.p) === series) && (!style || o.from && tileLook(o.from.p) === style) && (!finish || o.m.finish === finish) && (!fits || !o.bad || o.m.id === layer?.material) && (!family || familyOf(o.m.color) === family && (!o.from || o.from.i.color !== null)) && (!size || sizeWords(o) === size)), hidden = tiles.filter(o => o.bad).length;
   const base = layer ?? newField('new', '', surface.id, '', nearest('#ffffff')?.id ?? '');
-  const inPattern = (m: Material): FieldLayer => ({ ...base, material: m.id, mix: null, pattern: shapeFor(base.pattern.type) === m.shape && !othersOf(base.pattern).length ? base.pattern : usualPattern(m) === 'running-bond' ? { type: 'running-bond', offset: 0.5 } : { type: usualPattern(m) } as FieldLayer['pattern'], ...layer ? {} : { grout: nearest(m.color)?.id ?? '' } });
+  const inPattern = (m: Material): FieldLayer => ({ ...base, material: m.id, mix: null, pattern: m.laidAs ? { type: 'grid' } /* TilePicture lays it */ : shapeFor(base.pattern.type) === m.shape && !othersOf(base.pattern).length ? base.pattern : usualPattern(m) === 'running-bond' ? { type: 'running-bond', offset: 0.5 } : { type: usualPattern(m) } as FieldLayer['pattern'], ...layer ? {} : { grout: nearest(m.color)?.id ?? '' } });
 
   const patterns = useMemo(() => kind !== 'pattern' || !layer ? [] : PATTERNS.flatMap(([type, name]) => {
     if (type === layer.pattern.type) return [{ type, name, job, layer, needs: 0 }];
@@ -142,7 +144,7 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
           <TilePicture m={o.m} job={job} layer={inPattern(o.m)} />, o.title, o.sub, o.note, o.bad))}</ul>
         {!offered.length && <p className="empty">{problem ? `The catalog could not be read. ${problem}` : catalog ? 'Nothing here fits. Take away a filter, or add your own tile under Materials.' : 'Loading the catalog'}</p>}
         {offered.length > shown && <button onClick={() => setShown(shown + PAGE)}>Show more ({offered.length - shown})</button>}
-        <p className="hint">Real products with their item numbers, after the tile of this job. Colors and patterns are our own likeness, made from words: check a real sample. Penny rounds and pebbles cannot be drawn yet; they are under Materials.</p></>}
+        <p className="hint">Real products with their item numbers, after the tile of this job. Colors and patterns are our own likeness, made from words: check a real sample. Sheets in a maker’s own arrangement are not drawn; they are under Materials, to be counted by the sheet.</p></>}
       {kind === 'pattern' && [['With this tile', patterns.filter(p => !p.needs)], ['Needs tile of another size or shape. What the job does not have is made as a stand-in, to replace with a real one', patterns.filter(p => p.needs)]].map(([title, list]) => (list as typeof patterns).length > 0 && <div key={title as string}><h3>{title as string}</h3>
         <ul>{(list as typeof patterns).map(p => card(p.type, p.type === layer!.pattern.type, () => p.type === layer!.pattern.type ? { job, layers: ids, added: [], pattern: null } : wear(job, ids, { pattern: p.type }), patternName(p.type), <LaidPicture job={p.job} layer={p.layer} />, p.name, ''))}</ul></div>)}
       {kind === 'grout' && GROUT_LOOKS.map(([look, title]) => { const list = groutOffers.filter(o => groutLook(tile!.color, o.m.color) === look), room = Math.max(shown - PAGE + GROUT_PAGE, GROUT_PAGE); return list.length > 0 && <div key={look}><h3>{title}{wide ? ` (${list.length})` : ''}</h3><ul className="small">{(wide ? list.slice(0, room) : list).map(o =>
@@ -157,8 +159,11 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
 /** Tile that is not in the job yet, laid as it would be. */
 function TilePicture({ m, job, layer }: { m: Material; job: Job; layer: FieldLayer }) {
   const with_ = useMemo(() => job.materials.includes(m) ? job : { ...job, materials: [...job.materials, m] }, [job.materials, m]), key = JSON.stringify([layer.pattern, layer.grout, layer.joint, layer.rotationDeg]);
-  const steady = useMemo(() => layer, [m, key]);
-  return <LaidPicture job={with_} layer={steady} />;
+  const steady = useMemo(() => {
+    const made = m.laidAs && withPattern(with_, layer, m.laidAs.pattern);
+    return made ? { layer: made.layer, job: { ...with_, materials: [...with_.materials, ...made.added] } } : { layer, job: with_ };
+  }, [m, key, with_]);
+  return <LaidPicture job={steady.job} layer={steady.layer} />;
 }
 
 /** What a surface wears now, with a button for each part of it. */

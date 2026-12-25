@@ -48,7 +48,7 @@ export const easedRows = (job: Job, l: FieldLayer, tile: Material): FieldLayer =
   l.pattern.type === 'running-bond' && Math.max(...tile.size) > job.rules.longTile + 0.01 && l.pattern.offset > job.rules.longOffset ? { ...l, pattern: { ...l.pattern, offset: job.rules.longOffset } } : l;
 
 /** The pattern a tile is laid in when nobody says otherwise. */
-export const usualPattern = (m: Material): Pattern['type'] => m.shape === 'rectangle' ? 'running-bond' : m.shape === 'star' || m.shape === 'cross' ? 'star-cross' : m.shape as Pattern['type'];
+export const usualPattern = (m: Material): Pattern['type'] => m.laidAs ? m.laidAs.pattern : m.shape === 'rectangle' ? 'running-bond' : m.shape === 'star' || m.shape === 'cross' ? 'star-cross' : m.shape as Pattern['type'];
 
 /** The layers that are changed together with this one: those with the same main tile, or with the same grout. */
 export const alikeLayers = (job: Job, l: FieldLayer, by: 'material' | 'grout'): FieldLayer[] => job.layers.filter((x): x is FieldLayer => x.type === 'field' && x[by] === l[by]);
@@ -73,10 +73,10 @@ export function wear(start: Job, ids: string[], what: Wear, settle = true): Worn
     if (!was) throw new Error(`“${id}” is not a layer of field tile.`);
     const old = job.materials.find(m => m.id === was.material)!, tile = what.tile ?? old;
     let l = what.grout ? { ...was, grout: what.grout.id } : was;
-    const only = what.pattern === undefined || what.pattern === was.pattern.type;
+    // Tile made for one pattern brings that along, and what takes its place goes back to its own usual one.
+    const wanted = what.pattern ?? (tile !== old && (tile.laidAs || old.laidAs) ? usualPattern(tile) : was.pattern.type), only = wanted === was.pattern.type && !(tile !== old && (tile.laidAs?.other || old.laidAs?.other));
     if (only && sameFace(old, tile)) l = { ...l, material: tile.id, ...tile === old ? {} : { soldAs: null, ...likeSheet(tile) } };
     else {
-      const wanted = what.pattern ?? was.pattern.type;
       const lay = (type: Pattern['type']) => { const made = withPattern(job, { ...l, material: tile.id, ...tile === old ? {} : likeSheet(tile) }, type); return made && (what.tile === undefined || made.layer.material === tile.id) ? made : null; };
       // A tile somebody chose is laid as it is: a pattern that would need it in another size gives way.
       let made = shapeFor(wanted) === tile.shape ? lay(wanted) : null;
@@ -85,9 +85,9 @@ export function wear(start: Job, ids: string[], what: Wear, settle = true): Worn
         if (what.pattern) throw new Error(`${tile.name} does not fit this pattern. Choose another, or a ${SHAPE_WORDS[shapeFor(what.pattern) as keyof typeof SHAPE_WORDS] ?? 'tile'} of the size it needs.`);
         made = lay(usualPattern(tile));
         if (!made) throw new Error(`${tile.name} cannot be laid as field tile.`);
-        turned = made.layer.pattern.type;
       }
       l = made.layer;
+      if (!what.pattern && l.pattern.type !== was.pattern.type) turned = l.pattern.type;
       // The same pattern keeps how far its rows move and the angle of its ends.
       if (l.pattern.type === was.pattern.type && !('others' in l.pattern)) l = { ...l, pattern: was.pattern };
       l = easedRows(job, l, job.materials.find(m => m.id === l.material) ?? made.added.find(m => m.id === l.material)!);

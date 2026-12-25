@@ -2,6 +2,7 @@
 // pattern fill the plane with no gaps or overlaps, whatever the tile size, which is what the area tests check.
 import type { Pattern } from './job.ts';
 import { bounds, rect, type Box, type Point, type Ring } from './geometry.ts';
+import { pebbleAt } from './pebble.ts';
 import { cubeSide, laid, triangle } from './tileShape.ts';
 
 export type Tile = {
@@ -140,15 +141,24 @@ export function patternTiles(pattern: Pattern, size: [number, number], joint: nu
     case 'picket':
     case 'diamond':
     case 'fish-scale':
-    case 'lantern': {
+    case 'lantern':
+    case 'round': {
       const one = laid(pattern.type, size, point, joint), [across, up] = one.step, reach = bounds([one.cell]), put = (r: Ring, x: number, y: number): Ring => r.map(([a, b]): Point => [a + x, b + y]);
       const [r0, r1] = [Math.floor((box.y0 - reach.y1) / up), Math.ceil((box.y1 - reach.y0) / up)];
       for (let r = r0; r <= r1; r++) {
         const shift = r % 2 === 0 ? 0 : across / 2, [c0, c1] = span(box.x0 - shift, box.x1 - shift, across);
-        for (let c = c0; c <= c1; c++) { const x = c * across + shift, y = r * up; tiles.push({ key: `${r}:${c}`, ring: put(one.ring, x, y), cell: put(one.cell, x, y), role: 0, row: r, col: c, alt: pattern.type === 'picket' ? ((c - Math.floor(r / 2) - r) % 3 + 3) % 3 === 1 : r % 2 !== 0 }); }
+        for (let c = c0; c <= c1; c++) { const x = c * across + shift, y = r * up; tiles.push({ key: `${r}:${c}`, ring: put(one.ring, x, y), cell: put(one.cell, x, y), role: 0, row: r, col: c, alt: pattern.type === 'picket' || pattern.type === 'round' ? ((c - Math.floor(r / 2) - r) % 3 + 3) % 3 === 1 : r % 2 !== 0 }); }
       }
       return { tiles, note: null, ...pattern.type === 'fish-scale' ? { about: `The scales are drawn as a half round ${len(w)} wide, with hollows that leave the same joint all round. Real ones differ in height and in how far their point runs out, so lay a few of the real ones out dry and compare them before relying on the cuts.` }
         : pattern.type === 'lantern' ? { about: `The lanterns are drawn with sides that swing in and out evenly, ${len(w)} wide and ${len(h)} from point to point. Real ones differ in how round their shoulders and how blunt their points are, so lay a few of the real ones out dry and compare them before relying on the cuts.` } : {} };
+    }
+    case 'pebble': {
+      const up = W * Math.sqrt(3) / 2, [r0, r1] = span(box.y0, box.y1, up);
+      for (let r = r0 - 1; r <= r1 + 1; r++) {
+        const shift = r % 2 === 0 ? 0 : W / 2, [c0, c1] = span(box.x0 - shift, box.x1 - shift, W);
+        for (let c = c0 - 1; c <= c1 + 1; c++) { const one = pebbleAt(r, c, w, joint); if (near(bounds([one.cell]))) tiles.push({ key: `${r}:${c}`, ...one, role: 0, row: r, col: c, alt: r % 2 !== 0 }); }
+      }
+      return { tiles, note: null, about: `Pebbles are drawn by a rule of our own, about ${len(w)} across: no drawing shows where the real stones lie. Along the edges leave out or turn single stones, and move some where two sheets meet, so that no line shows.` };
     }
     case 'triangle': {
       // Rows of triangles that point up and down in turn. Every second row is moved by half a base, so that six points meet.

@@ -75,10 +75,10 @@ const material = obj({
   /** `set` is tile sold together as one product, such as a sheet of octagons with their dots or a box of four sizes; what is in it are materials of
    *  their own. `strip` is anything bought by length: trim, profiles, waterproofing band. Its size is the length and width of one piece. */
   type: oneOf('tile', 'stone', 'glass', 'set', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip'),
-  shape: oneOf('rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star', 'cross', 'none'),
+  shape: oneOf('rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star', 'cross', 'round', 'pebble', 'none'),
   /** Real measured size, not the nominal one. For a hexagon both numbers are the size across the flats, for a fish
    *  scale both are its width. A picket is measured across and from point to point, a diamond or lantern from corner to corner both ways,
-   *  a star and a cross from point to point (both numbers). A triangle is measured along its base and up to its point; its other two sides are equal. */
+   *  a star and a cross from point to point, a round across and pebbles about that (both numbers). A triangle is measured along its base and up to its point; its other two sides are equal. */
   size: pair(num(0, 1e6)),
   /** Pickets only, and 0 for all others: how much of the length each pointed end takes up (mm). */
   point: num(0, 1e5), thickness: num(0, 1000),
@@ -125,6 +125,9 @@ const material = obj({
   /** The maker's item number for this size and color. */ sku: str(),
   /** The product of the catalog it was taken from (catalog.ts), for its other sizes and what goes with it. */ product: str(),
   /** Grout and sealant: the narrowest and widest joint the data sheet allows (mm). */ joints: pair(num(0, 200)),
+  /** For tile that is made for one pattern which its shape does not tell: that pattern, and the second tile that comes on the same sheet, such as the dots between
+   *  octagons. Laying it takes both along (sheeted.ts). */
+  laidAs: obj({ pattern: oneOf('basketweave', 'octagon-dot', 'windmill', 'chevron', 'cubes'), other: nullable(obj({ size: num(1, 1000), /** Null where its maker does not name it. */ color: nullable(color) })) }),
   /** Whether its maker lists it for shower floors. */ showerFloor: oneOf('yes', 'no'),
   /** What the coverage of a pack counts for, such as the trowel. */ packFor: str(),
 });
@@ -148,6 +151,10 @@ const pattern = variant({
   lantern: obj({ type: oneOf('lantern') }),
   /** Rows of triangles that point up and down in turn. */
   triangle: obj({ type: oneOf('triangle') }),
+  /** Penny rounds: circles, each in the hollow between two of the row below. */
+  round: obj({ type: oneOf('round') }),
+  /** River pebbles, none like the next: see pebble.ts. */
+  pebble: obj({ type: oneOf('pebble') }),
   /** Stars of eight points in rows, and a cross between each four. */
   'star-cross': obj({ type: oneOf('star-cross'), others: list(id, 1) }),
   /** Long tile with both ends cut at `angleDeg` from square, in columns that lean to the right and to the left in turn. */

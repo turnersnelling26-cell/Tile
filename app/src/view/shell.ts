@@ -34,6 +34,7 @@ export type Shell = {
   /** What the job itself takes up, in the same directions. */ held: RoomBox;
   recess: { side: SideName; from: number; to: number } | null;
   ceiling: number; walls: ShellWall[];
+  /** The job's own walls that stand at an edge of the room; any other stands in it, as the side of a shower can. */ outer: Set<string>;
   /** The job's own walls that are walls of the room, and what of the plane beside them is painted. */ beside: Map<string, Poly[]>;
   /** Floor of the room, in its own directions, without what the job lays. */ floor: Poly[];
 };
@@ -125,7 +126,8 @@ export function shellOf(job: Job): Shell | null {
     for (const o of big.filter(x => x !== s)) { // stop at the corner with another wall
       const from = toRoom(o, [0, 0]), out = toRoom(o, [0, 0], 1), ahead = (p: Point) => toRoom(s, p).reduce((t, v, i) => t + (v - from[i]) * (out[i] - from[i]), 0), side = s.outline.map(ahead);
       // The same plane, or a wall that ends short of this one, as on the far side of an L.
-      if (side.every(d => Math.abs(d) < 5) || isOuter && !outer.has(o) && gapTo(s, o) > 300) continue;
+      // Or one that stands into the room, as the side of a shower beside a bathroom floor: the wall behind both runs on past it.
+      if (side.every(d => Math.abs(d) < 5) || isOuter && !outer.has(o) && (gapTo(s, o) > 300 || floorPast(job, s, ahead))) continue;
       if (side.every(d => d > -5)) wall = keep(wall, ahead); else if (side.every(d => d < 5)) wall = keep(wall, p => -ahead(p));
     }
     const own = Object.entries(closed).find(([, c]) => c?.wall === s)?.[0] as SideName | undefined;
@@ -167,9 +169,14 @@ export function shellOf(job: Job): Shell | null {
   // The floor of the room, up to what the job lays and into the recess where the job leaves it bare.
   const laid = job.surfaces.filter(s => Math.cos(s.place.tiltDeg * RAD) > 0.7 && (s.type === 'floor' || s.wet) && Math.min(...s.outline.map(p => toRoom(s, p)[2])) < 60).map(plan);
   const whole = rect(reach.p0, reach.q0, reach.p1 - reach.p0, reach.q1 - reach.q0), floor = laid.reduce((left, r) => subtract(left, [poly(r)]), recess ? [poly(rect(box.p0, box.q0, box.p1 - box.p0, box.q1 - box.q0))] : [poly(whole)]);
-  return { turnDeg, box, held, recess, ceiling, walls, beside, floor };
+  return { turnDeg, box, held, recess, ceiling, walls, beside, floor, outer: new Set([...outer].map(s => s.id)) };
 }
 
+/** Whether a floor of the job lies along the foot of a wall on the far side of another one, which `ahead` measures from: then that one is no wall of the room. */
+function floorPast(job: Job, s: Surface, ahead: (p: Point) => number): boolean {
+  const o = toRoom(s, [0, 0]), axes = [toRoom(s, [1, 0]), toRoom(s, [0, 0], 1)], NEAR = 300;
+  return job.surfaces.filter(f => f.type === 'floor' && Math.cos(f.place.tiltDeg * RAD) > 0.7).some(f => intersect([poly(f.outline.map(p => { const at = toRoom(f, p); return axes.map(a => at.reduce((t, v, i) => t + (v - o[i]) * (a[i] - o[i]), 0)) as Point; }))], [poly(rect(-1e5, 20, 2e5, NEAR))]).some(x => x.outer.some(([u]) => ahead([u, 0]) < -NEAR)));
+}
 /** How far a wall ends from the plane of another, seen from above (mm). */
 function gapTo(s: Surface, o: Surface): number {
   const from = toRoom(s, [0, 0]), out = toRoom(s, [0, 0], 1);

@@ -303,6 +303,11 @@ function against(s: Surface, t: Job['things'][number]): boolean {
   return [p, q].every(c => Math.abs(c[2]) < 150) && Math.min(p[0], q[0]) < b.x1 && Math.max(p[0], q[0]) > b.x0;
 }
 
+/** Whether the room still closes round the camera: nothing is left out but walls that stand inside it. Then no light gets in but through its windows. */
+export function closedIn(scene: Scene): boolean {
+  const shell = scene.userData.shell as Shell | null;
+  return scene.children.every(o => { const id = o.name.split('/')[0]; return o.visible || !!shell && !shell.recess && !id.startsWith('room-') && shell.beside.has(id) && !shell.outer.has(id); });
+}
 /** Leaves out the walls that are seen from behind, with what stands against them, so a room with walls all round can be looked into from outside. */
 export function openTowards(scene: Scene, job: Job, { x, y, z }: Look['from']): void {
   const hidden = job.surfaces.filter(s => {

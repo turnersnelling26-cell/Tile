@@ -8,6 +8,7 @@ Kept honest: **yes** means built and tested, with the test named; **partly** say
 | Material | Design (drawn) | Cut sheet | Buying list | Estimate | Installer's sheet | MCP |
 |---|---|---|---|---|---|---|
 | Field tile, straight rows | yes (`layout`, `courses`, `largest`) | yes (`cutting`, `saw`) | yes, in boxes, with waste (`takeoff`) | yes (`price`) | yes (`install`) | yes (`lay_tile`, `move_tile`, `change_look`) |
+| Mosaic sheets of mixed or shaped pieces, penny rounds, pebbles | yes, for 48 products of the catalog; 79 come in an arrangement the app does not know, say so and are only counted (`sheeted`, `sheeted-ui`). **Dot sizes, points and usual sizes are ours, not compared with real sheets** | as below | yes, in sheets; what one interlocking sheet covers has to be entered | yes | yes, without the outline of a sheet | yes (`lay_tile` with the product, `change_look`) |
 | Herringbone, hexagon and other shapes | yes (`shapes`, `lantern`) | partly: listed, no best start and no live cut sizes | yes | yes | yes | yes |
 | Trim and edge profiles | yes (`setting`, `sides`) | partly: lengths, no list of trim cuts | yes, whole lengths (`setting`) | yes | yes | yes |
 | Grout and matching sealant | color shown | not needed | yes, bags and tubes, any line of the catalog in the build-up too (`grouts`, `setting`, `ways`); two-part grout counts one part only | yes | yes | yes |

@@ -101,6 +101,14 @@ the finish, the shade variation (V1 to V4) and design words such as fluted, wave
   Jobs keep the look they were made with.
 - `node tools/look-sheet.ts <file.png> [names]` in `app/` puts many looks on one sheet, to judge by eye.
 
+## How mosaic sheets are laid
+
+`layingOf` in `core/sheeted.ts` reads it from the names of series, product and size: octagon and dot, basketweave, windmill, chevron, cubes, penny round, pebble, picket, diamond, fish scale, arabesque, star, triangle. MCP `find_products` says it for one product.
+
+- **Not on the pages, so assumed, and said in the job:** penny rounds are 3/4 in when no size is named, pebbles about 1 1/2 in, points of pickets 90°, ends of chevrons 45°; the dot is what equal-sided octagons leave open.
+- **What a sheet covers** is taken from its outer size only for octagon and dot and basketweave. Interlocking sheets cover less than they measure: enter the area on the box, until then the list asks for square feet.
+- **Not drawn:** 79 products in an arrangement of their maker's own (random linear, lattice weave, kaleidoscope, framed and others). They are counted by the sheet. Do not guess one from a picture.
+
 ## Your price lists
 
 Under Materials, **Your price lists** (MCP: `price_lists`) reads a list from a showroom, dealer or maker: PDF, Excel (.xlsx) or CSV. The screen shows each row as it is on the list beside what was made of it; columns and cells are corrected there, and

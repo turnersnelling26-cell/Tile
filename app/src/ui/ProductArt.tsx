@@ -2,6 +2,9 @@
 import { cloneElement, useId, useMemo, type ReactElement } from 'react';
 import { FIXTURES, lengthMm, type Item, type Product } from '../core/catalog.ts';
 import { tileLookOf } from '../core/looks.ts';
+import { patternTiles } from '../core/patterns.ts';
+import { layingOf } from '../core/sheeted.ts';
+import type { Pattern } from '../core/job.ts';
 import { FaceFills, ReliefShade, useFace } from './Face.tsx';
 
 const W = 160, H = 100;
@@ -17,12 +20,20 @@ function Laid({ p, items }: { p: Product; items: Item[] }) {
     const t = (n * 7 + (n >> 2)) % 5; out.push(cloneElement(el, { key: n, fill: face ? `url(#${id}-${t}-0)` : tones[t] }));
     if (face && veil[t]) out.push(cloneElement(el, { key: `${n} tone`, fill: veil[t] > 0 ? '#fff' : '#000', opacity: Math.abs(veil[t]) }));
   };
-  if (p.shape === 'hexagon') {
+  const laying = p.shape === 'other' ? layingOf(p, i) : null;
+  if (laying) {
+    // The pattern it is laid in, by the rules of the drawing.
+    const { laidAs } = laying, big = Math.max(...laying.size), px = Math.min(110, Math.max(p.kind === 'mosaic' ? 24 : 50, big / 2.5)) / big, dot = laidAs?.other, type = laidAs?.pattern ?? laying.shape;
+    const pattern = { type, ...dot ? { others: ['dot'] } : type === 'cubes' ? { others: ['', ''] } : {}, ...type === 'chevron' ? { angleDeg: 45 } : {} } as Pattern, joint = Math.max(gap, 3 * px) / px;
+    patternTiles(pattern, laying.size, joint, { x0: 0, y0: 0, x1: W / px, y1: H / px }, dot ? [[dot.size, dot.size]] : [], undefined, laying.point).tiles.forEach((t, n) => {
+      const el = <path d={`M${t.ring.map(([x, y]) => `${(x * px).toFixed(1)} ${(H - y * px).toFixed(1)}`).join('L')}Z`} />;
+      if (t.role && dot?.color && dot.color !== color) out.push(cloneElement(el, { key: n, fill: dot.color })); else put(n, el);
+    });
+  } else if (p.shape === 'other') {
+    put(0, <rect width={W} height={H} />); // how its pieces lie is not known: only its color and face
+  } else if (p.shape === 'hexagon') {
     const r = Math.max(9, short * k / 2) / Math.cos(Math.PI / 6), dx = r * Math.sqrt(3) + gap, dy = r * 1.5 + gap;
     for (let row = 0, n = 0; row * dy < H + r; row++) for (let c = 0; c * dx < W + r; c++) { const x = c * dx + (row % 2 ? dx / 2 : 0), y = row * dy; put(n++, <path d={`M${[0, 1, 2, 3, 4, 5].map(a => `${(x + r * Math.sin(a * Math.PI / 3)).toFixed(1)} ${(y - r * Math.cos(a * Math.PI / 3)).toFixed(1)}`).join('L')}Z`} />); }
-  } else if (p.shape === 'other' && /round|penny/i.test(p.name)) {
-    const r = Math.max(6, short * k / 2), dx = 2 * r + gap, dy = dx * Math.sqrt(3) / 2;
-    for (let row = 0, n = 0; row * dy < H + r; row++) for (let c = 0; c * dx < W + r; c++) put(n++, <circle cx={c * dx + (row % 2 ? dx / 2 : 0)} cy={row * dy} r={r} />);
   } else {
     const w = long * k, h = Math.max(6, short * k), third = long / short > 4;
     for (let row = 0, n = 0; row * (h + gap) < H; row++) { const step = w + gap, from = short === long ? 0 : -((row * (third ? 1 / 3 : 1 / 2)) % 1) * step; for (let x = from; x < W; x += step) { const y = -row * (h + gap), ring: [number, number][] = [[x, y - h], [x + w, y - h], [x + w, y], [x, y]]; deep.push({ tile: `${row}/${n}`, whole: ring, shape: { outer: ring, holes: [] } }); put(n++ + row * 100, <rect x={x} y={row * (h + gap)} width={w} height={h}/>); } }
@@ -100,6 +111,6 @@ function Fixture({ kind, name, color }: { kind: Product['kind']; name: string; c
 const NEUTRAL: Partial<Record<Product['kind'], string>> = { 'waterproof-sheet': '#f08a3c', band: '#f08a3c', corner: '#f08a3c', seal: '#f08a3c', uncoupling: '#e8833a', board: '#e59a5c', drain: '#aeb4b8', grate: '#aeb4b8', trowel: '#aeb4b8' };
 /** Orange is one maker's color, so the membranes of others are drawn grey. */
 export function ProductArt({ p, items }: { p: Product; items: Item[] }) {
-  const tile = (p.kind === 'tile' || p.kind === 'mosaic') && items[0].size, own = items[0].color ?? (p.maker === 'Schluter' ? NEUTRAL[p.kind] : undefined) ?? '#b4b9bc';
+  const tile = p.kind === 'tile' || p.kind === 'mosaic', own = items[0].color ?? (p.maker === 'Schluter' ? NEUTRAL[p.kind] : undefined) ?? '#b4b9bc';
   return <svg className="drawn" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">{tile ? <Laid p={p} items={items} /> : FIXTURES.includes(p.kind) ? <Fixture kind={p.kind} name={p.name} color={own} /> : <Thing kind={p.kind} name={p.name} color={own} />}</svg>;
 }

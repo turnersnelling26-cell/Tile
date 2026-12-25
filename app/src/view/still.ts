@@ -5,7 +5,7 @@ import { initUNetFromURL } from 'oidn-webgpu';
 import type { Job } from '../core/job.ts';
 import { aim, type Look } from './camera.ts';
 import { Box3, Frustum, Matrix4, Mesh } from 'three';
-import { buildScene, openTowards } from './scene.ts';
+import { buildScene, closedIn, openTowards } from './scene.ts';
 import { exposure } from './light.ts';
 import { FINE } from './slab.ts';
 
@@ -46,8 +46,8 @@ export async function renderStill(job: Job, look: Look, options: StillOptions, s
     const camera = new PerspectiveCamera();
     aim(camera, look, width / height);
     // Paint that is out of the picture is taken away, as a photographer would like to, so daylight comes in from there. Where daylight comes in at the windows
-    // the room stays shut, if the camera stands in it, and no other light gets in.
-    const shut = (built.scene.userData.windows as unknown[]).length > 0 && built.scene.children.every(o => o.visible);
+    // the room stays shut, if the camera stands in it, and no other light gets in. A wall left out inside the room, as the side of a shower, opens nothing.
+    const shut = (built.scene.userData.windows as unknown[]).length > 0 && closedIn(built.scene);
     const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const o of built.scene.children) if (!shut && o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !seen.intersectsBox(new Box3().setFromObject(o))) o.visible = false;
     for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }

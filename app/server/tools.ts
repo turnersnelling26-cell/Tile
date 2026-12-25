@@ -34,7 +34,7 @@ import { sealAll } from '../src/core/edges.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, type Meeting, type Side } from '../src/core/sides.ts';
 import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
 import { SQFT_MM2, formatCut, formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
-import { plural } from '../src/core/words.ts';
+import { patternWords, plural } from '../src/core/words.ts';
 import { gridOf, LEVELERS, pourOn, prepable, prepsOf, startPrep, withoutPour, withoutPrep, withPrep, withReading } from '../src/core/prep.ts';
 import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/core/heat.ts';
 import { boardHtml, tearoutHtml, prepHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, heatHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml, changeOrderHtml, billHtml } from './papers.ts';
@@ -54,6 +54,7 @@ import { newPlanRoom, offPrinted, ontoLines, planSurfaces, printedScales, PRINTE
 import { BODIES, FIELD_NAMES, FIELDS, freeId, guessLayout, guessUsual, keep, oldList, PER_NAMES, PERS, putList, readBrands, readList, writeBrands, type Field, type Row as ListRow, type Table } from '../src/core/brand.ts';
 import { newsOf } from '../src/core/news.ts';
 import { findGrouts, groutMake, isGroutLine, matchingSealants, sealantToMatch, takesJoint } from '../src/core/grouts.ts';
+import { isStandIn, layingOf } from '../src/core/sheeted.ts';
 import { coverageChoices, enoughFor, findProducts, KIND_NAMES, listPrices, materialType, SHELVES, sourcesOf, takePrices, useProduct, type Found, type Priced } from '../src/core/products.ts';
 import type { Item, Kind, Product } from '../src/core/catalog.ts';
 import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usualPattern, wear, type GroutLook, type Worn } from '../src/core/wear.ts';
@@ -264,7 +265,7 @@ export function applyChanges(start: Job, changes: Change[]): Job {
 }
 
 // ---- Tile ----
-const PATTERNS = ['grid', 'running-bond', 'random-bond', 'herringbone', 'double-herringbone', 'basketweave', 'basketweave-dot', 'chevron', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star-cross', 'octagon-dot', 'pinwheel', 'windmill', 'four-sizes', 'cubes', 'courses'] as const satisfies readonly Pattern['type'][];
+const PATTERNS = ['grid', 'running-bond', 'random-bond', 'herringbone', 'double-herringbone', 'basketweave', 'basketweave-dot', 'chevron', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'round', 'pebble', 'star-cross', 'octagon-dot', 'pinwheel', 'windmill', 'four-sizes', 'cubes', 'courses'] as const satisfies readonly Pattern['type'][];
 type LayMix = { type: 'flowers'; material: string; middle?: string; apart?: number } | { type: 'alternate'; material: string } | { type: 'spaced'; material: string; across: number; up: number; first?: [number, number] } | { type: 'scatter'; shares: { material: string; percent: number }[]; seed?: number };
 /** The mix as the job keeps it, with what was left out filled in: flowers four apart have one row of the field's own tile between them. */
 const mixOf = (m: LayMix): NonNullable<FieldLayer['mix']> => m.type === 'flowers' ? { ...m, middle: m.middle ?? null, apart: m.apart ?? 4 } : m.type === 'spaced' ? { ...m, first: m.first ?? [0, 0] } : m.type === 'scatter' ? { ...m, seed: m.seed ?? 1 } : m;
@@ -317,7 +318,7 @@ export function changeLook(start: Job, a: Look): { job: Job; layers: string[]; s
   const take = (n: Named, what: string, fits: (m: Material) => boolean): Material => {
     if (typeof n === 'string') { const m = job.materials.find(m => m.id === n); if (!m || !fits(m)) throw new ToolError(`“${n}” is not a ${what} of this job. ${listed(job.materials.filter(fits))} Or name a product from find_products.`); return m; }
     const { p, i } = chosen(n.product, n.item), kind = materialType(p, i);
-    if (!kind) throw new ToolError(p.kind === 'tile' || p.kind === 'mosaic' ? `${p.name} has a shape the drawing cannot lay yet. Choose tile that is square, oblong or hexagonal.` : `${p.name} is not a ${what}.`);
+    if (!kind) throw new ToolError(p.kind === 'tile' || p.kind === 'mosaic' ? undrawn(p) : `${p.name} is not a ${what}.`);
     const made = useProduct(job, catalog(), p, i), m = made.job.materials.find(m => m.id === made.id)!;
     if (!fits(m)) throw new ToolError(`${p.name} is not a ${what}.`);
     job = made.job; return m;
@@ -346,7 +347,7 @@ export function changeLook(start: Job, a: Look): { job: Job; layers: string[]; s
     if (match.sealant) { worn = { ...worn, job: match.job }; said.push(`Corners and movement joints on these surfaces now get the sealant in the same color: ${match.sealant.maker} ${match.sealant.name} (${match.sealant.id}).`); }
   }
   if (worn.pattern) said.push(`${face.name} does not fit the pattern there was, so it is laid in ${worn.pattern}.`);
-  if (worn.added.length) said.push(`Made as stand-ins, to replace with real products: ${worn.added.map(m => `${m.name} (${m.id})`).join(', ')}.`);
+  if (worn.added.some(isStandIn)) said.push(`Made as stand-ins, to replace with real products: ${worn.added.filter(isStandIn).map(m => `${m.name} (${m.id})`).join(', ')}.`);
   if (a.everywhere && ids.length > 1) said.push(`Everywhere the same ${tile || a.pattern ? 'tile' : 'grout'} was: ${[...new Set(ids.map(id => start.layers.find(x => x.id === id)!.surface))].join(', ')}. For one surface only, use “everywhere”: false.`);
   return { job: worn.job, layers: ids, said };
 }
@@ -462,6 +463,13 @@ export function setPrice(offer: Offer, { labor = [], amounts = [], ...rest }: Pr
 
 // ---- The catalog ----
 const itemLine = (i: Item, tile = false) => `${i.sku ? `item ${i.sku}` : 'no item number found'}: ${i.name}${i.size ? `, ${i.size.filter(Boolean).join(' x ')}` : ''}${i.thickness ? `, ${i.thickness} ${'high or thick'}` : ''}${i.color ? `, ${i.color}` : i.size && tile ? ', name says no color' : ''}${i.pack.area || (i.pack.pieces ?? 1) > 1 || i.pack.kg || i.pack.litres ? `, per ${i.pack.kind}: ${[i.pack.pieces && `${i.pack.pieces} pieces`, i.pack.area, i.pack.kg && `${i.pack.kg} kg`, i.pack.litres && `${i.pack.litres} litres`].filter(Boolean).join(', ')}` : ''}`;
+/** Why a tile cannot be laid in the drawing. */
+const undrawn = (p: Product) => `${p.name} comes in its maker’s own arrangement, which the app does not know, so it cannot be drawn. use_product counts it by the ${p.kind === 'mosaic' ? 'sheet' : 'piece'}. find_products says of each tile how it is laid.`;
+/** How a mosaic or shaped tile is laid, for those that are neither square, oblong nor a plain hexagon. */
+const laidLike = (p: Product, items: Item[]): string[] => {
+  if (p.shape !== 'other' || p.kind !== 'tile' && p.kind !== 'mosaic' || !items[0]) return [];
+  const l = layingOf(p, items[0]); return [l ? `  Laid as ${patternWords({ type: l.laidAs?.pattern ?? l.shape } as Pattern).toLowerCase()}, by lay_tile without a pattern.${l.said.map(s => ` ${s}.`).join('')}` : `  Not drawn: ${undrawn(p)}`];
+};
 /** What a tile is made to look like, which is all a program can know before it sees the drawing. */
 const drawnAs = (p: Product, items: Item[]): string[] => { const l = items[0] && tileLookOf(p, items[0]); return l ? [`  Drawn as ${TILE_KINDS[l.kind].toLowerCase()}, ${l.variation}% lighter or darker from piece to piece. ${LIKENESS}`] : []; };
 const SAY = { yes: 'yes', no: 'NO', unknown: 'not stated' } as const;
@@ -469,7 +477,7 @@ const SAY = { yes: 'yes', no: 'NO', unknown: 'not stated' } as const;
 function productText(p: Product, items: Item[], most: number): string {
   return [`${p.id}: ${p.maker} ${p.name} (${KIND_NAMES[p.kind]}). ${p.about}`, `  Wet areas: ${SAY[p.wet]}. Floors: ${SAY[p.floors]}. Outdoors: ${SAY[p.exterior]}.${p.showerFloor ? ` Shower floors: ${SAY[p.showerFloor]}.` : ''}${p.dcof === null ? '' : ` Wet DCOF ${p.dcof}.`}${p.joint ? ` Joints ${p.joint.join(' to ')}.` : ''}`,
     ...p.facts.map(f => `  ${f.label}: ${f.value}`), ...p.coverage.length ? ['  Coverage of one pack:', ...p.coverage.map(c => `    “${c.how}”: ${c.least === c.most ? c.least : `${c.least} to ${c.most}`}`)] : [],
-    ...p.goesWith.map(g => `  ${g.must ? 'NEEDS' : 'Goes with'} ${g.what}${g.why ? `: ${g.why}` : ''}`), ...drawnAs(p, items), ...items.slice(0, most).map(i => `  - ${itemLine(i, p.kind === 'tile' || p.kind === 'mosaic')}`), ...items.length > most ? [`  - and ${items.length - most} more: add words such as a color, size or finish`] : [],
+    ...p.goesWith.map(g => `  ${g.must ? 'NEEDS' : 'Goes with'} ${g.what}${g.why ? `: ${g.why}` : ''}`), ...drawnAs(p, items), ...laidLike(p, items), ...items.slice(0, most).map(i => `  - ${itemLine(i, p.kind === 'tile' || p.kind === 'mosaic')}`), ...items.length > most ? [`  - and ${items.length - most} more: add words such as a color, size or finish`] : [],
     ...sourcesOf(catalog(), p).map(({ source: s, pages }) => `  Read on ${s.read}: ${s.title}${s.dated ? ` (${s.dated})` : ''}${pages.length ? s.by === 'own' ? `, ${pages.join(', ')}` : `, page ${pages.join(', ')}` : ''}${s.by === 'own' ? ', a list the user brought' : `, ${s.url}`}`)].join('\n');
 }
 /** The one item that is meant by a product and an item number, or by enough words. */
@@ -824,7 +832,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
 
     tool('set_material', 'Add or change a material', 'For what the catalog does not have (look there first, with find_products): adds a tile, stone, grout, mortar, sealant, waterproofing or trim to the job, or changes one (give its id). Use real products only with what you read on the maker’s or a seller’s page, and put that page in “source”. Never guess a SKU, price, rating or coverage: leave it out, and it stays marked as not known. Only a person can mark a material as checked.', {
       job: jobId, id: z.string().optional().describe('To change one that is there'), type: z.enum(['tile', 'stone', 'glass', 'grout', 'mortar', 'sealant', 'waterproofing', 'strip']).optional(), name: z.string().optional(), maker: z.string().optional().describe('Brand and series'), sku: z.string().optional().describe('Its item number, as read on that page'),
-      shape: z.enum(['rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star', 'cross']).optional(), size: z.tuple([length, length]).optional().describe('[long side, short side] lies flat, [short, long] stands. For a strip [length of a piece, width]. A hexagon is measured from flat side to flat side, given twice. Use the real size, not the nominal one, when it is known'), thickness: length.optional(),
+      shape: z.enum(['rectangle', 'hexagon', 'picket', 'diamond', 'fish-scale', 'lantern', 'triangle', 'star', 'cross', 'round', 'pebble']).optional(), size: z.tuple([length, length]).optional().describe('[long side, short side] lies flat, [short, long] stands. For a strip [length of a piece, width]. A hexagon is measured from flat side to flat side, given twice. Use the real size, not the nominal one, when it is known'), thickness: length.optional(),
       color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Its main color, #rrggbb'), finish: z.enum(['gloss', 'satin', 'matte', 'textured']).optional(), surface: z.enum(SURFACE_IDS).optional().describe(`What the finish is made of, which decides how it shines in pictures; it sets “finish” by itself. ${SURFACE_IDS.map(k => `${k}: ${SURFACES[k].about}`).join('; ')}. Go by the maker’s own words`), edge: z.enum(['rectified', 'pressed']).optional().describe('rectified: sides ground to size, sharp. pressed: slightly rounded'), look: z.enum([...new Set([...Object.keys(LOOKS), ...Object.keys(TILE_KINDS)])] as [TileKind]).optional().describe('What its face looks like in drawings and pictures, made to go with its color. Tile from the catalog has a look already, made from its maker’s words'), veinColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       relief: z.strictObject({ form: z.enum(['flat', 'flutes', 'waves', 'bevel', 'cushion', 'pyramid', 'ledger', 'weave', 'dots', 'grain', 'uneven']).describe('flutes, waves, bevel, cushion (rounded edges), pyramid and ledger (stacked stone) have true depth: they stand out in 3D and pictures and a cut shows their profile. The others are fine relief'), height: length.optional().describe('From the lowest to the highest point of the face; “thickness” is measured at the highest'), spacing: length.optional().describe('From rib to rib or wave to wave, the width of a bevel or rounded edge, or the height of a course of stacked stone') }).optional().describe('For tile that is not flat. Only how it is drawn: cuts, mortar and grout still count the face as flat'),
       variation: z.number().min(0).max(100).optional().describe('How much tiles differ in lightness, percent; 3 is even, 15 lively'),
@@ -858,7 +866,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }),
 
     tool('lay_tile', 'Lay tile', 'Lays field tile on one or more surfaces, in place of the field tile there, and finds the starting point with the fewest narrow cuts; rows meet round the corners of a room. With “area”, only on a part, in front of what is there: an accent band or panel. Patterns that need other sizes or shapes get them made as stand-ins to replace with real products.', {
-      job: jobId, surfaces: z.union([z.enum(['all', 'walls', 'floors', 'bare']), z.array(z.string()).min(1)]).describe('Ids of surfaces, or: all; walls, everything upright, also curb and niche sides; floors; bare, everything with nothing on it yet'), tile: z.string().describe('Id of a tile of the job'), pattern: z.enum(PATTERNS).optional().describe('running-bond when left out, or the pattern of the tile’s own shape'), offset: z.number().min(0).max(1).optional().describe('For running-bond: how far each row moves, 0.5 is half a tile. When left out it is half, or the limit of the job for long tile (a third)'),
+      job: jobId, surfaces: z.union([z.enum(['all', 'walls', 'floors', 'bare']), z.array(z.string()).min(1)]).describe('Ids of surfaces, or: all; walls, everything upright, also curb and niche sides; floors; bare, everything with nothing on it yet'), tile: z.union([z.string(), PRODUCT]).describe('Id of a tile of the job, or a product from find_products. Penny rounds, octagon and dot, basketweave and the like bring their own pattern, and the second tile of their sheet'), pattern: z.enum(PATTERNS).optional().describe('running-bond when left out, or the pattern of the tile’s own shape'), offset: z.number().min(0).max(1).optional().describe('For running-bond: how far each row moves, 0.5 is half a tile. When left out it is half, or the limit of the job for long tile (a third)'),
       joint: length.optional().describe('Grout joint; 1/8 in when left out'), grout: z.string().optional().describe('Id of a grout of the job. When left out, the one laid last, or else the one of the job nearest in color to the tile; change_look finds a real one by look'), mortar: z.string().optional(), turned: z.number().min(-360).max(360).optional().describe('Degrees; 90 stands the tile up, 45 lays it on the diagonal'), start: z.enum(['best', 'corner']).default('best').describe('corner: a whole tile in the lower left'),
       area: z.strictObject({ left: length, up: length, width: length, height: length }).optional(),
       mix: z.discriminatedUnion('type', [
@@ -868,8 +876,12 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         z.strictObject({ type: z.literal('scatter'), shares: z.array(z.strictObject({ material: z.string(), percent: z.number().min(0).max(100) })).min(1), seed: z.number().optional() }),
       ]).optional().describe('Other tile of the same size laid in place of some of it. flowers, for hexagons: rings of six of “material”, with “middle” in the middle (the field’s own tile when left out), the middles “apart” tiles from each other (4). alternate: every other tile. spaced: one in every “across” and “up”. scatter: percents at random'),
     }, async a => {
-      const { more, job } = await change(a.job, was => { const { job, ...more } = layTile(was, a as Lay); return { job, more }; });
-      return { text: [`Laid:`, ...more.layers.map(id => laidLine(job, id)), ...more.added.length ? [`Made as stand-ins, to replace with real products: ${more.added.map(m => `${m.name} (${m.id})`).join(', ')}.`] : []].join('\n') };
+      const { more, job } = await change(a.job, was => {
+        let start = was, tile = a.tile;
+        if (typeof tile === 'object') { const { p, i } = chosen(tile.product, tile.item); if (!materialType(p, i)) throw new ToolError(undrawn(p)); const made = useProduct(was, catalog(), p, i); if (made.part || !isTile(made.job.materials.find(m => m.id === made.id)!)) throw new ToolError(`${p.name} is not a tile.`); start = made.job; tile = made.id; }
+        const { job, ...more } = layTile(start, { ...a, tile } as Lay); return { job, more };
+      });
+      return { text: [`Laid:`, ...more.layers.map(id => laidLine(job, id)), ...more.added.some(isStandIn) ? [`Made as stand-ins, to replace with real products: ${more.added.filter(isStandIn).map(m => `${m.name} (${m.id})`).join(', ')}.`] : []].join('\n') };
     }),
 
     tool('change_look', 'Change the tile, pattern or grout', 'Changes what is laid already into another tile, pattern or grout, and keeps the rest: area, joint, mortar, and how far the rows move. By default everywhere the same tile (or grout) is, so one call changes all walls of a shower. A tile that does not fit the pattern is laid in the usual one of its shape. When the size or pattern changes, the starting point with the fewest narrow cuts is found again and rows meet round the corners. Takes products straight from the catalog. Use it to compare: change, look, then undo or keep.', {
