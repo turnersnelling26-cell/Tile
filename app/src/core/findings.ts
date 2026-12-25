@@ -8,6 +8,8 @@ import { heatPlans, heatProblems } from './heat.ts';
 import { looseSizes, onBoard, SIZE_WORDS } from './taped.ts';
 import { stairProblems } from './stairs.ts';
 import { outdated, surfaceMark } from './marks.ts';
+import { bases, curbOff } from './base.ts';
+import { formatCut } from './units.ts';
 
 /** Lays a surface out, or says why that cannot be done. Both are empty when its own outline is wrong, which `openProblems` reports. */
 export function tryLayout(job: Job, surface: Surface): { layout: SurfaceLayout | null; error: string } {
@@ -21,6 +23,14 @@ export function tryLayout(job: Job, surface: Surface): { layout: SurfaceLayout |
 export const laidOn = (job: Job, surfaceId: string): Material[] =>
   job.materials.filter(m => job.layers.some(l => l.surface === surfaceId && (cutFrom(l).includes(m.id) || l.grout === m.id || l.type === 'field' && l.soldAs === m.id)));
 
+/** The top of a curb that is drawn otherwise than the ready one that is bought: its tile, and that of the walls beside it, would be cut wrong. */
+function curbDrawn(job: Job, surface: Surface): string[] {
+  if (surface.type !== 'other' || Math.abs(surface.place.tiltDeg) > 45 || !job.parts.some(p => p.role === 'curb' && p.count > 0)) return [];
+  const b = bases(job).find(b => b.curb?.id === surface.id), off = b && curbOff(b); if (!off || !(off.wide || off.inside || off.outside)) return [];
+  const len = (mm: number) => formatCut(mm, job.units), { bought, wide } = b.curb!;
+  return [`The curb is not drawn as the one that is bought, ${len(bought!.wide)} wide and ${len(bought!.high)} high${off.wide ? `: here it is ${len(wide)} wide` : off.inside || off.outside ? ': it stands higher or lower here' : ''}. The tile that meets it would be cut wrong. “Build up behind the tile” under Setting can draw it as it is bought.`];
+}
+
 export type Findings = { /** To put right. */ wrong: string[]; /** Not known yet. */ unsure: string[] };
 export function findings(job: Job, surface: Surface, { layout, error } = tryLayout(job, surface), narrow = layout ? narrowPieces(job, layout) : []): Findings {
   const suits = materialWarnings(job, surface.id), unchecked = laidOn(job, surface.id).filter(m => !m.verified);
@@ -28,7 +38,7 @@ export function findings(job: Job, surface: Surface, { layout, error } = tryLayo
   const stale = layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [];
   const loose = looseSizes(job).filter(l => l.scan.surfaces.includes(surface.id));
   return {
-    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
+    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
     unsure: [...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
   };
 }

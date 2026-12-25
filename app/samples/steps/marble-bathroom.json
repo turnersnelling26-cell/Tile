@@ -7,7 +7,7 @@
 ["use_product",{"product":"daltile-marble-attache-matte","item":"MA83 24 x 24 Matte"}],
 ["use_product",{"product":"daltile-marble-attache-matte","item":"MA87 24 x 24 Matte"}],
 ["lay_tile",{"surfaces":["bathroom-floor"],"tile":"daltile-ma83-24-x-24-matte","offset":0,"mix":{"type":"alternate","material":"daltile-ma87-24-x-24-matte"},"grout":"grout-grey"}],
-["build_up",{"system":"schluter","walls":"studs","floor":"wood","fit_drain":true}],
+["build_up",{"system":"schluter","walls":"studs","floor":"wood","fit_drain":true,"fit_curb":true}],
 ["choose_fixtures",{"finish":"black","like":"modern"}],
 ["set_behind_and_edges",{"trim":{"strip":"schluter-j-100-mgs","shows":"1/8 in","at":"outside-corners"}}],
 ["set_behind_and_edges",{"trim":{"strip":"schluter-j-100-mgs","shows":"1/8 in","at":[{"surface":"shower-back-wall","sides":[3]},{"surface":"shower-left-wall","sides":[5,6]},{"surface":"shower-right-wall","sides":[4,5]},{"surface":"shower-curb-outside","sides":[2,4]}]}}],

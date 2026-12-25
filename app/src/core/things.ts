@@ -3,7 +3,8 @@
 import { bounds, type Point } from './geometry.ts';
 import { cutFrom, isDrawing, newId, type Job, type Opening, type Surface, type Thing } from './job.ts';
 import { contains } from './layout.ts';
-import { circle, roundOf } from './round.ts';
+import { holeRing, roundOf } from './round.ts';
+import { lengthMm } from './catalog.ts';
 import { reshape, sidesOf } from './sides.ts';
 import { newSurface } from './starter.ts';
 import { toRoom, type Vec3 } from './surface.ts';
@@ -108,6 +109,12 @@ export function onSurface(s: Surface, q: Vec3): Vec3 {
   const o = toRoom(s, [0, 0]);
   return [toRoom(s, [1, 0]), toRoom(s, [0, 1]), toRoom(s, [0, 0], 1)].map(a => a.reduce((t, v, i) => t + (v - o[i]) * (q[i] - o[i]), 0)) as Vec3;
 }
+/** Width and height of the square guard of the valve in the job that has to come through the tile, as its sheet says; null without one. Such as Delta's, whose front stands flush with
+ *  the finished wall (instruction sheet 210108, page 2, read and looked at on 2026-12-25): a round hole of its width does not let it through. */
+export function guardOf(job: Job): [number, number] | null {
+  const m = job.parts.filter(p => p.count > 0 && p.fixture?.slot === 'rough-valve').map(p => /Plasterguard: ([\d/ ]+)" [^.;]*?by ([\d/ ]+)"/.exec(p.fixture!.notes)).find(m => m);
+  return m ? [lengthMm(`${m[1].trim()} in`), lengthMm(`${m[2].trim()} in`)] : null;
+}
 /** The opening a sink or a fitting needs, and in which surface. Null when it needs none, or stands at no surface. `d`: the hole, when it is not the starting size. */
 export function holeFor(job: Job, t: Thing, d?: number): { surface: Surface; opening: Opening } | null {
   const back = backOf(t), [w, deep, h] = t.size, pipe = PIPES[t.kind], front = facing(back);
@@ -120,7 +127,7 @@ export function holeFor(job: Job, t: Thing, d?: number): { surface: Surface; ope
   });
   if (!near.length) return null;
   const { s, at } = near.reduce((a, b) => b.off < a.off ? b : a), before = s.openings.find(o => o.id === holeId(t));
-  const outline = pipe ? circle([tidy(at[0]), tidy(at[1])], d ?? inches(pipe.d))
+  const guard = t.kind === 'shower-valve' ? guardOf(job) : null, outline = pipe ? holeRing({ at: [tidy(at[0]), tidy(at[1])], d: guard ? Math.max(d ?? 0, ...guard) : d ?? inches(pipe.d), ...guard ? { square: true } : {} })
     : [[RIM, RIM], [w - RIM, RIM], [w - RIM, deep - RIM], [RIM, deep - RIM]].map(([x, out]): Point => { const [u, v] = onSurface(s, toRoom(back, [x, h], out)); return [tidy(u), tidy(v)]; }).reverse();
   return { surface: s, opening: { id: holeId(t), name: before?.name ?? t.name, type: pipe ? 'pipe' : 'fixture', outline } };
 }
@@ -178,7 +185,8 @@ export function fittingProblems(job: Job, s: Surface): string[] {
     if (!o) return [];
     if (holeState(job, t) === 'elsewhere') return [`${t.name} was moved or changed, and its hole here was not. Under 3D view, In the room, move the hole or remove it.`];
     if (size === undefined || part === undefined) return [];
-    const x = roundOf(o)?.at, gap = x ? gapAt(job, s, x) : 0, plate = plateOf(job, t);
+    const x = roundOf(o), gap = x ? gapAt(job, s, x.at) : 0, plate = plateOf(job, t), corner = (size + 2 * gap) * Math.SQRT2;
+    if (x?.square && plate !== null && plate >= size + 2 * gap + 2 * COVER && plate < corner + 2 * COVER) return [`${t.name}: its hole is square and ${len(corner)} from corner to corner with the gap round it, and its plate about ${len(plate)} across. A round plate would leave the corners open: hold the plate against it before you cut.`];
     return plate !== null && plate < size + 2 * gap + 2 * COVER ? [`${t.name}: its plate is about ${len(plate)} across, and the hole in the tile ${len(size + 2 * gap)} with the gap round it. The plate has to cover it by at least ${len(COVER)} all round.`] : [];
   });
 }

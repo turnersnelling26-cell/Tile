@@ -9,6 +9,7 @@
 export const PHRASES = String.raw`
 The rules named here are for the United States, and the local building department decides about permits. → Las reglas que se nombran aquí son de Estados Unidos, y la oficina local de construcción decide sobre los permisos.
 
+@ square → @ de lado, cuadrado
 @ across → @ de diámetro
 # bag → # bolsa
 # bags → # bolsas
@@ -269,6 +270,7 @@ Grout stays out of the joints that get sealant. → No ponga lechada en las junt
 Fixtures, glass and door come last, by their makers’ instructions. → Al final van los accesorios, el vidrio y la puerta, según las instrucciones de sus fabricantes.
 *: cut this hole square. → *: corte este hueco cuadrado.
 It has to take the plasterguard of the valve, @ × @, whose front stands flush with the finished tile. → Tiene que dejar pasar el protector de yeso de la válvula, @ × @, cuyo frente queda al ras del azulejo terminado.
+It is drawn @ square, and the tile is cut larger by its edge gap. → Está dibujado cuadrado, de @ de lado, y el azulejo se corta más grande por la junta de su borde.
 The drawing shows it round, @ across, only for its place. → El dibujo lo muestra redondo, de @ de diámetro, solo para indicar su lugar.
 Hold the trim against the hole before you cut: its plate has to cover it all round. → Ponga la placa de la válvula sobre el hueco antes de cortar: tiene que taparlo por todos lados.
 *, opened out flat → *, desplegado en plano
@@ -538,6 +540,14 @@ Heights are measured from the bathroom floor. → Las alturas se miden desde el 
 Heights are measured from the countertop, @ above the floor. → Las alturas se miden desde la cubierta, a @ sobre el piso.
 Holes and depths are from the makers’ sheets named on the buying list. → Los huecos y las profundidades son de las hojas de los fabricantes que se nombran en la lista de compras.
 Hold the real parts against them before the wall is closed. → Compárelos con las piezas reales antes de cerrar la pared.
+Notch @ wide and @ deep in the top edge, @ from the left end. → Muesca de @ de ancho y @ de fondo en el borde superior, a @ del extremo izquierdo.
+Notch @ wide and @ deep in the bottom edge, @ from the left end. → Muesca de @ de ancho y @ de fondo en el borde inferior, a @ del extremo izquierdo.
+Notch @ wide and @ deep in the left edge, @ from the bottom end. → Muesca de @ de ancho y @ de fondo en el borde izquierdo, a @ del extremo inferior.
+Notch @ wide and @ deep in the right edge, @ from the bottom end. → Muesca de @ de ancho y @ de fondo en el borde derecho, a @ del extremo inferior.
+Notch @ wide and @ high out of the upper left corner. → Muesca de @ de ancho y @ de alto en la esquina superior izquierda.
+Notch @ wide and @ high out of the upper right corner. → Muesca de @ de ancho y @ de alto en la esquina superior derecha.
+Notch @ wide and @ high out of the lower left corner. → Muesca de @ de ancho y @ de alto en la esquina inferior izquierda.
+Notch @ wide and @ high out of the lower right corner. → Muesca de @ de ancho y @ de alto en la esquina inferior derecha.
 Hole @ across. → Hueco de @ de diámetro.
 Hole @ × @, @ from the left and @ from the bottom of the tile. → Hueco de @ × @, a @ de la izquierda y a @ de la parte de abajo del azulejo.
 Hole in the wall → Hueco en la pared
@@ -1030,6 +1040,9 @@ at the edge → en el borde
 cut # → cortar #
 drawn @, Shower head @; the sheet gives none → dibujado @, regadera @; la hoja no la da
 drawn @; the sheet gives none → dibujado @; la hoja no la da
+drawn @ square; the sheet gives none → dibujado cuadrado, de @ de lado; la hoja no la da
+drawn @ square, Shower head @; the sheet gives none → dibujado cuadrado, de @ de lado, regadera @; la hoja no la da
+drawn @ square, *; the sheet gives none → dibujado cuadrado, de @ de lado, *; la hoja no la da
 from the catalog → del catálogo
 its edge shows, so it needs a finished edge → su borde queda a la vista, así que necesita un borde terminado
 left → izquierda
@@ -1992,6 +2005,8 @@ Where the outlet of this drain sits was not read. → No se leyó dónde está l
 Take it from the drain itself before the hole is cut. → Mídala en el desagüe mismo antes de cortar el agujero.
 The curb that is bought is @ wide, and the drawing has @. → El bordillo que se compra mide @ de ancho, y el dibujo tiene @.
 On the shower’s side the curb stands about @ over the base, and the drawing has @. → Del lado de la ducha el bordillo queda unas @ sobre la base, y el dibujo tiene @.
+The curb is drawn as it is bought. The thin-set under curb, base and mats is not counted, so measure the curb when it is set, before you cut the tile that meets it. → El bordillo está dibujado como se compra. No se cuenta el thin-set debajo del bordillo, la base y las membranas; mida el bordillo ya colocado antes de cortar los azulejos que lo tocan.
+No floor is drawn outside the curb. That side goes down to the bare subfloor here, so take off what will lie on it before you cut its tile. → No hay piso dibujado por fuera del bordillo. Aquí ese lado baja hasta el contrapiso desnudo; descuente lo que lleve encima antes de cortar sus azulejos.
 On the outside the curb stands @ over the bare subfloor, less what lies on the floor there, and the drawing has @. → Por fuera el bordillo queda @ sobre el contrapiso desnudo, menos lo que lleve el piso allí, y el dibujo tiene @.
 Cut that tile when the curb stands. → Corte ese azulejo cuando el bordillo esté puesto.
 Cut that tile, and the tile of the walls beside and over the curb, when the curb stands. → Corte ese azulejo, y el de las paredes junto al bordillo y encima de él, cuando el bordillo esté puesto.

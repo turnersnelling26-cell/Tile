@@ -170,7 +170,7 @@ The material library and the ratings given in the app and the contractor's usual
 
 ## Holes for pipes
 
-- An opening of the type `pipe` is a round hole for a pipe or valve. Its outline is a circle with 48 corners like any other outline, so tile, grout, 3D and lists need nothing new; `roundOf` in `core/round.ts`
+- An opening of the type `pipe` is a round hole for a pipe or valve, or a level square one (`Round.square`) for a valve whose guard comes through the tile (`guardOf` in `core/things.ts`); the cut list has a square one as a hole or notch. Its outline is a circle with 48 corners like any other outline, so tile, grout, 3D and lists need nothing new; `roundOf` in `core/round.ts`
   finds its middle and size again. Its sides are not offered for sealant or trim.
 - It is measured to its middle: in the editor, on the installer's sheet, under On site, and when a drawing is corrected from measured sizes, where it also grows round its middle.
 - A tile that a hole reaches into is a cut of the kind `round`: the cut list gives the size of the hole as it is cut (with the edge gap all round) and where its middle is on the whole tile, also when that lies past its edge. No template is needed.
@@ -618,6 +618,9 @@ rows that start half a tile on often leave slivers at both walls when they are c
 - `bookNeeds` is the list of steps with what is open, and who can answer it. The page, and `approval` through MCP, say the same.
 - **Shower base** (`core/base.ts`, `install/baseSheet.ts`): one `Base` for each shower floor with a drain, turned so that the entrance is at the bottom. Tray cuts, hole for the drain, heights over the subfloor, curb as bought against curb as drawn, glass.
   `baseSteps` is Schluter's order with the pages of its handbook of 04/2026; for makers whose instructions were not read it returns null and the sheet says so. `TRAY_HIGH` repeats heights of the catalog, and `tests/base.test.ts` compares them.
+- **Curb as it is bought** (`install/curb.ts`): `curbFit` compares, `drawCurb` redraws. The floor of the shower keeps its size and the face of the curb towards the room moves; whatever ends in line with it (walls, floor of the room) follows.
+  Shower floor, walls, niches, seats, fittings and glass go up by what the base is higher than the build-up of the floor outside (`floorBuild` in `core/base.ts`: mat and board). Walls end where they did, windows stay, tile keeps its place on its surface.
+  A surface may then start at more than 0 in its own coordinates, so take its bounds. Thin-set is not counted on either side. `curbOff` says whether drawing and purchase differ, for the sheets and for `findings`.
 - **Framing** (`core/framing.ts`): the studs of the board plan, measured between bare studs and from the subfloor where `boardsFirst` knows them, the opening of a niche (drawn size plus the board on each side), and solid wood behind valve, pipes and glass. Structure is not judged.
 - `undecidedEdges` in `core/edges.ts` names edges of field tile that meet nothing in the drawing and have no sealant, trim or lap. The takeoff repeats them as `undecided`, so that the buying list says which trim is missing.
 - `node tools/papers.ts <job.json> <folder> [part of a name] [es|both]` in `app/` makes the PDFs of a job and pictures of their pages. Look at them after changing a paper.

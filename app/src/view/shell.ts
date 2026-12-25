@@ -1,7 +1,7 @@
 // The room a job stands in, for the 3D view and pictures only: painted walls, a ceiling, a floor, baseboards, a window and a door that are not part of
 // the job. Nothing here is measured, bought or listed. It is worked out from the job itself, so it always fits: a tiled wall runs on in paint, a
 // shower open at the front becomes an alcove in the wall of a larger room, and a side with nothing on it gets a plain wall further out.
-import { area, bounds, intersect, poly, rect, subtract, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import { area, bounds, intersect, poly, rect, subtract, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { BARE, type Job, type RoomLook, type Surface } from '../core/job.ts';
 import { newSurface } from '../core/starter.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
@@ -199,12 +199,14 @@ function gapTo(s: Surface, o: Surface): number {
 /** Where paint of the job's own walls meets the floor, along the wall, without what stands in front of it. */
 export function besideFeet(job: Job, s: Surface, painted: Poly[]): [number, number][] {
   const foot = -s.place.z, strip = intersect(painted, [poly(rect(-1e5, foot - 1, 2e5, BASE.high))]).map(p => bounds([p.outer])).filter(b => b.y1 - b.y0 > BASE.high * 0.9);
+  // Only where paint reaches from the floor to its top: under a shower that stands on its tray a strip of paint runs on below the tile.
+  const tiled = (b: Box): [number, number][] => subtract([poly(rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0))], painted).map(p => bounds([p.outer])).filter(h => h.y1 - h.y0 > BASE.high * 0.1 && h.x1 - h.x0 > 1).map(h => [h.x0, h.x1]);
   const o = toRoom(s, [0, 0]), axes = [toRoom(s, [1, 0]), toRoom(s, [0, 0], 1)], at = (p: Vec3) => axes.map(a => p.reduce((t, v, i) => t + (v - o[i]) * (a[i] - o[i]), 0));
   const before = job.things.filter(t => t.at.z < BASE.high).flatMap((t): [number, number][] => {
     const points = [[0, 0], [t.size[0], 0]].flatMap(p => [0, t.size[1]].map(d => at(toRoom(backOf(t), p as Point, d))));
     return Math.min(...points.map(p => p[1])) < 60 ? [[Math.min(...points.map(p => p[0])), Math.max(...points.map(p => p[0]))]] : [];
   });
-  return strip.flatMap(b => without(b.x0, b.x1, before));
+  return strip.flatMap(b => without(b.x0, b.x1, [...tiled(b), ...before]));
 }
 export { BASE, CASING };
 

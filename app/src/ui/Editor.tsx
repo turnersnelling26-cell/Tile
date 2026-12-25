@@ -432,7 +432,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           onDepth={(id, depth) => { const o = surface.openings.find(x => x.id === id)!; sizeOpening(o, bounds([o.outline]), depth); }}
           onInside={id => { try { const { job: next } = hollowOut(job, surface.id, id, usualSize('niche', units).depth); edit({ surfaces: next.surfaces, layers: next.layers }); setMessage('Back, sill, top and sides added.'); } catch (e) { setMessage((e as Error).message); } }} />
         <button onClick={addOpening}>Add opening</button> <button onClick={addHole}>Add round hole</button>
-        {surface.openings.some(o => roundOf(o)) && <p className="hint">Round holes are for pipes and valves. The tile is cut larger all round by its edge gap. Take the size from the maker’s sheet, and check that the plate of the fitting covers the hole.</p>}
+        {surface.openings.some(o => roundOf(o)) && <p className="hint">Round holes are for pipes and valves; a valve whose square guard comes through the tile needs a square one. The tile is cut larger all round by its edge gap. Take the size from the maker’s sheet, and check that the plate of the fitting covers the hole.</p>}
         <CornerPart job={job} surface={surface} onFail={why => setMessage(`Nothing was changed. ${why}`)} onEdit={(next, done, open) => { const { surfaces, layers, things, parts, site } = next; edit({ surfaces, layers, site, ...things !== job.things ? { things } : {}, ...parts !== job.parts ? { parts } : {} }); setMessage(done); if (open) setSurfaceId(open); }} />
         <h2>Tile</h2>
         {layers.map(l => <details key={l.id} open><summary>{l.name}</summary>

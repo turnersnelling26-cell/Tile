@@ -17,10 +17,10 @@ const sample = (name: string): Job => readJob(readFileSync(new URL(`../samples/$
 const near = (a: number, b: number, by: number, what = '') => assert.ok(Math.abs(a - b) <= by, `${what} ${a} is not ${b}`);
 
 test('a shower with nothing in front of it is a recess in the wall of a larger room', () => {
-  // 1524 wide and open at the front, at y = -1193.8; its side walls end there.
+  // 1524 wide and open at the front, at y = -1181.1 (42 in and a curb of 4 1/2 in); its side walls end there.
   const job = sample('hill-country-shower'), shell = shellOf(job)!;
   assert.equal(shell.recess!.side, 'back'); near(shell.recess!.from, 0, 1); near(shell.recess!.to, 1524, 1);
-  near(shell.box.q1, -1193.8, 1, 'the wall of the room is where the side walls end');
+  near(shell.box.q1, -1181.1, 1, 'the wall of the room is where the side walls end');
   near(shell.box.p1 - shell.box.p0, 3400, 1); near(shell.box.q1 - shell.box.q0, 3400, 1);
   const wall = shell.walls.find(w => w.name === 'back')!;
   near(area(wall.shapes), (3400 - 1524) * shell.ceiling, 3400, 'paint on both sides of the opening');

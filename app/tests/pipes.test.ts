@@ -3,15 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Mesh } from 'three';
-import { area, bounds, type Point } from '../src/core/geometry.ts';
+import { area, bounds, type Point, type Ring } from '../src/core/geometry.ts';
 import { readJob, writeJob, type FieldLayer, type Job } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
-import { circle, newHole, roundOf } from '../src/core/round.ts';
+import { circle, holeRing, newHole, roundOf } from '../src/core/round.ts';
 import { meetings, sidesOf } from '../src/core/sides.ts';
 import { newField, newJob, newOpening, newSurface } from '../src/core/starter.ts';
 import { baseboards, cutHole, dragged, holeFor, holeId, holeState, newThing, onSurface, sinksIn } from '../src/core/things.ts';
 import { toRoom } from '../src/core/surface.ts';
 import { packageHtml, sheets } from '../src/install/package.ts';
+import { cutSvg, smallNotches, unlabelled } from '../src/install/sheet.ts';
 import { refit } from '../src/install/refit.ts';
 import { placed, siteSizes, stations } from '../src/install/setout.ts';
 import { surfaceCuts } from '../src/make/cutlist.ts';
@@ -37,7 +38,26 @@ test('a round hole is a circle of the size asked, and stops being one when it is
   assert.deepEqual(roundOf(o), { at: [100, 50], d: 32 });
   assert.equal(roundOf({ ...o, outline: o.outline.map(([x, y]) => [x * 2, y]) }), null);
   assert.equal(roundOf({ ...o, type: 'fixture' }), null);
-  assert.equal(roundOf(newOpening('q', 'Q', 'pipe', 0, 0, 10, 10)), null);
+  // A level square of that kind is a hole for a pipe too, any other shape is not.
+  assert.deepEqual(roundOf(newOpening('q', 'Q', 'pipe', 0, 0, 10, 10)), { at: [5, 5], d: 10, square: true }); assert.equal(roundOf(newOpening('q', 'Q', 'pipe', 0, 0, 10, 12)), null); assert.equal(roundOf(newOpening('q', 'Q', 'fixture', 0, 0, 10, 10)), null);
+  assert.equal(roundOf({ type: 'pipe', outline: [[5, 0], [10, 5], [5, 10], [0, 5]] }), null, 'not one that stands on a corner');
+});
+
+test('a square hole is cut, listed and measured as a square, and is still the hole of a pipe', () => {
+  const square = (at: Point, d: number): Job => { const job = wall(at, d); job.surfaces[0].openings[0].outline = holeRing({ at, d, square: true }); return job; };
+  // 60 wide and 5 larger all round, with its middle 150 and 50 from the corner of its tile.
+  const inside = square([155, 55], 60), [c] = cutsOf(inside).filter(c => c.shape.holes.length); assert.equal(c.kind, 'hole'); assert.deepEqual(c.rounds, []); const h = bounds([c.shape.holes[0]]); assert.equal(c.shape.holes[0].length, 4); [h.x0, h.y0, h.x1, h.y1].forEach((v, i) => near(v, [115, 15, 185, 85][i]));
+  const html = packageHtml(inside, 'x'); assert.match(html, /Valve, to its middle/); assert.match(html, /60 mm square|60 square/); assert.match(html, /Hole 70 × 70, 115 from the left and 15 from the bottom/);
+  // On the joint between two tiles each gets a notch, the same one turned half round.
+  const [notch, ...none] = cutsOf(square([307.5, 55], 60)).filter(c => c.kind !== 'straight'); assert.deepEqual([notch.kind, notch.pieces.length, none.length], ['notch', 2, 0]);
+  // The hole is 70 with its gap, and the joint of 5 lies in its middle: 32.5 deep in each tile, from 15 to 85 up. Too small for sizes on the drawing, so they are in words.
+  const said = smallNotches(notch, 'mm'); assert.equal(said.length, 1); assert.match(said[0].words, /^Notch 70 wide and 32\.5 deep in the (left|right) edge, 15 from the bottom end\.$/); assert.equal(said[0].sides.length, 3); assert.deepEqual(unlabelled(notch).map(Math.round), [15, 15], 'only what is left above and below it'); assert.ok(!cutSvg(notch, 'mm').includes('>32.5<')); assert.ok(packageHtml(square([307.5, 55], 60), 'x').includes(said[0].words));
+  // Corners of a tile, each named as it is seen from the front, and whichever way round it is drawn.
+  const tile: Ring = [[0, 0], [300, 0], [300, 100], [0, 100]], cut = (outer: Ring) => smallNotches({ shape: { outer, holes: [] }, tile, kind: 'notch' }, 'mm').map(x => x.words);
+  assert.deepEqual(cut([[40, 0], [300, 0], [300, 100], [0, 100], [0, 30], [40, 30]]), ['Notch 40 wide and 30 high out of the lower left corner.']); assert.deepEqual(cut([[0, 0], [300, 0], [300, 80], [250, 80], [250, 100], [0, 100]]), ['Notch 50 wide and 20 high out of the upper right corner.']);
+  assert.deepEqual(cut([[0, 0], [100, 0], [100, 20], [160, 20], [160, 0], [300, 0], [300, 100], [0, 100]].reverse() as Ring), ['Notch 60 wide and 20 deep in the bottom edge, 100 from the left end.']);
+  assert.deepEqual(sidesOf(inside.surfaces[0]).map(x => x.opening), [null, null, null, null], 'no sealant or trim is asked for at its sides'); assert.deepEqual(readJob(writeJob(inside)).surfaces[0].openings, inside.surfaces[0].openings);
+  assert.deepEqual(siteSizes(inside.surfaces[0]).filter(x => x.check.startsWith('p ')).map(x => x.size), [155, 55, 60]);
 });
 
 test('a hole inside one tile is listed with its size and middle, as it is cut', () => {

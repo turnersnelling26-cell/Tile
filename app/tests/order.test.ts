@@ -9,6 +9,9 @@ import { readJob, type Job } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { setOrder } from '../src/core/order.ts';
 import { cornerProblems, corners, setCorner, trimsOf } from '../src/core/sides.ts';
+import { circle, roundOf } from '../src/core/round.ts';
+import { cutHole, holeState } from '../src/core/things.ts';
+import { boardsOf } from '../src/install/boardSheet.ts';
 import { inches } from '../src/core/units.ts';
 import { wetPlan } from '../src/core/wet.ts';
 import { packageHtml } from '../src/install/package.ts';
@@ -77,6 +80,11 @@ test('the package has the order with its waits, and every band inside the niche 
 test('the hole for a valve with a square guard is asked for square, on its wall and with the fixtures', () => {
   const [one, ...more] = guards(bath); assert.equal(more.length, 0); assert.equal(one.surface.id, 'shower-left-wall'); assert.match(one.text, /cut this hole square\. It has to take the plasterguard of the valve, 4 in × 4 in/);
   assert.equal(packageHtml(bath, 'December 25, 2026').split('cut this hole square').length - 1, 2);
+  // Drawn square as well: in the wall, on its board and in the cut list. A trim put in by hand later gets a square one too, and one from before is still told to be cut square.
+  assert.match(one.text, /It is drawn 4 in square/); const wall = bath.surfaces.find(s => s.id === one.surface.id)!, hole = wall.openings.find(o => o.name === 'Shower valve trim')!, r = roundOf(hole)!; assert.equal(r.square, true); assert.ok(Math.abs(r.d - 101.6) < 0.01);
+  const out = boardsOf(bath).flatMap(p => p.surfaces).filter(x => x.surface.id === wall.id).flatMap(x => x.pieces.flatMap(p => p.cutOuts)).filter(c => c.name === hole.name); assert.ok(out.length && out.every(c => !c.round)); assert.ok(out.some(c => c.notch || Math.abs(c.width - 101.6) < 0.01 && Math.abs(c.height - 101.6) < 0.01));
+  const before: Job = { ...bath, surfaces: bath.surfaces.map(s => s === wall ? { ...s, openings: s.openings.map(o => o === hole ? { ...o, outline: circle(r.at, r.d) } : o) } : s) }, valve = bath.things.find(t => t.kind === 'shower-valve')!; assert.match(guards(before)[0].text, /cut this hole square.*The drawing shows it round, 4 in across/);
+  assert.equal(holeState(before, valve), 'here'); assert.deepEqual(roundOf(cutHole(before, valve).find(s => s.id === wall.id)!.openings.find(o => o.name === hole.name)!), r);
   assert.deepEqual(guards({ ...bath, parts: bath.parts.filter(p => p.fixture?.slot !== 'rough-valve') }), [], 'nothing without a valve that asks for it');
 });
 

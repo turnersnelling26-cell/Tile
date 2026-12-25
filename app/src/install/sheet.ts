@@ -181,8 +181,32 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" role="img" aria-label="${escape(surface.name)}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - left * k)} ${n(-b.y1 - spare * k)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif"><g id="${drawingId(job, surface)}">${out.join('')}</g>${map}</svg>`;
 }
 
+/** Square notches too small for their lengths to stand in them: the sides (by their first corner) that get none on the drawing, and the same in words, from the edges of the piece. */
+export function smallNotches({ shape: { outer: r }, tile, kind }: Pick<TileCut, 'shape' | 'tile' | 'kind'>, units: Units): { sides: number[]; words: string }[] {
+  if (kind !== 'notch' || r.length > 24) return [];
+  const t = bounds([tile]), k = Math.max(t.x1 / 40, t.y1 / 24), b = bounds([r]), n = r.length, at = (i: number) => r[(i + n) % n], len = (v: number) => short(v, units), ROOM = 12 * k, turn = signedArea(r) < 0 ? -1 : 1;
+  /** Level or upright, or nearly, as over a floor that falls. */
+  const way = (i: number): 'x' | 'y' | null => { const [p, q] = [at(i), at(i + 1)], [x, y] = [Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1])]; return y < 0.05 * x ? 'x' : x < 0.05 * y ? 'y' : null; }, long = (i: number) => Math.hypot(at(i + 1)[0] - at(i)[0], at(i + 1)[1] - at(i)[1]);
+  const inward = (i: number) => { const [o, p, q] = [at(i - 1), at(i), at(i + 1)]; return ((p[0] - o[0]) * (q[1] - p[1]) - (p[1] - o[1]) * (q[0] - p[0])) * turn < 0; }, off = { x: 0.05 * (b.x1 - b.x0), y: 0.05 * (b.y1 - b.y0) };
+  const ends = ([x, y]: Point) => ({ left: x - b.x0 < off.x, right: b.x1 - x < off.x, bottom: y - b.y0 < off.y, top: b.y1 - y < off.y }), found: { sides: number[]; words: string }[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!inward(i) || inward(i - 1)) continue;
+    const [a, c] = [way(i - 1), way(i)]; if (!a || !c || a === c) continue;
+    if (inward(i + 1)) { // two corners that turn in: a notch in the middle of a side
+      const [p, q] = [ends(at(i - 1)), ends(at(i + 2))], side = (['top', 'bottom', 'left', 'right'] as const).find(s => p[s] && q[s]), deep = [long(i - 1), long(i + 1)]; if (!side || way(i + 1) !== a || inward(i + 2) || Math.abs(deep[0] - deep[1]) > 0.5 || Math.min(long(i), deep[0]) > ROOM) continue;
+      const over = side === 'top' || side === 'bottom', from = over ? Math.min(at(i)[0], at(i + 1)[0]) - b.x0 : Math.min(at(i)[1], at(i + 1)[1]) - b.y0;
+      found.push({ sides: [i - 1, i, i + 1].map(v => (v + n) % n), words: `Notch ${len(long(i))} wide and ${len(deep[0])} deep in the ${side} edge, ${len(from)} from the ${over ? 'left' : 'bottom'} end.` });
+    } else {
+      const [p, q] = [ends(at(i - 1)), ends(at(i + 1))], [level, plumb] = a === 'x' ? [i - 1, i] : [i, i - 1], [side, foot] = a === 'x' ? [p, q] : [q, p]; if (!(side.left || side.right) || !(foot.top || foot.bottom) || Math.min(long(level), long(plumb)) > ROOM) continue;
+      found.push({ sides: [i - 1, i].map(v => (v + n) % n), words: `Notch ${len(long(level))} wide and ${len(long(plumb))} high out of the ${foot.top ? 'upper' : 'lower'} ${side.left ? 'left' : 'right'} corner.` });
+    }
+  }
+  return found;
+}
+
 /** One cut: the finished piece on its tile, face up, with the length of each side. */
 export function cutSvg({ shape, tile, kind, rounds }: TileCut, units: Units): string {
+  const told = new Set(smallNotches({ shape, tile, kind }, units).flatMap(x => x.sides));
   const b = bounds([tile]), k = Math.max(b.x1 / 40, b.y1 / 24), n = (v: number) => fixed(v), r = shape.outer, W = 54, H = 36, out: string[] = [];
   out.push(`<path fill="#eee" stroke="#999" stroke-width="${n(0.2 * k)}" stroke-dasharray="${n(k)} ${n(0.7 * k)}" d="${path(tile)}"/>`, `<path fill="#fdedc4" fill-rule="evenodd" stroke="#000" stroke-width="${n(0.35 * k)}" d="${[r, ...shape.holes].map(x => path(x)).join('')}"/>`);
   const turn = signedArea(r) < 0 ? -1 : 1, box = bounds([r]);
@@ -191,7 +215,7 @@ export function cutSvg({ shape, tile, kind, rounds }: TileCut, units: Units): st
     label((box.x0 + box.x1) / 2, box.y0 - 2.2 * k, short(box.x1 - box.x0, units)); label(box.x0 - 2.2 * k, (box.y0 + box.y1) / 2, short(box.y1 - box.y0, units), -90);
   } else r.forEach((p, i) => {
     const q = r[(i + 1) % r.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    if (onRound(rounds, p, q)) return; // its size and middle are in words under the drawing
+    if (told.has(i) || onRound(rounds, p, q)) return; // its size and middle are in words under the drawing
     const out = [(q[1] - p[1]) / len * turn, (p[0] - q[0]) / len * turn];
     let deg = -Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI;
     if (deg > 90.01) deg -= 180; else if (deg <= -90.01) deg += 180;
@@ -204,6 +228,6 @@ export function cutSvg({ shape, tile, kind, rounds }: TileCut, units: Units): st
 /** Sides too short for their length to be written on the drawing. */
 export const unlabelled = ({ shape, tile, kind, rounds }: TileCut): number[] => {
   const b = bounds([tile]), k = Math.max(b.x1 / 40, b.y1 / 24), r = shape.outer;
-  const own = tile.length > 8 ? cutSides(shape, tile) : null; // the curves of a fish scale are drawn with many short lines, which are not cut
-  return kind === 'shaped' || (kind === 'straight' && r.length === 4) ? [] : r.flatMap((p, i) => { const q = r[(i + 1) % r.length]; return onRound(rounds, p, q) || own?.every(([a]) => a !== p) ? [] : [Math.hypot(q[0] - p[0], q[1] - p[1])]; }).filter(d => d <= 2.2 * k);
+  const told = new Set(smallNotches({ shape, tile, kind }, 'mm').flatMap(x => x.sides)), own = tile.length > 8 ? cutSides(shape, tile) : null; // the curves of a fish scale are drawn with many short lines, which are not cut
+  return kind === 'shaped' || (kind === 'straight' && r.length === 4) ? [] : r.flatMap((p, i) => { const q = r[(i + 1) % r.length]; return told.has(i) || onRound(rounds, p, q) || own?.every(([a]) => a !== p) ? [] : [Math.hypot(q[0] - p[0], q[1] - p[1])]; }).filter(d => d <= 2.2 * k);
 };

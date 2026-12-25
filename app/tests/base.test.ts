@@ -1,4 +1,5 @@
 // The base of a shower and the framing behind it, against sizes worked out by hand.
+// The marble bathroom here is the sample as it was before its curb was drawn as it is bought: 5 in wide and 4 in high, with the shower floor level with the room.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,7 +24,7 @@ import { toRoom } from '../src/core/surface.ts';
 import { runRows, wetPlan } from '../src/core/wet.ts';
 import { catalog } from '../server/catalog.ts';
 
-const c = catalog(), marble = readJob(readFileSync(new URL('../samples/marble-bathroom.json', import.meta.url), 'utf8')), len = (v: number) => formatCut(v, 'in'), near = (a: number | null | undefined, b: number, by = 0.2) => assert.ok(a != null && Math.abs(a / 25.4 - b) < by / 25.4 + 0.02, `${a && a / 25.4}, not ${b}`);
+const c = catalog(), marble = readJob(readFileSync(new URL('./fixtures/marble-curb-as-drawn.json', import.meta.url), 'utf8')), len = (v: number) => formatCut(v, 'in'), near = (a: number | null | undefined, b: number, by = 0.2) => assert.ok(a != null && Math.abs(a / 25.4 - b) < by / 25.4 + 0.02, `${a && a / 25.4}, not ${b}`);
 const tile = marble.layers.find(l => l.type === 'field')!;
 /** A shower of 60 x 36 in with a drain in its floor, turned and moved in the room. */
 function pointShower(build: Partial<Build>, fromLeft = 30, turnDeg = 0): Job {

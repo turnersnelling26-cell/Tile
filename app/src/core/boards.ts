@@ -230,7 +230,7 @@ function cutOutsOf(s: Surface, { shape, box }: Raw): CutOut[] {
     const hit = intersect([poly(o.outline)], [poly(rect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0))]);
     if (area(hit) < 4 || area([shape]) > (box.x1 - box.x0) * (box.y1 - box.y0) - 4) return [];
     const b = bounds(hit.map(p => p.outer)), r = roundOf(o), notch = b.x0 < box.x0 + 1 || b.y0 < box.y0 + 1 || b.x1 > box.x1 - 1 || b.y1 > box.y1 - 1;
-    return [r && !notch ? { name: o.name, left: r.at[0] - box.x0, bottom: r.at[1] - box.y0, width: r.d, height: r.d, round: true, notch } : { name: o.name, left: b.x0 - box.x0, bottom: b.y0 - box.y0, width: b.x1 - b.x0, height: b.y1 - b.y0, round: false, notch }];
+    return [r && !r.square && !notch ? { name: o.name, left: r.at[0] - box.x0, bottom: r.at[1] - box.y0, width: r.d, height: r.d, round: true, notch } : { name: o.name, left: b.x0 - box.x0, bottom: b.y0 - box.y0, width: b.x1 - b.x0, height: b.y1 - b.y0, round: false, notch }];
   });
 }
 

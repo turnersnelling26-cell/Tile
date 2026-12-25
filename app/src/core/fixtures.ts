@@ -9,7 +9,7 @@ import { bounds } from './geometry.ts';
 import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
 import { asPart, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
 import { pipesToTile, pipeWords } from './pipes.ts';
-import { asksOf, backOf, COVER, cutHole, faceOf, gapAt, holeFor, holeId, newThing, onSurface, PIPES, PRESETS, type Preset } from './things.ts';
+import { guardOf, asksOf, backOf, COVER, cutHole, faceOf, gapAt, holeFor, holeId, newThing, onSurface, PIPES, PRESETS, type Preset } from './things.ts';
 import { roundOf } from './round.ts';
 import { toRoom } from './surface.ts';
 import { formatLength, inches, tidy } from './units.ts';
@@ -269,14 +269,13 @@ export function fixtureProblems(job: Job): FixtureProblem[] {
   return out;
 }
 
-/** Valves with a square plasterguard that stands flush with the finished wall, such as Delta's (instruction sheet 210108, page 2, read and looked at on 2026-12-25).
- *  Holes for pipes are drawn round, and a round hole of its width does not let a square through, so the sheets have to say it. */
+/** Valves with a square guard that has to come through the tile. The sheets say why the hole is square, and in a drawing that still has it round, that it has to be cut square. */
 export function guards(job: Job): { surface: Surface; text: string }[] {
-  const len = (n: number) => formatLength(n, job.units), said = job.parts.filter(p => p.count > 0 && p.fixture && slotOf(p.fixture.slot as SlotId)?.behind === 'valve').map(p => /Plasterguard: ([\d/ ]+)" [^.;]*?by ([\d/ ]+)"/.exec(p.fixture!.notes)).find(m => m); if (!said) return [];
-  const [a, b] = [said[1], said[2]].map(t => lengthMm(`${t.trim()} in`));
+  const len = (n: number) => formatLength(n, job.units), guard = guardOf(job); if (!guard) return [];
+  const [a, b] = guard;
   return job.things.filter(t => t.kind === 'shower-valve').flatMap(t => {
-    const surface = holeFor(job, t)?.surface, o = surface?.openings.find(o => o.id === holeId(t)), d = o && roundOf(o)?.d; if (!surface || !d) return [];
-    return [{ surface, text: `${o.name}: cut this hole square. It has to take the plasterguard of the valve, ${len(a)} × ${len(b)}, whose front stands flush with the finished tile. The drawing shows it round, ${len(d)} across, only for its place. Hold the trim against the hole before you cut: its plate has to cover it all round.` }];
+    const surface = holeFor(job, t)?.surface, o = surface?.openings.find(o => o.id === holeId(t)), r = o && roundOf(o); if (!surface || !r) return [];
+    return [{ surface, text: `${o.name}: cut this hole square. It has to take the plasterguard of the valve, ${len(a)} × ${len(b)}, whose front stands flush with the finished tile. ${r.square ? `It is drawn ${len(r.d)} square, and the tile is cut larger by its edge gap.` : `The drawing shows it round, ${len(r.d)} across, only for its place.`} Hold the trim against the hole before you cut: its plate has to cover it all round.` }];
   });
 }
 
@@ -292,7 +291,7 @@ export function schedule(job: Job): ScheduleRow[] {
       return [`${t.name === slotOf(f.slot as SlotId)?.does ? '' : `${t.name}: `}${s.name}, middle ${len((q.x0 + q.x1) / 2 - b.x0)} from the left and ${s.type === 'wall' ? `${len(floor)} above the floor line` : `${len((q.y0 + q.y1) / 2 - b.y0)} up`}`];
     }), deep = part.fixture!.depth;
     const t = job.things.find(t => t.part === part.id) ?? (slotOf(f.slot as SlotId)?.behind ? job.things.find(t => t.kind === 'shower-valve') : undefined), wall = t && holeFor(job, t)?.surface, skin = wall ? faceOf(job, wall) : 0, board = wall?.wet && job.build?.walls === 'studs' ? boardThick(job) : 0, hidden = !!slotOf(f.slot as SlotId)?.behind;
-    const drawn = job.things.filter(t => t.part === part.id).flatMap(t => { const o = job.surfaces.flatMap(s => s.openings).find(o => o.id === holeId(t)), d = o && roundOf(o)?.d; return d ? [`${t.name === slotOf(f.slot as SlotId)?.does ? '' : `${t.name} `}${len(d)}`] : []; });
+    const drawn = job.things.filter(t => t.part === part.id).flatMap(t => { const o = job.surfaces.flatMap(s => s.openings).find(o => o.id === holeId(t)), r = o && roundOf(o); return r ? [`${t.name === slotOf(f.slot as SlotId)?.does ? '' : `${t.name} `}${len(r.d)}${r.square ? ' square' : ''}`] : []; });
     return { part, slot: slotOf(f.slot as SlotId)?.does ?? 'Fixture', where: spots.join('; '), finish: hidden ? '' : f.finish, hidden, hole: range(f.hole) || (drawn.length ? `drawn ${drawn.join(', ')}; the sheet gives none` : ''), depth: deep ? `${range(deep)}${skin > 0 ? board ? `; tile and mortar take ${len(skin)} of it and the board ${len(board)}, which leaves ${range([Math.max(0, deep[0] - skin - board), Math.max(0, deep[1] - skin - board)])} behind the face of the studs` : `; tile and mortar take ${len(skin)} of it` : ''}` : '', notes: f.notes };
   });
 }

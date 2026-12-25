@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { bounds, type Point, type Ring } from '../core/geometry.ts';
-import { circle, type Round } from '../core/round.ts';
+import { holeRing, type Round } from '../core/round.ts';
 import { formatArea, formatLength, parseArea, parseLength, parseVolume, tidy, type Units } from '../core/units.ts';
 import { money } from '../core/words.ts';
 
@@ -98,11 +98,13 @@ export function BoxFields({ ring, units, name, onChange }: { ring: Ring; units: 
 }
 
 /** Middle and size of a hole for a pipe. */
-export function RoundFields({ round: { at: [x, y], d }, units, onChange }: { round: Round; units: Units; onChange: (r: Ring) => void }) {
+export function RoundFields({ round, units, onChange }: { round: Round; units: Units; onChange: (r: Ring) => void }) {
+  const { at: [x, y], d, square } = round;
   return <>
-    <Row label="Middle from left"><LengthInput label="Hole from left" units={units} value={x} onChange={v => onChange(circle([v, y], d))} /></Row>
-    <Row label="Middle from bottom"><LengthInput label="Hole from bottom" units={units} value={y} onChange={v => onChange(circle([x, v], d))} /></Row>
-    <Row label="Across"><LengthInput label="Hole across" units={units} min={3} value={d} onChange={v => onChange(circle([x, y], v))} /></Row>
+    <Row label="Middle from left"><LengthInput label="Hole from left" units={units} value={x} onChange={v => onChange(holeRing({ ...round, at: [v, y] }))} /></Row>
+    <Row label="Middle from bottom"><LengthInput label="Hole from bottom" units={units} value={y} onChange={v => onChange(holeRing({ ...round, at: [x, v] }))} /></Row>
+    <Row label="Across"><LengthInput label="Hole across" units={units} min={3} value={d} onChange={v => onChange(holeRing({ ...round, d: v }))} /></Row>
+    <label className="tick" title="For a valve whose square guard comes through the tile"><input type="checkbox" checked={!!square} onChange={e => onChange(holeRing({ at: [x, y], d, ...e.target.checked ? { square: true } : {} }))} /> Square hole</label>
   </>;
 }
 

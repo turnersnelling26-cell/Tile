@@ -3,7 +3,7 @@
 import { materialWarnings, narrowPieces, openProblems } from '../core/checks.ts';
 import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type Material, type Surface, type WorkPlan } from '../core/job.ts';
 import { keptDry, liveParts, workGroups } from '../core/amounts.ts';
-import { basePoints, bases } from '../core/base.ts';
+import { basePoints, bases, curbOff } from '../core/base.ts';
 import { fixtureProblems, guards, schedule } from '../core/fixtures.ts';
 import { spacingFor, undecidedEdge } from '../core/edges.ts';
 import { corners, edgeAt, endOf, freeEnds, outsides, sameSide, meetings, metBy, sidesOf, type Meeting, type Side } from '../core/sides.ts';
@@ -40,7 +40,7 @@ import { levelLines, type LevelLine } from './levelLine.ts';
 import { placed, setOut, siteChecks, type Mark } from './setout.ts';
 import { agreedHtml, isRecorded, recordHtml } from './record.ts';
 import { angledCuts, sawCuts, type AngledCut, type SawPiece } from './saw.ts';
-import { cutSvg, hatched, hatchKey, LARGE, partScale, partsOf, partSvg, scaleOf, short, surfaceSvg, unlabelled, USUAL } from './sheet.ts';
+import { cutSvg, hatched, hatchKey, LARGE, partScale, partsOf, partSvg, scaleOf, short, smallNotches, surfaceSvg, unlabelled, USUAL } from './sheet.ts';
 import { scaleNote } from '../make/scale.ts';
 
 export type Sheet = { surface: Surface; /** Its place in the job, from 1. */ number: number; layout: SurfaceLayout | null; cuts: SurfaceCuts; problems: string[] };
@@ -80,7 +80,7 @@ function cutCard(c: TileCut, job: Job): string {
   const u = job.units, small = unlabelled(c), holes = c.shape.holes.filter(h => !onRound(c.rounds, h[0], h[1])).map(h => { const b = bounds([h]); return `Hole ${short(b.x1 - b.x0, u)} × ${short(b.y1 - b.y0, u)}, ${short(b.x0, u)} from the left and ${short(b.y0, u)} from the bottom of the tile.`; });
   const from = (v: number, low: string) => v < -0.05 ? `${short(-v, u)} outside the ${low} edge` : `${short(v, u)} from the ${low} edge`, [tw, th] = [bounds([c.tile]).x1, bounds([c.tile]).y1];
   const rounds = c.rounds.map(({ at: [x, y], d }) => `Hole ${short(d, u)} across. Its middle, marked in red, is ${from(x, 'left')} and ${from(y, 'bottom')} of the whole tile${x < 0 || y < 0 || x > tw || y > th ? ', so it lies off this tile' : ''}.`);
-  const notes = [...rounds, ...holes, ...(small.length ? [`Short ${small.length === 1 ? 'side' : 'sides'} not marked: ${small.map(d => short(d, u)).join(', ')}.`] : [])];
+  const notes = [...rounds, ...holes, ...smallNotches(c, u).map(x => x.words), ...(small.length ? [`Short ${small.length === 1 ? 'side' : 'sides'} not marked: ${small.map(d => short(d, u)).join(', ')}.`] : [])];
   return `<div class="cut">${cutSvg(c, u)}<b>${c.number}</b> &nbsp;cut ${c.pieces.length}<br>${KINDS[c.kind]}, ${short(c.size[0], u)} × ${short(c.size[1], u)}<br><span class="soft">${e(c.material.name)}</span>${notes.map(t => `<br>${e(t)}`).join('')}${c.narrow ? '<br><span class="bad">Has a very narrow part</span>' : ''}</div>`;
 }
 
@@ -140,7 +140,7 @@ function miterCount({ pieces }: MiterCuts, { cuts }: SurfaceCuts): string {
 const sideWords = ({ inward: [x, y] }: Side): string => y < -0.9 ? 'at the top' : y > 0.9 ? 'at the bottom' : x > 0.9 ? 'on the left' : x < -0.9 ? 'on the right' : 'on a slope';
 const CURB_BESIDE = 'The curb that is bought differs from this drawing: see the sheet of the shower base. Cut the tile that meets the curb when the curb stands.', CURB_OFF = 'The curb that is bought differs from this drawing: see the sheet of the shower base. Cut this tile when the curb stands.', CURB_SAW = 'The curb that is bought differs from the drawing: cut its tile when it stands.';
 /** Surfaces of a curb that is not drawn in the size it is bought in. */
-const offCurb = (job: Job): Set<string> => bases(job).some(b => b.parts.curb && basePoints(b, String).some(t => /The curb that is bought|the curb stands/.test(t))) ? new Set(workGroups(job).groups.get('curb')?.map(s => s.id)) : new Set();
+const offCurb = (job: Job): Set<string> => bases(job).some(b => Object.values(curbOff(b)).some(Boolean)) ? new Set(workGroups(job).groups.get('curb')?.map(s => s.id)) : new Set();
 const GRATE = 'The channel that is bought sits a little beside where it is drawn: see the sheet of the shower base. Cut the tile that meets the grate when the grate lies in the channel.', GRATE_SAW = 'Leave the cuts beside the grate of the shower floor too, until it lies in the channel.';
 /** Floors of showers whose bought grate lies elsewhere than drawn, so that the cuts beside it are not final. */
 const besideGrate = (job: Job): Set<string> => bases(job).some(b => basePoints(b, String).some(t => /The middle of the grate is drawn/.test(t))) ? new Set(workGroups(job).groups.get('pan')?.map(s => s.id)) : new Set();
@@ -181,7 +181,7 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
   const { surface: s, number, layout, cuts, problems } = sheet, u = job.units, len = (mm: number) => formatLength(mm, u);
   const measured = (check: string) => { const m = job.site.sizes.find(x => x.surface === s.id && x.check === check); return m ? short(m.measured, u) : null; };
   const whole = (id: string) => { const all = ['left', 'bottom', 'width', 'height'].map(k => [k, measured(`${id} ${k}`)] as const).filter(([, v]) => v !== null); return all.length ? all.map(([k, v]) => `${k} ${v}`).join(', ') : blank; };
-  const spot = (what: string, r: Parameters<typeof placed>[1], id: string | null = null) => { const p = placed(s, r), round = !Array.isArray(r) && roundOf(r); return `<tr><td>${e(what)}${round ? ', to its middle' : ''}</td><td class="n">${p.left === null ? 'at the edge' : short(p.left, u)}</td><td class="n">${p.bottom === null ? 'at the edge' : short(p.bottom, u)}</td><td class="n">${round ? `${short(p.width, u)} across` : `${short(p.width, u)} × ${short(p.height, u)}`}</td><td>${id === null ? '' : whole(id)}</td></tr>`; };
+  const spot = (what: string, r: Parameters<typeof placed>[1], id: string | null = null) => { const p = placed(s, r), round = !Array.isArray(r) && roundOf(r); return `<tr><td>${e(what)}${round ? ', to its middle' : ''}</td><td class="n">${p.left === null ? 'at the edge' : short(p.left, u)}</td><td class="n">${p.bottom === null ? 'at the edge' : short(p.bottom, u)}</td><td class="n">${round ? round.square ? `${short(p.width, u)} square` : `${short(p.width, u)} across` : `${short(p.width, u)} × ${short(p.height, u)}`}</td><td>${id === null ? '' : whole(id)}</td></tr>`; };
   const areas = (layout?.layers ?? []).flatMap(({ layer: l, pieces, plan }) => l.type === 'border' && l.strip && plan ? [spot(l.name, plan.band.outer)] : isDrawing(l) && pieces.length ? [spot(`${l.name} (map ${letterOf(job, l)})`, inlayOutline(l))] : l.type === 'field' && l.region ? [spot(l.name, l.region)] : []);
   const bands = (layout?.layers ?? []).flatMap(({ layer: l }) => l.type === 'border' ? [`${l.name}${inlayOf(l) ? ` (map ${letterOf(job, l)})` : ''}: ${l.strip ? `a straight ${l.strip.upright ? 'upright' : 'level'} strip ${len(l.width)} wide. Its place is under Places.` : `a band ${len(l.width)} wide, ${l.inset ? `${len(l.inset)} inside` : 'just inside'} ${l.region ? 'an outline of its own' : 'the edge of the surface'}.`}`] : []);
   const places = [...s.openings.map(o => spot(o.name, o, o.id)), ...areas];

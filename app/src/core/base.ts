@@ -39,7 +39,7 @@ export type Base = {
   tray: { size: Point; high: number | null; cuts: { where: string; by: number }[] } | null;
   /** Height of the floor over the subfloor, without tile (mm): at the drain and at the entrance or highest edge. Null when it is not known. */
   low: number | null; high: number | null; /** How much the drawn floor falls to the drain (mm). */ fall: number;
-  curb: { outline: Ring; /** Drawn: across, and the top over the floor of the shower at the entrance and over the floor outside. */ wide: number; inside: number; outside: number | null; /** Of the one that is bought. */ bought: { wide: number; high: number } | null } | null;
+  curb: { /** Its top. */ id: string; outline: Ring; /** Drawn: across, and the top over the floor of the shower at the entrance and over the floor outside. */ wide: number; inside: number; outside: number | null; /** What the floor outside has on the subfloor, under its tile; null when none is drawn. */ floor: number | null; /** Of the one that is bought. */ bought: { wide: number; high: number } | null } | null;
   glass: { name: string; a: Point; b: Point; /** From its middle to the edge of the curb on the shower's side; null without a curb. */ fromCurb: number | null }[];
   /** Thickness of the board on the studs, for whoever sets the pipe before the boards are up. */ board: number;
 };
@@ -59,6 +59,14 @@ export const GLASS = new Set<Thing['kind']>(['glass', 'glass-door', 'glass-slide
 export function paneEnds(t: Thing): [Point, Point] {
   const back = backOf(t), end = (x: number): Point => { const [p, q] = toRoom(back, [x, 0], t.size[1] / 2); return [p, q]; };
   return [end(0), end(t.size[0])];
+}
+
+/** mm: what lies on the subfloor of the room beside a curb, under the tile: mat and board, without their thin-set, as the heights of the base are without it. Null when no such floor is drawn. */
+export function floorBuild(w: Work): number | null {
+  const curb = new Set(w.groups.get('curb')), pan = new Set(w.groups.get('pan')), floor = w.all.flatMap(m => curb.has(m.one.surface) ? [m.other.surface] : curb.has(m.other.surface) ? [m.one.surface] : []).find(s => s.type === 'floor' && !pan.has(s));
+  if (!floor) return null;
+  const board = w.job.parts.find(p => p.role === 'floor-board' && p.count > 0);
+  return (w.job.materials.find(m => m.id === floor.waterproofing)?.thickness ?? 0) + (board ? mm(/(\d+\/\d+ in)\b/.exec(board.name)?.[1]) ?? 0 : 0);
 }
 
 /** Every shower floor with a drain in it. */
@@ -111,7 +119,7 @@ export function bases(job: Job, w: Work = workGroups(job)): Base[] {
     let curb: Base['curb'] = null;
     if (top) {
       const o = top.outline.map(p => put(flat(top, p))), b = bounds([o]), foot = Math.max(...heights.filter(h => h.at[1] < inches(1)).map(h => h.z), lowest), out = fronts.find(s => { const q = bounds([s.outline.map(p => put(flat(s, p)))]); return Math.abs(q.y0 - b.y0) < 12 && Math.abs(q.y1 - b.y0) < 12; });
-      curb = { outline: o, wide: Math.min(b.x1 - b.x0, b.y1 - b.y0), inside: Math.min(...top.outline.map(p => z(top, p))) - foot, outside: out ? bounds([out.outline]).y1 - bounds([out.outline]).y0 : null, bought: parts.curb ? curbSize(parts.curb) : null };
+      curb = { id: top.id, outline: o, wide: Math.min(b.x1 - b.x0, b.y1 - b.y0), inside: Math.min(...top.outline.map(p => z(top, p))) - foot, outside: out ? bounds([out.outline]).y1 - bounds([out.outline]).y0 : null, floor: floorBuild(w), bought: parts.curb ? curbSize(parts.curb) : null };
     }
     const range: Box = { x0: -inches(12), x1: size[0] + inches(12), y0: -inches(12), y1: size[1] + inches(12) };
     const glass = job.things.filter(t => GLASS.has(t.kind)).flatMap((t): Base['glass'] => { const [a, b] = paneEnds(t).map(put) as [Point, Point], m: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (m[0] < range.x0 || m[0] > range.x1 || m[1] < range.y0 || m[1] > range.y1) return []; const inner = curb && bounds([curb.outline]); return [{ name: t.name, a, b, fromCurb: inner && Math.abs(a[1] - b[1]) < 5 && m[1] < inner.y1 && m[1] > inner.y0 ? inner.y1 - m[1] : null }]; });
@@ -155,6 +163,14 @@ export function boardsFirst(w: Work): Map<string, Reach> {
 /** The floor from stud to stud: the board on each wall stands on it. */
 export const betweenStuds = (b: Base): Point => { const walls = (i: 0 | 1) => b.sides.filter(s => s.kind === 'wall' && Math.abs(s.a[i] - s.b[i]) < 5).length; return [b.size[0] + b.board * walls(0), b.size[1] + b.board * walls(1)]; };
 
+/** Whether the curb is drawn otherwise than the ready one stands: `wide` across, `inside` over the shower floor, `outside` over the floor of the room. The last two only for Schluter's, which
+ *  stands on the subfloor beside the tray (page 34). Where others stand was not read. */
+export function curbOff(b: Base): { wide: boolean; inside: boolean; outside: boolean } {
+  const { curb, high: base } = b, S = b.parts.curb?.product?.startsWith('schluter') ?? false; if (!curb?.bought) return { wide: false, inside: false, outside: false };
+  const { wide, high } = curb.bought;
+  return { wide: Math.abs(wide - curb.wide) > 3, inside: S && base !== null && Math.abs(high - base - curb.inside) > 6, outside: S && curb.outside !== null && Math.abs(high - (curb.floor ?? 0) - curb.outside) > 6 };
+}
+
 /** What differs between the base as it is bought and as it is drawn, or is still open. `len` writes a length. */
 export function basePoints(b: Base, len: (mm: number) => string): string[] {
   const out: string[] = [], { curb } = b;
@@ -172,11 +188,12 @@ export function basePoints(b: Base, len: (mm: number) => string): string[] {
   if (curb?.bought) {
     // Schluter's curb stands on the subfloor beside the tray (page 34). Where others stand was not read.
     const S = b.parts.curb?.product?.startsWith('schluter');
-    const { wide, high } = curb.bought;
-    if (Math.abs(wide - curb.wide) > 3) out.push(`The curb that is bought is ${len(wide)} wide, and the drawing has ${len(curb.wide)}. Cut the tile on it to the real one.`);
+    const { wide, high } = curb.bought, off = curbOff(b);
+    if (off.wide) out.push(`The curb that is bought is ${len(wide)} wide, and the drawing has ${len(curb.wide)}. Cut the tile on it to the real one.`);
     if (b.board && S && !first) out.push(`The board list cuts the side boards round the curb as it is drawn. Cut them to the real one, ${len(wide)} wide and ${len(high)} over the subfloor, or leave them whole and set the curb between them.`);
-    if (S && b.high !== null && Math.abs(high - b.high - curb.inside) > 6) out.push(`On the shower’s side the curb stands about ${len(high - b.high)} over the base, and the drawing has ${len(curb.inside)}. Cut that tile, and the tile of the walls beside and over the curb, when the curb stands.`);
-    if (S && curb.outside !== null && Math.abs(high - curb.outside) > 6) out.push(`On the outside the curb stands ${len(high)} over the bare subfloor, less what lies on the floor there, and the drawing has ${len(curb.outside)}. Cut that tile when the curb stands.`);
+    if (off.inside) out.push(`On the shower’s side the curb stands about ${len(high - b.high!)} over the base, and the drawing has ${len(curb.inside)}. Cut that tile, and the tile of the walls beside and over the curb, when the curb stands.`);
+    if (off.outside) out.push(`On the outside the curb stands ${len(high)} over the bare subfloor, less what lies on the floor there, and the drawing has ${len(curb.outside!)}. Cut that tile when the curb stands.`);
+    if (S && b.high !== null && !off.wide && !off.inside && !off.outside) { out.push('The curb is drawn as it is bought. The thin-set under curb, base and mats is not counted, so measure the curb when it is set, before you cut the tile that meets it.'); if (curb.floor === null) out.push('No floor is drawn outside the curb. That side goes down to the bare subfloor here, so take off what will lie on it before you cut its tile.'); }
   } else if (curb && !b.parts.curb) out.push(`No ready curb is chosen. It is drawn ${len(curb.wide)} wide, with its top ${len(curb.inside)} over the shower floor, both without tile.`);
   return out;
 }

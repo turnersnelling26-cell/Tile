@@ -66,10 +66,10 @@ export const cutSides = (shape: Poly, tile: Ring): [Point, Point][] => shape.out
 
 /** Whether a line of a cut is a part of one of its round holes. */
 export const onRound = (rounds: Round[], p: Point, q: Point): boolean => rounds.some(({ at, d }) => [p, q].every(x => Math.abs(gap(x, at) - d / 2) < ROUND));
-/** The round holes that reach into a piece, as large as they are cut: with the edge gap of the tile all round. */
+/** The round holes that reach into a piece, as large as they are cut: with the edge gap of the tile all round. A square one is a hole or a notch like any other. */
 const roundsIn = (surface: Surface, { edgeJoint }: Layer, { shape }: Piece): Round[] => surface.openings.flatMap(o => {
   const r = roundOf(o), d = r ? r.d + 2 * edgeJoint : 0;
-  return r && [shape.outer, ...shape.holes].some(ring => ring.some((p, i) => onRound([{ ...r, d }], p, ring[(i + 1) % ring.length]))) ? [{ ...r, d }] : [];
+  return r && !r.square && [shape.outer, ...shape.holes].some(ring => ring.some((p, i) => onRound([{ ...r, d }], p, ring[(i + 1) % ring.length]))) ? [{ ...r, d }] : [];
 });
 
 function kindOf(shape: Poly, tile: Ring, rounds: Round[]): CutKind {

@@ -84,6 +84,6 @@ test('the tile runs to the rim of the tub, down or up, and nothing else moves', 
 });
 
 test('the pieces of a wall over a curb are drawn without the tongue that a joint just over it would leave', () => {
-  const job = readJob(readFileSync(new URL('../samples/marble-bathroom.json', import.meta.url), 'utf8'));
+  const job = readJob(readFileSync(new URL('./fixtures/marble-curb-as-drawn.json', import.meta.url), 'utf8'));
   for (const id of ['shower-left-wall', 'shower-right-wall']) for (const p of layoutSurface(job, id).layers[0].pieces) assert.ok(p.shape.outer.length <= 4 || p.shape.outer.length > 12 /* round a pipe */, `${id} ${p.tile}: ${p.shape.outer.length} corners`);
 });

@@ -26,9 +26,11 @@ test('a niche is clicked into a wall, pulled to size, set to the joints and take
   await page.getByRole('button', { name: /Size it for whole tile above and below/ }).click(); await page.getByText('Whole tile above and below.').waitFor();
   await type(page, 'Opening depth', '3'); now = await job(); assert.equal(bounds([now.surfaces.find(s => s.id === 'shower-niche-2-top')!.outline]).y1, inches(3));
   // Undo goes one step at a time; Escape lets go; a click on it chooses it again; Delete takes it out with its inside.
+  // Sized to the joints it need not lie in the middle of the drawing any more: its own middle, between two opposite corners.
+  const [low, high] = await Promise.all(['x0y0', 'x1y1'].map(async g => (await page.locator(`.grip[data-grip=${g}]`).boundingBox())!)), within = [(low.x + high.x + high.width) / 2, (low.y + high.y + high.height) / 2] as const; assert.ok(Math.abs(within[0] - mid[0]) < 80 && Math.abs(within[1] - mid[1]) < 80);
   await page.mouse.click(b.x + 30, b.y + b.height - 60); assert.equal(await page.locator('.grip').count(), 0);
-  await page.mouse.click(...mid); assert.equal(await page.locator('.grip').count(), 4); await page.keyboard.press('Escape'); assert.equal(await page.locator('.grip').count(), 0);
-  await page.mouse.click(...mid); await page.keyboard.press('Delete'); await status.getByText(/Niche 2 taken out, with its inside/).waitFor();
+  await page.mouse.click(...within); assert.equal(await page.locator('.grip').count(), 4); await page.keyboard.press('Escape'); assert.equal(await page.locator('.grip').count(), 0);
+  await page.mouse.click(...within); await page.keyboard.press('Delete'); await status.getByText(/Niche 2 taken out, with its inside/).waitFor();
   now = await job(); assert.equal(now.surfaces.length, 13); assert.equal(wallOf(now).openings.length, 0);
   // A valve is a round hole, measured to its middle.
   await page.getByRole('button', { name: 'Put in a valve' }).click(); await page.mouse.click(...mid); await page.getByLabel('Hole across').waitFor(); assert.equal(await page.getByLabel('Hole across').inputValue(), '4 in');

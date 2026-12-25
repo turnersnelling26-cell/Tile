@@ -7,7 +7,7 @@
 ["use_product",{"product":"custom-prism","item":"PG38017T"}],
 ["lay_tile",{"surfaces":["shower-back-wall","shower-left-wall","shower-right-wall","shower-curb-inside","shower-curb-outside","shower-curb-top","shower-niche-sill","shower-niche-top","shower-niche-left","shower-niche-right"],"tile":"anatolia-4500-0040-0","grout":"custom-building-products-pg38017t"}],
 ["lay_tile",{"surfaces":["shower-floor","shower-niche-back"],"tile":"daltile-d617-2-hexagon","grout":"custom-building-products-pg38017t","mix":{"type":"flowers","material":"daltile-d161-2-hexagon"}}],
-["build_up",{"system":"schluter","walls":"studs","floor":"wood","fit_drain":true}],
+["build_up",{"system":"schluter","walls":"studs","floor":"wood","fit_drain":true,"fit_curb":true}],
 ["choose_fixtures",{"finish":"bronze","like":"traditional","add":["hand-shower","hook"]}],
 ["build_up",{}],
 ["set_behind_and_edges",{"trim":{"strip":"schluter-j-100-abgb","shows":"1/8 in","at":"outside-corners"}}],

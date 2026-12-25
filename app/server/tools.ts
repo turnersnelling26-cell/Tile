@@ -28,7 +28,7 @@ import { bestStarts, bestWords } from '../src/core/starts.ts';
 import { byHand, distances, fillIn, fitIn, FITS, framing, hollowOut, readInside, resize, setReady, toWhole, usualSize, type Fit } from '../src/core/fitted.ts';
 import { addReadySeat, addSeat, READY_SEATS, readSeat, seatChoices, setSeat, resizeSeat, SEAT_KINDS, seatsIn, takeSeat, usualSeat, type SeatKind } from '../src/core/seats.ts';
 import { addShelf, designOf, shelfChoices, shelfName, shelvesIn, takeShelf, usualUp } from '../src/core/shelves.ts';
-import { circle } from '../src/core/round.ts';
+import { holeRing } from '../src/core/round.ts';
 import { buildShower, newShower, type Shower, type Side as Wall } from '../src/core/shower.ts';
 import { buildSpace, freePlace, newShape, type Shape } from '../src/core/spaces.ts';
 import { canStand, floorsToStandOn, placeIn, standIn, STANDS, type MadeRoom, type Stand, type Standable } from '../src/core/stand.ts';
@@ -56,6 +56,7 @@ import { hasBefore, withFrames } from '../src/core/before.ts';
 import { scanRecord, SIZES, tapeFirst } from '../src/core/taped.ts';
 import { changeFace, faceFrom, startTearout } from '../src/core/tearout.ts';
 import { boardPlans, tape, toBoard } from '../src/install/tape.ts';
+import { curbFit, curbWords, drawCurb } from '../src/install/curb.ts';
 import { overRim, tileToRim } from '../src/install/torim.ts';
 import { boxSize, buildScan, MARKS, onWall, readScan, SCAN_KINDS, scaleOf, scanHints, scanNote, roundScan, startScanPlan, wallWidth, type BoxSize, type Mark, type MarkType, type ScanKind, type ScanPlan, type ScanWall } from '../src/core/scanned.ts';
 import { Refused, type Client } from './client.ts';
@@ -230,9 +231,9 @@ function fresh(job: Job, list: string, own: Record<string, any>, units: Units): 
   return { id: newId(String(own.name ?? list), ((job as unknown as Record<string, { id: string }[]>)[list] ?? []).map(x => x.id)), ...own };
 }
 function opening(s: Surface, own: Record<string, any>, units: Units): unknown {
-  const { left, up, width, height, across, diameter, ...rest } = own, name = String(rest.name ?? rest.type ?? 'Opening'), id = rest.id ?? newId(name, s.openings.map(o => o.id)), len = (v: unknown, what: string) => { if (v === undefined) throw new ToolError(`An opening needs “${what}”. Give type, name and left, up, width, height; for a round hole type "pipe" with across, up (its middle) and diameter.`); return typeof v === 'number' ? v : mm(String(v), units, what); };
+  const { left, up, width, height, across, diameter, square, ...rest } = own, name = String(rest.name ?? rest.type ?? 'Opening'), id = rest.id ?? newId(name, s.openings.map(o => o.id)), len = (v: unknown, what: string) => { if (v === undefined) throw new ToolError(`An opening needs “${what}”. Give type, name and left, up, width, height; for a round hole type "pipe" with across, up (its middle) and diameter, and square: true for a valve with a square guard.`); return typeof v === 'number' ? v : mm(String(v), units, what); };
   if (rest.outline) return { id, name, ...rest };
-  if (rest.type === 'pipe') return { id, name, type: 'pipe', outline: circle([len(across, 'across'), len(up, 'up')], len(diameter, 'diameter')) };
+  if (rest.type === 'pipe') return { id, name, type: 'pipe', outline: holeRing({ at: [len(across, 'across'), len(up, 'up')], d: len(diameter, 'diameter'), ...square ? { square: true } : {} }) };
   return { ...newOpening(id, name, rest.type ?? 'fixture', len(left, 'left'), len(up, 'up'), len(width, 'width'), len(height, 'height')) };
 }
 const listed = (items: { id: string; name?: string }[]) => items.length ? `There ${items.length === 1 ? 'is' : 'are'}: ${items.map(x => x.id).join(', ')}.` : 'There are none yet.';
@@ -1056,7 +1057,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     tool('build_up', 'Build up behind the tile', 'Fills in everything between the framing and the finished joint from one maker’s system, with real products: boards, screws, tape, membrane, tray or mortar bed, drain and grate, curb, band, corners, pipe seals, mats, mortar by trowel, grout in the nearest color, sealant. Amounts are counted from the drawing and follow it afterwards. Lay the tile first, so that its size, thickness and color count. Say what is there now: walls and floor differ from job to job. The answer gives the reason for each choice, what to check, what the catalog lacks, and others to swap in. Run it again with other choices to replace what it put in; “preview” changes nothing. It leaves tile, trim and the layout alone, so set_behind_and_edges is then only needed for trim and corners.', {
       job: jobId, system: z.enum(SYSTEMS).optional().describe('schluter when left out, or the last one'), walls: z.enum(['studs', 'drywall', 'cement-board', 'concrete']).optional().describe('What is behind wet walls now; studs when left out'), dryWalls: z.enum(['studs', 'drywall', 'cement-board', 'concrete']).optional().describe('What is behind dry walls, such as a backsplash; drywall when left out'), floor: z.enum(['wood', 'concrete']).optional(), pan: z.enum(['tray', 'mortar']).optional().describe('A ready tray where the maker has one that fits (Schluter; LATICRETE for a point drain), or a mortar bed'), studs: length.optional().describe('Studs, middle to middle; 16 in when left out'),
       wall_board: z.enum(['system', ...Object.keys(BOARDS)] as [string, ...string[]]).optional().describe('Board on bare studs in place of the system’s own; over cement board its membrane then goes, GoBoard is sealed at joints and screws instead. Ask the user which board they hang, if they have not said'), floor_board: z.enum(['system', ...Object.keys(BOARDS)] as [string, ...string[]]).optional().describe('1/4 in board on a wood floor in place of an uncoupling mat'),
-      grout: z.string().optional().describe('Whose grout, in the color nearest to the one in the job: custom, laticrete or mapei for their usual line, the id of any grout from find_products (epoxy too), or keep to leave it as it is'), trowels: z.array(z.enum(NOTCHES)).length(3).optional().describe('The setter’s own notches for tile up to 8 in, up to 15 in, and longer; 3/4 is the U-notch. The app starts with 1/4 x 1/4, 1/4 x 3/8, 1/2 x 1/2'), swap: z.array(z.strictObject({ role: z.string().describe('As named in the answer'), product: z.string().describe('Id of the product, from the answer or find_products'), item: z.string().optional().describe('Item number, or words that fit only one of its items') })).optional(), leave_out: z.array(z.string()).optional().describe('Roles the job does not need'), fit_drain: z.boolean().optional().describe('Also draws a linear drain in the size of the grate that is chosen, which changes the cuts beside it'), preview: z.boolean().optional(),
+      grout: z.string().optional().describe('Whose grout, in the color nearest to the one in the job: custom, laticrete or mapei for their usual line, the id of any grout from find_products (epoxy too), or keep to leave it as it is'), trowels: z.array(z.enum(NOTCHES)).length(3).optional().describe('The setter’s own notches for tile up to 8 in, up to 15 in, and longer; 3/4 is the U-notch. The app starts with 1/4 x 1/4, 1/4 x 3/8, 1/2 x 1/2'), swap: z.array(z.strictObject({ role: z.string().describe('As named in the answer'), product: z.string().describe('Id of the product, from the answer or find_products'), item: z.string().optional().describe('Item number, or words that fit only one of its items') })).optional(), leave_out: z.array(z.string()).optional().describe('Roles the job does not need'), fit_drain: z.boolean().optional().describe('Also draws a linear drain in the size of the grate that is chosen, which changes the cuts beside it'), fit_curb: z.boolean().optional().describe('Also draws the curb in the width and height of the ready Schluter curb that is chosen, and lifts the shower, with niches and fittings, to the height of its tray or mortar bed over the floor of the room. Use it for a new shower: otherwise the tile that meets the curb is cut wrong'), preview: z.boolean().optional(),
     }, async a => {
       const make = (was: Job) => {
         const start = startBuild(was), system = a.system ?? start.system, moved = system !== start.system, given = Object.fromEntries((['walls', 'dryWalls', 'floor', 'pan'] as const).flatMap(k => a[k] === undefined ? [] : [[k, a[k]]])) as Partial<Build>;
@@ -1067,11 +1068,17 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const plan = assemble(was, catalog(), build), unknown = [...swaps.map(s => s.role), ...a.leave_out ?? []].filter(r => !plan.lines.some(l => l.role === r));
         if (!plan.groups.length) throw new ToolError('There is nothing to build up yet: lay tile first, or mark the surfaces that get wet.');
         if (unknown.length) throw new ToolError(`There is no role “${unknown[0]}” in this build-up. There are: ${plan.lines.map(l => l.role).join(', ')}.`);
-        return a.fit_drain && plan.drain ? assemble(fitDrain(was, plan.drain), catalog(), build) : plan;
+        const drained = a.fit_drain && plan.drain ? assemble(fitDrain(was, plan.drain), catalog(), build) : plan;
+        curb = ''; const fit = curbFit(drained.job), len = (v: number) => formatCut(v, was.units);
+        if (!a.fit_curb) { if (fit && !fit.done && !fit.hindered) curb = `\n\nThe curb is not drawn as it is bought. ${curbWords(fit, len)} Do that with fit_curb: true, before the tile is moved to its final place.`; return drained; }
+        if (!fit) { curb = '\n\nfit_curb did nothing: it needs one shower with one ready Schluter curb and its tray or mortar bed.'; return drained; }
+        if (fit.done) { curb = '\n\nThe curb is drawn as it is bought already.'; return drained; }
+        try { const { job, notes } = drawCurb(drained.job); curb = `\n\nDrawn as it is bought. ${curbWords(fit, len)}${notes.map(n => ` ${n}`).join('')} Cuts at the curb and at the top of the walls changed: look at them, and use move_tile with largest: everywhere.`; return assemble(job, catalog(), build); }
+        catch (e) { throw new ToolError((e as Error).message); }
       };
-      let decided = false;
+      let decided = false, curb = '';
       const plan = a.preview ? make(readJob((await known(a.job)).text)) : (await change(a.job, was => { const surfaces = decideCorners(was); decided = surfaces !== was.surfaces; const plan = make({ ...was, surfaces }); return { job: plan.job, more: plan }; })).more;
-      return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${builtUp(plan)}${warrantied(warranties(plan.job, catalog()))}${decided ? '\n\nCorners that were open are decided: one tile runs behind the other, and tile that faces up laps over. Cuts there changed a little; set_behind_and_edges or edit_job changes a corner.' : ''}` };
+      return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${builtUp(plan)}${warrantied(warranties(plan.job, catalog()))}${curb}${decided ? '\n\nCorners that were open are decided: one tile runs behind the other, and tile that faces up laps over. Cuts there changed a little; set_behind_and_edges or edit_job changes a corner.' : ''}` };
     }),
 
     tool('cut_boards', 'Backer board, sheet by sheet', 'How the backer board of the job lies on every wall and floor: pieces with sizes and cut-outs, seams on studs, screws, and how the pieces come out of the fewest sheets. The board itself is chosen with build_up. Without changes it only reads. Say how sheets run on a surface, or where its first stud really is, and everything is laid out and counted again. See it with look, what “boards”.', {

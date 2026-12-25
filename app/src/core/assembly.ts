@@ -197,7 +197,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
       if (line) {
         part(line, line.item.size ? curbTops.reduce((n, s) => n + Math.ceil(Math.max(...size(s.outline)) / sizeMm(line.item)[0] - 0.01), 0) : curbTops.length, 'Entrance', ['curb']); readyCurb = true;
         const high = factOf(line.product, 'Height') ?? factOf(line.product, line.item.name.startsWith('2 ft') ? 'Height, 2 ft curb' : 'Height, 4, 5 and 6 ft curbs')?.split('"')[0].concat('"'), h = high ? lengthMm(high.replace('"', ' in')) : null, drawn = curbHeight(curbTops[0], pan) + (S ? foot : 0), w2 = line.item.size?.[1] ? sizeMm(line.item)[1] : null;
-        if (h && w2 && (Math.abs(w2 - wide) > 6 || Math.abs(h - drawn) > 6)) warnings.push(`The curb is drawn ${formatCut(wide, job.units)} wide${S ? `, with its top about ${formatCut(drawn, job.units)} over the subfloor` : ` and about ${formatCut(drawn, job.units)} high`}, and ${line.item.name} is the ready one. Cut the tile on it when it stands, or change the drawing.`);
+        if (h && w2 && (Math.abs(w2 - wide) > 6 || Math.abs(h - drawn) > 6)) warnings.push(`The curb is drawn ${formatCut(wide, job.units)} wide${S ? `, with its top about ${formatCut(drawn, job.units)} over the subfloor` : ` and about ${formatCut(drawn, job.units)} high`}, and ${line.item.name} is the ready one. ${S ? 'Have it drawn as it is bought, or cut' : 'Cut'} the tile that meets it when it stands.`);
       }
     }
   }

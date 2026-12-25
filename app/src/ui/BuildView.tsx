@@ -4,8 +4,9 @@ import { GROUP_WORDS, workGroups } from '../core/amounts.ts';
 import { assemble, BASE_WORDS, BOARDS, fitDrain, FLOOR_WORDS, groutLines, groutOf, GROUT_WORDS, NOTCH_WORDS, PAN_WORDS, startTrowels, TROWEL_SIZES, startBuild, SYSTEM_ABOUT, type Line, type Plan } from '../core/assembly.ts';
 import { cutFrom, SYSTEMS, type Build, type Group, type Job } from '../core/job.ts';
 import { amountOf, jobTakeoff, type JobTakeoff } from '../core/takeoff.ts';
-import { formatLength } from '../core/units.ts';
+import { formatCut, formatLength } from '../core/units.ts';
 import { plural, SYSTEM_NAMES } from '../core/words.ts';
+import { curbFit, curbWords, drawCurb } from '../install/curb.ts';
 import { warranties, warrantyWords } from '../core/warranty.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, LengthInput, Row } from './fields.tsx';
@@ -52,6 +53,9 @@ function amount(line: Line, plan: Plan, bought: JobTakeoff): string {
 export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; onClose: () => void }) {
   const { catalog, problem } = useCatalog(), [build, setBuild] = useState(() => startBuild(job)), set = (patch: Partial<Build>) => setBuild({ ...build, ...patch });
   const made = useMemo((): { plan: Plan; bought: JobTakeoff } | string | null => { if (!catalog) return null; try { const plan = assemble(job, catalog, build); return { plan, bought: jobTakeoff(plan.job) }; } catch (e) { return (e as Error).message; } }, [catalog, job, build]);
+  // Ticked for a new build-up. In a job that has one, tile may be cut by the drawing already.
+  const [redraw, setRedraw] = useState(!job.build), curb = useMemo(() => { if (typeof made !== 'object' || !made) return null; const fit = curbFit(made.plan.job); return fit?.done ? null : fit; }, [made]);
+  const putIn = () => { if (typeof made !== 'object' || !made) return; const next = made.plan.job; onEdit(curb && !curb.hindered && redraw && catalog ? assemble(drawCurb(next).job, catalog, build).job : next); onClose(); };
   if (problem) return <p className="problem empty" role="alert">The catalog could not be read. {problem}</p>;
   if (!made) return <p className="empty">Loading the catalog</p>;
   if (typeof made === 'string') return <p className="problem empty" role="alert">The build-up could not be worked out. {made}</p>;
@@ -84,11 +88,12 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
         {TROWEL_SIZES.map((words, i) => <Row key={words} label={words}><Choice label={`Trowel, ${words.toLowerCase()}`} value={(build.trowels ?? startTrowels())[i]} options={options(NOTCH_WORDS)} onChange={n => { const next = [...build.trowels ?? startTrowels()] as NonNullable<Build['trowels']>; next[i] = n; set({ trowels: next }); }} /></Row>)}
         <p className="hint">Decides how far a bag of mortar goes. Lift a tile now and then and look at its back.</p></details>
       <p className="hint">Products and their facts are from the makers’ sheets in the catalog. Which goes where is this app’s reading of them. It does not replace the makers’ instructions, the local code or an inspection.</p>
-      <div className="put"><button className="main" onClick={() => { onEdit(plan.job); onClose(); }}>{job.build ? 'Change the build-up' : 'Put it all into the job'}</button><small>{plural(plan.lines.filter(l => l.product && !l.skipped).length, 'product')}{missing.length ? `, ${missing.length} still to find` : ''}. Undo takes it back.</small></div>
+      <div className="put"><button className="main" onClick={putIn}>{job.build ? 'Change the build-up' : 'Put it all into the job'}</button><small>{plural(plan.lines.filter(l => l.product && !l.skipped).length, 'product')}{missing.length ? `, ${missing.length} still to find` : ''}. Undo takes it back.</small></div>
     </section>
     <section aria-label="Build-up">
       <div className="cutaways">{plan.groups.filter(g => g !== 'niches' && g !== 'ready-niches' && g !== 'seats' && g !== 'ready-seats' && g !== 'curb').map(g => { const list = slabs(job, build, plan.lines, g); return <figure key={g}><CutAway title={GROUP_WORDS[g]} list={list} /><figcaption><b>{GROUP_WORDS[g]}</b><ol>{list.map((s, i) => <li key={i}>{s.name}</li>)}</ol></figcaption></figure>; })}</div>
-      {plan.warnings.map(w => <p key={w} className="caution">{w}</p>)}
+      {plan.warnings.filter(w => !(curb && !curb.hindered && w.startsWith('The curb is drawn'))).map(w => <p key={w} className="caution">{w}{curb?.hindered && w.startsWith('The curb is drawn') && ` The app cannot redraw it: ${curb.hindered}`}</p>)}
+      {curb && !curb.hindered && <label className="tick suit curb"><input type="checkbox" checked={redraw} onChange={e => setRedraw(e.target.checked)} /><span><b>Draw the curb as it is bought</b><small>{curbWords(curb, mm => formatCut(mm, job.units))} Without this, the tile that meets it is cut wrong.</small></span></label>}
       {promised.map(j => <p key={j.doc.id} className={j.fits ? 'hint' : 'caution'} data-warranty={j.doc.id}><b>{j.doc.maker}, {j.doc.title}</b> ({j.doc.length}). {warrantyWords(j)} <a href={j.doc.url} target="_blank" rel="noreferrer">Read it</a></p>)}
       {plan.drain && <p className="row-of"><button onClick={() => onEdit({ surfaces: fitDrain(job, plan.drain!).surfaces })}>Draw the drain like this grate</button></p>}
       {['pan', 'wet', 'floors', 'dry', 'out', 'tile'].flatMap(k => { const lines = parts.find(p => p[0] === k)?.[1]; return lines ? [<div key={k} className="roles"><h3>{names[k]}</h3>{lines.map(l => <div key={l.role} className={l.skipped ? 'role off' : 'role'} data-role={l.role}>
