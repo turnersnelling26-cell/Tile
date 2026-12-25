@@ -18,7 +18,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `materials` | Tile, stone, glass, grout, mortar, sealant, waterproofing, and `strip` (trim or band, sold by length): real size, thickness, how much tiles differ, the sheets small tile comes on, look, suitability, wet DCOF, what a pack holds, price, source, checked or not | Built |
 | `layers` | What is laid on each surface, bottom to top | Field tile, inlay, borders and mosaic built. A mural is an inlay or a mosaic at its size |
 | `rules` | The user's own limits: narrowest cut, waste allowance, least fall of a wet floor, space between pieces on a slab, most tile without a movement joint, least wet DCOF, and those for even joints and level faces | Built |
-| `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin), brightness and white balance | Built |
+| `views`, `lighting` | Saved cameras; daylight, fixtures (lumens, kelvin, and a beam where they are round), whether daylight only comes in at the windows, brightness and white balance | Built |
 | `things` | Cabinets, a range, a door, a tub, a toilet, sinks, shower fittings and the like, for the 3D view and pictures only | Built |
 | `currency` | The sign written in front of prices. Prices sit with each material | Built |
 | `stock` | Tiles, slabs and offcuts on hand for cutting inlay, each with its own size | Built |
@@ -573,6 +573,14 @@ rows that start half a tile on often leave slivers at both walls when they are c
   recess in the wall of a larger room. The ceiling is at the top of tall tile, else at 8 ft. Outdoor jobs get only the ground. Only paint, floor and ceiling height are kept in the job (`room`, version 32, may be left out). The sizes of the room are our own choice.
 - **The first view** (`wholeRoom`) stands inside that room, level at 1.3 m, as far back as it takes to see the tiled walls whole; a job whose tile is mostly floor is seen from above. **Walk through** (`walk` in `view/live.ts`)
   stands at 1.6 m; `walkTo` in `view/shell.ts` stops at walls, cabinets and fixed glass and slides along them. Doors, glass ones too, are walked through.
+- **Ready light** (`view/moods.ts`, no browser code): `moodLight` makes the whole `lighting` of a job from the room round it, and `moodOf` knows it again; nothing else is kept in the job. Lamps stand in a grid over the shower and the room, or 230 mm from the largest tiled
+  wall, and strips under wall cabinets. `metered` sets the brightness from lumens, daylight and how light the surfaces are, as a camera would. All amounts are by eye.
+- **Round lamps** (`beam` of a lamp, version 38) are spot lights with their full lumens, half as bright at the edge of the beam. Without `beam` a lamp is a flat panel, as before.
+- **Daylight through the window** (`throughWindow`, version 38): the panes give off what it takes for `daylight` lux on average in the room, and a picture keeps the room shut, so no light comes from behind the camera (`still.ts`). When the camera stands outside, or a room has no window, daylight
+  comes in where walls are left out. The live view puts an area lamp at each pane, evens the rest out and opens the exposure (`BOUNCED`, `SHUT` in `live.ts`, by eye). Light set by hand and older jobs keep the open daylight.
+- **Tile set by hand** (`tipOf` in `view/scene.ts`): the normal of each face leans a little, at most 0.8 mm from side to side, so that shiny tiles mirror apart. Nothing is moved and no check reads it; `room.flat` turns it off.
+- **Places for a picture** (`photo` in `view/camera.ts`): front and side hold the main tiled wall, level so that upright lines stay upright; close shows the niche; floor holds the tiled floor. Null where there is nothing to show.
+- `node tools/light-sheet.ts` makes pictures of any job in every light, to judge changes to all this.
 - **Corners are shaded in the live view** with ambient occlusion (`#render` in `view/live.ts`), smoothed and kept from going black in joints. Lamps still throw no shadows there; pictures work out real ones.
 - Paint, ceiling and floor of the room that are outside a picture are taken away before it is made, so daylight gets in, and under a ceiling the exposure is 1.6 times longer; a job without lamps gets 1.5 times more in both views (`exposure` in `view/light.ts`). All by eye.
 - Each layer stands on its own mortar thickness, so tiles of different thickness show a step. An installer would normally bed them flush.

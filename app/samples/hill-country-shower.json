@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 37,
+  "schemaVersion": 38,
   "id": "sample-hill-country-shower",
   "name": "Sample: Hill Country shower",
   "client": "",
@@ -3364,44 +3364,217 @@
     }
   ],
   "lighting": {
-    "daylight": 400,
+    "daylight": 45,
     "daylightFromDeg": -60,
-    "brightness": 1,
-    "whiteBalance": 4300,
+    "brightness": 1.03,
+    "whiteBalance": 3150,
     "lamps": [
       {
-        "id": "ceiling",
-        "name": "Shower light",
+        "id": "mood-1",
+        "name": "Wall light 1",
         "at": {
-          "x": 762,
-          "y": -533,
-          "z": 2387
+          "x": 254,
+          "y": -230,
+          "z": 2438.4
         },
         "size": [
-          300,
-          300
+          100,
+          100
         ],
         "turnDeg": 0,
-        "lumens": 1500,
-        "kelvin": 4000
+        "lumens": 420,
+        "kelvin": 3200,
+        "beam": 36
       },
       {
-        "id": "room",
-        "name": "Bathroom light",
+        "id": "mood-2",
+        "name": "Wall light 2",
         "at": {
           "x": 762,
-          "y": -2100,
-          "z": 2387
+          "y": -230,
+          "z": 2438.4
         },
         "size": [
-          500,
-          500
+          100,
+          100
         ],
         "turnDeg": 0,
-        "lumens": 2200,
-        "kelvin": 4000
+        "lumens": 420,
+        "kelvin": 3200,
+        "beam": 36
+      },
+      {
+        "id": "mood-3",
+        "name": "Wall light 3",
+        "at": {
+          "x": 1270,
+          "y": -230,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 420,
+        "kelvin": 3200,
+        "beam": 36
+      },
+      {
+        "id": "mood-4",
+        "name": "Recessed light 4",
+        "at": {
+          "x": -371.333333,
+          "y": -4027.133333,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 116,
+        "kelvin": 3000,
+        "beam": 80
+      },
+      {
+        "id": "mood-5",
+        "name": "Recessed light 5",
+        "at": {
+          "x": 762,
+          "y": -4027.133333,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 116,
+        "kelvin": 3000,
+        "beam": 80
+      },
+      {
+        "id": "mood-6",
+        "name": "Recessed light 6",
+        "at": {
+          "x": 1895.333333,
+          "y": -4027.133333,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 116,
+        "kelvin": 3000,
+        "beam": 80
+      },
+      {
+        "id": "mood-7",
+        "name": "Recessed light 7",
+        "at": {
+          "x": -371.333333,
+          "y": -2893.8,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 116,
+        "kelvin": 3000,
+        "beam": 80
+      },
+      {
+        "id": "mood-8",
+        "name": "Recessed light 8",
+        "at": {
+          "x": 762,
+          "y": -2893.8,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 116,
+        "kelvin": 3000,
+        "beam": 80
+      },
+      {
+        "id": "mood-9",
+        "name": "Recessed light 9",
+        "at": {
+          "x": 1895.333333,
+          "y": -2893.8,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 116,
+        "kelvin": 3000,
+        "beam": 80
+      },
+      {
+        "id": "mood-10",
+        "name": "Recessed light 10",
+        "at": {
+          "x": -371.333333,
+          "y": -1760.466667,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 116,
+        "kelvin": 3000,
+        "beam": 80
+      },
+      {
+        "id": "mood-11",
+        "name": "Recessed light 11",
+        "at": {
+          "x": 762,
+          "y": -1760.466667,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 116,
+        "kelvin": 3000,
+        "beam": 80
+      },
+      {
+        "id": "mood-12",
+        "name": "Recessed light 12",
+        "at": {
+          "x": 1895.333333,
+          "y": -1760.466667,
+          "z": 2438.4
+        },
+        "size": [
+          100,
+          100
+        ],
+        "turnDeg": 0,
+        "lumens": 116,
+        "kelvin": 3000,
+        "beam": 80
       }
-    ]
+    ],
+    "throughWindow": true
   },
   "things": [
     {

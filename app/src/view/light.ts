@@ -1,7 +1,7 @@
 // The light in the 3D scene: daylight all round, and the fixtures the user adds. Amounts are real units (lux, lumens),
 // scaled so that a normally lit room comes out as a normal picture.
-import { AmbientLight, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, HemisphereLight, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat } from 'three';
-import type { Lighting } from '../core/job.ts';
+import { AmbientLight, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, HemisphereLight, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat, SpotLight } from 'three';
+import type { Lamp, Lighting } from '../core/job.ts';
 import { toScene } from './camera.ts';
 
 const RAD = Math.PI / 180;
@@ -64,19 +64,38 @@ export function daylight(l: Lighting): DataTexture {
 
 /** Light that has bounced round the room, for the live view, which follows no paths: what the fixtures give, spread evenly over a room of this many square
  *  metres of walls, floor and ceiling. A closed room with grey surfaces that send back half of what they get holds lumens / area once more (the rule of the integrating sphere). */
-export function bounced(l: Lighting, area: number): AmbientLight {
+export const bounced = (l: Lighting, area: number): AmbientLight => new AmbientLight(ofLamps(l, area), 1);
+/** The light of all lamps in their own colors, spread over so many square metres. */
+function ofLamps(l: Lighting, area: number): Color {
   const sum = new Color(0, 0, 0);
   for (const lamp of l.lamps) sum.add(seen(lamp.kelvin, l.whiteBalance).multiplyScalar(lamp.lumens / area * EXPOSURE * l.brightness));
-  return new AmbientLight(sum, 1);
+  return sum;
 }
 
 /** Daylight thrown back up by the floor, for the live view: without it a ceiling, which no lamp shines on, would be the darkest thing in the room. */
-export const fromFloor = (l: Lighting, area: number): HemisphereLight => new HemisphereLight('#000000', dayColor(l), (0.4 * l.daylight + 1.2 * l.lamps.reduce((t, x) => t + x.lumens, 0) / area) * EXPOSURE * l.brightness);
+export const fromFloor = (l: Lighting, area: number): HemisphereLight => new HemisphereLight('#000000', dayColor(l).multiplyScalar(0.4 * l.daylight * EXPOSURE * l.brightness).add(ofLamps(l, area).multiplyScalar(1.2)), 1);
 
-/** What a window shows: daylight three times as bright as the wall it lights, so it looks lit from outside. */
-export const windowGlow = (l: Lighting): Color => seen(6500, l.whiteBalance).multiplyScalar(3 * l.daylight / Math.PI * EXPOSURE * l.brightness);
+/** What a window shows: daylight three times as bright as the wall it lights, so it looks lit from outside. Where all daylight comes in at the windows, they are as bright as it takes: `open`
+ *  says how large the room is all round and how large its panes are (m²). In a room whose surfaces send back `BACK` of the light, lumens / area / (1 - BACK) falls on each on average. */
+export const windowGlow = (l: Lighting, open?: { room: number; panes: number }): Color => (open ? dayColor(l) : seen(6500, l.whiteBalance)).multiplyScalar((open ? open.room * (1 - BACK) / open.panes : 3) * l.daylight / Math.PI * EXPOSURE * l.brightness);
+const BACK = 0.6;
+/** A pane as a lamp, for the live view, where what glows lights nothing. Turn it with `lookAt` to a point in front of it. */
+export function paneLight(glow: Color, width: number, height: number): RectAreaLight {
+  const light = new RectAreaLight(glow, 1, width, height); light.name = 'pane'; return light;
+}
 
-export const fixtures = (l: Lighting): RectAreaLight[] => l.lamps.map(lamp => {
+/** A round light with a beam: it falls off evenly from the middle, and is half as bright at the edge of the beam. Its candela follow from the lumens: spread like that they fill 2π (1 - cos(beam / 2)). */
+function downlight(lamp: Lamp, l: Lighting): SpotLight {
+  const half = Math.cos(lamp.beam! / 2 * RAD), light = new SpotLight(seen(lamp.kelvin, l.whiteBalance), lamp.lumens / (2 * Math.PI * (1 - half)) * EXPOSURE * l.brightness, 0, Math.acos(Math.max(0, 2 * half - 1)), 1, 2);
+  light.position.copy(toScene([lamp.at.x, lamp.at.y, lamp.at.z]));
+  light.target.position.set(0, -1, 0); light.add(light.target);
+  light.name = lamp.id;
+  (light as { radius?: number }).radius = lamp.size[0] / 2000; // for soft shadows in pictures
+  return light;
+}
+
+export const fixtures = (l: Lighting): (RectAreaLight | SpotLight)[] => l.lamps.map(lamp => {
+  if (lamp.beam) return downlight(lamp, l);
   const light = new RectAreaLight(seen(lamp.kelvin, l.whiteBalance), 1, lamp.size[0] / 1000, lamp.size[1] / 1000);
   light.power = lamp.lumens * EXPOSURE * l.brightness;
   light.position.copy(toScene([lamp.at.x, lamp.at.y, lamp.at.z]));

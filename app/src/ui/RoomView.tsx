@@ -3,9 +3,10 @@ import { newId, type Job, type Lamp, type Lighting, type RoomLook } from '../cor
 import { bounds } from '../core/geometry.ts';
 import { toRoom } from '../core/surface.ts';
 import { inches, tidy } from '../core/units.ts';
-import { straightOn, wholeRoom, type Look } from '../view/camera.ts';
+import { photo, SHOTS, straightOn, wholeRoom, type Look, type Shot } from '../view/camera.ts';
 import { LiveView, type Step } from '../view/live.ts';
 import { lookOf, shellOf } from '../view/shell.ts';
+import { moodLight, moodOf, MOODS, moodsFor } from '../view/moods.ts';
 import { keptPicture } from '../view/keep.ts';
 import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
@@ -78,8 +79,11 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
       at: { x: tidy(x), y: tidy(y), z: units === 'in' ? inches(96) : 2400 }, size: [600, 600], turnDeg: 0, lumens: 2000, kelvin: 4000,
     }] });
   };
+  // A place for the picture that will be made, which may be narrower than the window.
+  const [wide, tall] = size === 'own' ? own : size.split('x').map(Number), places = (Object.keys(SHOTS) as Shot[]).filter(s => photo(job, s, 1.5));
+  const mood = moodOf(job);
   const make = async () => {
-    const [width, height] = size === 'own' ? own : size.split('x').map(Number), look = live.current!.current();
+    const [width, height] = [wide, tall], look = live.current!.current();
     const c = document.createElement('canvas'); // a fresh one each time: a canvas cannot change graphics device
     paper.current!.replaceChildren(c);
     const control = stop.current = new AbortController();
@@ -115,6 +119,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     <div className="views" role="group" aria-label="Views">
       <button onClick={() => go(a => wholeRoom(job, a))}>Whole room</button>
       {surface && <button onClick={() => go(a => straightOn(surface, a))}>Straight on: {surface.name}</button>}
+      {places.length > 0 && <span className="places" role="group" aria-label="Places for a picture">{places.map(s => <button key={s} onClick={() => go(a => photo(job, s, Math.min(a, wide / tall)) ?? wholeRoom(job, a))}>{SHOTS[s]}</button>)}</span>}
       <button aria-pressed={walking} onClick={() => { setBefore(null); setWalking(!walking); }}><Icon name="walk" /> {walking ? 'Stop walking' : 'Walk through'}</button>
       {job.views.map(v => <span key={v.id} className="saved"><button aria-pressed={v.before ? before === v.id : undefined} title={v.before ? 'The new design over the room as it was filmed, from the same place' : undefined} onClick={() => go(() => v, v.before && before !== v.id ? v.id : null)}>{v.before ? v.name.replace(/^As in the video/, 'Before and after') : v.name}</button>
         <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}
@@ -128,21 +133,27 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     </div>}
     <div className="panels">
       <details><summary>Light</summary>
+        <div className="moods" role="group" aria-label="Ready light">{moodsFor(job).map(m => <button key={m} aria-pressed={mood === m} title={MOODS[m].says} onClick={() => onEdit({ lighting: moodLight(job, m) })}><i data-mood={m} />{MOODS[m].words}</button>)}</div>
+        <p className="hint">{mood ? MOODS[mood].says : 'A ready light takes the place of the lights below. Undo brings yours back.'}</p>
         <Row label="Daylight, lux"><NumberInput label="Daylight" min={0} max={200000} value={job.lighting.daylight} onChange={daylight => light({ daylight })} /></Row>
         <Row label="Comes from"><NumberInput label="Daylight from" unit="°" value={job.lighting.daylightFromDeg} onChange={daylightFromDeg => light({ daylightFromDeg })} /></Row>
         <Row label="Brightness"><NumberInput label="Brightness" min={0.05} max={20} value={job.lighting.brightness} onChange={brightness => light({ brightness })} /></Row>
         <Row label="White looks neutral at"><NumberInput label="White balance" unit=" K" min={2000} max={10000} value={job.lighting.whiteBalance} onChange={whiteBalance => light({ whiteBalance })} /></Row>
-        {job.lighting.lamps.map(l => <details key={l.id}><summary>{l.name}</summary>
+        {job.lighting.lamps.length > 0 && <details key={mood ?? 'own'} open={mood === null} className="lamps"><summary>{job.lighting.lamps.length === 1 ? '1 light' : `${job.lighting.lamps.length} lights`}</summary>{job.lighting.lamps.map(l => <details key={l.id}><summary>{l.name}</summary>
           <Row label="Name"><TextInput label="Light name" value={l.name} onChange={n => lamp(l.id, { name: n })} /></Row>
           <Row label="Lumens"><NumberInput label="Lumens" min={0} max={1e6} value={l.lumens} onChange={lumens => lamp(l.id, { lumens })} /></Row>
           <Row label="Color"><NumberInput label="Light color" unit=" K" min={1700} max={20000} value={l.kelvin} onChange={kelvin => lamp(l.id, { kelvin })} /></Row>
           {(['x', 'y', 'z'] as const).map(k => <Row key={k} label={{ x: 'Along', y: 'Back', z: 'Up' }[k]}><LengthInput label={`Light ${k}`} units={units} value={l.at[k]} onChange={v => lamp(l.id, { at: { ...l.at, [k]: v } })} /></Row>)}
+          <Row label="Kind"><Choice label="Kind of light" value={l.beam ? 'round' : 'flat'} options={[['flat', 'Flat panel or strip'], ['round', 'Round, recessed']]} onChange={k => { const { beam: _, ...rest } = l; light({ lamps: job.lighting.lamps.map(x => x !== l ? x : k === 'flat' ? { ...rest, size: [600, 600] } : { ...rest, size: [100, 100], beam: 60 }) }); }} /></Row>
+          {l.beam ? <><Row label="Beam"><NumberInput label="Light beam" unit="°" min={10} max={110} value={l.beam} onChange={beam => lamp(l.id, { beam })} /></Row>
+            <Row label="Across"><LengthInput label="Light across" units={units} min={1} value={l.size[0]} onChange={v => lamp(l.id, { size: [Math.min(v, 1e4), Math.min(v, 1e4)] })} /></Row></> : <>
           <Row label="Length"><LengthInput label="Light length" units={units} min={1} value={l.size[0]} onChange={v => lamp(l.id, { size: [Math.min(v, 1e4), l.size[1]] })} /></Row>
           <Row label="Width"><LengthInput label="Light width" units={units} min={1} value={l.size[1]} onChange={v => lamp(l.id, { size: [l.size[0], Math.min(v, 1e4)] })} /></Row>
-          <Row label="Turned"><NumberInput label="Light turned" unit="°" value={l.turnDeg} onChange={turnDeg => lamp(l.id, { turnDeg })} /></Row>
+          <Row label="Turned"><NumberInput label="Light turned" unit="°" value={l.turnDeg} onChange={turnDeg => lamp(l.id, { turnDeg })} /></Row></>}
           <button className="remove" onClick={() => light({ lamps: job.lighting.lamps.filter(x => x !== l) })}>Remove light</button>
-        </details>)}
+        </details>)}</details>}
         <button onClick={addLamp}>Add light</button>
+        {high !== undefined && <label className="check"><input type="checkbox" checked={!!job.lighting.throughWindow} onChange={e => { const { throughWindow: _, ...rest } = job.lighting; onEdit({ lighting: e.target.checked ? { ...rest, throughWindow: true } : rest }); }} /> Daylight only through the window</label>}
         <p className="hint">Lights shine straight down. The live view only shades corners and what stands close together; real shadows are in pictures.</p>
       </details>
       {walls && high !== undefined && <details><summary>Paint, floor and ceiling</summary>
@@ -150,6 +161,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
           <input type="color" aria-label="Another paint color" title="Another color" value={look.paint} onChange={e => room({ paint: e.target.value })} /></div>
         <div className="floors" role="group" aria-label="Floor of the room">{FLOORS.map(([id, name, c]) => <button key={id} aria-pressed={look.floor === id} onClick={() => room({ floor: id })}><i style={{ background: c }} />{name}</button>)}</div>
         <Row label="Ceiling"><LengthInput label="Ceiling height" units={units} min={1800} max={12000} value={look.ceiling ?? high} onChange={ceiling => room({ ceiling })} /></Row>
+        <label className="check"><input type="checkbox" checked={!look.flat} onChange={e => { const { flat: _, ...rest } = look; onEdit({ room: e.target.checked ? rest : { ...rest, flat: true } }); }} /> Tile set by hand: each leans by a hair, for looks only</label>
         <p className="hint">Only for the pictures: none of it is measured, priced or bought. The ceiling is never lower than the tile and what stands in the room.</p>
       </details>}
       <ThingsPart onFixtures={onFixtures} job={job} surface={surface} chosen={chosen} onChoose={setChosen} onEdit={onEdit} />

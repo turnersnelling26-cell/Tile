@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 37;
+export const SCHEMA_VERSION = 38;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -279,13 +279,14 @@ const lighting = obj({
   brightness: num(0.05, 20),
   /** The color of light (kelvin) that a white tile looks neutral under. */
   whiteBalance: num(2000, 10000),
-  /** Flat fixtures that shine straight down: a ceiling panel, or a strip under a cabinet. */
-  lamps: list(obj({ id, name: str(), at: place3, size: pair(num(1, 10000)), turnDeg: num(-360, 360), lumens: num(0, 1e6), kelvin: num(1700, 20000) })),
-});
+  /** Fixtures that shine straight down: a flat ceiling panel or a strip under a cabinet, or, with a beam, a round recessed light as wide as the first of `size`. */
+  lamps: list(obj({ id, name: str(), at: place3, size: pair(num(1, 10000)), turnDeg: num(-360, 360), lumens: num(0, 1e6), kelvin: num(1700, 20000) }, {
+    /** The angle (degrees) across which it is at least half as bright as in the middle, as makers of lamps state it. */ beam: num(10, 110) })),
+}, { /** Daylight only comes in at the windows, as in a real room, instead of evenly from all round. Then `daylight` is what the walls get on average. */ throughWindow: bool });
 
 /** The painted room drawn round the job in 3D and pictures, which is not part of the job. `ceiling` is its height (mm); null works it out from the walls. */
 export const ROOM_FLOORS = ['oak', 'walnut', 'concrete', 'stone'] as const;
-const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: nullable(num(1800, 12000)) });
+const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: nullable(num(1800, 12000)) }, { /** Every tile lies dead level with the next. Left out, each is tipped by a hair, as tile set by hand is (`tipOf` in view/scene.ts). */ flat: bool });
 
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
  *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
@@ -626,9 +627,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 37) return d; // version 38 added round lamps with a beam, daylight through the window only, and tile set by hand
   if (from === 36) return d; // version 37 added change orders and invoices
   if (from === 35) return d; // version 36 added what a finish is made of, and how the sides of a tile are made
   if (from === 34) return d; // version 35 added taking out the old, and spaces whose sizes are from a video

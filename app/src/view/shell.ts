@@ -36,7 +36,7 @@ export type Shell = {
   /** Floor of the room, in its own directions, without what the job lays. */ floor: Poly[];
 };
 
-export const lookOf = (job: Job): RoomLook => ({ paint: '#ebe8e1', floor: job.surfaces.some(s => s.wet) ? 'concrete' : 'oak', ceiling: null, ...job.room });
+export const lookOf = (job: Job): RoomLook => ({ paint: '#ebe8e1', floor: job.surfaces.some(s => s.wet) ? 'stone' : 'oak', ceiling: null, ...job.room });
 /** A job out of doors stands on the ground under the sky, not in a room. */
 export const outdoors = (job: Job): boolean => job.surfaces.length > 0 && job.surfaces.every(s => s.outdoors);
 
@@ -186,19 +186,19 @@ export { BASE, CASING };
 const SHOULDER = 230, STEP_OVER = 350;
 /** Things that open, so they can be walked through. */
 const OPENS = new Set(['door', 'glass-door', 'glass-slider']);
-/** Whether someone can stand there: in the room or its recess, and not in a wall, a cabinet or a fixture. Room millimetres. */
-export function standsAt(job: Job, shell: Shell, spot: Point): boolean {
+/** Whether someone can stand there: in the room or its recess, and not in a wall, a cabinet or a fixture. Room millimetres. `room` is what they need round them. */
+export function standsAt(job: Job, shell: Shell, spot: Point, room = SHOULDER): boolean {
   const turn = intoRoom(shell.turnDeg), [p, q] = turn.to(spot), { box, held, recess } = shell, within = (b: RoomBox, m: number) => p > b.p0 + m && p < b.p1 - m && q > b.q0 + m && q < b.q1 - m;
-  if (!within(box, SHOULDER)) {
+  if (!within(box, room)) {
     // Through the mouth of the recess, between its side walls.
     const sideways = recess && (recess.side === 'back' || recess.side === 'front') ? p : q;
-    if (!recess || sideways < recess.from + SHOULDER || sideways > recess.to - SHOULDER) return false;
+    if (!recess || sideways < recess.from + room || sideways > recess.to - room) return false;
     const both: RoomBox = { p0: Math.min(box.p0, held.p0), p1: Math.max(box.p1, held.p1), q0: Math.min(box.q0, held.q0), q1: Math.max(box.q1, held.q1) };
-    if (!within(both, SHOULDER)) return false;
+    if (!within(both, room)) return false;
   }
   const near = (s: Surface, width: number, deep: number): boolean => {
     const o = toRoom(s, [0, 0]), u = toRoom(s, [1, 0]), n = toRoom(s, [0, 0], 1), at = (a: Vec3) => (spot[0] - o[0]) * (a[0] - o[0]) + (spot[1] - o[1]) * (a[1] - o[1]), across = at(u), out = at(n);
-    return across > -SHOULDER && across < width + SHOULDER && out > -SHOULDER && out < deep + SHOULDER;
+    return across > -room && across < width + room && out > -room && out < deep + room;
   };
   // A wall in the middle of the room: the walls at its sides are dealt with above.
   if (job.surfaces.some(s => { if (!upright(s) || s.type === 'other' && sizeOf(s) < BIG) return false; const z = s.outline.map(v => toRoom(s, v)[2]), b = bounds([s.outline]); return Math.max(...z) > STEP_OVER && Math.min(...z) < 1500 && near({ ...s, place: { ...s.place, x: toRoom(s, [b.x0, 0])[0], y: toRoom(s, [b.x0, 0])[1] } }, b.x1 - b.x0, 0); })) return false;

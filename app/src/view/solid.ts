@@ -39,13 +39,16 @@ export type Solid = {
   rim?: { color: [number, number, number]; wide: number };
   /** Where a point (mm) falls on the material's slab (metres), and the direction in which the slab runs there. */
   slab?: { at: (p: Point) => Point; along: Point };
+  /** How much the face leans, as a slope each way. Only the light sees it: nothing is moved. */
+  tip?: Point;
 };
 
 /** Prisms from `low` to `high` (mm off the face), joined in one mesh. `ease` rounds the front edges by that much. `lean` says where a point goes at
  *  a height, for ends that are beveled. */
 export function solids(items: Solid[], low: number, high: number, ease = 0, lean?: (p: Point, z: number) => Point): BufferGeometry {
   const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [];
-  for (const { shape, color, slab, rim } of items) {
+  for (const { shape, color, slab, rim, tip } of items) {
+    const long = tip ? Math.hypot(tip[0], tip[1], 1) : 1, [fx, fy, fz] = tip ? [tip[0] / long, tip[1] / long, 1 / long] : [0, 0, 1];
     const rings = [clean(shape.outer, true), ...shape.holes.map(h => clean(h, false))].filter(r => r.length >= 3);
     if (!rings.length || signedArea(rings[0]) <= 0) continue;
     const vertex = (p: Point, z: number, nx: number, ny: number, nz: number, tone = color) => {
@@ -65,7 +68,7 @@ export function solids(items: Solid[], low: number, high: number, ease = 0, lean
     // Front and back.
     const flat = (field ?? face).map(r => r.map(p => new Vector2(p[0], p[1])));
     const triangles = ShapeUtils.triangulateShape(flat[0], flat.slice(1));
-    const front = (field ?? face).flat().map(p => vertex(p, high, 0, 0, 1));
+    const front = (field ?? face).flat().map(p => vertex(p, high, fx, fy, fz));
     for (const [a, b, c] of triangles) index.push(front[a], front[b], front[c]);
     const under = ShapeUtils.triangulateShape(rings[0].map(p => new Vector2(p[0], p[1])), rings.slice(1).map(r => r.map(p => new Vector2(p[0], p[1]))));
     const back = rings.flat().map(p => vertex(p, low, 0, 0, -1));
@@ -77,9 +80,9 @@ export function solids(items: Solid[], low: number, high: number, ease = 0, lean
       const a = vertex(p, low, nx, ny, 0), b = vertex(q, low, nx, ny, 0), c = vertex(q, shoulder, nx, ny, 0), d = vertex(p, shoulder, nx, ny, 0);
       index.push(a, b, c, a, c, d);
       if (eased) {
-        const e = vertex(eased[k][j], high, 0, 0, 1, edge), f = vertex(eased[k][i], high, 0, 0, 1, edge);
+        const e = vertex(eased[k][j], high, fx, fy, fz, edge), f = vertex(eased[k][i], high, fx, fy, fz, edge);
         index.push(d, c, e, d, e, f);
-        if (field) { const g = vertex(field[k][j], high, 0, 0, 1), h = vertex(field[k][i], high, 0, 0, 1); index.push(f, e, g, f, g, h); }
+        if (field) { const g = vertex(field[k][j], high, fx, fy, fz), h = vertex(field[k][i], high, fx, fy, fz); index.push(f, e, g, f, g, h); }
       }
     }));
   }

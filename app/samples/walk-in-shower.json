@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 37,
+  "schemaVersion": 38,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -2557,42 +2557,27 @@
     }
   ],
   "lighting": {
-    "daylight": 250,
-    "daylightFromDeg": -110,
-    "brightness": 0.8,
-    "whiteBalance": 4200,
+    "daylight": 420,
+    "daylightFromDeg": -60,
+    "brightness": 1.64,
+    "whiteBalance": 4900,
     "lamps": [
       {
-        "id": "ceiling",
-        "name": "Shower light",
+        "id": "mood-1",
+        "name": "Shower light 1",
         "at": {
-          "x": 762,
-          "y": -558.8,
-          "z": 2387.6
+          "x": 647.7,
+          "y": -533.4,
+          "z": 2440
         },
         "size": [
-          300,
-          300
+          100,
+          100
         ],
         "turnDeg": 0,
-        "lumens": 1800,
-        "kelvin": 4000
-      },
-      {
-        "id": "room",
-        "name": "Bathroom light",
-        "at": {
-          "x": 838.2,
-          "y": -1905,
-          "z": 2387.6
-        },
-        "size": [
-          500,
-          500
-        ],
-        "turnDeg": 0,
-        "lumens": 2500,
-        "kelvin": 4000
+        "lumens": 580,
+        "kelvin": 4800,
+        "beam": 80
       }
     ]
   },

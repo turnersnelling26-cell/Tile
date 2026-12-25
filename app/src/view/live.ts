@@ -1,5 +1,5 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
-import { Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
+import { Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
 import { mrt, normalView, pass, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
@@ -21,6 +21,11 @@ function roomArea(job: Job): number {
   const [w, d, h] = [0, 1, 2].map(i => Math.max(2.4, points.length ? (Math.max(...points.map(p => p[i])) - Math.min(...points.map(p => p[i]))) / 1000 : 0));
   return 2 * (w * d + w * h + d * h);
 }
+
+/** Where daylight comes in at the windows, this much of it reaches every part of the room from its walls. */
+const BOUNCED = 0.7;
+/** And the camera is opened this much further, by eye, so that it is as light as a picture of the same. */
+const SHUT = 1.45;
 
 /** How near something has to be to take light away (metres). */
 const NEAR = 0.3;
@@ -95,8 +100,11 @@ export class LiveView {
     const old = this.#built;
     this.#built = buildScene(job, surroundings);
     this.#built.scene.add(bounced(job.lighting, roomArea(job)), fromFloor(job.lighting, roomArea(job)));
+    const windows = this.#built.scene.userData.windows as RectAreaLight[];
+    if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; }
+    const shut = windows.length > 0;
     this.#job = job;
-    this.#renderer.toneMappingExposure = exposure(job.lighting);
+    this.#renderer.toneMappingExposure = exposure(job.lighting) * (shut ? SHUT : 1);
     this.#outline();
     old?.dispose();
     this.draw();

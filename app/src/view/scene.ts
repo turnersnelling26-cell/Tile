@@ -1,14 +1,14 @@
 // Builds the one 3D scene that both the live view and the still pictures use, from the same pieces as the drawing.
 // Nothing here needs a browser, so tests can measure it.
-import { BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace } from 'three';
+import { BufferGeometry, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
 import { BARE, cutFrom, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { SURFACES, type Build } from '../core/finishes.ts';
 import { endTrim, meetings, miters, reachOf, regionOf, trimsOf, type Outside } from '../core/sides.ts';
-import { crossed, tileable, toRoom } from '../core/surface.ts';
+import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
-import { daylight, fixtures, windowGlow } from './light.ts';
+import { daylight, fixtures, paneLight, windowGlow } from './light.ts';
 import { BASE, besideFeet, CASING, lookOf, outdoors, shellOf, type Shell } from './shell.ts';
 import { COARSE, grain, hash, hasDirection, randoms, type Skin, type Slab } from './slab.ts';
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
@@ -40,8 +40,16 @@ export function bevel(all: Outside[], face: number, gap: number, [x, y]: Point, 
   return [x, y];
 }
 
+/** Tile set by hand is never quite level, and shiny tile shows it: each mirrors a little beside the next. One edge may stand this much higher than the other (mm), the 1/32 in often allowed
+ *  between two tiles, and a small one leans no more than `STEEPEST`. For looks only: nothing is moved, and no check reads it. */
+const BY_HAND = 0.8, STEEPEST = 0.006;
+export function tipOf(seed: number, whole: Point[]): Point {
+  const b = bounds([whole]), most = Math.min(STEEPEST, BY_HAND / Math.max(b.x1 - b.x0, b.y1 - b.y0, 1)), random = randoms(seed ^ 0x5bd1e995);
+  return [(random() * 2 - 1) * most, (random() * 2 - 1) * most];
+}
+
 /** Each tile's own shade, and its own place on the slab: it is turned with the tile, then moved and turned a little more. */
-function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, build: Build): Solid[] {
+function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, build: Build, flat: boolean): Solid[] {
   const straight = hasDirection(m), base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
   return pieces.map(({ tile, whole, shape }) => {
     const seed = hash(`${layer.id}:${tile}`), light = 1 + m.variation / 100 * (seed % SHADES / (SHADES - 1) * 2 - 1);
@@ -52,7 +60,7 @@ function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, buil
     const long = sides.reduce((a, s) => Math.hypot(...s) > Math.hypot(...a) + 0.01 ? s : a), random = randoms(seed);
     const turn = Math.atan2(long[1], long[0]) + (random() - 0.5) * (straight ? 0 : 1.2) + (random() < 0.5 ? Math.PI : 0), cos = Math.cos(turn), sin = Math.sin(turn);
     const [x0, y0] = whole[0], u = random() * 8, v = random() * 8;
-    return { shape, color, ...rim ? { rim } : {}, slab: { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
+    return { shape, color, ...rim ? { rim } : {}, ...flat ? {} : { tip: tipOf(seed, whole) }, slab: { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
   });
 }
 
@@ -151,6 +159,16 @@ function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeom
   if (f.gap) put('room-floor/under', solids(flat(shell.floor), -22, -2.5), plain(f.under, 0.9), at);
 }
 
+/** The windows of the room and of the job: the middle of each and a point a metre into the room from there (mm), and its size in metres. */
+type Pane = { at: { from: Vec3; out: Vec3 }; wide: number; high: number };
+function panesOf(job: Job, shell: Shell | null): Pane[] {
+  if (!shell) return [];
+  const of = (s: Surface, r: Point[]): Pane => { const b = bounds([r]), mid: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; return { at: { from: toRoom(s, mid), out: toRoom(s, mid, 1000) }, wide: (b.x1 - b.x0) / 1000, high: (b.y1 - b.y0) / 1000 }; };
+  return [...shell.walls.flatMap(w => w.window ? [of(w.surface, w.window)] : []), ...job.surfaces.flatMap(s => s.openings.filter(o => o.type === 'window').map(o => of(s, o.outline)))];
+}
+/** Walls, floor and ceiling of the room round the job (m²). */
+const insideOfRoom = ({ box, ceiling }: Shell): number => { const [w, d, h] = [box.p1 - box.p0, box.q1 - box.q0, ceiling].map(v => v / 1000); return 2 * (w * d + w * h + d * h); };
+
 export type Built = { scene: Scene; layouts: Map<string, SurfaceLayout>; /** Surfaces that could not be laid out; the drawing says why. */ failed: string[]; dispose: () => void };
 
 /** Every mesh is named `surface/layer/part` (`surface/layer/tile/material` for all but the main tile of a field) or `surface/part`. `slabPixels` sets how sharp veins and relief are. */
@@ -163,7 +181,10 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     if (matrix) { mesh.matrixAutoUpdate = false; mesh.matrix.copy(matrix); }
     scene.add(mesh);
   };
-  const shell = surroundings ? shellOf(job) : null, look = lookOf(job), met = meetings(job), flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
+  const shell = surroundings ? shellOf(job) : null, around = lookOf(job), met = meetings(job), flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
+
+  const panes = panesOf(job, shell), only = !!job.lighting.throughWindow && panes.length > 0;
+  const glow = windowGlow(job.lighting, only ? { room: insideOfRoom(shell!), panes: panes.reduce((t, p) => t + p.wide * p.high, 0) } : undefined);
 
   for (const s of job.surfaces) {
     if ([s, ...s.openings].some(o => crossesItself(o.outline))) { failed.push(s.name); continue; }
@@ -183,12 +204,12 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       let sunk = 0; const seen: Poly[] = [];
       for (const m of all) {
         const own = pieces.filter(p => p.material === m), { build, slab, look, ease, under: deepest } = dress(m, slabPixels, textures, skinTexture);
-        const cut = tileSolids(layer, m, own, slab, build), deep = layer.type === 'field' && isShaped(m), under = own.length < CLEAR ? deepest : 0, top = layer.bed + m.thickness, round = Math.min(ease, m.thickness / 4), id = `${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`;
+        const cut = tileSolids(layer, m, own, slab, build, !!around.flat), deep = layer.type === 'field' && isShaped(m), under = own.length < CLEAR ? deepest : 0, top = layer.bed + m.thickness, round = Math.min(ease, m.thickness / 4), id = `${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`;
         // On a floor of small mosaic a wandering side is less than a pixel, and there are thousands.
         if (build.name === SURFACES.handmade.name && !deep && layer.type === 'field' && own.length < WANDER) cut.forEach((c, i) => { c.shape = wandering(c.shape, own[i].whole, own[i].tile); });
         put(id, deep ? shapedSolids(m, cut.map((c, i) => ({ ...c, whole: own[i].whole, seed: own[i].tile })), layer.bed, top, leaning(layer.edgeJoint)) : solids(cut, layer.bed, top - under, under ? 0.3 : round, leaning(layer.edgeJoint)), look, at);
         if (under) { sunk = Math.max(sunk, under); seen.push(...own.map(p => p.shape)); }
-        if (under) put(`${id}-front`, solids(cut.map(({ shape }) => ({ shape })), top - under + 0.02, top, round, leaning(layer.edgeJoint)), clearFront(), at);
+        if (under) put(`${id}-front`, solids(cut.map(({ shape, tip }) => ({ shape, tip })), top - under + 0.02, top, round, leaning(layer.edgeJoint)), clearFront(), at);
       }
       const bed = layer.bed, level = bed + Math.max(0.1, Math.min(...all.map(m => m.thickness - (layer.type === 'field' ? edgeBelow(m) : 0))) - Math.max(layer.groutRecess, FLUSH));
       const joint = 'joint' in layer ? layer.joint : 2, filler = () => groutLook(grout, joint, textures, skinTexture), laid = (shapes: Poly[]): Solid[] => shapes.map(shape => ({ shape, slab: { along: [1, 0], at: ([x, y]: Point): Point => [x / 1000, y / 1000] } }));
@@ -221,11 +242,11 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       // With a real inside, a niche needs no stand-in, and a firebox or a pane stands at the back of it.
       const f = !stand || deep === null || o.type === 'drain' ? stand : o.type === 'niche' ? null : { ...stand, low: -deep - 10, high: -deep }, pane = deep ? -deep - 5 : -BEHIND[s.type] + 10;
       if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
-      if (o.type === 'window') put(name, solids(hole, pane, pane + 5), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: windowGlow(job.lighting) }), at);
+      if (o.type === 'window') put(name, solids(hole, pane, pane + 5), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: glow }), at);
     }
     const painted = shell?.beside.get(s.id);
     if (painted) {
-      put(`${s.id}/plain-wall`, solids(flat(painted), -BEHIND.wall, 0), plain(s.color === BARE || job.layers.some(l => l.surface === s.id) ? look.paint : s.color, 0.85), at); // a painted wall of the job has its own color
+      put(`${s.id}/plain-wall`, solids(flat(painted), -BEHIND.wall, 0), plain(s.color === BARE || job.layers.some(l => l.surface === s.id) ? around.paint : s.color, 0.85), at); // a painted wall of the job has its own color
       const foot = -s.place.z;
       put(`${s.id}/plain-base`, solids(flat(besideFeet(job, s, painted).map(([from, to]) => poly(rect(from, foot, to - from, BASE.high)))), 0, BASE.deep, 3), plain(TRIM, 0.45), at);
     }
@@ -237,8 +258,13 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     // Under all of it, so nothing is seen through a gap; out of doors, the ground.
     put('floor', solids(flat([poly(rect(b.x0 - wide, b.y0 - wide, b.x1 - b.x0 + 2 * wide, b.y1 - b.y0 + 2 * wide))]), -10, 0), plain(outdoors(job) ? '#a7a294' : '#9b948a', 0.9), level(low, 0));
     // A lamp at the ceiling is seen as a flat light set in it.
-    if (shell) for (const l of job.lighting.lamps) if (shell.ceiling - l.at.z < 90) put('room-ceiling/lamp', solids(flat([poly(rect(-l.size[0] / 2, -l.size[1] / 2, l.size[0], l.size[1]))]), 4, Math.max(HANGS, shell.ceiling - l.at.z) + 1), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff6e8', emissiveIntensity: 0.9 }), placement({ ...job.surfaces[0], place: { ...l.at, z: Math.min(l.at.z, shell.ceiling - HANGS), turnDeg: l.turnDeg, tiltDeg: 0 } }));
-    if (shell) furnish(shell, look, put, textures, level, windowGlow(job.lighting), slabPixels);
+    if (shell) for (const l of job.lighting.lamps) if (l.beam && shell.ceiling - l.at.z < 90) {
+      // A round light set in the ceiling: a white ring, and the lens a little up in it.
+      const at = placement({ ...job.surfaces[0], place: { ...l.at, z: shell.ceiling, turnDeg: 0, tiltDeg: 0 } }), r = l.size[0] / 2, disc = (by: number): Point[] => Array.from({ length: 40 }, (_, i) => [Math.cos(i * Math.PI / 20) * by, Math.sin(i * Math.PI / 20) * by]);
+      put('room-ceiling/ring', solids(flat([{ outer: disc(r + 18), holes: [disc(r)] }]), -4, 0.5, 1.5), plain('#f6f5f2', 0.5), at);
+      put('room-ceiling/lens', solids(flat([poly(disc(r))]), -1.5, 0.5), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff1dc', emissiveIntensity: 4 }), at);
+    } else if (!l.beam && shell.ceiling - l.at.z < 90) put('room-ceiling/lamp', solids(flat([poly(rect(-l.size[0] / 2, -l.size[1] / 2, l.size[0], l.size[1]))]), 4, Math.max(HANGS, shell.ceiling - l.at.z) + 1), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff6e8', emissiveIntensity: 0.9 }), placement({ ...job.surfaces[0], place: { ...l.at, z: Math.min(l.at.z, shell.ceiling - HANGS), turnDeg: l.turnDeg, tiltDeg: 0 } }));
+    if (shell) furnish(shell, around, put, textures, level, glow, slabPixels);
   }
 
   for (const t of job.things) {
@@ -254,10 +280,12 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
   scene.environment = sky;
   scene.background = new Color(BACKDROP);
   for (const light of fixtures(job.lighting)) {
-    if (shell) light.position.y = Math.min(light.position.y, (shell.ceiling - HANGS) / 1000); // above the ceiling it would light nothing
+    if (shell) light.position.y = Math.min(light.position.y, (shell.ceiling - ('isSpotLight' in light ? 6 : HANGS)) / 1000); // above the ceiling it would light nothing
     scene.add(light);
   }
   scene.userData.shell = shell;
+  // Read by the live view, which has to be told that a window lights the room, and by pictures, which can work it out.
+  scene.userData.windows = only ? panes.map(({ at, wide, high }) => { const l = paneLight(glow, wide, high), o = toScene(at.from), out = toScene(at.out).sub(o); l.position.copy(o).addScaledVector(out, 0.06); l.lookAt(new Vector3().copy(l.position).add(out)); return l; }) : [];
   scene.updateMatrixWorld(true);
   return {
     scene, layouts, failed,

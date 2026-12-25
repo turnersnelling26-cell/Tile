@@ -3,7 +3,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import type { Job, Surface, View } from '../core/job.ts';
 import { area, bounds, poly } from '../core/geometry.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
-import { intoRoom, outdoors, shellOf } from './shell.ts';
+import { intoRoom, outdoors, shellOf, standsAt, type Shell } from './shell.ts';
 
 /** Of someone who stands and looks (mm), how near a wall they stand, the widest view that still looks natural, and how far from square on (degrees). */
 export const EYE = 1600;
@@ -74,4 +74,68 @@ export function wholeRoom(job: Job, aspect: number): Look {
   for (let away = 1200; away < room; away += 100) if (fits(look(away, 40))) return look(away, 40);
   for (let fovDeg = 42; fovDeg <= WIDEST; fovDeg += 2) if (fits(look(room, fovDeg))) return look(room, fovDeg);
   return look(Math.max(1200, Math.min(room, reach * 3)), WIDEST);
+}
+
+/** Places a photographer would stand for pictures of a job, besides `wholeRoom`. */
+export const SHOTS = { front: 'Front', side: 'From one side', close: 'Close up', floor: 'Floor' } as const;
+export type Shot = keyof typeof SHOTS;
+/** A close-up stands this far from what it shows (mm), and turned from square on by one of these (degrees), the first that has room, so that light along the wall shows. */
+const CLOSE = 1050, CLOSE_TURNS = [38, -38, 26, -26, 12, 0];
+const uprightWall = (s: Surface) => (s.type === 'wall' || s.type === 'panel') && Math.sin(s.place.tiltDeg * Math.PI / 180) > 0.9;
+const lies = (s: Surface) => Math.cos(s.place.tiltDeg * Math.PI / 180) > 0.9;
+
+/** One of those places, or null where the job has nothing to show from there. */
+export function photo(job: Job, shot: Shot, aspect: number): Look | null {
+  const tiled = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id)), size = (s: Surface) => area([poly(s.outline)]), biggest = (of: Surface[]) => [...of].sort((a, b) => size(b) - size(a))[0] as Surface | undefined;
+  const shell = shellOf(job), wall = biggest(tiled.filter(uprightWall)), camera = new PerspectiveCamera();
+  const fits = (l: Look, points: Vec3[], fill: number) => { aim(camera, l, aspect); return points.every(p => { const q = toScene(p).project(camera); return q.z < 1 && Math.max(Math.abs(q.x), Math.abs(q.y)) < fill; }); };
+  const turned = ([x, y]: number[], deg: number) => { const c = Math.cos(deg * Math.PI / 180), n = Math.sin(deg * Math.PI / 180); return [x * c - y * n, x * n + y * c]; };
+  /** How far one can step back in a direction before the wall of the room. */
+  const roomFrom = (at: number[], dir: number[]) => {
+    if (!shell) return Infinity;
+    const { to } = intoRoom(shell.turnDeg), a = to(at), d = to(dir), { box } = shell;
+    return Math.min(...([[d[0], a[0], box.p0, box.p1], [d[1], a[1], box.q0, box.q1]] as const).map(([v, p, low, high]) => Math.abs(v) < 1e-3 ? Infinity : ((v > 0 ? high : low) - p) / v)) - FROM_WALL;
+  };
+  /** Steps back until all points are in the picture, then takes a wider view. */
+  const back = (points: Vec3[], make: (away: number, fovDeg: number) => Look, room: number, fill: number) => {
+    for (let away = 800; away < Math.min(room, 20000); away += 50) if (fits(make(away, 38), points, fill)) return make(away, 38);
+    if (!Number.isFinite(room)) return null;
+    for (let fovDeg = 40; fovDeg <= WIDEST; fovDeg += 1) if (fits(make(room, fovDeg), points, fill)) return make(room, fovDeg);
+    return make(room, WIDEST);
+  };
+  if (shot === 'floor') {
+    const floors = tiled.filter(s => lies(s) && s.type === 'floor'), floor = biggest(floors); if (!floor) return null;
+    const points = floors.flatMap(s => s.outline.map(p => toRoom(s, p))), [x, y] = [0, 1].map(i => (Math.min(...points.map(p => p[i])) + Math.max(...points.map(p => p[i]))) / 2), mid: Vec3 = [x, y, points[0][2]];
+    const dir = turned([0, -1], (wall ?? floor).place.turnDeg), steep = 48 * Math.PI / 180, top = (shell?.ceiling ?? Infinity) - FROM_WALL;
+    return back(points, (away, fovDeg) => ({ from: xyz([mid[0] + dir[0] * away * Math.cos(steep), mid[1] + dir[1] * away * Math.cos(steep), mid[2] + away * Math.sin(steep)]), to: xyz(mid), fovDeg }), Math.min((top - mid[2]) / Math.sin(steep), roomFrom(mid, dir) / Math.cos(steep)), 0.94);
+  }
+  if (!wall) return null;
+  const facing = turned([0, -1], wall.place.turnDeg);
+  if (shot === 'close') {
+    const niche = wall.openings.find(o => o.type === 'niche'), b = bounds([niche ? niche.outline : wall.outline]), v = niche ? (b.y0 + b.y1) / 2 : Math.max(b.y0 + 200, Math.min((b.y0 + b.y1) / 2, 1250 - wall.place.z)), at = toRoom(wall, [(b.x0 + b.x1) / 2, v]);
+    const from = (deg: number, away: number): Vec3 => { const d = turned(facing, deg); return [at[0] + d[0] * away, at[1] + d[1] * away, at[2] + away * 0.12]; };
+    // Wide enough for all of a niche, with some tile round it.
+    const whole = niche ? niche.outline.map(p => toRoom(wall, p)) : [], see = (p: Vec3): Look => { for (let fovDeg = 38; fovDeg < WIDEST; fovDeg += 2) { const l = { from: xyz(p), to: xyz(at), fovDeg }; if (fits(l, whole, 0.8)) return l; } return { from: xyz(p), to: xyz(at), fovDeg: WIDEST }; };
+    for (const away of [CLOSE, CLOSE * 0.8, CLOSE * 0.65]) for (const deg of CLOSE_TURNS) { const p = from(deg, away); if (!shell || standsAt(job, shell, [p[0], p[1]], 120)) return see(p); }
+    return see(from(0, CLOSE));
+  }
+  // All tiled walls have to be in the picture.
+  const points = tiled.filter(uprightWall).flatMap(s => s.outline.map(p => toRoom(s, p))), own = wall.outline.map(p => toRoom(wall, p)), mid = [0, 1].map(i => (Math.min(...own.map(p => p[i])) + Math.max(...own.map(p => p[i]))) / 2);
+  // From one side, the camera looks towards the wall with the valve.
+  const fitting = job.things.find(t => t.kind === 'shower-valve' || t.kind === 'shower-head' || t.kind === 'faucet' || t.kind === 'range'), along = turned([1, 0], wall.place.turnDeg), left = !fitting || (fitting.at.x - mid[0]) * along[0] + (fitting.at.y - mid[1]) * along[1] < 0;
+  const low = Math.min(...points.map(p => p[2])), high = Math.max(...points.map(p => p[2])), tall = high - low > 1500;
+  // Tall walls from the height of a camera, level; a backsplash from the eyes of someone at the counter.
+  const eye = tall ? Math.min(CAMERA, (low + high) / 2 + 80) : Math.max(1100, Math.min(EYE, (low + high) / 2 + 150));
+  const from = (dir: number[]) => back(points, (away, fovDeg) => ({ from: xyz([mid[0] + dir[0] * away, mid[1] + dir[1] * away, eye]), to: xyz([mid[0], mid[1], tall ? eye : (low + high) / 2]), fovDeg }), roomFrom(mid, dir), shot === 'front' ? 0.93 : 0.97);
+  if (shot === 'front') return from(facing);
+  // Only as far round as the back wall is still seen whole: a narrow room cuts it off otherwise, or the wall a recess lies in hides it.
+  for (const deg of [27, 22, 17, 13, 9, 6]) { const look = from(turned(facing, left ? deg : -deg)); if (look && fits(look, own, 1) && own.every(p => seenPast(shell, look, p))) return look; }
+  return null;
+}
+/** Whether a point in the recess is seen through its mouth. */
+function seenPast(shell: Shell | null, { from }: Look, p: Vec3): boolean {
+  if (!shell?.recess) return true;
+  const { to } = intoRoom(shell.turnDeg), a = to([from.x, from.y]), b = to(p), { side, from: low, to: high } = shell.recess, { box } = shell, i = side === 'back' || side === 'front' ? 1 : 0, mouth = { back: box.q1, front: box.q0, left: box.p0, right: box.p1 }[side];
+  if (Math.abs(b[i] - a[i]) < 1) return true;
+  const at = a[1 - i] + (b[1 - i] - a[1 - i]) * (mouth - a[i]) / (b[i] - a[i]); return at > low - 1 && at < high + 1;
 }

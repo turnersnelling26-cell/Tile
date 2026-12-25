@@ -10,6 +10,7 @@ import { largestCuts } from '../src/core/largest.ts';
 import { lineUp } from '../src/core/courses.ts';
 import { cutHole, newThing } from '../src/core/things.ts';
 import { inches, SQFT_MM2, tidy } from '../src/core/units.ts';
+import { moodLight } from '../src/view/moods.ts';
 import { addSetting, addTrim, sell } from './setting.ts';
 
 export function shower(): Job {
@@ -51,16 +52,13 @@ export function shower(): Job {
   for (const id of ['grout-grey', 'grout-charcoal']) sell(job, id, { litres: 6 }, 24, 'pack');
   addTrim(job, 'shower-back-wall', [0, 1, 2, 3], job.surfaces.find(s => s.id === 'shower-back-wall')!.openings[0].id); // round the niche
   job.layers = largestCuts(job, job.layers.filter(l => l.type === 'field').map(l => l.id))!.job.layers;
-  job.lighting = { ...job.lighting, daylight: 250, daylightFromDeg: -110, whiteBalance: 4200, brightness: 0.8, lamps: [
-    { id: 'ceiling', name: 'Shower light', at: { x: n(30), y: n(-22), z: n(94) }, size: [300, 300], turnDeg: 0, lumens: 1800, kelvin: 4000 },
-    { id: 'room', name: 'Bathroom light', at: { x: n(33), y: n(-75), z: n(94) }, size: [500, 500], turnDeg: 0, lumens: 2500, kelvin: 4000 },
-  ] };
   // A clear screen beside the bench, for the pictures: it stands across the entrance, seen from the bathroom.
   job.things = [...job.things, { ...newThing(job, 'glass'), at: { x: n(36), y: n(-42), z: 0 }, size: [n(30), n(3 / 8), n(78)] }];
   job.views = [
     { id: 'entrance', name: 'From the entrance', from: { x: 650, y: -3300, z: 1550 }, to: { x: 860, y: 0, z: 1010 }, fovDeg: 42 },
     { id: 'floor', name: 'Floor and drain', from: { x: 500, y: -1500, z: 1650 }, to: { x: 720, y: -350, z: 0 }, fovDeg: 45 },
   ];
+  job.lighting = moodLight(job, 'day');
   return job;
 }
 

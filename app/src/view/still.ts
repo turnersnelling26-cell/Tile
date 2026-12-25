@@ -45,10 +45,13 @@ export async function renderStill(job: Job, look: Look, options: StillOptions, s
     openTowards(built.scene, job, look.from); // as in the live view
     const camera = new PerspectiveCamera();
     aim(camera, look, width / height);
-    // Paint that is out of the picture is taken away, as a photographer would like to, so daylight comes in from there.
+    // Paint that is out of the picture is taken away, as a photographer would like to, so daylight comes in from there. Where daylight comes in at the windows
+    // the room stays shut, if the camera stands in it, and no other light gets in.
+    const shut = (built.scene.userData.windows as unknown[]).length > 0 && built.scene.children.every(o => o.visible);
     const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const o of built.scene.children) if (o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !seen.intersectsBox(new Box3().setFromObject(o))) o.visible = false;
+    for (const o of built.scene.children) if (!shut && o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !seen.intersectsBox(new Box3().setFromObject(o))) o.visible = false;
     for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
+    if (shut) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.
     renderer.toneMappingExposure = exposure(job.lighting) * (built.scene.getObjectByName('room-ceiling/plaster') ? INDOORS : 1);
     tracer = new WebGPUPathTracer(renderer);

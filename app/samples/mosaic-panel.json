@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 37,
+  "schemaVersion": 38,
   "id": "sample-mosaic-panel",
   "name": "Sample: mosaic panel",
   "client": "",

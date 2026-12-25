@@ -206,6 +206,13 @@ test('a tiled backsplash from nothing, with its pictures and papers', async () =
     assert.ok(bytes.length > 12000, `${JSON.stringify(args)} is nearly empty: ${bytes.length}`);
     if (process.env.SCREENSHOTS) (await import('node:fs')).writeFileSync(join(process.env.SCREENSHOTS, `mcp-${args.what}-${args.width ?? 'whole'}.jpg`), bytes);
   }
+  // A ready light is tried without changing the job, and given to it by edit_job.
+  const before = (await kept(job)).lighting, tried = await good('look', { job, light: 'evening', place: 'front', width: 500, height: 400 }), plain = await good('look', { job, place: 'front', width: 500, height: 400 });
+  assert.notEqual(tried.picture!.data, plain.picture!.data); assert.deepEqual((await kept(job)).lighting, before);
+  await good('edit_job', { job, changes: [{ at: 'lighting', set: { mood: 'graze', daylightFromDeg: -45 } }] });
+  const lit = (await kept(job)).lighting; assert.ok(lit.lamps.some(l => l.beam) && lit.daylightFromDeg === -45);
+  assert.match((await call('edit_job', { job, changes: [{ at: 'lighting', set: { mood: 'disco' } }] })).text, /one of day, evening, graze, even/);
+  assert.ok((await call('look', { job, place: 'floor' })).failed, 'a backsplash has no tiled floor');
   assert.ok((await app.list())[0].picture, 'the start page has its picture');
   const papers = await good('save_package', { job });
   for (const f of ['installer-package.html', 'buying-list.csv', 'presentation.html']) assert.ok(papers.text.includes(f) && existsSync(join(jobs, job, 'package', f)), f);
