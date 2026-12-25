@@ -574,6 +574,12 @@ test('suggest_designs: four with item numbers and nothing changed, then one laid
   now = await kept(job); assert.equal(now.choices!.length, 3); assert.ok(now.choices!.slice(1).every(c => c.name && c.note));
 });
 
+test('a patio falls to the garden and lies in the sun', async () => {
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Patio' })).text)![1]; assert.doesNotMatch((await good('add_space', { job, name: 'Patio', space: { kind: 'room', width: '16 ft', depth: '12 ft', outdoors: true, fall: 2 } })).text, /The floor is level/);
+  const made = await kept(job); assert.ok(Math.abs(Math.tan(made.surfaces[0].place.tiltDeg * Math.PI / 180) - 0.02) < 1e-6); assert.equal(made.lighting.daylight, 900);
+  const bad = await call('add_space', { job, space: { kind: 'room', walls: { back: true }, fall: 2 } }); assert.ok(bad.failed); assert.match(bad.text, /only without tiled walls/);
+});
+
 test('stairs: heights with the tile on, a nosing on every tread, and what evens the steps out', async () => {
   const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Porch steps' })).text)![1], none = await call('stairs', { job }); assert.ok(none.failed); assert.match(none.text, /no steps in this job/);
   assert.match((await good('add_space', { job, name: 'Porch', space: { kind: 'steps', width: '6 ft', tread: '12 in', landing: '4 ft', fall: 1.5, rises: ['7 in', '7 1/8 in', '7 in'], sides: { left: true } } })).text, /Added 7 surfaces/);

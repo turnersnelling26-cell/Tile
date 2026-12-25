@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { Job, Surface } from '../core/job.ts';
-import { buildSpace, freePlace, MANTEL, newShape, SPACES, type Hole, type Shape, type Space, type WallName } from '../core/spaces.ts';
+import { buildSpace, freePlace, MANTEL, newShape, SPACES, type Hole, type Room, type Shape, type Space, type WallName } from '../core/spaces.ts';
 import { canStand, type MadeRoom } from '../core/stand.ts';
 import { formatLength, inches } from '../core/units.ts';
 import type { WalkKind } from '../install/walk.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { builtIn, StandPart, startStanding } from './StandPart.tsx';
 
+/** Percent, about 1/4 in per foot: a usual start for a patio, our own choice and not from a standard. */
+const PATIO_FALL = 2;
 const WALLS: readonly (readonly [WallName, string])[] = [['back', 'Back wall'], ['left', 'Left wall'], ['right', 'Right wall'], ['front', 'Front wall']];
 const HOLES = [['window', 'Window'], ['door', 'Door'], ['outlet', 'Outlet or switch']] as const;
 const HELP: Record<Shape['kind'], string> = {
@@ -19,9 +21,10 @@ const HELP: Record<Shape['kind'], string> = {
 };
 
 /** Measurements of a space, turned into surfaces when the user is happy with them. */
-export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCancel, onWalk }: { job: Job; /** What it starts as. */ kind?: Shape['kind']; onBuild: (surfaces: Surface[], room?: MadeRoom | null) => void; onPreview: (surfaces: Surface[], room?: MadeRoom | null) => void; onCancel: () => void; onWalk: (kind: WalkKind) => void }) {
+export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview, onCancel, onWalk }: { job: Job; /** What it starts as. */ kind?: Shape['kind'] | 'patio'; onBuild: (surfaces: Surface[], room?: MadeRoom | null) => void; onPreview: (surfaces: Surface[], room?: MadeRoom | null) => void; onCancel: () => void; onWalk: (kind: WalkKind) => void }) {
   const { units } = job, u = (inch: number, mm: number) => units === 'in' ? inches(inch) : mm;
-  const [space, setSpace] = useState<Space>(() => ({ name: SPACES.find(([k]) => k === kind)![1], place: freePlace(job), shape: newShape(kind, units) }));
+  const [space, setSpace] = useState<Space>(() => start === 'patio' ? { name: 'Patio', place: freePlace(job), shape: { ...newShape('room', units) as Room, width: u(192, 4800), depth: u(144, 3600), outdoors: true, fall: PATIO_FALL } }
+    : { name: SPACES.find(([k]) => k === start)![1], place: freePlace(job), shape: newShape(start, units) });
   const s = space.shape, ids = job.surfaces.map(x => x.id), [stand, setStand] = useState(() => canStand(s) ? startStanding(job, s) : null);
   const { built, room, problems, notes } = canStand(s) ? builtIn(job, stand, s, space.place, place => buildSpace({ ...space, place }, ids)) : builtIn(job, null, null!, space.place, () => buildSpace(space, ids));
   useEffect(() => onPreview(problems.length ? [] : built.surfaces, room), [space, stand]);
@@ -66,13 +69,14 @@ export function SpaceForm({ job, kind = 'backsplash', onBuild, onPreview, onCanc
     {s.kind === 'room' && <>
       {size('Width', s.width, width => put({ ...s, width }))}{size('Depth', s.depth, depth => put({ ...s, depth }))}
       <h3>Tile on the walls</h3>
-      {WALLS.map(([w, words]) => tick(words, s.walls[w], on => put({ ...s, walls: { ...s.walls, [w]: on } })))}
+      {WALLS.map(([w, words]) => tick(words, s.walls[w], on => { const { fall: _, ...rest } = s; put({ ...on ? rest : s, walls: { ...s.walls, [w]: on } }); }))}
       {Object.values(s.walls).some(Boolean) && size('Tile up to', s.height, height => put({ ...s, height }))}
       <h3>Shape</h3>
       <Row label="Leave out"><Choice label="Leave out" value={s.notch?.corner ?? 'none'} options={[['none', 'Nothing'], ['back-left', 'Back left corner'], ['back-right', 'Back right corner'], ['front-left', 'Front left corner'], ['front-right', 'Front right corner']]}
         onChange={c => put({ ...s, notch: c === 'none' ? null : { width: u(36, 900), depth: u(24, 600), ...s.notch, corner: c } })} /></Row>
       {s.notch && ((c: NonNullable<typeof s.notch>) => <>{size('Its width', c.width, width => put({ ...s, notch: { ...c, width } }), 'Left out width')}{size('Its depth', c.depth, depth => put({ ...s, notch: { ...c, depth } }), 'Left out depth')}</>)(s.notch)}
-      {tick('Outdoors', s.outdoors, outdoors => put({ ...s, outdoors }))}
+      {tick('Outdoors', s.outdoors, outdoors => { const { fall: _, ...rest } = s; put({ ...rest, outdoors, ...outdoors && !Object.values(s.walls).some(Boolean) ? { fall: PATIO_FALL } : {} }); })}
+      {s.outdoors && !Object.values(s.walls).some(Boolean) && <Row label="Falls to the front"><NumberInput label="Falls to the front" unit="%" min={0} max={20} value={s.fall ?? 0} onChange={fall => put({ ...s, fall })} /></Row>}
       {Object.values(s.walls).some(Boolean) && holes(s.holes, WALLS.filter(([w]) => s.walls[w]), 'Above the floor', list => put({ ...s, holes: list }))}
     </>}
     {s.kind === 'fireplace' && ((o: typeof s.opening) => <>

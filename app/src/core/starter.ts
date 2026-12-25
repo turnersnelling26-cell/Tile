@@ -58,6 +58,13 @@ export const newJob = (id: string, name: string, units: Units): Job => ({
 
 /** A job as somebody starts it. Daylight is its only light until lamps are added, so white is set to look white in it: cream tile must not look grey, or a grey one blue. */
 export const startedJob = (id: string, name: string, units: Units): Job => ({ ...newJob(id, name, units), lighting: { ...newLighting(), daylight: 600, whiteBalance: 6500 } });
+/** Light on a bright day outside, for the pictures. */
+export const SUNNY = { daylight: 900, brightness: 0.9, whiteBalance: 5800 };
+/** The light of a job that gets its first surfaces: in the sun when all of them lie out of doors, unless its light was set by hand. */
+export function firstLight(was: Job, made: Surface[]): { lighting?: Job['lighting'] } {
+  const start = startedJob('x', 'X', was.units).lighting, l = was.lighting;
+  return !was.surfaces.length && made.length && made.every(s => s.outdoors) && !l.lamps.length && l.daylight === start.daylight && l.brightness === start.brightness && l.whiteBalance === start.whiteBalance ? { lighting: { ...l, ...SUNNY } } : {};
+}
 
 export const newSurface = (id: string, name: string, type: Surface['type'], w: number, h: number): Surface => ({
   id, name, type, outline: rect(0, 0, w, h), openings: [],

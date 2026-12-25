@@ -51,6 +51,8 @@ const ART = {
     <Box o={[0, 0, 0]} w={3.2} d={1.5} h={0.85} /><Laid o={[0, 0, 0.85]} u={[3.2, 0, 0]} v={[0, 1.5, 0]} tone="b" ring={round(0.5, 0.5, 0.43, 0.84)} /></>,
   steps: <>{[0, 1, 2, 3].map(i => <g key={i}><Face o={[2.9, i * 0.62, 0]} u={[0, 0.62, 0]} v={[0, 0, (4 - i) * 0.5]} tone="d" />
     <Face o={[0, i * 0.62, (4 - i) * 0.5]} u={[2.9, 0, 0]} v={[0, 0.62, 0]} tone="l" /><Face o={[0, (i + 1) * 0.62, (3 - i) * 0.5]} u={[2.9, 0, 0]} v={[0, 0, 0.5]} tone="a" grid={[7, 1]} /></g>)}</>,
+  patio: <><Face o={[0, 0, 0]} u={[3.4, 0, 0]} v={[0, 0, 1.9]} tone="l" grid={[1, 9]} /><Laid o={[0, 0, 0]} u={[3.4, 0, 0]} v={[0, 0, 1.9]} tone="d" ring={[[0.3, 0], [0.68, 0], [0.68, 0.8], [0.3, 0.8]]} />
+    <Face o={[0, 0, 0]} u={[3.4, 0, 0]} v={[0, 2.6, 0]} tone="b" grid={[4, 6]} bond /><Face o={[3.4, 0, -0.18]} u={[0, 2.6, 0]} v={[0, 0, 0.18]} tone="d" /><Face o={[0, 2.6, -0.18]} u={[3.4, 0, 0]} v={[0, 0, 0.18]} tone="m" /></>,
   draw: ((ring: P3[]) => <><path className="tone-b" d={line(ring.map(at))} /><path className="pen-line" d={line(ring.map(at))} />{ring.map((p, i) => <circle key={i} className="pen-dot" cx={at(p)[0]} cy={at(p)[1]} r={0.12} />)}</>)(
     [[0, 0, 0], [3.4, 0, 0], [3.4, 1.5, 0], [2, 1.5, 0], [2, 3, 0], [0, 3, 0]]),
 } satisfies Record<string, ReactNode>;
@@ -59,6 +61,6 @@ export type SpaceKind = keyof typeof ART;
 /** How much of the drawing board each one takes: left, top, width, height. Same shape for all, so the cards line up. */
 const BOX: Record<SpaceKind, string> = {
   shower: '-3.3 -3.15 6.8 5.44', backsplash: '-2.35 -3.3 7.2 5.76', room: '-3.2 -1.75 6.6 5.28', mural: '-2.05 -2.95 6.4 5.12',
-  fireplace: '-3.0 -2.75 7 5.6', tub: '-2.6 -3.1 6.9 5.52', steps: '-3.0 -2.35 6.4 5.12', draw: '-3.2 -0.85 6.6 5.28',
+  fireplace: '-3.0 -2.75 7 5.6', tub: '-2.6 -3.1 6.9 5.52', steps: '-3.0 -2.35 6.4 5.12', patio: '-2.95 -2.1 6.8 5.44', draw: '-3.2 -0.85 6.6 5.28',
 };
 export const SpaceArt = ({ kind }: { kind: SpaceKind }) => <svg className="art" viewBox={BOX[kind]} aria-hidden="true">{ART[kind]}</svg>;

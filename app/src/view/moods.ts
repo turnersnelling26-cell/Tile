@@ -3,6 +3,7 @@
 import { Color } from 'three';
 import { area, bounds, poly, type Point } from '../core/geometry.ts';
 import { cutFrom, type Job, type Lamp, type Lighting } from '../core/job.ts';
+import { SUNNY } from '../core/starter.ts';
 import { toRoom } from '../core/surface.ts';
 import { tidy } from '../core/units.ts';
 import { intoRoom, lookOf, shellOf, type RoomBox, type Shell } from './shell.ts';
@@ -74,7 +75,7 @@ function metered(job: Job, shell: Shell, l: Lighting, wanted: number): Lighting 
 /** The light of a job in one of the moods. It takes the place of all light the job had. */
 export function moodLight(job: Job, mood: Mood): Lighting {
   const shell = shellOf(job), from = job.lighting.daylightFromDeg;
-  if (!shell) return mood === 'even' ? { daylight: 600, daylightFromDeg: from, brightness: 1, whiteBalance: 6500, lamps: [] } : { daylight: 900, daylightFromDeg: from, brightness: 0.9, whiteBalance: 5800, lamps: [] };
+  if (!shell) return mood === 'even' ? { daylight: 600, daylightFromDeg: from, brightness: 1, whiteBalance: 6500, lamps: [] } : { ...SUNNY, daylightFromDeg: from, lamps: [] };
   const turn = intoRoom(shell.turnDeg), shower = wetOf(job, shell), room: Area = { box: shell.box, every: EVERY }, wet: Area | null = shower && { box: shower, every: WET_EVERY }, z = tidy(shell.ceiling);
   const window = shell.walls.some(w => w.window) || job.surfaces.some(s => s.openings.some(o => o.type === 'window')), apart = ([p, q]: Point) => !shower || p < shower.p0 || p > shower.p1 || q < shower.q0 || q > shower.q1;
   let count = 0;

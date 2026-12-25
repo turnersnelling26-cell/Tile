@@ -4,6 +4,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import type { Job, Surface, View } from '../core/job.ts';
 import { area, bounds, poly } from '../core/geometry.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
+import { yardOf, type Yard } from './yard.ts';
 import { intoRoom, outdoors, shellOf, standsAt, type Shell } from './shell.ts';
 
 /** Of someone who stands and looks (mm), how near a wall they stand, the widest view that still looks natural, and how far from square on (degrees). */
@@ -62,6 +63,7 @@ export function wholeRoom(job: Job, aspect: number): Look {
   // A kitchen or bathroom whose floor and walls are both tiled is seen from inside, looking down a little so that its floor shows too. A shower stays
   // level, so that its tall walls stand straight.
   const both = !outdoors(job) && !job.surfaces.some(s => s.type === 'floor' && s.wet) && tiled.some(s => s.type === 'floor' && !s.wet) && tiled.filter(s => s.type === 'wall' && uprightWall(s)).reduce((t, s) => t + area([poly(s.outline)]), 0) > 1e6;
+  const yard = yardOf(job); if (yard) return inGarden(job, yard, aspect);
   if (floor > 0.6 && !both || outdoors(job)) {
     const fovDeg = 40, lift = 0.08 + 0.3 * Math.min(1, floor * 1.2), away = reach / (Math.tan(fovDeg * Math.PI / 360) * Math.min(1, aspect));
     return { from: xyz([to[0] + x / flat * away * 0.93, to[1] + y / flat * away * 0.93, to[2] + away * lift]), to: xyz(to), fovDeg };
@@ -84,6 +86,16 @@ export function wholeRoom(job: Job, aspect: number): Look {
   const first = lookFrom(SIDEWAYS); if (!shell || !square) return first;
   const { to: into } = intoRoom(shell.turnDeg), { box } = shell, clear = ({ from }: Look) => { const [p, q] = into([from.x, from.y]), across = Math.abs(into([x, y])[0]) < Math.abs(into([x, y])[1]); return across ? Math.min(p - box.p0, box.p1 - p) / (box.p1 - box.p0) : Math.min(q - box.q0, box.q1 - q) / (box.q1 - box.q0); };
   return [first, ...[7, 4, 2, 0].map(lookFrom)].find(l => clear(l) >= ASIDE) ?? first;
+}
+/** From the garden, at the height of someone's eyes or a little more, towards the house and from the side away from the sun, so that shadows fall across. */
+function inGarden(job: Job, { turnDeg, held, ground, house, door, front }: Yard, aspect: number): Look {
+  const turn = intoRoom(turnDeg), sun = turn.to([Math.cos(job.lighting.daylightFromDeg * Math.PI / 180), Math.sin(job.lighting.daylightFromDeg * Math.PI / 180)]), side = sun[0] > 0 ? -1 : 1, deep = held.q1 - held.q0, long = Math.max(held.p1 - held.p0, deep);
+  const tops = job.surfaces.flatMap(s => s.outline.map(p => toRoom(s, p))), mid = turn.from([(held.p0 + held.p1) / 2, held.q0 + deep * 0.5]), high = Math.max(...tops.map(p => p[2])), z = (ground + Math.max(high, door && !front ? house.floor + 700 : high)) / 2;
+  // The whole job, and the foot of the door it leads to.
+  const all: Vec3[] = [...tops, ...door ? [[...turn.from([door.at + door.width / 2, house.q]), house.floor + (front ? 1500 : 900)] as Vec3] : []], camera = new PerspectiveCamera(), a = (front ? 26 : 24) * side * Math.PI / 180, way = turn.from([Math.sin(a), -Math.cos(a)]);
+  const see = (away: number): Look => ({ from: xyz([mid[0] + way[0] * away, mid[1] + way[1] * away, ground + Math.min(2900, EYE + 150 + (front ? 0 : 0.11 * long))]), to: xyz([mid[0], mid[1], z]), fovDeg: 46 });
+  for (let away = 1800; away < 30000; away += 100) { const l = see(away); aim(camera, l, aspect); if (all.every(p => { const q = toScene(p).project(camera); return q.z < 1 && Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.86; })) return l; }
+  return see(30000);
 }
 /** The part of the width of a room that is left between the camera and the wall beside it. */
 const ASIDE = 0.3;

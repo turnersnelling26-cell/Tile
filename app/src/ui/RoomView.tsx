@@ -5,7 +5,7 @@ import { toRoom } from '../core/surface.ts';
 import { inches, tidy } from '../core/units.ts';
 import { photo, SHOTS, straightOn, wholeRoom, type Look, type Shot } from '../view/camera.ts';
 import { LiveView, type Step } from '../view/live.ts';
-import { lookOf, shellOf } from '../view/shell.ts';
+import { lookOf, outdoors, shellOf } from '../view/shell.ts';
 import { moodLight, moodOf, MOODS, moodsFor } from '../view/moods.ts';
 import { keptPicture } from '../view/keep.ts';
 import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
@@ -117,14 +117,14 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     {!problem && <p className="loading">Building the 3D view</p>}
     <div className="wearing" role="group" aria-label="The chosen surface" title="Click a surface in the room to choose it">{children}</div>
     <div className="views" role="group" aria-label="Views">
-      <button onClick={() => go(a => wholeRoom(job, a))}>Whole room</button>
+      <button onClick={() => go(a => wholeRoom(job, a))}>{outdoors(job) ? 'All of it' : 'Whole room'}</button>
       {surface && <button onClick={() => go(a => straightOn(surface, a))}>Straight on: {surface.name}</button>}
       {places.length > 0 && <span className="places" role="group" aria-label="Places for a picture">{places.map(s => <button key={s} onClick={() => go(a => photo(job, s, Math.min(a, wide / tall)) ?? wholeRoom(job, a))}>{SHOTS[s]}</button>)}</span>}
       <button aria-pressed={walking} onClick={() => { setBefore(null); setWalking(!walking); }}><Icon name="walk" /> {walking ? 'Stop walking' : 'Walk through'}</button>
       {job.views.map(v => <span key={v.id} className="saved"><button aria-pressed={v.before ? before === v.id : undefined} title={v.before ? 'The new design over the room as it was filmed, from the same place' : undefined} onClick={() => go(() => v, v.before && before !== v.id ? v.id : null)}>{v.before ? v.name.replace(/^As in the video/, 'Before and after') : v.name}</button>
         <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}
       <form onSubmit={e => { e.preventDefault(); saveView(); }}><input aria-label="View name" placeholder="Name this view" value={name} onChange={e => setName(e.target.value)} /><button>Save view</button></form>
-      <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> Room around the job</label>
+      <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> {outdoors(job) ? 'House and garden' : 'Room around the job'}</label>
       {walls && high !== undefined && <label className="check" title="A vanity, towels, a plant: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> Furnish the room</label>}
     </div>
     {walking && <div className="walking" role="group" aria-label="Walk">

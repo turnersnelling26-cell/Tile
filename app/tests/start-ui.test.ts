@@ -6,7 +6,7 @@ import { app, save, shot, stored, type } from './browser.ts';
 
 for (const [card, words, surfaces, name] of [
   ['Shower', 'Shower', /^Shower floor$/, 'Shower'], ['Backsplash', 'Space', /^Backsplash/, 'Backsplash'], ['Entryway or room', 'Space', /^Room or entryway/, 'Entryway or room'],
-  ['Mural panel', 'Space', /^Panel, column or island/, 'Mural panel'], ['Fireplace', 'Space', /^Fireplace/, 'Fireplace'], ['Tub surround', 'Space', /^Tub surround/, 'Tub surround'], ['Steps', 'Space', /^Steps/, 'Steps'],
+  ['Mural panel', 'Space', /^Panel, column or island/, 'Mural panel'], ['Fireplace', 'Space', /^Fireplace/, 'Fireplace'], ['Tub surround', 'Space', /^Tub surround/, 'Tub surround'], ['Steps', 'Space', /^Steps/, 'Steps'], ['Patio', 'Space', /^Patio floor/, 'Patio'],
 ] as const) test(`two clicks start a job: ${card}`, async () => {
   const page = await app();
   page.setDefaultTimeout(10000);

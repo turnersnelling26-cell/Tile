@@ -14,7 +14,7 @@ Four concrete steps, 6 ft wide, with a 5 ft landing, open to the weather: slate-
 | Steps all had to be equal, and their open sides were missing | mended: each rise as measured, tiled sides |
 | Slate-look tile in Multi Brown looks like polished wood: it was drawn with the veins of marble | mended: split layers with ragged edges, not compared with real slate |
 | `look` had no place to stand for steps (“nothing tiled to see”) | mended: front, side and close |
-| Outdoors is bare ground without a house: the steps lead nowhere | open (in "3D rooms, the rest") |
+| Outdoors is bare ground without a house: the steps lead nowhere | mended: a house with a front door, a path, lawn, planting, sky and sun |
 | No bullnose or stair tread tile suggested where a maker has it | open |
 
 ## 2026-12-25: a marble bathroom through the MCP tools, as a homeowner who has seen many marble showers

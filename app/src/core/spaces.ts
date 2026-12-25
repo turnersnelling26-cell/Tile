@@ -23,6 +23,7 @@ export type Backsplash = { kind: 'backsplash'; width: number; /** Length of the 
   /** Depth of the counter when it is tiled too. */ top: number | null; holes: Hole[] };
 export type Room = { kind: 'room'; width: number; depth: number; walls: Walls; /** Of the wall tile. */ height: number;
   /** A corner that is not part of the room, such as a closet. */ notch: { corner: 'back-left' | 'back-right' | 'front-left' | 'front-right'; width: number; depth: number } | null; outdoors: boolean; holes: Hole[];
+  /** How much the floor drops from the back to the front, in percent. Only without tiled walls. */ fall?: number;
   /** Its four corners as measured, when it is out of square: front left (0, 0), front right, back right, back left, with y away from the front. Then `width`, `depth` and `notch` are not used. */ corners?: [Point, Point, Point, Point] };
 export type Fireplace = { kind: 'fireplace'; width: number; height: number; /** How far the front stands out from the wall. Its sides are tiled too when it does. */ projection: number;
   /** `up` is from the hearth, or from the floor without one. `depth` is how far tile goes on into it. */ opening: Recess;
@@ -124,7 +125,9 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
     const cut = (corner: string, ring: Point[], plain: Point): Point[] => c?.corner === corner ? ring : [plain];
     const ring: Ring = four ? four : [...cut('front-left', [[0, d], [w, d], [w, 0]], [0, 0]), ...cut('front-right', [[W - w, 0], [W - w, d], [W, d]], [W, 0]),
       ...cut('back-right', [[W, D - d], [W - w, D - d], [W - w, D]], [W, D]), ...cut('back-left', [[w, D], [w, D - d], [0, D - d]], [0, D])];
-    const floor = put('floor', 'floor', [0, -D, 0], 0, 0, ring), walls: Parameters<typeof holes>[1] = new Map();
+    const walled = Object.values(s.walls).some(Boolean), k = (s.fall ?? 0) / 100;
+    if (k < 0 || k && walled) return none(k < 0 ? 'The fall must be zero or more.' : 'A floor that falls can be drawn here only without tiled walls. Leave the fall out, and set the tilt of the floor afterwards.');
+    const floor = k ? sloped('floor', 'floor', ring.map(([x, y]): Point => [x, y - D]), [0, -D, 0], 0, k) : put('floor', 'floor', [0, -D, 0], 0, 0, ring), walls: Parameters<typeof holes>[1] = new Map();
     let extra = 0;
     ring.forEach((p, i) => {
       const q = ring[(i + 1) % ring.length], of: WallName | null = four ? (['front', 'right', 'back', 'left'] as const)[i] : p[1] === 0 && q[1] === 0 ? 'front' : p[1] === D && q[1] === D ? 'back' : p[0] === 0 && q[0] === 0 ? 'left' : p[0] === W && q[0] === W ? 'right' : null;
@@ -137,7 +140,7 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
     });
     holes(s.holes, walls, 0);
     if (s.outdoors) for (const x of surfaces) x.outdoors = true;
-    if (s.outdoors && floor.place.tiltDeg === 0) notes.push('The floor is level. Outdoors, water has to run off it: set its tilt afterwards to what was built.');
+    if (s.outdoors && floor.place.tiltDeg === 0) notes.push('The floor is level. Outdoors, water has to run off it: say how much it falls to the front, or set its tilt afterwards to what was built.');
   } else if (s.kind === 'fireplace') {
     const { width: W, height: H, projection: P, opening: o, hearth: h, mantel: m } = s;
     if (!more(W, H, o.width, o.height, ...(h ? [h.width, h.depth] : []), ...(m ? [m.width, m.height] : [])) || P < 0 || o.depth < 0 || o.up < 0 || h && h.height < 0) return none('Every size must be more than zero.');

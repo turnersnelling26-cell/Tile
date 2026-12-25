@@ -1,5 +1,5 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
-import { Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
+import { Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
 import { mrt, normalView, pass, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
@@ -68,6 +68,7 @@ export class LiveView {
     // Uses WebGL by itself when the browser has no WebGPU.
     this.#renderer = new WebGPURenderer({ canvas, antialias: true });
     this.#renderer.toneMapping = NeutralToneMapping; // made for showing product colors as they are
+    this.#renderer.shadowMap.enabled = true; this.#renderer.shadowMap.type = PCFSoftShadowMap; // only the sun over a yard casts any
     canvas.addEventListener('pointerdown', this.#press, true); // before the controls, which would turn the view
     canvas.addEventListener('pointermove', this.#pull);
     canvas.addEventListener('pointerup', this.#drop);

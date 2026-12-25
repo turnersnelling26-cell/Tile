@@ -32,7 +32,7 @@ const SPACES: [art: SpaceKind, name: string, words: string, begin: Beginning][] 
   ['shower', 'Shower', 'Pan, drain, bench, niches', 'shower'], ['backsplash', 'Backsplash', 'Counter, range, outlets', 'backsplash'],
   ['room', 'Entryway or room', 'Floor, with or without walls', 'room'], ['mural', 'Mural panel', 'Panel, column or island', 'block'],
   ['fireplace', 'Fireplace', 'Surround, hearth, mantel', 'fireplace'], ['tub', 'Tub surround', 'Three walls and a niche', 'tub'],
-  ['steps', 'Steps', 'Treads, risers, landing', 'steps'], ['draw', 'Another shape', 'Draw its outline', 'draw'],
+  ['steps', 'Steps', 'Treads, risers, landing', 'steps'], ['patio', 'Patio', 'Outdoors, with its fall', 'patio'], ['draw', 'Another shape', 'Draw its outline', 'draw'],
 ];
 const SAMPLES = [
   { file: hillCountry, picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },

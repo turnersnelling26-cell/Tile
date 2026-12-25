@@ -15,7 +15,7 @@ import type { Piece } from '../core/layout.ts';
 import { panelOf, withPanel, type BorderDesign, type Panel } from '../core/borderDesign.ts';
 import { borderScale } from '../core/border.ts';
 import { inlayDesign, type InlayDesign } from '../core/inlayDesign.ts';
-import { newBorder, newField, newInlay, newMosaic, newOpening, newSurface, redrawn, redrawnBorder } from '../core/starter.ts';
+import { firstLight, newBorder, newField, newInlay, newMosaic, newOpening, newSurface, redrawn, redrawnBorder } from '../core/starter.ts';
 import { blankDesign } from '../core/redraw.ts';
 import { outOfSquare } from '../core/surface.ts';
 import { alsoOn, courses, isWall, lineUp } from '../core/courses.ts';
@@ -338,7 +338,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [ideas, setIdeas] = useState(false); // the designs the app suggests, in the place of the comparison
   const [walking, setWalking] = useState<WalkKind | null>(null), walkRound = (kind: WalkKind | null) => { setWalking(kind); build('walk'); };
   const named = useMemo(() => job.choices ? designs(job) : [], [job.choices, job.openChoice, job.layers, job.materials]);
-  const form = { job, onWalk: walkRound, onPreview: (made: Surface[], room: MadeRoom | null = null) => setPlanned({ made, room }), onCancel: () => build(null), onBuild: (made: Surface[], room?: MadeRoom | null) => { edit(room ? { surfaces: room.surfaces, things: room.things } : { surfaces: [...job.surfaces, ...made] }); setSurfaceId(made[0].id); build(null); } };
+  const form = { job, onWalk: walkRound, onPreview: (made: Surface[], room: MadeRoom | null = null) => setPlanned({ made, room }), onCancel: () => build(null), onBuild: (made: Surface[], room?: MadeRoom | null) => { edit(room ? { surfaces: room.surfaces, things: room.things } : { surfaces: [...job.surfaces, ...made], ...firstLight(job, made) }); setSurfaceId(made[0].id); build(null); } };
   const close = async () => {
     if (home && dirty && !started && !await keeping.now() && !confirm('The last changes could not be saved. Close all the same?')) return;
     if (home || !dirty || confirm('Close without saving your changes?')) { closing.current = true; void later(() => dropDraft(draft)).then(onClose); }

@@ -654,8 +654,13 @@ rows that start half a tile on often leave slivers at both walls when they are c
   around the job, and sealant in the grout's color. They only make the picture readable. Never take a size from them.
 - **The room round the job** (`view/shell.ts`, no browser code) is worked out from the job each time and is not part of it: paint beside the tiled walls, a ceiling, a floor, baseboards, one window on the
   side daylight comes from and one door. A side where the job has a wall ends at that wall; an open side gets a painted wall further out. Three walls with nothing in front of them, up to 2.3 m apart, become a
-  recess in the wall of a larger room. The ceiling is at the top of tall tile, else at 8 ft. Outdoor jobs get only the ground. Only paint, floor and ceiling height are kept in the job (`room`, version 32, may be left out). The sizes of the room are our own choice.
+  recess in the wall of a larger room. The ceiling is at the top of tall tile, else at 8 ft. Jobs out of doors get no room but a yard (next point). Only paint, floor and ceiling height are kept in the job (`room`, version 32, may be left out). The sizes of the room are our own choice.
   Where a floor of the job goes on beside a shower, the painted wall behind runs on past its side wall (`floorPast`). A picture keeps the room shut when only a wall that stands inside it is left out (`closedIn` in `view/scene.ts`).
+- **The yard round a job out of doors** (`view/yard.ts`, drawn by `scene.ts`) is worked out the same way when every surface is outdoors: a house at the back of the patio, or at the
+  top of the steps, or round an outdoor tiled wall, with a door where the job leaves room for one; lawn, beds, a fence behind a house or a path before one, and trees. A panel that stands alone
+  gets only the ground, because nothing says where its house is. The last yard is kept, so a change of tile does not grow it again. `openSky` in `light.ts` makes the sky and the sun, which casts
+  shadows in the live view too; the light **Even and neutral** is a cloudy sky without sun. `hiddenOf` takes away the house or a fence that stands before the camera. A new job that
+  starts outdoors starts in the sun (`firstLight`). Sizes, planting and house are our own, on no list, and the presentation says they are not the client's.
 - **The first view** (`wholeRoom`) stands inside that room, level at 1.3 m, as far back as it takes to see the tiled walls whole; a job whose tile is mostly floor is seen from above. **Walk through** (`walk` in `view/live.ts`)
   stands at 1.6 m; `walkTo` in `view/shell.ts` stops at walls, cabinets and fixed glass and slides along them. Doors, glass ones too, are walked through.
 - **Ready light** (`view/moods.ts`, no browser code): `moodLight` makes the whole `lighting` of a job from the room round it, and `moodOf` knows it again; nothing else is kept in the job. Lamps stand in a grid over the shower and the room, or 230 mm from the largest tiled

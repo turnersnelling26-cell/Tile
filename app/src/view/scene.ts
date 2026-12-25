@@ -1,6 +1,6 @@
 // Builds the one 3D scene that both the live view and the still pictures use, from the same pieces as the drawing.
 // Nothing here needs a browser, so tests can measure it.
-import { Box3, BufferAttribute, BufferGeometry, Color, DataTexture, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Color, DataTexture, type DirectionalLight, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
 import { BARE, cutFrom, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
@@ -8,8 +8,10 @@ import { SURFACES, type Build } from '../core/finishes.ts';
 import { endTrim, meetings, miters, reachOf, regionOf, trimsOf, type Outside } from '../core/sides.ts';
 import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
-import { daylight, fixtures, paneLight, windowGlow } from './light.ts';
-import { BASE, besideFeet, CASING, lookOf, outdoors, shellOf, type Shell } from './shell.ts';
+import { daylight, fixtures, openSky, paneLight, windowGlow } from './light.ts';
+import { BASE, besideFeet, CASING, intoRoom, lookOf, outdoors, shellOf, type RoomBox, type Shell } from './shell.ts';
+import { grow, hiddenOf, turf, yardOf, type Yard } from './yard.ts';
+import { moodOf } from './moods.ts';
 import { COARSE, grain, hash, randoms, swing, type Skin, type Slab } from './slab.ts';
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
@@ -80,7 +82,7 @@ function skinTexture({ px, world, data }: Skin, isColor: boolean): DataTexture {
 /** What the camera sees where the job ends. */
 /** How far below the ceiling a light hangs at least (mm). */
 const HANGS = 25;
-const BACKDROP = '#e4e4e2', TRIM = '#f3f1ec';
+const CONCRETE = '#aaa69d', BACKDROP = '#e4e4e2', TRIM = '#f3f1ec';
 const plain = (color: string, roughness: number) => new MeshPhysicalMaterial({ color, roughness });
 
 /** Places a mesh made in the surface's own directions into the room. */
@@ -190,7 +192,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     if (matrix) { mesh.matrixAutoUpdate = false; mesh.matrix.copy(matrix); }
     scene.add(mesh);
   };
-  const shell = surroundings ? shellOf(job) : null, around = lookOf(job), met = meetings(job), flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
+  const yard = surroundings ? yardOf(job) : null, shell = surroundings ? shellOf(job) : null, around = lookOf(job), met = meetings(job), flat = (shapes: Poly[]) => shapes.map(shape => ({ shape }));
 
   const panes = panesOf(job, shell), only = !!job.lighting.throughWindow && panes.length > 0;
   const glow = windowGlow(job.lighting, only ? { room: insideOfRoom(shell!), panes: panes.reduce((t, p) => t + p.wide * p.high, 0) } : undefined);
@@ -203,7 +205,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       if (crossed(job, s)) throw new Error('crossed');
       layout = layoutSurface(job, s.id); layouts.set(s.id, layout);
     } catch { failed.push(s.name); }
-    if (!shell?.plain.some(p => p.id === s.id)) put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(s.color, 0.7), at);
+    if (!shell?.plain.some(p => p.id === s.id)) put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(yard && s.color === BARE ? CONCRETE : s.color, 0.7), at);
 
     const grouted: Poly[] = [], bevels = miters(job, s, met);
     const leaning = (gap: number) => bevels.length ? (p: Point, z: number) => bevel(bevels, face, gap, p, z) : undefined;
@@ -269,7 +271,12 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     const low = Math.min(0, ...corners.map(p => p[2])) - 25; // under a tiled floor and its drawn thickness
     const level = (z: number, turnDeg: number): Matrix4 => placement({ ...job.surfaces[0], place: { x: 0, y: 0, z, turnDeg, tiltDeg: 0 } }), wide = shell ? 60 : 12000;
     // Under all of it, so nothing is seen through a gap; out of doors, the ground.
-    put('floor', solids(flat([poly(rect(b.x0 - wide, b.y0 - wide, b.x1 - b.x0 + 2 * wide, b.y1 - b.y0 + 2 * wide))]), -10, 0), plain(outdoors(job) ? '#a7a294' : '#9b948a', 0.9), level(low, 0));
+    if (yard) {
+      const map = skinTexture(turf(COARSE), true); textures.push(map);
+      grow(yard, put, level, placement, map);
+      // What a floor lies on, down to the ground. It keeps behind the faces of steps, which stand in front of it.
+      for (const s of job.surfaces) if (s.type === 'floor' && Math.cos(s.place.tiltDeg * Math.PI / 180) > 0.7) put(`${s.id}/slab`, solids(flat(offset([poly(s.outline)], -14)), yard.ground - 60 - Math.max(...s.outline.map(p => toRoom(s, p)[2])), -BEHIND.floor), plain(CONCRETE, 0.95), placement(s));
+    } else put('floor', solids(flat([poly(rect(b.x0 - wide, b.y0 - wide, b.x1 - b.x0 + 2 * wide, b.y1 - b.y0 + 2 * wide))]), -10, 0), plain(outdoors(job) ? '#a7a294' : '#9b948a', 0.9), level(low, 0));
     // A lamp at the ceiling is seen as a flat light set in it.
     if (shell) for (const l of job.lighting.lamps) if (l.beam && shell.ceiling - l.at.z < 90) {
       // A round light set in the ceiling: a white ring, and the lens a little up in it.
@@ -296,16 +303,17 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.1, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish)) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
   }
 
-  const sky = daylight(job.lighting);
+  const open = yard ? openSky(job.lighting, moodOf(job) !== 'even') : null, sky = open?.around ?? daylight(job.lighting);
   textures.push(sky);
   // What is past the walls is an even studio grey, not the daylight picture: seen directly, that is a dark void with a bright spot.
   scene.environment = sky;
-  scene.background = new Color(BACKDROP);
+  scene.background = open?.seen ?? new Color(BACKDROP);
+  if (open) { textures.push(open.seen); if (open.sun) { scene.add(open.sun, open.sun.target); shadeFrom(open.sun, scene, yard!.held, yard!.turnDeg); } }
   for (const light of fixtures(job.lighting)) {
     if (shell) light.position.y = Math.min(light.position.y, (shell.ceiling - ('isSpotLight' in light ? 6 : HANGS)) / 1000); // above the ceiling it would light nothing
     scene.add(light);
   }
-  scene.userData.shell = shell; scene.userData.stood = stood;
+  scene.userData.yard = yard; scene.userData.shell = shell; scene.userData.stood = stood;
   // Read by the live view, which has to be told that a window lights the room, and by pictures, which can work it out.
   scene.userData.windows = only ? panes.map(({ at, wide, high }) => { const l = paneLight(glow, wide, high), o = toScene(at.from), out = toScene(at.out).sub(o); l.position.copy(o).addScaledVector(out, 0.06); l.lookAt(new Vector3().copy(l.position).add(out)); return l; }) : [];
   scene.updateMatrixWorld(true);
@@ -316,6 +324,14 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       for (const t of textures) t.dispose();
     },
   };
+}
+
+/** Sets the shadows of the sun for the live view: sharp round the job, and none past the garden. Leaves of grass cast none, being thinner than the shadow map can tell. */
+function shadeFrom(sun: DirectionalLight, scene: Scene, held: RoomBox, turnDeg: number): void {
+  const [x, y] = intoRoom(turnDeg).from([(held.p0 + held.p1) / 2, (held.q0 + held.q1) / 2]), mid = toScene([x, y, 0]), far = Math.min(14, Math.hypot(held.p1 - held.p0, held.q1 - held.q0) / 2000 + 5);
+  sun.position.multiplyScalar(30).add(mid); sun.target.position.copy(mid);
+  sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -far, right: far, top: far, bottom: -far, near: 1, far: 70 }); sun.shadow.mapSize.set(4096, 4096); sun.shadow.normalBias = 0.012; sun.shadow.bias = -0.0002;
+  for (const o of scene.children) if (o instanceof Mesh) { o.receiveShadow = true; o.castShadow = !/blades|^room/.test(o.name) && !(o.material as MeshPhysicalMaterial).transparent; }
 }
 
 /** Stands with its back against a wall, or in an opening of it: within 150 mm of its face, and somewhere along it. */
@@ -356,5 +372,7 @@ export function openTowards(scene: Scene, job: Job, { x, y, z }: Look['from']): 
   });
   const eye = [x, y, z], shell = scene.userData.shell as Shell | null, past = (s: Surface) => { const o = toRoom(s, [0, 0]), n = toRoom(s, [0, 0], 1); return eye.reduce((t, v, i) => t + (v - o[i]) * (n[i] - o[i]), 0) < 0; };
   const behind = new Set([...shell ? [...shell.walls.filter(w => past(w.surface)).map(w => `room-${w.name}`), ...z > shell.ceiling ? ['room-ceiling'] : []] : [], ...hidden.map(s => s.id), ...[...job.things, ...scene.userData.stood as Job['things']].filter(t => [...hidden, ...shell?.walls.filter(w => past(w.surface)).map(w => w.surface) ?? []].some(s => against(s, t))).map(t => `thing:${t.id}`)]);
+  // Out of doors: a fence one stands behind, and the house when one stands past its front.
+  const yard = scene.userData.yard as Yard | null; if (yard) for (const id of hiddenOf(yard, [x, y])) behind.add(id);
   for (const o of scene.children) if (o instanceof Mesh) o.visible = !behind.has(o.name.split('/')[0]);
 }

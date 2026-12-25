@@ -1,6 +1,6 @@
 // The light in the 3D scene: daylight all round, and the fixtures the user adds. Amounts are real units (lux, lumens),
 // scaled so that a normally lit room comes out as a normal picture.
-import { AmbientLight, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, HemisphereLight, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat, SpotLight } from 'three';
+import { AmbientLight, Color, DataTexture, DataUtils, DirectionalLight, EquirectangularReflectionMapping, HalfFloatType, HemisphereLight, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat, SpotLight } from 'three';
 import type { Lamp, Lighting } from '../core/job.ts';
 import { toScene } from './camera.ts';
 
@@ -60,6 +60,45 @@ export function daylight(l: Lighting): DataTexture {
   t.minFilter = t.magFilter = LinearFilter;
   t.needsUpdate = true;
   return t;
+}
+
+/** Out of doors: how high the sun stands (degrees), and how the light falling on level ground is shared by sky and sun on a clear day. Our own, for looks. */
+const SUN_UP = 44, FROM_SKY = 0.3;
+/** The camera is closed this much in the sun, so that pale tile keeps its color. By eye. */
+const IN_SUN = 0.72;
+const SKY = [1024, 512] as const;
+/** A sky with thin clouds, brighter near the sun, and how much of its light falls on level ground. The last one is kept, for it stays the same while the job is worked on. */
+let painted: { key: string; rgb: Float32Array; falls: number } | null = null;
+function paintSky(sun: [number, number, number], sunny: boolean): { rgb: Float32Array; falls: number } {
+  const [w, h] = SKY, rgb = new Float32Array(w * h * 3); let falls = 0;
+  const random = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const smooth = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), [u, v] = [x - i, y - j].map(t => t * t * (3 - 2 * t)); return (random(i, j) * (1 - u) + random(i + 1, j) * u) * (1 - v) + (random(i, j + 1) * (1 - u) + random(i + 1, j + 1) * u) * v; };
+  const cloud = (x: number, y: number) => 0.5 * smooth(x, y) + 0.26 * smooth(2.1 * x + 7, 2.1 * y) + 0.14 * smooth(4.3 * x, 4.3 * y + 3) + 0.1 * smooth(9 * x, 9 * y);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const height = ((j + 0.5) / h - 0.5) * Math.PI, angle = -((i + 0.5) / w - 0.5) * 2 * Math.PI, c = Math.cos(height), z = Math.sin(height), x = c * Math.cos(angle), y = c * Math.sin(angle), k = (j * w + i) * 3;
+    let color = [0.16, 0.19, 0.13]; // the ground, where nothing else covers it
+    if (z > 0) {
+      const t = (1 - z) ** 3.2, near = sunny ? Math.max(0, x * sun[0] + y * sun[1] + z * sun[2]) ** 24 * 0.7 : 0, white = Math.min(1, Math.max(0, (cloud(x / (z + 0.22) * 1.5, y / (z + 0.22) * 1.9) - (sunny ? 0.55 : 0.3)) * 4.5)) * Math.min(1, z * 5) * (sunny ? 0.8 : 0.95);
+      color = [0.2, 0.4, 0.8].map((v, n) => { const clear = v * (1 - t) + [0.74, 0.86, 0.98][n] * t + near; return clear * (1 - white) + [1.02, 1.03, 1.06][n] * white; });
+      falls += (0.3 * color[0] + 0.6 * color[1] + 0.1 * color[2]) * z * c * (Math.PI / h) * (2 * Math.PI / w);
+    }
+    rgb.set(color, k);
+  }
+  return { rgb, falls };
+}
+/** The sky over a yard, as what lights it and as what one sees of it, and the sun, unless the light is to be even. The amount of daylight is what falls on level ground. */
+export function openSky(l: Lighting, sunny: boolean): { around: DataTexture; seen: DataTexture; sun: DirectionalLight | null } {
+  const all = l.daylight * EXPOSURE * l.brightness * (sunny ? IN_SUN : 1), day = seen(sunny ? 5600 : 6300, l.whiteBalance), a = l.daylightFromDeg * RAD, up = SUN_UP * RAD, sun: [number, number, number] = [Math.cos(up) * Math.cos(a), Math.cos(up) * Math.sin(a), Math.sin(up)];
+  const key = `${sunny}/${l.daylightFromDeg}`; if (painted?.key !== key) painted = { key, ...paintSky(sun, sunny) };
+  const { rgb, falls } = painted, [w, h] = SKY;
+  const texture = (much: number, tint: number[]) => {
+    const data = new Uint16Array(w * h * 4), one = DataUtils.toHalfFloat(1);
+    for (let i = 0; i < w * h; i++) { for (const n of [0, 1, 2]) data[4 * i + n] = DataUtils.toHalfFloat(Math.min(65000, rgb[3 * i + n] * much * tint[n])); data[4 * i + 3] = one; }
+    const t = new DataTexture(data, w, h, RGBAFormat, HalfFloatType, EquirectangularReflectionMapping); t.wrapS = RepeatWrapping; t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; return t;
+  };
+  const light = sunny ? new DirectionalLight(day, all * (1 - FROM_SKY) / Math.sin(up)) : null; light?.position.copy(toScene([sun[0] * 1000, sun[1] * 1000, sun[2] * 1000])); if (light) light.name = 'sun';
+  // What is seen of the sky stays as bright as a camera set for the ground shows it, whatever the light.
+  return { around: texture(all * (sunny ? FROM_SKY : 1) / falls, day.toArray()), seen: texture(0.9 / exposure(l), [1, 1, 1]), sun: light };
 }
 
 /** Light that has bounced round the room, for the live view, which follows no paths: what the fixtures give, spread evenly over a room of this many square
