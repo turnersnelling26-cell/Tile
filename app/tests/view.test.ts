@@ -91,7 +91,8 @@ test('plain wall fills in around the tile, stops at the corner, and never covers
   right.place.x = 1200;
   j.surfaces = [left, right];
   const plain = buildScene(j).scene.getObjectByName('left/plain-wall') as Mesh<BufferGeometry>;
-  near(volume(plain.geometry) / 120, 4000 * 2600 - 1000 * 1000 - 800 * 1000, 2000);
+  // 900 mm of paint on either side of the two, up to an 8 ft ceiling.
+  near(volume(plain.geometry) / 120, (900 + 2000 + 900) * 2440 - 1000 * 1000 - 800 * 1000, 2000);
   assert.equal(buildScene(j, false).scene.getObjectByName('left/plain-wall'), undefined);
 });
 

@@ -51,7 +51,7 @@ export function shower(): Job {
   for (const id of ['grout-grey', 'grout-charcoal']) sell(job, id, { litres: 6 }, 24, 'pack');
   addTrim(job, 'shower-back-wall', [0, 1, 2, 3], job.surfaces.find(s => s.id === 'shower-back-wall')!.openings[0].id); // round the niche
   job.layers = largestCuts(job, job.layers.filter(l => l.type === 'field').map(l => l.id))!.job.layers;
-  job.lighting = { ...job.lighting, daylight: 250, daylightFromDeg: -110, whiteBalance: 4800, lamps: [
+  job.lighting = { ...job.lighting, daylight: 250, daylightFromDeg: -110, whiteBalance: 4200, brightness: 0.8, lamps: [
     { id: 'ceiling', name: 'Shower light', at: { x: n(30), y: n(-22), z: n(94) }, size: [300, 300], turnDeg: 0, lumens: 1800, kelvin: 4000 },
     { id: 'room', name: 'Bathroom light', at: { x: n(33), y: n(-75), z: n(94) }, size: [500, 500], turnDeg: 0, lumens: 2500, kelvin: 4000 },
   ] };

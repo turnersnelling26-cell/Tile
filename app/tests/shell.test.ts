@@ -1,0 +1,80 @@
+// The painted room round a job, measured without a browser: it fits the job, closes round it, and can be stood in.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Mesh } from 'three';
+import { area, bounds } from '../src/core/geometry.ts';
+import { readJob, SCHEMA_VERSION, writeJob, type Job } from '../src/core/job.ts';
+import { newJob, newSurface } from '../src/core/starter.ts';
+import { toRoom } from '../src/core/surface.ts';
+import { toScene, wholeRoom } from '../src/view/camera.ts';
+import { aim } from '../src/view/camera.ts';
+import { buildScene, openTowards } from '../src/view/scene.ts';
+import { lookOf, shellOf, standingFrom, standsAt, walkTo } from '../src/view/shell.ts';
+import { PerspectiveCamera } from 'three';
+
+const sample = (name: string): Job => readJob(readFileSync(new URL(`../samples/${name}.json`, import.meta.url), 'utf8'));
+const near = (a: number, b: number, by: number, what = '') => assert.ok(Math.abs(a - b) <= by, `${what} ${a} is not ${b}`);
+
+test('a shower with nothing in front of it is a recess in the wall of a larger room', () => {
+  // 1524 wide and open at the front, at y = -1193.8; its side walls end there.
+  const job = sample('hill-country-shower'), shell = shellOf(job)!;
+  assert.equal(shell.recess!.side, 'back'); near(shell.recess!.from, 0, 1); near(shell.recess!.to, 1524, 1);
+  near(shell.box.q1, -1193.8, 1, 'the wall of the room is where the side walls end');
+  near(shell.box.p1 - shell.box.p0, 3400, 1); near(shell.box.q1 - shell.box.q0, 3400, 1);
+  const wall = shell.walls.find(w => w.name === 'back')!;
+  near(area(wall.shapes), (3400 - 1524) * shell.ceiling, 3400, 'paint on both sides of the opening');
+  assert.deepEqual(wall.baseboards.map(r => r.map(Math.round)), [[0, 938], [2462, 3400]]);
+  assert.equal(shell.walls.length, 4); assert.equal(shell.walls.filter(w => w.window).length, 1); assert.equal(shell.walls.filter(w => w.door).length, 1);
+  // The side walls of the shower are not carried on into the room.
+  for (const id of ['shower-left-wall', 'shower-right-wall']) for (const p of shell.beside.get(id) ?? []) for (const at of p.outer) assert.ok(toRoom(job.surfaces.find(s => s.id === id)!, at)[1] > -1195, id);
+});
+
+test('where the job goes on in front of the shower, its walls run on and the room is as wide as they stand', () => {
+  const job = sample('walk-in-shower'), shell = shellOf(job)!; // its bathroom floor is as wide as the shower
+  assert.equal(shell.recess, null); near(shell.box.p0, 0, 1); near(shell.box.p1, 1676.4, 1); assert.ok(shell.box.q0 < -2286 - 1500);
+  // The floor of the room begins where that of the job ends.
+  near(Math.max(...shell.floor.filter(p => area([p]) > 1e6).map(p => bounds([p.outer]).y1)), -2286, 1);
+});
+
+test('a room with walls all round gets no walls of its own, only a ceiling; a job out of doors gets no room', () => {
+  const entry = shellOf(sample('entryway'))!; assert.deepEqual(entry.walls, []); near(area(entry.floor), (42 * 25.4) ** 2, 2e4, 'only the closet behind its corner, 42 in square, is left to floor');
+  const j = newJob('t', 'T', 'mm'), patio = { ...newSurface('p', 'Patio', 'floor', 4000, 3000), outdoors: true }; j.surfaces = [patio];
+  assert.equal(shellOf(j), null); assert.ok(!buildScene(j).scene.children.some(o => /^room-/.test(o.name)));
+  assert.equal(shellOf(newJob('e', 'E', 'mm')), null);
+});
+
+test('the ceiling is at the top of tall tile, at 8 ft over a backsplash, and where the job says, but never below what is there', () => {
+  assert.equal(Math.round(shellOf(sample('hill-country-shower'))!.ceiling), Math.round(-21.336 + 2459.736));
+  const j = newJob('t', 'T', 'mm'); j.surfaces = [newSurface('w', 'W', 'wall', 2000, 500)]; assert.equal(shellOf(j)!.ceiling, 2440);
+  j.room = { ...lookOf(j), ceiling: 3000 }; assert.equal(shellOf(j)!.ceiling, 3000);
+  j.surfaces = [newSurface('w', 'W', 'wall', 2000, 3500)]; assert.equal(shellOf(j)!.ceiling, 3500);
+});
+
+test('the first view stands in the room, sees every tiled wall whole, and no paint is in the way', () => {
+  for (const name of ['hill-country-shower', 'walk-in-shower', 'kitchen-backsplash', 'mural-wall', 'mosaic-panel']) for (const aspect of [1.5, 1]) {
+    const job = sample(name), shell = shellOf(job)!, look = wholeRoom(job, aspect), camera = new PerspectiveCamera(); aim(camera, look, aspect);
+    assert.equal(look.from.z, look.to.z, 'level');
+    assert.ok(look.from.z < shell.ceiling && standingFrom(job, shell, [look.from.x, look.from.y], [look.to.x, look.to.y]).every((v, i) => Math.abs(v - [look.from.x, look.from.y][i]) < 700), name);
+    if (aspect === 1.5) for (const s of job.surfaces.filter(s => s.type === 'wall')) for (const p of s.outline) { const q = toScene(toRoom(s, p)).project(camera); assert.ok(Math.abs(q.x) < 1 && Math.abs(q.y) < 1, `${name}: ${s.id} runs out of the picture`); }
+    const { scene } = buildScene(job); openTowards(scene, job, look.from);
+    for (const s of job.surfaces.filter(s => s.type === 'wall')) assert.ok((scene.children.filter(o => o instanceof Mesh && o.name.startsWith(`${s.id}/`))).every(o => o.visible), `${name}: ${s.id}`);
+  }
+});
+
+test('one walks into the shower through its mouth, but not through walls, and slides along them', () => {
+  const job = sample('hill-country-shower'), shell = shellOf(job)!;
+  assert.ok(standsAt(job, shell, [762, -2500])); assert.ok(standsAt(job, shell, [762, -600]), 'in the shower'); assert.ok(standsAt(job, shell, [762, -1190]), 'in the opening');
+  assert.ok(!standsAt(job, shell, [-400, -600]), 'behind the wall beside it'); assert.ok(!standsAt(job, shell, [762, -100]), 'nose to the tile'); assert.ok(!standsAt(job, shell, [762, 400])); assert.ok(!standsAt(job, shell, [762, -9000]));
+  const [x, y] = walkTo(job, shell, [-400, -1430], [-300, -1300]); near(x, -300, 1); near(y, -1430, 1);
+  assert.deepEqual(walkTo(job, shell, [762, -2500], [762, -2400]), [762, -2400]);
+  // Cabinets are walked round.
+  assert.ok(!standsAt(sample('kitchen-backsplash'), shellOf(sample('kitchen-backsplash'))!, [1500, -400])); assert.ok(standsAt(sample('kitchen-backsplash'), shellOf(sample('kitchen-backsplash'))!, [1800, -1600]));
+});
+
+test('version 31 opens unchanged, and the look of the room is kept in the job', () => {
+  const old = JSON.parse(readFileSync(new URL('./fixtures/job-v31.json', import.meta.url), 'utf8')); assert.equal(old.schemaVersion, 31);
+  const job = readJob(JSON.stringify(old)); assert.deepEqual(job, { ...old, schemaVersion: SCHEMA_VERSION });
+  job.room = { paint: '#b4bda8', floor: 'walnut', ceiling: null }; assert.deepEqual(readJob(writeJob(job)).room, job.room);
+  assert.throws(() => readJob(JSON.stringify({ ...job, room: { ...job.room, floor: 'lava' } })), /room\.floor/);
+});

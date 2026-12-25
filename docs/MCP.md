@@ -54,7 +54,7 @@ Then say, for example: *Use Tile. Make a tub surround, 60 by 32 in, tiled to 84 
 | `cut_boards` | The backer board sheet by sheet: pieces with sizes and cut-outs, seams on studs, screws, and how the pieces come out of the fewest sheets. Also turns the sheets on a surface, and moves the studs to where they really are |
 | `choose_fixtures` | Valve trim with the valve that fits behind it, shower head, arm, spout, glass that fits the opening, and tub, toilet, basin, faucet or sink where they stand in the room: real products in one metal, drawn, with their holes cut and a schedule of heights, hole sizes and depths. `finish`, `maker`, `like`, `add`, `leave_out`, `swap`, `wall`, `holes`, `preview` |
 | `set_behind_and_edges` | For the whole job at once: mortar, waterproofing, corner band, trim, sealant, and which tile runs behind or laps over in each corner |
-| `edit_job` | Changes, adds or removes anything else: openings, borders, things in the room, edges, movement joints, rules, lighting, the offer |
+| `edit_job` | Changes, adds or removes anything else: openings, borders, things in the room, edges, movement joints, rules, lighting, the offer, and the room drawn round the job (`room`: paint, floor, ceiling) |
 | `check_job`, `buying_list` | What is wrong or not known yet; what to buy |
 | `price_job` | The estimate and proposal: labor counted in the drawing at your rates, markup, tax, options, deposit and conditions. It never makes up a rate |
 | `choices` | Several designs of the space in one job, for the client to choose from: adds one as a copy, opens, names, compares with prices, gives one the sizes of another, or keeps only the one the client took. Every other tool works on the design that is open |

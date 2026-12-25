@@ -33,7 +33,7 @@ Kept honest: **yes** means built and tested, with the test named; **partly** say
 | Real products | yes; prices only from your own lists, some numbers missing (`docs/CATALOG.md`) | `catalog`, `daltile`, `grouts` |
 | Your own price lists (PDF, Excel, CSV) | partly: read, corrected, kept, and filled into jobs, in the app and through MCP. Tried on made-up lists and one real distributor's list; **no list of the owner's tried**. Not read: scans, `.xls`, lists laid out as a grid of sizes and colors; no brand from a web address yet | `brand`, `brand-ui`, `mcp` |
 | Products kept up to date | partly: Daltile renews itself; for others the app only says that a page changed | `keeper` |
-| 3D and realistic pictures | yes | `view`, `still` |
+| 3D and realistic pictures | yes: the job stands in a painted room with ceiling, floor, window and door that can be walked through; paint, floor and ceiling height are chosen. Limits: no furniture, no vaulted ceiling, no lamp shadows in the live view | `view`, `shell`, `live`, `look`, `still` |
 | Checks | yes | `takeoff`, `level`, `courses`, `wear` |
 | Several designs side by side | yes; sheets cover the open one only | `choices` |
 | Proposal, approvals, history | yes; no change orders | `price`, `share` |

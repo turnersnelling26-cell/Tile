@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { newId, type Job, type Lamp, type Lighting } from '../core/job.ts';
+import { newId, type Job, type Lamp, type Lighting, type RoomLook } from '../core/job.ts';
 import { bounds } from '../core/geometry.ts';
 import { toRoom } from '../core/surface.ts';
 import { inches, tidy } from '../core/units.ts';
 import { straightOn, wholeRoom, type Look } from '../view/camera.ts';
-import { LiveView } from '../view/live.ts';
+import { LiveView, type Step } from '../view/live.ts';
+import { lookOf, shellOf } from '../view/shell.ts';
 import { keptPicture } from '../view/keep.ts';
 import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
+import { Icon } from './icons.tsx';
 import ThingsPart from './ThingsPart.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 const SIZES = [['1920x1080', 'Full HD, 1920 × 1080'], ['3840x2160', '4K, 3840 × 2160'], ['2160x2700', 'Portrait, 2160 × 2700'], ['own', 'Another size']] as const;
+/** Our own mixes, not a maker's colors. */
+const PAINTS = [['Warm white', '#ebe8e1'], ['White', '#f3f3f0'], ['Greige', '#cfc8bb'], ['Sage', '#b4bda8'], ['Dusty blue', '#a9b7c0'], ['Clay', '#c9a68e'], ['Charcoal', '#54565a']] as const;
+const FLOORS = [['oak', 'Oak boards', '#c9ab84'], ['walnut', 'Walnut boards', '#80604a'], ['concrete', 'Concrete', '#b3b0aa'], ['stone', 'Stone slabs', '#c3beb4']] as const satisfies readonly (readonly [RoomLook['floor'], string, string])[];
+const KEYS: Record<string, Step> = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turn-left', KeyQ: 'turn-left', ArrowRight: 'turn-right', KeyE: 'turn-right' };
+const STEPS = [['turn-left', 'Turn left', -90], ['forward', 'Walk forward', 0], ['turn-right', 'Turn right', 90], ['back', 'Walk back', 180]] as const satisfies readonly (readonly [Step, string, number])[];
 type Still = { state: 'working'; part: number; /** Seconds, once it can be judged. */ left: number | null } | { state: 'done'; url: string; name: string; png: Blob; look: Look; walls: boolean; of: Job; kept: boolean } | { state: 'failed'; why: string };
 
 /** The job in 3D, with its saved cameras, its lighting, and still pictures. */
@@ -31,7 +38,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   useEffect(() => {
     live.current!.arrange = chosen === null ? null : { chosen, step: units === 'in' ? inches(0.5) : 10, onChoose: setChosen, onMove: (id, at) => onEdit({ things: job.things.map(t => t.id === id ? { ...t, at } : t) }) };
   });
-  useEffect(() => { setFailed(live.current!.show(shown, walls)); }, [shown.surfaces, shown.materials, shown.layers, shown.lighting, shown.things, walls]);
+  useEffect(() => { setFailed(live.current!.show(shown, walls)); }, [shown.surfaces, shown.materials, shown.layers, shown.lighting, shown.things, shown.room, walls]);
   // The chosen surface has a line round it from when one is first chosen here, so a saved view opens clean.
   const first = useRef(surfaceId), [marking, setMarking] = useState(false);
   useEffect(() => { if (surfaceId !== first.current) setMarking(true); }, [surfaceId]);
@@ -39,7 +46,18 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   const url = still?.state === 'done' ? still.url : '';
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
-  const go = (make: (aspect: number) => Look) => live.current!.look(make(live.current!.aspect));
+  const go = (make: (aspect: number) => Look) => { setWalking(false); live.current!.look(make(live.current!.aspect)); };
+  const [walking, setWalking] = useState(false);
+  useEffect(() => { live.current!.walk(walking); }, [walking]);
+  useEffect(() => {
+    if (!walking) return;
+    const typing = (e: KeyboardEvent) => (e.target as HTMLElement).closest?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey;
+    const down = (e: KeyboardEvent) => { if (typing(e)) return; if (e.key === 'Escape') setWalking(false); const step = KEYS[e.code]; if (step) { e.preventDefault(); e.stopPropagation(); live.current?.hold(step, true); } };
+    const up = (e: KeyboardEvent) => { const step = KEYS[e.code]; if (step) live.current?.hold(step, false); }, rest = () => { for (const s of Object.values(KEYS)) live.current?.hold(s, false); };
+    addEventListener('keydown', down, true); addEventListener('keyup', up); addEventListener('blur', rest);
+    return () => { rest(); removeEventListener('keydown', down, true); removeEventListener('keyup', up); removeEventListener('blur', rest); };
+  }, [walking]);
+  const look = lookOf(job), room = (patch: Partial<RoomLook>) => onEdit({ room: { ...look, ...patch } }), high = shellOf(job)?.ceiling;
   const surface = job.surfaces.find(s => s.id === surfaceId);
   const saveView = () => {
     const title = name.trim() || `View ${job.views.length + 1}`;
@@ -85,18 +103,24 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     } catch (e) { setStill({ state: 'failed', why: (e as Error).message }); }
   };
 
-  return <div className="room">
+  return <div className={walking ? 'room on-foot' : 'room'}>
     <canvas ref={canvas} className="live" aria-label="3D view" />
     {!problem && <p className="loading">Building the 3D view</p>}
     <div className="wearing" role="group" aria-label="The chosen surface" title="Click a surface in the room to choose it">{children}</div>
     <div className="views" role="group" aria-label="Views">
       <button onClick={() => go(a => wholeRoom(job, a))}>Whole room</button>
       {surface && <button onClick={() => go(a => straightOn(surface, a))}>Straight on: {surface.name}</button>}
+      <button aria-pressed={walking} onClick={() => setWalking(!walking)}><Icon name="walk" /> {walking ? 'Stop walking' : 'Walk through'}</button>
       {job.views.map(v => <span key={v.id} className="saved"><button onClick={() => go(() => v)}>{v.name}</button>
         <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}
       <form onSubmit={e => { e.preventDefault(); saveView(); }}><input aria-label="View name" placeholder="Name this view" value={name} onChange={e => setName(e.target.value)} /><button>Save view</button></form>
-      <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> Plain walls and floor around the job</label>
+      <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> Room around the job</label>
     </div>
+    {walking && <div className="walking" role="group" aria-label="Walk">
+      <p>Drag to look round. Walk with the arrows, or W A S D. Esc stops.</p>
+      {STEPS.map(([step, title, deg]) => <button key={step} title={title} aria-label={title} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); live.current!.hold(step, true); }}
+        onPointerUp={() => live.current!.hold(step, false)} onPointerCancel={() => live.current!.hold(step, false)}><span style={{ transform: `rotate(${deg}deg)` }}><Icon name="ahead" /></span></button>)}
+    </div>}
     <div className="panels">
       <details><summary>Light</summary>
         <Row label="Daylight, lux"><NumberInput label="Daylight" min={0} max={200000} value={job.lighting.daylight} onChange={daylight => light({ daylight })} /></Row>
@@ -114,8 +138,15 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
           <button className="remove" onClick={() => light({ lamps: job.lighting.lamps.filter(x => x !== l) })}>Remove light</button>
         </details>)}
         <button onClick={addLamp}>Add light</button>
-        <p className="hint">Lights shine straight down. The live view has no shadows; pictures do.</p>
+        <p className="hint">Lights shine straight down. The live view only shades corners and what stands close together; real shadows are in pictures.</p>
       </details>
+      {walls && high !== undefined && <details><summary>Paint, floor and ceiling</summary>
+        <div className="paints" role="group" aria-label="Paint">{PAINTS.map(([name, c]) => <button key={c} title={name} aria-label={name} aria-pressed={look.paint === c} style={{ background: c }} onClick={() => room({ paint: c })} />)}
+          <input type="color" aria-label="Another paint color" title="Another color" value={look.paint} onChange={e => room({ paint: e.target.value })} /></div>
+        <div className="floors" role="group" aria-label="Floor of the room">{FLOORS.map(([id, name, c]) => <button key={id} aria-pressed={look.floor === id} onClick={() => room({ floor: id })}><i style={{ background: c }} />{name}</button>)}</div>
+        <Row label="Ceiling"><LengthInput label="Ceiling height" units={units} min={1800} max={12000} value={look.ceiling ?? high} onChange={ceiling => room({ ceiling })} /></Row>
+        <p className="hint">Only for the pictures: none of it is measured, priced or bought. The ceiling is never lower than the tile and what stands in the room.</p>
+      </details>}
       <ThingsPart onFixtures={onFixtures} job={job} surface={surface} chosen={chosen} onChoose={setChosen} onEdit={onEdit} />
       <details><summary>Realistic picture</summary>
         <Row label="Size"><select aria-label="Picture size" value={size} onChange={e => setSize(e.target.value)}>{SIZES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Row>

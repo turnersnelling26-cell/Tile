@@ -1,13 +1,17 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
-import { Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, Vector2, Vector3, WebGPURenderer } from 'three/webgpu';
+import { Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
+import { mrt, normalView, pass, vec3, vec4 } from 'three/tsl';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 import type { Job, Thing } from '../core/job.ts';
 import { offset, poly, subtract } from '../core/geometry.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
-import { aim, fromScene, toScene, type Look } from './camera.ts';
-import { bounced } from './light.ts';
+import { aim, EYE, fromScene, toScene, type Look } from './camera.ts';
+import { standingFrom, walkTo, type Shell } from './shell.ts';
+import { bounced, exposure, fromFloor } from './light.ts';
 import { buildScene, openTowards, placement, type Built } from './scene.ts';
 import { solids } from './solid.ts';
 
@@ -17,6 +21,15 @@ function roomArea(job: Job): number {
   const [w, d, h] = [0, 1, 2].map(i => Math.max(2.4, points.length ? (Math.max(...points.map(p => p[i])) - Math.min(...points.map(p => p[i]))) / 1000 : 0));
   return 2 * (w * d + w * h + d * h);
 }
+
+/** How near something has to be to take light away (metres). */
+const NEAR = 0.3;
+/** How much of that shade is drawn, and the least light left: joints are only a pixel wide and would turn into black dashes. */
+const DEPTH = 0.8, LEAST = 0.6;
+
+/** Millimetres a second, at an easy walk. */
+const PACE = 1300;
+export type Step = 'forward' | 'back' | 'left' | 'right' | 'turn-left' | 'turn-right';
 
 export class LiveView {
   readonly canvas: HTMLCanvasElement;
@@ -28,6 +41,8 @@ export class LiveView {
   #ready = false;
   #closed = false;
   #frame = 0;
+  /** Draws the scene darker where it closes in on itself: under a counter, in a corner, behind a pipe. Made with the first scene. */
+  #shaded: { pipeline: RenderPipeline; passes: PassNode[] } | null = null;
   #resize: ResizeObserver;
   /** Set while the things in the room can be moved: the one that is chosen (or null), what to do when another is clicked, and when it was dragged. */
   arrange: { chosen: string | null; step: number; onChoose: (id: string) => void; onMove: (id: string, at: Thing['at']) => void } | null = null;
@@ -38,6 +53,9 @@ export class LiveView {
   #pressed: { x: number; y: number } | null = null;
   #marked: string | null = null;
   #frameOf: Mesh | null = null;
+
+  /** Set while someone walks through: which way they look (radians), and the keys held down. */
+  #walk: { turn: number; tip: number; held: Set<Step>; last: number; pull: { x: number; y: number } | null } | null = null;
 
   constructor(canvas: HTMLCanvasElement, onError: (e: Error) => void) {
     this.canvas = canvas;
@@ -76,8 +94,9 @@ export class LiveView {
   show(job: Job, surroundings: boolean): string[] {
     const old = this.#built;
     this.#built = buildScene(job, surroundings);
-    this.#built.scene.add(bounced(job.lighting, roomArea(job)));
+    this.#built.scene.add(bounced(job.lighting, roomArea(job)), fromFloor(job.lighting, roomArea(job)));
     this.#job = job;
+    this.#renderer.toneMappingExposure = exposure(job.lighting);
     this.#outline();
     old?.dispose();
     this.draw();
@@ -111,6 +130,7 @@ export class LiveView {
     return this.#job!.surfaces.some(s => s.id === id) ? id! : null;
   }
   #press = (e: PointerEvent) => {
+    if (this.#walk) this.#walk.pull = { x: e.clientX, y: e.clientY };
     this.#pressed = e.button || !e.isPrimary ? null : { x: e.clientX, y: e.clientY };
     if (e.button || !this.arrange || !this.#built || !this.#job) return;
     const meshes = this.#built.scene.children.filter(o => o instanceof Mesh && o.visible) as Mesh[], hit = this.#ray(e).intersectObjects(meshes, false)[0], id = /^thing:([^/]+)/.exec(hit?.object.name ?? '')?.[1];
@@ -125,6 +145,12 @@ export class LiveView {
     this.canvas.setPointerCapture(e.pointerId);
   };
   #pull = (e: PointerEvent) => {
+    const w = this.#walk;
+    if (w?.pull && !this.#drag) {
+      const k = this.#camera.fov * Math.PI / 180 / (this.canvas.clientHeight || 1); // what is under the finger stays there
+      w.turn += (e.clientX - w.pull.x) * k; w.tip = Math.max(-1.2, Math.min(1.2, w.tip + (e.clientY - w.pull.y) * k)); w.pull = { x: e.clientX, y: e.clientY };
+      const { x, y } = fromScene(this.#camera.position); this.#stand([x, y]); return;
+    }
     const d = this.#drag, to = d && this.#ray(e).ray.intersectPlane(d.plane, new Vector3());
     if (!d || !to || to.distanceTo(this.#camera.position) > 50) return; // near the horizon a hair of the hand is many metres
     const room = (v: Vector3): Vec3 => [v.x * 1000, -v.z * 1000, v.y * 1000];
@@ -135,20 +161,52 @@ export class LiveView {
   };
   #drop = (e: PointerEvent) => {
     this.#pull(e); // the last movement may not have come yet
+    if (this.#walk) this.#walk.pull = null;
     const d = this.#drag, down = this.#down;
     this.#drag = this.#down = null;
-    if (d) { this.#controls.enabled = true; if (d.at.x !== d.t.at.x || d.at.y !== d.t.at.y || d.at.z !== d.t.at.z) this.arrange?.onMove(d.t.id, d.at); }
+    if (d) { this.#controls.enabled = !this.#walk; if (d.at.x !== d.t.at.x || d.at.y !== d.t.at.y || d.at.z !== d.t.at.z) this.arrange?.onMove(d.t.id, d.at); }
     else if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) this.arrange?.onChoose(down.id);
     else if (!down && this.#pressed && this.#built && Math.hypot(e.clientX - this.#pressed.x, e.clientY - this.#pressed.y) < 5) this.onSurface?.(this.#surfaceAt(e));
     this.#pressed = null;
   };
   #cancel = () => {
+    if (this.#walk) this.#walk.pull = null;
     this.#pressed = null;
-    if (this.#drag) { for (const { mesh, was } of this.#drag.meshes) { mesh.matrix.copy(was); mesh.matrixWorldNeedsUpdate = true; } this.#controls.enabled = true; this.draw(); }
+    if (this.#drag) { for (const { mesh, was } of this.#drag.meshes) { mesh.matrix.copy(was); mesh.matrixWorldNeedsUpdate = true; } this.#controls.enabled = !this.#walk; this.draw(); }
     this.#drag = this.#down = null;
   };
 
+  get walking() { return this.#walk !== null; }
+  /** Stands someone in the room at eye height, looking where the view looked; or goes back to turning the room by hand. */
+  walk(on: boolean) {
+    if (on === this.walking || !this.#job || !this.#built) return;
+    if (!on) { this.#walk = null; this.#controls.enabled = true; this.#controls.update(); this.draw(); return; }
+    const { from, to } = this.current(), at = standingFrom(this.#job, this.#built.scene.userData.shell as Shell | null, [from.x, from.y], [to.x, to.y]);
+    this.#controls.enabled = false;
+    const [dx, dy] = [to.x - at[0], to.y - at[1]];
+    this.#walk = { turn: Math.hypot(dx, dy) > 50 ? Math.atan2(dy, dx) : Math.atan2(to.y - from.y, to.x - from.x), tip: Math.max(-0.5, Math.min(-0.06, Math.atan2(to.z - EYE, Math.hypot(dx, dy) || 1))), held: new Set(), last: 0, pull: null };
+    this.#camera.fov = Math.max(this.#camera.fov, 60); this.#camera.updateProjectionMatrix();
+    this.#stand(at);
+  }
+  #stand(at: [number, number]) {
+    const w = this.#walk!, ahead = 1500 * Math.cos(w.tip), to = { x: at[0] + Math.cos(w.turn) * ahead, y: at[1] + Math.sin(w.turn) * ahead, z: EYE + 1500 * Math.sin(w.tip) };
+    aim(this.#camera, { from: { x: at[0], y: at[1], z: EYE }, to, fovDeg: this.#camera.fov }, this.aspect);
+    this.#controls.target.copy(toScene([to.x, to.y, to.z]));
+    this.draw();
+  }
+  /** Starts or stops a step in one direction; a held key keeps walking. */
+  hold(step: Step, down: boolean) { const w = this.#walk; if (!w) return; if (down) { if (!w.held.size) w.last = performance.now(); w.held.add(step); this.draw(); } else w.held.delete(step); }
+  /** Moves along by the time since the last frame. */
+  #go() {
+    const w = this.#walk; if (!w?.held.size) return;
+    const now = performance.now(), time = Math.min(0.1, (now - w.last) / 1000), has = (s: Step) => Number(w.held.has(s)); w.last = now;
+    w.turn += (has('turn-left') - has('turn-right')) * 1.5 * time;
+    const on = has('forward') - has('back'), aside = has('right') - has('left'), k = PACE * time / Math.max(1, Math.hypot(on, aside)), from = fromScene(this.#camera.position), c = Math.cos(w.turn), n = Math.sin(w.turn);
+    this.#stand(walkTo(this.#job!, this.#built!.scene.userData.shell as Shell | null, [from.x, from.y], [from.x + (c * on + n * aside) * k, from.y + (n * on - c * aside) * k]));
+  }
+
   look(l: Look) {
+    this.walk(false);
     aim(this.#camera, l, this.aspect);
     this.#controls.target.copy(toScene([l.to.x, l.to.y, l.to.z]));
     this.#controls.update();
@@ -160,13 +218,29 @@ export class LiveView {
     return { from: fromScene(this.#camera.position), to: fromScene(this.#controls.target), fovDeg: this.#camera.fov };
   }
 
+  #render() {
+    const scene: Scene = this.#built!.scene;
+    openTowards(scene, this.#job!, fromScene(this.#camera.position));
+    if (!this.#shaded) {
+      // Slopes and depths first, without glass, which would shade what is seen through it.
+      const slopes = pass(scene, this.#camera, { samples: 0 }); slopes.transparent = false; slopes.setMRT(mrt({ output: normalView }));
+      const all = pass(scene, this.#camera, { samples: 4 }), normal = slopes.getTextureNode('output'), depth = slopes.getTextureNode('depth'), near = ao(depth, normal, this.#camera);
+      near.radius.value = NEAR; near.samples.value = 24;
+      const smooth = denoise(vec4(vec3(near.getTextureNode().r), 1), { depth, normal, camera: this.#camera, quality: 'quality' }), pipeline = new RenderPipeline(this.#renderer);
+      pipeline.outputNode = vec4(all.rgb.mul(smooth.r.max(LEAST).mul(DEPTH).add(1 - DEPTH)), 1);
+      this.#shaded = { pipeline, passes: [slopes, all] };
+    }
+    for (const p of this.#shaded.passes) p.scene = scene;
+    this.#shaded.pipeline.render();
+  }
+
   draw() {
     if (this.#frame) return;
     this.#frame = requestAnimationFrame(() => {
       this.#frame = 0;
       if (!this.#ready || this.#closed || !this.#built) return;
-      openTowards(this.#built.scene, this.#job!, fromScene(this.#camera.position));
-      this.#renderer.render(this.#built.scene, this.#camera);
+      this.#go(); // asks for the next frame itself while a key is held
+      this.#render();
       this.canvas.dataset.drawn = String(Number(this.canvas.dataset.drawn ?? 0) + 1); // for tests
     });
   }
@@ -174,8 +248,7 @@ export class LiveView {
   /** What is seen now, as a JPEG in a data URL. Drawn at that moment, because a canvas may be empty again after its frame. */
   capture(): string {
     if (!this.#ready || !this.#built) throw new Error('The 3D view has not started yet.');
-    openTowards(this.#built.scene, this.#job!, fromScene(this.#camera.position));
-    this.#renderer.render(this.#built.scene, this.#camera);
+    this.#render();
     return this.canvas.toDataURL('image/jpeg', 0.88);
   }
 
@@ -189,6 +262,7 @@ export class LiveView {
     this.canvas.removeEventListener('pointercancel', this.#cancel);
     this.#controls.dispose();
     this.#built?.dispose();
+    this.#shaded?.pipeline.dispose();
     if (this.#ready) this.#renderer.dispose();
   }
 }

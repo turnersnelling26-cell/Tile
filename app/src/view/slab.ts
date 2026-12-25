@@ -146,6 +146,19 @@ function relief(m: Material, px: number, random: () => number): Slab['relief'] {
   return { px, world, data, steepest };
 }
 
+/** Boards with a grain along them, for the floor of the room round a job: `lines` streaks side by side that hardly change along the board. */
+export function grain(color: string, dark: string, px: number): Skin & { lightest: number } {
+  const random = randoms(hash(`grain:${color}`)), f = new Float32Array(px * px), a = lightOf(color), b = lightOf(dark), data = new Uint8Array(px * px * 4);
+  addNoise(f, px, random, 2, 24, 0.55); addNoise(f, px, random, 3, 70, 0.4); addNoise(f, px, random, 6, 190, 0.3); addNoise(f, px, random, 3, 5, 0.25);
+  let lightest = 0;
+  for (let i = 0; i < f.length; i++) {
+    const p = Math.min(1, Math.max(0, 0.32 + 0.8 * f[i]));
+    for (let c = 0; c < 3; c++) { const v = a[c] + (b[c] - a[c]) * p; if (v > lightest) lightest = v; data[4 * i + c] = srgb(v); }
+    data[4 * i + 3] = 255;
+  }
+  return { px, world: 1600, data, lightest };
+}
+
 /** Pixels along a slab: enough for moving round in 3D, and for a 4K picture. */
 export const COARSE = 1024, FINE = 2048;
 const kept = new Map<string, Slab>();

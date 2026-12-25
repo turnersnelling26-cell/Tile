@@ -542,8 +542,15 @@ rows that start half a tile on often leave slivers at both walls when they are c
 - The scene is in metres with y up, as three.js expects. `toScene` in `view/camera.ts` is the only conversion.
 - `view/scene.ts` needs no browser, so tests measure its solids against the drawing's pieces and areas. Browser tests then
   check that joints and tiles appear at the right pixels, in both the live view and a finished picture.
-- **Drawn, not recorded:** wall and counter thickness, eased tile edges, outlet plates, the window pane, the plain walls and
-  floor around the job, and sealant in the grout's color. They only make the picture readable. Never take a size from them.
+- **Drawn, not recorded:** wall and counter thickness, eased tile edges, outlet plates, the window pane, the room
+  around the job, and sealant in the grout's color. They only make the picture readable. Never take a size from them.
+- **The room round the job** (`view/shell.ts`, no browser code) is worked out from the job each time and is not part of it: paint beside the tiled walls, a ceiling, a floor, baseboards, one window on the
+  side daylight comes from and one door. A side where the job has a wall ends at that wall; an open side gets a painted wall further out. Three walls with nothing in front of them, up to 2.3 m apart, become a
+  recess in the wall of a larger room. The ceiling is at the top of tall tile, else at 8 ft. Outdoor jobs get only the ground. Only paint, floor and ceiling height are kept in the job (`room`, version 32, may be left out). The sizes of the room are our own choice.
+- **The first view** (`wholeRoom`) stands inside that room, level at 1.3 m, as far back as it takes to see the tiled walls whole; a job whose tile is mostly floor is seen from above. **Walk through** (`walk` in `view/live.ts`)
+  stands at 1.6 m; `walkTo` in `view/shell.ts` stops at walls, cabinets and fixed glass and slides along them. Doors, glass ones too, are walked through.
+- **Corners are shaded in the live view** with ambient occlusion (`#render` in `view/live.ts`), smoothed and kept from going black in joints. Lamps still throw no shadows there; pictures work out real ones.
+- Paint, ceiling and floor of the room that are outside a picture are taken away before it is made, so daylight gets in, and under a ceiling the exposure is 1.6 times longer; a job without lamps gets 1.5 times more in both views (`exposure` in `view/light.ts`). All by eye.
 - Each layer stands on its own mortar thickness, so tiles of different thickness show a step. An installer would normally bed them flush.
 - **Veins, clouds and relief** come from `view/slab.ts`: a seamless slab made from random noise and the material's own settings,
   never from a maker's pictures. Each tile is cut from the slab at a place and angle of its own, and both halves of a split tile
@@ -555,7 +562,7 @@ rows that start half a tile on often leave slivers at both walls when they are c
   approval, and no tile is cut round them unless the user asks for the hole of a sink or fitting (see Holes for pipes). Doors, handles and panels are drawn from the size entered, to our own taste. One that stands against a wall seen from
   behind is left out with it. While that part of the panel is open, a thing that is clicked is chosen, and can then be dragged (`dragged`): over its wall if it hangs there, else over the floor, staying at its wall until pulled
   100 mm away. Tubs, taps and the like are drawn at one size and stretched to the one entered. "Add along every dry wall" puts baseboards on the walls that stand on the floor, up to the doors. Clear glass is drawn as a pane that mirrors a tenth of what falls on it, with solid edges; it does not bend or tint what is behind it.
-- The live view adds soft light to all sides, more in a small room, for the light that walls throw back (`bounced` in `view/light.ts`). It is our own estimate. Realistic pictures work that light out and do not use it. Behind a job is an even backdrop, not a sky.
+- The live view adds soft light to all sides, more in a small room, for the light that walls throw back (`bounced` in `view/light.ts`). It is our own estimate. Realistic pictures work that light out and do not use it. `fromFloor` does the same for what the floor throws up at the ceiling. Daylight keeps only a fifth of its blue beside the chosen white, because the eye allows for the rest. Behind a job is an even backdrop, not a sky.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
 - Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
   RX 6700 XT), the backsplash at 4K takes 15 seconds and the shower 23 with "Clean, fast", the starting choice; "Good" takes about 70 for the backsplash.

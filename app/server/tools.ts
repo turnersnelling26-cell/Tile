@@ -1,6 +1,7 @@
 // What an LLM can do with the app, one tool each. mcp.ts offers them through MCP; this file knows nothing of that, so tests can call them directly.
 //
 // Every change goes the same way: read the job as it is now, change it, check it, write it back. The open app shows it at once, and either side can undo it.
+import { lookOf } from '../src/view/shell.ts';
 import { existsSync, openAsBlob, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -196,10 +197,10 @@ export function applyChanges(start: Job, changes: Change[]): Job {
       if ('choices' in values || 'openChoice' in values) throw new ToolError(`${where}: designs to choose from are added, opened and changed with the tool “choices”.`);
       const lists = Object.keys(values).filter(k => LISTS.includes(k) || ['id', 'kind', 'schemaVersion', 'history', 'approvals'].includes(k));
       if (lists.length) throw new ToolError(`${where}: ${lists.join(', ')} cannot be set as a whole. Change single items, such as ${LISTS.includes(lists[0]) ? lists[0] : 'surfaces'}/<id>.`);
-      job = put(job, values) as Job; return;
+      job = put('room' in values ? { ...job, room: lookOf(job) } : job, values) as Job; return;
     }
     // One field of the job itself, named as if it were a list: it is clear what is meant.
-    if (['rules', 'lighting', 'offer'].includes(list) && !id && c.set) { job = put(job, { [list]: values }) as Job; return; }
+    if (['rules', 'lighting', 'offer', 'room'].includes(list) && !id && c.set) { job = put(list === 'room' ? { ...job, room: lookOf(job) } : job, { [list]: values }) as Job; return; }
     if (!LISTS.includes(list)) throw new ToolError(`${where}: there is no list “${list}”. There are: ${LISTS.join(', ')}. For name, client, notes, rules, lighting or offer leave “at” empty.`);
     const all = (job as unknown as Record<string, { id: string; name?: string }[]>)[list], swap = (next: unknown[]) => { job = { ...job, [list]: next } as Job; }, item = id ? all.find(x => x.id === id) : undefined;
     if (id && !item) throw new ToolError(`${where}: there is no “${id}” in ${list}. ${listed(all)}`);
@@ -910,7 +911,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${fitted(plan)}` };
     }),
 
-    tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Examples: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 3/4 in","height":"4 1/2 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}}; {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}. Read an item first to see its fields.', {
+    tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Examples: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 3/4 in","height":"4 1/2 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}}; {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}; the room drawn round the job in 3D and pictures (floor: oak, walnut, concrete or stone): {"at":"","set":{"room":{"paint":"#cfc8bb","floor":"oak","ceiling":"9 ft"}}}. Read an item first to see its fields.', {
       job: jobId, changes: z.array(z.strictObject({ at: z.string().describe('Empty for the job itself, a list (surfaces, layers, materials, parts, things, views, stock, surfaces/<id>/openings) to add to, or one item in it'), set: z.record(z.string(), z.unknown()).optional(), add: z.record(z.string(), z.unknown()).optional(), remove: z.boolean().optional() })).min(1),
     }, async a => { const { changes } = await change(a.job, was => ({ job: applyChanges(was, a.changes), more: null })); return { text: told(changes) }; }),
 
@@ -1007,7 +1008,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${told(changes)}\n\n${compared(job)}` };
     }),
 
-    tool('look', 'Look at the job', 'Returns a picture, so you can judge your own work: “drawing” is one surface flat with sizes and cuts, narrow cuts in red; “boards” is the backer board behind it with seams, studs and screws; “waterproofing” is the membrane on it with laps, bands, corners and seals; “warming” is the heating cable on a warmed floor; “3d” is the room, quick; “picture” is a realistic one with light and shadow, which takes up to a few minutes. Look after every visible change, and put right what does not look good.', {
+    tool('look', 'Look at the job', 'Returns a picture, so you can judge your own work: “drawing” is one surface flat with sizes and cuts, narrow cuts in red; “boards” is the backer board behind it with seams, studs and screws; “waterproofing” is the membrane on it with laps, bands, corners and seals; “warming” is the heating cable on a warmed floor; “3d” is the room, quick; “picture” is a realistic one with light and shadow, which takes up to a few minutes. The job stands in a painted room that is not part of it (edit_job sets its paint, floor and ceiling); to stand in it, give “from” and “to” at eye height, about 5 ft 3 in up. Look after every visible change, and put right what does not look good.', {
       job: jobId, what: z.enum(['drawing', 'boards', 'waterproofing', 'warming', '3d', 'picture']).default('3d'), surface: z.string().optional().describe('Needed for a drawing, boards, waterproofing and warming. In 3d and picture: straight on to this surface'), view: z.string().optional().describe('A saved view'), choice: z.string().optional().describe('Id of another design of the job to look at, without opening it'),
       from: z.tuple([length, length, length]).optional().describe('Where the camera stands in the room, [right, away, up]'), to: z.tuple([length, length, length]).optional().describe('What it looks at'), width: z.number().int().min(200).max(1920).default(1200), height: z.number().int().min(200).max(1440).default(800), keep: z.boolean().default(false).describe('For a picture: put it in the client’s presentation'),
     }, async a => {

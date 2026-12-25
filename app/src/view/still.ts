@@ -4,8 +4,9 @@ import { OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
 import type { Job } from '../core/job.ts';
 import { aim, type Look } from './camera.ts';
-import { Mesh } from 'three';
+import { Box3, Frustum, Matrix4, Mesh } from 'three';
 import { buildScene, openTowards } from './scene.ts';
+import { exposure } from './light.ts';
 import { FINE } from './slab.ts';
 
 export type StillOptions = { width: number; height: number; /** Light paths per pixel: more is smoother and slower. */ samples: number;
@@ -14,6 +15,9 @@ export type StillOptions = { width: number; height: number; /** Light paths per 
 
 /** The trained weights of Open Image Denoise, kept with the app (Apache 2.0, see the license beside them). */
 const WEIGHTS = `${import.meta.env.BASE_URL}oidn/rt_hdr_alb_nrm.tza`;
+
+/** How much longer the exposure is under a ceiling. Judged by eye, so that a picture is about as light as the live view. */
+const INDOORS = 1.6;
 
 export const canRender = () => 'gpu' in navigator;
 
@@ -39,9 +43,14 @@ export async function renderStill(job: Job, look: Look, options: StillOptions, s
     renderer.toneMapping = NeutralToneMapping;
     built = buildScene(job, surroundings, FINE);
     openTowards(built.scene, job, look.from); // as in the live view
-    for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
     const camera = new PerspectiveCamera();
     aim(camera, look, width / height);
+    // Paint that is out of the picture is taken away, as a photographer would like to, so daylight comes in from there.
+    const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const o of built.scene.children) if (o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !seen.intersectsBox(new Box3().setFromObject(o))) o.visible = false;
+    for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
+    // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.
+    renderer.toneMappingExposure = exposure(job.lighting) * (built.scene.getObjectByName('room-ceiling/plaster') ? INDOORS : 1);
     tracer = new WebGPUPathTracer(renderer);
     tracer.maxBounces = 8;
     tracer.maxSamples = samples;

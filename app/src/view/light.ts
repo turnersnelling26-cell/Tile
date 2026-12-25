@@ -1,6 +1,6 @@
 // The light in the 3D scene: daylight all round, and the fixtures the user adds. Amounts are real units (lux, lumens),
 // scaled so that a normally lit room comes out as a normal picture.
-import { AmbientLight, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat } from 'three';
+import { AmbientLight, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, HemisphereLight, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat } from 'three';
 import type { Lighting } from '../core/job.ts';
 import { toScene } from './camera.ts';
 
@@ -26,6 +26,13 @@ const seen = (kelvin: number, white: number) => {
   return new Color().setRGB(a[0] / b[0], a[1] / b[1], a[2] / b[2]);
 };
 
+/** Daylight in a room has touched its walls and floor, and the eye allows for much of its blue, so only this part of the way to 6500 K is left in it. */
+const COOL = 0.2;
+const dayColor = (l: Lighting) => seen(l.whiteBalance + (6500 - l.whiteBalance) * COOL, l.whiteBalance);
+
+/** A job without lamps has only daylight, which would leave a new job in gloom, so the camera is opened further, as anyone taking a photo there would do. */
+export const exposure = (l: Lighting): number => l.lamps.length ? 1 : 1.5;
+
 const WIDTH = 256, HEIGHT = 128;
 /** Relative daylight from a direction: a soft sky, a dimmer ground, and one large bright window for tile to reflect. */
 function sky(height: number, turned: number): number {
@@ -45,7 +52,7 @@ export function daylight(l: Lighting): DataTexture {
     const v = value[j * WIDTH + i] = sky(height, turned), c = Math.cos(height * RAD);
     lux += v * Math.max(0, c * Math.cos(turned * RAD)) * c * (Math.PI / HEIGHT) * (2 * Math.PI / WIDTH);
   }
-  const color = seen(6500, l.whiteBalance).multiplyScalar(l.daylight / lux * EXPOSURE * l.brightness);
+  const color = dayColor(l).multiplyScalar(l.daylight / lux * EXPOSURE * l.brightness);
   const data = new Uint16Array(WIDTH * HEIGHT * 4), half = (n: number) => DataUtils.toHalfFloat(Math.min(n, 65000));
   value.forEach((v, i) => data.set([half(v * color.r), half(v * color.g), half(v * color.b), half(1)], i * 4));
   const t = new DataTexture(data, WIDTH, HEIGHT, RGBAFormat, HalfFloatType, EquirectangularReflectionMapping);
@@ -62,6 +69,9 @@ export function bounced(l: Lighting, area: number): AmbientLight {
   for (const lamp of l.lamps) sum.add(seen(lamp.kelvin, l.whiteBalance).multiplyScalar(lamp.lumens / area * EXPOSURE * l.brightness));
   return new AmbientLight(sum, 1);
 }
+
+/** Daylight thrown back up by the floor, for the live view: without it a ceiling, which no lamp shines on, would be the darkest thing in the room. */
+export const fromFloor = (l: Lighting, area: number): HemisphereLight => new HemisphereLight('#000000', dayColor(l), (0.4 * l.daylight + 1.2 * l.lamps.reduce((t, x) => t + x.lumens, 0) / area) * EXPOSURE * l.brightness);
 
 /** What a window shows: daylight three times as bright as the wall it lights, so it looks lit from outside. */
 export const windowGlow = (l: Lighting): Color => seen(6500, l.whiteBalance).multiplyScalar(3 * l.daylight / Math.PI * EXPOSURE * l.brightness);

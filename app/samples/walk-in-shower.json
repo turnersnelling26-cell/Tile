@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 31,
+  "schemaVersion": 32,
   "id": "sample-walk-in-shower",
   "name": "Sample: walk-in shower",
   "client": "",
@@ -2559,8 +2559,8 @@
   "lighting": {
     "daylight": 250,
     "daylightFromDeg": -110,
-    "brightness": 1,
-    "whiteBalance": 4800,
+    "brightness": 0.8,
+    "whiteBalance": 4200,
     "lamps": [
       {
         "id": "ceiling",

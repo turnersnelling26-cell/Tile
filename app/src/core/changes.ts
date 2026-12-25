@@ -121,6 +121,7 @@ export function describeChanges(first: Job, after: Job): string[] {
   fields('Limits', before.rules, after.rules, RULES);
   lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));
   if (!same(before.lighting, after.lighting)) out.push('Light in the 3D view: changed');
+  if (!same(before.room, after.room)) out.push('Paint, floor or ceiling round the job in the 3D view: changed');
   lists(before.things, after.things, t => `In the room, ${t.name}`, (x, y) => fields(`In the room, ${y.name}`, x, y, THING));
   lists(before.pictures, after.pictures, p => `Picture ${p.name}`, (_, y) => out.push(`Picture ${y.name}: made again`));
   fields('Presentation', before.offer, after.offer, OFFER);

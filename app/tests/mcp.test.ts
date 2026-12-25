@@ -256,6 +256,9 @@ test('changes can be taken back one by one, but not over what the user did since
   await note('one'); await note('two'); await note('three');
   await good('undo', { job }); assert.equal(await name(), 'two');
   await good('undo', { job }); assert.equal(await name(), 'one');
+  // The room round the job is set in part, and the rest keeps its usual look.
+  await good('edit_job', { job, changes: [{ at: '', set: { room: { floor: 'walnut', ceiling: '9 ft' } } }] }); assert.deepEqual((await kept(job)).room, { paint: '#ebe8e1', floor: 'walnut', ceiling: 2743.2 });
+  await good('undo', { job }); assert.equal((await kept(job)).room, undefined);
   await note('four');
   const { text, rev } = await app.read(job);
   await app.write(job, text.replace('"client": ""', '"client": "typed by the user"'), rev);
