@@ -86,3 +86,6 @@ export function parseVolume(text: string): number | null {
   const m = /^(\d*\.?\d+|\d+\.)\s*([a-z. ]*)$/i.exec(text.trim()), size = m && LITRES[m[2].toLowerCase().replace(/[. ]/g, '')];
   return m && size ? tidy(Number(m[1]) * size) : null;
 }
+
+/** An area as it is said, to the nearest whole square foot or tenth of a square metre: the lines of the price have the exact one. */
+export const areaWords = (mm2: number, units: Units) => units === 'in' ? `about ${Math.max(1, Math.round(mm2 / SQFT_MM2))} sq ft` : `about ${Math.max(0.1, Math.round(mm2 / 1e5) / 10)} m²`;

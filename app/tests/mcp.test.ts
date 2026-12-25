@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { isTile, readJob, writeJob, type FieldLayer } from '../src/core/job.ts';
+import { approve } from '../src/core/approve.ts';
+import { priceOf } from '../src/core/price.ts';
 import { readMaterials, writeMaterials } from '../src/core/library.ts';
 import { newMaterial } from '../src/core/starter.ts';
 import { Client as App } from '../server/client.ts';
@@ -35,7 +37,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_warming', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'renovation', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_warming', 'invoices', 'job_copies', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'renovation', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -445,4 +447,23 @@ test('a tile says how it is drawn and why, and its look can be put right for goo
   await good('set_material', { job, id: m.id, thickness: '1 5/8 in', relief: { form: 'ledger', height: '1 in' } }); const stacked = (await kept(job)).materials.find(x => x.id === m.id)!; assert.deepEqual([stacked.bumps, stacked.relief], ['ledger', { height: 25.4, spacing: 32 }]);
   await good('set_material', { job, id: m.id, relief: { form: 'flat' } }); const flat = (await kept(job)).materials.find(x => x.id === m.id)!; assert.deepEqual([flat.bumps, flat.relief.height], [undefined, 0]);
   assert.match((await good('set_material', { job, id: m.id, surface: 'handmade', edge: 'pressed' })).text, /gloss \(handmade glaze\), pressed/); const glazed = (await kept(job)).materials.find(x => x.id === m.id)!; assert.deepEqual([glazed.surface, glazed.finish, glazed.edge], ['handmade', 'gloss', 'pressed']); await good('set_material', { job, id: m.id, finish: 'matte' }); assert.equal((await kept(job)).materials.find(x => x.id === m.id)!.surface, undefined);
+});
+
+test('a change order: written from the job after the client agreed, and only a person records their answer', async () => {
+  const id = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Changed bath' })).text)![1]; await good('add_space', { job: id, space: { kind: 'backsplash', width: '10 ft', height: '18 in' } }); await good('lay_tile', { job: id, surfaces: 'all', tile: 'white-gloss-3x6' });
+  assert.match((await good('change_orders', { job: id })).text, /has not agreed to anything yet/); const early = await call('change_orders', { job: id, write: { title: 'x' } }); assert.ok(early.failed); assert.match(early.text, /Record their approval first/);
+  await good('price_job', { job: id, materials: false, labor: [{ of: 'walls', rate: 20 }] }); // no “start”: the rates kept in a test above would come with it
+  // The client’s yes, as a person records it in the app.
+  const { text, rev } = await app.read(id), was = readJob(text), a = approve(was, { by: 'Ann', role: 'client', on: '2026-12-01', note: '', total: priceOf(was).total, surfaces: was.surfaces.filter(s => was.layers.some(l => l.surface === s.id)).map(s => s.id) });
+  await app.write(id, writeJob({ ...was, approvals: [a] }), rev);
+  assert.match((await good('change_orders', { job: id })).text, /Ann agreed on 2026-12-01: \$300\.00[^]*Nothing differs/); // 10 ft x 18 in is 15 sq ft at 20
+  await good('edit_job', { job: id, changes: [{ at: 'surfaces/' + was.surfaces[0].id, set: { outline: [[0, 0], [3657.6, 0], [3657.6, 457.2], [0, 457.2]] } }] });
+  assert.match((await good('change_orders', { job: id })).text, /CHANGED SINCE[^]*120 in × 18 in → 144 in × 18 in[^]*15 sq ft → 18 sq ft\): \+\$60\.00[^]*This change: \+\$60\.00/);
+  const made = await good('change_orders', { job: id, write: { title: 'Two feet more', extras: [{ text: 'Extra trip', amount: 40 }], days: 1 } }); assert.match(made.text, /Change order 1 “Two feet more”[^\n]*\+\$100\.00, WAITING[^]*Agreed in all: \$300\.00[^]*1 day later/);
+  const refused = await call('edit_job', { job: id, changes: [{ at: '', set: { orders: [] } }] }); assert.ok(refused.failed); assert.match(refused.text, /orders cannot be set/);
+  assert.match((await good('read_job', { job: id })).text, /CHANGE ORDERS: 1 “Two feet more” \+\$100\.00 \(waiting for the client\)/); assert.match((await good('save_package', { job: id })).text, /change-order-1\.html/);
+  const first = await good('invoices', { job: id, write: { kind: 'progress', percent: 50, text: 'Tile set', due: '2030-01-01' } }); assert.match(first.text, /Agreed in all: \$300\.00\. Billed: \$150\.00[^]*Tile set, 50% of \$300\.00, \$150\.00; \$150\.00 open, due 2030-01-01/);
+  const none = await call('invoices', { job: id, write: { kind: 'change' } }); assert.ok(none.failed); assert.match(none.text, /no agreed change order/); await good('invoices', { job: id, write: { kind: 'final' } }); assert.match((await good('save_package', { job: id })).text, /invoice-\d{8}-2\.html/);
+  assert.match((await good('invoices', { job: id, take_back: (await kept(id)).bills![1].name })).text, /Still to be billed: \$150\.00/);
+  assert.equal((await kept(id)).orders![0].state, 'waiting'); await good('change_orders', { job: id, take_back: true }); assert.equal((await kept(id)).orders, undefined);
 });

@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 36;
+export const SCHEMA_VERSION = 37;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -312,6 +312,25 @@ const approval = obj({
   job: str(),
 });
 
+/** A change after the client agreed: what is different, what it costs, and whether they agreed to it. What it says is kept as it was written, so that the paper stays
+ *  what it was; core/orders.ts works it out. */
+const order = obj({
+  id, number: num(1, 9999), title: str(), /** Why, or who asked for it. */ reason: str(), /** Words for the client under the price. */ note: str(), on: day,
+  /** The approval it changes, and what it was compared with: that approval, or the last change order that was agreed before it. */ contract: id, base: id,
+  state: oneOf('waiting', 'agreed', 'declined'), /** Who said yes or no, and when, as the user recorded it. */ settled: nullable(obj({ by: str(), on: day })),
+  /** The rates and prices that were agreed count for the change too. */ hold: bool,
+  changes: list(str()), /** Differences in the price, before tax. */ lines: list(obj({ text: str(), detail: str(), amount: num(-1e9, 1e9) })), /** Typed by the user, such as a fee for sending tile back. */ extras: list(obj({ id, text: str(), amount: num(-1e8, 1e8) })),
+  tax: num(-1e9, 1e9), /** All of it, with tax. */ amount: num(-1e9, 1e9), /** Days later that the work is done; null when nobody has said. */ days: nullable(num(-1000, 1000)),
+  /** As in an approval: the surfaces, and the job with this change in it. */ surfaces: list(obj({ surface: id, name: str(), mark })), job: str(),
+});
+
+/** A part of the agreed price that was asked for, and what was paid on it. Written once by core/bills.ts; amounts are with tax. */
+const bill = obj({
+  id, number: num(1, 9999), /** The number on the paper, which the user can change to go with their books. */ name: str(), on: day, due: nullable(day), text: str(), amount: num(-1e9, 1e9), /** How much of it is tax. */ tax: num(-1e9, 1e9),
+  /** The change order it is for, if any. */ order: nullable(id), /** Where and how to pay. */ note: str(), /** What was agreed in all, and billed before, when it was written. */ agreed: nullable(num(-1e9, 1e9)), before: num(-1e9, 1e9),
+  paid: list(obj({ id, on: day, amount: num(0, 1e9), how: str() })),
+});
+
 const site = obj({
   /** `check` names a size of the surface (see `siteSizes` in install/setout.ts); `drawn` is what the drawing said when it was measured. */
   sizes: list(obj({ surface: id, check: str(), drawn: num(0, 1e7), measured: num(0, 1e7) })),
@@ -488,7 +507,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, heat: list(heat), plan: workPlan, tearout, scans: list(fromScan), room: roomLook, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, heat: list(heat), plan: workPlan, tearout, scans: list(fromScan), room: roomLook, orders: list(order), bills: list(bill), choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -534,6 +553,8 @@ export type View = Infer<typeof view>;
 export type Thing = Infer<typeof thing>;
 export type Picture = Infer<typeof picture>;
 export type Approval = Infer<typeof approval>;
+export type Order = Infer<typeof order>;
+export type Bill = Infer<typeof bill>;
 export type Site = Infer<typeof site>;
 export type Offer = Infer<typeof offer>;
 export type Labor = Offer['labor'][number];
@@ -605,9 +626,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 36) return d; // version 37 added change orders and invoices
   if (from === 35) return d; // version 36 added what a finish is made of, and how the sides of a tile are made
   if (from === 34) return d; // version 35 added taking out the old, and spaces whose sizes are from a video
   if (from === 33) return d; // version 34 added more kinds of markings and relief to a material
@@ -756,7 +778,8 @@ export function checkJob(data: unknown): Job {
     if (!job.choices?.some(c => c.id === job.openChoice)) throw new FormatError('openChoice: must be one of the choices');
     for (const c of job.choices) { unique(c.lines, `choices.${c.id}.lines`); if ((c.design === '') !== (c.id === job.openChoice)) throw new FormatError(`choices.${c.id}.design: must be there, except for the choice that is open`); }
   }
-  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
+  for (const o of job.orders ?? []) if (!job.approvals.some(a => a.id === o.contract)) throw new FormatError(`orders.${o.id}: there is no approval "${o.contract}"`);
+  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.orders ?? [], 'orders'); unique(job.bills ?? [], 'bills'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
   for (const l of job.offer.labor) if (!(WORK_UNITS[l.of] as readonly string[]).includes(l.per)) throw new FormatError(`offer.labor.${l.id}.per: ${l.of} is counted by ${WORK_UNITS[l.of].join(' or ')}, not by ${l.per}`);
   for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');

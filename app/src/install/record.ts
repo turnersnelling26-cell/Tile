@@ -1,6 +1,6 @@
 // The as-built record on paper: approvals, sizes measured on site, work done, lots used, and the punch list. All of it as the user entered it.
 import type { Approval, Job } from '../core/job.ts';
-import { jobMarks, standing, type Standing } from '../core/marks.ts';
+import { agreements, jobMarks, standing, type Standing } from '../core/marks.ts';
 import { judge } from '../core/flat.ts';
 import { plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
@@ -15,8 +15,9 @@ export const standingLines = (list: Standing[]): { state: Standing['state']; tex
 
 export function agreedHtml(job: Job): string {
   if (!job.approvals.length) return '';
-  const marks = jobMarks(job);
-  return `<ul>${job.approvals.map(a => `<li>${e(a.by)} (${ROLE_WORDS[a.role]}), ${a.on}.${a.note ? ` ${e(a.note)}` : ''}${standingLines(standing(job, a, marks)).map(l => `<br><span${l.state === 'same' ? '' : ' class="bad"'}>${e(l.text)}</span>`).join('')}</li>`).join('')}</ul><p class="soft">As recorded in the job file. That is a note of what was said, not a signature.</p>`;
+  // Once a change order was agreed on an approval, the surfaces are held against the latest of them.
+  const marks = jobMarks(job), later = (a: Approval) => (job.orders ?? []).filter(o => o.contract === a.id && o.state === 'agreed'), all = job.approvals.flatMap(a => { const own = later(a).sort((x, y) => x.number - y.number); return [{ a, last: !own.length }, ...own.map((o, i) => ({ a: agreements(job).find(x => x.id === o.id)!, last: i === own.length - 1 }))]; });
+  return `<ul>${all.map(({ a, last }) => `<li>${e(a.by)} (${ROLE_WORDS[a.role]}), ${a.on}.${a.note ? ` ${e(a.note)}` : ''}${(last ? standingLines(standing(job, a, marks)) : []).map(l => `<br><span${l.state === 'same' ? '' : ' class="bad"'}>${e(l.text)}</span>`).join('')}</li>`).join('')}</ul><p class="soft">As recorded in the job file. That is a note of what was said, not a signature.</p>`;
 }
 
 export type SizeRow = { surface: string; what: string; /** What the drawing says now; null when it no longer has this size. */ drawn: number | null; measured: number; /** The drawing said something else when this was measured. */ moved: boolean };

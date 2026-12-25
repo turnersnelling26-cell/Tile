@@ -25,7 +25,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `onHand` | How many whole tiles, sheets, bags, tubes or trim pieces of a material are there already | Built |
 | `parts` | What is bought by the piece and not counted from the drawings: drains, corners, seals, trays, tools, each with item number, count, place and price | Built |
 | `clay` | Tool sizes for making tile from clay: cutter, slab, spares, and the limits for shapes. Shrinkage sits with each material | Built |
-| `approvals`, `history` | Who agreed to which surfaces and when, with the job as it was; what changed at each save | Built |
+| `approvals`, `orders`, `bills`, `history` | Who agreed to which surfaces and when, with the job as it was; change orders since; invoices and payments; what changed at each save | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
 | `site` | Sizes measured on site, how flat and level it was found, work done, lots used, punch list, photos | Built |
 | `tearout`, `scans` | What comes out before the new work (old cover and what is behind it for each wall and floor, fixtures, how it is hauled); for each space built from a scan, its three sizes, how far off they may be, and which were taped | Built (version 35) |
@@ -68,7 +68,7 @@ material and the tile it is cut from. Checks, 3D, takeoff and cut files read pie
 | 7. Buy it | `core/takeoff.ts`, `ui/BuyingView.tsx`, `install/buying.ts`; `core/price.ts`, `ui/EstimateView.tsx`, `share/proposal.ts` for labor, tax and the proposal | Built for the whole job, in packs and cost: tile, grout, inlay stone (whole tiles or slabs, less what is on hand), mortar, waterproofing, sealant and trim; what is on hand (`onHand`) is taken off after the waste is added. Prints, and saves as CSV |
 | 8. Make it | `make/nest.ts`, `make/pack.ts`, `make/arcs.ts`, `make/cutfile.ts`, `make/cutlist.ts`, `make/sections.ts`, `make/paper.ts`, `ui/CutView.tsx`; `make/clay.ts`, `make/mesh.ts`, `ui/ClayPart.tsx` for tile made from clay; `fabrication/` for plaster molds and glaze | Inlay: fitted together on stone on hand and new tiles or slabs, DXF with arcs, SVG and numbered maps built. Mosaic: full-size pattern in numbered sections, also mirrored. Field tile: numbered cut list, labels and full-size templates built. Clay: printed cutters (STL) and slab outlines (DXF, SVG) built for inlay pieces. Python side built, not connected |
 | 9. Install it | `install/setout.ts`, `install/sheet.ts`, `ui/InstallView.tsx`; `install/record.ts`, `ui/SiteView.tsx` | Dimensioned drawings, layout lines, first tile, site checks, an order of work, what is behind the tile and along its edges, one level line for the walls of a room (`install/levelLine.ts`), correcting a surface from its measured sizes (`install/refit.ts`), leaning a wall found out of plumb (`install/plumb.ts`), punch list and as-built record built. Templates and numbered maps also print over pages of ordinary paper |
-| 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals and change history built |
+| 10. Share it | `install/package.ts`; `share/presentation.ts`, `core/marks.ts`, `core/approve.ts`, `core/changes.ts`, `ui/ClientView.tsx` | Job package, client presentation, approvals, change orders, invoices and change history built |
 
 `core/` is plain TypeScript with no browser or React code, so Node runs its tests directly.
 
@@ -541,6 +541,16 @@ rows that start half a tile on often leave slivers at both walls when they are c
 - `describeChanges` also writes the history, at each save. A test fails when a new part of the job file is missing from it. The editor keeps the
   history apart from the job being edited, so undo cannot remove entries. It holds words only: old versions cannot be brought back from it.
 - `backTo` in `core/approve.ts` puts an approved design back into the job. Site records stay; those of a surface that did not exist then are kept for the whole job.
+- **Change orders** (`core/orders.ts`, `share/changeOrder.ts`, `ui/OrdersPart.tsx`, MCP `change_orders`; version 37 of the job file, `orders`). The agreement is the client's latest approval that has a
+  price. A change order is compared with it, or with the last one that was agreed since; `agreedOf` adds up what was agreed. One waits at a time, because a second would rest on a change that may be refused.
+  - **Both designs are priced here and now** (`costOf`), so only the change makes a difference, not a newer version of the app. `atAgreedPrices` holds the rates and prices that were agreed unless
+    the user wants today's, and counts what is on hand as it was then: tile bought for the job meanwhile must not look like money back.
+  - What an order says (words, lines, tax, days) is stored, so its paper does not change later; only its drawings are made again, from the two designs that were kept. `isBehind` tells when the job moved on, and then it cannot be marked as agreed.
+  - `scopeChanges` is the list for the client: no sources, settings or names of layers. Pieces that moved for a reason it has no words for are still named, by their fingerprints.
+  - An agreed order counts as the client's approval of its design (`agreements` in `core/marks.ts`), for the warnings on the drawing and for the record.
+- **Invoices** (`core/bills.ts`, `share/bill.ts`, `ui/BillsPart.tsx`, MCP `invoices`; `bills` in the job file). Parts of `agreedOf(job).total`, tax included. The final one takes what is left, of the tax too, so
+  the parts add up to the cent; the tax is split evenly over the others, which is our own choice and is said on the screen. A bill stores the agreed total and what was billed before it, so its paper stays as it was. Only a
+  person records a payment. Change orders and invoices belong to the job: `keep` in `core/choices.ts` and `designOnly` leave them out of a kept design.
 - **The price** (`core/price.ts`, `ui/EstimateView.tsx`). `workIn` counts what labor is charged by: floor, wet floor, wall and other tile, waterproofing, trim on edges that show, niches, holes. A
   line of labor counts one of these, or a typed number, and has the contractor's own rate; null is named as missing and never guessed. Amounts come from the quantity to one decimal, so the paper adds up by hand.
   Options stand beside the total. Rates and conditions go to `jobs/usual.json` only when the user presses Keep (`learn`); `startOffer` begins the next estimate with them. Version 24 of the job file added this to `offer`.

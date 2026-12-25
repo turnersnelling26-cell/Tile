@@ -33,7 +33,7 @@ import { newThing, PRESETS, type Preset } from '../src/core/things.ts';
 import { SQFT_MM2, formatLength, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { plural } from '../src/core/words.ts';
 import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/core/heat.ts';
-import { boardHtml, tearoutHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, heatHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml } from './papers.ts';
+import { boardHtml, tearoutHtml, boardsOf, clientPlanHtml, planHtml, wetHtml, heatHtml, wetOf, buyingCsv, buyingHtml, labelsHtml, packageHtml, offered, presentationHtml, proposalHtml, changeOrderHtml, billHtml } from './papers.ts';
 import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type Step, type Walk } from '../src/install/walk.ts';
 import { hasBefore, withFrames } from '../src/core/before.ts';
 import { scanRecord, SIZES, tapeFirst } from '../src/core/taped.ts';
@@ -54,9 +54,12 @@ import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usua
 import { assemble, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
-import { renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, warmed } from './say.ts';
+import { billed, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, warmed } from './say.ts';
 import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
 import { newPlan, paceOf, planDays, speedFrom, TASK_WORDS, TASKS, tasksOf, withTime } from '../src/core/days.ts';
+import { agreedOf, withoutOrder, withOrder, writeOrder } from '../src/core/orders.ts';
+import { BILL_KINDS, withBill, withoutBill, writeBill, type BillKind } from '../src/core/bills.ts';
+import { dayOf } from '../src/ui/today.ts';
 import { tellable } from '../src/install/daySheet.ts';
 import { learn, noUsual, PER_WORDS, readUsual, startOffer, usualUnit, WORK_WORDS, writeUsual } from '../src/core/price.ts';
 
@@ -201,7 +204,7 @@ export function applyChanges(start: Job, changes: Change[]): Job {
     if (!list) {
       if (!c.set) throw new ToolError(`${where}: the job itself can only be “set”. To add or remove, name a list: ${LISTS.join(', ')}.`);
       if ('choices' in values || 'openChoice' in values) throw new ToolError(`${where}: designs to choose from are added, opened and changed with the tool “choices”.`);
-      const lists = Object.keys(values).filter(k => LISTS.includes(k) || ['id', 'kind', 'schemaVersion', 'history', 'approvals'].includes(k));
+      const lists = Object.keys(values).filter(k => LISTS.includes(k) || ['id', 'kind', 'schemaVersion', 'history', 'approvals', 'orders', 'bills'].includes(k));
       if (lists.length) throw new ToolError(`${where}: ${lists.join(', ')} cannot be set as a whole. Change single items, such as ${LISTS.includes(lists[0]) ? lists[0] : 'surfaces'}/<id>.`);
       job = put('room' in values ? { ...job, room: lookOf(job) } : job, values) as Job; return;
     }
@@ -500,7 +503,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       name: z.string().min(1), client: z.string().optional(), notes: z.string().optional().describe('The brief, or anything to remember'), units: z.enum(['in', 'mm']).default('in'), from: z.string().optional().describe('A sample or the id of a job to copy'),
     }, async a => {
       const start = a.from === undefined ? startedJob(newId(a.name, []), a.name, a.units) : readJob(sampleNames().includes(a.from) ? readFileSync(`${SAMPLES}${a.from}.json`, 'utf8') : (await known(a.from)).text);
-      const { id } = await client.create(writeJob({ ...start, id: newId(a.name, []), name: a.name, client: a.client ?? (a.from ? '' : start.client), notes: a.notes ?? start.notes, ...a.from ? { approvals: [], history: [] } : {} }));
+      const { id } = await client.create(writeJob({ ...start, id: newId(a.name, []), name: a.name, client: a.client ?? (a.from ? '' : start.client), notes: a.notes ?? start.notes, ...a.from ? { approvals: [], orders: undefined, bills: undefined, history: [] } : {} }));
       return { text: `Created and saved.\n${summary(readJob((await client.read(id)).text))}` };
     }),
 
@@ -510,7 +513,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       const job = readJob((await known(a.job)).text);
       if (!a.item) return { text: summary(job) };
       const [list, id] = a.item.split('/'), whole = (job as unknown as Record<string, unknown>)[list], found = Array.isArray(whole) && id ? whole.find(x => x.id === id) : whole;
-      if (found === undefined || list === 'pictures' || list === 'approvals') throw new ToolError(`There is no “${a.item}”.${Array.isArray(whole) ? ` ${listed(whole)}` : ' Try surfaces/<id>, layers/<id>, materials/<id>, rules, lighting or offer.'}`);
+      if (found === undefined || list === 'pictures' || list === 'approvals' || list === 'orders' || list === 'bills') throw new ToolError(`There is no “${a.item}”.${Array.isArray(whole) ? ` ${listed(whole)}` : ' Try surfaces/<id>, layers/<id>, materials/<id>, rules, lighting or offer.'}`);
       return { text: JSON.stringify(found, (k, v) => k === 'parts' && Array.isArray(v) ? `${v.length} drawn parts, left out here` : k === 'jpeg' || typeof v === 'string' && v.startsWith('data:image/') ? 'left out here' : v, 1) };
     }, true),
 
@@ -1017,6 +1020,37 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${planned(job, plan)}${a.keep_speeds ? '\nKept as the usual speeds.' : ''}` };
     }),
 
+    tool('change_orders', 'Change orders', 'For a job the client has agreed to: what differs from it now, what that costs line by line and how many days it adds, and the change orders written so far. The usual way: make the change in the drawing, products or price with the other tools, read this, then “write” the next change order for the client to sign. It is worked out from the job; give only the title, the reason and what the drawing cannot know, such as a fee for sending tile back or for redoing work. One waits for an answer at a time; writing again brings that one up to date. Whether the client agreed is recorded by a person in the app, never here. Without “write” or “take_back” it only reads.', {
+      job: jobId, write: z.strictObject({ title: z.string().max(120).optional(), reason: z.string().optional().describe('Why, or who asked for it'), note: z.string().optional().describe('Words for the client under the price, such as when it is due'),
+        extras: z.array(z.strictObject({ text: z.string().min(1), amount: z.number().min(-1e8).max(1e8) })).optional().describe('Amounts to add, only as the contractor names them; negative takes off. Replaces those there'), days: z.number().int().min(-1000).max(1000).nullable().optional().describe('Days later the work is done, when the contractor says otherwise than the work plan'),
+        changes: z.array(z.string().min(1)).optional().describe('What changes, in your own words for the client, in the place of the list worked out from the job. Leave nothing out'), todays_prices: z.boolean().optional().describe('true: at the prices and rates of today, also for what does not change; otherwise the agreed ones are held') }).optional(),
+      take_back: z.boolean().optional().describe('Removes the one that is waiting. The drawing stays as it is'),
+    }, async a => {
+      if (!a.write && !a.take_back) return { text: ordered(readJob((await known(a.job)).text)) };
+      if (a.write && a.take_back) throw new ToolError('Give either “write” or “take_back”.');
+      const { job } = await change(a.job, was => {
+        if (a.take_back) { const w = agreedOf(was)?.waiting; if (!w) throw new ToolError('No change order is waiting for an answer.'); return { job: { ...was, orders: withoutOrder(was, w.id) }, more: null }; }
+        const { extras, todays_prices, ...rest } = a.write!, ids: string[] = [], own = extras?.map(x => { const id = newId(x.text, ids); ids.push(id); return { id, ...x }; });
+        try { return { job: { ...was, orders: withOrder(was, writeOrder(was, { ...rest, on: dayOf(new Date()), ...own ? { extras: own } : {}, ...todays_prices === undefined ? {} : { hold: !todays_prices } })) }, more: null }; } catch (e) { throw new ToolError((e as Error).message); }
+      });
+      return { text: `${a.take_back ? 'Taken back.' : 'Written. save_package puts it into the job folder as a page to print and sign.'}\n\n${ordered(job)}` };
+    }),
+
+    tool('invoices', 'Invoices', 'Bills the agreed total of a job in parts: a deposit, progress payments, a change order, and a final bill that takes all that is left, so that they add up to the cent. Shows what is agreed, billed, paid and late. Write one only when the user asks for it. It is a page to print; nothing is sent, and what the client paid is recorded by a person in the app, never here. Without “write” or “take_back” it only reads.', {
+      job: jobId, write: z.strictObject({ kind: z.enum(Object.keys(BILL_KINDS) as [BillKind, ...BillKind[]]).describe('deposit: the share in the agreed offer unless given; change: an agreed change order; final: all that is left'), percent: z.number().positive().max(100).optional().describe('Of the agreed total'), amount: z.number().min(-1e8).max(1e8).optional().describe('With tax; instead of percent'),
+        order: z.string().optional().describe('Id of the change order; the first that is not billed when left out'), text: z.string().optional().describe('What it is for, in the client’s words'), due: z.string().regex(/^\d{4}-\d\d-\d\d$/).optional(), how_to_pay: z.string().optional().describe('Only as the contractor says; the same as on the last one when left out') }).optional(),
+      take_back: z.string().optional().describe('Number of an invoice that nothing was paid on: removes it'),
+    }, async a => {
+      if (!a.write && !a.take_back) return { text: billed(readJob((await known(a.job)).text)) };
+      if (a.write && a.take_back) throw new ToolError('Give either “write” or “take_back”.');
+      const { job } = await change(a.job, was => {
+        if (a.take_back) { const b = was.bills?.find(b => b.name === a.take_back || b.id === a.take_back); if (!b) throw new ToolError(`There is no invoice “${a.take_back}”. There are: ${(was.bills ?? []).map(b => b.name).join(', ') || 'none'}.`); if (b.paid.length) throw new ToolError(`Something was paid on ${b.name}, so it stays.`); return { job: { ...was, bills: withoutBill(was, b.id) }, more: null }; }
+        const { how_to_pay, ...w } = a.write!;
+        try { return { job: { ...was, bills: withBill(was, writeBill(was, { ...w, on: dayOf(new Date()), ...how_to_pay === undefined ? {} : { note: how_to_pay } })) }, more: null }; } catch (e) { throw new ToolError((e as Error).message); }
+      });
+      return { text: `${a.take_back ? 'Removed.' : 'Written. save_package puts it into the job folder as a page to print.'}\n\n${billed(job)}` };
+    }),
+
     tool('my_usual', 'The contractor’s usual way', 'How this contractor builds, kept by name: system, boards, trowels, grout line, trim and finish, spacers and clips, waste. When the user says “my usual way” or names one of these, use it after the tile is laid; it does the work of build_up, spacers_and_clips and trim in one call, chosen again for the sizes and colors of this job, and starts the estimate at the kept rates. Without “use”, “keep” or “remove” it lists what is kept. Keep one only when the user asks for it: it is learned from a job that is built the way they like.', {
       job: z.string().optional().describe('Id of the job to use it in, or to learn from; when listing, says which one is offered for that job'),
       use: z.string().optional().describe('Name or id of the way, or “best” for the one that goes with this kind of job'), parts: z.array(z.enum(ALL_PARTS as [WayPart, ...WayPart[]])).min(1).optional().describe('Only these; all when left out'), preview: z.boolean().optional().describe('Only says what would happen'),
@@ -1112,10 +1146,10 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: windows ? 'The app is open. It shows the job, or offers to if the user is working on something else.' : 'Opened the app with this job.' };
     }),
 
-    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, the tear-out sheet of a renovation, backer board sheets, waterproofing sheets, the floor warming sheet, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, and the proposal once the job is priced (price_job). Run check_job first.', { job: jobId }, async a => {
+    tool('save_package', 'Save the job package', 'Writes the finished papers of a job into its folder, as pages to open and print: installer’s package with layout lines, cut lists and all straight cuts by size for the saw, the tear-out sheet of a renovation, backer board sheets, waterproofing sheets, the floor warming sheet, the work plan once it is started (work_plan), labels, buying list (also for a spreadsheet) the client’s presentation, the proposal once the job is priced (price_job), change orders, and invoices. Run check_job first.', { job: jobId }, async a => {
       const job = readJob((await known(a.job)).text), day = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
       if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
-      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], ...job.tearout ? [{ name: 'tear-out.html', text: tearoutHtml(job, day) }] : [], ...job.heat?.length ? [{ name: 'floor-warming.html', text: heatHtml(job, day) }] : [], ...job.plan ? [{ name: 'work-plan.html', text: planHtml(job, job.plan, day) }, ...tellable(job.plan, planDays(job, job.plan)) ? [{ name: 'days-for-the-client.html', text: clientPlanHtml(job, job.plan, day) }] : []] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : []];
+      const files = [{ name: 'installer-package.html', text: packageHtml(job, day) }, { name: 'labels.html', text: labelsHtml(job) }, ...boardsOf(job).length ? [{ name: 'backer-board.html', text: boardHtml(job, day) }] : [], ...wetOf(job).faces.length ? [{ name: 'waterproofing.html', text: wetHtml(job, day) }] : [], ...job.tearout ? [{ name: 'tear-out.html', text: tearoutHtml(job, day) }] : [], ...job.heat?.length ? [{ name: 'floor-warming.html', text: heatHtml(job, day) }] : [], ...job.plan ? [{ name: 'work-plan.html', text: planHtml(job, job.plan, day) }, ...tellable(job.plan, planDays(job, job.plan)) ? [{ name: 'days-for-the-client.html', text: clientPlanHtml(job, job.plan, day) }] : []] : [], { name: 'buying-list.html', text: buyingHtml(job, day) }, { name: 'buying-list.csv', text: buyingCsv(job) }, { name: 'presentation.html', text: presentationHtml(job, day) }, ...job.offer.labor.length || job.offer.lines.length || job.choices ? [{ name: 'proposal.html', text: await proposal(job, day) }] : [], ...(job.orders ?? []).filter(o => o.state !== 'declined').map(o => ({ name: `change-order-${o.number}.html`, text: changeOrderHtml(job, o) })), ...(job.bills ?? []).map(b => ({ name: `invoice-${newId(b.name, [])}.html`, text: billHtml(job, b) }))];
       const { folder } = await client.setFiles(a.job, 'package', files);
       return { text: `Saved in ${folder}: ${files.map(f => f.name).join(', ')}.${tapeFirst(job) ? `\nTO SETTLE: ${tapeFirst(job)}` : ''}\n\n${checked(job)}` };
     }),

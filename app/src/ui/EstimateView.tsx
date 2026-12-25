@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { newId, WORK_UNITS, type Job, type Labor, type Offer, type WorkOf } from '../core/job.ts';
 import { amountOfWork, learn, noUsual, PER_WORDS, priceOf, startOffer, usualUnit, workIn, WORK_WORDS, type Usual } from '../core/price.ts';
+import { agreedOf } from '../core/orders.ts';
 import { money } from '../core/words.ts';
 import { changeChoice, designs } from '../core/choices.ts';
 import { offered, proposalHtml } from '../share/proposal.ts';
@@ -20,6 +21,7 @@ export function EstimateView({ job, onEdit, onBuying, onChoices }: { job: Job; o
   const offers = useMemo(() => drawn.map(d => { const j = { ...d.job, offer: job.offer, currency: job.currency }; return { ...d, job: j, price: d.open ? price : priceOf(j), picture: d.picture ?? shots.of[d.id] }; }), [drawn, price, Object.keys(shots.of).join(), shots.of[drawn[0].id]]);
   const html = useMemo(() => proposalHtml(job, todayWords(), offers), [job, offers]);
   const now = several ? designs(job).find(d => d.open)! : null, own = job.choices?.find(c => c.id === job.openChoice)?.lines ?? [], setOwn = (lines: typeof own) => onEdit(changeChoice(job, job.openChoice!, { lines }));
+  const agreed = useMemo(() => agreedOf(job), [job.approvals, job.orders]);
   const [known, setKnown] = useState<Usual>(noUsual), [said, setSaid] = useState('');
   useEffect(() => { const read = () => void usual.read().then(setKnown, e => setSaid(`Your usual rates could not be read. ${(e as Error).message}`)); read(); return usual.hear(read); }, []);
   const { offer } = job, set = (patch: Partial<Offer>) => onEdit({ offer: { ...offer, ...patch } }), cash = (n: number) => n < 0 ? `−${money(-n, job.currency)}` : money(n, job.currency);
@@ -86,6 +88,7 @@ export function EstimateView({ job, onEdit, onBuying, onChoices }: { job: Job; o
       <div className="total">
         {(price.tax > 0) && <><span>Before tax</span><span>{cash(price.subtotal)}</span><span>Tax</span><span>{cash(price.tax)}</span></>}
         <span className="sum">Total{now && ` of ${now.letter}`}</span><span className="sum">{cash(price.total)}</span>
+        {agreed && agreed.total !== null && <><span>Agreed with the client{agreed.added ? ', with change orders' : ''}</span><span>{cash(agreed.total)}</span>{Math.abs(agreed.total - price.total) >= 0.005 && <span className="caution">What is different becomes a change order, under Client.</span>}</>}
         {price.missing.length > 0 && <span className="caution">Without {price.missing.length} {price.missing.length === 1 ? 'thing' : 'things'} that {price.missing.length === 1 ? 'has' : 'have'} no price yet</span>}
         <span className="actions"><button className="main" onClick={() => print(html)}>Print the proposal</button><button onClick={() => download(html, name, 'text/html')}>Save it as a web page</button>{!several && <button onClick={onChoices}>Offer a second design</button>}</span>
       </div>

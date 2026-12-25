@@ -5,13 +5,14 @@ import { area } from '../core/geometry.ts';
 import { cutFrom, settingOf, type Job, type Material } from '../core/job.ts';
 import { priceOf, type Price } from '../core/price.ts';
 import { faceWords } from '../core/tileShape.ts';
-import { formatLength, SQFT_MM2 } from '../core/units.ts';
+import { areaWords, formatLength } from '../core/units.ts';
 import { grouped, KIND_WORDS, madeBy, money, patternWords, plural } from '../core/words.ts';
 import { page, sheets, type Sheet } from '../install/package.ts';
 import { escape as e } from '../make/cutfile.ts';
 import { isCurrent, priceTable } from './presentation.ts';
 
-const STYLE = `<style>@page { size: portrait; margin: 14mm } body { max-width: 182mm } .head { display: flex; justify-content: space-between; gap: 10mm; border-bottom: 2px solid #1d2224; padding-bottom: 4mm; margin-bottom: 5mm } .head .who { white-space: pre-line } .head .who::first-line { font-size: 14pt; font-weight: 600 } .head .when { text-align: right; white-space: nowrap }
+/** The look of the papers a client signs. */
+export const STYLE = `<style>@page { size: portrait; margin: 14mm } body { max-width: 182mm } .head { display: flex; justify-content: space-between; gap: 10mm; border-bottom: 2px solid #1d2224; padding-bottom: 4mm; margin-bottom: 5mm } .head .who { white-space: pre-line } .head .who::first-line { font-size: 14pt; font-weight: 600 } .head .when { text-align: right; white-space: nowrap }
 h2 { margin: 7mm 0 1.5mm; font-size: 13pt; break-after: avoid } img.work { display: block; width: 100%; max-height: 95mm; object-fit: cover; margin: 4mm 0 } .lines { white-space: pre-line } table.price { max-width: none } table.price td, table.price th { padding: 1.6mm 2mm 1.6mm 0 } table.price tr:last-child th { font-size: 13pt; border-bottom: 2px solid #1d2224 } .box { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #1d2224; vertical-align: -0.5mm; margin-right: 2mm } .sign { break-inside: avoid } .choose { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6mm } .choose > div { break-inside: avoid; border-top: 2px solid #1d2224; padding-top: 2mm } .choose img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover } .choose h3 { margin: 2.5mm 0 0.5mm; font-size: 12pt } .choose p { margin: 1.5mm 0 } .choose .sum { font-size: 13pt; font-weight: 600 } section.one { break-before: page } section.one > h2 { font-size: 16pt; margin-top: 0 }</style>`;
 
 /** A date some days on, in the same words as `day`. Null when the day cannot be read. */
@@ -22,8 +23,6 @@ export function until(day: string, days: number): string | null {
   return from.toLocaleDateString('en-US', { dateStyle: 'long' });
 }
 
-/** An area as it is said, to the nearest whole square foot or tenth of a square metre: the lines of the price have the exact one. */
-const areaWords = (mm2: number, units: Job['units']) => units === 'in' ? `about ${Math.max(1, Math.round(mm2 / SQFT_MM2))} sq ft` : `about ${Math.max(0.1, Math.round(mm2 / 1e5) / 10)} m²`;
 /** What is laid in each space: every kind of tile once, with how much of it and where. */
 function scope(job: Job, list: Sheet[]): string {
   const find = (id: string) => job.materials.find(m => m.id === id)!, len = (n: number) => formatLength(n, job.units), about = (n: number) => areaWords(n, job.units);

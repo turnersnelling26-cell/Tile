@@ -11,6 +11,10 @@ import { ROLE_WORDS, standingLines } from '../install/record.ts';
 import { isCurrent, presentationHtml } from '../share/presentation.ts';
 import type { Look } from '../view/camera.ts';
 import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
+import { changeOrderHtml } from '../share/changeOrder.ts';
+import { billHtml } from '../share/bill.ts';
+import { BillsPart } from './BillsPart.tsx';
+import { OrdersPart } from './OrdersPart.tsx';
 import { Choice, DayInput, Row, TextInput, Words } from './fields.tsx';
 import { download } from './files.ts';
 import { print } from './print.ts';
@@ -25,6 +29,7 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
   const html = useMemo(() => presentationHtml(job, todayWords(), list), [job, list]);
   const now = sceneMark(job), offer = job.offer, setOffer = (patch: Partial<Offer>) => onEdit({ offer: { ...offer, ...patch } });
   const price = useMemo(() => priceOf(job), [...design, job.offer]);
+  const [paper, setPaper] = useState<string | null>(null), order = job.orders?.find(o => o.id === paper) ?? null, bill = job.bills?.find(b => b.id === paper) ?? null, page = useMemo(() => order ? { title: `Change order ${order.number}`, file: `change-order-${order.number}`, kind: 'Change order', html: changeOrderHtml(job, order) } : bill ? { title: `Invoice ${bill.name}`, file: `invoice-${newId(bill.name, [])}`, kind: 'Invoice', html: billHtml(job, bill) } : null, [order, bill, job.name, job.client, job.approvals, job.orders, job.offer.from, job.currency]);
   const name = (what: string, type: string) => `${newId(job.name, [])}-${what}.${type}`;
   return <div className="client">
     <section aria-label="For the client">
@@ -43,16 +48,20 @@ export function ClientView({ job, history, onEdit }: { job: Job; history: Job['h
       <p className="hint">Labor, tax and the lines of the price are under Estimate.</p>
 
       <h2>Approvals</h2>
-      {job.approvals.map(a => <ApprovalCard key={a.id} job={job} approval={a} marks={marks} total={price.total} onRemove={() => { if (confirm(`Remove the approval by ${a.by}?`)) onEdit({ approvals: job.approvals.filter(x => x !== a) }); }}
+      {job.approvals.map(a => <ApprovalCard key={a.id} job={job} approval={a} marks={marks} total={price.total} onRemove={() => { const own = (job.orders ?? []).filter(o => o.contract === a.id); if (confirm(`Remove the approval by ${a.by}?${own.length ? ` Its ${plural(own.length, 'change order')} would go too.` : ''}`)) onEdit({ approvals: job.approvals.filter(x => x !== a), ...own.length ? { orders: (job.orders ?? []).filter(o => !own.includes(o)) } : {} }); }}
         onSave={() => download(writeJob({ ...approvedJob(a), name: `${job.name}, approved ${a.on}` }), name(`approved-${a.on}`, 'json'))} onBack={() => onEdit(backTo(job, a))} />)}
       <NewApproval key={job.approvals.length} job={job} marks={marks} total={offer.showPrice ? price.total : null} onAdd={a => onEdit({ approvals: [...job.approvals, a] })} />
+
+      <OrdersPart job={job} shown={order?.id ?? null} onShow={setPaper} onEdit={onEdit} />
+      <BillsPart job={job} shown={bill?.id ?? null} onShow={setPaper} onEdit={onEdit} />
 
       <h2>History</h2>
       <p className="hint">Written each time you save.</p>
       {history.length === 0 ? <p>Not saved yet.</p> : [...history].reverse().slice(0, 50).map((h, i) => <details key={h.at + i} open={i === 0}><summary>{new Date(h.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</summary><ul className="changes">{h.changes.map((c, k) => <li key={k}>{c}</li>)}</ul></details>)}
       {history.length > 50 && <button onClick={() => download(history.map(h => [h.at, ...h.changes].join('\n  ')).join('\n') + '\n', name('history', 'txt'), 'text/plain')}>Save all {plural(history.length, 'entry', 'entries')}</button>}
     </section>
-    {list.length ? <iframe title="Presentation" srcDoc={html} sandbox="allow-same-origin" /> : <p className="empty">Lay some tile first. The presentation is made from it.</p>}
+    {page ? <div className="order-paper"><div><b>{page.title}</b> <button className="main" onClick={() => print(page.html)}>Print it</button> <button onClick={() => download(page.html, name(page.file, 'html'), 'text/html')}>Save it as a web page</button> <button className="bare" onClick={() => setPaper(null)}>Back to the presentation</button></div><iframe title={page.kind} srcDoc={page.html} sandbox="allow-same-origin" /></div>
+      : list.length ? <iframe title="Presentation" srcDoc={html} sandbox="allow-same-origin" /> : <p className="empty">Lay some tile first. The presentation is made from it.</p>}
   </div>;
 }
 
@@ -97,13 +106,16 @@ function Pictures({ job, now, onEdit }: { job: Job; now: string; onEdit: (patch:
 }
 
 function ApprovalCard({ job, approval: a, marks, total, onRemove, onSave, onBack }: { job: Job; approval: Approval; marks: Map<string, string | null>; total: number; onRemove: () => void; onSave: () => void; onBack: () => void }) {
+  const since = (job.orders ?? []).filter(o => o.contract === a.id && o.state === 'agreed').sort((x, y) => x.number - y.number);
   const lines = standingLines(standing(job, a, marks)), changed = lines.some(l => l.state !== 'same' && l.state !== 'new');
   const { changes, currency, problem } = useMemo(() => {
     try { return { changes: changesSince(job, a), currency: approvedJob(a).currency, problem: '' }; } catch (e) { return { changes: [], currency: job.currency, problem: (e as Error).message }; }
   }, [job, a]);
   return <div className="approval" role="group" aria-label={`Approval by ${a.by}`}><b>{a.by}</b>, {ROLE_WORDS[a.role]}, {a.on}{a.note && <small>{a.note}</small>}
-    {lines.map(l => <p key={l.state} className={l.state === 'same' ? '' : l.state === 'new' ? 'caution' : 'problem'}>{l.text}</p>)}
-    {a.total !== null && <p className={Math.abs(a.total - total) < 0.005 && currency === job.currency ? '' : 'caution'}>Price approved: {money(a.total, currency)}{Math.abs(a.total - total) >= 0.005 && `. It is now ${money(total, job.currency)}`}.</p>}
+    {since.length > 0 && <p>Changed since by {since.length === 1 ? 'change order' : 'change orders'} {since.map(o => o.number).join(', ')}, which the client agreed to.</p>}
+    {!since.length && lines.map(l => <p key={l.state} className={l.state === 'same' ? '' : l.state === 'new' ? 'caution' : 'problem'}>{l.text}</p>)}
+    {a.total !== null && since.length > 0 && <p>Price approved: {money(a.total, currency)}.</p>}
+    {a.total !== null && !since.length && <p className={Math.abs(a.total - total) < 0.005 && currency === job.currency ? '' : 'caution'}>Price approved: {money(a.total, currency)}{Math.abs(a.total - total) >= 0.005 && `. It is now ${money(total, job.currency)}`}.</p>}
     {problem ? <p className="problem">The approved version could not be read. {problem}</p> : changes.length > 0 ? <details><summary>{plural(changes.length, 'change')} in the job since</summary><ul className="changes">{changes.map((c, i) => <li key={i}>{c}</li>)}</ul></details>
       : changed && <p className="hint">Nothing in the job was edited: this version of the app works the pieces out a little differently.</p>}
     <button disabled={!!problem} onClick={onSave}>Save the approved version</button> {!problem && changes.length > 0 && <button title="Surfaces, tile, materials, limits and prices as they were. The site record stays, and Undo takes it back." onClick={onBack}>Go back to this design</button>} <button aria-label={`Remove approval by ${a.by}`} onClick={onRemove}>Remove</button>

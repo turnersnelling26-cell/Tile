@@ -65,9 +65,11 @@ export function standing(job: Job, approval: Approval, marks = jobMarks(job)): S
     return { surface, name: nameOf(surface) ?? name, state: now === undefined ? 'gone' : now === null ? 'broken' : now === mark ? 'same' : 'changed' };
   }), ...[...marks.keys()].filter(id => !approval.surfaces.some(s => s.surface === id)).map((id): Standing => ({ surface: id, name: nameOf(id)!, state: 'new' }))];
 }
+/** Everything that was agreed to: the approvals, and each change order the client said yes to, as an approval of the job with that change. */
+export const agreements = (job: Job): Approval[] => [...job.approvals, ...(job.orders ?? []).filter(o => o.state === 'agreed').map((o): Approval => ({ id: o.id, by: o.settled?.by ?? '', role: 'client', on: o.settled?.on ?? o.on, note: `Change order ${o.number}`, surfaces: o.surfaces, total: null, job: o.job }))];
 /** The latest approval of a surface by each kind of person, when the surface is no longer as they saw it. */
 export function outdated(job: Job, surface: string, mark: string): Approval[] {
   const latest = new Map<Approval['role'], Approval>();
-  for (const a of job.approvals) if (a.surfaces.some(s => s.surface === surface) && a.on >= (latest.get(a.role)?.on ?? '')) latest.set(a.role, a);
+  for (const a of agreements(job)) if (a.surfaces.some(s => s.surface === surface) && a.on >= (latest.get(a.role)?.on ?? '')) latest.set(a.role, a);
   return [...latest.values()].filter(a => a.surfaces.find(s => s.surface === surface)!.mark !== mark);
 }

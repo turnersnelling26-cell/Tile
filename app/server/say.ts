@@ -8,9 +8,12 @@ import { bounds, type Ring } from '../src/core/geometry.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
 import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
+import { account, billState, depositOf, openOn, unbilledOrders } from '../src/core/bills.ts';
+import { dayOf } from '../src/ui/today.ts';
+import { agreedOf, dayWordsOf, draft, isBehind, signed } from '../src/core/orders.ts';
 import { SURFACES } from '../src/core/finishes.ts';
 import { BUMP_WORDS } from '../src/core/looks.ts';
-import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Part } from '../src/core/job.ts';
+import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Order, type Part } from '../src/core/job.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
 import { roundOf } from '../src/core/round.ts';
@@ -122,6 +125,26 @@ export function fitted({ job, lines, warnings, more }: FixturePlan): string {
 }
 
 /** The designs of a job side by side: price, what each is made of, and how they differ in size. */
+/** What is billed of the agreed total, and paid. */
+export function billed(job: Job): string {
+  const a = account(job), day = dayOf(new Date()), cash = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n), job.currency)}`, loose = unbilledOrders(job);
+  return [a.agreed === null ? 'No price is agreed with the client yet (a person records that, under Client), so only amounts of your own can be billed.' : `Agreed in all: ${cash(a.agreed)}. Billed: ${cash(a.billed)}. Still to be billed: ${cash(a.left!)}. Paid: ${cash(a.paid)}. Billed and not paid: ${cash(a.open)}.`,
+    ...(job.bills ?? []).map(b => { const s = billState(b, day); return `- ${b.name}, ${b.on}: ${b.text}, ${cash(b.amount)}${b.tax ? ` with ${cash(b.tax)} tax` : ''}; ${s === 'paid' ? b.amount < 0 ? 'credit' : 'paid' : `${cash(openOn(b))} open${b.due ? `, due ${b.due}${s === 'late' ? ', LATE' : ''}` : ''}`}`; }),
+    ...loose.length ? [`Agreed and not billed by name: ${loose.map(o => `change order ${o.number}, ${cash(o.amount)} (${o.id})`).join('; ')}. It is part of what is still to be billed.`] : [], ...!job.bills?.length && depositOf(job) ? [`The offer they agreed to asks for ${depositOf(job)}% when the work is agreed: kind “deposit”.`] : []].join('\n');
+}
+
+/** What was agreed with the client, what waits for their answer, and what differs since. */
+export function ordered(job: Job): string {
+  const a = agreedOf(job); if (!a) return 'The client has not agreed to anything yet, so there is nothing to change: until then, edit the job and send the proposal again. Only a person records an approval, in the app under Client.';
+  const cash = (n: number) => money(n, job.currency), plus = (n: number) => signed(n, job.currency), w = a.waiting, d = draft(job, w?.hold ?? true, w?.extras ?? [])!, behind = !!w && isBehind(w, d);
+  const cost = (c: { lines: Order['lines']; tax: number; amount: number }, extras: Order['extras']) => [...c.lines.map(l => `    ${l.text}${l.detail ? ` (${l.detail})` : ''}: ${plus(l.amount)}`), ...extras.map(x => `    ${x.text}: ${plus(x.amount)}`), ...c.tax ? [`    Tax: ${plus(c.tax)}`] : [], `    This change: ${plus(c.amount)}`];
+  const settle = [...d.cost.missing.length ? [`No price is entered, so it is not in this change: ${d.cost.missing.join(', ')}.`] : [], ...d.hints, ...d.held.length ? [`Counted at the agreed prices, not today’s: ${d.held.join('; ')}.`] : [], ...d.days.days === null ? [`Days later: not known. ${d.days.why}`] : []];
+  return [`${a.contract.by} agreed on ${a.contract.on}${a.contract.total === null ? ', without a price' : `: ${cash(a.contract.total)}`}.`, ...a.orders.map(o => `Change order ${o.number}${o.title ? ` “${o.title}”` : ''}, ${o.on}: ${plus(o.amount)}, ${o.state === 'waiting' ? 'WAITING for their answer' : `${o.state} by ${o.settled?.by ?? 'the client'} on ${o.settled?.on ?? o.on}`}`), ...a.total === null ? [] : [`Agreed in all: ${cash(a.total)}.`],
+    ...w ? ['', `CHANGE ORDER ${w.number} says:`, ...w.changes.map(c => `  - ${c}`), ...cost(w, w.extras), ...w.days === null ? [] : [`    ${dayWordsOf(w.days)}`], ...behind ? ['The job was changed after this was written: use “write” to bring it up to date before the client sees it.'] : []]
+      : d.nothing ? ['Nothing differs from what was agreed.'] : ['', 'CHANGED SINCE, and not written down yet:', ...d.changes.map(c => `  - ${c}`), ...cost(d.cost, []), ...d.days.days === null ? [] : [`    ${dayWordsOf(d.days.days)}`]],
+    ...!d.nothing && settle.length ? ['', 'TO SETTLE:', ...settle.map(x => `- ${x}`)] : []].join('\n');
+}
+
 export function compared(job: Job): string {
   const all = designs(job), open = all.find(d => d.open)!, cash = (n: number) => money(n, job.currency);
   return all.map((d, i) => { const p = priceOf(d.job), own = job.choices?.[i].lines ?? [], apart = d.open ? [] : sizesApart(job, d.job);
@@ -144,7 +167,8 @@ export function summary(job: Job): string {
   if (job.parts.length) lines.push('', 'PARTS, bought by the piece', ...liveParts(job).map(p => `- ${partLine(p)}`));
   if (job.things.length) lines.push('', 'IN THE ROOM, for pictures only', ...job.things.map(t => `- ${t.id} (${t.kind}): ${t.name}, ${t.size.map(n => formatLength(n, job.units, false)).join(' x ')} ${job.units}`));
   if (job.views.length) lines.push('', `SAVED VIEWS: ${job.views.map(v => `${v.id} “${v.name}”`).join(', ')}`);
-  if (job.approvals.length) lines.push('', `APPROVED by ${job.approvals.map(a => `${a.by} on ${a.on}`).join(', ')}. A change to those surfaces makes the approval out of date.`);
+  if (job.approvals.length) lines.push('', `APPROVED by ${job.approvals.map(a => `${a.by} on ${a.on}`).join(', ')}. A change to those surfaces makes the approval out of date${job.approvals.some(a => a.role === 'client') ? ', and after the client’s approval it needs a change order: see change_orders' : ''}.`);
+  if (job.orders?.length) lines.push(`CHANGE ORDERS: ${job.orders.map(o => `${o.number}${o.title ? ` “${o.title}”` : ''} ${signed(o.amount, job.currency)} (${o.state === 'waiting' ? 'waiting for the client' : o.state})`).join(', ')}`);
   return lines.join('\n');
 }
 

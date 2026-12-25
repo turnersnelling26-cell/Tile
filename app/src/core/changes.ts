@@ -129,10 +129,14 @@ export function describeChanges(first: Job, after: Job): string[] {
   lists(before.pictures, after.pictures, p => `Picture ${p.name}`, (_, y) => out.push(`Picture ${y.name}: made again`));
   fields('Presentation', before.offer, after.offer, OFFER);
   lists(before.approvals.map(a => ({ ...a, name: a.by })), after.approvals.map(a => ({ ...a, name: a.by })), a => `Approval by ${a.name}, ${a.on}`, (_, y) => out.push(`Approval by ${y.name}: changed`));
+  for (const o of after.orders ?? []) { const was = before.orders?.find(x => x.id === o.id), name = `Change order ${o.number}`; if (!was) out.push(`${name}: written`); else if (was.state !== o.state) out.push(`${name}: ${o.state === 'waiting' ? 'open again' : `${o.state} by ${o.settled?.by ?? 'the client'}, ${o.settled?.on ?? o.on}`}`); else if (!same(was, o)) out.push(`${name}: changed`); }
+  for (const o of before.orders ?? []) if (!after.orders?.some(x => x.id === o.id)) out.push(`Change order ${o.number}: taken back`);
+  for (const b of after.bills ?? []) { const was = before.bills?.find(x => x.id === b.id), paid = (x: typeof b) => x.paid.reduce((n, p) => n + p.amount, 0), name = `Invoice ${b.name}`; if (!was) out.push(`${name}: written, ${money(b.amount, after.currency)}`); else if (paid(b) !== paid(was)) out.push(`${name}: ${money(paid(b), after.currency)} paid`); else if (!same(was, b)) out.push(`${name}: changed`); }
+  for (const b of before.bills ?? []) if (!after.bills?.some(x => x.id === b.id)) out.push(`Invoice ${b.name}: removed`);
   for (const [k, words] of [['sizes', 'sizes measured on site'], ['work', 'work done'], ['lots', 'lot numbers'], ['punch', 'punch list'], ['level', 'flatness and steps'], ['photos', 'photos']] as const) if (!same(before.site[k], after.site[k])) out.push(`Site record: ${words} changed`);
   return out;
 }
 
-/** The job without its pictures, frames of a video, approvals, site records and history, and without the designs that are not open: what is kept with an approval. The offer stays, for its
+/** The job without its pictures, frames of a video, approvals, change orders, invoices, site records and history, and without the designs that are not open: what is kept with an approval. The offer stays, for its
  *  price, with the amounts that only this design has. */
-export const designOnly = ({ choices, openChoice, ...job }: Job): Job => ({ ...job, ...newRecords(), views: job.views.map(({ before, ...v }) => v), offer: choices ? { ...job.offer, lines: [...job.offer.lines, ...ownLines({ ...job, choices, openChoice })] } : job.offer });
+export const designOnly = ({ choices, openChoice, orders: _, bills: __, ...job }: Job): Job => ({ ...job, ...newRecords(), views: job.views.map(({ before, ...v }) => v), offer: choices ? { ...job.offer, lines: [...job.offer.lines, ...ownLines({ ...job, choices, openChoice })] } : job.offer });

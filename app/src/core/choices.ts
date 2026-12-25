@@ -1,8 +1,8 @@
 // Several designs of one space, for the client to choose from: another tile, layout, system or set of fixtures, each with its own price and picture.
 //
 // One choice is open, and it is the job itself, so everything else in the app works on it without knowing of the others. The others are kept whole, as the
-// text of a job file. What belongs to the job and not to a design is there once: client, rates and conditions, limits, views, light, pictures, approvals
-// and the site record. What a product costs is the same in all of them.
+// text of a job file. What belongs to the job and not to a design is there once: client, rates and conditions, limits, views, light, pictures, approvals,
+// change orders, invoices and the site record. What a product costs is the same in all of them.
 import { area, bounds } from './geometry.ts';
 import { checkJob, cutFrom, newId, newOffer, newRecords, newSite, readJob, type Choice, type Job, type Material, type Part, type Site, type Surface } from './job.ts';
 import { sceneMark } from './marks.ts';
@@ -15,7 +15,7 @@ const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.s
 const letterOf = (i: number) => String.fromCharCode(65 + i % 26);
 
 /** The text that keeps the design of a job while another is open, with the part of the site record that goes with it alone. */
-const keep = (job: Job, site: Site = newSite()): string => JSON.stringify(checkJob({ ...job, ...newRecords(), site, offer: newOffer(), notes: '', views: [], choices: undefined, openChoice: undefined }));
+const keep = (job: Job, site: Site = newSite()): string => JSON.stringify(checkJob({ ...job, ...newRecords(), site, offer: newOffer(), notes: '', views: [], orders: undefined, bills: undefined, choices: undefined, openChoice: undefined }));
 
 // ---- What a product costs ----
 /** Two designs mean the same product by the same item number, or, where there is none, by the same id, name and maker: a stand-in can become another product under its old id. */
