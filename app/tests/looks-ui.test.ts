@@ -42,3 +42,16 @@ test('tile that is not flat is shaded by its form in the drawing, and set up in 
   await tabs.getByRole('button', { name: 'Drawing', exact: true }).click(); await page.locator('svg.drawing .faces path[shape-rendering]').first().waitFor({ state: 'attached' });
   assert.ok(await page.locator('svg.drawing .faces path[shape-rendering]').count() >= 2, 'light and dark sides'); await shot(page, 'looks-bevel-drawing');
 });
+
+test('a finish is chosen by its picture, and says what its maker called it', async () => {
+  const page = await app({ viewport: { width: 1440, height: 900 } }); page.setDefaultTimeout(30000); await page.getByRole('button', { name: /kitchen backsplash/ }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Materials', exact: true }).click(); await button(page, 'Find real products').click(); await page.getByRole('searchbox').first().fill('Bianco Venatino polished marble'); await page.locator('.cards button').first().click();
+  await page.getByRole('complementary', { name: 'Product' }).getByRole('button', { name: 'Add to this job' }).click();
+  const finishes = page.getByRole('group', { name: 'Finish' }), pick = (name: string) => finishes.getByRole('button', { name, exact: true });
+  await pick('Polished').waitFor(); assert.equal(await pick('Polished').getAttribute('aria-pressed'), 'true'); await page.getByText('Its maker says “polished”.').waitFor();
+  assert.equal(await finishes.locator('img').evaluateAll(all => (all as HTMLImageElement[]).filter(i => i.complete && i.naturalWidth === 230).length), 11);
+  await finishes.scrollIntoViewIfNeeded(); await shot(page, 'looks-finishes');
+  await pick('Honed').click(); assert.equal(await page.getByText('Its maker says').count(), 0); await page.getByLabel('Sides', { exact: true }).selectOption('rectified');
+  await save(page); const m = readJob(await stored(page)).materials.find(m => /Bianco Venatino/.test(m.name))!; assert.deepEqual([m.surface, m.finish, m.edge, m.finishWords], ['honed', 'satin', 'rectified', undefined]);
+  await page.setViewportSize({ width: 1024, height: 700 }); await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await finishes.scrollIntoViewIfNeeded(); await shot(page, 'looks-finishes-small');
+});

@@ -90,6 +90,7 @@ the finish, the shade variation (V1 to V4) and design words such as fluted, wave
   **no color: a stand-in**; the catalog gives them no color, so no color filter finds them.
 - V1 to V4 are words too: 1.5, 4, 8 and 14% lighter or darker from piece to piece is our own reading. So are the sizes of ribs, waves and chips.
 - **Printed and molded patterns of a maker are not imitated.** Names such as "deco" or "honeycomb" are drawn without the pattern, and say so.
+- **Finish:** the maker's words for it ("satin polished", "abrasive", "undulated glossy") choose one of eleven surfaces, by the table `WORDS` in `core/finishes.ts`. The words go into the job with the tile. Words the table does not know are not guessed: the tile says so and is drawn by its short finish (now only "mix" and "mixed"). A new word belongs in that table, with a line in `finishes.test.ts`.
 - **Putting one right:** change color, markings or relief of the tile under Materials and press **Save to library** (MCP: `set_material`, then `library_material` with `save`). From then on every size of that color of the series is drawn that way.
   Jobs keep the look they were made with.
 - `node tools/look-sheet.ts <file.png> [names]` in `app/` puts many looks on one sheet, to judge by eye.

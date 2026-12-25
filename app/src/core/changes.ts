@@ -1,6 +1,7 @@
 // Says in words what differs between two versions of a job: for the change history, and for what changed since an approval.
 import { designs, ownLines } from './choices.ts';
 import { bounds, type Ring } from './geometry.ts';
+import { SURFACES, type Surface } from './finishes.ts';
 import { newRecords, type Job, type Layer, type Material, type Mix, type MosaicLayer, type Thing } from './job.ts';
 import { RUNS } from './shades.ts';
 import { KINDS } from './things.ts';
@@ -22,7 +23,7 @@ const mixWords: Show = (v: Mix | null, job) => !v ? 'nothing' : v.type === 'scat
 
 const MATERIAL: Fields = {
   name: ['name', text], maker: ['brand and product', text], type: ['kind', v => KIND_WORDS[v as Material['type']]], shape: ['shape', plain], size: ['size', size], point: ['length of the points', len], thickness: ['thickness', len], color: ['color', plain], finish: ['finish', plain],
-  variation: ['light-to-dark variation', percent], veins: ['veins'], relief: ['relief'], marks: ['kind of markings', v => v ?? 'veins'], bumps: ['kind of relief', v => v ?? 'uneven'], wetAreas: ['suits wet areas', plain], floors: ['suits floors', plain], exterior: ['suits outdoors', plain], dcof: ['wet slip resistance', v => v === null ? 'not known' : String(v)],
+  variation: ['light-to-dark variation', percent], veins: ['veins'], relief: ['relief'], marks: ['kind of markings', v => v ?? 'veins'], bumps: ['kind of relief', v => v ?? 'uneven'], surface: ['surface', v => v ? SURFACES[v as Surface].name.toLowerCase() : 'by its finish'], edge: ['sides', v => v ?? 'not known'], finishWords: ['maker’s words for the finish', text], wetAreas: ['suits wet areas', plain], floors: ['suits floors', plain], exterior: ['suits outdoors', plain], dcof: ['wet slip resistance', v => v === null ? 'not known' : String(v)],
   spread: ['how much tiles differ', (v, job) => `${v.size === null ? 'size not known' : `${len(v.size, job)} in size`}, ${v.bow === null ? 'flatness not known' : `${len(v.bow, job)} out of flat`}`],
   sheet: ['sheets', (v, job) => v === null ? 'none' : `${v.across} × ${v.up} tiles, ${len(v.joint, job)} joints${v.offset ? `, rows moved ${+(v.offset * 100).toFixed(1)}%` : ''}`],
   clay: ['making it in clay', (v, job) => v === null ? 'no' : v.along === null || v.across === null ? 'yes, shrinkage not measured' : `yes, ${len(v.mark, job)} shrinks to ${len(v.along, job)} along and ${len(v.across, job)} across`],

@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 35;
+export const SCHEMA_VERSION = 36;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -119,6 +119,9 @@ const material = obj({
   /** What the markings are when they are not veins, and what the relief is when it is not uneven like stone or glaze. For pictures only. Layers, wood grain, ribs and waves run
    *  along the long side of the tile. `spacing` is then the size of a chip, a thread or a board's rings, or how far apart the ribs are. */
   marks: oneOf('layers', 'chips', 'trowel', 'wood', 'cloth'), bumps: oneOf('flutes', 'waves', 'bevel', 'cushion', 'pyramid', 'ledger', 'weave', 'dots', 'grain'),
+  /** What its finish is made of (finishes.ts), where that is known: `finish` is then only the short answer. And how its sides are made. For pictures only. */
+  surface: oneOf('polished', 'glazed', 'handmade', 'satin', 'honed', 'matte', 'structured', 'grip', 'metallic', 'glass', 'natural'), edge: oneOf('rectified', 'pressed'),
+  /** The maker's own words for the finish, kept as they stand. */ finishWords: str(),
   /** The maker's item number for this size and color. */ sku: str(),
   /** The product of the catalog it was taken from (catalog.ts), for its other sizes and what goes with it. */ product: str(),
   /** Grout and sealant: the narrowest and widest joint the data sheet allows (mm). */ joints: pair(num(0, 200)),
@@ -602,9 +605,10 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
+  if (from === 35) return d; // version 36 added what a finish is made of, and how the sides of a tile are made
   if (from === 34) return d; // version 35 added taking out the old, and spaces whose sizes are from a video
   if (from === 33) return d; // version 34 added more kinds of markings and relief to a material
   if (from === 32) return d; // version 33 added the frame of the video to a view from a scan

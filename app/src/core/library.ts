@@ -1,5 +1,6 @@
 // The user's own materials, kept between jobs. A job holds a full copy of each material it uses, so opening an old job
 // never depends on the library, and a price changed here does not alter a job already quoted.
+import { SURFACES } from './finishes.ts';
 import { checkSizes, cutFrom, isTile, materialList, readJob, SCHEMA_VERSION, unique, upgradeMaterials, type Job, type Material } from './job.ts';
 import { misfit, othersOf } from './mix.ts';
 import { FormatError, obj, oneOf } from './schema.ts';
@@ -75,7 +76,12 @@ export function editMaterial(m: Material, patch: Partial<Material>): Material {
   if (m.product && (['type', 'shape', 'size', 'point', 'thickness', 'maker', 'sheet'] as const).some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]))) { delete next.product; delete next.showerFloor; if (patch.sku === undefined) delete next.sku; }
   if (m.packFor && patch.pack && patch.pack.area !== m.pack.area && patch.packFor === undefined) delete next.packFor;
   for (const k of ['sku', 'packFor', 'product'] as const) if (next[k] === '') delete next[k];
-  for (const k of ['marks', 'bumps'] as const) if (next[k] === undefined) delete next[k];
+  // A surface and a short finish say one thing: the one that is changed takes the other along.
+  if (patch.surface && patch.finish === undefined) next.finish = SURFACES[patch.surface].finish;
+  else if (patch.finish !== undefined && patch.finish !== m.finish && patch.surface === undefined) delete next.surface;
+  if (next.finishWords && 'surface' in patch && patch.surface !== m.surface && patch.finishWords === undefined) delete next.finishWords;
+  if (!isTile(next)) { delete next.surface; delete next.edge; delete next.finishWords; }
+  for (const k of ['marks', 'bumps', 'surface', 'edge', 'finishWords'] as const) if (!next[k]) delete next[k];
   const changed = FACTS.some(k => JSON.stringify(m[k]) !== JSON.stringify(next[k]));
   if ((changed && patch.verified === undefined) || !hasSource(next)) next.verified = false;
   return next;

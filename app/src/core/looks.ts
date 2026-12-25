@@ -2,6 +2,7 @@
 // the shade variation it states are facts; its picture is not used, copied or sampled. The same words always give the same look, and `from` says which words led to it,
 // so that a person can see why a tile is drawn as it is and put it right. The colors of the words are our own judgment. Needs no browser and no 3D code.
 import { lengthMm, type Item, type Product } from './catalog.ts';
+import { finishSaid, SURFACES } from './finishes.ts';
 import type { Material } from './job.ts';
 import { lab } from './wear.ts';
 
@@ -149,8 +150,9 @@ export function lookFromWords(p: Product, i: Item): TileLook | null {
   const finish = p.face || 'matte', long = i.size ? Math.max(...i.size.map(s => s ? lengthMm(s) : 0)) || 300 : 300;
   const face = faceOf(kind, color, second, finish, p.kind === 'mosaic' ? Math.min(long, 100) : long, variation), bump = p.kind === 'tile' ? RELIEFS.find(([r]) => r.test(design)) : undefined;
   if (bump) { from.push({ words: bump[0].exec(design)![0], gave: BUMP_WORDS[bump[1]] }); Object.assign(face, { bumps: bump[1], relief: { height: bump[2], spacing: bump[3] } }); }
-  const words = /\b(polished|glossy|high gloss|satin|honed|matte|textured|structured|abrasive|tumbled|unglazed)\b/.exec(p.name.toLowerCase())?.[1];
-  if (words) from.push({ words, gave: finish === 'gloss' ? 'a glossy face' : `a ${finish} face` });
+  const shine = finishSaid(p);
+  if (shine.surface) from.push({ words: shine.words, gave: `the surface “${SURFACES[shine.surface].name.toLowerCase()}”` });
+  else if (shine.unread) from.push({ words: shine.unread, gave: `no one finish the app knows: drawn ${finish === 'gloss' ? 'glossy' : finish}, and to be compared with a sample` });
   const pattern = PATTERNED.exec(`${p.name} ${called}`)?.[0]; if (pattern) from.push({ words: pattern.toLowerCase(), gave: 'a pattern of its maker’s own, which is not drawn: this is a stand-in without it' });
   return { kind, color, standIn: !!pattern, told: !!said, variation, from, ...face };
 }

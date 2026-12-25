@@ -5,6 +5,7 @@ import { perSheet, sheetArea, sheetSize } from '../core/sheets.ts';
 import { conflict, copyOf, editMaterial, hasSource, materialNotes, merge, put, readMaterials, same, standing, usedBy } from '../core/library.ts';
 import { newsOf, type News } from '../core/news.ts';
 import { coverageChoices, useProduct } from '../core/products.ts';
+import { EDGES, SURFACE_IDS, SURFACES, surfaceOf } from '../core/finishes.ts';
 import { faceOf, LIKENESS, recolored, TILE_KINDS, USUAL_RELIEF } from '../core/looks.ts';
 import { LOOKS, newMaterial } from '../core/starter.ts';
 import { formatArea, formatLength, formatRun, type Units } from '../core/units.ts';
@@ -20,7 +21,9 @@ import { changeLibrary, forgetLibrary, libraryText, loadLibrary, onOthersChange,
 
 const KINDS = [['tile', 'Tile (ceramic, porcelain, cement)'], ['stone', 'Stone'], ['glass', 'Glass']] as const;
 const SHAPES = [['rectangle', 'Rectangle'], ['hexagon', 'Hexagon'], ['picket', 'Picket'], ['diamond', 'Diamond'], ['fish-scale', 'Fish scale'], ['lantern', 'Lantern (arabesque)'], ['triangle', 'Triangle'], ['star', 'Star, eight points'], ['cross', 'Cross, for between stars']] as const;
-const FINISHES = [['gloss', 'Gloss'], ['satin', 'Satin or honed'], ['matte', 'Matte'], ['textured', 'Textured']] as const;
+/** Our own pictures of each finish under the same lamp (tools/finish-pictures.ts). */
+const FINISH_PICTURES = Object.fromEntries(Object.entries(import.meta.glob<string>('../assets/finishes/*.webp', { eager: true, import: 'default' })).map(([path, url]) => [path.split('/').at(-1)!.slice(0, -5), url]));
+const SIDES = [['unknown', 'Not known'], ['rectified', EDGES.rectified.name], ['pressed', EDGES.pressed.name]] as const;
 const ANSWERS = [['unknown', 'Not known'], ['yes', 'Suitable'], ['no', 'Not suitable']] as const;
 type Packs = readonly (readonly [Material['pack']['kind'], string])[];
 const TILE_PACKS: Packs = [['box', 'Box'], ['sheet', 'Sheet']], MIXED: Packs = [['bag', 'Bag'], ['pail', 'Pail'], ['box', 'Box']];
@@ -63,7 +66,7 @@ function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Parti
     {relief.height > 0 && <Row label="The relief is"><Choice label="Kind of relief" value={m.bumps ?? 'uneven'} options={BUMPS} onChange={k => set({ bumps: k === 'uneven' ? undefined : k, relief: USUAL_RELIEF[k] })} /></Row>}
     {relief.height > 0 && <Row label="High points apart"><LengthInput label="Relief spacing" units={units} min={0.5} max={2000} value={relief.spacing} onChange={spacing => bump({ spacing })} /></Row>}
     <p className="hint">For the 3D view and pictures only, and different on every tile. {m.product ? `${LIKENESS} Put it right here and press “Save to library”: every size of this color is then drawn your way in new jobs.` : 'The pattern is made up, not a picture of a product: match it by eye to a sample.'}
-      “Uneven by” is from the lowest to the highest point of a face; with the Textured finish it breaks in steps like split stone. Ribs, waves, beveled and cushion edges, pyramids and stacked stone stand out at their true depth, and a cut shows their profile; “Thickness” is then their highest point. Cuts, mortar and grout still count the face as flat.</p>
+      “Uneven by” is from the lowest to the highest point of a face; with a structured or natural finish it breaks in steps like split stone. Ribs, waves, beveled and cushion edges, pyramids and stacked stone stand out at their true depth, and a cut shows their profile; “Thickness” is then their highest point. Cuts, mortar and grout still count the face as flat.</p>
   </>;
 }
 
@@ -198,7 +201,9 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
           {m.clay && <Clay clay={m.clay} set={clay => { if (Object.values({ a: clay.along, b: clay.across }).some(n => n !== null && (n > clay.mark || n < clay.mark / 2))) setMessage('Clay shrinks, but not to less than half: check the lengths after firing.'); else set({ clay }); }} />}</>}
         <Row label="Color"><input type="color" aria-label="Color" value={m.color} onChange={e => set(m.product && isTile(m) ? recolored(m, e.target.value) : { color: e.target.value })} /></Row>
         {isTile(m) && <>
-          <Row label="Finish"><Choice label="Finish" value={m.finish} options={FINISHES} onChange={finish => set({ finish })} /></Row>
+          <div className="finishes" role="group" aria-label="Finish"><span>Finish</span>{SURFACE_IDS.map(k => <button key={k} aria-pressed={surfaceOf(m) === k} title={SURFACES[k].about} onClick={() => set({ surface: k })}><img src={FINISH_PICTURES[k]} alt="" />{SURFACES[k].name}</button>)}</div>
+          <p className="hint">{SURFACES[surfaceOf(m)].about}.{m.finishWords ? ` Its maker says “${m.finishWords}”.` : ''} Decides how it shines in 3D and pictures.</p>
+          <Row label="Sides"><Choice label="Sides" value={m.edge ?? 'unknown'} options={SIDES} onChange={k => set({ edge: k === 'unknown' ? undefined : k })} /></Row>
           <Row label="Shade variation"><NumberInput label="Shade variation" unit="%" min={0} max={100} value={m.variation} onChange={variation => set({ variation })} /></Row>
           <p className="hint">How much lighter or darker one tile is than the next, in the 3D view and pictures.</p>
           <Look m={m} units={units} set={set} />

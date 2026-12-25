@@ -6,7 +6,7 @@ import { describeChanges } from '../src/core/changes.ts';
 import { newPlan, planDays, taskName, tasksOf } from '../src/core/days.ts';
 import { findings } from '../src/core/findings.ts';
 import { bounds } from '../src/core/geometry.ts';
-import { newId, readJob, writeJob, type Job } from '../src/core/job.ts';
+import { newId, readJob, SCHEMA_VERSION, writeJob, type Job } from '../src/core/job.ts';
 import { noUsual, priceOf, startLabor, workIn } from '../src/core/price.ts';
 import { buildScan, startScanPlan, type Scanned, type ScanPlan } from '../src/core/scanned.ts';
 import { meetings } from '../src/core/sides.ts';
@@ -123,5 +123,5 @@ test('without the old tile the room is wider, by what comes off both walls', () 
 
 test('the sheet says it all, and older files still open', () => {
   const job = { ...room(), tearout: startTearout(room()) }, html = tearoutHtml(job, 'today'); for (const w of ['Taking out the old', '900 lb', 'EPA', 'silica', 'Boise Cascade', 'starting values']) assert.ok(html.includes(w), w); assert.ok(packageHtml(job, 'today').includes('data-tearout')); assert.ok(!packageHtml(room(), 'today').includes('data-tearout'));
-  const old = JSON.parse(readFileSync(new URL('./fixtures/job-v34.json', import.meta.url), 'utf8')); assert.equal(old.schemaVersion, 34); assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: 35 }); assert.equal(newId('x', []), 'x');
+  const old = JSON.parse(readFileSync(new URL('./fixtures/job-v34.json', import.meta.url), 'utf8')); assert.equal(old.schemaVersion, 34); assert.deepEqual(readJob(JSON.stringify(old)), { ...old, schemaVersion: SCHEMA_VERSION }); assert.equal(newId('x', []), 'x');
 });

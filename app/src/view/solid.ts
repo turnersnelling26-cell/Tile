@@ -35,6 +35,8 @@ export type Solid = {
   shape: Poly;
   /** Red, green and blue, as light and not as sRGB. Give it to all the shapes of a mesh or to none. */
   color?: [number, number, number];
+  /** The color along the front edge, and how far in it has given way to `color` (mm). Only where the front is eased and the shape is wide enough. */
+  rim?: { color: [number, number, number]; wide: number };
   /** Where a point (mm) falls on the material's slab (metres), and the direction in which the slab runs there. */
   slab?: { at: (p: Point) => Point; along: Point };
 };
@@ -43,13 +45,13 @@ export type Solid = {
  *  a height, for ends that are beveled. */
 export function solids(items: Solid[], low: number, high: number, ease = 0, lean?: (p: Point, z: number) => Point): BufferGeometry {
   const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [];
-  for (const { shape, color, slab } of items) {
+  for (const { shape, color, slab, rim } of items) {
     const rings = [clean(shape.outer, true), ...shape.holes.map(h => clean(h, false))].filter(r => r.length >= 3);
     if (!rings.length || signedArea(rings[0]) <= 0) continue;
-    const vertex = (p: Point, z: number, nx: number, ny: number, nz: number) => {
+    const vertex = (p: Point, z: number, nx: number, ny: number, nz: number, tone = color) => {
       const [x, y] = lean ? lean(p, z) : p;
       position.push(x / 1000, y / 1000, z / 1000); normal.push(nx, ny, nz);
-      if (color) colors.push(...color);
+      if (color) colors.push(...tone!);
       if (slab) { uv.push(...slab.at(p)); tangent.push(...slab.along, 0, 1); }
       return position.length / 3 - 1;
     };
@@ -57,11 +59,13 @@ export function solids(items: Solid[], low: number, high: number, ease = 0, lean
     const small = cap > 0 ? rings.map((r, i) => inset(r, normals[i], cap)) : [];
     const eased = small.length && small.every(r => r) ? small as Ring[] : null;
     const shoulder = eased ? high - cap : high, face = eased ?? rings;
+    // Inside the rim lies a second ring, with the plain color from there on.
+    const within = rim && eased ? eased.map((r, i) => inset(r, normals[i], rim.wide)) : [], field = within.length && within.every(r => r) ? within as Ring[] : null, edge = field ? rim!.color : color;
 
     // Front and back.
-    const flat = face.map(r => r.map(p => new Vector2(p[0], p[1])));
+    const flat = (field ?? face).map(r => r.map(p => new Vector2(p[0], p[1])));
     const triangles = ShapeUtils.triangulateShape(flat[0], flat.slice(1));
-    const front = face.flat().map(p => vertex(p, high, 0, 0, 1));
+    const front = (field ?? face).flat().map(p => vertex(p, high, 0, 0, 1));
     for (const [a, b, c] of triangles) index.push(front[a], front[b], front[c]);
     const under = ShapeUtils.triangulateShape(rings[0].map(p => new Vector2(p[0], p[1])), rings.slice(1).map(r => r.map(p => new Vector2(p[0], p[1]))));
     const back = rings.flat().map(p => vertex(p, low, 0, 0, -1));
@@ -73,8 +77,9 @@ export function solids(items: Solid[], low: number, high: number, ease = 0, lean
       const a = vertex(p, low, nx, ny, 0), b = vertex(q, low, nx, ny, 0), c = vertex(q, shoulder, nx, ny, 0), d = vertex(p, shoulder, nx, ny, 0);
       index.push(a, b, c, a, c, d);
       if (eased) {
-        const e = vertex(eased[k][j], high, 0, 0, 1), f = vertex(eased[k][i], high, 0, 0, 1);
+        const e = vertex(eased[k][j], high, 0, 0, 1, edge), f = vertex(eased[k][i], high, 0, 0, 1, edge);
         index.push(d, c, e, d, e, f);
+        if (field) { const g = vertex(field[k][j], high, 0, 0, 1), h = vertex(field[k][i], high, 0, 0, 1); index.push(f, e, g, f, g, h); }
       }
     }));
   }
@@ -87,5 +92,23 @@ export function solids(items: Solid[], low: number, high: number, ease = 0, lean
     g.setAttribute('tangent', new BufferAttribute(new Float32Array(tangent), 4));
   }
   g.setIndex(new BufferAttribute(new Uint32Array(index), 1));
+  return g;
+}
+
+/** What fills a joint sinks between two tiles and rises to meet each: a narrow slope round every piece, from its side at `high` down to `low` at `wide` (mm) from it. `on` says where one may be. */
+export function rises(shapes: Poly[], low: number, high: number, wide: number, on: (p: Point) => boolean, lean?: (p: Point, z: number) => Point): BufferGeometry {
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], tangent: number[] = [], index: number[] = [], tip = 0.55; // how far it leans at the tile, more than it truly does so that a pixel shows it
+  for (const shape of shapes) for (const [ring, way] of [[shape.outer, true] as const, ...shape.holes.map(h => [h, false] as const)]) {
+    const r = clean(ring, way); if (r.length < 3) continue;
+    const out = outward(r), far = inset(r, out, -wide); if (!far) continue;
+    r.forEach((p, i) => {
+      const j = (i + 1) % r.length, q = r[j], a = far[i], b = far[j], [nx, ny] = out[i]; if (!on([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) return;
+      const at = position.length / 3;
+      for (const [k, z, t] of [[p, high, tip], [q, high, tip], [b, low, 0], [a, low, 0]] as const) { const [x, y] = lean ? lean(k, z) : k, l = Math.hypot(1, t); position.push(x / 1000, y / 1000, z / 1000); normal.push(nx * t / l, ny * t / l, 1 / l); uv.push(k[0] / 1000, k[1] / 1000); tangent.push(1, 0, 0, 1); }
+      index.push(at, at + 3, at + 2, at, at + 2, at + 1);
+    });
+  }
+  const g = new BufferGeometry(), put = (name: string, all: number[], n: number) => g.setAttribute(name, new BufferAttribute(new Float32Array(all), n));
+  put('position', position, 3); put('normal', normal, 3); put('uv', uv, 2); put('tangent', tangent, 4); g.setIndex(new BufferAttribute(new Uint32Array(index), 1));
   return g;
 }

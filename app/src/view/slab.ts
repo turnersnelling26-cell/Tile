@@ -237,6 +237,31 @@ export function grain(color: string, dark: string, px: number): Skin & { lightes
   return { px, world: 1600, data, lightest };
 }
 
+/** Fine texture that every tile of a finish has, however plain: the slight waves of a fired glaze, grit pressed into a face, and the grains of grout. */
+export type Fine = 'peel' | 'grit' | 'sand' | 'cement';
+const FINES: Record<Fine, { world: number; /** Bumps this far apart (mm), and how much each size counts. */ sizes: [number, number][]; height: number }> = {
+  peel: { world: 420, sizes: [[38, 1], [15, 0.3], [6, 0.07]], height: 0.09 }, grit: { world: 200, sizes: [[2.2, 1], [1.1, 0.6]], height: 1.2 },
+  sand: { world: 110, sizes: [[0.9, 1], [0.45, 0.6], [8, 0.8]], height: 0.22 }, cement: { world: 160, sizes: [[9, 1], [0.7, 0.18]], height: 0.1 },
+};
+const fines = new Map<string, NonNullable<Slab['relief']>>();
+export function fineOf(kind: Fine): NonNullable<Slab['relief']> {
+  let made = fines.get(kind);
+  if (!made) { const { world, sizes, height } = FINES[kind], px = COARSE, h = new Float32Array(px * px), random = randoms(hash(`fine:${kind}`)); for (const [d, s] of sizes) addNoise(h, px, random, count(world / d), count(world / d), s); fines.set(kind, made = sloped(h, px, world, world / px, height)!); }
+  return made;
+}
+const breaths = new Map<number, Skin>();
+/** How the shine changes across a face, as a share of the roughest spot: soft patches and fine streaks, `vary` between the least and the most. In green, where a renderer looks for it. */
+export function breathOf(vary: number): Skin {
+  let made = breaths.get(vary);
+  if (!made) {
+    const px = 512, world = 640, f = new Float32Array(px * px), random = randoms(hash('breath')), data = new Uint8Array(px * px * 4);
+    addNoise(f, px, random, 4, 5, 1); addNoise(f, px, random, 11, 13, 0.6); addNoise(f, px, random, 70, 50, 0.35); addNoise(f, px, random, 230, 230, 0.35);
+    for (let i = 0; i < f.length; i++) { data[4 * i] = data[4 * i + 2] = data[4 * i + 3] = 255; data[4 * i + 1] = Math.round(255 * (1 - vary * Math.min(1, Math.max(0, 0.5 + 0.75 * f[i])))); }
+    breaths.set(vary, made = { px, world, data });
+  }
+  return made;
+}
+
 /** Pixels along a slab: enough for moving round in 3D, and for a 4K picture. */
 export const COARSE = 1024, FINE = 2048;
 const kept = new Map<string, Slab>();

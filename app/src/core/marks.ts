@@ -26,7 +26,7 @@ function ringText(r: Ring): string {
 }
 
 /** What a material is and looks like, without its price, source and what a pack holds. */
-const product = ({ name, maker, type, shape, size, point, thickness, color, finish, variation, veins, relief, marks, bumps, grain, sku }: Material) => ({ name, maker, ...(sku ? { sku } : {}), type, shape, size, ...(point ? { point } : {}), thickness, color, finish, variation, veins, relief, ...(marks ? { marks } : {}), ...(bumps ? { bumps } : {}), ...(grain === 'any' ? {} : { grain }) });
+const product = ({ name, maker, type, shape, size, point, thickness, color, finish, variation, veins, relief, marks, bumps, surface, edge, grain, sku }: Material) => ({ name, maker, ...(sku ? { sku } : {}), type, shape, size, ...(point ? { point } : {}), thickness, color, finish, variation, veins, relief, ...(marks ? { marks } : {}), ...(bumps ? { bumps } : {}), ...(surface ? { surface } : {}), ...(edge ? { edge } : {}), ...(grain === 'any' ? {} : { grain }) });
 const productOf = (job: Job, id: string | null) => { const m = job.materials.find(x => x.id === id); return m ? product(m) : null; };
 
 /** The fingerprint of one surface as it will be built: every piece, what it is made of, and what holds, fills and trims it. */
@@ -52,7 +52,7 @@ export function sceneMark(job: Job): string {
   const surfaces = job.surfaces.map(({ outline, openings, place, color, edges, movementJoints, type }) => ({ type, outline, openings: openings.map(o => [o.type, o.outline]), place, color, corners: edges.filter(e => e.against || e.laps !== null).map(e => [e.opening, e.side, e.against, e.laps]), movementJoints }));
   // Fields that say nothing are left out, so that pictures from before there were such fields stay up to date. How tile is bought does not show.
   const layers = job.layers.map(({ name: _, ...l }) => l.type !== 'field' ? l.type === 'mosaic' && !l.shades.length ? { ...l, shades: undefined } : l : { ...l, trim: l.trim ?? undefined, mix: l.mix ?? undefined, swaps: l.swaps.length ? l.swaps : undefined, soldAs: undefined }), named = JSON.stringify(layers);
-  return fingerprint(JSON.stringify([surfaces, named, job.materials.filter(m => named.includes(`"${m.id}"`)).map(({ name: _, maker: __, ...look }) => [look.id, look.shape, look.size, look.thickness, look.color, look.finish, look.variation, look.veins, look.relief, ...look.point ? [look.point] : [], ...look.marks || look.bumps ? [{ marks: look.marks, bumps: look.bumps }] : []]),
+  return fingerprint(JSON.stringify([surfaces, named, job.materials.filter(m => named.includes(`"${m.id}"`)).map(({ name: _, maker: __, ...look }) => [look.id, look.shape, look.size, look.thickness, look.color, look.finish, look.variation, look.veins, look.relief, ...look.point ? [look.point] : [], ...look.marks || look.bumps ? [{ marks: look.marks, bumps: look.bumps }] : [], ...look.surface || look.edge ? [{ surface: look.surface, edge: look.edge }] : []]),
     { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }, ...job.things.length ? [job.things.map(({ name: _, id: __, part: ___, ...t }) => t)] : [], ...job.room ? [{ room: job.room }] : []]));
 }
 

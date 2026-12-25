@@ -80,5 +80,6 @@ test('each tile is its own part of the slab, at true size, and a split tile stay
 
   job.layers = [newField('l', 'L', 's', 'flat')];
   const flat = buildScene(job).scene.getObjectByName('s/l/tile') as Mesh<BufferGeometry, MeshPhysicalMaterial>;
-  assert.deepEqual([flat.material.map, flat.material.normalMap, flat.geometry.getAttribute('uv')], [null, null, undefined]);
+  // A plain tile has one color and no relief, but its shine still differs from spot to spot, so it has a place on a slab too.
+  assert.deepEqual([flat.material.map, flat.material.normalMap], [null, null]); assert.ok(flat.material.roughnessMap && flat.geometry.getAttribute('uv'));
 });

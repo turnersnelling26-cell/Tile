@@ -8,6 +8,7 @@ import { bounds, type Ring } from '../src/core/geometry.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
 import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
+import { SURFACES } from '../src/core/finishes.ts';
 import { BUMP_WORDS } from '../src/core/looks.ts';
 import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Part } from '../src/core/job.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
@@ -40,7 +41,7 @@ function layerLine(job: Job, l: Layer): string {
 }
 export function materialLine(job: Job, m: Material): string {
   const size = m.size[0] ? ` ${formatLength(m.size[0], job.units, false)} x ${formatLength(m.size[1], job.units, false)} x ${formatLength(m.thickness, job.units)}` : '';
-  return `${m.id} (${m.type}): ${m.name}${madeBy(m) ? `, ${madeBy(m)}` : ''}${isTile(m) ? `, ${m.shape}${size}, ${m.finish}${isShaped(m) ? `, not flat: ${BUMP_WORDS[m.bumps!]}, ${formatLength(m.relief.height, job.units)} deep` : ''}` : size}, ${m.color}${m.price ? `, ${money(m.price.amount, job.currency)} per ${perWords(m)}` : ', no price'}${m.verified ? '' : ', not checked'}`;
+  return `${m.id} (${m.type}): ${m.name}${madeBy(m) ? `, ${madeBy(m)}` : ''}${isTile(m) ? `, ${m.shape}${size}, ${m.finish}${m.surface && m.surface !== m.finish ? ` (${SURFACES[m.surface].name.toLowerCase()})` : ''}${m.edge ? `, ${m.edge}` : ''}${isShaped(m) ? `, not flat: ${BUMP_WORDS[m.bumps!]}, ${formatLength(m.relief.height, job.units)} deep` : ''}` : size}, ${m.color}${m.price ? `, ${money(m.price.amount, job.currency)} per ${perWords(m)}` : ', no price'}${m.verified ? '' : ', not checked'}`;
 }
 
 export const partLine = (p: Part): string => `${p.id}: ${plural(p.count, p.unit)} of ${p.name}${madeBy(p) ? `, ${madeBy(p)}` : ''}${p.note ? ` (${p.note})` : ''}${p.counts ? ', counted from the drawing' : ''}`;
