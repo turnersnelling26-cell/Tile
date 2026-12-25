@@ -1,0 +1,202 @@
+// What is put into a wall that is drawn already, and perhaps tiled: a niche or window with its inside, an outlet, a valve, a door. Also changing its
+// size with the inside following, a size that ends at the joints of the tile, and taking it out again.
+import { builder } from './build.ts';
+import { suggestStarts } from './checks.ts';
+import { alsoOn, isWall } from './courses.ts';
+import { sealAll } from './edges.ts';
+import { area, bounds, intersect, poly, rect, subtract, type Box, type Point } from './geometry.ts';
+import { newId, siteWithout, type Edge, type FieldLayer, type Job, type Layer, type Opening, type Surface } from './job.ts';
+import { contains, layerAreas } from './layout.ts';
+import { insideOf } from './openings.ts';
+import { ENDS, repeatOf, toMeet, type Axis } from './place.ts';
+import { newHole, roundOf } from './round.ts';
+import { corners, decideCorners, edgeAt, meetings, outsides, reshape, withEdge, type Meeting, type Side } from './sides.ts';
+import { newOpening } from './starter.ts';
+import { findSurface, toRoom } from './surface.ts';
+import { onSurface } from './things.ts';
+import { formatLength, inches, tidy, type Units } from './units.ts';
+import { grouped } from './words.ts';
+
+export type Fit = 'niche' | 'valve' | 'outlet' | 'window' | 'door';
+/** Usual sizes to start from, in inches and in mm: ours, not from a standard. `up` is the height of the middle over the foot of the wall, where one is usual. */
+const USUAL: Record<Fit, { name: string; in: [number, number, number]; mm: [number, number, number] }> = {
+  niche: { name: 'Niche', in: [12, 24, 3.5], mm: [300, 600, 90] }, valve: { name: 'Valve', in: [4, 4, 0], mm: [100, 100, 0] }, outlet: { name: 'Outlet', in: [2.75, 4.5, 0], mm: [70, 115, 0] },
+  window: { name: 'Window', in: [24, 36, 0], mm: [600, 900, 0] }, door: { name: 'Door', in: [32, 80, 0], mm: [800, 2050, 0] },
+};
+export const FITS = Object.keys(USUAL) as Fit[];
+export type FitSize = { width: number; height: number; /** Of a niche, or of the sides of a window; 0 for none. */ depth: number };
+export const usualSize = (kind: Fit, units: Units): FitSize => { const u = USUAL[kind], [width, height, depth] = units === 'in' ? u.in.map(inches) : u.mm; return { width, height, depth }; };
+/** How much the sill of a niche falls into the room: the same starting value as in a new shower. */
+const FALL = 0.02;
+/** Two studs of 1 1/2 in, half of each on either side of the bay. */
+const STUD = inches(1.5);
+/** Inside, surfaces are made at right angles to a plumb wall. */
+const PLUMB = 1;
+
+type Role = 'back' | 'sill' | 'top' | 'left' | 'right';
+const FACES: Role[] = ['back', 'sill', 'top', 'left', 'right'];
+type Hollow = { box: Box; depth: number; /** Of the sill. */ fall: number; faces: { back: boolean; sill: boolean } };
+/** The faces inside a hole in a wall, in the place of the room where they are. */
+function hollow(wall: Surface, { box: b, depth, fall, faces }: Hollow, title: string, name: string, taken: string[]): Map<Role, Surface> {
+  const { x, y, z, turnDeg } = wall.place, b2 = builder(title, { x, y, z, turnDeg }, taken, wall.wet);
+  b2.inside(name, [0, 0], 0, { across: b.x0, up: b.y0, width: b.x1 - b.x0, height: b.y1 - b.y0, depth }, fall, faces);
+  return new Map(b2.surfaces.map(s => [FACES.find(r => s.name.endsWith(`, ${r}`))!, s]));
+}
+
+export type Inside = Hollow & { ids: Map<Role, string> };
+/** The inside of a niche or window, when it is still as the app builds it; null when there is none, `other` when it was drawn or corrected by hand. */
+export function readInside(job: Job, wall: Surface, o: Opening, all: Meeting[] = meetings(job)): Inside | null | 'other' {
+  const group = insideOf(wall, o, all).map(id => findSurface(job, id)); if (!group.length) return null;
+  const turned = (s: Surface) => ((s.place.turnDeg - wall.place.turnDeg) % 360 + 540) % 360 - 180, tilt = (s: Surface) => Math.abs(s.place.tiltDeg), b = bounds([o.outline]);
+  const roleOf = (s: Surface): Role => tilt(s) > 135 ? 'top' : tilt(s) < 45 ? 'sill' : Math.abs(turned(s)) < 45 ? 'back' : turned(s) > 0 ? 'left' : 'right';
+  const ids = new Map(group.map(s => [roleOf(s), s.id])), top = ids.has('top') ? bounds([findSurface(job, ids.get('top')!).outline]) : null;
+  if (ids.size !== group.length || !top || !ids.has('left') || !ids.has('right') || o.outline.length !== 4) return 'other';
+  const sill = ids.has('sill') ? findSurface(job, ids.get('sill')!) : null, is: Hollow = { box: b, depth: tidy(top.y1 - top.y0), fall: sill ? Math.tan(sill.place.tiltDeg * Math.PI / 180) : 0, faces: { back: ids.has('back'), sill: sill !== null } };
+  for (const [role, s] of hollow(wall, is, 'x', 'x', [])) {
+    const now = findSurface(job, ids.get(role)!);
+    if (now.outline.length !== s.outline.length || now.outline.some((p, i) => { const q = toRoom(now, p), r = toRoom(s, s.outline[i]); return Math.hypot(q[0] - r[0], q[1] - r[1], q[2] - r[2]) > 1; })) return 'other';
+  }
+  return { ...is, ids };
+}
+
+/** Why an opening cannot be here, in words; null when it can. */
+export function whyNot(wall: Surface, outline: Point[], but?: string): string | null {
+  const own = [poly(outline)];
+  if (area(subtract(own, [poly(wall.outline)])) > 1) return `It would run past the edge of ${wall.name}.`;
+  const hit = wall.openings.find(o => o.id !== but && area(intersect(own, [poly(o.outline)])) > 1);
+  return hit ? `It would overlap ${hit.name}.` : null;
+}
+/** What the framing has to allow, in words. */
+export function framing(job: Job, { width, depth }: { width: number; depth: number }): string[] {
+  const studs = job.build?.studs ?? inches(16), clear = studs - STUD, f = (n: number) => formatLength(n, job.units);
+  if (!depth) return [];
+  return [width > clear + 0.5 ? `${f(width)} is wider than the ${f(clear)} between studs ${f(studs)} apart, so a stud has to be cut and framed round. Ask whether the wall carries load.`
+    : `Between studs ${f(studs)} apart there are ${f(clear)}. Find the studs before you settle the place.`,
+    ...(depth > inches(3.5) + 0.5 ? [`${f(depth)} is deeper than a 2 x 4 stud (3 1/2 in).`] : [])];
+}
+
+/** The front field tile at a place of a surface. */
+const tileAt = (job: Job, s: Surface, at: Point): FieldLayer | undefined => job.layers.findLast((l): l is FieldLayer => l.type === 'field' && l.surface === s.id && (!l.region || contains([l.region], at)));
+/** The wall's tile on the faces inside. Rows run on level, joints of the back stand behind those of the wall, and narrow faces start where fewest narrow cuts are left. */
+function lined(job: Job, wall: Surface, of: FieldLayer, faces: Map<Role, Surface>): Layer[] {
+  const added: Layer[] = [];
+  for (const [role, s] of faces) {
+    const [l] = alsoOn({ ...job, layers: [...job.layers, ...added] }, of, [s], taken => newId(of.id, taken)) as FieldLayer[];
+    const u = onSurface(s, toRoom(wall, of.origin))[0];
+    try { const { origin: [x, y] } = role === 'back' ? { origin: [u, l.origin[1]] } : suggestStarts({ ...job, layers: [...job.layers, l] }, l)[0]; added.push({ ...l, origin: [tidy(x), role === 'left' || role === 'right' ? l.origin[1] : tidy(y)] }); }
+    catch { added.push(l); }
+  }
+  return added;
+}
+/** Corners, trim and sealant round new faces, done the way the rest of the job has them. */
+function finished(job: Job, wall: string, id: string, made: Set<string>): Job {
+  const mine = (e: { surface: { id: string }; opening: { id: string } | null }) => made.has(e.surface.id) || e.surface.id === wall && e.opening?.id === id;
+  const only = (next: Surface[]) => ({ ...job, surfaces: job.surfaces.map((s, i) => made.has(s.id) ? next[i] : s.id === wall ? { ...s, edges: [...s.edges.filter(e => e.opening !== id), ...next[i].edges.filter(e => e.opening === id)] } : s) });
+  // What the other corners that stand out are trimmed with, and those that stand in are sealed or taped with.
+  const trims = job.surfaces.flatMap(s => s.edges).find(e => typeof e.laps === 'number' && e.strips.length), sealant = job.surfaces.flatMap(s => s.edges).find(e => e.sealant)?.sealant;
+  const band = corners(job).map(c => edgeAt(c.one)).find(e => e.strips.length && e.laps === null);
+  job = only(decideCorners(job));
+  const put = (x: Side, patch: Partial<Edge>) => { job = { ...job, surfaces: job.surfaces.map(s => s.id === x.surface.id ? { ...s, edges: withEdge({ ...x, surface: s }, patch) } : s) }; };
+  if (trims) for (const c of outsides(job)) if (mine(c.one) && typeof edgeAt(c.one).laps === 'number') put(c.one, { laps: trims.laps, strips: trims.strips });
+  if (band) { const seen = new Set<string>(); for (const c of corners(job)) { const key = [c.one, c.other].map(x => `${x.surface.id}/${x.opening?.id}/${x.side}`).sort().join(); if (mine(c.one) && mine(c.other) && !seen.has(key)) { seen.add(key); put(c.one, { strips: band.strips }); } } }
+  return sealant ? only(sealAll(job, sealant)) : job;
+}
+
+/** Niches are counted over the whole job, as the builder of a shower names them; the rest on each wall. */
+function nameFor(job: Job, wall: Surface, kind: Fit): string {
+  const title = USUAL[kind].name, names = new Set((kind === 'niche' ? job.surfaces : [wall]).flatMap(s => s.openings.map(o => o.name)));
+  if (kind !== 'niche' && !names.has(title)) return title;
+  let n = kind === 'niche' ? 1 : 2; while (names.has(`${title} ${n}`) || n === 1 && names.has(title)) n++;
+  return `${title} ${n}`;
+}
+export type Fitted = { job: Job; opening: string; /** Ids of the faces inside. */ inside: string[]; notes: string[] };
+/** Puts something into a wall with its middle at `at`. A niche gets back, sill, top and sides, and the tile of the wall runs on into it. Throws, in words, when there is no room for it. */
+export function fitIn(job: Job, surface: string, kind: Fit, at: Point, size: Partial<FitSize> = {}, name?: string): Fitted {
+  const wall = findSurface(job, surface), { width: w, height: h, depth } = { ...usualSize(kind, job.units), ...size };
+  if (!(w > 0 && h > 0 && depth >= 0)) throw new Error('Every size must be more than zero.');
+  const type = kind === 'valve' ? 'pipe' : kind, id = newId(kind, wall.openings.map(o => o.id)), called = name || nameFor(job, wall, kind);
+  const box: Box = { x0: tidy(at[0] - w / 2), y0: tidy(at[1] - h / 2), x1: tidy(at[0] + w / 2), y1: tidy(at[1] + h / 2) };
+  const made: Opening = type === 'pipe' ? newHole(id, called, at, w) : newOpening(id, called, type, box.x0, box.y0, tidy(w), tidy(h)), no = whyNot(wall, made.outline);
+  if (no) throw new Error(no);
+  const plain = { job: { ...job, surfaces: job.surfaces.map(s => s === wall ? reshape(s, { openings: [...s.openings, made] }) : s) }, opening: id, inside: [], notes: [] };
+  if (!depth || kind !== 'niche' && kind !== 'window') return plain;
+  if (!isWall(wall) || Math.abs(wall.place.tiltDeg - 90) > PLUMB) return { ...plain, notes: [`${wall.name} is not a plumb wall, so only the hole is drawn, without its inside.`] };
+  return { ...hollowOut(plain.job, surface, id, depth), opening: id };
+}
+
+/** Gives a hole in a wall its inside, for a niche that was only drawn as a hole. */
+export function hollowOut(job: Job, surface: string, id: string, depth: number): Fitted {
+  const wall = findSurface(job, surface), o = wall.openings.find(x => x.id === id)!, box = bounds([o.outline]), h = box.y1 - box.y0;
+  if (o.outline.length !== 4) throw new Error(`${o.name} is not a rectangle.`);
+  if (Math.abs(wall.place.tiltDeg - 90) > PLUMB) throw new Error(`${wall.name} is not plumb.`);
+  if (FALL * depth >= h) throw new Error(`${o.name} is too low for its sill to slope.`);
+  const title = grouped(job.surfaces).find(g => g.items.some(x => x.item === wall))?.title || wall.name, word = o.name.toLowerCase().replace(/ 1$/, ''), names = new Set(job.surfaces.map(s => s.name.toLowerCase()));
+  let name = word; for (let n = 2; names.has(`${title} ${name}, top`.toLowerCase()); n++) name = `${word.replace(/ \d+$/, '')} ${n}`;
+  const faces = hollow(wall, { box, depth, fall: FALL, faces: { back: o.type !== 'window', sill: true } }, title, name, job.surfaces.map(s => s.id));
+  for (const [r, s] of faces) faces.set(r, { ...s, color: wall.color, outdoors: wall.outdoors, waterproofing: wall.waterproofing, substrate: wall.substrate });
+  // Beside the surfaces of its space, so that the list stays in order.
+  const group = grouped(job.surfaces).find(g => g.items.some(x => x.item === wall))!.items.map(x => x.item), last = job.surfaces.indexOf(group.at(-1)!), surfaces = [...job.surfaces.slice(0, last + 1), ...faces.values(), ...job.surfaces.slice(last + 1)];
+  let next: Job = { ...job, surfaces };
+  const of = tileAt(job, wall, [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2]);
+  if (of) next = { ...next, layers: [...next.layers, ...lined(next, wall, of, faces)] };
+  const ids = [...faces.values()].map(s => s.id), notes = [`The sill falls ${FALL * 100}% into the room, our own starting value.`, ...framing(job, { width: box.x1 - box.x0, depth })];
+  return { job: of ? finished(next, surface, id, new Set(ids)) : next, opening: id, inside: ids, notes };
+}
+
+/** Another size or place for an opening, and another depth, with its inside and the tile there following. `loose` says that an inside is there that could not follow, because it was drawn or measured by hand. */
+export function resize(job: Job, surface: string, id: string, to: Box, depth?: number): { job: Job; loose: boolean } {
+  const wall = findSurface(job, surface), o = wall.openings.find(x => x.id === id)!, was = bounds([o.outline]), round = roundOf(o), is = round ? null : readInside(job, wall, o);
+  const map = ([x, y]: Point): Point => [tidy(to.x0 + (x - was.x0) * (to.x1 - to.x0) / (was.x1 - was.x0)), tidy(to.y0 + (y - was.y0) * (to.y1 - to.y0) / (was.y1 - was.y0))], outline = o.outline.map(map), no = whyNot(wall, outline, id);
+  if (!(to.x1 - to.x0 > 1 && to.y1 - to.y0 > 1) || depth !== undefined && !(depth > 1)) throw new Error('Every size must be more than zero.');
+  if (no) throw new Error(no);
+  const next = { ...job, surfaces: job.surfaces.map(s => s === wall ? reshape(s, { openings: s.openings.map(x => x === o ? { ...o, outline } : x) }) : s) };
+  if (!is || is === 'other') return { job: next, loose: is === 'other' };
+  const deep = depth ?? is.depth; if (is.fall * deep >= to.y1 - to.y0) throw new Error(`${o.name} would be too low for its sill to slope.`);
+  const fresh = hollow(wall, { ...is, box: { x0: tidy(to.x0), y0: tidy(to.y0), x1: tidy(to.x1), y1: tidy(to.y1) }, depth: deep }, 'x', 'x', []), role = new Map([...is.ids].map(([r, s]) => [s, r]));
+  // Its tile stays where it is in the room, so rows that met still meet.
+  const shift = new Map<string, Point>();
+  const surfaces = next.surfaces.map(s => { const r = role.get(s.id); if (!r) return s; const now = { ...s, outline: fresh.get(r)!.outline, place: fresh.get(r)!.place }, [u, v] = onSurface(now, toRoom(s, [0, 0])); shift.set(s.id, [u, v]); return now; });
+  const by = ([x, y]: Point, [u, v]: Point): Point => [tidy(x + u), tidy(y + v)];
+  const layers = next.layers.map((l): Layer => { const d = shift.get(l.surface); return !d || !d[0] && !d[1] ? l : l.type === 'field' ? { ...l, origin: by(l.origin, d), region: l.region && l.region.map(p => by(p, d)) } : l.type === 'border' ? l : { ...l, center: by(l.center, d) }; });
+  return { job: { ...next, surfaces, layers }, loose: false };
+}
+
+/** Takes an opening out, with its inside and the tile on it. */
+export function fillIn(job: Job, surface: string, id: string): Job {
+  const wall = findSurface(job, surface), o = wall.openings.find(x => x.id === id)!, gone = new Set(roundOf(o) ? [] : insideOf(wall, o, meetings(job)));
+  return { ...job, surfaces: job.surfaces.flatMap(s => gone.has(s.id) ? [] : s === wall ? [reshape(s, { openings: s.openings.filter(x => x !== o) })] : [s]), layers: job.layers.filter(l => !gone.has(l.surface)), site: gone.size ? siteWithout(job.site, job.surfaces.filter(s => gone.has(s.id))) : job.site };
+}
+
+/** mm: no niche is made lower or narrower than this to end at joints. Our own choice. */
+const LEAST = 150;
+/** The size nearest to what an opening has, whose sides all lie at joints of the tile, so that whole tile goes round it. `across` and `up` are false where the pattern has no even rows that way, or where nothing
+ *  fits: an opening that fits between two studs is not made wider than that. Null when neither way can be done. */
+export function toWhole(job: Job, l: FieldLayer, id: string): { box: Box; across: boolean; up: boolean } | null {
+  const wall = findSurface(job, l.surface), o = wall.openings.find(x => x.id === id), r = repeatOf(job, l), room = layerAreas(job, l.surface).get(l)?.room, meet = r && room && toMeet(wall, l, room, true).find(m => m.opening.id === id);
+  if (!o || !r || !meet) return null;
+  const b = bounds([o.outline]), box: Box = { ...b }, clear = (job.build?.studs ?? inches(16)) - STUD, did: [boolean, boolean] = [false, false];
+  for (const axis of [0, 1] as Axis[]) {
+    if (!r.even[axis]) continue;
+    const [lo, hi] = (axis ? ['y0', 'y1'] : ['x0', 'x1']) as [keyof Box, keyof Box], step = r.step[axis], span = b[hi] - b[lo], most = axis === 0 && span <= clear + 0.5 ? clear + 0.5 : Infinity;
+    const near = (from: number, at: number) => { const d = (((at - from) % step) + step) % step; return [d - 2 * step, d - step, d, d + step].map(n => Math.abs(n) < 0.05 ? 0 : n); };
+    const best = near(meet.box[lo], r.low[axis] + r.tile[axis]).flatMap(p => near(meet.box[hi], r.low[axis]).map(q => [p, q])).filter(([p, q]) => {
+      const now = { ...box, [lo]: b[lo] + p, [hi]: b[hi] + q }, long = span + q - p;
+      return long >= Math.min(LEAST, span) && long <= most && whyNot(wall, rect(now.x0, now.y0, now.x1 - now.x0, now.y1 - now.y0), id) === null;
+    }).sort((x, y) => Math.abs(x[0]) + Math.abs(x[1]) - Math.abs(y[0]) - Math.abs(y[1]))[0];
+    if (best) { box[lo] = tidy(b[lo] + best[0]); box[hi] = tidy(b[hi] + best[1]); did[axis] = true; }
+  }
+  return did[0] || did[1] ? { box, across: did[0], up: did[1] } : null;
+}
+
+export type Distance = { end: 'left' | 'right' | 'bottom' | 'top'; from: Point; to: Point; length: number };
+/** From the middle of each side of a box straight to the edge of the wall: what a setter measures to find its place. */
+export function distances(wall: Surface, b: Box): Distance[] {
+  const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2, at = (axis: Axis, value: number, from: number, way: 1 | -1): number | null => {
+    const hits = wall.outline.flatMap((p, i) => { const q = wall.outline[(i + 1) % wall.outline.length], [a, c] = [p[1 - axis], q[1 - axis]]; return a === c || value < Math.min(a, c) || value > Math.max(a, c) ? [] : [p[axis] + (q[axis] - p[axis]) * (value - a) / (c - a)]; });
+    const on = hits.filter(h => (h - from) * way > 0.05); return on.length ? on.reduce((x, y) => (y - x) * way < 0 ? y : x) : null;
+  };
+  return ENDS.flatMap((ends, axis) => ends.map((end, k): Distance | null => {
+    const from: Point = axis ? [mx, k ? b.y1 : b.y0] : [k ? b.x1 : b.x0, my], to = at(axis as Axis, axis ? mx : my, from[axis], k ? 1 : -1);
+    return to === null ? null : { end, from, to: axis ? [mx, to] : [to, my], length: Math.abs(to - from[axis]) };
+  })).filter(d => d !== null);
+}

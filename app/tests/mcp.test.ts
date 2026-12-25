@@ -37,7 +37,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'read_job', 'renovation', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'scan_space', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -169,6 +169,22 @@ test('the tile is moved to the cuts that are wanted, and runs on round the corne
     const a = await call('move_tile', { job, layer: back.id, ...args }); assert.ok(a.failed); assert.match(a.text, says);
   }
   assert.deepEqual((await kept(job)).layers, now);
+});
+
+test('a niche goes into a wall that is tiled already, is sized for whole tile, moved and taken out', async () => {
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Late niche' })).text)![1];
+  await good('add_space', { job, space: { kind: 'shower', width: '5 ft', depth: '3 ft' } }); await good('lay_tile', { job, surfaces: 'walls', tile: 'white-gloss-3x6', pattern: 'grid' });
+  const before = await kept(job), wall = before.surfaces.find(s => s.name.endsWith('back wall'))!.id;
+  const made = await good('put_in_wall', { job, surface: wall, add: 'niche', centered: true, up: '42 in', width: '12 in', height: '12 in' });
+  assert.match(made.text, /with its inside: .*sill.*tiled like the wall/); assert.match(made.text, /3 1\/2 in deep.*To the edges of the wall: left 24 in, right 24 in, bottom 42 in/);
+  const there = await kept(job), id = there.surfaces.find(s => s.id === wall)!.openings.at(-1)!.id; assert.equal(there.surfaces.length, before.surfaces.length + 5); assert.equal(there.layers.length, before.layers.length + 5);
+  assert.match((await good('put_in_wall', { job, surface: wall, opening: id, whole_tile: true })).text, /whole tile on all four sides[\s\S]*round openings: .*full tile/);
+  assert.match((await good('put_in_wall', { job, surface: wall, opening: id, left: '10 in', depth: '3 in' })).text, /3 in deep. To the edges of the wall: left 10 in/);
+  for (const [args, says] of [[{ add: 'niche', centered: true }, /Say where/], [{ add: 'outlet', left: '11 in', up: '44 in' }, /overlap Niche 1/], [{ add: 'niche', left: '55 in', up: '40 in' }, /past the edge.*runs from 0 in to 60 in/], [{ opening: 'x' }, /no opening/], [{}, /not both/], [{ add: 'outlet', left: 5, up: 5, depth: 3 }, /only a niche or window/]] as const) {
+    const a = await call('put_in_wall', { job, surface: wall, ...args }); assert.ok(a.failed); assert.match(a.text, says);
+  }
+  assert.match((await good('put_in_wall', { job, surface: wall, opening: id, remove: true })).text, /taken out, with its inside/);
+  const after = await kept(job); assert.deepEqual(after.surfaces.map(s => s.id), before.surfaces.map(s => s.id)); assert.deepEqual(after.layers, before.layers);
 });
 
 test('a job is priced at rates the contractor gives, and the next one starts with them', async () => {

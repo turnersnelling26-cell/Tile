@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isDrawing, isTile, cutFrom, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
-import { bounds, rect, type Ring } from '../core/geometry.ts';
+import { bounds, rect, type Box, type Point, type Ring } from '../core/geometry.ts';
 import { narrowPieces, type Start } from '../core/checks.ts';
 import { startsFor } from '../core/outlets.ts';
 import { findings, laidOn, tryLayout } from '../core/findings.ts';
@@ -30,8 +30,10 @@ import { dropDraft, holdDraft, keepDraft } from './drafts.ts';
 import { download, saveJob, type Opened } from './files.ts';
 import { useKeeping } from './keeping.ts';
 import { Versions } from './Versions.tsx';
-import { BoxFields, Choice, Corners, LengthInput, NumberInput, RoundFields, Row, TextInput } from './fields.tsx';
+import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { circle, newHole, roundOf } from '../core/round.ts';
+import { fillIn, fitIn, hollowOut, resize, toWhole, usualSize, type Fit } from '../core/fitted.ts';
+import { OpeningPart } from './OpeningPart.tsx';
 import { Icon, Mark } from './icons.tsx';
 import { pictureOf, rememberJob } from './recents.ts';
 import { sendPicture } from './home.ts';
@@ -70,7 +72,6 @@ import { PickTray, Wearing, type Picking } from './PickTray.tsx';
 
 const RoomView = lazy(() => import('./RoomView.tsx')), Preview = lazy(() => import('./Preview.tsx')); // the 3D code is large, so it loads when first shown
 const SURFACES = [['wall', 'Wall'], ['floor', 'Floor'], ['countertop', 'Countertop'], ['panel', 'Panel'], ['other', 'Other']] as const;
-const OPENINGS = [['outlet', 'Outlet or switch'], ['window', 'Window'], ['door', 'Door'], ['niche', 'Niche'], ['fixture', 'Fixture'], ['drain', 'Drain'], ['obstacle', 'Obstacle'], ['pipe', 'Pipe or valve, round']] as const;
 /** The steps of a job, in the groups they are done in: design it, prepare it, build it, show it. */
 const STEPS = [[['drawing', 'Drawing'], ['room', '3D view'], ['materials', 'Materials']], [['setting', 'Setting'], ['buying', 'Buying list'], ['estimate', 'Estimate'], ['cutting', 'Cutting']], [['install', 'Install'], ['site', 'On site']], [['client', 'Client']]] as const;
 const TABS = STEPS.flat();
@@ -93,6 +94,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   const [tracing, setTracing] = useState<string | null>(null); // the layer whose area is being drawn
   const [painting, setPainting] = useState<{ layer: string; material: string } | null>(null); // clicking single tiles of a layer to change them to a material
   const [building, setBuilding] = useState<'shower' | 'space' | 'walk' | 'plan' | null>(!opened.begin || opened.begin === 'draw' ? null : opened.begin === 'shower' ? 'shower' : 'space'), [{ made: planned, room: roomThen }, setPlanned] = useState<{ made: Surface[]; room: MadeRoom | null }>({ made: [], room: null }); // the form for a shower or another space is open, and what it would add
+  const [adding, setAdding] = useState<Fit | null>(null), [pickedId, setPickedId] = useState<string | null>(null); // what the next click puts into the wall, and the opening that is chosen
   const [moving, setMoving] = useState(false); // dragging on the drawing moves the tile
   const [picking, setPicking] = useState<'inlay' | 'mosaic' | 'border' | null>(null); // choosing a design
   const [redrawing, setRedrawing] = useState<{ design: InlayDesign; /** The layer it is in, or the kind to make of it. */ of: InlayLayer | MosaicLayer | 'inlay' | 'mosaic' | BorderLayer; /** Which drawing of a border it is. */ panel?: Panel } | null>(null); // the drawing being changed
@@ -131,7 +133,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     const keys = (e: KeyboardEvent) => {
       if (redrawing) return; // the drawing has its own keys
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName), key = e.key.toLowerCase();
-      if (!(e.ctrlKey || e.metaKey)) { const step = TABS[key === '0' ? 9 : Number(key) - 1]; if (!typing && !e.altKey && !drawing && !building) { if (step) goTo(step[0]); else if (tab === 'drawing' && (key === 'm' || key === 'v')) setMoving(key === 'm'); } return; }
+      if (!(e.ctrlKey || e.metaKey)) { const step = TABS[key === '0' ? 9 : Number(key) - 1]; if (!typing && !e.altKey && !drawing && !building) { if (step) goTo(step[0]); else if (tab === 'drawing' && (key === 'm' || key === 'v')) { setMoving(key === 'm'); setAdding(null); } else if (tab === 'drawing' && key === 'escape') { if (adding) setAdding(null); else setPickedId(null); } else if (tab === 'drawing' && key === 'delete' && picked) { e.preventDefault(); removeOpening(picked); } } return; }
       if (key === '\\') { e.preventDefault(); setWide(!wide); }
       if (key === 's') { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => home ? void latest.current() : document.getElementById('save')?.click()); }
       else if (key === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
@@ -179,8 +181,20 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
   // Only while its layer is there, on this surface, and the material too: undo can take either away.
   const brush = painting && job.materials.some(m => m.id === painting.material) ? layers.find((l): l is FieldLayer => l.id === painting.layer && l.type === 'field') : undefined;
   const setSurface = (patch: Partial<Surface>) => edit({ surfaces: job.surfaces.map(s => s === surface ? reshape(s, patch) : s) });
+  const picked = surface?.openings.find(o => o.id === pickedId) ?? null;
+  /** Another size, with the inside following; what does not fit says why and changes nothing. */
+  const sizeOpening = (o: Opening, to: Box, depth?: number, done = '') => {
+    try { const { job: next, loose } = resize(job, surface.id, o.id, to, depth); edit({ surfaces: next.surfaces, layers: next.layers }); setMessage(loose ? `The inside of ${o.name} was drawn by hand and keeps its size. Change it too.` : done); }
+    catch (e) { setMessage(`${o.name} keeps its size. ${(e as Error).message}`); }
+  };
+  const putIn = (kind: Fit, at: Point) => {
+    try { const { job: next, opening, inside, notes } = fitIn(job, surface.id, kind, at); edit({ surfaces: next.surfaces, layers: next.layers }); setPickedId(opening); setAdding(null);
+      setMessage(inside.length ? `Niche added with back, sill, top and sides${next.layers.length > job.layers.length ? ', tiled like this wall' : ''}.${job.build && !job.surfaces.some(s => s.openings.some(o => o.type === 'niche')) ? ' Choose the system again under Setting, so that boards and membrane are counted for it.' : ''}` : notes[0] ?? ''); }
+    catch (e) { setMessage(`There is no room for it here. ${(e as Error).message}`); }
+  };
+  const removeOpening = (o: Opening) => { const { surfaces, layers, site } = fillIn(job, surface.id, o.id); edit({ surfaces, layers, site }); setPickedId(null); setMessage(surfaces.length < job.surfaces.length ? `${o.name} taken out, with its inside.` : ''); };
   // One that is only moved takes its inside along, such as the back and sides of a niche.
-  const setOpening = (id: string, patch: Partial<Opening>) => { const by = patch.outline && movedBy(surface.openings.find(o => o.id === id)!.outline, patch.outline); if (by) edit(moveOpening(job, surface.id, id, by)); else setSurface({ openings: change(surface.openings, id, patch) }); };
+  const setOpening = (id: string, patch: Partial<Opening>) => { const by = patch.outline && movedBy(surface.openings.find(o => o.id === id)!.outline, patch.outline); if (by) edit(moveOpening(job, surface.id, id, by)); else if (patch.outline && !patch.type && !roundOf({ type: 'pipe', outline: patch.outline })) sizeOpening(surface.openings.find(o => o.id === id)!, bounds([patch.outline])); else setSurface({ openings: change(surface.openings, id, patch) }); };
   const meetJoint = (l: FieldLayer, id: string, axis: Axis) => {
     const o = surface.openings.find(x => x.id === id)!, by = toJoint(job, l, id, axis);
     if (by) edit(moveOpening(job, surface.id, id, axis ? [0, by] : [by, 0]));
@@ -352,7 +366,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     {(building || drawing || LISTS.includes(tab) && !wide && !(tab === 'setting' && system) && !(tab === 'site' && handing)) && <aside aria-label="Surfaces">
       {building === 'shower' && <ShowerForm {...form} />}{building === 'space' && <SpaceForm {...form} kind={opened.begin === 'shower' || opened.begin === 'draw' || job.surfaces.length ? undefined : opened.begin} />}
       {!building && <><h2>Surfaces</h2>
-      <Surfaces job={job} chosen={surface} onChoose={s => { setSurfaceId(s.id); setDrawing(false); setTracing(null); }} />
+      <Surfaces job={job} chosen={surface} onChoose={s => { setSurfaceId(s.id); setDrawing(false); setTracing(null); setAdding(null); setPickedId(null); }} />
       <div className="adding"><button onClick={() => addSurface()}>Add rectangle</button>
       <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setTab('drawing'); setTracing(null); }}>Draw outline</button>
       <button onClick={() => build('shower')}>Add shower</button>
@@ -385,7 +399,8 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
       {tab === 'choices' && !drawing ? <ChoicesView job={job} onEdit={(next, words) => { if (next !== job) edit(next); setMessage(words); }} onWork={() => goTo('drawing')} onEstimate={() => goTo('estimate')} /> : tab === 'materials' && !drawing ? <MaterialsView job={job} fixtures={fitting} onFixtures={() => setFitting(!fitting)} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'estimate' && !drawing ? <EstimateView job={job} onEdit={edit} onBuying={() => goTo('buying')} onChoices={() => goTo('choices')} onResult={() => { goTo('site'); setHanding('result'); }} /> : tab === 'setting' && system === 'old' && !drawing ? <TearView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && system === 'floor' && !drawing ? <PrepView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && system && !drawing ? <BuildView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && surface && !drawing ? <SettingView used={used && job.build === used.of.build && job.rules === used.of.rules && job.layers === used.of.layers ? used.what : null} onWay={(w, parts) => void useWay(w, parts)} onSystem={() => setSystem('build')} onFloor={() => setSystem('floor')} onOld={() => setSystem('old')} job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} onSystem={() => { goTo('setting'); setSystem('build'); }} /> : tab === 'install' && !drawing ? <InstallView job={job} onEdit={edit} /> : tab === 'site' && handing === 'result' && !drawing ? <ResultView job={job} onEdit={edit} onClose={() => setHanding(false)} /> : tab === 'site' && handing && !drawing ? <ClosingView job={job} onEdit={edit} onClose={() => setHanding(false)} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} onClosing={() => setHanding('client')} onResult={() => setHanding('result')} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} />
         : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} shown={seen} surfaceId={surface.id} onSurface={setSurfaceId} onFixtures={() => { setFitting(true); goTo('materials'); }} onEdit={edit}>
           <b>{surface.name}</b><Wearing job={job} layer={field} picking={wearing?.what ?? null} onPick={pick} /></RoomView></Suspense> : surface || drawing
-        ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={drawing ? job : seen} moving={moving} onMoving={on => { setMoving(on); if (on) setPainting(null); }} onStart={(id, origin) => setLayer(id, { origin })} onRunOn={goRound} onMeet={meetJoint} onLargest={setLargest}
+        ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={drawing ? job : seen} moving={moving} onMoving={on => { setMoving(on); setAdding(null); if (on) setPainting(null); }}
+            adding={!drawing && tab === 'drawing' ? adding : null} onAdding={kind => { setAdding(kind); if (kind) { setMoving(false); setPainting(null); setTracing(null); } }} onPlace={putIn} picked={picked?.id ?? null} onPick={setPickedId} onSize={(id, to) => sizeOpening(surface.openings.find(o => o.id === id)!, to)} onStart={(id, origin) => setLayer(id, { origin })} onRunOn={goRound} onMeet={meetJoint} onLargest={setLargest}
             onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} painting={brush && !drawing ? brush.id : null} onTile={p => paint(brush!, p)} tracing={!drawing && tracing !== null}
             onDrawn={outline => { if (tracing && !drawing) { setLayer(tracing, { region: outline }); setTracing(null); } else addSurface(outline); }} />
         : <div className="empty"><SpaceArt kind="room" /><h2>Add a surface to start</h2><p>Build a shower or another space from its measurements, or draw the outline of a wall or floor.</p></div>}
@@ -402,12 +417,10 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
     </section>
     {surface && !drawing && !building && FIELDS.includes(tab) && !wide && <aside aria-label="Layout">
         <h2>Openings</h2>
-        {surface.openings.map(o => <details key={o.id}><summary>{o.name}</summary>
-            <Row label="Name"><TextInput label="Opening name" value={o.name} onChange={name => setOpening(o.id, { name })} /></Row>
-            <Row label="Kind"><Choice label="Opening kind" value={o.type} options={OPENINGS} onChange={type => setOpening(o.id, { type, ...reform(o, type) })} /></Row>
-            {roundOf(o) ? <RoundFields round={roundOf(o)!} units={units} onChange={outline => setOpening(o.id, { outline })} /> : <BoxFields ring={o.outline} units={units} name="Opening" onChange={outline => setOpening(o.id, { outline })} />}
-            <button className="remove" onClick={() => setSurface({ openings: surface.openings.filter(x => x !== o) })}>Remove opening</button>
-          </details>)}
+        <OpeningPart job={job} surface={surface} field={field} picked={picked?.id ?? null} onPick={setPickedId} onChange={setOpening} onKind={(o, type) => setOpening(o.id, { type, ...reform(o, type) })} onRemove={removeOpening}
+          onWhole={id => { const to = field && toWhole(job, field, id), o = surface.openings.find(x => x.id === id)!; if (to) sizeOpening(o, to.box, undefined, `${o.name} now ends at joints. Check that the framing allows this size.`); }}
+          onDepth={(id, depth) => { const o = surface.openings.find(x => x.id === id)!; sizeOpening(o, bounds([o.outline]), depth); }}
+          onInside={id => { try { const { job: next } = hollowOut(job, surface.id, id, usualSize('niche', units).depth); edit({ surfaces: next.surfaces, layers: next.layers }); setMessage('Back, sill, top and sides added.'); } catch (e) { setMessage((e as Error).message); } }} />
         <button onClick={addOpening}>Add opening</button> <button onClick={addHole}>Add round hole</button>
         {surface.openings.some(o => roundOf(o)) && <p className="hint">Round holes are for pipes and valves. The tile is cut larger all round by its edge gap. Take the size from the maker’s sheet, and check that the plate of the fitting covers the hole.</p>}
         <h2>Tile</h2>

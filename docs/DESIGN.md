@@ -58,7 +58,7 @@ What follows from it for the screens:
 | Rail, 76 px | The ten steps in the order of a job, in four groups: design, prepare, build, show. Keys 1 to 9, then 0 |
 | Left panel, 244 px | The surfaces and the details of the chosen one. On Drawing, 3D, Setting and On site |
 | Right panel, 288 px | Openings, layers and their fields. On Drawing and 3D only |
-| Over the drawing | The two tools at the top left, zoom at the lower right. With *Move tile* a bar above the drawing: cuts to type, four balanced starts each way as pictures, *Whole tile beside* a niche or window, where a niche can also be moved to a joint, and *Largest cuts*. Where the sizes at an edge do not fit, only the smallest is shown ("from 4 11/16 in"). Several sizes at an upright edge stand under each other, so they cover less |
+| Over the drawing | The two tools at the top left, zoom at the lower right. On a wall five more stand beside them: niche, valve, outlet, window, door. One click chooses what, the next says where; until then it follows the pointer at its usual size, with the distances to the edges of the wall in blue, red with the reason where it cannot go. What was put in is chosen at once: corners to pull, distances, and only its own fields on the right. On a narrow stage the words go under the icons. With *Move tile* a bar above the drawing: cuts to type, four balanced starts each way as pictures, *Whole tile beside* a niche or window, where a niche can also be moved to a joint, and *Largest cuts*. Where the sizes at an edge do not fit, only the smallest is shown ("from 4 11/16 in"). Several sizes at an upright edge stand under each other, so they cover less |
 | Stage | Middle grey behind drawings. Lists and tables are on paper, at most 1080 px wide, in the middle |
 | Under the stage | Areas and counts on the left, what was found on the right |
 | Shelves of products | Materials, "Find real products": shelves on the left in the order of a shop, search and cards in the middle, the chosen product on the right at 372 px with sizes as buttons, finishes as swatches, one filled button to use it, then what its source says and the link to it. Profiles are drawn as a cut through the tile edge, because that is how the trade tells them apart |
@@ -91,7 +91,7 @@ What follows from it for the screens:
 
 ## Known gaps
 
-- Openings, borders, inlay and mosaic in the right panel still show every field at once, and tools as icons are still to come.
+- Borders, inlay and mosaic in the right panel still show every field at once.
 - The stones of inlays and mosaics, and trim, are still chosen from lists of words. Tile cards show the color only: no veins or glaze, and no penny rounds or pebbles, which cannot be laid yet.
 - "Not checked" is repeated on every line of Materials and the buying list.
 - The room around a job in 3D has no furniture or vanity, no vaulted ceiling and one kind of window. A shower whose bathroom floor is as wide as itself stands at the end of a narrow room.

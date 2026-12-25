@@ -23,6 +23,7 @@ import { layerAreas } from '../src/core/layout.ts';
 import { moveOpening, toJoint, wayOf } from '../src/core/openings.ts';
 import { repeatOf, roomBox, runOn, startBeside, startFor, startForCut, toMeet, type Balance, type End } from '../src/core/place.ts';
 import { largestCuts } from '../src/core/largest.ts';
+import { distances, fillIn, fitIn, FITS, framing, hollowOut, readInside, resize, toWhole, usualSize, type Fit } from '../src/core/fitted.ts';
 import { circle } from '../src/core/round.ts';
 import { buildShower, newShower, type Shower, type Side as Wall } from '../src/core/shower.ts';
 import { buildSpace, freePlace, newShape, type Shape } from '../src/core/spaces.ts';
@@ -443,6 +444,47 @@ export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; sai
     }
   }
   return { job, said, layers: [l.id, ...job.layers.filter((x, i) => x !== start.layers[i] && x.id !== l.id).map(x => x.id)] };
+}
+
+// ---- What is put into a wall ----
+type InWall = { surface: string; add?: Fit; opening?: string; remove?: boolean; name?: string; left?: string | number; up?: string | number; centered?: boolean; width?: string | number; height?: string | number; depth?: string | number; whole_tile?: boolean };
+/** Puts a niche, valve, outlet, window or door into a wall, changes one, or takes it out. */
+export function inWall(start: Job, a: InWall): { job: Job; said: string[]; opening: string | null } {
+  const wall = start.surfaces.find(s => s.id === a.surface), { units } = start, f = (n: number) => formatLength(n, units), given = (k: 'left' | 'up' | 'width' | 'height' | 'depth') => a[k] === undefined ? undefined : mm(a[k], units, k), said: string[] = [];
+  if (!wall) throw new ToolError(`There is no surface “${a.surface}”. ${listed(start.surfaces)}`);
+  if (!!a.add === !!a.opening) throw new ToolError('Give “add” for something new, or “opening” for one that is there; not both.');
+  const had = a.opening ? wall.openings.find(o => o.id === a.opening) : undefined, b = bounds([wall.outline]);
+  if (a.opening && !had) throw new ToolError(`${wall.id} has no opening “${a.opening}”. ${listed(wall.openings)}`);
+  if (a.remove) { if (!had) throw new ToolError('Say which “opening” to remove.'); const job = fillIn(start, wall.id, had.id); return { job, opening: null, said: [`${had.name} is taken out${job.surfaces.length < start.surfaces.length ? ', with its inside' : ''}.`] }; }
+  const try_ = <T>(what: () => T): T => { try { return what(); } catch (e) { throw new ToolError(`${(e as Error).message} ${wall.name} runs from ${f(b.x0)} to ${f(b.x1)} across and ${f(b.y0)} to ${f(b.y1)} up; “left” and “up” are the lower left corner of the opening.`); } };
+  let job = start, id = a.opening ?? '';
+  const place = (w: number, x: number | undefined, y: number | undefined): [number, number] => [a.centered ? (b.x0 + b.x1 - w) / 2 : x ?? NaN, y ?? NaN];
+  if (a.add) {
+    const kind = a.add, usual = usualSize(kind, units), w = given('width') ?? usual.width, h = kind === 'valve' ? w : given('height') ?? usual.height, [x, y] = place(w, given('left'), given('up') ?? (kind === 'door' ? b.y0 : undefined));
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new ToolError('Say where: “left” (or “centered”: true) and “up”, to the lower left corner of the opening.');
+    if (given('depth') && kind !== 'niche' && kind !== 'window') throw new ToolError(`depth: only a niche or window has one, not a ${kind}.`);
+    const made = try_(() => fitIn(start, wall.id, kind, [x + w / 2, y + h / 2], { width: w, height: h, depth: given('depth') ?? usual.depth }, a.name)); ({ job } = made); id = made.opening;
+    said.push(`Added ${id} to ${wall.id}${made.inside.length ? `, with its inside: ${made.inside.join(', ')}${job.layers.length > start.layers.length ? ', tiled like the wall (another tile there: lay_tile with these ids)' : ', still bare'}` : ''}.`, ...made.notes.filter(n => !/studs|deeper/.test(n)));
+    if (['width', 'height', 'depth'].some(k => a[k as 'width'] === undefined)) said.push(`Sizes that were not given are our usual ones: ${f(w)} x ${f(h)}${usual.depth || given('depth') ? ` x ${f(given('depth') ?? usual.depth)} deep` : ''}. Tell the user.`);
+  } else {
+    const o = bounds([had!.outline]), round = had!.type === 'pipe', w = given('width') ?? o.x1 - o.x0, h = round ? w : given('height') ?? o.y1 - o.y0, [x, y] = place(w, given('left') ?? o.x0, given('up') ?? o.y0), depth = given('depth');
+    if (a.name) job = { ...job, surfaces: job.surfaces.map(s => s === wall ? { ...s, openings: s.openings.map(q => q === had ? { ...q, name: a.name! } : q) } : s) };
+    const now = job.surfaces.find(s => s.id === wall.id)!, is = readInside(job, now, now.openings.find(q => q.id === id)!), moved = Math.abs(w - o.x1 + o.x0) < 0.05 && Math.abs(h - o.y1 + o.y0) < 0.05;
+    if (is === 'other' && moved && depth === undefined) job = { ...job, ...moveOpening(job, wall.id, id, [x - o.x0, y - o.y0]) };
+    else {
+      const next = try_(() => resize(job, wall.id, id, { x0: x, y0: y, x1: x + w, y1: y + h }, is && is !== 'other' ? depth : undefined)); job = next.job;
+      if (next.loose) said.push('Its inside was drawn or measured by hand and keeps its size: change those surfaces with edit_job.');
+      if (depth !== undefined && is === null) { if (had!.type !== 'niche' && had!.type !== 'window') throw new ToolError(`depth: only a niche or window has one, not a ${had!.type}.`); const deep = try_(() => hollowOut(job, wall.id, id, depth)); job = deep.job; said.push(`Built its inside: ${deep.inside.join(', ')}.`); }
+    }
+  }
+  if (a.whole_tile) {
+    const l = job.layers.findLast((x): x is FieldLayer => x.type === 'field' && x.surface === wall.id && !x.region), to = l && toWhole(job, l, id);
+    if (!to) said.push(`whole_tile: ${l ? 'this tile has no straight rows, or no size that ends at joints fits here' : 'there is no field tile on this wall yet'}, so the size is as given.`);
+    else { job = resize(job, wall.id, id, to.box).job; said.push(`Sized for whole tile ${to.across && to.up ? 'on all four sides' : to.across ? 'at its left and right only; no level joints fit' : 'above and below only; at its sides a joint would make it too wide for the studs or too narrow'}.`); }
+  }
+  const s = job.surfaces.find(x => x.id === wall.id)!, o = s.openings.find(x => x.id === id)!, box = bounds([o.outline]), is = readInside(job, s, o), depth = is && is !== 'other' ? is.depth : 0;
+  said.push(`${o.name} (${id}) is ${f(box.x1 - box.x0)} wide and ${f(box.y1 - box.y0)} high${depth ? `, ${f(depth)} deep` : ''}. To the edges of the wall: ${distances(s, box).map(d => `${d.end} ${formatCut(d.length, units)}`).join(', ')}.`, ...framing(job, { width: box.x1 - box.x0, depth }));
+  return { job, said, opening: id };
 }
 
 // ---- The price ----
@@ -916,6 +958,15 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }, async a => {
       const { more, job } = await change(a.job, was => { const { job, ...more } = moveTile(was, a as Move); return { job, more }; });
       return { text: [...more.said, ...more.layers.map(id => laidLine(job, id))].join('\n') };
+    }),
+
+    tool('put_in_wall', 'Niche, valve, outlet, window or door in a wall', 'Puts one into a wall that is there already, also when it is tiled: a niche comes with back, sill, top and sides, the wall’s tile running on into it at the same rows, and corners, trim and sealant done as in the rest of the job. Also changes the size, depth or place of an opening with its inside following, sizes it so that whole tile goes round it (whole_tile), or takes it out. For the holes of real fixtures use choose_fixtures. After build_up, run build_up again so that boards, membrane and corners for it are counted.', {
+      job: jobId, surface: z.string().describe('Id of the wall'), add: z.enum(FITS as [Fit, ...Fit[]]).optional().describe('What to put in. valve: a round hole, its width is the diameter'), opening: z.string().optional().describe('Id of an opening that is there, to change or remove'), remove: z.boolean().optional(), name: z.string().min(1).optional(),
+      left: length.optional().describe('From the left end of the wall to the opening'), up: length.optional().describe('From the foot of the wall to its lower edge'), centered: z.boolean().optional().describe('In the middle of the wall, in place of left'), width: length.optional(), height: length.optional(),
+      depth: length.optional().describe('Of a niche, or of the sides of a window; gives an inside to a niche that is only a hole'), whole_tile: z.boolean().optional().describe('Takes the nearest size whose sides lie at joints of the wall’s tile. A niche that fits between two studs is not made wider than that. Lay the tile first'),
+    }, async a => {
+      const { more, job } = await change(a.job, was => { const { job, ...more } = inWall(was, a as InWall); return { job, more }; });
+      return { text: [...more.said, ...job.layers.filter(l => l.surface === a.surface && l.type === 'field').map(l => laidLine(job, l.id))].join('\n') };
     }),
 
     tool('set_behind_and_edges', 'Set what is behind and round the tile', 'For the whole job at once: mortar behind all tile, waterproofing on every wet surface, band in the inside corners of wet surfaces, trim along edges that show, sealant in every movement joint that is still missing one, and which tile runs behind or laps over in each corner. Add these products first with use_product or set_material (types mortar, waterproofing, sealant, strip). It changes the cuts, so lay the tile first, run this, then look at the cuts again; lay_tile afterwards keeps all of it. Which products belong together is for their makers’ data sheets to say.', {

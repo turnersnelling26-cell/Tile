@@ -84,11 +84,16 @@ aside > details > summary { font-weight: 600; }
 .stage footer ul { flex-basis: 100%; max-height: 24vh; overflow-y: auto; border-top: 1px solid var(--line); margin-top: 4px; padding: 6px 0 4px; } .stage footer li { padding: 2px 0; }
 
 /* The drawing */
-.board { flex: 1; min-height: 0; position: relative; } .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; background: var(--paper); border-radius: var(--r); box-shadow: var(--lift); }
+.board { flex: 1; min-height: 0; position: relative; container-type: inline-size; } .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; background: var(--paper); border-radius: var(--r); box-shadow: var(--lift); }
 .drawing { display: block; position: absolute; inset: 0; height: 100%; width: 100%; touch-action: none; cursor: grab; user-select: none; } .drawing.painting { cursor: crosshair; }
 .substrate { fill: var(--tone-m); } .outline { fill: none; stroke: var(--ink); pointer-events: none; }
 .opening { fill: var(--canvas); stroke: var(--ink); cursor: move; } .edge { stroke: transparent; cursor: copy; }
 .pick-tool { position: absolute; z-index: 1; left: 12px; top: 12px; display: flex; gap: 2px; padding: 3px; background: var(--paper); border-radius: 8px; box-shadow: var(--lift); } .pick-tool button { min-height: 34px; padding: 4px 10px; } .pick-tool button[aria-pressed=true] { background: var(--tint); }
+.put-in { display: flex; gap: 2px; padding-left: 5px; margin-left: 3px; border-left: 1px solid var(--line); } .drawing.putting, .drawing.putting .opening { cursor: crosshair; }
+@container (max-width: 670px) { .pick-tool:has(.put-in) button { flex-direction: column; gap: 1px; padding: 3px 7px; font-size: 11px; line-height: 1.2; } }
+.tip-line { position: absolute; z-index: 1; left: 12px; top: 60px; margin: 0; padding: 5px 10px; background: var(--paper); border-radius: var(--r); box-shadow: var(--lift); font-size: 12px; pointer-events: none; }
+.opening[data-chosen] { stroke: var(--accent); fill: var(--tint); } .grip { fill: #fff; stroke: var(--accent); cursor: nwse-resize; } .grip[data-grip=x1y0], .grip[data-grip=x0y1] { cursor: nesw-resize; }
+.coming { pointer-events: none; fill: #2f5fd033; stroke: #2448b8; } .coming.no { fill: #b3261e33; stroke: #b3261e; } .to-edge { pointer-events: none; } .to-edge line { stroke: #2448b8; } .to-edge rect { fill: #2448b8; } .to-edge text { fill: #fff; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
 .placing > select { width: auto; max-width: 138px; } .drawing.placing { cursor: move; } .cut { pointer-events: none; } .cut rect { fill: #fffffff2; stroke: #1b1d2040; } .cut text { fill: #1b1d20; font-weight: 600; text-anchor: middle; dominant-baseline: central; } .cut.small rect { fill: #b3261e; stroke: #b3261e; } .cut.small text { fill: #fff; }
 .placing[role=toolbar] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 14px; background: var(--paper); border-bottom: 1px solid var(--line); }
 .placing .way { display: flex; align-items: center; gap: 8px; } .placing label { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 12px; white-space: nowrap; } .placing label input { width: 82px; font-size: 13px; color: var(--ink); }
