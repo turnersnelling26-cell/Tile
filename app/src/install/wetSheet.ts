@@ -3,6 +3,7 @@
 import { bounds, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
 import { READY_NICHES } from '../core/niches.ts';
+import { READY_SEATS, seatFix, seatHangs, seatKinds } from '../core/seats.ts';
 import { formatArea, formatCut, formatLength, formatRun, inches } from '../core/units.ts';
 import { gallons, hasWet, runRows, wetPlan, type Face, type Roll, type RunRow, type Sheeting, type WetPlan } from '../core/wet.ts';
 import { plural } from '../core/words.ts';
@@ -96,6 +97,7 @@ export function wetSteps(job: Job, p: WetPlan): string[] {
   const beads = rows.filter(x => x.by === 'sealant'); if (beads.length) out.push(`Boards: seal seams and corners ${labels(beads)} and every screw with the sealant their maker names.`);
   const corners = [...of('inside')], edges = [...of('outside')], seams = [...of('seam'), ...of('screws')], cornerWords = r.cove ? `${len(r.corner)} wide on both sides` : `${r.kind === 'sheet' ? `at least ${len(2)}` : r.corner === 2 ? `more than ${len(2)}` : `about ${len(r.corner)}`} on each side`;
   for (const [product, all] of Map.groupBy(p.niches, x => x.ready.product)) { const n = READY_NICHES[product]; if (n) out.push(`${[...new Set(all.map(x => x.opening.name))].join(', ')}: ready-made. ${n.fix} ${[...new Set(all.map(x => x.membrane ? n.membrane : n.board))].join(' ')} Read in: ${n.source}.`); }
+  for (const line of new Set(seatKinds(job).flatMap(x => { const n = READY_SEATS[x.product]; return n ? [`Ready-made seat: ${seatFix(x.product, seatHangs(job, x))} ${n.seal} Read in: ${n.source}.`] : []; }))) out.push(line);
   if (r.kind === 'sheet') {
     if (seams.length) out.push(`Seal the boards with ${r.band}, centered: ${labels(seams)}, on every seam and every row of screws.`);
     for (const s of p.sheets) out.push(`Set strips ${span(s.strips.map(x => x.label))} of ${s.material.name}: ${s.rule.film}`, `Lap each strip ${formatLength(inches(s.rule.lap), job.units)} over the one before it, where the drawings are hatched. On walls the upper one lies over the lower one; that order is ours, so that water runs over the lap.`);

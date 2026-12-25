@@ -1663,6 +1663,38 @@ Shower curb, * → Bordillo de la ducha, *
 Shower bench seat → Asiento del banco de la ducha
 Shower bench front → Frente del banco de la ducha
 Shower bench end → Costado del banco de la ducha
+Shower corner seat → Asiento de esquina de la ducha
+Shower corner seat, top → Asiento de esquina de la ducha, arriba
+Shower corner seat, front → Asiento de esquina de la ducha, frente
+Shower corner seat, underside → Asiento de esquina de la ducha, por debajo
+Shower corner seat # → Asiento de esquina # de la ducha
+Shower corner seat #, top → Asiento de esquina # de la ducha, arriba
+Shower corner seat #, front → Asiento de esquina # de la ducha, frente
+Shower corner seat #, underside → Asiento de esquina # de la ducha, por debajo
+Shower footrest → Reposapiés de la ducha
+Shower footrest, top → Reposapiés de la ducha, arriba
+Shower footrest, front → Reposapiés de la ducha, frente
+Shower footrest, underside → Reposapiés de la ducha, por debajo
+Shower footrest # → Reposapiés # de la ducha
+Shower footrest #, top → Reposapiés # de la ducha, arriba
+Shower footrest #, front → Reposapiés # de la ducha, frente
+Shower footrest #, underside → Reposapiés # de la ducha, por debajo
+Tub surround corner seat → Asiento de esquina de la tina
+Tub surround corner seat, top → Asiento de esquina de la tina, arriba
+Tub surround corner seat, front → Asiento de esquina de la tina, frente
+Tub surround corner seat, underside → Asiento de esquina de la tina, por debajo
+Tub surround corner seat # → Asiento de esquina # de la tina
+Tub surround corner seat #, top → Asiento de esquina # de la tina, arriba
+Tub surround corner seat #, front → Asiento de esquina # de la tina, frente
+Tub surround corner seat #, underside → Asiento de esquina # de la tina, por debajo
+Tub surround footrest → Reposapiés de la tina
+Tub surround footrest, top → Reposapiés de la tina, arriba
+Tub surround footrest, front → Reposapiés de la tina, frente
+Tub surround footrest, underside → Reposapiés de la tina, por debajo
+Tub surround footrest # → Reposapiés # de la tina
+Tub surround footrest #, top → Reposapiés # de la tina, arriba
+Tub surround footrest #, front → Reposapiés # de la tina, frente
+Tub surround footrest #, underside → Reposapiés # de la tina, por debajo
 Tub surround back wall → Pared del fondo de la tina
 Tub surround left wall → Pared izquierda de la tina
 Tub surround right wall → Pared derecha de la tina
@@ -1714,4 +1746,19 @@ Coat the joint between niche and board with HYDRO BAN; wider than @ it takes the
 Cut the board out for its flange and screw that to the middle of studs @ apart: every corner, and every @ at the sides. → Recorte el tablero para su brida y atorníllela al centro de montantes separados @: cada esquina, y cada @ en los lados.
 Set wedi Joint Sealant all along the joint between wall and niche. → Ponga wedi Joint Sealant a todo lo largo de la junta entre la pared y el nicho.
 Ask the maker of the membrane how it joins. → Pregunte al fabricante de la membrana cómo se une.
+Ready-made seat → Asiento prefabricado
+Ready-made seats → Asientos prefabricados
+Ready-made seat, ~ → Asiento prefabricado, ~
+In the corner → En el rincón
+Ready-made seat: * → Asiento prefabricado: *
+Comb thin-set (ALL-SET, FAST-SET, SET or an unmodified one) onto floor and walls with a notched trowel, press it in firmly, and lift it once to see that all of it is covered. → Peine mortero de capa delgada (ALL-SET, FAST-SET, SET o uno sin modificar) sobre el piso y las paredes con una llana dentada, presione el asiento con firmeza y levántelo una vez para ver que quede todo cubierto.
+Set KERDI-BAND over all its joints to the walls and the floor, and the ready corners from its box where they meet. → Ponga KERDI-BAND sobre todas sus juntas con las paredes y el piso, y las esquinas prefabricadas de su caja donde se encuentran.
+Level the place first. → Nivele primero el lugar.
+Set it in a medium-bed polymer fortified mortar on floor and walls with a @ x @ notch, with its back and bottom skim-coated. → Asiéntelo en un mortero de capa media fortificado con polímero sobre el piso y las paredes, con llana de ranuras de @ x @, y con una capa fina de mortero en su respaldo y su base.
+Seal its joints to the walls and the floor with the membrane. → Selle con la membrana sus juntas con las paredes y el piso.
+Screw its brackets through the panel into the studs. → Atornille sus soportes a los montantes a través del tablero.
+By the word of its maker it carries up to # lb there and needs no further blocking. → Según su fabricante, ahí soporta hasta # lb y no necesita más refuerzo.
+Set it in thin-set on floor and walls. → Asiéntelo en mortero de capa delgada sobre el piso y las paredes.
+Set wedi Joint Sealant in its joints to the walls and the floor. → Ponga wedi Joint Sealant en sus juntas con las paredes y el piso.
+Under the membrane of another maker, ask that maker how it joins. → Bajo la membrana de otro fabricante, pregunte a ese fabricante cómo se une.
 `;

@@ -46,11 +46,11 @@ export const PRESETS = {
 } as const satisfies Record<string, { words: string; kind: Thing['kind']; size: readonly [number, number, number]; up: number; on?: number; color: string; finish: Thing['finish'] }>;
 export type Preset = keyof typeof PRESETS;
 export const KINDS: Record<Thing['kind'], string> = { 'wall-cabinets': 'Wall cabinets', 'base-cabinets': 'Base cabinets', hood: 'Range hood', door: 'Door', glass: 'Glass screen', box: 'Plain box', range: 'Range', sink: 'Sink', basin: 'Wash basin', faucet: 'Faucet', tub: 'Bathtub', toilet: 'Toilet',
-  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door', 'glass-slider': 'Sliding glass door', mantel: 'Mantel', vanity: 'Vanity', towel: 'Towel on a bar', plant: 'Potted plant', bench: 'Bench', mat: 'Bath mat', bottles: 'Bottles', vase: 'Vase', bowl: 'Bowl' };
+  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door', 'glass-slider': 'Sliding glass door', mantel: 'Mantel', vanity: 'Vanity', towel: 'Towel on a bar', plant: 'Potted plant', bench: 'Bench', mat: 'Bath mat', bottles: 'Bottles', vase: 'Vase', bowl: 'Bowl', shelf: 'Shelf', 'corner-shelf': 'Corner shelf' };
 /** Things that only make a room look lived in, never part of the work. */
 export const STAGING = new Set<Thing['kind']>(['vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl']);
 /** Things that hang on the wall. The others stand on something. */
-export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'mantel', 'towel']);
+export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'mantel', 'towel', 'shelf', 'corner-shelf']);
 
 /** The upright plane at the back of a thing, from its lower left corner, seen from its front. */
 export const backOf = (t: Pick<Thing, 'at' | 'turnDeg' | 'size'>): Surface => ({ ...newSurface('back', 'Back', 'wall', t.size[0], t.size[2]), place: { ...t.at, turnDeg: t.turnDeg, tiltDeg: 90 } });

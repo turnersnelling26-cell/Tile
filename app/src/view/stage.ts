@@ -152,7 +152,7 @@ function inNiches(job: Job): Thing[] {
     const b = bounds([o.outline]), size = sizeOf('bottles'), inside = job.surfaces.filter(x => x !== s).map(x => ({ x, at: x.outline.map(q => onSurface(s, toRoom(x, q))) })).filter(({ at: q }) => q.every(([u, v, out]) => u > b.x0 - 1 && u < b.x1 + 1 && v > b.y0 - 1 && v < b.y1 + 1 && out < 1));
     const back = inside.find(({ x, at: q }) => upright(x) && Math.max(...q.map(v => v[2])) < -30 && Math.max(...q.map(v => v[2])) - Math.min(...q.map(v => v[2])) < 5), sill = inside.find(({ x, at: q }) => Math.abs(Math.cos(x.place.tiltDeg * Math.PI / 180)) > 0.9 && Math.max(...q.map(v => v[1])) < (b.y0 + b.y1) / 2);
     if (!back || !sill) return [];
-    const deep = -back.at[0][2] - faceOf(job, back.x), up = Math.max(...sill.at.map(q => q[1])) + faceOf(job, sill.x), room = b.y1 - up - 40, by = Math.min(1, (wide(b) - 60) * 0.6 / size[0], room * 0.75 / size[2], (deep - 8) / size[1]);
+    const deep = -back.at[0][2] - faceOf(job, back.x), up = Math.max(...sill.at.map(q => q[1])) + faceOf(job, sill.x), shelves = job.things.filter(t => t.kind === 'shelf').map(t => onSurface(s, [t.at.x, t.at.y, t.at.z])).filter(([u, v]) => u > b.x0 && u < b.x1 && v > up && v < b.y1).map(q => q[1]), room = Math.min(b.y1, ...shelves) - up - 40, by = Math.min(1, (wide(b) - 60) * 0.6 / size[0], room * 0.75 / size[2], (deep - 8) / size[1]);
     return by < 0.55 ? [] : [onTop('bottles', s, b.x0 + 25 + size[0] * by / 2 + (wide(b) - 50) * 0.08, up, -deep + 4, by)];
   }));
 }

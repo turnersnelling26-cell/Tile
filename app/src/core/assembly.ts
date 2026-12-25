@@ -13,6 +13,7 @@ import { cutFrom, newId, withoutMaterial, type Build, type Counts, type Group, t
 import { matchingSealants } from './grouts.ts';
 import { asMaterial, asPart, coverageOf, groutLitres, isListPrice, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
 import { readyCounts } from './fitted.ts';
+import { READY_SEATS, seatCounts, seatFix, seatHangs, seatKinds } from './seats.ts';
 import { flangeSize, readyIn, READY_NICHES } from './niches.ts';
 import { edgeAt, sidesOf, withEdge } from './sides.ts';
 import { jobTakeoff } from './takeoff.ts';
@@ -93,7 +94,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   let job: Job = { ...start, build, parts: start.parts.filter(p => !p.role) };
   const w = workGroups(job), lines: Line[] = [], warnings: string[] = [], had = new Map(start.parts.filter(p => p.role).map(p => [`${p.role}/${p.product}/${p.sku}`, p]));
   const has = (...g: Group[]) => g.some(x => w.groups.get(x)?.length), len = (n: number) => formatLength(n, job.units), count = (x: Omit<Counts, 'per' | 'less'> & Partial<Counts>, per = 1): number => packsFor(job, { per, less: 0, ...x }, w);
-  const only = (...g: Group[]) => g.filter(x => has(x)), groups = only('pan', 'curb', 'wet-walls', 'niches', 'ready-niches', 'seats', 'floors', 'dry-walls', 'outdoors');
+  const only = (...g: Group[]) => g.filter(x => has(x)), groups = only('pan', 'curb', 'wet-walls', 'niches', 'ready-niches', 'seats', 'ready-seats', 'floors', 'dry-walls', 'outdoors');
 
   /** Chooses among the products that would do, or what the user picked instead. */
   function choose(role: string, does: string, on: Group[], wants: Want[], why: string, check = ''): (Line & { product: Product; item: Item }) | null {
@@ -130,7 +131,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const { system } = build, name = SYSTEM_NAMES[system], S = system === 'schluter', wetWalls = only('wet-walls', 'niches', 'seats'), panelsOn = build.walls === 'studs';
   /** Clears what an earlier membrane or band was, so that nothing is counted twice. */
   const bands = new Set(job.materials.filter(m => m.type === 'strip' && (m.product ? c.products.find(p => p.id === m.product)?.kind === 'band' : true)).map(m => m.id));
-  const wet = new Set(inGroups(w, only('pan', 'curb', 'wet-walls', 'niches', 'seats')));
+  const wet = new Set(inGroups(w, only('pan', 'curb', 'wet-walls', 'niches', 'seats', 'ready-seats')));
   const planned = new Set(inGroups(w, groups));
   job = { ...job, surfaces: job.surfaces.map(s => planned.has(s) ? { ...s, waterproofing: null, edges: s.edges.flatMap(e => {
     const inside = w.all.some(m => m.corner === 'inside' && [m.one, m.other].some(x => x.surface === s && x.side === e.side && (x.opening?.id ?? null) === e.opening)), strips = inside ? e.strips.filter(id => !bands.has(id)) : e.strips;
@@ -280,14 +281,24 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   }
   if (niches.length && build.walls === 'concrete') warnings.push('A ready-made niche stands between studs, and the wet walls here are concrete or masonry. Fur the wall out or build the niche another way.');
 
+  // ---- Ready-made seats: chosen on the drawing too ----
+  const seats = seatKinds(job);
+  seats.forEach((r, k) => {
+    const rule = READY_SEATS[r.product], line = choose(`ready-seat${letter(k)}`, 'Ready-made seat', ['ready-seats'], [[r.product, i => (i.sku ?? i.name) === r.item]], 'Chosen on the drawing, which has its size. Waterproof by itself, so it needs no frame, no board and no membrane.', [seatFix(r.product, seatHangs(job, r)), rule?.seal, rule?.note].filter(Boolean).join(' '));
+    if (line) line.others = [];
+    part(line, seatCounts(r), 'In the corner', ['ready-seats']);
+  });
+
   // The seams between the surfaces, and what goes through them.
   const wetAll = only('pan', 'curb', 'wet-walls', 'niches', 'seats').filter(g => !sealed || g === 'pan' || sheets.includes(g)); // sealed boards have sealant there
   if (wetAll.length) {
-    const corner = count({ by: 'corner-lengths', on: wetAll, step: [0, 0] }), band = choose('corner-band', S ? 'Band in the corners' : 'Fabric or band in the corners', wetAll, S ? [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(corner, i => lengthMm(i.size![0]))]] : [BANDS[system as Exclude<System, 'schluter'>]], 'Runs down every inside corner and along the floor, where a building moves most.', S ? '' : 'Some makers let their membrane go without it. Read the data sheet.');
+    // A ready seat is banded to the walls and the floor. Schluter packs the corner pieces for it in its box.
+    const banded: Group[] = [...wetAll, ...only('ready-seats')], cornered = seats.some(r => r.product !== 'schluter-kerdi-board-sb') ? banded : wetAll;
+    const corner = count({ by: 'corner-lengths', on: banded, step: [0, 0] }), band = choose('corner-band', S ? 'Band in the corners' : 'Fabric or band in the corners', banded, S ? [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(corner, i => lengthMm(i.size![0]))]] : [BANDS[system as Exclude<System, 'schluter'>]], 'Runs down every inside corner and along the floor, where a building moves most.', S ? '' : 'Some makers let their membrane go without it. Read the data sheet.');
     const id = material(band);
     if (id) job = { ...job, surfaces: job.surfaces.map(s => { const was = s; if (!wet.has([...wet].find(x => x.id === s.id)!)) return s; return sidesOf(s).filter(x => w.all.some(m => m.corner === 'inside' && !atDrain(m) && m.one.surface.id === s.id && m.one.side === x.side && (m.one.opening?.id ?? null) === (x.opening?.id ?? null) && [...wet].includes(m.other.surface))).reduce((now, x) => { const at = { ...x, surface: now }, e = edgeAt(at); return { ...now, edges: withEdge(at, { strips: e.strips.includes(id) ? e.strips : [...e.strips, id] }) }; }, was); }) };
     else if (!band && !lines.at(-1)!.product) lines.pop();
-    const n = (by: Counts['by'], less = 0) => count({ by, on: wetAll, step: [0, 0], less }), piece = (role: string, does: string, by: Counts['by'], wants: Want[], why: string, less: number) => { if (!wants.length || !n(by, less)) return; const line = choose(role, does, wetAll, wants, why); part(line, { by, on: wetAll, per: line?.item.pack.pieces ?? 1, less }, less ? 'Besides those boxed with the drain' : ''); };
+    const n = (by: Counts['by'], less = 0, on = by.endsWith('corners') ? cornered : wetAll) => count({ by, on, step: [0, 0], less }), piece = (role: string, does: string, by: Counts['by'], wants: Want[], why: string, less: number) => { if (!wants.length || !n(by, less)) return; const on = by.endsWith('corners') ? cornered : wetAll, line = choose(role, does, on, wants, why); part(line, { by, on, per: line?.item.pack.pieces ?? 1, less }, less ? 'Besides those boxed with the drain' : ''); };
     const [inside, outside] = [kit ? 4 : 0, kit ? 2 : 0], packs = (re: RegExp, need: number): Want => ['schluter-kerdi-kereck-f', i => re.test(i.name), packFor(need, i => i.pack.pieces)];
     piece('inside-corners', 'Ready inside corners', 'inside-corners', S ? [packs(/90 degree inside/, n('inside-corners', inside))] : [], 'Where three waterproofed faces meet.', inside);
     piece('outside-corners', 'Ready outside corners', 'outside-corners', S ? [packs(/90 degree outside/, n('outside-corners', outside))] : [], 'At the ends of the curb and the front of niches.', outside);

@@ -39,7 +39,7 @@ const oldArea = (s: Surface): number => area(subtract(union([poly(s.outline)]), 
 /** The walls and floors that will be tiled, as they probably are now. Curb, bench and niches are new work, so they are not in it. */
 export function startTearout(job: Job): Tearout {
   const { groups } = workGroups(job), at = (s: Surface) => [...groups].find(([, list]) => list.includes(s))?.[0], things: OldThing[] = [];
-  const faces = job.surfaces.filter(s => !crossed(job, s) && s.type !== 'other' && !['curb', 'niches', 'ready-niches', 'seats'].includes(at(s) ?? '') && (groups.size === 0 || at(s))).map((s): OldFace => { const pan = at(s) === 'pan'; return faceFrom(s, pan ? 'mortar' : s.wet || isFlat(s) ? 'cement-board' : 'drywall'); });
+  const faces = job.surfaces.filter(s => !crossed(job, s) && s.type !== 'other' && !['curb', 'niches', 'ready-niches', 'seats', 'ready-seats'].includes(at(s) ?? '') && (groups.size === 0 || at(s))).map((s): OldFace => { const pan = at(s) === 'pan'; return faceFrom(s, pan ? 'mortar' : s.wet || isFlat(s) ? 'cement-board' : 'drywall'); });
   for (const t of job.things) { const name = OLD[t.kind]; if (!name) continue; const had = things.find(x => x.name === name); if (had) had.count++; else things.push({ id: newId(name, things.map(x => x.id)), name, count: 1, keep: t.kind === 'toilet', weight: null }); }
   return { faces, things, before1978: 'unknown', haul: 'bags', bag: BAG, board: BOARD };
 }

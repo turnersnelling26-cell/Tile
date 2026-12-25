@@ -142,7 +142,9 @@ function fitted(parts: Omit<Part, 'name'>[], size: Spot): Part[] {
 /** mm: a glass door is seldom wider than this in one piece. For pictures only. */
 const WIDEST = 950;
 /** In the thing's own directions: across, up, and out from the wall behind it. `sinks`: where sinks hang in base cabinets, or in a countertop. */
-export function partsOf({ kind, size: [w, d, h] }: Pick<Thing, 'kind' | 'size'>, sinks: SinkIn[] = []): Part[] {
+export function partsOf({ kind, size: [w, d, h], end = 0 }: Pick<Thing, 'kind' | 'size' | 'end'>, sinks: SinkIn[] = []): Part[] {
+  // Plain plates: the pattern a maker cuts into them is left out.
+  if (kind === 'shelf' || kind === 'corner-shelf') { const both = Math.abs(w - d) < 1, plan: Ring = kind === 'shelf' ? rect(0, 0, w, d) : end > 0 ? [[0, 0], [w, 0], [w, end], ...both ? [[end, d]] as Ring : [], [0, d]] : [[0, 0], [w, 0], [0, d]]; return [{ name: 'plate', chrome: true, geometry: standing(plan, [], 0, h, Math.min(1, h / 4)) }]; }
   if (kind === 'vanity' && w >= 400 && d >= 300 && h >= 500) {
     // Doors and drawers of wood, a pale top, and a basin hung under a hole in it. The faucet stands above the size entered.
     const top = 30, wide = Math.min(460, w - 160), deep = Math.min(330, d - 170), from = (w - wide) / 2, near = d - 60 - deep, high = 140, sink: SinkIn = { from, to: from + wide, low: h - top - high, rim: top, near, far: near + deep };

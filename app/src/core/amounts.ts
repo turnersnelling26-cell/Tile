@@ -11,8 +11,8 @@ import { countSpacing } from './spacing.ts';
 import { meetings, type Meeting } from './sides.ts';
 import { crossed, tileable, toRoom, type Vec3 } from './surface.ts';
 
-export const GROUP_WORDS: Record<Group, string> = { pan: 'Shower floor', 'wet-walls': 'Shower walls', curb: 'Curb', niches: 'Niches', 'ready-niches': 'Ready-made niches', seats: 'Bench and other wet tops', floors: 'Floors', 'dry-walls': 'Dry walls', outdoors: 'Outdoors' };
-/** mm: a flat strip no wider than this, and no higher above the floor beside it, is a curb. A niche sill is as narrow, but far higher. */
+export const GROUP_WORDS: Record<Group, string> = { pan: 'Shower floor', 'wet-walls': 'Shower walls', curb: 'Curb', niches: 'Niches', 'ready-niches': 'Ready-made niches', seats: 'Bench and other wet tops', 'ready-seats': 'Ready-made seats', floors: 'Floors', 'dry-walls': 'Dry walls', outdoors: 'Outdoors' };
+/** mm: a flat strip (not the triangle of a footrest) no wider than this, and no higher above the floor beside it, is a curb. A niche sill is as narrow, but far higher. */
 const CURB = { wide: 230, high: 260 };
 /** mm: a hole for a pipe wider than this is taken for the opening of a mixing valve. */
 const VALVE = 65;
@@ -29,10 +29,11 @@ export function workGroups(job: Job): Work {
   const all = meetings(job), of = new Map<Surface, Group>(), around = (s: Surface, corner: Meeting['corner']) => all.flatMap(m => m.corner !== corner ? [] : m.one.surface === s ? [m.other.surface] : m.other.surface === s ? [m.one.surface] : []);
   const live = job.surfaces.filter(s => !crossed(job, s) && (s.wet || job.layers.some(l => l.surface === s.id)));
   for (const s of live) for (const o of s.openings) if (o.type === 'niche') for (const id of insideOf(s, o, all)) of.set(job.surfaces.find(x => x.id === id)!, o.ready ? 'ready-niches' : 'niches');
+  for (const s of live) if (s.ready && s.wet) of.set(s, 'ready-seats');
   const pans = live.filter(s => s.wet && !s.outdoors && flat(s) && (s.type === 'floor' || s.openings.some(o => o.type === 'drain'))), falls = pans.some(s => s.openings.some(o => o.type === 'drain') || Math.abs(s.place.tiltDeg) > 0.3);
   if (falls) for (const s of pans) of.set(s, 'pan');
   const floor = Math.min(...(pans.length ? pans : live).map(low));
-  for (const s of live) if (!of.has(s) && s.type === 'other' && s.wet && flat(s) && Math.min(...box(s)) <= CURB.wide && low(s) - floor <= CURB.high) {
+  for (const s of live) if (!of.has(s) && s.type === 'other' && s.wet && flat(s) && s.outline.length !== 3 && Math.min(...box(s)) <= CURB.wide && low(s) - floor <= CURB.high) {
     of.set(s, 'curb');
     // Its faces stand under its edges; only a wall is higher.
     for (const x of around(s, 'outside')) if (x.type === 'other' && !flat(x) && !of.has(x)) of.set(x, 'curb');
@@ -94,6 +95,8 @@ export function measure(w: Work, { by, on, step, board, tile, floor: under, nich
     case 'clips': case 'wedges': case 'spacers': return tile ? countSpacing(w.job, by, tile) : 0;
     case 'leveler': case 'leveler-primer': case 'leveler-lath': { const p = under ? pourOf(w.job, under) : null; return !p ? 0 : by === 'leveler' ? p.volume : p.area; }
     case 'ready-niches': return readyIn(w.job).filter(x => niche && x.ready.product === niche.product && (!niche.item || x.ready.item === niche.item)).length;
+    // One for each top: of its faces only that one lies flat and looks up.
+    case 'ready-seats': return here.filter(s => s.ready && niche && s.ready.product === niche.product && (!niche.item || s.ready.item === niche.item) && Math.abs(s.place.tiltDeg) < 10).length;
     case 'drains': return here.reduce((n, s) => n + s.openings.filter(o => o.type === 'drain').length, 0);
   }
 }
@@ -114,5 +117,5 @@ export function liveParts(job: Job): Part[] {
 export function keptDry(job: Job): Map<Surface, Part> {
   if (!job.parts.some(p => p.dry)) return new Map();
   const w = workGroups(job), only = (p: Part) => { const n = p.counts?.niche; return n ? new Set(readyIn(job).filter(x => x.ready.product === n.product && x.ready.item === n.item).flatMap(x => insideOf(x.wall, x.opening, w.all))) : null; };
-  return new Map(job.parts.flatMap(p => { if (!p.dry || !((p.counts ? packsFor(job, p.counts, w) : p.count) > 0)) return []; const ids = only(p); return inGroups(w, p.dry).filter(s => !ids || ids.has(s.id)).map(s => [s, p] as const); }));
+  return new Map(job.parts.flatMap(p => { if (!p.dry || !((p.counts ? packsFor(job, p.counts, w) : p.count) > 0)) return []; const ids = only(p); return inGroups(w, p.dry).filter(s => p.counts?.by === 'ready-seats' ? s.ready?.product === p.counts.niche?.product && s.ready?.item === p.counts.niche?.item : !ids || ids.has(s.id)).map(s => [s, p] as const); }));
 }

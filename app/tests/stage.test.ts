@@ -39,6 +39,12 @@ test('a bathroom gets a vanity with its mirror over it, a toilet, a towel and bo
   }
 });
 
+test('bottles stay under a shelf across the niche', () => {
+  const job = sample('hill-country-shower'), before = furniture(job, shellOf(job)!).find(t => t.kind === 'bottles')!, shelf = (up: number) => ({ ...before, id: 'shelf', name: 'Niche shelf', kind: 'shelf' as const, at: { ...before.at, z: before.at.z + up }, size: [300, 85, 2] as [number, number, number] });
+  const high = shelf(before.size[2] * 0.9 + 40), now = furniture({ ...job, things: [...job.things, high] }, shellOf(job)!).find(t => t.kind === 'bottles')!; assert.ok(now.at.z + now.size[2] < high.at.z); assert.ok(now.size[2] < before.size[2]);
+  assert.ok(!furniture({ ...job, things: [...job.things, shelf(60)] }, shellOf(job)!).some(t => t.kind === 'bottles'));
+});
+
 test('the bottles stand on the sill, inside the niche', () => {
   const job = sample('hill-country-shower'), b = furniture(job, shellOf(job)!).find(t => t.kind === 'bottles')!, wall = job.surfaces.find(s => s.openings.some(o => o.type === 'niche'))!, o = wall.openings.find(o => o.type === 'niche')!, [x0, y0] = o.outline[0];
   const xs = o.outline.map(p => p[0]), ys = o.outline.map(p => p[1]); assert.ok(b.at.x > wall.place.x + Math.min(...xs) && b.at.x + b.size[0] < wall.place.x + Math.max(...xs)); assert.ok(x0 !== undefined && y0 !== undefined);

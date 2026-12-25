@@ -35,7 +35,7 @@ const STUD = inches(1.5);
 /** Inside, surfaces are made at right angles to a plumb wall. */
 const PLUMB = 1;
 
-type Role = 'back' | 'sill' | 'top' | 'left' | 'right';
+export type Role = 'back' | 'sill' | 'top' | 'left' | 'right';
 const FACES: Role[] = ['back', 'sill', 'top', 'left', 'right'];
 type Hollow = { box: Box; depth: number; /** Of the sill. */ fall: number; faces: { back: boolean; sill: boolean } };
 /** The faces inside a hole in a wall, in the place of the room where they are. */
@@ -78,9 +78,9 @@ export function framing(job: Job, { width, depth }: { width: number; depth: numb
 }
 
 /** The front field tile at a place of a surface. */
-const tileAt = (job: Job, s: Surface, at: Point): FieldLayer | undefined => job.layers.findLast((l): l is FieldLayer => l.type === 'field' && l.surface === s.id && (!l.region || contains([l.region], at)));
+export const tileAt = (job: Job, s: Surface, at: Point): FieldLayer | undefined => job.layers.findLast((l): l is FieldLayer => l.type === 'field' && l.surface === s.id && (!l.region || contains([l.region], at)));
 /** The wall's tile on the faces inside. Rows run on level, joints of the back stand behind those of the wall, and narrow faces start where fewest narrow cuts are left. */
-function lined(job: Job, wall: Surface, of: FieldLayer, faces: Map<Role, Surface>): Layer[] {
+export function lined(job: Job, wall: Surface, of: FieldLayer, faces: Map<Role, Surface>): Layer[] {
   const added: Layer[] = [];
   for (const [role, s] of faces) {
     const [l] = alsoOn({ ...job, layers: [...job.layers, ...added] }, of, [s], taken => newId(of.id, taken)) as FieldLayer[];
@@ -90,17 +90,18 @@ function lined(job: Job, wall: Surface, of: FieldLayer, faces: Map<Role, Surface
   }
   return added;
 }
-/** Corners, trim and sealant round new faces, done the way the rest of the job has them. */
-function finished(job: Job, wall: string, id: string, made: Set<string>): Job {
-  const mine = (e: { surface: { id: string }; opening: { id: string } | null }) => made.has(e.surface.id) || e.surface.id === wall && e.opening?.id === id;
-  const only = (next: Surface[]) => ({ ...job, surfaces: job.surfaces.map((s, i) => made.has(s.id) ? next[i] : s.id === wall ? { ...s, edges: [...s.edges.filter(e => e.opening !== id), ...next[i].edges.filter(e => e.opening === id)] } : s) });
+/** Corners, trim and sealant round new faces, done the way the rest of the job has them. `id`: the opening they lie in, or null when they stand before the surfaces in `beside`, of which only the sides that touch them change. */
+export function finished(job: Job, wall: string, id: string | null, made: Set<string>, beside: Set<string> = new Set()): Job {
+  const touch = new Set(beside.size ? meetings(job).flatMap(m => ([[m.one, m.other], [m.other, m.one]] as const).flatMap(([x, y]) => beside.has(x.surface.id) && !x.opening && made.has(y.surface.id) ? [`${x.surface.id}/${x.side}`] : [])) : []);
+  const mine = (e: { surface: { id: string }; opening: { id: string } | null }) => made.has(e.surface.id) || id !== null && e.surface.id === wall && e.opening?.id === id;
+  const only = (next: Surface[]) => ({ ...job, surfaces: job.surfaces.map((s, i) => { const at = (e: Edge) => id !== null && s.id === wall && e.opening === id || e.opening === null && touch.has(`${s.id}/${e.side}`); return made.has(s.id) ? next[i] : s.id === wall || beside.has(s.id) ? { ...s, edges: [...s.edges.filter(e => !at(e)), ...next[i].edges.filter(at)] } : s; }) });
   // What the other corners that stand out are trimmed with, and those that stand in are sealed or taped with.
   const trims = job.surfaces.flatMap(s => s.edges).find(e => typeof e.laps === 'number' && e.strips.length), sealant = job.surfaces.flatMap(s => s.edges).find(e => e.sealant)?.sealant;
   const band = corners(job).map(c => edgeAt(c.one)).find(e => e.strips.length && e.laps === null);
   job = only(decideCorners(job));
   const put = (x: Side, patch: Partial<Edge>) => { job = { ...job, surfaces: job.surfaces.map(s => s.id === x.surface.id ? { ...s, edges: withEdge({ ...x, surface: s }, patch) } : s) }; };
   if (trims) for (const c of outsides(job)) if (mine(c.one) && typeof edgeAt(c.one).laps === 'number') put(c.one, { laps: trims.laps, strips: trims.strips });
-  if (band) { const seen = new Set<string>(); for (const c of corners(job)) { const key = [c.one, c.other].map(x => `${x.surface.id}/${x.opening?.id}/${x.side}`).sort().join(); if (mine(c.one) && mine(c.other) && !seen.has(key)) { seen.add(key); put(c.one, { strips: band.strips }); } } }
+  if (band) { const seen = new Set<string>(); for (const c of corners(job)) { const key = [c.one, c.other].map(x => `${x.surface.id}/${x.opening?.id}/${x.side}`).sort().join(); if (mine(c.one) && (id === null || mine(c.other)) && !seen.has(key)) { seen.add(key); put(c.one, { strips: band.strips }); } } }
   return sealant ? only(sealAll(job, sealant)) : job;
 }
 

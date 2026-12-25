@@ -87,7 +87,7 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
       <div className="put"><button className="main" onClick={() => { onEdit(plan.job); onClose(); }}>{job.build ? 'Change the build-up' : 'Put it all into the job'}</button><small>{plural(plan.lines.filter(l => l.product && !l.skipped).length, 'product')}{missing.length ? `, ${missing.length} still to find` : ''}. Undo takes it back.</small></div>
     </section>
     <section aria-label="Build-up">
-      <div className="cutaways">{plan.groups.filter(g => g !== 'niches' && g !== 'ready-niches' && g !== 'seats' && g !== 'curb').map(g => { const list = slabs(job, build, plan.lines, g); return <figure key={g}><CutAway title={GROUP_WORDS[g]} list={list} /><figcaption><b>{GROUP_WORDS[g]}</b><ol>{list.map((s, i) => <li key={i}>{s.name}</li>)}</ol></figcaption></figure>; })}</div>
+      <div className="cutaways">{plan.groups.filter(g => g !== 'niches' && g !== 'ready-niches' && g !== 'seats' && g !== 'ready-seats' && g !== 'curb').map(g => { const list = slabs(job, build, plan.lines, g); return <figure key={g}><CutAway title={GROUP_WORDS[g]} list={list} /><figcaption><b>{GROUP_WORDS[g]}</b><ol>{list.map((s, i) => <li key={i}>{s.name}</li>)}</ol></figcaption></figure>; })}</div>
       {plan.warnings.map(w => <p key={w} className="caution">{w}</p>)}
       {promised.map(j => <p key={j.doc.id} className={j.fits ? 'hint' : 'caution'} data-warranty={j.doc.id}><b>{j.doc.maker}, {j.doc.title}</b> ({j.doc.length}). {warrantyWords(j)} <a href={j.doc.url} target="_blank" rel="noreferrer">Read it</a></p>)}
       {plan.drain && <p className="row-of"><button onClick={() => onEdit({ surfaces: fitDrain(job, plan.drain!).surfaces })}>Draw the drain like this grate</button></p>}

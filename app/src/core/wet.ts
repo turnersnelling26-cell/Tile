@@ -72,7 +72,7 @@ export type WetFace = { face: Face; /** Ready: a board, tray or curb that is wat
 export type WetPlan = { faces: WetFace[]; sheets: Sheeting[]; coats: Coating[]; runs: Run[]; spots: Spot[]; /** Ready-made niches in wet walls, and whether a membrane goes over that wall. */ niches: (InWall & { membrane: boolean })[]; /** The rules for corners, pipes, drain and test: of the membrane, or of the maker of the boards. */ rule: WetRule | null; problems: string[] };
 
 /** The groups in the order they are waterproofed: walls first, the shower floor laps onto them (Schluter handbook, page 22; for the others our own order). */
-const ORDER: Group[] = ['wet-walls', 'niches', 'ready-niches', 'seats', 'pan', 'curb', 'floors', 'outdoors', 'dry-walls'], WET: Group[] = ['wet-walls', 'niches', 'seats', 'pan', 'curb'];
+const ORDER: Group[] = ['wet-walls', 'niches', 'ready-niches', 'seats', 'ready-seats', 'pan', 'curb', 'floors', 'outdoors', 'dry-walls'], WET: Group[] = ['wet-walls', 'niches', 'seats', 'ready-seats', 'pan', 'curb'];
 /** mm: strips narrower than this are avoided where there is another way. Our starting value. */
 const NARROW = inches(6);
 const w = (b: Box) => b.x1 - b.x0, h = (b: Box) => b.y1 - b.y0, box = (p: Poly[]) => bounds(p.map(x => x.outer));
@@ -196,6 +196,7 @@ function plan(job: Job): WetPlan {
   for (const m of work.all) {
     const [f, g] = [at.get(m.one.surface), at.get(m.other.surface)]; if (!main || !f || !g || f === g || atDrain(m) || m.length < 10) continue;
     if (m.corner !== 'inside' && (!sheet || ready.get(m.one.surface) && ready.get(m.one.surface) === ready.get(m.other.surface) && f.group === 'curb' && g.group === 'curb')) continue; // a ready curb has no seam at its own edges, and a liquid runs over an edge
+    if (m.corner !== 'inside' && f.group === 'ready-seats' && g.group === 'ready-seats') continue; // one block of foam
     if (f.group === 'ready-niches' || g.group === 'ready-niches') continue; // sealed the way its maker says, see niches.ts
     const s = m.one, along = (d: number): Point => [s.a[0] + (s.b[0] - s.a[0]) * d / s.length, s.a[1] + (s.b[1] - s.a[1]) * d / s.length], [p, q] = [toRoom(s.surface, along(m.from)), toRoom(s.surface, along(m.from + m.length))], step = (x: typeof s): Vec3 => { const n = toRoom(x.surface, [x.a[0] + x.inward[0], x.a[1] + x.inward[1]]), o = toRoom(x.surface, x.a); return [p[0] + n[0] - o[0], p[1] + n[1] - o[1], p[2] + n[2] - o[2]]; };
     const flat = (x: Surface) => Math.abs(x.place.tiltDeg) < 45, cove = m.corner === 'inside' && flat(m.one.surface) !== flat(m.other.surface), wide = (x: Surface) => cove && main.cove ? inches(flat(x) ? main.cove[0] : main.cove[1]) : corner;

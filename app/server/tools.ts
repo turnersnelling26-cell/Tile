@@ -25,6 +25,8 @@ import { moveOpening, toJoint, wayOf } from '../src/core/openings.ts';
 import { repeatOf, roomBox, runOn, startBeside, startFor, startForCut, toMeet, type Balance, type End } from '../src/core/place.ts';
 import { largestCuts } from '../src/core/largest.ts';
 import { byHand, distances, fillIn, fitIn, FITS, framing, hollowOut, readInside, resize, setReady, toWhole, usualSize, type Fit } from '../src/core/fitted.ts';
+import { addReadySeat, addSeat, READY_SEATS, readSeat, seatChoices, setSeat, resizeSeat, SEAT_KINDS, seatsIn, takeSeat, usualSeat, type SeatKind } from '../src/core/seats.ts';
+import { addShelf, designOf, shelfChoices, shelfName, shelvesIn, takeShelf, usualUp } from '../src/core/shelves.ts';
 import { circle } from '../src/core/round.ts';
 import { buildShower, newShower, type Shower, type Side as Wall } from '../src/core/shower.ts';
 import { buildSpace, freePlace, newShape, type Shape } from '../src/core/spaces.ts';
@@ -498,6 +500,47 @@ export function inWall(start: Job, a: InWall): { job: Job; said: string[]; openi
   const s = job.surfaces.find(x => x.id === wall.id)!, o = s.openings.find(x => x.id === id)!, box = bounds([o.outline]), is = readInside(job, s, o), depth = is && is !== 'other' ? is.depth : 0;
   said.push(`${o.name} (${id}) is ${f(box.x1 - box.x0)} wide and ${f(box.y1 - box.y0)} high${depth ? `, ${f(depth)} deep` : ''}. To the edges of the wall: ${distances(s, box).map(d => `${d.end} ${formatCut(d.length, units)}`).join(', ')}.`, ...framing(job, { width: box.x1 - box.x0, depth }));
   return { job, said, opening: id };
+}
+
+// ---- Seats and shelves ----
+type InCorner = { surface?: string; add?: SeatKind | 'shelf'; corner?: 'left' | 'right'; niche?: string; change?: string; remove?: string; side?: string | number; up?: string | number; on_floor?: boolean; thickness?: string | number; product?: string; item?: string };
+/** Puts a corner seat, footrest or metal shelf in, changes a seat, or takes one out. */
+export function inCorner(start: Job, a: InCorner): { job: Job; said: string[] } {
+  const { units } = start, f = (n: number) => formatLength(n, units), size = (k: 'side' | 'up' | 'thickness') => a[k] === undefined ? undefined : mm(a[k], units, k), try_ = <T>(what: () => T): T => { try { return what(); } catch (e) { throw new ToolError((e as Error).message); } };
+  const there = () => { const all = [...seatsIn(start).map(s => `${s.ids[0]} (${s.name})`), ...shelvesIn(start).map(t => `${t.id} (${t.name})`)]; return all.length ? `There are: ${all.join(', ')}.` : 'There are none yet.'; };
+  if ([a.add, a.change, a.remove].filter(Boolean).length !== 1) throw new ToolError(`Give one of “add”, “change” or “remove”. ${there()}`);
+  if (a.remove) {
+    const seat = start.surfaces.some(s => s.id === a.remove) && readSeat(start, a.remove); if (seat) return { job: try_(() => takeSeat(start, a.remove!)), said: [`${seat.name} is taken out. The walls${seat.size.thick ? '' : ' and the floor'} are whole again, with their tile.`] };
+    if (shelvesIn(start).some(t => t.id === a.remove)) return { job: takeShelf(start, a.remove), said: ['The shelf is taken out, and off the buying list.'] };
+    throw new ToolError(`remove: “${a.remove}” is no corner seat, footrest or shelf. ${there()}`);
+  }
+  const given = { ...size('side') === undefined ? {} : { leg: size('side')! }, ...size('up') === undefined ? {} : { up: size('up')! }, ...a.on_floor ? { thick: 0 } : size('thickness') === undefined ? {} : { thick: size('thickness')! } };
+  if (a.on_floor && a.thickness !== undefined) throw new ToolError('Give “thickness” for one that hangs, or “on_floor”: true; not both.');
+  if (a.add === 'shelf') {
+    const wall = start.surfaces.find(s => s.id === a.surface); if (!wall) throw new ToolError(`There is no surface “${a.surface ?? ''}”. ${listed(start.surfaces)}`);
+    if (!!a.corner === !!a.niche) throw new ToolError('Say where the shelf goes: “corner” left or right, or “niche” with the id of an opening.');
+    if (a.side !== undefined || a.thickness !== undefined || a.on_floor) throw new ToolError('A shelf has its own size: leave side, thickness and on_floor away.');
+    const all = shelfChoices(catalog(), a.niche ? 'niche' : 'corner'), tight = (s: string) => s.replace(/\s+/g, '').toLowerCase(), one = all.find(x => (!a.product || x.p.id === a.product) && (!a.item || tight(x.i.sku ?? '') === tight(a.item)));
+    if (!one) throw new ToolError(`No such shelf for ${a.niche ? 'a niche' : 'a corner'}. Products: ${[...new Set(all.map(x => x.p.id))].join(', ')}. Items, for the last part of the number: ${[...new Set(all.map(x => `${designOf(x.i).design} ${x.i.sku!.split(' ')[1]}`))].join(', ')}, then the finish ${[...new Set(all.map(x => `${designOf(x.i).finish} ${x.i.sku!.split(' ')[2]}`))].join(', ')}; such as ${all[0].i.sku}.`);
+    const made = try_(() => addShelf(start, catalog(), { surface: wall.id, at: a.niche ? { opening: a.niche } : a.corner!, up: size('up') }, one));
+    return { job: made.job, said: [`Added ${made.thing}: ${shelfName(one)}, item ${one.i.sku}, on the buying list. ${made.job.parts.find(p => p.sku === one.i.sku)!.note}.`, ...made.notes, ...a.item ? [] : ['No “item” was given, so this is only the first one: choose the design and finish that go with the fixtures.'], ...a.up === undefined && !a.niche ? [`The height, ${f(usualUp(start))} above the foot of the wall, is ours to start from: ask how tall the users are.`] : []] };
+  }
+  const wanted = a.product ?? a.item, tightly = (s: string) => s.replace(/\s+/g, '').toLowerCase(), offered = wanted && a.product !== 'built' ? seatChoices(catalog()) : [], ready = offered.find(x => (!a.product || x.p.id === a.product) && (!a.item || tightly(x.ready.item) === tightly(a.item)));
+  if (a.product === 'built' && !a.change) throw new ToolError('“built” turns a ready-made seat that is there into one built on site: give its surface as “change”.');
+  if (wanted && a.product !== 'built') {
+    if (a.add === 'footrest') throw new ToolError('No ready-made footrest is in the catalog: leave product and item away and it is built.');
+    if (!ready) throw new ToolError(`No such ready-made corner seat. There are: ${offered.map(x => `${x.p.id} “${x.ready.item}” (${f(x.leg)} along each wall, ${x.up === null ? 'hangs' : `${f(x.up)} high`})`).join(', ')}.`);
+    if (a.side !== undefined || a.thickness !== undefined || a.on_floor || a.up !== undefined && ready.up !== null) throw new ToolError(`A ready-made seat has its own size: leave side, thickness and on_floor away${ready.up === null ? '' : ', and up too, because this one stands on the floor'}.`);
+  }
+  const made = a.change && a.product === 'built' ? try_(() => { const built = setSeat(start, catalog(), a.change!, null); return Object.keys(given).length ? resizeSeat(built.job, built.made[0], given) : built; }) : a.change && ready ? try_(() => { const set = setSeat(start, catalog(), a.change!, ready); return given.up === undefined ? set : { ...set, job: resizeSeat(set.job, set.made[0], given).job }; }) : a.change ? try_(() => resizeSeat(start, a.change!, given)) : (() => {
+    const wall = start.surfaces.find(s => s.id === a.surface); if (!wall) throw new ToolError(`There is no surface “${a.surface ?? ''}”. ${listed(start.surfaces)}`);
+    if (!a.corner) throw new ToolError('Say which “corner” of the wall, seen from inside: left or right.');
+    return try_(() => ready ? addReadySeat(start, catalog(), wall.id, a.corner!, ready, given.up) : addSeat(start, wall.id, a.corner!, a.add as SeatKind, given));
+  })(), is = readSeat(made.job, made.made[0])!, usual = usualSeat(is.kind, units);
+  return { job: made.job, said: [`${a.change ? 'Changed' : 'Added'} ${is.name}: ${made.made.join(', ')}. ${f(is.size.leg)} along each wall, front edge ${f(is.size.up)} above the floor, ${is.size.thick ? `hanging, ${f(is.size.thick)} thick` : 'standing on the floor'}.`, made.job.layers.some(l => made.made.includes(l.surface)) ? 'Tiled like the wall (another tile there: lay_tile with these ids).' : 'Still bare: there is no tile on this wall yet.', ...made.notes,
+    ...is.ready ? [`Ready-made, on the buying list: ${is.ready.product}, ${is.ready.item}. (${READY_SEATS[is.ready.product].source})`] : a.change && readSeat(start, a.change)?.ready ? ['It is built on site now, and the ready-made one is off the buying list.'] : [],
+    ...ready && !a.item ? [`No “item” was given, so this is the smallest. ${ready.p.maker} has: ${offered.filter(x => x.p === ready.p).map(x => `“${x.ready.item}” (${f(x.leg)} along each wall)`).join(', ')}.`] : [],
+    ...a.add && !ready && (a.side === undefined || a.up === undefined) ? [`Sizes that were not given are our usual ones (${f(usual.leg)} along each wall, ${f(usual.up)} up). Tell the user.`] : []] };
 }
 
 // ---- The price ----
@@ -981,6 +1024,16 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }, async a => {
       const { more, job } = await change(a.job, was => { const { job, ...more } = inWall(was, a as InWall); return { job, more }; });
       return { text: [...more.said, ...job.layers.filter(l => l.surface === a.surface && l.type === 'field').map(l => laidLine(job, l.id)), ...notCounted(job)].join('\n') };
+    }),
+
+    tool('seat_or_shelf', 'Corner seat, footrest or shelf', 'Puts a triangular corner seat, a footrest for shaving, or a real metal shelf (Schluter SHELF, held in the grout joint) into a shower that is there already, also when it is tiled. A seat or footrest is built: walls and floor give way to it, and it gets top, front and underside, tiled, sealed and drained like the rest. A shelf lies at the joint nearest to the height asked for and goes on the buying list. For a bench along a whole wall use add_space. Afterwards run build_up when the answer says what is not counted yet.', {
+      job: jobId, add: z.enum([...SEAT_KINDS, 'shelf']).optional(), surface: z.string().optional().describe('Id of the wall, to add something'), corner: z.enum(['left', 'right']).optional().describe('Which end of that wall, seen from inside the shower'), niche: z.string().optional().describe('For a shelf across a niche 12 in wide, in place of corner: the id of the opening in that wall'),
+      side: length.optional().describe('Of a seat or footrest: along each of the two walls'), up: length.optional().describe('Of a seat or footrest: its front edge above the floor. Of a shelf: above the foot of the wall'), on_floor: z.boolean().optional().describe('It stands on the floor instead of hanging from the walls. Not over a drain'), thickness: length.optional().describe('Makes it hang, and says how high its front is'),
+      product: z.string().optional().describe('Of a shelf: schluter-shelf-e-triangular, -pentagonal, -quadrilateral, or schluter-shelf-n for a niche. Of a corner seat bought ready-made: schluter-kerdi-board-sb, laticrete-hydro-ban-bench or wedi-bench; leave it out for one built on site. With change: “built” makes a ready-made one built again'), item: z.string().optional().describe('Of a shelf: item number, which is its design and finish. Of a ready-made seat: its item number, or its name where the maker prints none; a wrong one lists them all'),
+      change: z.string().optional().describe('Id of a surface of a seat or footrest, to give it another size'), remove: z.string().optional().describe('Id of a surface of a seat or footrest, or of a shelf, to take it out'),
+    }, async a => {
+      const { more, job } = await change(a.job, was => { const { job, said } = inCorner(was, a as InCorner); return { job, more: said }; });
+      return { text: [...more, ...notCounted(job)].join('\n') };
     }),
 
     tool('set_behind_and_edges', 'Set what is behind and round the tile', 'For the whole job at once: mortar behind all tile, waterproofing on every wet surface, band in the inside corners of wet surfaces, trim along edges that show, sealant in every movement joint that is still missing one, and which tile runs behind or laps over in each corner. Add these products first with use_product or set_material (types mortar, waterproofing, sealant, strip). It changes the cuts, so lay the tile first, run this, then look at the cuts again; lay_tile afterwards keeps all of it. Which products belong together is for their makers’ data sheets to say.', {

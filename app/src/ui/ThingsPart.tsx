@@ -1,3 +1,4 @@
+import { countShelves } from '../core/shelves.ts';
 import { useState } from 'react';
 import { newId, type Job, type Surface, type Thing } from '../core/job.ts';
 import { baseboards, cutHole, holeFor, holeState, KINDS, newThing, PIPES, PRESETS, turned, type Preset } from '../core/things.ts';
@@ -40,7 +41,7 @@ export default function ThingsPart({ job, surface, chosen, onChoose, onFixtures,
       <button onClick={() => put(t, turned(t, 90))}>Turn a quarter</button>
       {(t.kind === 'sink' || PIPES[t.kind]) && <Hole job={job} t={t} onEdit={onEdit} />}
       {job.parts.some(p => p.id === t.part) && <p className="hint">It is {job.parts.find(p => p.id === t.part)!.name}{job.parts.find(p => p.id === t.part)!.sku && `, item ${job.parts.find(p => p.id === t.part)!.sku}`}, on the buying list.</p>}
-      <button onClick={() => add({ ...t, id: newId(t.id.replace(/-\d+$/, ''), things.map(x => x.id)) })}>Copy</button> <button className="remove" onClick={() => onEdit({ things: things.filter(x => x !== t) })}>Remove it</button>
+      <button onClick={() => { const more = { ...t, id: newId(t.id.replace(/-\d+$/, ''), things.map(x => x.id)) }, { parts } = countShelves({ ...job, things: [...things, more] }); onEdit({ things: [...things, more], ...parts !== job.parts ? { parts } : {} }); setOpen(more.id); }}>Copy</button> <button className="remove" onClick={() => { const { parts } = countShelves({ ...job, things: things.filter(x => x !== t) }); onEdit({ things: things.filter(x => x !== t), ...parts !== job.parts ? { parts } : {} }); }}>Remove it</button>
       <p className="hint">The place is that of its lower left corner at the back, seen from its front.</p>
     </>}</details>)}
     <Row label="Add"><Choice label="What to add" value={preset} options={Object.entries(PRESETS).map(([k, p]) => [k as Preset, p.words] as const)} onChange={setPreset} /></Row>

@@ -8,6 +8,7 @@ import type { Point } from '../src/core/geometry.ts';
 import { warmFloor } from '../src/core/heat.ts';
 import { readJob, type Build, type Job, type Prep, type WorkPlan } from '../src/core/job.ts';
 import { gridOf, pourOn, startPrep, withPrep, withReading } from '../src/core/prep.ts';
+import { addReadySeat, addSeat, seatChoices } from '../src/core/seats.ts';
 import { newField, newSurface, startedJob } from '../src/core/starter.ts';
 import { startTearout } from '../src/core/tearout.ts';
 import { inches, SQFT_MM2 } from '../src/core/units.ts';
@@ -53,6 +54,13 @@ test('a shower in every system, in inches and millimetres, with its work plan', 
     const plan = (Object.keys(TASK_WORDS) as Task[]).reduce<WorkPlan>((p, t) => withTime(p, t, TASK_WORDS[t].by === 'area' ? 40 * SQFT_MM2 : 3), { ...newPlan(), start: '2027-01-07' }), job = { ...built, plan };
     assert.deepEqual(compare(job, packageHtml(job, DAY)), [], `${system} ${units}`); assert.deepEqual(compare(job, wetHtml(job, DAY)), [], system);
   }
+});
+
+test('a corner seat, a footrest and every maker’s ready-made seat', () => {
+  const start: Job = { ...sample('marble-bathroom'), notes: '' }, wall = start.surfaces.find(s => s.name === 'Shower back wall')!.id, end = (['left', 'right'] as const).find(e => { try { return addSeat(start, wall, e, 'seat', { leg: inches(16) }); } catch { return false; } }) ?? 'left', hang = { thick: inches(3) };
+  const jobs = [addSeat(start, wall, end, 'seat', hang).job, addSeat(start, wall, end, 'footrest').job, ...seatChoices(all).flatMap(x => { try { return [addReadySeat(start, all, wall, end, x).job]; } catch { return []; } })];
+  assert.ok(jobs.length > 3);
+  for (const j of jobs) { const job = assemble(j, all, startBuild(j)).job; assert.deepEqual(compare(job, packageHtml(job, DAY)), []); }
 });
 
 test('floor warming, a floor to level and an old room to take out', () => {

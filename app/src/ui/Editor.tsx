@@ -32,6 +32,7 @@ import { useKeeping } from './keeping.ts';
 import { Versions } from './Versions.tsx';
 import { BoxFields, Choice, Corners, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { circle, newHole, roundOf } from '../core/round.ts';
+import { CornerPart } from './CornerPart.tsx';
 import { byHand, fillIn, fitIn, hollowOut, resize, setReady, toWhole, usualSize, type Fit } from '../core/fitted.ts';
 import { BehindPart } from './BehindPart.tsx';
 import { OpeningPart } from './OpeningPart.tsx';
@@ -426,6 +427,7 @@ export function Editor({ opened, onClose }: { opened: Opened; onClose: () => voi
           onInside={id => { try { const { job: next } = hollowOut(job, surface.id, id, usualSize('niche', units).depth); edit({ surfaces: next.surfaces, layers: next.layers }); setMessage('Back, sill, top and sides added.'); } catch (e) { setMessage((e as Error).message); } }} />
         <button onClick={addOpening}>Add opening</button> <button onClick={addHole}>Add round hole</button>
         {surface.openings.some(o => roundOf(o)) && <p className="hint">Round holes are for pipes and valves. The tile is cut larger all round by its edge gap. Take the size from the maker’s sheet, and check that the plate of the fitting covers the hole.</p>}
+        <CornerPart job={job} surface={surface} onFail={why => setMessage(`Nothing was changed. ${why}`)} onEdit={(next, done, open) => { const { surfaces, layers, things, parts, site } = next; edit({ surfaces, layers, site, ...things !== job.things ? { things } : {}, ...parts !== job.parts ? { parts } : {} }); setMessage(done); if (open) setSurfaceId(open); }} />
         <h2>Tile</h2>
         {layers.map(l => <details key={l.id} open><summary>{l.name}</summary>
           {l.type === 'field' && <div className="look"><button className="picture-of" aria-label="Choose from pictures" title="Choose from pictures" onClick={() => pick(wearing ? null : 'tile', l.id)}><LaidPicture job={job} layer={l} /></button><Wearing job={job} layer={l} picking={field === l ? wearing?.what ?? null : null} onPick={what => pick(what, l.id)} /></div>}

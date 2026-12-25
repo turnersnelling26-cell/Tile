@@ -57,6 +57,8 @@ Not read yet: the levelers of MAPEI, ARDEX and Schluter. Metal lath is on the li
 ## Floor warming
 
 Schluter DITRA-HEAT is in `schluter-systems.json`, LATICRETE STRATA_HEAT in `heat-laticrete.json` (28 wires, mat, 3 thermostats, from the maker's own manual and sheets, read on 2026-12-24).
+
+Schluter SHELF-E, SHELF-N and SHELF-W are in `schluter-systems.json` with 175 item numbers from the price list of April 2023, pages 158 to 167. SHELF-W is in the catalog only: it cannot be put on the drawing yet. LATICRETE prints no item numbers for its preformed seats in what could be read.
 The names of cables and wires are read by the app (`cableOf` in `core/heat.ts`): keep their form. Doubtful for LATICRETE: its 2025 chart prints 0802-0398-2 and 0802-0664-4 where the manual has 0804-,
 and the thermostats are 0802-0403-T and 0802-0404-T on their 2025 sheet, so compare the numbers when ordering. The area is that of the manual's size guide; its spacing chart says about 1 sq ft in 15 more.
 The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay or contactor for more than 15 A was found.
