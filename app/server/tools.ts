@@ -13,11 +13,10 @@ import { addChoice, changeChoice, openChoice, removeChoice, settleOn, takeSizes 
 import { recordSave } from '../src/core/approve.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { startsFor } from '../src/core/outlets.ts';
-import { misfit } from '../src/core/mix.ts';
-import { withPattern } from '../src/core/companions.ts';
+import { cover } from '../src/core/lay.ts';
 import { isWall } from '../src/core/courses.ts';
 import { bounds, rect, type Point, type Ring } from '../src/core/geometry.ts';
-import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, COVERS, JOISTS, WOODS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Layer, type Material, type Pattern, type Surface, type Thing } from '../src/core/job.ts';
+import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, COVERS, JOISTS, WOODS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Material, type Pattern, type Surface, type Thing } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
@@ -58,11 +57,12 @@ import { planPicture, PLANS, readPlan } from './readers/plan.ts';
 import { newPlanRoom, offPrinted, ontoLines, planSurfaces, printedScales, PRINTED_WITHIN, roomArea, roomLabels, roomOnSheet, roomSize, scaleBetween, snapPlan, tidyOutline, type PlanRoom } from '../src/core/plan.ts';
 import { BODIES, FIELD_NAMES, FIELDS, freeId, guessLayout, guessUsual, keep, oldList, PER_NAMES, PERS, putList, readBrands, readList, writeBrands, type Field, type Row as ListRow, type Table } from '../src/core/brand.ts';
 import { newsOf } from '../src/core/news.ts';
-import { findGrouts, groutMake, isGroutLine, matchingSealants, sealantToMatch, takesJoint } from '../src/core/grouts.ts';
+import { findGrouts, groutMake, isGroutLine, groutLineFor, matchingSealants, sealantToMatch } from '../src/core/grouts.ts';
+import { cutWords, FEELS, ideaLines, PLACES, placesOf, suggest, takeIdea, TONES, type Feel, type Idea, type Place, type Tone } from '../src/core/suggest.ts';
 import { isStandIn, layingOf } from '../src/core/sheeted.ts';
 import { coverageChoices, enoughFor, findProducts, itemName, KIND_NAMES, listPrices, materialType, nearest, SHELVES, sourcesOf, takePrices, useProduct, type Found, type Priced } from '../src/core/products.ts';
 import type { Item, Kind, Product } from '../src/core/catalog.ts';
-import { alikeLayers, easedRows, groutFor, groutLook, GROUT_LOOKS, meeting, usualPattern, wear, type GroutLook, type Worn } from '../src/core/wear.ts';
+import { alikeLayers, groutFor, groutLook, GROUT_LOOKS, meeting, wear, type GroutLook, type Worn } from '../src/core/wear.ts';
 import { flangeSize, READY_NICHES, readyChoices } from '../src/core/niches.ts';
 import { assemble, behind, behindWords, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
@@ -293,25 +293,14 @@ export function layTile(start: Job, a: Lay): { job: Job; layers: string[]; added
   let job = start;
   const layers: string[] = [], extra: Material[] = [];
   for (const s of on) {
-    const own = job.layers.filter(l => l.surface === s.id), gone = a.area || a.over ? [] : own.filter(l => l.type === 'field' && !l.region), kept = job.layers.filter(l => !gone.includes(l)), len = (v: string | number, what: string) => mm(v, job.units, what);
-    let l = newField(newId(`${s.name.slice(0, 40)} tile`, kept.map(x => x.id)), a.area || own.some(x => x.type === 'field') && a.over ? 'Accent tile' : 'Field tile', s.id, tile.id, grout);
-    l = { ...l, mortar: a.mortar ?? own.at(-1)?.mortar ?? null, joint: a.joint === undefined ? l.joint : len(a.joint, 'joint'), rotationDeg: a.turned ?? 0, region: a.area ? rect(len(a.area.left, 'left'), len(a.area.up, 'up'), len(a.area.width, 'width'), len(a.area.height, 'height')) : null };
-    const made = withPattern({ ...job, layers: kept }, l, a.pattern ?? usualPattern(tile));
-    if (!made) throw new ToolError(`${tile.name} does not fit the pattern ${a.pattern}. Choose another pattern, or a tile of the shape it needs.`);
-    l = made.layer;
-    if (a.offset !== undefined) { if (!('offset' in l.pattern)) throw new ToolError(`“offset” is for running-bond and courses, not for ${l.pattern.type}.`); l = { ...l, pattern: { ...l.pattern, offset: a.offset } }; }
-    else l = easedRows(job, l, tile);
     if (a.mix) {
       const none = (a.mix.type === 'scatter' ? a.mix.shares.map(x => x.material) : [a.mix.material, ...a.mix.type === 'flowers' && a.mix.middle ? [a.mix.middle] : []]).find(id => !job.materials.some(m => m.id === id && isTile(m)));
       if (none) throw new ToolError(`mix: “${none}” is not a tile of this job. ${listed(start.materials.filter(isTile))}`);
-      l = { ...l, mix: mixOf(a.mix) }; const every = [...job.materials, ...made.added], wrong = misfit(l, id => every.find(m => m.id === id)!); if (wrong) throw new ToolError(`mix: ${wrong}`);
     }
-    extra.push(...made.added);
-    // New field tile goes behind the inlays and borders already on the surface, and an accent in front.
-    const first = kept.findIndex(x => x.surface === s.id), list: Layer[] = a.area || a.over || first < 0 ? [...kept, l] : [...kept.slice(0, first), l, ...kept.slice(first)];
-    job = { ...job, materials: [...job.materials, ...made.added], layers: list };
-    if (a.start !== 'corner') { const [best] = startsFor(job, l), at = l; l = { ...l, origin: [tidy(best.origin[0]), tidy(best.origin[1])] }; job = { ...job, layers: job.layers.map(x => x === at ? l : x) }; }
-    layers.push(l.id);
+    const len = (v: string | number, what: string) => mm(v, job.units, what), region = a.area && rect(len(a.area.left, 'left'), len(a.area.up, 'up'), len(a.area.width, 'width'), len(a.area.height, 'height'));
+    let made: ReturnType<typeof cover>;
+    try { made = cover(job, s, tile, { grout, mortar: a.mortar, pattern: a.pattern, offset: a.offset, joint: a.joint === undefined ? undefined : len(a.joint, 'joint'), turned: a.turned, region, over: a.over, mix: a.mix && mixOf(a.mix), start: a.start }); } catch (e) { throw new ToolError((e as Error).message); }
+    job = made.job; layers.push(made.id); extra.push(...made.added);
   }
   if (!a.area && a.start !== 'corner') job = meeting(job, layers);
   return { job, layers, added: extra, skipped: unfit };
@@ -342,10 +331,8 @@ export function changeLook(start: Job, a: Look): { job: Job; layers: string[]; s
     const { look, line, words } = a.grout, inJob = job.materials.find(m => m.id === l.grout)?.product, all = catalog().products.filter(isGroutLine);
     // Asked for in words, every line whose maker allows this joint is looked through; otherwise the line of the job, or the first that allows it.
     const some = words ? findGrouts(catalog(), { text: words, line, joint: line ? undefined : l.joint }) : [], best = words ? groutFor(face.color, look, some.map(x => ({ ...x, color: x.i.color }))) : null;
-    // A maker the job has products of already comes first, then the line that has most colors in one place.
-    const usual = (some: Product[]) => some.find(p => job.materials.some(m => m.product && m.maker === p.maker && m.type !== 'tile')) ?? some.find(p => p.id === 'custom-prism') ?? some[0];
     if (words && !best) throw new ToolError(`No grout for a joint of ${formatLength(l.joint, job.units)} fits “${words}”. Try fewer words: a color (warm gray, cream, charcoal), light or dark, cement, ready-mixed or epoxy, a maker (${[...new Set(all.map(p => p.maker))].join(', ')}).`);
-    const p = best ? best.p : line ? all.find(p => p.id === line) : all.find(p => p.id === inJob) ?? usual(all.filter(p => takesJoint(p, l.joint))) ?? all[0];
+    const p = best ? best.p : line ? all.find(p => p.id === line) : groutLineFor(job, catalog(), l.joint, inJob) ?? all[0];
     if (!p) throw new ToolError(`There is no grout with colors called “${line}”. There are: ${all.map(p => p.id).join(', ')}.`);
     const { id, job: next } = useProduct(job, catalog(), p, best ? best.i : groutFor(face.color, look, p.items)!); job = next; grout = job.materials.find(m => m.id === id)!;
     said.push(`Grout: ${grout.maker} ${grout.name} (${grout.id}). ${GROUT_LOOKS.find(([k]) => k === groutLook(face.color, grout!.color))![1]} beside ${face.name}, going by the colors on screen: compare real samples.`);
@@ -1385,6 +1372,23 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         return { job: now, more: null };
       });
       return { text: `${told(changes)}\n\n${compared(job)}` };
+    }),
+
+    tool('suggest_designs', 'Suggest whole designs', 'Four complete designs for the space, from real tile: walls, shower floor and floor that go together, each laid, set out and grouted. Nothing is changed until you say “use” (in place of what is laid in the open design) or “add” (each becomes a design to choose from, beside what is there). A start, and good when the user wants to see some options; your own judgment may well do better: change single things afterwards with change_look and lay_tile, and look at every design you add. Same question, same answer.', {
+      job: jobId, color: z.enum(Object.keys(TONES) as [Tone, ...Tone[]]).optional().describe('Of the walls, or of the floor where there are no walls'), feel: z.enum(Object.keys(FEELS) as [Feel, ...Feel[]]).optional(), leave: z.array(z.enum(Object.keys(PLACES) as [Place, ...Place[]])).optional().describe('Places that keep their tile. wet: shower and tub walls; walls: other walls; pan: shower floor'),
+      more: z.number().int().min(0).max(50).default(0).describe('1 for the next four, 2 for those after'), use: z.string().optional().describe('Id of a design from this list, asked for with the same color, feel, leave and more'), add: z.array(z.string()).min(1).max(4).optional(),
+    }, async a => {
+      const wish = { tone: a.color, feel: a.feel, keep: a.leave, turn: a.more }, now = readJob((await known(a.job)).text), { places, drawn } = placesOf(now);
+      if (a.use && a.add) throw new ToolError('Give “use” or “add”, not both.');
+      if (!Object.keys(places).length) throw new ToolError(drawn.length ? `Every surface that could be tiled has an inlay, mosaic or border of its own (${drawn.join(', ')}), and those are left alone.` : 'There is nothing to tile in this job yet. Add a space first, with add_space.');
+      const written = (i: Idea) => [`${i.name} (${i.id}). ${i.why}`, ...ideaLines(i).map(l => `  ${l.place}: ${l.tile}; ${l.how}; grout ${l.grout}`), `  ${[cutWords(i), ...i.notes].join(' ')}`].join('\n'), list = (job: Job) => [...suggest(job, catalog(), wish)];
+      const asked = a.use ? [a.use] : a.add;
+      if (!asked) { const ideas = list(now); return { text: ideas.length ? [...ideas.map(written), ...drawn.length ? [`Left alone, because they have an inlay, mosaic or border: ${drawn.join(', ')}.`] : [], `${LIKENESS} Which tile goes with which is the app’s own judgment.`].join('\n\n') : 'The catalog has no tile near that color for these places. Try another color, or leave fewer places as they are.' }; }
+      const { job, more } = await change(a.job, was => {
+        const ideas = list(was), found = asked.map(id => { const i = ideas.find(x => x.id === id); if (!i) throw new ToolError(`There is no design “${id}” in this list. It has: ${ideas.map(x => x.id).join(', ')}. Ask with the same color, feel, leave and more as before.`); return i; });
+        return { job: found.reduce((j, i) => takeIdea(j, i, !a.use), was), more: found };
+      });
+      return { text: [...more.map(i => `${a.use ? 'Laid' : 'Added'}: ${written(i)}`), a.use ? 'Run build_up next, or again if it was done already.' : compared(job)].join('\n\n') };
     }),
 
     tool('look', 'Look at the job', 'Returns a picture, so you can judge your own work: “drawing” is one surface flat with sizes and cuts, narrow cuts in red; “boards” is the backer board behind it with seams, studs and screws; “waterproofing” is the membrane on it with laps, bands, corners and seals; “warming” is the heating cable on a warmed floor; “floor” is how high or low a floor lies at every mark, or how deep its self-leveler gets; “3d” is the room, quick; “picture” is a realistic one with light and shadow, which takes up to a few minutes. The job stands in a painted room that is not part of it (edit_job sets its paint, floor and ceiling); “furnished” makes it look lived in, which a picture for a client should; to stand in it, give “from” and “to” at eye height, about 5 ft 3 in up. Look after every visible change, and put right what does not look good.', {

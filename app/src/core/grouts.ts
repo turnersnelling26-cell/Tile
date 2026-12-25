@@ -67,3 +67,9 @@ export function sealantToMatch(job: Job, c: Catalog, layers: string[]): { job: J
   const used = useProduct(job, c, best.p, best.i), next = { ...used.job, surfaces: used.job.surfaces.map(s => !places.has(s.id) ? s : { ...s, edges: s.edges.map(e => e.sealant ? { ...e, sealant: used.id } : e), movementJoints: s.movementJoints.map(j => j.sealant ? { ...j, sealant: used.id } : j) }) };
   return JSON.stringify(next.surfaces) === JSON.stringify(job.surfaces) ? none : { job: next, sealant: next.materials.find(m => m.id === used.id)! };
 }
+
+/** The line of grout to take a color from when nobody names one: that of the grout in use, then a maker the job has products of already, then the line that has most colors in one place. */
+export function groutLineFor(job: Job, c: Catalog, joint: number, now?: string): Product | undefined {
+  const all = c.products.filter(isGroutLine), some = all.filter(p => takesJoint(p, joint));
+  return all.find(p => p.id === now) ?? some.find(p => job.materials.some(m => m.product && m.maker === p.maker && m.type !== 'tile')) ?? some.find(p => p.id === 'custom-prism') ?? some[0];
+}

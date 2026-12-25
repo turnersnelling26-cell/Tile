@@ -187,6 +187,18 @@ The material library and the ratings given in the app and the contractor's usual
 - `describeChanges` compares the same design before and after, so opening another is one line of the history and not a hundred.
 - The proposal (`share/proposal.ts`) starts with all ticked designs side by side, only what differs under each, then has a page for each and one place to mark. Pictures are the realistic ones kept for the client where they still show that design (`sceneMark`), or else from the live 3D view (`view/quick.ts`), all from the first saved view. The presentation, buying list and installer's package are for the open design.
 
+## Suggested designs
+
+`core/suggest.ts` proposes whole designs for a space: tile for the walls, the shower floor and the floor, laid and grouted. `ui/SuggestView.tsx` (from **Compare designs**, or beside **Choose tile** in a bare job) and the MCP tool `suggest_designs` use it. The job file did not change: what is taken is an ordinary design.
+
+- **`SCHEMES` holds the judgment**: 13 ways of putting tile together, each saying which kind of tile in which size goes where, how it lies, and how one color follows from another. They name no product. The tile is looked for in the catalog (`candidates`), so a new reading or price list takes part by itself.
+- Only tile whose source says yes to the place: wet walls, floors, shower floors, outdoors; no gloss under foot. Left out are tiles whose name says no color, blends, and those with a pattern of their maker's own, because the app cannot show them.
+- The first tile is the one nearest the color asked for (at most 24 apart, CIE 1976, and of the same hue; our own limits), the others follow from it. With strong colors on the walls the floor stays quiet; beside a floor that stays, the walls take its warmth.
+- `cover` in `core/lay.ts` lays one tile on one surface; `lay_tile` uses the same. Rows then meet round corners, and `largestCuts` counts only where it leaves no more narrow cuts.
+- Surfaces with an inlay, mosaic or border, and bare walls of a room with a floor (they are painted), are left alone.
+- The same question gives the same answer; `turn` goes on through the schemes and then round again with other tile. On screen a worker (`ui/suggestWorker.ts`) does it, because each design takes about half a second.
+- Not looked at: the thickness of the new tile against trim that is there already, and price.
+
 ## Showers
 
 - `buildShower` turns measurements into ordinary surfaces (pan, walls, curb, bench, the inside of each niche). The job does not

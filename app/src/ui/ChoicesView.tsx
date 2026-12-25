@@ -8,14 +8,14 @@ import { TextInput, Words } from './fields.tsx';
 import { Icon } from './icons.tsx';
 import { useShots } from './shots.ts';
 
-export function ChoicesView({ job, onEdit, onWork, onEstimate }: { job: Job; onEdit: (next: Job, words: string) => void; /** To the drawing, to change the design that is open. */ onWork: () => void; onEstimate: () => void }) {
+export function ChoicesView({ job, onEdit, onWork, onEstimate, onIdeas }: { job: Job; onEdit: (next: Job, words: string) => void; /** To the drawing, to change the design that is open. */ onWork: () => void; onEstimate: () => void; /** To the designs the app suggests. */ onIdeas: () => void }) {
   const list = useMemo(() => designs(job), [job]), shots = useShots(list), one = !job.choices, open = list.find(d => d.open)!;
   const facts = useMemo(() => list.map(d => ({ price: priceOf(d.job), traits: traits(d.job), apart: d.open ? [] : sizesApart(job, d.job) })), [list]);
   const what = [...new Set(facts.flatMap(f => f.traits.map(t => t.what)))], is = (i: number, w: string) => facts[i].traits.find(t => t.what === w)?.is ?? '';
   const called = (d: Design) => `${d.letter}. ${d.name}`, cash = (n: number) => money(n, job.currency), first = facts[0].price.total;
   const add = (from?: string) => { const next = addChoice(job, '', from); onEdit(next, `Design ${openName(next)!.letter} is open, a copy so far. Change its tile, system or fixtures.`); onWork(); };
   return <div className="choices-page">
-    <div className="top"><h1>{one ? 'Give the client a choice' : 'Designs to choose from'}</h1><div className="actions">{!one && <button onClick={() => add()}><Icon name="plus" />Add a design</button>}<button className={one ? '' : 'main'} onClick={onEstimate}>To the proposal</button></div></div>
+    <div className="top"><h1>{one ? 'Give the client a choice' : 'Designs to choose from'}</h1><div className="actions"><button disabled={!job.surfaces.length} title="Four designs for this space, from real tile, to choose from" onClick={onIdeas}><Icon name="ideas" />Suggest designs</button>{!one && <button onClick={() => add()}><Icon name="plus" />Add a design</button>}<button className={one ? '' : 'main'} onClick={onEstimate}>To the proposal</button></div></div>
     <p>{one ? 'The same space with another tile, layout, system or fixtures. Each design gets its own price and picture, and the client marks one on the proposal.' : 'All of them share the client, your rates and conditions, and the prices of products. The one that is open is the one you see and change in every other step.'}</p>
     {shots.failed && <p className="caution">No pictures from the 3D view: {shots.failed}</p>}
     <div className="side-by-side" style={{ '--n': list.length + (one ? 1 : 0), '--rows': what.length + 5 } as React.CSSProperties}>

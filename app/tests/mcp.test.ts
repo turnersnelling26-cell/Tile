@@ -37,7 +37,7 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'my_library', 'my_usual', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'spacers_and_clips', 'suggest_designs', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
@@ -541,4 +541,17 @@ test('the closing file: says what is missing and which warranty the products are
   assert.match(told.text, /1 point is still open[^]*white-gloss-3x6[^\n]*: A12[^]*8 pieces, Garage[^]*point[^\n]*Clean the grout haze[^]*Finished on 2026-12-01/); const point = (await kept(id)).site.punch[0].id;
   await good('closing_file', { job: id, punch: { done: [point] } }); const site = (await kept(id)).site; assert.ok(site.punch[0].done); assert.deepEqual([site.lots[0].lot, site.closing], ['A12', { finished: '2026-12-01', promise: 'One year.' }]);
   assert.match((await good('save_package', { job: id })).text, /closing-file\.html/);
+});
+
+test('suggest_designs: four with item numbers and nothing changed, then one laid and two kept beside it', async () => {
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Ideas' })).text)![1];
+  const none = await call('suggest_designs', { job }); assert.ok(none.failed); assert.match(none.text, /add_space/);
+  await good('add_space', { job, space: { kind: 'shower', width: '60 in', depth: '36 in' } });
+  const list = await good('suggest_designs', { job, color: 'blue', feel: 'classic' }), ids = [...list.text.matchAll(/\(([a-z-]+-\d+)\)\. /g)].map(m => m[1]);
+  assert.equal(ids.length, 4); assert.ok((list.text.match(/, item /g) ?? []).length >= 8); assert.match(list.text, /our own likeness/i); assert.equal((await kept(job)).layers.length, 0, 'only asked');
+  const wrong = await call('suggest_designs', { job, use: 'one-stone-9' }); assert.ok(wrong.failed); assert.match(wrong.text, /It has: /);
+  await good('suggest_designs', { job, color: 'blue', feel: 'classic', use: ids[0] });
+  let now = await kept(job); assert.ok(now.surfaces.every(s => now.layers.some(l => l.surface === s.id))); assert.equal(now.choices, undefined);
+  const two = await good('suggest_designs', { job, color: 'blue', feel: 'classic', add: ids.slice(1, 3) }); assert.match(two.text, /C\. “/);
+  now = await kept(job); assert.equal(now.choices!.length, 3); assert.ok(now.choices!.slice(1).every(c => c.name && c.note));
 });
