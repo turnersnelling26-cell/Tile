@@ -7,6 +7,7 @@ import { lengthMm, type Item, type Product } from './catalog.ts';
 import { bounds } from './geometry.ts';
 import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
 import { asPart, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
+import { pipesToTile, pipeWords } from './pipes.ts';
 import { asksOf, backOf, COVER, cutHole, faceOf, gapAt, holeFor, holeId, newThing, onSurface, PIPES, PRESETS, type Preset } from './things.ts';
 import { roundOf } from './round.ts';
 import { toRoom } from './surface.ts';
@@ -58,8 +59,8 @@ const suits = (id: SlotId, p: Product): boolean => { const { named, not } = slot
 export type Wish = { finish: Family; /** Whose, where there is a choice. Empty for any. */ maker: string; /** Words for the style, looked for in what the catalog says of a product: "traditional", "round". */ like: string;
   /** Places wanted besides those the space calls for, and those not wanted. */ add: SlotId[]; without: SlotId[]; picks: { slot: SlotId; product: string; item: string }[];
   /** Surface the shower valve goes on; empty lets the app choose. */ wall: string; /** Cut the holes in the tile. */ holes: boolean };
-export type FixtureLine = { slot: SlotId; does: string; product: Product | null; item: Item | null; finish: string; why: string; check: string; source: string; skipped: boolean; /** In the box of something else, which is named. */ inBox: string; part: string; others: { product: string; item: string; name: string }[] };
-export type FixturePlan = { job: Job; lines: FixtureLine[]; warnings: string[]; /** Places that can be added. */ more: SlotId[] };
+export type FixtureLine = { slot: SlotId; does: string; product: Product | null; item: Item | null; finish: string; why: string; check: string; source: string; skipped: boolean; /** The part of `check` about the tile and the rim of the tub, which no longer holds once the tile runs to it. */ rim?: string; /** In the box of something else, which is named. */ inBox: string; part: string; others: { product: string; item: string; name: string }[] };
+export type FixturePlan = { job: Job; lines: FixtureLine[]; warnings: string[]; /** What the app did beyond choosing. */ notes: string[]; /** Places that can be added. */ more: SlotId[] };
 
 const drawsAs = (t: Thing, slot: SlotId, job: Job): boolean => {
   const d = slotOf(slot).draws, part = job.parts.find(p => p.id === t.part), own = part?.fixture?.slot;
@@ -104,7 +105,7 @@ export function tileOver(job: Job, w: Work = workGroups(job)): number | null {
   return feet.length && most > inches(8) ? tidy(most) : null;
 }
 /** What a tub of this height leaves wrong under tile that starts at `foot`. The lip of a tub reaches about an inch up behind the tile, so less than that is no matter. */
-const tubGap = (height: number, foot: number): number => Math.abs(height - foot) <= inches(1) + 1 ? 0 : height - foot;
+export const tubGap = (height: number, foot: number): number => Math.abs(height - foot) <= inches(1) + 1 ? 0 : height - foot;
 /** The wall the valve goes on: where one is drawn already, or the narrowest wet wall without a niche or window. */
 function valveWall(job: Job, w: Work, asked: string): Surface | null {
   const walls = (w.groups.get('wet-walls') ?? []).filter(s => s.type === 'wall' && Math.abs(s.place.tiltDeg - 90) < 10), named = walls.find(s => s.id === asked);
@@ -124,10 +125,10 @@ const SETS = /depth|rough|plaster|thick|thin|mounting|plumb|curb|threshold|flang
 const EIGHTH = 3.175;
 
 /** Finds a place along a wall for a toilet or basin that is not drawn yet, with what it stands on (view/stage.ts, which knows the room). Null when there is none. */
-export type Stand = (job: Job, kind: 'toilet' | 'basin', size: Thing['size']) => Thing[] | null;
+export type Stand = (job: Job, kind: 'toilet' | 'basin', size: Thing['size'], /** A basin that is fixed under the counter, not one that stands on it. */ under: boolean) => Thing[] | null;
 /** Chooses the fixtures and puts them into a copy of the job. What an earlier run put in is taken out first. */
 export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand = () => null): FixturePlan {
-  const w = workGroups(start), called = calledFor(start, w), asked = new Set([...called, ...wish.add]), wanted = SLOT_IDS.filter(s => { if (asked.has('hand-shower')) withHand(asked); if (asked.has('basin')) asked.add('faucet'); return asked.has(s); }), had = start.parts.filter(p => p.fixture), lines: FixtureLine[] = [], warnings: string[] = [], len = (n: number) => formatLength(n, start.units), about8 = (n: number) => len(rough(n, start.units));
+  const w = workGroups(start), called = calledFor(start, w), asked = new Set([...called, ...wish.add]), wanted = SLOT_IDS.filter(s => { if (asked.has('hand-shower')) withHand(asked); if (asked.has('basin')) asked.add('faucet'); return asked.has(s); }), had = start.parts.filter(p => p.fixture), lines: FixtureLine[] = [], warnings: string[] = [], notes: string[] = [], fresh = new Set<string>(), len = (n: number) => formatLength(n, start.units), about8 = (n: number) => len(rough(n, start.units));
   let job: Job = { ...start, parts: start.parts.filter(p => !p.fixture) };
   const tub = wanted.includes('tub-spout'), foot = tub ? tileOver(start, w) : null, door = doorway(start, w), boxed = new Map<SlotId, string>();
   let lead: Product | null = null, wall: Surface | null | undefined;
@@ -162,10 +163,10 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
     if (off && !mine) checks.push(`Not found in ${FAMILIES[wish.finish].toLowerCase()}: this one is ${finish}.`);
     if (i.sku === null) checks.push('No item number was found for it.');
     if (slot === 'shower-door' && door) { const o = mmPair(f?.opening); checks.push(!o ? `Its sheet gives no opening. Yours is about ${about8(door.width)} between finished walls.` : opening(p) === 2 ? `It fits openings from ${len(o[0])} to ${len(o[1])}, and yours is about ${about8(door.width)}.` : `Measure the opening when the tile is on: it is about ${about8(door.width)} in the drawing.`); }
-    if (high(p) !== null && tubGap(high(p)!, foot!)) checks.push(`It is ${len(high(p)!)} high, and the tile starts ${about8(foot!)} above the floor. Take another tub, or draw the tile from the rim of this one.`);
+    const rim = high(p) !== null && tubGap(high(p)!, foot!) ? `It is ${len(high(p)!)} high, and the tile starts ${about8(foot!)} above the floor. Take another tub, or draw the tile from the rim of this one.` : ''; if (rim) checks.push(rim);
     if (s.wall && f && !f.hole && f.plate && slot !== 'shower-head') checks.push('Its sheet gives no hole size, so a starting size is used.');
     const why = mine ? 'Your choice.' : [s.behind ? `${trim!.name} needs it.` : slot === 'shower-door' && opening(p) === 0 ? 'Fits the opening.' : '', !s.own && !off ? `${FAMILIES[wish.finish]}${lead && p.maker === lead.maker ? ', by the same maker as the trim' : ''}.` : '', slot === 'valve' && p.kind === 'shower-set' ? 'One box for trim and head.' : ''].filter(Boolean).join(' ') || 'The first that fits.';
-    const line: FixtureLine = { ...base, product: p, item: i, finish, why, check: checks.join(' '), source: sourceLine(c, p, 'sku'), others };
+    const line: FixtureLine = { ...base, product: p, item: i, finish, why, check: checks.join(' '), ...rim ? { rim } : {}, source: sourceLine(c, p, 'sku'), others };
     lines.push(line);
     if (base.skipped) continue;
     lead ??= s.own ? null : p;
@@ -181,18 +182,18 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
       if (!d.draws) continue;
       const old = job.things.filter(t => drawsAs(t, draw, start));
       if (!old.length && (draw === 'toilet' || draw === 'basin')) {
-        const usual = PRESETS[d.draws].size.map(inches), made = stand(job, draw, usual.map((n, k) => { const own = f?.body[k]; return own ? lengthMm(own) : n; }) as Thing['size']);
+        const usual = PRESETS[d.draws].size.map(inches), made = stand(job, draw, usual.map((n, k) => { const own = f?.body[k]; return own ? lengthMm(own) : n; }) as Thing['size'], /under-?mount/i.test(p.name));
         if (made) { job = { ...job, things: [...job.things, ...made] }; old.push(made.at(-1)!); }
-        line.check = [line.check, made ? `Drawn at a wall where there was room, as a start: move it to where its drain is.${draw === 'basin' ? ' The cabinet under it is only drawn, and on no list.' : ''}` : 'No free wall was found for it, so it is on the list and not drawn.'].filter(Boolean).join(' ');
+        line.check = [line.check, made ? `Drawn at a wall where there was room, as a start: move it to where its drain is.${draw === 'basin' ? ' The cabinet and counter are only drawn, and on no list.' : ''}` : 'No free wall was found for it, so it is on the list and not drawn.'].filter(Boolean).join(' ');
       }
       // A faucet for a basin that stands on a cabinet goes behind it.
-      const bowl = draw === 'faucet' && !old.length && job.things.find(t => t.kind === 'basin'), under = bowl && job.things.find(t => t.name === UNDER && Math.abs(t.at.z + t.size[2] - bowl.at.z) < 5);
-      if (bowl && under) { const fresh = newThing(job, d.draws), [x, y, z] = toRoom(backOf(bowl), [(bowl.size[0] - fresh.size[0]) / 2, 0], -inches(3.5)); old.push({ ...fresh, at: { x: tidy(x), y: tidy(y), z: tidy(z) }, turnDeg: bowl.turnDeg }); job = { ...job, things: [...job.things, ...old] }; }
+      const bowl = draw === 'faucet' && !old.length && job.things.find(t => t.kind === 'basin'), on = bowl && job.things.find(t => t.name === COUNTER && Math.abs(t.at.z - bowl.at.z - bowl.size[2]) < 5), under = bowl && (on || job.things.find(t => t.name === UNDER && Math.abs(t.at.z + t.size[2] - bowl.at.z) < 5));
+      if (bowl && under) { const fresh = newThing(job, d.draws), [x, y, z] = toRoom(backOf(bowl), [(bowl.size[0] - fresh.size[0]) / 2, 0], -inches(3.5)); old.push({ ...fresh, at: { x: tidy(x), y: tidy(y), z: tidy(on ? on.at.z + on.size[2] : z) }, turnDeg: bowl.turnDeg }); job = { ...job, things: [...job.things, ...old] }; }
       if (!old.length) {
         const on = d.wall ? wall ??= valveWall(start, w, wish.wall) : draw === 'grab-bar' ? widest(w) : draw === 'shower-door' ? door?.curb ?? null : null;
         if (!on) continue; // where a toilet or a tub goes is not guessed
-        const fresh = newThing(job, d.draws, on);
-        old.push(d.wall ? toRound(draw === 'hand-shower' ? beside(job, fresh, on) : fresh, start.units) : draw === 'grab-bar' ? { ...fresh, at: { ...fresh.at, z: tidy(fresh.at.z - inches(48 - GRAB)) } } : fresh); job = { ...job, things: [...job.things, ...old] };
+        const one = newThing(job, d.draws, on); if (d.wall) fresh.add(one.id);
+        old.push(d.wall ? toRound(draw === 'hand-shower' ? beside(job, one, on) : one, start.units) : draw === 'grab-bar' ? { ...one, at: { ...one.at, z: tidy(one.at.z - inches(48 - GRAB)) } } : one); job = { ...job, things: [...job.things, ...old] };
         if (draw === 'shower-door' && door) old[0].size = [door.width, old[0].size[1], old[0].size[2]];
         if (draw === 'shower-door') job = { ...job, things: job.things.map(t => t === old[0] ? centred(newThing(start, d.draws!, on), old[0].size) : t) }, old[0] = job.things.at(-1)!;
       }
@@ -212,15 +213,18 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
     const one = middle === null ? undefined : asked.hole![0] === asked.hole![1] ? middle : Math.max(asked.hole![0], Math.floor(middle / EIGHTH + 1e-6) * EIGHTH);
     job = { ...job, surfaces: cutHole(job, t, one && tidy(one)) };
   }
+  // A usual height is only a start, so fittings that were not on the wall before go to the tile. One that somebody has placed stays.
+  const piped = wish.holes && fresh.size ? pipesToTile(job, fresh) : null;
+  if (piped) { job = piped.job; notes.push(`Moved from the usual place so that their holes leave no strip of tile that breaks: ${pipeWords(job, piped.moved)}. ${piped.now ? `${piped.now} narrow pieces beside them stay. ` : ''}Give the plumber the new places; if the pipes are in the wall already, put the fittings where those are.`); }
   // Pictures of what is not in the job any more lose their product, and keep their place.
   job = { ...job, things: job.things.map(t => { if (!t.part || job.parts.some(p => p.id === t.part)) return t; const { part: _, ...rest } = t; return rest; }) };
   const makers = new Set(lines.filter(l => l.part && !slotOf(l.slot).own && l.slot !== 'shower-door').map(l => l.product!.maker));
   if (makers.size > 1) warnings.push(`The metal comes from ${[...makers].join(' and ')}. Finishes of two makers seldom match exactly: compare samples before you order.`);
-  return { job, lines, warnings, more: SLOT_IDS.filter(s => !wanted.includes(s) && !slotOf(s).behind && c.products.some(p => slotOf(s).kinds.includes(p.kind) && suits(s, p))) };
+  return { job, lines, warnings, notes, more: SLOT_IDS.filter(s => !wanted.includes(s) && !slotOf(s).behind && c.products.some(p => slotOf(s).kinds.includes(p.kind) && suits(s, p))) };
 }
 
 /** What a basin without a place of its own is stood on. */
-export const UNDER = 'Cabinet under the basin';
+export const UNDER = 'Cabinet under the basin', COUNTER = 'Counter over the basin';
 /** Our own starting height of a grab bar (in), and how far a hand shower starts beside the valve. */
 const GRAB = 34, ASIDE = 12;
 /** The widest wet wall, for what is not plumbed. */

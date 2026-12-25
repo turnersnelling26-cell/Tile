@@ -9,9 +9,9 @@ A 10 x 9 ft bathroom with a shower in the corner: Calacatta look on the walls, b
 | What fell short | State |
 |---|---|
 | Marble looked drawn with a pen: short dark squiggles in all directions, and white pieces beside gray ones | mended: long veins that run one way, soft drift, and pieces that differ by their veins |
-| `largest: everywhere` leaves one 1/2 in cut at the foot of both side walls, where the wall goes on below the curb; moving the rows by hand (`cut` with `round_corners`) then parts them from the niche sides and the curb | open |
+| `largest: everywhere` leaves one 1/2 in cut at the foot of both side walls, where the wall goes on below the curb; moving the rows by hand (`cut` with `round_corners`) then parts them from the niche sides and the curb | the 1/2 in cut was none: a joint 1/64 in over the curb left a tongue nobody cuts, and it no longer counts. Rows parting from niche and curb: open |
 | From outside the shower, the wall between it and the room is left out of the picture, and the end of the curb is hollow | open |
-| `lay_tile` takes only a grout's id, `change_look` takes looks and products too | open |
+| `lay_tile` takes only a grout's id, `change_look` takes looks and products too | mended |
 | A hand shower in black brings a chrome diverter, because no black one is in the catalog; the answer says so | open |
 
 ## 2026-12-24: three new briefs through the MCP tools, as a demanding client
@@ -33,7 +33,8 @@ Laid and looked at in the quick 3D view on 2026-12-24; taken through build-up, f
 | | An accent tile near the height limit of its band gives a warning nobody asked for | open |
 | 1950s bathroom, second round | The realistic picture of a narrow room without a window came out black | mended: a wall behind the camera no longer counts as in the picture |
 | | The first tub that fits was 16 5/8 in high under tile that starts at 20 in, and nothing said so | mended: the tub nearest in height is chosen, and a gap is a problem |
-| | Five narrow cuts on the left wall round the pipe holes that `choose_fixtures` cuts after the tile is laid | open |
+| | Five narrow cuts on the left wall round the pipe holes that `choose_fixtures` cuts after the tile is laid | mended: the pipes go to the tile, and the job reaches its package with 0 problems (2026-12-25) |
+| | An under-mount basin drawn as a block standing on its cabinet | mended: it hangs under a counter, with the faucet behind it |
 | | A toilet and basin asked for go on the list but are not drawn | mended: drawn at a free wall, with a note to move them to their drain |
 | All | A search with one word too many found nothing | mended: `find_products` answers with the nearest and says which words it left out |
 | | `lay_tile` answered with a screen of problems that `build_up` settles a step later | mended: one line |

@@ -7,7 +7,7 @@ import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
-import { area, bounds, intersect, offset, poly, rotate, sides, type Point } from './geometry.ts';
+import { area, bounds, intersect, offset, poly, rotate, sides, subtract, type Point } from './geometry.ts';
 import { narrowParts } from './inlay.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
@@ -21,10 +21,23 @@ import { formatLength } from './units.ts';
 const POINT = 3;
 /** mm: a cut of just the limit is not under it, whatever the rounding. */
 const EVEN = 0.05;
+/** mm: a tongue of a tile no thicker than this is cut off straight by any setter, and the joint takes up the rest. It comes from a joint that falls just past the corner of a curb or a hole. Our own choice, about 1/16 in. */
+const TONGUE = 1.6;
+/** mm²: thin spots no larger than this, at the corners where a round hole meets the edge of a tile, come from the way thin parts are found. Measured: up to 7 mm² at holes of 1 1/4 to 4 in, against 19 and more for a strip that is 10 mm wide and 2 mm long. A neck that is 1/16 in under the limit passes with them. */
+const SPECK = 8;
+/** The tile as it would really be cut, without tongues. The same piece when it has none, or is nothing but thin. */
+export function withoutTongues(p: Piece): Piece {
+  if (!p.cut || p.shape.outer.length < 5 && !p.shape.holes.length) return p;
+  const thin = narrowParts([p.shape], TONGUE); if (area(thin) < 0.1) return p;
+  const left = subtract([p.shape], thin).filter(x => area([x]) > 1);
+  return left.length === 1 ? { ...p, shape: left[0], area: area(left) } : p;
+}
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
-export function isNarrow(piece: Piece, width: number): boolean {
-  if (!piece.cut || width <= 0 || piece.material.shape === 'pebble') return false; // along an edge a setter takes another pebble instead of cutting one
-  const thin = narrowParts([piece.shape], width - EVEN);
+export function isNarrow(drawn: Piece, width: number): boolean {
+  if (!drawn.cut || width <= 0 || drawn.material.shape === 'pebble') return false; // along an edge a setter takes another pebble instead of cutting one
+  const piece = withoutTongues(drawn);
+  // Beside a round hole the corners of the notch count as thin by a speck, although the tile is wide there.
+  const round = piece.shape.outer.length > piece.whole.length + 8, thin = narrowParts([piece.shape], width - EVEN).filter(p => !round || area([p]) > SPECK);
   if (area(thin) <= 1) return false;
   // A tile that comes with sharp points, such as a fish scale, is not flagged for having them. Cut down its middle, half a point stays, which is
   // thin a little further up: up to POINT times the thin part of the whole tile there is let through.
@@ -37,7 +50,7 @@ export function isNarrow(piece: Piece, width: number): boolean {
 export const leastCut = (job: Job, m: Material): number => m.sheet || m.pack.kind === 'sheet' ? Math.min(job.rules.minPiece, Math.min(...m.size) / (m.shape === 'round' ? 4 : 2)) : job.rules.minPiece;
 
 /** The same for a piece of field tile. The dots on a sheet of octagons are cut along with them wherever the wall falls, so they are not judged. */
-const tooNarrow = (job: Job, layer: Layer, p: Piece, width = leastCut(job, p.material)): boolean => !(layer.type === 'field' && layer.soldAs && othersOf(layer.pattern).includes(p.material.id) && layer.material !== p.material.id && Math.max(...p.material.size) < DOT) && isNarrow(p, width);
+export const tooNarrow = (job: Job, layer: Layer, p: Piece, width = leastCut(job, p.material)): boolean => !(layer.type === 'field' && layer.soldAs && othersOf(layer.pattern).includes(p.material.id) && layer.material !== p.material.id && Math.max(...p.material.size) < DOT) && isNarrow(p, width);
 /** mm: no more than this is a dot. Our own choice. */
 const DOT = 30;
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */

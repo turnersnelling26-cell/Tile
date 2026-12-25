@@ -4,7 +4,7 @@
 // toilet or basin that was chosen without one (`standAtWall`). Sizes and distances are our own, by eye: this is no plumbing plan.
 import { area, bounds, poly, type Box, type Point } from '../core/geometry.ts';
 import { contains } from '../core/layout.ts';
-import { UNDER, type Stand } from '../core/fixtures.ts';
+import { COUNTER, UNDER, type Stand } from '../core/fixtures.ts';
 import { newId, type Job, type Surface, type Thing } from '../core/job.ts';
 import { toRoom } from '../core/surface.ts';
 import { backOf, faceOf, onSurface, PRESETS, withThings, type Preset } from '../core/things.ts';
@@ -226,18 +226,21 @@ export function furniture(job: Job, shell: Shell): Thing[] {
 }
 const gap = (a: Box, b: Box): number => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1));
 
+/** Thickness of the counter over a basin that hangs under it (mm). */
+const TOP = 28;
 /** A place for a real toilet or basin that was chosen and is not drawn yet: along a free wall, out of the way and out of the picture’s sight lines. A basin stands on a plain
  *  cabinet that is on no list. Null where there is no room for it. */
-function standFixture(job: Job, shell: Shell | null, kind: 'toilet' | 'basin', size: Thing['size']): Thing[] | null {
+function standFixture(job: Job, shell: Shell | null, kind: 'toilet' | 'basin', size: Thing['size'], hung: boolean): Thing[] | null {
   if (!shell) return null;
   const p = planOf(job, shell), named = (t: Thing, taken: Thing[]): Thing => ({ ...t, id: newId(t.name, [...job.things, ...taken].map(x => x.id)) });
   if (kind === 'toilet') { const spot = place(p, { width: Math.max(TOILET, size[0]), body: size[0], deep: size[1], high: size[2], before: BEFORE, overTile: true }, []); return spot && [named(against(p, spot, 'toilet', size, null), [])]; }
-  const width = Math.max(inches(24), size[0] + inches(6)), deep = Math.max(inches(21), size[1] + inches(5)), low = Math.max(inches(20), inches(34) - size[2]), spot = place(p, { width, deep, high: inches(34), before: BEFORE, overTile: true }, []);
+  const width = Math.max(inches(24), size[0] + inches(6)), deep = Math.max(inches(21), size[1] + inches(5)), low = hung ? inches(34) - TOP : Math.max(inches(20), inches(34) - size[2]), spot = place(p, { width, deep, high: inches(34), before: BEFORE, overTile: true }, []);
   if (!spot) return null;
-  const cabinet = named({ ...against(p, spot, 'base-cabinets', [width, deep, low], null, { color: PRESETS.vanity.color }), name: UNDER }, []), back = backOf(cabinet), [x, y, z] = toRoom(back, [(width - size[0]) / 2, low], deep - size[1] - inches(1));
-  return [{ ...cabinet }, named({ ...cabinet, name: 'Wash basin', kind: 'basin', at: { x: tidy(x), y: tidy(y), z: tidy(z) }, size, color: PRESETS.basin.color, finish: PRESETS.basin.finish }, [cabinet])];
+  const cabinet = named({ ...against(p, spot, 'base-cabinets', [width, deep, low], null, { color: PRESETS.vanity.color }), name: UNDER }, []), back = backOf(cabinet), [x, y, z] = toRoom(back, [(width - size[0]) / 2, hung ? low - size[2] : low], deep - size[1] - inches(hung ? 2 : 1));
+  const over = hung ? [named({ ...cabinet, name: COUNTER, kind: 'box', at: { ...cabinet.at, z: tidy(cabinet.at.z + low) }, size: [width, deep, TOP], color: '#efece6', finish: 'satin' }, [cabinet])] : [];
+  return [{ ...cabinet }, ...over, named({ ...cabinet, name: 'Wash basin', kind: 'basin', at: { x: tidy(x), y: tidy(y), z: tidy(z) }, size, color: PRESETS.basin.color, finish: PRESETS.basin.finish }, [cabinet, ...over])];
 }
-export const standAtWall: Stand = (job, kind, size) => standFixture(job, shellOf(job), kind, size);
+export const standAtWall: Stand = (job, kind, size, under) => standFixture(job, shellOf(job), kind, size, under);
 /** The job with its furniture as things of its own, which can be moved, changed and taken out one by one. */
 export function keptFurniture(job: Job): Pick<Job, 'things' | 'room'> {
   const shell = shellOf(job), { furnished: _, ...room } = lookOf(job);

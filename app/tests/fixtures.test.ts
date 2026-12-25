@@ -62,7 +62,8 @@ test('a shower gets trim, the valve that fits it, head, arm and a door that fits
   assert.equal(asksOf(p.job, head).plate, inches(2.5)); assert.match(describeChanges(start, p.job).join('\n'), /Part Oak shower trim, Polished Chrome: added/);
   const door = p.job.things.find(t => t.kind === 'glass-door')!; near(door.size[0], doorway(start)!.width); near(door.size[2], inches(76));
   // What the tile setter and the client read.
-  const row = schedule(p.job)[0]; assert.match(row.where, /^Shower left wall, middle 20 1\/2 in from the left and 47 in above the floor line$/); assert.equal(row.hole, '3 in to 4 in'); assert.match(row.depth, /^2 in to 3 in; tile and mortar take .* of it$/);
+  // The usual 47 in leaves narrow pieces of the 3 x 6 tile beside the hole; 5/8 in lower does not (to-tile.test.ts).
+  const row = schedule(p.job)[0]; assert.match(row.where, /^Shower left wall, middle 20 1\/2 in from the left and 46 3\/8 in above the floor line$/); assert.match(p.notes.join(), /Shower valve trim 5\/8 in down/); assert.equal(row.hole, '3 in to 4 in'); assert.match(row.depth, /^2 in to 3 in; tile and mortar take .* of it$/);
   const rough = schedule(p.job)[1]; assert.match(rough.depth, /^2 1\/2 in to 3 in; tile and mortar/); assert.equal(rough.notes, 'Depth is measured: to the stringer', 'where the sheet measures is said, and what does not matter there is not');
   assert.deepEqual([rough.finish, rough.hidden, row.hidden], ['', true, false]);
   assert.match(packageHtml(p.job, 'today'), /data-fixtures[\s\S]*T1-C/); const client = presentationHtml(p.job, 'today'); assert.match(client, /data-fixtures[\s\S]*Oak shower trim/); assert.doesNotMatch(client, /Rough valve/); assert.match(proposalHtml(p.job, 'today'), /Fixtures and glass[\s\S]*Swing door 60/);

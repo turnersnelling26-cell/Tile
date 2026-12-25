@@ -514,6 +514,10 @@ drawing changes the app says that it no longer fits instead of silently taking a
 shower floor are a tub surround and get a spout and a tub; a sink, toilet or basin that stands in the room gets a real product. `chooseFixtures` returns a changed copy of the job, a line with a reason for each
 place, and what to settle, like the build-up does, so the screen, MCP and the tests share it.
 
+- **Pipes set to the tile** (`core/pipes.ts`): valve, head and spout go up to 3 in (`REACH`, our own choice) to the middle or a joint of the tile where their holes leave the fewest pieces too narrow to cut. Fittings over each other stay so.
+  Only fittings that `chooseFixtures` has just drawn move by themselves; the rest on request (a tick on the screen, `move_tile` with `pipes`). `isNarrow` in `core/checks.ts` passes over tongues thinner than 1.6 mm and the specks at a round notch.
+- **The tile run to the rim** (`install/torim.ts`): moves the foot of the wet walls to the tub that stands there. Openings, rows and other corners stay.
+- **A basin fixed under the counter** is drawn with a counter that is open over it (`standAtWall`, `sinksIn`); one that stands on it stands on the cabinet.
 - **A fixture is a part** with `fixture`: its place, finish, and what the maker's sheet asks for (hole, plate, depth, opening, which valve), in mm and copied, so nothing depends on the catalog later.
 - **A thing in the room can be a picture of one** through `part`. Taking the part off the list leaves the picture as a stand-in. `part` does not count in `sceneMark`.
 - **Holes** are ordinary round openings (`cutHole` in `things.ts`), so cuts, membrane seals and the installer's sheet follow. Only fittings on the shower wall are cut by themselves; counters and floors are left to the user.

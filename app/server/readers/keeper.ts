@@ -29,7 +29,7 @@ type Kept = {
 };
 type Sheet = { /** The day the file was changed on its site after it was read, or empty. */ changed: string; mark: string; /** The site does not let a program ask. */ closed?: true; gone?: true };
 type State = { on: boolean; makers: Record<string, Kept>; sheets: Record<string, Sheet>; /** When the sheets and pages of all the other makers were asked about. */ sheetsLooked: string };
-export type MakerState = Kept & { id: string; name: string; items: number; read: string; nextLook: string; nextFull: string; /** What is being done now. */ busy: { what: 'looking' | 'reading'; done: number; of: number } | null };
+export type MakerState = Kept & { id: string; name: string; terms: Maker['terms']; items: number; read: string; nextLook: string; nextFull: string; /** What is being done now. */ busy: { what: 'looking' | 'reading'; done: number; of: number } | null };
 export type OtherState = { maker: string; sheets: number; read: string; /** Titles and addresses of what changed on the maker's or seller's site since. */ changed: { title: string; url: string; on: string }[]; gone: number; closed: number };
 export type KeeperState = { on: boolean; makers: MakerState[]; others: OtherState[]; sheetsLooked: string; nextSheets: string; sheetsBusy: { done: number; of: number } | null };
 export type Files = { name: string; file: CatalogFile }[];
@@ -63,7 +63,7 @@ export class Keeper {
   #kept(id: string): Kept { const file = this.file(id), read = file ? newest(file) : ''; return this.#state.makers[id] ?? { looked: read, full: read, found: null, taken: null, problem: '' }; }
 
   state(): KeeperState {
-    const makers = this.#makers.map((m): MakerState => { const k = this.#kept(m.id), f = this.file(m.id); return { ...k, id: m.id, name: m.name, items: f ? count(f) : 0, read: f ? newest(f) : '', nextLook: later(k.looked, LIGHT), nextFull: later(k.full, FULL), busy: this.#busy.get(m.id) ?? null }; });
+    const makers = this.#makers.map((m): MakerState => { const k = this.#kept(m.id), f = this.file(m.id); return { ...k, id: m.id, name: m.name, terms: m.terms, items: f ? count(f) : 0, read: f ? newest(f) : '', nextLook: later(k.looked, LIGHT), nextFull: later(k.full, FULL), busy: this.#busy.get(m.id) ?? null }; });
     const by = new Map<string, OtherState>();
     for (const { maker, source } of this.#others()) {
       const o = by.get(maker) ?? by.set(maker, { maker, sheets: 0, read: '', changed: [], gone: 0, closed: 0 }).get(maker)!, s = this.#state.sheets[source.url]; o.sheets++; if (source.read > o.read) o.read = source.read;

@@ -5,7 +5,9 @@ import { readFileSync } from 'node:fs';
 import { bounds } from '../src/core/geometry.ts';
 import { toRoom } from '../src/core/surface.ts';
 import { boundsOf } from './staged.ts';
-import { chooseFixtures, startWish, UNDER } from '../src/core/fixtures.ts';
+import { chooseFixtures, COUNTER, keyOf, startWish, UNDER } from '../src/core/fixtures.ts';
+import { sinksIn } from '../src/core/things.ts';
+import { catalog } from '../server/catalog.ts';
 import { readCatalog } from '../src/core/catalog.ts';
 import { joinCatalog } from '../src/core/products.ts';
 import { readJob, SCHEMA_VERSION, writeJob, type Job } from '../src/core/job.ts';
@@ -80,7 +82,10 @@ test('a real toilet and basin that were only asked for get a place at a wall, an
   const file = readFileSync(new URL('../src/catalog/fixtures-bath.json', import.meta.url), 'utf8'), all = joinCatalog([readCatalog(JSON.parse(file))]), job = { ...sample('hill-country-shower'), parts: [] }, wish = { ...startWish(job), add: ['toilet', 'basin'] as const };
   const plan = chooseFixtures(job, all, { ...wish, add: [...wish.add] }, standAtWall), thing = (kind: string) => plan.job.things.filter(t => t.kind === kind), line = (slot: string) => plan.lines.find(l => l.slot === slot)!;
   assert.deepEqual(readJob(writeJob(plan.job)), plan.job); assert.equal(thing('toilet').length, 1); assert.equal(thing('toilet')[0].part, line('toilet').part); assert.match(line('toilet').check, /move it to where its drain is/);
-  const [basin] = thing('basin'), under = plan.job.things.find(t => t.name === UNDER)!; assert.equal(basin.part, line('basin').part); assert.ok(Math.abs(under.at.z + under.size[2] - basin.at.z) < 0.1); assert.ok(line('faucet'), 'a basin needs a faucet');
+  const [basin] = thing('basin'), under = plan.job.things.find(t => t.name === UNDER)!; assert.equal(basin.part, line('basin').part); assert.match(line('basin').product!.name, /under-mount/); const over = plan.job.things.find(t => t.name === COUNTER)!; assert.ok(Math.abs(basin.at.z + basin.size[2] - over.at.z) < 0.1, 'its rim is at the underside of the counter'); assert.ok(Math.abs(under.at.z + under.size[2] - over.at.z) < 0.1); assert.equal(sinksIn(over, plan.job.things).length, 1, 'and the counter is open over it');
+  const full = chooseFixtures(job, catalog(), { ...wish, add: [...wish.add], picks: [{ slot: 'basin', product: line('basin').product!.id, item: keyOf(line('basin').item!) }] }, standAtWall).job.things, tap = full.find(t => t.kind === 'faucet')!, slab = full.find(t => t.name === COUNTER)!; assert.ok(Math.abs(tap.at.z - slab.at.z - slab.size[2]) < 0.1, 'the faucet stands on the counter');
+  const vessel = all.products.find(p => /vessel/.test(p.name))!, stood = chooseFixtures(job, all, { ...wish, add: [...wish.add], picks: [{ slot: 'basin', product: vessel.id, item: keyOf(vessel.items[0]) }] }, standAtWall).job.things, bowl = stood.find(t => t.kind === 'basin')!, below = stood.find(t => t.name === UNDER)!; assert.ok(Math.abs(below.at.z + below.size[2] - bowl.at.z) < 0.1, 'one made to stand stands on the cabinet'); assert.equal(sinksIn(below, stood).length, 0);
+  assert.ok(line('faucet'), 'a basin needs a faucet');
   assert.deepEqual(shellOf(plan.job)!.box, shellOf(job)!.box);
   // Choosing again finds them drawn, and draws no second one.
   const twice = chooseFixtures(plan.job, all, startWish(plan.job), standAtWall).job; assert.equal(twice.things.length, plan.job.things.length);

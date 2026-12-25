@@ -24,7 +24,7 @@ export function UpToDate({ state, onClose }: { state: KeeperState; onClose: () =
   return <section aria-label="Keeping the catalog up to date" className="keeping">
     <button className="bare back" onClick={onClose}>← Products</button>
     <h2>Keeping the catalog up to date</h2>
-    <p>Makers change their ranges all the time. Tile looks at their sites about once a month to see what changed, and reads them again completely once a year. It asks slowly, keeps to what each site allows, and sends nothing about you. <b>Jobs keep the products they have.</b></p>
+    <p>Makers change their ranges all the time. Tile looks at their sites about once a month to see what changed, and reads them again completely once a year. It asks slowly, keeps to the pages each site lets programs read, and sends nothing about you. <b>Jobs keep the products they have.</b></p>
     <div className="actions"><button className="main" disabled={busy} onClick={() => run(lookNow())}>{busy ? 'Working' : 'Check now'}</button><label className="tick"><input type="checkbox" checked={state.on} onChange={e => run(setKeeping(e.target.checked))} /> Do this by itself</label></div>
     {problem && <p className="problem" role="alert">{problem}</p>}
     <h3>Read by the app</h3>
@@ -45,6 +45,7 @@ function MakerCard({ m, busy, on, onTake }: { m: MakerState; busy: boolean; on: 
     {m.busy && <p role="status">{m.busy.what === 'looking' ? 'Looking at what changed' : <>Reading {m.busy.done} of {m.busy.of} pages. You can go on working. <progress value={m.busy.done} max={m.busy.of} /></>}</p>}
     {m.problem && <p className="caution">{m.problem}</p>}
     {!m.busy && f && (n ? <p><b>Its site has changed:</b> {[f.fresh && plural(f.fresh, 'new page'), f.changed && `${plural(f.changed, 'page')} changed`, f.gone && `${plural(f.gone, 'page')} gone`].filter(Boolean).join(', ')}.</p> : <p>Nothing changed when it was last looked at.</p>)}
+    <p className="hint">{m.terms.says} <a href={m.terms.url} target="_blank" rel="noreferrer">Its legal notice</a>, read {day(m.terms.read)}.</p>
     <div className="actions">{n > 0 && <button className="main" disabled={busy} onClick={() => onTake(false)}>Take in the changes</button>}<button disabled={busy} title="Every page, slowly: this takes an hour or more in the background" onClick={() => onTake(true)}>Read everything again</button></div>
     {m.taken && WORDS.some(([k]) => m.taken!.counts[k] > 0) && <details><summary>Taken in on {day(m.taken.on)}: {WORDS.map(([k, w]) => `${m.taken!.counts[k]} ${w.toLowerCase()}`).join(', ')}</summary>
       {WORDS.map(([k, w]) => m.taken![k].length > 0 && <div key={k}><b>{w}</b><ul>{m.taken![k].map(x => <li key={x}>{x}</li>)}</ul>{m.taken!.counts[k] > m.taken![k].length && <small>and {m.taken!.counts[k] - m.taken![k].length} more</small>}</div>)}</details>}

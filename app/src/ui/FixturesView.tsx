@@ -2,6 +2,9 @@
 import { useMemo, useState } from 'react';
 import { calledFor, chooseFixtures, FAMILIES, FAMILY_COLORS, familyOf, finishesOf, finishIn, fixtureProblems, keyOf, schedule, SLOTS, startWish, type Family, type FixtureLine, type FixturePlan, type SlotId, type Wish } from '../core/fixtures.ts';
 import type { Job } from '../core/job.ts';
+import { pipesToTile, pipeWords } from '../core/pipes.ts';
+import { overRim, tileToRim } from '../install/torim.ts';
+import { formatLength } from '../core/units.ts';
 import type { Catalog } from '../core/products.ts';
 import { workGroups } from '../core/amounts.ts';
 import { plural } from '../core/words.ts';
@@ -24,14 +27,23 @@ function Swap({ l, catalog, finish, onPick }: { l: FixtureLine; catalog: Catalog
 const SLOTS_OWN = (id: SlotId) => 'own' in SLOTS[id];
 
 export function FixturesView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; onClose: () => void }) {
-  const { catalog, problem } = useCatalog(), [wish, setWish] = useState(() => startWish(job)), [open, setOpen] = useState<SlotId | ''>(''), set = (patch: Partial<Wish>) => setWish({ ...wish, ...patch });
+  const { catalog, problem } = useCatalog(), [wish, setWish] = useState(() => startWish(job)), [open, setOpen] = useState<SlotId | ''>(''), [toRim, setToRim] = useState(false), [toTile, setToTile] = useState(false), set = (patch: Partial<Wish>) => setWish({ ...wish, ...patch });
   const made = useMemo((): FixturePlan | string | null => { if (!catalog) return null; try { return chooseFixtures(job, catalog, wish, standAtWall); } catch (e) { return (e as Error).message; } }, [catalog, job, wish]);
+  // What can be put right in the drawing once the fixtures are known, each only when ticked.
+  const over = made && typeof made !== 'string' ? overRim(made.job) : null;
+  const done = useMemo((): { job: Job; piped: ReturnType<typeof pipesToTile>; problem: string } | null => {
+    if (!made || typeof made === 'string') return null;
+    let next = made.job, problem = ''; if (toRim) try { next = tileToRim(next); } catch (e) { problem = (e as Error).message; }
+    const piped = pipesToTile(next); return { job: toTile && piped ? piped.job : next, piped, problem };
+  }, [made, toRim, toTile]);
   const walls = useMemo(() => (workGroups(job).groups.get('wet-walls') ?? []).filter(s => s.type === 'wall'), [job]), called = useMemo(() => calledFor(job), [job]);
   if (problem) return <p className="problem empty" role="alert">The catalog could not be read. {problem}</p>;
-  if (!made || !catalog) return <p className="empty">Loading the catalog</p>;
+  if (!made || !done || !catalog) return <p className="empty">Loading the catalog</p>;
   if (typeof made === 'string') return <p className="problem empty" role="alert">The fixtures could not be chosen. {made} <button onClick={() => setWish(startWish({ ...job, parts: job.parts.filter(p => !p.fixture) }))}>Start again</button></p>;
-  const { lines, warnings, more } = made, makers = [...new Set(catalog.products.filter(p => p.kind === 'valve-trim' || p.kind === 'shower-set' || p.kind === 'faucet').map(p => p.maker))].sort(), taken = lines.filter(l => l.part), missing = lines.filter(l => !l.product && !l.skipped && !l.inBox), rows = new Map(schedule(made.job).map(r => [r.part.id, r])), has = job.parts.some(p => p.fixture);
+  const { lines, warnings, more } = made, makers = [...new Set(catalog.products.filter(p => p.kind === 'valve-trim' || p.kind === 'shower-set' || p.kind === 'faucet').map(p => p.maker))].sort(), taken = lines.filter(l => l.part), missing = lines.filter(l => !l.product && !l.skipped && !l.inBox), rows = new Map(schedule(done.job).map(r => [r.part.id, r])), has = job.parts.some(p => p.fixture);
   const box = (l: FixtureLine) => l.product?.kind === 'shower-set' ? lines.filter(x => x.inBox === l.product!.name).map(x => SLOTS[x.slot].does.toLowerCase()) : [];
+  /** Once the tile runs to the rim, what was said about it no longer holds. */
+  const checkOf = (l: FixtureLine) => l.rim && toRim && !overRim(done.job) ? l.check.replace(l.rim, '').trim() : l.check;
   /** Another finish, maker or style starts from the app's own choices again. */
   const anew = (patch: Partial<Wish>) => set({ ...patch, picks: [] });
   const pick = (slot: SlotId, product: string, item: string) => set({ picks: [...wish.picks.filter(x => x.slot !== slot && !(slot === 'valve' && x.slot === 'rough-valve' || slot === 'diverter' && x.slot === 'diverter-valve')), { slot, product, item }] });
@@ -48,16 +60,19 @@ export function FixturesView({ job, onEdit, onClose }: { job: Job; onEdit: (patc
         <label className="tick"><input type="checkbox" checked={wish.holes} onChange={e => set({ holes: e.target.checked })} /> Cut their holes in the tile</label></>}
       {more.length > 0 && <><h2>Add</h2><div className="adds">{more.map(s => <button key={s} onClick={() => set({ add: [...wish.add, s] })}>+ {SLOTS[s].does}</button>)}</div></>}
       <p className="hint">Heights are starting points of our own. Drag a fitting in the 3D view, then come back here to move its hole along. The plumber and the local code decide what may be used.</p>
-      <div className="put"><button className="main" disabled={!taken.length} onClick={() => { onEdit(made.job); onClose(); }}>{has ? 'Change the fixtures' : 'Put them all into the job'}</button><small>{plural(taken.length, 'product')}{missing.length ? `, ${missing.length} still to find` : ''}. Undo takes it back.</small></div>
+      <div className="put"><button className="main" disabled={!taken.length} onClick={() => { onEdit(done.job); onClose(); }}>{has ? 'Change the fixtures' : 'Put them all into the job'}</button><small>{plural(taken.length, 'product')}{missing.length ? `, ${missing.length} still to find` : ''}. Undo takes it back.</small></div>
     </section>
     <section aria-label="Fixtures">
       <TapePart job={job} onEdit={onEdit} />
       {!lines.length && <p className="empty">Nothing here calls for fixtures yet. Build a shower or tub surround, put a sink or toilet in the room under 3D view, or add a place on the left.</p>}
-      {[...warnings, ...fixtureProblems(made.job).map(x => x.text)].map(x => <p key={x} className="caution">{x}</p>)}
+      {[...warnings, ...fixtureProblems(done.job).map(x => x.text), ...done.problem ? [done.problem] : []].map(x => <p key={x} className="caution">{x}</p>)}
+      {made.notes.map(x => <p key={x} className="hint">{x}</p>)}
+      {over && <label className="tick suit"><input type="checkbox" checked={toRim} onChange={e => setToRim(e.target.checked)} /> <span>Run the tile {over.rim < over.foot ? 'down' : 'up'} to the rim of this tub, {formatLength(over.rim, job.units)} above the floor<small>Rows, niche and pipes stay where they are; the lowest cuts change.</small></span></label>}
+      {done.piped && <label className="tick suit"><input type="checkbox" checked={toTile} onChange={e => setToTile(e.target.checked)} /> <span>Move the pipes to suit the tile: {plural(done.piped.was, 'narrow piece')} beside their holes {done.piped.was === 1 ? 'becomes' : 'become'} {done.piped.now || 'none'}<small>{pipeWords(job, done.piped.moved)}. Only when they are not in the wall yet.</small></span></label>}
       {GROUPS.map(g => { const own = lines.filter(l => SLOTS[l.slot].group === g && !l.inBox); return own.length > 0 && <div key={g} className="roles"><h3>{g}</h3>{own.map(l => { const r = rows.get(l.part); return <div key={l.slot} className={l.skipped ? 'fixture off' : 'fixture'} data-slot={l.slot}>
         {l.product ? <ProductArt p={l.product} items={[l.item!]} /> : <span className="drawn none" />}
         <div className="what"><small>{l.does}</small>{l.product ? <><b>{l.product.maker} {l.product.name}</b><span>{l.finish}{l.item!.sku && <small> Item {l.item!.sku}</small>}</span>{box(l).length > 0 && <small>In the box: {box(l).join(', ')}</small>}</> : <b className="caution">Nothing found</b>}</div>
-        <div className="why">{!l.skipped && <>{l.why && <small>{l.why}</small>}{r?.where && <small>{r.where}</small>}{(r?.hole || r?.depth) && <small>{[r.hole && `Hole ${r.hole}.`, r.depth && `Depth from the finished tile: ${r.depth}.`].filter(Boolean).join(' ')}</small>}{r?.notes && <small>{r.notes}</small>}{l.check && <small className="caution">{l.check}</small>}</>}</div>
+        <div className="why">{!l.skipped && <>{l.why && <small>{l.why}</small>}{r?.where && <small>{r.where}</small>}{(r?.hole || r?.depth) && <small>{[r.hole && `Hole ${r.hole}.`, r.depth && `Depth from the finished tile: ${r.depth}.`].filter(Boolean).join(' ')}</small>}{r?.notes && <small>{r.notes}</small>}{checkOf(l) && <small className="caution">{checkOf(l)}</small>}</>}</div>
         <div className="do">{!l.skipped && (l.others.length > 0 || (l.product?.items.length ?? 0) > 1) && <button aria-expanded={open === l.slot} onClick={() => setOpen(open === l.slot ? '' : l.slot)}>{open === l.slot ? 'Close' : 'Swap'}</button>}
           <button className="bare" onClick={() => { const gone = l.skipped ? wish.without.filter(x => x !== l.slot) : [...wish.without, l.slot]; setOpen(''); called.includes(l.slot) ? set({ without: gone }) : set({ add: wish.add.filter(x => x !== l.slot), picks: wish.picks.filter(x => x.slot !== l.slot) }); }}>{l.skipped ? 'Use it' : 'Leave out'}</button></div>
         {open === l.slot && !l.skipped && <Swap l={l} catalog={catalog} finish={wish.finish} onPick={(p, i) => pick(l.slot, p, i)} />}

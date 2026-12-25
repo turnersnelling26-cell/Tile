@@ -191,11 +191,11 @@ export function turned(t: Thing, deg: number): Thing {
   return { ...t, turnDeg, at: { x: tidy(t.at.x + a[0] - b[0]), y: tidy(t.at.y + a[1] - b[1]), z: t.at.z } };
 }
 
-/** Where sinks hang in base cabinets or in a countertop: from and to across it, how low they reach, how high their rim is, and from and to out from the wall. */
+/** Where sinks, and basins fixed under a counter, hang in base cabinets or in a countertop: from and to across it, how low they reach, how high their rim is, and from and to out from the wall. */
 export type SinkIn = { from: number; to: number; low: number; rim: number; near: number; far: number };
 export const sinksIn = (cabinets: Thing, things: Thing[]): SinkIn[] => things.flatMap(t => {
-  if (t.kind !== 'sink') return [];
+  if (t.kind !== 'sink' && t.kind !== 'basin') return [];
   const back = backOf(cabinets), own = backOf(t), corners = [0, t.size[0]].flatMap(x => [0, t.size[1]].map(out => onSurface(back, toRoom(own, [x, 0], out))));
   const [a, b] = [0, 2].map(i => [Math.min(...corners.map(c => c[i])), Math.max(...corners.map(c => c[i]))]), low = corners[0][1];
-  return a[1] > 0 && a[0] < cabinets.size[0] && b[1] > 0 && b[0] < cabinets.size[1] && low < cabinets.size[2] ? [{ from: a[0], to: a[1], low, rim: low + t.size[2], near: b[0], far: b[1] }] : [];
+  return a[1] > 0 && a[0] < cabinets.size[0] && b[1] > 0 && b[0] < cabinets.size[1] && low < cabinets.size[2] - 1 ? [{ from: a[0], to: a[1], low, rim: low + t.size[2], near: b[0], far: b[1] }] : [];
 });

@@ -77,6 +77,21 @@ The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay 
 - **Makers without a reader** (all but Daltile) are only asked whether the pages and sheets the catalog was read from have changed. Reading them again is still work for a person or an LLM. Sites that refuse even that are counted and left alone.
 - **A new reader** needs a function from a page to rows, one from rows to a `CatalogFile`, and an entry in `makers.ts`. Test it on saved pages cut down to their facts (`tests/fixtures/`), and the keeper on made-up changes (`tests/keeper.test.ts`): nothing in `check.py` uses the internet.
 
+### What the sites say about using them
+
+Read on 2026-12-25, only the pages named. robots.txt says which pages a program may ask for; the legal notice says what may be done with them, and the owner wants both kept.
+
+| Site | robots.txt | Legal notice | So |
+|---|---|---|---|
+| daltile.com, marazziusa.com | allows the product pages | personal, non-commercial use; commercial use and copying need written permission of Dal-Tile | Daltile was read on the owner's word before the notice was looked at; the app shows it beside **Up to date?**. Marazzi: not read |
+| americanolean.com | allows | no "collection and use of any product listings", no "data mining, robots" | not read, and never by a program |
+| msisurfaces.com | allows, and offers a file for LLMs (`llms.txt`) | informational, non-commercial personal use, or business with MSI | not read until MSI or the owner's dealer agrees |
+| floridatile.com | allows; its sitemap answered with an error | non-commercial or personal use | not read |
+| bedrosians.com | answers a program with a captcha | not seen | refused: leave it alone |
+
+Marazzi's pages are laid out like Daltile's: `readPage` read the two that were tried. With permission a reader for it is little work. Without it, the way in is a price list or product file from the dealer (**Your price lists**).
+Look at the legal notice first, and at robots.txt, before a reader is written for any other maker.
+
 ### Daltile
 
 `node tools/read-daltile.ts` in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json`, and what it read of each page into `server/readers/known/`. `--kept` uses only the

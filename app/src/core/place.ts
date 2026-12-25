@@ -1,6 +1,6 @@
 // Where a field of tile starts: the cut it leaves at every edge, starts that look balanced, the start that gives a cut of a wanted size, and tile
 // that runs on round the corners of a room.
-import { leastCut } from './checks.ts';
+import { leastCut, withoutTongues } from './checks.ts';
 import { heightOn, isWall } from './courses.ts';
 import { bounds, ringArea, type Box, type Point, type Poly } from './geometry.ts';
 import type { FieldLayer, Job, Layer, Opening, Surface } from './job.ts';
@@ -106,9 +106,9 @@ export function edgeCuts(job: Job, l: FieldLayer, room: Poly[], pieces: Piece[])
     const u: Point = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], n: Point = [-u[1], u[0]]; // outlines run left about and holes right about, so the area is on the left
     if (Math.max(Math.abs(n[0]), Math.abs(n[1])) < 0.98) return []; // a slope across the rows cuts every size
     const deep = ([x, y]: Point) => (x - a[0]) * n[0] + (y - a[1]) * n[1], along = ([x, y]: Point) => (x - a[0]) * u[0] + (y - a[1]) * u[1];
-    const found: { size: number; full: boolean; own: boolean; over: number }[] = [];
-    for (const p of pieces) {
-      const ring = p.shape.outer; if (ringArea(p.whole) < main) continue;
+    const found: { size: number; full: boolean; own: boolean; over: number }[] = [], touches = (ring: Point[]) => ring.some(q => Math.abs(deep(q)) < 0.3);
+    for (const drawn of pieces) {
+      const p = touches(drawn.shape.outer) ? withoutTongues(drawn) : drawn, ring = p.shape.outer; if (ringArea(p.whole) < main) continue;
       // By the sides of the tile, not its corners: a whole tile may run past both ends of a niche.
       const over = ring.reduce((sum, q, k) => {
         const next = ring[(k + 1) % ring.length];

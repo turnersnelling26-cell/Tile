@@ -420,9 +420,22 @@ test('what is laid is changed into another real tile, pattern and grout, in one 
   const nothing = await call('change_look', { job, surface: walls[0], grout: { look: 'soft', words: 'plaid' } }); assert.ok(nothing.failed); assert.match(nothing.text, /Try fewer words/);
 });
 
+test('from a tub to a wall without narrow pieces: grout by look, tile to the rim, pipes to the tile', async () => {
+  const { text } = await good('create_job', { name: 'To the rim' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  await good('add_space', { job, name: 'Bath', space: { kind: 'room', width: '5 ft', depth: '8 ft' } }); await good('add_space', { job, name: 'Tub', in: { floor: 'bath-floor', wall: 'back' }, space: { kind: 'tub', width: '60 in', depth: '30 in' } });
+  const laid = await good('lay_tile', { job, surfaces: 'walls', tile: { product: 'daltile-stencil-matte', item: 'SC35 4 x 12' }, grout: { look: 'soft', line: 'custom-prism' } }); assert.match(laid.text, /Grout: Custom Building Products/);
+  const first = await kept(job), grouts = new Set(first.layers.map(l => l.grout)); assert.equal(grouts.size, 1); assert.ok(first.materials.find(m => grouts.has(m.id))!.sku);
+  const swap = [{ place: 'tub', product: 'american-standard-princeton-pro-60x30' }], told = await good('choose_fixtures', { job, finish: 'chrome', swap }); assert.match(told.text, /wall stays bare/); assert.match(told.text, /“tile_to_tub”: true/);
+  const down = await good('choose_fixtures', { job, swap, tile_to_tub: true }); assert.match(down.text, /now starts at the rim of the tub, 17 1\/2 in/); assert.doesNotMatch(down.text, /stays bare|tile starts/);
+  // The rows start anew, so the pipes that suited them no longer do.
+  await good('move_tile', { job, layer: 'tub-left-wall-tile', largest: 'everywhere' }); const own = await good('move_tile', { job, layer: 'tub-left-wall-tile', pipes: true }); assert.match(own.text, /Moved: |nothing was moved/);
+  assert.doesNotMatch((await good('check_job', { job })).text, /narrower than/); assert.match((await good('move_tile', { job, layer: 'tub-left-wall-tile', pipes: true })).text, /nothing was moved/);
+  const both = await call('move_tile', { job, layer: 'tub-left-wall-tile', pipes: true, fewest: true }); assert.ok(both.failed); assert.match(both.text, /“pipes” alone/);
+});
+
 test('the catalog says how old it is, and which products of a job it still has', async () => {
   const { text } = await good('create_job', { name: 'News' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1]; await good('use_product', { job, product: 'custom-prism', item: 'PG0917T' });
-  const said = await good('catalog_updates', { job }); assert.match(said.text, /daltile: \d+ items/); assert.match(said.text, /next \d{4}-\d\d-\d\d/); assert.match(said.text, /Every product of this job is in the catalog/);
+  const said = await good('catalog_updates', { job }); assert.match(said.text, /daltile: \d+ items/); assert.match(said.text, /written permission for commercial use.*legal-notice/); assert.match(said.text, /next \d{4}-\d\d-\d\d/); assert.match(said.text, /Every product of this job is in the catalog/);
   assert.match((await good('catalog_updates', { do: 'switch_off' })).text, /switched off/); assert.match((await good('catalog_updates', { do: 'switch_on' })).text, /by itself/);
   const bad = await call('catalog_updates', { do: 'take', maker: 'nobody' }); assert.ok(bad.failed); assert.match(bad.text, /daltile/); assert.ok((await call('catalog_updates', { do: 'take' })).failed);
 });

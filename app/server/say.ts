@@ -131,11 +131,11 @@ const swapsFor = (l: FixturePlan['lines'][number]): string => {
   return `${other.length ? `\n    others: ${other.map(o => `${o.product} / ${o.item} (${o.name})`).join('; ')}` : ''}${same.length ? `\n    also as item ${same.map(o => o.item).join(', ')}` : ''}`;
 };
 /** The fixtures that were chosen, each with its reason, what to check, and others to swap in; then where the holes are. */
-export function fitted({ job, lines, warnings, more }: FixturePlan): string {
+export function fitted({ job, lines, warnings, notes, more }: FixturePlan): string {
   const problems = fixtureProblems(job), rows = schedule(job);
   return [...lines.map(l => `- ${l.slot}: ${l.does}\n    ${l.inBox ? `in the box of ${l.inBox}` : l.skipped ? 'left out' : !l.product ? `NOTHING FOUND. ${l.check}` : `${l.product.maker} ${l.product.name}, ${l.finish}, ${l.item!.sku ? `item ${l.item!.sku}` : 'no item number found'} (${l.product.id}). ${l.why}${l.check ? ` CHECK: ${l.check}` : ''} Read: ${l.source}`}${swapsFor(l)}`),
     ...rows.some(r => r.where || r.depth || r.notes) ? ['', 'WHERE', ...rows.filter(r => r.where || r.depth || r.notes).map(r => `- ${r.slot}: ${[r.where, r.hole && `hole ${r.hole}`, r.depth && `depth from the finished tile ${r.depth}`, r.notes].filter(Boolean).join('. ')}`)] : [],
-    ...warnings.length || problems.length ? ['', 'TO SETTLE', ...warnings.map(x => `- ${x}`), ...problems.map(x => `- ${x.text}`)] : [], ...more.length ? ['', `Can be added: ${more.map(s => `${s} (${SLOTS[s].does.toLowerCase()})`).join(', ')}. Finishes: ${Object.entries(FAMILIES).map(([k, v]) => `${k} (${v.toLowerCase()})`).join(', ')}.`] : []].join('\n');
+    ...notes.length ? ['', ...notes] : [], ...warnings.length || problems.length ? ['', 'TO SETTLE', ...warnings.map(x => `- ${x}`), ...problems.map(x => `- ${x.text}`)] : [], ...more.length ? ['', `Can be added: ${more.map(s => `${s} (${SLOTS[s].does.toLowerCase()})`).join(', ')}. Finishes: ${Object.entries(FAMILIES).map(([k, v]) => `${k} (${v.toLowerCase()})`).join(', ')}.`] : []].join('\n');
 }
 
 /** The designs of a job side by side: price, what each is made of, and how they differ in size. */
