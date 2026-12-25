@@ -2,7 +2,8 @@
 // always agrees with the drawings; the day it was made is handed in.
 import { materialWarnings, narrowPieces, openProblems } from '../core/checks.ts';
 import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type Material, type Surface, type WorkPlan } from '../core/job.ts';
-import { keptDry, liveParts } from '../core/amounts.ts';
+import { keptDry, liveParts, workGroups } from '../core/amounts.ts';
+import { basePoints, bases } from '../core/base.ts';
 import { fixtureProblems, schedule } from '../core/fixtures.ts';
 import { spacingFor } from '../core/edges.ts';
 import { corners, edgeAt, endOf, freeEnds, outsides, sameSide, meetings, metBy, sidesOf, type Meeting, type Side } from '../core/sides.ts';
@@ -22,6 +23,7 @@ import { letterOf } from '../make/nest.ts';
 import { patterns } from '../make/sections.ts';
 import { byMiddle, faceWords } from '../core/tileShape.ts';
 import { buyingTable } from './buying.ts';
+import { baseSection, frameSection } from './baseSheet.ts';
 import { boardSection, boardsOf, span } from './boardSheet.ts';
 import { wetOf, wetSection } from './wetSheet.ts';
 import { isHeatMat } from '../core/heat.ts';
@@ -134,6 +136,19 @@ function miterCount({ pieces }: MiterCuts, { cuts }: SurfaceCuts): string {
 }
 
 const sideWords = ({ inward: [x, y] }: Side): string => y < -0.9 ? 'at the top' : y > 0.9 ? 'at the bottom' : x > 0.9 ? 'on the left' : x < -0.9 ? 'on the right' : 'on a slope';
+const CURB_OFF = 'The curb that is bought differs from this drawing: see the sheet of the shower base. Cut this tile when the curb stands.', CURB_SAW = 'The curb that is bought differs from the drawing: cut its tile when it stands.';
+/** Surfaces of a curb that is not drawn in the size it is bought in. */
+const offCurb = (job: Job): Set<string> => bases(job).some(b => b.parts.curb && basePoints(b, String).some(t => /The curb that is bought|the curb stands/.test(t))) ? new Set(workGroups(job).groups.get('curb')?.map(s => s.id)) : new Set();
+/** An edge of the tile that meets nothing in the drawing, and of which nobody has said how it ends. Null when that is settled. */
+export function undecidedEdge(job: Job, x: Side, all: Meeting[]): string | null {
+  const own = edgeAt(x), [, up] = x.inward;
+  if (x.opening || x.length < 25 || own.sealant || own.strips.length || own.free || own.against || own.laps !== null || !job.layers.some(l => l.surface === x.surface.id && l.type === 'field' && !l.region)) return null;
+  if (metBy(x, all).reduce((t, m) => t + m.length, 0) > x.length / 2) return null;
+  if (Math.abs(x.surface.place.tiltDeg) < 45) return 'not decided: how the floor ends here, with a joint, a profile or a threshold';
+  return up < -0.9 ? 'not decided: sealant to the ceiling, or trim where the tile stops below it' : up > 0.9 ? 'not decided: what the tile stands on here, and the joint to it' : 'not decided: the tile ends here and its edge shows. Choose a trim or tile with a finished edge';
+}
+/** All of them, for the list of what is still open. */
+export const undecidedEdges = (job: Job, list: Sheet[], all = meetings(job)): string[] => list.flatMap(({ surface: s }) => sidesOf(s).flatMap(x => { const why = undecidedEdge(job, x, all); return why ? [`${s.name}, ${x.name}: ${why}.`] : []; }));
 /** What is behind the tile and along its edges, as the user entered it. */
 function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnType<typeof meetings>): string {
   const bevels = layout ? miterCuts(job, s, layout, all) : [];
@@ -145,6 +160,8 @@ function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnTy
   const inside = corners(job, all), out = outsides(job, all), rows = sidesOf(s).flatMap(x => {
     const own = edgeAt(x), met = metBy(x, all).filter(m => m.corner === 'inside'), there = met.map(m => ({ m, sealant: edgeAt(m.other).sealant })).find(o => o.sealant);
     const corner = inside.filter(c => sameSide(c.one, x)), turn = out.filter(c => c.square && sameSide(c.one, x)), under = turn.filter(c => endOf(c) === 'under'), miter = bevels.find(m => sameSide(m.side, x));
+    const open = undecidedEdge(job, x, all);
+    if (open) return [`<tr><td>${e(x.name)}</td><td class="n">${len(x.length)}</td><td class="bad">${open}</td></tr>`];
     if (!own.sealant && !own.strips.length && !own.free && !own.against && !there && !corner.length && own.laps === null && !under.length) return [];
     const what = [...(own.sealant ? [find(own.sealant)] : there ? [`${find(there.sealant!)}, with ${e(there.m.other.surface.name)}`] : []), ...own.strips.map(find), ...(own.free ? ['no sealant needed'] : []), ...(own.against ? ['tile stops at the tile of the next surface'] : corner.some(c => edgeAt(c.other).against) ? ['tile runs behind the next surface’s'] : []),
       ...(own.laps === 'miter' && turn.length ? [`tile is mitered with the next surface’s: ${miter ? `bevel the back of this end by ${miter.angle.toFixed(0)}° from square, the face stays as long as the cut list says. ${miterCount(miter, cuts)}` : 'not worked out'}`] : typeof own.laps === 'number' && turn.length ? [`tile laps over the next surface’s: ${own.laps ? `a trim showing ${len(own.laps)} ends flush with its face` : 'its end is flush with that face and shows, so it needs a finished edge'}`] : under.length ? ['tile stops behind the next surface’s, which laps over it'] : [])];
@@ -176,6 +193,7 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
   return `<section data-surface="${e(s.id)}">${leaf === LARGE ? '<div class="large">' : ''}<h2>${number}. ${e(s.name)}</h2>
 <p class="soft">${layout ? `${formatArea(layout.net, u)} to tile. ` : ''}Seen from ${Math.abs(s.place.tiltDeg) < 45 ? 'above' : 'the front'}. Sizes in ${u === 'in' ? 'inches, to the nearest 1/32' : 'millimetres, to the nearest 0.1'}. Go by the numbers, not by measuring the drawing.</p>
 ${problems.length ? `<ul class="bad">${problems.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}
+${offCurb(job).has(s.id) ? `<p class="bad">${CURB_OFF}</p>` : ''}
 ${layout ? surfaceSvg(job, s, layout, cuts, level, parts, leaf) + scaleNote(scaleOf(s, u, leaf), u) : ''}
 ${parts.length ? `<p data-parts=""><b>The numbers of the cuts are too small to read here.</b> The dotted parts ${parts.map(p => p.name).join(', ')} follow at the end of this sheet, larger. Where no part is marked, there are no numbered cuts.</p>` : ''}
 ${layout && hatched(layout).length ? `<p data-key="">${hatchKey(layout, `s${number}`)}</p>` : ''}
@@ -199,7 +217,7 @@ function sawSection(job: Job, list: Sheet[], all: Meeting[]): string {
   const own = list.map(s => ({ cuts: s.cuts, miters: s.layout ? miterCuts(job, s.surface, s.layout, all) : [] })), rows = sawCuts(own), slanted = angledCuts(own), u = job.units, others = list.flatMap(s => s.cuts.cuts).reduce((n, c) => n + c.pieces.length, 0);
   if (!rows.length && !slanted.length) return '';
   const straight = new Set([...rows, ...slanted].flatMap(r => r.pieces)), left = others - [...straight].reduce((n, p) => n + p.count, 0), square = (m: Material) => Math.abs(m.size[0] - m.size[1]) < 0.05;
-  return `<section data-saw=""><h2>At the saw</h2><p>${rows.length ? 'Every straight cut of the job, by size: set the fence once and cut all pieces of a line. The size is the part that is kept. ' : ''}Write the number on each piece; it is on the drawing of its surface, with the surface first (2-7 is cut 7 on surface 2).</p><p class="bad">Measure on site first. Leave the cuts along the last wall and round the niche until the tile beside them is set.</p>
+  return `<section data-saw=""><h2>At the saw</h2><p>${rows.length ? 'Every straight cut of the job, by size: set the fence once and cut all pieces of a line. The size is the part that is kept. ' : ''}Write the number on each piece; it is on the drawing of its surface, with the surface first (2-7 is cut 7 on surface 2).</p><p class="bad">Measure on site first. Leave the cuts along the last wall and round the niche until the tile beside them is set.${list.some(s => offCurb(job).has(s.surface.id)) ? ` ${CURB_SAW}` : ''}</p>
 ${[...Map.groupBy(rows, r => r.material)].map(([m, own]) => `<h3>${e(m.name)}, ${tileSize(m, job)}</h3><table><tr><th>Cut</th><th class="n">Keep</th><th class="n">Pieces</th><th>Numbers</th><th>Done</th></tr>${own.map(r => `<tr><td>${square(m) ? 'Straight across' : r.way === 'length' ? 'To length' : 'To width'}</td><td class="n"><b>${short(r.size, u)} ${u}</b></td><td class="n">${r.count}</td><td>${numbers(r.pieces)}</td><td>☐</td></tr>`).join('')}</table>`).join('')}
 ${slanted.length ? `<h3>Cuts at an angle</h3><p>Lay the tile face up with its long side across and the part you keep at the left, or at the bottom for a lengthwise cut; for a corner, as named in the line. Mark both sides, then set the guide by the marks: the angle, from straight across or for a lengthwise cut from the long side, is there to check it.</p>${[...Map.groupBy(slanted, r => r.material)].map(([m, own]) => `<h3>${e(m.name)}, ${tileSize(m, job)}</h3><table data-angled=""><tr><th>Cut</th><th class="n">Angle</th><th>Marks</th><th class="n">Pieces</th><th>Numbers</th><th>Done</th></tr>${own.map(r => `<tr><td>${ANGLED[r.way][0]}</td><td class="n">${+r.angle.toFixed(1)}°</td><td>${short(r.marks[0], u)} ${u} ${ANGLED[r.way][1]}, ${short(r.marks[1], u)} ${u} ${ANGLED[r.way][2]}</td><td class="n">${r.count}</td><td>${numbers(r.pieces)}</td><td>☐</td></tr>`).join('')}</table>`).join('')}` : ''}
 <p class="soft">${rows.some(r => r.pieces.some(p => p.twice)) ? '† is cut both ways, so it stands in two lines. ' : ''}Pieces in one line differ by less than ${u === 'in' ? 'about 1/32 in' : `${2 * SAME} mm`}.${left ? ` ${left === 1 ? 'One other piece needs' : `${left} other pieces need`} a notch, a hole, an angle or a template: see the sheet of each surface.` : ''}</p></section>`;
@@ -216,19 +234,19 @@ export function packageParts(job: Job, list = sheets(job), large = false) {
 <div class="columns"><div><h3>Surfaces</h3><table><tr><th></th><th>Surface</th><th class="n">To tile</th><th class="n">Cut pieces</th></tr>${list.map(s => `<tr><td>${s.number}</td><td>${e(s.surface.name)}</td><td class="n">${s.layout ? formatArea(area(tileable(s.surface)), job.units) : ''}</td><td class="n">${s.cuts.cuts.reduce((n, c) => n + c.pieces.length, 0)}</td></tr>`).join('')}</table></div>
 <div><h3>To settle before work starts</h3>${troubled.length ? `<ul>${troubled.map(s => `<li>${e(s.surface.name)}: ${plural(s.problems.length, 'point')}, listed on its sheet.</li>`).join('')}</ul>` : ''}<p>Mortar, waterproofing, sealant, trim and movement joints are listed as they were entered. The app does not judge whether they suit the wall or floor behind the tile, or each other: the installer has to settle that, by the local code and the makers’ instructions. Heat near a fireplace or cooktop, and handrails, are not checked either.</p><p class="bad">${INSIDE}</p>`, sign = `
 <h3>Agreed</h3>${agreedHtml(job)}<p>Client ${blank} &nbsp; Date ${blank}</p><p>Installer ${blank} &nbsp; Date ${blank}</p>`;
-  const behind = liveParts(job).filter(p => p.count > 0 && !p.fixture), fixtures = schedule(job), loose = fixtureProblems(job);
+  const frame = frameSection(job), behind = liveParts(job).filter(p => p.count > 0 && !p.fixture), fixtures = schedule(job), loose = fixtureProblems(job);
   const products = `<table><tr><th>Material</th><th>Size</th><th class="n">Thickness</th><th>Checked against the real product</th></tr>${used.map(m => `<tr><td class="wide">${e(m.name)}${madeBy(m) ? `, ${e(madeBy(m))}` : ''}</td><td>${isTile(m) ? sizeOf(m, job) : m.type === 'strip' ? `${KIND_WORDS.strip}, ${formatRun(m.size[0], job.units)} long` : KIND_WORDS[m.type]}</td><td class="n">${isTile(m) ? formatLength(m.thickness, job.units) : ''}</td><td>${m.verified ? `Yes: ${e(m.source)}` : `<span class="bad">No. ${isTile(m) ? 'Measure it before ordering or cutting.' : 'Check its data sheet before ordering.'}</span>${m.product ? `<br><span class="soft">Read in: ${e(m.source)}</span>` : ''}`}</td></tr>`).join('')}</table>`;
   const parts = `${behind.length ? `<h3>Behind the tile</h3><table data-behind=""><tr><th>Part</th><th class="n">How many</th><th>Where</th></tr>${behind.map(p => `<tr><td>${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td><td class="n">${plural(p.count, p.unit)}</td><td>${e(p.note)}</td></tr>`).join('')}</table>` : ''}
-${fixtures.length ? `<h3>Fixtures and glass</h3>${loose.map(x => `<p class="bad">${e(x.text)}</p>`).join('')}<table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th><th class="n">How many</th><th>Where, measured to the finished wall</th><th>Hole in the wall</th><th>Depth from the finished tile</th></tr>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}${madeBy(r.part) ? `, ${e(madeBy(r.part))}` : ''}${r.notes ? `<br><span class="soft">${e(r.notes)}</span>` : ''}</td><td>${e(r.finish)}</td><td class="n">${r.part.count}</td><td>${e(r.where)}</td><td>${e(r.hole)}</td><td>${e(r.depth)}</td></tr>`).join('')}</table><p class="soft">Holes and depths are from the makers’ sheets named on the buying list. Heights are from the drawing, over the floor line of the room; the sheet of a wall measures from the bottom edge of that wall, so its numbers can differ. Hold the real parts against them before the wall is closed.</p>` : ''}`;
+${fixtures.length ? `<h3>Fixtures and glass</h3>${loose.map(x => `<p class="bad">${e(x.text)}</p>`).join('')}<table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th><th class="n">How many</th><th>Where, measured to the finished wall</th><th>Hole in the wall</th><th>Depth from the finished tile</th></tr>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}${madeBy(r.part) ? `, ${e(madeBy(r.part))}` : ''}${r.notes ? `<br><span class="soft">${e(r.notes)}</span>` : ''}</td><td>${e(r.finish)}</td><td class="n">${r.part.count}</td><td>${e(r.where)}</td><td>${e(r.hole)}</td><td>${e(r.depth)}</td></tr>`).join('')}</table><p class="soft">Holes and depths are from the makers’ sheets named on the buying list. Heights are from the drawing, over the floor line of the room; the sheet of a wall measures from the bottom edge of that wall, so its numbers can differ. Hold the real parts against them before the wall is closed.${frame ? ' For the pipes in the wall go by the framing sheet: it counts from the subfloor.' : ''}</p>` : ''}`;
   const where = `<h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${e(find(l.grout).name)}</td></tr>`).join('')}</table>`;
-  return { start, sign, products, parts, where, plan: job.plan ? planSection(job, job.plan) : '', tearout: tearoutSection(job), prep: prepSection(job), stairs: stairSection(job), boards: boardSection(job), wet: wetSection(job), heat: heatSection(job), saw: sawSection(job, list, all),
+  return { start, sign, products, parts, where, plan: job.plan ? planSection(job, job.plan) : '', tearout: tearoutSection(job), prep: prepSection(job), stairs: stairSection(job), frame, boards: boardSection(job), base: baseSection(job), wet: wetSection(job), heat: heatSection(job), saw: sawSection(job, list, all),
     surfaces: list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null, large)) };
 }
 /** Everything on paper for the installer. `day` is written on the front. */
 export function packageHtml(job: Job, day: string, list = sheets(job), large = false): string {
   const p = packageParts(job, list, large), front = `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Job package, ${e(day)}.</p>
 ${p.start}${p.sign}</div></div>`;
-  return page(`${job.name}: job package`, [front, `<section><h2>Materials</h2>${p.products}\n${p.parts}\n${p.where}${buyingTable(job, false, false)}</section>`, p.plan, p.tearout, p.prep, p.stairs, p.boards, p.wet, p.heat, p.saw, ...p.surfaces, ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
+  return page(`${job.name}: job package`, [front, `<section><h2>Materials</h2>${p.products}\n${p.parts}\n${p.where}${buyingTable(job, false, false)}</section>`, p.plan, p.tearout, p.prep, p.stairs, p.frame, p.boards, p.base, p.wet, p.heat, p.saw, ...p.surfaces, ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
 }
 
 /** One label for every cut tile, to print, cut apart and stick on. */

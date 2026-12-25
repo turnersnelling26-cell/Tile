@@ -1888,4 +1888,156 @@ No page is noted for: * → No hay página anotada para: *
 No system warranty of a single maker is named here. → Aquí no se nombra ninguna garantía de sistema de un solo fabricante.
 Each product keeps the warranty its own maker gives. → Cada producto conserva la garantía de su fabricante.
 Keep the receipts: every maker asks for them. → Guarde los recibos: todos los fabricantes los piden.
+Framing: openings and solid wood → Estructura: huecos y madera maciza
+What the studs have to leave open and what has to be in the wall before the boards close it. → Lo que los montantes deben dejar abierto y lo que debe estar dentro de la pared antes de que los tableros la cierren.
+Seen from the shower, to the face of the boards; the studs are those of the board sheets. → Visto desde la ducha, hasta la cara de los tableros; los montantes son los de las hojas de tableros.
+Light: studs and plates. → Claro: montantes y soleras.
+Darker: header, sill and cross pieces. → Más oscuro: dintel, travesaño inferior y travesaños.
+Blue: wood for the glass. → Azul: madera para el vidrio.
+Numbers at the edges: middles of the studs from the left, and heights from the bottom of the wall. → Números en los bordes: centros de los montantes desde la izquierda, y alturas desde la parte de abajo de la pared.
+From the bottom of the wall → Desde abajo de la pared
+Over the subfloor → Sobre el contrapiso
+*: opening between the framing → *: hueco entre la estructura
+*: hole in the board → *: hueco en el tablero
+@ × @ × @ deep → @ × @ × @ de fondo
+@ tall → @ de alto
+Cross piece behind the valve body: * → Travesaño detrás del cuerpo de la válvula: *
+Cross piece for the elbow of the pipe: * → Travesaño para el codo del tubo: *
+Upright wood behind the edge of the glass: * → Madera vertical detrás del borde del vidrio: *
+Upright wood behind a seam of the boards → Madera vertical detrás de una junta de los tableros
+From the left: to the near side of an opening, and to the middle of a pipe or of the glass. → Desde la izquierda: hasta el lado más cercano de un hueco, y hasta el centro de un tubo o del vidrio.
+An opening for a niche built of board is larger than the niche by the board on each side. → El hueco para un nicho hecho de tablero es más grande que el nicho: se suma el tablero en cada lado.
+Heights over the subfloor count the base of the shower, without thin-set. → Las alturas sobre el contrapiso incluyen la base de la ducha, sin el mortero.
+*: * takes the place of a stud. → *: * ocupa el lugar de un montante.
+*: * takes the place of # studs. → *: * ocupa el lugar de # montantes.
+Frame a header over it and a sill under it between full studs. → Ponga un dintel encima y un travesaño debajo entre montantes enteros.
+If the wall carries load, a carpenter or engineer has to say how. → Si la pared soporta carga, un carpintero o ingeniero debe decir cómo.
+*: * needs @ behind the face of the studs, more than a 2 x 4 stud has. → *: * necesita @ detrás de la cara de los montantes, más de lo que tiene un montante de 2 x 4.
+Use deeper studs, or fur the wall out. → Use montantes más anchos, o engrose la pared con listones.
+*: a stud stands where * comes, @ from the left. → *: hay un montante donde va *, a @ de la izquierda.
+Move the stud, or the pipe. → Mueva el montante, o el tubo.
+No glass is in the drawing. → No hay vidrio en el dibujo.
+If a door or pane comes later, its wood has to go in now. → Si más adelante se pone una puerta o un panel, su madera debe ponerse ahora.
+The valve sets how deep its cross piece sits: see its depth under Fixtures and glass, and hold the real body against a scrap of board, mortar and tile. → La válvula decide a qué profundidad va su travesaño: vea su profundidad en Accesorios y vidrio, y pruebe el cuerpo real contra un trozo de tablero, mortero y azulejo.
+Wood for the glass is drawn @ wide, which is our own starting value. → La madera para el vidrio está dibujada de @ de ancho, un valor inicial nuestro.
+The manual of the door says where its screws go. → El manual de la puerta dice dónde van sus tornillos.
+Grab bars, seats that hang and other heavy things are screwed into solid wood, not into board. → Las barras de apoyo, los asientos colgados y otras cosas pesadas se atornillan a madera maciza, no al tablero.
+Put wood in now for any that may come later, and write down where it is. → Ponga ahora madera para lo que pueda venir después, y anote dónde está.
+How the wall is framed and nailed, and whether it may be cut, is for a carpenter and the local code to say. → Cómo se arma y se clava la pared, y si se puede cortar, lo dicen un carpintero y el código local.
+Shower base: drain, floor and curb → Base de la ducha: desagüe, piso y bordillo
+falls → cae
+Open → Abierto
+Curb, with the glass in blue → Bordillo, con el vidrio en azul
+Outlet: see the drain → Salida: vea el desagüe
+From above, to the boards, before tile. → Desde arriba, hasta los tableros, antes del azulejo.
+Red ring: the hole through the subfloor. → Círculo rojo: el agujero en el contrapiso.
+Floor between the boards and the curb → Piso entre los tableros y el bordillo
+Tray as it is bought → Bandeja como se compra
+Cut off one end, across the slope → Cortar en un extremo, a lo ancho de la pendiente
+Cut off the thicker end → Cortar en el extremo más grueso
+Cut off beside: * → Cortar junto a: *
+Fill up beside the tray with dry-pack mortar → Rellenar junto a la bandeja con mortero seco
+Fill up at the high end with dry-pack mortar → Rellenar en el extremo alto con mortero seco
+Fill up with dry-pack mortar beside: * → Rellenar con mortero seco junto a: *
+Middle of the hole for the drain, from the left → Centro del agujero para el desagüe, desde la izquierda
+Middle of the hole, from the back → Centro del agujero, desde el fondo
+@ (@ from the studs) → @ (@ desde los montantes)
+Hole, at most → Agujero, como máximo
+Top of the tray at the drain, over the subfloor → Parte de arriba de la bandeja en el desagüe, sobre el contrapiso
+Top of the tray at its high end → Parte de arriba de la bandeja en su extremo alto
+Edge of the tray before it is cut, over the subfloor → Borde de la bandeja antes de cortarla, sobre el contrapiso
+Top of the mortar bed at the drain, over the subfloor → Parte de arriba de la cama de mortero en el desagüe, sobre el contrapiso
+Top of the mortar bed at its highest edge → Parte de arriba de la cama de mortero en su borde más alto
+Curb that is bought, without tile → Bordillo que se compra, sin azulejo
+@ wide, @ high → @ de ancho, @ de alto
+*: its middle, from the shower’s edge of the curb → *: su centro, desde el borde del bordillo del lado de la ducha
+Heights are without the thin-set under it. → Las alturas son sin el mortero de abajo.
+Worked out from the height in the maker’s list and a fall of 2%: measure the tray itself. → Calculado con la altura de la lista del fabricante y una caída de 2%: mida la bandeja real.
+@ of mortar at the drain is our own starting value. → @ de mortero en el desagüe es un valor inicial nuestro.
+Look at this first → Vea esto primero
+Neither a tray nor a mortar bed is chosen. → No se eligió ni bandeja ni cama de mortero.
+No drain is chosen. → No se eligió ningún desagüe.
+Its hole and flange decide the rest. → Su agujero y su brida deciden lo demás.
+Where the outlet of this drain sits was not read. → No se leyó dónde está la salida de este desagüe.
+Take it from the drain itself before the hole is cut. → Mídala en el desagüe mismo antes de cortar el agujero.
+The curb that is bought is @ wide, and the drawing has @. → El bordillo que se compra mide @ de ancho, y el dibujo tiene @.
+On the shower’s side the curb stands about @ over the base, and the drawing has @. → Del lado de la ducha el bordillo queda unas @ sobre la base, y el dibujo tiene @.
+On the outside the curb stands @ over the bare subfloor, less what lies on the floor there, and the drawing has @. → Por fuera el bordillo queda @ sobre el contrapiso desnudo, menos lo que lleve el piso allí, y el dibujo tiene @.
+Cut that tile when the curb stands. → Corte ese azulejo cuando el bordillo esté puesto.
+No ready curb is chosen. → No se eligió un bordillo prefabricado.
+It is drawn @ wide, with its top @ over the shower floor, both without tile. → Está dibujado de @ de ancho, con la parte de arriba a @ sobre el piso de la ducha, ambos sin azulejo.
+Parts → Piezas
+In the box of the drain: channel support, coupling, 4 inside and 2 outside corners, 1 pipe seal, 1 valve seal. → En la caja del desagüe: soporte del canal, acople, 4 esquinas interiores y 2 exteriores, 1 sello de tubo, 1 sello de válvula.
+In the box of the drain: 4 inside and 2 outside corners, 1 pipe seal, 1 valve seal. → En la caja del desagüe: 4 esquinas interiores y 2 exteriores, 1 sello de tubo, 1 sello de válvula.
+They are not on the buying list again. → No están otra vez en la lista de compras.
+The handbook that comes with the parts and the local code decide. → Deciden el manual que viene con las piezas y el código local.
+The instructions of these makers for tray, drain and curb were not read, so there are no steps here. → No se leyeron las instrucciones de estos fabricantes para bandeja, desagüe y bordillo, así que aquí no hay pasos.
+Follow the ones that come with the parts. → Siga las que vienen con las piezas.
+Check that the subfloor is clean, even and firm. → Revise que el contrapiso esté limpio, parejo y firme.
+Level it now: not after the tray is down (pages 7 and 33). → Nivélelo ahora: no después de poner la bandeja (páginas 7 y 33).
+Cut the hole for the drain with the template that comes with it: at most 5 in across, so that the tile stays supported (pages 24 and 31). → Corte el agujero para el desagüe con la plantilla que trae: máximo 5 pulg de diámetro, para que el azulejo quede apoyado (páginas 24 y 31).
+Fill a box-out in a slab with dry-pack or concrete round the pipe. → En una losa, rellene el hueco alrededor del tubo con mortero seco o concreto.
+Dry-fit channel support, channel, pipe and tray before any mortar. → Pruebe en seco el soporte, el canal, el tubo y la bandeja antes de poner mortero.
+Dry-fit drain, pipe and base before any mortar. → Pruebe en seco el desagüe, el tubo y la base antes de poner mortero.
+At a wall, cut the marked part off the channel support (page 31). → Junto a una pared, corte la parte marcada del soporte del canal (página 31).
+Bed the channel support in Schluter thin-set (SET, ALL-SET or FAST-SET) or an unmodified one, comb mortar on top of it and press the channel in, so that its flange is held all along. → Asiente el soporte del canal en mortero Schluter (SET, ALL-SET o FAST-SET) o uno sin modificar, peine mortero encima y presione el canal, para que su brida quede apoyada en todo el largo.
+Check that it is level (page 31). → Revise que esté a nivel (página 31).
+With no way to the pipe from below, glue and join the pipe in the same step (page 31). → Si no hay acceso al tubo desde abajo, pegue y conecte el tubo en el mismo paso (página 31).
+Have the joint tested for leaks before going on, wherever that can be done. → Haga probar la unión contra fugas antes de seguir, siempre que se pueda.
+Cut the tray as drawn: at the wall it is shortened at its thicker end only, so that it still meets the drain flush. → Corte la bandeja según el dibujo: junto a la pared se acorta solo en su extremo más grueso, para que siga quedando al ras del desagüe.
+Notch its flat end round the channel support (page 33). → Haga una muesca en su extremo plano alrededor del soporte del canal (página 33).
+Comb Schluter thin-set (SET, ALL-SET or FAST-SET) or an unmodified one on the floor with a 1/4 x 3/8 in or 3/8 x 3/8 in square- or U-notched trowel. → Peine mortero Schluter (SET, ALL-SET o FAST-SET) o uno sin modificar en el piso con una llana de muescas cuadradas o en U de 1/4 x 3/8 pulg o 3/8 x 3/8 pulg.
+Slide the tray under the edge of the channel, flush with the support, and bed it (page 33). → Deslice la bandeja bajo el borde del canal, al ras del soporte, y asiéntela (página 33).
+Cut the tray as drawn. → Corte la bandeja según el dibujo.
+Schluter would have it cut alike on all sides, so that its edge is level all round (page 24). → Schluter prefiere cortarla igual en todos los lados, para que su borde quede a nivel alrededor (página 24).
+Comb Schluter thin-set (SET, ALL-SET or FAST-SET) or an unmodified one on the floor with a 1/4 x 3/8 in or 3/8 x 3/8 in square- or U-notched trowel and bed the tray in it (page 24). → Peine mortero Schluter (SET, ALL-SET o FAST-SET) o uno sin modificar en el piso con una llana de muescas cuadradas o en U de 1/4 x 3/8 pulg o 3/8 x 3/8 pulg y asiente la bandeja en él (página 24).
+Lay cardboard over the tray, walk on it, lift an edge to see that its back is covered all over, and bed it again (page 24). → Ponga cartón sobre la bandeja, camine encima, levante un borde para ver que todo el dorso esté cubierto, y asiéntela otra vez (página 24).
+Fill what the tray does not reach with dry-pack mortar, and cover that with KERDI (page 33). → Rellene lo que la bandeja no alcanza con mortero seco, y cúbralo con KERDI (página 33).
+With a way to the pipe from below: fill the step in the tray with thin-set and press the drain in, its flange held all round. → Con acceso al tubo desde abajo: llene el escalón de la bandeja con mortero y presione el desagüe, con la brida apoyada en todo su contorno.
+Without one: set drain and pipe first, on the middle piece of the tray bedded in thin-set (pages 24 and 29). → Sin acceso: ponga primero el desagüe y el tubo, sobre la pieza central de la bandeja asentada en mortero (páginas 24 y 29).
+Set a screed opposite the channel, fill up with mortar and draw it off at 1/4 in per foot, by the flange of the channel and the screed (page 33). → Ponga una guía frente al canal, rellene con mortero y enráselo a 1/4 pulg por pie, según la brida del canal y la guía (página 33).
+Pack mortar under the drain and press it in level, held all round: at least 1 in thick at the edge of its flange over wood, 3/4 in over concrete (page 26). → Compacte mortero bajo el desagüe y presiónelo a nivel, apoyado en todo su contorno: al menos 1 pulg de grueso en el borde de la brida sobre madera, 3/4 pulg sobre concreto (página 26).
+Set a screed flush with the flange and draw the bed off at 1/4 in per foot (page 26). → Ponga una guía al ras de la brida y enrase la cama a 1/4 pulg por pie (página 26).
+Cut the curb to length with a knife. → Corte el bordillo a su largo con un cuchillo.
+Comb the same mortar on the floor, the edge of the base and the walls, press the curb in and look under it (page 34). → Peine el mismo mortero en el piso, el borde de la base y las paredes, presione el bordillo y revise por debajo (página 34).
+Its top is level: give the tile on it a fall into the shower with the mortar. → Su parte de arriba es plana: con el mortero, dé al azulejo de encima caída hacia la ducha.
+Pull the film off the channel, block the pipe with tape or a cloth, and bond the KERDI collar of the channel to the base and the walls. → Quite la película del canal, tape el tubo con cinta o un trapo, y pegue el collarín KERDI del canal a la base y a las paredes.
+At the walls it is cut and folded (page 34). → Junto a las paredes se corta y se dobla (página 34).
+Bond the KERDI collar over the flange and the step with thin-set; on a stainless steel flange with KERDI-FIX, at least 1 in wide (page 30). → Pegue el collarín KERDI sobre la brida y el escalón con mortero; sobre una brida de acero inoxidable con KERDI-FIX, al menos 1 pulg de ancho (página 30).
+Cover the bed with KERDI as soon as it can be walked on (page 34). → Cubra la cama con KERDI en cuanto se pueda pisar (página 34).
+Seal curb, base and walls to each other with KERDI-BAND and the ready corners, as on the waterproofing sheets (page 34). → Selle entre sí bordillo, base y paredes con KERDI-BAND y las esquinas prefabricadas, como en las hojas de impermeabilización (página 34).
+Seal base and walls to each other with KERDI-BAND and the ready corners, as on the waterproofing sheets (page 34). → Selle entre sí base y paredes con KERDI-BAND y las esquinas prefabricadas, como en las hojas de impermeabilización (página 34).
+Then the water test, at least 24 hours later (page 7). → Después la prueba de estanqueidad, al menos 24 horas más tarde (página 7).
+With the tile, bed the frame of the grate in the channel and set it flush with the tile by its height screws. → Con el azulejo, asiente el marco de la rejilla en el canal y póngalo al ras del azulejo con sus tornillos de altura.
+Take the screws and foam out when the mortar has set, usually within 24 hours (page 35). → Quite los tornillos y la espuma cuando el mortero haya fraguado, normalmente en 24 horas (página 35).
+With the tile, fill the step of the flange with thin-set, bed the grate in it and press it flush with the tile (page 30). → Con el azulejo, llene el escalón de la brida con mortero, asiente la rejilla y presiónela al ras del azulejo (página 30).
+not decided: sealant to the ceiling, or trim where the tile stops below it → sin decidir: sellador contra el techo, o perfil donde el azulejo termina más abajo
+not decided: what the tile stands on here, and the joint to it → sin decidir: sobre qué se apoya aquí el azulejo, y la junta con eso
+not decided: the tile ends here and its edge shows. → sin decidir: el azulejo termina aquí y su borde queda a la vista.
+not decided: how the floor ends here, with a joint, a profile or a threshold → sin decidir: cómo termina aquí el piso, con una junta, un perfil o un umbral
+Choose a trim or tile with a finished edge → Elija un perfil o azulejo con borde terminado
+KERDI-TROWEL or 1/4 x 3/16 in V-notch, for the band and corners → KERDI-TROWEL o llana en V de 1/4 x 3/16 pulg, para la banda y las esquinas
+Of it @ in inside corners and @ on seams, screws and outside edges: the buying list has a line for each. → De eso, @ en rincones y @ en juntas, tornillos y bordes exteriores: la lista de compras tiene una línea para cada uno.
+How to cut the rolls → Cómo cortar los rollos
+Outside edges → Esquinas exteriores
+@ fl oz in all → @ onzas líquidas en total
+The board list ends at the top of the base, @ to @ over the subfloor. → La lista de tableros termina en la parte de arriba de la base, de @ a @ sobre el contrapiso.
+Settle this before cutting: let the boards run down to the subfloor, or let the base run under them, @ × @. → Decida esto antes de cortar: que los tableros bajen hasta el contrapiso, o que la base pase por debajo de ellos, @ × @.
+Cut the tile on it to the real one. → Corte el azulejo de encima a la medida del real.
+The board list cuts the side boards round the curb as it is drawn. → La lista corta los tableros laterales alrededor del bordillo como está dibujado.
+Cut them to the real one, @ wide and @ over the subfloor, or leave them whole and set the curb between them. → Córtelos a la medida del real, @ de ancho y @ sobre el contrapiso, o déjelos enteros y ponga el bordillo entre ellos.
+*: only @ is left between the stud and the left side of *. → *: solo quedan @ entre el montante y el lado izquierdo de *.
+*: only @ is left between the stud and the right side of *. → *: solo quedan @ entre el montante y el lado derecho de *.
+Pack the stud out to there. → Rellene el montante hasta allí con madera.
+The same between bare studs → Lo mismo entre montantes sin tablero
+Pages in brackets are those of that handbook. → Las páginas entre paréntesis son las de ese manual.
+Where a stud stands there already, fill only the rest. → Donde ya hay un montante, rellene solo el resto.
+The boards that line a niche go behind the board of the wall, and its back between the four others. → Los tableros que forran un nicho van detrás del tablero de la pared, y su fondo entre los otros cuatro.
+Then the sizes of the board list fit. → Así las medidas de la lista de tableros quedan bien.
+Drain: The KERDI collar is part of the channel. → Desagüe: El collarín KERDI es parte del canal.
+It is bonded to the shower floor and the walls with thin-set, cut and folded where the channel stands at a wall (page 34). → Se pega al piso de la ducha y a las paredes con mortero, cortado y doblado donde el canal queda junto a una pared (página 34).
+For the pipes in the wall go by the framing sheet: it counts from the subfloor. → Para los tubos en la pared, guíese por la hoja de estructura: cuenta desde el contrapiso.
+The curb that is bought differs from this drawing: see the sheet of the shower base. → El bordillo que se compra es distinto de este dibujo: vea la hoja de la base de la ducha.
+Cut this tile when the curb stands. → Corte este azulejo cuando el bordillo esté puesto.
+The curb that is bought differs from the drawing: cut its tile when it stands. → El bordillo que se compra es distinto del dibujo: corte su azulejo cuando esté puesto.
 `;

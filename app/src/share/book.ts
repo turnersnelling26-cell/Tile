@@ -1,9 +1,11 @@
 // The complete book of a job: every part of the work in one PDF with a cover, contents and bookmarks, put together from the same sections as the separate papers.
 // Each reader has a copy of their own. What things cost the contractor, notes and hours are in the complete copy or nowhere.
 import { liveParts } from '../core/amounts.ts';
+import { basePoints, bases, baseSteps } from '../core/base.ts';
 import { closingOf, closingPoints } from '../core/closing.ts';
 import { planDays } from '../core/days.ts';
 import { ringArea } from '../core/geometry.ts';
+import { framing } from '../core/framing.ts';
 import { fixtureProblems, schedule } from '../core/fixtures.ts';
 import { cutFrom, isTile, settingOf, type Job, type Material } from '../core/job.ts';
 import { agreements, jobMarks, standing } from '../core/marks.ts';
@@ -11,12 +13,12 @@ import { dateWords, signed } from '../core/orders.ts';
 import { priceOf } from '../core/price.ts';
 import type { Catalog } from '../core/products.ts';
 import { faceWords } from '../core/tileShape.ts';
-import { formatLength } from '../core/units.ts';
+import { formatCut, formatLength } from '../core/units.ts';
 import { usedIn } from '../core/warranty.ts';
 import { KIND_WORDS, madeBy } from '../core/words.ts';
 import { buyingTable } from '../install/buying.ts';
 import { clientPlan, tellable } from '../install/daySheet.ts';
-import { page, packageParts, sheets, type Sheet } from '../install/package.ts';
+import { page, packageParts, sheets, undecidedEdges, type Sheet } from '../install/package.ts';
 import { agreedHtml, isRecorded, recordHtml } from '../install/record.ts';
 import { escape as e } from '../make/cutfile.ts';
 import { careHtml, LOOK, warrantyHtml } from './closing.ts';
@@ -55,13 +57,14 @@ function productTable(job: Job, list: Sheet[], used: Material[]): string {
 
 /** What nobody has settled or checked yet. An empty list says so. */
 function openPoints(job: Job, list: Sheet[], used: Material[], reader: Reader): string {
-  const unread = [...used, ...liveParts(job).filter(p => p.count > 0)].filter(m => !m.verified), names = [...new Set(unread.map(m => m.name))], price = reader === 'complete' ? priceOf(job) : null, after = reader === 'complete' && isRecorded(job) ? closingPoints(job).filter(p => !p.done) : [];
-  const ul = (items: string[], many = false) => `<ul${many ? ' class="many"' : ''}>${items.map(t => `<li>${e(t)}</li>`).join('')}</ul>`, faults = list.filter(s => s.problems.length), loose = fixtureProblems(job), nowhere = schedule(job).filter(r => !r.where && !r.depth).map(r => r.part.name), base = liveParts(job).some(p => p.count > 0 && ['tray', 'drain', 'curb'].includes(p.role ?? ''));
+  const unproven = [...used, ...liveParts(job).filter(p => p.count > 0)].filter(m => !m.verified), names = [...new Set(unproven.map(m => m.name))], price = reader === 'complete' ? priceOf(job) : null, after = reader === 'complete' && isRecorded(job) ? closingPoints(job).filter(p => !p.done) : [];
+  const ul = (items: string[], many = false) => `<ul${many ? ' class="many"' : ''}>${items.map(t => `<li>${e(t)}</li>`).join('')}</ul>`, faults = list.filter(s => s.problems.length), loose = fixtureProblems(job), floors = bases(job), nowhere = schedule(job).filter(r => !r.where && !r.depth && !floors.some(b => b.glass.some(g => job.things.some(t => t.part === r.part.id && t.name === g.name)))).map(r => r.part.name), unread = floors.filter(b => !baseSteps(b)), points = floors.flatMap(b => basePoints(b, v => formatCut(v, job.units)).map(t => `${b.name}: ${t}`)), edges = undecidedEdges(job, list), frames = framing(job).some(x => x.gaps.length || x.blocks.length);
   return `<section data-open=""><h2>Not known or not checked</h2>${faults.map(s => `<h3>${e(s.surface.name)}</h3>${ul(s.problems)}`).join('')}${loose.length ? `<h3>Fixtures and glass</h3>${ul(loose.map(x => x.text))}` : ''}
 ${nowhere.length ? `<h3>Its place is not in this book</h3>${ul(nowhere)}` : ''}
+${edges.length ? `<h3>Edges nobody has decided</h3>${ul(edges)}` : ''}${points.length ? `<h3>The base of the shower</h3>${ul(points)}` : ''}
 ${names.length ? `<h3>Products nobody has compared with the real thing</h3><p>Their sizes and item numbers come from the maker’s pages or were typed in. Measure tile before cutting it, and read the label of the rest.</p>${ul(names, true)}` : ''}
 ${price?.missing.length ? `<h3>Without a price</h3>${ul([...new Set(price.missing)], true)}` : ''}${after.length ? `<h3>Missing for the closing file</h3>${ul(after.map(p => p.text))}` : ''}
-<h3>What this book does not tell or judge</h3>${ul([...base ? ['How the shower tray, drain and curb go together: how the tray is cut, where the pipe comes up and what they are bedded in. Follow their maker’s handbook.'] : [], 'How the framing is built: the studs round a niche, and blocking for glass, valve, seat and grab bars.', 'Whether the framing, the floor and the pipes are sound, and what is hidden behind the old work.', 'The local code, permits and inspections.', 'Heat near a fireplace or cooktop, and handrails.', 'Whether products of different makers may be used together, beyond what their pages say.'])}</section>`;
+<h3>What this book does not tell or judge</h3>${ul([...unread.length ? ['How the shower tray, drain and curb go together: the instructions of their makers were not read. Follow the ones that come with the parts.'] : [], frames ? 'How the framing is nailed together, and whether a wall carries load: this book has only its openings and where solid wood goes.' : 'How the framing is built: the studs round a niche, and solid wood for glass, valve, seat and grab bars.', 'Whether the framing, the floor and the pipes are sound, and what is hidden behind the old work.', 'The local code, permits and inspections.', 'Heat near a fireplace or cooktop, and handrails.', 'Whether products of different makers may be used together, beyond what their pages say.'])}</section>`;
 }
 
 /** Where every product fact comes from. */
@@ -78,7 +81,7 @@ export function bookHtml(job: Job, day: string, { catalog, reader = 'complete', 
   const parts: { title: string; look?: string; body: string[] }[] = [
     { title: 'The design', look: 'as-shown', body: mine('buyer') ? [] : [look.others.length ? section('More pictures', look.others.join('')) : '', look.drawings.length ? section('Every surface in its colors', `<div class="faces">${look.drawings.join('\n').replace(/<(\/?)h2>/g, '<$1h3>')}</div>`) : '', look.missing.length ? `<p class="bad">Not shown yet: ${e(look.missing.join(', '))}.</p>` : '', look.note] },
     { title: 'Products', body: [section('Tile, stone and setting materials', productTable(job, list, used)), mine('client') ? look.fixtures.replace(' style="break-before: auto"', ' class="on"') : p.parts ? section('Fixtures and what is behind the tile', p.parts) : ''] },
-    { title: 'Before the tile', body: mine('complete', 'installer') ? [section('Start here', `${p.start}</div></div>`), p.tearout, p.prep, p.stairs, p.boards, p.wet, p.heat] : [] },
+    { title: 'Before the tile', body: mine('complete', 'installer') ? [section('Start here', `${p.start}</div></div>`), p.tearout, p.prep, p.stairs, p.frame, p.boards, p.base, p.wet, p.heat] : [] },
     { title: 'Setting the tile', body: mine('complete', 'installer') ? [section('Which tile goes where', p.where.replace(/^<h3>.*?<\/h3>/, '')), p.saw, ...p.surfaces] : [] },
     { title: 'Days', body: mine('complete', 'installer') ? [p.plan] : mine('client') && plan && days ? [`<section>${clientPlan(job, plan)}</section>`] : [] },
     { title: 'Buying', body: mine('client') ? [] : [section('Buying list', `<p class="bad">Counted from the drawings. Check it against the measured surfaces and the makers’ data sheets before ordering.</p>${buyingTable(job, true, !mine('installer'))}`)] },

@@ -81,12 +81,12 @@ export function rollSvg(job: Job, { roll: [, wide] }: Sheeting, roll: Roll, numb
 export const stripRows = (s: Sheeting) => s.strips.map(strip => ({ strip, roll: s.rolls.findIndex(r => r.pieces.some(p => p.strip === strip)) + 1 }));
 /** What each part does, in one line for the head of the page. */
 export function wetLines(job: Job, p: WetPlan): string[] {
-  const ready = Map.groupBy(p.faces.filter(x => x.how === 'ready'), x => x.by), band = p.runs.filter(r => r.by === 'band').reduce((t, r) => t + r.length, 0), bead = p.runs.filter(r => r.by === 'sealant').reduce((t, r) => t + r.length, 0), of = (kind: string) => p.spots.filter(s => s.kind === kind).length;
+  const ready = Map.groupBy(p.faces.filter(x => x.how === 'ready'), x => x.by), band = p.runs.filter(r => r.by === 'band').reduce((t, r) => t + r.length, 0), inCorners = p.runs.filter(r => r.by === 'band' && r.kind === 'inside').reduce((t, r) => t + r.length, 0), bead = p.runs.filter(r => r.by === 'sealant').reduce((t, r) => t + r.length, 0), of = (kind: string) => p.spots.filter(s => s.kind === kind).length;
   return [
     ...p.sheets.map(s => `${s.material.name}: ${plural(s.strips.length, 'strip')} from ${plural(s.rolls.length, 'roll')} for ${formatArea(s.area, job.units)}, laps of ${formatLength(inches(s.rule.lap), job.units)}`),
     ...p.coats.map(c => `${c.material.name}: ${formatArea(c.area, job.units)}${c.litres === null ? '' : `, ${pailWords(c.litres, job)} for ${c.rule.coats ? `all ${c.rule.coats} coats` : 'all coats'}`}${c.mils === null ? '' : `, about ${mils(c.mils, job)} wet for each`}, before waste`),
     ...[...ready].map(([by, on]) => `${by}: waterproof itself on ${on.map(x => x.face.name).join(', ')}`),
-    ...band ? [`${p.rule?.must ? p.rule.band : 'Corners to coat first'}: ${formatRun(band, job.units)}`] : [], ...bead ? [`Sealant on the seams of boards: ${formatRun(bead, job.units)}`] : [],
+    ...band ? [`${p.rule?.must ? p.rule.band : 'Corners to coat first'}: ${formatRun(band, job.units)}`, ...p.rule?.must && inCorners > 0 && band - inCorners > 0 ? [`Of it ${formatRun(inCorners, job.units)} in inside corners and ${formatRun(band - inCorners, job.units)} on seams, screws and outside edges: the buying list has a line for each`] : []] : [], ...bead ? [`Sealant on the seams of boards: ${formatRun(bead, job.units)}`] : [],
     `To seal: ${(['inside', 'outside', 'pipe', 'valve', 'drain'] as const).filter(of).map(s => plural(of(s), s === 'inside' ? 'inside corner' : s === 'outside' ? 'outside corner' : s === 'valve' ? 'mixing valve' : s)).join(', ') || 'nothing goes through'}`,
   ];
 }
@@ -109,7 +109,7 @@ export function wetSteps(job: Job, p: WetPlan): string[] {
   } else {
     if (corners.length) out.push(`Coat the corners ${labels(corners)} first, ${cornerWords}. ${r.corners}`);
   }
-  if (drains.length) out.push(`Drain: ${r.drain}`);
+  if (drains.length) out.push(`Drain: ${r.maker === 'Schluter' && job.parts.some(x => x.role === 'drain' && x.product === 'schluter-kerdi-line-center') ? 'The KERDI collar is part of the channel. It is bonded to the shower floor and the walls with thin-set, cut and folded where the channel stands at a wall (page 34).' : r.drain}`);
   if (pipes.length) out.push(`${pipes.map(s => s.name).join(', ')}: ${r.pipes}`);
   for (const [i, c] of p.coats.entries()) out.push(`${c.material.name} on ${c.faces.length > 6 ? plural(c.faces.length, 'surface') : c.faces.map(f => f.face.name).join(', ')}: ${c.litres === null || !c.rule.coats ? '' : `${pailWords(c.litres / c.rule.coats, job)} for each coat${c.mils === null ? '' : `, about ${mils(c.mils, job)} wet, which is what the coverage on its sheet comes to`}. `}${p.coats.findIndex(x => x.rule === c.rule) < i ? 'Otherwise as before.' : `${c.rule.film}${c.rule.dry ? ` Dry film: ${c.rule.dry}.` : ''}`}`);
   out.push(`Look over every seam, corner and pipe, and mend what is open.`, `Wait. ${r.flood}`);

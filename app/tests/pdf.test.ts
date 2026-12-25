@@ -48,9 +48,10 @@ test('every paper of a shower is a PDF with its foot on every page, nothing empt
 
 /** The line under every drawing of a page is as long as its scale says, on Letter as on a large sheet. */
 function trueToScale(p: Page): number {
+  // Its length stands beside or below the words; sizes in the drawing are above them.
   const FEET = 304.8, notes = p.words.filter(w => /^Scale (1:|full)/.test(w.s));
   for (const w of notes) {
-    const k = +(/1:(\d+)/.exec(w.s)?.[1] ?? 1), after = p.words.filter(x => /^[\d.]+ (ft|in|mm|m)$/.test(x.s.trim()) && x.x > w.x && Math.abs(x.y - w.y) < 45).sort((a, b) => Math.hypot(a.x - w.x, 5 * (a.y - w.y)) - Math.hypot(b.x - w.x, 5 * (b.y - w.y)))[0].s.trim(), [n, unit] = after.split(' '), want = +n * { ft: FEET, in: 25.4, mm: 1, m: 1000 }[unit]! / k * 72 / 25.4;
+    const k = +(/1:(\d+)/.exec(w.s)?.[1] ?? 1), after = p.words.filter(x => /^[\d.]+ (ft|in|mm|m)$/.test(x.s.trim()) && x.x > w.x && x.y > w.y - 6 && x.y < w.y + 45).sort((a, b) => Math.hypot(a.x - w.x, 5 * (a.y - w.y)) - Math.hypot(b.x - w.x, 5 * (b.y - w.y)))[0].s.trim(), [n, unit] = after.split(' '), want = +n * { ft: FEET, in: 25.4, mm: 1, m: 1000 }[unit]! / k * 72 / 25.4;
     for (const got of ruler({ ...p, words: p.words.filter(x => x === w || x.s.trim() === after) }, '', after)) assert.ok(Math.abs(got - want) < 0.15, `${w.s} ${after}: ${got}, not ${want}`);
   }
   return notes.length;
@@ -97,4 +98,10 @@ test('nothing in a page runs, and it can fetch nothing', async () => {
     const [page] = await pages(await press.print(`<!doctype html><html><head><link rel="stylesheet" href="${at}/a.css"></head><body><p>As written</p><img src="${at}/a.png"><iframe src="${at}/f"></iframe><script>document.body.textContent = 'Changed'; fetch('${at}/s')</script></body></html>`));
     assert.match(said(page), /As written/); assert.doesNotMatch(said(page), /Changed/); assert.equal(asked, 0);
   } finally { server.close(); }
+});
+
+test('the plan of the shower base is itself as large as its scale says', async () => {
+  const all = await pages(await paper(shower, 'installer-package')), p = all.find(x => said(x).includes('Shower base: drain, floor and curb') && said(x).includes('Scale 1:16')); assert.ok(p);
+  // 60 in at 1:16 is 270 points. The line that measures it runs level across the drawing.
+  assert.ok(p.lines.some(l => Math.abs(l[1] - l[3]) < 0.1 && Math.abs(Math.abs(l[2] - l[0]) - 270) < 0.3 && Math.min(l[0], l[2]) < 80), 'a line of 60 in');
 });

@@ -3038,6 +3038,41 @@
       }
     },
     {
+      "id": "band-mortar-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "count": 1,
+      "unit": "bag",
+      "note": "KERDI-TROWEL or 1/4 x 3/16 in V-notch, for the band and corners",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "band-mortar",
+      "counts": {
+        "by": "band-seams",
+        "on": [
+          "pan",
+          "wet-walls",
+          "niches"
+        ],
+        "per": 103887.08428004914,
+        "step": [
+          0,
+          0
+        ],
+        "less": 0,
+        "board": {
+          "product": "schluter-kerdi-board",
+          "sheet": [
+            2438.4,
+            1219.2
+          ]
+        }
+      }
+    },
+    {
       "id": "inside-corners-kereck-fi-2",
       "name": "KERDI-KERECK-F, 90 degree inside corners, 2-pack",
       "maker": "Schluter",

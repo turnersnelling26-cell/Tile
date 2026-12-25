@@ -20,7 +20,8 @@ import { jobTakeoff } from './takeoff.ts';
 import { facesOf, laySheets, WET_RULES } from './wet.ts';
 import { usedBy } from './library.ts';
 import { SYSTEM_NAMES } from './words.ts';
-import { formatLength, inches, tidy } from './units.ts';
+import { toRoom } from './surface.ts';
+import { formatCut, formatLength, inches, tidy } from './units.ts';
 
 export type System = Build['system'];
 export const SYSTEM_ABOUT: Record<System, string> = {
@@ -55,7 +56,8 @@ export type Plan = { job: Job; lines: Line[]; /** Things that do not go together
 
 /** Our own starting values, for the user to confirm: the least thickness of a mortar bed at the drain, and the trowel for a tile whose longest side is up to so many inches.
  *  Whether a trowel gives enough contact can only be seen by lifting a tile. */
-const BED_MM = inches(1.25), TROWELS: [number, Notch][] = [[8, '1/4 x 1/4'], [15, '1/4 x 3/8'], [Infinity, '1/2 x 1/2']];
+/** Width of the usual KERDI-BAND, 5 in. */
+const BAND_MM = 125, BED_MM = inches(1.25), TROWELS: [number, Notch][] = [[8, '1/4 x 1/4'], [15, '1/4 x 3/8'], [Infinity, '1/2 x 1/2']];
 export type Notch = typeof NOTCHES[number];
 /** How the data sheets write each trowel, and how it is called here. */
 export const NOTCH_WORDS: Record<Notch, string> = { '1/4 x 1/4': '1/4 x 1/4 in square', '1/4 x 3/8': '1/4 x 3/8 in square', '1/2 x 1/2': '1/2 x 1/2 in square', '3/4': '3/4 in U-notch' };
@@ -144,7 +146,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const under = (role: string, does: string, on: Group[], how: RegExp, trowel: string) => { const line = choose(role, does, on, [[setting[system], i => /gr[ae]y/i.test(i.name)]], `${S ? 'One of the three that Schluter approves for its membranes; SET is not recommended over plywood or OSB.' : `Made by ${name} too.`} Counted for ${trowel}.`), at = line && cover(line.product, line.item, how); if (line) part(line, at ? { by: 'area', on, per: areaMm2(at.least) } : 1, at ? at.how : 'How many is not worked out: its coverage is not known'); };
   const pan = w.groups.get('pan') ?? [], drains = pan.flatMap(s => s.openings.filter(o => o.type === 'drain').map(o => ({ s, o }))), slot = drains.find(({ o }) => { const [x, y] = size(o.outline); return Math.max(x, y) > 2.5 * Math.min(x, y); });
   const plan = panBox(pan), tileUp = Math.max(0, ...job.layers.filter(l => pan.some(s => s.id === l.surface)).flatMap(cutFrom).map(id => job.materials.find(m => m.id === id)!.thickness));
-  let readyPan = false, kit = false, trays = false, drawnDrain: Plan['drain'] = null;
+  let readyPan = false, foot = 0, kit = false, trays = false, drawnDrain: Plan['drain'] = null;
   if (pan.length) {
     // The side with the linear drain, and how far the floor runs to it.
     const run = slot ? (() => { const [along, up] = size(slot.s.outline), [x, y] = size(slot.o.outline); return x >= y ? [along, up] : [up, along]; })() : null;
@@ -153,12 +155,13 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     if (trays && build.pan === 'tray') {
       const line = choose('tray', 'Sloped shower tray', ['pan'], !S ? [['laticrete-hydro-ban-modular-pan', covers, least]] : run ? [['schluter-kerdi-shower-lts', covers, least]] : [['schluter-kerdi-shower-t', covers, least], ['schluter-kerdi-shower-tt', covers, least]],
         `The smallest tray that covers the ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])} floor. ${run ? 'It slopes one way to the drain; its height in the list is that of the high end, from which its direction was read.' : 'Cut it back evenly, so that its drain stays in the middle of the slopes.'} ${S ? 'Its top is KERDI already.' : 'It is waterproof itself and ready to tile; the collar for the drain comes with it.'}`, run ? 'Hold its size against the slope you want before you order.' : S ? '' : 'Read in the maker’s instructions how far it may be cut.');
-      if (line) { part(line, 1, 'Shower floor', ['pan']); readyPan = true; S ? under('tray-mortar', 'Mortar under the tray', ['pan'], /^1\/4 x 3\/8/, 'a 1/4 x 3/8 in trowel, which has to fill the whole back of the tray') : under('tray-mortar', 'Mortar under the tray', ['pan'], /1\/2 x 1\/2/, 'the 1/2 x 1/2 in trowel that its sheet asks for'); }
+      if (line) { part(line, 1, 'Shower floor', ['pan']); readyPan = true; foot = line.item.thickness ? lengthMm(line.item.thickness) : 0; S ? under('tray-mortar', 'Mortar under the tray', ['pan'], /^1\/4 x 3\/8/, 'a 1/4 x 3/8 in trowel, which has to fill the whole back of the tray') : under('tray-mortar', 'Mortar under the tray', ['pan'], /1\/2 x 1\/2/, 'the 1/2 x 1/2 in trowel that its sheet asks for'); }
       else if (!lines.at(-1)!.skipped) { lines.pop(); warnings.push(`No ready tray in the catalog covers a floor of ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])}, so a mortar bed is planned.`); }
     }
     if (!readyPan && !build.skip.includes('tray')) {
       const mud: Want[] = system === 'laticrete' || system === 'mapei' ? [['laticrete-3701-mortar-bed'], ['laticrete-quick-cure-mortar-bed'], ['custom-speedslope']] : [['custom-speedslope'], ['laticrete-3701-mortar-bed'], ['laticrete-quick-cure-mortar-bed']];
       const line = choose('bed', 'Sloped mortar bed', ['pan'], mud, `Counted for ${len(BED_MM)} at the drain, rising with the slope that is drawn. That thickness is our own starting value.`, 'Settle the thickness, and how the bed is held to the floor, with the maker’s instructions.'), per = line && cover(line.product, line.item, /\b1 in thick/);
+      if (line) foot = BED_MM + Math.max(0, ...pan.flatMap(s => s.outline.map(p => toRoom(s, p)[2]))) - Math.min(...pan.flatMap(s => s.outline.map(p => toRoom(s, p)[2])));
       if (line && per) part(line, { by: 'bed', on: ['pan'], per: areaMm2(per.least) * 25.4, step: [BED_MM, 0] }, 'Shower floor'); else if (line) part(line, 1, 'Shower floor. How many is not worked out: its coverage is not known');
     }
     if (S && slot) {
@@ -193,8 +196,8 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
       const line = choose('curb', 'Ready curb', ['curb'], ready, `A foam curb that is waterproof by itself, for the ${len(long)} entrance.`);
       if (line) {
         part(line, line.item.size ? curbTops.reduce((n, s) => n + Math.ceil(Math.max(...size(s.outline)) / sizeMm(line.item)[0] - 0.01), 0) : curbTops.length, 'Entrance', ['curb']); readyCurb = true;
-        const high = factOf(line.product, 'Height') ?? factOf(line.product, line.item.name.startsWith('2 ft') ? 'Height, 2 ft curb' : 'Height, 4, 5 and 6 ft curbs')?.split('"')[0].concat('"'), h = high ? lengthMm(high.replace('"', ' in')) : null, drawn = curbHeight(curbTops[0], pan), w2 = line.item.size?.[1] ? sizeMm(line.item)[1] : null;
-        if (h && w2 && (Math.abs(w2 - wide) > 6 || Math.abs(h - drawn) > 6)) warnings.push(`The curb is drawn ${len(wide)} wide and about ${len(drawn)} high, and ${line.item.name} is the ready one. Cut it down or change the drawing.`);
+        const high = factOf(line.product, 'Height') ?? factOf(line.product, line.item.name.startsWith('2 ft') ? 'Height, 2 ft curb' : 'Height, 4, 5 and 6 ft curbs')?.split('"')[0].concat('"'), h = high ? lengthMm(high.replace('"', ' in')) : null, drawn = curbHeight(curbTops[0], pan) + (S ? foot : 0), w2 = line.item.size?.[1] ? sizeMm(line.item)[1] : null;
+        if (h && w2 && (Math.abs(w2 - wide) > 6 || Math.abs(h - drawn) > 6)) warnings.push(`The curb is drawn ${formatCut(wide, job.units)} wide${S ? `, with its top about ${formatCut(drawn, job.units)} over the subfloor` : ` and about ${formatCut(drawn, job.units)} high`}, and ${line.item.name} is the ready one. Cut the tile on it when it stands, or change the drawing.`);
       }
     }
   }
@@ -298,6 +301,11 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     const id = material(band);
     if (id) job = { ...job, surfaces: job.surfaces.map(s => { const was = s; if (!wet.has([...wet].find(x => x.id === s.id)!)) return s; return sidesOf(s).filter(x => w.all.some(m => m.corner === 'inside' && !atDrain(m) && m.one.surface.id === s.id && m.one.side === x.side && (m.one.opening?.id ?? null) === (x.opening?.id ?? null) && [...wet].includes(m.other.surface))).reduce((now, x) => { const at = { ...x, surface: now }, e = edgeAt(at); return { ...now, edges: withEdge(at, { strips: e.strips.includes(id) ? e.strips : [...e.strips, id] }) }; }, was); }) };
     else if (!band && !lines.at(-1)!.product) lines.pop();
+    // Without a sheet membrane nothing else counts the thin-set that holds the band. One part follows one length, so it goes by the seams and carries the corners along.
+    if (S && id && !lines.some(l => l.role === 'membrane-mortar' && l.product)) {
+      const mortar = choose('band-mortar', 'Mortar under the band', banded, [[setting[system], i => /gr[ae]y/i.test(i.name)]], 'Holds KERDI-BAND and the ready corners. The handbook asks for the KERDI-TROWEL or a 1/4 x 3/16 in V-notch (page 22).'), at = mortar && cover(mortar.product, mortar.item, /^KERDI-TROWEL/), seams = job.parts.find(p => p.role === 'seam-band')?.counts, more = seams ? count({ ...seams, per: 1, less: 0 }) : 0;
+      if (mortar && at) part(mortar, seams && more > 0 ? { ...seams, per: areaMm2(at.least) / BAND_MM * more / (more + corner) } : { by: 'corner-lengths', on: banded, per: areaMm2(at.least) / BAND_MM }, 'KERDI-TROWEL or 1/4 x 3/16 in V-notch, for the band and corners');
+    }
     const n = (by: Counts['by'], less = 0, on = by.endsWith('corners') ? cornered : wetAll) => count({ by, on, step: [0, 0], less }), piece = (role: string, does: string, by: Counts['by'], wants: Want[], why: string, less: number) => { if (!wants.length || !n(by, less)) return; const on = by.endsWith('corners') ? cornered : wetAll, line = choose(role, does, on, wants, why); part(line, { by, on, per: line?.item.pack.pieces ?? 1, less }, less ? 'Besides those boxed with the drain' : ''); };
     const [inside, outside] = [kit ? 4 : 0, kit ? 2 : 0], packs = (re: RegExp, need: number): Want => ['schluter-kerdi-kereck-f', i => re.test(i.name), packFor(need, i => i.pack.pieces)];
     piece('inside-corners', 'Ready inside corners', 'inside-corners', S ? [packs(/90 degree inside/, n('inside-corners', inside))] : [], 'Where three waterproofed faces meet.', inside);

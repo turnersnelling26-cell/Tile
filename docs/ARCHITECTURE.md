@@ -600,6 +600,10 @@ rows that start half a tile on often leave slivers at both walls when they are c
 - **The book** (`share/book.ts`) is put together from the same sections as the separate papers (`packageParts`, `presentationParts`, `design`, `careHtml`, `warrantyHtml`). `READERS` are its copies. What costs money or is a note is decided there, by
   reader; `packageParts` holds no price at all. A new section with money, notes or hours in it needs a line in `tests/book.test.ts`. Contents: `Press` prints a page with `data-page-of` twice, reads in the first PDF where each
   heading landed, and fills the numbers in. Styles of the papers hold only inside their own part (`@scope`).
+- **Shower base** (`core/base.ts`, `install/baseSheet.ts`): one `Base` for each shower floor with a drain, turned so that the entrance is at the bottom. Tray cuts, hole for the drain, heights over the subfloor, curb as bought against curb as drawn, glass.
+  `baseSteps` is Schluter's order with the pages of its handbook of 04/2026; for makers whose instructions were not read it returns null and the sheet says so. `TRAY_HIGH` repeats heights of the catalog, and `tests/base.test.ts` compares them.
+- **Framing** (`core/framing.ts`): the studs of the board plan, the opening of a niche (drawn size plus the board on each side), and solid wood behind valve, pipes and glass. Structure is not judged.
+- `undecidedEdges` in `install/package.ts` names edges of field tile that meet nothing in the drawing and have no sealant, trim or lap.
 - `node tools/papers.ts <job.json> <folder> [part of a name] [es|both]` in `app/` makes the PDFs of a job and pictures of their pages. Look at them after changing a paper.
 
 ## Measured sizes

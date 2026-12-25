@@ -1,0 +1,173 @@
+// The base of a shower as it is built: how the ready tray is cut to the floor, or how thick the mortar bed gets, where the hole for the drain goes, how high
+// everything stands over the subfloor, and how the curb that is bought differs from the one that is drawn. Worked out from the drawing each time.
+// How it is put together are the maker's own steps, each with its page; for a maker whose handbook was not read the sheet says so.
+import { workGroups, type Work } from './amounts.ts';
+import { lengthMm } from './catalog.ts';
+import { bounds, offset, poly, type Box, type Point, type Ring } from './geometry.ts';
+import type { Job, Opening, Part, Surface, Thing } from './job.ts';
+import { toRoom } from './surface.ts';
+import { backOf } from './things.ts';
+import { inches } from './units.ts';
+import { facesOf } from './wet.ts';
+
+/** Height of the ready trays of the catalog (mm) by item number: at the high end of those with one slope, all round of those with the drain in the middle. */
+export const TRAY_HIGH: Record<string, number> = {
+  'KSLT 1000 S': 42, 'KSLT 1220 S': 46, 'KSLT 1395 S': 50, 'KSLT 915/1395 S': 50, 'KSLT 915/1830 S': 58, 'KSLT 965/1930 S': 60, 'KSLT 1930/965 S': 41,
+  'KST 965/1525': 29, 'KST 1220/1525': 28, 'KST 1220/1830': 32, 'KST 1525': 30, 'KST 965/810 BF': 23, 'KST 915 BF': 22, 'KST 965 BF': 23, 'KST 915/1220 BF': 25,
+};
+/** Fall of the trays with one slope: their heights in the list rise by 2% of their length (41 mm at 38 in, 60 mm at 76 in). */
+export const TRAY_FALL = 0.02;
+/** Middle of the outlet from the wall for a KERDI-LINE that stands at it (mm), and the largest hole for it: Schluter's handbook, page 31. */
+const AT_WALL = 54, HOLE = inches(5);
+/** mm at the drain: our own starting value, the same as the build-up counts. */
+export const BED_MM = inches(1.25);
+/** What comes in the box of a drain, so that it is not on the buying list a second time. */
+export const IN_BOX: Record<string, string> = {
+  'schluter-kerdi-line-center': 'channel support, coupling, 4 inside and 2 outside corners, 1 pipe seal, 1 valve seal',
+  'schluter-kerdi-drain-flange-kit': '4 inside and 2 outside corners, 1 pipe seal, 1 valve seal', 'schluter-kerdi-drain-complete': '4 inside and 2 outside corners, 1 pipe seal, 1 valve seal',
+};
+
+export type BaseSide = { a: Point; b: Point; /** What stands there; empty at an open side. */ name: string; kind: 'wall' | 'curb' | 'open' };
+export type Base = {
+  id: string; name: string;
+  /** All in plan, seen from above with the entrance at the bottom, from the left and lower corner of the box round the floor (mm). */
+  outline: Ring; size: Point; sides: BaseSide[];
+  drain: { name: string; outline: Ring; at: Point; /** Long and narrow. */ slot: boolean; /** The side it stands at. */ side: BaseSide | null;
+    /** Middle of the hole through the subfloor; null where the maker's place for it was not read. */ hole: Point | null } | null;
+  parts: { tray?: Part; bed?: Part; drain?: Part; grate?: Part; curb?: Part };
+  /** A tray as it is bought, and what comes off (more than 0) or has to be filled up beside it (less than 0). */
+  tray: { size: Point; high: number | null; cuts: { where: string; by: number }[] } | null;
+  /** Height of the floor over the subfloor, without tile (mm): at the drain and at the entrance or highest edge. Null when it is not known. */
+  low: number | null; high: number | null; /** How much the drawn floor falls to the drain (mm). */ fall: number;
+  curb: { outline: Ring; /** Drawn: across, and the top over the floor of the shower at the entrance and over the floor outside. */ wide: number; inside: number; outside: number | null; /** Of the one that is bought. */ bought: { wide: number; high: number } | null } | null;
+  glass: { name: string; a: Point; b: Point; /** From its middle to the edge of the curb on the shower's side; null without a curb. */ fromCurb: number | null }[];
+  /** Thickness of the board on the studs, for whoever sets the pipe before the boards are up. */ board: number;
+};
+
+const mm = (words: string | undefined): number | null => { try { return words ? lengthMm(words) : null; } catch { return null; } };
+/** Two sizes at the end of a name: “KERDI-SHOWER-LTS, 76 x 38 in”. */
+const twoSizes = (name: string): Point | null => { const m = /(\d+(?:\.\d+)?) x (\d+(?:\.\d+)?) in/.exec(name); return m && [inches(+m[1]), inches(+m[2])]; };
+/** Width and height of a ready curb, from its name; LATICRETE's height is on its data sheet: 3 3/4 in, 4 1/2 in for the one of 2 ft. */
+const curbSize = (p: Part): { wide: number; high: number } | null => {
+  const wide = mm(/([\d./-]+ in) wide/.exec(p.name)?.[1]), high = mm(/([\d./-]+ in) high/.exec(p.name)?.[1]) ?? (p.product === 'laticrete-hydro-ban-curb' ? inches(/2 ft long/.test(p.name) ? 4.5 : 3.75) : null);
+  return wide && high ? { wide, high } : null;
+};
+/** Thickness of a board, from its name: “KERDI-BOARD, 1/2 in thick”, “USG Durock, 1/2 in, 3 x 5 ft”. */
+export const boardThick = (job: Job): number => { const p = job.parts.find(p => p.role === 'wall-board'); return p ? mm(/(\d+\/\d+ in)\b/.exec(p.name)?.[1]) ?? 0 : 0; };
+export const GLASS = new Set<Thing['kind']>(['glass', 'glass-door', 'glass-slider']);
+/** The two lower ends of a pane or door in plan, along the middle of its thickness. */
+export function paneEnds(t: Thing): [Point, Point] {
+  const back = backOf(t), end = (x: number): Point => { const [p, q] = toRoom(back, [x, 0], t.size[1] / 2); return [p, q]; };
+  return [end(0), end(t.size[0])];
+}
+
+/** Every shower floor with a drain in it. */
+export function bases(job: Job, w: Work = workGroups(job)): Base[] {
+  const pan = w.groups.get('pan') ?? [], tops = (w.groups.get('curb') ?? []).filter(s => Math.abs(s.place.tiltDeg) < 45), fronts = (w.groups.get('curb') ?? []).filter(s => Math.abs(s.place.tiltDeg) >= 45), curbs = new Set(w.groups.get('curb') ?? []), groups = facesOf(w, pan);
+  return groups.flatMap((face): Base[] => {
+    const all = face.surfaces, found = all.flatMap(s => s.openings.filter(o => o.type === 'drain').map((o): { s: Surface; o: Opening } => ({ s, o })))[0];
+    if (!found) return [];
+    const flat = (s: Surface, p: Point): Point => { const [x, y] = toRoom(s, p); return [x, y]; }, z = (s: Surface, p: Point) => toRoom(s, p)[2];
+    const rings = all.map(s => poly(s.outline.map(p => flat(s, p)))), [ring] = all.length > 1 ? offset(offset(rings, 1), -1).map(p => p.outer) : [rings[0].outer], mine = new Set(all);
+    // What stands along each side: the line two surfaces share, in plan.
+    const lines = w.all.flatMap(m => { const [here, there] = mine.has(m.one.surface) ? [m.one, m.other.surface] : [null, m.other.surface]; if (!here || mine.has(there) || here.opening) return []; const at = (d: number): Point => flat(here.surface, [here.a[0] + (here.b[0] - here.a[0]) * d / here.length, here.a[1] + (here.b[1] - here.a[1]) * d / here.length]); return [{ there, mid: at(m.from + m.length / 2), long: m.length }]; });
+    const sides = ring.map((a, i): BaseSide & { long: number } => {
+      const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), off = (p: Point) => { const t = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (long * long || 1); return t < 0 || t > 1 ? Infinity : Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / (long || 1); };
+      const on = lines.filter(l => off(l.mid) < 6).sort((p, q) => q.long - p.long)[0];
+      return { a, b, long, name: on?.there.name ?? '', kind: !on || on.there.type === 'floor' ? 'open' : curbs.has(on.there) ? 'curb' : 'wall' };
+    }).filter(x => x.long > 1);
+    // Turned so that the entrance is at the bottom.
+    const door = sides.filter(x => x.kind === 'curb').sort((p, q) => q.long - p.long)[0] ?? sides.filter(x => x.kind === 'open').sort((p, q) => q.long - p.long)[0] ?? null, ccw = ring.reduce((t, [x, y], i) => { const [p, q] = ring[(i + 1) % ring.length]; return t + x * q - p * y; }, 0) > 0;
+    const turn = door ? -Math.atan2((door.b[1] - door.a[1]) * (ccw ? 1 : -1), (door.b[0] - door.a[0]) * (ccw ? 1 : -1)) : 0, [c, n] = [Math.cos(turn), Math.sin(turn)], spin = ([x, y]: Point): Point => [x * c - y * n, x * n + y * c], zero = bounds([ring.map(spin)]), put = (p: Point): Point => { const [x, y] = spin(p); return [x - zero.x0, y - zero.y0]; };
+    const size: Point = [zero.x1 - zero.x0, zero.y1 - zero.y0], turned = sides.map((x): BaseSide => ({ a: put(x.a), b: put(x.b), name: x.name, kind: x.kind }));
+    const part = (role: string) => job.parts.find(p => p.role === role && p.count > 0), one = groups.length === 1, parts = one ? { tray: part('tray'), bed: part('bed'), drain: part('drain'), grate: part('grate'), curb: part('curb') } : {};
+
+    const outline = found.o.outline.map(p => put(flat(found.s, p))), box = bounds([outline]), [dw, dh] = [box.x1 - box.x0, box.y1 - box.y0], at: Point = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2], slot = Math.max(dw, dh) > 2.5 * Math.min(dw, dh), level = dw >= dh;
+    // The walls a long drain can stand at run the way it does; within 1 in of one it stands at it.
+    const gap = (x: BaseSide) => { const flatSide = Math.abs(x.a[1] - x.b[1]) < 5; if (!slot || flatSide !== level) return Infinity; return level ? Math.min(Math.abs(x.a[1] - box.y0), Math.abs(x.a[1] - box.y1)) : Math.min(Math.abs(x.a[0] - box.x0), Math.abs(x.a[0] - box.x1)); };
+    const side = turned.filter(x => gap(x) < inches(1)).sort((p, q) => gap(p) - gap(q))[0] ?? null, S = parts.drain?.product?.startsWith('schluter') ?? false;
+    const into = (x: BaseSide): Point => level ? [at[0], x.a[1] + (x.a[1] > size[1] / 2 ? -AT_WALL : AT_WALL)] : [x.a[0] + (x.a[0] > size[0] / 2 ? -AT_WALL : AT_WALL), at[1]];
+    const hole = !slot ? at : S ? side?.kind === 'wall' ? into(side) : at : null;
+
+    const heights = all.flatMap(s => s.outline.map(p => ({ z: z(s, p), at: put(flat(s, p)) }))), lowest = Math.min(...heights.map(h => h.z)), fall = Math.max(...heights.map(h => h.z)) - lowest;
+    let tray: Base['tray'] = null, low: number | null = null, high: number | null = null;
+    const bought = parts.tray && twoSizes(parts.tray.name);
+    if (parts.tray && bought) {
+      const top = TRAY_HIGH[parts.tray.sku ?? ''] ?? null, names = (x: BaseSide | undefined, words: string) => x?.name || words;
+      if (slot) {
+        const [across, run] = level ? size : [size[1], size[0]], off = bought[1] - run;
+        tray = { size: bought, high: top, cuts: [{ where: 'ends', by: bought[0] - across }, { where: 'high', by: off }] };
+        if (top !== null) { low = top - bought[1] * TRAY_FALL; high = top - Math.max(0, off) * TRAY_FALL; }
+      } else {
+        // The drain of the tray comes under the drain of the drawing. Either way round, whichever leaves least to fill up.
+        const ways = [bought, [bought[1], bought[0]] as Point].map(t => [t[0] / 2 - at[0], t[0] / 2 - (size[0] - at[0]), t[1] / 2 - at[1], t[1] / 2 - (size[1] - at[1])]), short = (v: number[]) => v.reduce((sum, x) => sum + Math.max(0, -x), 0), best = short(ways[1]) < short(ways[0]) - 1 ? 1 : 0, by = ways[best];
+        const near = (test: (p: Point) => number) => turned.find(x => Math.abs(test(x.a)) < 5 && Math.abs(test(x.b)) < 5);
+        tray = { size: best ? [bought[1], bought[0]] : bought, high: top, cuts: [{ where: names(near(p => p[0]), 'left'), by: by[0] }, { where: names(near(p => p[0] - size[0]), 'right'), by: by[1] }, { where: names(near(p => p[1]), 'entrance'), by: by[2] }, { where: names(near(p => p[1] - size[1]), 'back'), by: by[3] }] };
+        if (top !== null) high = top;
+      }
+    } else if (parts.bed) { low = BED_MM; high = BED_MM + fall; }
+
+    const near = (s: Surface) => { const b = bounds([s.outline.map(p => put(flat(s, p)))]); return b.x0 < size[0] + inches(12) && b.x1 > -inches(12) && b.y0 < size[1] + inches(12) && b.y1 > -inches(12); }, top = tops.find(near) ?? null;
+    let curb: Base['curb'] = null;
+    if (top) {
+      const o = top.outline.map(p => put(flat(top, p))), b = bounds([o]), foot = Math.max(...heights.filter(h => h.at[1] < inches(1)).map(h => h.z), lowest), out = fronts.find(s => { const q = bounds([s.outline.map(p => put(flat(s, p)))]); return Math.abs(q.y0 - b.y0) < 12 && Math.abs(q.y1 - b.y0) < 12; });
+      curb = { outline: o, wide: Math.min(b.x1 - b.x0, b.y1 - b.y0), inside: Math.min(...top.outline.map(p => z(top, p))) - foot, outside: out ? bounds([out.outline]).y1 - bounds([out.outline]).y0 : null, bought: parts.curb ? curbSize(parts.curb) : null };
+    }
+    const range: Box = { x0: -inches(12), x1: size[0] + inches(12), y0: -inches(12), y1: size[1] + inches(12) };
+    const glass = job.things.filter(t => GLASS.has(t.kind)).flatMap((t): Base['glass'] => { const [a, b] = paneEnds(t).map(put) as [Point, Point], m: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (m[0] < range.x0 || m[0] > range.x1 || m[1] < range.y0 || m[1] > range.y1) return []; const inner = curb && bounds([curb.outline]); return [{ name: t.name, a, b, fromCurb: inner && Math.abs(a[1] - b[1]) < 5 && m[1] < inner.y1 && m[1] > inner.y0 ? inner.y1 - m[1] : null }]; });
+    return [{ id: face.id, name: face.name, outline: ring.map(put), size, sides: turned, drain: { name: found.o.name, outline, at, slot, side, hole }, parts, tray, low, high, fall, curb, glass, board: job.build?.walls === 'studs' ? boardThick(job) : 0 }];
+  });
+}
+export const HOLE_MOST = HOLE;
+/** The floor from stud to stud: the board on each wall stands on it. */
+export const betweenStuds = (b: Base): Point => { const walls = (i: 0 | 1) => b.sides.filter(s => s.kind === 'wall' && Math.abs(s.a[i] - s.b[i]) < 5).length; return [b.size[0] + b.board * walls(0), b.size[1] + b.board * walls(1)]; };
+
+/** What differs between the base as it is bought and as it is drawn, or is still open. `len` writes a length. */
+export function basePoints(b: Base, len: (mm: number) => string): string[] {
+  const out: string[] = [], { curb } = b;
+  if (!b.parts.tray && !b.parts.bed) out.push('Neither a tray nor a mortar bed is chosen.');
+  if (!b.parts.drain) out.push('No drain is chosen. Its hole and flange decide the rest.');
+  if (b.drain && !b.drain.hole) out.push('Where the outlet of this drain sits was not read. Take it from the drain itself before the hole is cut.');
+  if (b.board && b.low !== null && b.high !== null) { const open = betweenStuds(b); out.push(`The board list ends at the top of the base, ${len(b.low)} to ${len(b.high)} over the subfloor. Settle this before cutting: let the boards run down to the subfloor, or let the base run under them, ${len(open[0])} × ${len(open[1])}.`); }
+  if (curb?.bought) {
+    // Schluter's curb stands on the subfloor beside the tray (page 34). Where others stand was not read.
+    const S = b.parts.curb?.product?.startsWith('schluter');
+    const { wide, high } = curb.bought;
+    if (Math.abs(wide - curb.wide) > 3) out.push(`The curb that is bought is ${len(wide)} wide, and the drawing has ${len(curb.wide)}. Cut the tile on it to the real one.`);
+    if (b.board && S) out.push(`The board list cuts the side boards round the curb as it is drawn. Cut them to the real one, ${len(wide)} wide and ${len(high)} over the subfloor, or leave them whole and set the curb between them.`);
+    if (S && b.high !== null && Math.abs(high - b.high - curb.inside) > 6) out.push(`On the shower’s side the curb stands about ${len(high - b.high)} over the base, and the drawing has ${len(curb.inside)}. Cut that tile when the curb stands.`);
+    if (S && curb.outside !== null && Math.abs(high - curb.outside) > 6) out.push(`On the outside the curb stands ${len(high)} over the bare subfloor, less what lies on the floor there, and the drawing has ${len(curb.outside)}. Cut that tile when the curb stands.`);
+  } else if (curb && !b.parts.curb) out.push(`No ready curb is chosen. It is drawn ${len(curb.wide)} wide, with its top ${len(curb.inside)} over the shower floor, both without tile.`);
+  return out;
+}
+
+const HANDBOOK = 'Schluter Shower System Installation Handbook, 04/2026';
+/** The order of work and its source. Sizes come from the plan. Null when the maker's instructions were not read. */
+export function baseSteps(b: Base): { steps: string[]; source: string } | null {
+  const { parts, drain } = b;
+  if (!drain || !parts.drain?.product?.startsWith('schluter') || !(parts.tray?.product?.startsWith('schluter') || parts.bed)) return null;
+  const mortar = 'Schluter thin-set (SET, ALL-SET or FAST-SET) or an unmodified one', trowel = 'a 1/4 x 3/8 in or 3/8 x 3/8 in square- or U-notched trowel', out: string[] = [];
+  out.push('Check that the subfloor is clean, even and firm. Level it now: not after the tray is down (pages 7 and 33).');
+  out.push('Cut the hole for the drain with the template that comes with it: at most 5 in across, so that the tile stays supported (pages 24 and 31). Fill a box-out in a slab with dry-pack or concrete round the pipe.');
+  if (drain.slot) {
+    out.push('Dry-fit channel support, channel, pipe and tray before any mortar.');
+    if (drain.side) out.push('At a wall, cut the marked part off the channel support (page 31).');
+    out.push(`Bed the channel support in ${mortar}, comb mortar on top of it and press the channel in, so that its flange is held all along. Check that it is level (page 31).`);
+    out.push('With no way to the pipe from below, glue and join the pipe in the same step (page 31). Have the joint tested for leaks before going on, wherever that can be done.');
+  } else out.push('Dry-fit drain, pipe and base before any mortar.');
+  if (parts.tray) {
+    if (drain.slot) out.push(`Cut the tray as drawn: at the wall it is shortened at its thicker end only, so that it still meets the drain flush. Notch its flat end round the channel support (page 33).`, `Comb ${mortar} on the floor with ${trowel}. Slide the tray under the edge of the channel, flush with the support, and bed it (page 33).`);
+    else out.push('Cut the tray as drawn. Schluter would have it cut alike on all sides, so that its edge is level all round (page 24).', `Comb ${mortar} on the floor with ${trowel} and bed the tray in it (page 24).`);
+    out.push('Lay cardboard over the tray, walk on it, lift an edge to see that its back is covered all over, and bed it again (page 24).');
+    if (b.tray?.cuts.some(c => c.by < -1)) out.push('Fill what the tray does not reach with dry-pack mortar, and cover that with KERDI (page 33).');
+    if (!drain.slot) out.push('With a way to the pipe from below: fill the step in the tray with thin-set and press the drain in, its flange held all round. Without one: set drain and pipe first, on the middle piece of the tray bedded in thin-set (pages 24 and 29).');
+  } else if (drain.slot) out.push('Set a screed opposite the channel, fill up with mortar and draw it off at 1/4 in per foot, by the flange of the channel and the screed (page 33).');
+  else out.push('Pack mortar under the drain and press it in level, held all round: at least 1 in thick at the edge of its flange over wood, 3/4 in over concrete (page 26).', 'Set a screed flush with the flange and draw the bed off at 1/4 in per foot (page 26).');
+  if (parts.curb) out.push('Cut the curb to length with a knife. Comb the same mortar on the floor, the edge of the base and the walls, press the curb in and look under it (page 34). Its top is level: give the tile on it a fall into the shower with the mortar.');
+  if (drain.slot) out.push('Pull the film off the channel, block the pipe with tape or a cloth, and bond the KERDI collar of the channel to the base and the walls. At the walls it is cut and folded (page 34).');
+  else out.push('Bond the KERDI collar over the flange and the step with thin-set; on a stainless steel flange with KERDI-FIX, at least 1 in wide (page 30).');
+  if (parts.bed) out.push('Cover the bed with KERDI as soon as it can be walked on (page 34).');
+  out.push(`${parts.curb ? 'Seal curb, base and walls' : 'Seal base and walls'} to each other with KERDI-BAND and the ready corners, as on the waterproofing sheets (page 34). Then the water test, at least 24 hours later (page 7).`);
+  out.push(drain.slot ? 'With the tile, bed the frame of the grate in the channel and set it flush with the tile by its height screws. Take the screws and foam out when the mortar has set, usually within 24 hours (page 35).' : 'With the tile, fill the step of the flange with thin-set, bed the grate in it and press it flush with the tile (page 30).');
+  return { steps: out, source: HANDBOOK };
+}
