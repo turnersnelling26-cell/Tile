@@ -8,7 +8,7 @@ import type { Group, Job, Material, Surface } from './job.ts';
 import { readyIn, type InWall } from './niches.ts';
 import { roundOf } from './round.ts';
 import { toRoom, type Vec3 } from './surface.ts';
-import type { Meeting } from './sides.ts';
+import { edgeAt, type Meeting } from './sides.ts';
 import { onSurface } from './things.ts';
 import { inches } from './units.ts';
 
@@ -216,7 +216,7 @@ function plan(job: Job): WetPlan {
     if (m.corner !== 'inside' && f.group === 'ready-seats' && g.group === 'ready-seats') continue; // one block of foam
     if (f.group === 'ready-niches' || g.group === 'ready-niches') continue; // sealed the way its maker says, see niches.ts
     const s = m.one, along = (d: number): Point => [s.a[0] + (s.b[0] - s.a[0]) * d / s.length, s.a[1] + (s.b[1] - s.a[1]) * d / s.length], [p, q] = [toRoom(s.surface, along(m.from)), toRoom(s.surface, along(m.from + m.length))], step = (x: typeof s, p: Vec3): Vec3 => { const n = toRoom(x.surface, [x.a[0] + x.inward[0], x.a[1] + x.inward[1]]), o = toRoom(x.surface, x.a); return [p[0] + n[0] - o[0], p[1] + n[1] - o[1], p[2] + n[2] - o[2]]; };
-    const flat = (x: Surface) => Math.abs(x.place.tiltDeg) < 45, cove = m.corner === 'inside' && flat(m.one.surface) !== flat(m.other.surface), wide = (x: Surface) => cove && main.cove ? inches(flat(x) ? main.cove[0] : main.cove[1]) : corner;
+    const flat = (x: Surface) => Math.abs(x.place.tiltDeg) < 45, cove = m.corner === 'inside' && flat(m.one.surface) !== flat(m.other.surface), band = Math.max(0, ...[m.one, m.other].flatMap(x => edgeAt(x).strips.map(id => stuff.get(id)!)).filter(x => x.product === 'schluter-kerdi-band').map(x => x.size[1])), half = Math.max(corner, band > 2 * corner + 5 ? band / 2 : 0), wide = (x: Surface) => cove && main.cove ? inches(flat(x) ? main.cove[0] : main.cove[1]) : half;
     // Along a channel at a wall its own collar goes up the wall, so the band only runs beside it.
     const free = collar && cove ? besideChannel(m.one.surface, m.other.surface, p, q, m.length) : [[0, 1] as Point], on3 = (t: number): Vec3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
     for (const [from, to] of free) runs.push({ kind: m.corner === 'inside' ? 'inside' : m.corner === 'outside' ? 'outside' : 'seam', by: sealantOnly(m.one.surface) && sealantOnly(m.other.surface) ? 'sealant' : 'band', names: [f.name, g.name], length: m.length * (to - from), cove, count: 1, on: [m.one, m.other].map((x, i) => lined(i ? g : f, on3(from), on3(to), wide(x.surface), step(x, on3(from)))) });
@@ -245,9 +245,9 @@ function plan(job: Job): WetPlan {
 }
 const groupOf = (on: Run['on']): Group => on[0].face.group;
 /** The runs that share a label, as one line of a list. */
-export type RunRow = { label: string; kind: Run['kind']; by: Run['by']; where: string; cove: boolean; count: number; length: number };
+export type RunRow = { label: string; kind: Run['kind']; by: Run['by']; where: string; cove: boolean; count: number; length: number; /** Width of a band that is wider than the usual one (mm). */ wide: number | null };
 export function runRows(p: WetPlan): RunRow[] {
-  return [...Map.groupBy(p.runs, r => r.label)].map(([label, all]) => ({ label, kind: all[0].kind, by: all[0].by, where: all[0].where, cove: all.every(r => r.cove), count: all.reduce((t, r) => t + r.count, 0), length: all.reduce((t, r) => t + r.length, 0) }));
+  return [...Map.groupBy(p.runs, r => r.label)].map(([label, all]) => ({ label, kind: all[0].kind, by: all[0].by, where: all[0].where, cove: all.every(r => r.cove), count: all.reduce((t, r) => t + r.count, 0), length: all.reduce((t, r) => t + r.length, 0), wide: all[0].kind === 'inside' && p.rule?.kind === 'sheet' && all.every(r => r.on.every(o => o.wide > inches(p.rule!.corner) + 3)) ? 2 * all[0].on[0].wide : null }));
 }
 /** Whether there is anything to show: a job without wet surfaces or membrane has no such sheet. */
 export const hasWet = (p: WetPlan): boolean => p.faces.length > 0;

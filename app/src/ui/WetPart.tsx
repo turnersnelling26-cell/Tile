@@ -40,7 +40,7 @@ export function WetPart({ job, plan, onEdit, onSystem }: { job: Job; plan: WetPl
       <div className="wet-two">
         <div><h3>In this order</h3><ol className="wet-steps">{wetSteps(job, plan).map(t => <li key={t}>{t}</li>)}</ol></div>
         <div><h3>Corners, edges and seams</h3>
-          <table aria-label="Corners, edges and seams"><thead><tr><th>No.</th><th>What</th><th>Where</th><th className="number">Length</th></tr></thead><tbody>{rows.map(r => <tr key={r.label}><td><b>{r.label}</b></td><td>{r.count > 1 ? `${r.count} × ` : ''}{runWords(r)}</td><td>{r.where}</td><td className="number">{formatRun(r.length, units)}</td></tr>)}</tbody></table></div>
+          <table aria-label="Corners, edges and seams"><thead><tr><th>No.</th><th>What</th><th>Where</th><th className="number">Length</th></tr></thead><tbody>{rows.map(r => <tr key={r.label}><td><b>{r.label}</b></td><td>{r.count > 1 ? `${r.count} × ` : ''}{runWords(r, units)}</td><td>{r.where}</td><td className="number">{formatRun(r.length, units)}</td></tr>)}</tbody></table></div>
       </div>
       {plan.sheets.map(s => <div key={s.material.id}><h3>How to cut {s.material.name}</h3>
         <div className="wet-rolls">{s.rolls.map((r, i) => <figure key={i}><figcaption>Roll {i + 1}: {formatRun(r.used, units)} of {formatRun(s.roll[0], units)}</figcaption><div className="paper" dangerouslySetInnerHTML={{ __html: rollSvg(job, s, r, i + 1) }} /></figure>)}</div>

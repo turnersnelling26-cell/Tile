@@ -1,7 +1,7 @@
 import type { Place } from '../core/build.ts';
 import type { Job, Surface, Thing } from '../core/job.ts';
 import type { WallName } from '../core/spaces.ts';
-import { floorsToStandOn, placeIn, standIn, wallOf, type MadeRoom, type Stand, type Standable } from '../core/stand.ts';
+import { floorsToStandOn, FREE_WALL, freeWalls, placeIn, standIn, wallOf, type MadeRoom, type Stand, type Standable } from '../core/stand.ts';
 import { withThings } from '../core/things.ts';
 import { formatLength } from '../core/units.ts';
 import { Choice, LengthInput, Row } from './fields.tsx';
@@ -27,12 +27,13 @@ export function builtIn<T extends Made>(job: Job, stand: Standing | null, s: Sta
 /** “It stands”: by itself, or against a wall of a room that is there. */
 export function StandPart({ job, stand, space, onChange }: { job: Job; stand: Standing | null; space: Standable; onChange: (stand: Standing | null) => void }) {
   const floors = floorsToStandOn(job); if (!floors.length) return null;
-  const floor = floors.find(f => f.id === stand?.floor), long = floor && stand ? wallOf(floor, stand.wall)?.length : undefined;
+  const free = stand ? freeWalls(job, stand, space) : [], floor = floors.find(f => f.id === stand?.floor), long = floor && stand ? wallOf(floor, stand.wall)?.length : undefined;
   return <><h3>Where it is in the room</h3>
     <Row label="It stands"><Choice label="It stands" value={stand?.floor ?? ''} options={[...floors.map(f => [f.id, `On ${f.name}`] as const), ['', 'By itself']]} onChange={id => onChange(id ? startStanding(job, space, id) : null)} /></Row>
     {stand && <>
       <Row label="Against the"><Choice label="Against the" value={stand.wall} options={WALLS.filter(([w]) => floor && wallOf(floor, w))} onChange={wall => onChange({ ...stand, wall, across: null })} /></Row>
       {long !== undefined && long - space.width > 1 && <Row label="From the left end"><LengthInput label="From the left end of the wall" units={job.units} min={0} value={stand.across ?? (space.kind === 'shower' || space.kind === 'tub' ? 0 : (long - space.width) / 2)} onChange={across => onChange({ ...stand, across })} /></Row>}
+      {free.length > 0 && <Row label={free.length > 1 ? 'Side walls, thickness' : `${free[0].side === 'left' ? 'Left' : 'Right'} wall, thickness`}><LengthInput label="Thickness of the wall that stands out into the room" units={job.units} min={0} value={stand.thick ?? FREE_WALL} onChange={thick => onChange({ ...stand, thick })} /></Row>}
       {long !== undefined && <p className="hint">That wall is {formatLength(long, job.units)} long, seen from inside the room. The floor will end where this stands.</p>}
       {(space.kind === 'tub' || space.kind === 'backsplash') && <label className="tick"><input type="checkbox" checked={stand.draw} onChange={e => onChange({ ...stand, draw: e.target.checked })} /> {space.kind === 'tub' ? 'Draw the tub' : 'Draw cabinets, counter and range'}</label>}
     </>}</>;

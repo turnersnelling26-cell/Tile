@@ -14,6 +14,7 @@ import { tooLevel } from './shower.ts';
 import { findSurface, surfaceProblems } from './surface.ts';
 import { fittingProblems } from './things.ts';
 import { fixtureProblems } from './fixtures.ts';
+import { thinProblems } from './stand.ts';
 import { shapeFor } from './tileShape.ts';
 import { formatLength } from './units.ts';
 
@@ -93,7 +94,7 @@ export function trimProblems(job: Job, surface: Surface): string[] {
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
+  return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
     ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && leastCut(job, p.material) < job.rules.minPiece)) ? ', or half a tile for tile on sheets' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }

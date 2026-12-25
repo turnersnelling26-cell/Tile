@@ -85,6 +85,20 @@ test('KERDI-BOARD: a band on every seam, row of screws and outside edge, and all
   const w = workGroups(job); for (const kind of ['inside', 'outside'] as const) { const c = liveParts(job).find(x => x.role === `${kind}-corners`), drawn = p.spots.filter(s => s.kind === kind).length; if (c) assert.equal(c.count, Math.ceil((drawn - c.counts!.less) / c.counts!.per)); } assert.ok(w.groups.size);
 });
 
+test('where two screwed foam boards meet, the 7 1/4 in band reaches 2 in past the screws; elsewhere the 5 in one stays', () => {
+  const bands = (job: Job) => job.surfaces.flatMap(s => s.edges.flatMap(e => e.strips.map(id => ({ s, e, m: job.materials.find(m => m.id === id)! })))).filter(x => x.m.product === 'schluter-kerdi-band'), foam = built(shower(), { system: 'schluter', walls: 'studs' }), wide = bands(foam).filter(x => x.m.size[1] === 185);
+  // A washer 1 1/4 in across at the corner has its screw 5/8 in out, and 2 in more is past half of 5 in, but not past half of 7 1/4 in.
+  assert.ok(0.625 + 2 > 125 / 25.4 / 2 && 0.625 + 2 < 185 / 25.4 / 2);
+  assert.equal(wide.length, 2, 'back wall with each side wall'); assert.ok(wide.every(x => x.s.type === 'wall' && Math.abs(x.s.outline[x.e.side][0] - x.s.outline[(x.e.side + 1) % x.s.outline.length][0]) < 0.01)); assert.ok(bands(foam).some(x => x.m.size[1] === 125), 'the foot of the walls');
+  const p = wetPlan(foam), rows = runRows(p).filter(r => r.wide); assert.equal(rows.length, 2); for (const r of p.runs.filter(r => rows.some(x => x.label === r.label))) for (const o of r.on) near(o.wide, 185 / 25.4 / 2, 0.01);
+  const words = wetSteps(foam, p).join(' '); assert.match(words, new RegExp(`In ${rows[0].label}, ${rows[1].label} take the 7 1/4 in band`)); assert.doesNotMatch(words, /may be needed/);
+  // It is bought: once two heights of wall, in rolls of 5 m or 30 m, and the choice can be left out.
+  assert.ok(jobTakeoff(foam).items.some(i => i.material.product === 'schluter-kerdi-band' && i.material.size[1] === 185));
+  const again = built(foam, { system: 'schluter', walls: 'studs' }); assert.equal(bands(again).length, bands(foam).length, 'pressed again, nothing is there twice');
+  // Cement board gets the membrane over its screws, so the 5 in band does, and other makers have no such band.
+  assert.equal(bands(built(shower(), { system: 'schluter', walls: 'cement-board' })).some(x => x.m.size[1] === 185), false); assert.equal(bands(built(foam, { system: 'custom', walls: 'studs' })).length, 0);
+});
+
 test('a wall that only has one row of studs between its ends: rows of screws as by hand', () => {
   // A wall 40 in wide on studs 16 in apart, one sheet standing: rows at both ends and on the studs at 16 and 32. No corner beside it covers the ends.
   const job = startedJob('t', 'T', 'in'), one: Job = { ...job, surfaces: [{ ...newSurface('s', 'Wall', 'wall', inches(40), inches(90)), wet: true }] }, made = built(one, { system: 'schluter', walls: 'studs' }), rows = wetPlan(made).runs.filter(r => r.kind === 'screws'); assert.equal(rows.length, 1); assert.equal(rows[0].count, 4); near(rows[0].length, 4 * 90, 14);

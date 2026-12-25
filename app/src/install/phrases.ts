@@ -400,6 +400,7 @@ Field → Campo
 Field tile → Azulejo del campo
 *: @ joints, *. → *: juntas de @, *.
 *: set in *. → *: póngalo con *.
+The drawings count on @ of mortar behind the tile once it is pressed in, and a # x # in trowel usually leaves about @ (half its notch, held at 45 degrees; our own figure): check yours before you cut at a corner. → Los dibujos cuentan con @ de mortero detrás del azulejo ya presionado, y una llana de # x # pulg suele dejar unas @ (la mitad de su ranura, sostenida a 45 grados; cifra nuestra): revise el suyo antes de cortar en una esquina.
 The drawings count on @ of mortar behind the tile once it is pressed in: check yours before you cut at a corner. → Los dibujos cuentan con @ de mortero detrás del azulejo ya presionado: revise el suyo antes de cortar en una esquina.
 @ joints, *. → Juntas de @, *.
 Leave @ open at the edges of the surface and around openings, for sealant or trim. → Deje @ libres en los bordes de la superficie y alrededor de los huecos, para sellador o perfil.
@@ -567,6 +568,7 @@ Small repairs of up to @ of paint in a room are excepted, but not when painted s
 If one is off, enter them all under On site, correct the drawing there and print again: the cuts change with it. → Si alguna no coincide, anótelas todas en On site, corrija ahí el dibujo e imprima de nuevo: los cortes cambian con él.
 Measure the surface and fill in the sizes on this sheet. → Mida la superficie y anote las medidas en esta hoja.
 If the floor or counter is off level, trust this line and check the cuts below it. → Si el piso o la cubierta no está a nivel, confíe en esta línea y revise los cortes de abajo.
+In ~ take the @ band: the boards are screwed there, and it has to reach @ past the screws (page #). → En ~ use la banda de @: ahí van atornillados los tableros, y tiene que pasar @ más allá de los tornillos (página #).
 In a corner with screws the band has to reach @ past them, for which the # in band may be needed (page #). → En un rincón con tornillos la banda tiene que pasar @ más allá de ellos; para eso puede hacer falta la banda de # pulg (página #).
 In all → En total
 In an inside corner, tile that stops against the next surface’s tile is cut to clear it, and in an outside corner tile that laps over or is mitered runs on to its face, both with the mortar thickness entered. → En un rincón, el azulejo que topa con el de la superficie siguiente se corta para librarlo, y en una esquina exterior el azulejo que tapa o va a inglete llega hasta la cara del otro, los dos con el espesor de mortero indicado.
@@ -578,6 +580,7 @@ In the drawing → En el dibujo
 In the words of the sheet → Según dice la hoja
 In this order → En este orden
 Inside corner → Rincón
+Inside corner, @ band → Rincón, banda de @
 Inside corner, floor to wall → Rincón, piso con pared
 Outside edge → Esquina exterior
 It goes on light sage green and is ready for the second coat when it is evenly olive green (pages # and #). → Se aplica verde claro y está lista para la segunda capa cuando queda verde olivo parejo (páginas # y #).

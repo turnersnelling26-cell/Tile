@@ -5,12 +5,12 @@
 import { workGroups, type Work } from './amounts.ts';
 import { boardThick } from './base.ts';
 import { lengthMm, type Item, type Product } from './catalog.ts';
-import { bounds } from './geometry.ts';
+import { bounds, type Point } from './geometry.ts';
 import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
 import { asPart, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
 import { pipesToTile, pipeWords } from './pipes.ts';
 import { guardOf, asksOf, backOf, COVER, cutHole, faceOf, gapAt, holeFor, holeId, newThing, onSurface, PIPES, PRESETS, type Preset } from './things.ts';
-import { roundOf } from './round.ts';
+import { holeRing, roundOf } from './round.ts';
 import { toRoom } from './surface.ts';
 import { formatLength, inches, tidy } from './units.ts';
 
@@ -279,6 +279,14 @@ export function guards(job: Job): { surface: Surface; text: string }[] {
   });
 }
 
+export type ValveHole = { surface: Surface; opening: Surface['openings'][number]; outline: Point[]; square: boolean; d: number };
+/** Holes of valves that do not take the valve behind them, and the one each needs: still round where its guard is square, or not in the size its sheet asks for. */
+export const valveHoles = (job: Job): ValveHole[] => { const guard = guardOf(job); return job.things.filter(t => t.kind === 'shower-valve').flatMap((t): ValveHole[] => {
+  const surface = holeFor(job, t)?.surface, opening = surface?.openings.find(o => o.id === holeId(t)), r = opening && roundOf(opening), { hole } = asksOf(job, t); if (!surface || !opening || !r) return [];
+  if (guard) return r.square ? [] : [{ surface, opening, outline: holeRing({ at: r.at, d: Math.max(...guard), square: true }), square: true, d: Math.max(...guard) }];
+  return !hole || r.d > hole[0] - 0.6 && r.d < hole[1] + 0.6 ? [] : [{ surface, opening, outline: holeRing({ at: r.at, d: hole[1] }), square: false, d: hole[1] }];
+}); };
+
 export type ScheduleRow = { part: Part; slot: string; /** Empty for what nobody sees. */ finish: string; /** Behind the wall, so not of interest to the client. */ hidden: boolean; /** Where it is, as far as it is drawn. */ where: string; hole: string; /** How deep it is set, from the finished tile to where its sheet measures. */ depth: string; notes: string };
 /** The fixtures as the plumber and the tile setter need them: where, which, how big a hole and how deep. */
 export function schedule(job: Job): ScheduleRow[] {
@@ -292,6 +300,6 @@ export function schedule(job: Job): ScheduleRow[] {
     }), deep = part.fixture!.depth;
     const t = job.things.find(t => t.part === part.id) ?? (slotOf(f.slot as SlotId)?.behind ? job.things.find(t => t.kind === 'shower-valve') : undefined), wall = t && holeFor(job, t)?.surface, skin = wall ? faceOf(job, wall) : 0, board = wall?.wet && job.build?.walls === 'studs' ? boardThick(job) : 0, hidden = !!slotOf(f.slot as SlotId)?.behind;
     const drawn = job.things.filter(t => t.part === part.id).flatMap(t => { const o = job.surfaces.flatMap(s => s.openings).find(o => o.id === holeId(t)), r = o && roundOf(o); return r ? [`${t.name === slotOf(f.slot as SlotId)?.does ? '' : `${t.name} `}${len(r.d)}${r.square ? ' square' : ''}`] : []; });
-    return { part, slot: slotOf(f.slot as SlotId)?.does ?? 'Fixture', where: spots.join('; '), finish: hidden ? '' : f.finish, hidden, hole: range(f.hole) || (drawn.length ? `drawn ${drawn.join(', ')}; the sheet gives none` : ''), depth: deep ? `${range(deep)}${skin > 0 ? board ? `; tile and mortar take ${len(skin)} of it and the board ${len(board)}, which leaves ${range([Math.max(0, deep[0] - skin - board), Math.max(0, deep[1] - skin - board)])} behind the face of the studs` : `; tile and mortar take ${len(skin)} of it` : ''}` : '', notes: f.notes };
+    return { part, slot: slotOf(f.slot as SlotId)?.does ?? 'Fixture', where: spots.join('; '), finish: hidden ? '' : f.finish, hidden, hole: range(f.slot === 'rough-valve' && t ? asksOf(job, t).hole ?? f.hole : f.hole) || (drawn.length ? `drawn ${drawn.join(', ')}; the sheet gives none` : ''), depth: deep ? `${range(deep)}${skin > 0 ? board ? `; tile and mortar take ${len(skin)} of it and the board ${len(board)}, which leaves ${range([Math.max(0, deep[0] - skin - board), Math.max(0, deep[1] - skin - board)])} behind the face of the studs` : `; tile and mortar take ${len(skin)} of it` : ''}` : '', notes: f.notes };
   });
 }

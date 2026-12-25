@@ -28,7 +28,7 @@ const floorOf = (job: Job) => job.surfaces.find(s => s.id === 'bath-floor')!, sq
 test('a tub at each wall stands with its back against it, also in a room that is turned, and the floor ends at it', () => {
   for (const turn of [0, 30]) for (const wall of ['back', 'left', 'right', 'front'] as const) {
     const job = room(60, 96, turn), w = wallOf(job.surfaces[0], wall)!, long = wall === 'back' || wall === 'front' ? 60 : 96; assert.ok(Math.abs(w.length - inches(long)) < 0.01);
-    if (long === 96) { const r = put(job, tub(), wall, 12); near([sqft(r.job)], [40 - 60 * 32 / 144], 0.001); assert.match(r.notes.join(), /stands out into the room/); continue; }
+    if (long === 96) { const r = put(job, tub(), wall, 12); near([sqft(r.job)], [40 - (60 + 2 * 4.5) * 32 / 144], 0.001); assert.match(r.notes.join(), /stands out into the room/); continue; }
     const r = put(job, tub(), wall); assert.deepEqual(r.problems, []);
     near([sqft(r.job)], [60 * 64 / 144], 0.001);
     // Its back wall starts at the left end of the wall and faces the room; the tub is drawn there in its size.
@@ -42,7 +42,7 @@ test('a tub at each wall stands with its back against it, also in a room that is
 
 test('a shower in the corner takes its curb along, and what does not fit is refused in words', () => {
   const s: Standable = { kind: 'shower', ...newShower('in', 2), width: inches(48), depth: inches(36), bench: null, niches: [], curb: { height: inches(4), width: inches(5) }, drain: { type: 'linear', along: 'back', length: inches(48), width: inches(2.5) } };
-  const r = put(room(96, 96), s, 'back'); assert.deepEqual(r.problems, []); near([sqft(r.job)], [64 - 48 * 41 / 144], 0.001); assert.equal(floorOf(r.job).outline.length, 6);
+  const r = put(room(96, 96), s, 'back'); assert.deepEqual(r.problems, []); near([sqft(r.job)], [64 - (48 + 4.5) * 41 / 144], 0.001); assert.equal(floorOf(r.job).outline.length, 6);
   assert.match(r.notes.join(), /Its right wall stands out into the room, 48 in from the corner/);
   assert.match(put(room(40, 96), s, 'back').problems[0], /40 in long, and this is 48 in wide/);
   assert.match(put(room(96, 96), s, 'back', 60).problems[0], /runs past the end/);
@@ -50,6 +50,17 @@ test('a shower in the corner takes its curb along, and what does not fit is refu
   assert.match(put(r.job, { ...s, depth: inches(60) } as Standable, 'right').problems[0], /something stands there already/);
   const middle = put(room(96, 96), s, 'back', 24); assert.deepEqual(middle.problems, []); assert.match(middle.notes.join(), /left and right wall stands out/);
   assert.match(put(room(60, 32), tub(), 'back').problems.join(), /take up all/);
+});
+
+test('a side wall that stands out into the room takes its thickness off the floor, so the tile outside is not cut to the tile inside', () => {
+  const s: Standable = { kind: 'shower', ...newShower('in', 2), width: inches(48), depth: inches(36), bench: null, niches: [], curb: { height: inches(4), width: inches(5) }, drain: { type: 'linear', along: 'back', length: inches(48), width: inches(2.5) } };
+  const at = (stand: { across?: number; thick?: number }, space: Standable = s) => { const job = room(96, 96), whole = { floor: 'bath-floor', wall: 'back' as const, across: stand.across === undefined ? null : inches(stand.across), ...stand.thick === undefined ? {} : { thick: inches(stand.thick) } }, { place } = placeIn(job, whole, space); const r = standIn(job, whole, space, place!, [], false); assert.deepEqual(r.problems, []); return { r, job: { ...job, surfaces: r.surfaces } }; };
+  // The floor is 96 in wide and starts at the left: 96 - 48 - 4 1/2 = 43 1/2 in are left beside the shower, and 55 in before it.
+  const { r, job } = at({}), xs = floorOf(job).outline.map(p => p[0] / 25.4).sort((a, b) => a - b); near([xs[0], xs[2], xs[5]], [0, 52.5, 96]); assert.match(r.notes.join(), /ends at the outer face of that wall, counted as 4 1\/2 in thick \(2 x 4 studs/);
+  near([sqft(at({ thick: 6.5 }).job)], [64 - 54.5 * 41 / 144], 0.001); near([sqft(at({ thick: 0 }).job)], [64 - 48 * 41 / 144], 0.001);
+  // 46 in from the left corner and 2 in from the right one both walls stand free, and 2 in from a corner is all the wall there can be. A shower without that wall, and one that fills its wall, take nothing.
+  near([sqft(at({ across: 46 }).job)], [64 - (4.5 + 48 + 2) * 41 / 144], 0.001); near([sqft(at({ across: 2 }).job)], [64 - (2 + 48 + 4.5) * 41 / 144], 0.001);
+  near([sqft(at({}, { ...s, walls: { ...s.walls, right: false } } as Standable).job)], [64 - 48 * 41 / 144], 0.001); near([sqft(at({}, { ...s, width: inches(96) } as Standable).job)], [64 - 96 * 41 / 144], 0.001);
 });
 
 test('a backsplash brings cabinets, counter and range, and the floor stops under the toe kick but runs under the range', () => {

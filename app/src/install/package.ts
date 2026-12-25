@@ -15,7 +15,7 @@ import { isWall } from '../core/courses.ts';
 import { crossed, tileable } from '../core/surface.ts';
 import { evenness } from '../core/level.ts';
 import { perSheet, sheetCuts, sheetSize } from '../core/sheets.ts';
-import { formatArea, formatLength, formatRun } from '../core/units.ts';
+import { formatArea, formatLength, formatRun, inches } from '../core/units.ts';
 import { KIND_WORDS, madeBy, plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
 import { miterCuts, onRound, SAME, surfaceCuts, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
@@ -123,7 +123,7 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   for (const { layer } of layout.layers) {
     const g = job.materials.find(m => m.id === layer.grout)!;
     const bed = job.materials.find(m => m.id === layer.mortar);
-    out.push(`${layer.name}: ${bed ? `set in ${bed.name}. The drawings count on ${len(layer.bed)} of mortar behind the tile once it is pressed in: check yours before you cut at a corner. ` : ''}${len(layer.joint)} joints, ${g.name}.${layer.edgeJoint && layer.type === 'field' ? ` Leave ${len(layer.edgeJoint)} open at the edges of the surface and around openings, for sealant or trim.` : ''}`);
+    out.push(`${layer.name}: ${bed ? `set in ${bed.name}. The drawings count on ${len(layer.bed)} of mortar behind the tile once it is pressed in${ridge(bed.packFor, layer.bed, len)}: check yours before you cut at a corner. ` : ''}${len(layer.joint)} joints, ${g.name}.${layer.edgeJoint && layer.type === 'field' ? ` Leave ${len(layer.edgeJoint)} open at the edges of the surface and around openings, for sealant or trim.` : ''}`);
   }
   const pipes = surface.openings.filter(o => roundOf(o));
   if (pipes.length && layout.layers.some(l => l.pieces.length)) out.push(`Holes for pipes (${pipes.map(o => o.name).join(', ')}): before drilling, hold each fitting to the wall and check that its plate covers the hole and that the tile face is within the depth its maker allows. Seal round the pipe before the plate goes on.`);
@@ -147,6 +147,13 @@ const besideGrate = (job: Job): Set<string> => bases(job).some(b => basePoints(b
 /** Walls and the floor of the room, where their tile meets such a curb. */
 const besideCurb = (job: Job): Set<string> => { const curb = offCurb(job), { all, groups } = workGroups(job), pan = groups.get('pan') ?? []; return new Set(all.flatMap(m => m.corner !== 'inside' ? [] : [[m.one, m.other], [m.other, m.one]].flatMap(([x, y]) => curb.has(y.surface.id) && !curb.has(x.surface.id) && !pan.includes(x.surface) ? [x.surface.id] : []))); };
 /** What is behind the tile and along its edges, as the user entered it. */
+/** What the trowel leaves behind the tile when that is not what is drawn. A square notch leaves half its depth when the trowel stands upright, and its ridges get lower as it leans: at 45 degrees
+ *  that is 3/16 in for 1/2 x 1/2 in, 1/8 in for 1/4 x 3/8 in and 3/32 in for 1/4 x 1/4 in. */
+export function ridge(packFor: string | undefined, bed: number, len: (mm: number) => string): string {
+  const m = /^(\d)\/(\d) x (\d)\/(\d) in\b/.exec(packFor ?? ''); if (!m) return '';
+  const left = Math.round(inches(+m[3] / +m[4]) / 2 * Math.SQRT1_2 / inches(1 / 32)) * inches(1 / 32);
+  return Math.abs(left - bed) < inches(3 / 64) ? '' : `, and a ${m[1]}/${m[2]} x ${m[3]}/${m[4]} in trowel usually leaves about ${len(left)} (half its notch, held at 45 degrees; our own figure)`;
+}
 function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnType<typeof meetings>): string {
   const bevels = layout ? miterCuts(job, s, layout, all) : [];
   const find = (id: string) => e(job.materials.find(m => m.id === id)!.name), len = (mm: number) => formatLength(mm, job.units), none = '<span class="bad">not chosen</span>', low = bounds([s.outline]);
@@ -160,7 +167,7 @@ function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnTy
     const open = undecidedEdge(job, x, all);
     if (open) return [`<tr><td>${e(x.name)}</td><td class="n">${len(x.length)}</td><td class="bad">${open}</td></tr>`];
     if (!own.sealant && !own.strips.length && !own.free && !own.against && !there && !corner.length && own.laps === null && !under.length) return [];
-    const what = [...(own.sealant ? [find(own.sealant)] : there ? [`${find(there.sealant!)}, with ${e(there.m.other.surface.name)}`] : []), ...own.strips.map(id => `${find(id)}${/^schluter-kerdi-band/.test(job.materials.find(m => m.id === id)?.product ?? '') && all.some(m => (sameSide(m.one, x) || sameSide(m.other, x)) && collarSeals(m)) ? ', only beside the channel: its collar seals along it' : ''}`), ...(own.free ? ['no sealant needed'] : []), ...(own.against ? ['tile stops at the tile of the next surface'] : corner.some(c => edgeAt(c.other).against) ? ['tile runs behind the next surface’s'] : []),
+    const what = [...(own.sealant ? [find(own.sealant)] : there ? [`${find(there.sealant!)}, with ${e(there.m.other.surface.name)}`] : []), ...own.strips.map(id => `${find(id)}${/^schluter-kerdi-band/.test(job.materials.find(m => m.id === id)?.product ?? '') && all.some(m => (sameSide(m.one, x) || sameSide(m.other, x)) && collarSeals(m)) ? ', only beside the channel: its collar seals along it' : ''}`), ...(own.free || !own.sealant && !there && own.laps !== 'miter' && turn.length ? ['no sealant needed'] : []), ...(own.against ? ['tile stops at the tile of the next surface'] : corner.some(c => edgeAt(c.other).against) ? ['tile runs behind the next surface’s'] : []),
       ...(own.laps === 'miter' && turn.length ? [`tile is mitered with the next surface’s: ${miter ? `bevel the back of this end by ${miter.angle.toFixed(0)}° from square, the face stays as long as the cut list says. ${miterCount(miter, cuts)}` : 'not worked out'}`] : typeof own.laps === 'number' && turn.length ? [`tile laps over the next surface’s: ${own.laps ? `a trim showing ${len(own.laps)} ends flush with its face` : 'its end is flush with that face and shows, so it needs a finished edge'}`] : under.length ? ['tile stops behind the next surface’s, which laps over it'] : [])];
     return [`<tr><td>${e(x.name)}</td><td class="n">${len(x.length)}</td><td>${what.join('; ')}</td></tr>`];
   });

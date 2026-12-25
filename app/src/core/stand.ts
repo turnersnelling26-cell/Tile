@@ -5,13 +5,17 @@ import type { Place } from './build.ts';
 import { area, bounds, intersect, poly, rect, ringArea, signedArea, subtract, type Point, type Ring } from './geometry.ts';
 import { newId, type Edge, type Job, type Surface, type Thing } from './job.ts';
 import type { Shower } from './shower.ts';
+import { openSides } from './edges.ts';
+import { sidesOf, withEdge } from './sides.ts';
 import type { Shape, WallName } from './spaces.ts';
 import { surfaceProblems, toRoom, type Vec3 } from './surface.ts';
 import { PRESETS, withThings, type Preset } from './things.ts';
 import { formatLength, inches, tidy } from './units.ts';
 
 /** `across` is from the left end of the wall, seen from inside the room, to the left end of the space; null puts a shower or tub in the left corner and anything else in the middle. */
-export type Stand = { floor: string; wall: WallName; across: number | null };
+export type Stand = { floor: string; wall: WallName; across: number | null; /** Of a side wall that stands out into the room, with its boards on both sides (mm). Left out: `FREE_WALL`. */ thick?: number };
+/** 2 x 4 studs with 1/2 in board on both sides: our own starting value. */
+export const FREE_WALL = inches(4.5);
 export type Standable = Exclude<Shape, { kind: 'room' | 'steps' }> | ({ kind: 'shower' } & Shower);
 export const STANDS: readonly string[] = ['shower', 'tub', 'backsplash', 'fireplace', 'block'];
 export const canStand = (shape: { kind: string }): shape is Standable => STANDS.includes(shape.kind);
@@ -51,6 +55,14 @@ function cabinets(s: Standable & { kind: 'backsplash' }): [number, number][] {
   return (r ? [[0, middle - r / 2], [middle + r / 2, s.width]] as [number, number][] : [[0, s.width]] as [number, number][]).filter(([a, b]) => b - a > 25);
 }
 
+/** The side walls of a shower or tub that stand out into the room, away from its corners: what they take of the floor, along the wall and out from it. The tile of the room ends at their
+ *  outer face, not at the tile inside. `room`: how far each is from the corner. */
+export function freeWalls(job: Job, stand: Stand, s: Standable): { side: 'left' | 'right'; room: number; x0: number; x1: number; deep: number }[] {
+  const floor = job.surfaces.find(x => x.id === stand.floor), wall = floor && wallOf(floor, stand.wall); if (!wall || s.kind !== 'tub' && s.kind !== 'shower') return [];
+  const from = stand.across ?? 0, rest = wall.length - from - s.width, thick = stand.thick ?? FREE_WALL, [{ deep }] = takes(s);
+  return [...s.walls.left && from > 10 ? [{ side: 'left' as const, room: from, x0: -Math.min(thick, from), x1: 0, deep }] : [], ...s.walls.right && rest > 10 ? [{ side: 'right' as const, room: rest, x0: s.width, x1: s.width + Math.min(thick, rest), deep }] : []];
+}
+
 /** Where the space goes, or why it cannot go there. */
 export function placeIn(job: Job, stand: Stand, s: Standable): { place: Place; problem: null } | { place: null; problem: string } {
   const floor = floorsToStandOn(job).find(f => f.id === stand.floor), no = (problem: string) => ({ place: null, problem });
@@ -69,8 +81,9 @@ export type MadeRoom = { /** All surfaces of the job, with the new ones. */ surf
 export function standIn(job: Job, stand: Stand, s: Standable, place: Place, built: Surface[], draw: boolean, own: Thing[] = []): MadeRoom {
   const notes: string[] = [], problems: string[] = [], f = (n: number) => formatLength(n, job.units), t = place.turnDeg * Math.PI / 180, back = backOf(s), floor = job.surfaces.find(x => x.id === stand.floor)!;
   const spot = (x: number, y: number): Vec3 => [place.x + x * Math.cos(t) - (y + back) * Math.sin(t), place.y + x * Math.sin(t) + (y + back) * Math.cos(t), place.z];
+  const free = freeWalls(job, stand, s);
   let left = [poly(floor.outline)], taken = 0;
-  for (const { x0, x1, deep } of takes(s)) {
+  for (const { x0, x1, deep } of [...takes(s), ...free]) {
     const ring = ([[x0, 0], [x1, 0], [x1, -deep], [x0, -deep]] as Point[]).map(([x, y]) => onto(floor, spot(x, y))), gone = area(left);
     // Beside a level hearth the front of the fireplace is counted once.
     const size = area(intersect(left, [poly(ring)])); if (size < ringArea(ring) * 0.98 - 100 && s.kind !== 'fireplace') { problems.push(`There is no room for it there: ${floor.name} does not reach ${f(deep)} out from the wall, or something stands there already.`); break; }
@@ -99,10 +112,8 @@ export function standIn(job: Job, stand: Stand, s: Standable, place: Place, buil
     for (const x of made) problems.push(...surfaceProblems(x).map(p => `${x.name}: ${p}`));
     surfaces = surfaces.flatMap(x => x.id === wall.id ? made : [x]); notes.push(`${wall.name} now ends at it${parts.length > 1 ? `, in ${parts.length} parts` : ''}.`);
   }
-  if (s.kind === 'tub' || s.kind === 'shower') {
-    const wall = wallOf(floor, stand.wall)!, from = stand.across ?? 0, free = [...s.walls.left && from > 10 ? ['left'] : [], ...s.walls.right && wall.length - from - s.width > 10 ? ['right'] : []];
-    if (free.length) notes.push(`Its ${free.join(' and ')} wall stands out into the room, ${f(free[0] === 'left' ? from : wall.length - from - s.width)} from the corner. Leave it out if there is none, or only glass.`);
-  }
+  if (free.length) notes.push(`Its ${free.map(w => w.side).join(' and ')} wall stands out into the room, ${f(free[0].room)} from the corner. Leave it out if there is none, or only glass.`,
+    `The floor of the room ends at the outer face of that wall, counted as ${f(stand.thick ?? FREE_WALL)} thick${stand.thick === undefined ? ' (2 x 4 studs with 1/2 in board on both sides, our own starting value)' : ''}.`);
 
   const things = [...job.things], put = (preset: Preset, name: string, x: number, size: [number, number, number], up = 0, y = 0) => {
     const { kind, color, finish } = PRESETS[preset], [px, py] = spot(x, y);
@@ -141,4 +152,46 @@ function kept(s: Surface, outline: Ring): Edge[] {
       const along = (mid[0] - a[0]) * u[0] + (mid[1] - a[1]) * u[1]; return Math.abs((mid[0] - a[0]) * u[1] - (mid[1] - a[1]) * u[0]) < 0.1 && along > 0 && along < long && (q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1] > 0; });
     const e = s.edges.find(x => x.opening === null && x.side === side); return e ? [{ ...e, side: i }] : [];
   })];
+}
+
+/** Walls that stand between a tiled space and a floor of the room, and have no thickness on that floor: its tile would be cut to the face of the tile inside. Showers that were stood in a
+ *  room before the app took off their side walls are drawn so, and so can be what was measured or drawn by hand. */
+export type ThinWall = { wall: Surface; floor: Surface; /** Along the wall, and from its face away from it, in the directions of the floor. */ from: Point; to: Point; out: Point };
+export function thinWalls(job: Job): ThinWall[] {
+  return floorsToStandOn(job).flatMap(floor => {
+    const sides = sidesOf(floor).filter(x => !x.opening), z = floor.place.z;
+    return job.surfaces.flatMap((wall): ThinWall[] => {
+      if (wall.type !== 'wall' || Math.abs(wall.place.tiltDeg - 90) > 5) return [];
+      const up = wall.outline.map(p => toRoom(wall, p)), high = up.map(p => p[2]); if (Math.min(...high) > z + 300 || Math.max(...high) < z + 1000) return [];
+      // What the floor shows of it from above: a line. The room side of the wall looks at the shower, so the floor lies behind it.
+      const o = onto(floor, toRoom(wall, [0, 0])), n = onto(floor, toRoom(wall, [0, 0], 1)), face: Point = [n[0] - o[0], n[1] - o[1]], foot = up.map(p => onto(floor, p));
+      return sides.flatMap((x): ThinWall[] => {
+        if (x.inward[0] * face[0] + x.inward[1] * face[1] > -0.99) return [];
+        const u: Point = [(x.b[0] - x.a[0]) / x.length, (x.b[1] - x.a[1]) / x.length], along = (p: Point) => (p[0] - x.a[0]) * u[0] + (p[1] - x.a[1]) * u[1], away = (p: Point) => (p[0] - x.a[0]) * x.inward[0] + (p[1] - x.a[1]) * x.inward[1];
+        if (foot.some(p => Math.abs(away(p)) > 12)) return [];
+        const t = foot.map(along), from = Math.max(0, Math.min(...t)), to = Math.min(x.length, Math.max(...t)), at = (d: number): Point => [x.a[0] + u[0] * d, x.a[1] + u[1] * d];
+        return to - from < 100 ? [] : [{ wall, floor, from: at(from), to: at(to), out: x.inward }];
+      });
+    });
+  });
+}
+export const thinProblems = (job: Job, s: Surface): string[] => s.type !== 'floor' ? [] : thinWalls(job).filter(t => t.floor === s).map(t => `${t.wall.name} has no thickness here: this floor runs to the face of the tile inside, so its cuts along that wall come out too wide. Give the wall its thickness, under Setting.`);
+/** Whether a side of an outline runs along a line, for at least most of it. */
+const lies = (r: Ring, i: number, { from, to }: { from: Point; to: Point }): boolean => { const a = r[i], b = r[(i + 1) % r.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], mid = [(from[0] + to[0]) / 2 - a[0], (from[1] + to[1]) / 2 - a[1]], along = mid[0] * u[0] + mid[1] * u[1];
+  return [from, to].every(p => Math.abs((p[0] - a[0]) * u[1] - (p[1] - a[1]) * u[0]) < 1) && along > 0 && along < long; };
+/** The floors end at the outer face of those walls. */
+export function thicken(job: Job, thick = FREE_WALL): Job {
+  if (!(thick > 0)) return job;
+  return thinWalls(job).reduce((was, t) => { const sealed = !openSides(was, was.surfaces.find(s => s.id === t.floor.id)!).length, now = { ...was, surfaces: was.surfaces.map(s => {
+    if (s.id !== t.floor.id) return s;
+    const by = ([x, y]: Point): Point => [x + t.out[0] * thick, y + t.out[1] * thick], left = subtract([poly(s.outline)], [poly([t.from, t.to, by(t.to), by(t.from)])]).filter(p => area([p]) > 100);
+    if (left.length !== 1 || left[0].holes.length) return s;
+    // The side along the wall takes what was settled for it to its new place.
+    const outline = exact(left[0].outer, s.outline), edges = kept(s, outline), moved = s.edges.find(e => e.opening === null && lies(s.outline, e.side, t)), side = outline.findIndex((_, i) => lies(outline, i, { from: by(t.from), to: by(t.to) }));
+    return { ...s, outline, edges: moved && side >= 0 && !edges.some(e => e.opening === null && e.side === side) ? [...edges, { ...moved, side }] : edges };
+  }) };
+    // The end of the wall is new along the floor: where every joint had its sealant, so has this one.
+    const floor = now.surfaces.find(s => s.id === t.floor.id)!, sealant = floor.edges.find(e => e.sealant)?.sealant ?? null; if (!sealed || !sealant) return now;
+    return { ...now, surfaces: now.surfaces.map(s => s === floor ? { ...s, edges: openSides(now, floor).reduce((edges, x) => withEdge({ ...x, surface: { ...floor, edges } }, { sealant }), floor.edges) } : s) };
+  }, job);
 }

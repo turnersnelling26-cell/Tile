@@ -4,6 +4,7 @@ import { bounds, signedArea } from '../core/geometry.ts';
 import { dealtWith, movementProblems, needsJoint, sealAll } from '../core/edges.ts';
 import { openJoints, seated, WIDTHS, widthFor } from '../core/movement.ts';
 import { levelled, levelProblems } from '../core/level.ts';
+import { MendPart } from './MendPart.tsx';
 import { cornerProblems, corners, decideCorners, freeEnds, openLap, outsides, sameSide, setCorner, setLap, edgeAt, meetings, metBy, sidesOf, withEdge, type Side } from '../core/sides.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { newMaterial } from '../core/starter.ts';
@@ -63,6 +64,7 @@ export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem,
   const wet = job.surfaces.filter(x => x.wet), exposed = s.wet || s.outdoors, rule = exposed ? 'jointSpacingExposed' : 'jointSpacing';
   const old = useMemo(() => tearoutOf(job), [job]), floors = useMemo(() => prepSums(job), [job]);
   return <div className="setting">
+    <MendPart key={job.id} job={job} onEdit={onEdit} />
     <div className="lead"><div><h2>Taking out the old</h2><p>{old ? tearoutLine(job, old) : 'For a renovation: old tile, board and fixtures by area and weight, with bags, dangers to think of, and lines for the estimate and the work plan.'}</p></div>
       <button onClick={onOld}>{old ? 'Look at it or change it' : 'List what comes out'}</button></div>
     {prepable(job).length > 0 && <div className="lead"><div><h2>Is the floor ready for tile?</h2><p>{floors.length ? floors.map(f => `${f.surface.name}: ${prepLine(f)}.`).join(' ') : 'Joists stiff enough for this tile, subfloor or slab, how flat it is, and self-leveler counted from a few heights.'}</p></div>

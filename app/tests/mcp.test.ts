@@ -18,6 +18,7 @@ import { Client as App } from '../server/client.ts';
 import { readPlan } from '../server/readers/plan.ts';
 import { versionOf } from '../src/share/stamp.ts';
 import { dist, ending, jobs } from './home.ts';
+import { older } from './older.ts';
 
 const port = await new Promise<number>(done => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address() as { port: number }; s.close(() => done(port)); }); });
 const connect = async () => {
@@ -611,4 +612,16 @@ test('stairs: heights with the tile on, a nosing on every tread, and what evens 
   const put = await good('stairs', { job, nosing: 'usual', foot: '3/8 in' }); assert.match(put.text, /TREP-E.*item TE 80, on 3 treads[^]*Tile starts whole/); assert.doesNotMatch(put.text, /PROBLEM/);
   assert.match((await good('buying_list', { job })).text, /TREP-E/); const bad = await call('stairs', { job, nosing: 'schluter-jolly' }); assert.ok(bad.failed); assert.match(bad.text, /no stair nosing “schluter-jolly”.*schluter-trep-e/);
   assert.equal((await kept(job)).stairs!.foot, 9.525);
+});
+
+test('an older job: check_job names what is drawn better now, and set_behind_and_edges puts it right when asked', async () => {
+  const job = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Older bath' })).text)![1], { rev } = await app.read(job); await app.write(job, writeJob({ ...older(), id: job, name: 'Older bath' }), rev);
+  assert.match((await good('check_job', { job })).text, /Shower right wall has no thickness here[^]*put_right: \["side-walls"\][^]*put_right: \["sills"\][^]*put_right: \["valve-holes"\]/);
+  const done = await good('set_behind_and_edges', { job, put_right: ['side-walls', 'sills'], wall_thickness: '5 in' }); assert.match(done.text, /Bathroom floor now ends 5 in from the face inside Shower right wall[^]*Between their sides now: Shower niche, sill/); assert.doesNotMatch(done.text, /no thickness/);
+  const floor = (await kept(job)).surfaces.find(s => s.id === 'bathroom-floor')!; assert.ok(floor.outline.some(p => Math.abs(p[0] - 65 * 25.4) < 0.01));
+  const none = await call('set_behind_and_edges', { job, put_right: ['sills'] }); assert.ok(none.failed); assert.match(none.text, /nothing to put right here for: sills\. There is for: valve-holes/);
+  // A wall of another thickness, from the start.
+  const room = /\(id ([a-z0-9-]+)\)/.exec((await good('create_job', { name: 'Thick wall' })).text)![1]; await good('add_space', { job: room, name: 'Bath', space: { kind: 'room', width: '10 ft', depth: '9 ft' } });
+  assert.match((await good('add_space', { job: room, in: { floor: 'bath-floor', wall: 'back', wall_thickness: '6 1/2 in' }, space: { kind: 'shower', width: '60 in', depth: '36 in' } })).text, /outer face of that wall, counted as 6 1\/2 in thick/);
+  assert.ok((await kept(room)).surfaces.find(s => s.id === 'bath-floor')!.outline.some(p => Math.abs(p[0] - 66.5 * 25.4) < 0.01));
 });

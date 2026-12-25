@@ -311,11 +311,22 @@ export function decideCorners(job: Job): Surface[] {
   let surfaces = job.surfaces;
   const first = (c: Outside) => faceUp(c.one.surface) !== faceUp(c.other.surface) ? faceUp(c.one.surface) : job.surfaces.indexOf(c.one.surface) < job.surfaces.indexOf(c.other.surface);
   for (const c of outsides(job)) if (openLap(c) && first(c)) surfaces = surfaces.map(s => s.id === c.one.surface.id ? { ...s, edges: withEdge({ ...c.one, surface: s }, { laps: 0 }) } : s);
-  const met = meetings(job), holes = (s: Surface) => met.flatMap(m => m.corner !== 'outside' ? [] : m.one.surface === s ? [m.other.opening] : m.other.surface === s ? [m.one.opening] : []).filter(o => o !== null);
-  const fits = (c: Corner) => faceUp(c.one.surface) && !faceUp(c.other.surface) && holes(c.other.surface).some(o => holes(c.one.surface).includes(o)), before = (c: Corner) => fits(c) || !fits({ ...c, one: c.other, other: c.one }) && job.surfaces.indexOf(c.one.surface) > job.surfaces.indexOf(c.other.surface);
+  const met = meetings(job), fits = sillCorner(met), before = (c: Corner) => fits(c) || !fits({ ...c, one: c.other, other: c.one }) && job.surfaces.indexOf(c.one.surface) > job.surfaces.indexOf(c.other.surface);
   for (const c of corners(job, met)) if (undecided(c) && before(c)) surfaces = surfaces.map(s => s.id === c.one.surface.id ? { ...s, edges: withEdge({ ...c.one, surface: s }, { against: true }) } : s);
   return surfaces;
 }
+/** Whether a corner is that of a sill with a side of the same niche or window, seen from the sill. */
+function sillCorner(met: Meeting[]) {
+  const holes = (s: Surface) => met.flatMap(m => m.corner !== 'outside' ? [] : m.one.surface === s ? [m.other.opening] : m.other.surface === s ? [m.one.opening] : []).filter(o => o !== null);
+  return (c: Corner) => faceUp(c.one.surface) && !faceUp(c.other.surface) && holes(c.other.surface).some(o => holes(c.one.surface).includes(o));
+}
+/** Corners in which the sill of a niche or window still runs on under its sides, so that the wall tile below needs a notch at both ends of it. */
+export const longSills = (job: Job): Corner[] => { const met = meetings(job), fits = sillCorner(met); return corners(job, met).filter(c => fits(c) && edgeAt(c.other).against && !edgeAt(c.one).against); };
+/** Those sills fit between their sides, as with new ones. Sealant goes along to the tile that now stops there. */
+export const fitSills = (job: Job): Surface[] => longSills(job).reduce((surfaces, c) => {
+  const now = (x: Side): Side => ({ ...x, surface: surfaces.find(s => s.id === x.surface.id)! }), [sill, side] = [now(c.one), now(c.other)], sealant = edgeAt(sill).sealant ?? edgeAt(side).sealant;
+  return surfaces.map(s => s === sill.surface ? { ...s, edges: withEdge(sill, { against: true, sealant }) } : s === side.surface ? { ...s, edges: withEdge(side, { against: false, sealant: null }) } : s);
+}, job.surfaces);
 const undecided = (c: Corner) => !edgeAt(c.one).against && !edgeAt(c.other).against;
 /** What is wrong or open about the corners of a surface, in words for the user. */
 export function cornerProblems(job: Job, s: Surface, all = corners(job), out = outsides(job)): string[] {

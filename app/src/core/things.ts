@@ -1,5 +1,6 @@
 // Things that stand in the room for pictures: cabinets, a range hood, a door, a tub, a shower head. They are in no list or sheet, and nothing is cut round
 // them until the user asks for the holes a sink or a fitting needs, which are then ordinary openings of the surface. Each stands with its back against a wall, like a drawing on it: across, up, and out into the room.
+import { boardThick } from './base.ts';
 import { bounds, type Point } from './geometry.ts';
 import { cutFrom, isDrawing, newId, type Job, type Opening, type Surface, type Thing } from './job.ts';
 import { contains } from './layout.ts';
@@ -169,7 +170,16 @@ export const gapAt = (job: Job, s: Surface, x?: Point): number => Math.max(0, ..
  *  its arm, whose flange covers it. A set's own numbers are those of its valve. */
 export function asksOf(job: Job, t: Thing): { hole: [number, number] | null; plate: number | null; real: boolean } {
   const own = job.parts.find(p => p.id === t.part)?.fixture, from = t.kind === 'shower-head' ? own && job.parts.find(p => p.fixture?.slot === 'shower-arm')?.fixture : own?.slot === 'valve' && t.kind !== 'shower-valve' ? undefined : own;
-  return { hole: from?.hole ?? null, plate: from?.plate ?? null, real: own !== undefined };
+  return { hole: from?.hole ?? (t.kind === 'shower-valve' ? bodyHole(job, t) : null), plate: from?.plate ?? null, real: own !== undefined };
+}
+/** The hole the valve body behind the wall asks for, when its trim gives none. Some sheets give one size for a thin wall and another for a thick one, and nothing between them is right:
+ *  Kohler's K-8304 5 in for finished walls over 3/4 in and 4 in for less, American Standard's Flash 4 in for a standard wall and 3 1/2 in for a thin one (sheet M965906). Read on 2026-12-25.
+ *  Tile on board is never the thin panel American Standard means. */
+function bodyHole(job: Job, t: Thing): [number, number] | null {
+  const body = job.parts.find(p => p.count > 0 && p.fixture?.slot === 'rough-valve' && p.fixture.hole), hole = body?.fixture?.hole; if (!hole) return null;
+  if (body!.product === 'american-standard-flash-valve') return [hole[1], hole[1]];
+  if (body!.product !== 'kohler-rite-temp-valve') return hole;
+  const wall = holeFor(job, t)?.surface, thick = (wall ? faceOf(job, wall) : 0) + (boardThick(job) || inches(0.5)), one = thick > inches(0.75) ? hole[1] : hole[0]; return [one, one];
 }
 /** How wide the plate over a fitting's hole is: as its maker's sheet says, or as it is drawn for a stand-in. Null when the sheet does not say. */
 function plateOf(job: Job, t: Thing): number | null {

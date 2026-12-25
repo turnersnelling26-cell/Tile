@@ -9,7 +9,7 @@ import { toRoom } from '../core/surface.ts';
 import { onSurface } from '../core/things.ts';
 import { READY_NICHES } from '../core/niches.ts';
 import { READY_SEATS, seatFix, seatHangs, seatKinds } from '../core/seats.ts';
-import { formatArea, formatCut, formatLength, formatRun, inches } from '../core/units.ts';
+import { formatArea, formatCut, formatLength, formatRun, inches, type Units } from '../core/units.ts';
 import { gallons, hasWet, runRows, wetPlan, type Face, type Roll, type RunRow, type Sheeting, type WetPlan } from '../core/wet.ts';
 import { plural } from '../core/words.ts';
 import { escape as e, fixed as n, path } from '../make/cutfile.ts';
@@ -144,13 +144,13 @@ export function wetSteps(job: Job, p: WetPlan): string[] {
   if (!r) return out;
   out.push('Check that everything is solid, clean and flat, that the drain is fixed, and that the shower floor falls to it all the way.');
   const beads = rows.filter(x => x.by === 'sealant'); if (beads.length) out.push(`Boards: seal seams and corners ${labels(beads)} and every screw with the sealant their maker names.`);
-  const corners = [...of('inside')], edges = [...of('outside')], seams = [...of('seam'), ...of('screws')], cornerWords = r.cove ? `${len(r.corner)} wide on both sides` : `${r.kind === 'sheet' ? `at least ${len(2)}` : r.corner === 2 ? `more than ${len(2)}` : `about ${len(r.corner)}`} on each side`;
+  const corners = [...of('inside')], wide = corners.filter(x => x.wide), edges = [...of('outside')], seams = [...of('seam'), ...of('screws')], cornerWords = r.cove ? `${len(r.corner)} wide on both sides` : `${r.kind === 'sheet' ? `at least ${len(2)}` : r.corner === 2 ? `more than ${len(2)}` : `about ${len(r.corner)}`} on each side`;
   for (const [product, all] of Map.groupBy(p.niches, x => x.ready.product)) { const n = READY_NICHES[product]; if (n) out.push(`${[...new Set(all.map(x => x.opening.name))].join(', ')}: ready-made. ${n.fix} ${[...new Set(all.map(x => x.membrane ? n.membrane : n.board))].join(' ')} Read in: ${n.source}.`); }
   for (const line of new Set(seatKinds(job).flatMap(x => { const n = READY_SEATS[x.product]; return n ? [`Ready-made seat: ${seatFix(x.product, seatHangs(job, x))} ${n.seal} Read in: ${n.source}.`] : []; }))) out.push(line);
   if (r.kind === 'sheet') {
     if (seams.length) out.push(`Seal the boards with ${r.band}, centered: ${labels(seams)}, on every seam and every row of screws.`);
     for (const s of p.sheets) out.push(`Set strips ${span(s.strips.map(x => x.label))} of ${s.material.name}: ${s.rule.film}`, `Lap each strip ${formatLength(inches(s.rule.lap), job.units)} over the one before it, where the drawings are hatched. On walls the upper one lies over the lower one; that order is ours, so that water runs over the lap.`);
-    if (corners.length) out.push(`Set ${r.band} in the inside corners ${labels(corners)}, folded in the middle, ${cornerWords}.${p.faces.some(x => x.how === 'ready' && /BOARD/.test(x.by)) ? ` In a corner with screws the band has to reach ${len(2)} past them, for which the 7 in band may be needed (page 22).` : ''}`);
+    if (corners.length) out.push(`Set ${r.band} in the inside corners ${labels(corners)}, folded in the middle, ${cornerWords}.${wide.length ? ` In ${labels(wide)} take the ${bandWidth(wide[0].wide!, job.units)} band: the boards are screwed there, and it has to reach ${len(2)} past the screws (page 22).` : p.faces.some(x => x.how === 'ready' && /BOARD/.test(x.by)) ? ` In a corner with screws the band has to reach ${len(2)} past them, for which the 7 in band may be needed (page 22).` : ''}`);
     if (edges.length) out.push(`Fold ${r.band} over the outside edges ${labels(edges)}.`);
     out.push(r.corners);
   } else {
@@ -180,7 +180,9 @@ ${p.rule ? `<h3>In this order</h3><ol>${wetSteps(job, p).map(t => `<li>${e(t)}</
 ${p.sheets.map(s => `<h3>Strips of ${e(s.material.name)}</h3><table data-strip-list=""><tr><th>Done</th><th>Strip</th><th>Goes on</th><th class="n">Width × height</th><th class="n">Roll</th><th></th></tr>${stripRows(s).map(({ strip, roll }) => `<tr><td>☐</td><td><b>${strip.label}</b></td><td>${e(strip.face.name)}</td><td class="n">${say(strip.size[0], job)} × ${say(strip.size[1], job)}</td><td class="n">${roll}</td><td>${strip.cut ? 'cut to the drawing' : ''}</td></tr>`).join('')}</table>
 <h3>How to cut the ${s.rolls.length > 1 ? 'rolls' : 'roll'}</h3>${s.rolls.map((r, i) => `<div class="cut"><b>Roll ${i + 1}</b>, ${formatRun(r.used, job.units)} of ${formatRun(s.roll[0], job.units)}${rollSvg(job, s, r, i + 1)}</div>`).join('')}`).join('')}
 ${p.coats.map(c => `<h3>${e(c.material.name)}</h3><table data-coat-list=""><tr><th>Goes on</th><th class="n">Area</th>${c.litres === null ? '' : `<th class="n">Each coat</th><th class="n">In all</th>`}<th>Coat 1</th><th>Coat 2</th></tr>${c.faces.map(f => `<tr><td>${e(f.face.name)}</td><td class="n">${formatArea(f.area, job.units)}</td>${f.litres === null ? '' : `<td class="n">${pailWords(f.litres / Math.max(1, c.rule.coats), job)}</td><td class="n">${pailWords(f.litres, job)}</td>`}<td>☐</td><td>☐</td></tr>`).join('')}</table>`).join('')}
-${rows.length ? `<h3>Corners, edges and seams</h3><table data-run-list=""><tr><th>Done</th><th>No.</th><th>What</th><th>Where</th><th class="n">How many</th><th class="n">Length</th></tr>${rows.map(r => `<tr><td>☐</td><td><b>${r.label}</b></td><td>${runWords(r)}</td><td>${e(r.where)}</td><td class="n">${r.count}</td><td class="n">${formatRun(r.length, job.units)}</td></tr>`).join('')}</table>` : ''}
+${rows.length ? `<h3>Corners, edges and seams</h3><table data-run-list=""><tr><th>Done</th><th>No.</th><th>What</th><th>Where</th><th class="n">How many</th><th class="n">Length</th></tr>${rows.map(r => `<tr><td>☐</td><td><b>${r.label}</b></td><td>${runWords(r, job.units)}</td><td>${e(r.where)}</td><td class="n">${r.count}</td><td class="n">${formatRun(r.length, job.units)}</td></tr>`).join('')}</table>` : ''}
 <h3>Water test</h3><table data-water-test=""><tr><th>Filled, date and time</th><th>Level at the start</th><th>Level at the end</th><th>Emptied, date and time</th><th>Tight?</th><th>Name</th></tr><tr>${'<td style="height:11mm"></td>'.repeat(6)}</tr></table></section>`;
 }
-export const runWords = (r: RunRow) => `${RUN_WORDS[r.kind]}${r.cove ? ', floor to wall' : ''}${r.by === 'sealant' ? ' (sealant)' : ''}`;
+/** As it is sold: 185 mm is the 7 1/4 in band. */
+const bandWidth = (mm: number, units: Units) => formatLength(units === 'in' ? Math.round(mm / inches(0.25)) * inches(0.25) : mm, units);
+export const runWords = (r: RunRow, units: Units) => `${RUN_WORDS[r.kind]}${r.cove ? ', floor to wall' : ''}${r.wide ? `, ${bandWidth(r.wide, units)} band` : ''}${r.by === 'sealant' ? ' (sealant)' : ''}`;
