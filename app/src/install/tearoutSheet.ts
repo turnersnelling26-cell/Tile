@@ -18,6 +18,9 @@ export function gainRow(job: Job, g: Gain): [string, string, string, string] {
   const len = (mm: number) => `${mm < 0 ? '−' : ''}${formatCut(Math.abs(mm), job.units)}`;
   return [g.name, g.now === null ? '' : len(g.now), len(g.open), g.done === null ? '' : len(g.done)];
 }
+export const BOARD_WORDS = 'Measure when the new board is up, before any tile is cut.';
+/** Whether the drawing ends at the old tile or at the new board. */
+const drawnTo = (job: Job) => { const all = job.scans ?? [], n = all.filter(s => s.board).length; return !n ? 'The drawings end at the old tile.' : n === all.length ? 'The drawings end at the new board.' : `The drawings end at the new board in ${all.filter(s => s.board).map(s => s.name).join(', ')}, and at the old tile elsewhere.`; };
 export const GAIN_HEAD = ['', 'Now, tile to tile', 'With the old out', 'With the new tile on'] as const;
 
 /** One sentence before anything that is cut or ordered by, while sizes are only from a video. */
@@ -30,7 +33,7 @@ export function tearoutSection(job: Job): string {
 ${s.warnings.map(w => `<p class="bad">${e(w.text)} <span class="soft">${e(w.source)}</span></p>`).join('')}
 <table><tr><th>Where</th><th>What comes out</th><th class="n">Area</th><th class="n">Thickness</th><th class="n">Weight, about</th><th>Found when opened</th></tr>${s.rows.map(r => `<tr><td>${e(r.name)}</td><td>${e(oldWords(r))}</td><td class="n">${formatArea(r.now, u)}</td><td class="n">${len(r.deep)}</td><td class="n">${r.kg === null ? 'not known' : weightWords(r.kg, u)}</td><td><span class="write"></span></td></tr>`).join('')}</table>
 ${s.out.length + s.kept.length ? `<h3>Fixtures</h3><table><tr><th>What</th><th class="n">How many</th><th>What happens to it</th></tr>${[...s.kept, ...s.out].map(x => `<tr><td>${e(x.name)}</td><td class="n">${x.count}</td><td>${x.keep ? 'Set aside and put back' : 'Goes out'}</td></tr>`).join('')}</table>` : ''}
-${s.gains.length ? `<h3>How the room changes</h3><table data-gains=""><tr>${GAIN_HEAD.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>${s.gains.map(g => `<tr>${gainRow(job, g).map((c, i) => `<td${i ? ' class="n"' : ''}>${e(c)}</td>`).join('')}</tr>`).join('')}</table><p class="soft">Reckoned with a new board of ${len(t.board)}. The drawing is not changed by it: measure when the new board is up.</p>` : ''}
+${s.gains.length ? `<h3>How the room changes</h3><table data-gains=""><tr>${GAIN_HEAD.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>${s.gains.map(g => `<tr>${gainRow(job, g).map((c, i) => `<td${i ? ' class="n"' : ''}>${e(c)}</td>`).join('')}</tr>`).join('')}</table><p class="soft">Reckoned with a new board of ${len(t.board)}. ${e(drawnTo(job))} ${BOARD_WORDS}</p>` : ''}
 <h3>In this order</h3><ol>${tearoutSteps(t, s).map(x => `<li>☐ ${e(x)}</li>`).join('')}</ol>
 <p>Found behind the old tile, to be repaired: <span class="write"></span></p>${TEAROUT_NOTES.map(n => `<p class="soft">${e(n)}</p>`).join('')}</section>`;
 }

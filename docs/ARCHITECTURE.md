@@ -30,7 +30,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
 | `site` | Sizes measured on site, how flat and level it was found, work done, lots used, punch list, photos | Built |
 | `prep` | For each floor that was looked at: joists or slab, subfloor, heights below one level line, and the self-leveler poured over them | Built (version 39) |
-| `tearout`, `scans` | What comes out before the new work (old cover and what is behind it for each wall and floor, fixtures, how it is hauled); for each space built from a scan, its three sizes, how far off they may be, and which were taped | Built (version 35) |
+| `tearout`, `scans` | What comes out before the new work (old cover and what is behind it for each wall and floor, fixtures, how it is hauled); for each space built from a scan, its three sizes, how far off they may be, and which were taped and, once redrawn to the new board, how far each wall went out | Built (version 35, 47) |
 
 `app/src/core/job.ts` is the definition. It refuses fields it does not know instead of dropping them, so a job is never
 saved back with something missing. To change the format, raise `SCHEMA_VERSION`, convert older files in `upgrade`, and
@@ -478,6 +478,7 @@ drawing changes the app says that it no longer fits instead of silently taking a
 - Curb, bench and niches of the drawing are new work and are not counted as old. Areas are those of the new drawing, so a wall that was tiled to another height has to be given its own.
 - **What the space gains** compares the old thickness with the new board. It is a table: the drawing is not changed by it.
 - The estimate counts its own lines for it (`price.ts`), in place of the one line "Tear out and haul away"; the work plan begins with the task `demo`. The paper is `install/tearoutSheet.ts`, the screen `ui/TearView.tsx`, the MCP tool `renovation`.
+- **To the new board** (`toBoard` in `install/tape.ts`): each wall of a scanned space goes out by what comes off it, less the new board. `scans[].board` keeps how far, and the old sizes and tapes, so it can be brought up to date when a wall turns out thicker, or taken back. `pull` moves one side: floors and curbs stretch; niches, benches, seats and drains go along whole. A size taped afterwards wins.
 - **Sizes from a scan** (`core/taped.ts`, `scans` in the job) count as "about" until taped. `install/tape.ts` puts a taped one in: everything from the far side on moves, niches keep their size. It refuses a size more than 30% off, or when the drawing was changed since the scan.
 
 ## Your price lists

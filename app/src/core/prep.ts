@@ -6,10 +6,10 @@ import { area, bounds, type Point, type Ring } from './geometry.ts';
 import { cutFrom, newId, type Job, type JOISTS, type Part, type Prep, type Surface, type WOODS } from './job.ts';
 import { asPart, coverageOf, listPartPrice, type Catalog } from './products.ts';
 import { crossed, tileable } from './surface.ts';
-import { BEHIND_WORDS, COVER_WORDS, WEIGHT_SOURCE } from './tearout.ts';
+import { BEHIND_WORDS, COVER_WORDS } from './tearout.ts';
 import { faceOf } from './things.ts';
 import { formatCut, formatLength, inches, SQFT_MM2 } from './units.ts';
-import { plural } from './words.ts';
+import { plural, WEIGHT_SOURCE } from './words.ts';
 
 export type Reading = Prep['readings'][number];
 type Wood = Exclude<typeof WOODS[number], 'unknown'>;

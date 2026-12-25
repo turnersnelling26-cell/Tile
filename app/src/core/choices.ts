@@ -45,6 +45,17 @@ function joinSite(a: Site, b: Site): Site {
   return { ...tests.length ? { tests } : {}, ...spare.length ? { spare } : {}, ...closing ? { closing } : {}, sizes: [...a.sizes, ...b.sizes.filter(s => !a.sizes.some(t => sizeKey(t) === sizeKey(s)))], work: more(a.work, b.work), lots: more(a.lots, b.lots), punch: more(a.punch, b.punch), level: more(a.level, b.level), photos: more(a.photos, b.photos) };
 }
 
+/** The same change to the space made in every design that has it, not only the open one. Throws what the open one throws; another design in which it cannot be done stays as it is. */
+export function designJob(job: Job, change: (design: Job) => Job, has: (design: Job) => boolean): Job {
+  const next = change(job);
+  if (!job.choices) return next;
+  return { ...next, choices: job.choices.map(c => {
+    if (c.id === job.openChoice) return c;
+    const was = readJob(c.design); if (!has(was)) return c;
+    try { return { ...c, design: keep(change(was), was.site) }; } catch { return c; }
+  }) };
+}
+
 // ---- Opening, adding, taking away ----
 const find = (job: Job, id: string): Choice => { const c = job.choices?.find(c => c.id === id); if (!c) throw new FormatError(`There is no choice “${id}”. ${job.choices ? `There are: ${job.choices.map(c => c.id).join(', ')}.` : 'This job has one design only.'}`); return c; };
 

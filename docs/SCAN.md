@@ -79,7 +79,7 @@ only the upper corners moved, by up to 1.9% of the width. (2) A tile seen clearl
 - **Before and after** (`core/before.ts`, job file version 33): each of those views keeps its frame of the video (`before`). In the 3D view a slider passes from the old room to the new design; in the client's presentation a picture made of that view stands beside the frame;
   `look` with `before` gives both side by side. The roll of the hand and a lens that is off its middle are left out, so lines can miss each other by a few pixels, and by more where sizes were corrected after the scan. Jobs made from a scan before this have no frame. An approval does not keep the frame again.
 - **Until they are taped**, width, depth and height are marked as "from the scan" with how far off they may be, wherever something is cut or ordered (`core/taped.ts`). Typing the taped size there stretches the drawing to it.
-- Sizes are to the face of the tile that is there now. **List what comes out** (Setting) shows how much each size gains when old tile and board come out and new board goes in; the drawing does not take that over by itself.
+- Sizes are to the face of the tile that is there now. **List what comes out** (Setting) shows how much each size gains when old tile and board come out and new board goes in; **Redraw to the new board** there takes the drawing along (`toBoard` in `install/tape.ts`), and those sizes wait for the tape again.
 
 ## Trying it without the app
 

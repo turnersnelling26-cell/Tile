@@ -28,6 +28,7 @@ import { boardProblems } from '../src/core/boards.ts';
 import { BOARD_NOTES, boardsOf, pieceRows, planLine, sheetsApart } from '../src/install/boardSheet.ts';
 import { SIZES, tapeFirst } from '../src/core/taped.ts';
 import { HAUL_WORDS, TEAROUT_NOTES, tearoutOf, tearoutSteps, weightWords } from '../src/core/tearout.ts';
+import { boardPlans } from '../src/install/tape.ts';
 import { GAIN_HEAD, gainRow, oldWords, tearoutLine } from '../src/install/tearoutSheet.ts';
 import { prepable, prepLine, PREP_SOURCES, prepSteps, prepSums } from '../src/core/prep.ts';
 import { prepFacts } from '../src/install/prepSheet.ts';
@@ -90,12 +91,13 @@ export function footed(job: Job): string {
 
 /** Taking out the old, and which sizes of a scanned space still wait for the tape. */
 export function renovated(job: Job): string {
-  const s = tearoutOf(job), t = job.tearout, u = job.units, first = tapeFirst(job), sizes = (job.scans ?? []).map(x => `- ${x.id} (${x.name}): ${SIZES.map(k => `${k} ${formatLength(x[k], u)} ${x.taped.includes(k) ? 'by tape' : 'from the scan'}`).join(', ')}`);
+  const s = tearoutOf(job), t = job.tearout, u = job.units, first = tapeFirst(job), sizes = (job.scans ?? []).map(x => `- ${x.id} (${x.name}): ${SIZES.map(k => `${k} ${(x.board && !x.taped.includes(k) ? formatCut : formatLength)(x[k], u)} ${x.taped.includes(k) ? 'by tape' : x.board && k !== 'height' ? 'worked out for the new board' : 'from the scan'}`).join(', ')}; ${x.board ? 'drawn to the new board' : 'drawn to the face of the old tile'}`), plans = boardPlans(job);
   return [...sizes.length ? ['SIZES', ...sizes, ...first ? [`TO SETTLE: ${first} Ask the user, then give “tape”.`] : []] : [],
     ...!s || !t ? ['TAKING OUT THE OLD: nothing listed. With “start” the walls and floors that will be tiled are listed as they probably are now.'] : [`TAKING OUT THE OLD: ${tearoutLine(job, s)} ${HAUL_WORDS[t.haul]}.`,
       ...s.rows.map(r => `- ${r.id} (${r.name}): ${oldWords(r)}, ${formatArea(r.now, u)}${r.surface ? '' : ' (typed)'}, ${formatLength(r.deep, u)} thick, ${r.kg === null ? 'weight not known' : `about ${weightWords(r.kg, u)}`}`), ...[...s.kept, ...s.out].map(x => `- ${x.name}${x.count > 1 ? ` × ${x.count}` : ''}: ${x.keep ? 'set aside and put back' : 'goes out'}`),
       ...s.unweighed.length ? [`Not in the weight, because it is not known: ${s.unweighed.join(', ')}.`] : [], ...s.warnings.map(w => `- TAKE CARE: ${w.text} (${w.source})`),
-      ...s.gains.length ? [`HOW THE ROOM CHANGES (${GAIN_HEAD.slice(1).join('; ').toLowerCase()})`, ...s.gains.map(g => { const [name, now, open, done] = gainRow(job, g); return `- ${name}: ${[now, open, done].filter(Boolean).join('; ')}`; })] : [], 'IN THIS ORDER', ...tearoutSteps(t, s).map((x, i) => `${i + 1}. ${x}`), ...TEAROUT_NOTES]].join('\n');
+      ...s.gains.length ? [`HOW THE ROOM CHANGES (${GAIN_HEAD.slice(1).join('; ').toLowerCase()})`, ...s.gains.map(g => { const [name, now, open, done] = gainRow(job, g); return `- ${name}: ${[now, open, done].filter(Boolean).join('; ')}`; })] : [],
+      ...plans.map(p => p.done ? `${p.scan.name} is drawn to the new board.` : `TO SETTLE: ${p.scan.name} ${p.scan.board ? 'is drawn to the new board by other thicknesses than those listed now' : 'is still drawn to the old tile'}. With “to_board”: “new” it is ${formatCut(p.width, u)} wide and ${formatCut(p.depth, u)} deep.`), 'IN THIS ORDER', ...tearoutSteps(t, s).map((x, i) => `${i + 1}. ${x}`), ...TEAROUT_NOTES]].join('\n');
 }
 
 /** The work plan: the times as entered, then each day. */

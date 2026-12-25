@@ -39,3 +39,6 @@ export function grouped<T extends { name: string }>(items: T[]): { title: string
   }
   return out;
 }
+
+/** Where the weights of old walls and new floors are from. Here, because the files that use it need each other. */
+export const WEIGHT_SOURCE = 'Boise Cascade Technical Note GE-1, Weights of Building Materials (2020), which takes most of them from ASCE 7-16, Table C3.1-1a';

@@ -48,7 +48,7 @@ import { buildWalk, doubt, neededOf, planWalk, refuse, WALKS, type Answers, type
 import { hasBefore, withFrames } from '../src/core/before.ts';
 import { scanRecord, SIZES, tapeFirst } from '../src/core/taped.ts';
 import { changeFace, faceFrom, startTearout } from '../src/core/tearout.ts';
-import { tape } from '../src/install/tape.ts';
+import { boardPlans, tape, toBoard } from '../src/install/tape.ts';
 import { overRim, tileToRim } from '../src/install/torim.ts';
 import { boxSize, buildScan, MARKS, onWall, readScan, SCAN_KINDS, scaleOf, scanHints, scanNote, roundScan, startScanPlan, wallWidth, type BoxSize, type Mark, type MarkType, type ScanKind, type ScanPlan, type ScanWall } from '../src/core/scanned.ts';
 import { Refused, type Client } from './client.ts';
@@ -1104,14 +1104,16 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${told(changes)}\n\n${waterproofed(job)}` };
     }),
 
-    tool('renovation', 'Renovation: the old out, and sizes checked by tape', 'For a job where something is there already. “start” lists the walls and floors that will be tiled as they probably are now; say what is really on and behind them, what else comes out or is set aside, and it answers with area, weight, bags, dangers to think of (lead paint, asbestos, silica) with their source, how much larger the room gets, and the order of work. price_job with “start” then has the lines for it, and work_plan the days. “tape” puts a size measured by tape into a space that was drawn from a video (scan_space): walls, floor and cuts follow. Until all three sizes are taped, lists and sheets say so: ask the user for them before anything is cut or ordered. Without changes it only reads.', {
+    tool('renovation', 'Renovation: the old out, and sizes checked by tape', 'For a job where something is there already. “start” lists the walls and floors that will be tiled as they probably are now; say what is really on and behind them, what else comes out or is set aside, and it answers with area, weight, bags, dangers to think of (lead paint, asbestos, silica) with their source, how much larger the room gets, and the order of work. price_job with “start” then has the lines for it, and work_plan the days. “tape” puts a size measured by tape into a space that was drawn from a video (scan_space): walls, floor and cuts follow. “to_board”: “new” redraws such a space from the face of the old tile to that of the new board, by what is listed on and behind its walls: do it once that is right, and before the tile is settled. Until all three sizes are taped, lists and sheets say so: ask the user for them before anything is cut or ordered. Without changes it only reads.', {
       job: jobId, start: z.boolean().optional().describe('List what comes out; what is listed already stays'), off: z.boolean().optional().describe('Nothing is taken out on this job'),
       faces: z.array(z.strictObject({ face: z.string().describe('Id of a listed wall or floor, or of a surface of the job'), remove: z.boolean().optional().describe('It stays as it is'), on: z.enum(COVERS).optional().describe('What is seen; panel: acrylic or fiberglass; none: bare or painted'), on_thick: length.optional(), behind: z.enum(BEHINDS).optional().describe('What that is fixed to; mortar: a mortar bed; stays: only the covering comes off'), behind_thick: length.optional(), sqft: z.number().positive().optional().describe('Only when it is not as drawn: area in sq ft') })).optional(),
       things: z.array(z.strictObject({ name: z.string().min(1), count: z.number().int().min(0).max(10000).optional().describe('0 takes it off the list'), put_back: z.boolean().optional().describe('Set aside and put back, instead of going out'), pounds: z.number().min(0).max(20000).nullable().optional().describe('Weight of one, only when known') })).optional().describe('Tub, toilet, vanity, glass and the like; adds them or changes those with the same name'),
       before_1978: z.enum(['yes', 'no', 'unknown']).optional().describe('Ask the user; never guess'), haul: z.enum(['bags', 'dumpster', 'others']).optional(), bag_pounds: z.number().min(3).max(440).optional().describe('What goes into one bag'), new_board: length.optional().describe('Thickness of the new board'),
-      tape: z.strictObject({ space: z.string().optional().describe('Id of the scanned space, when there is more than one'), width: length.optional(), depth: length.optional(), height: length.optional() }).optional().describe('Only what the user measured'),
+      tape: z.strictObject({ space: z.string().optional().describe('Id of the scanned space, when there is more than one'), width: length.optional(), depth: length.optional(), height: length.optional() }).optional().describe('Only what the user measured. On the old tile, unless the space was taken to the new board'),
+      to_board: z.enum(['new', 'old']).optional().describe('Where the drawing of a scanned space ends: at the new board, or at the old tile again. Done after the rest of this call, so a “tape” given with it counts as measured on the old tile'),
     }, async ({ job: id, ...a }) => {
       if (!Object.values(a).some(v => v !== undefined)) return { text: renovated(readJob((await known(id)).text)) };
+      const said: string[] = [];
       const { job, changes } = await change(id, was => {
         let job = was; const u = was.units;
         if (a.tape) {
@@ -1134,9 +1136,14 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
           }
           job = { ...job, tearout: { ...t, ...a.before_1978 ? { before1978: a.before_1978 } : {}, ...a.haul ? { haul: a.haul } : {}, ...a.bag_pounds !== undefined ? { bag: a.bag_pounds * 0.45359237 } : {}, ...a.new_board !== undefined ? { board: mm(a.new_board, u, 'new_board') } : {} } };
         }
+        if (a.to_board) {
+          const plans = boardPlans(job).filter(p => !a.tape?.space || p.scan.id === a.tape.space);
+          if (!plans.length) throw new ToolError(job.scans?.length ? 'Nothing is listed that comes out of the walls of a scanned space. Give “start” first, and say what is on and behind the walls.' : 'No space of this job was drawn from a scan, so nothing says where its old tile was. Draw other spaces to the board from the start.');
+          for (const p of plans) try { const made = toBoard(job, p.scan.id, a.to_board === 'old'); job = made.job; said.push(...made.notes); } catch (e) { throw new ToolError((e as Error).message); }
+        }
         return { job, more: null };
       });
-      return { text: `${told(changes)}\n\n${renovated(job)}` };
+      return { text: `${told(changes)}\n\n${[...new Set(said)].map(x => `TO SETTLE: ${x}\n`).join('')}${renovated(job)}` };
     }),
 
     tool('floor_ready', 'Is the floor ready for tile', 'Checks a dry indoor floor before it is tiled: whether its joists are stiff enough for this tile (L/360, stone L/720) and within the span table of the code, the subfloor or slab, and how flat it is from heights measured down from one level line; and puts self-leveler, primer and lath on the buying list in the amount those heights ask for. Use only what the user measured or knows: leave the rest out, and it is listed as still to look at. It is never an approval. Without floors it only reads. See it with look, what “floor”. Run it before floor_warming and build_up.', {

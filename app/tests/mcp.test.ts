@@ -98,6 +98,7 @@ test('HardieBacker is hung on the studs and laid on a wood floor, read sheet by 
   // 100 sq ft of tile at 4.7 lb and mortar at 24 lb, and the tub.
   assert.match(old.text, /100\.00 sq ft[\s\S]*about 3,170 lb, 72 bags of up to 40 lb[\s\S]*about 2,870 lb[\s\S]*Toilet: set aside[\s\S]*TAKE CARE: The house is from before 1978[\s\S]*IN THIS ORDER/); assert.match((await good('price_job', { job: floor, start: true })).text, /Take out old floors/); assert.match((await good('work_plan', { job: floor })).text, /demo \(Take out the old/);
   const lost = await call('renovation', { job: floor, faces: [{ face: 'roof', on: 'stone' }] }); assert.ok(lost.failed); assert.match(lost.text, new RegExp(`no wall or floor “roof”.*${flat}`)); assert.ok((await call('renovation', { job: floor, tape: { width: '10 ft' } })).failed);
+  const flatOnly = await call('renovation', { job: floor, to_board: 'new' }); assert.ok(flatOnly.failed); assert.match(flatOnly.text, /No space of this job was drawn from a scan/);
   assert.match((await good('save_package', { job: floor })).text, /tear-out\.html/); await good('renovation', { job: floor, off: true }); assert.equal((await kept(floor)).tearout, undefined);
   // Spacers and clips: read without changes, put on the list, changed and taken off again.
   assert.match((await good('floor_warming', { job: floor })).text, /Not warmed: /); const dry = (await kept(floor)).surfaces.find(s => s.type === 'floor')!.id;

@@ -1273,7 +1273,7 @@ With the new tile on → Con el azulejo nuevo
 not known → desconocido
 How the room changes → Cómo cambia el cuarto
 Reckoned with a new board of @. → Calculado con un tablero nuevo de @.
-The drawing is not changed by it: measure when the new board is up. → El dibujo no cambia por eso: mida cuando esté puesto el tablero nuevo.
+further back → más atrás
 Width → Ancho
 Depth → Fondo
 Height → Altura
@@ -1471,6 +1471,13 @@ Grey → Gris
 Gray → Gris
 # of #-# → # de #-#
 #-# → #-#
+width @ → ancho @
+depth @ → fondo @
+Worked out for the new board, to be measured when it is up: *. → Calculado para el tablero nuevo; hay que medirlo cuando esté puesto: *.
+The drawings end at the old tile. → Los dibujos llegan hasta el azulejo viejo.
+The drawings end at the new board. → Los dibujos llegan hasta el tablero nuevo.
+The drawings end at the new board in *, and at the old tile elsewhere. → Los dibujos llegan hasta el tablero nuevo en *, y hasta el azulejo viejo en lo demás.
+Measure when the new board is up, before any tile is cut. → Mida cuando el tablero nuevo esté puesto, antes de cortar azulejo.
 width @ (may be off by @) → ancho @ (puede variar @)
 depth @ (may be off by @) → fondo @ (puede variar @)
 height @ (may be off by @) → altura @ (puede variar @)

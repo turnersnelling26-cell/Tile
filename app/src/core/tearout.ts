@@ -6,13 +6,13 @@ import { newId, type Job, type Surface, type Tearout } from './job.ts';
 import { faceOf } from './things.ts';
 import { crossed, toRoom, type Vec3 } from './surface.ts';
 import { inches, SQFT_MM2 } from './units.ts';
+import { WEIGHT_SOURCE } from './words.ts';
 
 export type OldFace = Tearout['faces'][number];
 export type OldThing = Tearout['things'][number];
 export type Cover = OldFace['cover'];
 export type Behind = OldFace['behind'];
 
-export const WEIGHT_SOURCE = 'Boise Cascade Technical Note GE-1, Weights of Building Materials (2020), which takes most of them from ASCE 7-16, Table C3.1-1a';
 /** `psf`: pounds in a square foot for each inch of thickness, worked out from that table; null where it has none. `thick`: a usual thickness, our own starting value (mm). */
 export const COVER_WORDS: Record<Cover, { name: string; psf: number | null; thick: number }> = {
   tile: { name: 'Ceramic or porcelain tile', psf: 4.7 / 0.375, thick: inches(0.375) }, stone: { name: 'Stone tile', psf: 6 / 0.375, thick: inches(0.5) },
@@ -73,18 +73,23 @@ export function tearoutOf(job: Job, t: Tearout | undefined = job.tearout): Tearo
   };
 }
 
+/** Which way the face of a surface looks, in the room. */
+export const facesOut = (s: Surface): Vec3 => { const [p, q] = [toRoom(s, [0, 0]), toRoom(s, [0, 0], 1)]; return [q[0] - p[0], q[1] - p[1], q[2] - p[2]]; };
 /** How the room grows, only for spaces that were measured to the face of the old tile: those from a video. */
 function gainsOf(job: Job, t: Tearout, rows: OldRow[]): Gain[] {
   const measured = new Set((job.scans ?? []).flatMap(s => s.surfaces)), walls = rows.flatMap(r => { const s = job.surfaces.find(x => x.id === r.surface); return s && r.kind === 'wall' && measured.has(s.id) ? [{ r, s }] : []; }), used = new Set<string>(), out: Gain[] = [];
-  const mid = (s: Surface): Vec3 => { const b = bounds([s.outline]); return toRoom(s, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]); }, front = (s: Surface): Vec3 => { const [p, q] = [toRoom(s, [0, 0]), toRoom(s, [0, 0], 1)]; return [q[0] - p[0], q[1] - p[1], q[2] - p[2]]; };
+  const front = facesOut, scanOf = (s: Surface) => job.scans!.find(x => x.surfaces.includes(s.id))!;
+  const mid = (s: Surface): Vec3 => { const b = bounds([s.outline]); return toRoom(s, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]); };
   /** What comes on in front of the studs again. */
   const fresh = (x: typeof walls[number]) => { const face = faceOf(job, x.s); return face > 0 ? (x.r.behind === 'stays' ? 0 : t.board) + face : null; };
   walls.forEach((a, i) => {
     if (used.has(a.r.id)) return;
     const n = front(a.s), from = mid(a.s), other = walls.slice(i + 1).find(b => { const m = front(b.s), to = mid(b.s); return !used.has(b.r.id) && n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < -0.999 && (to[0] - from[0]) * n[0] + (to[1] - from[1]) * n[1] + (to[2] - from[2]) * n[2] > 100; });
     if (other) {
-      used.add(other.r.id); const to = mid(other.s), now = (to[0] - from[0]) * n[0] + (to[1] - from[1]) * n[1] + (to[2] - from[2]) * n[2], open = now + a.r.deep + other.r.deep, x = fresh(a), y = fresh(other);
-      out.push({ name: `${a.r.name} to ${other.r.name}`, now, open, done: x === null || y === null ? null : open - x - y });
+      // Once the drawing is at the new board, the size between the old tile is only kept with the scan; and a size taped on the new board counts for more than one worked out.
+      used.add(other.r.id); const to = mid(other.s), drawn = (to[0] - from[0]) * n[0] + (to[1] - from[1]) * n[1] + (to[2] - from[2]) * n[2], scan = scanOf(a.s), size = Math.abs(n[0]) > 0.5 ? 'width' as const : 'depth' as const, now = scan.board?.[size] ?? drawn, taped = scan.board && scan.taped.includes(size);
+      const open = now + a.r.deep + other.r.deep, x = fresh(a), y = fresh(other), [p, q] = [faceOf(job, a.s), faceOf(job, other.s)];
+      out.push({ name: `${a.r.name} to ${other.r.name}`, now, open, done: x === null || y === null ? null : taped ? drawn - p - q : open - x - y });
     } else { const x = fresh(a); out.push({ name: `${a.r.name}, further back`, now: null, open: a.r.deep, done: x === null ? null : a.r.deep - x }); }
   });
   return out;

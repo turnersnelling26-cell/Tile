@@ -5,7 +5,7 @@ import { SURFACES, type Surface } from './finishes.ts';
 import { newRecords, type Job, type Layer, type Material, type Mix, type MosaicLayer, type Thing } from './job.ts';
 import { RUNS } from './shades.ts';
 import { KINDS } from './things.ts';
-import { formatLength } from './units.ts';
+import { formatCut, formatLength } from './units.ts';
 import { KIND_WORDS, money, perWords, SYSTEM_NAMES } from './words.ts';
 
 type Show = (v: any, job: Job) => string;
@@ -121,7 +121,7 @@ export function describeChanges(first: Job, after: Job): string[] {
   for (const id of new Set([...before.prep ?? [], ...after.prep ?? []].map(h => h.surface))) { const [x, y] = [before, after].map(j => j.prep?.find(h => h.surface === id)); if (!same(x, y)) out.push(`Floor under the tile, ${[...after.surfaces, ...before.surfaces].find(s => s.id === id)?.name ?? id}: ${!y ? 'removed' : !same(x?.pour, y.pour) ? y.pour ? 'self-leveler' : 'no self-leveler' : !same(x?.readings, y.readings) ? `${y.readings.length} heights` : 'changed'}`); }
   if (!same(before.stairs, after.stairs)) out.push(`Steps, floors at both ends and limits: ${after.stairs ? 'changed' : 'removed'}`);
   if (!same(before.tearout, after.tearout)) out.push(`Taking out the old: ${!after.tearout ? 'removed' : !before.tearout ? 'started' : 'changed'}`);
-  for (const s of after.scans ?? []) { const was = before.scans?.find(x => x.id === s.id); if (!was) out.push(`${s.name}: sizes from a scan`); else for (const k of s.taped) if (!was.taped.includes(k) || was[k] !== s[k]) out.push(`${s.name}: ${k} by tape, ${len(s[k], after)}`); }
+  for (const s of after.scans ?? []) { const was = before.scans?.find(x => x.id === s.id); if (!was) out.push(`${s.name}: sizes from a scan`); else { for (const k of s.taped) if ((!was.taped.includes(k) || was[k] !== s[k]) && !(was.board && !s.board)) out.push(`${s.name}: ${k} by tape, ${len(s[k], after)}`); if (JSON.stringify(was.board) !== JSON.stringify(s.board)) out.unshift(s.board ? `${s.name}: drawn to the new board, ${formatCut(s.width, after.units)} wide and ${formatCut(s.depth, after.units)} deep` : `${s.name}: drawn to the old tile again`); } }
   fields('Tiles made in clay', before.clay, after.clay, TOOLING);
   fields('Limits', before.rules, after.rules, RULES);
   lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));

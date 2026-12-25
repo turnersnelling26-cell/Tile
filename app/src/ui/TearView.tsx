@@ -1,10 +1,11 @@
 // Taking out the old: each wall and floor drawn as it is cut through, with what comes out of it, and beside it the area, weight, bags and order of work.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { newId, type Job, type Tearout } from '../core/job.ts';
 import { ADD_THINGS, BEHIND_WORDS, changeFace, COVER_WORDS, faceFrom, HAUL_WORDS, startTearout, TEAROUT_NOTES, tearoutOf, tearoutSteps, typedFace, weightWords, type Behind, type Cover, type OldRow } from '../core/tearout.ts';
-import { formatArea, formatLength } from '../core/units.ts';
+import { formatArea, formatCut, formatLength } from '../core/units.ts';
 import { tearoutHtml } from '../install/package.ts';
-import { GAIN_HEAD, gainRow, tearoutLine } from '../install/tearoutSheet.ts';
+import { boardPlans, spaceOf, toBoard } from '../install/tape.ts';
+import { BOARD_WORDS, GAIN_HEAD, gainRow, tearoutLine } from '../install/tearoutSheet.ts';
 import { AreaInput, Choice, DecimalInput, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { todayWords } from './today.ts';
 import { SheetButtons } from './SpeechChoice.tsx';
@@ -21,6 +22,16 @@ function CutThrough({ r }: { r: OldRow }) {
     <rect x={base + a} y="0" width={b} height="150" fill={COVER_LOOK[r.cover]} stroke="#1b1d2055" strokeWidth=".6" />{[...joints, 86, 115].slice(0, joints.length ? 4 : 0).map(y => <rect key={y} x={base + a} y={y} width={Math.max(0, b - .6)} height="2" fill="#8b8d8e" />)}
     <path d={`M${base} -2v154`} stroke="var(--bad)" strokeWidth="2" strokeDasharray="5 3" /></>;
   return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Cut through ${r.name}`}>{wall ? g : <g transform={`translate(0 ${H}) rotate(-90)`}>{g}</g>}</svg>;
+}
+
+/** Takes a scanned space from the old tile to the new board, and back. */
+function NewBoard({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
+  const [said, setSaid] = useState<string[]>([]), plans = useMemo(() => boardPlans(job), [job]), u = job.units;
+  const go = (id: string, back = false) => { try { const { job: next, notes } = toBoard(job, id, back); onEdit(spaceOf(next)); setSaid(notes); } catch (e) { setSaid([(e as Error).message]); } };
+  return <div className="new-board" role="group" aria-label="The drawing and the new board">{plans.map(p => { const b = p.scan.board, sizes = `${formatCut(p.width, u)} wide and ${formatCut(p.depth, u)} deep`; return <p key={p.scan.id}>
+    {plans.length > 1 && <b>{p.scan.name}</b>}<span className="says">{p.done ? `The drawing is at the new board: ${sizes}.` : b ? `The walls were changed here since the drawing was taken to the new board. By the new thicknesses it is ${sizes}.` : `The drawing still ends at the old tile. At the new board it is ${sizes}; walls, floor and cuts follow, and the height stays.`}</span>
+    <span>{!p.done && <button className="main" onClick={() => go(p.scan.id)}>{b ? 'Bring the drawing up to date' : 'Redraw to the new board'}</button>}{b && <button onClick={() => go(p.scan.id, true)}>Back to the old tile</button>}</span></p>; })}
+    {said.map(x => <p key={x} className="caution" role="status">{x}</p>)}</div>;
 }
 
 export function TearView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; onClose: () => void }) {
@@ -56,7 +67,7 @@ export function TearView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: P
       {t.things.length > 0 && <table aria-label="Fixtures that come out"><thead><tr><th>What</th><th>How many</th><th>What happens to it</th><th>Weight of one, {kg ? 'kg' : 'lb'}</th><th /></tr></thead><tbody>{t.things.map(x => <tr key={x.id}><td><TextInput label={`Name of ${x.name}`} value={x.name} onChange={name => setThing(x.id, { name })} /></td><td><NumberInput label={`How many: ${x.name}`} min={0} max={10000} value={x.count} onChange={count => setThing(x.id, { count })} /></td>
         <td><Choice label={`What happens to ${x.name}`} value={x.keep ? 'keep' : 'out'} options={[['out', 'Goes out'], ['keep', 'Set aside and put back']]} onChange={v => setThing(x.id, { keep: v === 'keep' })} /></td><td>{!x.keep && <DecimalInput label={`Weight of ${x.name}`} min={0} max={10000} value={x.weight === null ? null : +(x.weight / per).toFixed(1)} onChange={n => setThing(x.id, { weight: n === null ? null : n * per })} />}</td><td><button aria-label={`Remove ${x.name}`} onClick={() => set({ things: t.things.filter(y => y !== x) })}>×</button></td></tr>)}</tbody></table>}
       <p className="old-adds">{ADD_THINGS.map(([name, keep]) => <button key={name} onClick={() => set({ things: [...t.things, { id: newId(name, t.things.map(x => x.id)), name, count: 1, keep, weight: null }] })}>+ {name}</button>)}</p>
-      {s.gains.length > 0 && <><h3>How the room changes</h3><table aria-label="How the room changes"><thead><tr>{GAIN_HEAD.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{s.gains.map(g => <tr key={g.name}>{gainRow(job, g).map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody></table><p className="hint">Because the video was measured to the face of the old tile. Reckoned with a new board of {formatLength(t.board, u)}; the drawing is not changed by it. Measure when the new board is up.</p></>}
+      {s.gains.length > 0 && <><h3>How the room changes</h3><table aria-label="How the room changes"><thead><tr>{GAIN_HEAD.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{s.gains.map(g => <tr key={g.name}>{gainRow(job, g).map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody></table><p className="hint">Because the video was measured to the face of the old tile. Reckoned with a new board of {formatLength(t.board, u)}. {BOARD_WORDS}</p><NewBoard job={job} onEdit={onEdit} /></>}
       {TEAROUT_NOTES.map(n => <p key={n} className="hint">{n}</p>)}
       <p><button onClick={() => { onEdit({ tearout: undefined }); onClose(); }}>Nothing is taken out on this job</button></p>
       <p className="hint">{formatArea(s.walls + s.floors, u)} in all goes into the estimate and the work plan at your own rates and speed.</p>
