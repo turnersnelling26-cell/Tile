@@ -5,7 +5,7 @@ import { boardPlans, boardProblems, type BoardPlan, type BoardSurface, type Way 
 import type { Build, Job } from '../core/job.ts';
 import { formatCut, formatLength, inches } from '../core/units.ts';
 import { plural } from '../core/words.ts';
-import { BOARD_NOTES, boardSvg, isDrawn, pieceRows, planLine, sheetsApart, sheetSvg } from '../install/boardSheet.ts';
+import { boardNotes, boardSvg, isDrawn, pieceRows, planLine, sheetsApart, sheetSvg } from '../install/boardSheet.ts';
 import { boardHtml } from '../install/package.ts';
 import { Choice, LengthInput, Row } from './fields.tsx';
 import { SheetButtons } from './SpeechChoice.tsx';
@@ -27,7 +27,7 @@ export function BoardsPart({ job, plans, onEdit }: { job: Job; plans: BoardPlan[
     <figcaption><b>{x.surface.name}</b> <span>{plural(x.pieces.length, 'piece')}</span></figcaption>
     <div className="paper" dangerouslySetInnerHTML={{ __html: boardSvg(job, x, 1.5) }} />
     <div className="board-set"><Row label="Sheets"><Choice label={`Sheets on ${x.surface.name}`} value={wish.way ?? 'best'} options={WAYS} onChange={w => ask(x.surface.id, { way: w === 'best' ? undefined : w })} /></Row>
-      {x.surface.type === 'wall' && !x.floor && <Row label="First stud from the left"><LengthInput label={`First stud on ${x.surface.name}`} units={units} min={0} max={1500} value={wish.first ?? studs} onChange={first => ask(x.surface.id, { first })} /></Row>}</div>
+      {x.surface.type === 'wall' && !x.floor && <Row label={x.first === null ? 'First stud from the left' : 'First stud from the left, bare framing'}><LengthInput label={`First stud on ${x.surface.name}`} units={units} min={0} max={1500} value={wish.first ?? studs} onChange={first => ask(x.surface.id, { first })} /></Row>}</div>
   </figure>; };
   return <section className="boards" aria-label="Backer board">
     <div className="lead"><div><h2>Backer board</h2><p>{plans.map(p => planLine(job, p)).join('. ')}.</p></div>
@@ -44,6 +44,6 @@ export function BoardsPart({ job, plans, onEdit }: { job: Job; plans: BoardPlan[
         <tbody>{rows.map(r => <tr key={r.piece.label}><td><b>{r.piece.label}</b></td><td>{r.piece.surface.name}</td><td className="number">{len(r.piece.size[0])} × {len(r.piece.size[1])}</td><td className="number">{r.sheet}</td><td>{r.about}</td></tr>)}</tbody></table>
       <p className="hint">Screws every {plan.rule.wall} in on walls{plan.surfaces.some(x => x.floor) ? ` and ${plan.rule.floor} in on floors` : ''}. {plan.rule.says} {plan.rule.layout}</p>
     </div>; })}
-    <p className="hint">{BOARD_NOTES.join(' ')} Studs are drawn {formatLength(studs, units)} apart: find the real ones and enter where the first one is.</p>
+    <p className="hint">{boardNotes(plans).join(' ')} Studs are drawn {formatLength(studs, units)} apart: find the real ones and enter where the first one is.</p>
   </section>;
 }

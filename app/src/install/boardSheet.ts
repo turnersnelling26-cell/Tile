@@ -31,18 +31,18 @@ export function named(p: { label: string; size: Point }, b: Box, k: number, job:
   return `<g transform="translate(${n(x)} ${n(y)})${up ? ' rotate(-90)' : ''}" text-anchor="middle" stroke="#fff" stroke-width="${n(0.7 * k)}" stroke-linejoin="round" paint-order="stroke"><text y="${n((two ? 0 : 0.35 * big) * k)}" font-size="${n(big * k)}" font-weight="700">${p.label}</text>${two ? `<text y="${n((little * 1.25) * k)}" font-size="${n(little * k)}">${e(words)}</text>` : ''}</g>`;
 }
 
-const boardScale = (x: BoardSurface, job: Job): number => { const b = bounds([x.surface.outline]); return scaleFrom(Math.max((b.x1 - b.x0) / 205, (b.y1 - b.y0) / 118, 6), job.units); };
+const boardScale = (x: BoardSurface, job: Job): number => { const b = bounds([x.outline]); return scaleFrom(Math.max((b.x1 - b.x0) / 205, (b.y1 - b.y0) / 118, 6), job.units); };
 /** One surface with its boards as they go up, seen from the front. `zoom` makes the lettering larger, for a small drawing on the screen. */
 export function boardSvg(job: Job, x: BoardSurface, zoom = 1): string {
-  const b = bounds([x.surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = boardScale(x, job), out: string[] = [], z = k * zoom, left = 15 * z, below = 12 * z, spare = 4 * k;
+  const b = bounds([x.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, k = boardScale(x, job), out: string[] = [], z = k * zoom, left = 15 * z, below = 12 * z, spare = 4 * k;
   const line = (p: Point, q: Point, color: string, wide: number, more = '') => `<path fill="none" stroke="${color}" stroke-width="${n(wide * k)}" ${more} d="${path([p, q], false)}"/>`;
   const text = (px: number, py: number, size: number, words: string, more = '') => `<text x="${n(px)}" y="${n(-py)}" font-size="${n(size * z)}" ${more}>${e(words)}</text>`;
-  out.push(`<path fill="#fff" d="${path(x.surface.outline)}"/>`, ...x.pieces.map(p => `<path data-board="${p.label}" fill="${p.thin ? '#f3b3a2' : p.whole ? '#e3e6e4' : '#f6e9c8'}" fill-rule="evenodd" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${all(p.shape)}"/>`));
+  out.push(`<path fill="#fff" d="${path(x.outline)}"/>`, ...x.pieces.map(p => `<path data-board="${p.label}" fill="${p.thin ? '#f3b3a2' : p.whole ? '#e3e6e4' : '#f6e9c8'}" fill-rule="evenodd" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${all(p.shape)}"/>`));
   for (const s of x.studs) out.push(line([s, b.y0], [s, b.y1], '#9a6b34', 0.25, `data-stud="" stroke-dasharray="${n(2 * k)} ${n(1.2 * k)}"`));
   out.push(`<path data-screws="" fill="none" stroke="#5a6468" stroke-linecap="round" stroke-width="${n(0.75 * k)}" d="${x.pieces.flatMap(p => p.screws).map(([a, c]) => `M${n(a)} ${n(-c)}h0`).join('')}"/>`);
   for (const l of x.loose) out.push(line(l.a, l.b, '#c23b22', 0.9));
   for (const o of x.surface.openings) { const q = bounds([o.outline]), size = Math.min(2.4, 1.6 * (q.x1 - q.x0) / z / Math.max(1, o.name.length)); out.push(`<path fill="#fff" stroke="#1d2224" stroke-width="${n(0.25 * k)}" d="${path(o.outline)}"/>`, size > 0.9 ? text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, size, o.name, 'text-anchor="middle" dominant-baseline="central"') : ''); }
-  out.push(...x.pieces.map(p => named(p, roomIn(p.shape, p.box), z, job)), `<path fill="none" stroke="#000" stroke-width="${n(0.5 * k)}" d="${path(x.surface.outline)}"/>`);
+  out.push(...x.pieces.map(p => named(p, roomIn(p.shape, p.box), z, job)), x.first === null ? '' : `<path data-seen="" fill="none" stroke="#1d4e6b" stroke-width="${n(0.35 * k)}" stroke-dasharray="${n(1.4 * k)} ${n(0.9 * k)}" d="${path(x.surface.outline)}"/>`, `<path fill="none" stroke="#000" stroke-width="${n(0.5 * k)}" d="${path(x.outline)}"/>`);
   // Seams from the left and from the bottom, as a tape reads them.
   const level = (s: { a: Point; b: Point }) => Math.abs(s.a[1] - s.b[1]) < 0.1, marks = (at: number[]) => [...new Set(at.map(v => +v.toFixed(1)))].sort((p, q) => p - q);
   let last = -Infinity, low = false;
@@ -84,18 +84,25 @@ export function pieceRows(job: Job, plan: BoardPlan): PieceRow[] {
 export const sheetsApart = (plan: BoardPlan) => ({ whole: plan.sheets.flatMap(s => s.pieces.length === 1 && s.pieces[0].piece.whole ? [s.pieces[0].piece.label] : []), cut: plan.sheets.flatMap((s, i) => s.pieces.length === 1 && s.pieces[0].piece.whole ? [] : [{ sheet: s, number: i + 1 }]) });
 export const planLine = (job: Job, plan: BoardPlan): string => `${plural(plan.sheets.length, 'sheet')} of ${plan.sheet.map(v => formatLength(v, job.units)).join(' × ')} for ${plural(plan.pieces.length, 'piece')} on ${formatArea(plan.area, job.units)}, ${plural(plan.screws, 'screw')}, ${formatRun(plan.seamLength, job.units)} of seams`;
 /** What the sheet asks the reader to know before cutting. */
-export const BOARD_NOTES = ['Sizes are of the board as it stands on its wall, seen from the front, with the gaps already taken off. Measure on site before you cut.', 'Where two walls meet, the board that goes up first runs on behind the other: add the thickness of the board to that piece.', 'No spare sheet is counted, and nothing is added for the width of a saw cut: scoring and snapping loses nothing.'];
+const BOARD_NOTES = ['Sizes are of the board as it stands on its wall, seen from the front, with the gaps already taken off. Measure on site before you cut.', 'Where two walls meet, the board that goes up first runs on behind the other: add the thickness of the board to that piece.', 'No spare sheet is counted, and nothing is added for the width of a saw cut: scoring and snapping loses nothing.'];
+
+export function boardNotes(plans: BoardPlan[]): string[] {
+  const down = plans.flatMap(p => p.surfaces).filter(x => x.first !== null), lead = down.filter(x => x.first).map(x => x.surface.name), after = down.filter(x => !x.first).map(x => x.surface.name);
+  if (!down.length) return BOARD_NOTES;
+  return [BOARD_NOTES[0], 'These boards go up before the base of the shower and run down to the subfloor. The curb stands between them, so nothing is cut out for it. Blue dashes: where the drawn wall ends at the base and the curb.',
+    ...lead.length ? [`First ${lead.join(', ')}: its boards run into the corners as far as the studs, and that is in their sizes.`, ...after.length ? [`Then ${after.join(', ')}: the boards stop at those that are up.`] : [], 'The maker does not say which wall goes first: this is our choice.'] : [], BOARD_NOTES[2]];
+}
 
 /** Everything about the boards of a job, for the installer's package. Nothing when there are none. */
 export function boardSection(job: Job): string {
   const plans = boardsOf(job);
   if (!plans.length) return '';
   const studs = job.build?.studs ?? inches(16);
-  return `<section data-board-sheets=""><h2>Backer board</h2>${BOARD_NOTES.map(t => `<p>${e(t)}</p>`).join('')}
+  return `<section data-board-sheets=""><h2>Backer board</h2>${boardNotes(plans).map(t => `<p>${e(t)}</p>`).join('')}
 ${plans.map(plan => {
     const problems = boardProblems(plan, studs), { whole, cut } = sheetsApart(plan), rows = pieceRows(job, plan), walls = plan.surfaces.some(x => x.studs.length), floors = plan.surfaces.some(x => x.floor);
     return `<h3>${e(plan.part.name)}${madeBy(plan.part) ? `, ${e(madeBy(plan.part))}` : ''}</h3><p><b>${e(planLine(job, plan))}.</b></p>${problems.length ? `<ul class="bad">${problems.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}
-<p class="soft">${walls ? `Studs are drawn ${formatLength(studs, job.units)} apart, the first one ${plan.surfaces.some(x => job.build?.boards?.some(b => b.surface === x.surface.id && b.first !== undefined)) ? 'where it was entered' : 'that far from the left end'}. Find the real ones first: if they are elsewhere, enter it under Cutting and print again. ` : ''}${floors ? 'The joints of the subfloor are not in the drawing: keep the seams off them. ' : ''}Screws: every ${plan.rule.wall === plan.rule.floor || !floors || !walls ? floors ? plan.rule.floor : plan.rule.wall : `${plan.rule.wall} in on walls and ${plan.rule.floor}`} in. ${e(plan.rule.says)} ${e(plan.rule.layout)}</p>
+<p class="soft">${walls ? `Studs are drawn ${formatLength(studs, job.units)} apart, the first one ${plan.surfaces.some(x => job.build?.boards?.some(b => b.surface === x.surface.id && b.first !== undefined)) ? 'where it was entered' : `that far from the left end${plan.surfaces.some(x => x.first !== null) ? ' of the bare framing' : ''}`}. Find the real ones first: if they are elsewhere, enter it under Cutting and print again. ` : ''}${floors ? 'The joints of the subfloor are not in the drawing: keep the seams off them. ' : ''}Screws: every ${plan.rule.wall === plan.rule.floor || !floors || !walls ? floors ? plan.rule.floor : plan.rule.wall : `${plan.rule.wall} in on walls and ${plan.rule.floor}`} in. ${e(plan.rule.says)} ${e(plan.rule.layout)}</p>
 <div class="faces">${plan.surfaces.filter(isDrawn).map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.surface.name)}: ${span(x.pieces.map(p => p.label))}</h3>${boardSvg(job, x)}${scaleNote(boardScale(x, job), job.units)}</div>`).join('')}</div>
 <p class="soft">Gray: whole sheets. Yellow: cut boards. Dots: screws. ${walls ? 'Brown dashes: studs. ' : ''}Numbers at the edges: seams from the left and from the bottom.</p>
 <h3>Pieces to cut</h3><table data-board-list=""><tr><th>Done</th><th>Piece</th><th>Goes on</th><th class="n">Width × height</th><th class="n">Sheet</th><th>Cut out of it</th></tr>${rows.map(r => `<tr><td>☐</td><td><b>${r.piece.label}</b></td><td>${e(r.piece.surface.name)}</td><td class="n">${say(r.piece.size[0], job)} × ${say(r.piece.size[1], job)}</td><td class="n">${r.sheet}</td><td>${e(r.about)}</td></tr>`).join('')}</table>

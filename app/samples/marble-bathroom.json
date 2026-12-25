@@ -72,7 +72,7 @@
         {
           "opening": null,
           "side": 1,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc542",
           "strips": [],
           "free": false,
           "against": false,
@@ -81,7 +81,7 @@
         {
           "opening": null,
           "side": 2,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc542",
           "strips": [],
           "free": false,
           "against": false,
@@ -90,7 +90,7 @@
         {
           "opening": null,
           "side": 3,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc542",
           "strips": [],
           "free": false,
           "against": false,
@@ -99,7 +99,7 @@
         {
           "opening": null,
           "side": 4,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc542",
           "strips": [],
           "free": false,
           "against": false,
@@ -108,7 +108,7 @@
         {
           "opening": null,
           "side": 5,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc542",
           "strips": [],
           "free": false,
           "against": false,
@@ -202,7 +202,7 @@
         {
           "opening": null,
           "side": 2,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc60",
           "strips": [
             "schluter-keba-100-125-5m"
           ],
@@ -346,6 +346,17 @@
           "strips": [],
           "free": false,
           "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-mgs"
+          ],
+          "free": true,
+          "against": false,
           "laps": null
         }
       ],
@@ -819,7 +830,7 @@
         {
           "opening": null,
           "side": 2,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc60",
           "strips": [],
           "free": false,
           "against": true,
@@ -832,6 +843,28 @@
           "strips": [],
           "free": false,
           "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 4,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-mgs"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 5,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-mgs"
+          ],
+          "free": true,
+          "against": false,
           "laps": null
         }
       ],
@@ -884,7 +917,7 @@
         {
           "opening": null,
           "side": 0,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc60",
           "strips": [],
           "free": false,
           "against": true,
@@ -919,6 +952,28 @@
           "strips": [],
           "free": false,
           "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-mgs"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 4,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-mgs"
+          ],
+          "free": true,
+          "against": false,
           "laps": null
         }
       ],
@@ -963,7 +1018,7 @@
         {
           "opening": null,
           "side": 0,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc60",
           "strips": [],
           "free": false,
           "against": true,
@@ -1108,10 +1163,32 @@
         {
           "opening": null,
           "side": 0,
-          "sealant": "custom-building-products-ccsc381",
+          "sealant": "custom-building-products-ccsc542",
           "strips": [],
           "free": false,
           "against": true,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-mgs"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-j-100-mgs"
+          ],
+          "free": true,
+          "against": false,
           "laps": null
         }
       ],
@@ -2304,13 +2381,13 @@
       "pack": {
         "kind": "bag",
         "pieces": null,
-        "area": 2787091.2,
+        "area": 3716121.6,
         "litres": null
       },
       "price": null,
       "sku": "SETA50W",
       "product": "schluter-all-set",
-      "packFor": "1/2 x 1/2 in trowel, tile over DITRA or DITRA-HEAT"
+      "packFor": "1/2 x 1/2 in trowel, tile over KERDI or KERDI-BOARD"
     },
     {
       "id": "schluter-seta50g",
@@ -2353,13 +2430,13 @@
       "pack": {
         "kind": "bag",
         "pieces": null,
-        "area": 5574182.4,
+        "area": 8361273.6,
         "litres": null
       },
       "price": null,
       "sku": "SETA50G",
       "product": "schluter-all-set",
-      "packFor": "1/4 x 1/4 in trowel, tile over DITRA or DITRA-HEAT"
+      "packFor": "1/4 x 1/4 in trowel, tile over KERDI or KERDI-BOARD"
     },
     {
       "id": "schluter-seta50g-2",
@@ -2456,6 +2533,102 @@
       },
       "price": null,
       "sku": "CCSC381",
+      "product": "custom-silicone"
+    },
+    {
+      "id": "custom-building-products-ccsc60",
+      "name": "Commercial 100% Silicone Sealant, #60 Charcoal",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#47403b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC60",
+      "product": "custom-silicone"
+    },
+    {
+      "id": "custom-building-products-ccsc542",
+      "name": "Commercial 100% Silicone Sealant, #542 Graystone",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [
+        0,
+        0
+      ],
+      "point": 0,
+      "thickness": 0,
+      "color": "#b2a295",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC542",
       "product": "custom-silicone"
     }
   ],
@@ -2843,7 +3016,7 @@
       "product": "schluter-all-set",
       "count": 1,
       "unit": "bag",
-      "note": "1/4 x 3/8 in trowel, tile over DITRA or DITRA-HEAT",
+      "note": "1/4 x 3/8 in trowel, to the subfloor. Its sheet has no line for trays, so it is counted like tile over a mat",
       "price": null,
       "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
       "verified": false,

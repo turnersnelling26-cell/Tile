@@ -2,7 +2,7 @@ import { PaperActions } from './PdfButtons.tsx';
 import { useMemo } from 'react';
 import { newId, type Job, type Part } from '../core/job.ts';
 import { amountOf, haveWord, jobTakeoff } from '../core/takeoff.ts';
-import { buyingCsv, LEFT_OUT } from '../install/buying.ts';
+import { buyingCsv, leftOut } from '../install/buying.ts';
 import { buyingHtml } from '../install/package.ts';
 import { standing } from '../core/library.ts';
 import { madeBy, money, perWords, plural } from '../core/words.ts';
@@ -17,7 +17,7 @@ import { download } from './files.ts';
 
 /** What to buy for the whole job, and what it costs at the prices the user entered. */
 export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
-  const { items, parts, total, unpriced, failed, gaps } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units]);
+  const { items, parts, total, unpriced, failed, gaps, undecided } = useMemo(() => jobTakeoff(job), [job.surfaces, job.materials, job.layers, job.stock, job.onHand, job.parts, job.rules, job.units]);
   if (!items.length && !failed.length && !parts.length) return <p className="empty">Lay some tile first. This list is counted from it.</p>;
   const loose = spacingGaps(job);
   const put = (material: string, count: number) => onEdit({ onHand: [...job.onHand.filter(x => x.material !== material), ...count ? [{ material, count }] : []] });
@@ -30,6 +30,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
     <div className="actions"><PaperActions job={job} html={() => buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }))} what="list" file="buying-list" />
       <button onClick={() => download(buyingCsv(job), `${newId(job.name, [])}-buying-list.csv`, 'text/csv')}>Save for a spreadsheet (CSV)</button></div>
     {failed.length > 0 && <p className="problem">Not counted, because {failed.length === 1 ? 'it has' : 'they have'} a problem to fix first: {failed.join(', ')}.</p>}
+    {undecided && <p className="hint">{undecided} Choose it under Setting.</p>}
     {gaps.map(g => <p key={g} className="caution">{g} {loose.includes(g) ? 'Choose other clips below, or change the joint.' : 'Choose it under Setting.'}</p>)}
     {offer && (offer.empty.length > 0 || offer.other.length > 0) && <section className="from-lists" aria-label="Prices from your lists">
       {offer.empty.length > 0 && <p><span>Your price lists have {plural(offer.empty.length, 'price')} this job lacks.</span><button className="main" onClick={() => take(offer.empty)}>Fill {offer.empty.length === 1 ? 'it' : 'them'} in</button></p>}
@@ -53,7 +54,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
     </table>
     <SpacingPart job={job} onEdit={onEdit} />
     <Row label="Currency sign"><TextInput label="Currency" value={job.currency} onChange={c => { if (/^\S{1,4}$/.test(c)) onEdit({ currency: c }); }} /></Row>
-    <p className="hint">{LEFT_OUT}</p>
+    <p className="hint">{leftOut(job)}</p>
     <p className="hint">Every cut tile is counted whole. Waste is added once per material, so this can be a tile or two under the surfaces added together. Grout and sealant are for joints filled to the back of the tile. Mortar is for the tile and its joints; waterproofing for the surface, without overlaps or what goes up the next one.</p>
     {items.some(i => i.unit === 'stone') && <p className="hint">Inlay: “used” is the finished stone. The next column is whole tiles or slabs to buy, as arranged under Cutting, where you can enter stone you already have. A tile or slab is paid for whole, however little of it is used.</p>}
     <p className="hint">“On hand” is what you have already, in whole tiles, sheets, pieces, bags or tubes. It is taken off after the waste is added.</p>

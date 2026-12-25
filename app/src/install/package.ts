@@ -5,7 +5,7 @@ import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type 
 import { keptDry, liveParts, workGroups } from '../core/amounts.ts';
 import { basePoints, bases } from '../core/base.ts';
 import { fixtureProblems, schedule } from '../core/fixtures.ts';
-import { spacingFor } from '../core/edges.ts';
+import { spacingFor, undecidedEdge } from '../core/edges.ts';
 import { corners, edgeAt, endOf, freeEnds, outsides, sameSide, meetings, metBy, sidesOf, type Meeting, type Side } from '../core/sides.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { area, bounds } from '../core/geometry.ts';
@@ -26,6 +26,7 @@ import { buyingTable } from './buying.ts';
 import { baseSection, frameSection } from './baseSheet.ts';
 import { boardSection, boardsOf, span } from './boardSheet.ts';
 import { wetOf, wetSection } from './wetSheet.ts';
+import { collarSeals } from '../core/wet.ts';
 import { isHeatMat } from '../core/heat.ts';
 import { heatOf, heatSection } from './heatSheet.ts';
 import { prepSection } from './prepSheet.ts';
@@ -136,19 +137,11 @@ function miterCount({ pieces }: MiterCuts, { cuts }: SurfaceCuts): string {
 }
 
 const sideWords = ({ inward: [x, y] }: Side): string => y < -0.9 ? 'at the top' : y > 0.9 ? 'at the bottom' : x > 0.9 ? 'on the left' : x < -0.9 ? 'on the right' : 'on a slope';
-const CURB_OFF = 'The curb that is bought differs from this drawing: see the sheet of the shower base. Cut this tile when the curb stands.', CURB_SAW = 'The curb that is bought differs from the drawing: cut its tile when it stands.';
+const CURB_BESIDE = 'The curb that is bought differs from this drawing: see the sheet of the shower base. Cut the tile that meets the curb when the curb stands.', CURB_OFF = 'The curb that is bought differs from this drawing: see the sheet of the shower base. Cut this tile when the curb stands.', CURB_SAW = 'The curb that is bought differs from the drawing: cut its tile when it stands.';
 /** Surfaces of a curb that is not drawn in the size it is bought in. */
 const offCurb = (job: Job): Set<string> => bases(job).some(b => b.parts.curb && basePoints(b, String).some(t => /The curb that is bought|the curb stands/.test(t))) ? new Set(workGroups(job).groups.get('curb')?.map(s => s.id)) : new Set();
-/** An edge of the tile that meets nothing in the drawing, and of which nobody has said how it ends. Null when that is settled. */
-export function undecidedEdge(job: Job, x: Side, all: Meeting[]): string | null {
-  const own = edgeAt(x), [, up] = x.inward;
-  if (x.opening || x.length < 25 || own.sealant || own.strips.length || own.free || own.against || own.laps !== null || !job.layers.some(l => l.surface === x.surface.id && l.type === 'field' && !l.region)) return null;
-  if (metBy(x, all).reduce((t, m) => t + m.length, 0) > x.length / 2) return null;
-  if (Math.abs(x.surface.place.tiltDeg) < 45) return 'not decided: how the floor ends here, with a joint, a profile or a threshold';
-  return up < -0.9 ? 'not decided: sealant to the ceiling, or trim where the tile stops below it' : up > 0.9 ? 'not decided: what the tile stands on here, and the joint to it' : 'not decided: the tile ends here and its edge shows. Choose a trim or tile with a finished edge';
-}
-/** All of them, for the list of what is still open. */
-export const undecidedEdges = (job: Job, list: Sheet[], all = meetings(job)): string[] => list.flatMap(({ surface: s }) => sidesOf(s).flatMap(x => { const why = undecidedEdge(job, x, all); return why ? [`${s.name}, ${x.name}: ${why}.`] : []; }));
+/** Walls and the floor of the room, where their tile meets such a curb. */
+const besideCurb = (job: Job): Set<string> => { const curb = offCurb(job), { all, groups } = workGroups(job), pan = groups.get('pan') ?? []; return new Set(all.flatMap(m => m.corner !== 'inside' ? [] : [[m.one, m.other], [m.other, m.one]].flatMap(([x, y]) => curb.has(y.surface.id) && !curb.has(x.surface.id) && !pan.includes(x.surface) ? [x.surface.id] : []))); };
 /** What is behind the tile and along its edges, as the user entered it. */
 function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnType<typeof meetings>): string {
   const bevels = layout ? miterCuts(job, s, layout, all) : [];
@@ -163,7 +156,7 @@ function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnTy
     const open = undecidedEdge(job, x, all);
     if (open) return [`<tr><td>${e(x.name)}</td><td class="n">${len(x.length)}</td><td class="bad">${open}</td></tr>`];
     if (!own.sealant && !own.strips.length && !own.free && !own.against && !there && !corner.length && own.laps === null && !under.length) return [];
-    const what = [...(own.sealant ? [find(own.sealant)] : there ? [`${find(there.sealant!)}, with ${e(there.m.other.surface.name)}`] : []), ...own.strips.map(find), ...(own.free ? ['no sealant needed'] : []), ...(own.against ? ['tile stops at the tile of the next surface'] : corner.some(c => edgeAt(c.other).against) ? ['tile runs behind the next surface’s'] : []),
+    const what = [...(own.sealant ? [find(own.sealant)] : there ? [`${find(there.sealant!)}, with ${e(there.m.other.surface.name)}`] : []), ...own.strips.map(id => `${find(id)}${/^schluter-kerdi-band/.test(job.materials.find(m => m.id === id)?.product ?? '') && all.some(m => (sameSide(m.one, x) || sameSide(m.other, x)) && collarSeals(m)) ? ', only beside the channel: its collar seals along it' : ''}`), ...(own.free ? ['no sealant needed'] : []), ...(own.against ? ['tile stops at the tile of the next surface'] : corner.some(c => edgeAt(c.other).against) ? ['tile runs behind the next surface’s'] : []),
       ...(own.laps === 'miter' && turn.length ? [`tile is mitered with the next surface’s: ${miter ? `bevel the back of this end by ${miter.angle.toFixed(0)}° from square, the face stays as long as the cut list says. ${miterCount(miter, cuts)}` : 'not worked out'}`] : typeof own.laps === 'number' && turn.length ? [`tile laps over the next surface’s: ${own.laps ? `a trim showing ${len(own.laps)} ends flush with its face` : 'its end is flush with that face and shows, so it needs a finished edge'}`] : under.length ? ['tile stops behind the next surface’s, which laps over it'] : [])];
     return [`<tr><td>${e(x.name)}</td><td class="n">${len(x.length)}</td><td>${what.join('; ')}</td></tr>`];
   });
@@ -193,7 +186,7 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
   return `<section data-surface="${e(s.id)}">${leaf === LARGE ? '<div class="large">' : ''}<h2>${number}. ${e(s.name)}</h2>
 <p class="soft">${layout ? `${formatArea(layout.net, u)} to tile. ` : ''}Seen from ${Math.abs(s.place.tiltDeg) < 45 ? 'above' : 'the front'}. Sizes in ${u === 'in' ? 'inches, to the nearest 1/32' : 'millimetres, to the nearest 0.1'}. Go by the numbers, not by measuring the drawing.</p>
 ${problems.length ? `<ul class="bad">${problems.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}
-${offCurb(job).has(s.id) ? `<p class="bad">${CURB_OFF}</p>` : ''}
+${offCurb(job).has(s.id) ? `<p class="bad">${CURB_OFF}</p>` : besideCurb(job).has(s.id) ? `<p class="bad">${CURB_BESIDE}</p>` : ''}
 ${layout ? surfaceSvg(job, s, layout, cuts, level, parts, leaf) + scaleNote(scaleOf(s, u, leaf), u) : ''}
 ${parts.length ? `<p data-parts=""><b>The numbers of the cuts are too small to read here.</b> The dotted parts ${parts.map(p => p.name).join(', ')} follow at the end of this sheet, larger. Where no part is marked, there are no numbered cuts.</p>` : ''}
 ${layout && hatched(layout).length ? `<p data-key="">${hatchKey(layout, `s${number}`)}</p>` : ''}

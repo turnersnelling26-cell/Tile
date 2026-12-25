@@ -69,8 +69,9 @@ test('a shower in each system: every wet surface is kept dry, every corner seale
   for (const system of ['schluter', 'laticrete', 'custom', 'mapei'] as const) for (const walls of ['studs', 'cement-board'] as const) for (const pan of ['tray', 'mortar'] as const) {
     const job = built(shower(), { system, walls, pan }), p = wetPlan(job), say = `${system} ${walls} ${pan}`; sound(p);
     assert.deepEqual(p.problems, [], say); assert.ok(p.faces.length >= 6 && p.faces.every(f => f.how !== 'open'), say); assert.equal(p.rule, WET_RULES[{ schluter: 'schluter-kerdi', laticrete: 'laticrete-hydro-ban', custom: 'custom-redgard', mapei: 'mapei-aquadefense' }[system]], say);
-    // Three walls, floor and curb: two upright corners of 8 ft, the floor all round, and the curb at both side walls.
-    const inside = p.runs.filter(r => r.kind === 'inside'), floors = inside.filter(r => r.cove && /floor/i.test(r.where)); assert.equal(inside.filter(r => !r.cove && !/curb/i.test(r.where)).length, 2, say); assert.equal(floors.length, 4, say);
+    // Three walls, floor and curb: two upright corners of 8 ft, the floor all round, and the curb at both side walls. A KERDI-LINE brings its collar for the wall it fills.
+    const channel = job.parts.some(x => x.product === 'schluter-kerdi-line-center');
+    const inside = p.runs.filter(r => r.kind === 'inside'), floors = inside.filter(r => r.cove && /floor/i.test(r.where)); assert.equal(inside.filter(r => !r.cove && !/curb/i.test(r.where)).length, 2, say); assert.equal(floors.length, channel ? 3 : 4, say);
     const steps = wetSteps(job, p).join('\n'), page = wetHtml(job, 'today'); assert.doesNotMatch(steps + waterproofed(job) + page, /undefined|NaN|null|Infinity/, say); assert.match(page, /Water test/); assert.match(steps, /Plug the drain/);
     assert.match(packageHtml(job, 'today'), /data-wet-sheets/); assert.ok(startLabor(job, noUsual()).some(l => /^Water test/.test(l.text)));
   }

@@ -3,6 +3,7 @@
 //
 // Facts come from the catalog. Which places a space has, and where on the wall they start, are choices of our own that can be moved afterwards.
 import { workGroups, type Work } from './amounts.ts';
+import { boardThick } from './base.ts';
 import { lengthMm, type Item, type Product } from './catalog.ts';
 import { bounds } from './geometry.ts';
 import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
@@ -279,8 +280,8 @@ export function schedule(job: Job): ScheduleRow[] {
       const b = bounds([s.outline]), q = bounds([o.outline]), floor = toRoom(s, [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2])[2];
       return [`${t.name === slotOf(f.slot as SlotId)?.does ? '' : `${t.name}: `}${s.name}, middle ${len((q.x0 + q.x1) / 2 - b.x0)} from the left and ${s.type === 'wall' ? `${len(floor)} above the floor line` : `${len((q.y0 + q.y1) / 2 - b.y0)} up`}`];
     }), deep = part.fixture!.depth;
-    const t = job.things.find(t => t.part === part.id) ?? (slotOf(f.slot as SlotId)?.behind ? job.things.find(t => t.kind === 'shower-valve') : undefined), wall = t && holeFor(job, t)?.surface, skin = wall ? faceOf(job, wall) : 0, hidden = !!slotOf(f.slot as SlotId)?.behind;
+    const t = job.things.find(t => t.part === part.id) ?? (slotOf(f.slot as SlotId)?.behind ? job.things.find(t => t.kind === 'shower-valve') : undefined), wall = t && holeFor(job, t)?.surface, skin = wall ? faceOf(job, wall) : 0, board = wall?.wet && job.build?.walls === 'studs' ? boardThick(job) : 0, hidden = !!slotOf(f.slot as SlotId)?.behind;
     const drawn = job.things.filter(t => t.part === part.id).flatMap(t => { const o = job.surfaces.flatMap(s => s.openings).find(o => o.id === holeId(t)), d = o && roundOf(o)?.d; return d ? [`${t.name === slotOf(f.slot as SlotId)?.does ? '' : `${t.name} `}${len(d)}`] : []; });
-    return { part, slot: slotOf(f.slot as SlotId)?.does ?? 'Fixture', where: spots.join('; '), finish: hidden ? '' : f.finish, hidden, hole: range(f.hole) || (drawn.length ? `drawn ${drawn.join(', ')}; the sheet gives none` : ''), depth: deep ? `${range(deep)}${skin > 0 ? `; tile and mortar take ${len(skin)} of it` : ''}` : '', notes: f.notes };
+    return { part, slot: slotOf(f.slot as SlotId)?.does ?? 'Fixture', where: spots.join('; '), finish: hidden ? '' : f.finish, hidden, hole: range(f.hole) || (drawn.length ? `drawn ${drawn.join(', ')}; the sheet gives none` : ''), depth: deep ? `${range(deep)}${skin > 0 ? board ? `; tile and mortar take ${len(skin)} of it and the board ${len(board)}, which leaves ${range([Math.max(0, deep[0] - skin - board), Math.max(0, deep[1] - skin - board)])} behind the face of the studs` : `; tile and mortar take ${len(skin)} of it` : ''}` : '', notes: f.notes };
   });
 }

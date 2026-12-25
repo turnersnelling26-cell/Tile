@@ -12,7 +12,15 @@ import { buildShower, newShower } from '../src/core/shower.ts';
 import { newField } from '../src/core/starter.ts';
 import { formatCut, inches } from '../src/core/units.ts';
 import { baseSection, frameSection } from '../src/install/baseSheet.ts';
-import { packageHtml, sheets, undecidedEdges } from '../src/install/package.ts';
+import { packageHtml, sheets } from '../src/install/package.ts';
+import { undecidedEdges } from '../src/core/edges.ts';
+import { buyingTable, leftOut } from '../src/install/buying.ts';
+import { boardPlans } from '../src/core/boards.ts';
+import { boardsOf, boardNotes } from '../src/install/boardSheet.ts';
+import { jobTakeoff } from '../src/core/takeoff.ts';
+import { schedule } from '../src/core/fixtures.ts';
+import { toRoom } from '../src/core/surface.ts';
+import { runRows, wetPlan } from '../src/core/wet.ts';
 import { catalog } from '../server/catalog.ts';
 
 const c = catalog(), marble = readJob(readFileSync(new URL('../samples/marble-bathroom.json', import.meta.url), 'utf8')), len = (v: number) => formatCut(v, 'in'), near = (a: number | null | undefined, b: number, by = 0.2) => assert.ok(a != null && Math.abs(a / 25.4 - b) < by / 25.4 + 0.02, `${a && a / 25.4}, not ${b}`);
@@ -37,7 +45,7 @@ test('a tray with a drain at the wall: cuts, hole, heights and curb as by hand',
   assert.deepEqual(b.tray.cuts.map(x => [x.where, Math.round(x.by / 25.4)]), [['ends', 16], ['high', 2]]); near(b.low, (41 - 0.02 * 38 * 25.4) / 25.4); near(b.high, (41 - 0.02 * 2 * 25.4) / 25.4);
   near(b.drain.hole[0], 30); near(b.size[1] - b.drain.hole[1], 54 / 25.4); assert.equal(b.drain.side?.name, 'Shower back wall');
   assert.deepEqual(b.sides.map(s => s.kind).sort(), ['curb', 'wall', 'wall', 'wall']); assert.ok(b.sides.find(s => s.kind === 'curb')!.a[1] < 1, 'the entrance is at the bottom');
-  near(b.curb.bought!.wide, 4.5); near(b.curb.bought!.high, 6); assert.deepEqual(betweenStuds(b).map(len), ['61 in', '36 1/2 in']); assert.equal(basePoints(b, len).length, 5); assert.match(basePoints(b, len)[3], /4 7\/16 in over the base, and the drawing has 4 in/);
+  near(b.curb.bought!.wide, 4.5); near(b.curb.bought!.high, 6); assert.deepEqual(betweenStuds(b).map(len), ['61 in', '36 1/2 in']); assert.equal(basePoints(b, len).length, 6); assert.match(basePoints(b, len)[0], /drawn 1 7\/16 in from the board, and the handbook puts the outlet 2 1\/8 in/); /* half of 5 in, less 2 1/8 in */ assert.match(basePoints(b, len)[1], /full 5 in would reach 3\/8 in under the board/); assert.match(basePoints(b, len)[2], /waste pipe and the way the joists run/); assert.match(basePoints(b, len)[4], /4 7\/16 in over the base, and the drawing has 4 in/);
   assert.equal(b.glass.length, 1); near(b.glass[0].fromCurb, 1.43);
   assert.match(baseSteps(b)!.steps.join(' '), /thicker end only.*page 33/);
 });
@@ -64,21 +72,61 @@ test('framing: the opening of a niche, the stud in its way, wood for valve and g
   // A niche of 24 x 13 x 3 1/2 in, lined with 1/2 in board.
   near(g.box.x0, 17.5); near(g.box.x1 - g.box.x0, 25); near(g.box.y1 - g.box.y0, 14); near(g.deep, 3.5, 1); assert.deepEqual(g.cut.map(x => Math.round(x / 25.4)), [32]);
   assert.deepEqual(left.blocks.map(b => b.kind).sort(), ['glass', 'pipe', 'valve']); assert.deepEqual(right.blocks.map(b => b.kind), ['glass']);
-  near(left.blocks.find(b => b.kind === 'glass')!.at[0], 5 - 1.43); near(right.blocks[0].at[0], 36 + 1.43); near(back.lift, bases(marble)[0].low! / 25.4);
-  assert.equal(framingPoints(marble, walls, len).length, 2); assert.match(framingPoints(marble, walls, len)[1], /only 3\/4 in is left between the stud and the left side/);
+  near(left.blocks.find(b => b.kind === 'glass')!.at[0], 5 - 1.43); near(right.blocks[0].at[0], 36 + 1.43);
+  // Measured between the bare studs and from the subfloor: 1/2 in of board more at both ends of the back wall and at one of the others, and the 7/8 in of the tray below.
+  assert.equal(back.lift, 0); near(back.box.x0, -0.5); near(back.box.x1, 60.5); near(left.box.x0, 0); near(left.box.x1, 41.5); near(right.box.x0, -0.5); near(right.box.x1, 41); { const floor = marble.surfaces.find(s => s.id === 'shower-floor')!; near(toRoom(back.surface, [0, back.box.y0])[2], (Math.min(...floor.outline.map(p => toRoom(floor, p)[2])) - bases(marble)[0].low!) / 25.4); }
+  assert.equal(framingPoints(marble, walls, len).length, 2); assert.match(framingPoints(marble, walls, len)[1], /only 1 1\/4 in is left between the stud and the left side/);
   // The first stud moved to where the valve is.
   const at = left.blocks.find(b => b.kind === 'valve')!.at[0], moved = { ...marble, build: { ...marble.build!, boards: [{ surface: left.surface.id, first: at }] } } as Job; assert.match(framingPoints(moved, framing(moved), len).join(), /a stud stands where Shower valve trim comes/);
   assert.equal(frameSection({ ...marble, build: { ...marble.build!, walls: 'concrete' }, parts: marble.parts.filter(p => p.role !== 'wall-board') }), '');
 });
 
 test('edges nobody decided are named, and no longer once they are', () => {
-  const list = sheets(marble), open = undecidedEdges(marble, list); assert.equal(open.length, 7); assert.equal(open.filter(t => /ceiling/.test(t)).length, 3);
+  // As it was before its trim was put in: the ceiling side of three walls, both ends towards the room, and both ends of the curb's face.
+  const JOLLY = 'schluter-j-100-mgs', start = marble, bare: Job = { ...start, surfaces: start.surfaces.map(s => ({ ...s, edges: s.edges.filter(e => !(e.free && e.strips.includes(JOLLY))) })) }; assert.deepEqual(undecidedEdges(start, sheets(start)), []); assert.equal(jobTakeoff(start).undecided, ''); assert.match(jobTakeoff(bare).undecided, /edges of Shower back wall, Shower left wall, Shower right wall, Shower curb, outside/); assert.match(buyingTable(bare), /No trim or sealant chosen yet for edges/);
+  const open7 = bare, list = sheets(open7), open = undecidedEdges(open7, list); assert.equal(open.length, 7); assert.equal(open.filter(t => /ceiling/.test(t)).length, 3);
   const wall = marble.surfaces.find(s => s.name.endsWith('right wall'))!, side = +/right wall, Side (\d)/.exec(open.find(t => /right wall.*shows/.test(t))!)![1] - 1, strip = marble.materials.find(m => m.type === 'strip')!.id;
-  const done: Job = { ...marble, surfaces: marble.surfaces.map(s => s.id === wall.id ? { ...s, edges: [...s.edges.filter(x => x.opening || x.side !== side), { opening: null, side, sealant: null, strips: [strip], free: false, against: false, laps: null }] } : s) };
+  const done: Job = { ...open7, surfaces: open7.surfaces.map(s => s.id === wall.id ? { ...s, edges: [...s.edges.filter(x => x.opening || x.side !== side), { opening: null, side, sealant: null, strips: [strip], free: false, against: false, laps: null }] } : s) };
   assert.equal(undecidedEdges(done, sheets(done)).length, 6);
 });
 
 test('the band has its mortar on the buying list, and the sheets are in the package', () => {
   const { job } = assemble(marble, c, marble.build!), m = job.parts.find(p => p.role === 'band-mortar'); assert.ok(m && m.count === 1, 'one bag for about 56 sq ft'); assert.ok(workGroups(job).groups.size);
   const html = packageHtml(marble, 'today'); for (const t of ['data-base-sheet', 'data-frame-sheet', 'data-base-steps']) assert.ok(html.includes(t), t);
+});
+
+test('one order for the walls and the base: boards down to the subfloor, the back wall into the corners, no notch for the curb', () => {
+  const [plan] = boardsOf(marble), on = (name: string) => plan.surfaces.find(x => x.surface.name.endsWith(name))!, wide = (name: string) => { const all = on(name).pieces.map(p => p.box); return [Math.max(...all.map(b => b.x1)) - Math.min(...all.map(b => b.x0)), Math.max(...all.map(b => b.y1)) - Math.min(...all.map(b => b.y0))].map(v => v / 25.4); };
+  // 60 in between the finished boards and 1/2 in behind each side board; the sides are 36 in and 5 in of curb. Heights: the wall as drawn, 96 23/32 in, and the 0.85 in that the tray is high at the drain.
+  const low = bases(marble)[0].low! / 25.4;
+  for (const [name, w] of [['back wall', 61], ['left wall', 41], ['right wall', 41]] as const) { near(wide(name)[0] * 25.4, w); near(wide(name)[1] * 25.4, 96.72 + low); }
+  assert.deepEqual([on('back wall').first, on('left wall').first, on('right wall').first, on('niche, sill').first], [true, false, false, null]);
+  for (const x of plan.surfaces.filter(x => x.first !== null)) for (const p of x.pieces) { assert.equal(p.skew, false, p.label); assert.ok(!p.cutOuts.some(c => /Step/.test(c.name)), 'nothing is cut out for the curb'); }
+  // Screws of the back wall stay clear of the side boards, and studs count from the bare framing.
+  assert.ok(on('back wall').pieces.every(p => p.screws.every(([x]) => x > 5 && x < 60 * 25.4 - 5))); near(on('back wall').studs[0], 15.5); near(on('left wall').studs[0], 16);
+  assert.match(boardNotes([plan]).join(' '), /First Shower back wall: .* Then Shower left wall, Shower right wall/); assert.match(baseSteps(bases(marble)[0])!.steps[0], /page 22.*page 31/);
+  // A shower whose maker has another order, or none that was read, keeps its boards at the base.
+  const other = pointShower({ system: 'custom' }); assert.ok(boardsOf(other).flatMap(p => p.surfaces).every(x => x.first === null));
+  // However the shower stands in the room.
+  for (const turn of [0, 90, 200]) { const all = boardsOf(pointShower({}, 30, turn)).flatMap(p => p.surfaces); assert.deepEqual(all.map(x => x.first).sort(), [false, false, true]); }
+});
+
+test('band, valve, mortar, sealant and list say what is there', () => {
+  // The body of the channel is 57 1/8 in long on 60 in, and its collar seals that wall: 1 7/16 in of band is left at both ends.
+  const rows = runRows(wetPlan(marble)), back = rows.find(r => r.cove && /back wall/.test(r.where))!; assert.equal(back.count, 2); near(back.length, 60 - 57.125, 2); near(rows.find(r => r.cove && /left wall/.test(r.where))!.length, 36, 1);
+  assert.match(schedule(marble).find(r => r.depth)!.depth, /tile and mortar take 1\/2 in of it and the board 1\/2 in, which leaves 1 1\/2 in to 2 in behind the face of the studs/);
+  const left = leftOut(marble); assert.doesNotMatch(left, /drains|wall board|corners/); assert.match(left, /backer rod.*spacers.*tools/); assert.match(leftOut({ ...marble, parts: [] }), /wall board and what holds it, drains, corners/);
+  assert.doesNotMatch(marble.parts.find(p => p.role === 'tray-mortar')!.note, /DITRA/); for (const l of marble.layers) { const m = marble.materials.find(m => m.id === l.mortar)!; assert.match(m.packFor!, l.surface === 'bathroom-floor' ? /over DITRA/ : /over KERDI/); }
+  // Charcoal grout on the shower floor and white on its walls: the joint between them goes with the floor.
+  const color = (id: string | null) => marble.materials.find(m => m.id === id)?.name ?? '', wall = marble.surfaces.find(s => s.name.endsWith('left wall'))!, used = wall.edges.map(e => color(e.sealant)).filter(Boolean); assert.deepEqual([...new Set(used)].sort(), ['Commercial 100% Silicone Sealant, #381 Bright White', 'Commercial 100% Silicone Sealant, #60 Charcoal']);
+});
+
+test('what a reader of the book alone could not build: niche boards that close, tile at the curb, band at the channel', () => {
+  // The niche is 24 x 13 in inside its boards of 1/2 in: sill and top are 25 long and close the opening of 25 x 14 with the two sides of 13 between them.
+  const size = (name: string) => boardPlans(marble, workGroups(marble)).flatMap(p => p.pieces).find(p => p.surface.name === name)!.size.map(v => Math.round(v / 25.4 * 2) / 2).sort((a, b) => b - a);
+  assert.deepEqual([size('Shower niche, sill'), size('Shower niche, top'), size('Shower niche, left'), size('Shower niche, right'), size('Shower niche, back')], [[25, 3.5], [25, 3.5], [13, 3.5], [13, 3.5], [24, 13]]);
+  const html = packageHtml(marble, 'December 25, 2026').replace(/<[^>]+>/g, ' ');
+  // The curb that is bought is not the one drawn: both side walls and the floor of the room meet it, the back wall does not.
+  assert.equal(html.split('Cut the tile that meets the curb when the curb stands.').length - 1, 3);
+  assert.equal(html.split('only beside the channel: its collar seals along it').length - 1 > 0, true);
 });

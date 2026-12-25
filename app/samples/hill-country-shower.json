@@ -2379,13 +2379,13 @@
       "pack": {
         "kind": "bag",
         "pieces": null,
-        "area": 2787091.2,
+        "area": 3716121.6,
         "litres": null
       },
       "price": null,
       "sku": "SETA50W",
       "product": "schluter-all-set",
-      "packFor": "1/2 x 1/2 in trowel, tile over DITRA or DITRA-HEAT"
+      "packFor": "1/2 x 1/2 in trowel, tile over KERDI or KERDI-BOARD"
     },
     {
       "id": "schluter-seta50g",
@@ -2428,13 +2428,13 @@
       "pack": {
         "kind": "bag",
         "pieces": null,
-        "area": 5574182.4,
+        "area": 8361273.6,
         "litres": null
       },
       "price": null,
       "sku": "SETA50G",
       "product": "schluter-all-set",
-      "packFor": "1/4 x 1/4 in trowel, tile over DITRA or DITRA-HEAT"
+      "packFor": "1/4 x 1/4 in trowel, tile over KERDI or KERDI-BOARD"
     },
     {
       "id": "custom-building-products-ccsc380",

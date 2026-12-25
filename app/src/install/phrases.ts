@@ -254,7 +254,8 @@ Brown: bands, or corners that are coated first. → Café: bandas, o rincones qu
 Dots: screws. → Puntos: tornillos.
 Circles: pipes and valve. → Círculos: tubos y válvula.
 Hatched: laps. → Rayado: traslapes.
-Boards are drawn edge to edge, and the distance of screws from the edge is our starting value. → Los tableros están dibujados borde con borde, y la distancia de los tornillos al borde es un valor inicial nuestro.
+Boards are drawn edge to edge. → Los tableros están dibujados borde con borde.
+Screws are drawn at least # in from the edge, which is our starting value. → Los tornillos están dibujados a por lo menos # pulg del borde, un valor inicial nuestro.
 Boards: seal seams and corners ~ and every screw with the sealant their maker names. → Tableros: selle las juntas y esquinas ~ y cada tornillo con el sellador que indica su fabricante.
 Bring the cold lead down in a conduit that begins no more than @ over the floor. → Baje el cable frío por un conducto que empiece a no más de @ sobre el piso.
 Burn thin-set in with the flat side, comb it with the KERDI-TROWEL or a # x # in V-notch, bed the sheet and work it down until it is fully covered behind, without air pockets (page #). → Apriete el mortero de capa delgada con el lado liso, péinelo con la KERDI-TROWEL o una llana en V de # x # pulg, asiente la hoja y presiónela hasta que quede cubierta por completo por detrás, sin bolsas de aire (página #).
@@ -696,7 +697,6 @@ No. → No.
 Yes: ~ → Sí: ~
 Nobody can see the cable afterwards. → Después nadie puede ver el cable.
 Not counted, because of a problem to fix first: *. → No se contó, por un problema que hay que arreglar primero: *.
-Not counted, unless added by the piece: backer rod, primer, wall board and what holds it, drains, corners, spacers, leveling clips and tools. → No se cuentan, salvo que se agreguen por pieza: cordón de respaldo, imprimador, tablero de pared y su sujeción, desagües, esquinas, espaciadores, clips niveladores y herramientas.
 Go by the numbers, not by measuring the drawing. → Guíese por los números, no mida sobre el dibujo.
 Scale #:#, @ for @, printed at actual size. → Escala #:#, @ por @, impreso a tamaño real.
 Scale #:#, printed at actual size. → Escala #:#, impreso a tamaño real.
@@ -1024,6 +1024,8 @@ not chosen → sin elegir
 not entered → sin indicar
 nothing chosen → nada elegido
 no sealant needed → no necesita sellador
+only beside the channel → solo junto al canal
+its collar seals along it → a lo largo de él sella su collar
 over the limit → fuera del límite
 within it → dentro del límite
 drawing changed since → el dibujo cambió después
@@ -1964,6 +1966,10 @@ The curb that is bought is @ wide, and the drawing has @. → El bordillo que se
 On the shower’s side the curb stands about @ over the base, and the drawing has @. → Del lado de la ducha el bordillo queda unas @ sobre la base, y el dibujo tiene @.
 On the outside the curb stands @ over the bare subfloor, less what lies on the floor there, and the drawing has @. → Por fuera el bordillo queda @ sobre el contrapiso desnudo, menos lo que lleve el piso allí, y el dibujo tiene @.
 Cut that tile when the curb stands. → Corte ese azulejo cuando el bordillo esté puesto.
+Cut that tile, and the tile of the walls beside and over the curb, when the curb stands. → Corte ese azulejo, y el de las paredes junto al bordillo y encima de él, cuando el bordillo esté puesto.
+Cut the tile that meets the curb when the curb stands. → Corte el azulejo que llega al bordillo cuando el bordillo esté puesto.
+A hole of the full @ would reach @ under the board that is up already. → Un agujero de @ completas llegaría @ debajo del tablero que ya está puesto.
+Keep it smaller on that side. → Hágalo más pequeño de ese lado.
 No ready curb is chosen. → No se eligió un bordillo prefabricado.
 It is drawn @ wide, with its top @ over the shower floor, both without tile. → Está dibujado de @ de ancho, con la parte de arriba a @ sobre el piso de la ducha, ambos sin azulejo.
 Parts → Piezas
@@ -1983,8 +1989,8 @@ At a wall, cut the marked part off the channel support (page 31). → Junto a un
 Bed the channel support in Schluter thin-set (SET, ALL-SET or FAST-SET) or an unmodified one, comb mortar on top of it and press the channel in, so that its flange is held all along. → Asiente el soporte del canal en mortero Schluter (SET, ALL-SET o FAST-SET) o uno sin modificar, peine mortero encima y presione el canal, para que su brida quede apoyada en todo el largo.
 Check that it is level (page 31). → Revise que esté a nivel (página 31).
 With no way to the pipe from below, glue and join the pipe in the same step (page 31). → Si no hay acceso al tubo desde abajo, pegue y conecte el tubo en el mismo paso (página 31).
-Have the joint tested for leaks before going on, wherever that can be done. → Haga probar la unión contra fugas antes de seguir, siempre que se pueda.
-Cut the tray as drawn: at the wall it is shortened at its thicker end only, so that it still meets the drain flush. → Corte la bandeja según el dibujo: junto a la pared se acorta solo en su extremo más grueso, para que siga quedando al ras del desagüe.
+Have the joint tested for leaks before going on, where you can. → Haga probar la unión contra fugas antes de seguir, siempre que se pueda.
+Cut the tray as drawn: at the wall cut its thicker end only, so that it meets the drain flush. → Corte la bandeja según el dibujo: junto a la pared se acorta solo en su extremo más grueso, para que siga quedando al ras del desagüe.
 Notch its flat end round the channel support (page 33). → Haga una muesca en su extremo plano alrededor del soporte del canal (página 33).
 Comb Schluter thin-set (SET, ALL-SET or FAST-SET) or an unmodified one on the floor with a 1/4 x 3/8 in or 3/8 x 3/8 in square- or U-notched trowel. → Peine mortero Schluter (SET, ALL-SET o FAST-SET) o uno sin modificar en el piso con una llana de muescas cuadradas o en U de 1/4 x 3/8 pulg o 3/8 x 3/8 pulg.
 Slide the tray under the edge of the channel, flush with the support, and bed it (page 33). → Deslice la bandeja bajo el borde del canal, al ras del soporte, y asiéntela (página 33).
@@ -2032,7 +2038,7 @@ Pack the stud out to there. → Rellene el montante hasta allí con madera.
 The same between bare studs → Lo mismo entre montantes sin tablero
 Pages in brackets are those of that handbook. → Las páginas entre paréntesis son las de ese manual.
 Where a stud stands there already, fill only the rest. → Donde ya hay un montante, rellene solo el resto.
-The boards that line a niche go behind the board of the wall, and its back between the four others. → Los tableros que forran un nicho van detrás del tablero de la pared, y su fondo entre los otros cuatro.
+The boards that line a niche go behind the board of the wall: its two sides stand between sill and top, and its back between the four others. → Los tableros que forran un nicho van detrás del tablero de la pared: sus dos lados van entre la base y la parte de arriba, y su fondo entre los otros cuatro.
 Then the sizes of the board list fit. → Así las medidas de la lista de tableros quedan bien.
 Drain: The KERDI collar is part of the channel. → Desagüe: El collarín KERDI es parte del canal.
 It is bonded to the shower floor and the walls with thin-set, cut and folded where the channel stands at a wall (page 34). → Se pega al piso de la ducha y a las paredes con mortero, cortado y doblado donde el canal queda junto a una pared (página 34).
@@ -2040,4 +2046,41 @@ For the pipes in the wall go by the framing sheet: it counts from the subfloor. 
 The curb that is bought differs from this drawing: see the sheet of the shower base. → El bordillo que se compra es distinto de este dibujo: vea la hoja de la base de la ducha.
 Cut this tile when the curb stands. → Corte este azulejo cuando el bordillo esté puesto.
 The curb that is bought differs from the drawing: cut its tile when it stands. → El bordillo que se compra es distinto del dibujo: corte su azulejo cuando esté puesto.
+
+These boards go up before the base of the shower and run down to the subfloor. → Estos tableros se ponen antes que la base de la ducha y bajan hasta el contrapiso.
+The curb stands between them, so nothing is cut out for it. → El bordillo queda entre ellos, así que no se recorta nada para él.
+Blue dashes: where the drawn wall ends at the base and the curb. → Rayas azules: donde la pared dibujada termina en la base y el bordillo.
+First *: its boards run into the corners as far as the studs, and that is in their sizes. → Primero *: sus tableros entran en los rincones hasta los montantes, y sus medidas ya lo incluyen.
+Then *: the boards stop at those that are up. → Después *: los tableros terminan contra los que ya están puestos.
+The maker does not say which wall goes first: this is our choice. → El fabricante no dice qué pared va primero: es decisión nuestra.
+Studs are drawn @ apart, the first one that far from the left end of the bare framing. → Los montantes están dibujados cada @, el primero a esa distancia del extremo izquierdo de la estructura sin tablero.
+Seen from the shower, measured between the bare studs and from the subfloor; the studs are those of the board sheets. → Visto desde la ducha, medido entre los montantes sin tablero y desde el contrapiso; los montantes son los de las hojas de tableros.
+Numbers at the edges: middles of the studs from the left, and heights from the subfloor. → Números en los bordes: centros de los montantes desde la izquierda, y alturas desde el contrapiso.
+The black line inside is the wall as it is tiled. → La línea negra de adentro es la pared como lleva azulejo.
+From the subfloor → Desde el contrapiso
+Curb, cut to length between the boards → Bordillo, cortado a su largo entre los tableros
+Framing, pipes and solid wood first, then the boards of the walls, down to the subfloor: the walls may be finished before the base is built (page #), and the hole for the drain is measured from the face of the board (page #). → Primero la estructura, los tubos y la madera maciza, después los tableros de las paredes, hasta el contrapiso: las paredes se pueden terminar antes de hacer la base (página #), y el agujero del desagüe se mide desde la cara del tablero (página #).
+The board sheet says which wall goes first. → La hoja de tableros dice qué pared va primero.
+Cut the curb to length with a knife, to stand between the boards of the walls. → Corte el bordillo a su largo con un cuchillo, para que quede entre los tableros de las paredes.
+It takes the place of the band along the channel. → Reemplaza a la banda a lo largo del canal.
+There the band stops at both ends of the channel and laps onto the collar. → Ahí la banda termina en los dos extremos del canal y traslapa sobre el collarín.
+The middle of the grate is drawn @ from the board, and the handbook puts the outlet @ from it. → El centro de la rejilla está dibujado a @ del tablero, y el manual pone la salida a @ de él.
+Cut the hole by the handbook. → Corte el agujero según el manual.
+Then lay the grate in the channel and measure from the board to its edges before any tile beside it is cut. → Después ponga la rejilla en el canal y mida del tablero a sus bordes antes de cortar el azulejo de al lado.
+The size of the waste pipe and the way the joists run are not in this job. → La medida del tubo de desagüe y la dirección de las vigas no están en este trabajo.
+Find both before the hole is cut: the coupling has to fit the pipe, and a joist under the hole is for a carpenter to move or frame round. → Averigüe las dos antes de cortar el agujero: el acople tiene que servir para el tubo, y si hay una viga debajo del agujero, un carpintero tiene que moverla o rodearla.
+@ to @; tile and mortar take @ of it and the board @, which leaves @ to @ behind the face of the studs → de @ a @; el azulejo y el mortero ocupan @ de eso y el tablero @, lo que deja de @ a @ detrás de la cara de los montantes
+# x # in trowel, tile over KERDI or KERDI-BOARD → llana de # x # pulg, azulejo sobre KERDI o KERDI-BOARD
+# in trowel, tile over KERDI or KERDI-BOARD → llana de # pulg, azulejo sobre KERDI o KERDI-BOARD
+# x # in trowel, to the subfloor. → llana de # x # pulg, al contrapiso.
+Its sheet has no line for trays, so it is counted like tile over a mat → Su hoja no tiene renglón para bandejas, así que se cuenta como azulejo sobre una membrana
+No trim or sealant chosen yet for edges of *. → Todavía no se ha elegido perfil ni sellador para bordes de *.
+Not counted, unless added by the piece: * and tools. → No se cuentan, salvo que se agreguen por pieza: * y herramientas.
+backer rod → cordón de respaldo
+primer → imprimador
+wall board and what holds it → tablero de pared y su sujeción
+drains → desagües
+corners → esquinas
+spacers → espaciadores
+leveling clips → clips niveladores
 `;

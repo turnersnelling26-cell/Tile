@@ -4,10 +4,10 @@
 // Which product goes where is our reading of what each maker says about it, kept in one place (`lay` below) so that it can be checked. Every fact about a
 // product comes from the catalog with its page. What the catalog does not hold is said to be missing, never made up.
 import { areaMm2, lengthMm, type Item, type Product } from './catalog.ts';
-import { atDrain, GROUP_WORDS, inGroups, packsFor, workGroups } from './amounts.ts';
+import { atDrain, GROUP_WORDS, inGroups, liveParts, packsFor, workGroups } from './amounts.ts';
 import { BOARD_RULES } from './boards.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
-import { sealAll } from './edges.ts';
+import { groutBeside, sealAll } from './edges.ts';
 import { HEAT_RULES, heatsOf, withMat } from './heat.ts';
 import { cutFrom, newId, withoutMaterial, type Build, type Counts, type Group, type Job, type Material, type NOTCHES, type Opening, type Part, type Surface } from './job.ts';
 import { matchingSealants } from './grouts.ts';
@@ -15,7 +15,7 @@ import { asMaterial, asPart, coverageOf, groutLitres, isListPrice, itemName, lis
 import { readyCounts } from './fitted.ts';
 import { READY_SEATS, seatCounts, seatFix, seatHangs, seatKinds } from './seats.ts';
 import { flangeSize, readyIn, READY_NICHES } from './niches.ts';
-import { edgeAt, sidesOf, withEdge } from './sides.ts';
+import { edgeAt, meetings, sidesOf, withEdge } from './sides.ts';
 import { jobTakeoff } from './takeoff.ts';
 import { facesOf, laySheets, WET_RULES } from './wet.ts';
 import { usedBy } from './library.ts';
@@ -143,7 +143,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   // ---- Shower floor, drain and curb ----
   const setting: Record<System, string> = { schluter: 'schluter-all-set', laticrete: 'laticrete-254-platinum', custom: 'custom-versabond-hp', mapei: 'mapei-ultraflex-lft' };
   /** Mortar that holds a membrane, mat or board, apart from the one under the tile. */
-  const under = (role: string, does: string, on: Group[], how: RegExp, trowel: string) => { const line = choose(role, does, on, [[setting[system], i => /gr[ae]y/i.test(i.name)]], `${S ? 'One of the three that Schluter approves for its membranes; SET is not recommended over plywood or OSB.' : `Made by ${name} too.`} Counted for ${trowel}.`), at = line && cover(line.product, line.item, how); if (line) part(line, at ? { by: 'area', on, per: areaMm2(at.least) } : 1, at ? at.how : 'How many is not worked out: its coverage is not known'); };
+  const under = (role: string, does: string, on: Group[], how: RegExp, trowel: string, note = '') => { const line = choose(role, does, on, [[setting[system], i => /gr[ae]y/i.test(i.name)]], `${S ? 'One of the three that Schluter approves for its membranes; SET is not recommended over plywood or OSB.' : `Made by ${name} too.`} Counted for ${trowel}.`), at = line && cover(line.product, line.item, how); if (line) part(line, at ? { by: 'area', on, per: areaMm2(at.least) } : 1, at ? note || at.how : 'How many is not worked out: its coverage is not known'); };
   const pan = w.groups.get('pan') ?? [], drains = pan.flatMap(s => s.openings.filter(o => o.type === 'drain').map(o => ({ s, o }))), slot = drains.find(({ o }) => { const [x, y] = size(o.outline); return Math.max(x, y) > 2.5 * Math.min(x, y); });
   const plan = panBox(pan), tileUp = Math.max(0, ...job.layers.filter(l => pan.some(s => s.id === l.surface)).flatMap(cutFrom).map(id => job.materials.find(m => m.id === id)!.thickness));
   let readyPan = false, foot = 0, kit = false, trays = false, drawnDrain: Plan['drain'] = null;
@@ -155,7 +155,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     if (trays && build.pan === 'tray') {
       const line = choose('tray', 'Sloped shower tray', ['pan'], !S ? [['laticrete-hydro-ban-modular-pan', covers, least]] : run ? [['schluter-kerdi-shower-lts', covers, least]] : [['schluter-kerdi-shower-t', covers, least], ['schluter-kerdi-shower-tt', covers, least]],
         `The smallest tray that covers the ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])} floor. ${run ? 'It slopes one way to the drain; its height in the list is that of the high end, from which its direction was read.' : 'Cut it back evenly, so that its drain stays in the middle of the slopes.'} ${S ? 'Its top is KERDI already.' : 'It is waterproof itself and ready to tile; the collar for the drain comes with it.'}`, run ? 'Hold its size against the slope you want before you order.' : S ? '' : 'Read in the maker’s instructions how far it may be cut.');
-      if (line) { part(line, 1, 'Shower floor', ['pan']); readyPan = true; foot = line.item.thickness ? lengthMm(line.item.thickness) : 0; S ? under('tray-mortar', 'Mortar under the tray', ['pan'], /^1\/4 x 3\/8/, 'a 1/4 x 3/8 in trowel, which has to fill the whole back of the tray') : under('tray-mortar', 'Mortar under the tray', ['pan'], /1\/2 x 1\/2/, 'the 1/2 x 1/2 in trowel that its sheet asks for'); }
+      if (line) { part(line, 1, 'Shower floor', ['pan']); readyPan = true; foot = line.item.thickness ? lengthMm(line.item.thickness) : 0; S ? under('tray-mortar', 'Mortar under the tray', ['pan'], /^1\/4 x 3\/8/, 'a 1/4 x 3/8 in trowel, which has to fill the whole back of the tray', '1/4 x 3/8 in trowel, to the subfloor. Its sheet has no line for trays, so it is counted like tile over a mat') : under('tray-mortar', 'Mortar under the tray', ['pan'], /1\/2 x 1\/2/, 'the 1/2 x 1/2 in trowel that its sheet asks for'); }
       else if (!lines.at(-1)!.skipped) { lines.pop(); warnings.push(`No ready tray in the catalog covers a floor of ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])}, so a mortar bed is planned.`); }
     }
     if (!readyPan && !build.skip.includes('tray')) {
@@ -344,8 +344,8 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const tiled = job.layers.filter(l => [...planned].some(s => s.id === l.surface)), tileOf = (id: string) => job.materials.find(m => m.id === id)!, glassy = (all: Material[]) => all.some(m => m.type === 'glass'), paleFor = (all: Material[]) => glassy(all) || all.some(m => m.type === 'stone' && light(m.color) > 150) || all.every(m => light(m.color) > 215);
   for (const [, layers] of Map.groupBy(tiled, l => { const all = cutFrom(l).map(tileOf), long = Math.max(...all.map(m => Math.max(...m.size))) / 25.4; return `${TROWELS.findIndex(([most]) => (l.type === 'field' ? long : 6) < most - 0.4)}${glassy(all) ? ' glass' : ''}${paleFor(all) ? ' white' : ''}`; })) {
     const all = [...new Set(layers.flatMap(cutFrom))].map(tileOf), glass = glassy(all), k = TROWELS.findIndex(([most]) => Math.max(...layers.map(l => l.type === 'field' ? Math.max(...cutFrom(l).map(id => Math.max(...tileOf(id).size))) / 25.4 : 6)) < most - 0.4), notch = (build.trowels ?? startTrowels())[k], how = NOTCH_IN_SHEET[notch], words = NOTCH_WORDS[notch].replace(' square', ''), pale = paleFor(all);
-    const on = groups.filter(g => w.groups.get(g)!.some(s => layers.some(l => l.surface === s.id))), white = (i: Item) => /white/i.test(i.name) === pale, wants: Want[] = [...glass && system === 'custom' ? [['custom-glass-tile-mortar']] as Want[] : [], [setting[system], white], ...(({ schluter: ['schluter-set', 'schluter-fast-set'], laticrete: ['laticrete-254r-platinum-rapid', 'laticrete-multimax-lite', 'laticrete-253-gold'], custom: ['custom-prolite', 'custom-megalite', 'custom-versabond-lht'], mapei: ['mapei-keraflex-super', 'mapei-ultraflex-lft-rapid', 'mapei-keraflex-plus'] } as Record<System, string[]>)[system].map((id): Want => [id, white]))];
-    const line = choose(`tile-mortar-${k}${glass ? '-glass' : pale ? '-white' : ''}`, 'Mortar under the tile', on, wants, `${pale ? 'White, because the tile is light, stone or glass and gray could show through' : 'Gray, because the tile is not see-through'}. Counted for a ${words} trowel, ${build.trowels ? 'your own choice' : 'our starting value'} for tile ${TROWELS[k][0] === Infinity ? `over ${TROWELS[k - 1][0]} in` : `up to ${TROWELS[k][0]} in`}.`, 'Lift a tile now and then and look at its back: the sheet wants nearly all of it covered in wet areas.'), at = line && (coverageOf(line.product, line.item).find(x => how.test(x.how) && !/to the floor|to wall/.test(x.how)) ?? coverageOf(line.product, line.item)[0]);
+    const on = groups.filter(g => w.groups.get(g)!.some(s => layers.some(l => l.surface === s.id))), kerdi = S && on.every(g => ['pan', 'curb', 'wet-walls', 'niches', 'ready-niches', 'seats', 'ready-seats'].includes(g)), white = (i: Item) => /white/i.test(i.name) === pale, wants: Want[] = [...glass && system === 'custom' ? [['custom-glass-tile-mortar']] as Want[] : [], [setting[system], white], ...(({ schluter: ['schluter-set', 'schluter-fast-set'], laticrete: ['laticrete-254r-platinum-rapid', 'laticrete-multimax-lite', 'laticrete-253-gold'], custom: ['custom-prolite', 'custom-megalite', 'custom-versabond-lht'], mapei: ['mapei-keraflex-super', 'mapei-ultraflex-lft-rapid', 'mapei-keraflex-plus'] } as Record<System, string[]>)[system].map((id): Want => [id, white]))];
+    const line = choose(`tile-mortar-${k}${glass ? '-glass' : pale ? '-white' : ''}`, 'Mortar under the tile', on, wants, `${pale ? 'White, because the tile is light, stone or glass and gray could show through' : 'Gray, because the tile is not see-through'}. Counted for a ${words} trowel, ${build.trowels ? 'your own choice' : 'our starting value'} for tile ${TROWELS[k][0] === Infinity ? `over ${TROWELS[k - 1][0]} in` : `up to ${TROWELS[k][0]} in`}.`, 'Lift a tile now and then and look at its back: the sheet wants nearly all of it covered in wet areas.'), at = line && (coverageOf(line.product, line.item).find(x => how.test(x.how) && kerdi && /tile over KERDI/.test(x.how)) ?? coverageOf(line.product, line.item).find(x => how.test(x.how) && !/to the floor|to wall/.test(x.how)) ?? coverageOf(line.product, line.item)[0]);
     if (line && at && !how.test(at.how)) line.check = `Its data sheet gives no amount for a ${words} trowel, so this is counted for: ${at.how}. ${line.check}`;
     const id = material(line, at?.how);
     if (id) { const mine = new Set(layers.map(l => l.id)); job = { ...job, layers: job.layers.map(l => mine.has(l.id) ? { ...l, mortar: id } : l) }; }
@@ -372,6 +372,19 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     const from = c.products.find(p => p.id === grout.product), worn = from?.items.find(i => i.sku === (grout.sku ?? null) && grout.name === itemName(from, i)), own = from && worn ? matchingSealants(c, from, worn) : [], same = own.find(x => x.p.id === SEALANTS[maker])?.i, other = Object.values(SYSTEM_NAMES).includes(from?.maker ?? '') ? undefined : own[0];
     const line = choose('sealant', 'Sealant in corners and movement joints', groups, [...other ? [[other.p.id, undefined, (a, b) => Number(b === other.i) - Number(a === other.i)] as Want] : [], [SEALANTS[maker], i => !/clear/i.test(i.name), (a, b) => Number(b === same) - Number(a === same) || nearest(grout.color)(a, b)]], 'Silicone in the grout’s color, never grout, wherever two planes meet.'), old = new Set([...job.surfaces.flatMap(s => [...s.edges.map(e => e.sealant), ...s.movementJoints.map(j => j.sealant)]), ...before]), id = material(line, undefined, m => line!.item.color ? m : { ...m, color: grout.color });
     if (id) { job = { ...job, surfaces: job.surfaces.map(s => planned.has(start.surfaces.find(x => x.id === s.id)!) || [...planned].some(x => x.id === s.id) ? { ...s, edges: s.edges.map(e => e.sealant ? { ...e, sealant: id } : e), movementJoints: s.movementJoints.map(j => j.profile ? j : { ...j, sealant: id }) } : s) }; job = { ...job, surfaces: sealAll(job, id) }; for (const x of old) if (x) before.add(x); }
+    // The other grouts: each joint in the color of the grout beside it, and where a wall stands on a floor in that of the floor, where water and dirt show it first. That is our own choice.
+    if (id && !build.picks.some(p => p.role === 'sealant')) {
+      const by = new Map([[used[0], id]]);
+      used.slice(1).forEach((g, k) => {
+        const next = tileOf(g), p = c.products.find(p => p.id === next.product), had = p?.items.find(i => i.sku === (next.sku ?? null) && next.name === itemName(p, i)), twin = p && had ? matchingSealants(c, p, had).find(x => x.p.id === line!.product.id)?.i : undefined, on = groups.filter(x => w.groups.get(x)!.some(s => tiled.some(l => l.surface === s.id && l.grout === g)));
+        const best = twin ?? line!.product.items.filter(i => !/clear/i.test(i.name) && i.color).sort(nearest(next.color))[0]; if (!best || best === line!.item) { by.set(g, id); return; }
+        const more = choose(`sealant-${k + 2}`, 'Sealant beside another grout', on, [[line!.product.id, i => !/clear/i.test(i.name), (a, b) => Number(b === best) - Number(a === best) || nearest(next.color)(a, b)]], `In the color of ${next.name}, which is used there.`), its = material(more, undefined, m => more!.item.color ? m : { ...m, color: next.color }); by.set(g, its ?? id);
+      });
+      const met = meetings(job);
+      job = { ...job, surfaces: job.surfaces.map(s => !tiled.some(l => l.surface === s.id) ? s : { ...s, edges: s.edges.map(e => { const side = e.sealant === id && sidesOf(s).find(x => x.side === e.side && (x.opening?.id ?? null) === e.opening); return side ? { ...e, sealant: by.get(groutBeside(job, side, met) ?? '') ?? id } : e; }), movementJoints: s.movementJoints.map(j => j.sealant === id ? { ...j, sealant: by.get(tiled.find(l => l.surface === s.id)!.grout) ?? id } : j) }) };
+      // A color that no joint took after all is not bought.
+      for (const l of lines.filter(l => /^sealant-/.test(l.role) && l.id && l.id !== id)) if (!usedBy(job, l.id).length) { job = { ...job, ...withoutMaterial(job, l.id) }; lines.splice(lines.indexOf(l), 1); }
+    }
   }
 
   // A single wall touches nothing in the drawing, though it stands on a counter.
@@ -391,7 +404,8 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   for (const id of [...before, ...bands]) { const m = job.materials.find(x => x.id === id); if (m && (!m.price || isListPrice(c, m)) && !usedBy(job, id).length) job = { ...job, ...withoutMaterial(job, id) }; }
   const makers = [...new Set(lines.filter(l => l.product && !l.skipped && !/^(grout|sealant)/.test(l.role)).map(l => l.product!.maker))], boards = new Set(['USG', 'James Hardie', 'Johns Manville', 'Buildex', 'Backer-On', 'Saint-Gobain ADFORS', 'Custom Building Products'].filter(m => m !== 'Custom Building Products' || lines.every(l => l.product?.maker !== m || /-(board|screws|tape)$/.test(l.role)))), mixed = makers.filter(m => !boards.has(m) && m !== name);
   if (mixed.length) warnings.push(`${mixed.join(' and ')} ${mixed.length === 1 ? 'is' : 'are'} mixed into the ${name} system. A system warranty often asks for one maker’s parts throughout: ask ${name} before you count on it.`);
-  return { job, lines, warnings, groups, drain: drawnDrain, trays };
+  // Counted again now that all of it is there: with the base known, the boards of its walls go down to the subfloor.
+  return { job: { ...job, parts: liveParts(job) }, lines, warnings, groups, drain: drawnDrain, trays };
 }
 
 /** What the build-up would add now, because something was drawn after it was worked out: a first niche or valve, another wall. */

@@ -25,7 +25,7 @@ import { amountOf, jobTakeoff } from '../src/core/takeoff.ts';
 import { formatArea, formatCut, formatLength, formatRun, inches } from '../src/core/units.ts';
 import { KIND_WORDS, madeBy, money, perWords, plural, SYSTEM_NAMES } from '../src/core/words.ts';
 import { boardProblems } from '../src/core/boards.ts';
-import { BOARD_NOTES, boardsOf, pieceRows, planLine, sheetsApart } from '../src/install/boardSheet.ts';
+import { boardNotes, boardsOf, pieceRows, planLine, sheetsApart } from '../src/install/boardSheet.ts';
 import { SIZES, tapeFirst } from '../src/core/taped.ts';
 import { HAUL_WORDS, TEAROUT_NOTES, tearoutOf, tearoutSteps, weightWords } from '../src/core/tearout.ts';
 import { boardPlans } from '../src/install/tape.ts';
@@ -37,7 +37,7 @@ import { heatFacts, heatNotes, heatOf, heatSteps } from '../src/install/heatShee
 import { hasWet, runRows } from '../src/core/wet.ts';
 import { pailWords, runWords, stripRows, WET_NOTES, wetLines, wetOf, wetSteps } from '../src/install/wetSheet.ts';
 import { spacingGaps, spacingLines, spacingOf, spacingRules, startSpacing } from '../src/core/spacing.ts';
-import { LEFT_OUT } from '../src/install/buying.ts';
+import { leftOut } from '../src/install/buying.ts';
 
 const boxOf = (job: Job, r: Ring) => { const b = bounds([r]), len = (n: number) => formatLength(n, job.units, false); return `${len(b.x1 - b.x0)} x ${len(b.y1 - b.y0)} ${job.units}`; };
 const at = (job: Job, r: Ring) => { const b = bounds([r]); return `${formatLength(b.x0, job.units)} from the left, ${formatLength(b.y0, job.units)} up`; };
@@ -123,8 +123,8 @@ export function boarded(job: Job): string {
   const plans = boardsOf(job), len = (n: number) => formatCut(n, job.units);
   if (!plans.length) return 'This job has no backer board. Run build_up with walls “studs”, or floor “wood” and a floor_board.';
   return plans.flatMap(plan => { const problems = boardProblems(plan, job.build?.studs ?? inches(16)), { whole } = sheetsApart(plan); return [`BOARD: ${plan.part.name}. ${planLine(job, plan)}.`, ...problems.map(p => `- TO SETTLE: ${p}`),
-    ...plan.surfaces.map(x => `- ${x.surface.id} (${x.surface.name}): ${plural(x.pieces.length, 'piece')}, sheets ${x.way === 'across' ? 'lying' : 'standing'}${x.studs.length ? `, first stud ${len(x.studs[0] - bounds([x.surface.outline]).x0)} from the left` : ''}`), 'PIECES, width x height as they stand', ...pieceRows(job, plan).map(r => `- ${r.piece.label}: ${r.piece.surface.name}, ${len(r.piece.size[0])} x ${len(r.piece.size[1])}, sheet ${r.sheet}${r.about ? `; ${r.about}` : ''}`),
-    ...whole.length ? [`Without a cut: ${whole.join(', ')}.`] : [], `Rules used: screws every ${plan.rule.wall} in on walls, ${plan.rule.floor} in on floors. ${plan.rule.says} ${plan.rule.layout}`]; }).concat(BOARD_NOTES).join('\n');
+    ...plan.surfaces.map(x => `- ${x.surface.id} (${x.surface.name}): ${plural(x.pieces.length, 'piece')}, sheets ${x.way === 'across' ? 'lying' : 'standing'}${x.studs.length ? `, first stud ${len(x.studs[0] - x.frame.x0)} from the left${x.first === null ? '' : ' of the bare framing'}` : ''}`), 'PIECES, width x height as they stand', ...pieceRows(job, plan).map(r => `- ${r.piece.label}: ${r.piece.surface.name}, ${len(r.piece.size[0])} x ${len(r.piece.size[1])}, sheet ${r.sheet}${r.about ? `; ${r.about}` : ''}`),
+    ...whole.length ? [`Without a cut: ${whole.join(', ')}.`] : [], `Rules used: screws every ${plan.rule.wall} in on walls, ${plan.rule.floor} in on floors. ${plan.rule.says} ${plan.rule.layout}`]; }).concat(boardNotes(plans)).join('\n');
 }
 
 /** Other products first, each once, then the other finishes of the one that was taken. */
@@ -219,12 +219,12 @@ export function checked(job: Job): string {
 }
 
 export function buying(job: Job): string {
-  const { items, parts, total, unpriced, failed, gaps } = jobTakeoff(job);
+  const { items, parts, total, unpriced, failed, gaps, undecided } = jobTakeoff(job);
   if (!items.length && !parts.length) return 'Nothing to buy yet: no surface has tile on it.';
   return [...tapeFirst(job) ? [`TO SETTLE: ${tapeFirst(job)}`] : [], `With ${job.rules.wastePercent}% waste:`, ...items.map(p => `- ${p.material.name}${madeBy(p.material) ? `, ${madeBy(p.material)}` : ''} (${p.material.id}, ${KIND_WORDS[p.material.type]}): uses ${amountOf(p, 'used', job.units)}, buy ${amountOf(p, 'need', job.units)}${p.packs !== null ? ` = ${plural(p.packs, p.material.pack.kind)}` : ''}, ${p.cost === null ? 'cost not known' : money(p.cost, job.currency)}${p.material.verified ? '' : ' (not checked)'}${p.notes.length ? `. ${p.notes.join(' ')}` : ''}`),
     ...parts.map(({ part, cost }) => `- ${partLine(part)}, ${cost === null ? 'cost not known' : money(cost, job.currency)}`),
     `${unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}: ${money(total, job.currency)}`,
-    ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, LEFT_OUT].join('\n');
+    ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, ...undecided ? [undecided] : [], leftOut(job)].join('\n');
 }
 
 /** The price as it stands, with what every line is worked out from. */

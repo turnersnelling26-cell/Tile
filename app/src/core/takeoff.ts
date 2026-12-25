@@ -1,10 +1,10 @@
 // What to buy, counted from the real pieces.
 import { keptDry, liveParts } from './amounts.ts';
-import { sealantAt, profilesThrough, sealantThrough, stripsNeeded } from './edges.ts';
+import { sealantAt, profilesThrough, sealantThrough, stripsNeeded, undecidedEdge } from './edges.ts';
 import { spacingGaps } from './spacing.ts';
 import { wetPlan } from './wet.ts';
 import { showing } from './courses.ts';
-import { endRuns, freeEnds, edgeAt, miters, outsides, sidesOf } from './sides.ts';
+import { endRuns, freeEnds, edgeAt, meetings, miters, outsides, sidesOf } from './sides.ts';
 import { cutFrom, inlayOf, isTile, type Job, type Layer, type Material, type Part, type Surface } from './job.ts';
 import { area, ringArea } from './geometry.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
@@ -65,7 +65,7 @@ export type Purchase = {
   /** What is still missing or worth knowing, in words. */ notes: string[];
 };
 export type JobTakeoff = { items: Purchase[]; /** What is bought by the piece, as entered, with what it costs. */ parts: { part: Part; cost: number | null }[]; /** Sum of the known costs. */ total: number; /** Items without a cost. */ unpriced: number; /** Surfaces that could not be laid out, so are not counted. */ failed: string[];
-  /** What the job does not say yet, so is not in the list, in words. */ gaps: string[] };
+  /** What the job does not say yet, so is not in the list, in words. */ gaps: string[]; /** Edges of the tile of which nobody has said how they end, so that nothing is counted for them; empty when there are none. */ undecided: string };
 
 // Rounded first, so 70 tiles plus 10% is 77 and not 78 from a stray 0.0000001.
 const up = (n: number) => Math.ceil(+n.toFixed(6));
@@ -259,9 +259,11 @@ export function jobTakeoff(job: Job): JobTakeoff {
   }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
   items.sort((a, b) => rank(a) - rank(b));
+  const met = meetings(job), open = job.surfaces.filter(s => !crossed(job, s)).flatMap(s => sidesOf(s).some(x => undecidedEdge(job, x, met)) ? [s.name] : []);
+  const undecided = open.length ? `No trim or sealant chosen yet for edges of ${names(open)}.` : '';
   const gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : []), ...spacingGaps(job)];
   const parts = liveParts(job).map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) })), all = [...items, ...parts];
-  return { items, parts, failed, gaps, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
+  return { items, parts, failed, gaps, undecided, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
 }
 
 /** What `have` of a purchase is counted in. */

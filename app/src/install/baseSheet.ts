@@ -55,6 +55,7 @@ export function baseRows(job: Job, b: Base): [string, string][] {
   const len = (v: number) => say(v, job), out: [string, string][] = [], { drain: d, tray, curb } = b;
   out.push(['Floor between the boards and the curb', `${len(b.size[0])} × ${len(b.size[1])}`]);
   if (b.board) out.push(['The same between bare studs', betweenStuds(b).map(len).join(' × ')]);
+  if (curb?.bought) out.push(['Curb, cut to length between the boards', len(Math.max(b.size[0], bounds([curb.outline]).x1 - bounds([curb.outline]).x0))]);
   if (tray) {
     out.push(['Tray as it is bought', `${len(tray.size[0])} × ${len(tray.size[1])}`]);
     for (const c of tray.cuts) if (Math.abs(c.by) > 1) out.push([c.where === 'ends' ? c.by > 0 ? 'Cut off one end, across the slope' : 'Fill up beside the tray with dry-pack mortar' : c.where === 'high' ? c.by > 0 ? 'Cut off the thicker end' : 'Fill up at the high end with dry-pack mortar' : c.by > 0 ? `Cut off beside: ${c.where}` : `Fill up with dry-pack mortar beside: ${c.where}`, len(Math.abs(c.by))]);
@@ -79,8 +80,8 @@ export function baseSection(job: Job): string {
     return `${list.length > 1 ? `<h3>${e(b.name)}</h3>` : ''}<div class="columns" style="grid-template-columns: max-content 1fr"><div style="width: min-content">${baseSvg(job, b)}${scaleNote(k, job.units)}<p class="soft">From above, to the boards, before tile. Red ring: the hole through the subfloor.</p></div>
 <div><table data-base-sizes="">${baseRows(job, b).map(([a, v]) => `<tr><td>${e(a)}</td><td class="n">${e(v)}</td></tr>`).join('')}</table>${b.low !== null || b.high !== null ? `<p class="soft">Heights are without the thin-set under it.${b.tray && b.low !== null ? ` Worked out from the height in the maker’s list and a fall of ${TRAY_FALL * 100}%: measure the tray itself.` : ''}${b.parts.bed ? ` ${len(BED_MM)} of mortar at the drain is our own starting value.` : ''}</p>` : ''}</div></div>
 ${points.length ? `<h3>Look at this first</h3>${ul(points, true)}` : ''}
-${parts.length ? `<h3>Parts</h3><table>${parts.map(p => `<tr><td style="padding: 0; border: 0">${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td></tr>`).join('')}</table>${box ? `<p>In the box of the drain: ${box}. They are not on the buying list again.</p>` : ''}` : ''}
-<h3>In this order</h3>${how ? `<p class="soft">${e(`Read in: ${how.source}.`)} Pages in brackets are those of that handbook. The handbook that comes with the parts and the local code decide.</p><ol data-base-steps="">${how.steps.map(t => `<li>${e(t)}</li>`).join('')}</ol>` : '<p class="bad">The instructions of these makers for tray, drain and curb were not read, so there are no steps here. Follow the ones that come with the parts.</p>'}`;
+<h3>In this order</h3>${how ? `<p class="soft">${e(`Read in: ${how.source}.`)} Pages in brackets are those of that handbook. The handbook that comes with the parts and the local code decide.</p><ol data-base-steps="">${how.steps.map(t => `<li>${e(t)}</li>`).join('')}</ol>` : '<p class="bad">The instructions of these makers for tray, drain and curb were not read, so there are no steps here. Follow the ones that come with the parts.</p>'}
+${parts.length ? `<h3>Parts</h3><table>${parts.map(p => `<tr><td style="padding: 0; border: 0">${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td></tr>`).join('')}</table>${box ? `<p>In the box of the drain: ${box}. They are not on the buying list again.</p>` : ''}` : ''}`;
   }).join('')}</section>`;
 }
 
@@ -117,20 +118,20 @@ const WHAT = { valve: 'Cross piece behind the valve body', pipe: 'Cross piece fo
 export function frameSection(job: Job): string {
   const walls = framing(job).filter(x => x.gaps.length || x.blocks.length);
   if (!walls.length) return '';
-  const len = (v: number) => say(v, job), points = framingPoints(job, walls, len), lifted = walls.some(x => x.lift !== null), rows = walls.flatMap(x => {
+  const len = (v: number) => say(v, job), points = framingPoints(job, walls, len), bare = walls.every(x => x.lift === 0), lifted = !bare && walls.some(x => x.lift !== null), rows = walls.flatMap(x => {
     const line = (what: string, l: string, v: number, size: string) => `<tr><td>${e(x.surface.name)}</td><td>${e(what)}</td><td class="n">${l}</td><td class="n">${len(v - x.box.y0)}</td>${lifted ? `<td class="n">${x.lift === null ? '' : len(v - x.box.y0 + x.lift)}</td>` : ''}<td class="n">${size}</td></tr>`;
     return [...x.gaps.map(g => line(g.ready ? `${g.name}: hole in the board` : `${g.name}: opening between the framing`, len(g.box.x0 - x.box.x0), g.box.y0, `${len(g.box.x1 - g.box.x0)} × ${len(g.box.y1 - g.box.y0)}${g.deep === null ? '' : ` × ${len(g.deep)} deep`}`)),
       ...x.blocks.map(b => line(b.kind === 'seam' ? WHAT.seam : `${WHAT[b.kind]}: ${b.name}`, len(b.at[0] - x.box.x0), b.kind === 'glass' || b.kind === 'seam' ? b.box.y0 : b.at[1], b.kind === 'glass' || b.kind === 'seam' ? `${len(b.box.y1 - b.box.y0)} tall` : ''))];
   });
-  return `<section data-frame-sheet=""><h2>Framing: openings and solid wood</h2><p>What the studs have to leave open and what has to be in the wall before the boards close it. Seen from the shower, to the face of the boards; the studs are those of the board sheets.</p>
+  return `<section data-frame-sheet=""><h2>Framing: openings and solid wood</h2><p>What the studs have to leave open and what has to be in the wall before the boards close it. Seen from the shower${bare ? ', measured between the bare studs and from the subfloor' : ', to the face of the boards'}; the studs are those of the board sheets.</p>
 <div class="faces">${walls.map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.surface.name)}</h3>${frameSvg(job, x)}${scaleNote(frameScale(x, job), job.units)}</div>`).join('')}</div>
-<p class="soft">Light: studs and plates. Darker: header, sill and cross pieces. Blue: wood for the glass. Numbers at the edges: middles of the studs from the left, and heights from the bottom of the wall.</p>
-<table data-frame-list=""><tr><th>Wall</th><th>What</th><th class="n">From the left</th><th class="n">From the bottom of the wall</th>${lifted ? '<th class="n">Over the subfloor</th>' : ''}<th class="n">Size</th></tr>${rows.join('')}</table>
+<p class="soft">Light: studs and plates. Darker: header, sill and cross pieces. Blue: wood for the glass. Numbers at the edges: middles of the studs from the left, and heights from ${bare ? 'the subfloor' : 'the bottom of the wall'}.${bare ? ' The black line inside is the wall as it is tiled.' : ''}</p>
+<table data-frame-list=""><tr><th>Wall</th><th>What</th><th class="n">From the left</th><th class="n">${bare ? 'From the subfloor' : 'From the bottom of the wall'}</th>${lifted ? '<th class="n">Over the subfloor</th>' : ''}<th class="n">Size</th></tr>${rows.join('')}</table>
 <p class="soft">From the left: to the near side of an opening, and to the middle of a pipe or of the glass. An opening for a niche built of board is larger than the niche by the board on each side.${lifted ? ' Heights over the subfloor count the base of the shower, without thin-set.' : ''}</p>
 ${points.length ? ul(points, true) : ''}<ul>${[
     'The valve sets how deep its cross piece sits: see its depth under Fixtures and glass, and hold the real body against a scrap of board, mortar and tile.',
     `Wood for the glass is drawn ${len(GLASS_WOOD)} wide, which is our own starting value. The manual of the door says where its screws go. Where a stud stands there already, fill only the rest.`,
-    ...walls.some(x => x.gaps.some(g => !g.ready)) ? ['The boards that line a niche go behind the board of the wall, and its back between the four others. Then the sizes of the board list fit.'] : [],
+    ...walls.some(x => x.gaps.some(g => !g.ready)) ? ['The boards that line a niche go behind the board of the wall: its two sides stand between sill and top, and its back between the four others. Then the sizes of the board list fit.'] : [],
     'Grab bars, seats that hang and other heavy things are screwed into solid wood, not into board. Put wood in now for any that may come later, and write down where it is.',
     'How the wall is framed and nailed, and whether it may be cut, is for a carpenter and the local code to say.'].map(t => `<li>${e(t)}</li>`).join('')}</ul></section>`;
 }

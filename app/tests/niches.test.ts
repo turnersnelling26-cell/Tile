@@ -48,7 +48,7 @@ test('picking the 12 x 20 in changes drawing and buying list together, and its i
   for (const s of w.groups.get('ready-niches')!) assert.equal(s.waterproofing, null);
   // The board on the wall is cut for the flange: 16 x 24 in.
   const [plan] = boardPlans(assemble(job, c, startBuild(job)).job, w).filter(p => p.surfaces.some(s => s.surface.id === WALL)), on = plan.surfaces.find(s => s.surface.id === WALL)!;
-  near(on.pieces.reduce((t, p) => t + area([p.shape]), 0), area(tileable(wall)) + inches(12) * inches(20) - inches(16) * inches(24), 50); assert.ok(!plan.surfaces.some(s => is.ids.has('back') && s.surface.id === is.ids.get('back')));
+  near(on.pieces.reduce((t, p) => t + area([p.shape]), 0), area(tileable({ ...wall, outline: on.outline })) + inches(12) * inches(20) - inches(16) * inches(24), 50); assert.ok(!plan.surfaces.some(s => is.ids.has('back') && s.surface.id === is.ids.get('back')));
   assert.deepEqual(readJob(writeJob(job)), job);
   // Two of them are two; one taken out leaves one, and with the last one its line goes.
   const two = fitIn(job, 'shower-back-wall', 'niche', [inches(18), inches(52)]), both = setReady(two.job, c, 'shower-back-wall', two.opening, x); assert.deepEqual(liveParts(both).filter(p => p.role === 'ready-niche').map(p => p.count), [2]);

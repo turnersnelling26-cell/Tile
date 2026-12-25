@@ -102,7 +102,7 @@ export function finished(job: Job, wall: string, id: string | null, made: Set<st
   const put = (x: Side, patch: Partial<Edge>) => { job = { ...job, surfaces: job.surfaces.map(s => s.id === x.surface.id ? { ...s, edges: withEdge({ ...x, surface: s }, patch) } : s) }; };
   if (trims) for (const c of outsides(job)) if (mine(c.one) && typeof edgeAt(c.one).laps === 'number') put(c.one, { laps: trims.laps, strips: trims.strips });
   if (band) { const seen = new Set<string>(); for (const c of corners(job)) { const key = [c.one, c.other].map(x => `${x.surface.id}/${x.opening?.id}/${x.side}`).sort().join(); if (mine(c.one) && (id === null || mine(c.other)) && !seen.has(key)) { seen.add(key); put(c.one, { strips: band.strips }); } } }
-  return sealant ? only(sealAll(job, sealant)) : job;
+  return sealant ? only(sealAll(job, sealant, true)) : job;
 }
 
 /** Niches are counted over the whole job, as the builder of a shower names them; the rest on each wall. */

@@ -24,12 +24,19 @@ export function dealtWith(side: Side, all: Meeting[]): boolean {
 /** Sides that need a movement joint and have none. */
 export const openSides = (job: Job, s: Surface, all = meetings(job)): Side[] => sidesOf(s).filter(x => needsJoint(job, x, all) && !dealtWith(x, all));
 
+/** The grout a sealant goes with: that of the tile it is on, but where a wall stands on a floor that of the floor, where water and dirt show it first. That is our own choice. */
+export function groutBeside(job: Job, side: Side, all: Meeting[]): string | null {
+  const of = (s: Surface) => job.layers.find(l => l.surface === s.id && l.type === 'field')?.grout ?? job.layers.find(l => l.surface === s.id)?.grout ?? null, floor = side.surface.type === 'floor' ? null : metBy(side, all).find(m => m.corner === 'inside' && m.other.surface.type === 'floor' && !m.other.opening)?.other.surface;
+  return (floor && of(floor)) || of(side.surface);
+}
 /** Puts a sealant at every side of the job that still needs one, once in each corner: on the tile that stops there, if that is decided. */
-export function sealAll(job: Job, sealant: string): Surface[] {
+export function sealAll(job: Job, sealant: string, alike = false): Surface[] {
   let now = job;
+  // With more than one color in the job, a new joint takes the one that goes with its grout already.
+  const first = alike ? meetings(job) : [], by = new Map(!alike ? [] : job.surfaces.flatMap(s => sidesOf(s).flatMap(x => { const id = edgeAt(x).sealant, g = id && groutBeside(job, x, first); return id && g ? [[g, id] as const] : []; })));
   for (const stopping of [true, false]) for (const { id } of job.surfaces) for (const { opening, side } of sidesOf(job.surfaces.find(s => s.id === id)!)) {
     const surface = now.surfaces.find(s => s.id === id)!, all = meetings(now), here = sidesOf(surface).find(x => x.side === side && (x.opening?.id ?? null) === (opening?.id ?? null))!;
-    if ((!stopping || edgeAt(here).against) && needsJoint(now, here, all) && !dealtWith(here, all)) now = { ...now, surfaces: now.surfaces.map(s => s === surface ? { ...s, edges: withEdge(here, { sealant }) } : s) };
+    if ((!stopping || edgeAt(here).against) && needsJoint(now, here, all) && !dealtWith(here, all)) now = { ...now, surfaces: now.surfaces.map(s => s === surface ? { ...s, edges: withEdge(here, { sealant: by.get(groutBeside(now, here, all) ?? '') ?? sealant }) } : s) };
   }
   return now.surfaces;
 }
@@ -106,3 +113,14 @@ export function groutLine(job: Job, s: Surface, runs: MovementJoint['runs'], nea
   }
   return best;
 }
+
+/** An edge of the tile that meets nothing in the drawing, and of which nobody has said how it ends. Null when that is settled. */
+export function undecidedEdge(job: Job, x: Side, all: Meeting[]): string | null {
+  const own = edgeAt(x), [, up] = x.inward;
+  if (x.opening || x.length < 25 || own.sealant || own.strips.length || own.free || own.against || own.laps !== null || !job.layers.some(l => l.surface === x.surface.id && l.type === 'field' && !l.region)) return null;
+  if (metBy(x, all).reduce((t, m) => t + m.length, 0) > x.length / 2) return null;
+  if (Math.abs(x.surface.place.tiltDeg) < 45) return 'not decided: how the floor ends here, with a joint, a profile or a threshold';
+  return up < -0.9 ? 'not decided: sealant to the ceiling, or trim where the tile stops below it' : up > 0.9 ? 'not decided: what the tile stands on here, and the joint to it' : 'not decided: the tile ends here and its edge shows. Choose a trim or tile with a finished edge';
+}
+/** All of them, for the list of what is still open. */
+export const undecidedEdges = (job: Job, list: { surface: Surface }[], all = meetings(job)): string[] => list.flatMap(({ surface: s }) => sidesOf(s).flatMap(x => { const why = undecidedEdge(job, x, all); return why ? [`${s.name}, ${x.name}: ${why}.`] : []; }));

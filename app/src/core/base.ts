@@ -119,6 +119,39 @@ export function bases(job: Job, w: Work = workGroups(job)): Base[] {
   });
 }
 export const HOLE_MOST = HOLE;
+
+/** How the boards of a wall reach past the drawn wall, which ends at the base and at the boards of its neighbors. In the coordinates of the wall (mm). */
+export type Reach = { /** What its boards cover. */ outline: Ring; /** Between the bare studs, from the subfloor up. */ frame: Box; /** Its boards run into the corner behind those of its neighbor, on the left and on the right. */ behind: [boolean, boolean] };
+const reaches = new WeakMap<Work, Map<string, Reach>>();
+/** Schluter puts the walls up before the base (handbook, page 22), measures the drain from their face (page 31) and beds the curb against them (page 34). So the boards go down to
+ *  the subfloor, and the curb stands between them. Which wall goes first is not said: the one between two others is our choice. Empty where that order was not read, or the heights are not known. */
+export function boardsFirst(w: Work): Map<string, Reach> {
+  const had = reaches.get(w); if (had) return had;
+  const out = new Map<string, Reach>(); reaches.set(w, out);
+  const { job } = w, thick = boardThick(job), walls = (w.groups.get('wet-walls') ?? []).filter(s => s.type === 'wall' && Math.abs(s.place.tiltDeg - 90) < 1);
+  if (job.build?.walls !== 'studs' || !thick || !walls.length) return out;
+  const all = bases(job, w), [b] = all; if (all.length !== 1 || !baseSteps(b) || (b.low ?? b.high) === null) return out;
+  const pan = w.groups.get('pan') ?? [], under = new Set([...pan, ...w.groups.get('curb') ?? []]), levels = pan.flatMap(s => s.outline.map(p => toRoom(s, p)[2])), /* of a tray that falls to its middle only the height of the edge is known */ subfloor = b.low !== null ? Math.min(...levels) - b.low : Math.max(...levels) - b.high!;
+  const met = walls.map(s => {
+    const x = bounds([s.outline]), here = w.all.flatMap(m => m.corner !== 'inside' ? [] : m.one.surface === s ? [[m.one, m.other.surface] as const] : m.other.surface === s ? [[m.other, m.one.surface] as const] : []).filter(([one]) => !one.opening);
+    const end = (at: number) => here.find(([one, other]) => walls.includes(other) && Math.abs(one.a[0] - at) < 2 && Math.abs(one.b[0] - at) < 2)?.[1] ?? null;
+    return { s, x, next: [end(x.x0), end(x.x1)] as const, low: new Set(here.filter(([one, other]) => under.has(other) && Math.abs(one.a[0] - one.b[0]) > 1).map(([one]) => one.side)) };
+  });
+  const first = new Set<Surface>(); for (const m of met.toSorted((p, q) => q.next.filter(Boolean).length - p.next.filter(Boolean).length || (q.x.x1 - q.x.x0) - (p.x.x1 - p.x.x0))) if (m.next.some(Boolean) && !m.next.some(n => n && first.has(n))) first.add(m.s);
+  for (const { s, x, next, low } of met) {
+    if (!low.size) continue;
+    const foot = subfloor - s.place.z, n = s.outline.length, ring: Point[] = [];
+    // Every run of sides that stand on the base or the curb goes straight down to the subfloor, with the short upright ones between them.
+    const down = s.outline.map((a, i) => low.has(i) || Math.abs(a[0] - s.outline[(i + 1) % n][0]) < 1 && low.has((i + 1) % n) && low.has((i + n - 1) % n)), start = down.findIndex((d, i) => d && !down[(i + n - 1) % n]); if (start < 0) continue;
+    for (let k = 0; k < n; k++) { const i = (start + k) % n, was = down[(i + n - 1) % n], p = s.outline[i]; if (!was || !down[i]) ring.push(was !== down[i] ? [p[0], foot] : p); }
+    // An end of the run that is a corner of the wall went down whole; where the wall steps up beside it, such as at a bench, the step stays.
+    const inner = s.outline.flatMap((p, i): [Point, number][] => { const was = down[(i + n - 1) % n]; return was !== down[i] && p[0] > x.x0 + 1 && p[0] < x.x1 - 1 ? [[p, i]] : []; });
+    for (const [p, i] of inner) { const at = ring.findIndex(q => q[0] === p[0] && q[1] === foot); ring.splice(down[i] ? at : at + 1, 0, p); }
+    const behind = next.map(o => !!o && first.has(s)) as [boolean, boolean];
+    out.set(s.id, { outline: ring.map(([u, v]): Point => [behind[0] && u < x.x0 + 1 ? u - thick : behind[1] && u > x.x1 - 1 ? u + thick : u, v]), behind, frame: { x0: x.x0 - (next[0] ? thick : 0), x1: x.x1 + (next[1] ? thick : 0), y0: foot, y1: x.y1 } });
+  }
+  return out;
+}
 /** The floor from stud to stud: the board on each wall stands on it. */
 export const betweenStuds = (b: Base): Point => { const walls = (i: 0 | 1) => b.sides.filter(s => s.kind === 'wall' && Math.abs(s.a[i] - s.b[i]) < 5).length; return [b.size[0] + b.board * walls(0), b.size[1] + b.board * walls(1)]; };
 
@@ -128,14 +161,21 @@ export function basePoints(b: Base, len: (mm: number) => string): string[] {
   if (!b.parts.tray && !b.parts.bed) out.push('Neither a tray nor a mortar bed is chosen.');
   if (!b.parts.drain) out.push('No drain is chosen. Its hole and flange decide the rest.');
   if (b.drain && !b.drain.hole) out.push('Where the outlet of this drain sits was not read. Take it from the drain itself before the hole is cut.');
-  if (b.board && b.low !== null && b.high !== null) { const open = betweenStuds(b); out.push(`The board list ends at the top of the base, ${len(b.low)} to ${len(b.high)} over the subfloor. Settle this before cutting: let the boards run down to the subfloor, or let the base run under them, ${len(open[0])} × ${len(open[1])}.`); }
+  const first = b.board > 0 && (b.low ?? b.high) !== null && !!baseSteps(b);
+  if (b.board && b.low !== null && b.high !== null && !first) { const open = betweenStuds(b); out.push(`The board list ends at the top of the base, ${len(b.low)} to ${len(b.high)} over the subfloor. Settle this before cutting: let the boards run down to the subfloor, or let the base run under them, ${len(open[0])} × ${len(open[1])}.`); }
+  if (b.drain?.hole && b.drain.side?.kind === 'wall' && b.drain.slot) {
+    const { hole, at, side } = b.drain, level = Math.abs(side!.a[1] - side!.b[1]) < 5 ? 1 : 0, [out1, mid] = [Math.abs(hole![level] - side!.a[level]), Math.abs(at[level] - side!.a[level])];
+    if (Math.abs(out1 - mid) > 3) out.push(`The middle of the grate is drawn ${len(mid)} from the board, and the handbook puts the outlet ${len(out1)} from it. Cut the hole by the handbook. Then lay the grate in the channel and measure from the board to its edges before any tile beside it is cut.`);
+  }
+  if (first && b.drain?.hole && b.drain.side?.kind === 'wall') { const level = Math.abs(b.drain.side.a[1] - b.drain.side.b[1]) < 5 ? 1 : 0, under = HOLE / 2 - Math.abs(b.drain.hole[level] - b.drain.side.a[level]); if (under > 1) out.push(`A hole of the full ${len(HOLE)} would reach ${len(under)} under the board that is up already. Keep it smaller on that side.`); }
+  if (b.drain?.hole && b.parts.drain?.product?.startsWith('schluter')) out.push('The size of the waste pipe and the way the joists run are not in this job. Find both before the hole is cut: the coupling has to fit the pipe, and a joist under the hole is for a carpenter to move or frame round.');
   if (curb?.bought) {
     // Schluter's curb stands on the subfloor beside the tray (page 34). Where others stand was not read.
     const S = b.parts.curb?.product?.startsWith('schluter');
     const { wide, high } = curb.bought;
     if (Math.abs(wide - curb.wide) > 3) out.push(`The curb that is bought is ${len(wide)} wide, and the drawing has ${len(curb.wide)}. Cut the tile on it to the real one.`);
-    if (b.board && S) out.push(`The board list cuts the side boards round the curb as it is drawn. Cut them to the real one, ${len(wide)} wide and ${len(high)} over the subfloor, or leave them whole and set the curb between them.`);
-    if (S && b.high !== null && Math.abs(high - b.high - curb.inside) > 6) out.push(`On the shower’s side the curb stands about ${len(high - b.high)} over the base, and the drawing has ${len(curb.inside)}. Cut that tile when the curb stands.`);
+    if (b.board && S && !first) out.push(`The board list cuts the side boards round the curb as it is drawn. Cut them to the real one, ${len(wide)} wide and ${len(high)} over the subfloor, or leave them whole and set the curb between them.`);
+    if (S && b.high !== null && Math.abs(high - b.high - curb.inside) > 6) out.push(`On the shower’s side the curb stands about ${len(high - b.high)} over the base, and the drawing has ${len(curb.inside)}. Cut that tile, and the tile of the walls beside and over the curb, when the curb stands.`);
     if (S && curb.outside !== null && Math.abs(high - curb.outside) > 6) out.push(`On the outside the curb stands ${len(high)} over the bare subfloor, less what lies on the floor there, and the drawing has ${len(curb.outside)}. Cut that tile when the curb stands.`);
   } else if (curb && !b.parts.curb) out.push(`No ready curb is chosen. It is drawn ${len(curb.wide)} wide, with its top ${len(curb.inside)} over the shower floor, both without tile.`);
   return out;
@@ -147,24 +187,25 @@ export function baseSteps(b: Base): { steps: string[]; source: string } | null {
   const { parts, drain } = b;
   if (!drain || !parts.drain?.product?.startsWith('schluter') || !(parts.tray?.product?.startsWith('schluter') || parts.bed)) return null;
   const mortar = 'Schluter thin-set (SET, ALL-SET or FAST-SET) or an unmodified one', trowel = 'a 1/4 x 3/8 in or 3/8 x 3/8 in square- or U-notched trowel', out: string[] = [];
+  if (b.board && (b.low ?? b.high) !== null) out.push('Framing, pipes and solid wood first, then the boards of the walls, down to the subfloor: the walls may be finished before the base is built (page 22), and the hole for the drain is measured from the face of the board (page 31). The board sheet says which wall goes first.');
   out.push('Check that the subfloor is clean, even and firm. Level it now: not after the tray is down (pages 7 and 33).');
   out.push('Cut the hole for the drain with the template that comes with it: at most 5 in across, so that the tile stays supported (pages 24 and 31). Fill a box-out in a slab with dry-pack or concrete round the pipe.');
   if (drain.slot) {
     out.push('Dry-fit channel support, channel, pipe and tray before any mortar.');
     if (drain.side) out.push('At a wall, cut the marked part off the channel support (page 31).');
     out.push(`Bed the channel support in ${mortar}, comb mortar on top of it and press the channel in, so that its flange is held all along. Check that it is level (page 31).`);
-    out.push('With no way to the pipe from below, glue and join the pipe in the same step (page 31). Have the joint tested for leaks before going on, wherever that can be done.');
+    out.push('With no way to the pipe from below, glue and join the pipe in the same step (page 31). Have the joint tested for leaks before going on, where you can.');
   } else out.push('Dry-fit drain, pipe and base before any mortar.');
   if (parts.tray) {
-    if (drain.slot) out.push(`Cut the tray as drawn: at the wall it is shortened at its thicker end only, so that it still meets the drain flush. Notch its flat end round the channel support (page 33).`, `Comb ${mortar} on the floor with ${trowel}. Slide the tray under the edge of the channel, flush with the support, and bed it (page 33).`);
+    if (drain.slot) out.push(`Cut the tray as drawn: at the wall cut its thicker end only, so that it meets the drain flush. Notch its flat end round the channel support (page 33).`, `Comb ${mortar} on the floor with ${trowel}. Slide the tray under the edge of the channel, flush with the support, and bed it (page 33).`);
     else out.push('Cut the tray as drawn. Schluter would have it cut alike on all sides, so that its edge is level all round (page 24).', `Comb ${mortar} on the floor with ${trowel} and bed the tray in it (page 24).`);
     out.push('Lay cardboard over the tray, walk on it, lift an edge to see that its back is covered all over, and bed it again (page 24).');
     if (b.tray?.cuts.some(c => c.by < -1)) out.push('Fill what the tray does not reach with dry-pack mortar, and cover that with KERDI (page 33).');
     if (!drain.slot) out.push('With a way to the pipe from below: fill the step in the tray with thin-set and press the drain in, its flange held all round. Without one: set drain and pipe first, on the middle piece of the tray bedded in thin-set (pages 24 and 29).');
   } else if (drain.slot) out.push('Set a screed opposite the channel, fill up with mortar and draw it off at 1/4 in per foot, by the flange of the channel and the screed (page 33).');
   else out.push('Pack mortar under the drain and press it in level, held all round: at least 1 in thick at the edge of its flange over wood, 3/4 in over concrete (page 26).', 'Set a screed flush with the flange and draw the bed off at 1/4 in per foot (page 26).');
-  if (parts.curb) out.push('Cut the curb to length with a knife. Comb the same mortar on the floor, the edge of the base and the walls, press the curb in and look under it (page 34). Its top is level: give the tile on it a fall into the shower with the mortar.');
-  if (drain.slot) out.push('Pull the film off the channel, block the pipe with tape or a cloth, and bond the KERDI collar of the channel to the base and the walls. At the walls it is cut and folded (page 34).');
+  if (parts.curb) out.push('Cut the curb to length with a knife, to stand between the boards of the walls. Comb the same mortar on the floor, the edge of the base and the walls, press the curb in and look under it (page 34). Its top is level: give the tile on it a fall into the shower with the mortar.');
+  if (drain.slot) out.push('Pull the film off the channel, block the pipe with tape or a cloth, and bond the KERDI collar of the channel to the base and the walls. At the walls it is cut and folded (page 34). It takes the place of the band along the channel.');
   else out.push('Bond the KERDI collar over the flange and the step with thin-set; on a stainless steel flange with KERDI-FIX, at least 1 in wide (page 30).');
   if (parts.bed) out.push('Cover the bed with KERDI as soon as it can be walked on (page 34).');
   out.push(`${parts.curb ? 'Seal curb, base and walls' : 'Seal base and walls'} to each other with KERDI-BAND and the ready corners, as on the waterproofing sheets (page 34). Then the water test, at least 24 hours later (page 7).`);

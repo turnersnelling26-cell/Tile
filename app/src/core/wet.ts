@@ -8,6 +8,7 @@ import type { Group, Job, Material, Surface } from './job.ts';
 import { readyIn, type InWall } from './niches.ts';
 import { roundOf } from './round.ts';
 import { toRoom, type Vec3 } from './surface.ts';
+import type { Meeting } from './sides.ts';
 import { onSurface } from './things.ts';
 import { inches } from './units.ts';
 
@@ -161,6 +162,21 @@ export function wetPlan(job: Job): WetPlan {
   const had = plans.get(job); if (had) return had;
   const made = plan(job); plans.set(job, made); return made;
 }
+/** What is left of the line between a floor and a wall, as shares of it, where no channel of the floor stands within 1 in of that wall. The body of a KERDI-LINE is 1 in longer than its grate at both ends. */
+function besideChannel(a: Surface, b: Surface, p: Vec3, q: Vec3, length: number): Point[] {
+  const d = q.map((v, i) => (v - p[i]) / length), out: Point[] = [[0, 1]];
+  for (const s of [a, b]) for (const o of s.openings) if (o.type === 'drain') {
+    const at = o.outline.map(r => { const x = toRoom(s, r).map((v, i) => v - p[i]), t = x[0] * d[0] + x[1] * d[1] + x[2] * d[2]; return { t, off: Math.hypot(...x.map((v, i) => v - d[i] * t)) }; }), ts = at.map(x => x.t), [lo, hi] = [Math.min(...ts) - inches(1), Math.max(...ts) + inches(1)];
+    if (Math.min(...at.map(x => x.off)) < inches(1) && at.filter(x => x.off < inches(1)).length > 1 && hi - lo > inches(12)) out.splice(0, out.length, ...out.flatMap(([u, v]): Point[] => [[u, Math.min(v, lo / length)], [Math.max(u, hi / length), v]]));
+  }
+  return out.filter(([u, v]) => (v - u) * length > 10);
+}
+/** The collar of a channel seals this corner, so the band runs only beside the channel. */
+export function collarSeals(m: Meeting): boolean {
+  if (m.corner !== 'inside' || m.length < 10) return false;
+  const s = m.one, along = (d: number): Point => [s.a[0] + (s.b[0] - s.a[0]) * d / s.length, s.a[1] + (s.b[1] - s.a[1]) * d / s.length], left = besideChannel(s.surface, m.other.surface, toRoom(s.surface, along(m.from)), toRoom(s.surface, along(m.from + m.length)), m.length);
+  return left.length !== 1 || left[0][1] - left[0][0] < 0.99;
+}
 function plan(job: Job): WetPlan {
   const work = workGroups(job), ready = keptDry(job), stuff = new Map(job.materials.map(m => [m.id, m])), membraneOf = (s: Surface) => s.waterproofing ? stuff.get(s.waterproofing) ?? null : null, problems: string[] = [];
   const rule = (m: Material): WetRule => WET_RULES[m.product ?? ''] ?? plain(rollOf(m) ? 'sheet' : 'liquid');
@@ -192,15 +208,18 @@ function plan(job: Job): WetPlan {
   // ---- Corners, edges and the seams of boards ----
   const at = new Map(faces.flatMap(f => f.surfaces.map(s => [s, f] as const))), runs: (Omit<Run, 'label' | 'where'> & { names: string[] })[] = [];
   const sealantOnly = (s: Surface) => ready.get(s)?.product === 'jm-goboard', lined = (f: Face, p: Vec3, q: Vec3, wide: number, inward: Vec3 | null) => { const a = f.at(p), b = f.at(q), i = inward && f.at(inward); return { face: f, a, b, wide, inward: i && [i[0] - a[0], i[1] - a[1]] as Point }; };
+  const collar = job.parts.some(x => x.role === 'drain' && x.count > 0 && x.product === 'schluter-kerdi-line-center');
   const corner = main ? inches(main.corner) : 0, sheet = main?.kind === 'sheet';
   for (const m of work.all) {
     const [f, g] = [at.get(m.one.surface), at.get(m.other.surface)]; if (!main || !f || !g || f === g || atDrain(m) || m.length < 10) continue;
     if (m.corner !== 'inside' && (!sheet || ready.get(m.one.surface) && ready.get(m.one.surface) === ready.get(m.other.surface) && f.group === 'curb' && g.group === 'curb')) continue; // a ready curb has no seam at its own edges, and a liquid runs over an edge
     if (m.corner !== 'inside' && f.group === 'ready-seats' && g.group === 'ready-seats') continue; // one block of foam
     if (f.group === 'ready-niches' || g.group === 'ready-niches') continue; // sealed the way its maker says, see niches.ts
-    const s = m.one, along = (d: number): Point => [s.a[0] + (s.b[0] - s.a[0]) * d / s.length, s.a[1] + (s.b[1] - s.a[1]) * d / s.length], [p, q] = [toRoom(s.surface, along(m.from)), toRoom(s.surface, along(m.from + m.length))], step = (x: typeof s): Vec3 => { const n = toRoom(x.surface, [x.a[0] + x.inward[0], x.a[1] + x.inward[1]]), o = toRoom(x.surface, x.a); return [p[0] + n[0] - o[0], p[1] + n[1] - o[1], p[2] + n[2] - o[2]]; };
+    const s = m.one, along = (d: number): Point => [s.a[0] + (s.b[0] - s.a[0]) * d / s.length, s.a[1] + (s.b[1] - s.a[1]) * d / s.length], [p, q] = [toRoom(s.surface, along(m.from)), toRoom(s.surface, along(m.from + m.length))], step = (x: typeof s, p: Vec3): Vec3 => { const n = toRoom(x.surface, [x.a[0] + x.inward[0], x.a[1] + x.inward[1]]), o = toRoom(x.surface, x.a); return [p[0] + n[0] - o[0], p[1] + n[1] - o[1], p[2] + n[2] - o[2]]; };
     const flat = (x: Surface) => Math.abs(x.place.tiltDeg) < 45, cove = m.corner === 'inside' && flat(m.one.surface) !== flat(m.other.surface), wide = (x: Surface) => cove && main.cove ? inches(flat(x) ? main.cove[0] : main.cove[1]) : corner;
-    runs.push({ kind: m.corner === 'inside' ? 'inside' : m.corner === 'outside' ? 'outside' : 'seam', by: sealantOnly(m.one.surface) && sealantOnly(m.other.surface) ? 'sealant' : 'band', names: [f.name, g.name], length: m.length, cove, count: 1, on: [lined(f, p, q, wide(m.one.surface), step(m.one)), lined(g, p, q, wide(m.other.surface), step(m.other))] });
+    // Along a channel at a wall its own collar goes up the wall, so the band only runs beside it.
+    const free = collar && cove ? besideChannel(m.one.surface, m.other.surface, p, q, m.length) : [[0, 1] as Point], on3 = (t: number): Vec3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+    for (const [from, to] of free) runs.push({ kind: m.corner === 'inside' ? 'inside' : m.corner === 'outside' ? 'outside' : 'seam', by: sealantOnly(m.one.surface) && sealantOnly(m.other.surface) ? 'sealant' : 'band', names: [f.name, g.name], length: m.length * (to - from), cove, count: 1, on: [m.one, m.other].map((x, i) => lined(i ? g : f, on3(from), on3(to), wide(x.surface), step(x, on3(from)))) });
   }
   const rank = (r: typeof runs[number]) => (r.kind === 'inside' ? 0 : r.kind === 'outside' ? 1 : 2) * 100 + Math.min(...r.on.map(x => faces.indexOf(x.face)));
   runs.sort((a, b) => rank(a) - rank(b));

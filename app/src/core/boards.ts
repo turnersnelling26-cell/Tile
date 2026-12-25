@@ -3,6 +3,7 @@
 import { area, bounds, intersect, offset, poly, rect, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
 import type { Counts, Group, Job, Opening, Part, Surface } from './job.ts';
 import { inGroups, type Work } from './amounts.ts';
+import { boardsFirst, boardThick, type Reach } from './base.ts';
 import { roundOf } from './round.ts';
 import { tileable } from './surface.ts';
 import { inches } from './units.ts';
@@ -17,7 +18,7 @@ export type BoardRule = {
   /** Where the spacing of screws was read. */ says: string; /** Where the layout was read, and what in it is ours. */ layout: string;
 };
 export const BOARD_RULES: Record<string, BoardRule> = {
-  'schluter-kerdi-board': { wall: 12, floor: 12, studs: 16, gap: 0, low: 0, edge: 0, stagger: 16, fromEdge: 0.5, fromCorner: 2, says: 'Schluter’s Shower System Installation Handbook (04/2026, page 22) allows at most 12 in on walls. A washer on a seam holds both boards.', layout: 'Schluter’s rules for gaps were not read. Boards are drawn edge to edge, and the distance of screws from the edge is our starting value.' },
+  'schluter-kerdi-board': { wall: 12, floor: 12, studs: 16, gap: 0, low: 0, edge: 0, stagger: 16, fromEdge: 0.5, fromCorner: 2, says: 'Schluter’s Shower System Installation Handbook (04/2026, page 22) allows at most 12 in on walls. A washer on a seam holds both boards.', layout: 'Schluter’s rules for gaps were not read. Boards are drawn edge to edge. Screws are drawn at least 1/2 in from the edge, which is our starting value.' },
   'laticrete-hydro-ban-board': { wall: 12, floor: 12, studs: 16, gap: 0, low: 0, edge: 0, stagger: 16, fromEdge: 0.5, fromCorner: 2, says: 'LATICRETE data sheet DS-40 (page 3): 12 in, heads flush, no washers on walls.', layout: 'LATICRETE data sheet DS-40-0926: a bead of sealant on the tub or pan before the first board; a gap over 1/8 in is filled first; floor boards staggered, with a screw on both sides of a seam. By how much they are staggered, and how far screws stay from the edge, are our starting values.' },
   'usg-durock': { wall: 8, floor: 8, studs: 16, gap: 0, low: 0.25, edge: 0.25, stagger: 16, fromEdge: 0.375, fromCorner: 2, says: 'USG installation guide CB237EG (pages 4 and 5): 8 in on walls and floors.', layout: 'USG guide CB237EG (10-19): edges close but not forced together; 1/4 in above the tub or pan; 1/4 in from the walls on a floor; floor joints staggered at least 16 in, never four corners together, and at least 8 in from the joints of the subfloor. Screws 3/8 to 5/8 in from the edge (USG screw sheet). The distance from corners is our starting value.' },
   'custom-wonderboard-lite': { wall: 8, floor: 6, studs: 16, gap: 0.125, low: 0.125, edge: 0.125, stagger: 16, fromEdge: 0.5, fromCorner: 2, says: 'Custom data sheet TDS-266 (page 2): 8 in on walls, 4 to 6 in on floors.', layout: 'Custom data sheet TDS-266 (January 2023): 1/8 to 3/16 in at all joints and corners; joints staggered from row to row on walls and floors, and not over the joints of the subfloor; screws 1/2 to 1 in from the edge; studs at most 16 in apart. By how much joints are staggered, and the distance from corners, are our starting values.' },
@@ -35,7 +36,7 @@ export type CutOut = { name: string; left: number; bottom: number; width: number
 export type BoardPiece = { /** B1, B2 ... through the whole job, in the order they go up. */ label: string; surface: Surface; shape: Poly; box: Box; /** Width and height as it stands. */ size: Point; cutOuts: CutOut[]; screws: Point[];
   /** A whole sheet, nothing cut off. */ whole: boolean; /** It has a side that is not square to the others, so its size is that of the rectangle round it. */ skew: boolean; /** Narrower than is easy to hold with screws. */ thin: boolean };
 export type Seam = { a: Point; b: Point };
-export type BoardSurface = { surface: Surface; floor: boolean; way: Way; pieces: BoardPiece[]; /** Middles of the studs, from the left of the surface; empty on floors. */ studs: number[]; seams: Seam[]; /** Upright seams that no stud is behind: they need blocking. */ loose: Seam[]; seamLength: number };
+export type BoardSurface = { surface: Surface; /** What the boards cover: the surface, or more where they run down behind the base and into a corner. */ outline: Ring; /** From where studs, seams and heights are measured: the surface, or between the bare studs and from the subfloor. */ frame: Box; /** Runs into the corner behind its neighbors' boards. Null where the wall is not built before the base. */ first: boolean | null; floor: boolean; way: Way; pieces: BoardPiece[]; /** Middles of the studs, from the left of the surface; empty on floors. */ studs: number[]; seams: Seam[]; /** Upright seams that no stud is behind: they need blocking. */ loose: Seam[]; seamLength: number };
 /** A sheet as it is cut, lying with its long side across. `turned`: the piece lies on its side. */
 export type BoardSheet = { pieces: { piece: BoardPiece; at: Box; turned: boolean }[]; /** Offcuts worth keeping. */ left: Box[] };
 export type BoardPlan = { part: Part; product: string; rule: BoardRule; /** Short and long side (mm). */ sheet: Point; surfaces: BoardSurface[]; sheets: BoardSheet[]; pieces: BoardPiece[]; screws: number; seamLength: number; /** Area covered (mm²). */ area: number };
@@ -95,7 +96,7 @@ function kept<T>(key: string, make: () => T): T {
   return cache.get(key) as T;
 }
 
-type Asked = { way?: Way; first?: number };
+type Asked = { way?: Way; first?: number; /** Where the boards end on a wall that is built before the base. */ reach?: Reach };
 type Laid = { way: Way; raw: Raw[]; studs: number[]; seams: Seam[]; loose: Seam[]; seamLength: number };
 /** What one more piece, with its cut, seam, tape and screws, may save: this part of a sheet. Our own choice, so that a wall that one board covers gets no seam for the sake of an offcut. */
 const PIECE = 0.35;
@@ -105,7 +106,7 @@ function layOut(s: Surface, floor: boolean, [wide, long]: Point, rule: BoardRule
   const work: Box = { x0: b.x0 + edge, x1: b.x1 - edge, y0: b.y0 + (wall ? inches(rule.low) : edge), y1: b.y1 - edge }, room = tileable(s);
   // The gap below follows a sloped pan and the top of a bench, and that round a floor every wall it meets.
   const open = floor && edge ? intersect(room, offset([poly(s.outline)], -edge)) : wall && rule.low ? intersect(room, [poly(s.outline.map(([x, y]): Point => [x, y + inches(rule.low)]))]) : room;
-  const studs = floor || !wall ? [] : studsOf(b, spacing, asked.first), least = floor ? inches(rule.stagger) : spacing;
+  const studs = floor || !wall ? [] : studsOf(asked.reach?.frame ?? b, spacing, asked.first), least = floor ? inches(rule.stagger) : spacing;
   // Seams right at the corner of a window or niche crack first, so they are a last choice.
   const jambs = s.openings.filter(o => o.type === 'window' || o.type === 'door' || o.type === 'niche').map(o => bounds([o.outline]));
   type Try = { cost: number; total: number; raw: Raw[]; way: Way; stack: Run; /** The seams of the rows, over and over. */ per: Run[] };
@@ -191,14 +192,27 @@ function cut(sizes: Point[], [wide, long]: Point, quick = false): Bin[] {
 function forBoard(s: Surface): Surface {
   return !s.openings.some(o => o.ready) ? s : { ...s, openings: s.openings.map(o => { if (!o.ready) return o; const b = bounds([o.outline]), [x, y] = o.ready.flange; return { ...o, outline: rect(b.x0 - x, b.y0 - y, b.x1 - b.x0 + 2 * x, b.y1 - b.y0 + 2 * y) }; }) };
 }
+/** The sill and the top of a niche of board run on over the ends of its two sides, so that the four boards close at the corners. The sides are those that open to the wall and stand upright; the back does not open. */
+function overSides(work: Work, thick: number): Map<string, Ring> {
+  const inner = new Set(work.groups.get('niches') ?? []), out = new Map<string, Ring>(), upright = (s: Surface) => Math.abs(s.place.tiltDeg - 90) < 45;
+  const sides = new Set(work.all.flatMap(m => m.corner !== 'outside' ? [] : [m.one.surface, m.other.surface]).filter(s => inner.has(s) && upright(s)));
+  for (const m of work.all) if (m.corner === 'inside') for (const [x, y] of [[m.one, m.other], [m.other, m.one]]) {
+    if (x.opening || y.opening || !inner.has(x.surface) || upright(x.surface) || !sides.has(y.surface)) continue;
+    const off = (p: Point) => (p[0] - x.a[0]) * x.inward[0] + (p[1] - x.a[1]) * x.inward[1];
+    out.set(x.surface.id, (out.get(x.surface.id) ?? x.surface.outline).map((p): Point => Math.abs(off(p)) < 1 ? [p[0] - x.inward[0] * thick, p[1] - x.inward[1] * thick] : p));
+  }
+  return out;
+}
 const inRing = (r: Ring, [x, y]: Point) => { let odd = false; r.forEach(([x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length]; if (y1 > y !== y2 > y && x < x1 + (y - y1) / (y2 - y1) * (x2 - x1)) odd = !odd; }); return odd; };
 const inside = (s: Poly, p: Point) => inRing(s.outer, p) && !s.holes.some(r => inRing(r, p));
 /** Rows from one end to the other, no farther apart than `every`. */
 const rowsIn = (from: number, to: number, every: number): number[] => { const n = Math.max(1, Math.ceil((to - from) / every - 0.01)); return to - from < 5 ? [(from + to) / 2] : Array.from({ length: n + 1 }, (_, i) => from + (to - from) * i / n); };
 /** Screws of one piece: on walls down every stud behind it and along its upright edges, on floors in rows both ways. Where something is cut out there is none. */
-function screwsOf({ shape, box }: Raw, laid: Pick<Laid, 'studs'>, wall: boolean, floor: boolean, rule: BoardRule): Point[] {
+function screwsOf({ shape, box }: Raw, laid: Pick<Laid, 'studs'>, wall: boolean, floor: boolean, rule: BoardRule, reach?: Reach): Point[] {
   const e = inches(rule.fromEdge), every = inches(floor ? rule.floor : rule.wall), near = (lo: number, hi: number) => hi - lo > 2.5 * e ? [lo + e, hi - e] : [(lo + hi) / 2, (lo + hi) / 2];
-  const [x0, x1] = near(box.x0, box.x1), [y0, y1] = near(box.y0, box.y1), xs = wall ? [...new Set([x0, ...laid.studs.filter(x => x > box.x0 + inches(1.5) && x < box.x1 - inches(1.5)), x1])] : rowsIn(x0, x1, every), ys = rowsIn(y0, y1, every), c = Math.max(0, inches(rule.fromCorner));
+  // Where the board runs on behind its neighbor, the screws stay clear of that neighbor's edge.
+  const own = { x0: box.x0 + (reach?.behind[0] && box.x0 < reach.frame.x0 + 1 ? 2 * e : 0), x1: box.x1 - (reach?.behind[1] && box.x1 > reach.frame.x1 - 1 ? 2 * e : 0) };
+  const [x0, x1] = near(own.x0, own.x1), [y0, y1] = near(box.y0, box.y1), xs = wall ? [...new Set([x0, ...laid.studs.filter(x => x > box.x0 + inches(1.5) && x < box.x1 - inches(1.5)), x1])] : rowsIn(x0, x1, every), ys = rowsIn(y0, y1, every), c = Math.max(0, inches(rule.fromCorner));
   // The outermost ones move along the edge until they are far enough from the corners.
   const moved = (y: number) => h(box) > 4 * c ? Math.min(box.y1 - c, Math.max(box.y0 + c, y)) : y;
   return xs.flatMap((x, i) => ys.map((y): Point => [x, i === 0 || i === xs.length - 1 ? moved(y) : y])).filter(p => inside(shape, p));
@@ -225,26 +239,26 @@ const FLAT: Group[] = ['floors', 'pan'];
 
 /** One kind of board on the surfaces it is for. */
 export function layBoards(job: Job, work: Work, { on, product, sheet }: BoardOf): Omit<BoardPlan, 'part'> {
-  const here = inGroups(work, on), rule = ruleOf(product), spacing = job.build?.studs ?? inches(16), asked = job.build?.boards ?? [], floors = new Set(on.filter(g => FLAT.includes(g)).flatMap(g => work.groups.get(g) ?? []));
-  const short: Point = [Math.min(...sheet), Math.max(...sheet)], key = JSON.stringify([product, short, spacing, here.map(s => [s.id, s.name, s.type, s.outline, s.openings, floors.has(s), asked.find(a => a.surface === s.id)])]);
+  const here = inGroups(work, on), reaches = boardsFirst(work), lining = overSides(work, boardThick(job)), over = (s: Surface): Surface => { const outline = reaches.get(s.id)?.outline ?? lining.get(s.id); return forBoard(outline ? { ...s, outline } : s); }, rule = ruleOf(product), spacing = job.build?.studs ?? inches(16), asked = job.build?.boards ?? [], floors = new Set(on.filter(g => FLAT.includes(g)).flatMap(g => work.groups.get(g) ?? []));
+  const short: Point = [Math.min(...sheet), Math.max(...sheet)], key = JSON.stringify([product, short, spacing, here.map(s => [s.id, s.name, s.type, s.outline, s.openings, floors.has(s), asked.find(a => a.surface === s.id), reaches.get(s.id), lining.get(s.id)])]);
   const plan = kept(key, () => {
     let n = 0;
-    const chosen = together(here.map(s => { const floor = floors.has(s), wish = asked.find(a => a.surface === s.id); return kept(JSON.stringify([product, short, spacing, s.type, s.outline, s.openings, floor, wish]), () => layOut(forBoard(s), floor, short, rule, spacing, { way: wish?.way, first: wish?.first })); }), short);
+    const chosen = together(here.map(s => { const floor = floors.has(s), wish = asked.find(a => a.surface === s.id), reach = reaches.get(s.id); return kept(JSON.stringify([product, short, spacing, s.type, s.outline, s.openings, floor, wish, reach, lining.get(s.id)]), () => layOut(over(s), floor, short, rule, spacing, { way: wish?.way, first: wish?.first, reach })); }), short);
     const surfaces = here.map((s, i): BoardSurface => {
-      const floor = floors.has(s), laid = chosen[i];
+      const floor = floors.has(s), laid = chosen[i], reach = reaches.get(s.id), all = over(s);
       const pieces = laid.raw.map((r): BoardPiece => {
-        const size = sizeOf(r), cutOuts = [...cutOutsOf(forBoard(s), r), ...stepsOf(forBoard(s), r)], full = Math.abs(Math.min(...size) - short[0]) < EPS && Math.abs(Math.max(...size) - short[1]) < EPS && !cutOuts.length;
+        const size = sizeOf(r), cutOuts = [...cutOutsOf(all, r), ...stepsOf(all, r)], full = Math.abs(Math.min(...size) - short[0]) < EPS && Math.abs(Math.max(...size) - short[1]) < EPS && !cutOuts.length;
         const skew = r.shape.outer.some((p, i) => { const q = r.shape.outer[(i + 1) % r.shape.outer.length]; return Math.min(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) > 1.5 && Math.hypot(p[0] - q[0], p[1] - q[1]) > 25; }); // not the short sides of a round notch
-        return { label: `B${++n}`, surface: s, shape: r.shape, box: r.box, size, cutOuts, screws: screwsOf(r, laid, s.type === 'wall' && !floor, floor, rule), whole: full && !skew, skew, thin: Math.min(...size) < THIN && Math.min(w(bounds([s.outline])), h(bounds([s.outline]))) > THIN };
+        return { label: `B${++n}`, surface: s, shape: r.shape, box: r.box, size, cutOuts, screws: screwsOf(r, laid, s.type === 'wall' && !floor, floor, rule, reach), whole: full && !skew, skew, thin: Math.min(...size) < THIN && Math.min(w(bounds([s.outline])), h(bounds([s.outline]))) > THIN };
       });
-      return { surface: s, floor, way: laid.way, pieces, studs: laid.studs, seams: laid.seams, loose: laid.loose, seamLength: laid.seamLength };
+      return { surface: s, outline: all.outline, frame: reach?.frame ?? bounds([s.outline]), first: reach ? reach.behind.some(Boolean) : null, floor, way: laid.way, pieces, studs: laid.studs, seams: laid.seams, loose: laid.loose, seamLength: laid.seamLength };
     });
     const pieces = surfaces.flatMap(x => x.pieces), bins = cut(pieces.map(p => p.size), short);
     const sheets = bins.map((b): BoardSheet => ({ pieces: b.spots.map(x => ({ piece: pieces[x.n], at: x.at, turned: x.turned })), left: b.free.filter(r => Math.min(w(r), h(r)) >= KEEP) }));
     // Whole sheets first, then those that are cut, in the order in which their first piece goes up.
     const first = (x: BoardSheet) => Math.min(...x.pieces.map(p => pieces.indexOf(p.piece)));
     sheets.sort((a, b) => Number(b.pieces.every(p => p.piece.whole)) - Number(a.pieces.every(p => p.piece.whole)) || first(a) - first(b));
-    return { product, rule, sheet: short, surfaces, sheets, pieces, screws: pieces.reduce((t, p) => t + p.screws.length, 0), seamLength: surfaces.reduce((t, x) => t + x.seamLength, 0), area: here.reduce((t, s) => t + area(tileable(forBoard(s))), 0) };
+    return { product, rule, sheet: short, surfaces, sheets, pieces, screws: pieces.reduce((t, p) => t + p.screws.length, 0), seamLength: surfaces.reduce((t, x) => t + x.seamLength, 0), area: here.reduce((t, s) => t + area(tileable(over(s))), 0) };
   });
   // The same outlines can belong to a job that was read again: hand out its own surfaces.
   return plan.surfaces.every((x, i) => x.surface === here[i]) ? plan : relinked(plan, here);
@@ -261,7 +275,7 @@ export function screwRows(work: Work, x: Pick<BoardSurface, 'surface' | 'pieces'
   for (const p of x.pieces) for (const [u, on] of Map.groupBy(p.screws, q => +q[0].toFixed(1))) {
     const ys = on.map(q => q[1]), [y0, y1] = [Math.min(...ys), Math.max(...ys)];
     if (seamAt(u, y0, y1) || (u < b.x0 + 30 || u > b.x1 - 30) && met(u < b.x0 + 30 ? b.x0 : b.x1)) continue;
-    rows.push({ a: [u, Math.max(p.box.y0, y0 - inches(2.5))], b: [u, Math.min(p.box.y1, y1 + inches(2.5))] });
+    rows.push({ a: [u, Math.max(p.box.y0, b.y0, y0 - inches(2.5))], b: [u, Math.min(p.box.y1, y1 + inches(2.5))] });
   }
   rows.sort((p, q) => p.a[0] - q.a[0] || p.a[1] - q.a[1]);
   return rows.reduce<Seam[]>((out, r) => { const last = out.at(-1); if (last && Math.abs(last.a[0] - r.a[0]) < 1 && r.a[1] - last.b[1] < inches(3)) out[out.length - 1] = { a: last.a, b: r.b }; else out.push(r); return out; }, []);

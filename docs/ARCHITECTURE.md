@@ -449,10 +449,12 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
   goes straight through, as when scoring and snapping. Sheets, screws and seams on the buying list come from that layout (counts `boards`, `board-screws`, `board-seams`, `board-joints`).
   `BOARD_RULES` holds each maker's spacing and gaps with the document they were read in, and says which numbers are ours. Version 28 of the job file added `wallBoard`, `floorBoard`
   and `boards` (how sheets run on a surface, where its first stud is) to `build`. The layout itself is never kept in the job. `install/boardSheet.ts` draws it for the screen, the installer and MCP.
+  For a shower on a Schluter base, `boardsFirst` (`core/base.ts`) says how far the boards go past the drawn wall: down to the subfloor, and on one wall into the corners behind the next boards. A `BoardSurface` keeps both, `surface.outline` (drawn)
+  and `outline` (board), and `frame` between bare studs. That boards go up before the base is in the handbook; which wall is first is our choice. Other bases keep the drawn wall, and the base sheet says what to settle. Sill and top of a niche of board run over the ends of its sides (`overSides`).
 - **Waterproofing** is worked out in `core/wet.ts` (`wetPlan`), never kept in the job: faces (the parts of a floor that falls from several sides are one), strips of a sheet membrane
   with their laps, both ways tried and the one taken that uses the least of the rolls all together (`laySheets`, `offRolls`), litres and wet film of a liquid from the coverage of its pail, and
   every corner, edge, board seam, row of screws, pipe and drain to be sealed. A sheet membrane is bought by its strips (`takeoff.ts`), and band over foam board by `band-seams`:
-  its seams, the rows of screws no seam or corner covers (`screwRows` in `boards.ts`) and the outside edges. Version 29 of the job file added that count and `membrane` in `build`
+  its seams, the rows of screws no seam or corner covers (`screwRows` in `boards.ts`) and the outside edges. Along a KERDI-LINE at a wall there is no band (`besideChannel`): the collar of the channel seals there. Version 29 of the job file added that count and `membrane` in `build`
   (how strips run on a surface). `install/wetSheet.ts` draws and words it for the screen, the installer and MCP.
 - The studs are one spacing apart from the left end of a wall until the first one is typed in. The studs themselves, blocking and plumbing are not counted. Joists and the joints of the subfloor are not known.
 - Our own starting values, said as such on the screen: trowel by tile size, and 1-1/4 in of mortar bed at the drain. Fastener spacing comes from the makers' guides.
@@ -460,6 +462,7 @@ as four slopes to a center drain, a drain shorter than its side, or a pan out of
 
 - **Any grout and other trowels** (version 30): `groutLine` names a grout of the catalog in place of the three lines that systems start with, and `trowels` the setter's own notches for three sizes of tile. A data sheet without an
   amount for that trowel is said on the line, with what it was counted for instead. Grouts of makers without a system get the sealant their maker names in the same color, where the catalog has one.
+  Each joint takes the color of the grout beside it (`groutBeside`, `sealAll` in `core/edges.ts`), with a role of its own for each color (`sealant`, `sealant-2` ...); where a wall stands on a floor it is the floor's color, our choice.
 
 ## Floor warming
 
@@ -602,8 +605,8 @@ rows that start half a tile on often leave slivers at both walls when they are c
   heading landed, and fills the numbers in. Styles of the papers hold only inside their own part (`@scope`).
 - **Shower base** (`core/base.ts`, `install/baseSheet.ts`): one `Base` for each shower floor with a drain, turned so that the entrance is at the bottom. Tray cuts, hole for the drain, heights over the subfloor, curb as bought against curb as drawn, glass.
   `baseSteps` is Schluter's order with the pages of its handbook of 04/2026; for makers whose instructions were not read it returns null and the sheet says so. `TRAY_HIGH` repeats heights of the catalog, and `tests/base.test.ts` compares them.
-- **Framing** (`core/framing.ts`): the studs of the board plan, the opening of a niche (drawn size plus the board on each side), and solid wood behind valve, pipes and glass. Structure is not judged.
-- `undecidedEdges` in `install/package.ts` names edges of field tile that meet nothing in the drawing and have no sealant, trim or lap.
+- **Framing** (`core/framing.ts`): the studs of the board plan, measured between bare studs and from the subfloor where `boardsFirst` knows them, the opening of a niche (drawn size plus the board on each side), and solid wood behind valve, pipes and glass. Structure is not judged.
+- `undecidedEdges` in `core/edges.ts` names edges of field tile that meet nothing in the drawing and have no sealant, trim or lap. The takeoff repeats them as `undecided`, so that the buying list says which trim is missing.
 - `node tools/papers.ts <job.json> <folder> [part of a name] [es|both]` in `app/` makes the PDFs of a job and pictures of their pages. Look at them after changing a paper.
 
 ## Measured sizes

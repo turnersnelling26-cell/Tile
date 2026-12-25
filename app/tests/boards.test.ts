@@ -28,7 +28,7 @@ const sizes = (p: Omit<BoardPlan, 'part'>) => p.pieces.map(x => x.size.map(v => 
 function sound(p: Omit<BoardPlan, 'part'>) {
   for (const x of p.surfaces) {
     // Boards cover all there is but the gaps, and never more.
-    const covered = x.pieces.reduce((n, q) => n + area([q.shape]), 0), there = area(tileable(x.surface)), b = bounds([x.surface.outline]), gaps = (x.seamLength + 2 * (b.x1 - b.x0 + b.y1 - b.y0)) * inches(0.3) + 100;
+    const covered = x.pieces.reduce((n, q) => n + area([q.shape]), 0), there = area(tileable({ ...x.surface, outline: x.outline })), b = bounds([x.outline]), gaps = (x.seamLength + 2 * (b.x1 - b.x0 + b.y1 - b.y0)) * inches(0.3) + 100;
     assert.ok(covered <= there + 10 && covered >= there - gaps, `${x.surface.name}: ${covered} of ${there}`);
     for (const q of x.pieces) { assert.ok(Math.min(...q.size) <= p.sheet[0] + 1 && Math.max(...q.size) <= p.sheet[1] + 1, `${q.label} fits a sheet`); assert.ok(q.screws.length >= 2); }
     for (const seam of x.seams) if (x.studs.length && Math.abs(seam.a[0] - seam.b[0]) < 1 && !x.loose.length) assert.ok(x.studs.some(s => Math.abs(s - seam.a[0]) < 1), 'an upright seam is on a stud');

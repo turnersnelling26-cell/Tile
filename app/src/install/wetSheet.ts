@@ -109,7 +109,7 @@ export function wetSteps(job: Job, p: WetPlan): string[] {
   } else {
     if (corners.length) out.push(`Coat the corners ${labels(corners)} first, ${cornerWords}. ${r.corners}`);
   }
-  if (drains.length) out.push(`Drain: ${r.maker === 'Schluter' && job.parts.some(x => x.role === 'drain' && x.product === 'schluter-kerdi-line-center') ? 'The KERDI collar is part of the channel. It is bonded to the shower floor and the walls with thin-set, cut and folded where the channel stands at a wall (page 34).' : r.drain}`);
+  if (drains.length) out.push(`Drain: ${r.maker === 'Schluter' && job.parts.some(x => x.role === 'drain' && x.product === 'schluter-kerdi-line-center') ? 'The KERDI collar is part of the channel. It is bonded to the shower floor and the walls with thin-set, cut and folded where the channel stands at a wall (page 34). There the band stops at both ends of the channel and laps onto the collar.' : r.drain}`);
   if (pipes.length) out.push(`${pipes.map(s => s.name).join(', ')}: ${r.pipes}`);
   for (const [i, c] of p.coats.entries()) out.push(`${c.material.name} on ${c.faces.length > 6 ? plural(c.faces.length, 'surface') : c.faces.map(f => f.face.name).join(', ')}: ${c.litres === null || !c.rule.coats ? '' : `${pailWords(c.litres / c.rule.coats, job)} for each coat${c.mils === null ? '' : `, about ${mils(c.mils, job)} wet, which is what the coverage on its sheet comes to`}. `}${p.coats.findIndex(x => x.rule === c.rule) < i ? 'Otherwise as before.' : `${c.rule.film}${c.rule.dry ? ` Dry film: ${c.rule.dry}.` : ''}`}`);
   out.push(`Look over every seam, corner and pipe, and mend what is open.`, `Wait. ${r.flood}`);
