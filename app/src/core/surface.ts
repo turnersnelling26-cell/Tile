@@ -50,4 +50,12 @@ export function outOfSquare(s: Surface): number | null {
   return Math.abs(Math.hypot(a[0] - c[0], a[1] - c[1]) - Math.hypot(b[0] - d[0], b[1] - d[1]));
 }
 
+/** mm: what faces down and is narrower is the top of a niche or window, not a ceiling. Our own choice, 16 in. */
+const CEILING = 406.4;
+/** A surface over the head, such as the ceiling of a shower: it faces down, at most 45° out of level. */
+export const isCeiling = (s: Surface): boolean => {
+  if (s.type === 'floor' || s.type === 'countertop' || s.ready || s.outline.length < 4 || Math.abs(s.place.tiltDeg) < 135 - 0.01) return false;
+  const b = bounds([s.outline]); return Math.min(b.x1 - b.x0, b.y1 - b.y0) >= CEILING - 0.1;
+};
+
 export const findSurface = (job: Job, id: string): Surface => job.surfaces.find(s => s.id === id)!;

@@ -1,5 +1,5 @@
-// Whole designs to choose from, for a space that is measured: tile for the walls, the shower floor and the room floor that go together, from real products, each
-// laid, set out and grouted. For a contractor who wants something to show before the client has an idea, and as a start for a program that designs.
+// Whole designs to choose from, for a space that is measured: tile for the walls, the shower floor and the room floor that go together, for a patio, for the risers and
+// treads of steps, or for the face and hearth of a fireplace, from real products, each laid, set out and grouted. For a contractor who wants something to show before the client has an idea, and as a start for a program that designs.
 //
 // What goes with what is our own judgment, written down here as schemes: which kind of tile in which size goes where, how it is laid, and how the color of one place
 // follows from another. The tile itself is looked for in the catalog, so a new product or a price list of the user takes part by itself. Only tile whose source
@@ -9,7 +9,7 @@ import { narrowPieces } from './checks.ts';
 import { addChoice, changeChoice } from './choices.ts';
 import { isWall } from './courses.ts';
 import { tryLayout } from './findings.ts';
-import { bounds } from './geometry.ts';
+import { bounds, signedArea } from './geometry.ts';
 import { groutLineFor, sealantToMatch } from './grouts.ts';
 import type { FieldLayer, Job, Material, Surface } from './job.ts';
 import { largestCuts } from './largest.ts';
@@ -17,11 +17,14 @@ import { cover, type Cover } from './lay.ts';
 import { shift, tileLookOf, type TileKind } from './looks.ts';
 import { asMaterial, materialType, tileSeries, useProduct, type Catalog } from './products.ts';
 import { comesAlong, isStandIn } from './sheeted.ts';
+import { flightsOf, wholeAtNosing } from './stairs.ts';
+import { toRoom } from './surface.ts';
+import { jobTakeoff } from './takeoff.ts';
 import { inches } from './units.ts';
 import { patternWords, plural } from './words.ts';
 import { colorGap, familyOf, groutFor, lab, meeting, shortName, type GroutLook } from './wear.ts';
 
-export const PLACES = { wet: 'Shower and tub walls', walls: 'Other walls', pan: 'Shower floor', floor: 'Floor' } as const;
+export const PLACES = { wet: 'Shower and tub walls', walls: 'Other walls', pan: 'Shower floor', floor: 'Floor', riser: 'Risers', tread: 'Treads', face: 'Fireplace face', hearth: 'Hearth' } as const;
 export type Place = keyof typeof PLACES;
 export const FEELS = { calm: 'Calm', classic: 'Classic', natural: 'Natural', modern: 'Modern' } as const;
 export type Feel = keyof typeof FEELS;
@@ -30,8 +33,8 @@ export const TONES = { white: ['White', '#f2f0eb'], cream: ['Cream and sand', '#
 export type Tone = keyof typeof TONES;
 export type Wish = { tone?: Tone; feel?: Feel; /** Left as they are. */ keep?: Place[]; /** 0 for the first ones, 1 for the next, and so on. */ turn?: number };
 
-type Cand = { p: Product; i: Item; m: Material; kind: TileKind; long: number; wide: number; series: string; /** The name of its color. */ called: string; small: boolean };
-const NOT_FIELD = /\b(deco|trim|cove|bullnose|paver|outdoors?|abrasive|dimensional|wall accents?|3d)\b/i;
+type Cand = { p: Product; i: Item; m: Material; kind: TileKind; long: number; wide: number; series: string; /** The name of its color. */ called: string; small: boolean; /** Made for outdoors, so offered only there. */ out: boolean };
+const NOT_FIELD = /\b(deco|trim|cove|bullnose|dimensional|wall accents?|3d)\b/i, FOR_OUT = /\b(paver|outdoors?|abrasive)\b/i;
 const known = new WeakMap<Catalog, Cand[]>();
 /** Tile that can be laid and whose color its name tells. One with a pattern of its maker's own is left out, because it is not drawn. */
 function candidates(c: Catalog): Cand[] {
@@ -39,7 +42,7 @@ function candidates(c: Catalog): Cand[] {
   const all = c.products.flatMap(p => p.kind !== 'tile' && p.kind !== 'mosaic' || NOT_FIELD.test(p.name) ? [] : p.items.flatMap((i): Cand[] => {
     const look = materialType(p, i) ? tileLookOf(p, i) : null; if (!look || !look.told || look.standIn || /\/|\b(blend|mix|multi)/i.test(i.name.split(',')[0])) return []; // a blend of colors is drawn in one of them
     const m = asMaterial(c, p, i, `${p.id}/${i.sku ?? i.name}`), [a, b] = m.size;
-    return [{ p, i, m, kind: look.kind, long: Math.max(a, b) / 25.4, wide: Math.min(a, b) / 25.4, series: `${p.maker}/${tileSeries(p)}`, called: i.name.split(',')[0].replace(/^matte /i, ''), small: p.kind === 'mosaic' }];
+    return [{ p, i, m, kind: look.kind, long: Math.max(a, b) / 25.4, wide: Math.min(a, b) / 25.4, series: `${p.maker}/${tileSeries(p)}`, called: i.name.split(',')[0].replace(/^matte /i, ''), small: p.kind === 'mosaic', out: FOR_OUT.test(p.name) }];
   }));
   known.set(c, all); return all;
 }
@@ -52,6 +55,8 @@ const LARGE = any(about(12, 24), about(24, 48)), WIDE_FLOOR = any(about(12, 24),
 const BRICK = any(about(3, 6), about(4, 8), about(3, 12), about(4, 12)), SLIM = any(about(2, 8), about(2, 10), about(3, 12), about(4, 12), about(4, 16)), HANDY: Fits = x => x.m.shape === 'rectangle' && !x.small && x.wide > 1.9 && x.wide < 6.2 && x.long < 12.5;
 const PLANK: Fits = x => x.m.shape === 'rectangle' && !x.small && x.wide > 5.5 && x.wide < 10 && x.long / x.wide > 3.4;
 const CHIPS: Fits = x => x.small && Math.max(x.wide, x.long) < 3.2, SHAPED: Fits = x => CHIPS(x) && (x.m.shape === 'hexagon' || x.m.shape === 'round' || !!x.m.laidAs), PLAIN_CHIPS: Fits = x => CHIPS(x) && !x.m.laidAs && (x.m.shape === 'hexagon' || x.m.shape === 'rectangle' && x.wide > 1.4 && x.long / x.wide < 1.2);
+const PAVING = any(about(24, 24), about(24, 48), about(12, 24), about(18, 18), about(15, 30)), DECK = any(PLANK, about(16, 48)), STEP = any(about(12, 24), about(24, 24)), OLD_BRICK = any(about(2, 10), about(2, 18), about(5, 10), about(2.25, 8), about(4, 8));
+const RIBBED: Fits = x => x.m.shape === 'rectangle' && !x.small && (x.m.bumps === 'flutes' || x.m.bumps === 'waves') && x.long > 8;
 const HEX: Fits = x => !x.small && x.m.shape === 'hexagon' && x.wide > 6;
 
 // ---- Colors that follow from another ----
@@ -63,9 +68,9 @@ const under = (of: string) => { const [l] = lab(of); return shift(of, l > 70 ? -
 const OAK = ['#b5925f', '#c4a57c', '#8f6c4a'];
 
 type Spec = {
-  kinds: TileKind[]; fits: Fits; /** Rather these, when others fit too. */ rather?: Fits; shiny?: boolean;
+  kinds: TileKind[]; /** Where the words of the design say porcelain, it has to be. */ porcelain?: boolean; fits: Fits; /** Rather these, when others fit too. */ rather?: Fits; shiny?: boolean;
   /** Its color: some to start from, or one that follows from the tile it goes with. */ aim: string[] | ((of: string) => string);
-  /** Rather the same color of the same series. */ same?: boolean; lay?: Pick<Cover, 'pattern' | 'offset' | 'turned'>; grout: GroutLook;
+  /** Rather the same color of the same series; `must`: nothing else will do. */ same?: boolean | 'must'; lay?: Pick<Cover, 'pattern' | 'offset' | 'turned'>; grout: GroutLook;
 };
 const STONES: TileKind[] = ['marble', 'limestone', 'travertine', 'stone'], CALM_STONES: TileKind[] = ['limestone', 'travertine', 'stone', 'concrete'], GLAZES: TileKind[] = ['plain', 'handmade'];
 const WHITES = ['#f2f0eb', '#e6e0d3', '#b9c4bd', '#8fa5b0'], THIRD = { pattern: 'running-bond', offset: 1 / 3 } as const, HALF = { pattern: 'running-bond', offset: 0.5 } as const, GRID = { pattern: 'grid' } as const;
@@ -73,8 +78,9 @@ const panOf = (aim: Spec['aim'], more: Partial<Spec> = {}): Spec => ({ kinds: [.
 
 type Scheme = {
   id: string; name: string; feels: Feel[]; /** What speaks for it, as one would say it to a client. */ why: string; /** The same where only walls are tiled. */ alone?: [name: string, why: string];
-  /** Only where the job has one of these to be tiled. */ needs: 'any wall' | 'floor'; wall?: Spec; pan?: Spec; /** pan: the tile of the shower floor runs on over the room. */ floor?: Spec | 'pan';
-  /** The widest wall is another: the same tile in this pattern, or another color of the same series and size. */ main?: { lay: NonNullable<Spec['lay']> } | 'pair'; /** The floor is laid in two colors of one series. */ checker?: boolean;
+  /** What it is for; a room or shower when left out. */ on?: Setting; /** Its words name the color of the tile that leads, so another color that is asked for has to be near that one too. */ named?: true; /** Only for a floor up to this (mm²). */ most?: number;
+  /** Only where the job has one of these to be tiled. */ needs: 'any wall' | 'floor' | 'both'; wall?: Spec; pan?: Spec; /** pan: the tile of the shower floor runs on over the room. */ floor?: Spec | 'pan';
+  /** The widest wall is another: the same tile in this pattern, or another color of the same series and size; `turns`: every second riser in the other color. */ main?: { lay: NonNullable<Spec['lay']> } | 'pair' | 'turns'; /** The floor is laid in two colors of one series. */ checker?: boolean;
 };
 const SCHEMES: Scheme[] = [
   { id: 'one-stone', name: 'One stone throughout', feels: ['calm', 'natural'], why: 'Large tile on the walls and the same look in small pieces under foot, with grout that blends in: the space reads as one and looks larger.', alone: ['Large and quiet', 'Large tile with grout that blends in: few joints, and nothing that competes with counter and cabinets.'], needs: 'any wall',
@@ -103,132 +109,279 @@ const SCHEMES: Scheme[] = [
     wall: { kinds: [...GLAZES, 'limestone'], fits: any(BRICK, LARGE), rather: BRICK, aim: ['#f1eee6', '#e2d9c6'], lay: HALF, grout: 'blend' }, pan: panOf(under), floor: { kinds: ['wood'], fits: PLANK, aim: OAK, lay: { pattern: 'herringbone', turned: 45 }, grout: 'blend' } },
   { id: 'laid-stone', name: 'Stone laid by thirds', feels: ['natural', 'calm'], why: 'Long tile with each row moved by a third, as stone floors are laid. It forgives a room that is not square.', needs: 'floor',
     wall: { kinds: CALM_STONES, fits: LARGE, rather: about(12, 24), aim: ['#e9e4d8', '#dfddd8'], lay: THIRD, grout: 'blend' }, pan: panOf(same), floor: { kinds: [...CALM_STONES, 'slate'], fits: about(12, 24), aim: ['#c9b99a', '#a8a59e', '#77726b'], lay: THIRD, grout: 'soft' } },
+
+  // ---- Out of doors: only floors ----
+  { on: 'patio', id: 'patio-pale', named: true, name: 'Pale paving', feels: ['calm', 'modern'], why: 'Large pale tile, joint over joint. It stays cooler under bare feet than a dark floor and carries the lines of the house out into the garden.', needs: 'floor',
+    floor: { kinds: [...STONES, 'concrete'], fits: PAVING, rather: any(about(24, 24), about(24, 48)), aim: ['#ddd2bd', '#eeece6', '#cdcac3'], lay: GRID, grout: 'soft' } },
+  { on: 'patio', id: 'patio-clay', named: true, name: 'Terracotta in the sun', feels: ['natural', 'classic'], why: 'The color of fired clay, warm in any light and beautiful beside green. As porcelain it needs none of the sealing that clay does.', needs: 'floor',
+    floor: { porcelain: true, kinds: ['concrete', 'plain', 'stone'], fits: PAVING, rather: any(about(24, 24), about(12, 24)), aim: ['#b06f4f', '#b5714f'], lay: HALF, grout: 'soft' } },
+  { on: 'patio', id: 'patio-deck', name: 'A deck that does not rot', feels: ['natural', 'calm'], why: 'Planks with the look of wood, laid by thirds: the warmth of a deck without the yearly oiling.', needs: 'floor',
+    floor: { porcelain: true, kinds: ['wood'], fits: DECK, aim: ['#a88560', '#8c7a66', '#c4a57c'], lay: THIRD, grout: 'soft' } },
+  { on: 'patio', id: 'patio-checks', name: 'Checkered, on the diagonal', feels: ['classic'], why: 'Light and dark tile of one series, turned to stand on its points, as on the terrace of an old house. The floor is the picture.', needs: 'floor',
+    floor: { kinds: [...STONES, 'concrete', 'slate'], fits: any(about(24, 24), about(18, 18), about(12, 12)), aim: ['#e6dcc8', '#e6e4df'], lay: { ...GRID, turned: 45 }, grout: 'blend' }, checker: true },
+  { on: 'patio', id: 'patio-slate', named: true, name: 'Blue-gray slate look', feels: ['natural'], why: 'The gray-blue of quarried paving, with each row moved by a third. It hides leaves and dust between two sweepings.', needs: 'floor',
+    floor: { kinds: ['slate', 'stone'], fits: PAVING, aim: ['#66727b', '#7b7f80'], lay: THIRD, grout: 'soft' } },
+  { on: 'patio', id: 'patio-thirds', name: 'Large tile by thirds', feels: ['calm', 'modern'], why: 'Large tile with each row moved by a third: few joints to sweep, and rows that forgive a house that is not square.', needs: 'floor',
+    floor: { kinds: [...STONES, 'concrete', 'plain'], fits: any(about(12, 24), about(24, 48), about(15, 30)), rather: about(24, 48), aim: ['#b3a48c', '#a3a3a0'], lay: THIRD, grout: 'soft' } },
+  { on: 'patio', id: 'patio-herringbone', name: 'Herringbone paving', feels: ['classic', 'modern'], why: 'Long tile woven into a zigzag: a plain stone color with movement in it, and joints that never line up into one long crack.', needs: 'floor',
+    floor: { kinds: [...STONES, 'concrete'], fits: about(12, 24), aim: ['#a8a59e', '#c9b99a'], lay: { pattern: 'herringbone', turned: 45 }, grout: 'soft' } },
+  { on: 'patio', id: 'patio-porch', name: 'An old porch floor', feels: ['classic'], why: 'Small unglazed hexagons, as front porches have had for a century. The many joints give the foot something to hold.', needs: 'floor', most: 9e6,
+    floor: { kinds: ['plain', 'speckled'], fits: SHAPED, rather: x => x.m.shape === 'hexagon' && x.wide > 1.4, aim: ['#eeede8', '#3c3d40', '#a9aaa7'], lay: GRID, grout: 'soft' } },
+  { on: 'patio', id: 'patio-dark', named: true, name: 'Dark and clean', feels: ['modern'], why: 'One dark plane that lets planting and furniture glow in front of it. In full sun a dark floor gets hot, so think of bare feet.', needs: 'floor',
+    floor: { kinds: ['concrete', 'slate', 'stone'], fits: PAVING, rather: any(about(24, 24), about(24, 48)), aim: ['#4b4c4e', '#5c5650'], lay: GRID, grout: 'soft' } },
+  { on: 'patio', id: 'patio-diagonal', named: true, name: 'Warm stone on the diagonal', feels: ['classic', 'natural'], why: 'Sand-colored stone turned to stand on its points. The slant makes a narrow patio look wider and hides that the house is not square to the garden.', needs: 'floor',
+    floor: { kinds: CALM_STONES, fits: any(about(24, 24), about(18, 18), about(12, 12)), aim: ['#c4ab84', '#c3b8a5'], lay: { ...GRID, turned: 45 }, grout: 'soft' } },
+
+  // ---- Steps: the treads are walked on, so they stay plain, and the risers are what one sees from below ----
+  { on: 'steps', id: 'steps-dark', named: true, name: 'Dark treads, pale risers', feels: ['modern', 'classic'], why: 'Every step draws its own line, so the edge is easy to see, also at dusk.', needs: 'both',
+    wall: { kinds: [...STONES, 'concrete', 'plain'], fits: about(12, 24), aim: ['#ebe8e1', '#ddd6c8'], lay: GRID, grout: 'blend' }, floor: { kinds: [...STONES, 'concrete', 'slate', 'plain'], fits: STEP, rather: about(12, 24), aim: () => '#4c4d4f', lay: GRID, grout: 'blend' } },
+  { on: 'steps', id: 'steps-mosaic', name: 'A small pattern on every riser', feels: ['classic'], why: 'Mosaic where the eye meets it on the way up, and a quiet tread where the foot goes.', needs: 'any wall',
+    wall: { kinds: ['plain', 'speckled', 'marble', 'concrete'], fits: SHAPED, rather: x => x.wide > 1.4 && x.wide < 2.3, aim: ['#3d6480', '#4c7460', '#3c3d40'], lay: GRID, grout: 'strong' }, floor: { kinds: [...STONES, 'concrete'], fits: STEP, rather: about(12, 24), aim: () => '#d6cdbc', lay: GRID, grout: 'blend' } },
+  { on: 'steps', id: 'steps-wood', named: true, name: 'Wood treads, white risers', feels: ['natural', 'classic'], why: 'The staircase everyone knows, in porcelain that wants no varnish. White between the steps keeps it light.', needs: 'both',
+    wall: { kinds: ['plain', 'marble', 'stone'], fits: any(BRICK, about(6, 6), LARGE), rather: BRICK, aim: ['#f2f0eb', '#ebe5d8'], lay: HALF, grout: 'blend' }, floor: { porcelain: true, kinds: ['wood'], fits: DECK, aim: () => '#a98562', lay: HALF, grout: 'blend' } },
+  { on: 'steps', id: 'steps-one', name: 'One stone, top and front', feels: ['calm', 'modern'], why: 'The same tile on treads and risers, with joints that run on from step to step: the flight looks cut from one block.', needs: 'both',
+    wall: { kinds: [...STONES, 'concrete'], fits: about(12, 24), aim: ['#c9bda6', '#b7b7b2', '#d8d3c8'], lay: GRID, grout: 'blend' }, floor: { kinds: [...STONES, 'concrete'], fits: about(12, 24), aim: same, same: 'must', lay: GRID, grout: 'blend' } },
+  { on: 'steps', id: 'steps-glaze', name: 'Colored glaze on the risers', feels: ['natural', 'classic'], why: 'A deep glaze between plain treads. No foot wears it, and from below the whole flight shows its color.', needs: 'any wall',
+    wall: { kinds: GLAZES, fits: HANDY, shiny: true, aim: ['#4f7d8c', '#6b8468', '#b0673f'], lay: GRID, grout: 'soft' }, floor: { kinds: CALM_STONES, fits: STEP, rather: about(12, 24), aim: () => '#cbbda3', lay: GRID, grout: 'blend' } },
+  { on: 'steps', id: 'steps-clay', named: true, name: 'Terracotta treads', feels: ['natural', 'classic'], why: 'Clay color under foot and a light tile between, the way steps are tiled round the Mediterranean.', needs: 'both',
+    wall: { kinds: GLAZES, fits: any(HANDY, about(6, 6)), aim: ['#ece4d2', '#7fa0b0'], lay: GRID, grout: 'soft' }, floor: { kinds: ['concrete', 'plain', 'stone'], fits: STEP, aim: () => '#b06f4f', lay: GRID, grout: 'soft' } },
+  { on: 'steps', id: 'steps-turns', name: 'Two colors, step about', feels: ['modern'], why: 'Two colors of one series take turns on the risers and give the flight a beat.', needs: 'any wall', main: 'turns',
+    wall: { kinds: ['plain', 'concrete', 'handmade', 'speckled'], fits: any(HANDY, about(6, 6), about(12, 24)), rather: HANDY, aim: ['#8fa9b3', '#c9b79c', '#93a28e'], lay: GRID, grout: 'blend' }, floor: { kinds: [...STONES, 'concrete'], fits: STEP, rather: about(12, 24), aim: () => '#c4c0b8', lay: GRID, grout: 'blend' } },
+  { on: 'steps', id: 'steps-upright', name: 'Slim tile on end', feels: ['modern'], why: 'Narrow tile stands upright on each riser, one beside the other. The steps look taller and lighter than they are.', needs: 'any wall',
+    wall: { kinds: ['plain', 'concrete', 'cloth', 'handmade'], fits: any(about(2, 8), about(2, 9), about(2, 10), about(2, 6)), aim: ['#b06f4f', '#5a5b5c', '#c7b497'], lay: { ...GRID, turned: 90 }, grout: 'soft' }, floor: { kinds: [...STONES, 'concrete'], fits: STEP, rather: about(12, 24), aim: mid, lay: GRID, grout: 'blend' } },
+
+  // ---- A fireplace: a small surface that a whole room looks at, over a hearth that takes ash and logs ----
+  { on: 'fire', id: 'fire-slab', name: 'Veined stone, large and still', feels: ['calm', 'classic'], why: 'Large veined tile with hardly a joint, on the face and on the hearth. The fire is the only thing that moves.', alone: ['Veined stone, large and still', 'Large veined tile with hardly a joint. The fire is the only thing that moves.'], needs: 'any wall',
+    wall: { kinds: ['marble'], fits: LARGE, rather: about(24, 48), aim: ['#efeeea', '#e7dfd0'], lay: GRID, grout: 'blend' }, floor: { kinds: ['marble'], fits: any(WIDE_FLOOR, CEMENT), aim: same, same: 'must', lay: GRID, grout: 'blend' } },
+  { on: 'fire', id: 'fire-glaze', named: true, name: 'Deep hand-made glaze', feels: ['natural', 'classic'], why: 'Dark glaze that pools and shimmers when the fire is lit, over a plain dark hearth that forgives ash.', alone: ['Deep hand-made glaze', 'Dark glaze that pools and shimmers when the fire is lit.'], needs: 'any wall',
+    wall: { kinds: ['handmade'], fits: HANDY, shiny: true, aim: ['#3f5f50', '#34566a', '#a3583a'], lay: { ...GRID, turned: 90 }, grout: 'blend' }, floor: { kinds: ['slate', 'concrete', 'stone'], fits: any(WIDE_FLOOR, about(12, 12)), aim: () => '#4a4b4c', lay: GRID, grout: 'blend' } },
+  { on: 'fire', id: 'fire-brick', name: 'Old brick, without the mess', feels: ['classic', 'natural'], why: 'The look of a brick chimney in thin porcelain, laid as a mason would. The hearth of dark stone sets it off.', alone: ['Old brick, without the mess', 'The look of a brick chimney in thin porcelain, laid as a mason would.'], needs: 'any wall',
+    wall: { porcelain: true, kinds: ['brick'], fits: OLD_BRICK, rather: about(2, 10), aim: ['#9a5742', '#e6e0d4', '#5a5450'], lay: HALF, grout: 'strong' }, floor: { kinds: ['slate', 'stone', 'concrete'], fits: any(WIDE_FLOOR, about(12, 12)), aim: () => '#55575a', lay: GRID, grout: 'blend' } },
+  { on: 'fire', id: 'fire-ribs', named: true, name: 'Ribs that catch the light', feels: ['modern'], why: 'Ribbed tile throws small shadows that move with the flames. One pale color, so the relief is all there is to see.', needs: 'any wall',
+    wall: { kinds: [...STONES, 'plain', 'concrete'], fits: RIBBED, aim: ['#e3dbca', '#d9d7d0', '#cfc6b6'], lay: { ...GRID, turned: 90 }, grout: 'blend' }, floor: { kinds: [...STONES, 'concrete'], fits: any(WIDE_FLOOR, CEMENT), aim: same, same: true, lay: GRID, grout: 'blend' } },
+  { on: 'fire', id: 'fire-herringbone', named: true, name: 'White herringbone, dark hearth', feels: ['classic', 'modern'], why: 'Glazed brick woven round the opening, as in old city houses, on a hearth that is dark on purpose: soot falls there.', alone: ['White herringbone', 'Glazed brick woven round the opening, as in old city houses.'], needs: 'any wall',
+    wall: { kinds: GLAZES, fits: any(about(3, 6), about(2, 8), about(3, 12), about(4, 12)), rather: about(3, 12), shiny: true, aim: ['#f0ede6', '#e6dccb'], lay: { pattern: 'herringbone', turned: 45 }, grout: 'soft' }, floor: { kinds: ['marble', 'slate', 'stone', 'concrete'], fits: any(WIDE_FLOOR, about(12, 12)), aim: () => '#3f4144', lay: GRID, grout: 'blend' } },
+  { on: 'fire', id: 'fire-dark', named: true, name: 'Dark, so the fire glows', feels: ['modern', 'calm'], why: 'Dark tile from hearth to top. The opening melts into it by day, and at night only the flames are left.', alone: ['Dark, so the fire glows', 'Dark tile all over. The opening melts into it by day, and at night only the flames are left.'], needs: 'any wall',
+    wall: { kinds: ['marble', 'slate', 'stone', 'concrete'], fits: LARGE, rather: about(24, 48), aim: ['#3a3b3e', '#4b4744'], lay: GRID, grout: 'blend' }, floor: { kinds: ['marble', 'slate', 'stone', 'concrete'], fits: any(WIDE_FLOOR, CEMENT), aim: same, same: 'must', lay: GRID, grout: 'blend' } },
+  { on: 'fire', id: 'fire-clay', named: true, name: 'Clay and sand', feels: ['natural', 'modern'], why: 'Slim tile in a warm clay color, stacked on end, on a hearth the color of sand: warm also when no fire is lit.', alone: ['Slim tile in clay', 'Slim tile in a warm clay color, stacked on end: warm also when no fire is lit.'], needs: 'any wall',
+    wall: { kinds: [...GLAZES, 'concrete'], fits: any(SLIM, about(2, 9)), aim: ['#b8734f', '#c59a7c'], lay: { ...GRID, turned: 90 }, grout: 'blend' }, floor: { kinds: [...CALM_STONES], fits: any(WIDE_FLOOR), aim: () => '#cdbd9f', lay: GRID, grout: 'blend' } },
+  { on: 'fire', id: 'fire-cast', name: 'Cast in one', feels: ['modern', 'calm'], why: 'Concrete look in the largest pieces on face and hearth: a plain block, warm from within.', alone: ['Cast in one', 'Concrete look in the largest pieces: a plain block, warm from within.'], needs: 'any wall',
+    wall: { kinds: ['concrete'], fits: LARGE, rather: CEMENT, aim: ['#b4b1aa', '#cfc8ba'], lay: GRID, grout: 'blend' }, floor: { kinds: ['concrete'], fits: any(WIDE_FLOOR, CEMENT), aim: same, same: 'must', lay: GRID, grout: 'blend' } },
 ];
 
-export type Chosen = { place: Place | 'main'; /** The layer to show it by. */ layer: string; tile: Material; /** The other color of a checkered floor. */ second: Material | null; grout: Material; surfaces: string[] };
+/** `pick`: which tile of the catalog, for `nearTo` and `withTile`. */
+export type Chosen = { place: Place | 'main'; pick: string; secondPick: string | null; /** The layer to show it by. */ layer: string; tile: Material; /** The other color of a checkered floor. */ second: Material | null; grout: Material; surfaces: string[] };
 export type Idea = { id: string; name: string; why: string; /** The whole job with it laid. */ job: Job; chosen: Chosen[]; /** Narrow cuts that are left in the tile, and in mosaic, where a cut chip at the edge is usual. */ narrow: number; chips: number; /** Real stone and the like: what to know before choosing. */ notes: string[] };
+/** What kind of work it is, which decides what is suggested. */
+export type Setting = 'room' | 'patio' | 'steps' | 'fire';
 
 // ---- The places of a job ----
-const dry = (s: Surface) => !s.wet;
+const dry = (s: Surface) => !s.wet, facesUp = (s: Surface) => Math.abs(s.place.tiltDeg) < 12, FIREBOX = /\bfire ?box\b/i, OF_FIRE = /\b(hearth|fire ?box|fire ?place|chimney)\b/i;
 /** Which surfaces are tiled, by place. Those with an inlay, mosaic or border stay as they are, and so do bare walls of a room whose floor is tiled: they are painted. */
-export function placesOf(job: Job): { places: Partial<Record<Place, Surface[]>>; /** Names of surfaces with a drawing of their own. */ drawn: string[] } {
+export function placesOf(job: Job): { places: Partial<Record<Place, Surface[]>>; setting: Setting; /** Names of surfaces with a drawing of their own. */ drawn: string[] } {
   const laid = new Set(job.layers.map(l => l.surface)), drawn = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id && l.type !== 'field')), rest = job.surfaces.filter(s => s.type !== 'countertop' && !drawn.includes(s)), room = job.surfaces.some(s => s.type === 'floor' && dry(s)) || drawn.length > 0, tiled = rest.some(s => s.type === 'wall' && dry(s) && laid.has(s.id)), places: Partial<Record<Place, Surface[]>> = {};
+  const put = (at: Place, s: Surface) => { (places[at] ??= []).push(s); }, done = (setting: Setting) => ({ places, setting, drawn: drawn.map(s => s.name) });
+  // Steps, alone or with the patio they lead to. A flight inside a room that is tiled as well goes with that room.
+  const flights = rest.some(s => s.type === 'other' && dry(s)) ? flightsOf(job) : [], treads = new Set(flights.flatMap(f => f.steps.flatMap(s => s.tread ? [s.tread.surface.id] : []))), yard = (s: Surface) => s.type === 'floor' && dry(s) && s.outdoors;
+  if (flights.length && rest.every(s => dry(s) && (s.type === 'other' && !facesUp(s) || treads.has(s.id) || yard(s)))) { for (const s of rest) put(s.type === 'other' ? 'riser' : treads.has(s.id) ? 'tread' : 'floor', s); return done('steps'); }
+  const front = rest.find(s => s.openings.some(o => FIREBOX.test(o.name))), own = front?.name.replace(/[\s,]*(front|face)$/i, '') ?? '';
+  if (front && rest.every(s => dry(s) && (own !== front.name && own !== '' && s.name.startsWith(own) || s === front || OF_FIRE.test(s.name)))) { for (const s of rest) put(s.type === 'floor' || /\bhearth\b/i.test(s.name) ? 'hearth' : 'face', s); return done('fire'); }
+  if (rest.length && rest.every(yard)) { places.floor = rest; return done('patio'); }
   for (const s of rest) {
     if (s.type === 'wall' && dry(s) && !laid.has(s.id) && (room || tiled || rest.some(x => x.wet))) continue;
-    const at: Place = s.type === 'floor' ? s.wet ? 'pan' : 'floor' : s.type === 'wall' && dry(s) || !rest.some(x => x.wet) ? 'walls' : 'wet';
-    (places[at] ??= []).push(s);
+    put(s.type === 'floor' ? s.wet ? 'pan' : 'floor' : s.type === 'wall' && dry(s) || !rest.some(x => x.wet) ? 'walls' : 'wet', s);
   }
-  return { places, drawn: drawn.map(s => s.name) };
+  return done('room');
 }
+/** Why there are fewer designs than were asked for, in words. */
+export const fewWords = (setting: Setting, n: number, count = 4): string => n >= count ? '' : `${n ? `Only ${plural(n, 'design')} here` : 'No design here'}: ${setting === 'patio' || setting === 'steps' ? 'for outdoor floors and treads the app offers only tile whose maker allows it outdoors, and which is textured or has a wet slip number (DCOF) that meets your limit' : 'the catalog has no other tile near these colors that its maker allows for these places'}. Another color or feeling may bring more.`;
 
 const mix32 = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; return ((Math.imul(h, 2246822519) ^ h >>> 13) >>> 0) / 2 ** 32; };
 /** Farther than this (CIE 1976) from the color that was asked for, it is another color. Our own limit. */
 const FAR = 24;
-/** Tile laid under the feet of someone who is wet has to say so; the least DCOF is the user's own limit. */
-function suits(job: Job, on: Surface[], x: Cand): boolean {
-  const pan = on.some(s => s.type === 'floor' && s.wet), floor = on.some(s => s.type === 'floor');
-  return (!on.some(s => s.wet) || x.m.wetAreas === 'yes') && (!floor || x.m.floors === 'yes' && x.m.finish !== 'gloss' && (!x.m.bumps || x.m.bumps === 'grain')) && (!pan || x.m.showerFloor === 'yes' && (x.m.dcof === null || x.m.dcof >= job.rules.minDcof)) && (!on.some(s => s.outdoors) || x.m.exterior === 'yes') && (floor && on.some(s => s.outdoors) || x.m.surface !== 'grip');
+const facts = new WeakMap<Surface[], { wet: boolean; pan: boolean; floor: boolean; out: boolean; fire: boolean }>();
+/** What speaks against a tile in a place, in words, or null. Tile laid under the feet of someone who is wet has to say so; the least DCOF is the user's own limit. */
+function against(job: Job, on: Surface[], x: Cand): string | null {
+  const least = job.rules.minDcof, { wet, pan, floor, out, fire } = facts.get(on) ?? (f => { facts.set(on, f); return f; })({ wet: on.some(s => s.wet), pan: on.some(s => s.type === 'floor' && s.wet), floor: on.some(s => s.type === 'floor' || facesUp(s) && OF_FIRE.test(s.name)), out: on.some(s => s.outdoors), fire: on.some(s => OF_FIRE.test(s.name) || s.openings.some(o => FIREBOX.test(o.name))) });
+  if (wet && x.m.wetAreas !== 'yes') return 'its source does not say it suits wet areas';
+  if (out && x.m.exterior !== 'yes') return 'its source does not say it may be used outdoors';
+  if (!(floor && out) && (x.m.surface === 'grip' || x.out)) return 'it is made for floors outdoors';
+  if (!floor) return fire && x.p.body === 'glass' ? 'glass and a fire do not go together' : null;
+  if (x.m.floors !== 'yes') return 'its source does not say it suits floors';
+  if (x.m.finish === 'gloss') return 'it is glossy, and slippery under foot';
+  if (x.m.bumps && x.m.bumps !== 'grain' && x.m.bumps !== 'weave') return 'its relief is not for a floor';
+  if (x.m.bumps === 'weave' && !out) return 'its relief is not for a floor';
+  if (pan && x.m.showerFloor !== 'yes') return 'its source does not say it suits shower floors';
+  if ((pan || out) && x.m.dcof !== null && x.m.dcof < least) return `its wet slip resistance (DCOF ${x.m.dcof}) is under your limit of ${least}`;
+  if (out && x.m.dcof === null && x.m.surface !== 'structured' && x.m.surface !== 'grip') return 'it is smooth and has no wet slip number (DCOF), which rain asks for';
+  return null;
 }
+const suits = (job: Job, on: Surface[], x: Cand): boolean => against(job, on, x) === null;
+
+/** Upright places first, then those that are walked on. */
+const UPRIGHT: Place[] = ['wet', 'walls', 'riser', 'face'], DOWN: Place[] = ['floor', 'tread', 'hearth'];
+type Parts = [Place, Surface[]][];
 
 /** The designs of this turn, at most `count`. Each is worked out when it is asked for, because laying a whole bathroom takes a moment. */
 export function* suggest(job: Job, c: Catalog, wish: Wish = {}, count = 4): Generator<Idea> {
-  const turn = wish.turn ?? 0, keep = new Set(wish.keep ?? []), all = placesOf(job).places, on = (p: Place) => keep.has(p) ? [] : all[p] ?? [], wet = on('wet'), walls = on('walls'), pan = on('pan'), floor = on('floor'), upright = [...wet, ...walls], tone = wish.tone && TONES[wish.tone][1];
-  if (!upright.length && !pan.length && !floor.length) return;
-  const able = SCHEMES.filter(s => s.needs === 'floor' ? floor.length : upright.length || pan.length && !floor.length), tries = able.length * 2;
+  const turn = wish.turn ?? 0, keep = new Set(wish.keep ?? []), { places: all, setting } = placesOf(job), on = (p: Place) => keep.has(p) ? [] : all[p] ?? [], of = (list: Place[]): Parts => list.map((p): [Place, Surface[]] => [p, on(p)]), faces = of(UPRIGHT), downs = of(DOWN), pan = on('pan'), some = (p: Parts) => p.some(([, s]) => s.length), upright = some(faces), floor = some(downs), tone = wish.tone && TONES[wish.tone][1];
+  if (!upright && !pan.length && !floor) return;
+  const able = SCHEMES.filter(s => (s.on ?? 'room') === setting && (s.needs === 'both' ? upright && floor : s.needs === 'floor' ? floor : upright || pan.length && !floor)), tries = able.length * 2;
+  if (!able.length) return;
   // Those that suit the feeling first, then the others; the next turn goes on where this one ended, and round again with other tile.
   const order = [...able.filter(s => wish.feel && s.feels.includes(wish.feel)), ...able.filter(s => !wish.feel || !s.feels.includes(wish.feel))], given = (n: number) => ({ n, series: new Set<string>(), schemes: new Set<string>() });
   const keptColor = (p: Place) => { const s = all[p]?.find(s => job.layers.some(l => l.surface === s.id && l.type === 'field' && !l.region)); const l = s && job.layers.find(l => l.surface === s.id && l.type === 'field'); return keep.has(p) && l && l.type === 'field' ? job.materials.find(m => m.id === l.material)!.color : null; };
   // A scheme for which nothing is found is passed over, so the turns before are gone through again (only choosing, not laying out) to know where this one starts.
   // Counting `count` on for every turn would show a design twice.
   let next = 0;
+  const shown = new Set<string>();
   for (let round = 0; round <= turn; round++) {
     const now = round === turn, got = given(0), from = next;
     for (let at = from; at < from + tries && got.n < count; at++) {
       const scheme = order[at % order.length], lap = Math.floor(at / order.length);
       if (got.schemes.has(scheme.id)) continue;
-      const idea = build(job, c, scheme, { key: `${scheme.id}/${lap}`, round: lap, tone, used: got.series, wet, walls, pan, floor, upright, kept: { wall: keptColor('wet') ?? keptColor('walls'), floor: keptColor('floor') ?? keptColor('pan') } }, !now);
-      if (!idea) continue;
+      const idea = build(job, c, scheme, { key: `${scheme.id}/${lap}`, round: lap, tone, used: got.series, setting, faces, pan, downs, kept: { wall: UPRIGHT.map(keptColor).find(c => c) ?? null, floor: [...DOWN, 'pan' as const].map(keptColor).find(c => c) ?? null } }, !now);
+      const same = idea && `${scheme.id} ${idea.chosen.map(x => `${x.pick} ${x.secondPick}`).join()}`; if (!idea || shown.has(same!)) continue; // the only tile there is for it
+      shown.add(same!);
       got.schemes.add(scheme.id); got.n++; next = at + 1;
-      if (now) yield { ...idea, id: `${scheme.id}-${lap + 1}`, ...((only) => ({ name: only ? only[0] : scheme.name, why: only ? only[1] : scheme.why }))(!pan.length && !floor.length ? scheme.alone : undefined) };
+      if (now) yield { ...idea, id: `${scheme.id}-${lap + 1}`, ...((only) => ({ name: only ? only[0] : scheme.name, why: only ? only[1] : scheme.why }))(!pan.length && !floor ? scheme.alone : undefined) };
     }
     if (!got.n) return;
   }
 }
 
-type Told = { key: string; round: number; tone?: string; used: Set<string>; wet: Surface[]; walls: Surface[]; pan: Surface[]; floor: Surface[]; upright: Surface[]; kept: { wall: string | null; floor: string | null } };
+type Told = { key: string; round: number; tone?: string; used: Set<string>; setting: Setting; faces: Parts; pan: Surface[]; downs: Parts; /** Tile that is settled, for a design that is changed. */ set?: { wall?: Cand; pair?: Cand; pan?: Cand; floor?: Cand; second?: Cand }; kept: { wall: string | null; floor: string | null } };
 /** `only`: just whether there is one, without the slow look for the best cuts. */
 function build(start: Job, c: Catalog, scheme: Scheme, t: Told, only = false): Omit<Idea, 'id' | 'name' | 'why'> | null {
-  const all = candidates(c);
+  const all = candidates(c), set = t.set ?? {}, upright = t.faces.flatMap(([, s]) => s), floors = t.downs.flatMap(([, s]) => s), risers = t.faces.find(([p]) => p === 'riser')![1];
+  if (scheme.most && floors.reduce((n, s) => n + Math.abs(signedArea(s.outline)), 0) > scheme.most) return null;
   /** The tile of a place. `lead`: the first one chosen, whose color the user asked for; null when nothing near enough is sold for this place. `also`: what else it needs, asked last because it may be slow. */
+  const deep = (on: Surface[]) => t.setting === 'steps' ? on.filter(s => s.outline.length === 4).map(s => bounds([s.outline])).map(b => b.y1 - b.y0) : [], tall = deep(risers), wideTreads = deep(t.downs.find(([p]) => p === 'tread')![1]);
+  /** Rows of this height leave a strip at the foot of a riser or the back of a tread that nobody wants to cut. */
+  const sliver = (spec: Spec, x: Cand) => !x.small && (spec === scheme.wall ? tall : spec === scheme.floor ? wideTreads : []).some(h => { const row = (spec.lay && 'turned' in spec.lay ? x.long : x.wide) * 25.4, rest = h % (row + inches(1 / 8)); return h > row && rest > 6 && rest < Math.min(80, row * 0.45); });
   const find = (spec: Spec, on: Surface[], of: Cand | null, color: string | null, lead: boolean, far = FAR, also: Fits = () => true): Cand | null => {
     const aim = lead && t.tone ? t.tone : Array.isArray(spec.aim) ? spec.aim[t.round % spec.aim.length] : spec.aim(color ?? '#e6e2d8');
     let best: Cand | null = null, least = Infinity;
     for (const x of all) {
-      if (!spec.kinds.includes(x.kind) || !spec.fits(x) || spec.shiny && x.m.finish !== 'gloss' && x.m.finish !== 'satin' || !suits(start, on, x)) continue;
-      const twin = !!of && x.series === of.series && x.called === of.called, gap = twin && spec.same ? 0 : colorGap(x.m.color, aim), dull = twin && spec.same ? 0 : Math.max(0, strength(aim) - strength(x.m.color));
+      if (!spec.kinds.includes(x.kind) || spec.porcelain && x.p.body !== 'porcelain' || !spec.fits(x) || spec.shiny && x.m.finish !== 'gloss' && x.m.finish !== 'satin' || !suits(start, on, x) || t.setting === 'steps' && (x.m.thickness ?? 0) > 14 /* a paver is too thick for the profiles at the edge of a step */) continue;
+      if (lead && t.tone && scheme.named && Array.isArray(spec.aim) && !spec.aim.some(a => colorGap(a, x.m.color) < 15)) continue;
+      if (lead && t.tone && t.setting !== 'room' && strength(aim) > 14 && strength(x.m.color) < strength(aim) * 0.4) continue; // plain gray
+      if (lead && t.setting !== 'room' && t.used.has(x.m.id)) continue; // on so few surfaces, one tile twice is one design twice
+      const twin = !!of && x.series === of.series && x.called === of.called; if (spec.same === 'must' && of && !twin) continue;
+      const gap = twin && spec.same ? 0 : colorGap(x.m.color, aim), dull = twin && spec.same ? 0 : Math.max(0, strength(aim) - strength(x.m.color));
       if (gap + dull * 0.8 /* a gray is no answer to blue */ > far || lead && t.tone && strength(aim) > 14 && turnApart(aim, x.m.color) > 45) continue;
-      const score = gap + dull * 0.8 + (spec.rather && !spec.rather(x) ? 7 : 0) + (lead && t.used.has(x.series) ? 30 : 0) + (x.p.body === 'stone' ? 4 : 0) + (x.m.bumps && x.m.bumps !== 'grain' ? 6 : 0) + (twin && spec.same ? -12 : 0) + mix32(`${t.key}/${x.m.id}`) * 8;
+      const score = gap + dull * 0.8 + (spec.rather && !spec.rather(x) ? 7 : 0) + (lead && t.used.has(x.series) ? 30 : 0) + (x.p.body === 'stone' ? 4 : 0) + (x.m.bumps && x.m.bumps !== 'grain' && spec.fits !== RIBBED ? 6 : 0) + (twin && spec.same ? -12 : 0) + (t.setting === 'steps' && sliver(spec, x) ? 14 : 0) + mix32(`${t.key}/${x.m.id}`) * 8;
       if (score < least && also(x)) { least = score; best = x; }
     }
     return best;
   };
   /** Another color of the same tile in the same size, that can be told from it across a room. */
-  const pairOf = (x: Cand, on: Surface[]): Cand | null => all.filter(y => y.p === x.p && y !== x && y.long === x.long && y.wide === x.wide && suits(start, on, y) && Math.abs(lab(y.m.color)[0] - lab(x.m.color)[0]) > 20)
+  const pairOf = (x: Cand, on: Surface[]): Cand | null => pairs(start, all, x, on)
     .sort((a, b) => colorGap(b.m.color, x.m.color) - colorGap(a.m.color, x.m.color) + (mix32(`${t.key}/${b.m.id}`) - mix32(`${t.key}/${a.m.id}`)) * 12)[0] ?? null;
   let job = start;
   const chosen: Chosen[] = [], notes = new Set<string>(), laidOn: string[] = [], take = (x: Cand): Material => { const made = useProduct(job, c, x.p, x.i); job = made.job; if (x.p.body === 'stone') notes.add('Real stone: it varies, wants sealing, and its maker has to say yes to a wet place.'); return job.materials.find(m => m.id === made.id)!; };
   const lay = (place: Chosen['place'], spec: Spec, on: Surface[], x: Cand, second: Cand | null = null) => {
     if (!on.length) return;
-    const tile = take(x), other = second && take(second), sheet = tile.sheet, joint = sheet ? sheet.joint : inches(1 / 8), line = groutLineFor(job, c, joint, job.materials.find(m => m.type === 'grout' && m.product && job.layers.some(l => l.grout === m.id))?.product);
+    if (on.some(s => s.type === 'floor' && s.outdoors)) for (const y of second ? [x, second] : [x]) if (y.m.dcof === null) notes.add(`The catalog has no wet slip number (DCOF) for ${shortName(y.m).split(',')[0]}: it is textured and its maker allows it outdoors, but ask for the number before you order.`);
+    const tile = take(x), other = second && take(second), sheet = tile.sheet, said = /(\d+)\/(\d+) in joint/.exec(x.p.name), least = said ? Number(said[1]) / Number(said[2]) : 0, joint = sheet ? sheet.joint : inches(Math.max(least /* what its maker asks for */, t.setting === 'patio' ? 3 / 16 /* our own, a little wider in the weather */ : 1 / 8)), line = groutLineFor(job, c, joint, job.materials.find(m => m.type === 'grout' && m.product && job.layers.some(l => l.grout === m.id))?.product);
     // White grout under foot does not stay white.
     const down = on.some(s => s.type === 'floor'), able = line?.items.filter(i => i.color && (!down || lab(i.color)[0] < 80)) ?? [], tint = (i: Item, of: number[]) => { const [, a, b] = lab(i.color!); return Math.hypot(a - of[1], b - of[2]); };
     // As warm or cool as the tile, or else a plain gray: yellow joints make a white tile look dirty.
     const near = able.filter(i => tint(i, lab(tile.color)) < 9), colors = near.length ? near : able.filter(i => tint(i, [0, 0, 0]) < 8), hit = line && groutFor(tile.color, spec.grout, colors.length ? colors : able.length ? able : line.items);
     const grout = hit ? (() => { const made = useProduct(job, c, line, hit); job = made.job; return job.materials.find(m => m.id === made.id)!; })() : job.materials.filter(m => m.type === 'grout').toSorted((a, b) => colorGap(a.color, tile.color) - colorGap(b.color, tile.color))[0];
     if (!grout) throw new Error('This job has no grout, and the catalog none for this joint.');
-    const ids: string[] = [], one = (lay: Spec['lay']) => { for (const s of on) { const { job: next, id } = cover({ ...job, layers: job.layers.filter(l => l.surface !== s.id || l.type !== 'field' || !l.region) }, s, tile, { grout: grout.id, joint, ...lay, ...only ? { start: 'corner' as const } : {}, ...other ? { mix: { type: 'alternate', material: other.id } } : {} }); if (job.materials.length !== next.materials.length && next.materials.slice(job.materials.length).some(m => isStandIn(m) && !comesAlong(m))) throw new Error('needs a size nobody sells'); if (next.layers.some(l => l.id === id && l.type === 'field' && l.material !== tile.id)) throw new Error('the pattern is not for this tile'); job = next; ids.push(id); } };
+    const ids: string[] = [], one = (lay: Spec['lay']) => { for (const s of on) { const { job: next, id } = cover({ ...job, layers: job.layers.filter(l => l.surface !== s.id || l.type !== 'field' || !l.region) }, s, tile, { grout: grout.id, joint, ...lay, ...only || t.setting === 'steps' && s.outline.length === 4 && place !== 'floor' /* the nosing decides */ ? { start: 'corner' as const } : {}, ...other ? { mix: { type: 'alternate', material: other.id } } : {} }); if (job.materials.length !== next.materials.length && next.materials.slice(job.materials.length).some(m => isStandIn(m) && !comesAlong(m))) throw new Error('needs a size nobody sells'); if (next.layers.some(l => l.id === id && l.type === 'field' && l.material !== tile.id)) throw new Error('the pattern is not for this tile'); job = next; ids.push(id); } };
     const was = job;
     try { one(tile.laidAs ? undefined : spec.lay); } catch { job = was; ids.length = 0; one(undefined); } // a size the pattern cannot use lies as it usually does
-    laidOn.push(...ids); chosen.push({ place, layer: ids[0], tile, second: other, grout, surfaces: on.map(s => s.id) });
+    laidOn.push(...ids); chosen.push({ place, pick: x.m.id, secondPick: second?.m.id ?? null, layer: ids[0], tile, second: other, grout, surfaces: on.map(s => s.id) });
   };
   try {
     const paired = (on: Surface[]): Fits => x => !!pairOf(x, on);
-    const niches = t.upright.filter(s => /niche/.test(s.id) && /back/.test(s.id)), wide = (s: Surface) => { const b = bounds([s.outline]); return b.x1 - b.x0; }, whole = t.upright.filter(s => s.type === 'wall' && isWall(s)), main = scheme.main && whole.length > 1 ? whole.toSorted((a, b) => wide(b) - wide(a))[0] : null;
+    const niches = upright.filter(s => /niche/.test(s.id) && /back/.test(s.id)), wide = (s: Surface) => { const b = bounds([s.outline]); return b.x1 - b.x0; }, whole = upright.filter(s => s.type === 'wall' && isWall(s)), low = (s: Surface) => Math.min(...s.outline.map(p => toRoom(s, p)[2]));
+    const main = scheme.main === 'turns' ? risers.filter(s => s.outline.length === 4).toSorted((a, b) => low(a) - low(b)).filter((_, i) => i % 2) : scheme.main && whole.length > 1 ? whole.toSorted((a, b) => wide(b) - wide(a)).slice(0, 1) : [], two = scheme.main === 'pair' || scheme.main === 'turns';
     let loud: Cand | null = null, wall: Cand | null = null, pair: Cand | null = null, floor: Cand | null = null, color = t.kept.wall ?? (t.kept.floor ? pale(t.kept.floor) : null);
-    if (t.upright.length) {
+    if (upright.length) {
       if (!scheme.wall) return null;
       // Beside a floor that stays, the walls take its warmth.
-      wall = find(t.kept.floor && !t.tone ? { ...scheme.wall, aim: () => pale(t.kept.floor!) } : scheme.wall, t.upright, null, color, true, FAR, scheme.main === 'pair' && main ? paired([main]) : undefined); if (!wall) return null;
-      t.used.add(wall.series); color = wall.m.color;
+      wall = set.wall ?? find(t.kept.floor && !t.tone ? { ...scheme.wall, aim: () => pale(t.kept.floor!) } : scheme.wall, upright, null, color, true, FAR, two && main.length ? paired(main) : typeof scheme.floor === 'object' && scheme.floor.same === 'must' && floors.length ? x => all.some(y => y.series === x.series && y.called === x.called && (scheme.floor as Spec).fits(y) && suits(start, floors, y)) : undefined); if (!wall) return null;
+      t.used.add(wall.series).add(wall.m.id); color = wall.m.color;
       // Blue walls do not want a blue floor as well: with a strong color, what is under foot stays quiet.
       if (familyOf(color) === 'color') { loud = wall; color = '#d3d0c8'; }
-      if (scheme.main === 'pair') { pair = main ? pairOf(wall, [main]) : null; if (!pair) return null; }
-      else if (scheme.main && !main && t.upright.length < 3) lay('main', { ...scheme.wall, lay: scheme.main.lay }, t.upright, wall);
+      if (two) { pair = main.length ? set.pair ?? pairOf(wall, main) : null; if (!pair) return null; }
+      else if (typeof scheme.main === 'object' && !main.length && upright.length < 3) lay('main', { ...scheme.wall, lay: scheme.main.lay }, upright, wall);
     }
-    const lead = !wall && !t.kept.wall, pan = t.pan.length && scheme.pan ? find(t.kept.floor && !Array.isArray(scheme.pan.aim) ? { ...scheme.pan, aim: under } /* beside a floor that stays, no color of its own */ : scheme.pan, t.pan, loud ? null : wall, color, lead && !t.floor.length, wall ? 40 : FAR) : null; if (t.pan.length && !pan) return null;
+    const lead = !wall && !t.kept.wall, pan = t.pan.length && scheme.pan ? set.pan ?? find(t.kept.floor && !Array.isArray(scheme.pan.aim) ? { ...scheme.pan, aim: under } /* beside a floor that stays, no color of its own */ : scheme.pan, t.pan, loud ? null : wall, color, lead && !floors.length, wall ? 40 : FAR) : null; if (t.pan.length && !pan) return null;
     let second: Cand | null = null;
-    if (t.floor.length) {
+    if (floors.length) {
       const spec = scheme.floor === 'pan' ? scheme.pan : scheme.floor; if (!spec) return null;
-      floor = scheme.floor === 'pan' && pan && suits(start, t.floor, pan) ? pan : find(spec, t.floor, loud ? null : wall, color, lead, 40, scheme.checker ? paired(t.floor) : undefined); if (!floor) return null;
-      if (lead) t.used.add(floor.series);
-      if (scheme.checker) { second = pairOf(floor, t.floor); if (!second) return null; }
+      floor = set.floor ?? (scheme.floor === 'pan' && pan && suits(start, floors, pan) ? pan : find(spec, floors, loud ? null : wall, color, lead, t.setting === 'room' ? 40 : 30, scheme.checker ? paired(floors) : undefined)); if (!floor) return null;
+      if (lead) t.used.add(floor.series).add(floor.m.id);
+      if (scheme.checker) { second = set.second ?? pairOf(floor, floors); if (!second) return null; }
     }
     if (wall && scheme.wall && !chosen.length) {
-      const small = pan && niches.length && suits(start, niches, pan) ? niches : [], plain = t.upright.filter(s => !small.includes(s) && s !== main);
-      for (const [place, on] of [['wet', plain.filter(s => t.wet.includes(s))], ['walls', plain.filter(s => t.walls.includes(s))]] as const) lay(place, scheme.wall, on, wall);
-      if (main && scheme.main) lay('main', scheme.main === 'pair' ? scheme.wall : { ...scheme.wall, lay: scheme.main.lay }, [main], pair ?? wall);
+      const small = pan && niches.length && suits(start, niches, pan) ? niches : [], plain = (s: Surface) => !small.includes(s) && !main.includes(s);
+      for (const [place, on] of t.faces) lay(place, scheme.wall, on.filter(plain), wall);
+      if (main.length && scheme.main) lay('main', typeof scheme.main === 'object' ? { ...scheme.wall, lay: scheme.main.lay } : scheme.wall, main, pair ?? wall);
       if (small.length) lay('pan', scheme.pan!, [...t.pan, ...small], pan!); else if (pan) lay('pan', scheme.pan!, t.pan, pan);
     } else if (pan) lay('pan', scheme.pan!, t.pan, pan);
-    if (floor) lay('floor', scheme.floor === 'pan' ? scheme.pan! : scheme.floor!, t.floor, floor, second);
+    if (floor) for (const [place, on] of t.downs) lay(place, scheme.floor === 'pan' ? scheme.pan! : scheme.floor!, on, floor, second);
   } catch { return null; }
   if (only) return { job, chosen, narrow: 0, chips: 0, notes: [] };
   job = meeting(job, laidOn);
   const count = (j: Job) => start.surfaces.filter(s => chosen.some(x => x.surfaces.includes(s.id))).reduce((n, s) => { const { layout } = tryLayout(j, s); for (const p of layout ? narrowPieces(j, layout) : []) n[Math.min(...p.material.size) > 70 ? 0 : 1]++; return n; }, [0, 0]);
+  if (t.setting === 'fire') notes.add('The app does not check heat. Ask the makers of the firebox, the tile and the mortar how close to the opening tile may go.');
+  if (t.setting === 'steps') job = wholeAtNosing(job).job;
   // Larger cuts at the edges, unless that leaves more narrow ones elsewhere, as round a niche. Chips are cut wherever they end.
-  const even = largestCuts(job, laidOn.filter(id => { const l = job.layers.find(l => l.id === id)!; return l.type === 'field' && Math.min(...job.materials.find(m => m.id === l.material)!.size) > 70; }))?.job;
-  let [narrow, chips] = count(job); if (even) { const n = count(even); if (n[0] <= narrow) { job = even; [narrow, chips] = n; } }
+  let [narrow, chips] = count(job);
+  const even = t.setting === 'steps' && !narrow ? undefined : largestCuts(job, laidOn.filter(id => { const l = job.layers.find(l => l.id === id)!; return l.type === 'field' && !(t.setting === 'steps' && floors.some(s => s.id === l.surface)) /* whole at the nosing */ && Math.min(...job.materials.find(m => m.id === l.material)!.size) > 70; }))?.job;
+  if (even) { const n = count(even); if (t.setting === 'steps' ? n[0] < narrow : n[0] <= narrow) { job = even; [narrow, chips] = n; } }
   for (const x of chosen) job = sealantToMatch(job, c, job.layers.filter(l => x.surfaces.includes(l.surface)).map(l => l.id)).job;
   return { job, chosen, narrow, chips, notes: [...notes] };
+}
+
+// ---- One tile of a design changed ----
+/** Another color of the same tile in the same size, that can be told from it across a room. */
+const pairs = (job: Job, all: Cand[], x: Cand, on: Surface[]): Cand[] => all.filter(y => y.p === x.p && y !== x && y.long === x.long && y.wide === x.wide && suits(job, on, y) && Math.abs(lab(y.m.color)[0] - lab(x.m.color)[0]) > 20);
+/** The part of the design a place belongs to: walls share one tile, and so do the floors. */
+type Role = 'wall' | 'pair' | 'pan' | 'floor';
+function rolesOf(job: Job, c: Catalog, idea: Pick<Idea, 'id' | 'chosen'>) {
+  const all = candidates(c), scheme = SCHEMES.find(s => idea.id.startsWith(`${s.id}-`) && /^\d+$/.test(idea.id.slice(s.id.length + 1)))!, cand = (pick: string | null) => all.find(x => x.m.id === pick), two = scheme.main === 'pair' || scheme.main === 'turns';
+  const role = (p: Chosen['place']): Role => p === 'pan' ? 'pan' : DOWN.includes(p as Place) ? 'floor' : p === 'main' && two ? 'pair' : 'wall', on = (r: Role) => idea.chosen.filter(x => role(x.place) === r).flatMap(x => x.surfaces.map(id => job.surfaces.find(s => s.id === id)!)), now = (r: Role) => cand(idea.chosen.find(x => role(x.place) === r)?.pick ?? null);
+  return { all, scheme, cand, two, role, on, now, spec: (r: Role) => r === 'pan' || r === 'floor' && scheme.floor === 'pan' ? scheme.pan! : r === 'floor' ? scheme.floor as Spec : scheme.wall! };
+}
+export type Near = { pick: string; tile: Material; why: 'Another color' | 'Near in color' | 'Another size' };
+/** A few tiles that could take the place of one in a design: other colors and sizes of its series, and others near it in color. All suit the place as the first one does. */
+export function nearTo(job: Job, c: Catalog, idea: Pick<Idea, 'id' | 'chosen'>, at: number, most = 8): Near[] {
+  const { all, scheme, role, on, now, spec, two } = rolesOf(job, c, idea), r = role(idea.chosen[at].place), x = now(r)!, where = on(r), s = spec(r);
+  if (r === 'pair') return pairs(job, all, now('wall')!, where).filter(y => y !== x).toSorted((a, b) => colorGap(a.m.color, x.m.color) - colorGap(b.m.color, x.m.color)).slice(0, most).map(y => ({ pick: y.m.id, tile: y.m, why: 'Another color' }));
+  const able = all.filter(y => y !== x && y.m.id !== x.m.id && s.kinds.includes(y.kind) && (!s.porcelain || y.p.body === 'porcelain') && s.fits(y) && (!s.shiny || y.m.finish === 'gloss' || y.m.finish === 'satin') && (idea.id.startsWith('steps') ? (y.m.thickness ?? 0) <= 14 : true) && suits(job, where, y) && (r === 'wall' && two ? pairs(job, all, y, on('pair')).length : r === 'floor' && scheme.checker ? pairs(job, all, y, where).length : true));
+  const gap = (y: Cand) => colorGap(y.m.color, x.m.color), like = (y: Cand) => Math.abs(y.long - x.long) < 1 && Math.abs(y.wide - x.wide) < 1, once = (key: (y: Cand) => string) => { const had = new Set<string>(); return (y: Cand) => !had.has(key(y)) && !!had.add(key(y)); }, near = able.toSorted((a, b) => gap(a) - gap(b));
+  const colors = near.filter(y => y.series === x.series && y.called !== x.called && like(y)).filter(once(y => y.called)).slice(0, 3), sizes = near.filter(y => y.series === x.series && y.called === x.called && !like(y)).filter(once(y => `${y.long}`)).slice(0, 1), others = near.filter(y => y.series !== x.series && gap(y) < 22).toSorted((a, b) => gap(a) + (like(a) ? 0 : 6) - gap(b) - (like(b) ? 0 : 6)).filter(once(y => y.series));
+  const left = most - colors.length - sizes.length;
+  return [...others.slice(0, left).map(y => [y, 'Near in color'] as const), ...colors.map(y => [y, 'Another color'] as const), ...sizes.map(y => [y, 'Another size'] as const)].map(([y, why]) => ({ pick: y.m.id, tile: y.m, why }));
+}
+/** The same design with another tile in one place, laid and set out anew; the other places keep theirs. `want` is a pick or an item number. Throws, in words, when that tile cannot go there. */
+export function withTile(job: Job, c: Catalog, idea: Idea, at: number, want: string): Idea {
+  const { all, scheme, cand, role, on, now, two } = rolesOf(job, c, idea), r = role(idea.chosen[at].place), where = on(r), tight = (s: string) => s.toLowerCase().replace(/\s+/g, ''), hits = all.filter(y => y.m.id === want), found = hits.length ? hits : all.filter(y => y.i.sku && tight(y.i.sku) === tight(want)), x = found[0];
+  const place = (idea.chosen[at].place === 'main' ? 'main wall' : PLACES[idea.chosen[at].place as Place]).toLowerCase();
+  if (!x) throw new Error(c.products.some(p => p.items.some(i => i.sku && tight(i.sku) === tight(want))) ? `“${want}” is in the catalog, but the app cannot draw its color or pattern from what its source says, so it is not offered in a design. Take the design, then lay it with lay_tile.` : `The catalog has no tile with item number “${want}”.`);
+  const no = against(job, where, x); if (no) throw new Error(`${x.m.name} is not for this place (${place}): ${no}.`);
+  if (r === 'pair' && !pairs(job, all, now('wall')!, where).includes(x)) throw new Error(`${x.m.name} does not pair with ${now('wall')!.m.name}: that takes another color of the same tile in the same size, clearly lighter or darker.`);
+  if ((r === 'wall' && two && !pairs(job, all, x, on('pair')).length) || r === 'floor' && scheme.checker && !pairs(job, all, x, where).length) throw new Error(`${x.m.name} has no second color to pair with, and this design needs two.`);
+  const set: NonNullable<Told['set']> = { wall: now('wall'), pan: now('pan'), floor: now('floor'), pair: now('pair'), second: cand(idea.chosen.find(y => role(y.place) === 'floor')?.secondPick ?? null), [r]: x };
+  if (r === 'wall') delete set.pair; if (r === 'floor') delete set.second;
+  const { places, setting } = placesOf(job), done = new Set(idea.chosen.flatMap(y => y.surfaces)), of = (list: Place[]): Parts => list.map((p): [Place, Surface[]] => [p, (places[p] ?? []).filter(s => done.has(s.id))]);
+  const lap = Number(idea.id.slice(scheme.id.length + 1)) - 1, made = build(job, c, scheme, { key: `${scheme.id}/${lap}`, round: lap, used: new Set(), setting, faces: of(UPRIGHT), pan: of(['pan'])[0][1], downs: of(DOWN), set, kept: { wall: null, floor: null } });
+  if (!made) throw new Error(`${x.m.name} cannot be laid in the pattern of this design.`);
+  // What was said of the first tile may not hold for another one.
+  return { ...made, id: idea.id, name: idea.name, why: `Changed by you: ${shortName(x.m)} for the ${place}.` };
+}
+/** What the tile of a design costs with waste, in whole boxes where they are known; null where nothing has a price. `without`: tile that has none. */
+export function tileCost(idea: Pick<Idea, 'job' | 'chosen'>): { amount: number | null; without: string[] } {
+  const tiles = idea.chosen.flatMap(x => x.second ? [x.tile, x.second] : [x.tile]).filter((m, i, all) => all.findIndex(y => y.id === m.id) === i);
+  if (!tiles.some(m => m.price)) return { amount: null, without: tiles.map(shortName) };
+  const items = jobTakeoff(idea.job).items.filter(p => (p.unit === 'tiles' || p.unit === 'sheets') && tiles.some(m => m.id === p.material.id)), known = items.filter(p => p.cost !== null);
+  return { amount: known.length ? known.reduce((n, p) => n + p.cost!, 0) : null, without: tiles.filter(m => !known.some(p => p.material.id === m.id)).map(shortName) };
 }
 
 /** Puts an idea into the job: in place of the design that is open, or beside it as one more to choose from. */
@@ -240,5 +393,5 @@ export function takeIdea(job: Job, idea: Pick<Idea, 'name' | 'why' | 'job'>, bes
 }
 /** The places as a line each: tile with item number, how it is laid, and grout. */
 export const ideaLines = (idea: Pick<Idea, 'job' | 'chosen'>): { place: string; tile: string; how: string; grout: string }[] => idea.chosen.map(x => { const l = idea.job.layers.find(l => l.id === x.layer) as FieldLayer; return {
-  place: x.place === 'main' ? 'Main wall' : x.place === 'walls' && !idea.chosen.some(y => y.place === 'wet') ? 'Walls' : PLACES[x.place], tile: [x.tile, x.second].filter(m => m !== null).map(m => `${m.maker} ${shortName(m)}${m.sku ? `, item ${m.sku}` : ''}`).join(' and '), how: `${patternWords(l.pattern)}${Math.abs(l.rotationDeg) === 90 ? ', on end' : ''}`, grout: `${x.grout.maker} ${x.grout.name}` }; });
-export const cutWords = (i: Pick<Idea, 'narrow' | 'chips'>): string => `${i.narrow ? `${plural(i.narrow, 'narrow cut')} left to look at in the drawing.` : 'No narrow cuts in the tile.'}${i.chips ? ` ${plural(i.chips, 'chip')} of the mosaic ${i.chips === 1 ? 'is' : 'are'} cut narrow at the edges.` : ''}`;
+  place: x.place === 'main' ? idea.chosen.some(y => y.place === 'riser') ? 'Every second riser' : 'Main wall' : x.place === 'walls' && !idea.chosen.some(y => y.place === 'wet') ? 'Walls' : PLACES[x.place], tile: [x.tile, x.second].filter(m => m !== null).map(m => `${m.maker} ${shortName(m)}${m.sku ? `, item ${m.sku}` : ''}`).join(' and '), how: `${patternWords(l.pattern)}${Math.abs(l.rotationDeg) === 90 && x.tile.size[0] !== x.tile.size[1] ? ', on end' : l.rotationDeg === 45 && l.pattern.type === 'grid' ? ', on the diagonal' : ''}`, grout: `${x.grout.maker} ${x.grout.name}` }; });
+export const cutWords = (i: Pick<Idea, 'narrow' | 'chips'>): string => `${i.narrow ? `${plural(i.narrow, 'narrow cut')} left to look at in the drawing.` : 'No narrow cuts in the tile.'}${i.chips ? ` ${plural(i.chips, 'small piece')} ${i.chips === 1 ? 'is' : 'are'} cut narrow at the edges.` : ''}`;

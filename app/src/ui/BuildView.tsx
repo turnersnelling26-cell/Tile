@@ -1,6 +1,7 @@
 // The build-up behind the tile: choose what is there and whose system goes on it, see every layer with its product and amount, and put it into the job at once.
 import { useMemo, useState } from 'react';
 import { GROUP_WORDS, workGroups } from '../core/amounts.ts';
+import { hasSteam, showerSurfaces, withSteam } from '../core/steam.ts';
 import { assemble, BASE_WORDS, BOARDS, fitDrain, FLOOR_WORDS, groutLines, groutOf, GROUT_WORDS, NOTCH_WORDS, PAN_WORDS, startTrowels, TROWEL_SIZES, startBuild, SYSTEM_ABOUT, type Line, type Plan } from '../core/assembly.ts';
 import { cutFrom, SYSTEMS, type Build, type Group, type Job } from '../core/job.ts';
 import { amountOf, jobTakeoff, type JobTakeoff } from '../core/takeoff.ts';
@@ -50,8 +51,8 @@ function amount(line: Line, plan: Plan, bought: JobTakeoff): string {
   return !p ? '' : p.shared ? p.shared : p.packs === null ? amountOf(p, 'need', plan.job.units) : plural(p.packs, p.material.pack.kind);
 }
 
-export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; onClose: () => void }) {
-  const { catalog, problem } = useCatalog(), [build, setBuild] = useState(() => startBuild(job)), set = (patch: Partial<Build>) => setBuild({ ...build, ...patch });
+export function BuildView({ job: drawn, onEdit, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; onClose: () => void }) {
+  const { catalog, problem } = useCatalog(), [build, setBuild] = useState(() => startBuild(drawn)), [steam, setSteam] = useState(() => hasSteam(drawn)), job = useMemo(() => withSteam(drawn, steam), [drawn, steam]), set = (patch: Partial<Build>) => setBuild({ ...build, ...patch });
   const made = useMemo((): { plan: Plan; bought: JobTakeoff } | string | null => { if (!catalog) return null; try { const plan = assemble(job, catalog, build); return { plan, bought: jobTakeoff(plan.job) }; } catch (e) { return (e as Error).message; } }, [catalog, job, build]);
   // Ticked for a new build-up. In a job that has one, tile may be cut by the drawing already.
   const [redraw, setRedraw] = useState(!job.build), curb = useMemo(() => { if (typeof made !== 'object' || !made) return null; const fit = curbFit(made.plan.job); return fit?.done ? null : fit; }, [made]);
@@ -74,13 +75,14 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
       <button className="bare" onClick={onClose}>← Setting</button>
       <h2>Whose system</h2>
       <div className="systems" role="group" aria-label="System">{SYSTEMS.map(s => <button key={s} aria-pressed={build.system === s} onClick={() => set({ system: s, picks: [], skip: [], ...build.grout !== 'keep' ? { grout: s === 'schluter' ? 'custom' : s } : {} })}><b>{SYSTEM_NAMES[s]}</b><small>{SYSTEM_ABOUT[s]}</small></button>)}</div>
+      {(steam || showerSurfaces(drawn).length > 0) && <label className="tick suit steam"><input type="checkbox" checked={steam} onChange={e => setSteam(e.target.checked)} /><span><b>Steam shower</b><small>Takes a sheet or board its maker names for steam rooms, on all of the shower and its ceiling.</small></span></label>}
       <h2>What is there now</h2>
       {has('wet-walls', 'niches', 'seats', 'curb') && <Row label="Wet walls"><Choice label="Behind wet walls" value={build.walls} options={options(BASE_WORDS)} onChange={walls => set({ walls })} /></Row>}
       {has('dry-walls') && <Row label="Dry walls"><Choice label="Behind dry walls" value={build.dryWalls} options={options(BASE_WORDS)} onChange={dryWalls => set({ dryWalls })} /></Row>}
       {has('pan', 'floors') && <Row label="Floor"><Choice label="Under the floor" value={build.floor} options={options(FLOOR_WORDS)} onChange={floor => set({ floor })} /></Row>}
       {(build.walls === 'studs' && has('wet-walls') || build.dryWalls === 'studs' && has('dry-walls')) && <Row label="Studs, middle to middle"><LengthInput label="Studs apart" units={job.units} min={100} max={1500} value={build.studs} onChange={studs => set({ studs })} /></Row>}
       <h2>How you want it</h2>
-      {(build.walls === 'studs' && has('wet-walls', 'niches', 'seats', 'curb') || build.dryWalls === 'studs' && has('dry-walls')) && <Row label="Board on the studs"><Choice label="Board on the studs" value={build.wallBoard ?? ''} options={[['', ['schluter', 'laticrete'].includes(build.system) && has('wet-walls') ? `${SYSTEM_NAMES[build.system]} foam board` : 'The usual of the system'], ...boards]} onChange={id => setBoard('wallBoard', id, /^wall-board$|^wall-screws$|^dry-wall-/)} /></Row>}
+      {(build.walls === 'studs' && has('wet-walls', 'niches', 'seats', 'curb') || build.dryWalls === 'studs' && has('dry-walls')) && <Row label="Board on the studs"><Choice label="Board on the studs" value={build.wallBoard ?? ''} options={[['', ['schluter', 'laticrete'].includes(build.system) && has('wet-walls') ? steam && build.system === 'schluter' ? 'Cement board, KERDI-DS' : `${SYSTEM_NAMES[build.system]} foam board` : 'The usual of the system'], ...boards]} onChange={id => setBoard('wallBoard', id, /^wall-board$|^wall-screws$|^dry-wall-/)} /></Row>}
       {build.floor === 'wood' && has('floors') && <Row label="On the wood floor"><Choice label="On the wood floor" value={build.floorBoard ?? ''} options={[['', build.system === 'mapei' ? 'The usual of the system' : 'Uncoupling mat'], ...boards]} onChange={id => setBoard('floorBoard', id, /^floor-/)} /></Row>}
       {plan.trays && <Row label="Shower floor"><Choice label="Shower floor" value={build.pan} options={options(PAN_WORDS)} onChange={pan => set({ pan })} /></Row>}
       <Row label="Grout"><Choice label="Grout" value={groutOf(build) ?? 'keep'} options={[['keep', GROUT_WORDS.keep], ...groutLines(catalog!).map(p => [p.id, `${p.maker}: ${p.name}`] as const)]} onChange={setGrout} /></Row>
@@ -95,7 +97,7 @@ export function BuildView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: 
       {plan.warnings.filter(w => !(curb && !curb.hindered && w.startsWith('The curb is drawn'))).map(w => <p key={w} className="caution">{w}{curb?.hindered && w.startsWith('The curb is drawn') && ` The app cannot redraw it: ${curb.hindered}`}</p>)}
       {curb && !curb.hindered && <label className="tick suit curb"><input type="checkbox" checked={redraw} onChange={e => setRedraw(e.target.checked)} /><span><b>Draw the curb as it is bought</b><small>{curbWords(curb, mm => formatCut(mm, job.units))} Without this, the tile that meets it is cut wrong.</small></span></label>}
       {promised.map(j => <p key={j.doc.id} className={j.fits ? 'hint' : 'caution'} data-warranty={j.doc.id}><b>{j.doc.maker}, {j.doc.title}</b> ({j.doc.length}). {warrantyWords(j)} <a href={j.doc.url} target="_blank" rel="noreferrer">Read it</a></p>)}
-      {plan.drain && <p className="row-of"><button onClick={() => onEdit({ surfaces: fitDrain(job, plan.drain!).surfaces })}>Draw the drain like this grate</button></p>}
+      {plan.drain && <p className="row-of"><button onClick={() => onEdit({ surfaces: fitDrain(drawn, plan.drain!).surfaces })}>Draw the drain like this grate</button></p>}
       {['pan', 'wet', 'floors', 'dry', 'out', 'tile'].flatMap(k => { const lines = parts.find(p => p[0] === k)?.[1]; return lines ? [<div key={k} className="roles"><h3>{names[k]}</h3>{lines.map(l => <div key={l.role} className={l.skipped ? 'role off' : 'role'} data-role={l.role}>
         <input type="checkbox" aria-label={`Use: ${l.does}`} title="Untick to leave it out" checked={!l.skipped} disabled={!l.product} onChange={e => set({ skip: e.target.checked ? build.skip.filter(x => x !== l.role) : [...build.skip, l.role] })} />
         <div><small>{l.does}</small>{l.product && l.item ? <><b>{l.product.name}</b><span>{l.item.name !== l.product.name && l.item.name}{l.item.sku && <small> Item {l.item.sku}</small>}</span></> : <b className="caution">Not in the catalog yet</b>}</div>

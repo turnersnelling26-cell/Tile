@@ -16,18 +16,32 @@ test('a border, an inlay and a surface show few fields, and say what is folded',
   const page = await fresh(); await page.getByRole('button', { name: /entryway floor sample/ }).click();
   await page.locator('[data-layer=vine-border] path.tiles, [data-layer] path.tiles').first().waitFor({ state: 'attached' });
   const layer = (name: string) => page.locator('aside[aria-label=Layout] > details').filter({ has: page.locator('> summary', { hasText: name }) }), fold = (name: string) => layer(name).locator('> .fine');
-  for (const name of ['Vine border', 'Medallion']) { assert.equal(await fold(name).evaluate(e => (e as HTMLDetailsElement).open), false); assert.match(await fold(name).locator('> summary').innerText(), /All settings\s+1\/32 in joint/); }
+  const unfold = async (name: string) => { await layer(name).locator('> summary').click(); await fold(name).waitFor(); }; // of three layers one stands open
+  for (const name of ['Medallion', 'Vine border']) { await unfold(name); assert.equal(await fold(name).evaluate(e => (e as HTMLDetailsElement).open), false); assert.match(await fold(name).locator('> summary').innerText(), /All settings\s+1\/32 in joint/); }
   assert.ok(await layer('Vine border').getByLabel('Width of the band').isVisible()); assert.ok(await layer('Vine border').getByLabel('In from the edge').isVisible());
-  assert.ok(!await layer('Vine border').getByLabel('Border joint').isVisible()); assert.ok(!await layer('Medallion').getByLabel('Middle across').isVisible());
+  assert.ok(!await layer('Vine border').getByLabel('Border joint').isVisible()); await unfold('Medallion'); assert.ok(!await layer('Medallion').getByLabel('Middle across').isVisible());
   // Opening one opens those of its kind only, and it is remembered.
-  await fold('Medallion').locator('> summary').click(); await layer('Medallion').getByLabel('Middle across').waitFor(); assert.ok(!await layer('Vine border').getByLabel('Border joint').isVisible());
+  await fold('Medallion').locator('> summary').click(); await layer('Medallion').getByLabel('Middle across').waitFor(); await unfold('Vine border'); assert.ok(!await layer('Vine border').getByLabel('Border joint').isVisible());
   assert.equal(await page.evaluate(() => localStorage.getItem('tile-all-settings')), 'inlay');
-  await fold('Medallion').locator('> summary').press('Enter'); await layer('Medallion').getByLabel('Middle across').waitFor({ state: 'hidden' });
+  await unfold('Medallion'); await fold('Medallion').locator('> summary').press('Enter'); await layer('Medallion').getByLabel('Middle across').waitFor({ state: 'hidden' });
   // A surface: what it is called and what it must stand up to; corners and place are folded.
   const own = page.getByRole('complementary', { name: 'Surfaces' }); assert.ok(await own.getByLabel('Surface name').isVisible()); assert.ok(!await own.getByLabel('Position x').isVisible());
   assert.match(await own.locator('.fine > summary').innerText(), /6 corners, level/);
   // What cannot be laid is said at the layer itself.
-  await type(page, 'Width of the band', '50'); await layer('Vine border').locator('> .problem').getByText(/^The band is too wide/).waitFor(); await shot(page, 'folds-problem');
+  await unfold('Vine border'); await type(page, 'Width of the band', '50'); await layer('Vine border').locator('> .problem').getByText(/^The band is too wide/).waitFor(); await shot(page, 'folds-problem');
+  await unfold('Medallion').catch(() => {}); assert.ok(await layer('Vine border').getByLabel('Width of the band').isVisible(), 'with something wrong in it, it stands open');
+  await page.context().close();
+});
+
+test('of three layers one stands open: the main tile, the one that is clicked on the drawing, or the one just added', async () => {
+  const page = await fresh(); await page.getByRole('button', { name: /entryway floor sample/ }).click(); await page.locator('[data-layer=border] path.tiles').first().waitFor({ state: 'attached' });
+  const all = page.locator('aside[aria-label=Layout] > details'), open = () => all.evaluateAll(list => list.filter(d => (d as HTMLDetailsElement).open).map(d => d.querySelector('summary')!.textContent)), until = async (what: RegExp) => { for (let i = 0; i < 50; i++) { const now = await open(); if (now.length === 1 && what.test(now[0]!)) return; await page.waitForTimeout(100); } assert.fail(`open: ${await open()}`); };
+  await until(/^Limestone octagons/); assert.match(await all.nth(1).locator('> summary').innerText(), /Vine border\s+1\/32 in joint/, 'a closed one says what is in it');
+  const aside = page.locator('aside[aria-label=Layout]'); const over = await aside.evaluate(a => a.scrollHeight - a.clientHeight); assert.ok(over < 480, `the panel hardly scrolls at 1366 x 768: ${over}`);
+  // On the drawing, by what lies there: the border along the foot of the floor, then the tile between it and the medallion.
+  const at = async (x: number, y: number) => { const b = (await page.locator('.drawing .outline').first().boundingBox())!; await page.mouse.click(b.x + b.width * x, b.y + b.height * y); };
+  await at(0.3, 0.926); await until(/^Vine border/); await at(0.375, 0.571); await until(/^Medallion/); await at(0.85, 0.75); await until(/^Limestone/); await shot(page, 'one-layer-open');
+  await all.nth(0).locator('> summary').click(); for (let i = 0; i < 30 && (await open()).length; i++) await page.waitForTimeout(100); assert.deepEqual(await open(), [], 'all can be closed');
   await page.context().close();
 });
 

@@ -89,6 +89,7 @@ export function drawn(kind: Thing['kind']): Omit<Part, 'name'>[] | null {
     case 'shower-head': return chrome(turned(disc(30, 0, 8, 3), [101.5, 230, 0], 'out'), tube([[101.5, 230, 0], [101.5, 231, 90], [101.5, 205, 220], [101.5, 120, 296], [101.5, 60, 304.5]], 10.5),
       turned([[0, 0], [98, 0], [101.5, 3], [101.5, 9], [96, 13], [30, 22], [18, 50], [16, 66], [0, 66]], [101.5, 0, 304.5], 'up'));
     case 'shower-valve': return chrome(turned(disc(89, 0, 7, 3), [89, 89, 0], 'out'), turned(disc(27, 7, 62, 4), [89, 89, 0], 'out'), slab(soft(80, 14, 18, 76, 8.9), 48, 76, 4));
+    case 'diverter': return chrome(turned(disc(57, 0, 6, 3), [57, 57, 0], 'out'), turned(disc(19, 6, 50, 4), [57, 57, 0], 'out'), slab(soft(51, 14, 12, 52, 6), 38, 58, 3));
     case 'tub-spout': return chrome(turned([[0, 0], [31, 0], [31, 6], [27, 10], [26, 140], [20, 150], [0, 152]], [31, 45, 0], 'out'), turned(disc(17, 0, 40), [31, 0, 126], 'up'));
     case 'towel-bar': return chrome(...[19, 591].flatMap(x => [turned(disc(19, 0, 8, 2), [x, 19, 0], 'out'), turned(disc(9, 8, 62), [x, 19, 0], 'out')]), tube([[19, 19, 62], [200, 19, 62], [400, 19, 62], [591, 19, 62]], 8));
     // The hose hangs from the elbow under the bar, and turns up again to the head.
@@ -123,6 +124,33 @@ export function drawn(kind: Thing['kind']): Omit<Part, 'name'>[] | null {
     case 'bowl': {
       const fruit = ([x, y, z]: Spot, r: number, tint: string) => ({ geometry: turned(Array.from({ length: 17 }, (_, i): Point => { const a = -Math.PI / 2 + i * Math.PI / 16; return [Math.max(0, r * Math.cos(a)), r * 0.94 * Math.sin(a)]; }), [x, y, z], 'up'), tint, rough: 0.45 });
       return [...own(turned([[0, 0], [55, 0], [58, 8], [105, 40], [142, 88], [152, 100], [146, 100], [100, 50], [50, 18], [0, 14]], [0, 0, 0], 'up')), fruit([-48, 68, 20], 37, '#d8a92f'), fruit([30, 66, 48], 36, '#dcb23a'), fruit([34, 70, -36], 38, '#cf9f28'), fruit([-26, 72, -54], 35, '#7f9a3c'), fruit([-4, 104, -2], 36, '#d8a92f')];
+    }
+    case 'washer': case 'dryer': {
+      // A box on a dark foot, a control strip, and a round door with dark glass in a steel ring. Only a washer has a drawer for soap.
+      const door = [343, 455, 790] as Spot;
+      return [...own(slab(soft(0, 25, 686, 966, 16), 0, 790, 6)), ...kind === 'washer' ? [{ geometry: slab(soft(26, 880, 200, 84, 8), 788, 795, 2), tint: '#b9bec0', rough: 0.25 }] : [], { geometry: slab(rect(18, 0, 650, 26), 20, 750, 0), dark: true }, { geometry: slab(soft(kind === 'washer' ? 240 : 26, 880, kind === 'washer' ? 420 : 634, 84, 8), 788, 795, 2), dark: true },
+        ...steel(turned([[176, 0], [240, 0], [240, 18], [226, 40], [184, 40], [176, 30], [176, 0]], door, 'out'), turned([[0, 0], [27, 0], [27, 24], [24, 28], [0, 28]], [kind === 'washer' ? 300 : 343, 922, 795], 'out')), { geometry: turned([[0, 4], [178, 4], [178, 22], [130, 40], [70, 47], [0, 48]], door, 'out'), dark: true }, ...steel(slab(soft(556, 415, 20, 80, 8), 800, 832, 4))];
+    }
+    case 'mud-bench': {
+      // Two sides, a back of upright boards, a wooden seat with three open boxes under it, each with a basket, hooks, and three boxes over them.
+      const W = 1524, D = 457, H = 1981, T = 22, third = (W - 4 * T) / 3, at = [0, 1, 2].map(i => T + i * (third + T)), boards = 12, wide = (W - 2 * T) / boards;
+      return [...own(...[0, W - T].map(x => slab(rect(x, 0, T, H), 0, D, 2)), ...Array.from({ length: boards }, (_, i) => slab(rect(T + i * wide, 0, wide - 3, H - 5), 4, 16, 2)), slab(rect(T, 0, W - 2 * T, H - 5), 0, 5, 0), ...[[60, 380], [1640, H - T]].flatMap(([a, b]) => at.slice(1).map(x => slab(rect(x - T, a, T, b - a), 14, D - 12, 1))),
+        slab(rect(T, 0, W - 2 * T, 62), 14, D - 30, 1), slab(rect(T, 1618, W - 2 * T, T), 14, D, 2), slab(rect(-12, H - T, W + 24, T), 0, D + 10, 3), slab(rect(T, 1440, W - 2 * T, 90), 14, 34, 3)),
+        { geometry: slab(rect(T, 400, W - 2 * T, 45), 10, D + 14, 6), tint: '#9a7350', rough: 0.5 }, ...at.flatMap(x => Array.from({ length: 10 }, (_, i) => ({ geometry: slab(soft(x + 35 - i, 64 + i * 22, third - 70 + 2 * i, 22, 9, 4), 60, D - 40 + i, 7), tint: i === 9 ? '#6f5a40' : i % 2 ? '#a88f68' : '#98805b', rough: 0.95 }))),
+        ...at.flatMap(x => [0.28, 0.72].map(k => x + third * k)).flatMap(x => steel(tube([[x, 1500, 34], [x, 1488, 62], [x, 1462, 78], [x, 1470, 96], [x, 1496, 100]], 6)))];
+    }
+    case 'patio-table': {
+      // A round top on four legs, and a chair at each side turned to it.
+      const up = (rings: Ring[], low: number, high: number, ease = 2) => solids(rings.map(r => ({ shape: poly(r) })), low, high, ease).applyMatrix4(new Matrix4().makeRotationX(-Math.PI / 2)), post = (x: number, y: number, s = 26): Ring => rect(x - s / 2, y - s / 2, s, s), iron = { tint: '#2f3231', rough: 0.45 }, pad = { tint: '#d6cfbf', rough: 0.95 };
+      const chairs = [0, 1, 2, 3].flatMap(i => [
+        { geometry: up([post(-225, 500), post(225, 500), post(-225, 930), post(225, 930)], 0, 395), ...iron }, { geometry: up([rect(-240, 485, 480, 460)], 395, 415), ...iron }, { geometry: up([soft(-222, 495, 444, 430, 40)], 415, 465, 14), ...pad },
+        { geometry: up([post(-225, 930), post(225, 930)], 415, 850), ...iron }, { geometry: solids([540, 640, 740].map(y => ({ shape: poly(rect(-215, y, 430, 70)) })), -940, -922, 3), ...iron }].map(p => ({ ...p, geometry: p.geometry.applyMatrix4(new Matrix4().makeRotationY(i * Math.PI / 2 + Math.PI / 4)) })));
+      return [{ geometry: turned([[0, 712], [545, 712], [555, 718], [555, 738], [549, 744], [0, 744]], [0, 0, 0], 'up'), wood: true }, { geometry: up([post(-270, -270, 45), post(270, -270, 45), post(-270, 270, 45), post(270, 270, 45)], 0, 690), ...iron }, { geometry: up([rect(-300, -300, 600, 600)], 680, 713), ...iron }, ...chairs];
+    }
+    case 'planter': {
+      const random = randoms(hash('planter')), mid = new Vector3(0, 590, 0), bush = Array.from({ length: 620 }, (): Leaf => { const way = towards(random() * 2 * Math.PI, Math.asin(random() * 1.75 - 0.75)); return { at: mid.clone().addScaledVector(way, 20 + 190 * random()), way: way.clone().add(new Vector3(random() - 0.5, random() * 0.5, random() - 0.5)).normalize(), long: 62 + 26 * random(), wide: 30 + 8 * random(), hang: 0.15 }; });
+      return [...own(turned([[0, 0], [150, 0], [158, 8], [212, 380], [212, 400], [190, 400], [184, 360], [0, 360]], [0, 0, 0], 'up')), { geometry: turned([[0, 355], [186, 355], [180, 368], [0, 374]], [0, 0, 0], 'up'), tint: '#3a2d22', rough: 1 }, { geometry: tube([[0, 360, 0], [6, 470, 3], [0, 590, 0]], 12), tint: '#5d5236', rough: 0.9 },
+        { geometry: leaves(bush.filter((_, i) => i % 3)), tint: '#456b3a', rough: 0.5 }, { geometry: leaves(bush.filter((_, i) => i % 3 === 0)), tint: '#5f8348', rough: 0.5 }];
     }
     default: return null;
   }

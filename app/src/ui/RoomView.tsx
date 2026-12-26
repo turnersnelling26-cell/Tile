@@ -129,7 +129,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
         <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}</div>}
       <form onSubmit={e => { e.preventDefault(); saveView(); }}><input aria-label="View name" placeholder="Name this view" value={name} onChange={e => setName(e.target.value)} /><button>Save view</button></form>
       <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> {outdoors(job) ? 'House and garden' : 'Room around the job'}</label>
-      {walls && high !== undefined && <label className="check" title="A vanity, towels, a plant: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> Furnish the room</label>}</div>
+      {walls && (high !== undefined || outdoors(job)) && <label className="check" title="What such a place usually has in it: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> {outdoors(job) ? 'Table, chairs and pots' : 'Furnish the room'}</label>}</div>
     </div>
     {walking && <div className="walking" role="group" aria-label="Walk">
       <p>Drag to look round. Walk with the arrows, or W A S D. Esc stops.</p>

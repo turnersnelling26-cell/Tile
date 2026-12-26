@@ -24,7 +24,8 @@ import { download, openJob, reopenJob, type Beginning, type Opened } from './fil
 import { Icon, Mark } from './icons.tsx';
 import { useCards } from './cards.ts';
 import { forgetJob, recentJobs, RENEWED, type Recent } from './recents.ts';
-import { hear, keepNew, listJobs, openKept, removeKept, type Listed } from './home.ts';
+import { STANDS, standWords, type Stand } from '../core/answers.ts';
+import { hear, keepNew, listJobs, openKept, removeKept, standOfKept, type Listed } from './home.ts';
 import { SpaceArt, type SpaceKind } from './SpaceArt.tsx';
 import { switchTheme } from './theme.ts';
 import { today } from './today.ts';
@@ -120,13 +121,28 @@ const TiledWall = () => <svg className="tiled-wall" viewBox="0 0 1920 540" prese
 const FEW = 8;
 /** The jobs of the folder, newest first, and found by name or client once there are many. */
 function Jobs({ jobs, onOpen, onRemove }: { jobs: Listed[]; onOpen: (id: string) => void; onRemove: (j: Listed) => void }) {
-  const [find, setFind] = useState(''), [all, setAll] = useState(false), words = find.trim().toLowerCase(), found = jobs.filter(j => `${j.name} ${j.client}`.toLowerCase().includes(words)), shown = all || words ? found : found.slice(0, FEW), picture = useCards(shown);
+  const [find, setFind] = useState(''), [all, setAll] = useState(false), [only, setOnly] = useState<Stand['state'] | null>(null), stand = useStands(jobs), words = find.trim().toLowerCase(), now = today();
+  const count = new Map((Object.keys(STANDS) as Stand['state'][]).map(k => [k, jobs.filter(j => stand(j)?.state === k).length])), pick = only && count.get(only) ? only : null;
+  const found = jobs.filter(j => `${j.name} ${j.client}`.toLowerCase().includes(words) && (!pick || stand(j)?.state === pick)), shown = all || words || pick ? found : found.slice(0, FEW), picture = useCards(shown);
   return <section aria-label="Your jobs"><div className="heading"><h2>Your jobs</h2>{jobs.length > FEW && <input type="search" aria-label="Find a job" placeholder="Find by name or client" value={find} onChange={e => setFind(e.target.value)} />}</div>
+    {[...count.values()].some(n => n > 0) && <div className="stands" role="group" aria-label="Where they stand"><button aria-pressed={!pick} onClick={() => setOnly(null)}>All <b>{jobs.length}</b></button>
+      {[...count].filter(([, n]) => n > 0).map(([k, n]) => <button key={k} className={k} aria-pressed={pick === k} onClick={() => setOnly(pick === k ? null : k)}><i />{STANDS[k]} <b>{n}</b></button>)}</div>}
     {!found.length && <p>No job or client has “{find.trim()}” in its name.</p>}
-    <ul className="recent">{shown.map(j => { const url = picture(j); return <li key={j.id}>
-      <button className="card" disabled={!!j.problem} title={j.problem} onClick={() => onOpen(j.id)}>{url ? <img src={url} alt="" /> : <span className="none"><Mark /></span>}<b>{j.name}</b><small>{j.problem ? 'Cannot be opened' : [j.client, day(j.at)].filter(Boolean).join(', ')}</small></button>
+    <ul className="recent">{shown.map(j => { const url = picture(j), s = stand(j); return <li key={j.id}>
+      <button className="card" disabled={!!j.problem} title={j.problem} onClick={() => onOpen(j.id)}>{url ? <img src={url} alt="" /> : <span className="none"><Mark /></span>}<b>{j.name}</b><small>{j.problem ? 'Cannot be opened' : [j.client, day(j.at)].filter(Boolean).join(', ')}</small>{s && <small className={`stand ${s.state}`}><i />{standWords(s, now)}</small>}</button>
       <button className="bare forget" aria-label={`Take ${j.name} off this list`} title="Take off this list" onClick={() => onRemove(j)}>×</button></li>; })}</ul>
     {shown.length < found.length && <button onClick={() => setAll(true)}>Show all {found.length}</button>}</section>;
+}
+
+/** Where each job stands with its client. The server leaves those open that it has not laid out yet; they are asked for one after the other. */
+function useStands(jobs: Listed[]): (j: Listed) => Stand | null {
+  const [known, setKnown] = useState<ReadonlyMap<string, Stand | null>>(new Map());
+  useEffect(() => {
+    let on = true;
+    void (async () => { for (const j of jobs) if (j.stand === undefined && !j.problem) { const s = await standOfKept(j.id).catch(() => null); if (!on) return; setKnown(m => new Map(m).set(j.id, s)); } })();
+    return () => { on = false; };
+  }, [jobs]);
+  return j => j.stand === undefined ? known.get(j.id) ?? null : j.stand;
 }
 
 /** What clients still have to pay, over all jobs: what is late first, then by the day it is due. */

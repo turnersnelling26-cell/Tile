@@ -1,0 +1,7 @@
+/* Suggested designs: the price beside the picture, and other tile for one place of a design */
+.ideas .ideas-list article > .tile-cost { color: var(--soft); font-variant-numeric: tabular-nums; } .tile-cost b { font: 600 17px var(--display); color: var(--ink); }
+.ideas .ideas-list li { grid-template-columns: 84px minmax(0, 1fr) auto; } .ideas .ideas-list li .other-tile { align-self: center; }
+.ideas .ideas-list .scene.laying img { opacity: .55; transition: opacity .2s; }
+.ideas .ideas-list .others { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; padding: 4px 0 8px; } .ideas .ideas-list .others > p { grid-column: 1 / -1; margin: 0; }
+.ideas .ideas-list .others button { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; padding: 6px; text-align: left; white-space: normal; font-weight: 400; } .ideas .ideas-list .others button .laid { width: 100%; height: auto; aspect-ratio: 8 / 5; margin-bottom: 4px; } .ideas .ideas-list .others button b { font: 500 12px/1.3 var(--display); overflow-wrap: anywhere; } .ideas .ideas-list .others button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: -1px; opacity: 1; }
+.ideas .few { margin-top: 26px; }

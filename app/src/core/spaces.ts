@@ -4,6 +4,7 @@
 // Directions are those of `build.ts`: x right, y away from someone standing in front, z up. All sizes are to the bare faces behind the tile.
 import { builder, type Place, type Recess, type Spot } from './build.ts';
 import { bounds, intersect, poly, rect, ringArea, signedArea, type Point, type Ring } from './geometry.ts';
+import { overhead, type Ceiling } from './ceiling.ts';
 import { newId, type Doorway, type Job, type Opening, type Surface, type Thing } from './job.ts';
 import { newDoorway, putDoor } from './doorways.ts';
 import { meetings, metBy, sidesOf } from './sides.ts';
@@ -31,7 +32,7 @@ export type Fireplace = { kind: 'fireplace'; width: number; height: number; /** 
   hearth: { width: number; depth: number; /** 0 when it is level with the floor. */ height: number } | null; mantel: { width: number; height: number; /** Its underside, from the floor. */ up: number; /** How far it stands out from the face it hangs on, `MANTEL` when left out. */ depth?: number } | null };
 export type Tub = { kind: 'tub'; width: number; depth: number; rim: number; /** From the floor. */ height: number; walls: Omit<Walls, 'front'>;
   /** How far the tile on the side walls goes on past the tub, down to the floor. */ past: number; apron: boolean; /** `up` is from the floor. */ niches: (Recess & { wall: Exclude<WallName, 'front'> })[];
-  /** Whole lengths of the side walls where they differ, in place of `depth` and `past`. */ ends?: { left: number; right: number }; /** `up` is from the floor. */ holes?: Hole[] };
+  /** Whole lengths of the side walls where they differ, in place of `depth` and `past`. */ ends?: { left: number; right: number }; /** `up` is from the floor. */ holes?: Hole[]; /** Tiled too, as over a shower. */ ceiling?: Ceiling | null };
 export type Steps = { kind: 'steps'; width: number; count: number; rise: number; tread: number; /** Depth of the landing on top, 0 when the last step ends at a floor that is there. */ landing: number;
   /** How much each tread drops towards its front, in percent. */ fall: number; outdoors: boolean;
   /** Each rise as measured, from the lowest up, where they differ. Then `count` and `rise` are not used. */ rises?: number[]; /** Ends that are open and tiled, seen from the foot. */ sides?: { left: boolean; right: boolean } };
@@ -197,9 +198,13 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
     // Past the tub the side walls go down to the floor. Seen from in front, the left wall runs towards the back and the right one towards the entrance.
     const foot = (L: number): Point[] => L > D + 0.01 ? [[0, 0], [L - D, 0], [L - D, R], [L, R]] : [[0, R], [L, R]], { left: LL, right: LR } = endOf;
     if (!more(LL, LR)) return none('Every size must be more than zero.');
-    if (s.walls.back) walls.set('back', { wall: upright('back wall', 'wall', [0, 0], 0, [[0, R], [W, R]], [[0, H], [W, H]]), start: [0, 0], turn: 0 });
-    if (s.walls.left) walls.set('left', { wall: upright('left wall', 'wall', [0, -LL], 90, foot(LL), [[0, H], [LL, H]]), start: [0, -LL], turn: 90 });
-    if (s.walls.right) walls.set('right', { wall: upright('right wall', 'wall', [W, 0], -90, foot(LR).map(([u, z]): Point => [LR - u, z]).reverse(), [[0, H], [LR, H]]), start: [W, 0], turn: -90 });
+    // As over a shower, and as far out as the longest tiled side.
+    const far = Math.max(D, ...(['left', 'right'] as const).filter(w => s.walls[w]).map(w => endOf[w])), over = s.ceiling ? overhead(s.ceiling, { x0: 0, x1: W, y0: -far, y1: 0 }, H) : null, top = over?.at ?? (() => H);
+    if (over?.problems.length) return none(over.problems[0]);
+    if (over) { over.add(put); notes.push(...over.notes); }
+    if (s.walls.back) walls.set('back', { wall: upright('back wall', 'wall', [0, 0], 0, [[0, R], [W, R]], [[0, top(0, 0)], [W, top(W, 0)]]), start: [0, 0], turn: 0 });
+    if (s.walls.left) walls.set('left', { wall: upright('left wall', 'wall', [0, -LL], 90, foot(LL), [[0, top(0, -LL)], [LL, top(0, 0)]]), start: [0, -LL], turn: 90 });
+    if (s.walls.right) walls.set('right', { wall: upright('right wall', 'wall', [W, 0], -90, foot(LR).map(([u, z]): Point => [LR - u, z]).reverse(), [[0, top(W, 0)], [LR, top(W, -LR)]]), start: [W, 0], turn: -90 });
     if (s.apron) upright('front of the tub', 'other', [0, -D], 0, [[0, 0], [W, 0]], [[0, R], [W, R]]);
     s.niches.forEach((n, i) => {
       const at = walls.get(n.wall), title = s.niches.length > 1 ? `niche ${i + 1}` : 'niche';

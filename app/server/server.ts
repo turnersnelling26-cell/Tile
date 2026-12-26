@@ -80,7 +80,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
       return;
     }
     if (is('POST', 'stop')) { json(res, { stopping: true }); setTimeout(() => { void close().then(onStop); }, 50); return; }
-    if (is('GET', 'jobs')) return json(res, store.list());
+    if (is('GET', 'jobs')) return json(res, issues.stood(store.list()));
     if (is('POST', 'jobs')) { const text = (await body(req)).toString('utf8'); if (by.startsWith('mcp') && speaksFor(null, text)) return json(res, NOT_YOURS, 403); const made = store.create(text, by); tell({ type: 'job', id: made.id, rev: made.rev, by }); return json(res, { id: made.id, rev: made.rev }, 201); }
     if (is('GET', 'shared', true)) { const { rev, text } = store.shared(id); return send(res, 200, text ?? '', 'application/json', { 'X-Tile-Rev': rev }); }
     if (is('PUT', 'shared', true)) {
@@ -140,6 +140,7 @@ export async function startServer({ port, jobs, dist, version, idle, onStop, kee
       if (is('PUT', 'jobs', true, 'picture')) { store.setPicture(id, await body(req)); return json(res, { id }); }
       if (is('PUT', 'jobs', true, 'files', true)) return json(res, { folder: store.setFiles(id, which, JSON.parse((await body(req)).toString('utf8'))) });
       if (is('POST', 'jobs', true, 'show')) { store.read(id); const approve = (await body(req)).toString('utf8') === 'approve'; tell({ type: 'show', id, by, ...approve ? { approve } : {} }); return json(res, { windows: windows.size }); }
+      if (is('GET', 'jobs', true, 'stand')) return json(res, issues.stand(id));
       if (is('GET', 'jobs', true, 'books')) return json(res, issues.list(id));
       // Makes the book of a job that is approved as it is, where there is none yet or making it went wrong.
       if (is('POST', 'jobs', true, 'books')) return json(res, issues.make(id), 202);

@@ -38,7 +38,8 @@ export function madeArt(id: string, w: number, h: number, way = 1): InlayDesign 
   const one = DRAWN.find(a => a.id === id);
   if (!one) return geoArt(id, w, h);
   if (!(w >= one.least[0] && h >= one.least[1])) throw new Error(`${one.name} needs at least ${one.least[0]} x ${one.least[1]} in, and this is ${w} x ${h} in.`);
-  return one.make(w, h, way);
+  const made = one.make(w, h, way);
+  return way > 1 ? { ...made, request: `Way ${way}` } : made; // so that it can be drawn again for another size
 }
 
 /** The first that fits counts: a runner of gardenias is a runner. Names of the first batch are single things, so they are looked up by word. */

@@ -9,22 +9,22 @@ import { doubled, tearoutOf } from './tearout.ts';
 import { newId, newOffer, WORK_UNITS, type Job, type Labor, type Offer, type Surface, type Task, TASKS, type WorkOf, type WorkPlan } from './job.ts';
 import { layoutSurface } from './layout.ts';
 import { sidesOf, edgeAt, endRuns, freeEnds } from './sides.ts';
-import { crossed, tileable } from './surface.ts';
+import { crossed, isCeiling, tileable } from './surface.ts';
 import { jobTakeoff } from './takeoff.ts';
 import { SQFT_MM2 } from './units.ts';
 import { bool, FormatError, list, nullable, num, obj, oneOf, str } from './schema.ts';
 
 /** What the drawing can count, in the words of the trade. */
-export const WORK_WORDS: Record<WorkOf, string> = { floors: 'Floor tile', 'wet-floors': 'Shower and wet floor tile', walls: 'Wall tile', tops: 'Benches, curbs, counters and sills', boards: 'Backer board', waterproofing: 'Waterproofed area', mats: 'Mat under floor tile', heat: 'Warmed floor', leveling: 'Floor leveled', 'old-walls': 'Old walls taken out', 'old-floors': 'Old floors taken out', 'old-things': 'Old fixtures taken out', debris: 'Bags of debris', trim: 'Trim along edges', niches: 'Niches', holes: 'Holes for pipes and outlets', typed: 'A number you type' };
+export const WORK_WORDS: Record<WorkOf, string> = { floors: 'Floor tile', 'wet-floors': 'Shower and wet floor tile', walls: 'Wall tile', ceilings: 'Ceiling tile', tops: 'Benches, curbs, counters and sills', boards: 'Backer board', waterproofing: 'Waterproofed area', mats: 'Mat under floor tile', heat: 'Warmed floor', leveling: 'Floor leveled', 'old-walls': 'Old walls taken out', 'old-floors': 'Old floors taken out', 'old-things': 'Old fixtures taken out', debris: 'Bags of debris', trim: 'Trim along edges', niches: 'Niches', holes: 'Holes for pipes and outlets', typed: 'A number you type' };
 export const PER_WORDS: Record<Labor['per'], string> = { sqft: 'sq ft', m2: 'm²', ft: 'ft', m: 'm', piece: 'piece', hour: 'hour', day: 'day', job: 'job' };
 /** The unit that work is first counted in. */
 export const usualUnit = (of: WorkOf, units: Job['units']): Labor['per'] => WORK_UNITS[of].length === 1 ? WORK_UNITS[of][0] : of === 'typed' ? 'hour' : WORK_UNITS[of][units === 'in' ? 0 : 1];
 
-/** Which work the tile on a surface is. */
+/** Which work the tile on a surface is. In the work plan a ceiling goes with the walls; the price charges it by itself. */
 export const tileWork = (s: Surface): 'floors' | 'wet-floors' | 'walls' | 'tops' => Math.abs(s.place.tiltDeg) < 45 ? s.type !== 'floor' ? 'tops' : s.wet ? 'wet-floors' : 'floors' : 'walls';
-/** How much of each kind of work the drawing holds, in mm², mm or pieces. Surfaces that cannot be laid out are left out; the buying list names them. */
+/** How much of each kind of work the drawing holds, in mm², mm or pieces. `walls` holds the ceilings too, for the work plan; `amountOfWork` takes them off. Surfaces that cannot be laid out are left out; the buying list names them. */
 export function workIn(job: Job): Record<Exclude<WorkOf, 'typed'>, number> {
-  const old = tearoutOf(job), sum = { floors: 0, 'wet-floors': 0, walls: 0, tops: 0, boards: 0, waterproofing: 0, mats: 0, heat: heatPlans(job).reduce((t, p) => t + p.warm, 0), leveling: poured(job), 'old-walls': old?.walls ?? 0, 'old-floors': old?.floors ?? 0, 'old-things': old ? [...old.out, ...old.kept].reduce((n, x) => n + x.count, 0) : 0, debris: old?.bags ?? 0, trim: 0, niches: 0, holes: 0 };
+  const old = tearoutOf(job), sum = { floors: 0, 'wet-floors': 0, walls: 0, ceilings: 0, tops: 0, boards: 0, waterproofing: 0, mats: 0, heat: heatPlans(job).reduce((t, p) => t + p.warm, 0), leveling: poured(job), 'old-walls': old?.walls ?? 0, 'old-floors': old?.floors ?? 0, 'old-things': old ? [...old.out, ...old.kept].reduce((n, x) => n + x.count, 0) : 0, debris: old?.bags ?? 0, trim: 0, niches: 0, holes: 0 };
   const ready = keptDry(job), boards = job.parts.filter(p => p.counts?.by === 'boards'), work = boards.length ? workGroups(job) : null;
   for (const s of new Set(boards.flatMap(p => inGroups(work!, p.counts!.on)))) sum.boards += area(tileable(s));
   for (const s of job.surfaces) {
@@ -34,7 +34,7 @@ export function workIn(job: Job): Record<Exclude<WorkOf, 'typed'>, number> {
     let tiled = 0;
     // Tile over a whole surface is charged by that surface, not a joint's width less all round.
     try { const { layers, net } = layoutSurface(job, s.id); tiled = layers.some(({ layer: l }) => l.type === 'field' && !l.region) ? net : layers.reduce((t, l) => t + area(l.grouted), 0); } catch { continue; }
-    sum[tileWork(s)] += tiled;
+    sum[tileWork(s)] += tiled; if (isCeiling(s)) sum.ceilings += tiled;
     sum.niches += s.openings.filter(o => o.type === 'niche').length;
     sum.holes += s.openings.filter(o => o.type === 'pipe' || o.type === 'outlet').length;
     // Trim is on edges that show; a band in an inside corner is not trim.
@@ -45,7 +45,7 @@ export function workIn(job: Job): Record<Exclude<WorkOf, 'typed'>, number> {
 }
 const SIZE: Partial<Record<Labor['per'], number>> = { sqft: SQFT_MM2, m2: 1e6, ft: 304.8, m: 1000 };
 /** How much work a line is for, in its own unit: to one decimal, so that the sum on paper can be done again by hand. */
-export const amountOfWork = (l: Labor, work: ReturnType<typeof workIn>): number => l.of === 'typed' ? l.count : Math.round(work[l.of] / (SIZE[l.per] ?? 1) * 10) / 10;
+export const amountOfWork = (l: Labor, work: ReturnType<typeof workIn>): number => l.of === 'typed' ? l.count : Math.round((l.of === 'walls' ? work.walls - work.ceilings : work[l.of]) / (SIZE[l.per] ?? 1) * 10) / 10;
 
 export type PriceLine = { text: string; amount: number; /** How much of it there is. */ detail?: string };
 export type Price = { lines: PriceLine[]; /** What the client can add, not in the total. */ options: PriceLine[]; /** The lines together. */ subtotal: number; tax: number; total: number; /** To pay when the work is agreed. */ deposit: number; /** What the materials cost, before anything is added. */ cost: number;
@@ -64,6 +64,7 @@ export function priceOf(job: Job, work = job.offer.labor.some(l => l.of !== 'typ
     gaps = [...t.failed.map(f => `${f} could not be counted.`), ...t.gaps];
   }
   const twice = doubled(job); if (twice) gaps = [...gaps, `“${twice}” stands beside the counted lines for taking out the old. Leave one of them out, or the client pays twice.`];
+  if (work && work.ceilings > 0 && offer.labor.some(l => l.of === 'walls') && !offer.labor.some(l => l.of === 'ceilings')) gaps = [...gaps, 'The tile of the ceiling has no line of its own, and the line for wall tile leaves it out.'];
   for (const l of offer.labor) {
     const n = l.of === 'typed' ? l.count : amountOfWork(l, work!);
     if (l.rate === null) { missing.push(`${l.text} (no rate)`); continue; }
@@ -95,14 +96,14 @@ export const learn = (was: Usual, o: Offer): Usual => { const now = o.labor.filt
 const TEAR_OUT = 'Tear out and haul away', DUMPSTER = 'Dumpster and dump fees', PUT_BACK = 'Put back what was set aside';
 const WATER_TEST = 'Water test of the shower floor', ELECTRICIAN = 'Electrician for the floor warming';
 /** Lines to start from: the work that is easily forgotten, then all that the drawing counts. */
-const START: [WorkOf, string, Labor['per']?][] = [['typed', TEAR_OUT, 'job'], ['old-things', 'Take out old fixtures'], ['old-walls', 'Take out old walls'], ['old-floors', 'Take out old floors'], ['debris', 'Carry out and haul away debris'], ['typed', DUMPSTER, 'job'], ['typed', PUT_BACK, 'job'], ['typed', 'Prep walls and floor', 'hour'], ['leveling', 'Prime and pour self-leveler'], ['boards', 'Hang backer board'], ['waterproofing', 'Waterproofing'], ['mats', 'Lay mat under floor tile'], ['typed', WATER_TEST, 'job'], ['heat', 'Lay heating cable and test it'], ['typed', ELECTRICIAN, 'job'], ['wet-floors', 'Set shower floor tile'], ['floors', 'Set floor tile'], ['walls', 'Set wall tile'], ['tops', 'Tile benches, curbs and sills'], ['niches', 'Build and tile niches'], ['trim', 'Set trim'], ['holes', 'Holes for pipes and outlets'], ['typed', 'Protect and clean up', 'job']];
+const START: [WorkOf, string, Labor['per']?][] = [['typed', TEAR_OUT, 'job'], ['old-things', 'Take out old fixtures'], ['old-walls', 'Take out old walls'], ['old-floors', 'Take out old floors'], ['debris', 'Carry out and haul away debris'], ['typed', DUMPSTER, 'job'], ['typed', PUT_BACK, 'job'], ['typed', 'Prep walls and floor', 'hour'], ['leveling', 'Prime and pour self-leveler'], ['boards', 'Hang backer board'], ['waterproofing', 'Waterproofing'], ['mats', 'Lay mat under floor tile'], ['typed', WATER_TEST, 'job'], ['heat', 'Lay heating cable and test it'], ['typed', ELECTRICIAN, 'job'], ['wet-floors', 'Set shower floor tile'], ['floors', 'Set floor tile'], ['ceilings', 'Set ceiling tile'], ['walls', 'Set wall tile'], ['tops', 'Tile benches, curbs and sills'], ['niches', 'Build and tile niches'], ['trim', 'Set trim'], ['holes', 'Holes for pipes and outlets'], ['typed', 'Protect and clean up', 'job']];
 /** Labor for a job that has none yet, at the usual rates where there are any. Work that is on it already stays as it is. */
 export function startLabor(job: Job, usual: Usual, work = workIn(job)): Labor[] {
   const out = [...job.offer.labor], add = (l: Omit<Labor, 'id'>) => out.push({ ...l, id: newId(l.text, out.map(x => x.id)) });
   const pan = workGroups(job).groups.has('pan'), old = tearoutOf(job);
   for (const [of, text, per] of START) {
     if (text === WATER_TEST && !pan || text === ELECTRICIAN && !(work.heat > 0) || text === TEAR_OUT && old || text === DUMPSTER && job.tearout?.haul !== 'dumpster' || text === PUT_BACK && !old?.kept.length) continue;
-    if (of !== 'typed' && !(work[of] > 0) || out.some(l => of === 'typed' ? l.text === text : l.of === of)) continue;
+    if (of !== 'typed' && !(work[of] - (of === 'walls' ? work.ceilings : 0) > 0) || out.some(l => of === 'typed' ? l.text === text : l.of === of)) continue;
     const known = usual.labor.find(l => of === 'typed' ? alike(l, { of, text } as Labor) : l.of === of && (l.per === 'piece' || l.per === usualUnit(of, job.units)));
     add(known ? { ...known } : { text, of, count: 1, per: per ?? usualUnit(of, job.units), rate: null, optional: false });
   }

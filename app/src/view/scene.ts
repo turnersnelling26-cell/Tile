@@ -18,7 +18,7 @@ import { COARSE, grain, hash, partOf, randoms, toneOf, type Skin, type Slab } fr
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { rises, solids, type Solid } from './solid.ts';
-import { fitted, furniture } from './stage.ts';
+import { fitted, furniture, yardFurniture } from './stage.ts';
 import { partsOf } from './things.ts';
 import { backOf, holeId, onSurface, sinksIn } from '../core/things.ts';
 
@@ -187,11 +187,11 @@ function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeom
 }
 
 /** The windows of the room and of the job: the middle of each and a point a metre into the room from there (mm), and its size in metres. */
-type Pane = { at: { from: Vec3; out: Vec3 }; wide: number; high: number };
+type Pane = { /** The mesh that shows it. */ name: string; at: { from: Vec3; out: Vec3 }; wide: number; high: number };
 function panesOf(job: Job, shell: Shell | null): Pane[] {
   if (!shell) return [];
-  const of = (s: Surface, r: Point[]): Pane => { const b = bounds([r]), mid: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; return { at: { from: toRoom(s, mid), out: toRoom(s, mid, 1000) }, wide: (b.x1 - b.x0) / 1000, high: (b.y1 - b.y0) / 1000 }; };
-  return [...shell.walls.flatMap(w => w.window ? [of(w.surface, w.window)] : []), ...job.surfaces.flatMap(s => s.openings.filter(o => o.type === 'window').map(o => of(s, o.outline)))];
+  const of = (name: string, s: Surface, r: Point[]): Pane => { const b = bounds([r]), mid: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; return { name, at: { from: toRoom(s, mid), out: toRoom(s, mid, 1000) }, wide: (b.x1 - b.x0) / 1000, high: (b.y1 - b.y0) / 1000 }; };
+  return [...shell.walls.flatMap(w => w.window ? [of(`room-${w.name}/pane`, w.surface, w.window)] : []), ...job.surfaces.flatMap(s => s.openings.filter(o => o.type === 'window').map(o => of(`${s.id}/opening-${o.id}`, s, o.outline)))];
 }
 /** Walls, floor and ceiling of the room round the job (m²). */
 const insideOfRoom = ({ box, ceiling }: Shell): number => { const [w, d, h] = [box.p1 - box.p0, box.q1 - box.q0, ceiling].map(v => v / 1000); return 2 * (w * d + w * h + d * h); };
@@ -322,12 +322,12 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     const map = skinTexture(grain(color, `#${new Color(color).multiplyScalar(0.3).getHexString()}`, Math.min(slabPixels, COARSE)), true); textures.push(map);
     return new MeshPhysicalMaterial({ map, roughness });
   };
-  const stood = !shell ? [] : around.furnished ? furniture(job, shell) : fitted(job, shell);
+  const stood = !shell ? yard && around.furnished ? yardFurniture(job, yard) : [] : around.furnished ? furniture(job, shell) : fitted(job, shell);
   for (const t of [...job.things, ...stood]) {
     const at = placement(backOf(t));
     for (const { name, geometry, metal, chrome, dark, mirror, clear, wood, tint, rough } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: t.metal ?? '#8d9092', roughness: 0.3, metalness: 1 })
       : chrome ? new MeshPhysicalMaterial({ color: t.color, roughness: t.finish === 'gloss' ? 0.08 : roughOf(t.finish), metalness: 1 }) : mirror ? new MeshPhysicalMaterial({ color: '#eef1f1', roughness: 0.01, metalness: 1 }) : dark ? plain('#0d0e10', 0.08)
-      : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.1, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish)) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
+      : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.045, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish)) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
   }
 
   const open = yard ? openSky(job.lighting, moodOf(job) !== 'even') : null, sky = open?.around ?? daylight(job.lighting);
@@ -342,7 +342,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
   }
   scene.userData.yard = yard; scene.userData.shell = shell; scene.userData.stood = stood;
   // Read by the live view, which has to be told that a window lights the room, and by pictures, which can work it out.
-  scene.userData.windows = only ? panes.map(({ at, wide, high }) => { const l = paneLight(glow, wide, high), o = toScene(at.from), out = toScene(at.out).sub(o); l.position.copy(o).addScaledVector(out, 0.06); l.lookAt(new Vector3().copy(l.position).add(out)); return l; }) : [];
+  scene.userData.windows = only ? panes.map(({ name, at, wide, high }) => { const l = paneLight(glow, wide, high), o = toScene(at.from), out = toScene(at.out).sub(o); l.position.copy(o).addScaledVector(out, 0.06); l.lookAt(new Vector3().copy(l.position).add(out)); l.userData.pane = name; return l; }) : [];
   scene.updateMatrixWorld(true);
   return {
     scene, layouts, failed,

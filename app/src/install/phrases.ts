@@ -2039,6 +2039,68 @@ The manual of the door says where its screws go. → El manual de la puerta dice
 Grab bars, seats that hang and other heavy things are screwed into solid wood, not into board. → Las barras de apoyo, los asientos colgados y otras cosas pesadas se atornillan a madera maciza, no al tablero.
 Put wood in now for any that may come later, and write down where it is. → Ponga ahora madera para lo que pueda venir después, y anote dónde está.
 How the wall is framed and nailed, and whether it may be cut, is for a carpenter and the local code to say. → Cómo se arma y se clava la pared, y si se puede cortar, lo dicen un carpintero y el código local.
+Shower base: drain and floor → Base de la ducha: desagüe y piso
+Floor from the boards to the entrance → Piso desde los tableros hasta la entrada
+Floor between the boards → Piso entre los tableros
+Blue dashes: where the drawn wall ends at the base. → Línea azul de trazos: donde la pared dibujada termina en la base.
+Missing: a tray or a mortar bed for the shower. → Falta: una bandeja o un contrapiso de mortero para la ducha.
+Missing: the height of this tray at its edge, which is not in the catalog. → Falta: la altura de esta bandeja en su borde, que no está en el catálogo.
+Missing: the tile of the shower floor. → Falta: el azulejo del piso de la ducha.
+Missing: the tile of *. → Falta: el azulejo de *.
+Missing: the floor outside the entrance, with its mat and tile, because none is drawn there. → Falta: el piso de afuera de la entrada, con su tapete y su azulejo, porque ahí no hay ninguno dibujado.
+Entrance without a curb → Entrada sin bordillo
+In the shower, over the subfloor → En la ducha, sobre el contrapiso
+In the room, over the subfloor → En el cuarto, sobre el contrapiso
+Tray at the entrance → Bandeja en la entrada
+Mortar bed at the entrance → Contrapiso de mortero en la entrada
+Together → En total
+Together, as far as it is known → En total, hasta donde se sabe
+under # mm → menos de # mm
+The shower would stand higher by → La ducha quedaría más alta por
+The shower would lie lower by → La ducha quedaría más baja por
+As written down: → Según lo anotado:
+Entrance without a curb, as written down: * → Entrada sin bordillo, según lo anotado: *
+Thin-set is not counted on either side, nor is self-leveler or plywood that lies under only one of them. → El mortero de capa delgada no se cuenta en ningún lado, ni el autonivelante o la madera contrachapada que esté debajo de uno solo.
+This shower has no curb, so its floor and the floor outside have to meet at the entrance. → Esta ducha no tiene bordillo, así que su piso y el piso de afuera tienen que quedar al mismo nivel en la entrada.
+How much lower the subfloor under the shower has to lie cannot be worked out yet. → Todavía no se puede calcular cuánto más bajo tiene que quedar el contrapiso debajo de la ducha.
+Measure the height of the tray at its edge and take off @. → Mida la altura de la bandeja en su borde y réstele @.
+Measure the height of the tray at its edge and add @. → Mida la altura de la bandeja en su borde y súmele @.
+Measure the height of the tray at its edge: it is that height. → Mida la altura de la bandeja en su borde: es esa altura.
+It is not in the catalog. → No está en el catálogo.
+This shower has no curb. → Esta ducha no tiene bordillo.
+As planned, its tile and the tile outside meet at the entrance, without thin-set. → Como está previsto, su azulejo y el de afuera quedan al mismo nivel en la entrada, sin contar el mortero de capa delgada.
+Hold the real parts against each other before the subfloor is closed. → Compare las piezas reales entre sí antes de cerrar el contrapiso.
+This shower has no curb, and as planned its tile would stand @ higher at the entrance than the tile outside. → Esta ducha no tiene bordillo y, como está previsto, su azulejo quedaría @ más alto en la entrada que el azulejo de afuera.
+So that both meet, the subfloor under the shower has to lie @ lower, or the floor of the room @ higher. → Para que queden al mismo nivel, el contrapiso debajo de la ducha tiene que quedar @ más bajo, o el piso del cuarto @ más alto.
+This shower has no curb, and as planned its tile would lie @ lower at the entrance than the tile outside. → Esta ducha no tiene bordillo y, como está previsto, su azulejo quedaría @ más bajo en la entrada que el azulejo de afuera.
+So that both meet, the shower has to be built up by @, or the floor of the room has to lie that much lower. → Para que queden al mismo nivel, hay que levantar la ducha @, o el piso del cuarto tiene que quedar más bajo en esa medida.
+How the floor is lowered or raised, and whether it can be, is for whoever designs the framing to say, and they have to agree before anything is built. → Cómo se baja o se sube el piso, y si se puede, lo dice quien diseña la estructura, y tiene que estar de acuerdo antes de que se construya algo.
+No joist is touched without that. → Sin eso no se toca ninguna vigueta.
+The layers are on the sheet of the shower base. → Las capas están en la hoja de la base de la ducha.
+Write down how it is solved, in the notes of the job or under Work done, in a line that begins “Shower entrance:”. → Anote cómo se resuelve, en las notas del trabajo o en Trabajo hecho, en una línea que empiece con “Entrada de la ducha:”.
+Write down how it is solved, in the notes of the job or under Work done, in a line that begins “Membrane past the entrance:”. → Anote cómo se resuelve, en las notas del trabajo o en Trabajo hecho, en una línea que empiece con “Membrana más allá de la entrada:”.
+Along the open side of @ the shower floor falls by @, so a level floor outside can meet it at one end only. → A lo largo del lado abierto de @ el piso de la ducha baja @, así que un piso nivelado afuera solo puede coincidir con él en un extremo.
+Settle what closes that side, or how the floor outside follows it. → Decida qué cierra ese lado, o cómo lo sigue el piso de afuera.
+The drain is a channel at the entrance. → El desagüe es un canal en la entrada.
+How its collar is joined to the floor of the room was not read: take it from the instructions that come with it. → No se leyó cómo se une su cuello al piso del cuarto: tómelo de las instrucciones que trae.
+At the entrance the floor of the room comes up to the base. → En la entrada el piso del cuarto llega hasta la base.
+Seal the joint between them with KERDI-BAND, before the water test (all seams: handbook of 10/2024, page 15). → Selle la junta entre los dos con KERDI-BAND, antes de la prueba de estanqueidad (todas las juntas: manual de 10/2024, página 15).
+At the entrance without a curb: @ → En la entrada sin bordillo: @
+* is on the list and has no place on a wall, so its hole is on no sheet. → * está en la lista y no tiene lugar en una pared, así que su perforación no está en ninguna hoja.
+Choose the fixtures again under Fixtures: it is then drawn over the valve. → Elija de nuevo los accesorios en Fixtures: entonces se dibuja encima de la válvula.
+Membrane past the entrance: * → Membrana más allá de la entrada: *
+Joint at the entrance → Junta en la entrada
+Floor of the room → Piso del cuarto
+Where the shower meets the floor of the room, *: * centered over the joint, @ on each floor. → Donde la ducha se une al piso del cuarto, *: * centrada sobre la junta, @ en cada piso.
+The membrane or mat of the room has to be down first. → La membrana o el tapete del cuarto tiene que estar puesto antes.
+Where the shower meets the floor of the room, *: coat the joint with the corners, @ on each floor, with * set in the wet coat. → Donde la ducha se une al piso del cuarto, *: cubra la junta junto con los rincones, @ en cada piso, con * colocada en la capa húmeda.
+That is our own choice: we have read no maker’s drawing of this joint for a liquid membrane. → Es elección nuestra: no hemos leído ningún dibujo de un fabricante de esta junta para una membrana líquida.
+Plug the drain, set a temporary dam at the entrance, fill the shower floor to just under the top of the dam, and mark the level. → Tape el desagüe, ponga una barrera provisional en la entrada, llene el piso de la ducha hasta justo debajo de la parte de arriba de la barrera, y marque el nivel.
+How far does the waterproofing go on past the entrance into the room? → ¿Hasta dónde sigue la impermeabilización más allá de la entrada, dentro del cuarto?
+Schluter wants it on every floor that gets wet, the drying area too, and ideally on the whole floor (handbook of #, pages # and #). → Schluter la quiere en todo piso que se moje, también en la zona de secado, e idealmente en todo el piso (manual de #, páginas # y #).
+It names no distance. → No da ninguna distancia.
+LATICRETE’s manual for barrier free showers (~) names no distance. → El manual de LATICRETE para duchas sin barreras (~) no da ninguna distancia.
+What its maker wants was not read. → No se leyó lo que pide su fabricante.
 Shower base: drain, floor and curb → Base de la ducha: desagüe, piso y bordillo
 falls → cae
 Open → Abierto
@@ -2093,6 +2155,7 @@ In the box of the drain: 4 inside and 2 outside corners, 1 pipe seal, 1 valve se
 They are not on the buying list again. → No están otra vez en la lista de compras.
 The handbook that comes with the parts and the local code decide. → Deciden el manual que viene con las piezas y el código local.
 The instructions of these makers for tray, drain and curb were not read, so there are no steps here. → No se leyeron las instrucciones de estos fabricantes para bandeja, desagüe y bordillo, así que aquí no hay pasos.
+The instructions of these makers for tray and drain were not read, so there are no steps here. → No se leyeron las instrucciones de estos fabricantes para bandeja y desagüe, así que aquí no hay pasos.
 Follow the ones that come with the parts. → Siga las que vienen con las piezas.
 Check that the subfloor is clean, even and firm. → Revise que el contrapiso esté limpio, parejo y firme.
 Level it now: not after the tray is down (pages 7 and 33). → Nivélelo ahora: no después de poner la bandeja (páginas 7 y 33).
@@ -2309,4 +2372,31 @@ the tile stops at the sill of the outside door → el azulejo termina en el umbr
 sill of the outside door not settled → umbral de la puerta exterior sin decidir
 *: the tile stops at the outside door, and which sill or threshold it meets there is not settled. → *: el azulejo termina en la puerta exterior, y no está decidido con qué umbral se encuentra allí.
 Find out which sill the door has or gets, how high it stands over the tile, and leave a joint for sealant along it. → Averigüe qué umbral tiene o tendrá la puerta y cuánto sobresale del azulejo, y deje una junta para sellador a lo largo.
+Shower ceiling → Techo de la ducha
+Tub surround ceiling → Techo de la tina
+not decided: how the ceiling tile ends here, with a joint or a profile → sin decidir: cómo termina aquí el azulejo del techo, con una junta o un perfil
+Seen from below, looking up. → Visto desde abajo, mirando hacia arriba.
+Seen from below, looking up, with * at the bottom. → Visto desde abajo, mirando hacia arriba, con * en la parte de abajo.
+Brown dashes: studs, and joists of a ceiling. → Rayas cafés: montantes, y viguetas del techo.
+Brown dashes: joists. → Rayas cafés: viguetas.
+*: a seam has no joist above it. → *: una junta no tiene vigueta encima.
+Put in blocking there, or change where the first joist is. → Ponga refuerzo de madera ahí, o cambie dónde está la primera vigueta.
+*: ask the maker how far apart the screws may be on a ceiling, and what weight the board may carry there. → *: pregunte al fabricante a qué distancia pueden ir los tornillos en un techo, y qué peso puede cargar ahí el tablero.
+On a ceiling the long side of a sheet lies across the joists, and its ends meet on one. → En un techo el lado largo de la hoja va atravesado a las viguetas, y sus extremos se juntan sobre una.
+The joists are drawn the short way over the room, as far apart as the studs: find the real ones first, and enter which way they run and where the first one is. → Las viguetas están dibujadas por el lado corto del cuarto, a la misma distancia que los montantes: busque primero las reales, y anote en qué sentido corren y dónde está la primera.
+Put wood along the walls too, so that the edges of the ceiling boards hold in something. → Ponga madera también a lo largo de las paredes, para que las orillas de los tableros del techo tengan de dónde agarrarse.
+The joists have to carry board, mortar and tile: ask a carpenter or engineer. → Las viguetas tienen que cargar tablero, mortero y azulejo: pregunte a un carpintero o ingeniero.
+Screws on the ceiling, *: every # in. → Tornillos en el techo, *: cada # pulg.
+Schluter’s Shower System Installation Handbook (page #) allows at most # in on ceilings, and the screws must carry the board, mortar and tile. → El manual de instalación Shower System de Schluter (página #) permite como máximo # pulg en techos, y los tornillos tienen que cargar el tablero, el mortero y el azulejo.
+LATICRETE data sheet DS-40-0926 (pages 2 and 4): # in on ceilings, here always with its tab washers; framing at most # in apart, all edges of the board held up, and the finished ceiling at most # lb per sq ft. → Hoja técnica DS-40-0926 de LATICRETE (páginas 2 y 4): # pulg en techos, aquí siempre con sus arandelas; estructura a # pulg como máximo, todas las orillas del tablero apoyadas, y el techo terminado con # lb por pie cuadrado como máximo.
+USG Durock system guide SA321624 (06/2023, pages 2 and 11): # in on ceilings, joists at most # in apart, the long side of the board across them, its ends on framing, and the ceiling at most # lb per sq ft. → Guía del sistema Durock de USG SA321624 (06/2023, páginas 2 y 11): # pulg en techos, viguetas a # pulg como máximo, el lado largo del tablero atravesado a ellas, sus extremos sobre la estructura, y el techo con # lb por pie cuadrado como máximo.
+Johns Manville sheet GB-107 (2/18) has one rule for walls and ceilings, at most # in. → La hoja GB-107 (2/18) de Johns Manville tiene una sola regla para paredes y techos, como máximo # pulg.
+Drawn at the # in of its step-by-step guide. → Dibujado a las # pulg de su guía paso a paso.
+How far apart its screws may be on a ceiling is not known: ask the maker. → No se sabe a qué distancia pueden ir sus tornillos en un techo: pregunte al fabricante.
+They are drawn as on walls, our own starting value. → Están dibujados como en paredes, un valor inicial nuestro.
+The ceiling comes before the walls, so that the top row of the wall tile closes under it. → El techo va antes que las paredes, para que la hilera de arriba de la pared cierre debajo de él.
+Many setters do it this way round; it is our own choice, not a rule. → Muchos instaladores lo hacen en este orden; es decisión nuestra, no una regla.
+Large tile over the head can slide or come down until the mortar holds. → El azulejo grande sobre la cabeza puede resbalar o caerse mientras el mortero no agarra.
+Ask the maker of the mortar whether it may be used on a ceiling and with a tile of this weight, spread it on the ceiling and on the back of the tile, hold up each large tile with a prop until the mortar has set, and keep people out from under it. → Pregunte al fabricante del mortero si se puede usar en un techo y con un azulejo de este peso, póngalo en el techo y en el reverso del azulejo, sostenga cada azulejo grande con un puntal hasta que el mortero fragüe, y no deje que nadie pase por debajo.
+This is our own advice. → Es consejo nuestro.
 `;

@@ -27,6 +27,7 @@ import { roundOf } from '../src/core/round.ts';
 import { amountOf, jobTakeoff, sumOf } from '../src/core/takeoff.ts';
 import { formatArea, formatCut, formatLength, formatRun, inches } from '../src/core/units.ts';
 import { KIND_WORDS, madeBy, money, perWords, plural, SYSTEM_NAMES } from '../src/core/words.ts';
+import { workGroups } from '../src/core/amounts.ts';
 import { boardProblems } from '../src/core/boards.ts';
 import { boardNotes, boardsOf, pieceRows, planLine, sheetsApart } from '../src/install/boardSheet.ts';
 import { SIZES, tapeFirst } from '../src/core/taped.ts';
@@ -126,8 +127,8 @@ export function boarded(job: Job): string {
   const plans = boardsOf(job), len = (n: number) => formatCut(n, job.units);
   if (!plans.length) return 'This job has no backer board. Run build_up with walls “studs”, or floor “wood” and a floor_board.';
   return plans.flatMap(plan => { const problems = boardProblems(plan, job.build?.studs ?? inches(16)), { whole } = sheetsApart(plan); return [`BOARD: ${plan.part.name}. ${planLine(job, plan)}.`, ...problems.map(p => `- TO SETTLE: ${p}`),
-    ...plan.surfaces.map(x => `- ${x.surface.id} (${x.surface.name}): ${plural(x.pieces.length, 'piece')}, sheets ${x.way === 'across' ? 'lying' : 'standing'}${x.studs.length ? `, first stud ${len(x.studs[0] - x.frame.x0)} from the left${x.first === null ? '' : ' of the bare framing'}` : ''}`), 'PIECES, width x height as they stand', ...pieceRows(job, plan).map(r => `- ${r.piece.label}: ${r.piece.surface.name}, ${len(r.piece.size[0])} x ${len(r.piece.size[1])}, sheet ${r.sheet}${r.about ? `; ${r.about}` : ''}`),
-    ...whole.length ? [`Without a cut: ${whole.join(', ')}.`] : [], `Rules used: screws every ${plan.rule.wall} in on walls, ${plan.rule.floor} in on floors. ${plan.rule.says} ${plan.rule.layout}`]; }).concat(boardNotes(plans)).join('\n');
+    ...plan.surfaces.map(x => `- ${x.surface.id} (${x.surface.name}): ${plural(x.pieces.length, 'piece')}, sheets ${x.way === 'across' ? 'lying' : 'standing'}${x.studs.length ? `, first ${x.joists ? `joist ${len(x.studs[0] - (x.joists === 'up' ? x.frame.x0 : x.frame.y0))} from the ${x.joists === 'up' ? 'left' : 'bottom'} of the drawing, seen from below` : `stud ${len(x.studs[0] - x.frame.x0)} from the left`}${x.first === null ? '' : ' of the bare framing'}` : ''}`), 'PIECES, width x height as they stand', ...pieceRows(job, plan).map(r => `- ${r.piece.label}: ${r.piece.surface.name}, ${len(r.piece.size[0])} x ${len(r.piece.size[1])}, sheet ${r.sheet}${r.about ? `; ${r.about}` : ''}`),
+    ...whole.length ? [`Without a cut: ${whole.join(', ')}.`] : [], `Rules used: screws every ${plan.rule.wall} in on walls, ${plan.rule.floor} in on floors. ${plan.rule.says} ${plan.rule.layout}`]; }).concat(boardNotes(plans, workGroups(job).groups.has('curb'))).join('\n');
 }
 
 /** Other products first, each once, then the other finishes of the one that was taken. */

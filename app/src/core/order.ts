@@ -3,16 +3,18 @@
 import { workGroups } from './amounts.ts';
 import type { Group, Job, Surface } from './job.ts';
 import { corners, edgeAt, endOf, meetings, outsides } from './sides.ts';
-import { crossed } from './surface.ts';
+import { crossed, isCeiling } from './surface.ts';
 
 export type Turn = { surface: Surface; /** A wall whose tile stops against the floor below is set down to its lowest row first; that row follows the floor. */ part: 'all' | 'upper' | 'lowest'; /** Surfaces set before it that its tile is cut to. */ to: Surface[]; /** Those it would be cut to, but that come later because each waits for the other. */ later: Surface[] };
 
 /** What comes first where the corners leave it open: the inside of a niche, walls, the shower floor, the lowest row of the walls, benches and curbs, whose ends meet that row, then the rest of the room. */
 const RANK: Group[] = ['niches', 'ready-niches', 'wet-walls', 'pan', 'seats', 'ready-seats', 'curb', 'dry-walls', 'floors', 'outdoors'], LOWEST = RANK.indexOf('pan') + 0.5;
+/** A ceiling before the walls, whose top rows then close under it. Many setters work that way round; it is our own choice. */
+const OVERHEAD = RANK.indexOf('wet-walls') - 0.5;
 
 export function setOrder(job: Job): Turn[] {
   const live = job.surfaces.filter(s => !crossed(job, s) && job.layers.some(l => l.surface === s.id)), all = meetings(job), groups = workGroups(job).groups, up = (s: Surface) => Math.abs(s.place.tiltDeg) < 45;
-  const rank = new Map(live.map(s => [s, Math.max(0, RANK.findIndex(g => groups.get(g)?.includes(s)))]));
+  const rank = new Map(live.map(s => [s, isCeiling(s) ? OVERHEAD : Math.max(0, RANK.findIndex(g => groups.get(g)?.includes(s)))]));
   /** One goes before the other. `foot`: the lower edge of a wall on a floor. */
   const pairs: { first: Surface; then: Surface; foot: boolean }[] = [];
   for (const c of corners(job, all)) if (edgeAt(c.one).against && !edgeAt(c.other).against) pairs.push({ first: c.other.surface, then: c.one.surface, foot: c.one.surface.type === 'wall' && !c.one.opening && c.one.inward[1] > 0.9 && up(c.other.surface) });

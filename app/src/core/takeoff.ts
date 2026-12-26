@@ -11,6 +11,7 @@ import { area, ringArea } from './geometry.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { unitArea } from './library.ts';
 import { sameFace } from './mix.ts';
+import { withOffcuts } from './offcuts.ts';
 import { perSheet } from './sheets.ts';
 import { crossed, tileable } from './surface.ts';
 import { formatArea, formatLength, formatRun, inches, SQFT_MM2, type Units } from './units.ts';
@@ -219,6 +220,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const stones = new Map<Material, { layers: string[]; used: number }>();
   const sets = new Map<string, Set<Material>>(); // the tiles that come in each set
   const loose = new Set<Material>(), about = new Map<Material, Set<string>>();
+  const large = new Map<Material, { all: number; less: number }>();
   const bare: string[] = [], dry: string[] = [], unsealed: string[] = [];
   const dryAlready = keptDry(job);
   const setting = (s: Surface, layout: SurfaceLayout | null) => {
@@ -246,7 +248,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
         // Every tile that is used counts whole, with its share of the joints.
         const tiles = new Map(layout.layers.find(l => l.layer === layer)!.pieces.map(p => [p.tile, ringArea(p.whole)])), faces = [...tiles.values()].reduce((a, b) => a + b, 0);
         add(set, name, faces * bedded / tileArea); sets.set(set, new Set([...sets.get(set) ?? [], ...kinds.map(k => k.material)]));
-      } else for (const { material, tiles, sheets } of kinds) { const n = sheets?.used ?? tiles; add(material.id, name, n, n * unitArea(material, layer.joint)); if (sheets && !sheets.whole && n) loose.add(material); }
+      } else for (const { material, tiles, sheets } of kinds) { if (layer.type === 'field' && !sheets) { const less = withOffcuts(material, layout.layers.find(l => l.layer === layer)!.pieces.filter(p => p.material === material)), had = large.get(material) ?? { all: 0, less: 0 }; if (less !== null) large.set(material, { all: had.all + tiles, less: had.less + less }); } const n = sheets?.used ?? tiles; add(material.id, name, n, n * unitArea(material, layer.joint)); if (sheets && !sheets.whole && n) loose.add(material); }
       for (const c of cut) {
         const before = stones.get(c.material) ?? { layers: [], used: 0 };
         stones.set(c.material, { layers: [...before.layers, name], used: before.used + c.area });
@@ -270,6 +272,8 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const miterNotes = (m: Material): string[] => { const n = beveled.get(m.id); return n && n > 1 ? [`It is mitered along ${formatRun(n, job.units)} of its edge. That suits only tile that is the same all through, and thin edges chip: allow spares.`] : []; };
   const endNotes = (m: Material): string[] => { const n = ends.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} of outside corners. Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. Such tile is not counted apart.`] : []; };
   const stopNotes = (m: Material): string[] => { const n = stops.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} where the tile stops in the middle of a surface. Order tile with a finished edge for there, polish it, or choose a trim under Setting.`] : []; };
+  /** Worth a line from two tiles and a twentieth up. */
+  const cutNotes = (m: Material): string[] => { const n = large.get(m); return n && n.all - n.less >= Math.max(2, n.all / 20) ? [`With offcuts used: about ${n.less} tiles in place of ${n.all}, before waste, where veins or a direction allow it. The list counts a whole tile for every cut.`] : []; };
   const have = (m: Material) => job.onHand.find(x => x.material === m.id)?.count ?? 0;
   const plans = stones.size ? cutPlan(job).stones : [];
   const setPurchase = (m: Material, s: { layers: string[]; used: number }): Purchase => {
@@ -281,7 +285,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const items = [...sums].map(([id, s]): Purchase => {
     const m = find(id);
     const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste, have(m), job.units) : null;
-    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units, have(m))
+    return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...cutNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units, have(m))
       : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste, have(m)) : areaPurchase(m, s.layers, s.used, waste, have(m), m.type === 'waterproofing' ? strips(m) : undefined);
   }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);

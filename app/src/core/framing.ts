@@ -18,7 +18,16 @@ export const STUD = inches(1.5);
 export const GLASS_WOOD = inches(5.5);
 export type Gap = { name: string; /** Between the framing, from the left and lower corner of the wall (mm). */ box: Box; /** Clear depth it needs behind the face of the studs; null for a ready one. */ deep: number | null; ready: boolean; /** Studs that would stand in it. */ cut: number[] };
 export type Block = { name: string; kind: 'valve' | 'pipe' | 'glass' | 'seam'; /** For a pipe its middle, for the others the middle of the wood. */ at: Point; /** The wood behind it. */ box: Box; /** A stud that stands where the pipe comes. */ clash: number | null };
-export type FramedWall = { surface: Surface; box: Box; /** Middles of the studs. */ studs: number[]; ends: number[]; gaps: Gap[]; blocks: Block[]; /** How far the bottom of the drawing is over the subfloor (mm): 0 where it is measured from there and between the bare studs; null when it is not known. */ lift: number | null };
+export type FramedWall = { surface: Surface; box: Box; /** Its top from left to right, as the drawing has it: the top plate follows a sloped ceiling. */ top: Point[]; /** Middles of the studs. */ studs: number[]; ends: number[]; gaps: Gap[]; blocks: Block[]; /** How far the bottom of the drawing is over the subfloor (mm): 0 where it is measured from there and between the bare studs; null when it is not known. */ lift: number | null };
+
+/** The top of a wall whose upper edge is one sloped line, as under a ceiling that falls to one side; level at the top of the box for any other, also one with steps in it. */
+function topOf(s: Surface, box: Box): Point[] {
+  const level: Point[] = [[box.x0, box.y1], [box.x1, box.y1]], b = bounds([s.outline]), end = (x: number) => Math.max(...s.outline.filter(p => Math.abs(p[0] - x) < 1).map(p => p[1])), [l, r] = [end(b.x0), end(b.x1)], at = (x: number) => l + (r - l) * (x - b.x0) / (b.x1 - b.x0);
+  if (Math.abs(l - r) < 1 || s.outline.some(([x, y]) => y > at(x) + 1) || !s.outline.some((p, i) => { const q = s.outline[(i + 1) % s.outline.length]; return Math.abs(p[0] - q[0]) > b.x1 - b.x0 - 2 && [p, q].every(v => Math.abs(v[1] - at(v[0])) < 1); })) return level;
+  return [[box.x0, at(box.x0)], [box.x1, at(box.x1)]];
+}
+/** How high the framing of a wall goes, this far along it. */
+export const topAt = ({ top: [a, b] }: Pick<FramedWall, 'top'>, x: number): number => a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
 
 /** The walls whose boards go on studs. */
 export function framing(job: Job, w: Work = workGroups(job), floors: Base[] = bases(job, w)): FramedWall[] {
@@ -42,7 +51,7 @@ export function framing(job: Job, w: Work = workGroups(job), floors: Base[] = ba
     }));
     const seams = loose.filter(l => Math.abs(l.a[0] - l.b[0]) < 1).map((l): Block => ({ name: 'Seam of the boards', kind: 'seam', at: [l.a[0], (l.a[1] + l.b[1]) / 2], box: { x0: l.a[0] - STUD, x1: l.a[0] + STUD, y0: Math.min(l.a[1], l.b[1]), y1: Math.max(l.a[1], l.b[1]) }, clash: null }));
     const foot = toRoom(s, [0, box.y0])[2], lift = first !== null ? 0 : base?.low != null && floors.length === 1 ? foot - (lowest - base.low) : null;
-    return { surface: s, box, studs, ends: [box.x0 + STUD / 2, box.x1 - STUD / 2], gaps, blocks: [...pipes, ...panes, ...seams], lift };
+    return { surface: s, box, top: topOf(s, box), studs, ends: [box.x0 + STUD / 2, box.x1 - STUD / 2], gaps, blocks: [...pipes, ...panes, ...seams], lift };
   });
 }
 

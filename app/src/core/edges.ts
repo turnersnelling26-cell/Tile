@@ -3,7 +3,7 @@ import type { Job, MovementJoint, Surface } from './job.ts';
 import { area, bounds, intersect, poly, subtract, type Poly } from './geometry.ts';
 import type { SurfaceLayout } from './layout.ts';
 import { beside, corners, edgeAt, LEFT_OVER, meetings, metBy, sameSide, sidesOf, standOff, withEdge, type Meeting, type Side } from './sides.ts';
-import { movementArea, tileable } from './surface.ts';
+import { isCeiling, movementArea, tileable } from './surface.ts';
 import { jointProblems } from './movement.ts';
 import { formatLength, tidy } from './units.ts';
 
@@ -124,6 +124,7 @@ export function undecidedEdge(job: Job, x: Side, all: Meeting[]): string | null 
   const own = edgeAt(x), [, up] = x.inward;
   if (x.opening || x.length < 25 || own.sealant || own.strips.length || own.free || own.against || own.laps !== null || allDoors(x) || !job.layers.some(l => l.surface === x.surface.id && l.type === 'field' && !l.region)) return null;
   if (metBy(x, all).reduce((t, m) => t + m.length, 0) > x.length / 2) return null;
+  if (isCeiling(x.surface)) return 'not decided: how the ceiling tile ends here, with a joint or a profile';
   if (Math.abs(x.surface.place.tiltDeg) < 45) return 'not decided: how the floor ends here, with a joint, a profile or a threshold';
   return up < -0.9 ? 'not decided: sealant to the ceiling, or trim where the tile stops below it' : up > 0.9 ? 'not decided: what the tile stands on here, and the joint to it' : 'not decided: the tile ends here and its edge shows. Choose a trim or tile with a finished edge';
 }

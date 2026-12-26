@@ -6,6 +6,7 @@ import type { Hello, KeeperState, Told } from '../../server/server.ts';
 import type { BroughtBack, CopyListed, CopyState } from '../../server/copies.ts';
 import type { PhoneState } from '../../server/phone.ts';
 import type { ScanState } from '../../server/scans.ts';
+import type { Stand } from '../core/answers.ts';
 import type { Table } from '../core/brand.ts';
 import type { Sheet } from '../core/plan.ts';
 import type { Issue, Shelf } from '../core/issue.ts';
@@ -36,6 +37,7 @@ let found: Promise<boolean> | null = null, version = '';
 export const atHome = (): Promise<boolean> => found ??= fetch('/api/hello').then(a => a.json()).then((h: Hello) => { version = h.version; return h.app === 'tile'; }, () => false);
 
 export const listJobs = () => json<Listed[]>('jobs');
+export const standOfKept = (id: string) => json<Stand | null>(`jobs/${id}/stand`);
 export const readKept = async (id: string): Promise<{ kept: Kept; text: string; /** Who changed it last. */ by: string }> => { const a = await ask(`jobs/${id}`); return { text: await a.text(), by: a.headers.get('X-Tile-Last') ?? '', kept: { id, rev: a.headers.get('X-Tile-Rev')! } }; };
 export const openKept = async (id: string): Promise<Opened> => { const { kept, text } = await readKept(id); return { job: readJob(text), file: null, saved: true, kept }; };
 export const keepNew = (text: string) => json<Kept>('jobs', { method: 'POST', body: text });

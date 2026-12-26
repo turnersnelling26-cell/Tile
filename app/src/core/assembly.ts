@@ -3,17 +3,18 @@
 //
 // Which product goes where is our reading of what each maker says about it, kept in one place (`lay` below) so that it can be checked. Every fact about a
 // product comes from the catalog with its page. What the catalog does not hold is said to be missing, never made up.
-import { areaMm2, lengthMm, type Item, type Product } from './catalog.ts';
+import { areaMm2, lengthMm, type Item, type Kind, type Product } from './catalog.ts';
 import { atDrain, GROUP_WORDS, inGroups, liveParts, packsFor, stoneFace, workGroups } from './amounts.ts';
-import { BOARD_RULES } from './boards.ts';
+import { BOARD_RULES, overheadOf } from './boards.ts';
 import { curbCuts, curbRuns } from './curbs.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
 import { smallOnMat } from './checks.ts';
 import { groutBeside, sealAll } from './edges.ts';
 import { HEAT_RULES, heatsOf, withMat } from './heat.ts';
+import { hasSteam, STEAM, steamFound } from './steam.ts';
 import { cutFrom, newId, withoutMaterial, type Build, type Counts, type Group, type Job, type Material, type NOTCHES, type Opening, type Part, type Surface } from './job.ts';
 import { matchingSealants } from './grouts.ts';
-import { asMaterial, asPart, coverageOf, groutLitres, isListPrice, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
+import { asMaterial, asPart, coverageOf, groutLitres, isListPrice, itemName, KIND_NAMES, listPartPrice, sourceLine, type Catalog } from './products.ts';
 import { readyCounts } from './fitted.ts';
 import { READY_SEATS, seatCounts, seatFix, seatHangs, seatKinds } from './seats.ts';
 import { flangeSize, readyIn, READY_NICHES } from './niches.ts';
@@ -23,7 +24,7 @@ import { facesOf, laySheets, WET_RULES } from './wet.ts';
 import { layoutSurface } from './layout.ts';
 import { usedBy } from './library.ts';
 import { SYSTEM_NAMES } from './words.ts';
-import { toRoom } from './surface.ts';
+import { isCeiling, toRoom } from './surface.ts';
 import { formatCut, formatLength, inches, tidy } from './units.ts';
 
 export type System = Build['system'];
@@ -55,7 +56,7 @@ export type Line = {
   /** The material or part of the job it became; empty when it is missing or left out. */ id: string; part: boolean;
   /** Where the product was read. */ source: string; /** Others that do the same. */ others: Choice[]; skipped: boolean; /** Has to be looked at by a person. */ check: string;
 };
-export type Plan = { job: Job; lines: Line[]; /** Things that do not go together, or that the drawing has otherwise. */ warnings: string[]; /** Kinds of surface it is for. */ groups: Group[]; /** The drain as the chosen grate is, where it is drawn otherwise. */ drain: { surface: string; opening: string; outline: Ring } | null; /** Whether this maker has ready trays for this drain, so that tray or mortar bed is a choice. */ trays: boolean };
+export type Plan = { job: Job; lines: Line[]; /** Things that do not go together, or that the drawing has otherwise. */ warnings: string[]; /** Kinds of surface it is for. */ groups: Group[]; /** The drain as the chosen grate is, where it is drawn otherwise. */ drain: { surface: string; opening: string; outline: Ring } | null; /** Whether this maker has ready trays for this drain, so that tray or mortar bed is a choice. */ trays: boolean; /** Swaps that were not taken, because the product does something else. */ refused: { role: string; text: string }[] };
 
 /** Our own starting values, for the user to confirm: the least thickness of a mortar bed at the drain, and the trowel for a tile whose longest side is up to so many inches.
  *  Whether a trowel gives enough contact can only be seen by lifting a tile. */
@@ -79,6 +80,13 @@ type Want = [product: string, fits?: (i: Item) => boolean, better?: (a: Item, b:
 // What each maker's system uses, as ids of the catalog. An empty list means that the catalog has nothing for it yet, and the plan says so.
 const LIQUID: Record<Exclude<System, 'schluter'>, string> = { laticrete: 'laticrete-hydro-ban', custom: 'custom-redgard', mapei: 'mapei-aquadefense' };
 const BANDS: Record<Exclude<System, 'schluter'>, Want> = { laticrete: ['laticrete-waterproofing-fabric', i => i.size?.[1] === '6 in'], custom: ['custom-membrane-mesh'], mapei: ['mapei-reinforcing-fabric', i => i.size?.[1] === '6 in'] };
+/** The sheet each maker has for steam rooms (steam.ts). MAPEI: none was read. */
+const STEAM_SHEETS: Record<System, string | null> = { schluter: 'schluter-kerdi-ds', laticrete: 'laticrete-hydro-ban-sheet', custom: 'custom-redgard-fabric', mapei: null };
+/** What kind of product does the work of a role, so that a sheet cannot stand in for a board. The first that fits counts. */
+const ROLE_KINDS: [RegExp, Kind[]][] = [
+  [/mortar/, ['mortar', 'epoxy-mortar']], [/-board$/, ['board']], [/screws$/, ['fastener']], [/membrane$/, ['waterproof-sheet', 'waterproof-liquid']], [/-mat$/, ['uncoupling']], [/^tray$/, ['tray']], [/^bed$/, ['leveler', 'mortar']], [/^drain$/, ['drain']], [/^grate$/, ['grate']],
+  [/^curb$/, ['curb']], [/tape$|band/, ['band']], [/corners$/, ['corner']], [/seals$/, ['seal']], [/^grout/, ['grout', 'epoxy-grout']], [/sealant/, ['sealant']], [/^sealer$/, ['sealer']], [/^ready-niche/, ['niche']], [/^ready-seat/, ['bench']],
+];
 const TAPES = ['fibatape-cement-board', 'usg-durock-tape'];
 const BOARD_SCREWS: Want[] = [['backer-on-rock-on-screws', i => /1-1\/4/.test(i.name)], ['buildex-rock-on-screws', i => /1-1\/4/.test(i.name)], ['usg-durock-screws-wood', i => /1-1\/4/.test(i.name)], ['buildex-backer-on-screws']];
 /** Cement boards that can go on studs or a wood floor whatever the system, because its membrane goes over them: product of the catalog, thickness on walls, thickness on floors. */
@@ -98,15 +106,23 @@ const packFor = (need: number, holds: (i: Item) => number | null) => {
 /** Works the build-up out and puts it into a copy of the job. What an earlier run put in is taken out first, so it can be run again with other choices. */
 export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const before = new Set([...start.surfaces.flatMap(s => s.waterproofing ?? []), ...start.layers.flatMap(l => l.mortar ?? [])]);
-  let job: Job = { ...start, build, parts: start.parts.filter(p => !p.role || isHalf(p)) };
+  const steam = hasSteam(start), refused: Plan['refused'] = []; let job: Job = { ...start, build, parts: start.parts.filter(p => !p.role || isHalf(p)) };
   const w = workGroups(job), lines: Line[] = [], warnings: string[] = [], had = new Map(start.parts.filter(p => p.role).map(p => [`${p.role}/${p.product}/${p.sku}`, p]));
   const has = (...g: Group[]) => g.some(x => w.groups.get(x)?.length), len = (n: number) => formatLength(n, job.units), count = (x: Omit<Counts, 'per' | 'less'> & Partial<Counts>, per = 1): number => packsFor(job, { per, less: 0, ...x }, w);
   const only = (...g: Group[]) => g.filter(x => has(x)), groups = only('pan', 'curb', 'wet-walls', 'niches', 'ready-niches', 'seats', 'ready-seats', 'floors', 'dry-walls', 'outdoors');
 
+  /** What the user picked for a role, unless it is a product that does something else. */
+  function suited(role: string, does: string, own: Kind[], usual?: string): Build['picks'][number] | undefined {
+    const pick = build.picks.find(x => x.role === role), p = pick && c.products.find(x => x.id === pick.product), kinds = [...new Set([...own, ...ROLE_KINDS.find(([is]) => is.test(role))?.[1] ?? []])];
+    if (!p || !kinds.length || kinds.includes(p.kind)) return pick;
+    const low = (s: string) => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s, sheet = /board$/.test(role) && p.kind.startsWith('waterproof-');
+    const text = `${p.name} is no ${kinds.map(k => low(KIND_NAMES[k])).join(' or ')} but ${low(KIND_NAMES[p.kind])}, so it cannot be the “${low(does)}” (${role}).${usual ? ` ${usual} fits there.` : ''}${sheet ? ` A membrane needs a board to go on: choose a cement board for the studs, such as USG Durock, and ${p.name} as the membrane over it.` : ''}`;
+    if (!refused.some(r => r.role === role)) { refused.push({ role, text }); warnings.push(`${text} The app chose again.`); }
+  }
   /** Chooses among the products that would do, or what the user picked instead. */
   function choose(role: string, does: string, on: Group[], wants: Want[], why: string, check = ''): (Line & { product: Product; item: Item }) | null {
     const found = wants.flatMap(([id, fits, better]) => { const p = c.products.find(x => x.id === id), items = p ? p.items.filter(i => !fits || fits(i)).sort(better ?? (() => 0)) : []; return p && items.length ? [{ p, items }] : []; });
-    const all = found.flatMap(({ p, items }) => items.map(i => ({ p, i }))), pick = build.picks.find(x => x.role === role), mine = pick && (all.find(({ p, i }) => p.id === pick.product && (i.sku ?? i.name) === pick.item) ?? c.products.flatMap(p => p.id === pick.product ? p.items.filter(i => (i.sku ?? i.name) === pick.item).map(i => ({ p, i })) : [])[0]);
+    const all = found.flatMap(({ p, items }) => items.map(i => ({ p, i }))), pick = suited(role, does, found.map(f => f.p.kind), all[0] && itemName(all[0].p, all[0].i)), mine = pick && (all.find(({ p, i }) => p.id === pick.product && (i.sku ?? i.name) === pick.item) ?? c.products.flatMap(p => p.id === pick.product ? p.items.filter(i => (i.sku ?? i.name) === pick.item).map(i => ({ p, i })) : [])[0]);
     if (pick && !mine) warnings.push(`${does}: “${pick.item}” of ${pick.product} is not in the catalog any more, so the app chose again.`);
     const own = mine ?? all[0], skipped = build.skip.includes(role), others = [...new Map([...found.map(f => ({ p: f.p, i: f.items[0] })), ...all].map(x => [`${x.p.id}/${x.i.sku ?? x.i.name}`, x])).values()].filter(x => x.i !== own?.i).slice(0, 60).map(x => keyOf(x.p, x.i));
     const line: Line = { role, does, on, why: mine ? 'Your choice.' : why, product: own?.p ?? null, item: own?.i ?? null, id: '', part: false, source: own ? sourceLine(c, own.p, 'sku') : '', others, skipped, check };
@@ -214,7 +230,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const behind = [...wetWalls, ...readyCurb ? [] : only('curb')], sheets: Group[] = [...readyPan ? [] : only('pan'), ...readyCurb ? [] : only('curb')];
   const screws = (role: string, on: Group[], board: Line & { product: Product; item: Item }, floor = false) => {
     const { id } = board.product, at = BOARD_RULES[id], every = at && (floor ? at.floor : at.wall), own = id === 'schluter-kerdi-board', each = (i: Item) => (i.pack.pieces ?? 1) / (i.name.includes('washers') ? 2 : 1), by = { by: 'board-screws' as const, on, step: [0, 0] as [number, number], board: laid(board) };
-    const need = count(by), better = packFor(need, each), what = own ? 'Screws and washers' : 'Screws', where = at ? `One every ${every} in ${floor ? 'both ways' : `on studs ${len(build.studs)} apart`}, as drawn on the board sheets. ${at.says}` : 'How far apart they go is for the maker’s instructions. Drawn and counted every 8 in.';
+    const need = count(by), better = packFor(need, each), what = own ? 'Screws and washers' : 'Screws', where = at ? `One every ${every} in ${floor ? 'both ways' : `on studs ${len(build.studs)} apart`}, as drawn on the board sheets. ${at.says}${!floor && inGroups(w, on).some(isCeiling) ? ` On the ceiling one every ${overheadOf(at).every} in. ${overheadOf(at).says}` : ''}` : 'How far apart they go is for the maker’s instructions. Drawn and counted every 8 in.';
     const line = choose(role, what, on, own ? [['schluter-kerdi-board-zt-zs', undefined, better]] : id === 'laticrete-hydro-ban-board' ? [] : BOARD_SCREWS.map(([p, fits]): Want => [p, fits, better]), where, at ? own || floor ? '' : 'For wood studs. Steel studs need the self-tapping kind.' : 'The spacing was not read: check it with the maker.');
     if (at?.studs && !floor && build.studs > inches(at.studs) + 1) warnings.push(`${board.product.name} in this thickness is for studs up to ${at.studs} in apart, and these are ${len(build.studs)}. Choose a thicker board or add studs.`);
     if (id === 'laticrete-hydro-ban-board' && !line) lines.at(-1)!.check = `The catalog has no item number for the HYDRO BAN Board Screws. You need about ${need} of them, 1-5/8 in long.`;
@@ -233,8 +249,8 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   /** A foam board that is waterproof by itself: what it covers needs no membrane. */
   const foam = (line: ReturnType<typeof choose>) => { if (line) part(line, { by: 'boards', on: behind, per: 1, step: [0, 0], board: laid(line) }, 'On the studs, cut as on the board sheets', behind); };
   // Swapping the foam board for a cement one comes to the same as asking for cement board: it needs the membrane.
-  const wished = build.picks.find(x => x.role === 'wall-board')?.product ?? build.wallBoard, wallBoard = wished && BOARDS[wished] ? wished : undefined, floorBoard = build.floor === 'wood' && build.floorBoard && BOARDS[build.floorBoard] ? build.floorBoard : undefined;
-  const sealed = behind.length > 0 && panelsOn && wallBoard === 'jm-goboard';
+  const wished = build.picks.find(x => x.role === 'wall-board')?.product ?? build.wallBoard, wallBoard = wished && BOARDS[wished] ? wished : undefined, /** Another board that was swapped in, whose own word on steam then counts. */ other = !!wished && !wallBoard && c.products.some(p => p.id === wished && p.kind === 'board'), cementUp = !!wallBoard || steam && S && !other, floorBoard = build.floor === 'wood' && build.floorBoard && BOARDS[build.floorBoard] ? build.floorBoard : undefined;
+  const sealed = behind.length > 0 && panelsOn && wallBoard === 'jm-goboard' && !steam;
   if (sealed) {
     const line = choose('wall-board', 'Waterproof foam board', behind, [['jm-goboard', i => BOARDS['jm-goboard'][1].test(i.name), (a, b) => sizeMm(a)[0] - sizeMm(b)[0]]], 'The board you asked for. It goes straight on the studs and is waterproof by itself once its joints and screws are sealed.');
     foam(line);
@@ -250,7 +266,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   };
   if (behind.length) {
     if (S) {
-      if (sealed) { /* It needs no sheet membrane. */ } else if (panelsOn && !wallBoard) {
+      if (sealed) { /* It needs no sheet membrane. */ } else if (panelsOn && !cementUp) {
         const line = choose('wall-board', 'Waterproof foam board', behind, [['schluter-kerdi-board', i => i.thickness === '12.5 mm' && sizeMm(i)[0] > 2400], ['schluter-kerdi-board', i => /^(12.5|15) mm$/.test(i.thickness ?? '')]], 'Goes straight on the studs and is waterproof by itself, so no sheet membrane is needed on it.');
         foam(line);
         if (line) { screws('wall-screws', behind, line); overSeams(line); }
@@ -261,17 +277,31 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
       if (sheets.length) {
         // The rolls that its strips really take, laps and offcuts included.
         const faces = facesOf(w, inGroups(w, sheets)), taken = new Map<Item, number>(), rolls = (i: Item) => { if (!taken.has(i)) taken.set(i, laySheets(faces, sizeMm(i), inches(WET_RULES['schluter-kerdi'].lap), build.membrane).rolls.length); return taken.get(i)!; }, better = (a: Item, b: Item) => { const rank = (i: Item) => [rolls(i) <= 3 ? 0 : 1, rolls(i) * sizeMm(i)[0], rolls(i)], [p, q] = [rank(a), rank(b)]; return p[0] - q[0] || p[1] - q[1] || p[2] - q[2]; };
-        const line = choose('membrane', 'Sheet membrane', sheets, [['schluter-kerdi', i => i.size![1] === '1 m', better], ['schluter-kerdi-ds']], 'Set in thin-set, then tiled over directly. The roll that its strips take with the least left over.');
+        const plain: Want = ['schluter-kerdi', i => i.size![1] === '1 m', better], line = choose('membrane', 'Sheet membrane', sheets, steam ? [['schluter-kerdi-ds'], plain] : [plain, ['schluter-kerdi-ds']], steam ? `Schluter’s sheet for steam rooms: ${STEAM['schluter-kerdi-ds'].says}. Set in thin-set, then tiled over directly.` : 'Set in thin-set, then tiled over directly. The roll that its strips take with the least left over.');
         membrane(sheets, material(line)); if (line) under('membrane-mortar', 'Mortar under the membrane', sheets, /^KERDI-TROWEL/, 'the 1/8 x 1/8 in trowel made for it');
       }
     } else if (system === 'laticrete' && panelsOn && !wallBoard) {
       const line = choose('wall-board', 'Waterproof foam board', behind, [['laticrete-hydro-ban-board', i => /^1\/2 in, 4 x 8/.test(i.name)], ['laticrete-hydro-ban-board', i => /^(1\/2|5\/8) in/.test(i.name)]], 'Goes straight on the studs and is waterproof by itself once its joints and screws are sealed.');
       foam(line);
-      if (line) { screws('wall-screws', behind, line); part(choose('joint-sealant', 'Sealant for joints and screws', behind, [['laticrete-hydro-ban-adhesive-sealant']], 'LATICRETE wants every joint and fastener of the board sealed. One tube fills 25 ft of 1/4 x 1/4 in joint.'), { by: 'board-joints', on: behind, step: [0, 0], board: laid(line), per: 25 * 304.8 }, 'Seams, corners and screw heads'); }
+      if (line && steam) { screws('wall-screws', behind, line); steamTape(line); }
+      else if (line) { screws('wall-screws', behind, line); part(choose('joint-sealant', 'Sealant for joints and screws', behind, [['laticrete-hydro-ban-adhesive-sealant']], 'LATICRETE wants every joint and fastener of the board sealed. One tube fills 25 ft of 1/4 x 1/4 in joint.'), { by: 'board-joints', on: behind, step: [0, 0], board: laid(line), per: 25 * 304.8 }, 'Seams, corners and screw heads'); }
       if (sheets.length) liquid('membrane', sheets);
     } else if (sealed) { if (sheets.length) liquid('membrane', sheets); } else { if (panelsOn) cement(behind, 'wall', false, wallBoard); liquid('membrane', [...new Set([...behind, ...readyPan ? [] : only('pan')])]); }
   } else if (sheets.length) S ? membrane(sheets, material(choose('membrane', 'Sheet membrane', sheets, [['schluter-kerdi']], 'Set in thin-set, then tiled over directly.'))) : liquid('membrane', sheets);
+  /** What seals the seams of a sheet or board for steam. The makers name a tape of their own, which the catalog does not hold. */
+  function steamTape(board?: Line & { product: Product; item: Item }): void {
+    const L = system === 'laticrete', on = board ? behind : [...new Set([...behind, ...sheets])], run = count(board ? { by: 'board-joints', on, step: [0, 0], board: laid(board) } : { by: 'corner-lengths', on, step: [0, 0] });
+    choose('seam-band', board ? 'Tape over joints, screws and corners' : 'Tape over the seams and corners of the sheet', on, [], '', `Not in the catalog yet. ${L ? `Use HYDRO BAN Sheet Membrane Sealing Tape, set in fortified thin-set${board ? ': in a steam room LATICRETE asks for it in place of the sealant or the liquid membrane (HYDRO BAN Board data sheet, page 3)' : ''}` : 'Use RedGard Seam Tape in thin-set (RedGard Fabric Membrane data sheet, page 1)'}. About ${job.units === 'in' ? `${Math.ceil(run / 304.8)} ft` : `${Math.ceil(run / 1000)} m`} of ${board ? 'joints and corners, waste included; the rows of screws come on top' : 'corners, waste included; the seams between strips come on top'}.`);
+  }
   function liquid(role: string, on: Group[]): void {
+    const sheet = steam && on.every(g => g !== 'floors' && g !== 'outdoors') ? STEAM_SHEETS[system] : null;
+    if (sheet) {
+      const roll = (i: Item) => sizeMm(i)[0] * sizeMm(i)[1], need = count({ by: 'area', on, step: [0, 0] }), line = choose(role, 'Sheet membrane for steam', on, [[sheet, undefined, packFor(need, roll)], ...(system === 'custom' ? [['custom-redgard']] : []) as Want[]], `The sheet ${name} has for steam showers: ${STEAM[sheet].says}. Set in thin-set, then tiled over.`, 'Count the rolls again with your own laps: strips are not laid out for this sheet.');
+      if (line?.product.kind === 'waterproof-liquid') line.check = 'Build it up to the thickness for steam, and flood-test the shower floor before you tile.';
+      membrane(on, material(line, line ? cover(line.product, line.item, /waterproofing, all coats/)?.how : undefined, m => line!.product.kind === 'waterproof-sheet' && !m.pack.area && line!.item.size?.[1] ? { ...m, pack: { ...m.pack, area: tidy(roll(line!.item)) } } : m));
+      if (line?.product.kind === 'waterproof-sheet') { under('membrane-mortar', 'Mortar under the membrane', on, /1\/4 x 1\/4/, 'a 1/4 x 1/4 in trowel'); if (!lines.some(l => l.role === 'seam-band')) steamTape(); }
+      return;
+    }
     // RedGard has a table of its own for shower pans: more of it goes on there.
     if (system === 'custom' && on.includes('pan')) { if (on.length > 1) liquid(role, on.filter(g => g !== 'pan')); on = ['pan']; role = 'pan-membrane'; }
     const id = LIQUID[system as Exclude<System, 'schluter'>], how = role === 'pan-membrane' ? /shower pan liner/ : /waterproofing, all coats|all coats|2 coats/, [fits, better] = byArea(id, how, on), line = choose(role, 'Liquid membrane', on, [[id, fits, better], ...(system === 'laticrete' ? [['laticrete-hydro-barrier'], ['laticrete-9235']] : system === 'custom' ? [['custom-redgard-speedcoat'], ['custom-9240']] : []) as Want[]], `Rolled on in two coats over ${on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')}. One pail counts for all its coats.`, on.includes('pan') ? 'Build it up to the wet thickness on the pail, and flood-test the shower floor before you tile.' : 'Build it up to the wet thickness on the pail.');
@@ -308,7 +338,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     // Foam board is waterproof, so the screws through it are what has to be covered. A washer 1 1/4 in across cannot sit nearer to a corner than 5/8 in, and 2 in past its screw is more
     // than half of the 5 in band. Rows in the middle of a wall have the band centered on them, and the foot is covered by the base.
     const screwed = S && job.parts.some(p => p.role === 'wall-board' && p.product === 'schluter-kerdi-board') ? w.all.filter(m => m.corner === 'inside' && [m.one, m.other].every(x => !x.opening && w.groups.get('wet-walls')?.includes(x.surface) && Math.abs(x.inward[1]) < 0.1)) : [];
-    const wideRun = screwed.reduce((t, m) => t + m.length, 0) * (1 + job.rules.wastePercent / 100), corner = count({ by: 'corner-lengths', on: banded, step: [0, 0] }), band = choose('corner-band', S ? 'Band in the corners' : 'Fabric or band in the corners', banded, S ? [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(corner - wideRun, i => lengthMm(i.size![0]))]] : [BANDS[system as Exclude<System, 'schluter'>]], 'Runs down every inside corner and along the floor, where a building moves most.', S ? '' : 'Some makers let their membrane go without it. Read the data sheet.');
+    const wideRun = screwed.reduce((t, m) => t + m.length, 0) * (1 + job.rules.wastePercent / 100), corner = count({ by: 'corner-lengths', on: banded, step: [0, 0] }), band = choose('corner-band', S ? 'Band in the corners' : 'Fabric or band in the corners', banded, steam && !S && STEAM_SHEETS[system] ? [] : S ? [['schluter-kerdi-band', i => i.size?.[1] === '125 mm' && lengthMm(i.size[0]) < 50000, packFor(corner - wideRun, i => lengthMm(i.size![0]))]] : [BANDS[system as Exclude<System, 'schluter'>]], 'Runs down every inside corner and along the floor, where a building moves most.', S ? '' : 'Some makers let their membrane go without it. Read the data sheet.');
     const id = material(band), wide = id && screwed.length ? material(choose('corner-band-wide', 'Wide band where two walls meet', ['wet-walls'], [['schluter-kerdi-band', i => i.size?.[1] === `${WIDE_BAND_MM} mm` && lengthMm(i.size[0]) < 50000, packFor(wideRun, i => lengthMm(i.size![0]))]], 'The boards are screwed close to these corners, and the band has to reach 2 in past the screws (Schluter’s handbook, page 22). The 5 in band has 2 1/2 in on each side, and a washer alone keeps the screw 5/8 in out.')) : null;
     const isWide = (s: Surface, x: { side: number; opening: { id: string } | null }) => screwed.some(m => m.one.surface.id === s.id && m.one.side === x.side && !x.opening);
     if (id) job = { ...job, surfaces: job.surfaces.map(s => { const was = s; if (!wet.has([...wet].find(x => x.id === s.id)!)) return s; return sidesOf(s).filter(x => w.all.some(m => m.corner === 'inside' && !atDrain(m) && m.one.surface.id === s.id && m.one.side === x.side && (m.one.opening?.id ?? null) === (x.opening?.id ?? null) && [...wet].includes(m.other.surface))).reduce((now, x) => { const at = { ...x, surface: now }, e = edgeAt(at); return { ...now, edges: withEdge(at, { strips: [...new Set([...e.strips, wide && isWide(s, x) ? wide : id])] }) }; }, was); }) };
@@ -320,8 +350,8 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     }
     const n = (by: Counts['by'], less = 0, on = by.endsWith('corners') ? cornered : wetAll) => count({ by, on, step: [0, 0], less }), piece = (role: string, does: string, by: Counts['by'], wants: Want[], why: string, less: number) => { if (!wants.length || !n(by, less)) return; const on = by.endsWith('corners') ? cornered : wetAll, line = choose(role, does, on, wants, why); part(line, { by, on, per: line?.item.pack.pieces ?? 1, less }, less ? 'Besides those boxed with the drain' : ''); };
     const [inside, outside] = [kit ? 4 : 0, kit ? 2 : 0], packs = (re: RegExp, need: number): Want => ['schluter-kerdi-kereck-f', i => re.test(i.name), packFor(need, i => i.pack.pieces)];
-    piece('inside-corners', 'Ready inside corners', 'inside-corners', S ? [packs(/90 degree inside/, n('inside-corners', inside))] : [], 'Where three waterproofed faces meet.', inside);
-    piece('outside-corners', 'Ready outside corners', 'outside-corners', S ? [packs(/90 degree outside/, n('outside-corners', outside))] : [], 'At the ends of the curb and the front of niches.', outside);
+    piece('inside-corners', 'Ready inside corners', 'inside-corners', S ? [packs(/90 degree inside/, n('inside-corners', inside))] : steam && system === 'laticrete' ? [['laticrete-hydro-ban-corners']] : [], 'Where three waterproofed faces meet.', inside);
+    piece('outside-corners', 'Ready outside corners', 'outside-corners', S ? [packs(/90 degree outside/, n('outside-corners', outside))] : steam && system === 'laticrete' ? [['laticrete-hydro-ban-corners']] : [], 'At the ends of the curb and the front of niches.', outside);
     piece('pipe-seals', 'Pipe seals', 'pipes', S ? [['schluter-kerdi-seal-ps', i => i.pack.pieces === 1]] : system === 'laticrete' ? [['laticrete-hydro-ban-seals', i => i.name.startsWith('Pipe collar')]] : [], 'For the shower arm, hand shower or tub spout.', kit ? 1 : 0);
     piece('valve-seals', 'Valve seal', 'valves', S ? [['schluter-kerdi-seal-mv', i => i.pack.pieces === 1]] : system === 'laticrete' ? [['laticrete-hydro-ban-seals', i => i.name.startsWith('Mixing valve')]] : [], 'For the opening of the mixing valve.', kit ? 1 : 0);
   }
@@ -431,7 +461,12 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const makers = [...new Set(lines.filter(l => l.product && !l.skipped && !/^(grout|sealant|sealer)/.test(l.role)).map(l => l.product!.maker))], boards = new Set(['USG', 'James Hardie', 'Johns Manville', 'Buildex', 'Backer-On', 'Saint-Gobain ADFORS', 'Custom Building Products'].filter(m => m !== 'Custom Building Products' || lines.every(l => l.product?.maker !== m || /-(board|screws|tape)$/.test(l.role)))), mixed = makers.filter(m => !boards.has(m) && m !== name);
   if (mixed.length) warnings.push(`${mixed.join(' and ')} ${mixed.length === 1 ? 'is' : 'are'} mixed into the ${name} system. A system warranty often asks for one maker’s parts throughout: ask ${name} before you count on it.`);
   // Counted again now that all of it is there: with the base known, the boards of its walls go down to the subfloor.
-  return { job: { ...job, parts: liveParts(job) }, lines, warnings, groups, drain: drawnDrain, trays };
+  job = { ...job, parts: liveParts(job) };
+  if (steam) {
+    if (!STEAM_SHEETS[system]) warnings.push(`Nothing that was read says that a membrane of ${name} is for steam showers, so the usual one is in the plan. Ask ${name}, or take ${(Object.keys(STEAM_SHEETS) as System[]).filter(k => STEAM_SHEETS[k]).map(k => SYSTEM_NAMES[k]).join(', ')}, who each have a sheet for them.`);
+    const met = steamFound(job)!; warnings.push(...met.out, ...met.open);
+  }
+  return { job, lines, warnings, groups, drain: drawnDrain, trays, refused };
 }
 
 /** What the build-up would add now, because something was drawn after it was worked out: a first niche or valve, another wall. */

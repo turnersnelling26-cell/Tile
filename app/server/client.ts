@@ -4,6 +4,7 @@ import type { PhoneState } from './phone.ts';
 import type { ScanState } from './scans.ts';
 import type { Table } from '../src/core/brand.ts';
 import type { BroughtBack, CopyListed, CopyState } from './copies.ts';
+import type { Stand } from '../src/core/answers.ts';
 import type { Issue, Shelf } from '../src/core/issue.ts';
 import type { FileIn, Listed, SharedName, Version } from './store.ts';
 
@@ -33,6 +34,8 @@ export class Client {
   async #json<T>(path: string, options?: RequestInit): Promise<T> { return await (await this.#ask(path, options)).json() as T; }
   hello = () => this.#json<Hello>('hello');
   list = () => this.#json<Listed[]>('jobs');
+  /** Where a job stands with its client. */
+  stand = (id: string) => this.#json<Stand | null>(`jobs/${encodeURIComponent(id)}/stand`);
   async read(id: string): Promise<{ text: string; rev: string }> { const a = await this.#ask(`jobs/${encodeURIComponent(id)}`); return { text: await a.text(), rev: a.headers.get('X-Tile-Rev')! }; }
   create = (text: string) => this.#json<{ id: string; rev: string }>('jobs', { method: 'POST', body: text });
   write = (id: string, text: string, rev: string) => this.#json<{ id: string; rev: string }>(`jobs/${encodeURIComponent(id)}`, { method: 'PUT', body: text, headers: { 'X-Tile-Rev': rev } });

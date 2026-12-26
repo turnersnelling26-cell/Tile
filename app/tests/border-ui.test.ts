@@ -26,7 +26,7 @@ test('a tile border and a drawn border are laid on a floor, changed and saved', 
   await page.getByRole('button', { name: /Make it 2 whole rows \(6 1\/8 in\)/ }).click();
   await page.getByLabel('Corner tile', { exact: true }).selectOption('charcoal-matte-12x24');
   await page.locator('[data-layer=border] path[data-material=charcoal-matte-12x24]').waitFor({ state: 'attached' });
-  await page.getByText(/Charcoal matte 12 x 24 5 tiles \(4 used\)/).waitFor();
+  await page.locator('details.buys summary').last().click(); await page.locator('details.buys[open] li', { hasText: 'Charcoal matte 12 x 24' }).filter({ hasText: '5 tiles' }).filter({ hasText: '4 used' }).waitFor();
   await shot(page, 'border-tile');
   await page.getByLabel('Corners', { exact: true }).selectOption('miter');
   await page.locator('[data-layer=border] path[data-material=charcoal-matte-12x24]').waitFor({ state: 'detached' });
@@ -64,7 +64,7 @@ test('the entryway sample opens, and a border too wide for its floor is refused 
   await page.locator('canvas.live[data-drawn]').waitFor();
   await shot(page, 'entryway-room');
   await page.getByRole('button', { name: 'Drawing', exact: true }).click();
-  await type(page, 'Width of the band', '50');
+  await page.locator('aside[aria-label=Layout] > details.one-of > summary', { hasText: 'Vine border' }).click(); await type(page, 'Width of the band', '50');
   await page.getByText(/Vine border: the band is too wide/).first().waitFor();
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.locator('[data-layer=border] path.tiles').first().waitFor({ state: 'attached' });

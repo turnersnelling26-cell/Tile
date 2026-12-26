@@ -4,6 +4,7 @@
 // Worked out in the shower's own directions: x runs right along the back wall, y runs towards it, so the shower lies between
 // y = -depth and y = 0. z is up from the pan's edge at the entrance. All sizes are to the faces the tile is set on.
 import { builder, type Place, type Recess } from './build.ts';
+import { overhead, type Ceiling } from './ceiling.ts';
 import type { Job, Surface } from './job.ts';
 import { rect, type Point } from './geometry.ts';
 import { newId } from './job.ts';
@@ -27,6 +28,7 @@ export type Shower = {
   curb: { height: number; width: number; round?: { left?: boolean; right?: boolean } } | null;
   bench: { along: Wall; depth: number; height: number } | null;
   niches: Niche[];
+  /** Tiled too: then `height` is that of its low side, and the walls go up to it. */ ceiling?: Ceiling | null;
   /** With `depth` 0 the tile stops at them. Their sills fall into the shower. */ windows?: Niche[];
 };
 
@@ -92,13 +94,17 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
   if (bench && curb && bench.height <= lip[1]) problems.push('The bench must be higher than the curb.');
   if (H <= Math.max(seat[1], lip[1])) problems.push('The walls must be higher than the curb and the bench.');
 
+  // The ceiling comes before the walls, so that its tile runs behind and their top rows are cut to it. It ends over the outside of the curb, as they do.
+  const over = s.ceiling ? overhead(s.ceiling, { x0: -oL, x1: W + oR, y0: -D - out, y1: 0 }, H) : null, top = over?.at ?? (() => H);
+  if (over?.problems.length) problems.push(...over.problems); else if (over) { over.add(put); notes.push(...over.notes); }
+
   // Walls stand on whatever is in front of them: the curb, the pan or the bench.
   const at = (x: number, y: number): Point => [x, pan([x, y])], side = (x: number, y: number): Point => [y + D + out, pan([x, y])];
   const wallOf = new Map<Wall, Surface>();
   if (s.walls.back) wallOf.set('back', upright('back wall', 'wall', [-oL, 0], 0,
     // Past the shower it stands on the ends of the curb.
     [...(oL ? [[0, lip[1]], [oL, lip[0]]] as Point[] : []), ...(bench?.along === 'back' ? [[0, seat[1]], [W, seat[1]]] as Point[]
-      : [...(x0 ? [[0, seat[1]], [x0, seat[0]]] as Point[] : []), at(x0, y1), at(x1, y1), ...(x1 < W ? [[x1, seat[0]], [W, seat[1]]] as Point[] : [])]).map(([u, z]): Point => [u + oL, z]), ...(oR ? [[oL + W, lip[0]], [oL + W + oR, lip[1]]] as Point[] : [])], [[0, H], [oL + W + oR, H]]));
+      : [...(x0 ? [[0, seat[1]], [x0, seat[0]]] as Point[] : []), at(x0, y1), at(x1, y1), ...(x1 < W ? [[x1, seat[0]], [W, seat[1]]] as Point[] : [])]).map(([u, z]): Point => [u + oL, z]), ...(oR ? [[oL + W, lip[0]], [oL + W + oR, lip[1]]] as Point[] : [])], [[0, top(-oL, 0)], [oL + W + oR, top(W + oR, 0)]]));
   for (const w of ['left', 'right'] as const) {
     if (!s.walls[w]) continue;
     const x = w === 'left' ? 0 : W;
@@ -106,7 +112,7 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
     const profile: Point[] = [...(curb ? [[0, lip[1]], [out, lip[0]]] as Point[] : []),
       ...(bench?.along === w ? [[out, seat[1]], [out + D, seat[1]]] as Point[] : [side(x, y0), side(x, y1), ...(bench?.along === 'back' ? [[out + D + y1, seat[0]], [out + D, seat[1]]] as Point[] : [])])];
     const long = D + out, flip = (p: Point[]) => w === 'left' ? p : p.map(([u, z]): Point => [long - u, z]).reverse();
-    wallOf.set(w, upright(`${w} wall`, 'wall', w === 'left' ? [0, -D - out] : [W, 0], w === 'left' ? 90 : -90, flip(profile), [[0, H], [long, H]]));
+    wallOf.set(w, upright(`${w} wall`, 'wall', w === 'left' ? [0, -D - out] : [W, 0], w === 'left' ? 90 : -90, flip(profile), flip([[0, top(x, -D - out)], [long, top(x, 0)]])));
   }
   if (oL || oR) notes.push('The curb runs on along the open side, mitered at the corner. Glass that turns a corner is made to measure and is not in the catalog.');
   if (curb) {

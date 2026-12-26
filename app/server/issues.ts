@@ -11,9 +11,10 @@
 //   jobs/<id>/sent/<number>/<job>-….pdf          the paper. The app sends it to nobody
 //
 // A finished book is never changed. A later approval, or a change order the client agreed to, makes the next number, which says what is different since the one before.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { newId, readJob, writeJob, type Job } from '../src/core/job.ts';
+import { standOf, type Stand } from '../src/core/answers.ts';
 import { recordSave } from '../src/core/approve.ts';
 import { answered, approvalNow, askedPrice, COPIES, noPaper, readAnswer, saidYes, sincePaper, type Issue, type Paper, type Shelf } from '../src/core/issue.ts';
 import { agreements } from '../src/core/marks.ts';
@@ -27,7 +28,7 @@ import { Eyes } from './eyes.ts';
 import { pagesIn } from './papers.ts';
 import type { Press } from './press.ts';
 import { pictured } from './shown.ts';
-import { replace, StoreError, type Kept, type Store } from './store.ts';
+import { replace, StoreError, type Kept, type Listed, type Store } from './store.ts';
 
 /** Today on this PC: 2026-12-25. */
 const today = () => new Date().toLocaleDateString('sv');
@@ -63,6 +64,15 @@ export class Issues {
     if (!issue?.files.some(f => f.name === name)) throw new StoreError(404, 'There is no such book.');
     return readFileSync(join(this.#dir(id, issue.number), name));
   }
+  #stands = new Map<string, { mark: string; stand: Stand | null }>();
+  /** The jobs of the list, each with where it stands with the client as far as that is known. An approved job is laid out for it, so the list leaves those open that were not asked for yet. */
+  stood(jobs: Listed[]): Listed[] { return jobs.map(j => { if (j.problem) return j; const mark = this.#standMark(j.id), had = this.#stands.get(j.id); return had?.mark === mark ? { ...j, stand: had.stand } : !j.heard && !this.#papers(j.id).length ? { ...j, stand: null } : j; }); }
+  /** Where one job stands with the client. */
+  stand(id: string): Stand | null {
+    const mark = this.#standMark(id), had = this.#stands.get(id); if (had?.mark === mark) return had.stand;
+    const stand = standOf(readJob(this.#store.read(id).text), this.#papers(id)); this.#stands.set(id, { mark, stand }); return stand;
+  }
+  #standMark(id: string): string { const s = statSync(join(this.#store.dir(id), 'job.json')); return JSON.stringify([s.mtimeMs, s.size, this.#papers(id).map(p => [p.number, p.state, p.answer?.said])]); }
   get busy(): boolean { return this.#working.size > 0; }
 
   /** After a job was written: a yes that is new, and that the whole design still answers to, gets its book. */

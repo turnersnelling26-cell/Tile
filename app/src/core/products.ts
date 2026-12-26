@@ -11,6 +11,7 @@ import { area } from './geometry.ts';
 import { formatLength, tidy, type Units } from './units.ts';
 import { perWords } from './words.ts';
 import { layingOf, sheetCover } from './sheeted.ts';
+import { steamHit, steamText } from './steam.ts';
 
 /** A price as the user's own list gives it. A pack is the box, bag, pail or roll. */
 export type OwnPrice = { amount: number; per: 'sqft' | 'm2' | 'piece' | 'sheet' | 'pack' | 'ft' | 'm' };
@@ -117,7 +118,7 @@ const tidyText = (s: string) => s.toLowerCase().replace(/[®™©]/g, '').replac
 const tight = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const texts = new WeakMap<object, string>();
 const once = (of: object, make: () => string) => texts.get(of) ?? (texts.set(of, make()), texts.get(of)!);
-const productText = (p: Product) => once(p, () => tidyText([p.maker, p.name, KIND_NAMES[p.kind], p.kind, p.body, p.shape, p.face, p.about].join(' ')));
+const productText = (p: Product) => once(p, () => tidyText([p.maker, p.name, KIND_NAMES[p.kind], p.kind, p.body, p.shape, p.face, p.about].join(' ')) + steamText(p.id));
 const itemText = (i: Item) => once(i, () => `${tidyText([i.name, ...i.size ?? [], i.size?.filter(Boolean).join(' x ') ?? '', i.thickness ?? '', i.sku ?? ''].join(' '))} ${tight(i.sku ?? '')}`);
 /** A word counts where another begins with it, so "roll" does not find "controlled"; numbers must be whole, so "2x2" does not find "12x24". */
 const holds = (text: string, word: string) => { let at = -1; while ((at = text.indexOf(word, at + 1)) >= 0) if ((at === 0 || !/[a-z0-9./]/.test(text[at - 1])) && !(/\d$/.test(word) && /[0-9./]/.test(text[at + word.length] ?? ''))) return true; return false; };
@@ -135,6 +136,8 @@ export function findProducts({ products }: Catalog, q: Query): Found[] {
   const words = tidyText(q.text ?? '').split(/[\s,;]+/).filter(Boolean), code = tight(q.text ?? ''), kinds = q.kind ? [q.kind] : SHELVES.find(s => s.id === q.shelf)?.kinds;
   return products.flatMap((product): (Found & { rank: number })[] => {
     if (kinds && !kinds.includes(product.kind) || q.maker && product.maker !== q.maker || q.suits?.some(k => product[k] !== 'yes')) return [];
+    // A product that its maker rules out for steam is no answer to a search for it.
+    const steam = steamHit(words, product.id); if (steam === 'no') return [];
     let items = q.height === undefined ? product.items : product.items.filter(i => i.thickness !== null && lengthMm(i.thickness) > q.height! - 0.3 && lengthMm(i.thickness) <= q.height! + 2);
     if (!items.length) return [];
     // A whole item number wins over everything else.
@@ -147,8 +150,9 @@ export function findProducts({ products }: Catalog, q: Query): Found[] {
       byColor = !named.length; items = [...named, ...like];
     }
     if (!items.length) return [];
-    const name = tidyText(`${product.maker} ${product.name}`);
-    return [{ product, items, rank: words.every(w => holds(name, w)) ? 1 : byColor ? 4 : rest.length ? 2 : 3 }];
+    // What a product is, or is for, counts more than the name of a color, and least of all a word that only begins one: “steam” in “Steamship”.
+    const name = tidyText(`${product.maker} ${product.name}`), begun = rest.some(w => /[a-z]$/.test(w) && w.length > 3 && !items.some(i => new RegExp(`\\b${w}(s|es)?\\b`).test(itemText(i))));
+    return [{ product, items, rank: words.every(w => holds(name, w)) ? 1 : steam ? 1.5 : byColor ? 4 : begun ? 5 : rest.length ? 3 : 2 }];
   }).sort((a, b) => a.rank - b.rank || (kinds ? kinds.indexOf(a.product.kind) - kinds.indexOf(b.product.kind) : 0)).map(({ product, items }) => ({ product, items }));
 }
 

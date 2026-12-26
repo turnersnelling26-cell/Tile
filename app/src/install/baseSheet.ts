@@ -1,7 +1,8 @@
 // What goes in before the boards and the tile, on paper: the framing with its openings and solid wood, and the base of the shower with tray or mortar bed, drain,
 // curb and glass, in plan and with heights, and the order in which its maker wants it built.
 import { basePoints, bases, betweenStuds, baseSteps, BED_MM, HOLE_MOST, IN_BOX, TRAY_FALL, type Base } from '../core/base.ts';
-import { framing, framingPoints, GLASS_WOOD, STUD, type FramedWall } from '../core/framing.ts';
+import { framingWords, NOT_COUNTED, thickWords, together, type Curbless } from '../core/curbless.ts';
+import { framing, framingPoints, GLASS_WOOD, STUD, topAt, type FramedWall } from '../core/framing.ts';
 import { bounds, type Box, type Point } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
 import { formatCut } from '../core/units.ts';
@@ -38,7 +39,9 @@ export function baseSvg(job: Job, b: Base): string {
   }
   const d = b.drain!, q = bounds([d.outline]);
   out.push(`<path data-drain="" fill="#1d4e6b" fill-opacity="0.35" stroke="#1d4e6b" stroke-width="${n(0.35 * k)}" d="${path(d.outline)}"/>`);
-  if (b.tray && d.slot) { // the way it falls
+  if (b.tray && d.slot && b.curbless && q.y1 - q.y0 > q.x1 - q.x0) { // to a drain at the left or right
+    const y = h * 0.3, [x0, x1]: [number, number] = d.at[0] > w / 2 ? [w * 0.18, w * 0.6] : [w * 0.82, w * 0.4], s = Math.sign(x1 - x0); out.push(`<path data-fall="" fill="none" stroke="#1d4e6b" stroke-width="${n(0.5 * k)}" d="${path([[x0, y], [x1, y]], false)}${path([[x1 - s * 2.4 * k, y - 1.6 * k], [x1, y], [x1 - s * 2.4 * k, y + 1.6 * k]], false)}"/>`, text((x0 + x1) / 2, y + 1.6 * k, 2.6, 'falls', 'fill="#1d4e6b"'));
+  } else if (b.tray && d.slot) { // the way it falls
     const x = w * 0.7, [y0, y1]: [number, number] = d.at[1] > h / 2 ? [h * 0.18, h * 0.6] : [h * 0.82, h * 0.4], s = Math.sign(y1 - y0); out.push(`<path data-fall="" fill="none" stroke="#1d4e6b" stroke-width="${n(0.5 * k)}" d="${path([[x, y0], [x, y1]], false)}${path([[x - 1.6 * k, y1 - s * 2.4 * k], [x, y1], [x + 1.6 * k, y1 - s * 2.4 * k]], false)}"/>`, text(x + 7 * k, (y0 + y1) / 2, 2.6, 'falls', 'fill="#1d4e6b"'));
   }
   if (d.hole) {
@@ -57,7 +60,7 @@ export function baseSvg(job: Job, b: Base): string {
 /** Sizes to build the base by: what, and how much. */
 export function baseRows(job: Job, b: Base): [string, string][] {
   const len = (v: number) => say(v, job), out: [string, string][] = [], { drain: d, tray, curb } = b;
-  out.push(['Floor between the boards and the curb', `${len(b.size[0])} × ${len(b.size[1])}`]);
+  out.push([b.curb ? 'Floor between the boards and the curb' : b.curbless ? 'Floor from the boards to the entrance' : 'Floor between the boards', `${len(b.size[0])} × ${len(b.size[1])}`]);
   if (b.board) out.push(['The same between bare studs', betweenStuds(b).map(len).join(' × ')]);
   if (curb?.corner?.plan) { const { cuts, count } = curb.corner.plan; for (const c of cuts) { const into = curb.corner.plan.corners.filter(x => x.butts === c).map(x => x.past.label); out.push([into.length ? `Curb ${c.label}, butts against ${into.join(' and ')}, cut to length` : `Curb ${c.label}, goes through at the corner, cut to length`, len(c.length)]); } out.push(['Ready curbs to cut them from', `${count}`]); }
   else if (curb?.bought) out.push(['Curb, cut to length between the boards', len(Math.max(b.size[0], bounds([curb.outline]).x1 - bounds([curb.outline]).x0))]);
@@ -76,16 +79,22 @@ export function baseRows(job: Job, b: Base): [string, string][] {
   return out;
 }
 
+/** What stands on the subfloor on both sides of an entrance without a curb, layer by layer, so that it can be added up by hand. */
+function entranceTable(job: Job, c: Curbless): string {
+  const len = (v: number) => say(v, job), rows = (l: Curbless['room']) => l.map(x => `<tr><td>${e(x.what)}</td><td class="n">${thickWords(x.thick, len)}</td></tr>`).join(''), sum = (l: Curbless['room'], known: boolean) => l.length ? `<tr><td><b>${known ? 'Together' : 'Together, as far as it is known'}</b></td><td class="n"><b>${len(together(l))}</b></td></tr>` : '';
+  return `<h3>Entrance without a curb</h3><table data-entrance=""><tr><th>In the shower, over the subfloor</th><th></th></tr>${rows(c.shower)}${sum(c.shower, c.step !== null)}<tr><th>In the room, over the subfloor</th><th></th></tr>${rows(c.room)}${sum(c.room, c.step !== null)}${c.step === null ? '' : `<tr><td><b>${c.step < 0 ? 'The shower would lie lower by' : 'The shower would stand higher by'}</b></td><td class="n"><b>${len(Math.abs(c.step))}</b></td></tr>`}</table><p class="soft">${NOT_COUNTED}</p>${c.solved ? `<p><b>As written down:</b> ${e(c.solved)}</p>` : ''}`;
+}
+
 /** Everything about the base of each shower. Nothing when there is none with a drain. */
 export function baseSection(job: Job): string {
   const list = bases(job); if (!list.length) return '';
   const len = (v: number) => say(v, job);
-  return `<section data-base-sheet=""><h2>Shower base: drain, floor and curb</h2>${list.map(b => {
+  return `<section data-base-sheet=""><h2>${list.some(b => b.curb) ? 'Shower base: drain, floor and curb' : 'Shower base: drain and floor'}</h2>${list.map(b => {
     const how = baseSteps(b), parts = Object.values(b.parts).filter(p => p !== undefined), k = baseScale(b, job), points = basePoints(b, len), box = b.parts.drain && IN_BOX[b.parts.drain.product ?? ''];
     return `${list.length > 1 ? `<h3>${e(b.name)}</h3>` : ''}<div class="columns" style="grid-template-columns: max-content 1fr"><div style="width: min-content">${baseSvg(job, b)}${scaleNote(k, job.units)}<p class="soft">From above, to the boards, before tile. Red ring: the hole through the subfloor.</p></div>
 <div><table data-base-sizes="">${baseRows(job, b).map(([a, v]) => `<tr><td>${e(a)}</td><td class="n">${e(v)}</td></tr>`).join('')}</table>${b.low !== null || b.high !== null ? `<p class="soft">Heights are without the thin-set under it.${b.tray && b.low !== null ? ` Worked out from the height in the maker’s list and a fall of ${TRAY_FALL * 100}%: measure the tray itself.` : ''}${b.parts.bed ? ` ${len(BED_MM)} of mortar at the drain is our own starting value.` : ''}</p>` : ''}</div></div>
-${points.length ? `<h3>Look at this first</h3>${ul(points, true)}` : ''}
-<h3>In this order</h3>${how ? `<p class="soft">${e(`Read in: ${how.source}.`)} Pages in brackets are those of that handbook. The handbook that comes with the parts and the local code decide.</p><ol data-base-steps="">${how.steps.map(t => `<li>${e(t)}</li>`).join('')}</ol>` : '<p class="bad">The instructions of these makers for tray, drain and curb were not read, so there are no steps here. Follow the ones that come with the parts.</p>'}
+${points.length ? `<h3>Look at this first</h3>${ul(points, true)}` : ''}${b.curbless ? entranceTable(job, b.curbless) : ''}
+<h3>In this order</h3>${how ? `<p class="soft">${e(`Read in: ${how.source}.`)} Pages in brackets are those of that handbook. The handbook that comes with the parts and the local code decide.</p><ol data-base-steps="">${how.steps.map(t => `<li>${e(t)}</li>`).join('')}</ol>` : `<p class="bad">The instructions of these makers for ${b.curbless ? 'tray and drain' : 'tray, drain and curb'} were not read, so there are no steps here. Follow the ones that come with the parts.</p>`}
 ${parts.length ? `<h3>Parts</h3><table>${parts.map(p => `<tr><td style="padding: 0; border: 0">${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td></tr>`).join('')}</table>${box ? `<p>In the box of the drain: ${box}. They are not on the buying list again.</p>` : ''}` : ''}`;
   }).join('')}</section>`;
 }
@@ -99,9 +108,9 @@ export function frameSvg(job: Job, x: FramedWall): string {
   for (const s of [...x.ends, ...x.studs]) { // cut where an opening is
     const cut = x.gaps.filter(g => g.cut.includes(s)).sort((p, q) => p.box.y0 - q.box.y0); let from = b.y0;
     for (const g of cut) { out.push(stand(s, from, g.box.y0 - STUD)); from = g.box.y1 + STUD; }
-    out.push(stand(s, from, b.y1));
+    out.push(stand(s, from, topAt(x, s)));
   }
-  out.push(bar({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y0 + STUD }, wood), bar({ x0: b.x0, x1: b.x1, y0: b.y1 - STUD, y1: b.y1 }, wood));
+  out.push(bar({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y0 + STUD }, wood), Math.abs(topAt(x, b.x0) - topAt(x, b.x1)) < 1 ? bar({ x0: b.x0, x1: b.x1, y0: b.y1 - STUD, y1: b.y1 }, wood) : `<path data-slope="" fill="${wood}" stroke="#6b4a22" stroke-width="${n(0.2 * k)}" d="${path([[b.x0, topAt(x, b.x0) - STUD], [b.x1, topAt(x, b.x1) - STUD], [b.x1, topAt(x, b.x1)], [b.x0, topAt(x, b.x0)]])}"/>`);
   for (const g of x.gaps) {
     const q = g.box, lo = Math.max(b.x0, ...x.studs.filter(s => s < q.x0 && !g.cut.includes(s))), hi = Math.min(b.x1, ...x.studs.filter(s => s > q.x1 && !g.cut.includes(s)));
     const l = lo + (lo > b.x0 ? half : STUD), r = hi - (hi < b.x1 ? half : STUD);
@@ -113,7 +122,7 @@ export function frameSvg(job: Job, x: FramedWall): string {
   let last = -Infinity, low = false;
   for (const s of [...x.studs, b.x1]) { low = s - last < 14 * k && !low; last = s; out.push(`<path fill="none" stroke="#1d2224" stroke-width="${n(0.2 * k)}" d="${path([[s, b.y0 - k], [s, b.y0 - (low ? 6 : 3) * k]], false)}"/>`, text(s, b.y0 - (low ? 9 : 5.8) * k, 2.5, say(s - b.x0, job, false), 'text-anchor="middle"')); }
   let high = -Infinity;
-  for (const v of [...new Set([...x.gaps.flatMap(g => [g.box.y0, g.box.y1]), ...x.blocks.filter(q => q.kind !== 'glass' && q.kind !== 'seam').map(q => q.at[1]), b.y1])].sort((p, q) => p - q)) { if (v - high < 3 * k) continue; high = v; out.push(`<path fill="none" stroke="#1d2224" stroke-width="${n(0.2 * k)}" d="${path([[b.x0 - k, v], [b.x0 - 3 * k, v]], false)}"/>`, text(b.x0 - 3.6 * k, v, 2.5, say(v - b.y0, job, false), 'text-anchor="end" dominant-baseline="central"')); }
+  for (const v of [...new Set([...x.gaps.flatMap(g => [g.box.y0, g.box.y1]), ...x.blocks.filter(q => q.kind !== 'glass' && q.kind !== 'seam').map(q => q.at[1]), topAt(x, b.x0), topAt(x, b.x1), b.y1])].sort((p, q) => p - q)) { if (v - high < 3 * k) continue; high = v; out.push(`<path fill="none" stroke="#1d2224" stroke-width="${n(0.2 * k)}" d="${path([[b.x0 - k, v], [b.x0 - 3 * k, v]], false)}"/>`, text(b.x0 - 3.6 * k, v, 2.5, say(v - b.y0, job, false), 'text-anchor="end" dominant-baseline="central"')); }
   const W = w + left + spare, H = h + below + spare;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" data-frame="${e(x.surface.id)}" role="img" aria-label="Framing of ${e(x.surface.name)}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - left)} ${n(-b.y1 - spare)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif">${out.join('')}</svg>`;
 }
@@ -123,7 +132,7 @@ const WHAT = { valve: 'Cross piece behind the valve body', pipe: 'Cross piece fo
 export function frameSection(job: Job): string {
   const walls = framing(job).filter(x => x.gaps.length || x.blocks.length);
   if (!walls.length) return '';
-  const len = (v: number) => say(v, job), points = framingPoints(job, walls, len), bare = walls.every(x => x.lift === 0), lifted = !bare && walls.some(x => x.lift !== null), rows = walls.flatMap(x => {
+  const len = (v: number) => say(v, job), points = [...bases(job).flatMap(b => b.curbless ? framingWords(b.curbless, len) : []), ...framingPoints(job, walls, len)], bare = walls.every(x => x.lift === 0), lifted = !bare && walls.some(x => x.lift !== null), rows = walls.flatMap(x => {
     const line = (what: string, l: string, v: number, size: string) => `<tr><td>${e(x.surface.name)}</td><td>${e(what)}</td><td class="n">${l}</td><td class="n">${len(v - x.box.y0)}</td>${lifted ? `<td class="n">${x.lift === null ? '' : len(v - x.box.y0 + x.lift)}</td>` : ''}<td class="n">${size}</td></tr>`;
     return [...x.gaps.map(g => line(g.ready ? `${g.name}: hole in the board` : `${g.name}: opening between the framing`, len(g.box.x0 - x.box.x0), g.box.y0, `${len(g.box.x1 - g.box.x0)} × ${len(g.box.y1 - g.box.y0)}${g.deep === null ? '' : ` × ${len(g.deep)} deep`}`)),
       ...x.blocks.map(b => line(b.kind === 'seam' ? WHAT.seam : `${WHAT[b.kind]}: ${b.name}`, len(b.at[0] - x.box.x0), b.kind === 'glass' || b.kind === 'seam' ? b.box.y0 : b.at[1], b.kind === 'glass' || b.kind === 'seam' ? `${len(b.box.y1 - b.box.y0)} tall` : ''))];

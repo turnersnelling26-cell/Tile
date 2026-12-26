@@ -5,7 +5,7 @@ import type { Counts, Group, Job, Opening, Part, Surface } from './job.ts';
 import { inGroups, type Work } from './amounts.ts';
 import { boardsFirst, boardThick, type Reach } from './base.ts';
 import { roundOf } from './round.ts';
-import { tileable } from './surface.ts';
+import { isCeiling, tileable } from './surface.ts';
 import { inches } from './units.ts';
 
 /** What a maker asks of its board, in inches, read from its instructions on 2026-12-24. */
@@ -15,28 +15,33 @@ export type BoardRule = {
   /** Left open between boards. */ gap: number; /** Between the lowest board of a wall and the floor, tub or pan. */ low: number; /** Round the edge of a floor. */ edge: number;
   /** Least distance between the seams of two rows on a floor. */ stagger: number;
   /** From a screw to the edge of its board, and to its corners. */ fromEdge: number; fromCorner: number;
+  /** Farthest that screws may be apart on a ceiling, with where it was read; left out where no page of the maker was read that says so. */ overhead?: { every: number; says: string };
   /** Where the spacing of screws was read. */ says: string; /** Where the layout was read, and what in it is ours. */ layout: string;
 };
 export const BOARD_RULES: Record<string, BoardRule> = {
-  'schluter-kerdi-board': { wall: 12, floor: 12, studs: 16, gap: 0, low: 0, edge: 0, stagger: 16, fromEdge: 0.5, fromCorner: 2, says: 'Schluter’s Shower System Installation Handbook (04/2026, page 22) allows at most 12 in on walls. A washer on a seam holds both boards.', layout: 'Schluter’s rules for gaps were not read. Boards are drawn edge to edge. Screws are drawn at least 1/2 in from the edge, which is our starting value.' },
-  'laticrete-hydro-ban-board': { wall: 12, floor: 12, studs: 16, gap: 0, low: 0, edge: 0, stagger: 16, fromEdge: 0.5, fromCorner: 2, says: 'LATICRETE data sheet DS-40 (page 3): 12 in, heads flush, no washers on walls.', layout: 'LATICRETE data sheet DS-40-0926: a bead of sealant on the tub or pan before the first board; a gap over 1/8 in is filled first; floor boards staggered, with a screw on both sides of a seam. By how much they are staggered, and how far screws stay from the edge, are our starting values.' },
-  'usg-durock': { wall: 8, floor: 8, studs: 16, gap: 0, low: 0.25, edge: 0.25, stagger: 16, fromEdge: 0.375, fromCorner: 2, says: 'USG installation guide CB237EG (pages 4 and 5): 8 in on walls and floors.', layout: 'USG guide CB237EG (10-19): edges close but not forced together; 1/4 in above the tub or pan; 1/4 in from the walls on a floor; floor joints staggered at least 16 in, never four corners together, and at least 8 in from the joints of the subfloor. Screws 3/8 to 5/8 in from the edge (USG screw sheet). The distance from corners is our starting value.' },
+  'schluter-kerdi-board': { wall: 12, floor: 12, studs: 16, gap: 0, low: 0, edge: 0, stagger: 16, fromEdge: 0.5, fromCorner: 2, overhead: { every: 6, says: 'Schluter’s Shower System Installation Handbook (page 22) allows at most 6 in on ceilings, and the screws must carry the board, mortar and tile.' }, says: 'Schluter’s Shower System Installation Handbook (04/2026, page 22) allows at most 12 in on walls. A washer on a seam holds both boards.', layout: 'Schluter’s rules for gaps were not read. Boards are drawn edge to edge. Screws are drawn at least 1/2 in from the edge, which is our starting value.' },
+  'laticrete-hydro-ban-board': { wall: 12, floor: 12, studs: 16, gap: 0, low: 0, edge: 0, stagger: 16, fromEdge: 0.5, fromCorner: 2, overhead: { every: 6, says: 'LATICRETE data sheet DS-40-0926 (pages 2 and 4): 6 in on ceilings, here always with its tab washers; framing at most 16 in apart, all edges of the board held up, and the finished ceiling at most 7.5 lb per sq ft.' }, says: 'LATICRETE data sheet DS-40 (page 3): 12 in, heads flush, no washers on walls.', layout: 'LATICRETE data sheet DS-40-0926: a bead of sealant on the tub or pan before the first board; a gap over 1/8 in is filled first; floor boards staggered, with a screw on both sides of a seam. By how much they are staggered, and how far screws stay from the edge, are our starting values.' },
+  'usg-durock': { wall: 8, floor: 8, studs: 16, gap: 0, low: 0.25, edge: 0.25, stagger: 16, fromEdge: 0.375, fromCorner: 2, overhead: { every: 6, says: 'USG Durock system guide SA321624 (06/2023, pages 2 and 11): 6 in on ceilings, joists at most 16 in apart, the long side of the board across them, its ends on framing, and the ceiling at most 7.5 lb per sq ft.' }, says: 'USG installation guide CB237EG (pages 4 and 5): 8 in on walls and floors.', layout: 'USG guide CB237EG (10-19): edges close but not forced together; 1/4 in above the tub or pan; 1/4 in from the walls on a floor; floor joints staggered at least 16 in, never four corners together, and at least 8 in from the joints of the subfloor. Screws 3/8 to 5/8 in from the edge (USG screw sheet). The distance from corners is our starting value.' },
   'custom-wonderboard-lite': { wall: 8, floor: 6, studs: 16, gap: 0.125, low: 0.125, edge: 0.125, stagger: 16, fromEdge: 0.5, fromCorner: 2, says: 'Custom data sheet TDS-266 (page 2): 8 in on walls, 4 to 6 in on floors.', layout: 'Custom data sheet TDS-266 (January 2023): 1/8 to 3/16 in at all joints and corners; joints staggered from row to row on walls and floors, and not over the joints of the subfloor; screws 1/2 to 1 in from the edge; studs at most 16 in apart. By how much joints are staggered, and the distance from corners, are our starting values.' },
   'hardie-backer': { wall: 8, floor: 8, studs: 16, gap: 0.125, low: 0.25, edge: 0.125, stagger: 16, fromEdge: 0.375, fromCorner: 2, says: 'James Hardie guide HB1710 (pages 1 and 2): at most 8 in on walls and floors.', layout: 'James Hardie installation guide: upright or level; edges along the framing on a stud; 1/4 in above the floor, tub or pan; on floors 1/8 in between boards and from walls and cabinets, joints staggered, never four corners together, and not over the joints of the subfloor; screws 3/8 in from edges and 2 in from corners. The 1/8 in between boards on walls and the 16 in of stagger are our starting values.' },
-  'jm-goboard': { wall: 6, floor: 6, studs: 16, gap: 0.125, low: 0.125, edge: 0.125, stagger: 16, fromEdge: 0.5, fromCorner: 2, says: 'Johns Manville step-by-step guide (2016, page 5): at most 6 in on walls, 1/2 to 1 in from the edge. Its spacing on floors was not read, so the same is used.', layout: 'Johns Manville step-by-step guide (2016, pages 3, 5 and 7): 1/8 in between boards and at floors and walls, filled with polyurethane sealant or with mortar and mesh tape; joints not over those of the subfloor. By how much they are staggered is our starting value.' },
+  'jm-goboard': { wall: 6, floor: 6, studs: 16, gap: 0.125, low: 0.125, edge: 0.125, stagger: 16, fromEdge: 0.5, fromCorner: 2, overhead: { every: 6, says: 'Johns Manville sheet GB-107 (2/18) has one rule for walls and ceilings, at most 8 in. Drawn at the 6 in of its step-by-step guide.' }, says: 'Johns Manville step-by-step guide (2016, page 5): at most 6 in on walls, 1/2 to 1 in from the edge. Its spacing on floors was not read, so the same is used.', layout: 'Johns Manville step-by-step guide (2016, pages 3, 5 and 7): 1/8 in between boards and at floors and walls, filled with polyurethane sealant or with mortar and mesh tape; joints not over those of the subfloor. By how much they are staggered is our starting value.' },
 };
 BOARD_RULES['hardie-backer-hydrodefense'] = { ...BOARD_RULES['hardie-backer'], says: 'James Hardie guide HB1908 (03/20): at most 8 in on walls and floors.', layout: BOARD_RULES['hardie-backer'].layout.replace('installation guide', 'guide HB1908 (03/20)') };
 /** For a board whose instructions were not read. */
 const PLAIN: BoardRule = { wall: 8, floor: 8, gap: 0.125, low: 0.25, edge: 0.125, stagger: 16, fromEdge: 0.5, fromCorner: 2, says: '', layout: 'The instructions of this board were not read. Every gap and distance here is our starting value: check them with the maker.' };
 export const ruleOf = (product: string): BoardRule => BOARD_RULES[product] ?? PLAIN;
+/** How far apart screws are on a ceiling (in), and why. */
+export const overheadOf = (r: BoardRule): { every: number; says: string } => r.overhead ?? { every: r.wall, says: 'How far apart its screws may be on a ceiling is not known: ask the maker. They are drawn as on walls, our own starting value.' };
 
 export type Way = 'across' | 'up';
+/** On a ceiling the long side of a sheet always lies across the joists, so which way the sheets run and which way the joists do is one choice. */
+export type Joists = Way;
 /** Something cut out of a board: its place from the left and bottom edge of the piece (mm). For a round hole that of its middle, with its diameter. */
 export type CutOut = { name: string; left: number; bottom: number; width: number; height: number; round: boolean; /** It lies at the edge of the piece, so it is a notch. */ notch: boolean };
 export type BoardPiece = { /** B1, B2 ... through the whole job, in the order they go up. */ label: string; surface: Surface; shape: Poly; box: Box; /** Width and height as it stands. */ size: Point; cutOuts: CutOut[]; screws: Point[];
   /** A whole sheet, nothing cut off. */ whole: boolean; /** It has a side that is not square to the others, so its size is that of the rectangle round it. */ skew: boolean; /** Narrower than is easy to hold with screws. */ thin: boolean };
 export type Seam = { a: Point; b: Point };
-export type BoardSurface = { surface: Surface; /** What the boards cover: the surface, or more where they run down behind the base and into a corner. */ outline: Ring; /** From where studs, seams and heights are measured: the surface, or between the bare studs and from the subfloor. */ frame: Box; /** Runs into the corner behind its neighbors' boards. Null where the wall is not built before the base. */ first: boolean | null; floor: boolean; way: Way; pieces: BoardPiece[]; /** Middles of the studs, from the left of the surface; empty on floors. */ studs: number[]; seams: Seam[]; /** Upright seams that no stud is behind: they need blocking. */ loose: Seam[]; seamLength: number };
+export type BoardSurface = { surface: Surface; /** What the boards cover: the surface, or more where they run down behind the base and into a corner. */ outline: Ring; /** From where studs, seams and heights are measured: the surface, or between the bare studs and from the subfloor. */ frame: Box; /** Runs into the corner behind its neighbors' boards. Null where the wall is not built before the base. */ first: boolean | null; floor: boolean; way: Way; pieces: BoardPiece[]; /** Middles of the studs, from the left of the surface; empty on floors. Of a ceiling its joists: from the left where they run up the drawing, from the bottom where they run across it. */ studs: number[]; /** How the joists of a ceiling run in its drawing, null on walls and floors. */ joists: Joists | null; seams: Seam[]; /** Upright seams that no stud is behind: they need blocking. */ loose: Seam[]; seamLength: number };
 /** A sheet as it is cut, lying with its long side across. `turned`: the piece lies on its side. */
 export type BoardSheet = { pieces: { piece: BoardPiece; at: Box; turned: boolean }[]; /** Offcuts worth keeping. */ left: Box[] };
 export type BoardPlan = { part: Part; product: string; rule: BoardRule; /** Short and long side (mm). */ sheet: Point; surfaces: BoardSurface[]; sheets: BoardSheet[]; pieces: BoardPiece[]; screws: number; seamLength: number; /** Area covered (mm²). */ area: number };
@@ -96,6 +101,12 @@ function kept<T>(key: string, make: () => T): T {
   return cache.get(key) as T;
 }
 
+/** A drawing turned over its diagonal: what is across in it is up in the other. A ceiling whose joists run across is laid out this way, as if they ran up. */
+const swap = ([x, y]: Point): Point => [y, x], swapRing = (r: Ring): Ring => r.map(swap).reverse(), swapBox = (b: Box): Box => ({ x0: b.y0, x1: b.y1, y0: b.x0, y1: b.x1 });
+const swapRaw = ({ shape, box }: Raw): Raw => ({ shape: { outer: swapRing(shape.outer), holes: shape.holes.map(swapRing) }, box: swapBox(box) }), swapSeam = (s: Seam): Seam => ({ a: swap(s.a), b: swap(s.b) });
+/** Joists run the short way over a room, until someone says otherwise. */
+const joistsOf = (s: Surface, way: Way | undefined): Joists | null => { if (!isCeiling(s)) return null; const b = bounds([s.outline]); return way ? way === 'across' ? 'up' : 'across' : w(b) >= h(b) - 1 ? 'up' : 'across'; };
+
 type Asked = { way?: Way; first?: number; /** Where the boards end on a wall that is built before the base. */ reach?: Reach };
 type Laid = { way: Way; raw: Raw[]; studs: number[]; seams: Seam[]; loose: Seam[]; seamLength: number };
 /** What one more piece, with its cut, seam, tape and screws, may save: this part of a sheet. Our own choice, so that a wall that one board covers gets no seam for the sake of an offcut. */
@@ -104,11 +115,11 @@ const PIECE = 0.35;
 const CLEAR = inches(1);
 /** Good ways to cover one surface, the best by itself first: few sheets and pieces, no seam without a stud and no narrow pieces. Which one saves most is settled over all surfaces together. `cost` is what speaks against it besides sheets. */
 function layOut(s: Surface, floor: boolean, [wide, long]: Point, rule: BoardRule, spacing: number, asked: Asked): (Laid & { cost: number })[] {
-  const b = bounds([s.outline]), wall = s.type === 'wall' && !floor, gap = inches(rule.gap), edge = floor ? inches(rule.edge) : 0;
+  const b = bounds([s.outline]), wall = s.type === 'wall' && !floor, framed = wall || !floor && isCeiling(s), gap = inches(rule.gap), edge = floor ? inches(rule.edge) : 0;
   const work: Box = { x0: b.x0 + edge, x1: b.x1 - edge, y0: b.y0 + (wall ? inches(rule.low) : edge), y1: b.y1 - edge }, room = tileable(s);
   // The gap below follows a sloped pan and the top of a bench, and that round a floor every wall it meets.
   const open = floor && edge ? intersect(room, offset([poly(s.outline)], -edge)) : wall && rule.low ? intersect(room, [poly(s.outline.map(([x, y]): Point => [x, y + inches(rule.low)]))]) : room;
-  const studs = floor || !wall ? [] : studsOf(asked.reach?.frame ?? b, spacing, asked.first), least = floor ? inches(rule.stagger) : spacing;
+  const studs = !framed ? [] : studsOf(asked.reach?.frame ?? b, spacing, asked.first), least = floor ? inches(rule.stagger) : spacing;
   // Seams right at the corner of a window or niche crack first, so they are a last choice.
   const jambs = s.openings.filter(o => o.type === 'window' || o.type === 'door' || o.type === 'niche').map(o => bounds([o.outline]));
   // A seam through the hole of a valve or an outlet leaves neither board whole round it, and the seal of the pipe has nothing even to sit on.
@@ -126,7 +137,7 @@ function layOut(s: Surface, floor: boolean, [wide, long]: Point, rule: BoardRule
   const tries = new Map<string, Try>();
   for (const way of asked.way ? [asked.way] : ['across', 'up'] as const) {
     const flat = way === 'across', [u0, u1, v0, v1] = flat ? [work.x0, work.x1, work.y0, work.y1] : [work.y0, work.y1, work.x0, work.x1];
-    const along = runs(u0, u1, long, gap, wall && flat ? studs : null), stacks = runs(v0, v1, wide, gap, wall && !flat ? studs : null).filter((r, _, all) => !(floor || flat) || r.seams.length <= Math.min(...all.map(x => x.seams.length)));
+    const along = runs(u0, u1, long, gap, framed && flat ? studs : null), stacks = runs(v0, v1, wide, gap, framed && !flat ? studs : null).filter((r, _, all) => !(floor || flat) || r.seams.length <= Math.min(...all.map(x => x.seams.length)));
     for (const stack of stacks) for (const a of along) for (const c of stack.seams.length ? along : [a]) {
       if (stack.seams.length && (a.seams.length || c.seams.length) && !apart(a.seams, c.seams, least)) continue;
       const now = judged(way, stack, [a, c]), key = `${way} ${now.raw.length}`, had = tries.get(key);
@@ -134,12 +145,12 @@ function layOut(s: Surface, floor: boolean, [wide, long]: Point, rule: BoardRule
     }
   }
   // Rows that cannot be staggered on these studs are laid all the same: whoever reads the sheet sees where the seams are.
-  if (!tries.size) { const way = asked.way ?? 'across', flat = way === 'across', [u0, u1, v0, v1] = flat ? [work.x0, work.x1, work.y0, work.y1] : [work.y0, work.y1, work.x0, work.x1], a = runs(u0, u1, long, gap, wall && flat ? studs : null)[0], stack = runs(v0, v1, wide, gap, wall && !flat ? studs : null)[0]; tries.set('', { cost: 0, total: 0, raw: cells(open, work, way, stack.seams, [a.seams], gap), way, stack, per: [a] }); }
+  if (!tries.size) { const way = asked.way ?? 'across', flat = way === 'across', [u0, u1, v0, v1] = flat ? [work.x0, work.x1, work.y0, work.y1] : [work.y0, work.y1, work.x0, work.x1], a = runs(u0, u1, long, gap, framed && flat ? studs : null)[0], stack = runs(v0, v1, wide, gap, framed && !flat ? studs : null)[0]; tries.set('', { cost: 0, total: 0, raw: cells(open, work, way, stack.seams, [a.seams], gap), way, stack, per: [a] }); }
   const found = [...tries.values()].sort((p, q) => p.total - q.total).slice(0, 5);
   // The first or last row may have other seams than the rest: a ripped row in two pieces can often come out of the offcuts of another wall.
   const parted = found.flatMap(t => {
     const flat = t.way === 'across', rows = t.stack.seams.length + 1; if (rows < 2 || t.raw.length > 12) return [];
-    const all = Array.from({ length: rows }, (_, r) => t.per[r % t.per.length]), along = flat ? runs(work.x0, work.x1, long, gap, wall ? studs : null) : runs(work.y0, work.y1, long, gap, null);
+    const all = Array.from({ length: rows }, (_, r) => t.per[r % t.per.length]), along = flat ? runs(work.x0, work.x1, long, gap, framed ? studs : null) : runs(work.y0, work.y1, long, gap, null);
     return [0, rows - 1].flatMap(r => along.filter(x => x !== all[r] && x.seams.length > all[r].seams.length && apart(x.seams, all[r ? r - 1 : 1].seams, least)).map(x => judged(t.way, t.stack, all.map((old, i) => i === r ? x : old))));
   }).sort((p, q) => p.total - q.total).slice(0, 8);
   return [...found, ...parted].map(best => {
@@ -247,18 +258,24 @@ const FLAT: Group[] = ['floors', 'pan'];
 /** One kind of board on the surfaces it is for. */
 export function layBoards(job: Job, work: Work, { on, product, sheet }: BoardOf): Omit<BoardPlan, 'part'> {
   const here = inGroups(work, on), reaches = boardsFirst(work), lining = overSides(work, boardThick(job)), over = (s: Surface): Surface => { const outline = reaches.get(s.id)?.outline ?? lining.get(s.id); return forBoard(outline ? { ...s, outline } : s); }, rule = ruleOf(product), spacing = job.build?.studs ?? inches(16), asked = job.build?.boards ?? [], floors = new Set(on.filter(g => FLAT.includes(g)).flatMap(g => work.groups.get(g) ?? []));
-  const short: Point = [Math.min(...sheet), Math.max(...sheet)], key = JSON.stringify([product, short, spacing, here.map(s => [s.id, s.name, s.type, s.outline, s.openings, floors.has(s), asked.find(a => a.surface === s.id), reaches.get(s.id), lining.get(s.id)])]);
+  const short: Point = [Math.min(...sheet), Math.max(...sheet)], key = JSON.stringify([product, short, spacing, here.map(s => [s.id, s.name, s.type, s.outline, s.openings, floors.has(s), asked.find(a => a.surface === s.id), reaches.get(s.id), lining.get(s.id), isCeiling(s)])]);
   const plan = kept(key, () => {
     let n = 0;
-    const chosen = together(here.map(s => { const floor = floors.has(s), wish = asked.find(a => a.surface === s.id), reach = reaches.get(s.id); return kept(JSON.stringify([product, short, spacing, s.type, s.outline, s.openings, floor, wish, reach, lining.get(s.id)]), () => layOut(over(s), floor, short, rule, spacing, { way: wish?.way, first: wish?.first, reach })); }), short);
+    const chosen = together(here.map(s => { const floor = floors.has(s), wish = asked.find(a => a.surface === s.id), reach = reaches.get(s.id); const joists = floor ? null : joistsOf(s, wish?.way);
+      return kept(JSON.stringify([product, short, spacing, s.type, s.outline, s.openings, floor, wish, reach, lining.get(s.id), joists]), () => {
+        if (!joists) return layOut(over(s), floor, short, rule, spacing, { way: wish?.way, first: wish?.first, reach });
+        const all = over(s), turned = joists === 'up' ? all : { ...all, outline: swapRing(all.outline), openings: all.openings.map(o => ({ ...o, outline: swapRing(o.outline) })) }, laid = layOut(turned, false, short, rule, spacing, { way: 'across', first: wish?.first });
+        return joists === 'up' ? laid : laid.map(x => ({ ...x, way: 'up' as const, raw: x.raw.map(swapRaw), seams: x.seams.map(swapSeam), loose: x.loose.map(swapSeam) }));
+      }); }), short);
     const surfaces = here.map((s, i): BoardSurface => {
-      const floor = floors.has(s), laid = chosen[i], reach = reaches.get(s.id), all = over(s);
+      const floor = floors.has(s), laid = chosen[i], reach = reaches.get(s.id), all = over(s), joists = floor ? null : laid.way === 'across' ? joistsOf(s, 'across') : joistsOf(s, 'up');
+      const screwed = (r: Raw): Point[] => !joists ? screwsOf(r, laid, s.type === 'wall' && !floor, floor, rule, reach) : joists === 'up' ? screwsOf(r, laid, true, false, { ...rule, wall: overheadOf(rule).every }) : screwsOf(swapRaw(r), laid, true, false, { ...rule, wall: overheadOf(rule).every }).map(swap);
       const pieces = laid.raw.map((r): BoardPiece => {
         const size = sizeOf(r), cutOuts = [...cutOutsOf(all, r), ...stepsOf(all, r)], full = Math.abs(Math.min(...size) - short[0]) < EPS && Math.abs(Math.max(...size) - short[1]) < EPS && !cutOuts.length;
         const skew = r.shape.outer.some((p, i) => { const q = r.shape.outer[(i + 1) % r.shape.outer.length]; return Math.min(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) > 1.5 && Math.hypot(p[0] - q[0], p[1] - q[1]) > 25; }); // not the short sides of a round notch
-        return { label: `B${++n}`, surface: s, shape: r.shape, box: r.box, size, cutOuts, screws: screwsOf(r, laid, s.type === 'wall' && !floor, floor, rule, reach), whole: full && !skew, skew, thin: Math.min(...size) < THIN && Math.min(w(bounds([s.outline])), h(bounds([s.outline]))) > THIN };
+        return { label: `B${++n}`, surface: s, shape: r.shape, box: r.box, size, cutOuts, screws: screwed(r), whole: full && !skew, skew, thin: Math.min(...size) < THIN && Math.min(w(bounds([s.outline])), h(bounds([s.outline]))) > THIN };
       });
-      return { surface: s, outline: all.outline, frame: reach?.frame ?? bounds([s.outline]), first: reach ? reach.behind.some(Boolean) : null, floor, way: laid.way, pieces, studs: laid.studs, seams: laid.seams, loose: laid.loose, seamLength: laid.seamLength };
+      return { surface: s, outline: all.outline, frame: reach?.frame ?? bounds([s.outline]), first: reach ? reach.behind.some(Boolean) : null, floor, way: laid.way, pieces, studs: laid.studs, joists, seams: laid.seams, loose: laid.loose, seamLength: laid.seamLength };
     });
     const pieces = surfaces.flatMap(x => x.pieces), bins = cut(pieces.map(p => p.size), short);
     const sheets = bins.map((b): BoardSheet => ({ pieces: b.spots.map(x => ({ piece: pieces[x.n], at: x.at, turned: x.turned })), left: b.free.filter(r => Math.min(w(r), h(r)) >= KEEP) }));
@@ -275,8 +292,12 @@ function relinked(plan: Omit<BoardPlan, 'part'>, here: Surface[]): Omit<BoardPla
   return { ...plan, surfaces: plan.surfaces.map((x, i) => ({ ...x, surface: here[i], pieces: x.pieces.map(p => now.get(p)!) })), pieces: plan.pieces.map(p => now.get(p)!), sheets: plan.sheets.map(s => ({ ...s, pieces: s.pieces.map(p => ({ ...p, piece: now.get(p.piece)! })) })) };
 }
 
-/** Upright rows of screws that no seam and no inside corner covers: where screws have to be sealed too, a band goes over each. Rows of boards above each other are one. */
-export function screwRows(work: Work, x: Pick<BoardSurface, 'surface' | 'pieces' | 'seams'>): Seam[] {
+/** Upright rows of screws that no seam and no inside corner covers: where screws have to be sealed too, a band goes over each. Rows of boards above each other are one. On a ceiling they run along the joists. */
+export function screwRows(work: Work, x: Pick<BoardSurface, 'surface' | 'pieces' | 'seams' | 'joists'>): Seam[] {
+  if (x.joists === 'across') {
+    const turn = new Map(work.all.flatMap(m => [m.one, m.other]).filter(q => q.surface === x.surface).map(q => [q, { ...q, a: swap(q.a), b: swap(q.b) }])), s = { ...x.surface, outline: swapRing(x.surface.outline) };
+    return screwRows({ ...work, all: work.all.map(m => ({ ...m, one: turn.has(m.one) ? { ...turn.get(m.one)!, surface: s } : m.one, other: turn.has(m.other) ? { ...turn.get(m.other)!, surface: s } : m.other })) }, { surface: s, joists: 'up', seams: x.seams.map(swapSeam), pieces: x.pieces.map(p => ({ ...p, box: swapBox(p.box), screws: p.screws.map(swap) })) }).map(swapSeam);
+  }
   const b = bounds([x.surface.outline]), met = (at: number) => work.all.some(m => m.corner === 'inside' && [m.one, m.other].some(q => q.surface === x.surface && !q.opening && Math.abs(q.a[0] - q.b[0]) < 50 && Math.abs((q.a[0] + q.b[0]) / 2 - at) < 30)), rows: Seam[] = [];
   const seamAt = (u: number, y0: number, y1: number) => x.seams.some(s => Math.abs(s.a[0] - s.b[0]) < 1 && Math.abs(s.a[0] - u) < 30 && Math.min(s.a[1], s.b[1]) < y1 - 1 && Math.max(s.a[1], s.b[1]) > y0 + 1);
   for (const p of x.pieces) for (const [u, on] of Map.groupBy(p.screws, q => +q[0].toFixed(1))) {
@@ -304,8 +325,10 @@ export function boardPlans(job: Job, work: Work): BoardPlan[] {
 }
 /** What a person should look at before cutting. */
 export function boardProblems({ surfaces, sheet, rule }: BoardPlan, studs: number): string[] {
-  const out: string[] = [], loose = surfaces.filter(x => x.loose.length), thin = surfaces.flatMap(x => x.pieces.filter(p => p.thin));
+  const out: string[] = [], open = surfaces.filter(x => x.loose.length), loose = open.filter(x => !x.joists), above = open.filter(x => x.joists), thin = surfaces.flatMap(x => x.pieces.filter(p => p.thin));
   if (loose.length) out.push(`${loose.map(x => x.surface.name).join(', ')}: a seam has no stud behind it. Put in blocking or a stud there, or change where the first stud is.`);
+  if (above.length) out.push(`${above.map(x => x.surface.name).join(', ')}: a seam has no joist above it. Put in blocking there, or change where the first joist is.`);
+  const heavy = surfaces.filter(x => x.joists && !rule.overhead); if (heavy.length) out.push(`${heavy.map(x => x.surface.name).join(', ')}: ask the maker how far apart the screws may be on a ceiling, and what weight the board may carry there.`);
   if (thin.length) out.push(`${thin.map(p => p.label).join(', ')}: narrower than 3 in, which is hard to fasten. Shift the first stud or turn the boards.`);
   for (const x of surfaces) for (const p of x.pieces) if (Math.min(...p.size) > sheet[0] + EPS || Math.max(...p.size) > sheet[1] + EPS) out.push(`${p.label} is larger than a sheet.`);
   if (rule.studs && studs > inches(rule.studs) + 1 && surfaces.some(x => x.studs.length)) out.push(`This board is for studs up to ${rule.studs} in apart.`);

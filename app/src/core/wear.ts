@@ -59,7 +59,7 @@ export type Wear = { /** A tile, of the job or new to it. */ tile?: Material; pa
 export type Worn = { job: Job; /** What was changed. */ layers: string[]; /** Stand-ins made for sizes the pattern needs. */ added: Material[]; /** The pattern had to change, because the tile does not fit the one there was. */ pattern: Pattern['type'] | null };
 
 /** A catalog name without its middle part, short enough for a button and a buying list: "Antico, travertine-look porcelain, Ivory, 12 x 24" is "Antico, Ivory, 12 x 24". */
-export const shortName = (m: Material): string => { const parts = m.name.split(', '); return m.product && parts.length > 2 ? [parts[0], ...parts.slice(2).filter(x => !/^\d[^,]* and \d/.test(x)) /* every size the series comes in */].join(', ') : m.name; };
+export const shortName = (m: Material): string => { const parts = m.name.split(', '); return m.product && parts.length > 2 ? [parts[0], ...parts.slice(2).filter(x => !/^\d[^,]* and \d|^\d+\/\d+ in joint$/.test(x)) /* every size the series comes in, and the joint its maker counts with */].join(', ') : m.name; };
 /** The words of a name that say which tile it is: not the bare shape or "tile". */
 const telling = (s: string) => s.toLowerCase().match(/[a-z]{3,}|\d+ ?x ?\d+/g)?.filter(w => !['tile', 'field', 'wall', 'floor'].includes(w)) ?? [];
 /** A layer that was named after its tile gets the name of the new one; a name somebody gave it stays. */

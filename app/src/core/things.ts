@@ -28,6 +28,7 @@ export const PRESETS = {
   toilet: { words: 'Toilet', kind: 'toilet', size: [15, 28, 30], up: 0, color: '#f7f7f4', finish: 'gloss' },
   'shower-head': { words: 'Shower head', kind: 'shower-head', size: [8, 16, 10], up: 72, color: '#b9bcbe', finish: 'gloss' },
   'shower-valve': { words: 'Shower valve', kind: 'shower-valve', size: [7, 3, 7], up: 44, color: '#b9bcbe', finish: 'gloss' },
+  diverter: { words: 'Diverter', kind: 'diverter', size: [4.5, 2.5, 4.5], up: 54, color: '#b9bcbe', finish: 'gloss' },
   'tub-spout': { words: 'Tub spout', kind: 'tub-spout', size: [2.5, 6, 3], up: 24, color: '#b9bcbe', finish: 'gloss' },
   'towel-bar': { words: 'Towel bar', kind: 'towel-bar', size: [24, 3, 1.5], up: 48, color: '#b9bcbe', finish: 'gloss' },
   'hand-shower': { words: 'Hand shower on a bar', kind: 'hand-shower', size: [5, 6.5, 33], up: 40, color: '#b9bcbe', finish: 'gloss' },
@@ -43,16 +44,25 @@ export const PRESETS = {
   bottles: { words: 'Bottles', kind: 'bottles', size: [9, 2.75, 7.5], up: 36, on: 0, color: '#7a4a22', finish: 'gloss' },
   vase: { words: 'Vase with branches', kind: 'vase', size: [12, 12, 22], up: 36, on: 0, color: '#d9d2c4', finish: 'satin' },
   bowl: { words: 'Bowl of fruit', kind: 'bowl', size: [12, 12, 5], up: 36, on: 0, color: '#efece6', finish: 'satin' },
+  // 27 in wide and 39 in high is what Whirlpool, Maytag and Lowe's call usual for front-loading machines, 32 to 34 in deep (their size guides, search summary of 2026-12-25).
+  washer: { words: 'Washer, front-loading', kind: 'washer', size: [27, 33, 39], up: 0, color: '#d9dcdd', finish: 'gloss' },
+  dryer: { words: 'Dryer, front-loading', kind: 'dryer', size: [27, 33, 39], up: 0, color: '#d9dcdd', finish: 'gloss' },
+  'mud-bench': { words: 'Mudroom bench with hooks and cubbies', kind: 'mud-bench', size: [60, 18, 78], up: 0, color: '#e6e3da', finish: 'satin' },
+  'patio-table': { words: 'Patio table with four chairs', kind: 'patio-table', size: [78, 78, 34], up: 0, color: '#9a7350', finish: 'satin' },
+  planter: { words: 'Planter pot', kind: 'planter', size: [20, 20, 36], up: 0, color: '#8f8b84', finish: 'matte' },
   baseboard: { words: 'Baseboard', kind: 'box', size: [96, 0.625, 5.5], up: 0, color: '#f4f2ec', finish: 'satin' },
   box: { words: 'Plain box', kind: 'box', size: [24, 18, 18], up: 0, color: '#c9c5bc', finish: 'matte' },
 } as const satisfies Record<string, { words: string; kind: Thing['kind']; size: readonly [number, number, number]; up: number; on?: number; color: string; finish: Thing['finish'] }>;
 export type Preset = keyof typeof PRESETS;
 export const KINDS: Record<Thing['kind'], string> = { 'wall-cabinets': 'Wall cabinets', 'base-cabinets': 'Base cabinets', hood: 'Range hood', door: 'Door', glass: 'Glass screen', box: 'Plain box', range: 'Range', sink: 'Sink', basin: 'Wash basin', faucet: 'Faucet', tub: 'Bathtub', toilet: 'Toilet',
-  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door', 'glass-slider': 'Sliding glass door', mantel: 'Mantel', vanity: 'Vanity', towel: 'Towel on a bar', plant: 'Potted plant', bench: 'Bench', mat: 'Bath mat', bottles: 'Bottles', vase: 'Vase', bowl: 'Bowl', shelf: 'Shelf', 'corner-shelf': 'Corner shelf' };
+  'shower-head': 'Shower head', 'shower-valve': 'Shower valve', diverter: 'Diverter', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door', 'glass-slider': 'Sliding glass door', mantel: 'Mantel', vanity: 'Vanity', towel: 'Towel on a bar', plant: 'Potted plant', bench: 'Bench', mat: 'Bath mat', bottles: 'Bottles', vase: 'Vase', bowl: 'Bowl', shelf: 'Shelf', 'corner-shelf': 'Corner shelf',
+  washer: 'Washer', dryer: 'Dryer', 'mud-bench': 'Mudroom bench', 'patio-table': 'Patio table with chairs', planter: 'Planter pot' };
 /** Things that only make a room look lived in, never part of the work. */
-export const STAGING = new Set<Thing['kind']>(['vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl']);
+export const STAGING = new Set<Thing['kind']>(['vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl', 'washer', 'dryer', 'mud-bench', 'patio-table', 'planter']);
+/** Moved in on the finished floor, so its tile runs on under them and is counted. */
+export const MOVED_IN = new Set<Thing['kind']>(['washer', 'dryer', 'mud-bench', 'patio-table', 'planter']);
 /** Things that hang on the wall. The others stand on something. */
-export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'mantel', 'towel', 'shelf', 'corner-shelf']);
+export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'diverter', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'mantel', 'towel', 'shelf', 'corner-shelf']);
 
 /** The upright plane at the back of a thing, from its lower left corner, seen from its front. */
 export const backOf = (t: Pick<Thing, 'at' | 'turnDeg' | 'size'>): Surface => ({ ...newSurface('back', 'Back', 'wall', t.size[0], t.size[2]), place: { ...t.at, turnDeg: t.turnDeg, tiltDeg: 90 } });
@@ -98,7 +108,7 @@ const FOOT = 50;
 /** Where pipes come out of the wall behind a fitting, as parts of its width and height, and starting sizes of our own for their holes (in). With `out`, they come
  *  up through the counter or floor it stands on, that part of its depth from the back. `plate`: how wide the part is that covers the hole, as a part of its width. */
 export const PIPES: Partial<Record<Thing['kind'], { x: number; y: number; out?: number; d: number; plate?: number }>> = {
-  'shower-head': { x: 0.5, y: 230 / 260, d: 1.25, plate: 60 / 203 }, 'shower-valve': { x: 0.5, y: 0.5, d: 4, plate: 1 }, 'tub-spout': { x: 0.5, y: 0.6, d: 1.25, plate: 1 },
+  'shower-head': { x: 0.5, y: 230 / 260, d: 1.25, plate: 60 / 203 }, 'shower-valve': { x: 0.5, y: 0.5, d: 4, plate: 1 }, diverter: { x: 0.5, y: 0.5, d: 3, plate: 1 }, 'tub-spout': { x: 0.5, y: 0.6, d: 1.25, plate: 1 },
   'hand-shower': { x: 51 / 122, y: 115 / 837, d: 1.25, plate: 60 / 122 }, faucet: { x: 28 / 95.3, y: 0, out: 28 / 202, d: 1.375, plate: 56 / 95.3 }, toilet: { x: 0.5, y: 0, out: 305 / 711, d: 4 },
 };
 /** How much of the rim of a sink lies on the counter (mm). */

@@ -2,6 +2,61 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25, night: a curbless steam shower with a tiled ceiling, by a program that has only the tools
+
+A shower of 60 x 48 in with a bench, a niche, a hand shower, large tile and glass, taken from its measurements to the papers by someone who had only the MCP tools and thought as a contractor. Fifteen findings, checked before they were mended.
+
+| Finding | State |
+|---|---|
+| Nothing says that the subfloor of a curbless shower has to lie lower (about 1 1/2 in here) | mended: every layer on both sides of the entrance, and the step |
+| Steam is known to no part of the app | mended for Schluter, LATICRETE and Custom; the installer's sheets do not speak of it yet |
+| A membrane was taken as the board of the wall | mended: refused, with what fits |
+| Ceiling board screwed at the spacing of a floor or wall | mended: 6 in where the maker says so, on joists |
+| Without a curb a ready door went on the buying list, drawn nowhere | mended: none is chosen, and it says why. A sheet for the glass shop is open |
+| The diverter of the hand shower had no place, hole or depth, and stayed when the hand shower went | mended: drawn over the valve |
+| Waterproofing stopped at the entrance | mended: joint banded and counted. How far it goes into the room is asked |
+| 43 large tiles counted where a setter gets by with about 33, and no word why | mended: said beside the count, which stays the safe one |
+| No ceiling among the spaces; priced as a wall; “seen from the front” | mended |
+| Another wall for the valve was ignored in silence | mended: said, with how to move it |
+| Words about a curb where there is none | mended on the base, board and waterproofing sheets; one line of the book is left |
+| A search for “steam” missed the sheet made for it | mended |
+| 9 bags of mortar where 8 would do, at the edge of a rate | open, small |
+| Dark gaps at the edge of the niche and the end of the bench in 3D | not mended: these are the corners for which no trim was chosen yet |
+| Its own opinion: set the ceiling first | taken, marked as our choice |
+
+What it missed most: the steam choice, the recess, a real ceiling (all three are there now) and a page a glass shop can quote from.
+
+## 2026-12-25, late night: the blooms after one more round, another fresh critic
+
+The five blooms were changed for what the critic below had asked: no almond flames in the tulips, stems that end behind something, roses turned aside in place of buds like eggs, round lily pads on darker water, the lip of the callas in one sweep, whiter peonies. Another critic, who knew nothing of that, graded versions 1, 2, 3 of each.
+
+| Drawing | Grade | One round before | The worst of it |
+|---|---|---|---|
+| Peonies | 6.5, 7, 6.5 | 6, 6.5, 6.5 | petals stop in blunt ends round a stub; a fan of like shapes |
+| Night callas | 5.5, 7, 6 | 6, 7, 7.5 | stems are short plugs; the flower is a frame round a flat plate |
+| Water lilies | 5, 6, 7 | 7, 6.5, 7 | dark water left as fangs and horns |
+| Parrot tulips | 5, 6.5, 5.5 | 5, 5.5, 5.5 | leaf shapes in the ground look like headstones; upright all alike |
+| Garden roses | 5.5, 5, 6 | 5.5, 5, 7 | green and taupe between them is ground, not leaves |
+
+So by grades the round changed little: critics differ by a point or more, and side by side the new tulips and pads look better to us. Two critics in a row ask for the same three things: **every piece between flowers a leaf, petal or pad one can name; petals that cover each other and end in one point; bolder veins that turn with each petal, with flat colors kept few**. More small mending of the same drawings will not reach 7; the way a flower is built and the way stone is shown have to change.
+
+## 2026-12-25, late night: blooms drawn once more and three vines, a fresh critic
+
+By eye beside the owner's five reference pictures, walls of 60 x 60 in, three versions of each bloom and one of each vine. The critic knew neither how they were made nor earlier grades. 7 means it could be shown to a paying client.
+
+| Drawing | Grade (versions 1, 2, 3) | The worst of it |
+|---|---|---|
+| Rose and mist vine | 8 (was 7) | forks swell into webs; its flowers are one drawing in several sizes |
+| Blue court vine | 7.5 (was 6) | a clumsy double fork; leaves small, strung on their seams |
+| Night callas | 6, 7, 7.5 (was 5) | the throat ends in a nearly flat line; stems that are stumps |
+| Water lilies | 7, 6.5, 7 (was 5) | outer petals cut off square; pads without a rim or notch |
+| Garden roses | 5.5, 5, 7 (was 6) | straight-sided scraps between flowers; buds like eggs |
+| Peonies | 6, 6.5, 6.5 (was 6) | petals fan from a point where they should cover each other; one ends blunt where all should meet |
+| Ivory garden vine | 6.5 (was 6) | ground pieces differ in tone and read as stains |
+| Parrot tulips | 5, 5.5, 5.5 (was 4) | closed pink almonds in the petals read as slots; stems end in mid-air; rubble for a ground |
+
+It would not show a client the tulips or versions 1 and 2 of the roses. Asked for, in this order: no crumbs, blocks or stumps between flowers; petals that hide each other and keep whole tips; bolder veins that turn with each petal, with a few strong accents and fewer flat taupe and cream pieces.
+
 ## 2026-12-25, night: vines with broader petals and a third fewer curls, another fresh critic
 
 By eye beside the owner's reference pictures 3, 4 and 5. The critic did not know how they were made, nor the grades before; critics differ by about a point, so small steps mean little.

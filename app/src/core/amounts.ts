@@ -11,7 +11,8 @@ import { insideOf } from './openings.ts';
 import { roundOf } from './round.ts';
 import { countSpacing } from './spacing.ts';
 import { meetings, type Meeting } from './sides.ts';
-import { crossed, tileable, toRoom, type Vec3 } from './surface.ts';
+import { entrances } from './wet.ts';
+import { crossed, isCeiling, tileable, toRoom, type Vec3 } from './surface.ts';
 
 export const GROUP_WORDS: Record<Group, string> = { pan: 'Shower floor', 'wet-walls': 'Shower walls', curb: 'Curb', niches: 'Niches', 'ready-niches': 'Ready-made niches', seats: 'Bench and other wet tops', 'ready-seats': 'Ready-made seats', floors: 'Floors', 'dry-walls': 'Dry walls', outdoors: 'Outdoors' };
 /** mm: a flat strip (not the triangle of a footrest) no wider than this, and no higher above the floor beside it, is a curb. A niche sill is as narrow, but far higher. */
@@ -40,7 +41,7 @@ export function workGroups(job: Job): Work {
     // Its faces stand under its edges; only a wall is higher.
     for (const x of around(s, 'outside')) if (x.type === 'other' && !flat(x) && !of.has(x)) of.set(x, 'curb');
   }
-  for (const s of live) if (!of.has(s)) of.set(s, s.outdoors ? 'outdoors' : s.wet ? s.type === 'other' || flat(s) && s.type !== 'floor' ? 'seats' : flat(s) ? 'floors' : 'wet-walls' : flat(s) ? s.type === 'floor' ? 'floors' : 'seats' : 'dry-walls');
+  for (const s of live) if (!of.has(s)) of.set(s, s.outdoors ? 'outdoors' : isCeiling(s) ? s.wet ? 'wet-walls' : 'dry-walls' : s.wet ? s.type === 'other' || flat(s) && s.type !== 'floor' ? 'seats' : flat(s) ? 'floors' : 'wet-walls' : flat(s) ? s.type === 'floor' ? 'floors' : 'seats' : 'dry-walls');
   const groups = new Map<Group, Surface[]>();
   for (const s of live) { const g = of.get(s)!; if (g === 'seats' && !s.wet) continue; groups.set(g, [...groups.get(g) ?? [], s]); }
   return { job, groups, all };
@@ -83,7 +84,8 @@ export function measure(w: Work, { by, on, step, board, tile, floor: under, nich
   switch (by) {
     case 'area': return sum(s => area(tileable(s)));
     case 'seams': return sum(s => seamsOf(s, step));
-    case 'corner-lengths': return insides();
+    // Without a curb the joint to the floor of the room is banded too.
+    case 'corner-lengths': { const pan = (w.groups.get('pan') ?? []).filter(s => here.includes(s)); return insides() + (pan.length ? entrances(w, { group: 'pan', surfaces: pan }).reduce((t, x) => t + x.length, 0) : 0); }
     case 'joints': return insides() + sum(s => seamsOf(s, step));
     case 'screws': return sum(s => screwsIn(s, step));
     case 'bed': { // each part is flat, so its middle has its mean height

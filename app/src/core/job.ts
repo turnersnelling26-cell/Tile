@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 51;
+export const SCHEMA_VERSION = 52;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -82,6 +82,8 @@ const surface = obj({
 }, {
   /** A face of a corner seat that is bought ready-made (seats.ts): its product, and its item number, or its name where the maker prints no number. */
   ready: obj({ product: str(/\S/), item: str(/\S/) }),
+  /** In a steam room: hot vapor stands in front of it for as long as it is used, so what is behind the tile has to hold vapor back and not only water. Left out where it is not. */
+  steam: bool,
 });
 
 const answer = oneOf('yes', 'no', 'unknown');
@@ -315,7 +317,7 @@ const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: null
 
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
  *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
-const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door', 'glass-slider', 'mantel', 'vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl', 'shelf', 'corner-shelf'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
+const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'diverter', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door', 'glass-slider', 'mantel', 'vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl', 'shelf', 'corner-shelf', 'washer', 'dryer', 'mud-bench', 'patio-table', 'planter'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
   color, finish: oneOf('gloss', 'satin', 'matte', 'textured') }, {
   /** The part of the job it is a picture of: a real fixture, see fixtures.ts. It may be gone. */ part: id, /** The metal on glass: hinges, rail and pull. */ metal: color,
   /** Corner shelves: how wide the end is that stands out at the wall behind it (mm); 0 for a triangle. */ end: num(0, 1e4) });
@@ -388,7 +390,7 @@ const site = obj({
 });
 
 /** Work that is priced, and the units its rate can be for: counted in the drawing, or `typed` by the user. */
-export const WORK_UNITS = { floors: ['sqft', 'm2'], 'wet-floors': ['sqft', 'm2'], walls: ['sqft', 'm2'], tops: ['sqft', 'm2'], boards: ['sqft', 'm2'], waterproofing: ['sqft', 'm2'], mats: ['sqft', 'm2'], heat: ['sqft', 'm2'], leveling: ['sqft', 'm2'], 'old-walls': ['sqft', 'm2'], 'old-floors': ['sqft', 'm2'], 'old-things': ['piece'], debris: ['piece'], trim: ['ft', 'm'], niches: ['piece'], holes: ['piece'], typed: ['sqft', 'm2', 'ft', 'm', 'piece', 'hour', 'day', 'job'] } as const;
+export const WORK_UNITS = { floors: ['sqft', 'm2'], 'wet-floors': ['sqft', 'm2'], walls: ['sqft', 'm2'], ceilings: ['sqft', 'm2'], tops: ['sqft', 'm2'], boards: ['sqft', 'm2'], waterproofing: ['sqft', 'm2'], mats: ['sqft', 'm2'], heat: ['sqft', 'm2'], leveling: ['sqft', 'm2'], 'old-walls': ['sqft', 'm2'], 'old-floors': ['sqft', 'm2'], 'old-things': ['piece'], debris: ['piece'], trim: ['ft', 'm'], niches: ['piece'], holes: ['piece'], typed: ['sqft', 'm2', 'ft', 'm', 'piece', 'hour', 'day', 'job'] } as const;
 export type WorkOf = keyof typeof WORK_UNITS;
 const labor = obj({ id, text: str(), of: oneOf(...Object.keys(WORK_UNITS) as WorkOf[]), /** Only used for `typed`. */ count: num(0, 1e6), per: oneOf(...WORK_UNITS.typed),
   /** The contractor's own, in the job's currency; null until it is entered. */ rate: nullable(num(0, 1e7)), /** Offered beside the price, not in it. */ optional: bool });
@@ -696,12 +698,13 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 51) return d; // version 52 added steam, and things for a laundry, a mudroom and a patio
   if (from === 50) return d; // version 51 added sealer, counted by the face of the stone
   if (from === 49) return d; // version 50 added veins that follow each piece of an inlay
   if (from === 48) return d;

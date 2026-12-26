@@ -4,12 +4,14 @@
 import { atDrain, cornerSpots, keptDry, workGroups, type Work } from './amounts.ts';
 import { boardPlans, lengthOf, screwRows } from './boards.ts';
 import { curbJoints } from './curbs.ts';
+import { membraneOpen } from './curbless.ts';
 import { area, bounds, intersect, offset, poly, rect, subtract, type Box, type Point, type Poly } from './geometry.ts';
 import type { Group, Job, Material, Surface } from './job.ts';
+import { contains } from './layout.ts';
 import { readyIn, type InWall } from './niches.ts';
 import { roundOf } from './round.ts';
 import { toRoom, type Vec3 } from './surface.ts';
-import { edgeAt, type Meeting } from './sides.ts';
+import { edgeAt, sidesOf, type Meeting } from './sides.ts';
 import { onSurface } from './things.ts';
 import { inches } from './units.ts';
 
@@ -68,7 +70,7 @@ export type Roll = { /** How much of its length is taken (mm). */ used: number; 
 export type Sheeting = { material: Material; rule: WetRule; /** Length and width of a roll (mm). */ roll: Point; faces: { face: Face; way: Way; strips: Strip[]; /** Where strips lie over each other. */ laps: Poly[] }[]; strips: Strip[]; rolls: Roll[]; /** Area covered, and area cut off the rolls (mm²). */ area: number; cut: number };
 export type Coating = { material: Material; rule: WetRule; faces: { face: Face; area: number; /** Of all coats together; null when its pail is not known. */ litres: number | null }[]; area: number; litres: number | null; /** Wet film of one coat that its own coverage comes to, in mils. */ mils: number | null };
 /** A corner, edge or seam to be sealed. `on` holds its line on every face it lies on. */
-export type Run = { /** T1, T2 ... Corners of one niche, bench or curb, and rows on one wall, share theirs. */ label: string; /** Where it is, in words. */ where: string; kind: 'inside' | 'outside' | 'seam' | 'screws'; /** What seals it: a band or fabric, or a bead of sealant. */ by: 'band' | 'sealant'; length: number; /** Between floor and wall. */ cove: boolean; on: { face: Face; a: Point; b: Point; /** How far it covers this face (mm). */ wide: number; inward: Point | null }[]; /** How many there are, for the seams of boards. */ count: number };
+export type Run = { /** T1, T2 ... Corners of one niche, bench or curb, and rows on one wall, share theirs. */ label: string; /** Where it is, in words. */ where: string; kind: 'inside' | 'outside' | 'seam' | 'screws'; /** What seals it: a band or fabric, or a bead of sealant. */ by: 'band' | 'sealant'; length: number; /** Between floor and wall. */ cove: boolean; on: { face: Face; a: Point; b: Point; /** How far it covers this face (mm). */ wide: number; inward: Point | null }[]; /** How many there are, for the seams of boards. */ count: number; /** The joint of a shower floor without a curb with the floor outside. */ entrance?: true };
 export type Spot = { kind: 'inside' | 'outside' | 'pipe' | 'valve' | 'drain'; name: string; on: { face: Face; at: Point; /** Width and height of a drain or valve (mm). */ size: Point }[] };
 export type WetFace = { face: Face; /** Ready: a board, tray or curb that is waterproof itself. Open: nothing is chosen. */ how: 'sheet' | 'liquid' | 'ready' | 'open'; by: string };
 export type WetPlan = { faces: WetFace[]; sheets: Sheeting[]; coats: Coating[]; runs: Run[]; spots: Spot[]; /** Ready-made niches in wet walls, and whether a membrane goes over that wall. */ niches: (InWall & { membrane: boolean })[]; /** The rules for corners, pipes, drain and test: of the membrane, or of the maker of the boards. */ rule: WetRule | null; problems: string[] };
@@ -93,6 +95,31 @@ export function facesOf(work: Work, list: Surface[]): Face[] {
     if (shape.length) out.push({ id: s.id, name: single ? s.name : s.name.split(',')[0], group, surfaces: together, shape, box: box(outer), at });
   }
   return out;
+}
+
+/** Where a shower floor without a curb lies open to the room: every stretch of its edge that has no wall or bench, and the floor drawn outside it. */
+export type Entrance = { on: Surface; a: Point; b: Point; inward: Point; length: number; floor: Surface | null };
+/** mm: a gap shorter than this is a matter of drawing. */
+const GAP = 100;
+/** None for a floor that has a curb on any side: what is open there is a fault, and findings.ts says so. */
+export function entrances(work: Work, face: Pick<Face, 'group' | 'surfaces'>): Entrance[] {
+  const mine = new Set(face.surfaces), curbs = new Set(work.groups.get('curb')), pan = new Set(work.groups.get('pan')); if (face.group !== 'pan') return [];
+  const met = work.all.filter(m => mine.has(m.one.surface) || mine.has(m.other.surface)); if (met.some(m => curbs.has(m.one.surface) || curbs.has(m.other.surface)) || curbs.size && facesOf(work, [...pan]).length === 1) return [];
+  const floors = work.job.surfaces.filter(s => s.type === 'floor' && !pan.has(s));
+  return face.surfaces.flatMap(s => sidesOf(s).filter(x => !x.opening).flatMap((x): Entrance[] => {
+    const at = (d: number): Point => [x.a[0] + (x.b[0] - x.a[0]) * d / x.length, x.a[1] + (x.b[1] - x.a[1]) * d / x.length], [p, q] = [toRoom(s, x.a), toRoom(s, x.b)], along = (r: Vec3) => r.reduce((t, v, i) => t + (v - p[i]) * (q[i] - p[i]), 0) / x.length;
+    // What stands along this side, or carries on the same shower floor, leaves the rest open.
+    let free: Point[] = [[0, x.length]];
+    for (const m of met) {
+      const here = m.one.surface === s ? m.one : m.other.surface === s ? m.other : null, there = here === m.one ? m.other : m.one; if (!here || here.opening || here.side !== x.side || there.opening || floors.includes(there.surface)) continue;
+      const o = m.one, on = (d: number) => along(toRoom(o.surface, [o.a[0] + (o.b[0] - o.a[0]) * d / o.length, o.a[1] + (o.b[1] - o.a[1]) * d / o.length])), [lo, hi] = [on(m.from), on(m.from + m.length)].sort((a, b) => a - b);
+      free = free.flatMap(([u, v]): Point[] => [[u, Math.min(v, lo)], [Math.max(u, hi), v]]).filter(([u, v]) => v - u > 1);
+    }
+    return free.filter(([u, v]) => v - u > GAP).map(([u, v]) => {
+      const [mx, my] = at((u + v) / 2), out = toRoom(s, [mx - x.inward[0] * 30, my - x.inward[1] * 30]), floor = floors.find(f => { const [fx, fy, off] = onSurface(f, out); return Math.abs(off) < 300 && contains([f.outline], [fx, fy]); }) ?? null;
+      return { on: s, a: at(u), b: at(v), inward: x.inward, length: v - u, floor };
+    });
+  }));
 }
 
 type Raw = { shape: Poly; box: Box };
@@ -222,6 +249,12 @@ function plan(job: Job): WetPlan {
     const free = collar && cove ? besideChannel(m.one.surface, m.other.surface, p, q, m.length) : [[0, 1] as Point], on3 = (t: number): Vec3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
     for (const [from, to] of free) runs.push({ kind: m.corner === 'inside' ? 'inside' : m.corner === 'outside' ? 'outside' : 'seam', by: sealantOnly(m.one.surface) && sealantOnly(m.other.surface) ? 'sealant' : 'band', names: [f.name, g.name], length: m.length * (to - from), cove, count: 1, on: [m.one, m.other].map((x, i) => lined(i ? g : f, on3(from), on3(to), wide(x.surface), step(x, on3(from)))) });
   }
+  // Without a curb the waterproofing would end where the shower meets the floor of the room: that joint is sealed too.
+  if (main) for (const f of faces) for (const x of entrances(work, f)) {
+    const g = x.floor && at.get(x.floor), p = toRoom(x.on, x.a), q = toRoom(x.on, x.b); if (g && runs.some(r => r.kind === 'seam' && r.on.some(o => o.face === f) && r.on.some(o => o.face === g))) { for (const r of runs) if (r.kind === 'seam' && r.on.some(o => o.face === f) && r.on.some(o => o.face === g)) r.entrance = true; continue; }
+    const into = toRoom(x.on, [x.a[0] + x.inward[0], x.a[1] + x.inward[1]]);
+    runs.push({ kind: 'seam', by: 'band', names: [f.name, x.floor?.name ?? 'Floor of the room'], length: x.length, cove: false, count: 1, entrance: true, on: [lined(f, p, q, corner, into), ...g ? [lined(g, p, q, corner, [2 * p[0] - into[0], 2 * p[1] - into[1], 2 * p[2] - into[2]])] : []] });
+  }
   const rank = (r: typeof runs[number]) => (r.kind === 'inside' ? 0 : r.kind === 'outside' ? 1 : 2) * 100 + Math.min(...r.on.map(x => faces.indexOf(x.face)));
   runs.sort((a, b) => rank(a) - rank(b));
   for (const p of boards) for (const x of p.surfaces) {
@@ -239,17 +272,18 @@ function plan(job: Job): WetPlan {
     if (!had) spots.push({ kind: o.type === 'drain' ? 'drain' : r!.d > 65 ? 'valve' : 'pipe', name: o.name, on: [{ face: f, at: mid, size: [w(b), h(b)] }] });
   }
   const high = Math.max(-Infinity, ...spots.filter(x => x.kind === 'pipe' || x.kind === 'valve').flatMap(x => x.on.map(y => toRoom(y.face.surfaces[0], y.at)[2]))), walls = faces.filter(f => f.group === 'wet-walls').map(f => ({ f, top: Math.max(...f.surfaces[0].outline.map(p => toRoom(f.surfaces[0], p)[2])) })), short = walls.filter(x => x.top < high - 1);
+  if (faces.some(f => entrances(work, f).length)) problems.push(...membraneOpen(job, main?.maker ?? ''));
   if (short.length) problems.push(`${short.map(x => x.f.name).join(', ')}: ends below the highest pipe of the shower. ${main?.height ?? ''}`);
   for (const c of coats) if (c.mils && c.rule.wet && (c.mils < c.rule.wet[0] - 0.5 || c.mils > c.rule.wet[1] + 0.5)) problems.push(`${c.material.name}: the coverage entered comes to ${Math.round(c.mils)} mils wet for each coat, and its sheet asks for ${c.rule.wet.join(' to ')}.`);
   if (sheets.some(x => !x.rule.source) || coats.some(x => !x.rule.source)) problems.push(`The instructions of ${[...sheets, ...coats].filter(x => !x.rule.source).map(x => x.material.name).join(', ')} were not read: laps, coats and waiting times here are for you to fill in from its data sheet.`);
-  const base = (n: string) => n.split(',')[0], named = runs.map((r): Omit<Run, 'label'> => { const { names, ...rest } = r, [p, q] = names, inside = groupOf(r.on) !== 'pan' && q !== undefined && base(p) === base(q); return { ...rest, where: q === undefined ? r.on[0].face.group === 'niches' ? base(p) : p : inside ? base(p) : [r.on[0], r.on[1]].map((o, i) => o.face.group === 'niches' ? base(names[i]) : names[i]).join(' to ') }; }), keys = [...new Set(named.map(r => `${r.kind} ${r.where}`))];
+  const base = (n: string) => n.split(',')[0], named = runs.map((r): Omit<Run, 'label'> => { const { names, ...rest } = r, [p, q] = names, inside = groupOf(r.on) !== 'pan' && q !== undefined && base(p) === base(q); return { ...rest, where: q === undefined ? r.on[0].face.group === 'niches' ? base(p) : p : inside ? base(p) : [r.on[0], r.on[1]].map((o, i) => o?.face.group === 'niches' ? base(names[i]) : names[i]).join(' to ') }; }), keys = [...new Set(named.map(r => `${r.kind} ${r.where}`))];
   return { faces: about, sheets, coats, runs: named.map(r => ({ ...r, label: `T${keys.indexOf(`${r.kind} ${r.where}`) + 1}` })), spots, niches: readyIn(job).filter(x => x.wall.wet).map(x => ({ ...x, membrane: !!x.wall.waterproofing })), rule: main, problems };
 }
 const groupOf = (on: Run['on']): Group => on[0].face.group;
 /** The runs that share a label, as one line of a list. */
-export type RunRow = { label: string; kind: Run['kind']; by: Run['by']; where: string; cove: boolean; count: number; length: number; /** Width of a band that is wider than the usual one (mm). */ wide: number | null };
+export type RunRow = { label: string; kind: Run['kind']; by: Run['by']; where: string; cove: boolean; count: number; length: number; /** Width of a band that is wider than the usual one (mm). */ wide: number | null; /** See Run. */ entrance?: true };
 export function runRows(p: WetPlan): RunRow[] {
-  return [...Map.groupBy(p.runs, r => r.label)].map(([label, all]) => ({ label, kind: all[0].kind, by: all[0].by, where: all[0].where, cove: all.every(r => r.cove), count: all.reduce((t, r) => t + r.count, 0), length: all.reduce((t, r) => t + r.length, 0), wide: all[0].kind === 'inside' && p.rule?.kind === 'sheet' && all.every(r => r.on.every(o => o.wide > inches(p.rule!.corner) + 3)) ? 2 * all[0].on[0].wide : null }));
+  return [...Map.groupBy(p.runs, r => r.label)].map(([label, all]) => ({ label, kind: all[0].kind, by: all[0].by, where: all[0].where, cove: all.every(r => r.cove), count: all.reduce((t, r) => t + r.count, 0), length: all.reduce((t, r) => t + r.length, 0), ...all[0].entrance ? { entrance: true as const } : {}, wide: all[0].kind === 'inside' && p.rule?.kind === 'sheet' && all.every(r => r.on.every(o => o.wide > inches(p.rule!.corner) + 3)) ? 2 * all[0].on[0].wide : null }));
 }
 /** Whether there is anything to show: a job without wet surfaces or membrane has no such sheet. */
 export const hasWet = (p: WetPlan): boolean => p.faces.length > 0;

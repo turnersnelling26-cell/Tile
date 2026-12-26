@@ -11,6 +11,7 @@ import { READY_NICHES } from '../core/niches.ts';
 import { READY_SEATS, seatFix, seatHangs, seatKinds } from '../core/seats.ts';
 import { formatArea, formatCut, formatLength, formatRun, inches, type Units } from '../core/units.ts';
 import { gallons, hasWet, runRows, wetPlan, type Face, type Roll, type RunRow, type Sheeting, type WetPlan } from '../core/wet.ts';
+import { MEMBRANE_NOTE, written } from '../core/curbless.ts';
 import { plural } from '../core/words.ts';
 import { escape as e, fixed as n, path } from '../make/cutfile.ts';
 import { named, roomIn, span } from './boardSheet.ts';
@@ -128,12 +129,13 @@ export function rollSvg(job: Job, { roll: [, wide] }: Sheeting, roll: Roll, numb
 export const stripRows = (s: Sheeting) => s.strips.map(strip => ({ strip, roll: s.rolls.findIndex(r => r.pieces.some(p => p.strip === strip)) + 1 }));
 /** What each part does, in one line for the head of the page. */
 export function wetLines(job: Job, p: WetPlan): string[] {
-  const ready = Map.groupBy(p.faces.filter(x => x.how === 'ready'), x => x.by), band = p.runs.filter(r => r.by === 'band').reduce((t, r) => t + r.length, 0), inCorners = p.runs.filter(r => r.by === 'band' && r.kind === 'inside').reduce((t, r) => t + r.length, 0), bead = p.runs.filter(r => r.by === 'sealant').reduce((t, r) => t + r.length, 0), of = (kind: string) => p.spots.filter(s => s.kind === kind).length;
+  const ready = Map.groupBy(p.faces.filter(x => x.how === 'ready'), x => x.by), band = p.runs.filter(r => r.by === 'band').reduce((t, r) => t + r.length, 0), inCorners = p.runs.filter(r => r.by === 'band' && r.kind === 'inside').reduce((t, r) => t + r.length, 0), atDoor = p.runs.filter(r => r.entrance).reduce((t, r) => t + r.length, 0), past = atDoor ? written(job, MEMBRANE_NOTE) : '', bead = p.runs.filter(r => r.by === 'sealant').reduce((t, r) => t + r.length, 0), of = (kind: string) => p.spots.filter(s => s.kind === kind).length;
   return [
     ...p.sheets.map(s => `${s.material.name}: ${plural(s.strips.length, 'strip')} from ${plural(s.rolls.length, 'roll')} for ${formatArea(s.area, job.units)}, laps of ${formatLength(inches(s.rule.lap), job.units)}`),
     ...p.coats.map(c => `${c.material.name}: ${formatArea(c.area, job.units)}${c.litres === null ? '' : `, ${pailWords(c.litres, job)} for ${c.rule.coats ? `all ${c.rule.coats} coats` : 'all coats'}`}${c.mils === null ? '' : `, about ${mils(c.mils, job)} wet for each`}, before waste`),
     ...[...ready].map(([by, on]) => `${by}: waterproof itself on ${on.map(x => x.face.name).join(', ')}`),
-    ...band ? [`${p.rule?.must ? p.rule.band : 'Corners to coat first'}: ${formatRun(band, job.units)}`, ...p.rule?.must && inCorners > 0 && band - inCorners > 0 ? [`Of it ${formatRun(inCorners, job.units)} in inside corners and ${formatRun(band - inCorners, job.units)} on seams, screws and outside edges: the buying list has a line for each`] : []] : [], ...bead ? [`Sealant on the seams of boards: ${formatRun(bead, job.units)}`] : [],
+    ...band ? [`${p.rule?.must ? p.rule.band : 'Corners to coat first'}: ${formatRun(band, job.units)}`, ...p.rule?.must && inCorners > 0 && band - inCorners - atDoor > 0 ? [`Of it ${formatRun(inCorners, job.units)} in inside corners and ${formatRun(band - inCorners - atDoor, job.units)} on seams, screws and outside edges: the buying list has a line for each`] : []] : [], ...bead ? [`Sealant on the seams of boards: ${formatRun(bead, job.units)}`] : [],
+    ...atDoor ? [`At the entrance without a curb: ${formatRun(atDoor, job.units)}`] : [], ...past ? [`${MEMBRANE_NOTE} ${past.replace(/\.$/, '')}`] : [],
     `To seal: ${(['inside', 'outside', 'pipe', 'valve', 'drain'] as const).filter(of).map(s => plural(of(s), s === 'inside' ? 'inside corner' : s === 'outside' ? 'outside corner' : s === 'valve' ? 'mixing valve' : s)).join(', ') || 'nothing goes through'}`,
   ];
 }
@@ -144,7 +146,7 @@ export function wetSteps(job: Job, p: WetPlan): string[] {
   if (!r) return out;
   out.push('Check that everything is solid, clean and flat, that the drain is fixed, and that the shower floor falls to it all the way.');
   const beads = rows.filter(x => x.by === 'sealant'); if (beads.length) out.push(`Boards: seal seams and corners ${labels(beads)} and every screw with the sealant their maker names.`);
-  const corners = [...of('inside')], wide = corners.filter(x => x.wide), edges = [...of('outside')], seams = [...of('seam'), ...of('screws')], cornerWords = r.cove ? `${len(r.corner)} wide on both sides` : `${r.kind === 'sheet' ? `at least ${len(2)}` : r.corner === 2 ? `more than ${len(2)}` : `about ${len(r.corner)}`} on each side`;
+  const corners = [...of('inside')], wide = corners.filter(x => x.wide), edges = [...of('outside')], seams = [...of('seam').filter(x => !x.entrance), ...of('screws')], doors = rows.filter(x => x.entrance), cornerWords = r.cove ? `${len(r.corner)} wide on both sides` : `${r.kind === 'sheet' ? `at least ${len(2)}` : r.corner === 2 ? `more than ${len(2)}` : `about ${len(r.corner)}`} on each side`;
   for (const [product, all] of Map.groupBy(p.niches, x => x.ready.product)) { const n = READY_NICHES[product]; if (n) out.push(`${[...new Set(all.map(x => x.opening.name))].join(', ')}: ready-made. ${n.fix} ${[...new Set(all.map(x => x.membrane ? n.membrane : n.board))].join(' ')} Read in: ${n.source}.`); }
   for (const line of new Set(seatKinds(job).flatMap(x => { const n = READY_SEATS[x.product]; return n ? [`Ready-made seat: ${seatFix(x.product, seatHangs(job, x))} ${n.seal} Read in: ${n.source}.`] : []; }))) out.push(line);
   if (r.kind === 'sheet') {
@@ -156,11 +158,12 @@ export function wetSteps(job: Job, p: WetPlan): string[] {
   } else {
     if (corners.length) out.push(`Coat the corners ${labels(corners)} first, ${cornerWords}. ${r.corners}`);
   }
+  if (doors.length) out.push(`Where the shower meets the floor of the room, ${labels(doors)}: ${r.kind === 'sheet' ? `${r.band} centered over the joint, ${len(r.corner)} on each floor. The membrane or mat of the room has to be down first.` : `coat the joint with the corners, ${len(r.corner)} on each floor, with ${r.band} set in the wet coat. That is our own choice: we have read no maker’s drawing of this joint for a liquid membrane.`}`);
   if (drains.length) out.push(`Drain: ${r.maker === 'Schluter' && job.parts.some(x => x.role === 'drain' && x.product === 'schluter-kerdi-line-center') ? 'The KERDI collar is part of the channel. It is bonded to the shower floor and the walls with thin-set, cut and folded where the channel stands at a wall (page 34). There the band stops at both ends of the channel and laps onto the collar.' : r.drain}`);
   if (pipes.length) out.push(`${pipes.map(s => s.name).join(', ')}: ${r.pipes}`);
   for (const [i, c] of p.coats.entries()) out.push(`${c.material.name} on ${c.faces.length > 6 ? plural(c.faces.length, 'surface') : c.faces.map(f => f.face.name).join(', ')}: ${c.litres === null || !c.rule.coats ? '' : `${pailWords(c.litres / c.rule.coats, job)} for each coat${c.mils === null ? '' : `, about ${mils(c.mils, job)} wet, which is what the coverage on its sheet comes to`}. `}${p.coats.findIndex(x => x.rule === c.rule) < i ? 'Otherwise as before.' : `${c.rule.film}${c.rule.dry ? ` Dry film: ${c.rule.dry}.` : ''}`}`);
   out.push(`Look over every seam, corner and pipe, and mend what is open.`, `Wait. ${r.flood}`);
-  if (drains.length || p.faces.some(x => x.face.group === 'pan')) out.push('Plug the drain, fill the shower floor to just under the top of the curb or a dam at the entrance, and mark the level. How high and for how long is for the local code and the inspector to say.');
+  if (drains.length || p.faces.some(x => x.face.group === 'pan')) out.push(doors.length ? 'Plug the drain, set a temporary dam at the entrance, fill the shower floor to just under the top of the dam, and mark the level. How high and for how long is for the local code and the inspector to say.' : 'Plug the drain, fill the shower floor to just under the top of the curb or a dam at the entrance, and mark the level. How high and for how long is for the local code and the inspector to say.');
   out.push(`Tile: ${r.tile}`);
   return out;
 }
@@ -185,4 +188,4 @@ ${rows.length ? `<h3>Corners, edges and seams</h3><table data-run-list=""><tr><t
 }
 /** As it is sold: 185 mm is the 7 1/4 in band. */
 const bandWidth = (mm: number, units: Units) => formatLength(units === 'in' ? Math.round(mm / inches(0.25)) * inches(0.25) : mm, units);
-export const runWords = (r: RunRow, units: Units) => `${RUN_WORDS[r.kind]}${r.cove ? ', floor to wall' : ''}${r.wide ? `, ${bandWidth(r.wide, units)} band` : ''}${r.by === 'sealant' ? ' (sealant)' : ''}`;
+export const runWords = (r: RunRow, units: Units) => `${r.entrance ? 'Joint at the entrance' : RUN_WORDS[r.kind]}${r.cove ? ', floor to wall' : ''}${r.wide ? `, ${bandWidth(r.wide, units)} band` : ''}${r.by === 'sealant' ? ' (sealant)' : ''}`;

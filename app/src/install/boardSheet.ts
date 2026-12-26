@@ -1,8 +1,9 @@
 // Backer board on paper: each wall and floor with its boards, seams, studs and screws, the list of pieces to cut, and how they come out of the sheets.
 import { scaleFrom, scaleNote } from '../make/scale.ts';
 import { workGroups } from '../core/amounts.ts';
-import { boardPlans, boardProblems, type BoardPiece, type BoardPlan, type BoardSheet, type BoardSurface, type CutOut } from '../core/boards.ts';
+import { boardPlans, boardProblems, overheadOf, type BoardPiece, type BoardPlan, type BoardSheet, type BoardSurface, type CutOut } from '../core/boards.ts';
 import { bounds, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import { lookingUp } from '../core/ceiling.ts';
 import type { Job } from '../core/job.ts';
 import { formatArea, formatCut, formatLength, formatRun, inches } from '../core/units.ts';
 import { madeBy, plural } from '../core/words.ts';
@@ -38,7 +39,7 @@ export function boardSvg(job: Job, x: BoardSurface, zoom = 1): string {
   const line = (p: Point, q: Point, color: string, wide: number, more = '') => `<path fill="none" stroke="${color}" stroke-width="${n(wide * k)}" ${more} d="${path([p, q], false)}"/>`;
   const text = (px: number, py: number, size: number, words: string, more = '') => `<text x="${n(px)}" y="${n(-py)}" font-size="${n(size * z)}" ${more}>${e(words)}</text>`;
   out.push(`<path fill="#fff" d="${path(x.outline)}"/>`, ...x.pieces.map(p => `<path data-board="${p.label}" fill="${p.thin ? '#f3b3a2' : p.whole ? '#e3e6e4' : '#f6e9c8'}" fill-rule="evenodd" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${all(p.shape)}"/>`));
-  for (const s of x.studs) out.push(line([s, b.y0], [s, b.y1], '#9a6b34', 0.25, `data-stud="" stroke-dasharray="${n(2 * k)} ${n(1.2 * k)}"`));
+  for (const s of x.studs) out.push(x.joists === 'across' ? line([b.x0, s], [b.x1, s], '#9a6b34', 0.25, `data-stud="" stroke-dasharray="${n(2 * k)} ${n(1.2 * k)}"`) : line([s, b.y0], [s, b.y1], '#9a6b34', 0.25, `data-stud="" stroke-dasharray="${n(2 * k)} ${n(1.2 * k)}"`));
   out.push(`<path data-screws="" fill="none" stroke="#5a6468" stroke-linecap="round" stroke-width="${n(0.75 * k)}" d="${x.pieces.flatMap(p => p.screws).map(([a, c]) => `M${n(a)} ${n(-c)}h0`).join('')}"/>`);
   for (const l of x.loose) out.push(line(l.a, l.b, '#c23b22', 0.9));
   for (const o of x.surface.openings) { const q = bounds([o.outline]), size = Math.min(2.4, 1.6 * (q.x1 - q.x0) / z / Math.max(1, o.name.length)); out.push(`<path fill="#fff" stroke="#1d2224" stroke-width="${n(0.25 * k)}" d="${path(o.outline)}"/>`, size > 0.9 ? text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, size, o.name, 'text-anchor="middle" dominant-baseline="central"') : ''); }
@@ -86,10 +87,19 @@ export const planLine = (job: Job, plan: BoardPlan): string => `${plural(plan.sh
 /** What the sheet asks the reader to know before cutting. */
 const BOARD_NOTES = ['Sizes are of the board as it stands on its wall, seen from the front, with the gaps already taken off. Measure on site before you cut.', 'Where two walls meet, the board that goes up first runs on behind the other: add the thickness of the board to that piece.', 'No spare sheet is counted, and nothing is added for the width of a saw cut: scoring and snapping loses nothing.'];
 
-export function boardNotes(plans: BoardPlan[]): string[] {
+/** What a ceiling asks for besides, one line each, with where the spacing of its screws was read. */
+export function ceilingNotes(plans: BoardPlan[]): string[] {
+  const own = plans.filter(p => p.surfaces.some(x => x.joists)); if (!own.length) return [];
+  return ['On a ceiling the long side of a sheet lies across the joists, and its ends meet on one. The joists are drawn the short way over the room, as far apart as the studs: find the real ones first, and enter which way they run and where the first one is.', 'Put wood along the walls too, so that the edges of the ceiling boards hold in something. The joists have to carry board, mortar and tile: ask a carpenter or engineer.',
+    ...own.map(p => { const { every, says } = overheadOf(p.rule); return `Screws on the ceiling, ${p.part.name}: every ${every} in. ${says}`; })];
+}
+
+/** `curb`: whether the shower has one. */
+export const boardNotes = (plans: BoardPlan[], curb = true): string[] => [...wallNotes(plans, curb), ...ceilingNotes(plans)];
+function wallNotes(plans: BoardPlan[], curb: boolean): string[] {
   const down = plans.flatMap(p => p.surfaces).filter(x => x.first !== null), lead = down.filter(x => x.first).map(x => x.surface.name), after = down.filter(x => !x.first).map(x => x.surface.name);
   if (!down.length) return BOARD_NOTES;
-  return [BOARD_NOTES[0], 'These boards go up before the base of the shower and run down to the subfloor. The curb stands between them, so nothing is cut out for it. Blue dashes: where the drawn wall ends at the base and the curb.',
+  return [BOARD_NOTES[0], `These boards go up before the base of the shower and run down to the subfloor. ${curb ? 'The curb stands between them, so nothing is cut out for it. Blue dashes: where the drawn wall ends at the base and the curb.' : 'Blue dashes: where the drawn wall ends at the base.'}`,
     ...lead.length ? [`First ${lead.join(', ')}: its boards run into the corners as far as the studs, and that is in their sizes.`, ...after.length ? [`Then ${after.join(', ')}: the boards stop at those that are up.`] : [], 'The maker does not say which wall goes first: this is our choice.'] : [], BOARD_NOTES[2]];
 }
 
@@ -98,13 +108,13 @@ export function boardSection(job: Job): string {
   const plans = boardsOf(job);
   if (!plans.length) return '';
   const studs = job.build?.studs ?? inches(16);
-  return `<section data-board-sheets=""><h2>Backer board</h2>${boardNotes(plans).map(t => `<p>${e(t)}</p>`).join('')}
+  return `<section data-board-sheets=""><h2>Backer board</h2>${boardNotes(plans, workGroups(job).groups.has('curb')).map(t => `<p>${e(t)}</p>`).join('')}
 ${plans.map(plan => {
-    const problems = boardProblems(plan, studs), { whole, cut } = sheetsApart(plan), rows = pieceRows(job, plan), walls = plan.surfaces.some(x => x.studs.length), floors = plan.surfaces.some(x => x.floor);
+    const problems = boardProblems(plan, studs), { whole, cut } = sheetsApart(plan), rows = pieceRows(job, plan), walls = plan.surfaces.some(x => x.studs.length && !x.joists), ceiling = plan.surfaces.some(x => x.joists), floors = plan.surfaces.some(x => x.floor);
     return `<h3>${e(plan.part.name)}${madeBy(plan.part) ? `, ${e(madeBy(plan.part))}` : ''}</h3><p><b>${e(planLine(job, plan))}.</b></p>${problems.length ? `<ul class="bad">${problems.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}
 <p class="soft">${walls ? `Studs are drawn ${formatLength(studs, job.units)} apart, the first one ${plan.surfaces.some(x => job.build?.boards?.some(b => b.surface === x.surface.id && b.first !== undefined)) ? 'where it was entered' : `that far from the left end${plan.surfaces.some(x => x.first !== null) ? ' of the bare framing' : ''}`}. Find the real ones first: if they are elsewhere, enter it under Cutting and print again. ` : ''}${floors ? 'The joints of the subfloor are not in the drawing: keep the seams off them. ' : ''}Screws: every ${plan.rule.wall === plan.rule.floor || !floors || !walls ? floors ? plan.rule.floor : plan.rule.wall : `${plan.rule.wall} in on walls and ${plan.rule.floor}`} in. ${e(plan.rule.says)} ${e(plan.rule.layout)}</p>
-<div class="faces">${plan.surfaces.filter(isDrawn).map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.surface.name)}: ${span(x.pieces.map(p => p.label))}</h3>${boardSvg(job, x)}${scaleNote(boardScale(x, job), job.units)}</div>`).join('')}</div>
-<p class="soft">Gray: whole sheets. Yellow: cut boards. Dots: screws. ${walls ? 'Brown dashes: studs. ' : ''}Numbers at the edges: seams from the left and from the bottom.</p>
+<div class="faces">${plan.surfaces.filter(isDrawn).map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.surface.name)}: ${span(x.pieces.map(p => p.label))}</h3>${x.joists ? `<p class="soft">${e(lookingUp(job, x.surface))}</p>` : ''}${boardSvg(job, x)}${scaleNote(boardScale(x, job), job.units)}</div>`).join('')}</div>
+<p class="soft">Gray: whole sheets. Yellow: cut boards. Dots: screws. ${walls || ceiling ? `Brown dashes: ${!ceiling ? 'studs' : walls ? 'studs, and joists of a ceiling' : 'joists'}. ` : ''}Numbers at the edges: seams from the left and from the bottom.</p>
 <h3>Pieces to cut</h3><table data-board-list=""><tr><th>Done</th><th>Piece</th><th>Goes on</th><th class="n">Width × height</th><th class="n">Sheet</th><th>Cut out of it</th></tr>${rows.map(r => `<tr><td>☐</td><td><b>${r.piece.label}</b></td><td>${e(r.piece.surface.name)}</td><td class="n">${say(r.piece.size[0], job)} × ${say(r.piece.size[1], job)}</td><td class="n">${r.sheet}</td><td>${e(r.about)}</td></tr>`).join('')}</table>
 <h3>How to cut the sheets</h3>${whole.length ? `<p>${plural(whole.length, 'sheet')} without a cut: ${whole.join(', ')}.</p>` : ''}<div class="cuts" style="grid-template-columns:repeat(3,1fr)">${cut.map(c => `<div class="cut"><b>Sheet ${c.number}</b>${sheetSvg(job, plan, c.sheet, c.number)}</div>`).join('')}</div>`;
   }).join('')}</section>`;

@@ -8,7 +8,7 @@ import { curbPlan, curbRuns, dot, isFlat, NEAR, ring, type CurbPlan, type CurbRu
 import { type Point } from '../core/geometry.ts';
 import type { Job, Layer, Surface } from '../core/job.ts';
 import { insideOf, moveOpening } from '../core/openings.ts';
-import { toRoom, type Vec3 } from '../core/surface.ts';
+import { isCeiling, toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf } from '../core/things.ts';
 import { tidy } from '../core/units.ts';
 import { follow, pairOf } from './refit.ts';
@@ -74,8 +74,11 @@ export function drawCurb(job: Job): { job: Job; notes: string[] } {
   /** The upper end of a wall stays, unless something is built on it. */
   const capped = new Set(w.all.filter(m => m.corner !== 'flat').flatMap(m => [[m.one, m.other], [m.other, m.one]].flatMap(([x, y]) => isFlat(y.surface) && !x.opening ? [x.surface] : [])));
   const headOf = (s: Surface) => s.type === 'wall' && !isFlat(s) ? Math.max(...ring(s).map(p => p[2])) : Infinity, ceiling = new Map([...mine].map(s => { const head = headOf(s), built = capped.has(s) && w.all.some(m => [[m.one, m.other], [m.other, m.one]].some(([x, y]) => x.surface === s && !x.opening && isFlat(y.surface) && [x.a, x.b].every(p => Math.abs(toRoom(s, p)[2] - head) < NEAR))); return [s, built ? Infinity : head]; }));
+  // A tiled ceiling hangs from the house: it stays, and so do the tops of the walls under it. What moves with the curb moves along its slope.
+  const lids = [...mine].filter(isCeiling).map(s => { const o = toRoom(s, [0, 0]); return { s, o, n: toRoom(s, [0, 0], 1).map((v, i) => v - o[i]) as Vec3 }; }), along = (l: typeof lids[number], d: Vec3): Vec3 => [d[0], d[1], -(l.n[0] * d[0] + l.n[1] * d[1]) / l.n[2]];
   const foot = Math.min(...[...outs].flatMap(s => ring(s).map(p => p[2]))), shift = (s: Surface, p: Vec3): Vec3 => {
     const across = f.reduce((sum, r) => inLine(r, p) ? add([sum[0] + over(r)[0], sum[1] + over(r)[1], 0], 0) : sum, none); if (!mine.has(s)) return across;
+    const lid = lids.find(l => l.s === s || s.type === 'wall' && Math.abs(dot(l.n, p) - dot(l.n, l.o)) < NEAR); if (lid) return along(lid, across);
     if (on(p, 0)) return add(across, lift + raise);
     if (on(p, 1)) return add(across, lift + raise + slope * by);
     if (outs.has(s) && Math.abs(p[2] - foot) < NEAR) return across;
@@ -85,7 +88,7 @@ export function drawCurb(job: Job): { job: Job; notes: string[] } {
     const p = ring(s), to = p.map(x => shift(s, x)), o = toRoom(s, [0, 0]), faces = toRoom(s, [0, 0], 1).map((v, i) => v - o[i]) as Vec3;
     if (to.every(d => d.every(v => Math.abs(v) < 0.001))) return s;
     // A face along the front of the curb moves as a whole, or stays; what is left over changes its outline.
-    const front = f.find(r => Math.abs(dot(faces, r.n)) > 0.99 && p.every(x => inLine(r, x))), whole: Vec3 = add(front ? over(front) : none, tops.has(s) ? lift + raise : outs.has(s) || !mine.has(s) ? 0 : lift);
+    const front = f.find(r => Math.abs(dot(faces, r.n)) > 0.99 && p.every(x => inLine(r, x))), whole: Vec3 = add(front ? over(front) : none, tops.has(s) ? lift + raise : outs.has(s) || !mine.has(s) || isCeiling(s) ? 0 : lift);
     const axis = (e: Point): Vec3 => toRoom(s, e).map((v, i) => v - o[i]) as Vec3, u = axis([1, 0]), v = axis([0, 1]), outline = s.outline.map((c, i): Point => { const d = to[i].map((x, k) => x - whole[k]) as Vec3; return [tidy(c[0] + dot(d, u)), tidy(c[1] + dot(d, v))]; });
     for (const l of job.layers) if (l.surface === s.id && 'region' in l && l.region) layers.set(l.id, { ...l, region: follow(l.region, s.outline, outline) } as Layer);
     return { ...s, outline, place: { ...s.place, x: tidy(s.place.x + whole[0]), y: tidy(s.place.y + whole[1]), z: tidy(s.place.z + whole[2]) } };

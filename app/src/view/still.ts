@@ -4,7 +4,7 @@ import { OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
 import type { Job } from '../core/job.ts';
 import { aim, type Look } from './camera.ts';
-import { Frustum, Matrix4, Mesh } from 'three';
+import { Frustum, Matrix4, Mesh, type RectAreaLight } from 'three';
 import { buildScene, closedIn, inPicture, openTowards } from './scene.ts';
 import { exposure } from './light.ts';
 import { FINE } from './slab.ts';
@@ -51,6 +51,9 @@ export async function renderStill(job: Job, look: Look, options: StillOptions, s
     const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const o of built.scene.children) if (!shut && o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !inPicture(o, seen)) o.visible = false;
     for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
+    // A window in a wall that is left out goes on lighting the room, as the photographer's lamp that stands in for it.
+    const there = new Set(built.scene.children.map(o => o.name));
+    for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) if (!there.has(l.userData.pane)) { l.visibleToCameraRays = false; built.scene.add(l); }
     if (shut) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.
     renderer.toneMappingExposure = exposure(job.lighting) * (built.scene.getObjectByName('room-ceiling/plaster') ? INDOORS : 1);

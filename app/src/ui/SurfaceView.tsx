@@ -27,12 +27,12 @@ export { shapes };
 const FIT_WORDS: Record<Fit, [string, string]> = { niche: ['Niche', 'Put in a niche, with its back, sill, top and sides'], valve: ['Valve', 'Cut a round hole for a valve or pipe'], outlet: ['Outlet', 'Cut out an outlet or switch'], window: ['Window', 'Put in a window'], door: ['Door', 'Put in a door'] };
 
 /** The drawing of one surface. Surface y runs up; the drawing flips it. With no surface, or while tracing, it lets the user draw an outline. */
-export function SurfaceView({ surface, layout, narrow, job, tracing, painting, moving, adding, onAdding, onPlace, picked, onPick, onSize, onMoving, onStart, onRunOn, onMeet, onLargest, onOutline, onOpening, onInlay, onDrawn, onTile }: {
+export function SurfaceView({ surface, layout, narrow, job, tracing, painting, moving, adding, onAdding, onPlace, picked, onPick, onLayer, onSize, onMoving, onStart, onRunOn, onMeet, onLargest, onOutline, onOpening, onInlay, onDrawn, onTile }: {
   surface: Surface | null; layout: SurfaceLayout | null; narrow: Piece[]; job: Job; /** Draw an area on top of the surface instead of moving things. */ tracing: boolean;
   /** The layer whose tiles are changed by clicking them. */ painting: string | null; onTile: (p: Piece) => void;
   /** Dragging moves the tile, not the view. */ moving: boolean; onMoving: (on: boolean) => void; onStart: (id: string, origin: Point) => void; onRunOn: (l: FieldLayer) => void; onMeet: (l: FieldLayer, opening: string, axis: Axis) => void; onLargest: (l: FieldLayer, everywhere: boolean) => void;
   /** What a click puts into the wall. */ adding: Fit | null; onAdding: (kind: Fit | null) => void; onPlace: (kind: Fit, middle: Point) => void;
-  /** The opening that is chosen: it shows how far it is from the edges, and corners to pull. */ picked: string | null; onPick: (id: string | null) => void; onSize: (id: string, to: Box) => void;
+  /** The opening that is chosen: it shows how far it is from the edges, and corners to pull. */ picked: string | null; onPick: (id: string | null) => void; /** Tile, a border or a drawing that was clicked, the uppermost there. */ onLayer: (id: string) => void; onSize: (id: string, to: Box) => void;
   onOutline: (r: Ring) => void; onOpening: (id: string, r: Ring) => void; onInlay: (id: string, center: Point) => void; onDrawn: (r: Ring) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null), moved = useRef(false);
@@ -138,7 +138,11 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
     if (drag?.kind === 'place') { onPlace(drag.fit, middleAt(drag.fit, at(e))); setHover(null); }
     if (drag?.kind === 'size' && moved.current) { const b = boxTo(drag.from, e); if (b.x1 - b.x0 > 5 && b.y1 - b.y0 > 5) onSize(drag.id, b); }
     if (drag?.kind === 'opening') onPick(drag.id);
-    if (drag?.kind === 'pan' && !painting && Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) < 4) onPick(null);
+    if (drag?.kind === 'pan' && !painting && Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) < 4) {
+      onPick(null);
+      const p = at(e), hit = moving ? undefined : layout?.layers.findLast(l => l.pieces.some(x => contains([x.shape.outer, ...x.shape.holes], p))); if (hit) onLayer(hit.layer.id);
+    }
+    if (drag?.kind === 'inlay') onLayer(drag.layer.id);
     // A click, or a hand that shook a little while clicking.
     if (drag?.kind === 'pan' && painting && Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) < 4) {
       const p = at(e), hit = layout?.layers.find(l => l.layer.id === painting)?.pieces.find(x => contains([x.shape.outer, ...x.shape.holes], p));

@@ -1,4 +1,5 @@
-// Furnishes the room round a job for the 3D view and pictures: a vanity with a mirror, a towel by the shower, bottles in the niche, a bowl on the counter. It is
+// Furnishes the room round a job for the 3D view and pictures by what kind of room it is: a vanity with a mirror, a towel by the shower and bottles in the niche of a bathroom,
+// a washer and dryer in a laundry, a bench with hooks in a mudroom, cabinets round a kitchen floor, a table with chairs on a patio. It is
 // worked out from the room and from what is drawn already, as the room itself is (shell.ts), so it always fits and nothing remembers it. Nothing here is in a
 // list, a drawing or a price. It keeps clear of the tile that is to be seen, of doors and of the way into the shower. The same search finds a place for a real
 // toilet or basin that was chosen without one (`standAtWall`). Sizes and distances are our own, by eye: this is no plumbing plan.
@@ -10,7 +11,21 @@ import { toRoom } from '../core/surface.ts';
 import { backOf, faceOf, onSurface, PRESETS, withThings, type Preset } from '../core/things.ts';
 import { inches, tidy } from '../core/units.ts';
 import { photo, wholeRoom, type Look } from './camera.ts';
-import { intoRoom, lookOf, shellOf, type Shell, type SideName } from './shell.ts';
+import { intoRoom, lookOf, outdoors, shellOf, type Shell, type SideName } from './shell.ts';
+import { yardOf, type Yard } from './yard.ts';
+
+export type RoomKind = 'bath' | 'laundry' | 'mudroom' | 'kitchen' | 'entry' | 'patio';
+/** What a name says, the first that fits. */
+const NAMED: [RegExp, RoomKind][] = [[/\bbath|\bpowder|\btoilet|\bwc\b|\bshower/i, 'bath'], [/\blaundry|\butility/i, 'laundry'], [/\bmud ?room|\bboot ?room/i, 'mudroom'], [/\bkitchen|\bpantry/i, 'kitchen'], [/\bentry|\bentrance|\bfoyer|\bvestibule|\bhall/i, 'entry']];
+/** What kind of room a job is in: by what stands in it, then by the names of its surfaces, the largest first, then by its own. Null when nothing says it. */
+export function roomKind(job: Job): RoomKind | null {
+  if (outdoors(job)) return 'patio';
+  if (job.things.some(t => t.kind === 'tub' || t.kind === 'shower-head' || t.kind === 'shower-valve') || job.surfaces.some(s => s.wet && upright(s) && s.type === 'wall')) return 'bath';
+  if (job.things.some(t => t.kind === 'washer' || t.kind === 'dryer')) return 'laundry';
+  const says = [...[...job.surfaces].sort((a, b) => area([poly(b.outline)]) - area([poly(a.outline)])).map(s => s.name.replace('Room or entryway', '') /* what the app calls any room */), job.name];
+  for (const name of says) { const found = NAMED.find(([is]) => is.test(name)); if (found) return found[1]; }
+  return job.surfaces.some(s => s.wet) ? 'bath' : null;
+}
 
 /** mm: what is left free before a door, before the way into a shower, before a toilet or vanity, round a camera, and between two things. */
 const DOOR = 850, WAY = 720, BEFORE = 540, ROUND = 330, APART = 30;
@@ -62,14 +77,14 @@ const foot = (shell: Shell, { side, x, width, deep }: Spot): Box => box([at(shel
 function planOf(job: Job, shell: Shell): Plan {
   const { to: into, from } = intoRoom(shell.turnDeg), b = shell.box, plan = (s: Surface) => box(s.outline.map(p => into(toRoom(s, p)))), heights = (s: Surface) => s.outline.map(p => toRoom(s, p)[2]);
   const edge = (r: Box) => (wide(r) < 40 && Math.min(Math.abs(r.x0 - b.p0), Math.abs(r.x1 - b.p1)) < 60) || (r.y1 - r.y0 < 40 && Math.min(Math.abs(r.y0 - b.q0), Math.abs(r.y1 - b.q1)) < 60);
-  const taken: Box[] = [], ways: Box[] = [], inner: [Point, Point][] = [], wetOnes = job.surfaces.filter(s => s.wet).map(plan), tub = job.things.filter(t => t.kind === 'tub').map(t => footOf(t, into));
+  const taken: Box[] = [], ways: Box[] = [], inner: [Point, Point][] = [], bath = roomKind(job) === 'bath', wetOnes = job.surfaces.filter(s => s.wet && bath).map(plan), tub = job.things.filter(t => t.kind === 'tub').map(t => footOf(t, into));
   const wetAll = [...wetOnes, ...tub], wet = wetAll.length ? box(wetAll.flatMap((r): Point[] => [[r.x0, r.y0], [r.x1, r.y1]])) : null;
   for (const s of job.surfaces) {
     const r = plan(s), z = heights(s), tall = upright(s) && Math.max(...z) - Math.min(...z) > 1400;
-    if (s.type === 'floor' && !s.wet || edge(r) && upright(s)) continue;
+    if (s.type === 'floor' && !(s.wet && bath) || edge(r) && upright(s)) continue;
     taken.push(grown(r, 12)); if (tall) inner.push(wide(r) > r.y1 - r.y0 ? [[r.x0, r.y0], [r.x1, r.y0]] : [[r.x0, r.y0], [r.x0, r.y1]]);
   }
-  for (const t of job.things) if (t.at.z < 1900) { taken.push(footOf(t, into)); if (['toilet', 'vanity', 'base-cabinets', 'range', 'basin'].includes(t.kind)) ways.push(footOf({ ...t, size: [t.size[0], t.size[1] + BEFORE, t.size[2]] }, into)); }
+  for (const t of job.things) if (t.at.z < 1900) { taken.push(footOf(t, into)); if (['toilet', 'vanity', 'base-cabinets', 'range', 'basin', 'washer', 'dryer'].includes(t.kind)) ways.push(footOf({ ...t, size: [t.size[0], t.size[1] + BEFORE, t.size[2]] }, into)); }
   if (wet) {
     taken.push(wet);
     // Where no wall closes the shower or tub off, one walks in.
@@ -183,15 +198,17 @@ export function fitted(job: Job, shell: Shell): Thing[] {
   return named(made);
 }
 
+/** Between two machines side by side (mm). */
+const BETWEEN = 25;
 /** Everything that furnishes the room. What is there already is not added again. */
 export function furniture(job: Job, shell: Shell): Thing[] {
-  const p = planOf(job, shell), has = (...kinds: Thing['kind'][]) => job.things.some(t => kinds.includes(t.kind)), made: Thing[] = fitted(job, shell), others: Parameters<typeof place>[2] = [], tile = (s: Surface) => job.layers.some(l => l.surface === s.id);
+  const p = planOf(job, shell), kind = roomKind(job), has = (...kinds: Thing['kind'][]) => job.things.some(t => kinds.includes(t.kind)), made: Thing[] = fitted(job, shell), others: Parameters<typeof place>[2] = [], tile = (s: Surface) => job.layers.some(l => l.surface === s.id);
   const put = (t: Thing, before = 0) => { made.push(t); others.push({ foot: footOf(t, p.into), up: t.at.z, high: t.size[2], before: before ? footOf({ ...t, size: [t.size[0], t.size[1] + before, t.size[2]] }, p.into) : null }); return t; };
   const stand = (preset: Preset, size: Thing['size'], w: Partial<Want> = {}, more: Partial<Thing> = {}) => { const spot = place(p, { width: size[0], deep: size[1], high: size[2], ...w }, others); return spot && put(against(p, spot, preset, size, w.up ?? null, more), w.before); };
   const steel = job.things.find(t => t.kind === 'shower-valve' || t.kind === 'shower-head' || t.kind === 'faucet')?.color ?? PRESETS.faucet.color;
 
   const kitchen = has('range', 'base-cabinets', 'hood') || job.surfaces.some(s => s.type === 'countertop') || made.some(t => t.kind === 'base-cabinets'), mantel = job.things.filter(t => t.kind === 'mantel'), hearth = mantel.length > 0 || job.surfaces.some(s => s.openings.some(o => /firebox/i.test(o.name)));
-  if (p.wet) {
+  if (kind === 'bath') {
     // The largest vanity that leaves room for a toilet, or the largest that fits at all.
     const vanity = (width: number): Thing['size'] => [inches(width), inches(21), inches(34.5)], wash = !has('vanity', 'basin', 'base-cabinets', 'sink'), wc = !has('toilet'), seat = sizeOf('toilet');
     const find = (width: number) => place(p, { width: inches(width), deep: inches(21), high: inches(34.5), before: BEFORE, overTile: true }, others), seatAt = () => place(p, { width: TOILET, body: seat[0], deep: seat[1], high: seat[2], before: BEFORE, overTile: true, likes: r => p.wet ? 0.3 * Math.min(1, gap(r, p.wet) / 800) : 0 }, others);
@@ -202,17 +219,39 @@ export function furniture(job: Job, shell: Shell): Thing[] {
     const under = [...made, ...job.things].find(t => t.kind === 'vanity' || t.kind === 'basin');
     if (under && !has('mirror')) mirror(under);
     if (wc) { const spot = seatAt(); if (spot) put(against(p, spot, 'toilet', seat, null), BEFORE); }
-    const wet = p.wet; if (!has('towel')) stand('towel', sizeOf('towel'), { up: inches(24), inWay: true, likes: r => -gap(r, wet) / 700 }, { metal: steel });
+    const wet = p.wet; if (!has('towel')) stand('towel', sizeOf('towel'), { up: inches(24), inWay: true, likes: r => wet ? -gap(r, wet) / 700 : 0 }, { metal: steel });
     made.push(...inNiches(job));
     // On a tiled floor a mat would lie on what is to be seen.
-    if (!has('mat') && !job.surfaces.some(s => s.type === 'floor' && !s.wet && tile(s))) mat(wet);
-  } else if (kitchen) counters();
+    if (wet && !has('mat') && !job.surfaces.some(s => s.type === 'floor' && !s.wet && tile(s))) mat(wet);
+  } else if (kind === 'laundry') { laundry(); if (kitchen) counters(); }
+  else if (kitchen) counters();
   else if (hearth) {
     for (const m of mantel.slice(0, 1)) if (m.size[0] > 900 && m.size[1] > 130) { const by = Math.min(1, (m.size[1] - 10) / sizeOf('vase')[0], (shell.ceiling - m.at.z - m.size[2]) * 0.6 / sizeOf('vase')[2]); if (by > 0.4) put(onTop('vase', backOf(m), m.size[0] * 0.12, m.size[2], (m.size[1] - sizeOf('vase')[1] * by) / 2, by)); }
-  } else if (!has('bench')) { const b = stand('bench', sizeOf('bench'), { extra: true, likes: (_, s) => shell.walls.some(w => w.name === s.side) ? 0.5 : 0 }); if (b && !has('mirror')) mirror(b); }
-  if (!has('plant') && !kitchen) for (const by of [1, 0.75]) { const size = sizeOf('plant').map(n => n * by) as Thing['size']; if (stand('plant', size, { extra: true, likes: (_, s) => -Math.min(s.x, lengthOf(shell, s.side) - s.x - s.width) / 1500 })) break; }
+  } else if (kind === 'kitchen') cook();
+  else if (kind === 'mudroom') { if (!has('mud-bench', 'bench')) for (const w of [60, 48, 36]) if (stand('mud-bench', [inches(w), ...sizeOf('mud-bench').slice(1)] as Thing['size'], { before: BEFORE })) break; }
+  else if (!has('bench')) { const b = stand('bench', sizeOf('bench'), { extra: true, likes: (_, s) => shell.walls.some(w => w.name === s.side) ? 0.5 : 0 }); if (b && !has('mirror')) mirror(b); }
+  if (!has('plant') && !kitchen && kind !== 'kitchen') for (const by of [1, 0.75]) { const size = sizeOf('plant').map(n => n * by) as Thing['size']; if (stand('plant', size, { extra: true, likes: (_, s) => -Math.min(s.x, lengthOf(shell, s.side) - s.x - s.width) / 1500 })) break; }
   return named(made);
 
+  /** A washer and dryer side by side, and wall cabinets over them where the wall is free. */
+  function laundry() {
+    if (has('washer', 'dryer')) return;
+    const size = sizeOf('washer'), [w, d, h] = size, over = inches(PRESETS['wall-cabinets'].up), high = Math.min(inches(30), shell.ceiling - over - 60), want = { width: 2 * w + BETWEEN, deep: d, before: BEFORE, overTile: true };
+    const tall = high > 400 && !has('wall-cabinets') ? place(p, { ...want, high: over + high, overTile: false }, others) : null, spot = tall ?? place(p, { ...want, high: h }, others); if (!spot) return;
+    put(against(p, { ...spot, width: w }, 'washer', size, null), BEFORE); put(against(p, { ...spot, x: spot.x + w + BETWEEN, width: w }, 'dryer', size, null), BEFORE);
+    if (tall) put(against(p, tall, 'wall-cabinets', [tall.width, inches(13), high], over));
+  }
+  /** Cabinets with a counter along the best wall, a range with its hood among them where they are long enough. */
+  function cook() {
+    const over = inches(54), high = Math.min(inches(30), shell.ceiling - over - 60), [, deep, thick] = sizeOf('counter'), low = inches(34.5), stove = sizeOf('range');
+    for (const width of [132, 120, 108, 96, 84, 72, 60, 48].map(inches)) {
+      const want = { width, deep, before: BEFORE }, tall = high > 400 ? place(p, { ...want, high: over + high }, others) : null, spot = tall ?? place(p, { ...want, high: low + thick }, others); if (!spot) continue;
+      const cooks = width >= inches(84), side = cooks ? (width - stove[0]) / 2 : width, foot = floorAt(p, at(shell, spot.side, spot.x + width / 2, deep / 2)), part = (preset: Preset, x: number, size: Thing['size'], up: number, more: Partial<Thing> = {}) => made.push(against(p, { ...spot, x: spot.x + x, width: size[0] }, preset, size, up, more));
+      for (const x of cooks ? [0, side + stove[0]] : [0]) { part('base-cabinets', x, [side, inches(24), low], foot); part('counter', x, [side, deep, thick], foot + low); if (tall) part('wall-cabinets', x, [side, inches(13), high], over); }
+      if (cooks) { part('range', side, stove, foot); const up = inches(PRESETS.hood.up), room = shell.ceiling - up; if (tall && room > 300) part('hood', side, [stove[0], inches(20), Math.min(room, sizeOf('hood')[2])], up); }
+      return counters();
+    }
+  }
   /** Over a basin or a bench, where the wall is free up there. */
   function mirror(under: Thing) {
     const width = tidy(Math.min(inches(36), Math.max(inches(16), under.size[0] * 0.78))), up = tidy(Math.max(under.at.z + under.size[2] + inches(8), 1030)), high = tidy(Math.min(inches(36), shell.ceiling - 250 - up)); if (high < 400) return;
@@ -259,8 +298,34 @@ function standFixture(job: Job, shell: Shell | null, kind: 'toilet' | 'basin', s
   return [{ ...cabinet }, ...over, named({ ...cabinet, name: 'Wash basin', kind: 'basin', at: { x: tidy(x), y: tidy(y), z: tidy(z) }, size, color: PRESETS.basin.color, finish: PRESETS.basin.finish }, [cabinet, ...over])];
 }
 export const standAtWall: Stand = (job, kind, size, under) => standFixture(job, shellOf(job), kind, size, under);
+/** Half the width of the path from the door of the house straight over the patio, and how far a pot stands from what is beside it (mm). */
+const PATH = 380, POT = 120;
+/** What stands on a patio: a table with chairs beside the path from the door, and a pot at each side of the door. On steps only the pots, on the landing. */
+export function yardFurniture(job: Job, yard: Yard): Thing[] {
+  const { to: into, from } = intoRoom(yard.turnDeg), has = (kind: Thing['kind']) => job.things.some(t => t.kind === kind), lies = (s: Surface) => s.type === 'floor' && Math.abs(s.place.tiltDeg) < 5, plan = (s: Surface) => s.outline.map(p => into(toRoom(s, p)));
+  const s = job.surfaces.filter(lies).sort((a, b) => area([poly(b.outline)]) - area([poly(a.outline)]))[0]; if (!s) return [];
+  const ring = plan(s), b = box(ring), { door, house } = yard, made: Thing[] = [], holes = s.openings.filter(o => o.type !== 'pipe').map(o => box(o.outline.map(q => into(toRoom(s, q)))));
+  const taken = [...holes, ...job.things.filter(t => t.at.z < 1900).map(t => footOf(t, into)), ...job.surfaces.filter(x => upright(x) && Math.max(...x.outline.map(q => toRoom(x, q)[2])) > s.place.z + 100).map(x => grown(box(plan(x)), 12))];
+  const step: Box[] = door ? [{ x0: door.at - 60, x1: door.at + door.width + 60, y0: house.q - DOOR, y1: house.q + 10 }] : [], path: Box[] = door ? [{ x0: door.at + door.width / 2 - PATH, x1: door.at + door.width / 2 + PATH, y0: b.y0 - 10, y1: house.q }] : [];
+  const free = (r: Box, clear: Box[]) => [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1], [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2]].every(q => contains([ring], q as Point)) && ![...taken, ...clear].some(t => meets(r, t));
+  const round = (p: number, q: number, [w, d]: readonly number[]): Box => ({ x0: p - w / 2, x1: p + w / 2, y0: q - d / 2, y1: q + d / 2 });
+  // The floor falls, so what stands on it goes down to its lowest foot.
+  const stand = (preset: Preset, r: Box, size: Thing['size']) => {
+    const { words, kind, color, finish } = PRESETS[preset], [x, y] = from([r.x0, r.y1]), z = Math.min(...[[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]].map(q => { const [u, v] = onSurface(s, [...from(q as Point), s.place.z]); return toRoom(s, [u, v], faceOf(job, s))[2]; }));
+    made.push({ id: `stood-${preset}`, name: words, kind, at: { x: tidy(x), y: tidy(y), z: tidy(z) }, size: size.map(tidy) as Thing['size'], turnDeg: yard.turnDeg, color, finish }); taken.push(grown(r, POT));
+  };
+  if (!yard.front && !has('patio-table')) {
+    const size = sizeOf('patio-table'), spot = (clear: Box[]) => { let best: Box | null = null, most = Infinity; for (let q = b.y0 + size[1] / 2 + 50; q <= b.y1 - size[1] / 2 - 50; q += 50) for (let p = b.x0 + size[0] / 2 + 20; p <= b.x1 - size[0] / 2 - 20; p += 50) { const r = round(p, q, size), far = Math.hypot(p - (b.x0 + b.x1) / 2, q - (b.y0 + b.y1) / 2); if (far < most - 1e-6 && free(r, clear)) { best = r; most = far; } } return best; };
+    const r = spot([...step, ...path]) ?? spot(step); if (r) stand('patio-table', r, size);
+  }
+  if (!has('planter')) {
+    const size = sizeOf('planter'), out = size[0] / 2 + POT, q = Math.min(b.y1, house.q) - out, sides = door ? [door.at - 60 - size[0] / 2, door.at + door.width + 60 + size[0] / 2] : [b.x0 + out, b.x1 - out];
+    for (const p of sides) { const r = round(p, q, size); if (free(r, step)) stand('planter', r, size); }
+  }
+  return named(made);
+}
 /** The job with its furniture as things of its own, which can be moved, changed and taken out one by one. */
 export function keptFurniture(job: Job): Pick<Job, 'things' | 'room'> {
-  const shell = shellOf(job), { furnished: _, ...room } = lookOf(job);
-  return { things: shell ? withThings(job.things, furniture(job, shell)) : job.things, room };
+  const shell = shellOf(job), yard = shell ? null : yardOf(job), { furnished: _, ...room } = lookOf(job);
+  return { things: shell ? withThings(job.things, furniture(job, shell)) : yard ? withThings(job.things, yardFurniture(job, yard)) : job.things, room };
 }

@@ -1,7 +1,8 @@
 import { countShelves } from '../core/shelves.ts';
 import { useState } from 'react';
 import { newId, type Job, type Surface, type Thing } from '../core/job.ts';
-import { baseboards, cutHole, holeFor, holeState, KINDS, newThing, PIPES, PRESETS, turned, type Preset } from '../core/things.ts';
+import { baseboards, cutHole, holeFor, holeState, KINDS, MOVED_IN, newThing, PIPES, PRESETS, turned, type Preset } from '../core/things.ts';
+import { outdoors } from '../view/shell.ts';
 import { keptFurniture } from '../view/stage.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
@@ -30,6 +31,7 @@ export default function ThingsPart({ job, surface, chosen, onChoose, onFixtures,
     <p className="hint">Cabinets, a tub, a faucet: only for the 3D view and pictures. They are on no list unless a real product was chosen for them, and tile is cut only for the holes you ask for. Click one in the 3D view to choose it, then drag it: along the wall if it hangs there, over the floor otherwise. What tile has to go round is an opening of the surface.</p>
     <button onClick={onFixtures}>Choose real fixtures</button>
     {furnished && <p className="hint">The room is furnished by itself, clear of your tile. To move or change a piece: <button onClick={() => onEdit(keptFurniture(job))}>Put the furniture on this list</button></p>}
+    {!furnished && outdoors(job) && !things.some(t => t.kind === 'patio-table' || t.kind === 'planter') && <button onClick={() => onEdit(keptFurniture(job))}>Put a table, chairs and pots out here</button>}
     {things.map(t => <details key={t.id} open={open === t.id} onToggle={e => { const on = (e.target as HTMLDetailsElement).open; if (on) setOpen(t.id); else if (open === t.id) setOpen(''); }}><summary>{t.name}</summary>{open === t.id && <>
       <Row label="Name"><TextInput label="Name in the room" value={t.name} onChange={name => put(t, { name })} /></Row>
       <Row label="Kind"><Choice label="Kind of thing" value={t.kind} options={Object.entries(KINDS) as [Thing['kind'], string][]} onChange={kind => put(t, { kind })} /></Row>
@@ -39,6 +41,7 @@ export default function ThingsPart({ job, surface, chosen, onChoose, onFixtures,
       <Row label="Color"><input type="color" aria-label="Thing color" value={t.color} onChange={e => put(t, { color: e.target.value })} /></Row>
       <Row label="Finish"><Choice label="Thing finish" value={t.finish} options={FINISHES} onChange={finish => put(t, { finish })} /></Row>
       <button onClick={() => put(t, turned(t, 90))}>Turn a quarter</button>
+      {MOVED_IN.has(t.kind) && <p className="hint">It is moved in on the finished floor: the tile runs on under it and is counted.</p>}
       {(t.kind === 'sink' || PIPES[t.kind]) && <Hole job={job} t={t} onEdit={onEdit} />}
       {job.parts.some(p => p.id === t.part) && <p className="hint">It is {job.parts.find(p => p.id === t.part)!.name}{job.parts.find(p => p.id === t.part)!.sku && `, item ${job.parts.find(p => p.id === t.part)!.sku}`}, on the buying list.</p>}
       <button onClick={() => { const more = { ...t, id: newId(t.id.replace(/-\d+$/, ''), things.map(x => x.id)) }, { parts } = countShelves({ ...job, things: [...things, more] }); onEdit({ things: [...things, more], ...parts !== job.parts ? { parts } : {} }); setOpen(more.id); }}>Copy</button> <button className="remove" onClick={() => { const { parts } = countShelves({ ...job, things: things.filter(x => x !== t) }); onEdit({ things: things.filter(x => x !== t), ...parts !== job.parts ? { parts } : {} }); }}>Remove it</button>

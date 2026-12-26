@@ -15,7 +15,9 @@ import { area, bounds } from '../core/geometry.ts';
 import { roundOf } from '../core/round.ts';
 import { layoutSurface, type LayerPieces, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { isWall } from '../core/courses.ts';
-import { crossed, tileable } from '../core/surface.ts';
+import { lookingUp } from '../core/ceiling.ts';
+import { overheadOf } from '../core/boards.ts';
+import { crossed, isCeiling, tileable } from '../core/surface.ts';
 import { evenness } from '../core/level.ts';
 import { perSheet, sheetCuts, sheetSize } from '../core/sheets.ts';
 import { formatArea, formatLength, formatRun, inches } from '../core/units.ts';
@@ -101,7 +103,7 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   const lean = isWall(surface) ? leanOf(surface, 1) : 0, b = bounds([surface.outline]), high = b.y1 - b.y0;
   if (Math.abs(lean * high) >= 0.5) out.push(`This wall is drawn as it was found, out of plumb: its top leans ${len(Math.abs(lean * high))} ${lean > 0 ? 'into the room' : 'away from the room'} over ${len(high)}. Its cuts and those beside it are made for that. Check it with a level, and do not make it plumb after cutting.`);
   const boards = boardsOf(job).flatMap(p => p.surfaces.filter(x => x.surface.id === surface.id).map(x => ({ p, x })));
-  for (const { p, x } of boards) out.push(`Put up the backer board, ${p.part.name}: ${x.pieces.length > 1 ? `${x.pieces[0].label} to ${x.pieces.at(-1)!.label}` : x.pieces[0].label} on the board sheets, with screws every ${x.floor ? p.rule.floor : p.rule.wall} in.`);
+  for (const { p, x } of boards) out.push(`Put up the backer board, ${p.part.name}: ${x.pieces.length > 1 ? `${x.pieces[0].label} to ${x.pieces.at(-1)!.label}` : x.pieces[0].label} on the board sheets, with screws every ${x.floor ? p.rule.floor : x.joists ? overheadOf(p.rule).every : p.rule.wall} in.`);
   const strips = wetOf(job).sheets.flatMap(s => s.strips).filter(s => s.face.surfaces.some(x => x.id === surface.id)).map(s => s.label);
   const warm = heatOf(job).find(p => p.surface.id === surface.id);
   if (behind && !surface.wet && (isHeatMat(behind.product) || /^schluter-ditra/.test(behind.product ?? ''))) out.push(`Set the ${behind.name} mat over the whole floor, by its maker’s instructions.`);
@@ -202,7 +204,7 @@ function surfaceSection(job: Job, sheet: Sheet, all: ReturnType<typeof meetings>
   const chips = layout?.layers.some(l => l.layer.type === 'mosaic') ? patterns(job, s.id).patterns : [];
   const cut = cuts.cuts.reduce((n, c) => n + c.pieces.length, 0), leaf = large && layout && partsOf(s, cuts, u).length ? LARGE : USUAL, parts = layout ? partsOf(s, cuts, u, leaf) : [], low = bounds([s.outline]);
   return `<section data-surface="${e(s.id)}">${leaf === LARGE ? '<div class="large">' : ''}<h2>${number}. ${e(s.name)}</h2>
-<p class="soft">${layout ? `${formatArea(layout.net, u)} to tile. ` : ''}Seen from ${Math.abs(s.place.tiltDeg) < 45 ? 'above' : 'the front'}. Sizes in ${u === 'in' ? 'inches, to the nearest 1/32' : 'millimetres, to the nearest 0.1'}. Go by the numbers, not by measuring the drawing.</p>
+<p class="soft">${layout ? `${formatArea(layout.net, u)} to tile. ` : ''}${isCeiling(s) ? e(lookingUp(job, s)) : `Seen from ${Math.abs(s.place.tiltDeg) < 45 ? 'above' : 'the front'}.`} Sizes in ${u === 'in' ? 'inches, to the nearest 1/32' : 'millimetres, to the nearest 0.1'}. Go by the numbers, not by measuring the drawing.</p>
 ${problems.length ? `<ul class="bad">${problems.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}
 ${offCurb(job).has(s.id) ? `<p class="bad">${CURB_OFF}</p>` : besideCurb(job).has(s.id) ? `<p class="bad">${CURB_BESIDE}</p>` : ''}${besideGrate(job).has(s.id) && cuts?.cuts.length ? `<p class="bad">${GRATE}</p>` : ''}
 ${layout ? surfaceSvg(job, s, layout, cuts, level, parts, leaf) + scaleNote(scaleOf(s, u, leaf), u) : ''}

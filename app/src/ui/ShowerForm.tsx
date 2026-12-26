@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CEILING_FALL, type LowSide } from '../core/ceiling.ts';
 import type { Job, Surface } from '../core/job.ts';
 import { buildShower, newShower, type Niche, type Shower, type Side, type Wall } from '../core/shower.ts';
 import type { WalkKind } from '../install/walk.ts';
@@ -10,6 +11,8 @@ import { builtIn, StandPart, startStanding } from './StandPart.tsx';
 
 const WALLS = [['back', 'Back wall'], ['left', 'Left wall'], ['right', 'Right wall']] as const;
 const SIDES = [['back', 'Back wall'], ['front', 'Entrance'], ['left', 'Left wall'], ['right', 'Right wall']] as const;
+
+const LOW_SIDES = [['level', 'Level'], ['back', 'Falls to the back'], ['front', 'Falls to the entrance'], ['left', 'Falls to the left'], ['right', 'Falls to the right']] as const;
 
 /** Measurements of a shower, turned into surfaces when the user is happy with them. */
 export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job: Job; onBuild: (surfaces: Surface[], room?: MadeRoom | null) => void; onPreview: (surfaces: Surface[], room?: MadeRoom | null) => void; onCancel: () => void; onWalk: (kind: WalkKind) => void }) {
@@ -31,6 +34,11 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
     {size('Width', s.width, width => set({ width }), 'Shower width')}
     {size('Depth', s.depth, depth => set({ depth }), 'Shower depth')}
     {size('Tile up to', s.height, height => set({ height }), 'Shower height')}
+    <label className="tick"><input type="checkbox" checked={!!s.ceiling} onChange={e => set({ ceiling: e.target.checked ? { towards: null, perFoot: CEILING_FALL } : null })} /> Tile the ceiling</label>
+    {s.ceiling && <><Row label="Ceiling"><Choice label="Ceiling" value={s.ceiling.towards ?? 'level'} options={LOW_SIDES} onChange={v => set({ ceiling: { ...s.ceiling!, towards: v === 'level' ? null : v as LowSide } })} /></Row>
+      {s.ceiling.towards && (units === 'in' ? <Row label="Falls, in per foot"><NumberInput label="Ceiling fall" unit=" in" min={0} max={12} value={s.ceiling.perFoot} onChange={perFoot => set({ ceiling: { ...s.ceiling!, perFoot } })} /></Row>
+        : <Row label="Falls"><NumberInput label="Ceiling fall" unit="%" min={0} max={100} value={+(s.ceiling.perFoot / 0.12).toFixed(2)} onChange={v => set({ ceiling: { ...s.ceiling!, perFoot: v * 0.12 } })} /></Row>)}
+      <p className="hint">“Tile up to” is then the height of the ceiling at its low side. The boards go on joists; say which way they run under Cutting.</p></>}
     {WALLS.map(([w, words]) => <label key={w} className="tick"><input type="checkbox" checked={s.walls[w]} onChange={e => set({ walls: { ...s.walls, [w]: e.target.checked }, ...curb && w !== 'back' && !e.target.checked ? { curb: { ...curb, round: { ...curb.round, [w]: true } } } : {} })} /> {words}</label>)}
     <h3>Floor and drain</h3>
     <Row label="Drain"><Choice label="Drain" value={drain.type} options={[['linear', 'Linear'], ['point', 'Square or round']]}

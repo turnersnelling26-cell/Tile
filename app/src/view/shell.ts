@@ -19,7 +19,7 @@ const HEARTH = 800;
 /** The least room round a job (mm): wide enough to stand back in. */
 const ROOM = 3400, STEP_BACK = 1900, BESIDE = 900;
 /** A tiled floor that is at least this long and wide is the floor of a whole room (mm). In a smaller one a camera has no room to stand back. */
-const ROOMY = 2400;
+const ROOMY = 2400, /** A floor with doorways of its own is a room for sure, down to a powder room. */ SMALL = 1200;
 const BASE = { high: 110, deep: 14 };
 const CASING = { wide: 75, deep: 18 };
 export const WINDOW = { width: 1000, low: 950, high: 2050 }, DOOR = { width: 810, height: 2030 };
@@ -118,7 +118,7 @@ function shellFor(job: Job, round: Job['things']): Shell | null {
     const beside = Math.max(BESIDE, (ROOM - (high.at - low.at)) / 2), far = mouth + out * ROOM;
     box = axis(open) ? { p0: low.at - beside, p1: high.at + beside, q0: Math.min(mouth, far), q1: Math.max(mouth, far) } : { q0: low.at - beside, q1: high.at + beside, p0: Math.min(mouth, far), p1: Math.max(mouth, far) };
   }
-  const wide = job.surfaces.filter(s => s.type === 'floor' && !s.wet && !s.outdoors && Math.abs(s.place.tiltDeg) < 0.5 && s.place.z < 60).map(s => around([plan(s)])).find(b => Math.min(b.p1 - b.p0, b.q1 - b.q0) >= ROOMY);
+  const wide = job.surfaces.filter(s => s.type === 'floor' && !s.wet && !s.outdoors && Math.abs(s.place.tiltDeg) < 0.5 && s.place.z < 60).map(s => ({ b: around([plan(s)]), least: doorsOf(s).length ? SMALL : ROOMY })).find(({ b, least }) => Math.min(b.p1 - b.p0, b.q1 - b.q0) >= least)?.b;
   if (!recess) for (const [a, b] of [['left', 'right'], ['front', 'back']] as const) {
     const lowKey = a === 'left' ? 'p0' : 'q0', highKey = a === 'left' ? 'p1' : 'q1', low = closed[a], high = closed[b], from = full[lowKey], to = full[highKey];
     if (a === 'front' && !low && !high && !wide) { box.q0 = from - ROOM + BESIDE; box.q1 = to + BESIDE; continue; } // a panel that stands free, with room to stand back before it

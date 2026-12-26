@@ -151,3 +151,27 @@ test('in the real catalog every valve a trim needs is there, and a shower can be
   for (const p of fixtures) for (const n of p.needs ?? []) assert.ok(ids.has(n), `${p.id} needs ${n}, which is not in the catalog`);
   for (const finish of ['chrome', 'nickel', 'black'] as const) { const p = chooseFixtures(shower(), real, wish({ finish })); for (const s of ['valve', 'rough-valve', 'shower-head']) assert.ok(p.lines.some(l => l.slot === s && (l.item || l.inBox)), `${finish}: ${s}`); assert.deepEqual(readJob(writeJob(p.job)), p.job); assert.equal(familyOf(p.lines[0].finish), finish); }
 });
+
+test('without a curb no ready glass goes on the list unasked, and one somebody picks says it is not drawn', () => {
+  const bare = shower({ curb: null }), p = choose(bare, { add: ['shower-door'] }), line = p.lines.find(l => l.slot === 'shower-door')!;
+  assert.equal(line.part, ''); assert.equal(line.product, null); assert.ok(line.others.length > 0); assert.ok(!p.job.parts.some(x => x.fixture?.slot === 'shower-door')); assert.match(p.notes.join(' '), /no curb to stand it on.*glass shop/);
+  const own = choose(bare, { add: ['shower-door'], picks: [{ slot: 'shower-door', product: 'a-screen', item: 'G30' }] }); assert.match(own.lines.find(l => l.slot === 'shower-door')!.check, /on the list and not drawn/); assert.ok(own.job.parts.some(x => x.sku === 'G30'));
+  // Over a curb nothing changes, and an opening no ready door fits is one for the glass shop.
+  assert.match(choose(shower({ width: inches(40) }), {}).lines.find(l => l.slot === 'shower-door')!.check, /No ready glass in the catalog fits/);
+});
+
+test('a hand shower brings a diverter with its place and hole over the valve, and what feeds it goes when the hand shower goes', () => {
+  const start = shower(), first = chooseFixtures(start, catalog(), wish({ add: ['hand-shower'] })), feeds = ['diverter', 'diverter-valve', 'elbow'], has = (job: Job) => feeds.filter(s => job.parts.some(p => p.fixture?.slot === s));
+  assert.deepEqual(has(first.job), feeds);
+  const mid = (kind: string) => { const x = first.job.things.find(x => x.kind === kind)!; return hole(first.job, `for-${x.id}`); }, valve = mid('shower-valve'), over = mid('diverter'); assert.equal(over.on, valve.on); assert.ok(Math.abs(over.at[0] - valve.at[0]) < inches(3.1) && over.at[1] - valve.at[1] > inches(5), JSON.stringify([over, valve]));
+  assert.deepEqual(fixtureProblems(first.job).filter(p => /no place/.test(p.text)), []); assert.match(fixtureProblems({ ...first.job, things: first.job.things.filter(t => t.kind !== 'diverter') }).map(p => p.text).join(' '), /Linden.*no place on a wall|diverter.*no place on a wall/i);
+  const again = startWish(first.job), less = chooseFixtures(first.job, catalog(), { ...again, without: ['hand-shower'] }); assert.deepEqual(has(less.job), []); assert.match(less.notes.join(' '), /left out with it.*still drawn/);
+  // Somebody else brings the hand shower: asked for once more, they come back.
+  const back = startWish(less.job); assert.deepEqual(has(chooseFixtures(less.job, catalog(), { ...back, add: [...back.add, 'diverter', 'elbow'], without: ['hand-shower'] }).job), feeds);
+});
+
+test('another wall for fittings that are drawn already is not taken in silence', () => {
+  const job = choose(shower()).job, on = job.surfaces.find(s => s.openings.some(o => o.id.startsWith('for-')))!, other = job.surfaces.find(s => s.type === 'wall' && s.wet && s.id !== on.id && s.outline.length === on.outline.length && s.place.tiltDeg === 90 && /back|left|right/.test(s.id))!;
+  const p = choose(job, { wall: other.id }); assert.match(p.warnings.join(' '), new RegExp(`Not moved to ${other.name}: .*shower valve trim on ${on.name}`)); assert.ok(!choose(job, { wall: on.id }).warnings.some(w => /Not moved/.test(w)));
+  assert.throws(() => choose(job, { wall: 'nowhere' }), /There is no wet wall/);
+});

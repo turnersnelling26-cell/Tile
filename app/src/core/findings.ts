@@ -1,4 +1,6 @@
 // Everything there is to settle on one surface, worst first. The screen, and whoever drives the app through MCP, read the same list.
+import { misfitWords } from './artSize.ts';
+import { curblessWords } from './curbless.ts';
 import { materialWarnings, narrowPieces, openProblems } from './checks.ts';
 import { crossesItself, type Point } from './geometry.ts';
 import { cutFrom, isDrawing, type Job, type Material, type Surface } from './job.ts';
@@ -9,6 +11,7 @@ import { looseSizes, onBoard, SIZE_WORDS } from './taped.ts';
 import { stairProblems } from './stairs.ts';
 import { outdated, surfaceMark } from './marks.ts';
 import { bases, curbOff } from './base.ts';
+import { steamFindings } from './steam.ts';
 import { formatCut } from './units.ts';
 
 /** Lays a surface out, or says why that cannot be done. Both are empty when its own outline is wrong, which `openProblems` reports. */
@@ -41,14 +44,17 @@ function openSide(job: Job, surface: Surface): string[] {
   return open.length ? [`The shower floor is open along ${open.map(x => len(long(x))).join(' and ')}, with neither a wall nor a curb there, so water runs out past the end of the curb. Let the curb run on round that side, or tile the wall that closes it.`] : [];
 }
 
+/** What an entrance without a curb leaves open: the step in the subfloor, and how far the membrane goes. */
+const curblessOpen = (job: Job, surface: Surface): string[] => { const c = surface.type === 'floor' && surface.wet ? bases(job).find(b => b.id === surface.id)?.curbless : null; return !c ? [] : job.build ? curblessWords(c, mm => formatCut(mm, job.units)) : ['No curb: the subfloor of this shower has to lie lower than the floor outside. The build-up works out by how much.']; };
+
 export type Findings = { /** To put right. */ wrong: string[]; /** Not known yet. */ unsure: string[] };
 export function findings(job: Job, surface: Surface, { layout, error } = tryLayout(job, surface), narrow = layout ? narrowPieces(job, layout) : []): Findings {
   const suits = materialWarnings(job, surface.id), unchecked = laidOn(job, surface.id).filter(m => !m.verified);
   const warm = heatPlans(job).find(p => p.surface === surface), cold = warm ? heatProblems(job, warm) : [];
   const stale = layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [];
-  const loose = looseSizes(job).filter(l => l.scan.surfaces.includes(surface.id));
+  const steam = steamFindings(job, surface), loose = looseSizes(job).filter(l => l.scan.surfaces.includes(surface.id));
   return {
-    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...openSide(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
-    unsure: [...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
+    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...steam.wrong, ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...openSide(job, surface), ...misfitWords(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
+    unsure: [...curblessOpen(job, surface), ...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...steam.unsure, ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
   };
 }
