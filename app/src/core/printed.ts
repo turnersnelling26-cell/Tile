@@ -12,6 +12,7 @@ import { newField, newJob, newMaterial, newSurface, PLACEHOLDER } from './starte
 import { formatLength, inches } from './units.ts';
 import { plural } from './words.ts';
 import { hash } from './veins.ts';
+import { colorGap } from './wear.ts';
 
 /** What can be printed: anything cut to a drawing. A border of plain tile has none. */
 export const canPrint = (l: Layer): boolean => isDrawing(l) || l.type === 'border' && l.fill.type === 'inlay';
@@ -46,7 +47,7 @@ function plainSvg(f: StoneSource): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(w)} ${n(h)}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="none" data-look="${f.look}"><path fill="${back}" fill-rule="evenodd" d="${ground.map(p => pathOf(p, f.box)).join('')}"/>${[...by].map(([color, own]) => own.map(c => `<path fill="${lit(color, c.material.variation / 400 * (hash(`${f.layer.id}:${c.tile}`) % 5 / 2 - 1))}" fill-rule="evenodd" d="${pathOf(c.shape, f.box)}"/>`).join('')).join('')}</svg>`;
 }
 
-export type PrintAsk = { /** A tile of the job to print on, or the side of a square blank (mm). */ tile?: string | number; /** Between the tiles (mm). */ joint?: number; look?: 'stone' | 'plain'; line?: { color?: string; width?: number } | null };
+export type PrintAsk = { /** A tile of the job to print on, or the side of a square blank (mm). */ tile?: string | number; /** Between the tiles (mm). */ joint?: number; /** A grout of the job between the tiles; the one that hides them best when left out. */ grout?: string; look?: 'stone' | 'plain'; line?: { color?: string; width?: number } | null };
 /** Blanks as they are sold for painting and firing in the US, in inches. */
 export const BLANKS = [4.25, 6, 8, 12];
 const TILE_JOINT = inches(1 / 16);
@@ -62,7 +63,7 @@ function partsOf(ground: Poly[]): Ring[] {
     return cut.map(q => q.outer);
   }).filter(r => area([poly(r)]) > 100);
 }
-/** Where the tile starts: whole tiles first, then cuts as wide as can be, and of two that are as good the one whose joints keep off the lines of the drawing. */
+/** Where the tile starts: whole tiles first, then cuts of half a tile or more (narrow ones at both sides look like a mistake), and of two that are as good the one whose joints keep off the lines of the drawing. */
 function startOf(box: Box, side: Point, joint: number, turn: number, mid: Point, cells: Cell[]): Point {
   const step: Point = [side[0] + joint, side[1] + joint], size = [box.x1 - box.x0, box.y1 - box.y0];
   // In the drawing's own directions, from its middle.
@@ -73,7 +74,7 @@ function startOf(box: Box, side: Point, joint: number, turn: number, mid: Point,
       const first = ((at - low) % s + s) % s, left = first < 0.6 ? side[axis] : first - joint, end = ((long - first) % s + s) % s, right = end < 0.6 || end > side[axis] - 0.6 ? side[axis] : end; return { at, cut: Math.min(left, right), cuts: Number(left < side[axis] - 0.6) + Number(right < side[axis] - 0.6), near: along(axis, at) };
     });
     const whole = tries.filter(t => !t.cuts); if (whole.length) return whole[0].at;
-    const wide = tries.filter(t => t.cut >= Math.min(side[axis] / 3, Math.max(...tries.map(t => t.cut)) - 0.1)); return wide.toSorted((a, b) => a.near - b.near || b.cut - a.cut)[0].at;
+    const wide = tries.filter(t => t.cut >= Math.min(side[axis] / 2, Math.max(...tries.map(t => t.cut)) - 0.1)); return wide.toSorted((a, b) => a.near - b.near || b.cut - a.cut)[0].at;
   };
   return [best(0), best(1)];
 }
@@ -81,6 +82,13 @@ function startOf(box: Box, side: Point, joint: number, turn: number, mid: Point,
 /** What a printed one says of itself. */
 export const NOT_STONE = 'Printed tile, not stone: a picture of the design on the face of ceramic tile. The lines between its pieces are printed too; the real joints are those of the tile.';
 
+/** The grout of the job that shows least over a picture, going by how much of each stone is in it. The grout of the cut design was chosen to draw the lines between its
+ *  pieces; between printed tiles it would lay a grid over them. That one stays unless another is clearly nearer. */
+function quietest(job: Job, own: Material, cells: Cell[]): Material {
+  const by = new Map<string, number>(); for (const c of cells) by.set(c.material.color, (by.get(c.material.color) ?? 0) + area([c.shape]));
+  const far = (m: Material) => [...by].reduce((t, [color, a]) => t + a * colorGap(m.color, color), 0) / ([...by.values()].reduce((t, a) => t + a, 0) || 1);
+  const best = job.materials.filter(m => m.type === 'grout').toSorted((a, b) => far(a) - far(b))[0]; return best && far(best) < far(own) - 5 ? best : own;
+}
 /** Makes a cut design as printed tile. */
 export function printInstead(was: Job, id: string, ask: PrintAsk = {}): { job: Job; print: string; said: string[] } {
   const index = was.layers.findIndex(l => l.id === id), layer = was.layers[index]; if (!layer) throw new Error(`There is no layer “${id}”.`);
@@ -97,17 +105,18 @@ export function printInstead(was: Job, id: string, ask: PrintAsk = {}): { job: J
   const fresh = !was.materials.includes(tile), joint = ask.joint ?? TILE_JOINT, grout = was.materials.find(m => m.id === layer.grout)!;
   const from: StoneSource = { layer, index, stones: [...cutFrom(layer), layer.grout].map(m => was.materials.find(x => x.id === m)!), outline: surface.outline, box, look: ask.look ?? 'stone', line: ask.line === null ? null : { color: ask.line?.color ?? grout.color, width: ask.line?.width ?? Math.max(0.1, layer.joint) }, blank: fresh || was.artworks?.some(a => a.from?.blank === tile.id) ? tile.id : null };
   const { cells } = printCells(from); if (!cells.length) throw new Error(`${layer.name} has no pieces, so there is nothing to print.`);
+  const between = ask.grout === undefined ? quietest(was, grout, cells) : was.materials.find(m => m.id === ask.grout && m.type === 'grout'); if (!between) throw new Error(`“${ask.grout}” is not a grout of this job.`);
   const mid: Point = [(all.x0 + all.x1) / 2, (all.y0 + all.y1) / 2], flat = turn % 360 ? bounds(ground.map(p => p.outer.map(q => rotate(q, -turn, mid)))) : all, start = startOf(flat, tile.size as Point, joint, turn, mid, cells), origin = turn % 360 ? rotate(start, turn, mid) : start;
   const rings = partsOf(ground), ids: string[] = [], fields = rings.map((region, i): FieldLayer => {
     const own = i ? newId(`${layer.id}-${i + 1}`, [...was.layers.map(l => l.id), ...ids]) : layer.id; ids.push(own);
-    return { ...newField(own, rings.length > 1 ? `${layer.name}, part ${i + 1}` : layer.name, layer.surface, tile.id, layer.grout), region, mortar: layer.mortar, bed: layer.bed, pattern: { type: 'grid' }, joint, edgeJoint: rings.length > 1 ? joint / 2 : layer.edgeJoint, origin, rotationDeg: turn };
+    return { ...newField(own, rings.length > 1 ? `${layer.name}, part ${i + 1}` : layer.name, layer.surface, tile.id, between.id), region, mortar: layer.mortar, bed: layer.bed, pattern: { type: 'grid' }, joint, edgeJoint: rings.length > 1 ? joint / 2 : layer.edgeJoint, origin, rotationDeg: turn };
   });
   const name = `${layer.name}, printed`, shown = plainSvg(from), art: Artwork = { id: newId(name, (was.artworks ?? []).map(a => a.id)), name, kind: 'svg', data: shown, size: [+n(box[2] - box[0]), +n(box[3] - box[1])], source: 'The design of this job, painted by this app', spots: [], from };
   const print: Print = { id: newId(name, (was.prints ?? []).map(p => p.id)), name, art: art.id, layers: ids, lies: 'across', at: [box[0], box[1]], size: [box[2] - box[0], box[3] - box[1]], turnDeg: 0, crop: [0, 0, 1, 1], repeat: 'none', joints: 'hide', tiles: null, turns: [[0]], method: null };
   const job: Job = { ...was, materials: fresh ? [...was.materials, tile] : was.materials, layers: was.layers.flatMap(l => l === layer ? fields : [l]), artworks: [...was.artworks ?? [], art], prints: [...was.prints ?? [], print] };
   const tiles = fields.flatMap(l => decorated(job, print, l));
   said.push(`${layer.name} is now printed on ${plural(tiles.length, 'tile')} of ${formatLength(tile.size[0], was.units)} x ${formatLength(tile.size[1], was.units)}${tiles.some(t => t.piece.cut) ? `, ${tiles.filter(t => t.piece.cut).length} of them cut` : ''}, in place of ${plural(layoutSurface(was, layer.surface).layers.find(l => l.layer === layer)?.pieces.length ?? 0, 'cut piece')}. The drawing is kept, and it can be cut from stone again at any time.`, NOT_STONE);
-  const dark = (hex: string) => [1, 3, 5].reduce((t, i) => t + parseInt(hex.slice(i, i + 2), 16), 0) / 3; if (dark(grout.color) < 110) said.push(`The real joints are filled with ${grout.name}, so a dark grid lies over the picture. A grout near the color of the ground hides it better.`);
+  const dark = (hex: string) => [1, 3, 5].reduce((t, i) => t + parseInt(hex.slice(i, i + 2), 16), 0) / 3; if (between !== grout) said.push(`Between the tiles goes ${between.name}, which shows least over this picture; the printed lines keep the color of ${grout.name}.`); else if (dark(between.color) < 110) said.push(`The real joints are filled with ${between.name}, so a dark grid lies over the picture. A grout near the color of the ground hides it better.`);
   if (fresh) said.push('The white tile is a stand-in: choose a real blank that suits the way it is made.');
   return { job, print: print.id, said };
 }
@@ -122,7 +131,7 @@ const over = (band: number, side: number) => { const k = Math.max(1, Math.ceil((
 /** What a printed design was made with, to make it again with something changed. */
 export function askOf(job: Job, print: string): PrintAsk {
   const p = job.prints!.find(p => p.id === print)!, f = job.artworks!.find(a => a.id === p.art)!.from!, l = job.layers.find(l => l.id === p.layers[0]) as FieldLayer, m = job.materials.find(m => m.id === l.material)!;
-  return { tile: f.blank === m.id ? m.size[0] : m.id, joint: l.joint, look: f.look, line: f.line };
+  return { tile: f.blank === m.id ? m.size[0] : m.id, joint: l.joint, grout: l.grout, look: f.look, line: f.line };
 }
 /** Cuts a printed design from its stones again: the layer as it was, where it was. What was chosen only for the print goes with it. */
 export function cutAgain(was: Job, print: string): Job {

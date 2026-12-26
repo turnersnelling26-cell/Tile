@@ -5,6 +5,7 @@ import type { FieldLayer, Job, Layer, Print } from '../core/job.ts';
 import { askOf, BLANKS, cutAgain, NOT_STONE, printAgain, printInstead, type PrintAsk } from '../core/printed.ts';
 import { formatLength, inches } from '../core/units.ts';
 import { Choice, LengthInput, Row } from './fields.tsx';
+import { LookRow } from './LookPick.tsx';
 
 /** `print` is there when the design is printed now, and `layer` is then the tile it lies on. */
 export function MadeAs({ job, layer, print, onJob }: { job: Job; layer: Layer; print: Print | null; onJob: (job: Job, said: string) => void }) {
@@ -17,6 +18,7 @@ export function MadeAs({ job, layer, print, onJob }: { job: Job; layer: Layer; p
     {print && ask && <>
       <p className="hint">{NOT_STONE}</p>
       <Row label="Printed on"><Choice label="Tile it is printed on" value={side === null ? 'own' : String(side)} options={[...BLANKS.map(b => [String(inches(b)), `White tile, ${formatLength(inches(b), job.units, false)} x ${formatLength(inches(b), job.units)}`] as [string, string]), ...side === null ? [['own', here?.name ?? 'Tile of the job'] as [string, string]] : BLANKS.some(b => inches(b) === side) ? [] : [[String(side), `White tile, ${formatLength(side, job.units)}`] as [string, string]]]} onChange={v => v !== 'own' && again({ tile: Number(v) })} /></Row>
+      <LookRow label="Grout" name="Grout between the printed tiles" job={job} beside={here} value={(layer as FieldLayer).grout} options={job.materials.filter(m => m.type === 'grout').map(m => [m.id, m.name] as const)} onChange={grout => again({ grout })} />
       <Row label="Shows"><Choice label="What is printed" value={ask.look ?? 'stone'} options={[['stone', 'Stone with its veins'], ['plain', 'Plain colors']]} onChange={look => again({ look })} /></Row>
       <Row label="Lines between"><Choice label="Lines between the pieces" value={ask.line ? 'on' : 'off'} options={[['on', 'Printed'], ['off', 'Left out']]} onChange={v => again({ line: v === 'on' ? {} : null })} /></Row>
       {ask.line && <><Row label="Line width"><LengthInput label="Width of the lines" units={job.units} min={0.1} max={20} value={ask.line.width!} onChange={width => again({ line: { width } })} /></Row>

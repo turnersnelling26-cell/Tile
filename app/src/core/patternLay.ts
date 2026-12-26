@@ -6,10 +6,10 @@ import { isBorder, patternSvg, TILE_PATTERNS, type TilePattern } from './tilePat
 
 export type PatternAsk = { id: string; /** From 0. */ way: number; /** By the names of its colors. */ colors: Record<string, string> };
 export const MANNERS: Record<TilePattern['manner'], string> = { majolica: 'Majolica and Talavera', 'blue-white': 'Blue on white', encaustic: 'Like cement tile', moorish: 'Moorish', 'arts-crafts': 'Arts and Crafts', botanical: 'Botanical', modern: 'Modern' };
-/** By the grades of the last fresh critic, best first (docs/REVIEWS.md, 2026-12-26). The others follow as they were drawn. */
-const FRONT = ['star-and-cross', 'patio-rosette', 'fan-court', 'palace-strap', 'sunflower-court', 'veranda-rings', 'cloister-scroll', 'leaf-lens', 'alcove-lantern', 'lemon-grove', 'porch-star', 'mission-tulip', 'tulip-rounds', 'fern-lattice', 'medina-star', 'chapel-cross', 'ribbon-run'];
-/** Drawn anew after the lowest grade and not graded since. */
-const LAST = ['half-moon'];
+/** By the grades of the last two fresh critics, best first (2026-12-26); those of one grade by how well they stand after they were drawn anew. */
+const FRONT = ['lemon-grove', 'canal-carnation', 'sunflower-court', 'leaf-lens', 'palace-strap', 'star-and-cross', 'cloister-scroll', 'patio-rosette', 'fan-court', 'alcove-lantern', 'tulip-rounds', 'canal-posy', 'olive-trail', 'fern-lattice', 'veranda-rings', 'medina-star', 'chapel-cross', 'garden-walk', 'porch-star', 'mission-tulip', 'ginkgo-fall'];
+/** The lowest grades. Drawn anew and not graded since. */
+const LAST = ['half-moon', 'ribbon-run'];
 const place = (id: string) => { const i = FRONT.indexOf(id); return i >= 0 ? i : FRONT.length + 1 + LAST.indexOf(id); };
 export const FIELDS_OF_OURS = TILE_PATTERNS.filter(t => !isBorder(t)).toSorted((a, b) => place(a.id) - place(b.id));
 export const patternOf = (id: string): TilePattern | undefined => TILE_PATTERNS.find(t => t.id === id);

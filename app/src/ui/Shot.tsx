@@ -22,7 +22,9 @@ import { SurfaceView } from './SurfaceView.tsx';
 export type Ask = { what: 'drawing' | 'boards' | 'waterproofing' | 'warming' | 'floor' | '3d' | 'picture'; /** A surface: its drawing, its backer board or waterproofing, or square on to it. */ surface?: string; /** A saved view. */ view?: string; look?: Look; width: number; height: number; /** With a view of a scan: the frame of the video on the left. */ before?: boolean; /** Hand back what the client's presentation keeps. */ keep?: boolean };
 /** `jpeg` is a data URL; a drawing or 3D view is instead photographed off the page. */
 export type Answer = { look?: Look; jpeg?: string; picture?: Picture; failed: string[] };
-declare global { interface Window { shot?: (job: string, ask: Ask) => Promise<Answer> } }
+/** `data` is base64. */
+export type ModelMade = { data: string; meshes: number; cameras: number; failed: string[] };
+declare global { interface Window { shot?: (job: string, ask: Ask) => Promise<Answer>; model?: (job: string) => Promise<ModelMade> } }
 
 export default function Shot() {
   const [drawn, setDrawn] = useState<{ job: Job; surface: Surface; key: number; boards?: string } | null>(null), [size, setSize] = useState<[number, number]>([800, 600]), box = useRef<HTMLDivElement>(null), live = useRef<LiveView | null>(null);
@@ -59,7 +61,12 @@ export default function Shot() {
       box.current!.replaceChildren();
       return { look, jpeg: picture.jpeg, ...ask.keep ? { picture } : {}, failed: [] };
     };
-    return () => { delete window.shot; };
+    window.model = async text => {
+      const { modelOf } = await import('../view/glb.ts'), { data, ...rest } = await modelOf(readJob(text)), b = new Uint8Array(data); let s = '';
+      for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+      return { ...rest, data: btoa(s) };
+    };
+    return () => { delete window.shot; delete window.model; };
   }, []);
   const layout = drawn && !drawn.boards ? tryLayout(drawn.job, drawn.surface).layout : null, none = () => {};
   return <div id="shot" style={{ width: size[0], height: size[1], overflow: 'hidden' }}>

@@ -55,10 +55,10 @@ const scannedOnes = (job: Job): Set<string> => new Set((job.scans ?? []).flatMap
 // ---- What stood there, as the contractor says it ----
 export const STOOD = ['tub', 'tiled-shower', 'shower-pan', 'nothing'] as const;
 export type Stood = { /** What stood where the shower or tub goes now. */ what?: typeof STOOD[number]; /** How high the old tile went, and where it began, over the floor (mm). */ tileTo?: number; tileFrom?: number; /** Whether the old floor of the room comes out. */ floorOut?: boolean };
-const isTub = (name: string) => /\btub\b|bathtub/i.test(name) && !/spout|drain|faucet|door|screen|glass/i.test(name), isPan = (name: string) => /shower (pan|base|tray|stall|unit)|\bpan\b/i.test(name), EMPTY = 'Floor where the new shower goes';
+const isTub = (name: string) => /\btub\b|bathtub/i.test(name) && !/spout|drain|faucet|door|screen|glass/i.test(name), isPan = (name: string) => /shower (pan|base|tray|stall|unit)|\bpan\b/i.test(name), EMPTY = 'Floor where the new shower goes', ABOVE = 'Wall above the old tile';
 const wetWalls = (job: Job) => (workGroups(job).groups.get('wet-walls') ?? []).filter(s => s.type === 'wall' && Math.abs(s.place.tiltDeg - 90) < 10), panOf = (job: Job) => (workGroups(job).groups.get('pan') ?? []).filter(s => s.type !== 'other'), roomFloors = (job: Job) => { const pan = new Set(panOf(job)); return job.surfaces.filter(s => s.type === 'floor' && isFlat(s) && !s.outdoors && !pan.has(s) && !crossed(job, s)); };
 /** The part of a wall between two heights over the floor, less its real holes. */
-const between = (s: Surface, from: number, to: number): number => { const z = s.place.z, b = bounds([s.outline]); return to <= from ? 0 : area(subtract(intersect([poly(s.outline)], [poly([[b.x0 - 1, from - z], [b.x1 + 1, from - z], [b.x1 + 1, to - z], [b.x0 - 1, to - z]])]), union(s.openings.filter(isHole).map(o => poly(o.outline))))); };
+const between = (s: Surface, low: number, high: number): number => { const z = s.place.z, b = bounds([s.outline]), from = Math.max(low, z + b.y0 - 1), to = Math.min(high, z + b.y1 + 1); return to <= from ? 0 : area(subtract(intersect([poly(s.outline)], [poly([[b.x0 - 1, from - z], [b.x1 + 1, from - z], [b.x1 + 1, to - z], [b.x0 - 1, to - z]])]), union(s.openings.filter(isHole).map(o => poly(o.outline))))); };
 /** Puts what the contractor says into the list. The notes say what was taken for it, in words for the user. */
 export function withStood(job: Job, was: Tearout, said: Stood): { tearout: Tearout; notes: string[] } {
   const notes: string[] = [], pan = panOf(job), ids = new Set(pan.map(s => s.id)), u = job.units, len = (n: number) => formatLength(n, u); let t = was;
@@ -71,15 +71,21 @@ export function withStood(job: Job, was: Tearout, said: Stood): { tearout: Tearo
     if (said.what === 'nothing') t = { ...t, faces: [...t.faces, { ...typedFace(t, 'floor'), id: newId(EMPTY, t.faces.map(f => f.id)), name: EMPTY, ...STAYS }] };
   }
   if (said.tileTo !== undefined || said.tileFrom !== undefined) {
-    const seen = scannedOnes(job), walls = wetWalls(job), tub = said.what === 'tub' || t.things.some(x => !x.keep && isTub(x.name)), from = said.tileFrom ?? (tub ? tubRim() : 0), bare: number[] = [];
+    const seen = scannedOnes(job), walls = wetWalls(job), tub = said.what === 'tub' || t.things.some(x => !x.keep && isTub(x.name)), from = said.tileFrom ?? (tub ? tubRim() : 0), bare: number[] = []; let above = 0, below = 0, known = false;
     if (said.tileTo === undefined) notes.push('Say how high the old tile went as well: without it the walls keep the area of the new drawing.');
     else for (const s of walls) {
       if (seen.has(s.id)) { notes.push(`${s.name} was drawn from a video, so it keeps the area of the drawing.`); continue; }
-      const old = t.faces.find(f => f.surface === s.id || f.id === s.id) ?? faceFrom(s, 'cement-board'), now = between(s, from, said.tileTo); bare.push(oldArea(s) - now);
+      const old = t.faces.find(f => f.surface === s.id || f.id === s.id) ?? faceFrom(s, 'cement-board'), now = between(s, from, said.tileTo); bare.push(oldArea(s) - now); above += between(s, said.tileTo, Infinity); below += between(s, -Infinity, from);
       t = now > 1 ? { ...t, faces: [...t.faces.some(f => f.id === old.id) ? t.faces.map(f => f.id === old.id ? { ...f, area: now, surface: null } : f) : [...t.faces, { ...old, area: now, surface: null }]] } : { ...t, faces: t.faces.filter(f => f.id !== old.id) };
     }
     if (said.tileTo !== undefined && said.tileFrom === undefined && tub) notes.push(`The old tile is counted from the rim of the tub, taken as ${len(tubRim())} above the floor, our own starting value. Give its real height when it is known.`);
-    const rest = bare.reduce((n, a) => n + Math.max(0, a), 0); if (rest > 0.1 * SQFT_MM2) notes.push(`The new walls cover about ${formatArea(rest, u)} that had no old tile. Its drywall or plaster is not in the weight: if it comes out too, list it as a wall of its own, with its area.`);
+    const rest = bare.reduce((n, a) => n + Math.max(0, a), 0), few = 0.1 * SQFT_MM2;
+    // The new board and tile go higher than the old tile did, so the wall over it comes out as well. What was said about it before stays.
+    if (said.tileTo !== undefined) {
+      const old = t.faces.find(f => f.name === ABOVE), others = t.faces.filter(f => f !== old); known = !!old;
+      t = { ...t, faces: above > few ? [...others, { ...old ?? { ...typedFace(t, 'wall'), id: newId(ABOVE, others.map(f => f.id)), name: ABOVE, cover: 'none' as const, coverThick: 0 }, area: Math.round(above) }] : others };
+    }
+    if (rest > few) notes.push(`The new walls cover about ${formatArea(rest, u)} that had no old tile. ${[above > few && !known ? `The ${formatArea(above, u)} above it are counted as drywall that comes out, ${len(BEHIND_WORDS.drywall.thick)} thick: say so when it is plaster, or when it stays.` : '', below > few ? `The ${formatArea(below, u)} below it are in no weight: if a wall comes out there too, list it as one of its own, with its area.` : ''].filter(Boolean).join(' ')}`);
   }
   if (said.floorOut !== undefined) for (const s of roomFloors(job)) {
     const old = t.faces.find(f => f.surface === s.id || f.id === s.id);

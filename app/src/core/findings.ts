@@ -7,8 +7,11 @@ import { hiddenWords } from './behind.ts';
 import { curblessWords } from './curbless.ts';
 import { materialWarnings, narrowPieces, openProblems } from './checks.ts';
 import { crossesItself, type Point } from './geometry.ts';
+import { openSides } from './edges.ts';
+import { cornerProblems, corners, meetings, outsides } from './sides.ts';
 import { cutFrom, isDrawing, type Job, type Material, type Surface } from './job.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
+import { stripWords, twoStrips } from './lay.ts';
 import { prepProblems } from './prep.ts';
 import { raisedNotes, setTight } from './raised.ts';
 import { heatPlans, heatProblems } from './heat.ts';
@@ -18,6 +21,7 @@ import { outdated, surfaceMark } from './marks.ts';
 import { bases, curbOff } from './base.ts';
 import { steamFindings } from './steam.ts';
 import { formatCut } from './units.ts';
+import { plural } from './words.ts';
 
 /** Lays a surface out, or says why that cannot be done. Both are empty when its own outline is wrong, which `openProblems` reports. */
 export function tryLayout(job: Job, surface: Surface): { layout: SurfaceLayout | null; error: string } {
@@ -52,16 +56,34 @@ function openSide(job: Job, surface: Surface): string[] {
 /** What an entrance without a curb leaves open: the step in the subfloor, and how far the membrane goes. */
 const curblessOpen = (job: Job, surface: Surface): string[] => { const c = surface.type === 'floor' && surface.wet ? bases(job).find(b => b.id === surface.id)?.curbless : null; return !c ? [] : job.build ? curblessWords(c, mm => formatCut(mm, job.units)) : ['No curb: the subfloor of this shower has to lie lower than the floor outside. The build-up works out by how much.']; };
 
+/** A large tile with a narrow strip at both ends, as something to choose and not as a fault. */
+const narrowEnds = (job: Job, surface: Surface): string[] => job.layers.flatMap(l => l.type === 'field' && l.surface === surface.id ? twoStrips(job, l).map(x => stripWords(x, job.units, { whole: `“Full tile at the ${x.axis ? 'bottom' : 'left'}” where the tile is moved`, middle: '“Joint in the middle” there' })) : []);
+
+/** What is open after every laying until the layers behind the tile are worked out. “Build up behind the tile” settles these: it decides each corner and puts sealant in every joint that needs it. */
+export const BUILD_SETTLES = /^(Cuts do not allow for the tile on the next surface|Neither tile covers the edge|No movement joint at)/;
+/** More of those in a job than this are said in one line; a few are named each, because somebody may well settle them one by one. Our own choice. */
+const FEW = 4;
+const counted = new WeakMap<Job, number>();
+/** How many of those points a job has that has no build-up yet. */
+function settledLater(job: Job): number {
+  if (job.build) return 0;
+  let n = counted.get(job);
+  if (n === undefined) { const all = meetings(job), at = corners(job, all), out = outsides(job, all); n = job.surfaces.reduce((t, s) => t + cornerProblems(job, s, at, out).filter(x => BUILD_SETTLES.test(x)).length + (openSides(job, s, all).length && job.layers.some(l => l.surface === s.id) ? 1 : 0), 0); counted.set(job, n); }
+  return n;
+}
+
 /** What spoils a picture on the tile, and not only makes it less good. */
 const firm = (k: PrintFinding['kind']) => k === 'joint' || k === 'cut' || k === 'off' || k === 'apart';
-export type Findings = { /** To put right. */ wrong: string[]; /** Not known yet. */ unsure: string[] };
+export type Findings = { /** To put right. */ wrong: string[]; /** Not known yet. */ unsure: string[]; /** What the build-up settles, where that is said in one line under `unsure` instead of each by itself under `wrong`. */ later: string[] };
 export function findings(job: Job, surface: Surface, { layout, error } = tryLayout(job, surface), narrow = layout ? narrowPieces(job, layout) : []): Findings {
   const suits = materialWarnings(job, surface.id), unchecked = laidOn(job, surface.id).filter(m => !m.verified);
   const warm = heatPlans(job).find(p => p.surface === surface), cold = warm ? heatProblems(job, warm) : [];
   const stale = layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [];
   const steam = steamFindings(job, surface), loose = looseSizes(job).filter(l => l.scan.surfaces.includes(surface.id));
+  const open = openProblems(job, surface, layout, narrow), later = open.some(t => BUILD_SETTLES.test(t)) && settledLater(job) > FEW ? open.filter(t => BUILD_SETTLES.test(t)) : [];
   return {
-    wrong: [...error ? [error] : [], ...layout && job.prints ? [...printFindings(job).filter(f => f.surface === surface.id && firm(f.kind)), ...methodFindings(job).filter(f => f.surface === surface.id && f.firm)].map(f => f.text) : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...steam.wrong, ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...openSide(job, surface), ...misfitWords(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
-    unsure: [...layout && job.prints ? [...printFindings(job).filter(f => f.surface === surface.id && !firm(f.kind)), ...methodFindings(job).filter(f => f.surface === surface.id && !f.firm)].map(f => f.text) : [], ...curblessOpen(job, surface), ...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...steam.unsure, ...raisedNotes(job, surface, layout), ...capNotes(job, surface, layout), ...hiddenWords(job, surface), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
+    later,
+    wrong: [...error ? [error] : [], ...layout && job.prints ? [...printFindings(job).filter(f => f.surface === surface.id && firm(f.kind)), ...methodFindings(job).filter(f => f.surface === surface.id && f.firm)].map(f => f.text) : [], ...open.filter(t => !later.includes(t)), ...suits.filter(x => x.unsuitable).map(x => x.text), ...steam.wrong, ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...openSide(job, surface), ...misfitWords(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
+    unsure: [...later.length ? [`The layers behind the tile are not worked out yet. “Build up behind the tile” under Setting settles ${plural(later.length, 'point')} here: ${[...new Set(later.map(t => /^Cuts/.test(t) ? 'which tile runs behind in the corners' : /^Neither/.test(t) ? 'which tile laps over at the edges' : 'the movement joints'))].join(', ')}.`] : [], ...layout && job.prints ? [...printFindings(job).filter(f => f.surface === surface.id && !firm(f.kind)), ...methodFindings(job).filter(f => f.surface === surface.id && !f.firm)].map(f => f.text) : [], ...curblessOpen(job, surface), ...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...steam.unsure, ...layout ? narrowEnds(job, surface) : [], ...raisedNotes(job, surface, layout), ...capNotes(job, surface, layout), ...hiddenWords(job, surface), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
   };
 }

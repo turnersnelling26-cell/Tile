@@ -1,6 +1,6 @@
 // The work plan on paper: each day with its work, what to bring and what dries; for the client only which part is when.
 import { workshopTime, type Workshop } from '../core/making.ts';
-import { beginWords, dayWords, hourWords, phases, planDays, daysLine, TASK_WORDS, whenWords, workWords, type Days, type Wait } from '../core/days.ts';
+import { beginWords, dated, dayWords, hourWords, phases, planDays, daysLine, TASK_WORDS, whenWords, workWords, type Days, type Wait } from '../core/days.ts';
 import type { Job, WorkPlan } from '../core/job.ts';
 import { escape as e } from '../make/cutfile.ts';
 
@@ -14,10 +14,10 @@ export const makingGaps = (p: Days): string[] => p.workshop.flatMap(w => w.makin
 export const workshopRow = (w: Workshop, plan: WorkPlan): { name: string; begin: string; time: string; ready: string } => ({ name: `${w.making.p.name}, ${w.making.made} tiles`, begin: w.begin === null ? 'Not known yet' : beginWords(plan, w.begin).replace(/^./, c => c.toUpperCase()), time: w.begin === null ? '' : workshopTime(w), ready: `Before work on ${whenWords(plan, w.ready)}` });
 export const WORKSHOP_NOTE = 'Made before the tile on site is set. Whoever paints is taken to have time for it beside the work on site. Leave more time: a test that fails is made again. Have the blanks and the colors there when it begins.';
 /** What has to be entered or found out before the plan can be trusted. */
-export const planGaps = (p: Days): string[] => [...p.missing.length ? [`No time is entered for: ${p.missing.map(t => (p.steps.find(s => s.task === t)?.name ?? TASK_WORDS[t].name).toLowerCase()).join(', ')}. The plan counts none, so it takes longer than it says.`] : [], ...makingGaps(p), ...p.open];
+export const planGaps = (p: Days): string[] => [...p.missing.length ? [`No time is entered for: ${p.missing.map(t => (p.steps.find(s => s.task === t)?.name ?? TASK_WORDS[t].name).toLowerCase()).join(', ')}. ${p.timed ? 'The plan counts none, so it takes longer than it says.' : 'The days here only show the order of the work and what has to dry.'}`] : [], ...makingGaps(p), ...p.open];
 
-export function planSection(job: Job, plan: WorkPlan): string {
-  const p = planDays(job, plan), gaps = planGaps(p), said = [...new Map([...p.steps.flatMap(s => s.after), ...p.ready, ...p.steam].map(w => [`${w.what}/${w.says}`, w])).values()];
+export function planSection(job: Job, given: WorkPlan): string {
+  const p = planDays(job, given), plan = dated(given, p), gaps = planGaps(p), said = [...new Map([...p.steps.flatMap(s => s.after), ...p.ready, ...p.steam].map(w => [`${w.what}/${w.says}`, w])).values()];
   if (!p.steps.length) return '';
   return `<section data-plan=""><h2>Work plan</h2><p><b>${e(daysLine(plan, p))}</b></p>${PLAN_NOTES.map(t => `<p class="soft">${e(t)}</p>`).join('')}${gaps.length ? `<ul class="bad">${gaps.map(t => `<li>${e(t)}</li>`).join('')}</ul>` : ''}
 ${p.recess.length ? `<h3>Entrance without a curb</h3><ul data-recess="">${p.recess.map(t => `<li>${e(t)}</li>`).join('')}</ul>` : ''}

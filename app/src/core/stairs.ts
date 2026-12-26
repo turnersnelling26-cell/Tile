@@ -36,7 +36,8 @@ export function flightsOf(job: Job, all = meetings(job)): Flight[] {
     if (riser.type !== 'other' || !upright(riser) || riser.openings.length || riser.outline.length !== 4) continue;
     const { low, high } = ends(riser), front = met(high, 'outside').find(m => m.other.surface.type === 'floor' && facesUp(m.other.surface))?.other, back = met(low, 'inside').find(m => m.other.surface.type === 'floor' && facesUp(m.other.surface))?.other;
     if (riser.wet && !riser.outdoors || !front && !back) continue;
-    steps.set(riser.id, { riser, head: high, tread: front ? { surface: front.surface, front } : null });
+    const onto = front ?? (riser.outdoors ? besideFall(job, high) : undefined);
+    steps.set(riser.id, { riser, head: high, tread: onto ? { surface: onto.surface, front: onto } : null });
     if (back) floors.set(riser.id, back);
   }
   for (const s of steps.values()) for (const [id, floor] of floors) if (s.tread?.surface === floor.surface) below.set(id, s.riser.id);
@@ -48,6 +49,24 @@ export function flightsOf(job: Job, all = meetings(job)): Flight[] {
   }).filter(f => f.steps.length > 1 || f.steps[0].riser.outdoors && f.steps[0].tread);
 }
 
+/** Whether the last step ends at a floor of its own, such as a patio, and not at a landing as wide as the steps. */
+export const endsAtFloor = (f: Flight): Surface | null => { const s = f.steps.at(-1)!; return s.tread && s.tread.front.length > s.head.length + 600 ? s.tread.surface : null; };
+
+/** The side of a patio that falls along the top of the last riser, so that the two do not touch all the way: a job has steps at the side of a patio as often as at its front. */
+function besideFall(job: Job, head: Side): Side | undefined {
+  const [a, b] = [toRoom(head.surface, head.a), toRoom(head.surface, head.b)], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+  return job.surfaces.filter(s => s.type === 'floor' && s.outdoors && facesUp(s) && s.place.tiltDeg !== 0).flatMap(s => sidesOf(s)).find(x => {
+    if (x.opening) return false;
+    const ends = [toRoom(x.surface, x.a), toRoom(x.surface, x.b)], t = ends.map(p => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]), off = ends.map(p => Math.abs((p[0] - a[0]) * u[1] - (p[1] - a[1]) * u[0])); if (Math.max(...off) > 5 || Math.min(...t) > 0.1 * long || Math.max(...t) < 0.9 * long) return false;
+    const z = (d: number) => ends[0][2] + (ends[1][2] - ends[0][2]) * (d - t[0]) / (t[1] - t[0]); return Math.abs(z(long / 2) - (a[2] + b[2]) / 2) < 5;
+  });
+}
+/** How much higher the floor on top lies at one end of the last step than at the other (mm). */
+export function fallAcross({ steps }: Flight): number {
+  const { head, tread } = steps.at(-1)!; if (!tread) return 0;
+  const [a, b] = [toRoom(tread.surface, tread.front.a), toRoom(tread.surface, tread.front.b)]; return Math.abs(a[2] - b[2]) * Math.min(1, head.length / tread.front.length);
+}
+
 export type Rises = { /** Each rise once the tile is on, from the lowest up (mm), and before it. */ now: number[]; bare: number[]; /** From nosing to nosing (mm), one less than there are steps. */ treads: number[]; spread: number; tall: number; short: number };
 const middle = (x: Side): Vec3 => { const a = toRoom(x.surface, x.a), b = toRoom(x.surface, x.b); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; };
 const lowEdge = (s: Surface) => Math.min(...s.outline.map(p => toRoom(s, p)[2]));
@@ -55,7 +74,7 @@ const lowEdge = (s: Surface) => Math.min(...s.outline.map(p => toRoom(s, p)[2]))
 export function risesOf(job: Job, f: Flight, say = startStairs(job)): Rises {
   const added = (x: Side, under: number) => { const t = standOff(job, x); return t === null ? 0 : t + under; };
   const bare = [f.foot ? middle(f.foot)[2] : lowEdge(f.steps[0].riser)], done = [bare[0] + (f.foot ? added(f.foot, 0) : 0) + say.foot];
-  for (const s of f.steps) { const z = s.tread ? middle(s.tread.front)[2] : middle(s.head)[2]; bare.push(z); done.push(z + (s.tread ? added(s.tread.front, say.under) : say.top)); }
+  for (const s of f.steps) { const z = /* where the steps are, also at a wider floor */ middle(s.head)[2]; bare.push(z); done.push(z + (s.tread ? added(s.tread.front, say.under) : say.top)); }
   const steps = (v: number[]) => v.slice(1).map((z, i) => z - v[i]), now = steps(done), treads = f.steps.slice(1).map((s, i) => {
     const r = f.steps[i].riser, out = toRoom(r, r.outline[0], 1), at = toRoom(r, r.outline[0]), a = middle(f.steps[i].head), b = middle(s.head);
     return Math.abs([0, 1, 2].reduce((n, k) => n + (b[k] - a[k]) * (out[k] - at[k]), 0));
@@ -70,6 +89,7 @@ export function flightProblems(job: Job, f: Flight, say = startStairs(job)): str
   if (!f.steps.some(s => s.tread && standOff(job, s.tread.front) !== null)) return [];
   const r = risesOf(job, f, say), len = (n: number) => formatLength(n, job.units), rule = STAIR_LIMITS[say.use], out: string[] = [], which = (v: number) => { const n = at(r.now, v); return n.length > 2 ? `steps ${n[0]} to ${n.at(-1)}`.replace(/^steps (\d+) to (\d+)$/, (all, a, b) => b - a + 1 === n.length ? all : `${n.length} steps`) : n.length > 1 ? `steps ${n.join(' and ')}` : `step ${n[0]}`; };
   if (r.spread > STAIR_SPREAD + 0.05) out.push(`With the tile on, the steps are not even: ${len(r.tall)} at ${which(r.tall)}, ${len(r.short)} at ${which(r.short)}. They may differ by ${len(STAIR_SPREAD)} in one flight.`);
+  const across = fallAcross(f); if (across > STAIR_SPREAD + 0.05) out.push(`The last step is ${len(r.now.at(-1)! - across / 2)} high at one end and ${len(r.now.at(-1)! + across / 2)} at the other, because ${f.steps.at(-1)!.tread!.surface.name} falls along it. Put the steps at the low side, or have a level strip cast there.`);
   if (r.tall > rule.most + 0.05) out.push(`A step rises ${len(r.tall)} with the tile on, at ${which(r.tall)}. The most is ${len(rule.most)}.`);
   if (rule.least && r.short < rule.least - 0.05) out.push(`A step rises only ${len(r.short)} with the tile on, at ${which(r.short)}. The least is ${len(rule.least)}.`);
   if (r.treads.length && Math.min(...r.treads) < rule.tread - 0.05) out.push(`A tread is ${len(Math.min(...r.treads))} deep from nosing to nosing. The least is ${len(rule.tread)}.`);
@@ -157,7 +177,7 @@ export function wholeAtNosing(job: Job, flights = flightsOf(job)): Dressed {
   for (const f of flights) {
     const faces = f.steps.flatMap(s => [...s.tread ? [{ s: s.tread.surface, edge: s.tread.front }] : [], { s: s.riser, edge: s.head }]).flatMap(({ s, edge }) => {
       const l = job.layers.find((x): x is FieldLayer => x.surface === s.id && x.type === 'field' && !x.region), r = l && repeatOf(job, l), b = l && roomBox(layerAreas(job, s.id).get(l)?.room ?? []);
-      if (!l) return [];
+      if (!l || s === endsAtFloor(f) && Math.abs(edge.inward[1]) < 0.99) return []; // steps at the side of a patio: its rows are set out for the patio
       if (!r || !b || !r.even[0] || !r.even[1] || Math.abs(edge.inward[1]) < 0.99) { open.push(`${s.name}: this pattern has no whole tile to put at the nosing, so it stays where it is.`); return []; }
       return [{ s, l, r, b, low: edge.inward[1] > 0 }];
     });

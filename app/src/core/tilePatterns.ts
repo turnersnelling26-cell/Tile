@@ -3,7 +3,7 @@
 // One tile is 100 x 100 with y down. What crosses an edge has to go on next door, so nothing is drawn for one tile alone: `turned` and `beside` draw the neighbors' copies
 // too, and the frame of the picture cuts them off. The third kind, for free turns, lets only a stem or a band through the middle of each edge, or the same rings on all four.
 
-import { arc, chance, jog, n, p, press, curve, ring, stroke, type Spot } from './tileBrush.ts';
+import { arc, jog, n, p, press, curve, ring, stroke, type Spot } from './tileBrush.ts';
 
 export type PatternColor = { key: string; name: string; hex: string };
 export type TilePattern = {
@@ -15,11 +15,25 @@ export type TilePattern = {
   /** Rows from the bottom, quarter turns counterclockwise, as `Print.turns`. */ turns: (0 | 1 | 2 | 3)[][];
   /** Some come in more than one drawing, so that no two tiles side by side are quite alike: how many there are beside the first, and which lies where, in rows from the bottom as `turns`. Any of them joins any other. */
   mates?: number; mix?: number[][];
+  /** A second tone of one of its colors, where the glaze lies thicker or thinner: so much of the way (0 to 1) from `of` to `to`. Two at most, because each is one more glaze or screen. The drawing knows it as `of` with a + behind. */
+  tones?: { of: string; to: string; part: number }[];
   /** The border that goes with it. A border tile names itself here: the straight one lies along the bottom of a field and the corner one at its bottom left; one quarter turn more for each side counterclockwise. */
   border?: { id: string; corner: string };
 };
 type Colors = Record<string, string>;
 type Draw = (c: Colors, way: number, mate: number) => string;
+
+/** The second tones: [color, the color it leans to, how far]. They are mixed from the pattern's own colors, so they follow when a color is changed. */
+const TONES: Record<string, [string, string, number][]> = {
+  'sunflower-court': [['petal', 'tone', 0.34], ['blue', 'pale', 0.26]], 'tulip-rounds': [['red', 'blue', 0.24]], 'canal-carnation': [['wash', 'mid', 0.3]], 'porch-star': [['mid', 'dark', 0.24], ['warm', 'dark', 0.26]],
+  'cloister-scroll': [['warm', 'dark', 0.24], ['mid', 'dark', 0.24]], 'veranda-rings': [['mid', 'dark', 0.24], ['warm', 'dark', 0.2]], 'medina-star': [['strap', 'gold', 0.2], ['green', 'strap', 0.2]], 'mission-tulip': [['flower', 'dark', 0.26], ['leaf', 'ground', 0.24]],
+  'lemon-grove': [['lemon', 'shade', 0.4]], 'half-moon': [['two', 'ground', 0.16], ['one', 'two', 0.2]], 'patio-rosette': [['pale', 'blue', 0.28], ['gold', 'red', 0.3]],
+  'chapel-cross': [['mid', 'dark', 0.2], ['dark', 'mid', 0.2]], 'alcove-lantern': [['deep', 'light', 0.13], ['gold', 'dark', 0.2]], 'olive-trail': [['fruit', 'dark', 0.5]], 'fern-lattice': [['flower', 'dark', 0.24]],
+  'ginkgo-fall': [['leaf', 'tone', 0.5]], 'garden-walk': [['flower', 'dark', 0.24]], 'ribbon-run': [['ribbon', 'ground', 0.17], ['edge', 'dot', 0.3]], 'fan-court': [['mid', 'dark', 0.2]],
+};
+const between = (a: string, b: string, part: number) => '#' + [1, 3, 5].map(i => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return Math.round(x + (y - x) * part).toString(16).padStart(2, '0'); }).join('');
+/** The tone that goes with a color in the pattern that is being drawn. */
+let second = new Map<string, string>();
 
 // --- The brushes ---
 const fill = (d: string, color: string) => `<path d="${d}" fill="${color}"/>`;
@@ -82,9 +96,19 @@ const bent = (L: number, W: number, color: string, side = 1) => { const s = side
 /** A shape with a line round it that is broad on one side and thin on the other, as a brush goes round a petal: `shape` is drawn once larger in the color of the line. */
 const lined = (shape: (L: number, W: number) => string, L: number, W: number, body: string, edge: string, w: number, side = 1) => fill(shape(L + w * 1.5, W + w * 1.9), edge) + `<g transform="translate(${p(-side * w * 0.36, -w * 0.62)})">${fill(shape(L - w * 0.2, W - w * 0.1), body)}</g>`;
 /** A painted petal: an uneven outline, the body, strokes of a second tone pulled out from the foot and a light one on one side. With a `seed` it is a little longer, wider or more slanted than the next. */
+/** Where the paint gathers as it dries: a dark edge along one side of a petal, broadest at the shoulder and gone before the tip. */
+const pooled = (kind: Kind, L: number, W: number, tone: string) => { const w = W / 2, [x, y] = { point: [0.72, 0.5], round: [0.84, 0.66], ogee: [0.74, 0.52], heart: [0.84, 0.66] }[kind]; return brush([w * x * 0.55, -L * (y - 0.26), w * x * 1.02, -L * (y - 0.08), w * x * 1.04, -L * (y + 0.1), w * x * (kind === 'point' || kind === 'ogee' ? 0.52 : 0.78), -L * (y + 0.24)], tone, Math.max(1.2, W * 0.09), 0.2, 0.12); };
+/** Where the glaze lay thicker when the brush went over a petal: a broad stroke up the shaded side and a short dry one beside it. */
+const pool = (kind: Kind, L: number, W: number, body: string, even = false) => { const tone = second.get(body); if (!tone || W < 8) return ''; const w = W / 2, y = kind === 'point' || kind === 'ogee' ? 0.5 : 0.64;
+  const side = (s: number, k: number) => brush([s * w * 0.12, -L * 0.14, s * w * 0.62, -L * (y - 0.16), s * w * 0.66, -L * (y + 0.08), s * w * (kind === 'point' || kind === 'ogee' ? 0.2 : 0.5), -L * (y + (kind === 'point' || kind === 'ogee' ? 0.36 : 0.22))], tone, W * k, 0.3, 0.2);
+  return even ? side(1, 0.24) + side(-1, 0.24) : side(1, 0.34) + brush([-w * 0.3, -L * 0.3, -w * 0.36, -L * 0.42, -w * 0.34, -L * 0.5, -w * 0.26, -L * (y + 0.06)], tone, W * 0.1, 0.5, 0.1); };
+/** Broad strokes that follow a disc, so many tones of radius, from, to (degrees within a quarter) and width: alike in every quarter, none over a joint. */
+const swept = (color: string, list: number[][]) => list.length ? round(4, list.map(([r, a, b, w]) => sweep(arc(0, 0, r, a, b, 10), color, w, 0.25, 0.15)).join('')) : '';
+/** The place on one of these stems nearest to a point, so that what grows there grows out of the stem. */
+const rooted = (stems: number[][], x: number, y: number): Spot => stems.flatMap(a => curve(a, 40)).reduce((m, q) => Math.hypot(q[0] - x, q[1] - y) < Math.hypot(m[0] - x, m[1] - y) ? q : m);
 function painted(kind: Kind, L0: number, W0: number, body: string, tone: string, light: string, edge: string, w = 1.6, seed = 0, even = false): string {
   const L = L0 * (1 + (seed && jog(seed, 1, 0.045))), W = W0 * (1 + (seed && jog(seed, 2, 0.07))), far = 1 + (seed && jog(seed, 3, 0.16)), tip = (x: number, y: number, k: number) => brush([0, -L * 0.04, x * 0.7, -y * 0.3, x * 1.2, -y * 0.62, x, -y], tone, k, 0.5, 0.1);
-  const all = lined((l, v) => petal(kind, l, v), L, W, body, edge, w, even ? 0 : 1) + tip(0, L * 0.72 * far, W * 0.3) + tip(W * 0.2, L * 0.6, W * 0.2) + tip(-W * (even ? 0.2 : 0.19), L * (even ? 0.6 : 0.52 * far), W * (even ? 0.2 : 0.18)) + brush([-W * 0.27, -L * 0.48, -W * 0.37, -L * 0.6, -W * 0.34, -L * 0.74, -W * 0.15, -L * 0.84], light, W * 0.13, 0.4, 0.2);
+  const all = lined((l, v) => petal(kind, l, v), L, W, body, edge, w, even ? 0 : 1) + pool(kind, L, W, body, even) + (W < 12 || even ? '' : pooled(kind, L, W, tone)) + tip(0, L * 0.72 * far, W * 0.3) + tip(W * 0.2, L * 0.6, W * 0.2) + tip(-W * (even ? 0.2 : 0.19), L * (even ? 0.6 : 0.52 * far), W * (even ? 0.2 : 0.18)) + brush([-W * 0.27, -L * 0.48, -W * 0.37, -L * 0.6, -W * 0.34, -L * 0.74, -W * 0.15, -L * 0.84], light, W * 0.13, 0.4, 0.2);
   return seed && !even ? `<g transform="rotate(${n(jog(seed, 4, 2.6))})">${all}</g>` : all;
 }
 /** A petal with a toothed rim, as of a carnation. */
@@ -94,13 +118,21 @@ function frill(L: number, W: number, k: number): string {
   for (let i = 0; i < k; i++) { const a = rim((i + 0.5) / k), b = rim((i + 1) / k); d += `L${p(a[0], a[1] - L * 0.09)}L${p(b[0], b[1])}`; }
   return d + `C${p(W * 0.42, -L * 0.5)} ${p(W * 0.12, -L * 0.3)} 0 0Z`;
 }
+/** A petal with a soft, wavy rim: `k` waves, no two of the same height. */
+function ruffle(L: number, W: number, k: number, seed = 0, even = false): string {
+  const own = (i: number) => even ? Math.min(i, k - 1 - i) : i, up = (i: number, end: number) => 0.13 + (even ? jog(own(i), seed, 0.03) : jog(i, seed + end, 0.03));
+  const rim = (t: number, out = 0): Spot => { const a = (t - 0.5) * 1.9, r = 1 + out; return [W * 0.62 * Math.sin(a) * r, -L * (0.62 + 0.38 * Math.cos(a)) * r]; };
+  let d = `M0 0C${p(-W * 0.1, -L * 0.3)} ${p(-W * 0.42, -L * 0.46)} ${p(...rim(0))}`;
+  for (let i = 0; i < k; i++) d += `C${p(...rim((i + 0.12) / k, up(i, 0)))} ${p(...rim((i + 0.88) / k, up(i, 1)))} ${p(...rim((i + 1) / k))}`;
+  return d + `C${p(W * 0.42, -L * 0.46)} ${p(W * 0.1, -L * 0.3)} 0 0Z`;
+}
 const star = (k: number, R: number, r: number, from = 0) => 'M' + Array.from({ length: k * 2 }, (_, i) => { const a = (from + i * 180 / k) * Math.PI / 180, q = i % 2 ? r : R; return p(q * Math.sin(a), -q * Math.cos(a)); }).join('L') + 'Z';
 /** A ring of half round scales on a circle. */
 const scales = (k: number, R: number, r: number, color: string, from = 0) => round(k, dot(0, -R, r, color), from);
 /** A tulip in three petals. */
 const tulip = (L: number, W: number, body: string, tone: string, light: string, edge: string) => {
   const w = W / 2, side = (s: number) => `M0 0C${p(s * w * 0.9, -L * 0.02)} ${p(s * w * 1.25, -L * 0.42)} ${p(s * w * 0.95, -L)}C${p(s * w * 0.55, -L * 0.8)} ${p(s * w * 0.15, -L * 0.6)} 0 0Z`;
-  return lined((l, v) => petal('point', l, v), L * 0.94, W * 0.62, tone, edge, 1.3) + edged(side(1), body, edge, 1) + edged(side(-1), body, edge, 1.5) + brush([-w * 0.62, -L * 0.2, -w * 0.82, -L * 0.42, -w * 0.88, -L * 0.6, -w * 0.84, -L * 0.82], light, W * 0.12, 0.3, 0.1) + brush([w * 0.42, -L * 0.14, w * 0.8, -L * 0.36, w * 0.92, -L * 0.6, w * 0.84, -L * 0.84], tone, W * 0.1, 0.3, 0.1);
+  return lined((l, v) => petal('point', l, v), L * 0.94, W * 0.62, tone, edge, 1.3) + edged(side(1), body, edge, 1) + edged(side(-1), body, edge, 1.5) + (second.has(body) && W > 12 ? [1, -1].map(s => brush([s * w * 0.3, -L * 0.1, s * w * 0.8, -L * 0.2, s * w * 0.72, -L * 0.45, s * w * 0.78, -L * 0.72], second.get(body)!, W * 0.15, 0.3, 0.15)).join('') : '') + brush([-w * 0.62, -L * 0.2, -w * 0.82, -L * 0.42, -w * 0.88, -L * 0.6, -w * 0.84, -L * 0.82], light, W * 0.12, 0.3, 0.1) + brush([w * 0.42, -L * 0.14, w * 0.8, -L * 0.36, w * 0.92, -L * 0.6, w * 0.84, -L * 0.84], tone, W * 0.1, 0.3, 0.1);
 };
 
 const ALL: { info: TilePattern; draw: Draw }[] = [];
@@ -111,16 +143,20 @@ const color = (text: string): PatternColor[] => text.split('|').map(t => { const
 /** `ways` of colors as "id:Name:hex,hex", in the order of the colors. */
 function add(id: string, name: string, manner: TilePattern['manner'], about: string, ways: number, colors: string, sets: string[], turns: TilePattern['turns'], draw: Draw, border?: string, mix?: number[][]) {
   const cs = color(colors), colorWays = sets.map(s => { const [i, nm, hex] = s.split(':'), h = hex.split(','); return { id: i, name: nm, colors: Object.fromEntries(cs.map((c, k) => [c.key, h[k]])) }; });
-  ALL.push({ info: { id, name, manner, about, ways, colors: cs, colorWays, turns, ...(mix ? { mix, mates: Math.max(...mix.flat()) } : {}), ...(border ? { border: { id: border, corner: border + '-corner' } } : {}) }, draw });
+  ALL.push({ info: { id, name, manner, about, ways, colors: cs, colorWays, turns, ...(mix ? { mix, mates: Math.max(...mix.flat()) } : {}), ...(TONES[id] ? { tones: TONES[id].map(([of, to, part]) => ({ of, to, part })) } : {}), ...(border ? { border: { id: border, corner: border + '-corner' } } : {}) }, draw });
 }
 
 // --- Four tiles turned round a corner ---
-add('sunflower-court', 'Sunflower court', 'majolica', 'Kitchen backsplash or stair risers; four tiles make one flower, so plan the field in even numbers.', 4,
+add('sunflower-court', 'Sunflower court', 'majolica', 'Kitchen backsplash or stair risers; four tiles make one flower and a leafy garland frames it, so plan the field in even numbers.', 4,
   'ground:Tin white:#f4ecd9|blue:Cobalt:#21417f|pale:Pale blue:#7f9fc6|petal:Straw yellow:#e3ab35|tone:Burnt orange:#bd5f2a|leaf:Copper green:#50784f', ['indigo:Blue and white:#f1efe6,#1f3a75,#a9bfd9,#6388bd,#2f5597,#7f9fc6', 'clay:Clay and olive:#f2e6cf,#4a3a33,#b9a582,#c8703f,#8d3f27,#74794a'], QUARTER, (c, w) => {
-    const k = [12, 16, 8, 12][w], kind: Kind = (['ogee', 'point', 'heart', 'round'] as Kind[])[w], W = [24.5, 17, 38, 25][w];
-    return ground(c.ground) + atA(round(k, (s, even) => painted('point', 73, W * 0.8, c.leaf, c.blue, c.pale, c.blue, 1.5, s + 10, even), 180 / k) + round(k, (s, even) => painted(kind, 63, W, c.petal, c.tone, c.ground, c.blue, 1.7, s, even)) + dot(0, 0, 25.6, c.blue) + round(16, s => dot(0, -20.6, 2 + jog(s, 5, 0.4), c.ground)) + dot(0, 0, 16, c.petal) + round(8, fill(petal('round', 14, 5), c.tone), 22.5) + dot(0, 0, 4, c.blue))
-      + atC(round(8, (s, even) => painted('point', 45, 19, c.pale, c.blue, c.ground, c.blue, 1.6, s + 20, even), 0) + dot(0, 0, 15, c.blue) + round(8, fill(petal('round', 12, 6.4), c.ground)) + dot(0, 0, 3.6, c.petal))
-      + sides(round(4, painted('round', 24, 15, c.blue, c.pale, c.ground, c.blue, 1), 45) + round(4, brush([0, -8, 0, -13, 0, -17, 0, -23], c.tone, 3.4, 0.4, 0.2)) + dot(0, 0, 4.6, c.petal));
+    const k = [12, 16, 8, 12][w], kind: Kind = (['ogee', 'point', 'heart', 'round'] as Kind[])[w], W = [22.5, 16, 36, 23][w];
+    // The garland runs from one of the small corners to the other, bowed away from the sunflower, and so links them all.
+    const lf = (x: number, y: number, a: number, L: number, bow = 0.12) => put(x, y, a, brushed(L, L * 0.46, c.leaf, c.blue, c.ground, bow)), berry = (x: number, y: number) => dot(x, y, 3.1, c.blue) + dot(x - 0.3, y - 0.3, 2.3, c.tone) + dot(x - 0.9, y - 1, 0.8, c.ground);
+    const garland = brush([6, 5, 36, 10, 90, 64, 95, 94], c.blue, 3.4, 0.9, 0.9) + lf(24, 12, 62, 19) + lf(38, 21, 128, 18, -0.12) + lf(44, 26, 48, 20) + lf(76, 58, 48, 20, -0.12) + lf(80, 64, -38, 18) + lf(89, 77, 28, 18, -0.12)
+      + brush([59, 40, 64, 36, 66, 35, 69, 33], c.blue, 2.2, 0.9, 0.7) + berry(60, 32.6) + berry(68, 40.4) + berry(70.4, 31.6);
+    return ground(c.ground) + garland + atA(round(k, (s, even) => painted('point', 70, W * 0.86, c.leaf, c.blue, c.pale, c.blue, 1.5, s + 10, even), 180 / k) + round(k, (s, even) => painted(kind, 60, W, c.petal, c.tone, c.ground, c.blue, 1.7, s, even)) + dot(0, 0, 25.6, c.blue) + round(16, s => dot(0, -20.6, 2 + jog(s, 5, 0.4), c.ground)) + dot(0, 0, 16, c.petal) + round(8, fill(petal('round', 14, 5), c.tone), 22.5) + dot(0, 0, 4, c.blue))
+      + atC(round(8, (s, even) => painted('point', 36, 17, c.pale, c.blue, c.ground, c.blue, 1.5, s + 20, even), 0) + dot(0, 0, 12, c.blue) + round(8, fill(petal('round', 9.6, 5.2), c.ground)) + dot(0, 0, 3.2, c.petal))
+      + sides(round(4, painted('round', 25, 16, c.blue, c.pale, c.ground, c.blue, 1), 45) + round(4, brush([0, -8, 0, -13, 0, -17, 0, -23], c.tone, 3.6, 0.4, 0.2)) + dot(0, 0, 5, c.petal) + dot(0, 0, 2, c.tone));
   }, 'garland-border');
 
 add('tulip-rounds', 'Tulip rounds', 'majolica', 'Behind a range or round a window; reads as circles from afar and as tulips from near by.', 3,
@@ -134,32 +170,39 @@ add('tulip-rounds', 'Tulip rounds', 'majolica', 'Behind a range or round a windo
 
 add('canal-carnation', 'Canal carnation', 'blue-white', 'Fireplace surround or kitchen wall in blue on white; the scrolls wind on from tile to tile.', 3,
   'ground:Milk white:#eff1ec|deep:Deep blue:#1d3a78|mid:Mid blue:#4a70ae|wash:Blue wash:#a9bfda', ['manganese:Manganese purple:#f2eee9,#4a2f4c,#7e5b7f,#c5afc3', 'green:Copper green:#f1f1e6,#23503f,#4f7f66,#aeccb9'], QUARTER, (c, w) => {
-    const k = [8, 8, 12][w];
-    const curl = brush([24, 88, 60, 98, 86, 72, 66, 50], c.deep, 4, 0.4, 1) + brush([66, 50, 52, 36, 34, 52, 45, 63], c.deep, 4, 1, 0.4) + dot(66, 50, 2, c.deep) + dot(47, 62, 3.6, c.deep)
-      + put(50, 92, 118, bent(23, 13, c.mid, 1)) + put(62, 84, 20, bent(20, 11, c.mid, -1)) + put(73, 70, 82, bent(25, 14, c.mid, -1)) + put(72, 60, 28, bent(24, 13, c.mid, 1)) + put(57, 48, -20, bent(23, 12, c.mid, -1)) + put(48, 52, -72, bent(19, 10, c.wash, 1)) + brush([74, 71, 82, 72, 88, 74, 92, 76], c.deep, 1.8) + brush([72, 60, 78, 52, 82, 46, 84, 40], c.deep, 1.8);
-    const on = brush([80, 77, 97, 64, 91, 44, 97, 22], c.deep, 3.2, 0.7, 0.5) + put(92, 58, 38, bent(18, 10, c.mid, 1)) + put(92.6, 50, -62, bent(21, 12, c.mid, -1)) + put(93, 40, 62, bent(17, 9, c.wash, 1)) + put(94, 35, -44, bent(17, 9.4, c.mid, -1));
-    const heart = round(8, (s, even) => put(0, 0, even ? 0 : jog(s, 8, 4), lined((l, v) => frill(l, v, 3), 23, 17, c.ground, c.deep, 1.1, even ? 0 : 1) + brush([0, -9, 0, -13, 0, -16, 0, -20], c.mid, 3)), 22.5);
-    return ground(c.ground) + turned(on + curl) + atA(round(k, (s, even) => put(0, 0, even ? 0 : jog(s, 1, 3), lined((l, v) => frill(l, v, 5), 38 + jog(s, 2, 2.2), k === 12 ? 20 : 29, c.wash, c.deep, 1.5, even ? 0 : 1) + brush([0, -8, 0, -16, 0, -22, 0, -32 - jog(s, 3, 2)], c.mid, 4.2) + brush([-3, -10, -5, -17, -7, -22, -8.4, -30], c.mid, 2.8) + brush([3, -10, 5, -17, 7, -22, 8.4, -27], c.mid, 2.4))) + heart + dot(0, 0, 9, c.deep) + round(8, dot(0, -6, 1.3, c.ground)) + dot(0, 0, 2.8, c.wash))
+    // One stem swings from the wide flower to the small one, with a side shoot that ends in a flower seen from the side. Every rim is wavy, none is toothed.
+    const stems = [[14, 86, 58, 96, 38, 44, 88, 14], [44, 75, 52, 84, 64, 86, 70, 78], [55, 44, 46, 40, 36, 36, 34, 25]].map((a, i) => i ? [...rooted([[14, 86, 58, 96, 38, 44, 88, 14]], a[0], a[1]), ...a.slice(2)] : a);
+    const lf = (x: number, y: number, a: number, L: number, bow = 0.12, t = c.mid, d = c.deep) => put(...rooted(stems, x, y), a, brushed(L, L * 0.46, t, d, c.ground, bow));
+    const leaf = (L: number, W: number, k: number, s: number, body: string, even = false) => lined((l, v) => ruffle(l, v, k, s, even), L, W, body, c.deep, 1.3, even ? 0 : 1) + (L < 16 ? '' : pool('round', L, W, body, even) + line(ruffle(L * 0.86, W * 0.8, k, s, even), c.mid, 1)) + [-0.24, 0, 0.24].map((x, i) => brush([x * W * 0.2, -L * 0.2, x * W * 0.5, -L * 0.4, x * W * 0.9, -L * 0.6, x * W * 1.15, -L * (0.8 + (even ? 0 : jog(i, s, 0.06)))], c.mid, W * 0.09, 0.8, 0.15)).join('');
+    const side = (L: number) => [[-58, 0.84], [58, 0.84], [-30, 0.96], [30, 0.96], [0, 1]].map(([a, q], i) => put(0, 0, a, leaf(L * q, L * 0.72, 3, i, i % 2 ? c.wash : i === 4 ? c.ground : c.wash))).join('') + fill(`M0 5C${p(L * 0.3, 3)} ${p(L * 0.3, -L * 0.28)} ${p(L * 0.2, -L * 0.44)}L0 ${n(-L * 0.26)}L${p(-L * 0.2, -L * 0.44)}C${p(-L * 0.3, -L * 0.28)} ${p(-L * 0.3, 3)} 0 5Z`, c.deep);
+    const vine = brush(stems[0], c.deep, 3.6, 0.9, 0.7) + brush(stems[1], c.deep, 3, 0.9, 0.9) + brush(stems[2], c.deep, 2.8, 0.9, 0.7)
+      + lf(45, 74, -34, 25) + lf(52, 51, -76, 24, -0.12) + lf(54, 47, 74, 28) + lf(69, 28, -26, 18, 0.12) + lf(74, 23, 112, 20, -0.12) + lf(55, 82, 142, 17, 0.1, c.wash, c.mid) + lf(38, 34, -92, 17, -0.1, c.wash, c.mid) + lf(34, 27, 10, 18) ;
+    const big = w === 2 ? 12 : 8;
+    return ground(c.ground) + turned(vine + put(72, 76, 36, side(w === 1 ? 19 : 21))) + atA(round(big, (s, even) => leaf(41 + (even ? 0 : jog(s, 2, 1.6)), big === 12 ? 27 : 36, 4, s, c.wash, even)) + round(8, (s, even) => leaf(27, 24, 3, s + 4, c.ground, even), 22.5) + round(8, (s, even) => leaf(15, 14, 3, s + 9, c.wash, even)) + dot(0, 0, 4, c.deep) + dot(0, 0, 1.5, c.ground))
       + atC(round(8, (s, even) => w === 1 ? painted('ogee', 27, 15, c.mid, c.deep, c.ground, c.deep, 1.2, s, even) : painted('round', 25, 15, c.wash, c.mid, c.ground, c.deep, 1.3, s, even)) + dot(0, 0, 7, c.deep) + dot(0, 0, 3, c.ground))
       + sides(round(4, fill(petal('point', 24, 11), c.mid) + brush([0, -5, 0, -9, 0, -13, 0, -19], c.deep, 2.2)) + round(4, painted('round', 14, 9, c.wash, c.mid, c.ground, c.deep, 1), 45) + dot(0, 0, 4, c.deep));
   }, 'canal-border');
 
 add('porch-star', 'Porch star', 'encaustic', 'Porch, entry or powder room floor; matte, with a plain tile round the edge.', 4,
   'ground:Bone:#e9e1cf|dark:Charcoal:#3b4147|mid:Smoke blue:#7f939c|warm:Brick:#a4583f', ['olive:Olive and ink:#e8e2cd,#2f3b38,#8d9472,#b98a45', 'rose:Rose and slate:#efe6dc,#4a5058,#b9a59a,#a8646a'], QUARTER, (c, w) => {
-    const lozenge = (L: number, W: number, a: string, b: string) => fill(`M0 0L${p(W / 2, -L * 0.45)}L${p(0, -L)}Z`, a) + fill(`M0 0L${p(-W / 2, -L * 0.45)}L${p(0, -L)}Z`, b), R = 70;
-    const inner = [lozenge(63, 23.5, c.dark, c.ground), lozenge(63, 23.5, c.warm, c.dark), lozenge(63, 23.5, c.dark, c.ground), lozenge(63, 23.5, c.dark, c.mid)][w];
-    return ground(c.ground) + atA((w === 2 ? '' : dot(0, 0, 79, c.dark) + dot(0, 0, 74, c.ground)) + dot(0, 0, R, [c.mid, c.ground, c.warm, c.ground][w]) + round(8, inner, 22.5) + round(8, fill(petal('ogee', 60, 11), [c.ground, c.mid, c.ground, c.warm][w])) + dot(0, 0, 9, c.warm) + dot(0, 0, 4, c.ground))
-      + atC(fill(star(8, 44, 30), c.dark) + fill(star(8, 36, 24.6), c.ground) + round(8, fill('M0 0L5 -13L0 -29L-5 -13Z', c.warm), 22.5) + dot(0, 0, 4, c.warm))
-      + sides(round(4, fill('M0 0L7 -7L0 -17L-7 -7Z', c.warm)) + fill('M0 -6L6 0L0 6L-6 0Z', c.ground));
+    // One faceted star in two sizes on the same brushed blue; their rims run into each other, so the wall is a chain of rounds and not a row of compasses.
+    // Slender at the foot, so that beside a joint each keeps to its own tile.
+    const side = (L: number, w: number) => `M0 0C${p(w * 0.5, -L * 0.2)} ${p(w * 1.35, -L * 0.5)} ${p(w * 0.62, -L * 0.75)}C${p(w * 0.34, -L * 0.85)} ${p(w * 0.12, -L * 0.9)} ${p(0, -L)}Z`, leaf = (L: number, W: number, a: string, b: string) => fill(side(L, W / 2), a) + `<g transform="scale(-1 1)">${fill(side(L, W / 2), b)}</g>`;
+    const [light, between, disc] = [[c.ground, 'warm', 'mid'], [c.ground, 'mid', 'warm'], [c.mid, 'warm', 'ground'], [c.ground, 'mid', 'mid']][w];
+    const rays = (R: number) => fill(petal('ogee', R * 0.76, R * 0.3), c[between]) + (c[between + '+'] ? brush([0, -R * 0.34, 0, -R * 0.44, 0, -R * 0.52, 0, -R * 0.68], w === 3 ? c.ground : c[between + '+'], R * 0.08, 0.6, 0.15) : '');
+    const face = (R: number, size: number) => dot(0, 0, R, c.dark) + dot(0, 0, R - 5, c.ground) + dot(0, 0, R - 8.6, c[disc]) + (c[disc + '+'] ? swept(c[disc + '+'], size > 0.8 ? [[67.4, 5, 85, 8], [57, 30, 60, 7]] : [[51.4, 5, 85, 7.4], [42, 30, 60, 6]]) : '')
+      + round(8, rays(R - 8)) + round(8, leaf(R - 11, R * (size > 0.8 ? 0.26 : 0.24), light, c.dark), 22.5) + dot(0, 0, R * 0.21, c.dark) + dot(0, 0, R * 0.175, c.warm) + round(8, fill(petal('round', R * 0.145, R * 0.072), c.ground), 22.5);
+    const spear = (L: number, W: number) => fill(petal('point', L, W), c.warm) + brush([0, -L * 0.2, 0, -L * 0.4, 0, -L * 0.6, 0, -L * 0.84], c['warm+'], W * 0.4, 0.5, 0.15);
+    return ground(c.ground) + atA(face(80, 1)) + atC(face(64, 0.7)) + sides(round(2, spear(33, 11), 90) + round(2, spear(17, 9)) + dot(0, 0, 3.4, c.dark));
   }, 'chain-border');
 
 add('cloister-scroll', 'Cloister wreath', 'encaustic', 'Hall or bathroom floor in the look of old cement tile; the leaves close into a wreath.', 3,
   'ground:Chalk:#e7dfcd|dark:Graphite blue:#34424f|mid:Dove:#8ba592|warm:Ochre:#bf8a3f', ['clay:Clay and cream:#eadfc9,#7a3d2c,#cfae8c,#46544f', 'green:Green and cream:#e9e4d2,#2f4d42,#a3b39c,#b0653f'], QUARTER, (c, w) => {
     // A laurel wreath round A, its leaves laid in pairs along a ring, with a cut rose in it; between four wreaths a cross of four lilies.
     const g = w === 1 ? c.dark : c.ground, f = w === 1 ? c.ground : c.dark, R = 69, k = w === 2 ? 24 : 16;
-    const pair = (s: number) => put(0, -R, 90, put(0, 0, 32, bent(25, 11.5, f, 1)) + put(0, 0, -32, bent(23, 11, s % 2 ? f : c.mid, -1)));
+    const pair = (s: number) => put(0, -R, 90, put(0, 0, 32, bent(25, 11.5, f, 1)) + put(0, 0, -32, bent(23, 11, s % 2 ? f : c.mid, -1) + (s % 2 ? '' : brush([-1, -3, 2.4, -9, 1.6, -14, -2, -19], c['mid+'], 3, 0.3, 0.2))));
     const lily = fill(petal('ogee', 47, 21), f) + [1, -1].map(s => brush([0, -12, s * 14, -13, s * 20, -25, s * 15, -34], f, 6.4, 0.7, 0.5) + dot(s * 13.4, -33.4, 3.1, f)).join('') + fill(petal('point', 33, 7), g);
-    return ground(g) + atA(wet(R, f, 2.6) + round(k, pair, w === 2 ? 7.5 : 0) + round(8, fill(petal('ogee', 49, 23), c.mid), 22.5) + round(8, fill(petal('ogee', 49, 21), f) + fill(petal('ogee', 38, 12), c.warm) + fill(petal('point', 27, 4), g)) + dot(0, 0, 13, f) + round(8, fill(petal('round', 11, 6), g)) + dot(0, 0, 3.4, c.warm))
+    return ground(g) + atA(hoop(0, 0, R, f, 2.8) + round(k, pair, w === 2 ? 5 : 7) + round(8, fill(petal('ogee', 49, 23), c.mid) + pool('ogee', 49, 23, c.mid), 22.5) + round(8, fill(petal('ogee', 49, 21), f) + fill(petal('ogee', 38, 13), c.warm) + pool('ogee', 38, 13, c.warm) + fill(petal('point', 27, 4), g)) + dot(0, 0, 13, f) + round(8, fill(petal('round', 11, 6), g)) + dot(0, 0, 3.4, c.warm))
       + atC(round(4, lily, 0) + round(4, fill(petal('ogee', 37, 17), c.warm) + fill(petal('point', 24, 5), g), 45) + dot(0, 0, 9, f) + dot(0, 0, 4.6, g))
       + sides(round(4, fill('M0 -4L5.4 -11L0 -22L-5.4 -11Z', c.warm)) + dot(0, 0, 3, f));
   }, 'chain-border');
@@ -167,9 +210,12 @@ add('cloister-scroll', 'Cloister wreath', 'encaustic', 'Hall or bathroom floor i
 add('veranda-rings', 'Veranda rings', 'encaustic', 'Porch or sunroom floor; big circles that lie well under a table or a rug-size field.', 3,
   'ground:Oat:#e6ddc8|dark:Ink green:#2f463f|mid:Celadon:#9db09b|warm:Rust:#ad5f3c', ['blue:Harbor blue:#e9e6dc,#2f4a66,#9fb4c1,#c09a55', 'black:Black and bone:#ebe5d8,#33322f,#b5ac9b,#8c6a48'], QUARTER, (c, w) => {
     const big = 88, small = 141.42 - big;
-    return ground(c.warm) + sides(round(4, fill(petal('point', 26, 9), c.ground), 0) + dot(0, 0, 4, c.dark)) + atA(dot(0, 0, big, c.dark) + dot(0, 0, big - 6, c.ground) + (w === 1 ? scales(28, big - 12, 3.6, c.warm) : round(36, fill(`M-3.6 ${15 - big}L3.6 ${15 - big}L0 ${7.5 - big}Z`, c.warm)))
-      + hoop(0, 0, big - 17, c.dark, 2.2) + round(8, fill(petal(w === 2 ? 'round' : 'ogee', 66, 34), c.mid) + fill(petal(w === 2 ? 'round' : 'ogee', 52, 21), c.ground) + fill(petal('point', 40, 10), c.dark), 0) + round(8, fill(petal('point', 66, 12), c.dark) + dot(0, -62, 3, c.warm), 22.5) + dot(0, 0, 18, c.dark) + fill(star(8, 15, 7.5), c.ground) + dot(0, 0, 3.4, c.warm))
-      + atC(dot(0, 0, small, c.dark) + dot(0, 0, small - 5, c.mid) + round(4, fill(petal('heart', small - 9, 31), c.ground) + fill(petal('point', small - 24, 11), c.warm), 0) + round(4, fill(petal('point', small - 8, 11), c.dark), 45) + dot(0, 0, 7, c.dark) + dot(0, 0, 3, c.ground));
+    // Full petals with a shaded side, and scallops that grow out of the rim: nothing in it is thinner than a brush.
+    const kind: Kind = w === 2 ? 'round' : 'ogee', wide = (L: number, W: number, k: string) => fill(petal(kind, L, W), k), dash = (from: number, to: number, k: string, W: number) => brush([0, -from, 0.5, -(from * 2 + to) / 3, -0.5, -(from + to * 2) / 3, 0, -to], k, W, 0.5, 0.15);
+    const rim = dot(0, 0, big, c.dark) + dot(0, 0, big - 6, c.ground) + (w === 1 ? scales(32, big - 11.4, 3.8, c.warm, 5.625) : scales(24, big - 6, 8.4, c.warm, 7.5)) + hoop(0, 0, big - 3, c.dark, 6) + hoop(0, 0, big - 17.4, c.dark, 2.6);
+    return ground(c.warm) + sides(round(4, fill(petal('point', 27, 11), c.ground), 0) + dot(0, 0, 4.6, c.dark))
+      + atA(rim + round(8, wide(62, 34, c.dark) + wide(54, 24, c.warm) + dash(20, 46, c['warm+'], 8), 22.5) + round(8, wide(67, 40, c.dark) + wide(63, 34.4, c.mid) + pool(kind, 63, 34, c.mid, true) + wide(44, 17, c.ground) + dash(16, 36, c.dark, 4.4)) + dot(0, 0, 14.6, c.dark) + round(8, `<g transform="translate(0 -3)">${fill(petal('round', 9.4, 5), c.ground)}</g>`) + dot(0, 0, 3.4, c.warm))
+      + atC(dot(0, 0, small, c.dark) + dot(0, 0, small - 5, c.mid) + swept(c['mid+'], [[41, 14, 72, 6]]) + round(4, fill(petal('round', small - 9, 24), c.dark) + fill(petal('round', small - 13, 17), c.warm) + dash(18, 34, c['warm+'], 6), 45) + round(4, fill(petal('heart', small - 7, 33), c.dark) + fill(petal('heart', small - 10, 28), c.ground) + dash(12, 32, c.mid, 7), 0) + dot(0, 0, 7, c.dark) + dot(0, 0, 3, c.ground));
   }, 'chain-border');
 
 /** The chords that make a star of the zellige kind, as straps, and the cells between them. */
@@ -178,52 +224,63 @@ add('medina-star', 'Medina star', 'moorish', 'Fountain wall, entry or shower nic
   'strap:Ivory strap:#f1e9d6|green:Bottle green:#1f5a4c|blue:Lapis:#264a86|gold:Honey:#d3963a|dark:Aubergine:#33283a', ['sea:Sea blues:#eef0e8,#2d7580,#1f4775,#89b4b4,#20304a', 'clay:Clay and sand:#efe3cc,#8a4a32,#5b3a33,#d2a05c,#3c302c'], QUARTER, (c, w) => {
     // Where the chords of an eight-point star cross, from the outside in: 0.541 and 0.414 of its radius.
     const R = 100, r3 = R * 0.5412, r4 = R * 0.4142, s = 3.4;
-    // Small brushed darts in the long cells, so that they are not bare.
-    const dart = (from: number, L: number, W: number, k: string) => `<g transform="translate(0 ${n(-from)})">${fill(petal('ogee', L, W), k)}</g>`, darts = round(8, dart(59, 26, 8.4, c.gold) + dart(61, 13, 3, c.dark)) + round(8, dart(60, 27, 9, w === 2 ? c.blue : c.green), 22.5);
+    // Every second wedge is light, and the green ones show the strokes they were filled with.
+    const streak = w === 1 ? '' : round(8, [-1, 1].map(s => brush([s * 3, -57, s * 6.4, -64, s * 4.6, -74, s * 1.4, -88], c['green+'], 4.8, 0.5, 0.15)).join(''));
+    const bud = round(8, `<g transform="translate(0 -53)">${fill(petal('ogee', 32, 14), c.gold)}${fill(petal('ogee', 22, 7), c[w === 1 ? 'green' : 'blue'])}</g>`, 22.5);
     return ground([c.blue, c.green, c.dark][w]) + atC(fill(star(8, 41.42, 31), c.gold) + line(star(8, 41.42, 31), c.strap, s) + fill(star(8, 28, 19), c.dark) + line(star(8, 28, 19), c.strap, 2.2) + round(8, fill(petal('point', 15, 6.4), c.gold)))
-      + atA(fill(star(4, R, R), c.dark) + fill(star(8, R, r3), [c.green, c.blue, c.green][w]) + fill(star(8, r3, r4, 22.5), [c.gold, c.gold, c.blue][w]) + line(chords(R, 3), c.strap, s) + line(star(4, R, R), c.strap, s) + darts
+      + atA(fill(star(4, R, R), c['strap+']) + fill(star(8, R, r3), [c.green, c.blue, c.green][w]) + streak + fill(star(8, r3, r4, 22.5), [c.gold, c.gold, c.blue][w]) + bud + line(chords(R, 3), c.strap, s) + line(star(4, R, R), c.strap, s)
       + fill(star(8, 34, 24, 22.5), c.dark) + line(star(8, 34, 24, 22.5), c.strap, 2.4) + round(8, fill(petal('ogee', 27, 9.5), c.gold), 22.5) + dot(0, 0, 6, c.dark) + dot(0, 0, 3.4, c.strap));
   }, 'chain-border');
 
 add('mission-tulip', 'Mission tulip', 'arts-crafts', 'Fireplace, bungalow kitchen or mudroom; matte glazes and a square, quiet drawing.', 3,
-  'ground:Moss:#75805d|dark:Umber:#3e3a2c|light:Parchment:#d9cda5|flower:Old rose:#b0604a|leaf:Bottle green:#48593f', ['blue:Slate and wheat:#6f8791,#2f3a42,#ddd2b0,#c98f4a,#43596a', 'wheat:Wheat and green:#cdb884,#4a3c28,#efe5c4,#a5522f,#66734a'], QUARTER, (c, w) => {
+  'ground:Pale moss:#c3c29c|dark:Umber:#3b3629|light:Parchment:#efe6c8|flower:Old rose:#b24f39|leaf:Bottle green:#3f6349', ['blue:Slate and wheat:#b7c5c8,#2b3841,#efe6cb,#c98436,#3f6179', 'wheat:Wheat and green:#d8c594,#453723,#f3ead0,#a5482a,#5a7044'], QUARTER, (c, w) => {
     const d = c.dark, side = (s: number, by = 0) => `M0 ${n(by)}C${p(s * (13 + by), by)} ${p(s * (20 + by * 1.3), -14)} ${p(s * (17 + by * 0.8), -35 - by * 1.3)}C${p(s * 9, -30 - by)} ${p(s * (4 - by), -22 - by)} ${p(-s * by * 0.6, -10)}Z`;
     const inner = lined((l, v) => petal('point', l, v), 33, 17, c.light, d, 2.2) + brush([0, -14, 1, -20, 0, -25, 0, -30], c.flower, 3.4, 0.2, 0.3);
     const head = w === 1 ? lined((l, v) => petal('ogee', l, v), 39, 35, c.flower, d, 2.4) + inner : [1, -1].map(s => fill(side(s, 1.7), d) + `<g transform="translate(${-s * 0.4} -0.4)">${fill(side(s), c.flower)}</g>` + brush([s * 11, -5, s * 16, -12, s * 17, -21, s * 15.4, -29], c.light, 2.6, 0.2, 0.2)).join('') + inner;
-    const blade = (s: number, by: number) => `M0 ${n(2 + by)}C${p(s * (10 + by), -4 + by)} ${p(s * (31 + by * 1.4), -8 + by)} ${p(s * (36 + by * 0.7), -41 - by * 1.6)}C${p(s * 27, -34 - by)} ${p(s * 11, -27 - by)} 0 ${n(-8 - by)}Z`;
-    const leaves = [1, -1].map(s => fill(blade(s, 1.5), d) + fill(blade(s, 0), c.leaf) + brush([s * 3, -5, s * 14, -11, s * 24, -19, s * 31, -32], c.ground, 2.8, 0.5, 0.15) + [0.3, 0.52, 0.72].map(t => brush([s * 31 * t, -4 - 26 * t * t - 3, s * (31 * t + 3), -5 - 26 * t * t, s * (31 * t + 5), -4 - 26 * t * t, s * (31 * t + 7.4), -5 - 26 * t * t], c.ground, 1.5, 0.5, 0.2)).join('')).join('');
-    const path = 'M50 101L50 86Q50 78 42 78L30 78M-1 50L14 50Q22 50 22 58L22 70', bar = w === 2 ? '' : line(path, d, 8) + line(path, c.light, 4.4), ty = (L: number, a: string, b: string) => fill(`M${n(-L - 1.6)} ${n(-L - 1.2)}L${n(L + 1.2)} ${n(-L - 1.6)}L${n(L + 1.6)} ${n(L + 1.2)}L${n(-L - 1.2)} ${n(L + 1.6)}Z`, a) + fill(`M${n(-L)} ${n(-L)}H${n(L)}V${n(L)}H${n(-L)}Z`, b);
-    return ground(c.ground) + bar + put(0, 100, 45, brush([0, 0, 0, -22, 0, -50, 0, -90], d, 7.4, 1, 1) + brush([0, 0, 0, -22, 0, -50, 0, -90], c.leaf, 4, 1, 1)) + put(26, 74, 45, leaves) + put(58, 42, 45, head)
-      + atA(ty(20, d, c.light) + round(4, lined((l, v) => petal('heart', l, v), 17, 15, c.flower, d, 1.3) + brush([0, -5, 0, -8, 0, -10, 0, -13], c.light, 2.2)) + dot(0, 0, 3.4, d))
-      + atC(put(0, 0, 45, ty(17, d, c.leaf)) + round(4, lined((l, v) => petal('point', l, v), 18, 9, c.light, d, 1.2)) + ty(5, d, c.flower)) + sides(ty(13, d, c.leaf) + put(0, 0, 45, ty(6.4, d, c.flower)) + dot(0, 0, 2, c.light));
+    // A band runs along the joints from flower to flower and through a square half way, so that four tulips stand in one frame.
+    const ty = (L: number, a: string, b: string) => { const q = (r: number, k: string) => fill(`M${n(-r)} ${n(-r)}H${n(r)}V${n(r)}H${n(-r)}Z`, k); return q(L + 1.8, a) + q(L, b); };
+    const strip = (r: number, k: string) => fill(`M-1 -1H${n(r)}V${n(100 - r)}H101V101H-1Z`, k), band = strip(8, d) + strip(6.2, w === 1 ? c.light : c.leaf) + (w === 1 ? strip(2.6, c.flower) : strip(1.7, c.light));
+    const swing = [0, 100, 20, 74, 40, 66, 57, 43], long = curve(swing, 24);
+    const blade = (at: number, a: number, L: number, bow: number) => put(...long[at], a, fill(petal('point', L + 3.4, L * 0.44 + 3.4), d) + `<g transform="translate(0 -1.2)">${brushed(L, L * 0.44, c.leaf, c['leaf+'], c.light, bow)}</g>`);
+    const rose = round(4, lined((l, v) => petal('point', l, v), 25, 15, c.leaf, d, 1.7), 45) + round(4, lined((l, v) => petal('heart', l, v), 24, 24, c.flower, d, 1.8, 0) + pool('heart', 24, 24, c.flower, true) + brush([0, -8, 0, -12, 0, -16, 0, -19.5], c.light, 3.2, 0.5, 0.3)) + dot(0, 0, 6.6, d) + dot(0, 0, 4.4, c.light);
+    return ground(c.ground) + fill(stroke(long, () => 3.6), d) + fill(stroke(long, () => 2), c.leaf)
+      + blade(11, 2, 42, 0.04) + blade(13, 96, 36, -0.04) + put(57, 44, 42, `<g transform="scale(1.1)">${head}</g>`)
+      + band + atA((w === 2 ? ty(33, d, c.leaf) : '') + ty(29, d, c.light) + rose)
+      + atC(put(0, 0, 45, ty(17, d, c.leaf)) + round(4, lined((l, v) => petal('point', l, v), 18, 10, c.light, d, 1.4)) + ty(5, d, c.flower)) + sides(ty(13, d, c.light) + round(4, fill(petal('heart', 11.4, 11), c.flower)) + dot(0, 0, 2.6, d));
   });
 
 add('lemon-grove', 'Lemon grove', 'botanical', 'Kitchen backsplash or outdoor counter wall; lemons ring a blossom on every four tiles.', 3,
   'ground:Warm white:#f5f0e1|lemon:Lemon:#e8bd3a|shade:Amber:#c98a27|leaf:Leaf green:#5f8a56|dark:Deep green:#2f5a45|blue:Cobalt:#2f5596', ['orange:Oranges:#f5efe0,#dd8a3a,#b45a26,#66895a,#34563f,#31547f', 'blue:All blue:#f2f2ec,#9bb5d8,#5c82bb,#6f93c6,#25477f,#25477f'], QUARTER, (c, w, mate) => {
     const skin = 'M0 24C-4 24 -6 21 -9 19C-20 12 -20 -10 -9 -17C-5.5 -19.5 -5 -25 0 -25.5C5 -25 5.5 -19.5 9 -17C20 -10 20 12 9 19C6 21 4 24 0 24Z';
     // `lit` is the side the light falls on; the strokes follow the round of the fruit.
-    const fruit = (size: number, lit = 1) => `<g transform="scale(${n(size * lit)} ${n(size)})">` + `<g transform="scale(1.09 1.06)">${fill(skin, c.dark)}</g><g transform="translate(-0.5 -0.4)">${fill(skin, c.lemon)}</g>` + fill('M8 -17C20 -10 20 12 9 19C6 21 4 22.6 0 23C9 14 13 -3 8 -17Z', c.shade) + brush([4, 18, 9, 9, 8, -6, 2, -15], c.shade, 3.6, 0.2, 0.1) + brush([-3, 15, 1, 6, 0, -2, -3, -10], c.shade, 2, 0.3, 0.1) + brush([-10, 11, -15, 2, -14, -7, -8, -14], c.ground, 2.6, 0.2, 0.1) + dot(0, -22.6, 1.5, c.dark) + '</g>';
+    const fruit = (size: number, lit = 1) => `<g transform="scale(${n(size * lit)} ${n(size)})">` + `<g transform="scale(1.09 1.06)">${fill(skin, c.dark)}</g><g transform="translate(-0.5 -0.4)">${fill(skin, c.lemon)}</g>` + fill('M8 -17C20 -10 20 12 9 19C6 21 4 22.6 0 23C9 14 13 -3 8 -17Z', c['lemon+']) + fill('M9.6 -16.6C20 -10 20 12 9 19C6 21 4 22.6 0 23C12 13 15.6 -3 9.6 -16.6Z', c.shade) + brush([3, 18, 7.4, 9, 6.4, -6, 1, -15], c['lemon+'], 4, 0.2, 0.1) + brush([-3, 15, 1, 6, 0, -2, -3, -10], c['lemon+'], 2.4, 0.3, 0.1) + brush([-10, 11, -15, 2, -14, -7, -8, -14], c.ground, 2.6, 0.2, 0.1) + dot(0, -22.6, 1.5, c.dark) + '</g>';
     const big = (L: number, W: number, bow = 0.08) => brushed(L, W, c.leaf, c.dark, c.ground, bow), blossom = (k: number, L: number) => round(k, (s, even) => painted('round', L, L * 0.62, c.ground, c.blue, c.ground, c.blue, 1.4, s, even)) + dot(0, 0, L * 0.27, c.lemon) + round(8, dot(0, -L * 0.27, 1, c.shade));
     const at = w === 1 ? 180 : 0, end = [put(69, 36, 78, big(25, 12)) + put(64, 31, 8, big(24, 12)) + put(52, 48, 45 + at, fruit(1)),
       put(58, 34, -8, big(27, 12, -0.08)) + put(70, 45, 104, big(23, 11)) + put(66, 33, 42, big(25, 11)) + put(53, 47, 62 + at, fruit(0.9, -1)),
       put(60, 30, 20, big(25, 11)) + put(68, 50, 64, big(26, 12)) + put(47, 40, 14 + at, fruit(0.72)) + put(62, 55, 88 + at, fruit(0.76, -1))][mate];
     return ground(c.ground) + turned(brush([4, 96, 14, 72, 24, 66, 34, 66], c.dark, 3.4, 0.9, 0.8) + put(12, 74, 6, big(38, 17)) + put(27, 86, 74, big(46, 19, -0.08)) + put(34, 63, -34, big(33, 15)))
-      + end + atA(round(8, s => bent(31, 12 + jog(s, 1, 1), c.leaf, s % 2 ? 1 : -1), 22.5) + blossom(8, 21)) + atC(round(4, big(24, 12), 45) + (w === 2 ? blossom(4, 17) : blossom(8, 15)))
+      + (mate ? brush(mate === 1 ? [32, 66, 37, 66, 37, 61, 35, 55] : [32, 66, 38, 66, 42, 62, 45, 55], c.dark, 3, 0.9, 0.8) : '') + end + atA(round(8, s => bent(31, 12 + jog(s, 1, 1), c.leaf, s % 2 ? 1 : -1), 22.5) + blossom(8, 21)) + atC(round(4, big(24, 12), 45) + (w === 2 ? blossom(4, 17) : blossom(8, 15)))
       + sides(round(2, put(0, -4, 0, fill(petal('point', 20, 9), c.leaf) + brush([0, -3, 0, -7, 0, -11, 0, -16], c.dark, 2.6))) + round(2, dot(0, -9, 3, c.blue), 90) + dot(0, 0, 2.6, c.blue));
   }, 'garland-border', [[0, 1, 2, 0], [2, 0, 0, 1], [1, 2, 0, 2], [0, 0, 1, 0]]);
 
-add('half-moon', 'Half moon', 'modern', 'Powder room floor, bar front or shower wall; every moon is made of two tiles, half solid and half combed by the brush, in three colors.', 4,
-  'ground:Shell:#ece4d6|one:Clay pink:#c98d74|two:Deep teal:#2f5a5e|three:Mustard:#cf9d42', ['mono:Ink and stone:#e9e5dc,#a8a59c,#33373b,#6f7475', 'green:Greens:#e8e6d6,#8fa583,#2f4d3f,#c3b26b'], [[0, 2, 0, 0], [0, 0, 2, 0], [2, 0, 0, 2], [0, 2, 0, 0]], (c, w, mate) => {
-    // A moon stands on the joint: one half on this tile, one on the next, each a little back from the edge, so nothing has to meet to a hair and any turn will do.
-    const [solid, comb, seed] = [[c.two, c.one, c.three], [c.one, c.two, c.three], [c.three, c.two, c.one]][mate % 3], R = 41, back = 2.4;
-    const rim = Array.from({ length: 25 }, (_, i): Spot => { const a = i * 7.5 * Math.PI / 180, r = R + 0.5 * Math.sin(3 * a + mate * 2); return [r * Math.cos(a), back + r * Math.sin(a)]; });
-    const disc = fill(`M${p(...rim[0])}` + rim.slice(1, -1).map((q, i) => `Q${p(...q)} ${p((q[0] + rim[i + 2][0]) / 2, (q[1] + rim[i + 2][1]) / 2)}`).join('') + `L${p(...rim[24])}Z`, solid);
-    const bows = [16, 24.5, 33, 41.5].map((r, i) => { const wide = [5.4, 5.8, 6, 5.2][i], at = arc(0, back + 1.4, r - wide / 2, 2 + chance(i, mate) * 4, 178 - chance(i, mate + 7) * 4); return sweep(at, comb, wide, 0.55, 0.32); }).join('') + fill(`M-6.4 ${n(back)}H6.4A6.4 6.4 0 0 1 -6.4 ${n(back)}Z`, seed);
-    const rays = Array.from({ length: 9 }, (_, i) => `<g transform="translate(0 ${n(back)}) rotate(${n(98 + i * 20.5)})">${brush([0, -13, 1, -22, 0, -30, 0, -R + chance(i, mate) * 3], comb, 7, 0.35, 0.6)}</g>`).join('') + fill(`M-7 ${n(back)}H7A7 7 0 0 1 -7 ${n(back)}Z`, seed);
-    const ringed = disc + sweep(arc(0, back, 27, 6, 174), c.ground, 4, 0.5, 0.4) + fill(`M-9 ${n(back - 0.2)}H9A9 9 0 0 1 -9 ${n(back - 0.2)}Z`, w === 3 ? seed : c.ground);
-    const [low, high] = [[disc, bows], [disc, rays], [ringed, bows], [ringed, rays]][w];
-    return ground(c.ground) + put(50, 0, 0, high) + put(50, 100, 180, low);
-  }, undefined, [[0, 1, 0, 2], [2, 0, 1, 0], [0, 2, 0, 1], [1, 0, 2, 0]]);
+add('half-moon', 'Half moon', 'modern', 'Powder room floor, bar front or shower wall; moons in two colors wax and wane from tile to tile, laid with one wide brush, and roll about as the tiles are turned.', 4,
+  'ground:Shell:#ece4d6|one:Clay pink:#c98d74|two:Deep teal:#2f5a5e', ['mono:Ink and stone:#e9e5dc,#a8a59c,#33373b', 'green:Greens:#e8e6d6,#a9ad72,#2f4d3f'], [[0, 1, 3, 2], [2, 0, 1, 3], [1, 3, 2, 0], [3, 2, 0, 1]], (c, w, mate) => {
+    // Every moon stands whole on its tile; only the small ones on the corners cross a joint, so any turn will do. The strokes get thinner from the rim inward, as the brush runs dry.
+    const [dark, warm] = w === 1 ? ['one', 'two'] : ['two', 'one'], R = 45, k = (key: string) => c[key], wet2 = (key: string) => c[key + '+'];
+    const halfDisc = (r: number, key: string) => fill(`M${n(-r)} 0.6C${p(-r * 0.4, 1.8)} ${p(r * 0.5, -0.8)} ${n(r)} 0.8A${n(r)} ${n(r)} 0 0 0 ${n(-r)} 0.6Z`, k(key));
+    const lap = (r: number, a: number, b: number, key: string, wide: number, start = 0.15, end = 0.1) => sweep(arc(0, 0, r, a, b, 24), key, wide, start, end);
+    /** The solid half with the marks of the brush in it, and the half in open strokes, the outermost the heaviest. */
+    const solid = (key: string) => halfDisc(R, key) + lap(39.6, 194, 312, wet2(key), 8) + lap(29, 226, 338, wet2(key), 5) + (w === 2 ? lap(26, 190, 350, c.ground, 5.4) : '');
+    const open = (key: string) => [[40.6, 9.6, 6, 176], [28.8, 6.8, 9, 170], [19, 4.6, 14, 162]].map(([r, wide, a, b], i) => lap(r, a + jog(i, mate, 3), b + jog(i, mate + 5, 3), k(key), wide, 0.42, 0.24)).join('') + `<g transform="rotate(180) translate(0 -2.6)">${halfDisc(9.6, key)}</g>` + lap(42.4, 40, 120, wet2(key), 3.4);
+    const crescent = (key: string) => dot(0, 0, R, k(key)) + dot(12, -12, 34, c.ground) + lap(39.6, 62, 208, wet2(key), 6);
+    const moon = [
+      solid(dark) + open(warm),
+      solid(warm) + open(dark),
+      crescent(dark) + dot(12.5, -12.5, 19.6, k(warm)) + `<g transform="translate(12.5 -12.5)">${lap(13.6, 20, 190, wet2(warm), 6)}${lap(6, 200, 330, wet2(warm), 4)}</g>`,
+      dot(0, 0, R, k(dark)) + lap(39.2, 10, 178, wet2(dark), 10) + lap(27, 44, 120, wet2(dark), 6) + lap(35, 206, 318, c.ground, w === 3 ? 11 : 8.4),
+    ][mate];
+    return ground(c.ground) + put(50, 50, 0, moon) + corners(w === 3 ? dot(0, 0, 13, c.one) + dot(0, 0, 6, c.ground) : dot(0, 0, 11.4, c.one));
+  }, undefined, [[0, 2, 1, 0], [1, 0, 3, 1], [3, 1, 0, 2], [0, 1, 2, 0]]);
 
 // --- Whole on each tile ---
 add('canal-posy', 'Canal posy', 'blue-white', 'Fireplace or kitchen wall; three posies change places, on every tile or scattered among plain white.', 3,
@@ -231,7 +288,7 @@ add('canal-posy', 'Canal posy', 'blue-white', 'Fireplace or kitchen wall; three 
     // Three posies, none the same on its left and right: a wide bloom with a bud, a tulip among small flowers, and a carnation from the side.
     const bloom = (k: number, L: number, W: number) => round(k, s => painted('round', L, W, c.wash, c.mid, c.ground, c.deep, 1.3, s)) + dot(0, 0, L * 0.27, c.deep) + round(5, dot(0, -L * 0.14, L * 0.055, c.ground)), lf = (x: number, y: number, a: number, L: number, bow: number, t = c.mid, d = c.deep) => put(x, y, a, brushed(L, L * 0.4, t, d, c.ground, bow));
     const bud = (x: number, y: number, a: number, L: number) => put(x, y, a, tulip(L, L * 0.82, c.wash, c.mid, c.ground, c.deep) + bent(L * 0.5, L * 0.34, c.deep, 1) + bent(L * 0.5, L * 0.34, c.mid, -1)), stem = (...a: number[]) => brush(a, c.deep, 3, 0.9, 0.5);
-    const berries = (x: number, y: number, a: number) => put(x, y, a, stem(0, 0, 1, -7, -1, -13, 1, -21) + [[-4, -11], [4.4, -14], [-3.4, -18], [1, -23]].map(([u, v]) => dot(u, v, 2.7, c.mid) + dot(u - 0.7, v - 0.8, 0.9, c.ground)).join(''));
+    const berries = (x: number, y: number, a: number) => put(x, y, a, stem(0, 4, 1, -7, -1, -13, 1, -21) + [[-4.6, -11], [4.8, -14], [-3.8, -18], [1, -23]].map(([u, v]) => brush([0, v + 6, u * 0.3, v + 4, u * 0.7, v + 2, u, v], c.deep, 2, 0.9, 0.8) + dot(u, v, 2.7, c.mid) + dot(u - 0.7, v - 0.8, 0.9, c.ground)).join(''));
     const foot = brush([40, 87, 46, 82, 54, 83, 61, 86], c.deep, 3, 0.2, 0.2), frills = [[-62, 19], [62, 18], [-34, 23], [35, 24], [0, 25]].map(([a, L], i) => put(0, 0, a, lined((l, v) => frill(l, v, 4), L, L * 0.72, i === 4 ? c.wash : i % 2 ? c.wash : c.ground, c.deep, 1.3) + brush([0, -L * 0.3, 1, -L * 0.45, 0, -L * 0.6, 0, -L * 0.8], c.mid, 3))).join('');
     const spray = [foot + stem(52, 84, 56, 70, 54, 58, 45, 42) + stem(54, 68, 60, 62, 68, 60, 72, 50) + stem(54, 74, 44, 70, 34, 70, 27, 62) + lf(54, 76, 68, 25, 0.16) + lf(53, 79, -62, 24, -0.14, c.wash, c.mid) + lf(62, 62, 96, 17, 0.1, c.wash, c.mid) + bud(71, 53, 22, 17) + bud(29, 64, -46, 13) + put(44, 38, 0, bloom(8, 22, 15)),
       foot + stem(48, 84, 46, 72, 50, 64, 55, 50) + stem(48, 74, 40, 68, 32, 62, 30, 46) + stem(49, 72, 58, 72, 66, 70, 70, 62) + lf(47, 78, -70, 25, -0.14) + lf(49, 77, 78, 26, 0.16, c.wash, c.mid) + lf(50, 63, -34, 16, 0.1) + berries(69, 64, 24) + put(30, 43, 0, bloom(6, 12, 10.6)) + bud(54, 54, 9, 33),
@@ -251,10 +308,13 @@ add('patio-rosette', 'Patio rosette', 'majolica', 'Stair risers, sink splash or 
   }, 'garland-border');
 
 add('chapel-cross', 'Chapel cross', 'encaustic', 'Entry, laundry or bathroom floor; whole on each tile, easy to start from a doorway.', 3,
-  'ground:Limestone:#e5dcc8|dark:Iron:#3d4245|mid:Sage:#96a38d|warm:Tile red:#a14f38', ['blue:Blue and sand:#eae2cf,#2f4d6b,#93a9b5,#c08c45', 'plum:Plum and grey:#ebe5dc,#4d3a45,#aea6a4,#9b5a55'], SAME, (c, w) => {
-    const arm = fill('M0 0C3.6 -5 4 -11 3.4 -17C8.6 -21 11 -27 9.6 -35C6.6 -33 4.4 -34 2.8 -38C3.6 -43 2.4 -47 0 -50C-2.4 -47 -3.6 -43 -2.8 -38C-4.4 -34 -6.6 -33 -9.6 -35C-11 -27 -8.6 -21 -3.4 -17C-4 -11 -3.6 -5 0 0Z', c.dark) + fill(petal('point', 17, 4.6), c.ground).replace('<path', '<path transform="translate(0 -18)"');
-    return ground(w === 1 ? c.mid : c.ground) + put(50, 50, 0, round(4, fill(petal('ogee', 57, 30), w === 1 ? c.ground : c.mid) + fill(petal('ogee', 48, 23), c.warm) + fill(petal('point', 32, 6), c.ground), 45) + round(4, arm) + dot(0, 0, 11, c.warm) + dot(0, 0, 8, c.ground) + (w === 2 ? fill(star(8, 7, 3.4), c.dark) : round(4, fill(petal('heart', 7.4, 6.4), c.dark))))
-      + corners(fill('M0 -25C5 -14 14 -5 25 0C14 5 5 14 0 25C-5 14 -14 5 -25 0C-14 -5 -5 -14 0 -25Z', c.dark) + fill('M0 -17C3.5 -9.5 9.5 -3.5 17 0C9.5 3.5 3.5 9.5 0 17C-3.5 9.5 -9.5 3.5 -17 0C-9.5 -3.5 -3.5 -9.5 0 -17Z', c.ground) + dot(0, 0, 4.4, c.warm));
+  'ground:Limestone:#ece4d4|dark:Aubergine:#46324a|mid:Shell pink:#d9a08c|warm:Saffron:#c98f35', ['blue:Blue and sand:#eae2cf,#2f4d6b,#93a9b5,#c08c45', 'plum:Plum and grey:#ebe5dc,#4d3a45,#aea6a4,#9b5a55', 'red:Sage and tile red:#e5dcc8,#3d4245,#96a38d,#a14f38'], SAME, (c, w) => {
+    // A full, cupped petal with a wavy shoulder; the brush strokes in it are left to be seen. Between them stand lilies that meet their like over the joints.
+    const cup = (L: number, W: number) => { const v = W / 2; return `M0 0C${p(v * 0.5, -L * 0.1)} ${p(v * 1.05, -L * 0.28)} ${p(v, -L * 0.5)}C${p(v * 0.96, -L * 0.62)} ${p(v * 0.66, -L * 0.64)} ${p(v * 0.7, -L * 0.74)}C${p(v * 0.72, -L * 0.86)} ${p(v * 0.24, -L * 0.88)} ${p(0, -L)}C${p(-v * 0.24, -L * 0.88)} ${p(-v * 0.72, -L * 0.86)} ${p(-v * 0.7, -L * 0.74)}C${p(-v * 0.66, -L * 0.64)} ${p(-v * 0.96, -L * 0.62)} ${p(-v, -L * 0.5)}C${p(-v * 1.05, -L * 0.28)} ${p(-v * 0.5, -L * 0.1)} 0 0Z`; };
+    const one = lined(cup, 53, 37, w === 1 ? c.ground : c.mid, c.dark, 1.8, 0) + (w === 1 ? '' : [1, -1].map(s => brush([s * 5, -13, s * 15, -20, s * 15.6, -28, s * 10, -35], c['mid+'], s > 0 ? 6.4 : 4.4, 0.4, 0.2)).join('')) + fill(cup(36, 17), c.dark) + fill(cup(31, 12.4), c.warm) + brush([0.4, -9, -0.6, -14, 0.6, -20, 0, -27], c.ground, 3, 0.7, 0.15);
+    const lily = brush([0, -8, 0, -20, 0, -30, 0, -50.4], c.dark, 7, 0.55, 0.6) + [1, -1].map(s => brush([0, -22, s * 4, -31, s * 11, -33, s * 14, -43], c.dark, 7.4, 0.5, 0.25)).join('') + brush([0, -27, 0, -33, 0, -38, 0, -44], c.warm, 3.4, 0.5, 0.3);
+    return ground(w === 1 ? c.mid : c.ground) + put(50, 50, 0, round(4, lily) + round(4, one, 45) + dot(0, 0, 9.4, c.dark) + (w === 2 ? fill(star(8, 8, 4), c.warm) : round(4, fill(petal('round', 8, 6.6), c.ground)) + dot(0, 0, 2.2, c.warm)))
+      + corners(round(4, lined((l, v) => petal('round', l, v), 15, 11, c.warm, c.dark, 1.6, 0) + brush([0, -5, 0, -7, 0, -10, 0, -13], c['dark+'], 3, 0.4, 0.3)) + dot(0, 0, 4.4, c.dark) + dot(0, 0, 1.9, c.ground));
   }, 'chain-border');
 
 add('star-and-cross', 'Star and cross', 'moorish', 'Shower wall, bar or patio table; the old star and cross, drawn on a square tile that any setter can lay.', 3,
@@ -267,18 +327,20 @@ add('star-and-cross', 'Star and cross', 'moorish', 'Shower wall, bar or patio ta
 add('alcove-lantern', 'Alcove lantern', 'moorish', 'Backsplash or shower wall; interlocking lanterns run past the joints and hide them.', 3,
   'light:Ivory:#f0e7d3|deep:Peacock:#1f5a6b|gold:Honey:#cf9438|green:Jade:#6c9c86|dark:Night:#22323f', ['red:Oxblood and bone:#efe5d2,#7a3328,#c79350,#a98f73,#3b2420', 'blue:Blues:#eef0ea,#2b518f,#8fb0d3,#6b93c4,#1d2f55'], SAME, (c, w) => {
     const s = 'M50 0C56 16 66 14 75 25C84 36 84 44 100 50C84 56 86 66 75 75C64 84 56 84 50 100C44 84 34 86 25 75C16 64 16 56 0 50C16 44 14 34 25 25C36 16 44 16 50 0Z';
-    const palm = (a: string, b: string, e: string) => round(4, fill(petal('ogee', 36, 15), a) + fill(petal('point', 25, 6), b) + brush([4, -14, 13, -15, 18, -22, 12, -25], e, 3.2, 0.7, 0.8) + brush([-4, -14, -13, -15, -18, -22, -12, -25], e, 3.2, 0.7, 0.8)) + (w === 2 ? round(4, fill(petal('point', 19, 9), a), 45) : round(4, dot(0, -11, 2.6, e), 45)) + dot(0, 0, 6.4, e) + dot(0, 0, 2.8, b);
-    return ground(c.light) + fill(s, c.deep) + corners(w === 1 ? palm(c.gold, c.light, c.deep) : palm(c.deep, c.light, c.gold)) + put(50, 50, 0, palm(w === 1 ? c.light : c.gold, c.deep, w === 1 ? c.gold : c.green)) + beside([line(s, c.dark, 4.4), line(s, w === 1 ? c.gold : c.green, 1.8)]);
+    // Between the petals a slender bud, and from its foot two tendrils that thin out as they curl.
+    const bud = (e: string) => fill(petal('ogee', 28, 7.6), e) + [1, -1].map(k => brush([0, -9, k * 3, -16, k * 11, -17, k * 9.6, -24], e, 3.6, 0.7, 0.2)).join('');
+    const palm = (a: string, b: string, e: string) => round(4, bud(e), 45) + round(4, fill(petal('ogee', 36, 15), a) + pool('ogee', 36, 15, a, true) + fill(petal('point', w === 2 ? 28 : 25, w === 2 ? 8 : 6), b) + (w === 2 ? brush([0, -5, 0, -10, 0, -15, 0, -22], a, 3) : '')) + dot(0, 0, 6.4, e) + dot(0, 0, 2.8, b);
+    return ground(c.light) + fill(s, c.deep) + put(50, 50, 0, round(4, brush([4.4, -39, 10, -31, 17, -30, 23, -22], c['deep+'], 4, 0.3, 0.15) + brush([39, -3.6, 31, -9, 30, -14, 27, -18], c['deep+'], 3, 0.3, 0.15))) + corners(w === 1 ? palm(c.gold, c.light, c.deep) : palm(c.deep, c.light, c.gold)) + put(50, 50, 0, palm(w === 1 ? c.light : c.gold, c.deep, w === 1 ? c.gold : c.green)) + beside([line(s, c.dark, 4.4), line(s, w === 1 ? c.gold : c.green, 1.8)]);
   });
 
 add('olive-trail', 'Olive trail', 'botanical', 'Kitchen or bath wall; an olive branch climbs slantwise from tile to tile; good for a whole wall.', 3,
   'ground:Plaster:#eeeadd|leaf:Olive leaf:#7f8e63|dark:Deep olive:#4c5c42|fruit:Ripe olive:#574559|stem:Bark:#75654c', ['blue:Blue on white:#eff1ec,#7f9fc8,#2f5596,#1f3b75,#4a70ae', 'night:Night garden:#2b3a3b,#8fa58a,#5d7a68,#d9b36a,#b8a27c'], SAME, (c, w, mate) => {
     // One branch climbs slantwise over the tile and comes back a tile higher. What crosses a joint is the same on every tile; twigs, leaves and olives inside it are not.
     const lv = ([x, y, a, L]: number[]) => put(x, y, a, brushed(L, L * 0.28, c.leaf, c.dark, c.ground, (L % 3 - 1) * 0.07)), twig = (...a: number[]) => brush(a, c.stem, 2.6, 1, 0.4);
-    const stem = sweep([...curve([40, 112, 58, 95, 56, 74, 80, 60], 10), ...curve([80, 60, 104, 46, 122, 29, 140, 12], 10).slice(1)], c.stem, 3.8, 1, 0.9);
-    const one = (x: number, y: number, a: number, s = 1) => put(x, y, a, `<g transform="scale(${n(s)})">` + fill('M0 0C8.6 -0.4 8.8 -16.4 0.4 -17C-8.4 -16.6 -8.4 -0.6 0 0Z', c.dark) + fill('M0 -0.8C7.6 -1 7.6 -15.6 0 -16C-8 -15.6 -7.6 -0.8 0 -0.8Z', c.fruit) + brush([-3, -4, -5, -7.6, -4.2, -11, -1.4, -13], c.ground, 1.9, 0.3, 0.2) + '</g>');
+    const stem = sweep([[34, 117.7], ...curve([40, 112, 58, 95, 56, 74, 80, 60], 10), ...curve([80, 60, 104, 46, 122, 29, 140, 12], 10).slice(1), [146, 6.3]], c.stem, 3.8, 1, 1);
+    const one = (x: number, y: number, a: number, s = 1) => put(x, y, a, `<g transform="scale(${n(s)})">` + fill('M0 0C8.6 -0.4 8.8 -16.4 0.4 -17C-8.4 -16.6 -8.4 -0.6 0 0Z', c.dark) + fill('M0 -0.8C7.6 -1 7.6 -15.6 0 -16C-8 -15.6 -7.6 -0.8 0 -0.8Z', c.fruit) + brush([1.4, -2.4, 5.4, -4, 5.6, -10.6, 2.6, -14], c['fruit+'], 3.2, 0.3, 0.2) + brush([-3, -4, -5, -7.6, -4.2, -11, -1.4, -13], c.ground, 1.9, 0.3, 0.2) + '</g>');
     const bunch = (x: number, y: number, a: number, most: number, k = w === 1 ? 1 : most) => put(x, y, a, brush([0, 0, 1, -4, 0, -8, 0, -14], c.stem, 2.2, 1, 0.8) + one(-4, -7, -48, 0.94) + (k > 1 ? one(4.4, -8, 42) : '') + (k > 2 ? one(0, -12, -4, 1.06) : ''));
-    const cross = [[50, 101, -24, 34], [54, 95, 88, 36], [66, 71, 98, 38], [91, 53, 108, 36]];
+    const cross = [[55, 90, -30, 32], [55, 88, 80, 35], [66, 71, 98, 32], [91, 53, 108, 36]];
     const inside = [
       [twig(63, 76, 50, 72, 38, 73, 26, 80), ...[[50, 73, -34, 25], [40, 73.6, -132, 24], [38, 73.6, -50, 24], [27, 79, -112, 22], [77, 62, -14, 37], [94, 51, -34, 34], [12, 38, 86, 31], [16, 35, -10, 28], [27, 24, 104, 31]].map(lv), bunch(79, 60.6, 172, 3), bunch(22, 30, 158, 2), ...(w === 2 ? [bunch(41, 72.6, 232, 3)] : [])],
       [twig(30, 21, 46, 20, 60, 24, 70, 18), ...[[42, 20.6, 128, 23], [54, 21.4, 34, 17], [57, 21.6, 112, 26], [69, 18.6, 62, 24], [60, 80, -44, 37], [59, 84, -98, 34], [78, 61.4, -8, 32], [14, 37, 112, 29], [15, 36, -8, 29]].map(lv), bunch(75, 63, 176, 1), bunch(65, 72.4, -52, 3), ...(w ? [bunch(24, 27, 176, 2)] : [])],
@@ -288,25 +350,31 @@ add('olive-trail', 'Olive trail', 'botanical', 'Kitchen or bath wall; an olive b
 
 add('fern-lattice', 'Fern lattice', 'botanical', 'Garden room, bath wall or powder room; a diagonal trellis that makes a small room look taller.', 3,
   'ground:Cream:#f0ebda|leaf:Fern:#6d9068|dark:Forest:#35563f|flower:Coral:#c9694f|heart:Straw:#e2b553', ['blue:Blue and white:#eff1ec,#6e92c4,#27488a,#9db6d8,#27488a', 'dusk:Dusk:#e9e0d4,#9a8f7a,#5a5348,#a4596a,#d9b06a'], LOOPS, (c, w) => {
-    // Fronds from every corner to the middle. Their leaflets are single strokes, longest a third of the way up.
-    const frond = brush([0, -7, 1, -25, -1, -42, 0, -66], c.dark, 3, 0.9, 0.3) + Array.from({ length: 8 }, (_, i) => { const y = -13 - i * 5.8, L = 21 * Math.sin(Math.PI * (0.36 + i * 0.075)) ** 0.8; return [1, -1].map(s => put(0, y - (s < 0 ? 2.4 : 0), s * (58 - i * 2.6), brush([0, 0, -s * L * 0.12, -L * 0.3, -s * L * 0.08, -L * 0.7, s * L * 0.1, -L], s > 0 ? c.dark : c.leaf, 5.6, 0.3, 0.1))).join(''); }).join('');
+    // Fronds from every corner to the middle. Their leaflets are rounded and grow and shrink slowly, so the frond keeps a calm edge.
+    const frond = brush([0, -7, 1, -25, -1, -42, 0, -66], c.dark, 3, 0.9, 0.4) + Array.from({ length: 6 }, (_, i) => { const y = -15 - i * 7.6, L = 19.5 * Math.sin(Math.PI * (0.3 + i * 0.09)); return [1, -1].map(s => put(0, y - (s < 0 ? 3.8 : 0), s * 56, fill(petal('round', L, 7.2), c.leaf) + brush([0, 0, 0, -L * 0.3, 0, -L * 0.5, 0, -L * 0.8], c.dark, 2.4, 0.9, 0.2))).join(''); }).join('');
     const bloom = (L: number, k: number, by: number) => round(k, (s, even) => painted(w === 1 ? 'heart' : 'round', L, L * (k === 5 ? 0.96 : 0.68), c.flower, c.heart, c.ground, c.dark, 1.4, s + by, even)) + dot(0, 0, L * 0.26, c.dark) + round(6, s => dot(0, -L * 0.17 + jog(s, by, 0.5), 1.2, c.heart));
     return ground(c.ground) + corners(round(4, frond, 45)) + put(50, 50, 0, round(7, s => put(0, 0, jog(s, 3, 9), bent(30, 11, s % 2 ? c.leaf : c.dark, s % 2 ? 1 : -1)), 12) + bloom(23, w === 2 ? 5 : 7, 0))
       + corners(round(4, (s, even) => painted('ogee', 15, 9, c.heart, c.flower, c.ground, c.dark, 1, s, even)) + dot(0, 0, 3.4, c.dark)) + middles(round(4, fill(petal('round', 9, 6), c.flower) + brush([0, 0, 0, -2, 0, -4, 0, -7], c.heart, 2.2)) + dot(0, 0, 1.8, c.dark));
   });
 
-add('ginkgo-fall', 'Ginkgo fall', 'arts-crafts', 'Bath wall, fireplace or tub surround; leaves drift over the joints in matte gold on dark.', 3,
-  'ground:Dark teal:#2d4a4a|leaf:Old gold:#c9a04c|tone:Bronze:#a07632|line:Night:#1c3031|light:Pale gold:#e6cd8c', ['sage:Sage and cream:#e8e2ca,#8fa07a,#6f8462,#4a5a45,#b9c4a0', 'rust:Rust and sand:#e6d6b8,#b8683a,#8f4a2a,#4e2f22,#dd9f68'], SAME, (c, w, mate) => {
-    // One leaf lies over each joint and is the same on every tile; those inside a tile come in four arrangements.
+add('ginkgo-fall', 'Ginkgo fall', 'arts-crafts', 'Bath wall, fireplace or tub surround; gold leaves come down in drifts with open wall between them.', 3,
+  'ground:Parchment:#ebe3cd|leaf:Old gold:#d0a040|tone:Bronze:#a37430|line:Bark:#4d4a34|light:Pale gold:#efd694', ['night:Gold on dark teal:#2d4a4a,#c9a04c,#a07632,#1c3031,#e6cd8c', 'sage:Sage and cream:#e8e2ca,#8fa07a,#6f8462,#4a5a45,#b9c4a0', 'rust:Rust and sand:#e6d6b8,#b8683a,#8f4a2a,#4e2f22,#dd9f68'], [[0, 2], [2, 0]], (c, w, mate) => {
+    // Every second tile is turned upside down, so each edge meets only its own like. One of the four has a pair of leaves over it, the one as the other after half a turn round the middle of the edge; nothing crosses the others.
     const fan = (s: number, back: boolean, seed: number) => { const q = (x: number, y: number) => p(x * s, y * s), d = `M0 0C${q(3, -10)} ${q(12, -13)} ${q(26, -15)}C${q(30, -18)} ${q(27, -22)} ${q(25, -24)}C${q(25, -29)} ${q(20, -31)} ${q(17, -32)}C${q(14, -37)} ${q(8, -38)} ${q(4, -36)}C${q(3, -32)} ${q(1.4, -27)} ${q(0, -20)}C${q(-1.4, -27)} ${q(-2, -31)} ${q(-4, -34)}C${q(-8, -36)} ${q(-13, -35)} ${q(-16, -31)}C${q(-20, -31)} ${q(-24, -28)} ${q(-24, -23)}C${q(-28, -21)} ${q(-29, -17)} ${q(-26, -14)}C${q(-12, -13)} ${q(-3, -10)} 0 0Z`;
       const vein = (a: number, to: number, k: string, wide: number) => { const r = a * Math.PI / 180, x = Math.sin(r), y = -Math.cos(r); return brush([x * 5 * s, -7 * s, x * 12 * s, y * 12 * s - 3 * s, x * to * 0.75 * s, y * to * 0.75 * s, x * to * s, y * to * s], k, wide * s, 0.2, 0.35); };
-      const stem = brush([0, -3 * s, 0, 9 * s, 3 * s, 17 * s, 12 * s, 24 * s], back ? c.tone : c.light, 3.8 * s, 0.6, 1);
-      return stem + (back ? fill(d, c.tone) + [-52, -26, 26, 52].map((a, i) => vein(a, 27 + jog(i, seed, 2), c.ground, 1.5)).join('') : `<g transform="scale(1.06) translate(0 ${n(0.8 * s)})">${fill(d, c.line)}</g>` + fill(d, c.leaf) + [-62, -46, -30, -15, 14, 29, 45, 61].map((a, i) => vein(a, 29 + jog(i, seed, 2.6) + (Math.abs(a) < 40 ? 4 : 0), i % 2 ? c.light : c.tone, i % 2 ? 1.9 : 3)).join('')); };
+      const stem = brush([0, -3 * s, 0, 9 * s, 3 * s, 17 * s, 12 * s, 24 * s], c.tone, 3.8 * s, 0.6, 1);
+      return stem + (back ? fill(d, c.tone) + [-52, -26, 26, 52].map((a, i) => vein(a, 27 + jog(i, seed, 2), c.ground, 1.5)).join('') : `<g transform="scale(1.06) translate(0 ${n(0.8 * s)})">${fill(d, c.line)}</g>` + fill(d, c.leaf) + [-62, -46, -30, -15, 14, 29, 45, 61].map((a, i) => vein(a, 29 + jog(i, seed, 2.6) + (Math.abs(a) < 40 ? 4 : 0), i % 2 ? c.light : c.tone, i % 2 ? 1.9 : 3)).join('') + brush([-20 * s, -20 * s, -17 * s, -28 * s, -9 * s, -31 * s, -5 * s, -30 * s], c['leaf+'], 5 * s, 0.3, 0.2) + brush([5 * s, -31 * s, 13 * s, -32 * s, 20 * s, -27 * s, 23 * s, -20 * s], c['leaf+'], 4 * s, 0.3, 0.2)); };
     const one = ([x, y, a, s, back]: number[], i: number) => put(x, y, a, `<g transform="translate(0 ${n(16 * s)})">${fan(s, !!back, i + 1)}</g>`);
-    const over = [[[99, 31, 42, 0.78, 0]], [[99, 36, 24, 0.76, 0]], [[98, 33, -118, 0.76, 0]]][w], low = [68, 2, 152, 0.5, 1];
-    const inside = [[[50, 36, -14, 0.88, 0], [22, 80, 118, 0.5, 1], [72, 83, 150, 0.52, 0]], [[36, 71, 158, 0.92, 0], [50, 27, 62, 0.52, 1], [80, 80, 100, 0.4, 1]], [[66, 72, 98, 0.92, 0], [46, 30, -34, 0.56, 0], [20, 84, 60, 0.36, 1]], [[25, 77, -140, 0.66, 0], [70, 77, 152, 0.72, 1], [50, 30, 128, 0.62, 0]]][mate];
-    return ground(c.ground) + beside([one(low, 6)]) + inside.filter(l => l[4]).map(one).join('') + beside(over.map(one)) + inside.filter(l => !l[4]).map(one).join('');
-  }, undefined, [[0, 1, 2, 3], [2, 3, 0, 1], [1, 0, 3, 2], [3, 2, 1, 0]]);
+    const pair = (x: number, y: number, leaf: number[], i: number) => one(leaf, i) + `<g transform="rotate(180 ${x} ${y})">${one(leaf, i)}</g>`;
+    const right = [[97, 24, 40, 0.56, 0], [96, 24, 66, 0.6, 0], [98.5, 24, -108, 0.56, 0]][w], near = pair(100, 50, right, 0);
+    // A drift comes down slantwise: the thick of it, its edge, a leaf that has come loose, and open wall.
+    const inside = [
+      [[41, 63, -28, 0.98, 0], [33, 25, 104, 0.64, 0], [64, 27, -72, 0.6, 1], [23, 74, 58, 0.48, 1], [70, 73, 24, 0.5, 1]],
+      [[36, 38, 146, 0.94, 0], [62, 70, 36, 0.68, 0], [20, 78, 70, 0.46, 1]],
+      [[44, 58, 74, 0.6, 0], [62, 26, -30, 0.38, 1]],
+      []][mate];
+    return ground(c.ground) + inside.filter(l => l[4]).map(one).join('') + near + inside.filter(l => !l[4]).map(one).join('');
+  }, undefined, [[0, 1, 2, 3, 3, 2, 3, 1], [1, 0, 1, 3, 2, 3, 3, 3], [3, 1, 0, 0, 1, 2, 3, 3], [3, 3, 2, 1, 0, 1, 3, 2], [2, 3, 3, 3, 1, 0, 1, 3], [1, 2, 3, 3, 2, 1, 0, 0]]);
 
 add('leaf-lens', 'Leaf lens', 'modern', 'Backsplash or shower wall; circles of leaves with brushed veins, easy to line up.', 4,
   'ground:Soft white:#f0ede4|leaf:Eucalyptus:#7c9a8b|dark:Pine:#31564e|dot:Brass:#c79a4b', ['blue:Blues:#eef0ee,#7f9fbe,#2c4a6e,#c97f5a', 'clay:Clay:#f1e8db,#d09a7c,#8f4a35,#3f5551'], SAME, (c, w) => {
@@ -318,45 +386,66 @@ add('leaf-lens', 'Leaf lens', 'modern', 'Backsplash or shower wall; circles of l
     return ground(g) + corners(round(4, leafy, 45)) + (w === 2 ? middles(round(2, fill(petal('point', 20, 9), c.leaf) + brush([0, -4, 0, -8, 0, -12, 0, -16], g, 1.4))) + corners(dot(0, 0, 6, c.dot)) + put(50, 50, 0, dot(0, 0, 6, c.dot)) : middles(seed));
   });
 
-// --- Free turns: sixteen tiles make the figure. Only the middle of each edge is crossed, or all four edges are alike. ---
-add('garden-walk', 'Garden walk', 'botanical', 'Kitchen or sunroom wall; a rose vine winds in loops over sixteen tiles, and a tile may lie any way round.', 3,
-  'ground:Cream:#f2ecdb|stem:Vine:#5d7a52|leaf:Leaf green:#7b9a68|dark:Deep green:#3d5f46|flower:Dusty rose:#c7776a|heart:Straw:#e4b85a', ['blue:Blue and white:#eff1ec,#355c9e,#8fabd0,#27488a,#5f86be,#dfe6ea', 'gold:Night and gold:#28383c,#8a9a74,#9fb08a,#5f7a66,#d9a24a,#f0e2bd'], LOOPS, (c, w) => {
-    // Two pieces of vine on each tile, round two opposite corners; both cross the joints square and in the middle, so any turn goes on.
-    const lf = (r: number, a: number, turn: number, L: number) => { const q = a * Math.PI / 180; return put(r * Math.sin(q), -r * Math.cos(q), a + turn, brushed(L, L * 0.46, c.leaf, c.dark, c.ground)); };
-    const vine = sweep(arc(0, 0, 50, -98, 8, 20), c.stem, 3.4, 1.1, 1.1), at = (a: number, r: number, body: string) => { const q = a * Math.PI / 180; return put(r * Math.sin(q), -r * Math.cos(q), a, body); };
-    const rose = (L: number, k: number) => round(k, (s, even) => painted('heart', L, L * (k === 5 ? 1.06 : 0.86), c.flower, c.heart, c.ground, c.dark, 1.3, s, even)) + dot(0, 0, L * 0.25, c.heart) + round(5, s => dot(0, -L * 0.3 - jog(s, 1, 0.6), 1.2, c.dark), 36);
-    const bud = (L: number) => bent(L * 0.7, L * 0.5, c.leaf, 1) + bent(L * 0.7, L * 0.5, c.dark, -1) + put(0, -L * 0.16, 0, painted('ogee', L, L * 0.72, c.flower, c.heart, c.ground, c.dark, 1.1));
-    const one = vine + lf(50, 12, 128, 24) + lf(50, 16, 46, 25) + lf(50, 78, -128, 24) + lf(50, 74, -46, 25) + lf(50, 34, 150, 24) + lf(50, 56, -150, 24) + at(45, 49, rose([17.5, 18.5, 17][w], [6, 6, 5][w]));
-    const two = vine + lf(50, 9, 48, 23) + lf(50, 15, 134, 23) + lf(50, 81, -48, 23) + lf(50, 75, -134, 23) + (w !== 1 ? at(45, 50, rose([15.5, 0, 17][w], 5)) : at(36, 50, put(0, 0, 150, brush([0, 0, 0, -3, 0, -6, 0, -10], c.stem, 2.6, 1, 0.8) + put(0, -8, 0, bud(18)))) + at(56, 50, put(0, 0, 14, brush([0, 0, 0, -2, 0, -4, 0, -7], c.stem, 2.4, 1, 0.8) + put(0, -5, 0, bud(14)))));
-    return ground(c.ground) + corners(round(4, bent(17, 7, c.leaf, 1), 45) + round(4, dot(0, -7.4, 1.9, c.heart)) + dot(0, 0, 2.6, c.flower)) + put(0, 100, 0, one) + put(100, 0, 180, two);
-  });
+add('garden-walk', 'Garden walk', 'botanical', 'Kitchen or sunroom wall; roses, daisies and tulips on a vine that winds slantwise over the wall; four drawings change places.', 3,
+  'ground:Cream:#f2ecdb|stem:Vine:#5d7a52|leaf:Leaf green:#7b9a68|dark:Deep green:#3d5f46|flower:Dusty rose:#c7776a|heart:Straw:#e4b85a', ['blue:Blue and white:#eff1ec,#355c9e,#8fabd0,#27488a,#5f86be,#dfe6ea', 'gold:Night and gold:#28383c,#8a9a74,#9fb08a,#5f7a66,#d9a24a,#f0e2bd'], SAME, (c, w, mate) => {
+    // The vine crosses every edge at the same place and with the same slant, but finds its own way inside: down to the right, up and over, or straight through with a shoot on it. The fourth drawing is nearly bare.
+    const W1 = [[0, 36, 30, 47, 60, 50, 64, 100], [64, 0, 68, 24, 78, 27, 100, 36]], paths = [W1, [[0, 36, 26, 46, 57, 54, 64, 0], [64, 100, 57, 60, 66, 23, 100, 36]], [[0, 36, 34, 49, 62, 21, 100, 36], [64, 100, 60, 80, 45, 62, 47.6, 43]], W1][mate];
+    // Thin at the joints, thick and thin again on its way; it is drawn a little past both ends, straight on.
+    const along = (a: number[]) => { const at = curve(a, 22), on = (q: Spot, r: Spot): Spot => { const l = Math.hypot(q[0] - r[0], q[1] - r[1]); return [q[0] + (q[0] - r[0]) / l * 9, q[1] + (q[1] - r[1]) / l * 9]; }; return fill(stroke([on(at[0], at[1]), ...at, on(at[22], at[21])], t => 1.3 + 0.75 * Math.max(0, Math.sin(Math.PI * (t * 1.3 - 0.15))) * (0.75 + 0.5 * Math.cos(t * 9 + mate))), c.stem); };
+    const lf = (x: number, y: number, a: number, L: number, bow = 0.12) => put(...rooted([...paths, ...shoots], x, y), a, brushed(L, L * 0.46, c.leaf, c.dark, c.ground, bow));
+    const shoots = [
+      [[30, 47, 42, 60, 40, 72, 27, 75], [68, 14, 58, 8, 46, 14, 34, 19], [58, 68, 64, 56, 78, 54, 83, 66]],
+      [[38, 44, 48, 60, 40, 74, 26, 74], [79, 32, 88, 44, 90, 56, 82, 68]],
+      [[49, 60, 38, 62, 28, 68, 25, 76], [64, 0, 66, 6, 62, 11, 60, 13]],
+      [[30, 47, 40, 58, 38, 68, 30, 73], [64, 0, 64, 6, 62, 10, 60, 14]]][mate].map((a, i) => mate > 1 && i === 1 ? a : [...rooted(paths, a[0], a[1]), ...a.slice(2)]);
+    const vine = shoots.map(a => brush(a, c.stem, 2.8, 0.9, 0.7)).join('') + paths.map(along).join('');
+    const rose = (L: number) => round(5, s => painted('heart', L, L * 1.1, c.flower, c.dark, c.ground, c.dark, 1.2, s)) + round(5, s => painted('heart', L * 0.62, L * 0.7, c.flower, c.heart, c.ground, c.dark, 1, s + 6), 36) + dot(0, 0, L * 0.2, c.heart) + round(5, dot(0, -L * 0.13, 0.9, c.dark));
+    const daisy = (L: number) => round(11, s => painted('round', L, L * 0.44, c.ground, c.flower, c.ground, c.dark, 1.1, s)) + dot(0, 0, L * 0.34, c.dark) + dot(-0.4, -0.4, L * 0.29, c.heart) + round(6, s => dot(0, -L * 0.17, 0.9 + jog(s, 2, 0.2), c.flower));
+    const cup = (L: number) => bent(L * 0.62, L * 0.4, c.leaf, 1) + bent(L * 0.62, L * 0.4, c.dark, -1) + put(0, -L * 0.12, 0, tulip(L, L * 0.84, c.flower, c.heart, c.ground, c.dark));
+    const berries = [[-6, -5], [1, -10], [7, -3]].map(([x, y]) => brush([0, 9, x * 0.2, 3, x * 0.6, y * 0.4, x, y], c.stem, 1.8, 1, 0.8) + dot(x, y, 3.8, c.dark) + dot(x - 0.4, y - 0.4, 3, c.flower) + dot(x - 1.1, y - 1.3, 1, c.ground)).join('');
+    /** A flower at the end of its stem: which one, where, which way it looks and how large it is. */
+    const flower = (kind: number, x: number, y: number, a: number, L: number) => kind === 3 ? put(x, y, a, berries) : kind === 2 ? put(x - Math.sin(a * Math.PI / 180) * L * 0.6, y + Math.cos(a * Math.PI / 180) * L * 0.6, a, cup(L * 1.36)) : put(x, y, a, kind ? daisy(L) : rose(L));
+    const kind = (q: number) => [[0, 1, 2, 3], [0, 2, 0, 3], [1, 1, 2, 3]][w][q], leaves = [
+      [[9, 41, -18, 19], [22, 46, 16, 20], [13, 43, 148, 17], [44, 55, 40, 22], [63, 88, -52, 20], [63, 84, 58, 19], [41, 63, 118, 17], [82, 26, 134, 20], [76, 22, -4, 17], [70, 58, -8, 16]],
+      [[12, 41, -22, 20], [20, 43, 156, 18], [52, 38, 74, 16], [60, 18, -74, 20], [44, 58, 118, 19], [62, 74, 62, 19], [64, 56, -56, 17], [88, 50, 104, 13]],
+      [[12, 40, -14, 19], [24, 40, 160, 20], [70, 32, 24, 22], [80, 31, 142, 24], [52, 74, 82, 24], [56, 84, -64, 20], [36, 63, -36, 16]],
+      [[14, 41, 150, 20], [22, 43, 14, 21], [50, 58, 48, 22], [60, 76, -128, 18], [82, 28, 146, 21]]][mate].map(([x, y, a, L], i) => lf(x, y, a, L, i % 2 ? -0.12 : 0.12)).join('');
+    const blooms = [
+      [[0, 24, 76, -122, 18], [1, 29, 20, -70, 15], [2, 81.6, 73, 158, 14]],
+      [[1, 23, 76, -110, 17], [0, 80, 73, -160, 16.4]],
+      [[2, 24, 81, -168, 14], [3, 60, 14, 190, 13]],
+      [[3, 28, 76, -120, 14], [2, 58, 20, 205, 11]]][mate].map(([q, x, y, a, L]) => flower(kind(q), x, y, a, L)).join('');
+    return ground(c.ground) + vine + leaves + blooms;
+  }, undefined, [[0, 2, 1, 3], [1, 3, 0, 2], [2, 0, 3, 1], [3, 1, 2, 0]]);
 
-add('ribbon-run', 'Ribbon run', 'modern', 'Feature wall or floor; combed bows roll over each other like raked sand, and the turns may be changed freely.', 3,
-  'ground:Warm white:#efe9dc|ribbon:Marine:#2f4f6f|edge:Apricot:#d99a6c|dot:Clay:#b5583c', ['green:Moss:#ebe7d6,#4a5f45,#b7b27a,#a8632f', 'grey:Greys:#ecebe6,#55595c,#b1b0aa,#2c2f32'], [[0, 1, 1, 0], [3, 2, 2, 3], [3, 2, 0, 1], [0, 1, 3, 2]], (c, w) => {
-    // Strokes round two opposite corners, the one lying over the other. They stand as far from one end of an edge as from the other, so any turn goes on.
-    const list: [number, number, string][] = [
-      [[18, 10, c.ribbon], [34, 6, c.edge], [50, 10, c.ribbon], [66, 6, c.edge], [82, 10, c.ribbon]],
-      [[20, 4.65, c.ribbon], [27, 4.65, c.ribbon], [50, 9, c.edge], [73, 4.65, c.ribbon], [80, 4.65, c.ribbon]],
-      [[20, 9.3, c.edge], [35, 9.3, c.ribbon], [50, 9.3, c.ribbon], [65, 9.3, c.ribbon], [80, 9.3, c.edge]]][w] as [number, number, string][];
-    const bows = list.map(([r, wide, k], i) => { const s = i * 2.1 + 1; return fill(stroke(arc(0, 0, r, -96, 6, 22), t => wide / 2 * (0.86 + 0.44 * Math.min(1, r / 60) * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.1) / 0.8))) ** 1.4 * (1 + 0.35 * Math.sin(s + t * 5)))), k); }).join('');
-    return ground(c.ground) + put(0, 100, 0, bows) + put(100, 0, 180, dot(0, 0, 100 - list[0][0] + list[0][1] * 0.5 + 3, c.ground) + bows) + corners(dot(0, 0, 6.4, c.dot));
+// --- Free turns: sixteen tiles make the figure. Only the middle of each edge is crossed, or all four edges are alike. ---
+add('ribbon-run', 'Ribbon run', 'modern', 'Feature wall or floor; one broad brushed ribbon wanders over the wall the turns may be changed freely.', 3,
+  'ground:Warm white:#efe9dc|ribbon:Marine:#2f4f6f|edge:Apricot:#d99a6c|dot:Clay:#b5583c', ['green:Moss:#ebe7d6,#4a5f45,#b7b27a,#a8632f', 'grey:Greys:#ecebe6,#55595c,#b1b0aa,#2c2f32'], [[1, 3, 0, 2], [3, 1, 1, 3], [0, 3, 1, 2], [2, 0, 0, 2]], (c, w) => {
+    // Laid so, no ribbon closes to a ring: each wanders on over the wall. Round two opposite corners goes a ribbon, broader in the middle of its way than at the joints, where it always stands alike: so any turn goes on. The marks of the brush in it differ from one bend to the other.
+    const bend = (from: number, r: number, wide: number, more: number, k: string) => fill(stroke(arc(0, 0, r, from - 6, from + 96, 34), t => { const a = Math.min(1, Math.max(0, (t * 102 - 6) / 90)); return wide / 2 + more * Math.sin(Math.PI * a) ** 2; }), k);
+    const marks = (i: number, from: number, list: number[][], k: string) => list.map(([r, a, b, wide], q) => sweep(arc(0, 0, r + jog(i, q, 1), from + a + jog(i, q + 4, 5), from + b + jog(i, q + 8, 5), 16), k, wide, 0.2, 0.08)).join('');
+    const one = (i: number, from: number) => w === 0 ? bend(from, 50, 37, -2.4, c.ribbon) + marks(i, from, [[62, 8, 66, 5], [58.4, 44, 84, 3.6], [42, 6, 50, 4.4], [37, 34, 82, 4.4]], c['ribbon+']) + bend(from, 50, 6, 1.5, c.edge)
+      : w === 1 ? bend(from, 50, 40, -2, c.edge) + marks(i, from, [[64, 10, 70, 4], [36, 20, 80, 4]], c['edge+']) + bend(from, 50, 20, 1.8, c.ribbon) + marks(i, from, [[55, 12, 64, 4], [46, 34, 80, 4]], c['ribbon+'])
+      : bend(from, 67, 9, 1, c.ribbon) + marks(i, from, [[68, 12, 70, 3.4]], c['ribbon+']) + bend(from, 50, 13, 1, c.edge) + marks(i, from, [[52, 24, 78, 4], [47.4, 8, 46, 3]], c['edge+']) + bend(from, 33, 9, 1, c.ribbon) + marks(i, from, [[33, 20, 74, 3]], c['ribbon+']);
+    const bud = round(4, fill(petal('round', 14, 10), c.dot) + brush([0, -5, 0, -7, 0, -9, 0, -11.6], c.ground, 2.2, 0.5, 0.3)) + dot(0, 0, 2.4, c.ground);
+    return ground(c.ground) + put(0, 100, 0, one(1, -90)) + put(100, 0, 0, one(2, 90)) + corners(bud);
   });
 
 add('palace-strap', 'Palace strapwork', 'moorish', 'Entry floor or a tall wall; woven octagons with a star in each, and every tile may lie any way round.', 3,
   'ground:Lapis:#27497f|strap:Ivory:#efe6d1|edge:Night:#1d2740|gold:Honey:#cf953c|green:Jade:#4b8a78', ['clay:Clay:#a35637,#f0e4cd,#43261d,#dcae62,#6f7a5b', 'ivory:Ivory and grey:#e9e1d0,#6a7479,#3a4247,#b98d4f,#a9b0a8'], LOOPS, (c, w) => {
     // An octagon stands on every corner of the tile and reaches 60 out of it, so four of them cross in each tile, over and under by turns. Any turn fits.
-    const strap = (d: string) => `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="9.6" stroke-linejoin="miter"/><path d="${d}" fill="none" stroke="${c.strap}" stroke-width="6.6" stroke-linejoin="miter"/>` + (w === 1 ? `<path d="${d}" fill="none" stroke="${c.gold}" stroke-width="1.8" stroke-linejoin="miter"/>` : '');
-    const four = (d: string) => [0, 90, 180, 270].map(a => put(50, 50, a, strap(d))).join(''), cell = 'M-52 -10H-25L-15 0L-25 10H-52Z';
+    const strap = (e: string, d = e) => `<path d="${e}" fill="none" stroke="${c.edge}" stroke-width="9.6" stroke-linejoin="miter"/><path d="${d}" fill="none" stroke="${c.strap}" stroke-width="6.6" stroke-linejoin="miter"/>` + (w === 1 ? `<path d="${d}" fill="none" stroke="${c.gold}" stroke-width="1.8" stroke-linejoin="miter"/>` : '');
+    const four = (e: string, d = e) => [0, 90, 180, 270].map(a => put(50, 50, a, strap(e, d))).join(''), cell = 'M-52 -10H-25L-15 0L-25 10H-52Z';
     const cells = round(4, fill(cell, c.green) + (w === 2 ? '' : fill('M-50 -4.6L-28 0L-50 4.6Z', c.strap)));
     const rose = fill(star(8, 34, 24.5), c.edge) + fill(star(8, 31, 22.4), [c.gold, c.strap, c.gold][w]) + fill(star(8, 23.5, 16.6, 22.5), c.edge) + (w === 2 ? round(8, fill(petal('ogee', 21, 9), c.strap)) + round(8, fill(petal('point', 14, 4), c.gold)) : round(8, fill(petal('point', 20.5, 8.4), w ? c.gold : c.strap), 22.5) + round(8, fill(petal('point', 13, 5), c.green)));
-    return ground(c.ground) + corners(rose + dot(0, 0, 4.4, c.edge) + dot(0, 0, 2.4, c.gold)) + put(50, 50, 0, cells + fill('M0 -15L15 0L0 15L-15 0Z', c.edge) + fill(star(4, 9, 3.4, 45), c.gold)) + four('M-54 -10H-25.15L10 25.15V54') + four('M-21 -5.85L-9.3 5.85');
+    return ground(c.ground) + corners(rose + dot(0, 0, 4.4, c.edge) + dot(0, 0, 2.4, c.gold)) + put(50, 50, 0, cells + fill('M0 -15L15 0L0 15L-15 0Z', c.edge) + fill(star(4, 9, 3.4, 45), c.gold)) + four('M-54 -10H-25.15L10 25.15V54') + four('M-21 -5.85L-9.3 5.85', 'M-21.5 -6.35L-8.8 6.35');
   });
 
 add('fan-court', 'Fan court', 'encaustic', 'Hall or porch floor; overlapping fans turn four ways, so sixteen tiles pass before it repeats.', 3,
   'ground:Bone:#e8dfcc|dark:Slate blue:#3f5566|mid:Mist:#9db4b8|warm:Terracotta:#c06f4a', ['green:Green:#e9e4d2,#365245,#a7b598,#c39a4f', 'black:Black and cream:#ece4d2,#35322e,#b7a88e,#8f4a35'], [[0, 1, 1, 0], [3, 2, 2, 3], [3, 2, 0, 1], [0, 1, 3, 2]], (c, w) => {
     // Every edge meets the rings at the same steps from either end, so any turn fits any other.
     const g = w === 1 ? c.dark : c.ground, f = w === 1 ? c.ground : c.dark, k = w === 2 ? 5 : 4, ribs = Array.from({ length: k }, (_, i) => (i + 0.5) * 90 / k);
-    const fan = (x: number, y: number, turn: number) => put(x, y, turn, dot(0, 0, 80, f) + dot(0, 0, 74.5, g) + ribs.map((t, i) => put(0, 0, t, put(0, -28, jog(i, 3, 0.9), fill(petal('round', 43, [18.6, 18.6, 14.6][w]), i % 2 ? c.mid : f) + brush([1, -9, 3, -19, 2, -28, 0, -37 + jog(i, 5, 2)], g, 4.4, 0.4, 0.5)))).join('')
+    const fan = (x: number, y: number, turn: number) => put(x, y, turn, dot(0, 0, 80, f) + dot(0, 0, 74.5, g) + ribs.map((t, i) => put(0, 0, t, put(0, -28, jog(i, 3, 0.9), fill(petal('round', 43, [18.6, 18.6, 14.6][w]), i % 2 ? c.mid : f) + (i % 2 ? brush([3, -14, 7.4, -22, 7.6, -31, 4, -39], c['mid+'], 5, 0.3, 0.2) : '') + brush([1, -9, 3, -19, 2, -28, 0, -37 + jog(i, 5, 2)], g, 4.4, 0.4, 0.5)))).join('')
       + ribs.slice(1).map(t => put(0, 0, t - 45 / k, dot(0, -66, 2.8, c.warm) + brush([0, -58, 0, -50, 0, -42, 0, -32], c.warm, 2.6, 0.3, 0.8))).join('') + dot(0, 0, 26, f) + dot(0, 0, 20, c.warm) + round(8, `<g transform="translate(0 -5.6)">${fill(petal('point', 11.4, 5.4), g)}</g>`, 22.5));
     return ground(c.warm) + fan(100, 0, 180) + fan(0, 100, 0);
   });
@@ -407,5 +496,12 @@ export const isBorder = (t: TilePattern): boolean => t.border?.id === t.id || t.
 export function patternSvg(id: string, way = 0, colors: Record<string, string> = {}, mate = 0): string {
   const found = ALL.find(a => a.info.id === id); if (!found) throw new Error(`There is no tile pattern "${id}".`);
   const { info, draw } = found, c = Object.fromEntries(info.colors.map(k => { const own = colors[k.key]; return [k.key, own && /^#[0-9a-f]{6}$/i.test(own) ? own.toLowerCase() : k.hex]; }));
+  const tones = info.tones ?? []; for (const t of tones) c[t.of + '+'] = between(c[t.of], c[t.to], t.part);
+  second = new Map(tones.map(t => [c[t.of], c[t.of + '+']]));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">${draw(c, ((Math.trunc(way) % info.ways) + info.ways) % info.ways, mate)}</svg>`;
+}
+/** The second tones of a pattern in these colors, as #rrggbb: what its drawing holds beside the colors one can choose. */
+export function tonesOf(id: string, colors: Record<string, string> = {}): string[] {
+  const t = TILE_PATTERNS.find(t => t.id === id), at = (key: string) => colors[key] ?? t!.colors.find(c => c.key === key)!.hex;
+  return (t?.tones ?? []).map(q => between(at(q.of), at(q.to), q.part));
 }

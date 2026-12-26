@@ -7,7 +7,7 @@ import { newId, type Edge, type Job, type Surface, type Thing } from './job.ts';
 import { angledFoot, curbRound, openSide, type Shower } from './shower.ts';
 import { openSides } from './edges.ts';
 import { sidesOf, withEdge, keepDoors } from './sides.ts';
-import type { Shape, WallName } from './spaces.ts';
+import type { Shape, Steps, WallName } from './spaces.ts';
 import { surfaceProblems, toRoom, type Vec3 } from './surface.ts';
 import { PRESETS, withThings, type Preset } from './things.ts';
 import { formatLength, inches, tidy } from './units.ts';
@@ -23,8 +23,36 @@ export const canStand = (shape: { kind: string }): shape is Standable => STANDS.
 /** Usual kitchen sizes, our own starting values (in): base cabinets, and how far the floor tile runs under their toe kick. */
 const CABINET = 24, TOE_KICK = 3, COUNTER = { deep: 25.5, thick: 1.25 }, RANGES = [48, 36, 30, 24];
 
-/** Level floors of a room something can stand on. The pan of a shower and the hearth of a fireplace are none. */
-export const floorsToStandOn = (job: Job): Surface[] => job.surfaces.filter(s => s.type === 'floor' && !s.wet && Math.abs(s.place.tiltDeg) < 0.01 && ringArea(s.outline) > 5e5);
+const level = (s: Surface) => Math.abs(s.place.tiltDeg) < 0.01, /** Degrees: a patio falls by 1 or 2, a ramp by 5. */ PATIO_TILT = 6;
+/** Floors something can stand on: level ones of a room, and a patio that falls as it should. The pan of a shower and the hearth of a fireplace are none. */
+export const floorsToStandOn = (job: Job): Surface[] => job.surfaces.filter(s => s.type === 'floor' && !s.wet && (level(s) || s.outdoors && Math.abs(s.place.tiltDeg) < PATIO_TILT) && ringArea(s.outline) > 5e5);
+
+/** What stands on a patio stands out of doors too, whether anyone said so or not: a low wall, a column, a counter. `built` comes back with that put right. */
+export function standsOut(job: Job, built: Surface[]): Surface[] {
+  if (built.every(s => s.outdoors)) return built;
+  const floors = job.surfaces.filter(s => s.type === 'floor' && s.outdoors).map(f => ({ z: Math.min(...f.outline.map(p => toRoom(f, p)[2])), b: bounds([f.outline.map((p): Point => { const [x, y] = toRoom(f, p); return [x, y]; })]) }));
+  const all = built.map(s => {
+    if (s.outdoors || s.type === 'floor' || s.wet) return s;
+    const at = s.outline.map(p => toRoom(s, p)), b = bounds([at.map(([x, y]): Point => [x, y])]), [x, y] = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+    return floors.some(f => x > f.b.x0 - 5 && x < f.b.x1 + 5 && y > f.b.y0 - 5 && y < f.b.y1 + 5 && Math.min(...at.map(p => p[2])) > f.z - 300) ? { ...s, outdoors: true } : s;
+  });
+  return all.some((s, i) => s !== built[i]) ? all : built;
+}
+
+/** Where steps go that lead up to an edge of a floor, such as from the lawn to a patio. `across` counts as in `Stand`. The top of the last riser is then the edge of the floor, so steps and floor are one flight. */
+export function leadUp(job: Job, stand: Stand, s: Steps): { place: Place; notes: string[]; problem: null } | { place: null; notes: string[]; problem: string } {
+  const no = (problem: string) => ({ place: null, notes: [], problem }), floors = job.surfaces.filter(x => x.type === 'floor' && !x.wet && Math.abs(x.place.tiltDeg) < PATIO_TILT && ringArea(x.outline) > 5e5), floor = floors.find(x => x.id === stand.floor), f = (n: number) => formatLength(n, job.units);
+  if (!floor) return no(`There is no floor “${stand.floor}” for the steps to lead up to.`);
+  if (s.landing > 0) return no(`${floor.name} is the landing of these steps: leave “landing” out.`);
+  const wall = wallOf(floor, stand.wall); if (!wall) return no(`${floor.name} has no straight ${stand.wall} side.`);
+  const across = stand.across ?? (wall.length - s.width) / 2;
+  if (across < -0.01 || across + s.width > wall.length + 1) return no(`The ${stand.wall} side of ${floor.name} is ${f(wall.length)} long: steps ${f(s.width)} wide do not fit${stand.across === null ? '' : ` from ${f(across)} along`}.`);
+  const each = s.rises ?? Array.from({ length: s.count }, () => s.rise), high = each.reduce((a, r) => a + r, 0), at = (d: number) => toRoom(floor, [wall.left[0] + wall.along[0] * d, wall.left[1] + wall.along[1] * d]);
+  // Seen from the foot, looking up to the floor, the steps begin at the other end.
+  const left = at(across + s.width), right = at(across), long = Math.hypot(right[0] - left[0], right[1] - left[1]), u: Point = [(right[0] - left[0]) / long, (right[1] - left[1]) / long], run = (each.length - 1) * s.tread, off = Math.abs(left[2] - right[2]);
+  return { place: { x: tidy(left[0] + u[1] * run), y: tidy(left[1] - u[0] * run), z: tidy((left[2] + right[2]) / 2 - high), turnDeg: tidy(Math.atan2(u[1], u[0]) * 180 / Math.PI) || 0 }, problem: null,
+    notes: off > 3 ? [`${floor.name} falls ${f(off)} along these steps, so the last rise is not the same at both ends: from ${f(each.at(-1)! - off / 2)} to ${f(each.at(-1)! + off / 2)}. Put them at the low side, or have a level strip cast there.`] : [] };
+}
 
 /** The wall a floor ends at, in the floor's own directions, as seen from inside: its left end, its length, along it and away from the viewer. */
 export function wallOf(floor: Surface, wall: WallName): { left: Point; length: number; along: Point; away: Point } | null {
@@ -77,6 +105,7 @@ export function curbTurned(job: Job, stand: Stand | null, s: Shower): Shower['cu
 export function placeIn(job: Job, stand: Stand, s: Standable): { place: Place; problem: null } | { place: null; problem: string } {
   const floor = floorsToStandOn(job).find(f => f.id === stand.floor), no = (problem: string) => ({ place: null, problem });
   if (!floor) return no(`There is no level, dry floor “${stand.floor}” to stand it on.`);
+  if (!level(floor) && (s.kind === 'shower' || s.kind === 'tub')) return no(`${floor.name} is not level, and a ${s.kind === 'tub' ? 'tub' : 'shower'} has to stand on a level floor.`);
   const wall = wallOf(floor, stand.wall); if (!wall) return no(`${floor.name} has no straight ${stand.wall} side.`);
   const f = (n: number) => formatLength(n, job.units), across = stand.across ?? startAt(s, wall.length);
   if (s.width > wall.length + 1) return no(`The ${stand.wall} wall of ${floor.name} is ${f(wall.length)} long, and this is ${f(s.width)} wide.`);
@@ -84,7 +113,9 @@ export function placeIn(job: Job, stand: Stand, s: Standable): { place: Place; p
   if (s.kind === 'shower') { const { left, right } = curbRound(s); if (across - left < -1 || across + s.width + right > wall.length + 1) return no(`There is no room for the curb along the open ${across - left < -1 ? 'left' : 'right'} side: it is ${f(s.curb!.width)} wide, and ${f(across - left < -1 ? across : wall.length - across - s.width)} are left to the corner of the room. Put a wall there, or move the shower.`); }
   const back = backOf(s), [x, y, z] = toRoom(floor, [wall.left[0] + wall.along[0] * across - wall.away[0] * back, wall.left[1] + wall.along[1] * across - wall.away[1] * back]);
   const turn = floor.place.turnDeg + Math.atan2(wall.along[1], wall.along[0]) * 180 / Math.PI;
-  return { place: { x: tidy(x), y: tidy(y), z: tidy(z), turnDeg: tidy(((turn + 180) % 360 + 360) % 360 - 180) || 0 }, problem: null };
+  // On a floor that falls it stands with its foot at the lowest place, so that nothing hangs in the air.
+  const low = level(floor) ? z : Math.min(...takes(s).flatMap(t => [t.x0, t.x1].flatMap(d => [0, t.deep].map(o => toRoom(floor, [wall.left[0] + wall.along[0] * (across + d) - wall.away[0] * o, wall.left[1] + wall.along[1] * (across + d) - wall.away[1] * o])[2]))), z);
+  return { place: { x: tidy(x), y: tidy(y), z: tidy(low), turnDeg: tidy(((turn + 180) % 360 + 360) % 360 - 180) || 0 }, problem: null };
 }
 
 export type MadeRoom = { /** All surfaces of the job, with the new ones. */ surfaces: Surface[]; things: Thing[]; notes: string[]; problems: string[] };
@@ -95,7 +126,7 @@ export function standIn(job: Job, stand: Stand, s: Standable, place: Place, buil
   const free = freeWalls(job, stand, s);
   let left = [poly(floor.outline)], taken = 0; const parts: ReturnType<typeof takes> = [...takes(s), ...free];
   for (const { x0, x1, deep, ring: shape } of parts) {
-    const ring = (shape ?? ([[x0, 0], [x1, 0], [x1, -deep], [x0, -deep]] as Point[])).map(([x, y]) => onto(floor, spot(x, y))), gone = area(left);
+    const ring = (shape ?? ([[x0, 0], [x1, 0], [x1, -deep], [x0, -deep]] as Point[])).map(([x, y]) => under(floor, spot(x, y))), gone = area(left);
     // Beside a level hearth the front of the fireplace is counted once.
     const size = area(intersect(left, [poly(ring)])); if (size < ringArea(ring) * 0.98 - 100 && s.kind !== 'fireplace') { problems.push(`There is no room for it there: ${floor.name} does not reach ${f(deep)} out from the wall, or something stands there already.`); break; }
     left = subtract(left, [poly(ring)]); taken += gone - area(left);
@@ -137,7 +168,16 @@ export function standIn(job: Job, stand: Stand, s: Standable, place: Place, buil
     if (r) put('range', 'Range', s.range!.across + (s.range!.width - r) / 2, [r, inches(26), s.counter]);
   }
   if (things.length > job.things.length) notes.push(`Drawn for the pictures, not on any list: ${things.slice(job.things.length).map(x => x.name.toLowerCase()).filter((n, i, all) => all.indexOf(n) === i).join(', ')}.`);
-  return { surfaces: [...surfaces, ...built], things: withThings(things, own), notes, problems };
+  if (!level(floor) && s.kind === 'block' && s.up <= 0) { const z = parts.flatMap(({ x0, x1, deep }) => [x0, x1].flatMap(x => [0, -deep].map(y => { const p = spot(x, y), [a, b] = under(floor, p); return toRoom(floor, [a, b])[2]; }))), fall = Math.max(...z) - Math.min(...z);
+    if (fall > 3) notes.push(`${floor.name} falls ${f(fall)} under it. Its top is level, ${f(s.height)} above the lowest place and ${f(s.height - fall)} above the highest.`); }
+  return { surfaces: [...surfaces, ...floor.outdoors ? built.map(b => ({ ...b, outdoors: true })) : built], things: withThings(things, own), notes, problems };
+}
+
+/** The place of a floor straight under or over a place in the room, in the directions of the floor. */
+function under(s: Surface, p: Vec3): Point {
+  if (level(s)) return onto(s, p);
+  const o = toRoom(s, [0, 0]), a = toRoom(s, [1, 0]), b = toRoom(s, [0, 1]), [ax, ay, bx, by, x, y] = [a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1], p[0] - o[0], p[1] - o[1]], d = ax * by - ay * bx;
+  return [(x * by - y * bx) / d, (ax * y - ay * x) / d];
 }
 
 /** A place in the room in the directions of a surface, which lies in the same plane or near it. */
@@ -170,7 +210,7 @@ function kept(s: Surface, outline: Ring): Edge[] {
  *  room before the app took off their side walls are drawn so, and so can be what was measured or drawn by hand. */
 export type ThinWall = { wall: Surface; floor: Surface; /** Along the wall, and from its face away from it, in the directions of the floor. */ from: Point; to: Point; out: Point };
 export function thinWalls(job: Job): ThinWall[] {
-  return floorsToStandOn(job).flatMap(floor => {
+  return floorsToStandOn(job).filter(level).flatMap(floor => {
     const sides = sidesOf(floor).filter(x => !x.opening), z = floor.place.z;
     return job.surfaces.flatMap((wall): ThinWall[] => {
       if (wall.type !== 'wall' || Math.abs(wall.place.tiltDeg - 90) > 5) return [];

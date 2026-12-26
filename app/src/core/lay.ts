@@ -4,8 +4,10 @@ import type { Ring } from './geometry.ts';
 import { newId, type FieldLayer, type Job, type Layer, type Material, type Pattern, type Surface } from './job.ts';
 import { misfit } from './mix.ts';
 import { startsFor } from './outlets.ts';
+import { layerAreas } from './layout.ts';
+import { cutAt, repeatOf, roomBox, startFor, type End } from './place.ts';
 import { newField } from './starter.ts';
-import { tidy } from './units.ts';
+import { formatCut, tidy, type Units } from './units.ts';
 import { easedRows, usualPattern } from './wear.ts';
 
 export type Cover = {
@@ -29,4 +31,27 @@ export function cover(job: Job, s: Surface, tile: Material, a: Cover): { job: Jo
   let next: Job = { ...job, materials: [...job.materials, ...made.added], layers: list };
   if (a.start !== 'corner') { const [best] = startsFor(next, l), at = l; l = { ...l, origin: [tidy(best.origin[0]), tidy(best.origin[1])] }; next = { ...next, layers: next.layers.map(x => x === at ? l : x) }; }
   return { job: next, id: l.id, added: made.added };
+}
+
+/** A large tile that is cut narrow at both ends: a side at least this long (mm, just under 12 in), and both cuts less than this share of it and than 9 in. Our own choice: wider ones are what a tile centred on a wall usually leaves, and nothing is said. */
+const LARGE = 290, NARROW = 1 / 3, WIDE = 230;
+/** `axis` 0: side to side. `cuts`: at the left and right, or bottom and top. `one`: the only cut with a whole tile at one end. `middle`: each of the two cuts with a joint in the middle. All in mm. */
+export type Strips = { axis: 0 | 1; tile: number; cuts: [number, number]; one: number; middle: number };
+/** Two narrow strips where a start with a whole tile at one end, or with a joint in the middle, has wider cuts. Only where every row is cut alike: with offset rows some always end narrow. Up and down only on floors,
+ *  because the rows of a wall go on round its corners. */
+export function twoStrips(job: Job, l: FieldLayer): Strips[] {
+  const s = job.surfaces.find(x => x.id === l.surface), r = s && !l.region && !s.movementJoints.length && l.pattern.type === 'grid' ? repeatOf(job, l) : null; if (!s || !r) return [];
+  const laid = layerAreas(job, s.id).get(l), box = laid && roomBox(laid.room); if (!box) return [];
+  return ([0, 1] as const).flatMap((axis): Strips[] => {
+    const tile = r.tile[axis], [lo, hi] = axis ? ['bottom', 'top'] as const : ['left', 'right'] as const; if (axis && s.type !== 'floor' || !r.even[axis] || tile < LARGE) return [];
+    const cuts: [number, number] = [cutAt(r, box, lo), cutAt(r, box, hi)]; if (Math.max(...cuts) >= Math.min(tile * NARROW, WIDE)) return [];
+    const at = (how: 'first' | 'joint', end: End) => { const to = repeatOf(job, { ...l, origin: startFor(l, r, box, axis, how) }); return to ? cutAt(to, box, end) : 0; }, one = at('first', hi), middle = at('joint', lo);
+    return Math.max(one, middle) > Math.min(...cuts) * 1.5 ? [{ axis, tile, cuts, one, middle }] : [];
+  });
+}
+/** Said as a choice: whether a wall is better even, or better with fewer cuts, is for whoever sets it and lives with it. `how` says where each layout is had. */
+export function stripWords(x: Strips, units: Units, how: { whole: string; middle: string }): string {
+  const len = (n: number) => formatCut(n, units), [a, b] = x.axis ? ['bottom', 'top'] : ['left', 'right'], same = Math.abs(x.cuts[0] - x.cuts[1]) < 1.6;
+  const ways = [...x.one > Math.min(...x.cuts) * 1.5 ? [`one cut of ${len(x.one)} at the ${b}, with a whole tile at the ${a} (${how.whole})`] : [], ...x.middle > Math.max(...x.cuts) * 1.5 ? [`two wide ones of ${len(x.middle)}, with a joint in the middle (${how.middle})`] : []];
+  return `Two narrow strips: this tile, ${len(x.tile)} long there, is cut to ${same ? `${len(x.cuts[0])} at the ${a} and at the ${b}` : `${len(x.cuts[0])} at the ${a} and ${len(x.cuts[1])} at the ${b}`}. It can also be ${ways.join(', or ')}. Your choice: as it lies it is ${same ? 'even on both sides' : 'cut at both ends'}; one cut goes where it is seen least.`;
 }

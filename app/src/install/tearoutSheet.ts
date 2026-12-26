@@ -1,7 +1,7 @@
 // Taking out the old, on paper: what comes out of where, how heavy it is, what to look out for, and the order of work with boxes to tick.
 import type { Job } from '../core/job.ts';
 import { tapeFirst } from '../core/taped.ts';
-import { BEHIND_WORDS, COVER_WORDS, HAUL_WORDS, TEAROUT_NOTES, tearoutOf, tearoutSteps, weightWords, type Gain, type OldRow, type TearoutSum } from '../core/tearout.ts';
+import { BEHIND_WORDS, COVER_WORDS, HAUL_WORDS, TEAROUT_NOTES, tearoutAsks, tearoutOf, tearoutSteps, weightWords, type Gain, type OldRow, type TearoutSum } from '../core/tearout.ts';
 import { formatArea, formatCut, formatLength } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
@@ -30,7 +30,7 @@ export function tearoutSection(job: Job): string {
   const t = job.tearout, s = tearoutOf(job); if (!t || !s) return '';
   const u = job.units, len = (mm: number) => formatLength(mm, u);
   return `<section data-tearout=""><h2>Taking out the old</h2><p><b>${e(tearoutLine(job, s))}</b> ${HAUL_WORDS[t.haul]}.</p>${s.unweighed.length ? `<p class="soft">Not in the weight, because it is not known: ${e(s.unweighed.join(', '))}.</p>` : ''}
-${s.warnings.map(w => `<p class="bad">${e(w.text)} <span class="soft">${e(w.source)}</span></p>`).join('')}
+${s.warnings.map(w => `<p class="bad">${e(w.text)} <span class="soft">${e(w.source)}</span></p>`).join('')}${(asks => asks.length ? `<h3>To settle first</h3><ul class="bad" data-asks="">${asks.map(x => `<li>☐ ${e(x)}</li>`).join('')}</ul>` : '')(tearoutAsks(job, t))}
 <table><tr><th>Where</th><th>What comes out</th><th class="n">Area</th><th class="n">Thickness</th><th class="n">Weight, about</th><th>Found when opened</th></tr>${s.rows.map(r => `<tr><td>${e(r.name)}</td><td>${e(oldWords(r))}</td><td class="n">${formatArea(r.now, u)}</td><td class="n">${len(r.deep)}</td><td class="n">${r.kg === null ? 'not known' : weightWords(r.kg, u)}</td><td><span class="write"></span></td></tr>`).join('')}</table>
 ${s.out.length + s.kept.length ? `<h3>Fixtures</h3><table><tr><th>What</th><th class="n">How many</th><th>What happens to it</th></tr>${[...s.kept, ...s.out].map(x => `<tr><td>${e(x.name)}</td><td class="n">${x.count}</td><td>${x.keep ? 'Set aside and put back' : 'Goes out'}</td></tr>`).join('')}</table>` : ''}
 ${s.gains.length ? `<h3>How the room changes</h3><table data-gains=""><tr>${GAIN_HEAD.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>${s.gains.map(g => `<tr>${gainRow(job, g).map((c, i) => `<td${i ? ' class="n"' : ''}>${e(c)}</td>`).join('')}</tr>`).join('')}</table><p class="soft">Reckoned with a new board of ${len(t.board)}. ${e(drawnTo(job))} ${BOARD_WORDS}</p>` : ''}

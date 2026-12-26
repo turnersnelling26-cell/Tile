@@ -133,8 +133,8 @@ function overFloor(job: Job, first: Look, aspect: number): Look | null {
 /** A room less wide than this (mm) and less than twice as long is looked at as a room and not only as a floor, and how far down the camera then may look besides (radians). */
 const SMALL_ROOM = 2400, FLATTER = [0.12, 0.18, 0.24, 0.3, 0.36];
 /** From the garden, at the height of someone's eyes or a little more, towards the house and from the side away from the sun, so that shadows fall across. */
-function inGarden(job: Job, { turnDeg, held, ground, house, door, front }: Yard, aspect: number): Look {
-  const turn = intoRoom(turnDeg), sun = turn.to([Math.cos(job.lighting.daylightFromDeg * Math.PI / 180), Math.sin(job.lighting.daylightFromDeg * Math.PI / 180)]), side = sun[0] > 0 ? -1 : 1, deep = held.q1 - held.q0, long = Math.max(held.p1 - held.p0, deep);
+function inGarden(job: Job, { turnDeg, held, ground, house, door, front, seen }: Yard, aspect: number): Look {
+  const turn = intoRoom(turnDeg), sun = turn.to([Math.cos(job.lighting.daylightFromDeg * Math.PI / 180), Math.sin(job.lighting.daylightFromDeg * Math.PI / 180)]), side = seen || (sun[0] > 0 ? -1 : 1), deep = held.q1 - held.q0, long = Math.max(held.p1 - held.p0, deep);
   const tops = job.surfaces.flatMap(s => s.outline.map(p => toRoom(s, p))), mid = turn.from([(held.p0 + held.p1) / 2, held.q0 + deep * 0.5]), high = Math.max(...tops.map(p => p[2])), z = (ground + Math.max(high, door && !front ? house.floor + 700 : high)) / 2;
   // In an upright picture a patio is as wide as the picture and lies flat in the middle of a lot of lawn: there it is seen from as high as an upper window.
   const upright = front ? 0 : Math.max(0, Math.min(1, (1 - aspect) / 0.4)) * Math.min(3000, 0.55 * long);

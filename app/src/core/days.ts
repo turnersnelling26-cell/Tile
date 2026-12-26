@@ -42,7 +42,7 @@ export type Wait = { /** What dries, and what it holds up. */ what: string; hour
 export type Item = { name: string; amount: string };
 export type Step = { task: Task; name: string; amount: string; /** Hours of work, or of standing water; null until it is entered. */ hours: number | null; from: number; to: number; /** What it had to wait for, the longest first. */ after: Wait[]; bring: Item[] };
 export type Day = { /** 1 is the first day of work. */ number: number; /** Days since the first, with the free ones. */ at: number; date: string | null; work: { step: Step; begins: boolean; ends: boolean }[]; bring: Item[]; /** What goes on drying after this day's work. */ drying: Wait[] };
-export type Days = { steps: Step[]; days: Day[]; /** When it can be used. */ ready: Wait[]; /** When steam may be turned on; empty where there is none, or no sheet says it. */ steam: Wait[]; /** What has to be done about the floor of a shower without a curb. */ recess: string[]; /** Tasks without a time: the plan is longer than it says. */ missing: Task[]; /** What no sheet says. */ open: string[]; /** Decorated tile that is made before its wall is tiled. */ workshop: Workshop[] };
+export type Days = { steps: Step[]; days: Day[]; /** When it can be used. */ ready: Wait[]; /** When steam may be turned on; empty where there is none, or no sheet says it. */ steam: Wait[]; /** What has to be done about the floor of a shower without a curb. */ recess: string[]; /** Tasks without a time: the plan is longer than it says. */ missing: Task[]; /** What no sheet says. */ open: string[]; /** Whether any work has a time of the crew's own. Without one only what dries is counted: the days then show the order, have no dates, and no day it is finished is named. */ timed: boolean; /** Decorated tile that is made before its wall is tiled. */ workshop: Workshop[] };
 
 export const dateAt = (start: string, days: number): string => new Date(Date.parse(`${start}T00:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -107,8 +107,12 @@ function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
 /** A strip that seals, and not one that shows. */
 export const WET_BAND = /\bband\b|reinforcing|membrane|waterproof|sealing tape/i;
 
-export function planDays(job: Job, plan: WorkPlan = job.plan ?? newPlan()): Days {
-  const tasks = tasksOf(job), bring = brought(job, new Set(tasks.keys())), open = new Set<string>(), steps: Step[] = [], find = (id: string | null) => id === null ? undefined : job.materials.find(m => m.id === id);
+/** Whether the crew's own time is known for any work of the job. How long water stands is the inspector's time, and 0 hours only leaves work out. */
+const timedAny = (plan: WorkPlan, tasks: Map<Task, unknown>): boolean => plan.times.some(t => tasks.has(t.task) && TASK_WORDS[t.task].by !== 'clock' && !!t.value);
+/** The plan as its days can be named: without a first day while no work has a time. */
+export const dated = (plan: WorkPlan, p: Pick<Days, 'timed'>): WorkPlan => p.timed || !plan.start ? plan : { ...plan, start: null };
+export function planDays(job: Job, given: WorkPlan = job.plan ?? newPlan()): Days {
+  const tasks = tasksOf(job), timed = timedAny(given, tasks), plan = dated(given, { timed }), bring = brought(job, new Set(tasks.keys())), open = new Set<string>(), steps: Step[] = [], find = (id: string | null) => id === null ? undefined : job.materials.find(m => m.id === id);
   const works = (d: number) => plan.weekends || !plan.start || ![0, 6].includes(weekday(dateAt(plan.start, d))), end = BEGIN + plan.hours;
   /** The next moment of work from `t` on. A new task does not begin in the last hour of a day. */
   const next = (t: number, fresh = false): number => { let d = Math.floor(t / 24 + EPS), h = t - d * 24; if (h < BEGIN) h = BEGIN; if (h > end - (fresh ? 1 : 0) + EPS || h >= end - EPS) { d++; h = BEGIN; } while (!works(d)) { d++; h = BEGIN; } return d * 24 + h; };
@@ -172,7 +176,7 @@ export function planDays(job: Job, plan: WorkPlan = job.plan ?? newPlan()): Days
     days.push({ number: days.length + 1, at: d, date: date(d), work, bring: work.filter(w => w.begins).flatMap(w => w.step.bring), drying: longest(drying) });
   }
   const workshop = job.prints?.length ? workshops(job, plan, id => { const s = job.surfaces.find(s => s.id === id), step = s && steps.find(x => x.task === tileWork(s)); return step ? on(step.from) : null; }, works) : [];
-  return { steps, days, ready, steam, recess, workshop, missing: steps.filter(s => s.hours === null).map(s => s.task), open: [...open] };
+  return { steps, days, ready, steam, recess, workshop, timed, missing: steps.filter(s => s.hours === null).map(s => s.task), open: [...open] };
 }
 /** Of things that dry side by side, the one that takes longest for each reason. */
 const longest = (all: Wait[]): Wait[] => [...Map.groupBy(all, w => w.what).values()].map(l => l.reduce((a, b) => b.until > a.until ? b : a));
@@ -180,11 +184,14 @@ const longest = (all: Wait[]): Wait[] => [...Map.groupBy(all, w => w.what).value
 /** When to begin in the workshop: a date, or so many days before the work on site. */
 export const beginWords = (p: WorkPlan, day: number): string => p.start ? `by ${dayWords(dateAt(p.start, day))}` : day < 0 ? `at least ${plural(-day, 'day')} before Day 1` : `by Day ${day + 1}`;
 
+/** Said in the place of the day the job is finished, while no work has a time. */
+export const UNTIMED = 'When the job is finished is not known: no work has a time of your own yet.';
 /** The whole plan in one line. */
 export function daysLine(plan: WorkPlan, p: Days): string {
   if (!p.steps.length) return 'Lay some tile first.';
   const last = p.days.at(-1), use = p.ready[0], hot = p.steam[0], days = p.days.filter(d => d.work.some(w => w.step.task !== 'test')).length, early = p.missing.length ? ' at the earliest' : '';
   const begin = Math.min(...p.workshop.flatMap(w => w.begin ?? []));
+  if (!p.timed && p.missing.length) return `${last && last.at > 0 ? `At least ${plural(last.at + 1, 'day')} go by, only for what has to dry. ` : ''}${UNTIMED}`;
   return `${begin < Infinity ? `Begin the decorated tile ${beginWords(plan, begin)}. ` : ''}${p.missing.length ? 'At least ' : ''}${plural(days, 'day')} of work${last ? `, done ${plan.start ? '' : 'on '}${whenWords(plan, last.at)}${early}` : ''}${use ? `. Water in the shower from ${whenWords(plan, Math.floor(use.until / 24 + EPS))}${early}` : ''}${hot ? `. Steam from ${whenWords(plan, Math.floor(hot.until / 24 + EPS))}${early}` : ''}.`;
 }
 /** Work on one day in words: "Set wall tile, begins". */

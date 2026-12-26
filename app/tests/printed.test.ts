@@ -73,3 +73,18 @@ test('client papers say that it is no stone, and a program cannot lose the drawi
 test('a job of the version before opens as it was', () => {
   const text = writeJob(sample('entryway')); assert.equal(writeJob(readJob(text.replace(`"schemaVersion": ${SCHEMA_VERSION}`, `"schemaVersion": ${SCHEMA_VERSION - 1}`))), text);
 });
+test('the grout between printed tiles is the one that shows least, unless one was chosen', () => {
+  const job = sample('rose-wall-bath'), of = (j: Job, id: string) => { const p = j.prints!.find(p => p.id === id)!; return j.layers.filter(l => p.layers.includes(l.id)).map(l => l.grout); };
+  assert.equal(job.layers.find(l => l.id === 'inlay')!.grout, 'grout-charcoal');
+  const quiet = printInstead(job, 'inlay'); assert.deepEqual(of(quiet.job, quiet.print), ['grout-white'], 'white roses: charcoal joints would lay a grid over them'); assert.ok(quiet.said.some(s => s.includes('shows least')));
+  const line = quiet.job.artworks!.find(a => a.from)!.from!.line!; assert.equal(line.color, job.materials.find(m => m.id === 'grout-charcoal')!.color, 'the printed lines keep the color of the cut design');
+  const chosen = printAgain(quiet.job, quiet.print, { ...askOf(quiet.job, quiet.print), grout: 'grout-grey' }); assert.deepEqual(of(chosen.job, chosen.print), ['grout-grey']);
+  const later = printAgain(chosen.job, chosen.print, { ...askOf(chosen.job, chosen.print), look: 'plain' }); assert.deepEqual(of(later.job, later.print), ['grout-grey'], 'another change keeps it');
+  assert.throws(() => printInstead(job, 'inlay', { grout: 'marble' }), /not a grout of this job/);
+});
+test('the outer tiles of a printed wall are never narrow strips', () => {
+  for (const design of ['magnolia', 'vine-blue-court', 'quincunx']) {
+    const start = wall(design), made = printInstead(start.job, start.id), p = made.job.prints!.find(p => p.id === made.print)!, side = inches(6);
+    for (const id of p.layers) for (const { piece } of decorated(made.job, p, made.job.layers.find(l => l.id === id) as FieldLayer)) { const b = bounds([piece.shape.outer]); assert.ok(Math.min(b.x1 - b.x0, b.y1 - b.y0) > side / 2 - 2, `${design}: ${b.x1 - b.x0} x ${b.y1 - b.y0} of ${side}`); }
+  }
+});

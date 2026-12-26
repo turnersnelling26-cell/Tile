@@ -22,6 +22,8 @@ import { JointsPart } from './JointsPart.tsx';
 import { StairsPart } from './StairsPart.tsx';
 import { WaysPart, type Used } from './WaysPart.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { LookRow } from './LookPick.tsx';
+import { trimHeight } from '../core/trimFits.ts';
 
 type Kind = 'mortar' | 'waterproofing' | 'sealant' | 'strip';
 const NEW = 'add-new-one', NONE = '';
@@ -57,8 +59,9 @@ export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem,
     const made = id === NEW ? newMaterial(kind) : null;
     onEdit({ ...patch(made?.id ?? (id || null), made ? { ...job, materials: [...job.materials, made] } : job), ...(made ? { materials: [...job.materials, made] } : {}) });
   };
-  const pick = (kind: Kind, label: string, value: string | null, none: string, onChange: (id: string) => void) =>
-    <Choice label={label} value={value ?? NONE} options={[[NONE, none], ...of(kind).map(listed), [NEW, 'Add a new one']]} onChange={onChange} />;
+  const thick = useMemo(() => trimHeight(job, s), [job.layers, job.materials, s]), trim = { thick, floor: s.type === 'floor' };
+  const pick = (kind: Kind, label: string, value: string | null, none: string, onChange: (id: string) => void, onTake?: (id: string, added: Material[]) => void) =>
+    <LookRow inTable label={label} job={job} value={value ?? NONE} options={[[NONE, none], ...of(kind).map(listed), [NEW, 'Add a new one']]} onChange={onChange} {...onTake ? { trim, onTake } : {}} />;
   const setSurface = (patch: Partial<Surface>, base = job.surfaces): Surface[] => base.map(x => x.id === s.id ? { ...x, ...patch } : x);
   const setEdge = (x: Side, patch: Partial<Edge>) => onEdit({ surfaces: setSurface({ edges: withEdge(x, patch) }) });
   const setJoint = (id: string, patch: Partial<MovementJoint>) => onEdit({ surfaces: setSurface({ movementJoints: s.movementJoints.map(j => j.id === id ? { ...j, ...patch } : j) }) });
@@ -112,15 +115,17 @@ export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem,
               <label className="lap">Trim shows <LengthInput label={`Trim shows, ${x.name}`} units={units} min={0} max={100} value={e.laps} onChange={laps => onEdit({ surfaces: setLap(job, x, 'over', laps, outside) })} /></label></>}</>}</td>
           <td data-label="Sealant">{pick('sealant', `Sealant, ${x.name}`, e.sealant, 'None', id => using('sealant', id, sealant => ({ surfaces: setSurface({ edges: withEdge(x, { sealant, free: false }) }) })))}{shared && <small>Done with {shared.surface.name}</small>}</td>
           <td data-label="Trim or band">{e.strips.map(id => <span key={id} className="strip">{job.materials.find(m => m.id === id)!.name} <button aria-label={`Remove ${job.materials.find(m => m.id === id)!.name} from ${x.name}`} onClick={() => setEdge(x, { strips: e.strips.filter(y => y !== id) })}>×</button></span>)}
-            <Choice label={`Trim or band, ${x.name}`} value={NONE} options={[[NONE, e.strips.length ? 'Add another' : 'None'], ...of('strip').filter(m => !e.strips.includes(m.id)).map(listed), [NEW, 'Add a new one']]}
-              onChange={id => { if (id) using('strip', id, strip => ({ surfaces: setSurface({ edges: withEdge(x, { strips: [...e.strips, strip!] }) }) })); }} /></td>
+            <LookRow inTable label={`Trim or band, ${x.name}`} job={job} value={NONE} options={[[NONE, e.strips.length ? 'Add another' : 'None'], ...of('strip').filter(m => !e.strips.includes(m.id)).map(listed), [NEW, 'Add a new one']]}
+              onChange={id => { if (id) using('strip', id, strip => ({ surfaces: setSurface({ edges: withEdge(x, { strips: [...e.strips, strip!] }) }) })); }}
+              trim={trim} onTake={(id, added) => onEdit({ materials: [...job.materials, ...added], surfaces: setSurface({ edges: withEdge(x, { strips: [...e.strips, id] }) }) })} /></td>
           <td><label className="ticked"><input type="checkbox" aria-label={`No sealant needed, ${x.name}`} checked={e.free} disabled={e.sealant !== null} onChange={v => setEdge(x, { free: v.target.checked })} /><span>No sealant needed</span></label></td></tr>;
       })}</tbody></table>
 
     <div data-part="doors"><DoorwaysPart job={job} surface={s} onEdit={onEdit} /></div>
     {stops.length > 0 && <><h3>Where the tile stops</h3>
       {stops.map(({ l, ends }) => <div key={l.id} className="row"><span>{l.name}: {ends.length === 1 ? 'one end' : `${ends.length} ends`} in the middle of the surface, {formatRun(ends.reduce((n, e) => n + e.to - e.from, 0), units)}</span>
-        <span>{pick('strip', `Trim where ${l.name} stops`, l.trim?.strip ?? null, 'No trim: the edge of the tile shows', id => using('strip', id, strip => ({ layers: job.layers.map(x => x === l ? { ...l, trim: strip ? { strip, shows: l.trim?.shows ?? (units === 'in' ? 3.175 : 3) } : null } : x) })))}
+        <span>{pick('strip', `Trim where ${l.name} stops`, l.trim?.strip ?? null, 'No trim: the edge of the tile shows', id => using('strip', id, strip => ({ layers: job.layers.map(x => x === l ? { ...l, trim: strip ? { strip, shows: l.trim?.shows ?? (units === 'in' ? 3.175 : 3) } : null } : x) })),
+          (strip, added) => onEdit({ materials: [...job.materials, ...added], layers: job.layers.map(x => x === l ? { ...l, trim: { strip, shows: l.trim?.shows ?? (units === 'in' ? 3.175 : 3) } } : x) }))}
           {l.trim && <label className="lap">Trim shows <LengthInput label={`Trim shows, ${l.name}`} units={units} min={0} max={100} value={l.trim.shows} onChange={shows => onEdit({ layers: job.layers.map(x => x === l ? { ...l, trim: { ...l.trim!, shows } } : x) })} /></label>}</span></div>)}
       <p className="hint">The outside of the trim is where the area of the tile ends. The tile stops short of it by what shows of the trim and the edge gap.</p></>}
 

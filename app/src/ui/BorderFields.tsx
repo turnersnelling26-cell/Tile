@@ -14,6 +14,7 @@ import { plural } from '../core/words.ts';
 import BORDERS from '../../../inlay/borders/borders.json?raw';
 import { download, openText } from './files.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
+import { LookRow } from './LookPick.tsx';
 import { borderWay } from '../core/colorWays.ts';
 import { ColorWays } from './ColorWays.tsx';
 import { changes, Stones } from './InlayFields.tsx';
@@ -47,7 +48,7 @@ function StripReach({ layer: l, surface, job, onChange }: { layer: BorderLayer; 
 
 /** The settings that only a border has. */
 export function BorderFields({ onColors, layer: l, surface, laid, job, listed, onChange, onLayers, onRedraw, fold, open, follows }: { /** Puts what is needed less often away. */ fold: (less: ReactNode) => ReactNode; /** It is open. */ open: boolean; /** What the border runs along. */ follows: ReactNode;
-  onRedraw: (which: Panel) => void; /** A ready color way of its vine was picked. */ onColors: (way: string) => void; layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void; onLayers: (layers: Job['layers']) => void;
+  onRedraw: (which: Panel) => void; /** A ready color way of its vine was picked. */ onColors: (way: string) => void; layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>, added?: Material[]) => void; onLayers: (layers: Job['layers']) => void;
 }) {
   const units = job.units, { fill } = l, tiles = job.materials.filter(m => isTile(m) && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
@@ -59,7 +60,7 @@ export function BorderFields({ onColors, layer: l, surface, laid, job, listed, o
   const pattern = fill.type === 'inlay' ? fill.design : null, asDrawing = useMemo(() => pattern && borderWay(pattern), [pattern]);
   const drawn = fill.type === 'inlay' ? fill : null, square = drawn && !l.strip && !drawn.miter;
   return <>
-    {fill.type === 'tile' ? <Row label="Tile"><Choice label="Border tile" value={fill.material} options={tiles.map(listed)} onChange={material => setFill({ material })} /></Row>
+    {fill.type === 'tile' ? <LookRow label="Tile" name="Border tile" job={job} value={fill.material} options={tiles.map(listed)} onChange={material => setFill({ material })} like={tile!} onTake={(material, added) => onChange({ fill: { ...fill, material } }, added)} />
       : <p className="hint">{fill.design.id}: {laid ? `${plural(laid.pieces.length, 'piece')}.` : 'not laid out'}</p>}
     {length('Width of the band', l.width, 5, 1e4, width => onChange({ width }))}
     {tile && Math.abs(exact - l.width) > 0.01 && <button onClick={() => onChange({ width: Math.max(5, exact) })}>Make it {plural(rows, 'whole row')} ({formatLength(exact, units)})</button>}
@@ -67,7 +68,7 @@ export function BorderFields({ onColors, layer: l, surface, laid, job, listed, o
     {l.strip ? <StripFields layer={l} surface={surface} job={job} onChange={onChange} onLayers={onLayers} /> : length('In from the edge', l.inset, 0, 1e5, inset => onChange({ inset }))}
     {drawn && <Stones open={open} job={job} stones={drawn.stones} names={Object.fromEntries(borderStones(drawn.design))} options={tiles.map(listed)} onChange={stones => setFill({ stones })} />}
     {asDrawing && <ColorWays design={asDrawing} way={null} own="Now" onPick={way => { if (way) onColors(way); }} />}
-    <Row label="Grout"><Choice label="Border grout" value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} /></Row>
+    <LookRow label="Grout" name="Border grout" job={job} beside={tile ?? job.materials.find(m => m.id === drawn?.stones[0]?.material)} value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} />
     {drawn && <span className="order"><button onClick={() => onRedraw('repeat')}>Edit the repeat</button></span>}
     {drawn && <p className="hint">Unproven until a test piece has been cut and measured.</p>}
     {fold(<>
@@ -75,7 +76,7 @@ export function BorderFields({ onColors, layer: l, surface, laid, job, listed, o
       {!l.strip && <Row label="Corners"><Choice label="Corners" value={fill.type === 'tile' ? fill.corner ? 'block' : 'miter' : fill.miter ? 'miter' : 'block'} options={[['block', 'Square block'], ['miter', 'Cut on the diagonal']]}
         onChange={v => setFill(fill.type === 'tile' ? { corner: v === 'block' ? fill.material : null } : { miter: v === 'miter' })} /></Row>}
       {fill.type === 'tile' && <>
-        {fill.corner && <Row label="Corner tile"><Choice label="Corner tile" value={fill.corner} options={tiles.map(listed)} onChange={corner => setFill({ corner })} /></Row>}
+        {fill.corner && <LookRow label="Corner tile" job={job} value={fill.corner} options={tiles.map(listed)} onChange={corner => setFill({ corner })} />}
         <Row label="Tiles run"><Choice label="Tiles run" value={fill.across ? 'across' : 'along'} options={[['along', 'Along the band'], ['across', 'Across the band']]} onChange={v => setFill({ across: v === 'across' })} /></Row>
         <Row label="Row offset"><NumberInput label="Border row offset" min={0} max={100} unit="%" value={fill.offset * 100} onChange={n => setFill({ offset: n / 100 })} /></Row></>}
       {l.strip && <StripReach layer={l} surface={surface} job={job} onChange={onChange} />}

@@ -13,6 +13,7 @@ import { plural } from '../core/words.ts';
 import { lockNote } from '../install/lockPage.ts';
 import { ColorWays } from './ColorWays.tsx';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
+import { LookRow } from './LookPick.tsx';
 
 /** What the engine changed so the drawing can be cut, in words. */
 export function changes(f: Fixes): string {
@@ -28,10 +29,10 @@ export const Stones = ({ open, job, stones, names, options, onChange }: { open: 
     const name = (code: string) => MAT[names[code]]?.n ?? names[code] ?? code;
     // O1, O2 and O3 are one stone with letters of their own only so that touching pieces stay apart: one choice for all of them.
     const base = /^([A-Za-z]+)\d+$/.exec(s.code)?.[1], same = base ? stones.filter(x => x.code.replace(/\d+$/, '') === base && /\d$/.test(x.code) && names[x.code] === names[s.code] && x.material === s.material) : [s];
-    if (same.length > 1) return same[0] === s && <Row key={s.code} label={name(s.code)}><Choice label={`Stone for ${name(s.code)}`} value={s.material} options={options} onChange={material => onChange(stones.map(x => same.includes(x) ? { ...x, material } : x))} /></Row>;
+    if (same.length > 1) return same[0] === s && <LookRow key={s.code} label={name(s.code)} name={`Stone for ${name(s.code)}`} job={job} value={s.material} options={options} onChange={material => onChange(stones.map(x => same.includes(x) ? { ...x, material } : x))} />;
     // A design can use one stone for several things, such as petals and leaves. Its own letter tells them apart.
     const drawn = stones.some(x => x !== s && name(x.code) === name(s.code)) ? `${name(s.code)}, ${s.code}` : name(s.code);
-    return <Row key={s.code} label={drawn}><Choice label={`Stone for ${drawn}`} value={s.material} options={options} onChange={material => onChange(stones.map(x => x === s ? { ...s, material } : x))} /></Row>;
+    return <LookRow key={s.code} label={drawn} name={`Stone for ${drawn}`} job={job} value={s.material} options={options} onChange={material => onChange(stones.map(x => x === s ? { ...s, material } : x))} />;
   })}</details>;
 
 type Drawn = InlayLayer | MosaicLayer;
@@ -44,7 +45,7 @@ function DrawingFields({ onColors, layer: l, job, surface, listed, onChange, onR
     <p className="hint">Height {formatLength(inches(h) * l.scale, units)}.</p>
     <Stones open={open} job={job} stones={l.stones} names={l.design.stones} options={stone} onChange={stones => onChange({ stones })} />
     <ColorWays design={l.design} way={null} own="Now" onPick={way => { if (way) onColors(way); }} />
-    <Row label="Grout"><Choice label="Grout" value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} /></Row>
+    <LookRow label="Grout" job={job} beside={job.materials.find(m => m.id === l.stones[0]?.material)} value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} />
     <span className="order"><button onClick={onRedraw}>Edit the drawing</button>{!centered && <button onClick={() => onChange({ center: middle })}>Center on the surface</button>}</span>
   </>;
 }
@@ -67,7 +68,7 @@ function Shades({ layer: l, job, listed, onChange }: { layer: MosaicLayer; job: 
       <Row label={called(s.code)}><Choice label={`How ${called(s.code)} runs`} value={s.run} options={Object.entries(RUNS) as [Shading['run'], string][]} onChange={run => put(s.code, { run })} /></Row>
       <p className="hint">{find(l.stones.find(x => x.code === s.code)!.material).name}: {+left.toFixed(1)}%{s.run !== 'scatter' && ', where it starts'}. Then:</p>
       {s.steps.map((x, i) => <div key={i}>
-        <Row label={`Shade ${i + 1}`}><Choice label={`Shade ${i + 1} of ${s.code}`} value={x.material} options={tiles.map(listed)} onChange={material => set(s.steps.map(y => y === x ? { ...x, material } : y))} /></Row>
+        <LookRow label={`Shade ${i + 1}`} name={`Shade ${i + 1} of ${s.code}`} job={job} value={x.material} options={tiles.map(listed)} onChange={material => set(s.steps.map(y => y === x ? { ...x, material } : y))} />
         <Row label="Share"><NumberInput label={`Share ${i + 1} of ${s.code}`} min={0} max={x.percent + left} unit="%" value={x.percent} onChange={percent => set(s.steps.map(y => y === x ? { ...x, percent } : y))} /></Row>
         <button className="remove" onClick={() => set(s.steps.filter(y => y !== x))}>Remove shade {i + 1}</button></div>)}
       <span className="order"><button disabled={left < 1} onClick={() => { const m = another(s.code); set([...s.steps, { material: m.id, percent: Math.round(left / 2) }], [m]); }}>Add a shade</button>

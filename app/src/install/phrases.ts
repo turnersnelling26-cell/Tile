@@ -175,6 +175,9 @@ That is a note of what was said, not a signature. → Es una nota de lo que se d
 As-built record and punch list, *. → Registro de cómo quedó la obra y lista de pendientes, *.
 Ask the tile's maker, or change the pattern. → Pregunte al fabricante del azulejo, o cambie el patrón.
 At least # days of work, done * at the earliest. → Por lo menos # días de trabajo; terminado * como muy pronto.
+At least # days go by, only for what has to dry. → Pasan por lo menos # días, solo por lo que tiene que secar.
+When the job is finished is not known: no work has a time of your own yet. → No se sabe cuándo termina el trabajo: ninguna tarea tiene todavía un tiempo suyo.
+The days here only show the order of the work and what has to dry. → Los días de aquí solo muestran el orden del trabajo y lo que tiene que secar.
 At least one day of work, done * at the earliest. → Por lo menos un día de trabajo; terminado * como muy pronto.
 Water in the shower from * at the earliest. → Agua en la ducha desde * como muy pronto.
 done on Day # → el día #
@@ -516,6 +519,27 @@ For chipping hammers with a motor, OSHA’s Table 1 asks for water at the point 
 Tile, mortar and cement board give off silica dust. → El azulejo, el mortero y el tablero de cemento sueltan polvo de sílice.
 For tile over @ long your limit is #%, because the bow of long tile makes edges stand out. → Para azulejo de más de @ de largo su límite es #%, porque la curvatura del azulejo largo hace que los bordes sobresalgan.
 Found → Encontrado
+To settle first → Por aclarar primero
+This wet floor falls #%. → Este piso mojado tiene una pendiente de #%.
+Your limit is #% towards the drain. → Su límite es de #% hacia el desagüe.
+Check the bare surface with a straightedge, and level it where it is worse than your limit. → Revise la superficie sin azulejo con una regla y nivélela donde pase de su límite.
+Before the mortar sets, check the edges of the tile with a straight edge. → Antes de que el mortero fragüe, revise con una regla los bordes del azulejo.
+On every surface → En todas las superficies
+The sheets of the surfaces name these by their letter. → Las hojas de las superficies los nombran por su letra.
+What the sizes in corners count on is on the first page: measure the last tile at each corner in place before cutting it. → En la primera página se explica cómo se calculan las medidas en las esquinas: mida en su lugar la última pieza de cada esquina antes de cortarla.
+All cuts are of *. → Todos los cortes son de *.
+* hangs over * on *, where nothing can hold it. → * queda sobre * en *, donde nada la puede sujetar.
+Move it: the nearest free place at this height is with its middle @ from the left. → Muévala: el lugar libre más cercano a esta altura queda con su centro a @ de la izquierda.
+At this height the wall has no free place long enough: choose another height, a shorter bar or another wall. → A esta altura la pared no tiene un lugar libre lo bastante largo: elija otra altura, una barra más corta u otra pared.
+☐ What stood where the new shower goes: a tub, a tiled shower, a ready shower pan, or nothing? → ☐ ¿Qué había donde va la ducha nueva: una tina, una ducha con azulejo, un plato de ducha prefabricado o nada?
+Nothing is counted for it yet. → Todavía no se cuenta nada por ello.
+☐ How high did the old tile go? → ☐ ¿Hasta qué altura llegaba el azulejo viejo?
+Until it is said, * is counted as high as the new tile. → Mientras no se diga, * se cuenta hasta la altura del azulejo nuevo.
+Until it is said, * are counted as high as the new tile. → Mientras no se diga, * se cuentan hasta la altura del azulejo nuevo.
+☐ Does the old floor come out, and what is it? → ☐ ¿Se quita el piso viejo, y de qué es?
+* is not in the list yet. → * todavía no está en la lista.
+* are not in the list yet. → * todavía no están en la lista.
+Wall above the old tile → Pared encima del azulejo viejo
 Found behind the old tile, to be repaired: → Encontrado detrás del azulejo viejo, por reparar:
 Found when opened → Encontrado al abrir
 From @ to @ from the left, and from @ to @ from the bottom. → De @ a @ desde la izquierda, y de @ a @ desde abajo.
@@ -557,6 +581,7 @@ floor on top → piso de arriba
 # steps, @ to @ high with the tile on → # escalones, de @ a @ de alto con el azulejo puesto
 # steps, @ to @ high with the tile on, treads @ deep from nosing to nosing → # escalones, de @ a @ de alto con el azulejo puesto, huellas de @ de fondo de borde a borde
 One step, each @ high with the tile on → Un escalón, de @ de alto con el azulejo puesto
+The last step is @ high at one end and @ at the other, because * falls along it. Put the steps at the low side, or have a level strip cast there. → El último escalón tiene @ de alto en un extremo y @ en el otro, porque * baja a lo largo de él. Ponga los escalones en el lado bajo, o haga colar allí una franja a nivel.
 With the tile on, the steps are not even: @ at step #, @ at step #. They may differ by @ in one flight. → Con el azulejo puesto, los escalones no son parejos: @ en el escalón #, @ en el escalón #. Pueden variar @ en un mismo tramo.
 With the tile on, the steps are not even: @ at step #, @ at steps # to #. They may differ by @ in one flight. → Con el azulejo puesto, los escalones no son parejos: @ en el escalón #, @ en los escalones # a #. Pueden variar @ en un mismo tramo.
 With the tile on, the steps are not even: @ at step #, @ at steps # and #. They may differ by @ in one flight. → Con el azulejo puesto, los escalones no son parejos: @ en el escalón #, @ en los escalones # y #. Pueden variar @ en un mismo tramo.

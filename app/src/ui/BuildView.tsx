@@ -9,6 +9,7 @@ import { cutFrom, SYSTEMS, type Build, type Entry, type FieldLayer, type Group, 
 import { amountOf, jobTakeoff, type JobTakeoff } from '../core/takeoff.ts';
 import { formatCut, formatLength } from '../core/units.ts';
 import { plural, SYSTEM_NAMES } from '../core/words.ts';
+import { decideCorners } from '../core/sides.ts';
 import { curbFit, curbWords, drawCurb } from '../install/curb.ts';
 import { warranties, warrantyWords } from '../core/warranty.ts';
 import { useCatalog } from './catalog.ts';
@@ -72,7 +73,7 @@ function EntryFields({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) 
 }
 
 export function BuildView({ job: drawn, onEdit, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; onClose: () => void }) {
-  const { catalog, problem } = useCatalog(), [build, setBuild] = useState(() => startBuild(drawn)), [steam, setSteam] = useState(() => hasSteam(drawn)), job = useMemo(() => withSteam(drawn, steam), [drawn, steam]), set = (patch: Partial<Build>) => setBuild({ ...build, ...patch });
+  const { catalog, problem } = useCatalog(), [build, setBuild] = useState(() => startBuild(drawn)), [steam, setSteam] = useState(() => hasSteam(drawn)), job = useMemo(() => withSteam({ ...drawn, surfaces: decideCorners(drawn) }, steam), [drawn, steam]), set = (patch: Partial<Build>) => setBuild({ ...build, ...patch });
   const made = useMemo((): { plan: Plan; bought: JobTakeoff } | string | null => { if (!catalog) return null; try { const plan = assemble(job, catalog, build); return { plan, bought: jobTakeoff(plan.job) }; } catch (e) { return (e as Error).message; } }, [catalog, job, build]);
   // Ticked for a new build-up. In a job that has one, tile may be cut by the drawing already.
   const [redraw, setRedraw] = useState(!job.build), curb = useMemo(() => { if (typeof made !== 'object' || !made) return null; const fit = curbFit(made.plan.job); return fit?.done ? null : fit; }, [made]);
@@ -111,7 +112,7 @@ export function BuildView({ job: drawn, onEdit, onClose }: { job: Job; onEdit: (
         {TROWEL_SIZES.map((words, i) => <Row key={words} label={words}><Choice label={`Trowel, ${words.toLowerCase()}`} value={(build.trowels ?? startTrowels())[i]} options={options(NOTCH_WORDS)} onChange={n => { const next = [...build.trowels ?? startTrowels()] as NonNullable<Build['trowels']>; next[i] = n; set({ trowels: next }); }} /></Row>)}
         <p className="hint">Decides how far a bag of mortar goes. Lift a tile now and then and look at its back.</p></details>
       <p className="hint">Products and their facts are from the makers’ sheets in the catalog. Which goes where is this app’s reading of them. It does not replace the makers’ instructions, the local code or an inspection.</p>
-      <div className="put"><button className="main" onClick={putIn}>{job.build ? 'Change the build-up' : 'Put it all into the job'}</button><small>{plural(plan.lines.filter(l => l.product && !l.skipped).length, 'product')}{missing.length ? `, ${missing.length} still to find` : ''}. Undo takes it back.</small></div>
+      <div className="put"><button className="main" onClick={putIn}>{job.build ? 'Change the build-up' : 'Put it all into the job'}</button><small>{plural(plan.lines.filter(l => l.product && !l.skipped).length, 'product')}{missing.length ? `, ${missing.length} still to find` : ''}${job.surfaces.some((s, i) => s.edges !== drawn.surfaces[i].edges) ? '. Also decides which tile runs behind in the corners that are still open, as a start' : ''}. Undo takes it back.</small></div>
     </section>
     <section aria-label="Build-up">
       <div className="cutaways">{plan.groups.filter(g => g !== 'niches' && g !== 'ready-niches' && g !== 'seats' && g !== 'ready-seats' && g !== 'curb').map(g => { const list = slabs(job, build, plan.lines, g); return <figure key={g}><CutAway title={GROUP_WORDS[g]} list={list} /><figcaption><b>{GROUP_WORDS[g]}</b><ol>{list.map((s, i) => <li key={i}>{s.name}</li>)}</ol></figcaption></figure>; })}</div>

@@ -6,6 +6,7 @@ import type { Job } from '../core/job.ts';
 import { fingerprint, artMark } from '../core/marks.ts';
 import { artUrl, decoratedTiles, drawn, reachOf } from '../core/prints.ts';
 import { dataUrl } from '../make/jpeg.ts';
+import { asFired } from './fired.ts';
 import { hasStone, stonePicture } from './stoneFile.ts';
 
 /** Pixels of the longer side at most: more than a screen shows of a wall, and 64 MB on the graphics card. */
@@ -21,7 +22,8 @@ function wanted(job: Job, layer: string): { key: string; svg: string; box: Box }
   return { key: fingerprint(`${color}/${[box.x0, box.y0, box.x1, box.y1]}/${short}`), box, svg: `<rect x="${box.x0}" y="${-box.y1}" width="${box.x1 - box.x0}" height="${box.y1 - box.y0}" fill="${color}"/>` };
 }
 /** Paints whatever lies on the tile of a job and is not painted yet. A picture that cannot be read leaves its tile plain. */
-export async function paintPrints(job: Job): Promise<void> {
+export async function paintPrints(own: Job): Promise<void> {
+  const job = asFired(own);
   for (const layer of new Set((job.prints ?? []).flatMap(p => p.layers))) {
     let w: ReturnType<typeof wanted>; try { w = wanted(job, layer); } catch { continue; } // a surface that cannot be laid out
     if (!w) continue;
@@ -46,9 +48,9 @@ export async function svgCanvas(svg: string, [w, h]: [number, number]): Promise<
   } finally { URL.revokeObjectURL(url); }
 }
 /** What was painted for a layer, or null when nothing lies there or it is not painted. */
-export function paintedOn(job: Job, layer: string): Painted | null {
-  if (!job.prints?.some(p => p.layers.includes(layer))) return null;
-  const w = wanted(job, layer); return w && kept.get(w.key) || null;
+export function paintedOn(own: Job, layer: string): Painted | null {
+  if (!own.prints?.some(p => p.layers.includes(layer))) return null;
+  const job = asFired(own), w = wanted(job, layer); return w && kept.get(w.key) || null;
 }
 /** The look of the tile with the picture on it. A point of the tile is found by its place on the surface in metres. */
 export function printedLook(tile: MeshPhysicalMaterial, { box, px, data }: Painted, textures: DataTexture[]): MeshPhysicalMaterial {

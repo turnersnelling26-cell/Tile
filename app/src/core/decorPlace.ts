@@ -1,4 +1,5 @@
 // What a picture on tile meets where it lies in this job (floor, water, weather, the heat of a range), and whether the way it is made suits that. The rules themselves are in decorMethods.ts.
+import { tooHot } from './blankHeat.ts';
 import { bounds } from './geometry.ts';
 import { METHOD_IDS, METHODS, reasons, suits, type Method, type MethodId, type Place, type Verdict } from './decorMethods.ts';
 import type { FieldLayer, Job, Print, Surface } from './job.ts';
@@ -42,15 +43,17 @@ export function choicesFor(job: Job, p: Print): MethodChoice[] {
   return suits(placeOfAll(job, p)).map(({ method, verdict }) => ({ method, verdict: own.reduce((worst, l) => { const v = onTile(job, method, l); return v && RANK[v.ok] > RANK[worst.ok] ? v : worst; }, verdict) })).toSorted((a, b) => RANK[a.verdict.ok] - RANK[b.verdict.ok]);
 }
 /** What is wrong or open about the way a picture is to be made. One line for each thing the place asks. */
-export type MethodFinding = { print: string; surface: string; firm: boolean; text: string };
+export type MethodFinding = { print: string; surface: string; firm: boolean; text: string; /** The page it stands on, where the text speaks of one. */ source?: string };
 export function methodFindings(job: Job): MethodFinding[] {
   // A pattern and its border are made the same way and lie on the same wall: said once.
-  const told = new Set<string>(), once = (f: MethodFinding) => { const key = `${f.surface}/${f.text.slice(f.text.indexOf(' ('))}`; return !told.has(key) && !!told.add(key); };
+  const told = new Set<string>(), hot = new Set<string>(), once = (f: MethodFinding) => { const key = `${f.surface}/${f.text.slice(f.text.indexOf(' ('))}`; return !told.has(key) && !!told.add(key); };
   return (job.prints ?? []).flatMap((p): MethodFinding[] => {
     const own = layersOf(job, p), m = methodOf(p); if (!own.length) return [];
     const say = (surface: string, firm: boolean, text: string): MethodFinding => ({ print: p.id, surface, firm, text: `${p.name}${text}` });
     if (!m) return !p.method && (job.prints ?? []).some(q => q !== p && !q.method && q.layers[0] === p.layers[0] && job.prints!.indexOf(q) < job.prints!.indexOf(p)) ? [] : [say(own[0].surface, false, p.method ? `: “${p.method}” is no way of making it that the app knows.` : ': nobody has said yet how it is made. Fired glaze, a decal and printer ink stand water, heat and feet very differently.')];
     return own.flatMap(l => { const all = [onTile(job, m, l), ...reasons(m.id, placeOf(job, p, l))].filter(v => v !== null && v.ok !== 'yes') as Verdict[], bad = all.filter(v => v.ok === 'no'), shown = bad.length ? bad : all, name = job.surfaces.find(s => s.id === l.surface)!.name;
-      return shown.map(v => say(l.surface, v.ok === 'no', ` (${m.name}): ${v.ok === 'no' ? 'not for' : v.ok === 'care' ? 'with care on' : 'not known for'} ${name}. ${v.why}`)); }).filter(once);
+      return shown.map(v => say(l.surface, v.ok === 'no', ` (${m.name}): ${v.ok === 'no' ? 'not for' : v.ok === 'care' ? 'with care on' : 'not known for'} ${name}. ${v.why}`)); }).filter(once)
+      // Blanks that a planned firing is too hot for. A border is fired with its field: said once.
+      .concat(tooHot(job, p).flatMap(h => { const key = `${h.surface}/${h.text.slice(p.name.length)}`; return hot.has(key) ? [] : (hot.add(key), [{ print: p.id, surface: h.surface, firm: h.firm, text: h.text, source: h.source }]); }));
   });
 }

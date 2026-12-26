@@ -6,7 +6,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { readFileSync } from 'node:fs';
 import { readJob, type Artwork, type FieldLayer, type Job, type Print } from '../src/core/job.ts';
 import { printInstead } from '../src/core/printed.ts';
-import { layPattern, FIELDS_OF_OURS } from '../src/core/patternLay.ts';
+import { layPattern } from '../src/core/patternLay.ts';
 import { drawn, newPrint, readSvg, tileFace } from '../src/core/prints.ts';
 import { newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
 import { areasOf, askTrouble, canSvg, colorKey, drawingOf, FILMS_START, filmSvg, itemsOf, listText, noColors, paintStone, pngOf, rasters, shopFiles, shopLine, shopStart, tagPng, tileSvg, type Drawing, type ShopAsk } from '../src/make/printShop.ts';
@@ -66,10 +66,11 @@ test('an overlap only adds to a film, about as wide as asked for', async () => {
   assert.match(filmSvg(job, it, key.colors[1], key, { ...ASK, films: FILMS_START }), /Tile \d+   color 2 of \d+/);
 });
 test('the areas of the key add up to the tile and agree with a count of pixels', async () => {
-  for (const job of [wall(), wall({ turnDeg: 30 }), patterned('star-and-cross', false), patterned(FIELDS_OF_OURS[6].id, true)]) {
+  const SEEN = 2100; // px: only pure colors are counted, so the soft edges of fine drawing must be a small part
+  for (const job of [wall(), wall({ turnDeg: 30 }), patterned('star-and-cross', false), patterned('patio-rosette', true)]) {
     const p = job.prints![0], key = colorKey(job, p)!, tiles = itemsOf(job, p).reduce((t, i) => t + i.m.tiles.length, 0); assert.ok(Math.abs(key.colors.reduce((t, c) => t + c.area, key.bare) - tiles * 150 * 150) < 1, 'nothing is lost'); assert.ok(Math.abs(key.tile - tiles * 22500) < 1); assert.deepEqual(key.colors.map(c => c.no), key.colors.map((_, i) => i + 1));
-    for (const it of itemsOf(job, p).slice(0, 12)) { const one = areasOf(drawingOf(job.artworks!.find(a => a.id === it.p.art)!) as Drawing, it), { data } = await seen(tileSvg(job, it, { bleed: 0, mirror: false }), 900, 900), count = new Map<string, number>(); for (let i = 0; i < data.length; i += 4) { const hex = data[i + 3] < 128 ? '' : `#${[0, 1, 2].map(j => data[i + j].toString(16).padStart(2, '0')).join('')}`; count.set(hex, (count.get(hex) ?? 0) + 1); }
-      for (const [hex, area] of one) assert.ok(Math.abs(area / 22500 - (count.get(hex) ?? 0) / 810000) < 0.012, `${it.m.no} ${hex}: ${area / 22500} and ${(count.get(hex) ?? 0) / 810000}`); }
+    for (const it of itemsOf(job, p).slice(0, 12)) { const one = areasOf(drawingOf(job.artworks!.find(a => a.id === it.p.art)!) as Drawing, it), { data } = await seen(tileSvg(job, it, { bleed: 0, mirror: false }), SEEN, SEEN), count = new Map<string, number>(); for (let i = 0; i < data.length; i += 4) { const hex = data[i + 3] < 128 ? '' : `#${[0, 1, 2].map(j => data[i + j].toString(16).padStart(2, '0')).join('')}`; count.set(hex, (count.get(hex) ?? 0) + 1); }
+      for (const [hex, area] of one) assert.ok(Math.abs(area / 22500 - (count.get(hex) ?? 0) / (SEEN * SEEN)) < 0.012, `${it.m.no} ${hex}: ${area / 22500} and ${(count.get(hex) ?? 0) / (SEEN * SEEN)}`); }
   }
   const spare = colorKey(wall(), wall().prints![0], 'drawn', { each: 1 })!; assert.ok(Math.abs(spare.withSpares - 2) < 1e-9);
   assert.match(listText(wall(), wall().prints![0], { ...ASK, jar: 1e5 }), /own number/); assert.ok(!/jar/i.test(listText(wall(), wall().prints![0], ASK)), 'no amount without a number from the user');

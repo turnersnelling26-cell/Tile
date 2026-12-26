@@ -133,6 +133,9 @@ const HUES: Record<string, (l: number, c: number, h: number) => boolean> = {
 };
 const hued = (i: Item, word: string): boolean => { if (!HUES[word] || !i.color) return false; const [l, a, b] = lab(i.color); return HUES[word](l, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360); };
 
+/** Said of what a product is for, and answered by what its maker says of it, not by a word in its name. */
+const OUTDOORS = /^(outdoors?|outside|exterior)$/;
+
 export function findProducts({ products }: Catalog, q: Query): Found[] {
   const words = tidyText(q.text ?? '').split(/[\s,;]+/).filter(Boolean), code = tight(q.text ?? ''), kinds = q.kind ? [q.kind] : SHELVES.find(s => s.id === q.shelf)?.kinds;
   return products.flatMap((product): (Found & { rank: number })[] => {
@@ -144,7 +147,7 @@ export function findProducts({ products }: Catalog, q: Query): Found[] {
     // A whole item number wins over everything else.
     const exact = /\d/.test(code) && code.length > 2 ? items.filter(i => i.sku && tight(i.sku) === code) : [];
     if (exact.length) return [{ product, items: exact, rank: 0 }];
-    const own = productText(product), rest = words.filter(w => !holds(own, w));
+    const own = productText(product), rest = words.filter(w => !(OUTDOORS.test(w) && product.exterior !== 'unknown' ? product.exterior === 'yes' : holds(own, w)));
     let byColor = false;
     if (rest.length) {
       const named = items.filter(i => { const t = itemText(i); return rest.every(w => holds(t, w)); }), like = TILE_KINDS.includes(product.kind) && rest.some(w => HUES[w]) ? items.filter(i => { const t = itemText(i); return !named.includes(i) && rest.every(w => holds(t, w) || hued(i, w)); }) : [];

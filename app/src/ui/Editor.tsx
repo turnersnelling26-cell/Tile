@@ -85,12 +85,14 @@ import type { WalkKind } from '../install/walk.ts';
 import { SpaceArt } from './SpaceArt.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 import { plural } from '../core/words.ts';
+import { FiredNote } from './FiredNote.tsx';
 import { PrintPart } from './PrintPart.tsx';
 import { MadeAs } from './MadeAs.tsx';
 import { canPrint, printedOn, printNew } from '../core/printed.ts';
 import { movePrint } from '../core/prints.ts';
 import { TileFields } from './TileFields.tsx';
 import { LaidPicture } from './LaidPicture.tsx';
+import { LookRow } from './LookPick.tsx';
 import { PickTray, Wearing, type Picking } from './PickTray.tsx';
 
 const RoomView = lazy(() => import('./RoomView.tsx')), Preview = lazy(() => import('./Preview.tsx')); // the 3D code is large, so it loads when first shown
@@ -188,7 +190,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const narrow = useMemo(() => layout ? narrowPieces(seen, layout) : [], [layout, job.rules]);
   const buy = useMemo(() => layout ? takeoff(seen, surface.id) : [], [layout, job.rules]);
   const fall = surface && fallOf(surface);
-  const { wrong, unsure } = useMemo(() => surface ? findings(seen, surface, laid, narrow) : { wrong: [], unsure: [] }, [laid, narrow, job.surfaces, surface, seen.layers, seen.materials, job.units, job.rules, job.approvals]);
+  const { wrong, unsure } = useMemo(() => surface ? findings(seen, surface, laid, narrow) : { wrong: [], unsure: [] }, [laid, narrow, job.surfaces, surface, seen.layers, seen.materials, seen.prints, seen.artworks, job.units, job.rules, job.approvals]);
   const unchecked = surface ? laidOn(job, surface.id).filter(m => !m.verified) : [];
 
   // A link to the file, and a picture of the work, for the start page.
@@ -475,6 +477,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
       {surface && !drawing && !tray && FIELDS.includes(tab) && <WayLine job={job} onUse={w => void useWay(w)} onLook={() => goTo('setting')} />}
       {surface && !drawing && !tray && !moving && FIELDS.includes(tab) && <AroundLine key={`around ${job.id}`} job={job} onEdit={(patch, done) => { edit(patch); setMessage(done); }} />}
       {surface && !drawing && !tray && FIELDS.includes(tab) && <BehindPart line job={job} onEdit={(patch, done) => { edit(patch); setMessage(done); }} />}
+      {FIELDS.includes(tab) && !drawing && <FiredNote job={job} />}
       {cutting.length > 0 && !drawing && <p className="cutting-note" role="status">Cutting the stone: {cutting.map(l => l.name).join(', ')}</p>}
       {surface && !drawing && (tab === 'drawing' || tab === 'room') && <footer>
         <div className="facts">
@@ -519,11 +522,11 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           {(canPrint(l) || printedOn(job, l.id)) && <MadeAs job={job} layer={l} print={printedOn(job, l.id)} onJob={(next, said) => { setOpenLayer(l.id); edit({ layers: next.layers, materials: next.materials, prints: next.prints, artworks: next.artworks }); setMessage(said); }} />}
           {l.type === 'inlay' && <InlayFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
           {l.type === 'mosaic' && <MosaicFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<MosaicLayer>, added: Material[] = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
-          {l.type === 'border' && <BorderFields fold={fold} open={folds.includes(l.type)} follows={where} layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => edit({ layers: changeBorder(job, l, patch) })} onLayers={layers => { keeps.current = layers.length > job.layers.length; setOpenLayer(l.id); edit({ layers }); }} onColors={way => recolor(l, way)} onRedraw={panel => drawPanel(l, panel)} />}
+          {l.type === 'border' && <BorderFields fold={fold} open={folds.includes(l.type)} follows={where} layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>, added: Material[] = []) => { const has = added.length ? { ...job, materials: [...job.materials, ...added] } : job; edit({ layers: changeBorder(has, l, patch), materials: has.materials }); }} onLayers={layers => { keeps.current = layers.length > job.layers.length; setOpenLayer(l.id); edit({ layers }); }} onColors={way => recolor(l, way)} onRedraw={panel => drawPanel(l, panel)} />}
           {l.type === 'field' && fold(<>{where}
           <TileFields layer={l} about={layout?.layers.find(x => x.layer === l)?.about} job={job} listed={listed} onPattern={t => setPattern(l, t)} onChange={(patch, added = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })}
             painting={painting?.layer === l.id ? painting.material : null} onPaint={material => { setPainting(material === null ? null : { layer: l.id, material }); setTracing(null); if (material !== null) setTab('drawing'); }} />
-          <Row label="Grout"><Choice label="Grout" value={l.grout} onChange={grout => setLayer(l.id, { grout })} options={job.materials.filter(m => m.type === 'grout').map(listed)} /></Row>
+          <LookRow label="Grout" job={job} beside={job.materials.find(m => m.id === l.material)} value={l.grout} onChange={grout => setLayer(l.id, { grout })} options={job.materials.filter(m => m.type === 'grout').map(listed)} />
           <Row label="Joint"><LengthInput label="Joint" units={units} min={0} value={l.joint} onChange={joint => setLayer(l.id, { joint: Math.min(joint, 100) })} /></Row>
           <Row label="Edge gap"><LengthInput label="Edge gap" units={units} min={0} value={l.edgeJoint} onChange={edgeJoint => setLayer(l.id, { edgeJoint: Math.min(edgeJoint, 100) })} /></Row>
           <Row label="Grout set back"><LengthInput label="Grout set back" units={units} min={0} value={l.groutRecess} onChange={n => setLayer(l.id, { groutRecess: Math.min(n, 100) })} /></Row>

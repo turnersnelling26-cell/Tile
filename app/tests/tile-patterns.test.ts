@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { isBorder, patternSvg, TILE_PATTERNS } from '../src/core/tilePatterns.ts';
+import { isBorder, patternSvg, TILE_PATTERNS, tonesOf } from '../src/core/tilePatterns.ts';
+import { drawingOf } from '../src/make/printShop.ts';
 
 const SIZE = 400, SMEAR = 4, LEAST = 60;
 type Side = 'left' | 'right' | 'top' | 'bottom';
@@ -99,9 +100,45 @@ test('the text is steady, plain, in the colors asked for, and every way is anoth
       assert.deepEqual([...new Set([...text.matchAll(/<([a-z]+)/gi)].map(m => m[1]))].filter(n => !['svg', 'g', 'path', 'circle', 'rect'].includes(n)), [], t.id);
       assert.deepEqual([...new Set([...text.matchAll(/ ([a-z:-]+)=/gi)].map(m => m[1]))].filter(n => !['xmlns', 'viewBox', 'width', 'height', 'transform', 'd', 'fill', 'stroke', 'x', 'y', 'cx', 'cy', 'r'].includes(n) && !n.startsWith('stroke-')), [], t.id);
       for (const m of text.matchAll(/stroke-width="([\d.]+)"/g)) assert.ok(Number(m[1]) >= 0.8, `${t.id}: a line of ${m[1]}`);
-      const used = new Set([...patternSvg(t.id, w, other).matchAll(/#[0-9a-f]{6}/g)].map(m => m[0])); assert.ok([...used].every(h => Object.values(other).includes(h)), `${t.id} ${w} keeps a color of its own`);
+      const used = new Set([...patternSvg(t.id, w, other).matchAll(/#[0-9a-f]{6}/g)].map(m => m[0])); assert.ok([...used].every(h => Object.values(other).includes(h) || tonesOf(t.id, other).includes(h)), `${t.id} ${w} keeps a color of its own`);
     }
     const all = texts.join(''); for (const c of t.colors) assert.ok(all.includes(c.hex), `${t.id} never uses ${c.key}`);
   }
   assert.equal(patternSvg('leaf-lens', 0, { leaf: 'red"/><script>' }), patternSvg('leaf-lens', 0)); assert.throws(() => patternSvg('none'));
+});
+
+test('a print shop can take every drawing: whole colors, no part one can see through', () => {
+  const bad: string[] = [];
+  for (const t of TILE_PATTERNS) for (let way = 0; way < t.ways; way++) for (let mate = 0; mate <= (t.mates ?? 0); mate++) {
+    const read = drawingOf({ id: 'a', name: t.name, kind: 'svg', data: patternSvg(t.id, way, {}, mate), size: [100, 100], source: '', spots: [] });
+    if (typeof read === 'string') bad.push(`${t.id} way ${way}, ${mate}: ${read}`); else if (read.shapes.some(s => !t.colors.some(c => c.hex === s.color) && !tonesOf(t.id).includes(s.color))) bad.push(`${t.id} way ${way}, ${mate}: a color of its own`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('a second tone is mixed from two colors of the pattern, follows them, shows in the drawing, and there are two at most', () => {
+  const some = TILE_PATTERNS.filter(t => t.tones?.length); assert.ok(some.length >= 15);
+  for (const t of some) {
+    assert.ok(t.tones!.length <= 2, t.id); assert.equal(new Set(t.tones!.map(q => q.of)).size, t.tones!.length, t.id);
+    for (const colors of [{}, ...t.colorWays.map(w => w.colors)] as Record<string, string>[]) {
+      const all = Array.from({ length: t.ways * ((t.mates ?? 0) + 1) }, (_, i) => patternSvg(t.id, i % t.ways, colors, Math.floor(i / t.ways))).join('');
+      for (const [i, hex] of tonesOf(t.id, colors).entries()) {
+        const { of, to, part } = t.tones![i], at = (key: string) => [1, 3, 5].map(k => parseInt((colors[key] ?? t.colors.find(c => c.key === key)!.hex).slice(k, k + 2), 16)), [a, b, own] = [at(of), at(to), [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16))];
+        assert.ok(part > 0 && part <= 0.5, t.id); own.forEach((v, k) => assert.ok(v >= Math.min(a[k], b[k]) && v <= Math.max(a[k], b[k]), `${t.id} ${of}`)); assert.ok(all.includes(hex), `${t.id} never shows its second ${of}`);
+      }
+    }
+  }
+  assert.deepEqual(tonesOf('leaf-lens'), []);
+});
+
+test('no ribbon closes to a ring of four tiles', () => {
+  // The bends lie round the bottom left and the top right corner of a tile that is not turned, or is turned half round, and round the two others when it is turned a quarter.
+  const { turns } = TILE_PATTERNS.find(t => t.id === 'ribbon-run')!, odd = (r: number, c: number) => turns[r % 4][c % 4] % 2;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) assert.ok(!(odd(r, c) === 0 && odd(r, c + 1) === 1 && odd(r + 1, c) === 1 && odd(r + 1, c + 1) === 0), `${r},${c}`);
+});
+
+test('no leaf lies over every joint of the ginkgo wall', () => {
+  // A tile meets its neighbors right side to right, left to left, top to top and bottom to bottom, so what crosses at the right is not met again at the next joint.
+  const { turns, mix } = TILE_PATTERNS.find(t => t.id === 'ginkgo-fall')!; assert.ok(new Set(mix!.flat()).size >= 4);
+  for (let r = 0; r < turns.length; r++) for (let c = 0; c < turns[r].length; c++) { assert.equal((turns[r][c] + turns[r][(c + 1) % turns[r].length]) % 4, 2); assert.equal((turns[r][c] + turns[(r + 1) % turns.length][c]) % 4, 2); }
 });

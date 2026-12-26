@@ -313,7 +313,9 @@ const lighting = obj({
 
 /** The painted room drawn round the job in 3D and pictures, which is not part of the job. `ceiling` is its height (mm); null works it out from the walls. */
 export const ROOM_FLOORS = ['oak', 'walnut', 'concrete', 'stone'] as const;
-const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: nullable(num(1800, 12000)) }, { /** Every tile lies dead level with the next. Left out, each is tipped by a hair, as tile set by hand is (`tipOf` in view/scene.ts). */ flat: bool,
+/** The front of the house drawn behind a patio or steps. Without a color it takes a usual one for its kind (`HOUSE_COLORS` in view/yard.ts). */
+export const HOUSE_WALLS = ['siding', 'brick', 'stucco', 'stone'] as const;
+const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: nullable(num(1800, 12000)) }, { house: obj({ wall: oneOf(...HOUSE_WALLS) }, { color }), /** Every tile lies dead level with the next. Left out, each is tipped by a hair, as tile set by hand is (`tipOf` in view/scene.ts). */ flat: bool,
   /** Furniture, towels and plants are drawn in the room, worked out from it (view/stage.ts). They are in no list. */ furnished: bool });
 
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of

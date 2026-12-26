@@ -16,7 +16,7 @@ function wall(size: [number, number] = [6, 6]): Job {
   const j = newJob('trial', 'Trial', 'in'), s = { ...newSurface('wall', 'Wall', 'wall', 63 * IN, 45 * IN), openings: [newOpening('niche', 'Niche', 'niche', 25 * IN, 18 * IN, 12 * IN, 12 * IN)] }, tile = { ...newMaterial('tile'), id: 'six', name: 'White', size: size.map(v => v * IN) as [number, number] }, w = { ...j, surfaces: [s], materials: [...j.materials, tile] };
   return { ...w, layers: [{ ...newField('field', 'Tile', 'wall', 'six', w.materials.find(m => m.type === 'grout')!.id), pattern: { type: 'grid' }, joint: 0, edgeJoint: 0, origin: [1.5 * IN, 1.5 * IN] }] } as Job;
 }
-const field = (j: Job) => j.layers[0] as FieldLayer, withBorder = FIELDS_OF_OURS.find(t => t.border)!;
+const field = (j: Job) => j.layers[0] as FieldLayer, withBorder = FIELDS_OF_OURS.find(t => t.border && !t.mix)!, mixedWithBorder = FIELDS_OF_OURS.find(t => t.border && t.mix)!;
 
 test('there are twenty or more, and every one can be laid, saved and read', () => {
   assert.ok(FIELDS_OF_OURS.length >= 20); for (const t of FIELDS_OF_OURS) { const { job } = layPattern(wall(), 'field', { id: t.id, way: t.ways - 1, colors: {} }, false), back = readJob(writeJob(job)); assert.deepEqual(back.prints![0].turns, t.turns); assert.equal(back.artworks![0].pattern!.id, t.id); assert.match(patternCard(t), /^<svg/); }
@@ -25,6 +25,13 @@ test('a border lies in the outermost whole tiles: every tile once, each side tur
   const { job, ids } = layPattern(wall(), 'field', { id: withBorder.id, way: 0, colors: {} }, true); assert.equal(ids.length, 3); const own = job.prints!.map(p => decorated(job, p, field(job))), names = own.flat().map(d => d.piece.tile); assert.equal(new Set(names).size, names.length);
   const ring = ringOf(job, field(job))!, all = layoutSurface(job, 'wall').layers[0].pieces, cut = new Set(all.filter(p => p.cut).map(p => p.tile)); assert.ok([...ring.straight.keys(), ...ring.corners.keys()].every(t => !cut.has(t))); assert.equal(ring.corners.size, 4); assert.equal(ring.rows[1] - ring.rows[0], 6); assert.equal(ring.cols[1] - ring.cols[0], 9);
   for (const [k, of] of [[1, ring.straight], [2, ring.corners]] as const) for (const m of madeFor(job, job.prints![k])) for (const t of m.tiles) assert.equal(t.turn, of.get(t.d.piece.tile), t.d.piece.tile);
+});
+test('a pattern of several drawings takes a border too, and is changed back to one drawing with it', () => {
+  const t = mixedWithBorder, { job, ids } = layPattern(wall(), 'field', { id: t.id, way: 0, colors: {} }, true); assert.equal(ids.length, t.mates! + 1 + 2); const names = job.prints!.flatMap(p => decorated(job, p, field(job))).map(d => d.piece.tile); assert.equal(new Set(names).size, names.length);
+  assert.equal(layPattern(job, 'field', { id: withBorder.id, way: 0, colors: {} }, false).job.prints!.length, 1);
+});
+test('the library begins with the best graded and ends with the weakest', () => {
+  const ids = FIELDS_OF_OURS.map(t => t.id); assert.deepEqual(ids.slice(0, 6), ['lemon-grove', 'canal-carnation', 'sunflower-court', 'leaf-lens', 'palace-strap', 'star-and-cross']); assert.equal(ids.at(-1), 'ribbon-run'); assert.equal(new Set(ids).size, ids.length);
 });
 test('changed later: other colors, another drawing, and the method stays', () => {
   const t = withBorder, first = layPattern(wall(), 'field', { id: t.id, way: 0, colors: {} }, true).job, made = { ...first, prints: first.prints!.map(p => ({ ...p, method: 'screen' })) }, key = t.colors[1].key, next = layPattern(made, 'field', { id: t.id, way: 1, colors: { [key]: '#123456', none: '#ffffff' } }, false).job;

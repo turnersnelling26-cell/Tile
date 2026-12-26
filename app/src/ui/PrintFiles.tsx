@@ -7,7 +7,10 @@ import { UNPROVEN_PRINT, type Spares } from '../make/printFiles.ts';
 import { zip } from '../make/zip.ts';
 import { stoneBeside } from '../view/stoneFile.ts';
 import { AreaInput, Choice, LengthInput, NumberInput, Row } from './fields.tsx';
+import { colorStates, stateWords } from '../core/fired.ts';
+import { inOwnKiln } from '../core/myKiln.ts';
 import { download } from './files.ts';
+import { useKiln } from './KilnPart.tsx';
 
 /** Bytes in one ZIP before the next is begun: a mural at 600 dots per inch does not fit in the memory at once. */
 const PART = 250e6;
@@ -30,6 +33,7 @@ export function PrintFiles({ job, p }: { job: Job; p: Print }) {
   const [open, setOpen] = useState(false); return <details className="shop-files" onToggle={e => setOpen(e.currentTarget.open)}><summary>Files for a print shop or silk screen</summary>{open && <Inside job={job} p={p} />}</details>;
 }
 function Inside({ job, p }: { job: Job; p: Print }) {
+  const { my } = useKiln(), tested = useMemo(() => new Map(my && inOwnKiln(p) ? colorStates(job, p, my).map(s => [s.hex, stateWords(job, p, s)]) : []), [my, job, p]);
   const noSvg = canSvg(job, p), noFilms = useMemo(() => noColors(job, p), [job, p]), [what, setWhat] = useState<What>(noSvg ? 'png' : 'svg'), [dpi, setDpi] = useState<number>(300), [films, setFilms] = useState<Films>(FILMS_START), [more, setMore] = useState<Partial<ShopAsk>>({}), [state, setState] = useState<{ done: number; of: number } | { problem: string } | null>(null), stop = useRef(false);
   const now: What = what === 'svg' && noSvg ? 'png' : what, ask: ShopAsk = { ...shopStart(job, p), ...more, svg: now === 'svg', png: now === 'png' ? dpi : null, films: now === 'films' ? films : null }, key = useMemo(() => colorKey(job, p, ask.films?.order, ask.spares), [job, p, ask.films?.order, ask.spares]), busy = !!state && 'done' in state, stuck = now === 'films' && noFilms;
   const said = useMemo(() => { try { if (ask.png) rasters(job, p, ask); return { line: shopLine(job, p, ask), ok: true }; } catch (e) { return { line: (e as Error).message, ok: false }; } }, [job, p, now, dpi, films, more]), base = `${newId(job.name, [])}-${together(job, p)[0].id}-${now === 'png' ? `png-${dpi}` : now}${ask.mirror ? '-mirrored' : ''}`;
@@ -53,7 +57,7 @@ function Inside({ job, p }: { job: Job; p: Print }) {
     <Row label="Past the tile"><LengthInput label="Bleed of the files" units={job.units} min={0} max={25} value={ask.bleed} onChange={bleed => setMore({ ...more, bleed })} /></Row>
     <SparesRow of="files" value={ask.spares} onChange={spares => setMore({ ...more, spares })} />
     <label className="tick"><input type="checkbox" checked={ask.mirror} onChange={() => setMore({ ...more, mirror: !ask.mirror })} />Files mirrored, for transfers</label>
-    {key && <><table className="color-key"><caption>Colors, for how much to buy</caption><thead><tr><th>Color</th><th>Share</th><th>In all</th>{ask.jar && <th>Jars</th>}</tr></thead><tbody>{key.colors.map(c => <tr key={c.hex}><td><div><i style={{ background: c.hex }} /><span>{c.no} {c.name}<small>{c.hex}</small></span></div></td><td>{c.share < 0.001 ? '< 0.1' : (c.share * 100).toFixed(1)}%</td><td>{areaSaid(c.area, job.units).replace(/ \(.*/, '')}</td>{ask.jar && <td>{jars(c.area * key.withSpares / ask.jar)}</td>}</tr>)}</tbody></table>
+    {key && <><table className="color-key"><caption>Colors, for how much to buy</caption><thead><tr><th>Color</th><th>Share</th><th>In all</th>{ask.jar && <th>Jars</th>}</tr></thead><tbody>{key.colors.map(c => <tr key={c.hex}><td><div><i style={{ background: c.hex }} /><span>{c.no} {c.name}<small>{c.hex}{tested.has(c.hex) && `. ${tested.get(c.hex)}`}</small></span></div></td><td>{c.share < 0.001 ? '< 0.1' : (c.share * 100).toFixed(1)}%</td><td>{areaSaid(c.area, job.units).replace(/ \(.*/, '')}</td>{ask.jar && <td>{jars(c.area * key.withSpares / ask.jar)}</td>}</tr>)}</tbody></table>
       <Row label="One jar covers"><AreaInput label="One jar covers" units={job.units} value={ask.jar} onChange={jar => setMore({ ...more, jar })} /></Row>
       <p className="hint">{KEY_SAYS} {ask.jar ? `The jars are worked out from your number${key.withSpares > 1.0005 ? ', with the spares' : ''}.` : 'Type what one jar covers, from its label or your own test, to see how many you need.'}</p></>}
     <p className={said.ok ? 'hint' : 'caution'}>{said.line}</p>

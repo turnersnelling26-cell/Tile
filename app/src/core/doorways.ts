@@ -108,7 +108,8 @@ export function nextWords(d: Doorway, units: Job['units']): string {
 /** Why the catalog has nothing for a doorway, in words. */
 function noProfile(job: Job, s: Surface, d: Doorway): string {
   const t = tileThere(job, s), len = (mm: number) => formatLength(mm, job.units);
-  return needOf(d) === 'sill' ? SILL : needOf(d) === 'up' ? `the next floor is ${len(-d.lower!)} higher than the tile, and no profile of the catalog is made to go up from tile. Plan a threshold or a reducer on that floor, or a thicker build-up under this one`
+  // From a patio one steps up into the house, over the sill of its outside door: that is as it should be, and no reducer goes there.
+  return needOf(d) === 'sill' || s.outdoors && needOf(d) === 'up' ? SILL : needOf(d) === 'up' ? `the next floor is ${len(-d.lower!)} higher than the tile, and no profile of the catalog is made to go up from tile. Plan a threshold or a reducer on that floor, or a thicker build-up under this one`
     : t && d.lower! > t.face + 1 ? `the next floor is ${len(d.lower!)} lower, more than the ${len(t.face)} that tile and mortar take up, so it is a step down and no profile covers it`
     : `no profile of the catalog for it comes in a height for tile ${t ? len(t.thick) : '?'} thick`;
 }

@@ -1,6 +1,6 @@
 // Making the painted or printed tiles of one picture: who does it, blanks for tests and spares, hours and cost, and by when to begin. The numbers are in core/making.ts.
 import { useMemo } from 'react';
-import { beginWords, hourWords, newPlan, planDays, whenWords } from '../core/days.ts';
+import { dated, beginWords, hourWords, newPlan, planDays, whenWords } from '../core/days.ts';
 import type { Job, Print } from '../core/job.ts';
 import { estimateMaking, makingInEstimate, makingOf, newWork, withWork, workshopTime, type Work } from '../core/making.ts';
 import { estimateFirings, inOwnKiln, jobFirings, firingInEstimate, withKiln } from '../core/myKiln.ts';
@@ -12,7 +12,7 @@ import { useKiln } from './KilnPart.tsx';
 
 export function MakingPart({ job, p, onPut }: { job: Job; p: Print; onPut: (job: Job) => void }) {
   const head = together(job, p)[0], method = methodOf(head), work = head.work ?? newWork(method && !method.ownKiln ? 'shop' : 'self'), { my } = useKiln(), drawn = [job.layers, job.surfaces, job.materials, job.prints, job.artworks];
-  const m = useMemo(() => makingOf(job, head), [...drawn, head]), plan = job.plan ?? newPlan(), shown = useMemo(() => head.work ? planDays(job, plan).workshop.find(w => w.making.p.id === head.id) : undefined, [...drawn, job.plan, job.parts, job.build]);
+  const m = useMemo(() => makingOf(job, head), [...drawn, head]), own = job.plan ?? newPlan(), days = useMemo(() => head.work ? planDays(job, own) : undefined, [...drawn, job.plan, job.parts, job.build]), shown = days?.workshop.find(w => w.making.p.id === head.id), plan = days ? dated(own, days) : own;
   if (head !== p) return null;
   const set = (patch: Partial<Work>) => onPut(withWork(job, p.id, patch)), told = makingInEstimate(job, p), mine = work.by === 'self', kilned = mine && inOwnKiln(p);
   const ready = head.work && kilned && my ? withKiln(job, my) : job, fire = kilned && my ? jobFirings(ready, my) : null, next = (() => { const j = estimateMaking(ready); return fire && my ? estimateFirings(j, my) : j; })();

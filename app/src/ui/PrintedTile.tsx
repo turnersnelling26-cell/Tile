@@ -3,7 +3,9 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import type { Artwork, Job } from '../core/job.ts';
 import { drawn, printsOn } from '../core/prints.ts';
 import { hasStone, stonePicture } from '../view/stoneFile.ts';
+import { asFired } from '../view/fired.ts';
 import { whilePainting } from './Face.tsx';
+import { useFired } from './FiredNote.tsx';
 
 const urls = new WeakMap<Artwork, string>();
 /** The picture as a file of this window: its text can be many megabytes, which a drawing should not carry about. */
@@ -21,6 +23,6 @@ function useStone(job: Job, layer: string): number {
 }
 /** The words are ours (core/prints.ts); the picture in them is only shown, and nothing in it runs. */
 export const PrintedTile = memo(function PrintedTile({ job, layer }: { job: Job; layer: string }) {
-  const n = useStone(job, layer), __html = useMemo(() => { try { return drawn(job, layer, 'on', a => painted.get(a) ?? artFile(a)); } catch { return ''; } }, [job.prints, job.artworks, job.layers, job.surfaces, job.materials, layer, n]);
+  const n = useStone(job, layer), fired = useFired(job), __html = useMemo(() => { try { return drawn(asFired(job), layer, 'on', a => painted.get(a) ?? artFile(a)); } catch { return ''; } }, [job.prints, job.artworks, job.layers, job.surfaces, job.materials, layer, n, fired]);
   return __html ? <g className="printed" pointerEvents="none" dangerouslySetInnerHTML={{ __html }} /> : null;
 });

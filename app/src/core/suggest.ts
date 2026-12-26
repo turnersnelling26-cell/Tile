@@ -17,7 +17,7 @@ import { cover, type Cover } from './lay.ts';
 import { shift, tileLookOf, type TileKind } from './looks.ts';
 import { asMaterial, materialType, tileSeries, useProduct, type Catalog } from './products.ts';
 import { comesAlong, isStandIn } from './sheeted.ts';
-import { flightsOf, wholeAtNosing } from './stairs.ts';
+import { endsAtFloor, flightsOf, wholeAtNosing } from './stairs.ts';
 import { tileable, toRoom } from './surface.ts';
 import { jobTakeoff } from './takeoff.ts';
 import { inches } from './units.ts';
@@ -191,11 +191,11 @@ export function placesOf(job: Job): { places: Partial<Record<Place, Surface[]>>;
   const laid = new Set(job.layers.map(l => l.surface)), drawn = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id && l.type !== 'field')), rest = job.surfaces.filter(s => s.type !== 'countertop' && !drawn.includes(s) && area(tileable(s)) > 1 /* not the drain */), room = job.surfaces.some(s => s.type === 'floor' && dry(s)) || drawn.length > 0, tiled = rest.some(s => s.type === 'wall' && dry(s) && laid.has(s.id)), places: Partial<Record<Place, Surface[]>> = {};
   const put = (at: Place, s: Surface) => { (places[at] ??= []).push(s); }, done = (setting: Setting) => ({ places, setting, drawn: drawn.map(s => s.name) });
   // Steps, alone or with the patio they lead to. A flight inside a room that is tiled as well goes with that room.
-  const flights = rest.some(s => s.type === 'other' && dry(s)) ? flightsOf(job) : [], treads = new Set(flights.flatMap(f => f.steps.flatMap(s => s.tread ? [s.tread.surface.id] : []))), yard = (s: Surface) => s.type === 'floor' && dry(s) && s.outdoors;
-  if (flights.length && rest.every(s => dry(s) && (s.type === 'other' && !facesUp(s) || treads.has(s.id) || yard(s)))) { for (const s of rest) put(s.type === 'other' ? 'riser' : treads.has(s.id) ? 'tread' : 'floor', s); return done('steps'); }
+  const flights = rest.some(s => s.type === 'other' && dry(s)) ? flightsOf(job) : [], treads = new Set(flights.flatMap(f => f.steps.flatMap(s => s.tread && s.tread.surface !== endsAtFloor(f) ? [s.tread.surface.id] : []))), yard = (s: Surface) => s.type === 'floor' && dry(s) && s.outdoors, /* the cap of a low wall on a patio: tiled like the treads, or like the patio */ cap = (s: Surface) => s.type === 'other' && dry(s) && s.outdoors && facesUp(s);
+  if (flights.length && rest.every(s => dry(s) && (s.type === 'other' && !facesUp(s) || treads.has(s.id) || yard(s) || cap(s)))) { for (const s of rest) put(s.type === 'other' && !cap(s) ? 'riser' : treads.has(s.id) || cap(s) ? 'tread' : 'floor', s); return done('steps'); }
   const front = rest.find(s => s.openings.some(o => FIREBOX.test(o.name))), own = front?.name.replace(/[\s,]*(front|face)$/i, '') ?? '';
   if (front && rest.every(s => dry(s) && (own !== front.name && own !== '' && s.name.startsWith(own) || s === front || OF_FIRE.test(s.name)))) { for (const s of rest) put(s.type === 'floor' || /\bhearth\b/i.test(s.name) ? 'hearth' : 'face', s); return done('fire'); }
-  if (rest.length && rest.every(yard)) { places.floor = rest; return done('patio'); }
+  if (rest.some(yard) && rest.every(s => yard(s) || cap(s))) { places.floor = rest; return done('patio'); }
   for (const s of rest) {
     if (s.type === 'wall' && dry(s) && !laid.has(s.id) && !partWay(s) && (room || tiled || rest.some(x => x.wet))) continue;
     put(s.type === 'floor' ? s.wet ? 'pan' : 'floor' : s.type === 'wall' && dry(s) || !rest.some(x => x.wet) ? 'walls' : 'wet', s);
@@ -266,7 +266,8 @@ function build(start: Job, c: Catalog, scheme: Scheme, t: Told, only = false): O
   const all = candidates(c), set = t.set ?? {}, upright = t.faces.flatMap(([, s]) => s), floors = t.downs.flatMap(([, s]) => s), risers = t.faces.find(([p]) => p === 'riser')![1];
   if (scheme.most && floors.reduce((n, s) => n + Math.abs(signedArea(s.outline)), 0) > scheme.most) return null;
   /** The tile of a place. `lead`: the first one chosen, whose color the user asked for; null when nothing near enough is sold for this place. `also`: what else it needs, asked last because it may be slow. */
-  const deep = (on: Surface[]) => t.setting === 'steps' ? on.filter(s => s.outline.length === 4).map(s => bounds([s.outline])).map(b => b.y1 - b.y0) : [], tall = deep(risers), wideTreads = deep(t.downs.find(([p]) => p === 'tread')![1]);
+  // Outdoors a nosing with a grip lies on the front of the tread, and the tile starts behind it.
+  const deep = (on: Surface[]) => t.setting === 'steps' ? on.filter(s => s.outline.length === 4).map(s => { const b = bounds([s.outline]); return b.y1 - b.y0 - (s.type === 'floor' && s.outdoors ? inches(1.2) : 0); }) : [], tall = deep(risers), wideTreads = deep(t.downs.find(([p]) => p === 'tread')![1]);
   /** Rows of this height leave a strip at the foot of a riser or the back of a tread that nobody wants to cut. */
   const sliver = (spec: Spec, x: Cand) => !x.small && (spec === scheme.wall ? tall : spec === scheme.floor ? wideTreads : []).some(h => { const row = (spec.lay && 'turned' in spec.lay ? x.long : x.wide) * 25.4, rest = h % (row + inches(1 / 8)); return h > row && rest > 6 && rest < Math.min(80, row * 0.45); });
   const find = (spec: Spec, on: Surface[], of: Cand | null, color: string | null, lead: boolean, far = FAR, also: Fits = () => true, role: keyof Like = spec === scheme.wall ? 'wall' : spec === scheme.floor ? 'floor' : 'pan'): Cand | null => {

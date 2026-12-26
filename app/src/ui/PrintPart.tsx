@@ -90,7 +90,7 @@ function Ways({ job, p, onChange }: { job: Job; p: Print; onChange: (method: str
   return <>
     <Row label="Made by"><Choice label="How the tile is made" value={m?.id ?? ''} options={[['', 'Not chosen yet'], ...offered.map(c => [c.method.id, `${c.method.name}${c.verdict.ok === 'yes' ? '' : c.verdict.ok === 'care' ? ' (with care)' : c.verdict.ok === 'unknown' ? ' (not known here)' : ' (not for this place)'}`] as [string, string])]} onChange={id => onChange(id || null)} /></Row>
     {m && <p className="hint">{m.short} {m.blank}</p>}
-    {m && found.map((f, i) => <p key={i} className={f.firm ? 'problem' : 'caution'}>{f.text}</p>)}
+    {m && found.map((f, i) => <p key={i} className={f.firm ? 'problem' : 'caution'}>{f.text}{f.source && <> <a href={f.source} target="_blank" rel="noreferrer">Source</a></>}</p>)}
     {m && <details><summary>What it stands, and where that is written</summary><ul>{m.limits.map((l, i) => <li key={i}>{l.says}{l.source && <> <a href={l.source} target="_blank" rel="noreferrer">Source</a></>}</li>)}</ul></details>}
     {out.length > 0 && <details><summary>Not offered here: {out.length}</summary><ul>{out.map(c => <li key={c.method.id}><b>{c.method.name}.</b> {c.verdict.why}</li>)}</ul></details>}
   </>;

@@ -7,6 +7,7 @@ import { newSurface } from '../core/starter.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf } from '../core/things.ts';
 import { doorsOf, isOpen } from '../core/doorways.ts';
+import { standsOut } from '../core/stand.ts';
 import { houseOf, houseWalls, roomAt, standsIn, type House } from './house.ts';
 
 /** Usual heights in a house (mm): an 8 ft ceiling, and how much of a wall a tall tiled wall has to be before the ceiling is taken to be at its top. */
@@ -54,7 +55,7 @@ export type Shell = {
 
 export const lookOf = (job: Job): RoomLook => ({ paint: '#ebe8e1', floor: job.surfaces.some(s => s.wet) ? 'stone' : 'oak', ceiling: null, ...job.room });
 /** A job out of doors stands on the ground under the sky, not in a room. */
-export const outdoors = (job: Job): boolean => job.surfaces.length > 0 && job.surfaces.every(s => s.outdoors);
+export const outdoors = (job: Job): boolean => job.surfaces.length > 0 && standsOut(job, job.surfaces).every(s => s.outdoors);
 
 const RAD = Math.PI / 180;
 export const intoRoom = (turnDeg: number) => { const c = Math.cos(turnDeg * RAD), n = Math.sin(turnDeg * RAD); return { to: ([x, y]: readonly number[]): Point => [x * c + y * n, y * c - x * n], from: ([p, q]: Point): Point => [p * c - q * n, p * n + q * c] }; };

@@ -4,6 +4,7 @@ import { misfit, onlyFitting, OTHERS, othersOf, roleWords, sameFace } from '../c
 import { newMaterial } from '../core/starter.ts';
 import { likeSheet } from '../core/sheets.ts';
 import { Choice, NumberInput, Row } from './fields.tsx';
+import { LookRow, Look } from './LookPick.tsx';
 
 export const PATTERNS = [['grid', 'Grid'], ['running-bond', 'Running bond'], ['random-bond', 'Planks, uneven rows'], ['herringbone', 'Herringbone'], ['double-herringbone', 'Double herringbone'], ['chevron', 'Chevron'], ['basketweave', 'Basketweave'], ['basketweave-dot', 'Basketweave with dots'], ['hexagon', 'Hexagon'], ['picket', 'Picket'], ['diamond', 'Diamond'], ['cubes', 'Cubes (three diamonds)'], ['fish-scale', 'Fish scale'], ['lantern', 'Lantern (arabesque)'], ['triangle', 'Triangle'], ['round', 'Penny rounds'], ['pebble', 'Pebbles'], ['star-cross', 'Star and cross'], ['octagon-dot', 'Octagon and dot'],
   ['pinwheel', 'Pinwheel (two squares)'], ['windmill', 'Windmill'], ['four-sizes', 'Four sizes (Versailles)'], ['courses', 'Rows of different tile']] as const;
@@ -41,8 +42,8 @@ export function TileFields({ layer: l, about, job, listed, painting, onPattern, 
       <Row label="and at most"><NumberInput label="Rows move at most" min={p.least * 100} max={50} unit="%" value={p.most * 100} onChange={n => onChange({ pattern: { ...p, most: n / 100 } })} /></Row>
       <button onClick={() => onChange({ pattern: { ...p, seed: (p.seed + 1) % 1e6 } })}>Move the rows another way</button></>}
     {p.type === 'chevron' && <Row label="Angle of the ends"><NumberInput label="Angle of the ends" min={15} max={65} unit="°" value={p.angleDeg} onChange={angleDeg => onChange({ pattern: { ...p, angleDeg } })} /></Row>}
-    <Row label={p.type === 'courses' ? 'Row 1' : p.type === 'cubes' ? 'Top of the cube' : p.type === 'star-cross' ? 'Star' : others.length ? 'Main tile' : 'Tile'}><Choice label="Tile" value={l.material} options={fitting(material => ({ material }))} onChange={material => set({ material, ...others.length ? {} : likeSheet(find(material)) })} /></Row>
-    {others.map((id, i) => <Row key={i} label={roleWords(p)[i]}><Choice label={roleWords(p)[i]} value={id} options={fitting(m => inRole(i, m))} onChange={m => set(inRole(i, m))} /></Row>)}
+    <LookRow label={p.type === 'courses' ? 'Row 1' : p.type === 'cubes' ? 'Top of the cube' : p.type === 'star-cross' ? 'Star' : others.length ? 'Main tile' : 'Tile'} name="Tile" job={job} value={l.material} options={fitting(material => ({ material }))} onChange={material => set({ material, ...others.length ? {} : likeSheet(find(material)) })} />
+    {others.map((id, i) => <LookRow key={i} label={roleWords(p)[i]} job={job} value={id} options={fitting(m => inRole(i, m))} onChange={m => set(inRole(i, m))} like={find(id)} onTake={(m, added) => onChange(inRole(i, m), added)} />)}
     {p.type === 'courses' && <span className="order">
       <button disabled={others.length >= most} onClick={() => onChange({ pattern: { ...p, others: [...others, others.at(-1)!] } })}>Add a row</button>
       <button disabled={others.length >= most} onClick={() => { const [w, h] = find(others.at(-1)!).size, made = inSize(main, [w, h * 1.5], job.units); onChange({ pattern: { ...p, others: [...others, made.id] } }, [made]); }}>Add a row of a new size</button>
@@ -50,12 +51,12 @@ export function TileFields({ layer: l, about, job, listed, painting, onPattern, 
     {about && <p className="hint">{about}</p>}
     <Row label="Mixed in"><Choice label="Mixed in" value={mix?.type ?? 'none'} options={MIXES.filter(([t]) => t !== 'flowers' || p.type === 'hexagon')} onChange={setMix} /></Row>
     {mix && mix.type !== 'scatter' && <>
-      <Row label={mix.type === 'flowers' ? 'Petals' : 'Mixed-in tile'}><Choice label="Mixed-in tile" value={mix.material} options={alike.map(listed)} onChange={material => onChange({ mix: { ...mix, material } })} /></Row>
+      <LookRow label={mix.type === 'flowers' ? 'Petals' : 'Mixed-in tile'} name="Mixed-in tile" job={job} value={mix.material} options={alike.map(listed)} onChange={material => onChange({ mix: { ...mix, material } })} like={main} onTake={(material, added) => onChange({ mix: { ...mix, material } }, added)} />
       {mix.type === 'flowers' && <>
-        <Row label="Middle"><Choice label="Middle of the flowers" value={mix.middle ?? 'main'} options={[['main', 'The main tile'], ...alike.map(listed), ['new', 'A new color']]} onChange={v => {
+        <LookRow label="Middle" name="Middle of the flowers" job={job} before={<Look m={main} />} value={mix.middle ?? 'main'} options={[['main', 'The main tile'], ...alike.map(listed), ['new', 'A new color']]} onChange={v => {
           if (v !== 'new') { onChange({ mix: { ...mix, middle: v === 'main' ? null : v } }); return; }
           const made = inColor(main, job.materials); onChange({ mix: { ...mix, middle: made.id } }, [made]);
-        }} /></Row>
+        }} like={main} onTake={(middle, added) => onChange({ mix: { ...mix, middle } }, added)} />
         {count('Tiles from middle to middle', mix.apart, apart => ({ apart }), 3)}
         <p className="hint">At 3 the flowers touch; at 4 one row of the main tile runs between them. One has its middle where the pattern starts.</p></>}
       {mix.type === 'spaced' && <>
@@ -65,7 +66,7 @@ export function TileFields({ layer: l, about, job, listed, painting, onPattern, 
       <button onClick={() => newColor(material => ({ mix: { ...mix, material } }))}>New color to mix in</button></>}
     {mix?.type === 'scatter' && <>
       {shares.map((s, i) => <div key={i} className="area">
-        <Row label={`Mixed in ${i + 1}`}><Choice label={`Mixed in ${i + 1}`} value={s.material} options={alike.filter(m => m.id === s.material || !shares.some(x => x.material === m.id)).map(listed)} onChange={material => setShares(shares.map(x => x === s ? { ...s, material } : x))} /></Row>
+        <LookRow label={`Mixed in ${i + 1}`} job={job} value={s.material} options={alike.filter(m => m.id === s.material || !shares.some(x => x.material === m.id)).map(listed)} onChange={material => setShares(shares.map(x => x === s ? { ...s, material } : x))} like={main} onTake={(material, added) => setShares(shares.map(x => x === s ? { ...s, material } : x), added)} />
         <Row label="Share"><NumberInput label={`Share ${i + 1}`} min={0} max={s.percent + left} unit="%" value={s.percent} onChange={percent => setShares(shares.map(x => x === s ? { ...s, percent } : x))} /></Row>
         <button className="remove" onClick={() => setShares(shares.filter(x => x !== s))}>Remove</button></div>)}
       <span className="order"><button disabled={left < 1} onClick={() => { const [material, added] = another(shares.map(s => s.material)); setShares([...shares, { material, percent: Math.min(25, left) }], added); }}>Add a color</button>
@@ -78,7 +79,7 @@ export function TileFields({ layer: l, about, job, listed, painting, onPattern, 
     }} /></Row>
     {l.soldAs && <p className="hint">Counted by what one {find(l.soldAs).pack.kind} covers. Enter that and its price under Materials.</p>}
     <details className="singles" open={painting !== null || l.swaps.length > 0}><summary>Single tiles{l.swaps.length ? `: ${l.swaps.length} changed` : ''}</summary>
-      {swappable.length > 1 && painting !== null && <Row label="Change to"><Choice label="Change to" value={painting} options={swappable.map(listed)} onChange={onPaint} /></Row>}
+      {swappable.length > 1 && painting !== null && <LookRow label="Change to" job={job} value={painting} options={swappable.map(listed)} onChange={onPaint} like={main} onTake={(m, added) => { onChange({}, added); onPaint(m); }} />}
       <button aria-pressed={painting !== null} onClick={() => {
         if (painting !== null) { onPaint(null); return; }
         const last = l.swaps.at(-1)?.material ?? swappable.find(m => m !== main)?.id;

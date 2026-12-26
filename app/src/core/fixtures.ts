@@ -4,7 +4,7 @@
 // Facts come from the catalog. Which places a space has, and where on the wall they start, are choices of our own that can be moved afterwards.
 import { workGroups, type Work } from './amounts.ts';
 import { boardThick } from './base.ts';
-import { barPlace, barProblems, barWood, grabBars } from './blocking.ts';
+import { barPlace, barProblems, barWood, clearBars, grabBars } from './blocking.ts';
 import { lengthMm, type Item, type Product } from './catalog.ts';
 import { cornerGlass } from './curbs.ts';
 import { bounds, type Point } from './geometry.ts';
@@ -209,7 +209,8 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
         if (draw === 'shower-door' && door) old[0].size = [door.width, old[0].size[1], old[0].size[2]];
         if (draw === 'shower-door') job = { ...job, things: job.things.map(t => t === old[0] ? centred(newThing(start, d.draws!, on), old[0].size) : t) }, old[0] = job.things.at(-1)!;
       }
-      const mm = draw === slot ? f?.body.map(x => x === null ? null : lengthMm(x)) ?? [] : [], plate = draw === slot && part.fixture!.plate;
+      const mm = draw === slot ? f?.body.map(x => x === null ? null : lengthMm(x)) ?? [] : [], named = draw === 'grab-bar' && !mm[0] && /^(\d+(?:\.\d+)?) in\b/.exec(i.name); if (named) mm[0] = inches(+named[1]); // a bar is sold by its length
+      const plate = draw === slot && part.fixture!.plate;
       for (const t of old) {
         const size = t.size.map((n, k) => draw === 'shower-door' ? k === 2 || k === 0 && !door ? mm[k] ?? n : n : draw === 'valve' ? k === 1 ? mm[1] ?? n : plate || n : draw === 'shower-head' ? k === 0 ? mm[0] ?? n : n : mm[k] ?? n).map(n => tidy(Math.max(1, n!))) as Thing['size'];
         const next: Thing = { ...centred(t, size), name: `${SLOTS[draw].does}`, part: id, ...draw === 'shower-door' ? { metal: FAMILY_COLORS[familyOf(finish) ?? wish.finish], ...slides(p) ? { kind: 'glass-slider' as const, size: [size[0], inches(2.5), size[2]] as Thing['size'] } : t.kind === 'glass-slider' ? { kind: 'glass-door' as const, size: [size[0], inches(0.375), size[2]] as Thing['size'] } : {} } : { color: i.color ?? (d.own ? t.color : FAMILY_COLORS[familyOf(finish) ?? wish.finish]), finish: d.own ? t.finish : shineOf(finish) } };
@@ -240,6 +241,8 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
   if (stays.length) warnings.push(`Not moved to ${onto!.name}: ${stays.map(x => `${x.t.name.toLowerCase()} on ${x.s.name}`).join(', ')}. What is drawn keeps its place. To move it, take it out of the drawing with its hole first, then choose again with this wall.`);
   const makers = new Set(lines.filter(l => l.part && !slotOf(l.slot).own && l.slot !== 'shower-door').map(l => l.product!.maker));
   if (makers.size > 1) warnings.push(`The metal comes from ${[...makers].join(' and ')}. Finishes of two makers seldom match exactly: compare samples before you order.`);
+  // Over a niche or a window nothing holds a grab bar.
+  const clear = clearBars(job); if (clear.said.length) { job = clear.job; notes.push(...clear.said); for (const l of lines) if (l.part && clear.moved.includes(l.part)) l.check = l.check.replace('Drawn in the middle of ', 'Drawn on '); }
   return { job, lines, warnings, notes, more: SLOT_IDS.filter(s => !wanted.includes(s) && !slotOf(s).behind && c.products.some(p => slotOf(s).kinds.includes(p.kind) && suits(s, p))) };
 }
 

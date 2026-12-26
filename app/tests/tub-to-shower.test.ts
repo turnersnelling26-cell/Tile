@@ -49,9 +49,9 @@ test('nothing of the new shower is torn out, and what nobody said is asked for',
 test('a tub, old tile from its rim to 60 in, and the old floor: said in one go, with weight and bags after it', () => {
   const job = fixed(bath()).job, { tearout: t, notes } = withStood(job, startTearout(job), { what: 'tub', tileFrom: inches(15), tileTo: inches(60), floorOut: true }), sum = tearoutOf({ ...job, tearout: t })!;
   assert.deepEqual(t.things.map(x => x.name), ['Tub']); assert.ok(!t.faces.some(f => /^Shower floor/.test(f.name))); assert.deepEqual(tearoutAsks(job, t), []);
-  const wall = wide(job) * inches(45) / SQFT_MM2, floor = 60 * 61.5 / 144; near(sum.walls / SQFT_MM2, wall); near(sum.floors / SQFT_MM2, floor);
-  // Tile 4.7 lb and half-inch cement board 3 lb a square foot; the weight of the tub is not known.
-  const lb = (wall + floor) * 7.7; near(sum.kg / LB, lb, 0.5); assert.equal(sum.bags, Math.ceil(lb / 40)); assert.deepEqual(sum.unweighed, ['Tub']); assert.match(notes.join(), /had no old tile/);
+  const wall = wide(job) * inches(45) / SQFT_MM2, above = wide(job) * inches(24) / SQFT_MM2, floor = 60 * 61.5 / 144; near(sum.walls / SQFT_MM2, wall + above); near(sum.floors / SQFT_MM2, floor);
+  // Tile 4.7 lb and half-inch cement board 3 lb a square foot; the weight of the tub is not known. Over the old tile, from 60 to 84 in, half-inch drywall of 2.2 lb a square foot comes out as well.
+  const lb = (wall + floor) * 7.7 + above * 2.2; near(sum.kg / LB, lb, 0.5); assert.equal(sum.bags, Math.ceil(lb / 40)); assert.deepEqual(sum.unweighed, ['Tub']); assert.match(notes.join(), /had no old tile/);
   assert.deepEqual(readJob(writeJob({ ...job, tearout: t })).tearout, t);
   assert.match(withStood(job, startTearout(job), { what: 'tub', tileTo: inches(60) }).notes.join(), /rim of the tub, taken as 20 in .*our own starting value/);
 });

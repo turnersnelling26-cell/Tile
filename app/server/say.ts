@@ -1,17 +1,19 @@
 // A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
 import { resultOf } from '../src/core/result.ts';
-import { daysLine, dayWords, hourWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
+import { dated, daysLine, dayWords, hourWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
 import { PLAN_NOTES, planGaps, waitWords, workshopRow } from '../src/install/daySheet.ts';
 import { makingInEstimate, makingOf } from '../src/core/making.ts';
 import { together } from '../src/core/prints.ts';
 import { orderLines } from '../src/install/orderSheet.ts';
 import { doorsOf, doorWords } from '../src/core/doorways.ts';
 import type { WorkPlan } from '../src/core/job.ts';
-import { assemble } from '../src/core/assembly.ts';
+import { assemble, startBuild } from '../src/core/assembly.ts';
+import { decideCorners } from '../src/core/sides.ts';
+import { catalog } from './catalog.ts';
 import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
 import { bounds, type Ring } from '../src/core/geometry.ts';
 import { narrowPieces } from '../src/core/checks.ts';
-import { findings, tryLayout } from '../src/core/findings.ts';
+import { BUILD_SETTLES, findings, tryLayout } from '../src/core/findings.ts';
 import { isCap, NO_COLOR } from '../src/core/caps.ts';
 import { glassOpenings, readyDoor, undrawn } from '../src/core/glassOrder.ts';
 import { GLASS_FIRST, GLASS_LAST, glassRows, HOW_WORDS, RIM_ASK, WOOD_NOTE, woodWords } from '../src/install/glassSheet.ts';
@@ -28,6 +30,7 @@ import { newest, sinceYes, type Issue, type Need, type Shelf } from '../src/core
 import { BUMP_WORDS } from '../src/core/looks.ts';
 import { raisedNotes, raisedOn, raisedSaid, setTight } from '../src/core/raised.ts';
 import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Order, type Part } from '../src/core/job.ts';
+import { stripWords, twoStrips } from '../src/core/lay.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
 import { tiledUnder } from '../src/core/inWay.ts';
@@ -130,12 +133,12 @@ export function makingSaid(job: Job, id: string): string {
 
 /** The work plan: the times as entered, then each day. */
 export function planned(job: Job, plan: WorkPlan): string {
-  const tasks = tasksOf(job), p = planDays(job, plan), units = job.units, needs = job.supply ? needsOf(job) : [];
+  const tasks = tasksOf(job), p = planDays(job, plan), shown = dated(plan, p), units = job.units, needs = job.supply ? needsOf(job) : [];
   if (!p.steps.length) return 'There is no work to plan yet. Lay the tile first.';
   return [daysLine(plan, p), ...planGaps(p).map(t => `- TO SETTLE: ${t}`), `TIMES (first day ${plan.start ?? 'not set'}, ${plan.hours} hours a day${plan.weekends ? ', weekends too' : ''})`,
     ...[...tasks].map(([t, amount]) => { const v = plan.times.find(x => x.task === t)?.value; return `- ${t} (${taskName(t, tasks)}${amount === null ? '' : `, ${formatArea(amount, units)}`}): ${v === undefined ? 'not entered' : `${TASK_WORDS[t].by === 'area' ? speedOf(v, units) : v} ${unitOf(t, units)}`}`; }),
-    ...p.workshop.length ? ['DECORATED TILE, made beforehand (times with picture_on_tile “making” and my_kiln)', ...p.workshop.map(w => { const r = workshopRow(w, plan); return `- ${r.name}: ${r.begin}${r.time ? `, ${r.time}` : ''}. ${r.ready}.`; })] : [],
-    'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...notHere(job, d.bring.map(b => b.name), d.date, needs).map(t => `  NOT HERE YET: ${t}`), ...d.drying.map(w => `  dries: ${waitWords(w, plan, d.at)}. ${w.says} [${w.source}]`)]),
+    ...p.workshop.length ? ['DECORATED TILE, made beforehand (times with picture_on_tile “making” and my_kiln)', ...p.workshop.map(w => { const r = workshopRow(w, shown); return `- ${r.name}: ${r.begin}${r.time ? `, ${r.time}` : ''}. ${r.ready}.`; })] : [],
+    'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...notHere(job, d.bring.map(b => b.name), d.date, needs).map(t => `  NOT HERE YET: ${t}`), ...d.drying.map(w => `  dries: ${waitWords(w, shown, d.at)}. ${w.says} [${w.source}]`)]),
     ...((o: string[]) => o.length > 1 ? ['ORDER OF SETTING, as the corners ask for it', ...o] : [])(orderLines(job)), ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.steam.length ? ['BEFORE STEAM IS TURNED ON', ...p.steam.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.recess.length ? ['FLOORS LEVEL AT THE SHOWER ENTRANCE, before boards and tray (decisions go into build_up “entrance”)', ...p.recess.map(t => `- ${t}`)] : [], ...PLAN_NOTES].join('\n');
 }
 
@@ -229,22 +232,38 @@ export function summary(job: Job): string {
   return lines.join('\n');
 }
 
+/** The kinds of point that a build-up settles, and how each is said. */
+const SETTLED: [RegExp, (n: number) => string][] = [
+  [/^No movement joint at/, n => `No movement joint on ${plural(n, 'surface')}`], [/^Cuts do not allow for the tile on the next surface/, n => `cuts that do not allow for the tile on the next surface on ${n}`], [/^Neither tile covers the edge/, n => `neither tile covers the edge of the other on ${n}`],
+  [/^No mortar chosen for/, () => 'No mortar chosen'], [/^Gets wet, but no waterproofing chosen/, () => 'Gets wet, but no waterproofing chosen'],
+];
+/** What build_up settles in a job that has none yet. It is tried on a copy, so nothing is left out of the list that would still be there afterwards. */
+function settledByBuild(job: Job, points: { surface: string; text: string }[]): Set<string> {
+  const mine = points.flatMap(p => SETTLED.flatMap(([is]) => is.test(p.text) ? [{ ...p, is }] : [])), none = new Set<string>(); if (job.build || !mine.length) return none;
+  try {
+    const after = assemble({ ...job, surfaces: decideCorners(job) }, catalog(), startBuild(job)).job, gaps = jobTakeoff(after).gaps, left = (surface: string) => { const s = after.surfaces.find(s => s.id === surface); return s ? (f => [...f.wrong, ...f.later])(findings(after, s)) : gaps; };
+    return new Set(mine.filter(p => !left(p.surface).some(t => p.is.test(t))).map(p => `${p.surface}/${p.text}`));
+  } catch { return none; } // it cannot be built up as it is, so everything is listed
+}
+
 export function checked(job: Job): string {
+  const all = job.surfaces.map(s => ({ s, f: findings(job, s) })), { gaps } = jobTakeoff(job), points = [...all.flatMap(({ s, f }) => [...f.later, ...f.wrong].map(text => ({ surface: s.id, text }))), ...gaps.map(text => ({ surface: '', text }))], settled = settledByBuild(job, points), first = points.filter(p => settled.has(`${p.surface}/${p.text}`));
   const lines: string[] = [], unsure = new Map<string, string[]>(), bareOnes: string[] = [];
   let wrong = 0;
-  for (const s of job.surfaces) {
-    const laid = tryLayout(job, s), f = findings(job, s, laid), bare = !job.layers.some(l => l.surface === s.id);
-    wrong += f.wrong.length;
-    if (f.wrong.length) lines.push(`${s.name} (${s.id})`, ...f.wrong.map(x => `  PROBLEM: ${x}`));
+  if (first.length) lines.push(`The layers behind the tile are not worked out yet: run build_up; it settles ${plural(first.length, 'point')} (${SETTLED.flatMap(([is, say]) => { const n = first.filter(p => is.test(p.text)).length; return n ? [say(n)] : []; }).join('; ')}).`);
+  for (const { s, f } of all) {
+    const bare = !job.layers.some(l => l.surface === s.id), bad = [...f.wrong, ...f.later].filter(t => !settled.has(`${s.id}/${t}`));
+    wrong += bad.length;
+    if (bad.length) lines.push(`${s.name} (${s.id})`, ...bad.map(x => `  PROBLEM: ${x}`));
     if (bare) bareOnes.push(s.id);
-    for (const x of f.unsure) unsure.set(x, [...unsure.get(x) ?? [], s.id]); // the same on many surfaces is said once
+    for (const x of f.unsure) if (!f.later.length || !x.startsWith('The layers behind the tile')) unsure.set(x, [...unsure.get(x) ?? [], s.id]); // the same on many surfaces is said once
   }
   if (bareOnes.length) lines.push(`Nothing is laid on: ${bareOnes.join(', ')}`);
   if (unsure.size) lines.push('To check', ...[...unsure].map(([x, on]) => `  ${x} (${on.length > 4 ? `${on.slice(0, 3).join(', ')} and ${on.length - 3} more` : on.join(', ')})`));
   const loose = fixtureProblems(job).filter(x => x.surface === null); wrong += loose.length;
   if (loose.length) lines.push('Fixtures', ...loose.map(x => `  PROBLEM: ${x.text}`));
-  const { gaps } = jobTakeoff(job);
-  if (gaps.length) lines.push('Missing from the buying list', ...gaps.map(g => `  ${g}`));
+  const missing = gaps.filter(g => !settled.has(`/${g}`));
+  if (missing.length) lines.push('Missing from the buying list', ...missing.map(g => `  ${g}`));
   return !job.surfaces.length ? 'The job has no surfaces yet.' : lines.length ? `${plural(wrong, 'problem')}.\n${lines.join('\n')}` : 'Nothing found to correct.';
 }
 
@@ -276,14 +295,15 @@ export function priced(job: Job): string {
 
 /** What was laid on a surface: how many tiles, cuts and narrow ones. */
 export function laidLine(job: Job, layerId: string): string {
-  const l = job.layers.find(x => x.id === layerId)!, s = job.surfaces.find(x => x.id === l.surface)!, laid = tryLayout(job, s), own = laid.layout?.layers.find(x => x.layer.id === layerId), { wrong } = findings(job, s, laid);
+  const l = job.layers.find(x => x.id === layerId)!, s = job.surfaces.find(x => x.id === l.surface)!, laid = tryLayout(job, s), own = laid.layout?.layers.find(x => x.layer.id === layerId), f = findings(job, s, laid);
   if (!own) return `- ${s.name}: layer ${layerId} could not be laid out. ${laid.error}`;
-  const bad = wrong.filter(w => !LATER.test(w)), later = wrong.filter(w => LATER.test(w));
+  const bad = f.wrong.filter(w => !BUILD_SETTLES.test(w)), later = [...f.later, ...f.wrong.filter(w => BUILD_SETTLES.test(w))]; // what the next steps settle by themselves is no fault of the laying
   // Which outlets the narrow ones are at, so that one knows what to move the tile against.
   const at = (laid.layout ? narrowPieces(job, laid.layout) : []).filter(p => own.pieces.includes(p)).flatMap(p => { const b = bounds([p.shape.outer]), by = ('edgeJoint' in own.layer ? own.layer.edgeJoint : 0) + 1; return s.openings.filter(o => { const c = bounds([o.outline]); return o.type === 'outlet' && b.x0 < c.x1 + by && b.x1 > c.x0 - by && b.y0 < c.y1 + by && b.y1 > c.y0 - by; }); });
   const outlets = [...new Set(at)].map(o => `${o.id} ${at.filter(x => x === o).length}`);
   const edges = own.layer.type === 'field' ? cutsLine(job, edgeCuts(job, own.layer, own.room, own.pieces)) : '';
-  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${bad.length ? `\n    PROBLEM: ${bad.join('\n    PROBLEM: ')}` : ''}${outlets.length ? `\n    narrow pieces beside outlets: ${outlets.join(', ')}. move_tile with “fewest”, or “beside” with a side of one outlet, moves the rows` : ''}${later.length ? '\n    still open, as after every laying: which tile runs behind in the corners, and movement joints. build_up or set_behind_and_edges settles them; check_job lists them' : ''}`;
+  const strips = own.layer.type === 'field' ? twoStrips(job, own.layer).map(x => { const way = x.axis ? 'up' : 'across', call = (how: string) => `move_tile with {"layer": "${layerId}", "${way}": "${how}"}`; return stripWords(x, job.units, { whole: `${call('full-first')}, or “full-last” for the cut at the other end`, middle: call('joint-centered') }); }) : [];
+  return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${strips.map(t => `\n    TO CHOOSE: ${t}`).join('')}${bad.length ? `\n    PROBLEM: ${bad.join('\n    PROBLEM: ')}` : ''}${outlets.length ? `\n    narrow pieces beside outlets: ${outlets.join(', ')}. move_tile with “fewest”, or “beside” with a side of one outlet, moves the rows` : ''}${later.length ? '\n    still open, as after every laying: which tile runs behind in the corners, and movement joints. build_up or set_behind_and_edges settles them; check_job lists them' : ''}`;
 }
 /** What is different about tile that is not flat, for the layers that were just laid: each tile and each thing to settle once, however many surfaces have it. */
 export function raisedLaid(job: Job, layers: string[]): string[] {
@@ -291,9 +311,6 @@ export function raisedLaid(job: Job, layers: string[]): string[] {
   for (const s of on) for (const n of raisedNotes(job, s, tryLayout(job, s).layout)) notes.set(n, [...notes.get(n) ?? [], s.name]);
   return [...raisedSaid(job, [...new Set(on.flatMap(s => raisedOn(job, s)))]), ...[...notes].map(([n, at]) => `TO SETTLE (${at.length > 3 ? `${at.slice(0, 2).join(', ')} and ${at.length - 2} more` : at.join(', ')}): ${n}`)];
 }
-/** What the next steps settle by themselves, so it is not a fault of the laying. */
-const LATER = /^(Cuts do not allow for the tile on the next surface|Neither tile covers the edge|No movement joint at)/;
-
 /** The system warranties of the makers in a build-up, and whether the products chosen are on their lists. */
 export const warrantied = (list: Judged[]): string => list.length ? `\n\nSYSTEM WARRANTIES (only the maker decides whether one applies):\n${list.map(j => `- ${j.doc.maker}, ${j.doc.title}, ${j.doc.length}: ${j.fits ? '' : 'NOT AS CHOSEN. '}${warrantyWords(j)}`).join('\n')}` : '';
 /** The end of a job: what is missing, what was written down, and the makers' warranties. */

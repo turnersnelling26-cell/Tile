@@ -266,6 +266,10 @@ Orton self supporting cones, heated at 60 °C (108 °F) an hour over the last 10
 | 9 | 1260 |
 | 10 | 1285 |
 
+### Test tiles that came out
+
+A result typed in counts for another tile only with the same way of making, the same cone and nearly the same color (within 4 Lab units, **our own limit**, not a standard). Another kiln, blank or thickness of color can still come out differently.
+
 ### How a load is worked out
 
 A post of 1 in under the lowest shelf (Skutt), then shelf after shelf, each with the shortest post or the height of the setter over it. One size of tile to a shelf, so a load of mixed sizes can only be better. Everything about the kiln is typed by its owner; what is missing is asked for. The heating elements are not in the plan, though Skutt wants one between any two shelves.

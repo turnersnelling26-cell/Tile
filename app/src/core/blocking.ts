@@ -1,11 +1,11 @@
 // Grab bars: where they hang, and the solid wood that has to stand behind their ends before the board goes on. A person holds on to them, so it is asked for
 // until somebody has written down that it is in. Where the screws go is on the sheet that comes with the bar; how large the wood is drawn is our own choice.
 import { bounds, type Point } from './geometry.ts';
-import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
+import { newId, type Job, type Opening, type Part, type Surface, type Thing } from './job.ts';
 import { contains } from './layout.ts';
 import { toRoom } from './surface.ts';
 import { backOf, onSurface } from './things.ts';
-import { formatLength, inches } from './units.ts';
+import { formatLength, inches, tidy } from './units.ts';
 
 /** How high the wood is drawn, and how far it runs past each end of the bar: a 2 x 6 on the flat. Our own starting values. */
 export const BAR_WOOD = { high: inches(5.5), past: inches(3) };
@@ -24,6 +24,27 @@ export function grabBars(job: Job): Bar[] {
     const [a, b] = [0, w].map(x => onSurface(near.surface, toRoom(back, [x, h / 2]))[0]);
     return [{ thing, part, surface: near.surface, at: near.at, ends: [Math.min(a, b), Math.max(a, b)], up: mid[2] }];
   });
+}
+/** What a bar may not hang over, and how far its ends keep off it (mm): the flange behind the plate, and the solid wood, need wall there. Our own choice. */
+const IN_WAY = new Set<Opening['type']>(['niche', 'window', 'door', 'outlet', 'pipe', 'fixture', 'obstacle']), CLEAR = inches(3);
+const crossedBy = (surface: Surface, thing: Thing, x: number, y: number, keep: number): Opening | undefined => { const w = thing.size[0] / 2, h = thing.size[2] / 2; return surface.openings.find(o => { if (!IN_WAY.has(o.type)) return false; const b = bounds([o.outline]); return b.x0 < x + w + keep && b.x1 > x - w - keep && b.y0 < y + h && b.y1 > y - h; }); };
+/** The opening a bar hangs over: nothing holds it there. */
+export const barOver = (b: Bar): Opening | undefined => crossedBy(b.surface, b.thing, b.at[0], b.at[1], 0);
+/** The nearest place beside it at the same height, along the wall (its middle, in the directions of the wall); null when the wall has none. */
+export function barBeside(b: Bar): number | null {
+  const wall = bounds([b.surface.outline]), w = b.thing.size[0] / 2, to = b.surface.openings.flatMap(o => { const q = bounds([o.outline]); return [q.x0 - CLEAR - w, q.x1 + CLEAR + w]; });
+  return to.filter(x => x - w >= wall.x0 + CLEAR - 0.05 && x + w <= wall.x1 - CLEAR + 0.05 && !crossedBy(b.surface, b.thing, x, b.at[1], CLEAR - 0.1)).sort((p, q) => Math.abs(p - b.at[0]) - Math.abs(q - b.at[0]))[0] ?? null;
+}
+/** Bars that hang over a niche, window or the like moved beside it, with the reason in words. Without room for one it stays, and `barProblems` asks for another place. */
+export function clearBars(job: Job): { job: Job; said: string[]; moved: string[] } {
+  let next = job; const said: string[] = [], moved: string[] = [], len = (n: number) => formatLength(n, job.units);
+  for (const b of grabBars(job)) {
+    const o = barOver(b), x = o && barBeside(b); if (!o || x === null || x === undefined) continue;
+    const a = toRoom(b.surface, [b.at[0], 0]), c = toRoom(b.surface, [x, 0]), at = { ...b.thing.at, x: tidy(b.thing.at.x + c[0] - a[0]), y: tidy(b.thing.at.y + c[1] - a[1]) };
+    next = { ...next, things: next.things.map(t => t.id === b.thing.id ? { ...t, at } : t) }; moved.push(b.part.id);
+    said.push(`${b.thing.name} moved beside ${o.name}, ${len(Math.abs(x - b.at[0]))} to the ${x > b.at[0] ? 'right' : 'left'}: over an opening nothing holds it. Its middle is now ${len(x - bounds([b.surface.outline]).x0)} from the left. Ask the user whether they want to hold on there.`);
+  }
+  return { job: next, said, moved };
 }
 /** Whether somebody wrote down that the wood is in this wall. */
 export function blockingIn(job: Job, wall: Surface): boolean {
@@ -44,5 +65,6 @@ export const barWood = (job: Job, b: Bar): string => { const x0 = bounds([b.surf
 export function barProblems(job: Job): { text: string; surface: string | null }[] {
   const bars = grabBars(job);
   return [...job.parts.filter(p => p.fixture?.slot === 'grab-bar' && p.count > 0 && !bars.some(b => b.part === p)).map(p => ({ text: `${p.name} is on the list and hangs on no wall, so nobody can tell where its solid wood has to go. Draw it at its place.`, surface: null })),
+    ...bars.flatMap(b => { const o = barOver(b), x = o && barBeside(b), x0 = bounds([b.surface.outline]).x0; return o ? [{ text: `${b.thing.name} hangs over ${o.name} on ${b.surface.name}, where nothing can hold it. ${x === null || x === undefined ? 'At this height the wall has no free place long enough: choose another height, a shorter bar or another wall.' : `Move it: the nearest free place at this height is with its middle ${formatLength(x - x0, job.units)} from the left.`}`, surface: b.surface.id }] : []; }),
     ...[...new Set(bars.map(b => b.surface))].filter(s => !blockingIn(job, s)).map(s => ({ text: `Grab bar on ${s.name}: nobody has written down yet that solid wood (blocking) is in the wall behind both ends. It has to be in before the board goes on. Once it is, note “${BLOCKING_NOTE}” under Site, as work done.`, surface: s.id }))];
 }

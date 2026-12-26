@@ -2,6 +2,38 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: a raised patio with a seat wall and steps, through the MCP tools
+
+By an AI that had only the tools: 20 x 16 ft of concrete, 2 % fall, a seat wall with a cap, two steps, brick house. "Mended" is held by a test (`patio-wall`, `yard`, `stairs`, `suggest`, `doorways`, `patio-house-ui`, `outdoor-search`).
+
+| Finding | State |
+|---|---|
+| The seat wall put the whole patio indoors, on a wood floor with white walls, and the checks for outdoors passed it by | mended: a low wall on an outdoor floor is outdoors |
+| A wall could not stand on a floor that falls | mended: it stands level, the floor tile ends at it, and its height is told at both ends |
+| Steps had to be placed by numbers worked out by hand, and came out 3 3/8 in wrong | mended: `add_space` with `in` leads steps up to a side of the floor |
+| The patio's own tile was left out of the last step; along a fall the last rise runs from about 5 3/4 to 7 1/4 in and nobody was told | mended, `check_job` tells it |
+| With steps at the side the house stood on top of them, and its door was not where the doorway is drawn | mended |
+| The cap floated in the air; the house was always the same | mended: a plastered wall under it; siding, brick, stucco or stone in a color |
+| `suggest_designs` offered shower designs for a patio with a capped wall, and 12 in tile on a 14 in tread with strips under 1 in | mended; such tile only ranks lower |
+| "Outdoor paver" found nothing or mosaics for indoors | mended: "outdoor" means what the maker says. None of the 14 Daltile 2 cm pavers in the catalog has a slip number; the answer says so |
+| No stone cap or coping rated for outdoors in the catalog | open |
+| The open outer edges of the patio are not listed as needing trim; the top nosing of side steps is counted but not drawn; nothing is said about frost | open |
+
+The brief itself did not fit: an 18 ft wall and 6 ft steps cannot share a front of 20 ft. It was built with the steps at the side, and with steps in front and a shorter wall.
+
+## 2026-12-26: the same design cut from stone and printed on tile, side by side
+
+By an AI that saw four pairs of pictures and was not told which side is which. It found the printed one each time, by the grid of its joints. 7 is "I would show it to a client".
+
+| Design | Cut | Printed | What it said of the printed one |
+|---|---|---|---|
+| Magnolia wall | 7 | 5 | the grid cuts across petals; narrow strips at both sides; glare looks like faded ink |
+| Blue vine floor | 7 | 6 | discreet, but like graph paper over the art; half rows at top and bottom |
+| Twelve-point star floor | 6 | 4 | the grid ignores the pattern; joints of the cut border are printed too, so two systems of joints meet |
+| Floral border | 6 | 5 | grey and white joints compete; the tile does not follow the repeat of the flowers |
+
+Done before it looked: the grout between printed tiles is the one that shows least. Done after: no tile at an edge is narrower than half where that can be helped (test `printed`). Not shown to a critic again. Open: the printed border without the joints of its cut pieces, a tile that divides the repeat of the drawing, and the end of a baseboard beside a tiled surface, which is too dark in pictures. Of all eight: too flat, too little edge and sheen. So the printed ones are **not yet good enough to show**.
+
 ## 2026-12-26: patterns for painted and printed tile, two fresh critics
 
 By an AI that saw only the five contact sheets. 7 is "I would show it to a client". 23 fields and 3 borders.
@@ -39,7 +71,18 @@ Later the same day most were drawn anew with a brush of uneven width, and four g
 
 So 16, not the twenty that are wanted. No copy of a product was seen. What it said would help most: Half moon, join the halves into full circles; Garden walk, more than one flower and a vine that flows; Ginkgo fall, no leaf at the same place on every joint; Canal carnation, a calmer vine and a flower that is no cog; Sunflower court, link the flowers; Mission tulip, more contrast of leaf and ground; Fern lattice, calmer edges. Of all florals: line and fill are too even to look painted.
 
-Ten fields and two borders are at 7, so **twenty good ones are not reached**. The ten stand in front, the four under 6 last; the critic would leave those four out. Open: brush-like lines of uneven width and small differences from tile to tile (the critic's main point: everything looks like flat vector drawing), two or three alternate tiles for Ginkgo fall and Olive trail, four lemons that are alike, a canal border whose corners turn cleanly, a field that ends at its border without half stars.
+In the evening session a fresh critic (the fifth) gave 14 of 23; nine were then drawn anew and 17 got a second tone, as pooled glaze. A sixth, who knew none of this, saw all 23 on a wall:
+
+| Grade | Patterns |
+|---|---|
+| 8 | Sunflower court, Canal carnation, Lemon grove, Patio rosette |
+| 7 | Tulip rounds, Porch star, Veranda rings, Canal posy, Star and cross, Alcove lantern, Fern lattice, Leaf lens, Palace strapwork |
+| 6 | Cloister wreath, Medina star, Mission tulip, Half moon, Chapel cross, Olive trail, Garden walk, Ribbon run, Fan court |
+| 4 | Ginkgo fall |
+
+So **13, no better than before**: patterns nobody touched moved a grade or two between critics, so one critic's 6 and 7 are the same thing. Seven fields had 7 or more from both of the last two critics and were not redrawn between them, and are the safe ones to show: Sunflower court, Canal carnation, Lemon grove, Patio rosette, Star and cross, Leaf lens, Palace strapwork. Both say the same of the whole: good print, not brushwork. It named one change for each weak one: Cloister wreath, a second tone in the leaves; Medina star, no loose leaves in the cream; Mission tulip, thinner bars; Half moon, a clean darker stroke in place of the gray shading; Chapel cross, fine lines in the petals; Olive trail, a branch that turns or ends; Garden walk, flowers spread evenly; Ribbon run, no pale streaks; Fan court, fewer spokes and dots; Ginkgo fall, other leaves at the upright joints and some across the level ones. No copy of a product and no line that misses its neighbor was seen.
+
+Of an earlier round: ten fields and two borders are at 7, so **twenty good ones are not reached**. The ten stand in front, the four under 6 last; the critic would leave those four out. Open: brush-like lines of uneven width and small differences from tile to tile (the critic's main point: everything looks like flat vector drawing), two or three alternate tiles for Ginkgo fall and Olive trail, four lemons that are alike, a canal border whose corners turn cleanly, a field that ends at its border without half stars.
 
 ## 2026-12-26: a tub taken out for a walk-in shower, through the MCP tools
 
@@ -56,12 +99,14 @@ By an AI that had only the tools (102 calls): a tub of 60 x 30 in goes, a shower
 | The ready curb is 6 in high where 3 in was drawn | told by `build_up` and `check_job`; the step from the finished floor outside is told there and on the base sheet. No lower ready curb is in the catalog |
 | `renovation` listed the new valve, door and shower as old things to take out | mended: it asks what stood there, how high its tile went and whether the floor comes out |
 | `work_plan` brought the foam seat on the last day, after the water test | mended: with the boards, or with the tray |
-| It names a day it is finished although no task has a time | open |
+| It names a day it is finished although no task has a time | mended: no day is named until the crew typed a time of its own (`tub-faults`) |
 | The grab bar had no place, no height and no wood in the wall | mended: on the schedule and the framing sheet, asked for until it is in |
 | 38 large tiles bought where 23 would do when offcuts are used again | both are named; which to buy is the owner's decision |
-| 24 x 48 in on a wall of 60 in leaves two strips of 6 5/16 in | open: say it when it is laid, with a layout that has one cut |
+| 24 x 48 in on a wall of 60 in leaves two strips of 6 5/16 in | mended: `lay_tile` and `move_tile` name the layout with one cut, for tile from 290 mm and strips under a third of a tile and 9 in (our own limits) |
+| The grab bar hung over the niche, and a bar of 12 in was drawn 24 in long, so the wood was marked in the wrong place | mended: it moves beside the niche and is as long as it is sold |
 | "Soft" grout chose Custom's #145 Light Smoke, whose stored color looks too brown | open: compare with the maker's chart |
-| 95 to 116 pages of paper, and 44 "problems" before the build-up was worked out | open |
+| 44 "problems" before the build-up was worked out | mended: one line that says what `build_up` settles; what it does not settle stays listed |
+| 95 to 116 pages of paper | partly: the installer's package of a small bath went from 71 to 59 pages, steps that repeat are written once. The installer's copy of the book is still 87, because the book is frozen |
 
 What was right by hand: tray, boards, mat, band and mortar, the hole schedule and the joist check.
 

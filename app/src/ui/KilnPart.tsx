@@ -1,14 +1,17 @@
 // Tile the user decorates and fires alone: the firings of one picture, the loads their kiln needs for it, and the page My kiln, which is kept for all jobs.
 import { useEffect, useMemo, useState } from 'react';
 import type { Job, Print } from '../core/job.ts';
+import { heatUnknown, unknownHeatWords } from '../core/blankHeat.ts';
 import { CONES, KILN_CARE, loadLine } from '../core/kiln.ts';
 import { estimateFirings, firingInEstimate, firingPlan, jobFirings, kilnLine, newMyKiln, readMyKiln, writeMyKiln, type MyKiln } from '../core/myKiln.ts';
+import { clayWords, ownClay } from '../core/ownClay.ts';
 import type { Units } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import { kilnHtml } from '../install/kilnPage.ts';
 import { Choice, CountInput, DecimalInput, MaybeLengthInput, MoneyInput, Row, TextInput } from './fields.tsx';
 import { PaperActions } from './PdfButtons.tsx';
 import { shared } from './shared.ts';
+import { TestTiles } from './TestTiles.tsx';
 import { todayWords } from './today.ts';
 
 const kept = shared<MyKiln>('kiln', 'tile-kiln', newMyKiln, readMyKiln, writeMyKiln, here => here);
@@ -58,6 +61,9 @@ export function KilnPart({ job, p, onFirings, onEstimate }: { job: Job; p: Print
     {whole && (told === whole.cost ? <p className="hint">The estimate has {job.currency}{told.toFixed(2)} for firing.</p> : <button onClick={() => onEstimate(estimateFirings(job, my).offer)}>{told === null ? 'Put the firing into the estimate' : `The estimate has ${job.currency}${told.toFixed(2)}: change it to ${job.currency}${whole.cost.toFixed(2)}`}</button>)}
     {plan.missing.length > 0 && <p className="hint">Still needed: {plan.missing.join('; ')}.</p>}
     {[...plan.load.problems, ...plan.warnings].map(t => <p key={t} className="problem">{t}</p>)}
+    {firings.length > 0 && heatUnknown(job, p).length > 0 && <p className="hint">{unknownHeatWords(heatUnknown(job, p))}</p>}
+    {ownClay(job, p).length > 0 && <details open><summary>From your own clay</summary><ul>{clayWords(job, p).map(t => <li key={t}>{t}</li>)}</ul></details>}
+    <TestTiles job={job} p={p} my={my} onChange={change} />
     <details><summary>My kiln</summary><p className="hint">{kilnLine(my, job.units)}</p><KilnForm my={my} units={job.units} currency={job.currency} onChange={change} /></details>
     <details><summary>What to mind at the kiln</summary><ul>{KILN_CARE.map((c, i) => <li key={i}>{c.says} <a href={c.source} target="_blank" rel="noreferrer">Source</a></li>)}</ul></details>
     <span className="order"><PaperActions job={job} html={() => kilnHtml(job, my, todayWords()) ?? ''} what="paper for the kiln" file="kiln" /></span>

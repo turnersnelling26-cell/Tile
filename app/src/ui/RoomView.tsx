@@ -1,3 +1,4 @@
+import { HOUSE_COLORS } from '../view/yard.ts';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { newId, type Job, type Lamp, type Lighting, type RoomLook } from '../core/job.ts';
 import { bounds } from '../core/geometry.ts';
@@ -5,6 +6,7 @@ import { toRoom } from '../core/surface.ts';
 import { inches, tidy } from '../core/units.ts';
 import { photo, SHOTS, straightOn, wholeRoom, type Look, type Shot } from '../view/camera.ts';
 import { LiveView, type Step } from '../view/live.ts';
+import { useFired } from './FiredNote.tsx';
 import { lookOf, outdoors, shellOf } from '../view/shell.ts';
 import { moodLight, moodOf, MOODS, moodsFor } from '../view/moods.ts';
 import { keptPicture } from '../view/keep.ts';
@@ -12,12 +14,14 @@ import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
 import { Icon } from './icons.tsx';
 import { useRoomHand, type HandWork } from './RoomHand.tsx';
+import ModelPart from './ModelPart.tsx';
 import ThingsPart from './ThingsPart.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
 const SIZES = [['1920x1080', 'Full HD, 1920 × 1080'], ['3840x2160', '4K, 3840 × 2160'], ['2160x2700', 'Portrait, 2160 × 2700'], ['own', 'Another size']] as const;
 /** Our own mixes, not a maker's colors. */
 const PAINTS = [['Warm white', '#ebe8e1'], ['White', '#f3f3f0'], ['Greige', '#cfc8bb'], ['Sage', '#b4bda8'], ['Dusty blue', '#a9b7c0'], ['Clay', '#c9a68e'], ['Charcoal', '#54565a']] as const;
+const HOUSES = [['siding', 'Siding'], ['brick', 'Brick'], ['stucco', 'Stucco'], ['stone', 'Stone']] as const;
 const FLOORS = [['oak', 'Oak boards', '#c9ab84'], ['walnut', 'Walnut boards', '#80604a'], ['concrete', 'Concrete', '#b3b0aa'], ['stone', 'Stone slabs', '#c3beb4']] as const satisfies readonly (readonly [RoomLook['floor'], string, string])[];
 const KEYS: Record<string, Step> = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turn-left', KeyQ: 'turn-left', ArrowRight: 'turn-right', KeyE: 'turn-right' };
 const STEPS = [['turn-left', 'Turn left', -90], ['forward', 'Walk forward', 0], ['turn-right', 'Turn right', 90], ['back', 'Walk back', 180]] as const satisfies readonly (readonly [Step, string, number])[];
@@ -40,7 +44,8 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   useEffect(() => {
     live.current!.arrange = chosen === null ? null : { chosen, step: units === 'in' ? inches(0.5) : 10, onChoose: setChosen, onMove: (id, at) => onEdit({ things: job.things.map(t => t.id === id ? { ...t, at } : t) }) };
   });
-  useEffect(() => { void live.current!.show(shown, walls).then(f => { if (f) setFailed(f); }, e => setProblem(`The 3D view could not be built. ${(e as Error).message}`)); }, [shown.surfaces, shown.materials, shown.layers, shown.lighting, shown.things, shown.glass, shown.room, walls]);
+  const fired = useFired(job);
+  useEffect(() => { void live.current!.show(shown, walls).then(f => { if (f) setFailed(f); }, e => setProblem(`The 3D view could not be built. ${(e as Error).message}`)); }, [shown.surfaces, shown.materials, shown.layers, shown.lighting, shown.things, shown.glass, shown.room, shown.prints, shown.artworks, fired, walls]);
   // The chosen surface has a line round it from when one is first chosen here, so a saved view opens clean.
   const first = useRef(surfaceId), [marking, setMarking] = useState(false);
   useEffect(() => { if (surfaceId !== first.current) setMarking(true); }, [surfaceId]);
@@ -166,6 +171,11 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
         {high !== undefined && <label className="check"><input type="checkbox" checked={!!job.lighting.throughWindow} onChange={e => { const { throughWindow: _, ...rest } = job.lighting; onEdit({ lighting: e.target.checked ? { ...rest, throughWindow: true } : rest }); }} /> Daylight only through the window</label>}
         <p className="hint">Lights shine straight down. The live view only shades corners and what stands close together; real shadows are in pictures.</p>
       </details>
+      {outside && <details><summary>The house behind it</summary>
+        <div className="floors" role="group" aria-label="Wall of the house">{HOUSES.map(([wall, name]) => <button key={wall} aria-pressed={(look.house?.wall ?? 'siding') === wall} onClick={() => room({ house: { wall } })}><i style={{ background: HOUSE_COLORS[wall] }} />{name}</button>)}</div>
+        <Row label="Its color"><input type="color" aria-label="Color of the house" value={look.house?.color ?? HOUSE_COLORS[look.house?.wall ?? 'siding']} onChange={e => room({ house: { wall: look.house?.wall ?? 'siding', color: e.target.value } })} /></Row>
+        <p className="hint">Only for the pictures, so that they look like the client’s house.</p>
+      </details>}
       {walls && high !== undefined && <details><summary>Paint, floor and ceiling</summary>
         <div className="paints" role="group" aria-label="Paint">{PAINTS.map(([name, c]) => <button key={c} title={name} aria-label={name} aria-pressed={look.paint === c} style={{ background: c }} onClick={() => room({ paint: c })} />)}
           <input type="color" aria-label="Another paint color" title="Another color" value={look.paint} onChange={e => room({ paint: e.target.value })} /></div>
@@ -186,6 +196,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
         <p className="hint">“Clean, fast” smooths the grain away at the end, and keeps joints and veins. Compare with “Best” when a picture has to be beyond doubt, such as fine detail seen in a mirror.</p>
         <p className="hint">Taken from where the view is now. Colors, shine and tile-to-tile variation come from the material list, so they are only as true as what was entered there.</p>
       </details>
+      <ModelPart key={job.id} job={job} aspect={() => innerWidth / innerHeight} />
     </div>
     {(problem || failed.length > 0) && <p className="problem note" role="alert">{problem || `Not shown, because it cannot be laid out: ${failed.join(', ')}.`}</p>}
     <div className="still" hidden={!still}>
