@@ -22,3 +22,4 @@
   .gallery { width: 100vw; height: 100dvh; border-radius: 0; } .gallery-body { flex-wrap: wrap; overflow-y: auto; align-content: flex-start; } .gallery nav { width: 100%; display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px; } .gallery nav button { width: auto; flex: none; gap: 7px; } .gallery nav label { flex: none; margin: 0 8px; }
   .gallery-wall { flex-basis: 100%; overflow: visible; } .gallery section { order: -1; width: 100%; display: grid; grid-template-columns: 40% 1fr; gap: 0 16px; align-content: start; border: 0; border-bottom: 1px solid var(--line); } .gallery section > * { grid-column: 2; } .art-large { grid-column: 1 !important; grid-row: 1 / 12; } .art-large svg { max-height: 220px; }
 }
+.art-ways { display: flex; align-items: center; gap: 10px; margin: 0; }

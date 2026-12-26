@@ -98,7 +98,7 @@ export function design(id: string, w: number, h: number, request: string, drawn:
   const band = (x0: number, y0: number, x1: number, y1: number) => { const down = y1 - y0 > x1 - x0, n = Math.max(1, Math.round((down ? y1 - y0 : x1 - x0) / 10)); for (let i = 0; i < n; i++) pieces.push({ s: rim, p: down ? box(x0, y0 + (y1 - y0) * i / n, x1, y0 + (y1 - y0) * (i + 1) / n) : box(x0 + (x1 - x0) * i / n, y0, x0 + (x1 - x0) * (i + 1) / n, y1) }); };
   if (w / 2 - X > 0.05) { band(-w / 2, -h / 2, -X, h / 2); band(X, -h / 2, w / 2, h / 2); }
   if (h / 2 - Y > 0.05) { band(-w / 2, -h / 2, w / 2, -Y); band(-w / 2, Y, w / 2, h / 2); }
-  const names = [...new Set(pieces.map(q => q.s))], parts: Part[] = [], stones: Record<string, string> = { Z: names.includes('bardiglio') ? 'carrara' : 'bardiglio' };
+  const names = [...new Set(pieces.map(q => q.s))], parts: Part[] = [], stones: Record<string, string> = { Z: names[0] }; // no piece shows the ground, so it must not bring a stone of its own into the job
   const put = new Map<string, { b: number[]; n: number }[]>();
   for (const { s, p } of pieces) {
     const xs = p.map(q => q[0]), ys = p.map(q => q[1]), b = [Math.min(...xs) - 0.03, Math.min(...ys) - 0.03, Math.max(...xs) + 0.03, Math.max(...ys) + 0.03], same = put.get(s) ?? [];

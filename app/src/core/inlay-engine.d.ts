@@ -6,4 +6,4 @@ export function makeEngine(CL: unknown, SC: number, GI: number): {
   draw(parts: object[]): { ps: Paths; s: string }[];
 };
 /** The engine's stones: name, color and vein color. */
-export const MAT: Record<string, { n: string; c: string; v: string }>;
+export const MAT: Record<string, { n: string; c: string; v: string; /** How strong its veins are and how cloudy it is (percent), and how far apart the veins lie (mm). */ look?: [number, number, number]; /** Other markings than veins, as in a material. */ marks?: 'streaks' | 'broken'; /** Which way its veins run where it is laid. */ run?: 'level' }>;

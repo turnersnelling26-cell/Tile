@@ -1,5 +1,6 @@
 // Makes the small pictures of the inlay designs for the design library, from the pieces as they are really cut.
 // Run it after a batch was added or the engine has changed. node tools/design-pictures.ts [design id ...]
+import { MADE_ART } from '../src/core/artShelf.ts';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { bounds } from '../src/core/geometry.ts';
@@ -11,7 +12,7 @@ const folder = new URL('../src/assets/designs/', import.meta.url), batches = new
 const designs: InlayDesign[] = [];
 for (const b of (await readdir(batches)).filter(n => n.startsWith('batch-'))) designs.push(...readDesigns(await readFile(new URL(`${b}/candidates.json`, batches), 'utf8')));
 await mkdir(folder, { recursive: true });
-if (!wanted.length) for (const f of await readdir(folder)) if (!designs.some(d => `${d.id}.webp` === f)) await rm(new URL(f, folder));
+if (!wanted.length) for (const f of await readdir(folder)) if (![...designs, ...MADE_ART].some(d => `${d.id}.webp` === f)) await rm(new URL(f, folder));
 const browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
 try {
   const page = await browser.newPage();

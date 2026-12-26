@@ -2,6 +2,7 @@
 // which every tile is then cut from at a place of its own. Made from random noise, never from a maker's pictures.
 // Everything is in millimetres, so a finer slab shows the same veins, only sharper. Needs no browser and no 3D code.
 import { isShaped, type Material } from '../core/job.ts';
+import { hash, veinRun } from '../core/veins.ts';
 
 /** What of a material its look is made from. */
 export type Faced = Pick<Material, 'id' | 'color' | 'size' | 'finish' | 'veins' | 'relief' | 'marks' | 'bumps'>;
@@ -17,13 +18,7 @@ export type Slab = {
   relief: (Skin & { steepest: number }) | null;
 };
 
-/** Same text, same number, every time. */
-export function hash(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  h = Math.imul(h ^ h >>> 15, 2246822507);
-  return (h ^ h >>> 13) >>> 0;
-}
+export { hash };
 /** A run of numbers from 0 to 1 that is always the same for the same seed (mulberry32). */
 export function randoms(seed: number): () => number {
   let a = seed;
@@ -74,6 +69,22 @@ export const hasDirection = (m: Pick<Material, 'marks' | 'bumps'>): boolean => !
  *  piece, up or down. Small pieces are cut from anywhere. */
 export const swing = (m: Faced): number => hasDirection(m) ? 0 : m.veins.amount > 0 && !m.marks && Math.max(...m.size) > 150 ? 0.24 : 1.2;
 
+/** The way the veins of a marble run on its slab (radians): down to the right, as the bold ones in `VEINS` do and the clouds with them. Other markings run along it. */
+const runsAt = (m: Faced): number => m.veins.amount > 0 && !m.marks ? -31 * Math.PI / 180 : 0;
+/** Which part of its slab a piece shows: the slab is turned by `turn` (radians) on the surface and the first corner of the piece lies `u`, `v` metres along it.
+ *  `run` is the way its veins have to go there (degrees), if any. */
+export function partOf(m: Material, layer: string, { tile, whole }: { tile: string; whole: [number, number][] }, drawn: boolean): { turn: number; u: number; v: number } {
+  const run = drawn ? veinRun(m, { tile, whole }) : null, random = randoms(hash(`${layer}:${tile}`));
+  // The long side is the tile's own direction, so an upright herringbone tile is the flat one stood on end.
+  const sides = whole.map((p, i) => { const q = whole[(i + 1) % whole.length]; return [q[0] - p[0], q[1] - p[1]]; }), long = sides.reduce((a, s) => Math.hypot(...s) > Math.hypot(...a) + 0.01 ? s : a), chance = random();
+  const turn = (run === null ? Math.atan2(long[1], long[0]) + (chance - 0.5) * swing(m) : run * Math.PI / 180 - runsAt(m)) + (random() < 0.5 ? Math.PI : 0);
+  return { turn, u: random() * 8, v: random() * 8 };
+}
+
+/** Tones a material comes in: few enough that pieces of one tone share one number. */
+export const SHADES = 16;
+/** How much lighter or darker than its material a piece is, from -1 to 1. */
+export const toneOf = (layer: string, tile: string): number => hash(`${layer}:${tile}`) % SHADES / (SHADES - 1) * 2 - 1;
 /** Adds other markings than veins to `part`: how far each pixel is on its way to the marking color. */
 function mark(part: Float32Array, m: Faced, px: number, world: number, random: () => number): void {
   const { amount, spacing } = m.veins, step = world / px, n = world / spacing, a = amount / 100, put = (i: number, v: number) => { part[i] += (1 - part[i]) * a * Math.min(1, Math.max(0, v)); };
@@ -97,6 +108,31 @@ function mark(part: Float32Array, m: Faced, px: number, world: number, random: (
       for (let i = 0; i < part.length; i++) {
         const t = high[i] * 3.2 + 32, level = Math.floor(t), into = t - level, soft = Math.min(1, into / 0.1), tone = tones[(level - 1) & 63] * (1 - soft) + tones[level & 63] * soft;
         put(i, 0.08 + 0.62 * tone + 0.16 * into + 0.3 * grit[i] + 0.3 * Math.max(0, 1 - into / 0.05)); // the edge of a layer shows as a thin line
+      }
+      return;
+    }
+    case 'streaks': { // marble drawn out in one direction: many fine streaks, dark and pale, in broad soft bands that wander a little
+      const f = new Float32Array(px * px), wander = new Float32Array(px * px), line = new Float32Array(px * px);
+      addNoise(wander, px, random, count(n * 0.5), count(n * 0.6), 1.1); addNoise(wander, px, random, count(n * 1.2), count(n * 1.4), 0.16);
+      addNoise(f, px, random, count(n * 0.3), count(n * 1.4), 0.75); addNoise(f, px, random, count(n * 0.5), count(n * 4), 0.55); addNoise(f, px, random, count(n * 0.9), count(n * 11), 0.3); addNoise(f, px, random, count(n * 2), count(n * 26), 0.14);
+      addNoise(line, px, random, count(n * 0.4), count(n * 2.6)); addNoise(line, px, random, count(n * 1.2), count(n * 7), 0.22);
+      for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) { // read a little higher or lower, so that the streaks bend together
+        const at = ((j + Math.round(wander[i] * 0.42 * spacing / step)) % px + px) % px * px + k;
+        put(i, 0.3 + 0.95 * f[at] + 0.75 * Math.max(0, 1 - Math.abs(line[at]) / 0.045) * Math.max(0, 0.45 + f[at]));
+      }
+      return;
+    }
+    case 'broken': { // pale marble that was crushed and healed: ragged dark veins that break off, thicken to blots and scatter in flecks, over faint beds, clouds and hairlines
+      const push = new Float32Array(px * px), f = new Float32Array(px * px), hair = new Float32Array(px * px), shown = new Float32Array(px * px), grit = new Float32Array(px * px), cloud = new Float32Array(px * px), beds = new Float32Array(px * px);
+      addNoise(beds, px, random, count(n * 0.6), count(n * 7), 0.7); addNoise(beds, px, random, count(n * 1.7), count(n * 18), 0.6); addNoise(beds, px, random, count(n * 5), count(n * 45), 0.4);
+      addNoise(push, px, random, count(n * 0.6), count(n * 0.6), 1); addNoise(push, px, random, count(n * 2), count(n * 2), 0.35); addNoise(push, px, random, count(n * 7), count(n * 7), 0.13); addNoise(push, px, random, count(n * 20), count(n * 20), 0.05);
+      addNoise(f, px, random, count(n * 0.28), count(n * 1.9)); addNoise(hair, px, random, count(n * 0.5), count(n * 3)); addNoise(shown, px, random, count(n * 0.3), count(n * 1.1), 1); addNoise(shown, px, random, count(n * 1.3), count(n * 3.4), 0.5);
+      addNoise(grit, px, random, count(n * 9), count(n * 16), 1); addNoise(grit, px, random, count(n * 22), count(n * 40), 0.7); addNoise(cloud, px, random, count(n * 0.8), count(n * 1.5), 1); addNoise(cloud, px, random, count(n * 3), count(n * 6), 0.45);
+      const read = (a: Float32Array, i: number, j: number, k: number) => a[((j + Math.round(push[i] * 0.42 * spacing / step)) % px + px) % px * px + k];
+      for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
+        const v = Math.abs(read(f, i, j, k)), here = Math.max(0, Math.min(1, 0.15 + 2.2 * read(shown, i, j, k))), rough = 0.62 + 0.75 * grit[i];
+        const bold = Math.max(0, 1 - v / (0.014 + 0.075 * here * here)) * here * rough * 1.5, near = Math.max(0, 1 - v / 0.24) * here * Math.max(0, 0.16 + 0.5 * grit[i]), thin = Math.max(0, 1 - Math.abs(read(hair, i, j, k)) / 0.016) * 0.4 * Math.max(0, 0.5 + shown[i]);
+        put(i, bold + near + thin + 0.17 * Math.max(0, 0.25 + cloud[i]) + 0.3 * Math.max(0, read(beds, i, j, k) - 0.08));
       }
       return;
     }

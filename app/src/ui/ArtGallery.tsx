@@ -1,28 +1,39 @@
 // The design library as a wall of pictures: what is drawn by rule for the size of the surface, and the inlay project's drawings, sorted by what they show.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { drawingFits, fillOf, MADE_ART, madeArt, madeFits, madeKind, madeShelf, MOST_MADE, shelfOf, SHELVES, spokenName, type MadeArt, type Shelf } from '../core/artShelf.ts';
+import { drawingFits, fillOf, lineOf, MADE_ART, madeArt, madeFits, madeKind, madeShelf, MOST_MADE, shelfOf, SHELVES, spokenName, waysOf, type MadeArt, type Shelf } from '../core/artShelf.ts';
 import { MAT } from '../core/inlay-engine.js';
+import { smallestRect } from '../core/geometry.ts';
 import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
 import type { Surface } from '../core/job.ts';
 import type { Rating } from '../core/ratings.ts';
+import { newInlay } from '../core/starter.ts';
 import { formatLength, inches, type Units } from '../core/units.ts';
 import { plural } from '../core/words.ts';
+import type { StonePiece } from '../view/stones.ts';
 import { DesignPicture, loadGroups, type Group } from './designs.tsx';
 import { LengthInput } from './fields.tsx';
 import { openText } from './files.ts';
+import { StoneFaces } from './Stones.tsx';
 import './art.css';
 
-// Made by tools/design-pictures.ts, so that the wall is there at once.
+// Made by tools/design-pictures.ts, so that the wall is there at once. Blooms and vines take seconds to draw, so they have one too, made at 48 x 48 in with tools/stone-sheet.ts; the chosen one is drawn to size.
 const PICTURES = Object.fromEntries(Object.entries(import.meta.glob<string>('../assets/designs/*.webp', { eager: true, import: 'default' })).map(([path, url]) => [path.split('/').at(-1)!.slice(0, -5), url]));
 type Entry = { id: string; name: string; shelf: Shelf; words: string; made?: MadeArt; design?: InlayDesign; rating?: Rating | null; from: string };
 const LIKED = 'tile-liked-designs';
 const readLiked = (): string[] => { try { const x = JSON.parse(localStorage.getItem(LIKED) ?? '[]'); return Array.isArray(x) ? x.filter(i => typeof i === 'string') : []; } catch { return []; } };
 
+const ringsOf = (p: InlayDesign['parts'][number]): string => p.t !== 'shape' ? '' : [p.p, ...(p as { holes?: [number, number][][] }).holes ?? []].map(r => 'M' + r.map(q => q.join(' ')).join('L') + 'Z').join('');
 /** A drawing whose parts are all plain shapes, as those made by rule are: shown at once, without cutting it. */
-export function PlainPicture({ design, className }: { design: InlayDesign; className?: string }) {
-  const [w, h] = designSize(design);
+export function PlainPicture({ design, className, most = 420 }: { design: InlayDesign; className?: string; /** Pixels of its stone on the long side. */ most?: number }) {
+  const made = MADE_ART.find(g => g.id === design.id), line = made && lineOf(made) === 'dark' ? '#6b6764' : made && lineOf(made) === 'pale' ? '#e9e5da' : '#8f8b84';
+  const [w, h] = designSize(design), pieces = useMemo((): StonePiece[] => {
+    const { layer, materials } = newInlay('art', '', '', design, [0, 0], [1, 1], [], ''), of = new Map(layer.stones.map(s => [s.code, materials.find(m => m.id === s.material)!]));
+    return design.parts.flatMap((p, i) => { if (p.t !== 'shape') return []; const up = (r: [number, number][]) => r.map(([x, y]): [number, number] => [inches(x), -inches(y)]), outer = up(p.p as [number, number][]); return [{ tile: `P${i + 1}`, material: of.get(p.s)!, whole: smallestRect(outer), shape: { outer, holes: ((p as { holes?: [number, number][][] }).holes ?? []).map(up) } }]; });
+  }, [design]);
   return <svg className={className} viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} aria-hidden="true"><rect x={-w / 2} y={-h / 2} width={w} height={h} fill={MAT[design.stones[design.ground]]?.c ?? '#999'} />
-    {design.parts.map((p, i) => p.t === 'shape' && <path key={i} fill={MAT[design.stones[p.s]]?.c ?? '#999'} stroke="#8f8b84" strokeWidth={0.07} fillRule="evenodd" d={[p.p, ...(p as { holes?: [number, number][][] }).holes ?? []].map(r => 'M' + r.map(q => q.join(' ')).join('L') + 'Z').join('')} />)}</svg>;
+    {design.parts.map((p, i) => p.t === 'shape' && <path key={i} fill={MAT[design.stones[p.s]]?.c ?? '#999'} stroke="#8f8b84" strokeWidth={0.07} fillRule="evenodd" d={ringsOf(p)} />)}
+    <g transform={`scale(${1 / inches(1)})`}><StoneFaces layer="art" pieces={pieces} most={most} slab={512} /></g>
+    <path fill="none" stroke={line} strokeWidth={Math.max(0.09, Math.max(w, h) / 420)} strokeLinejoin="round" d={design.parts.map(ringsOf).join('')} /></svg>;
 }
 /** Draws when it comes into view: a wall full of them at the size of a floor takes a moment. */
 function Made({ of, size }: { of: MadeArt; size: [number, number] }) {
@@ -44,7 +55,7 @@ const thumb = (g: MadeArt, [w, h]: [number, number]): [number, number] => {
 
 export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: { surface: Surface; /** The free floor in front of a drain. */ pan: { size: [number, number] } | null; units: Units; as: 'inlay' | 'mosaic'; onPick: (d: InlayDesign) => void; onNew: () => void; onClose: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]), [own, setOwn] = useState<Entry[]>([]), [error, setError] = useState(''), [shelf, setShelf] = useState<Shelf | 'all' | 'liked'>('all'), [find, setFind] = useState(''), [fits, setFits] = useState(false), [rejected, setRejected] = useState(false);
-  const [liked, setLiked] = useState(readLiked), [chosenId, setChosenId] = useState(''), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
+  const [way, setWay] = useState(1), [liked, setLiked] = useState(readLiked), [chosenId, setChosenId] = useState(''), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => { let here = true; loadGroups().then(g => { if (here) setGroups(g); }, e => { if (here) setError(`The designs could not be read. ${(e as Error).message}`); }); return () => { here = false; }; }, []);
@@ -55,7 +66,7 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
   const canLie = (e: Entry) => e.made ? madeFits(e.made, fill) : drawingFits(e.design!, fill), word = find.trim().toLowerCase();
   const base = all.filter(e => (rejected || e.rating?.verdict !== 'reject') && (!fits || canLie(e)) && (!word || `${e.name} ${e.id} ${e.words} ${e.from} ${SHELVES[e.shelf]}`.toLowerCase().includes(word)));
   const list = base.filter(e => shelf === 'all' || (shelf === 'liked' ? liked.includes(e.id) : e.shelf === shelf)), chosen = all.find(e => e.id === chosenId) ?? null;
-  const drawn = useMemo(() => { if (!chosen) return null; try { return { design: chosen.design ?? madeArt(chosen.id, ...size), problem: '' }; } catch (e) { return { design: null, problem: (e as Error).message }; } }, [chosen, size[0], size[1]]);
+  const drawn = useMemo(() => { if (!chosen) return null; try { return { design: chosen.design ?? madeArt(chosen.id, ...size, way), problem: '' }; } catch (e) { return { design: null, problem: (e as Error).message }; } }, [chosen, size[0], size[1], way]);
   const like = (id: string) => { const next = liked.includes(id) ? liked.filter(x => x !== id) : [...liked, id]; setLiked(next); try { localStorage.setItem(LIKED, JSON.stringify(next)); } catch { /* only for now, then */ } };
   const read = async () => {
     try {
@@ -75,16 +86,17 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
         <label><input type="checkbox" checked={rejected} onChange={e => setRejected(e.target.checked)} />Show those you rejected</label></nav>
       <div className="gallery-wall">{error && <p className="problem" role="alert">{error}</p>}
         {!list.length ? <p className="empty">{shelf === 'liked' && !liked.length ? 'No favorites yet. Press the star on a design to keep it here.' : 'No design matches. Try another word, another kind, or take off “Fits”.'}</p>
-          : <ul>{list.map(e => <li key={e.id}><button className="art-card" data-design={e.id} aria-pressed={chosenId === e.id} onClick={() => setChosenId(e.id)}>
-            {e.made ? <Made of={e.made} size={thumb(e.made, size)} /> : <span className="art-face">{PICTURES[e.id] ? <img src={PICTURES[e.id]} alt="" loading="lazy" /> : <DesignPicture design={e.design!} />}</span>}
+          : <ul>{list.map(e => <li key={e.id}><button className="art-card" data-design={e.id} aria-pressed={chosenId === e.id} onClick={() => { setChosenId(e.id); setWay(1); }}>
+            {e.made && !PICTURES[e.id] ? <Made of={e.made} size={thumb(e.made, size)} /> : <span className="art-face">{PICTURES[e.id] ? <img src={PICTURES[e.id]} alt="" loading="lazy" /> : <DesignPicture design={e.design!} />}</span>}
             <b>{e.name}</b><small>{e.from || designSize(e.design!).map(n => formatLength(inches(n), units)).join(' × ')}{e.rating && ` (${e.rating.verdict})`}</small></button>
             <button className="art-star" aria-label={`Favorite: ${e.name}`} aria-pressed={liked.includes(e.id)} onClick={() => like(e.id)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.6l2.3 4.7 5.2.7-3.8 3.6.9 5.1L10 14.3l-4.6 2.4.9-5.1L2.5 8l5.2-.7z" /></svg></button></li>)}</ul>}</div>
-      {chosen && <section aria-label="Chosen design"><div className="art-large">{drawn?.design ? chosen.made ? <PlainPicture design={drawn.design} /> : <DesignPicture key={chosen.id} design={drawn.design} /> : null}</div>
+      {chosen && <section aria-label="Chosen design"><div className="art-large">{drawn?.design ? chosen.made ? <PlainPicture design={drawn.design} most={1000} /> : <DesignPicture key={chosen.id} design={drawn.design} /> : null}</div>
         <h2>{chosen.name}</h2>{chosen.words && <p>{chosen.words}</p>}
         {drawn?.problem && <p className="problem">{drawn.problem}</p>}
         {chosen.made ? <><p className="hint">Drawn by rule for the size you give, so that every edge ends on purpose. Starts as large as {surface.name}.</p>
           <div className="art-size"><label>Width<LengthInput label="Design width" units={units} min={inches(12)} max={inches(MOST_MADE)} value={inches(size[0])} onChange={mm => setSize([mm / inches(1), size[1]])} /></label>
             <label>Height<LengthInput label="Design height" units={units} min={inches(12)} max={inches(MOST_MADE)} value={inches(size[1])} onChange={mm => setSize([size[0], mm / inches(1)])} /></label></div>
+          {waysOf(chosen.made) > 1 && <p className="art-ways"><button onClick={() => setWay(way % waysOf(chosen.made!) + 1)}>Draw it another way</button><small>{way} of {waysOf(chosen.made)}</small></p>}
           {drawn?.design && <p className="hint">About {plural(drawn.design.parts.length, 'piece')} of stone{as === 'mosaic' ? ' as drawn, laid in chips' : ''}. {surface.outline.length !== 4 || surface.openings.length ? 'It is cut off at openings and slanted edges of the surface.' : ''}</p>}</>
           : <p className="hint">{formatLength(w, units)} × {formatLength(h, units)}. {canLie(chosen) ? 'It is made smaller if the surface is smaller, and can be sized afterwards.' : 'That is more than twice the size of this surface, so its small pieces will be too thin.'}</p>}
         <button className="main" disabled={!drawn?.design} onClick={() => onPick(drawn!.design!)}>Place it</button></section>}

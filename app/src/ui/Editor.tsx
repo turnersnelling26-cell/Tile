@@ -56,7 +56,7 @@ import { ResultView } from './ResultView.tsx';
 import { InstallView } from './InstallView.tsx';
 import { DrawingEditor } from './DrawingEditor.tsx';
 import { centerFloor, layCenter, type CENTER_ART } from '../core/centerArt.ts';
-import { coversAll, placeArt } from '../core/artShelf.ts';
+import { coversAll, placeArt, wantsLine } from '../core/artShelf.ts';
 import { ArtGallery } from './ArtGallery.tsx';
 import { useCut } from './cutting.ts';
 import { CenterPicker, FloorPicker, InlayFields, MosaicFields, middleOf } from './InlayFields.tsx';
@@ -248,7 +248,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const addDrawing = (type: 'inlay' | 'mosaic', design: InlayDesign) => {
     const grout = job.materials.find(m => m.type === 'grout')?.id;
     if (!grout) { setMessage('Add a grout under Materials first.'); return; }
-    const { job: next } = placeArt(job, design, { surface: surface.id, as: type, grout: layers[0]?.grout ?? grout });
+    const { job: next } = placeArt(job, design, { surface: surface.id, as: type, grout: wantsLine(design) ? undefined : layers[0]?.grout ?? grout });
     // Tile under a design that takes the whole surface would have nowhere to go.
     const over = layers.length > 0 && coversAll(job, design, { surface: surface.id });
     edit({ layers: next.layers.flatMap(l => job.layers.includes(l) ? over && l.surface === surface.id ? [] : [l] : [{ ...l, mortar } as Layer]), materials: next.materials });

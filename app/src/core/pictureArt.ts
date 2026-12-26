@@ -4,6 +4,7 @@
 import { design, type GeoArt, type P, type Piece } from './geoArt.ts';
 import { cranes, heron, koi } from './pictureArtLife.ts';
 import type { Shelf } from './artShelf.ts';
+import type { InlayDesign } from './inlayDesign.ts';
 import { birches, moonrise, oak } from './pictureArtTrees.ts';
 import { clamp, drift, hash, lerp, past, Sheet, smooth, tone, unit, type Post } from './pictureArtSheet.ts';
 
@@ -91,12 +92,13 @@ function waterfall(w: number, h: number): Piece[] {
 }
 
 // ---------------------------------------------------------------- the list
-export type PictureArt = Omit<GeoArt, 'family'> & { family: 'picture'; shelf: Shelf };
+export type PictureArt = Omit<GeoArt, 'family' | 'make'> & { family: 'picture'; shelf: Shelf; /** The joint it is drawn for: a dark one that reads as the drawn line, or a pale one. */ line?: 'dark' | 'pale'; /** How many ways it can be drawn: another number is another drawing of the same kind. */ ways?: number;
+  make: (w: number, h: number, way?: number) => InlayDesign };
 const kept = new Map<string, Piece[]>();
-const art = (id: string, name: string, shelf: Shelf, suits: GeoArt['suits'], least: [number, number], words: string, draw: (w: number, h: number) => Piece[]): PictureArt =>
-  ({ id, name, family: 'picture', shelf, words, suits, least, make: (w, h) => {
+export const art = (id: string, name: string, shelf: Shelf, suits: GeoArt['suits'], least: [number, number], words: string, draw: (w: number, h: number, way: number) => Piece[], more: Pick<PictureArt, 'line' | 'ways'> = {}): PictureArt =>
+  ({ id, name, family: 'picture', shelf, words, suits, least, ...more, make: (w, h, way = 1) => {
     // Painting takes a few tenths of a second and the library, the picture of the chosen one and the layer all ask for the same, so the last ones are kept.
-    const key = `${id} ${w} ${h}`, pieces = kept.get(key) ?? draw(w, h); kept.delete(key); kept.set(key, pieces);
+    const key = `${id} ${w} ${h} ${way}`, pieces = kept.get(key) ?? draw(w, h, way); kept.delete(key); kept.set(key, pieces);
     if (kept.size > 30) kept.delete(kept.keys().next().value!);
     return design(id, w, h, `${name}: ${words}`, pieces);
   } });

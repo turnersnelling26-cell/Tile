@@ -1,6 +1,6 @@
 // Stone art for an LLM: the design library, designs drawn by rule for a surface, and drawings of its own, with what the shop rules say about them and where.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { ArtError, coversAll, drawingFits, fillOf, MADE_ART, madeArt, madeFits, madeKind, madeShelf, placeArt, shelfOf, SHELVES, spokenName, type Place, type Shelf } from '../src/core/artShelf.ts';
+import { ArtError, coversAll, drawingFits, fillOf, MADE_ART, madeArt, madeFits, madeKind, madeShelf, placeArt, shelfOf, SHELVES, spokenName, waysOf, type Place, type Shelf } from '../src/core/artShelf.ts';
 import { CENTER_ART, centerFloor, layCenter } from '../src/core/centerArt.ts';
 import { drainFloor, floorArt, FLOOR_SHOP } from '../src/core/floorArt.ts';
 import { area, bounds } from '../src/core/geometry.ts';
@@ -31,14 +31,20 @@ export function artList(job: Job, surface: Surface | null, find: string, kept: K
   if (pan) lines.push('Shower floors drawn for this pan and its drain:', ...floorArt(pan.size).filter(d => has(d.id, d.request ?? '')).map(d => `- ${d.id}: ${d.request}`), '');
   if (surface && centerFloor(job, surface)) lines.push('Shower floors drawn for the drain in the middle, laid on all four slopes at once:', ...CENTER_ART.filter(r => has(r.id, r.words)).map(r => `- ${r.id}: ${r.words}`), '');
   const made = MADE_ART.filter(g => has(g.id, g.name, g.words, madeKind(g), SHELVES[madeShelf(g)]) && (!room || madeFits(g, room) && (surface!.type === 'floor' ? g.suits.includes('floor') : g.suits.some(x => x !== 'floor'))));
-  for (const [kind, of] of [['Pictures', made.filter(g => g.family === 'picture')], ['Geometric designs', made.filter(g => g.family !== 'picture')]] as const) if (of.length) lines.push(`${kind}, drawn by rule for the size you give${room ? ` (the whole of ${surface!.name}, ${inchesOf(room)}, when you give none)` : ''}:`, ...of.map(g => `- ${g.id} (${g.family === 'picture' ? SHELVES[g.shelf] : madeKind(g)}; for ${g.suits.join(', ')}; at least ${inchesOf(g.least)}): ${g.words}`), '');
+  for (const [kind, of] of [['Pictures', made.filter(g => g.family === 'picture')], ['Geometric designs', made.filter(g => g.family !== 'picture')]] as const) if (of.length) lines.push(`${kind}, drawn by rule for the size you give${room ? ` (the whole of ${surface!.name}, ${inchesOf(room)}, when you give none)` : ''}:`, ...of.map(g => `- ${g.id} (${g.family === 'picture' ? SHELVES[g.shelf] : madeKind(g)}; for ${g.suits.join(', ')}; at least ${inchesOf(g.least)}${waysOf(g) > 1 ? `; way 1 to ${waysOf(g)}` : ''}): ${g.words}`), '');
   const drawn = kept.filter(k => k.rating?.verdict !== 'reject' && has(k.design.id, k.design.request ?? '', SHELVES[shelfOf(k.design.id)]) && (!room || drawingFits(k.design, room))), out = kept.filter(k => k.rating?.verdict === 'reject').length;
   for (const k of Object.keys(SHELVES) as Shelf[]) { const of = drawn.filter(x => shelfOf(x.design.id) === k); if (of.length) lines.push(`${SHELVES[k]}:`, ...of.map(({ design, rating }) => `- ${design.id}, ${inchesOf(designSize(design))}${rating ? `, the user said ${rating.verdict}` : ''}: ${design.request ?? spokenName(design.id)}`), ''); }
   if (out) lines.push(`${plural(out, 'design')} the user rejected ${out === 1 ? 'is' : 'are'} left out.`);
   return lines.length ? lines.join('\n') : 'Nothing matches. Try another word, or draw your own.';
 }
 
-export type ArtAsk = { surface: string; design?: string; draw?: Record<string, unknown>; width?: number; height?: number; at?: [number, number]; turned?: number; as?: 'inlay' | 'mosaic'; replace?: string; name?: string; grout?: string; joint?: number; longest?: number; clear?: boolean };
+export type ArtAsk = { surface: string; design?: string; draw?: Record<string, unknown>; width?: number; height?: number; at?: [number, number]; turned?: number; as?: 'inlay' | 'mosaic'; replace?: string; name?: string; grout?: string; way?: number; joint?: number; longest?: number; clear?: boolean };
+/** Which of the ways a design can be drawn. */
+function ways(a: ArtAsk): number {
+  const one = MADE_ART.find(g => g.id === a.design)!, most = waysOf(one);
+  if (a.way !== undefined && a.way > most) throw new ArtError(most > 1 ? `“${one.id}” is drawn ${most} ways, so “way” is 1 to ${most}.` : `“${one.id}” is drawn one way only: leave out “way”.`);
+  return a.way ?? 1;
+}
 /** Places a design by name, or one that is drawn in the call. Lengths in mm. */
 export function putArt(job: Job, a: ArtAsk, kept: Kept[]): { job: Job; layers: string[]; said: string[] } {
   const s = job.surfaces.find(x => x.id === a.surface);
@@ -66,7 +72,7 @@ export function putArt(job: Job, a: ArtAsk, kept: Kept[]): { job: Job; layers: s
     // Without a canvas it is as big as the surface, and nothing else has to be said twice.
     design = readDesigns(JSON.stringify({ id: 'my-drawing', canvas: { rect: size }, sure: 1, ...a.draw }))[0];
     const strange = [...new Set(Object.values(design.stones))].filter(n => !MAT[n]); if (strange.length) throw new ArtError(`There is no stone called ${strange.join(', ')}. The stones are ${Object.keys(MAT).join(', ')}. To cut from a tile of the job, use the nearest of these and change the layer’s “stones” with edit_job.`);
-  } else if (MADE_ART.some(g => g.id === a.design)) design = madeArt(a.design!, ...size);
+  } else if (MADE_ART.some(g => g.id === a.design)) design = madeArt(a.design!, ...size, ways(a));
   else {
     const found = kept.find(k => k.design.id === a.design);
     if (!found) throw new ArtError(`There is no design “${a.design}”${/^(river-stones|shoreline|ridges)$/.test(a.design!) ? ` for ${s.name}: it needs a wet floor that falls one way to a drain along its whole low side` : ''}. Call this without “design” for the list.`);

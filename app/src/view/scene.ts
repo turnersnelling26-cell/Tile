@@ -2,7 +2,7 @@
 // Nothing here needs a browser, so tests can measure it.
 import { plateOver } from '../core/boxes.ts';
 import { Box3, BufferAttribute, BufferGeometry, Color, DataTexture, type DirectionalLight, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
-import { BARE, cutFrom, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
+import { BARE, cutFrom, inlayOf, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { SURFACES, type Build } from '../core/finishes.ts';
@@ -13,7 +13,7 @@ import { daylight, fixtures, openSky, paneLight, windowGlow } from './light.ts';
 import { BASE, besideFeet, CASING, intoRoom, lookOf, outdoors, shellOf, type RoomBox, type Shell } from './shell.ts';
 import { grow, hiddenOf, turf, yardOf, type Yard } from './yard.ts';
 import { moodOf } from './moods.ts';
-import { COARSE, grain, hash, randoms, swing, type Skin, type Slab } from './slab.ts';
+import { COARSE, grain, hash, partOf, randoms, toneOf, type Skin, type Slab } from './slab.ts';
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { rises, solids, type Solid } from './solid.ts';
@@ -23,7 +23,6 @@ import { backOf, holeId, onSurface, sinksIn } from '../core/things.ts';
 
 /** Grout also lies under the tile here, so flush grout is drawn this much lower (mm), or it would show through the faces. */
 const FLUSH = 0.25;
-const SHADES = 16;
 /** Up to this many pieces of a layer get uneven sides and hollow joints. */
 const WANDER = 4000;
 /** And up to this many pieces of glass are seen into: the joints between more would take too long to cut out. */
@@ -52,18 +51,16 @@ export function tipOf(seed: number, whole: Point[]): Point {
   return [(random() * 2 - 1) * most, (random() * 2 - 1) * most];
 }
 
+/** Stone cut to a drawing, whose veins can be asked to run one way. */
+const isInlay = (l: Layer): boolean => !!inlayOf(l);
 /** Each tile's own shade, and its own place on the slab: it is turned with the tile, then moved and turned a little more. */
 function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, build: Build, flat: boolean): Solid[] {
-  const askew = swing(m), base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
+  const drawn = isInlay(layer), base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
   return pieces.map(({ tile, whole, shape }) => {
-    const seed = hash(`${layer.id}:${tile}`), light = 1 + m.variation / 100 * (seed % SHADES / (SHADES - 1) * 2 - 1);
+    const seed = hash(`${layer.id}:${tile}`), light = 1 + m.variation / 100 * toneOf(layer.id, tile);
     // Handmade glaze differs in tone too: some pieces warmer, some cooler.
     const warm = build.rim && !build.micro && m.type !== 'glass' ? m.variation / 250 * ((seed >>> 8) % 16 / 7.5 - 1) : 0, color = base.map((v, i) => Math.min(slab.color ? most : 1, v * light * (1 + warm * (1 - i)))) as [number, number, number], rim = rimOf(color, build, m.color);
-    // The long side is the tile's own direction, so an upright herringbone tile is the flat one stood on end.
-    const sides = whole.map((p, i) => { const q = whole[(i + 1) % whole.length]; return [q[0] - p[0], q[1] - p[1]] as Point; });
-    const long = sides.reduce((a, s) => Math.hypot(...s) > Math.hypot(...a) + 0.01 ? s : a), random = randoms(seed);
-    const turn = Math.atan2(long[1], long[0]) + (random() - 0.5) * askew + (random() < 0.5 ? Math.PI : 0), cos = Math.cos(turn), sin = Math.sin(turn);
-    const [x0, y0] = whole[0], u = random() * 8, v = random() * 8;
+    const { turn, u, v } = partOf(m, layer.id, { tile, whole }, drawn), cos = Math.cos(turn), sin = Math.sin(turn), [x0, y0] = whole[0];
     return { shape, color, ...rim ? { rim } : {}, ...flat ? {} : { tip: tipOf(seed, whole) }, slab: { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
   });
 }

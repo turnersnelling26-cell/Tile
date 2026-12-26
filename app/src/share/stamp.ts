@@ -1,10 +1,10 @@
 // What makes a printed page of a job into a PDF: the size of its paper, and at the foot of every page the job, the paper, the version, the day and the page number.
 import { designOnly } from '../core/changes.ts';
-import { writeJob, type Job } from '../core/job.ts';
+import { spelledOut, type Job } from '../core/job.ts';
 import { fingerprint } from '../core/marks.ts';
 
 /** Short enough to read out on the telephone. It changes with the design, its products and its price, and not with what is written down on site. */
-export const versionOf = (job: Job): string => { const m = fingerprint(writeJob(designOnly(job))).toUpperCase(); return `${m.slice(0, 3)}-${m.slice(3, 6)}`; };
+export const versionOf = (job: Job): string => { const m = fingerprint(spelledOut(designOnly(job))).toUpperCase(); return `${m.slice(0, 3)}-${m.slice(3, 6)}`; };
 
 /** Letter where inches are used, A4 elsewhere, and twice that (Tabloid, in CSS “ledger”) for a drawing that would be too small. */
 export const SHEETS = { in: { page: 'letter', large: 'ledger' }, mm: { page: 'A4', large: 'A3' } } as const;

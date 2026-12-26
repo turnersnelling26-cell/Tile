@@ -3,6 +3,8 @@ import { bounds } from './geometry.ts';
 import { drainFloor } from './floorArt.ts';
 import { GEO_ART, geoArt, type Family, type GeoArt } from './geoArt.ts';
 import { PICTURE_ART, type PictureArt } from './pictureArt.ts';
+import { BLOOM_ART } from './bloomArt.ts';
+import { VINE_ART } from './vineArt.ts';
 import { designSize, type InlayDesign } from './inlayDesign.ts';
 import { newId, type InlayLayer, type Job, type Material, type MosaicLayer, type Surface } from './job.ts';
 import { newInlay, newMosaic } from './starter.ts';
@@ -13,16 +15,27 @@ export type Shelf = keyof typeof SHELVES;
 export const FAMILIES: Record<Family, string> = { cosmatesque: 'Cosmatesque', roman: 'Roman', islamic: 'Islamic', deco: 'Art deco', modern: 'Modern' };
 /** Everything drawn by rule for the size of a surface: geometry and pictures. */
 export type MadeArt = GeoArt | PictureArt;
-export const MADE_ART: MadeArt[] = [...GEO_ART, ...PICTURE_ART];
+/** Drawn by rule and named as pictures are. */
+const DRAWN: PictureArt[] = [...BLOOM_ART, ...VINE_ART, ...PICTURE_ART];
+/** The library begins with these: the best blooms and vines, as judged beside the pictures the owner sent (docs/REVIEWS.md). The other blooms come last. */
+export const FRONT = ['garden-rose', 'vine-blue-court', 'vine-rose-mist', 'water-lily', 'vine-clematis-night', 'vine-graphite-scroll', 'vine-ivory-garden', 'vine-meadow-floor'];
+const FLOWING = [...BLOOM_ART, ...VINE_ART];
+export const MADE_ART: MadeArt[] = [...FRONT.map(id => FLOWING.find(a => a.id === id)!), ...GEO_ART, ...PICTURE_ART, ...FLOWING.filter(a => !FRONT.includes(a.id))];
 export const madeShelf = (g: MadeArt): Shelf => g.family === 'picture' ? g.shelf : 'geometric';
+/** Whether its joints are meant to be dark, as a drawn line, or pale, round darker petals. */
+export const lineOf = (g: MadeArt): 'dark' | 'pale' | null => g.family === 'picture' ? g.line ?? null : null;
+/** Whether a drawing asks for a joint of its own color. */
+export const wantsLine = (d: InlayDesign): boolean => MADE_ART.some(g => g.id === d.id && lineOf(g));
+/** How many ways one can be drawn. */
+export const waysOf = (g: MadeArt): number => g.family === 'picture' ? g.ways ?? 1 : 1;
 /** What kind of drawing it is, in a word or two. */
 export const madeKind = (g: MadeArt): string => g.family === 'picture' ? 'Picture' : FAMILIES[g.family];
 /** Draws one of them for a size in inches. */
-export function madeArt(id: string, w: number, h: number): InlayDesign {
-  const one = PICTURE_ART.find(a => a.id === id);
+export function madeArt(id: string, w: number, h: number, way = 1): InlayDesign {
+  const one = DRAWN.find(a => a.id === id);
   if (!one) return geoArt(id, w, h);
   if (!(w >= one.least[0] && h >= one.least[1])) throw new Error(`${one.name} needs at least ${one.least[0]} x ${one.least[1]} in, and this is ${w} x ${h} in.`);
-  return one.make(w, h);
+  return one.make(w, h, way);
 }
 
 /** The first that fits counts: a runner of gardenias is a runner. Names of the first batch are single things, so they are looked up by word. */
@@ -46,6 +59,8 @@ export const drawingFits = (d: InlayDesign, [w, h]: [number, number]): boolean =
 
 /** Limits a made design starts with: a joint that can be grouted, and pieces as long as they are drawn. The rest are the usual ones of the shop. */
 export const MADE_SHOP = { joint: inches(1 / 16), maxPiece: inches(24) };
+/** The same for one design: where the joint is the drawn line, dark or pale, it is a little wider, or it would be lost from across a room. */
+export const shopOf = (id: string): typeof MADE_SHOP => { const g = MADE_ART.find(x => x.id === id); return g && lineOf(g) ? { ...MADE_SHOP, joint: inches(3 / 32) } : MADE_SHOP; };
 
 /** Whether a design drawn to size takes the whole surface, so that nothing that lies there now would still be seen. */
 export function coversAll(job: Job, design: InlayDesign, p: Pick<Place, 'surface' | 'center' | 'turned'>): boolean {
@@ -54,17 +69,26 @@ export function coversAll(job: Job, design: InlayDesign, p: Pick<Place, 'surface
   const pan = drainFloor(job, s), [w, h] = pan ? pan.size.map(n => n / inches(1)) : fillOf(s), b = bounds([s.outline]), middle = pan?.center ?? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], near = (a: number, b: number) => Math.abs(a - b) < 0.01;
   return near(design.canvas.rect[0], w) && near(design.canvas.rect[1], h) && (!p.center || near(p.center[0], middle[0]) && near(p.center[1], middle[1]));
 }
+/** How far a color is from a joint that reads as a dark line, or as a pale one. */
+const far = (hex: string, to: number[]) => Math.hypot(...[1, 3, 5].map((i, k) => parseInt(hex.slice(i, i + 2), 16) - to[k]));
+/** The grout of the job that comes nearest to the joint a design is drawn for. Null when it is drawn for none, or the job has nothing near it. */
+function jointFor(job: Job, id: string): string | null {
+  const made = MADE_ART.find(g => g.id === id), line = made && lineOf(made), to = line === 'dark' ? [88, 86, 84] : [236, 232, 222];
+  if (!line) return null;
+  const best = job.materials.filter(m => m.type === 'grout').sort((a, b) => far(a.color, to) - far(b.color, to))[0];
+  return best && far(best.color, to) < 90 ? best.id : null;
+}
 export class ArtError extends Error {}
 export type Place = { surface: string; as: 'inlay' | 'mosaic'; /** Middle on the surface (mm); the middle of it when left out. */ center?: [number, number]; /** Overall width (mm) of a drawing. Its own when left out, or less where that is too big. */ width?: number; turned?: number; name?: string; grout?: string; /** A layer it takes the place of. */ instead?: string };
 /** Puts a design on a surface, in front of what lies there. */
 export function placeArt(job: Job, design: InlayDesign, p: Place): { job: Job; layer: InlayLayer | MosaicLayer; materials: Material[] } {
   const s = job.surfaces.find(x => x.id === p.surface);
   if (!s) throw new ArtError(`There is no surface “${p.surface}”. The surfaces are ${job.surfaces.map(x => x.id).join(', ')}.`);
-  const there = job.layers.filter(l => l.surface === s.id), grout = p.grout ?? there[0]?.grout ?? job.materials.find(m => m.type === 'grout')?.id;
+  const there = job.layers.filter(l => l.surface === s.id), grout = p.grout ?? jointFor(job, design.id) ?? there[0]?.grout ?? job.materials.find(m => m.type === 'grout')?.id;
   if (!grout || job.materials.find(m => m.id === grout)?.type !== 'grout') throw new ArtError(p.grout ? `“${p.grout}” is not a grout of this job.` : 'The job has no grout yet. Add one first.');
   const b = bounds([s.outline]), pan = drainFloor(job, s), made = MADE_ART.some(g => g.id === design.id), n = job.layers.filter(l => l.type === p.as).length + 1;
   const { layer, materials } = (p.as === 'inlay' ? newInlay : newMosaic)(newId(p.as, job.layers.map(l => l.id)), p.name ?? (made ? MADE_ART.find(g => g.id === design.id)!.name : `${p.as === 'inlay' ? 'Inlay' : 'Mosaic'} ${n}`), s.id, design, p.center ?? (made && pan ? pan.center : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]), [b.x1 - b.x0, b.y1 - b.y0], job.materials, grout);
-  const width = inches(designSize(design)[0]), full = { ...layer, ...made && p.as === 'inlay' ? MADE_SHOP : {}, ...p.width ? { scale: p.width / width } : {}, rotationDeg: p.turned ?? 0, mortar: there[0]?.mortar ?? null } as InlayLayer | MosaicLayer;
+  const width = inches(designSize(design)[0]), full = { ...layer, ...made && p.as === 'inlay' ? shopOf(design.id) : {}, ...p.width ? { scale: p.width / width } : {}, rotationDeg: p.turned ?? 0, mortar: there[0]?.mortar ?? null } as InlayLayer | MosaicLayer;
   const layers = p.instead ? job.layers.filter(l => l.id !== p.instead) : job.layers;
   return { job: { ...job, layers: [...layers, full], materials: [...job.materials, ...materials] }, layer: full, materials };
 }

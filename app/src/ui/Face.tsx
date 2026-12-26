@@ -12,11 +12,14 @@ type Face = { url: string; world: number };
 const kept = new Map<string, Face>(), waiting = new Map<string, { m: Faced; px: number; tell: Set<(f: Face) => void> }>(), MOST = 400;
 let working = false; const idle = new Set<() => void>();
 /** Done when no face is being made, for whoever takes a picture of the page. */
-export const facesDone = (): Promise<void> => new Promise(d => { if (!working && !waiting.size) d(); else idle.add(d); });
+export const facesDone = (): Promise<void> => new Promise(d => { if (!working && !waiting.size && !painting) d(); else idle.add(d); });
+let painting = 0; const settled = () => { if (working || waiting.size || painting) return; idle.forEach(f => f()); idle.clear(); };
+/** Counts something that is painted from faces among them until it is done. */
+export async function whilePainting<T>(p: Promise<T>): Promise<T> { painting++; try { return await p; } finally { painting--; setTimeout(settled, 60); /* the picture has to reach the page first */ } }
 const soon = (f: () => void) => 'requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 20);
 async function work(): Promise<void> {
   const next = waiting.entries().next().value;
-  if (!next) { working = false; idle.forEach(f => f()); idle.clear(); return; }
+  if (!next) { working = false; settled(); return; }
   const [key, { m, px, tell }] = next, s = litSlab(m, px), canvas = document.createElement('canvas'); canvas.width = canvas.height = s.px;
   canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(s.data), s.px, s.px), 0, 0);
   const blob = await new Promise<Blob | null>(d => canvas.toBlob(d));
@@ -25,9 +28,16 @@ async function work(): Promise<void> {
   if (kept.size > MOST) { const [old, f] = kept.entries().next().value!; kept.delete(old); URL.revokeObjectURL(f.url); }
   soon(() => void work());
 }
+const keyOf = (m: Faced, px: number) => JSON.stringify([px, m.id, m.color, m.size, m.finish, m.veins, m.relief, m.marks, m.bumps]);
+/** The same for whoever can wait for it; null for a tile of one plain color. */
+export const faceOf = (m: Material, px: number): Promise<Face | null> => new Promise(done => {
+  const key = keyOf(m, px); if (!hasFace(m)) return done(null); if (kept.has(key)) return done(kept.get(key)!);
+  (waiting.get(key) ?? waiting.set(key, { m, px, tell: new Set() }).get(key)!).tell.add(done);
+  if (!working) { working = true; soon(() => void work()); }
+});
 /** The face of a tile as a picture that repeats without a seam, or null while it is not there or the tile has one plain color. */
 export function useFace(m: Faced | null, px: number): Face | null {
-  const key = m && hasFace(m) ? JSON.stringify([px, m.id, m.color, m.size, m.finish, m.veins, m.relief, m.marks, m.bumps]) : '', [made, setMade] = useState<{ key: string; face: Face } | null>(null), here = kept.get(key) ?? null;
+  const key = m && hasFace(m) ? keyOf(m, px) : '', [made, setMade] = useState<{ key: string; face: Face } | null>(null), here = kept.get(key) ?? null;
   useEffect(() => {
     if (!key || kept.has(key)) return;
     const tell = (face: Face) => setMade({ key, face }), job = waiting.get(key) ?? waiting.set(key, { m: m!, px, tell: new Set() }).get(key)!; job.tell.add(tell);

@@ -1,0 +1,11 @@
+[["create_job",{"name":"Sample: rose wall bath","units":"in"}],
+["add_space",{"name":"Bath","space":{"kind":"room","width":"11 ft","depth":"9 ft","walls":{"back":true},"height":"96 in"}}],
+["stone_art",{"surface":"bath-back-wall","design":"garden-rose","name":"Garden roses"}],
+["use_product",{"product":"msi-livingstyle-matte-18-x-36-and-24-x-24-beige-and-pearl","item":"NLIVSTYPEA2424"}],
+["lay_tile",{"surfaces":["bath-floor"],"tile":"msi-nlivstypea2424","grout":"grout-grey","offset":0}],
+["build_up",{"system":"laticrete","walls":"studs","floor":"wood"}],
+["move_tile",{"layer":"bath-floor-tile","fewest":true}],
+["edit_job",{"changes":[{"at":"","set":{"notes":"Sample job, made only with the MCP tools: samples/steps/rose-wall-bath.json. Sizes are made up. The stones of the wall are our own likenesses: choose the real slabs with the stone shop."}},{"at":"things","add":{"preset":"tub","surface":"bath-floor","id":"bath-tub","name":"Bathtub"}},{"at":"things/bath-tub","set":{"at":{"x":838,"y":-300,"z":0},"size":[1676,813,560]}},{"at":"lighting","set":{"mood":"day"}},{"at":"views","add":{"id":"from-the-door","name":"From the door","from":{"x":900,"y":-2650,"z":1450},"to":{"x":1750,"y":0,"z":1050},"fovDeg":66}},{"at":"","set":{"room":{"furnished":true}}}]}],
+["check_job",{}],
+["look",{"what":"picture","view":"from-the-door"}],
+["save_package",{}]]

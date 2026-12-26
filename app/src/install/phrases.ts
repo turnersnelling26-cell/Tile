@@ -669,6 +669,7 @@ Sections are numbered from the upper left, row by row. → Las secciones se nume
 Section → Sección
 *, pattern ~: chips for each section → *, patrón ~: teselas de cada sección
 *: make the sections on pattern ~, face up on mesh or face down on the mirrored pattern. → *: arme las secciones sobre el patrón ~, con la cara hacia arriba en malla o hacia abajo en el patrón espejado.
+Its arrows show which way the veins run in each piece. → Sus flechas muestran hacia dónde corren las vetas en cada pieza.
 *: lay all # pieces out dry on map ~ before setting any. → *: presente en seco las # piezas sobre el mapa ~ antes de pegar ninguna.
 The full-size map is under Cutting. → El mapa a tamaño real está en Cutting.
 The full-size pattern is under Cutting. → El patrón a tamaño real está en Cutting.

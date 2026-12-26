@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Press } from 'react';
-import { isDrawing, type FieldLayer, type InlayLayer, type Job, type MosaicLayer, type Surface } from '../core/job.ts';
+import { inlayOf, isDrawing, type FieldLayer, type InlayLayer, type Job, type MosaicLayer, type Surface } from '../core/job.ts';
 import { bounds, intersect, poly, rect, signedArea, type Box, type Point, type Ring } from '../core/geometry.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { contains, cutToArea, type Piece, type SurfaceLayout } from '../core/layout.ts';
@@ -15,6 +15,7 @@ import { FacedPieces } from './Face.tsx';
 import { Icon } from './icons.tsx';
 import { path, shapes } from './paths.ts';
 import { PlaceBar } from './PlaceBar.tsx';
+import { StoneFaces } from './Stones.tsx';
 
 type View = { x: number; y: number; scale: number }; // the surface point at the middle of the drawing, and pixels per mm
 type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'tile'; layer: FieldLayer; from: Point; origin: Point } | { kind: 'corner'; index: number } | { kind: 'place'; fit: Fit } | { kind: 'size'; id: string; /** The corner of the box that stays. */ from: Point } | { kind: 'opening'; id: string; from: Point } | { kind: 'inlay'; layer: InlayLayer | MosaicLayer; from: Point; to: Point };
@@ -210,6 +211,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
           {/* Grout first, then all tiles of a material as one path: thousands of separate shapes would be slow. */}
           <path fill={grout.color} d={shapes(l.grouted)} />
           {[...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <path key={m.id} className="tiles" data-material={m.id} fill={m.color} fillRule="evenodd" d={shapes(own.map(p => p.shape))} />)}
+          {inlayOf(l.layer) && <StoneFaces layer={l.layer.id} pieces={l.pieces} />}
           {l.layer.type === 'field' && !dragged && [...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <FacedPieces key={m.id} m={m} pieces={own} px={px} draw={all => shapes(all.map(p => p.shape))} />)}
           {l.sheets && <path className="sheets" strokeWidth={1.2 * px} d={shapes(sheetLines(l.sheets, l.room))} />}
         </g>;

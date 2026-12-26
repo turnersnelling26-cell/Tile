@@ -4,6 +4,7 @@ import { hasSpur } from '../core/inlay.ts';
 import { hasMap, inlayOf, type Job, type Layer, type Material, type Stock } from '../core/job.ts';
 import { contains, layoutSurface, type Piece } from '../core/layout.ts';
 import { crossed } from '../core/surface.ts';
+import { alongRun, veinRun } from '../core/veins.ts';
 import { pack, type Loose, type Packed, type Size } from './pack.ts';
 
 /** A piece with the number that is on its cut file and on the map of its layer. */
@@ -65,7 +66,7 @@ function remembered(shapes: Loose[], have: Size[], fresh: Size, gap: number): Pa
  *  Stone whose veins have to run one way on the wall is laid with that way along the sheet. */
 export function nest(pieces: Numbered[], [w, h]: Size, gap: number, margin: number, stock: Stock[] = [], grain: Material['grain'] = 'any'): { sheets: Sheet[]; tooBig: Numbered[] } {
   const have = onHand(stock), inside = ([a, b]: Size): Size => [a - 2 * margin, b - 2 * margin];
-  const shapes = pieces.map(({ piece: { whole: [o, a], shape } }): Loose => { if (grain !== 'any') return { ring: shape.outer, along: grain === 'level' ? [1, 0] : [0, 1], half: true }; const long = Math.hypot(a[0] - o[0], a[1] - o[1]); return { ring: shape.outer, along: [(a[0] - o[0]) / long, (a[1] - o[1]) / long] as Point }; });
+  const shapes = pieces.map(({ piece: { tile, whole, shape } }): Loose => { const run = veinRun({ grain }, { tile, whole }), [o, a] = whole; if (run !== null) return { ring: shape.outer, along: grain === 'level' ? [1, 0] : grain === 'upright' ? [0, 1] : alongRun(run), half: true }; const long = Math.hypot(a[0] - o[0], a[1] - o[1]); return { ring: shape.outer, along: [(a[0] - o[0]) / long, (a[1] - o[1]) / long] as Point }; });
   const { sheets, spots } = remembered(shapes, have.map(s => inside(s.size)), inside([w, h]), gap), tooBig: Numbered[] = [];
   const out = sheets.map((s): Sheet => s.have === null ? { size: [w, h], stock: null, placed: [] } : { size: have[s.have].size, stock: have[s.have].stock, placed: [] });
   pieces.forEach((p, i) => {

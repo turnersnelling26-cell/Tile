@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 49;
+export const SCHEMA_VERSION = 50;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -114,8 +114,8 @@ const material = obj({
    *  the rolling direction, and `across` mm the other way. Null while not measured. Null as a whole for what is bought. */
   clay: nullable(obj({ mark: num(10, 1000), along: nullable(num(5, 1000)), across: nullable(num(5, 1000)) })),
   /** Which way its veins run in an inlay, as seen on the finished surface. They are taken to run along the long side of a tile or slab, or
-   *  its width as entered when it is square. */
-  grain: oneOf('any', 'level', 'upright'),
+   *  its width as entered when it is square. `drawn` is the length of each piece, a little to one side or the other (veins.ts). */
+  grain: oneOf('any', 'level', 'upright', 'drawn'),
   /** False until a person has checked these values against the real product. */
   verified: bool, source: str(),
   /** What one pack holds, as printed on it; null where that is not known. `pieces` are sheets for tile that comes on sheets. `area` is mm². `litres` is the mixed grout one pack makes,
@@ -127,7 +127,7 @@ const material = obj({
   // Left out when there is nothing to say: a stand-in has none of these.
   /** What the markings are when they are not veins, and what the relief is when it is not uneven like stone or glaze. For pictures only. Layers, wood grain, ribs and waves run
    *  along the long side of the tile. `spacing` is then the size of a chip, a thread or a board's rings, or how far apart the ribs are. */
-  marks: oneOf('layers', 'chips', 'trowel', 'wood', 'cloth', 'cleft'), bumps: oneOf('flutes', 'waves', 'bevel', 'cushion', 'pyramid', 'ledger', 'weave', 'dots', 'grain'),
+  marks: oneOf('layers', 'chips', 'trowel', 'wood', 'cloth', 'cleft', 'streaks', 'broken'), bumps: oneOf('flutes', 'waves', 'bevel', 'cushion', 'pyramid', 'ledger', 'weave', 'dots', 'grain'),
   /** What its finish is made of (finishes.ts), where that is known: `finish` is then only the short answer. And how its sides are made. For pictures only. */
   surface: oneOf('polished', 'glazed', 'handmade', 'satin', 'honed', 'matte', 'structured', 'grip', 'metallic', 'glass', 'natural'), edge: oneOf('rectified', 'pressed'),
   /** The maker's own words for the finish, kept as they stand. */ finishWords: str(),
@@ -687,12 +687,13 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 49) return d; // version 50 added veins that follow each piece of an inlay
   if (from === 48) return d;
   if (from === 47) return d; // version 48 added profiles in movement joints, and the joints of the slab they stand for
   if (from === 46) return d; // version 47 added a scanned space redrawn to the new board
@@ -880,7 +881,10 @@ export const withoutSurface = (job: Job, id: string): Partial<Job> => {
 export const withoutMaterial = (job: Job, id: string): Partial<Job> => ({ materials: job.materials.filter(m => m.id !== id), onHand: job.onHand.filter(x => x.material !== id), site: { ...job.site, lots: job.site.lots.filter(l => l.material !== id), ...job.site.spare ? { spare: job.site.spare.filter(l => l.material !== id) } : {} } });
 
 /** The exact text written to disk. Field order comes from the shape above, so equal jobs give equal files. */
-export const writeJob = (job: Job): string => JSON.stringify(checkJob(job), null, 2) + '\n';
+/** Every number on a line of its own. Versions of a job are named by this text (stamp.ts), so it must stay as it is. */
+export const spelledOut = (job: Job): string => JSON.stringify(checkJob(job), null, 2) + '\n';
+/** Points on one line each: a wall of stone has tens of thousands, and its file is then a quarter as long. A line break inside a text is written as \n, so only points are touched. */
+export const writeJob = (job: Job): string => spelledOut(job).replace(/\[\n\s+(-?[\d.e+-]+),\n\s+(-?[\d.e+-]+)\n\s+\]/g, '[$1, $2]');
 export const readJob = (text: string): Job => {
   let data: unknown;
   try { data = JSON.parse(text); } catch { throw new FormatError('This file is not a job: it is not valid JSON.'); }

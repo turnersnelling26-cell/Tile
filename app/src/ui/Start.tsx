@@ -6,6 +6,7 @@ import backsplash from '../../samples/kitchen-backsplash.json?raw';
 import entryway from '../../samples/entryway.json?raw';
 import hillCountry from '../../samples/hill-country-shower.json?raw';
 import marble from '../../samples/marble-bathroom.json?raw';
+import roses from '../../samples/rose-wall-bath.json?raw';
 import mural from '../../samples/mural-wall.json?raw';
 import mosaic from '../../samples/mosaic-panel.json?raw';
 import shower from '../../samples/walk-in-shower.json?raw';
@@ -13,6 +14,7 @@ import backsplashPicture from '../assets/samples/kitchen-backsplash.webp';
 import entrywayPicture from '../assets/samples/entryway.webp';
 import hillCountryPicture from '../assets/samples/hill-country-shower.webp';
 import marblePicture from '../assets/samples/marble-bathroom.webp';
+import rosesPicture from '../assets/samples/rose-wall-bath.webp';
 import muralPicture from '../assets/samples/mural-wall.webp';
 import mosaicPicture from '../assets/samples/mosaic-panel.webp';
 import showerPicture from '../assets/samples/walk-in-shower.webp';
@@ -37,6 +39,7 @@ const SPACES: [art: SpaceKind, name: string, words: string, begin: Beginning][] 
 ];
 const SAMPLES = [
   { file: hillCountry, picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },
+  { file: roses, picture: rosesPicture, name: 'Rose wall bath', button: 'rose wall bath', words: 'Opus sectile roses in veined marble, floor to ceiling behind the tub' },
   { file: marble, picture: marblePicture, name: 'Marble bathroom', button: 'marble bathroom', words: 'Calacatta look walls, a black and white floor, black fixtures, all with item numbers' },
   { file: mural, picture: muralPicture, name: 'Mural wall', button: 'mural wall', words: 'Magnolia and moon in waterjet stone, framed by a border' },
   { file: shower, picture: showerPicture, name: 'Walk-in shower', button: 'walk-in shower', words: 'Sloped pan, linear drain, bench, niche' },

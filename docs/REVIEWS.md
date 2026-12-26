@@ -2,6 +2,33 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25: blooms and vines beside the pictures the owner sent, by two AI critics who had not seen them made
+
+Each design on a 60 x 60 in wall in its veined stone, next to the five pictures. The first round led to the mendings, the second graded what came of them. The grades are an AI's, of 10; the owner has not rated anything yet.
+
+| Design | First | Second | What still falls short |
+|---|---|---|---|
+| Garden roses | 6 | 7.5 | every rose is the same rings with a dark middle |
+| Blue court vine | 6 | 7.5 | stiff, kinked stems near a corner |
+| Rose and mist vine | 4 | 7.5 | nearly straight stems between some roses |
+| Clematis at night | 5 | 7 | spiky flowers; the level bands of the ground read as water |
+| Graphite scroll | 5 | 7 | the dark scrolls are stronger than the roses |
+| Water lilies | 3.5 | 6.5 | petals with flat ends |
+| Ivory garden vine | 6 | 6.5 | loose leaves; pale all over |
+| Meadow floor | 4 | 6 | many small flowers: a floor, not a wall |
+| Night callas | 4 | 5.5 | one shape again and again; behind the other pictures in the library |
+| Peony wall | 5 | 5 | blooms get lost between blocky pieces; behind the other pictures in the library |
+| Poppy meadow | 5.5 | 3.5 | dark discs like eyes; behind the other pictures in the library |
+| Open magnolia, Tulip sweep | 2, 3 | | dropped |
+
+| What fell short in the first round | State |
+|---|---|
+| Joints too thin and gray; petals ran together | mended: 3/32 in, pale round darker petals in the vines, dark in the blooms |
+| Pink stone looked like fur, dark smudges came again and again, blue ground looked like rippling water | mended: longer broken veins, other marbles for petals and grounds; the dark ground of Clematis still has level bands |
+| Flowers small and all one size, second ring of petals in crumbs | partly: larger, more varied, oval petals; the hearts still look like pebbles |
+| A curl ran across a leaf | mended |
+| Blooms: filler in blocks, nervous lines, little overlap | mended for roses and water lilies, not for peonies |
+
 ## 2026-12-25: a coastal mudroom with a dog wash, by an AI that had only the MCP tools
 
 An open corner shower on a laundry floor, hexagon floor, washer and dryer, from first size to package. Nobody who sets tile took part.

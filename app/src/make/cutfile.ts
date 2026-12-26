@@ -3,7 +3,8 @@ import { bounds, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
 import { fitArcs } from './arcs.ts';
 import type { TileCut } from './cutlist.ts';
-import { labelPoint, type LayerMap, type StonePlan } from './nest.ts';
+import { labelPoint, type LayerMap, type Numbered, type StonePlan } from './nest.ts';
+import { alongRun, veinRun } from '../core/veins.ts';
 import { FACES, keyWords, patternDrawing, type Pattern } from './sections.ts';
 
 /** Space between two sheets in one file (mm). */
@@ -25,6 +26,12 @@ export function label(text: string, shape: Poly): Text {
   const { at, room } = labelPoint(shape);
   return { layer: 'LABEL', at, text, middle: true, height: Math.max(1, Math.min(6, room, 2 * room / (0.7 * text.length))) };
 }
+/** An arrow with two heads through the middle of a piece, the way its veins run: lines that stay inside it. None where the shop may turn it as it likes. */
+export function veinArrow({ piece: { tile, whole, shape, material } }: Pick<Numbered, 'piece'>): Ring[] {
+  const run = veinRun(material, { tile, whole }); if (run === null) return [];
+  const { at: [x, y], room } = labelPoint(shape), [c, s] = alongRun(run), half = room * 0.86, head = Math.min(half * 0.3, 5), at = (u: number, v: number): Point => [x + u * c - v * s, y + u * s + v * c];
+  return [[at(-half, 0), at(half, 0)], ...[1, -1].map(k => [at(k * (half - head), head * 0.6), at(k * half, 0), at(k * (half - head), -head * 0.6)])];
+}
 export const outlines = (layer: Line['layer'], shape: Poly): Line[] => [shape.outer, ...shape.holes].map(ring => ({ layer, ring, closed: true }));
 
 /** All the sheets of one stone, side by side, with what the shop has to know written underneath. */
@@ -42,6 +49,7 @@ function stonePage(job: Job, { material: m, sheets }: StonePlan): Page {
     }
   });
   const notes = [`${job.name}: ${m.name}`, UNPROVEN, `Millimetres, full size, face up. ${fixed(m.thickness)} thick.`, 'Outlines are the finished size: allow for the width of the cut in the machine.',
+    ...m.grain === 'any' ? [] : ['Veins run left to right on every sheet, so that they run in each piece as the numbered map shows.'],
     ...m.verified ? [] : ['The size of this stone has not been checked against the real tile or slab.'], `Check the scale: this line is ${RULER} mm long.`];
   notes.forEach((text, i) => texts.push({ layer: 'NOTE', at: [0, -16 - i * 12], height: 7, middle: false, text }));
   const y = -16 - notes.length * 12;
@@ -122,9 +130,9 @@ export const templateDxf = (job: Job, surface: string, cuts: TileCut[]): string 
 /** A layer as it is laid, seen from the front, with every piece numbered: which piece goes where. */
 export function mapSvg(job: Job, { layer, surface, pieces, letter }: LayerMap): string {
   const texts = pieces.map(p => label(p.label.slice(letter.length + 1), p.piece.shape)), b = bounds(pieces.map(p => p.piece.shape.outer));
-  const notes = [`${job.name}: ${surface}, ${layer.name}`, `Full size, seen from the front. Every number starts with ${letter}-, as on the cut files.`, UNPROVEN];
+  const arrows = pieces.flatMap(veinArrow), notes = [`${job.name}: ${surface}, ${layer.name}`, `Full size, seen from the front. Every number starts with ${letter}-, as on the cut files.`, ...arrows.length ? ['Arrows: the way the veins run. The slab in the pictures is our own likeness: choose on the real one where each piece is cut.'] : [], UNPROVEN];
   const under = notes.map((text, i): Text => ({ layer: 'NOTE', at: [b.x0, b.y0 - 24 - i * 16], height: 9, text, middle: false }));
-  const body = `<g stroke="#000" stroke-width="0.2" fill-rule="evenodd">${pieces.map(({ piece: { shape, material } }) => `<path fill="${material.color}" fill-opacity="0.35" d="${[shape.outer, ...shape.holes].map(r => path(r)).join('')}"/>`).join('')}</g>\n<g>${[...texts, ...under].map(words).join('')}</g>`;
+  const body = `<g stroke="#000" stroke-width="0.2" fill-rule="evenodd">${pieces.map(({ piece: { shape, material } }) => `<path fill="${material.color}" fill-opacity="0.35" d="${[shape.outer, ...shape.holes].map(r => path(r)).join('')}"/>`).join('')}</g>\n${arrows.length ? `<g id="VEINS" fill="none" stroke="#25c" stroke-opacity="0.55" stroke-width="0.5">${arrows.map(r => `<path d="${path(r, false)}"/>`).join('')}</g>\n` : ''}<g>${[...texts, ...under].map(words).join('')}</g>`;
   return svg(body, [...pieces.flatMap(p => p.piece.shape.outer), ...under.map(t => t.at)], reach(under));
 }
 

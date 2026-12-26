@@ -45,7 +45,7 @@ type LookOf = Pick<Material, 'veins' | 'relief' | 'marks' | 'bumps'>;
 const lookFor = (m: Material, k: Start): LookOf => { const made = MADE.find(x => x.key === k); return made ? faceOf(made.kind, m.color, null, m.finish, Math.max(...m.size), m.variation) : STARTS[k as keyof typeof STARTS].look; };
 const isLook = (m: Material, k: Start) => { const l = lookFor(m, k); return JSON.stringify([m.veins, m.relief, m.marks, m.bumps]) === JSON.stringify([l.veins, l.relief, l.marks, l.bumps]); };
 const ALL_STARTS: (readonly [Start, string])[] = [...(Object.keys(STARTS) as (keyof typeof STARTS)[]).map(k => [k, STARTS[k].name] as const), ...MADE.map(x => [x.key, x.name] as const)];
-const MARKS = [['veins', 'Veins'], ['layers', 'Layers'], ['chips', 'Chips or grains'], ['trowel', 'Trowel strokes'], ['wood', 'Wood grain'], ['cloth', 'Threads'], ['cleft', 'Split layers']] as const;
+const MARKS = [['veins', 'Veins'], ['layers', 'Layers'], ['chips', 'Chips or grains'], ['trowel', 'Trowel strokes'], ['wood', 'Wood grain'], ['cloth', 'Threads'], ['cleft', 'Split layers'], ['streaks', 'Fine streaks, as in marble'], ['broken', 'Broken veins, as in marble']] as const;
 const BUMPS = [['uneven', 'Uneven, like stone or glaze'], ['flutes', 'Ribs'], ['waves', 'Waves'], ['bevel', 'Beveled edges'], ['cushion', 'Cushion edges'], ['pyramid', 'Pyramid'], ['ledger', 'Stacked stone (ledger)'], ['weave', 'Woven'], ['dots', 'Raised rounds'], ['grain', 'Brushed grain']] as const;
 
 /** Veins, clouds and relief. */
@@ -71,7 +71,7 @@ function Look({ m, units, set }: { m: Material; units: Units; set: (patch: Parti
   </>;
 }
 
-const GRAINS = [['any', 'Any way'], ['level', 'Level, or left to right'], ['upright', 'Upright, or bottom to top']] as const;
+const GRAINS = [['any', 'Any way'], ['level', 'Level, or left to right'], ['upright', 'Upright, or bottom to top'], ['drawn', 'Along each piece, as drawn']] as const;
 
 /** What a fired test tile says about how much the clay shrinks. */
 function Clay({ clay, set }: { clay: NonNullable<Material['clay']>; set: (clay: NonNullable<Material['clay']>) => void }) {
@@ -202,7 +202,7 @@ export function MaterialsView({ job, fixtures, onFixtures, onEdit }: { job: Job;
             <p className="hint">One sheet holds {perSheet(m)} tiles, is {sheetSize(m).map(n => formatLength(n, units)).join(' × ')} and covers {formatArea(sheetArea(m), units)} with its joints. Compare that with a real one. It is counted and priced by the sheet.</p></>}
         </>}
         {isTile(m) && m.shape === 'rectangle' && !m.clay && <><Row label="In an inlay, veins run"><Choice label="Direction in an inlay" value={m.grain} options={GRAINS} onChange={grain => set({ grain })} /></Row>
-          {m.grain !== 'any' && <p className="hint">Its pieces are then only turned right round on the slab, which takes more stone. The veins are taken to run along the long side of a tile or slab, or along the width you entered when it is square. The 3D view does not show this.</p>}</>}
+          {m.grain !== 'any' && <p className="hint">{m.grain === 'drawn' ? 'The veins follow the length of each piece, a little to one side or the other, as in a petal. ' : ''}Its pieces are then only turned right round on the slab, which takes more stone. The veins are taken to run along the long side of a tile or slab, or along the width you entered when it is square. The drawing and the 3D view show the way they run, not the veins of your own slab.</p>}</>}
         {m.type === 'tile' && m.shape === 'rectangle' && <>
           <label className="tick"><input type="checkbox" checked={m.clay !== null} onChange={e => set({ clay: e.target.checked ? { mark: 100, along: null, across: null } : null })} /> I make this tile myself, from clay</label>
           {m.clay && <Clay clay={m.clay} set={clay => { if (Object.values({ a: clay.along, b: clay.across }).some(n => n !== null && (n > clay.mark || n < clay.mark / 2))) setMessage('Clay shrinks, but not to less than half: check the lengths after firing.'); else set({ clay }); }} />}</>}
