@@ -6,7 +6,7 @@ import { startsFor } from './outlets.ts';
 import { round } from './repeats.ts';
 import { patternStart } from './starts.ts';
 import { withPattern } from './companions.ts';
-import { isWall, lineUp } from './courses.ts';
+import { isWall, lineUp, rowsWith } from './courses.ts';
 import { sameFace, tilesOf } from './mix.ts';
 import { likeSheet } from './sheets.ts';
 import { newField } from './starter.ts';
@@ -49,8 +49,10 @@ export function groutFor<T extends { color: string | null }>(tile: string, look:
 export const easedRows = (job: Job, l: FieldLayer, tile: Material): FieldLayer =>
   l.pattern.type === 'running-bond' && Math.max(...tile.size) > job.rules.longTile + 0.01 && l.pattern.offset > job.rules.longOffset ? { ...l, pattern: { ...l.pattern, offset: job.rules.longOffset } } : l;
 
+/** Small tile that comes on sheets lies as the sheet holds it: joints in line, unless its name says otherwise. */
+const inLine = (m: Material) => m.shape === 'rectangle' && m.pack.kind === 'sheet' && !/brick|offset|stagger|running|subway/i.test(m.name);
 /** The pattern a tile is laid in when nobody says otherwise. */
-export const usualPattern = (m: Material): Pattern['type'] => m.laidAs ? m.laidAs.pattern : m.shape === 'rectangle' ? 'running-bond' : m.shape === 'star' || m.shape === 'cross' ? 'star-cross' : m.shape as Pattern['type'];
+export const usualPattern = (m: Material): Pattern['type'] => m.laidAs ? m.laidAs.pattern : inLine(m) ? 'grid' : m.shape === 'rectangle' ? 'running-bond' : m.shape === 'star' || m.shape === 'cross' ? 'star-cross' : m.shape as Pattern['type'];
 
 /** The layers that are changed together with this one: those with the same main tile, or with the same grout. */
 export const alikeLayers = (job: Job, l: FieldLayer, by: 'material' | 'grout'): FieldLayer[] => job.layers.filter((x): x is FieldLayer => x.type === 'field' && x[by] === l[by]);
@@ -115,6 +117,20 @@ export function meeting(job: Job, ids: string[]): Job {
   const done = new Set<string>();
   for (const w of walls) if (w.type === 'field' && !done.has(w.id)) { const group = round(next, next.layers.find(l => l.id === w.id) as FieldLayer); group.forEach(g => done.add(g.id)); if (group.length > 1) next = patternStart(next, w.id, 'all')?.job ?? next; }
   return next;
+}
+
+/** As `meeting`, but what was laid before stays where it is, with the cuts and niches that were settled on it: the rows of the new tile go up or down to meet it. */
+export function joining(job: Job, ids: string[]): Job {
+  const next = meeting(job, ids), at = (j: Job, id: string) => (j.layers.find(l => l.id === id) as FieldLayer).origin, stirred = job.layers.some(l => l.type === 'field' && !ids.includes(l.id) && at(next, l.id).some((v, i) => v !== l.origin[i]));
+  if (!stirred) return next;
+  let now = job; const done = new Set<string>();
+  for (const id of ids) {
+    const l = now.layers.find(x => x.id === id); if (!l || l.type !== 'field' || done.has(id)) continue;
+    const own = rowsWith(now, l), old = own.filter(x => !ids.includes(x.layer.id)).sort((a, b) => Math.abs(a.up) - Math.abs(b.up))[0]; own.forEach(x => done.add(x.layer.id));
+    if (old) { const up = new Map(rowsWith(now, old.layer).filter(x => ids.includes(x.layer.id)).map(x => [x.layer.id, x.up])); now = { ...now, layers: now.layers.map(x => x.type === 'field' && up.has(x.id) ? { ...x, origin: [x.origin[0], tidy(x.origin[1] + up.get(x.id)!)] } : x) }; }
+    else now = meeting(now, own.map(x => x.layer.id));
+  }
+  return now;
 }
 
 /** Lays a tile on a surface that has none, behind anything that is there, with the grout given. */

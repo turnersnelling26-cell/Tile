@@ -39,7 +39,7 @@ const cornersOf = (r: Ring): Ring => r.filter((p, i) => { const a = r.at(i - 1)!
 function measureLayer(surface: Surface, { layer, pieces, sheets, room }: LayerPieces & { layer: FieldLayer }): SpacedLayer {
   const tiles = pieces.map(p => p.material), joint = layer.joint, sizes = new Set(tiles), longest = Math.max(0, ...[...sizes].flatMap(m => m.size)), thick = Math.max(0, ...[...sizes].map(m => m.thickness));
   const base = { surface, layer, longest, thick, joint, sides: [] as number[], meets: 0 }, rooms = room.map(r => [r.outer, ...r.holes]), inside = (p: Point) => rooms.some(r => contains(r, p));
-  if (sheets) return { ...base, not: 'it comes on sheets, which hold its joints' };
+  if (sheets || pieces.length && tiles.every(m => m.pack.kind === 'sheet')) return { ...base, not: 'it comes on sheets, which hold its joints' };
   if (joint < 0.3) return { ...base, not: 'it has no joint' };
   if (pieces.some(p => cornersOf(p.whole).length > 8)) return { ...base, not: 'its tile is curved, so clips and cross spacers do not fit' };
   const sides: number[] = [], cell = 1.6 * joint, spots = new Map<string, { at: Point; sum: Point; n: number; tiles: Set<string> }[]>(), key = (x: number, y: number) => `${x},${y}`;

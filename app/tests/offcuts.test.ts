@@ -24,15 +24,19 @@ test('two pieces share a tile when both fit beside the saw cut and keep the edge
   assert.equal(withOffcuts(m, [cut(0, 0, 100, 300, 'one'), cut(500, 0, 600, 300, 'one'), cut(0, 0, 200, 300)]), 2);
 });
 
-test('small tile and tile on sheets are left alone', () => {
-  assert.equal(withOffcuts({ ...m, size: [75, 150] } as Material, [cut(0, 0, 100, 300)]), null); assert.equal(withOffcuts({ ...m, sheet: {} } as Material, [cut(0, 0, 100, 300)]), null);
+test('the ends of 3 x 12 in rows start the next row', () => {
+  const s = { ...m, size: [300, 75] } as Material, row = (a: number, b: number): Piece => ({ ...cut(a, 0, b, 75), whole: [[0, 0], [300, 0], [300, 75], [0, 75]] }) as Piece; assert.equal(withOffcuts(s, [row(0, 140), row(0, 140), row(0, 140), row(0, 140)]), 2);
 });
 
-test('the samples: said for large tile only, never more than whole tiles, and the number to buy stays', () => {
+test('small tile and tile on sheets are left alone', () => {
+  assert.equal(withOffcuts({ ...m, size: [50, 100] } as Material, [cut(0, 0, 100, 300)]), null); assert.equal(withOffcuts({ ...m, sheet: {} } as Material, [cut(0, 0, 100, 300)]), null);
+});
+
+test('the samples: not said for small tile, never more than whole tiles, and the number to buy stays', () => {
   let said = 0;
   for (const f of readdirSync(new URL('../samples/', import.meta.url)).filter(f => f.endsWith('.json'))) {
     const list = jobTakeoff(readJob(readFileSync(new URL(`../samples/${f}`, import.meta.url), 'utf8')));
-    for (const p of list.items) for (const note of p.notes) { const x = /^With offcuts used: about (\d+) tiles in place of (\d+),/.exec(note); if (!x) continue; said++; assert.ok(p.material.size![0] * p.material.size![1] >= 9e4, p.material.name); assert.ok(+x[1] < +x[2]); assert.equal(+x[2], p.used); }
+    for (const p of list.items) for (const note of p.notes) { const x = /^With offcuts used: about (\d+) tiles in place of (\d+),/.exec(note); if (!x) continue; said++; assert.ok(p.material.size![0] * p.material.size![1] >= 5800, p.material.name); assert.ok(+x[1] < +x[2]); assert.equal(+x[2], p.used); }
   }
   assert.ok(said > 0);
 });

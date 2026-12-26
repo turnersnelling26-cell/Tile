@@ -9,7 +9,7 @@ import { narrowPieces } from './checks.ts';
 import { addChoice, changeChoice } from './choices.ts';
 import { isWall } from './courses.ts';
 import { tryLayout } from './findings.ts';
-import { bounds, signedArea } from './geometry.ts';
+import { area, bounds, signedArea } from './geometry.ts';
 import { groutLineFor, sealantToMatch } from './grouts.ts';
 import type { FieldLayer, Job, Material, Surface } from './job.ts';
 import { largestCuts } from './largest.ts';
@@ -18,7 +18,7 @@ import { shift, tileLookOf, type TileKind } from './looks.ts';
 import { asMaterial, materialType, tileSeries, useProduct, type Catalog } from './products.ts';
 import { comesAlong, isStandIn } from './sheeted.ts';
 import { flightsOf, wholeAtNosing } from './stairs.ts';
-import { toRoom } from './surface.ts';
+import { tileable, toRoom } from './surface.ts';
 import { jobTakeoff } from './takeoff.ts';
 import { inches } from './units.ts';
 import { patternWords, plural } from './words.ts';
@@ -182,9 +182,11 @@ export type Setting = 'room' | 'patio' | 'steps' | 'fire';
 
 // ---- The places of a job ----
 const dry = (s: Surface) => !s.wet, facesUp = (s: Surface) => Math.abs(s.place.tiltDeg) < 12, FIREBOX = /\bfire ?box\b/i, OF_FIRE = /\b(hearth|fire ?box|fire ?place|chimney)\b/i;
+/** A wall drawn no higher than this (mm) is a wainscot or a backsplash: nobody draws one that only gets paint. */
+const PART_WAY = 1600, partWay = (s: Surface) => { const b = bounds([s.outline]); return b.y1 - b.y0 <= PART_WAY; };
 /** Which surfaces are tiled, by place. Those with an inlay, mosaic or border stay as they are, and so do bare walls of a room whose floor is tiled: they are painted. */
 export function placesOf(job: Job): { places: Partial<Record<Place, Surface[]>>; setting: Setting; /** Names of surfaces with a drawing of their own. */ drawn: string[] } {
-  const laid = new Set(job.layers.map(l => l.surface)), drawn = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id && l.type !== 'field')), rest = job.surfaces.filter(s => s.type !== 'countertop' && !drawn.includes(s)), room = job.surfaces.some(s => s.type === 'floor' && dry(s)) || drawn.length > 0, tiled = rest.some(s => s.type === 'wall' && dry(s) && laid.has(s.id)), places: Partial<Record<Place, Surface[]>> = {};
+  const laid = new Set(job.layers.map(l => l.surface)), drawn = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id && l.type !== 'field')), rest = job.surfaces.filter(s => s.type !== 'countertop' && !drawn.includes(s) && area(tileable(s)) > 1 /* not the drain */), room = job.surfaces.some(s => s.type === 'floor' && dry(s)) || drawn.length > 0, tiled = rest.some(s => s.type === 'wall' && dry(s) && laid.has(s.id)), places: Partial<Record<Place, Surface[]>> = {};
   const put = (at: Place, s: Surface) => { (places[at] ??= []).push(s); }, done = (setting: Setting) => ({ places, setting, drawn: drawn.map(s => s.name) });
   // Steps, alone or with the patio they lead to. A flight inside a room that is tiled as well goes with that room.
   const flights = rest.some(s => s.type === 'other' && dry(s)) ? flightsOf(job) : [], treads = new Set(flights.flatMap(f => f.steps.flatMap(s => s.tread ? [s.tread.surface.id] : []))), yard = (s: Surface) => s.type === 'floor' && dry(s) && s.outdoors;
@@ -193,7 +195,7 @@ export function placesOf(job: Job): { places: Partial<Record<Place, Surface[]>>;
   if (front && rest.every(s => dry(s) && (own !== front.name && own !== '' && s.name.startsWith(own) || s === front || OF_FIRE.test(s.name)))) { for (const s of rest) put(s.type === 'floor' || /\bhearth\b/i.test(s.name) ? 'hearth' : 'face', s); return done('fire'); }
   if (rest.length && rest.every(yard)) { places.floor = rest; return done('patio'); }
   for (const s of rest) {
-    if (s.type === 'wall' && dry(s) && !laid.has(s.id) && (room || tiled || rest.some(x => x.wet))) continue;
+    if (s.type === 'wall' && dry(s) && !laid.has(s.id) && !partWay(s) && (room || tiled || rest.some(x => x.wet))) continue;
     put(s.type === 'floor' ? s.wet ? 'pan' : 'floor' : s.type === 'wall' && dry(s) || !rest.some(x => x.wet) ? 'walls' : 'wet', s);
   }
   return done('room');

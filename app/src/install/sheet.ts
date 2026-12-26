@@ -1,4 +1,5 @@
 // Drawings for the installer, as SVG text: a surface with its sizes, layout lines and cut numbers, and a small one of each cut.
+import { capsOn } from '../core/caps.ts';
 import { bounds, intersect, poly, signedArea, type Point, type Ring } from '../core/geometry.ts';
 import { doorsOf, needOf } from '../core/doorways.ts';
 import { edgeAt, freeEnds, sidesOf } from '../core/sides.ts';
@@ -127,6 +128,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     if (sheets) out.push(`<path data-sheets="${layer.id}" fill="none" stroke="#1d2224" stroke-width="${n(0.3 * k)}" d="${sheetLines(sheets, room).map(all).join('')}"/>`);
   }
   out.push(`<path data-tiles="narrow" fill="#f3b3a2" fill-rule="evenodd" stroke="#a3341f" stroke-width="${n(0.2 * k)}" d="${cuts.filter(c => c.narrow).flatMap(c => c.pieces).map(p => all(p.shape)).join('')}"/>`);
+  for (const c of capsOn(job, surface)) out.push(`<path data-cap="${c.material.id}" fill="#dcebdd" fill-rule="evenodd" stroke="#3f8f4f" stroke-width="${n(0.2 * k)}" d="${c.shapes.map(all).join('')}"/>`);
   for (const o of surface.openings) {
     const q = bounds([o.outline]), round = roundOf(o), size = Math.min(2.4, 1.6 * (q.x1 - q.x0) / k / Math.max(1, o.name.length));
     out.push(`<path fill="#fff" stroke="#000" stroke-width="${n(0.3 * k)}" d="${path(o.outline)}"/>`, size > 0.9 ? text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, size, o.name, middle) : round ? `<path data-pipe="${o.id}" fill="none" stroke="#2f5d62" stroke-width="${n(0.2 * k)}" d="${path([[q.x0 - k, round.at[1]], [q.x1 + k, round.at[1]]], false)}${path([[round.at[0], q.y0 - k], [round.at[0], q.y1 + k]], false)}"/>` : '');

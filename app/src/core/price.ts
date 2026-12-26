@@ -9,7 +9,7 @@ import { poured } from './prep.ts';
 import { doubled, tearoutOf } from './tearout.ts';
 import { newId, newOffer, WORK_UNITS, type Job, type Labor, type Offer, type Surface, type Task, TASKS, type WorkOf, type WorkPlan } from './job.ts';
 import { layoutSurface } from './layout.ts';
-import { sidesOf, edgeAt, endRuns, freeEnds } from './sides.ts';
+import { sidesOf, edgeAt, endRuns, freeEnds, lengthOf } from './sides.ts';
 import { crossed, isCeiling, tileable } from './surface.ts';
 import { jobTakeoff } from './takeoff.ts';
 import { SQFT_MM2 } from './units.ts';
@@ -39,7 +39,7 @@ export function workIn(job: Job): Record<Exclude<WorkOf, 'typed'>, number> {
     sum.niches += s.openings.filter(o => o.type === 'niche').length;
     sum.holes += s.openings.filter(o => o.type === 'pipe' || o.type === 'outlet').length;
     // Trim is on edges that show; a band in an inside corner is not trim.
-    for (const side of sidesOf(s)) { const e = edgeAt(side); if (e.strips.length && (e.free || typeof e.laps === 'number' || side.opening)) sum.trim += side.length; for (const d of e.doors ?? []) if (d.profile) sum.trim += d.width; }
+    for (const side of sidesOf(s)) { const e = edgeAt(side); if (e.strips.length && (e.free || typeof e.laps === 'number' || side.opening)) sum.trim += lengthOf(side); for (const d of e.doors ?? []) if (d.profile) sum.trim += d.width; }
     for (const l of job.layers) if (l.surface === s.id && l.type === 'field' && l.trim) sum.trim += endRuns(freeEnds(job, l)).reduce((a, b) => a + b, 0);
   }
   return sum;

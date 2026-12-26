@@ -9,6 +9,7 @@ import { cornerGlass } from './curbs.ts';
 import { bounds, type Point } from './geometry.ts';
 import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
 import { asPart, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
+import { inDoorway } from './inWay.ts';
 import { pipesToTile, pipeWords } from './pipes.ts';
 import { guardOf, asksOf, backOf, COVER, cutHole, faceOf, gapAt, holeFor, holeId, newThing, onSurface, PIPES, PRESETS, type Preset } from './things.ts';
 import { holeRing, roundOf } from './round.ts';
@@ -274,7 +275,7 @@ function centred(t: Thing, size: Thing['size']): Thing {
 export type FixtureProblem = { text: string; /** The surface it belongs to, when it has one. */ surface: string | null };
 /** What does not go together among the fixtures of a job, in words for the user. */
 export function fixtureProblems(job: Job): FixtureProblem[] {
-  const mine = job.parts.filter(p => p.fixture && p.count > 0), len = (n: number) => formatLength(n, job.units), about8 = (n: number) => len(rough(n, job.units)), out: FixtureProblem[] = [];
+  const mine = job.parts.filter(p => p.fixture && p.count > 0), len = (n: number) => formatLength(n, job.units), about8 = (n: number) => len(rough(n, job.units)), out: FixtureProblem[] = inDoorway(job);
   if (!mine.length) return out;
   for (const p of mine) {
     const f = p.fixture!, drawn = job.things.filter(t => t.part === p.id), at = drawn.map(t => holeFor(job, t)?.surface.id).find(x => x) ?? null, say = (text: string) => out.push({ text, surface: at });

@@ -1443,6 +1443,10 @@ Ask its maker. → Pregunte a su fabricante.
 A movement joint has no sealant chosen. → Una junta de movimiento no tiene sellador elegido.
 # movement joints have no sealant chosen. → # juntas de movimiento no tienen sellador elegido.
 * stands @ proud of * next to it. → * sobresale @ de *, que está al lado.
+* stands @ out over *, as a cap does. → * sobresale @ de *, como lo hace un remate.
+Its lower edge shows: see that it is glazed or finished. → Su borde inferior queda a la vista: revise que esté esmaltado o terminado.
+How thick * is, its source does not say, so it is drawn level with the tile. → Su fuente no dice qué espesor tiene *, así que está dibujado al ras del azulejo.
+Ask its maker how far it stands out. → Pregunte al fabricante cuánto sobresale.
 Under Setting, bed the lower one thicker, or leave it if it is meant to stand out. → En Setting, ponga más mortero al más bajo, o déjelo si debe sobresalir.
 *: * is @ thinner than *. → *: * es @ más delgado que *.
 Bed each thinner tile that much thicker, or its face lies lower. → Ponga esa diferencia de mortero de más a cada azulejo delgado, o su cara queda más baja.
@@ -2033,6 +2037,7 @@ If the wall carries load, a carpenter or engineer has to say how. → Si la pare
 *: * needs @ behind the face of the studs, more than a 2 x 4 stud has. → *: * necesita @ detrás de la cara de los montantes, más de lo que tiene un montante de 2 x 4.
 Use deeper studs, or fur the wall out. → Use montantes más anchos, o engrose la pared con listones.
 *: a stud stands where * comes, @ from the left. → *: hay un montante donde va *, a @ de la izquierda.
+~ stands in the way of ~: @ of the @ wide doorway. Move one of them, or its drain and pipes come out in the wrong place. → ~ estorba en ~: @ de una entrada de @ de ancho. Mueva uno de los dos, o su desagüe y sus tubos quedarán en el lugar equivocado.
 Move the stud, or the pipe. → Mueva el montante, o el tubo.
 No glass is in the drawing. → No hay vidrio en el dibujo.
 If a door or pane comes later, its wood has to go in now. → Si más adelante se pone una puerta o un panel, su madera debe ponerse ahora.

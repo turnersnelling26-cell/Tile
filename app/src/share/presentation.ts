@@ -1,10 +1,12 @@
 // The client presentation: pictures, each surface in its own colors, materials, a price if wanted, and room to approve. No cut lists.
 // Made from the job alone, like the job package; the day it was made is handed in.
 import { beforeOf } from '../core/before.ts';
+import { capsOn } from '../core/caps.ts';
 import { bounds, type Ring } from '../core/geometry.ts';
 import { cutFrom, isTile, type Job, type Material, type Picture, type Surface } from '../core/job.ts';
 import { otherPictures } from '../core/choices.ts';
 import { schedule } from '../core/fixtures.ts';
+import { glassToClient } from '../core/glassOrder.ts';
 import { STAGING } from '../core/things.ts';
 import type { SurfaceLayout } from '../core/layout.ts';
 import { sceneMark } from '../core/marks.ts';
@@ -42,6 +44,7 @@ export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room
     for (const [m, own] of Map.groupBy(pieces, p => p.material)) for (const [step, same] of Map.groupBy(own, p => shadeOf(p.tile) % STEPS))
       out.push(`<path fill="${shade(m.color, (step / (STEPS - 1) - 0.5) * m.variation / 100)}" fill-rule="evenodd" d="${same.map(p => all(p.shape)).join('')}"/>`);
   }
+  for (const c of capsOn(job, surface)) out.push(`<path fill="${c.color}" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.15 * k)}" d="${c.shapes.map(all).join('')}"/>`);
   for (const o of surface.openings) out.push(`<path fill="#fff" stroke="#777" stroke-width="${n(0.25 * k)}" d="${path(o.outline)}"/>`);
   out.push(`<path fill="none" stroke="#555" stroke-width="${n(0.35 * k)}" d="${path(surface.outline)}"/>`);
   const pad = 0.5 * k;
@@ -84,7 +87,7 @@ export function presentationParts(job: Job, list: Sheet[] = sheets(job)) {
   const note = `<p class="soft">Pictures and drawings are our own likeness of each material, made by computer and not the maker’s pictures, and screens and paper change colors. Real tile and stone differ from piece to piece. Judge color, finish and grout from real samples in the light of the room.${job.pictures.length && (job.room?.furnished || job.things.some(t => STAGING.has(t.kind))) ? ' Furniture, mirrors, towels, plants and the like in the pictures only show the room: they are not part of the work or the price.' : ''}${job.pictures.length && job.surfaces.some(s => s.outdoors) ? ' House, garden and planting in the pictures are drawn by the app and are not your own: they are not part of the work or the price.' : ''}</p>`;
   const materials = `<section><h2>Materials</h2><table><tr><th>Material</th><th>Size</th><th>Finish</th><th>Where</th></tr>${[...used].sort(([a], [b]) => Number(isTile(b)) - Number(isTile(a))).map(([m, where]) => materialRow(job, m, [...where])).join('')}</table>
 ${note}</section>`;
-  const chosen = schedule(job).filter(r => !r.hidden), fixtures = chosen.length ? `<section style="break-before: auto"><h2>Fixtures and glass</h2><table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th></tr>${chosen.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}<br><span class="soft">${e([r.part.maker, r.part.sku && `item ${r.part.sku}`].filter(Boolean).join(', '))}</span></td><td>${e(r.finish)}</td></tr>`).join('')}</table></section>` : '';
+  const chosen = schedule(job).filter(r => !r.hidden), made = glassToClient(job), fixtures = chosen.length || made.length ? `<section style="break-before: auto"><h2>Fixtures and glass</h2><table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th></tr>${chosen.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}<br><span class="soft">${e([r.part.maker, r.part.sku && `item ${r.part.sku}`].filter(Boolean).join(', '))}</span></td><td>${e(r.finish)}</td></tr>`).join('')}${made.map(g => `<tr><td>${e(g.place)}</td><td colspan="2">${e(g.what)}</td></tr>`).join('')}</table></section>` : '';
   return { style: STYLE, note, first, others, shown, drawings, materials, fixtures, missing: list.filter(s => !s.layout).map(s => s.surface.name) };
 }
 export function presentationHtml(job: Job, day: string, list: Sheet[] = sheets(job)): string {

@@ -1,5 +1,6 @@
 // Whether tile will lie level with even joints: how much the tiles differ in size and flatness, long tile in running bond, and layers of different
 // thickness side by side. The limits are the user's own (`rules`); where their starting values come from is told in job.ts.
+import { crowns } from './caps.ts';
 import { cutFrom, isTile, type Job, type Layer, type Material, type Surface } from './job.ts';
 import { area, intersect, offset } from './geometry.ts';
 import type { LayerPieces, SurfaceLayout } from './layout.ts';
@@ -17,6 +18,7 @@ const touching = (a: LayerPieces, b: LayerPieces) => area(intersect(offset(a.roo
 
 /** What to expect of joints and level faces on a surface, in words for the user. */
 export function levelProblems(job: Job, layout: SurfaceLayout): string[] {
+  const on = job.surfaces.find(s => s.id === layout.layers[0]?.layer.surface);
   const out: string[] = [], { jointPerSpread, longTile, longOffset, maxStep } = job.rules, len = (n: number) => formatLength(n, job.units);
   for (const { layer: l } of layout.layers) {
     if (l.type !== 'field' && !(l.type === 'border' && l.fill.type === 'tile')) continue; // pieces cut from larger stone take their size from the cut
@@ -37,7 +39,7 @@ export function levelProblems(job: Job, layout: SurfaceLayout): string[] {
   const laid = layout.layers.filter(l => l.pieces.length);
   laid.forEach((a, i) => laid.slice(i + 1).forEach(b => {
     const step = face(a) - face(b);
-    if (Math.abs(step) > maxStep + 0.01 && touching(a, b)) out.push(`${(step > 0 ? a : b).layer.name} stands ${len(Math.abs(step))} proud of ${(step > 0 ? b : a).layer.name} next to it. Under Setting, bed the lower one thicker, or leave it if it is meant to stand out.`);
+    if (Math.abs(step) > maxStep + 0.01 && touching(a, b) && !(on && (step > 0 ? crowns(job, on, a, b) : crowns(job, on, b, a)) /* capNotes says it */)) out.push(`${(step > 0 ? a : b).layer.name} stands ${len(Math.abs(step))} proud of ${(step > 0 ? b : a).layer.name} next to it. Under Setting, bed the lower one thicker, or leave it if it is meant to stand out.`);
   }));
   return out;
 }

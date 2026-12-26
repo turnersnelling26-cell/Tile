@@ -4,8 +4,8 @@ import { bounds, type Point } from './geometry.ts';
 import type { Piece } from './layout.ts';
 import type { Material } from './job.ts';
 
-/** Our own: what the saw takes, with a little to square up (mm), and the least tile worth it (mm²), about a square foot. */
-export const SAW = 5, LARGE = 9e4;
+/** Our own: what the saw takes, with a little to square up (mm), and the least tile worth it (mm²), 3 x 3 in: in rows of 3 x 6 or 3 x 12 in the rest of one row starts the next. */
+export const SAW = 5, LARGE = 5800;
 /** What is used of a tile, as a block in the tile's own directions, and at which corners of a tile it can lie so that its uncut sides are the tile's own: 0 for the
  *  low side, 1 for the high one. Turned half round it takes the opposite corner. */
 type Block = { w: number; h: number; at: [number, number][] };

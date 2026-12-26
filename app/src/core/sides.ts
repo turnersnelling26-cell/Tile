@@ -1,4 +1,5 @@
 // The sides of surfaces and openings, where they touch in the room, and how tile stops in the corners between them.
+import { underCaps } from './caps.ts';
 import { planBorder } from './border.ts';
 import { area, intersect, offset, poly, signedArea, subtract, union, type Point, type Poly, type Ring } from './geometry.ts';
 import { inlayOutline } from './inlay.ts';
@@ -33,6 +34,19 @@ export function sidesOf(surface: Surface): Side[] {
   });
   return [...ring(surface.outline, null), ...surface.openings.flatMap(o => roundOf(o) ? [] : ring(o.outline, o))];
 }
+const through = (o: Opening) => o.type === 'door' || o.type === 'window';
+/** The stretches of a side that are really there (from, to; mm). A door or window that reaches the end of the tile, as a door does in a wainscot, leaves a gap in it, and its own side there is none.
+ *  A drain along a wall leaves none: the corner over it is still sealed. */
+export function stretchesOf({ surface, opening, a, b, length }: Side): [number, number][] {
+  const on = (p: Point, q: Point): [number, number] | null => {
+    const u = [(b[0] - a[0]) / length, (b[1] - a[1]) / length], at = (r: Point) => (r[0] - a[0]) * u[0] + (r[1] - a[1]) * u[1], off = (r: Point) => Math.abs((r[0] - a[0]) * u[1] - (r[1] - a[1]) * u[0]);
+    return off(p) > 1 || off(q) > 1 || Math.abs(at(q) - at(p)) < 1 ? null : [Math.min(at(p), at(q)), Math.max(at(p), at(q))];
+  };
+  const gaps = (opening ? through(opening) ? [surface.outline] : [] : surface.openings.filter(through).map(o => o.outline)).flatMap(r => r.flatMap((p, i) => { const g = on(p, r[(i + 1) % r.length]); return g ? [g] : []; }));
+  return gaps.reduce<[number, number][]>((left, [from, to]) => left.flatMap(([x, y]): [number, number][] => to <= x || from >= y ? [[x, y]] : ([[x, from], [to, y]] as [number, number][]).filter(([m, n]) => n - m > 1)), [[0, length]]);
+}
+/** How much of a side is there (mm). */
+export const lengthOf = (s: Side): number => stretchesOf(s).reduce((n, [x, y]) => n + y - x, 0);
 const NONE = { sealant: null, strips: [], free: false, against: false, laps: null };
 export const edgeAt = (s: Pick<Side, 'surface' | 'opening' | 'side'>): Edge => s.surface.edges.find(e => e.opening === (s.opening?.id ?? null) && e.side === s.side) ?? { opening: s.opening?.id ?? null, side: s.side, ...NONE };
 /** The surface's list of edges with one changed. An edge with nothing decided is not kept. */
@@ -278,7 +292,7 @@ function onPast(x: Side, by: number, from: number, to: number, sides: Side[]): [
 /** The area the tile of a layer can cover, before its gap at the edges is taken off: the bare surface, less what tile in inside corners takes
  *  up, and more where tile runs on in outside corners. With `end` 0 it stops at the face of the next tile, where nothing comes off. */
 export function reachOf(job: Job, l: Layer, all = meetings(job), end = l.type === 'field' ? l.edgeJoint : 0): Poly[] {
-  const s = findSurface(job, l.surface), bare = tileable(s), taken = takenByCorners(job, s, all), region = l.type === 'field' ? regionOf(job, l) : null, own = region ? subtract(intersect(bare, region), endTrim(job, l)) : bare;
+  const s = findSurface(job, l.surface), bare = tileable(s), taken = [...takenByCorners(job, s, all), ...underCaps(job, s)], region = l.type === 'field' ? regionOf(job, l) : null, own = region ? subtract(intersect(bare, region), endTrim(job, l)) : bare;
   const mine = l.type !== 'field' ? [] : outsides(job, all).filter(c => c.one.surface === s && settled(c)); // a border or a drawing ends where it was drawn
   if (!mine.length) return subtract(own, taken);
   const inner = corners(job, all), on = mitersOn(job, s, all);

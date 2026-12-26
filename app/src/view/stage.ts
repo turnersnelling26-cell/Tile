@@ -11,7 +11,7 @@ import { toRoom } from '../core/surface.ts';
 import { backOf, faceOf, onSurface, PRESETS, withThings, type Preset } from '../core/things.ts';
 import { inches, tidy } from '../core/units.ts';
 import { photo, wholeRoom, type Look } from './camera.ts';
-import { intoRoom, lookOf, outdoors, shellOf, type Shell, type SideName } from './shell.ts';
+import { doorRing, intoRoom, lookOf, outdoors, shellOf, type Shell, type SideName } from './shell.ts';
 import { yardOf, type Yard } from './yard.ts';
 
 export type RoomKind = 'bath' | 'laundry' | 'mudroom' | 'kitchen' | 'entry' | 'patio';
@@ -31,6 +31,8 @@ export function roomKind(job: Job): RoomKind | null {
 const DOOR = 850, WAY = 720, BEFORE = 540, ROUND = 330, APART = 30;
 /** What is only for looks stays further from a camera, or a leaf fills the corner of the picture (mm). */
 const NEAR = 900;
+/** In a room no wider than this a plant only stands in the way (mm). */
+const NO_PLANT = 1950;
 /** A toilet needs this much width in all (mm), 30 in: the usual space of a bathroom plan. */
 const TOILET = 762;
 /** What is lower than this hides no tile that matters (mm). */
@@ -97,7 +99,7 @@ function planOf(job: Job, shell: Shell): Plan {
   }
   if (shell.recess) { const { side, from: a, to: c } = shell.recess, o = startOf(shell, side), i = side === 'back' || side === 'front' ? 0 : 1; ways.push(foot(shell, { side, x: Math.min(Math.abs(a - o[i]), Math.abs(c - o[i])), width: c - a, deep: WAY })); }
   for (const w of shell.walls) for (const door of [...w.door ? [w.door] : [], ...w.more]) { const d = box(door); ways.push(foot(shell, { side: w.name, x: d.x0 - 90, width: wide(d) + 180, deep: DOOR })); }
-  for (const s of job.surfaces) if (upright(s)) for (const o of s.openings) { const d = bounds([o.outline]), low = toRoom(s, [d.x0, d.y0])[2]; if (low < 60 && d.y1 - d.y0 > 1500) ways.push(box([[d.x0, 0], [d.x1, 0], [d.x0, DOOR], [d.x1, DOOR]].map(([x, out]) => into(toRoom(s, [x, d.y0], out))))); }
+  for (const s of job.surfaces) if (upright(s)) for (const o of s.openings) { const d = bounds([doorRing(s, o)]), low = toRoom(s, [d.x0, d.y0])[2]; if (low < 60 && d.y1 - d.y0 > 1500) ways.push(box([[d.x0, 0], [d.x1, 0], [d.x0, DOOR], [d.x1, DOOR]].map(([x, out]) => into(toRoom(s, [x, d.y0], out))))); }
 
   // What the pictures are about: the shower or tub, or else the largest tiled wall. It may be hidden from none of the places a picture is taken from.
   const tiled = job.surfaces.filter(s => upright(s) && job.layers.some(l => l.surface === s.id)).sort((x, y) => area([poly(y.outline)]) - area([poly(x.outline)]))[0], about = wet ?? (tiled ? plan(tiled) : null);
@@ -117,7 +119,7 @@ function place(p: Plan, w: Want, others: { foot: Box; up: number; high: number; 
     // Windows and doors of this wall, whether it is one of the room or of the job: nothing hangs over them, and nothing higher than the sill stands before them.
     const gaps: [number, number][] = [wall?.window, wall?.door, ...wall?.more ?? []].filter(r => !!r).map(r => box(r as Point[])).filter(b => b.y0 < top && b.y1 > low).map(b => [b.x0 - 80, b.x1 + 80]);
     for (const s of p.job.surfaces) if (upright(s)) for (const o of s.openings) if (o.type !== 'pipe' && o.type !== 'niche') {
-      const b = bounds([o.outline]), ends = [b.x0, b.x1].map(x => p.into(toRoom(s, [x, 0]))), start = at(shell, side, 0, 0), [q, r] = ends.map(e => ({ x: (e[0] - start[0]) * ALONG[side][0] + (e[1] - start[1]) * ALONG[side][1], out: (e[0] - start[0]) * IN[side][0] + (e[1] - start[1]) * IN[side][1] }));
+      const b = bounds([doorRing(s, o)]), ends = [b.x0, b.x1].map(x => p.into(toRoom(s, [x, 0]))), start = at(shell, side, 0, 0), [q, r] = ends.map(e => ({ x: (e[0] - start[0]) * ALONG[side][0] + (e[1] - start[1]) * ALONG[side][1], out: (e[0] - start[0]) * IN[side][0] + (e[1] - start[1]) * IN[side][1] }));
       if (Math.abs(q.out) < 60 && Math.abs(r.out) < 60 && b.y0 + s.place.z < top && b.y1 + s.place.z > low) gaps.push([Math.min(q.x, r.x) - 30, Math.max(q.x, r.x) + 30]);
     }
     for (let x = APART; x + w.width <= long - APART + 0.01; x += 25) {
@@ -214,7 +216,13 @@ export function furniture(job: Job, shell: Shell): Thing[] {
     const find = (width: number) => place(p, { width: inches(width), deep: inches(21), high: inches(34.5), before: BEFORE, overTile: true }, others), seatAt = () => place(p, { width: TOILET, body: seat[0], deep: seat[1], high: seat[2], before: BEFORE, overTile: true, likes: r => p.wet ? 0.3 * Math.min(1, gap(r, p.wet) / 800) : 0 }, others);
     if (wash) {
       const fits = [48, 42, 36, 30, 24].flatMap(w => { const spot = find(w); if (!spot) return []; const t = against(p, spot, 'vanity', vanity(w), null, { metal: steel }); others.push({ foot: footOf(t, p.into), up: 0, high: t.size[2], before: footOf({ ...t, size: [t.size[0], t.size[1] + BEFORE, t.size[2]] }, p.into) }); const both = !wc || seatAt() !== null; others.pop(); return [{ t, both }]; });
-      const best = fits.find(f => f.both) ?? fits[0]; if (best) put(best.t, BEFORE);
+      // Where the best place for it leaves none for a toilet, and in a powder room, where a large one hides the floor, a small one goes into a corner.
+      const facing = (s: SideName) => IN[s][0] * p.first.way[0] + IN[s][1] * p.first.way[1]; // the wall one looks at comes first
+      const cornered = () => [...SIDES].sort((x, y) => facing(x) - facing(y)).flatMap(side => [36, 30, 24, 20].flatMap(w => [true, false].flatMap(left => {
+        const spot = place(p, { width: inches(w), deep: inches(w < 24 ? 18 : 21), high: inches(34.5), before: BEFORE, overTile: true, likes: (_, s) => (s.side === side ? 100 : 0) - (left ? s.x : lengthOf(shell, side) - s.x - s.width) / 50 }, others); if (!spot || spot.side !== side) return [];
+        const t = against(p, spot, 'vanity', [inches(w), spot.deep, inches(34.5)], null, { metal: steel }); others.push({ foot: footOf(t, p.into), up: 0, high: t.size[2], before: footOf({ ...t, size: [t.size[0], t.size[1] + BEFORE, t.size[2]] }, p.into) }); const both = seatAt() !== null; others.pop(); return both ? [{ t, both }] : [];
+      }))).at(0);
+      const best = (wc && !p.wet && Math.min(lengthOf(shell, 'back'), lengthOf(shell, 'left')) < NO_PLANT ? cornered() : undefined) ?? fits.find(f => f.both) ?? (wc ? cornered() : undefined) ?? fits[0]; if (best) put(best.t, BEFORE);
     }
     const under = [...made, ...job.things].find(t => t.kind === 'vanity' || t.kind === 'basin');
     if (under && !has('mirror')) mirror(under);
@@ -230,14 +238,16 @@ export function furniture(job: Job, shell: Shell): Thing[] {
   } else if (kind === 'kitchen') cook();
   else if (kind === 'mudroom') { if (!has('mud-bench', 'bench')) for (const w of [60, 48, 36]) if (stand('mud-bench', [inches(w), ...sizeOf('mud-bench').slice(1)] as Thing['size'], { before: BEFORE })) break; }
   else if (!has('bench')) { const b = stand('bench', sizeOf('bench'), { extra: true, likes: (_, s) => shell.walls.some(w => w.name === s.side) ? 0.5 : 0 }); if (b && !has('mirror')) mirror(b); }
-  if (!has('plant') && !kitchen && kind !== 'kitchen') for (const by of [1, 0.75]) { const size = sizeOf('plant').map(n => n * by) as Thing['size']; if (stand('plant', size, { extra: true, likes: (_, s) => -Math.min(s.x, lengthOf(shell, s.side) - s.x - s.width) / 1500 })) break; }
+  if (!has('plant') && !kitchen && kind !== 'kitchen' && Math.min(lengthOf(shell, 'back'), lengthOf(shell, 'left')) > NO_PLANT) for (const by of [1, 0.75]) { const size = sizeOf('plant').map(n => n * by) as Thing['size']; if (stand('plant', size, { extra: true, likes: (_, s) => -Math.min(s.x, lengthOf(shell, s.side) - s.x - s.width) / 1500 })) break; }
   return named(made);
 
   /** A washer and dryer side by side, and wall cabinets over them where the wall is free. */
   function laundry() {
     if (has('washer', 'dryer')) return;
     const size = sizeOf('washer'), [w, d, h] = size, over = inches(PRESETS['wall-cabinets'].up), high = Math.min(inches(30), shell.ceiling - over - 60), want = { width: 2 * w + BETWEEN, deep: d, before: BEFORE, overTile: true };
-    const tall = high > 400 && !has('wall-cabinets') ? place(p, { ...want, high: over + high, overTile: false }, others) : null, spot = tall ?? place(p, { ...want, high: h }, others); if (!spot) return;
+    // In a laundry of 7 x 5 1/2 ft they stand a little closer to the door than one would like.
+    const close: Plan = { ...p, ways: p.ways.map(w => grown(w, -90)) }, tallIn = (q: Plan) => high > 400 && !has('wall-cabinets') ? place(q, { ...want, high: over + high, overTile: false }, others) : null;
+    const strict = tallIn(p), low = strict ?? place(p, { ...want, high: h }, others), tall = strict ?? (low ? null : tallIn(close)), spot = low ?? tall ?? place(close, { ...want, high: h }, others); if (!spot) return;
     put(against(p, { ...spot, width: w }, 'washer', size, null), BEFORE); put(against(p, { ...spot, x: spot.x + w + BETWEEN, width: w }, 'dryer', size, null), BEFORE);
     if (tall) put(against(p, tall, 'wall-cabinets', [tall.width, inches(13), high], over));
   }

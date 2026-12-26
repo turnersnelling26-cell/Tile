@@ -4,14 +4,14 @@
 import { workGroups, type Work } from './amounts.ts';
 import { GLASS, paneEnds } from './base.ts';
 import { cornerGlass, curbRuns, dot, isFlat } from './curbs.ts';
-import { familyOf, SLOTS, type SlotId } from './fixtures.ts';
+import { FAMILY_COLORS, familyOf, SLOTS, type SlotId } from './fixtures.ts';
 import { bounds, type Point } from './geometry.ts';
 import { contains } from './layout.ts';
 import { newId, type GlassOrder, type Job, type Part, type Surface, type Thing } from './job.ts';
 import { sidesOf } from './sides.ts';
 import { showerSurfaces } from './steam.ts';
 import { isCeiling, toRoom, type Vec3 } from './surface.ts';
-import { backOf, faceOf, onSurface } from './things.ts';
+import { backOf, faceOf, onSurface, PRESETS } from './things.ts';
 import { formatCut, inches, tidy } from './units.ts';
 import { entrances, facesOf } from './wet.ts';
 
@@ -35,6 +35,7 @@ export type GlassOpening = {
   /** How much higher the right end lies than the left, and the edge towards the room than the edge towards the shower, `deep` mm apart (0: not known). */ slope: { along: number; across: number; deep: number; how: { along: How; across: How } };
   ends: Record<EndName, End>; hinge: EndName | null;
   /** The door, or the one pane where there is no door, and where it starts from the left; what is left on both sides is fixed glass beside a door, and open beside a pane. */ pane: { width: Size; from: number | null; left: number; right: number } | null;
+  /** Glass that is a thing of its own there, ready or drawn by hand. */ there: Thing[]; /** Its left end at the finished wall, on the finished curb, floor or rim; to the right and out to the room, seen from outside. */ line: { left: Vec3; r: Vec3; n: Vec3 };
   top: 'open' | 'transom' | 'closed' | null; steam: boolean; around: string; metal: string; /** What has to be settled or measured. */ points: string[];
 };
 
@@ -224,11 +225,41 @@ export function glassOpenings(job: Job, w: Work = workGroups(job)): GlassOpening
       if (steam && top && top !== 'open' && ceiling === null) points.push('No ceiling is drawn over the shower, so the height up to it is not known.');
     }
     return { id: glassId({ surface: l.surface.id, side: l.side }), name: l.name, surface: l.surface, side: l.side, curb: l.curb, mid: l.mid, tub, typed, wanted, use, useDrawn: !typed?.use && !!pane, width, all, height, shown, ceiling, slope, ends, hinge,
-      pane: P && { width: P, from, left: from ?? 0, right: rest }, top, steam, around: typed?.around ?? '', metal: typed?.metal ?? metal, points };
+      pane: P && { width: P, from, left: from ?? 0, right: rest }, there: drawn.map(d => d.t), line: { left: [l.mid[0] + l.r[0] * start, l.mid[1] + l.r[1] * start, z0], r: l.r, n: l.n }, top, steam, around: typed?.around ?? '', metal: typed?.metal ?? metal, points };
   }).map((o, _, all) => { const same = all.filter(x => x.name === o.name); return same.length > 1 ? { ...o, name: `${o.name}, side ${same.indexOf(o) + 1}` } : o; });
 }
 /** The openings a glass shop has to make glass for. None where a ready door was chosen and nothing else was typed in. */
 export const madeGlass = (job: Job): GlassOpening[] => { const all = glassOpenings(job); return typeof all === 'string' ? [] : all.filter(o => o.wanted); };
+
+/** Why the glass of this opening is not drawn in 3D; empty when it is, whichever way. */
+export function undrawn(o: GlassOpening): string {
+  if (o.use === 'none' || o.there.length) return '';
+  const open = [...o.use ? [] : ['what stands there'], ...o.height.mm === null ? ['its height'] : [], ...o.use && !o.pane ? ['its width'] : [], ...o.pane && o.pane.from === null ? ['where it stands'] : [], ...o.use === 'door' && !o.hinge ? ['the side of the hinges'] : []];
+  return open.join(', ');
+}
+/** The glass a shop makes, as things to be seen in 3D and pictures: worked out from what was typed each time, never kept in the job. Nothing where a ready or hand-drawn glass
+ *  stands already, or where a size or its place is not decided. How thick it looks is ours; the shop says how thick it is. */
+export function madePanes(job: Job): Thing[] {
+  if (!job.glass?.length) return [];
+  return madeGlass(job).filter(o => o.typed && !o.there.length && !undrawn(o)).flatMap(o => {
+    const { left, r, n } = o.line, H = o.height.mm!, { from, width, right } = o.pane!, W = width.mm!, metal = FAMILY_COLORS[familyOf(o.metal) ?? 'chrome'], turnDeg = tidy(Math.atan2(r[1], r[0]) * 180 / Math.PI);
+    const one = (part: string, kind: 'glass' | 'glass-door' | 'glass-slider', x: number, wide: number, back = false): Thing[] => {
+      const preset = PRESETS[kind], deep = inches(preset.size[1]), at = go(go(left, r, back ? x + wide : x), n, back ? deep / 2 : -deep / 2);
+      return wide < 10 ? [] : [{ id: `made-${o.id}-${part}`.replace(/[^\w-]/g, '-'), name: `${o.name}: ${preset.words.toLowerCase()}`, kind, at: { x: tidy(at[0]), y: tidy(at[1]), z: tidy(at[2]) }, size: [tidy(wide), tidy(deep), H], turnDeg: back ? tidy(turnDeg + 180) : turnDeg, color: preset.color, finish: preset.finish, ...kind === 'glass' ? {} : { metal } } as Thing];
+    };
+    // Beside a door the rest is fixed glass, beside a fixed pane it stays open. A door is drawn with its hinges at the left, so one that hangs at the right is turned round.
+    return o.use === 'fixed' ? one('pane', 'glass', from!, W) : [...one('left', 'glass', 0, from!), ...one('door', o.use === 'slider' ? 'glass-slider' : 'glass-door', from!, W, o.hinge === 'right'), ...one('right', 'glass', from! + W, right)];
+  });
+}
+/** The glass a shop makes, for the client: what stands where, and how large. Only where somebody wrote its order: a pane that is merely drawn may still become a ready one. */
+export function glassToClient(job: Job): { place: string; what: string }[] {
+  const len = (n: number) => formatCut(n, job.units);
+  return madeGlass(job).filter(o => o.typed && o.use && o.use !== 'none').map(o => {
+    const p = o.pane, W = p?.width.mm ?? null, sizes = [W === null ? 'width still open' : `${len(W)} wide`, o.height.mm === null ? 'height still open' : `${len(o.height.mm)} high`], beside = p && p.from !== null ? [p.left > 10 ? 'left' : '', p.right > 10 ? 'right' : ''].filter(Boolean) : [];
+    const stands = o.use !== 'fixed' ? [...o.hinge ? [`hinges at the ${o.hinge}`] : [], ...beside.length ? [`fixed glass beside it at the ${beside.join(' and ')}`] : []] : !p || W! > o.all - 10 ? [] : p.from === null ? ['its place still open'] : beside.length > 1 ? [`${len(p.from)} from the left end, open on both sides`] : [`at the ${beside[0] === 'right' ? 'left' : 'right'} end, open at the ${beside[0]}`];
+    return { place: o.name, what: `${{ fixed: 'Fixed glass', door: 'Hinged glass door', slider: 'Sliding glass door' }[o.use as 'fixed']} made to measure, ${sizes.join(', ')}${stands.length ? `, ${stands.join(', ')}` : ''}${stands.length ? ` (seen from outside the ${o.tub ? 'tub' : 'shower'})` : ''}` };
+  });
+}
 
 /** What somebody types about one opening. Null takes it back, so that it is as drawn or not known again. */
 export type GlassPatch = { [K in Exclude<keyof GlassOrder, 'surface' | 'side' | 'widths' | 'lean'>]?: GlassOrder[K] | null } & { widths?: Partial<Record<'bottom' | 'middle' | 'top', number | null>>; lean?: Partial<Record<EndName, number | null>> };

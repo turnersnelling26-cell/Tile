@@ -181,7 +181,7 @@ test('the sheet names openings, the outside and other tile, in both languages', 
 });
 
 test('a powder room of 5 by 6 ft is drawn as a room of its own, for a floor with a doorway is a room', () => {
-  const size = { width: inches(60), depth: inches(72) }, with1 = shellOf(room([door('front', 12, 28, { next: 'wood' })], { patch: size }))!, without = shellOf(room([], { patch: size }))!;
+  const size = { width: inches(60), depth: inches(72) }, with1 = shellOf(room([door('front', 12, 28, { next: 'wood' })], { patch: size }))!, plain = room([], { patch: size }), without = shellOf({ ...plain, surfaces: plain.surfaces.map(x => ({ ...x, name: 'Floor' })) })!;
   near((with1.box.p1 - with1.box.p0) * (with1.box.q1 - with1.box.q0), size.width * size.depth, 3000);
   assert.ok((without.box.p1 - without.box.p0) * (without.box.q1 - without.box.q0) > 2 * size.width * size.depth, 'without a doorway it may be part of a larger room');
 });

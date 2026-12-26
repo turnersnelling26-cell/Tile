@@ -104,23 +104,32 @@ function overFloor(job: Job, first: Look, aspect: number): Look | null {
   const walls = job.surfaces.filter(s => s.type === 'wall' && uprightWall(s)).map(s => { const w = bounds([s.outline]); return [[w.x0, 0], [w.x1, 0], [w.x0, 1]].map(([u, out]) => turn.to(toRoom(s, [u, w.y0], out))) as [Point, Point, Point]; });
   const side = (a: Point, c: Point, p: Point) => (c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0]);
   const hidden = (eye: Point, p: Point) => walls.some(([a, c, front]) => side(a, c, eye) * side(a, c, front) > 0 && side(a, c, p) * side(a, c, eye) < 0 && side(eye, p, a) * side(eye, p, c) < 0);
-  const camera = new PerspectiveCamera(), high = Math.min(EYE + 150, ceiling - 300), rays = [-0.8, -0.4, 0, 0.4, 0.8]; let best: Look | null = null, most = -Infinity;
+  // In a room as small as a powder room, looking down at the floor leaves nothing else in the picture. There the camera is held flatter and wider, as for a picture of the room:
+  // most of the floor, with the walls and what stands at them up to the height of a mirror.
+  const small = Math.min(b.p1 - b.p0, b.q1 - b.q0) < SMALL_ROOM && Math.max(b.p1 - b.p0, b.q1 - b.q0) < 2 * SMALL_ROOM;
+  const upright: [number, Vec3][] = small ? ([[0, b.p0], [0, b.p1], [1, b.q0], [1, b.q1]] as [0 | 1, number][]).flatMap(([i, v], side) => [0.1, 0.35, 0.65, 0.9].flatMap(u => [300, 900, 1500, 2000].map((z): [number, Vec3] => { const along = i ? b.p0 + u * (b.p1 - b.p0) : b.q0 + u * (b.q1 - b.q0); return [side, [...turn.from(i ? [along, v] : [v, along]), z]]; }))) : [];
+  const camera = new PerspectiveCamera(), high = Math.min(small ? EYE - 100 : EYE + 150, ceiling - 300), rays = [-0.8, -0.4, 0, 0.4, 0.8]; let best: Look | null = null, most = -Infinity;
   // Which way one looks, over the wall one stands at or behind.
   for (const [way, across, near, usual] of [[[0, 1], [b.p0, b.p1], b.q0, first.from.y <= first.to.y], [[0, -1], [b.p0, b.p1], b.q1, false], [[1, 0], [b.q0, b.q1], b.p0, false], [[-1, 0], [b.q0, b.q1], b.p1, false]] as [Point, [number, number], number, boolean][]) {
     const i = way[0] ? 0 : 1, sign = way[i], middle = Math.min(Math.max(aimed[1 - i], across[0] + 400), across[1] - 400), spot = (along: number, z: number): Vec3 => { const p: Point = i ? [middle, along] : [along, middle]; return [...turn.from(p), z] as Vec3; };
     for (let back = -200; back <= 2600; back += 200) for (let fovDeg = 38; fovDeg <= WIDEST; fovDeg += 4) {
       // The foot of the picture lies where the room begins, or as far down as one looks from inside it.
-      const steepest = Math.min(Math.atan2(high - low, Math.max(back, 0) + 30), 66 * Math.PI / 180), down = steepest - fovDeg * Math.PI / 360, stand = near - sign * back; if (down < 0.05) continue;
+      const steepest = Math.min(Math.atan2(high - low, Math.max(back, 0) + 30), 66 * Math.PI / 180), lowest = steepest - fovDeg * Math.PI / 360, stand = near - sign * back; if (lowest < 0.05) continue;
+      for (const down of small ? [lowest, ...FLATTER.filter(d => d < lowest)] : [lowest]) {
       const look: Look = { from: xyz(spot(stand, high)), to: xyz(spot(stand + sign * 1000, high - Math.tan(down) * 1000)), fovDeg }; aim(camera, look, aspect);
       const through = (u: number, v: number, far: (p: Vec3, d: Vec3) => number): [Point, number] => { const o = fromScene(camera.position), e = fromScene(new Vector3(u, v, 0.5).unproject(camera)), p: Vec3 = [o.x, o.y, o.z], d: Vec3 = [e.x - o.x, e.y - o.y, e.z - o.z], t = far(p, d); return [turn.to([p[0] + d[0] * t, p[1] + d[1] * t]), t > 0 ? p[2] + d[2] * t : NaN]; };
       if (back > 0 && [-1, 1].some(u => [-1, 1].some(v => { const [p, z] = through(u, v, (o, d) => (near - turn.to(o)[i]) / turn.to(d)[i]); return !(p[1 - i] > across[0] - 1 && p[1 - i] < across[1] + 1 && z > low - 1 && z < ceiling); }))) continue;
       const eye: Point = i ? [middle, stand] : [stand, middle], seen = spots.filter(p => { if (hidden(eye, p)) return false; const q = toScene([...turn.from(p), low] as Vec3).project(camera); return q.z < 1 && Math.abs(q.x) < 0.98 && Math.abs(q.y) < 0.98; }).length / spots.length;
       const fills = rays.flatMap(u => rays.map(v => through(u, v, (o, d) => d[2] < 0 ? (low - o[2]) / d[2] : -1))).filter(([p, z]) => !Number.isNaN(z) && floors.some(f => contains([f], p))).length / rays.length ** 2;
-      const score = seen + 0.5 * Math.min(fills, 0.6) + (usual ? 0.12 : 0) - 1.4 * Math.max(0, down - 0.42) - 0.006 * Math.max(0, fovDeg - 46); if (score > most + 1e-9) { most = score; best = look; }
+      const shown = upright.filter(([w]) => w !== (i ? 2 : 0) + (sign > 0 ? 0 : 1)).filter(([, p]) => { const q = toScene(p).project(camera); return q.z < 1 && Math.abs(q.x) < 0.98 && Math.abs(q.y) < 0.98; }).length / (upright.length * 0.75 || 1);
+      const score = seen + 0.5 * Math.min(fills, 0.6) + (usual ? small ? 0.3 : 0.12 : 0) - 1.4 * Math.max(0, down - 0.42) - (small ? 0.002 : 0.006) * Math.max(0, fovDeg - 46) + 1.3 * shown; if (score > most + 1e-9) { most = score; best = look; }
+      }
     }
   }
   return best;
 }
+/** A room less wide than this (mm) and less than twice as long is looked at as a room and not only as a floor, and how far down the camera then may look besides (radians). */
+const SMALL_ROOM = 2400, FLATTER = [0.12, 0.18, 0.24, 0.3, 0.36];
 /** From the garden, at the height of someone's eyes or a little more, towards the house and from the side away from the sun, so that shadows fall across. */
 function inGarden(job: Job, { turnDeg, held, ground, house, door, front }: Yard, aspect: number): Look {
   const turn = intoRoom(turnDeg), sun = turn.to([Math.cos(job.lighting.daylightFromDeg * Math.PI / 180), Math.sin(job.lighting.daylightFromDeg * Math.PI / 180)]), side = sun[0] > 0 ? -1 : 1, deep = held.q1 - held.q0, long = Math.max(held.p1 - held.p0, deep);

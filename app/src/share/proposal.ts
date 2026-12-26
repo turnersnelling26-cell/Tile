@@ -2,6 +2,7 @@
 import { liveParts } from '../core/amounts.ts';
 import { designs, traits, type Design } from '../core/choices.ts';
 import { area } from '../core/geometry.ts';
+import { glassToClient } from '../core/glassOrder.ts';
 import { cutFrom, settingOf, type Job, type Material } from '../core/job.ts';
 import { priceOf, type Price } from '../core/price.ts';
 import { faceWords } from '../core/tileShape.ts';
@@ -42,10 +43,10 @@ function scope(job: Job, list: Sheet[]): string {
 export function design(job: Job, list: Sheet[], p: Price, h: 'h2' | 'h3' = 'h2'): string {
   const { offer } = job, amount = (n: number) => e(money(n, job.currency)), title = (words: string) => `<${h}>${words}</${h}>`;
   const behind = new Set(list.flatMap(s => settingOf(job, s.surface))), system = job.materials.filter(m => behind.has(m.id)).sort((a, b) => a.type.localeCompare(b.type)), standIn = (m: Material) => m.verified || m.product ? '' : ' <span class="soft">(product to be confirmed)</span>';
-  const live = liveParts(job).filter(x => x.count > 0), parts = live.filter(x => !x.fixture), fixtures = live.filter(x => x.fixture);
+  const live = liveParts(job).filter(x => x.count > 0), parts = live.filter(x => !x.fixture), fixtures = live.filter(x => x.fixture), glass = glassToClient(job);
   return `${title('The work')}${scope(job, list)}
 ${system.length || parts.length ? `${title('Behind and around the tile')}<ul>${system.map(m => `<li>${KIND_WORDS[m.type]}: ${e(m.name)}${madeBy(m) ? `, ${e(madeBy(m))}` : ''}${standIn(m)}</li>`).join('')}${parts.map(x => `<li>${e(x.name)}${madeBy(x) ? `, ${e(madeBy(x))}` : ''}: ${plural(x.count, x.unit)}</li>`).join('')}</ul>` : ''}
-${fixtures.length ? `${title('Fixtures and glass')}<ul>${fixtures.map(x => `<li>${e(x.name)}${madeBy(x) ? `, ${e(madeBy(x))}` : ''}: ${plural(x.count, x.unit)}</li>`).join('')}</ul>` : ''}
+${fixtures.length || glass.length ? `${title('Fixtures and glass')}<ul>${fixtures.map(x => `<li>${e(x.name)}${madeBy(x) ? `, ${e(madeBy(x))}` : ''}: ${plural(x.count, x.unit)}</li>`).join('')}${glass.map(g => `<li>${e(g.place)}: ${e(g.what)}</li>`).join('')}</ul>` : ''}
 ${title('Price')}${priceTable(job, p)}
 ${p.options.length ? `${title('You can add')}<table>${p.options.map(o => `<tr><td><span class="box"></span>${e(o.text)}${o.detail ? `, ${e(o.detail)}` : ''}</td><td class="n">+ ${amount(o.amount)}</td></tr>`).join('')}</table>${offer.taxPercent ? `<p class="soft">${offer.taxOn === 'everything' ? 'Tax is in these amounts.' : 'No tax is added to these amounts.'}</p>` : ''}` : ''}
 ${p.deposit ? `<p style="margin-top:4mm">To pay when the work is agreed: <b>${amount(p.deposit)}</b> (${offer.depositPercent}% of the total).</p>` : ''}`;

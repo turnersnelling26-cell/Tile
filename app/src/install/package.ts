@@ -9,7 +9,7 @@ import { basePoints, bases, curbOff } from '../core/base.ts';
 import { fixtureProblems, guards, schedule } from '../core/fixtures.ts';
 import { spacingFor, undecidedEdge } from '../core/edges.ts';
 import { doorsOf, doorWords } from '../core/doorways.ts';
-import { corners, edgeAt, endOf, freeEnds, outsides, sameSide, meetings, metBy, sidesOf, type Meeting, type Side } from '../core/sides.ts';
+import { corners, edgeAt, endOf, freeEnds, lengthOf, outsides, sameSide, meetings, metBy, sidesOf, type Meeting, type Side } from '../core/sides.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { area, bounds } from '../core/geometry.ts';
 import { roundOf } from '../core/round.ts';
@@ -177,11 +177,12 @@ function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnTy
     const own = edgeAt(x), met = metBy(x, all).filter(m => m.corner === 'inside'), there = met.map(m => ({ m, sealant: edgeAt(m.other).sealant })).find(o => o.sealant);
     const corner = inside.filter(c => sameSide(c.one, x)), turn = out.filter(c => c.square && sameSide(c.one, x)), under = turn.filter(c => endOf(c) === 'under'), miter = bevels.find(m => sameSide(m.side, x));
     const open = undecidedEdge(job, x, all);
-    if (open) return [`<tr><td>${e(x.name)}</td><td class="n">${len(x.length)}</td><td class="bad">${open}</td></tr>`];
+    const long = lengthOf(x); if (long < 1) return []; // the top of a door that ends where the tile does
+    if (open) return [`<tr><td>${e(x.name)}</td><td class="n">${len(long)}</td><td class="bad">${open}</td></tr>`];
     if (!own.sealant && !own.strips.length && !own.free && !own.against && !there && !corner.length && own.laps === null && !under.length) return [];
     const what = [...(own.sealant ? [find(own.sealant)] : there ? [`${find(there.sealant!)}, with ${e(there.m.other.surface.name)}`] : []), ...own.strips.map(id => `${find(id)}${/^schluter-kerdi-band/.test(job.materials.find(m => m.id === id)?.product ?? '') && all.some(m => (sameSide(m.one, x) || sameSide(m.other, x)) && collarSeals(m)) ? ', only beside the channel: its collar seals along it' : ''}`), ...(own.free || !own.sealant && !there && own.laps !== 'miter' && turn.length ? ['no sealant needed'] : []), ...(own.against ? ['tile stops at the tile of the next surface'] : corner.some(c => edgeAt(c.other).against) ? ['tile runs behind the next surface’s'] : []),
       ...(own.laps === 'miter' && turn.length ? [`tile is mitered with the next surface’s: ${miter ? `bevel the back of this end by ${miter.angle.toFixed(0)}° from square, the face stays as long as the cut list says. ${miterCount(miter, cuts)}` : 'not worked out'}`] : typeof own.laps === 'number' && turn.length ? [`tile laps over the next surface’s: ${own.laps ? `a trim showing ${len(own.laps)} ends flush with its face` : 'its end is flush with that face and shows, so it needs a finished edge'}`] : under.length ? ['tile stops behind the next surface’s, which laps over it'] : [])];
-    return [`<tr><td>${e(x.name)}</td><td class="n">${len(x.length)}</td><td>${what.join('; ')}</td></tr>`];
+    return [`<tr><td>${e(x.name)}</td><td class="n">${len(long)}</td><td>${what.join('; ')}</td></tr>`];
   });
   const joints = s.movementJoints.map(j => `<tr><td>Movement joint ${j.runs === 'across' ? `across, middle ${len(j.at - low.y0)} up` : `up, middle ${len(j.at - low.x0)} from the left`}</td><td class="n">${len(j.width)} wide</td><td>${j.profile ? find(j.profile) : j.sealant ? find(j.sealant) : none}</td></tr>`);
   const doors = doorsOf(s).map(x => { const w = doorWords(job, x); return `<tr data-door="${x.door.id}"><td>${e(x.door.name)}, in ${e(x.side.name.replace(/^Side/, 'side'))}</td><td class="n">${len(x.door.width)}</td><td${w.chosen ? '' : ' class="bad"'}>${e(w.text)}</td></tr>`; });

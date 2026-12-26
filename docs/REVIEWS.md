@@ -2,6 +2,43 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: a hall bath with a tiled wainscot, through the MCP tools only
+
+By a program that had only the tools and their descriptions (157 calls, 16 refused, about 25 more to do something over). 5 x 8 ft, shower at the end, tile 42 in up round the rest. Its own count of the wainscot (44.6 sq ft) and floor (25.6 sq ft) agreed with the app. "Mended" was tried again on this job or by a test (`hall-bath`, `hints`, `curb-wainscot`, `glass-shown`, `caps`).
+
+| Finding | State |
+|---|---|
+| Trim along the top of the wainscot was counted across the door (15.2 ft for 12.67) | mended, in the buying list, estimate and package |
+| The thermostat was put at the curb of the shower | mended: beside the door |
+| `fit_curb` refused, because the wainscot meets the curb | mended: walls that begin at the curb belong to the room; one that runs through is still refused |
+| Tiling the curb afterwards moved the walls that were laid | mended |
+| Suggested designs left the wainscot bare and tiled the drain | mended |
+| A door as low as the wainscot (42 in) in 3D | mended: a real door with casing |
+| Glass to be made to measure was missing in 3D, in pictures and on the paper for approval | mended: drawn and named once width, height and place are known; the 3/8 in seen is only for the picture |
+| 485 tiles of 3 x 6 for what about 381 cover, without a word about offcuts | the note is there now; the list still buys a whole tile for each cut |
+| Square mosaic on sheets lay in brick bond and got spacers | mended |
+| A toilet in the doorway was no problem | mended: `check_job` names it |
+| Ceramic chair rail as the cap of a wainscot could not be laid | mended: drawn in its face height, and the tile below stops there. No joints between its pieces in 3D |
+| A wrong field was refused with only "Unrecognized key" | mended: the known fields, and where it belongs |
+| `fit_niches` does not name a larger size that is nearer | open |
+| No box contents for Marazzi and Daltile; a whole roll of heating mat for 28 sq ft where four sheets would do | open |
+| "Brass" refused as the finish of a `transition`; a stainless grate beside brass fixtures; `renovation` takes old tile for granted; no window above a wainscot in `add_space` | open |
+
+Pictures of it were almost black, since the room has no window and no lamps; they are lit by ceiling lamps now, still a little dim. Small rooms were looked at from the door before and after: powder rooms of 5 x 6 and 5 x 7 ft, laundries of 7 x 5 1/2 and 6 x 8 ft and a mudroom look like themselves now. A powder room 38 in wide gets no toilet, as there is no space for one.
+
+## 2026-12-26: the four sheets that lock, drawn anew and not taken
+
+New sheets with the flower of the new vines, beside the ones in the app, whole walls, mixed without a label, one fresh critic. The program that drew them had given its own 7, 7, 7 and 6.
+
+| Sheet | In the app | New | Worst fault of the new one |
+|---|---|---|---|
+| Blue court | 6.5 | 5 | flat flowers with a star in the middle, like printed cloth |
+| Rose and mist | 6 | 5.5 | large heavy flowers count off the grid |
+| Night | 7 | 5.5 | stems in parallel diagonals like a comb |
+| Ivory | 6 | 4 | a vine in short pieces that stop in the open |
+
+The old sheet won all four times, so **the app keeps the old ones.** What the critic says for the next try: flowers of many pieces (rosettes, roses), not five petals and a star; larger drawings with more rest; the repeat is among the first two things seen in all eight. It found no layout of the owner's pictures copied, but Blue court and Night come close to them in flower, curl and ground.
+
 ## 2026-12-26: a fireplace, a mudroom and a neo-angle shower through the MCP tools
 
 By programs that made part of the app themselves, so not a fresh eye. The fireplace (chimney breast 84 x 108 in, raised hearth, mantel, ledger panels) went from an empty page to its papers with 0 problems. The mudroom went as far as the buying list, the corner shower (38 x 38 in, slanted entrance) to its package with 0 problems in 12 x 12 tile and, in 3 x 6, with one narrow piece at the valve. By hand beside the app: fireplace front 41.35 sq ft both ways, mudroom floor 65.33 sq ft, and the three glass widths and curb lengths of the shower agree.
@@ -15,8 +52,8 @@ By programs that made part of the app themselves, so not a fresh eye. The firepl
 | White holes at the ends of the mantel | mended |
 | "ledger stone" found 451 products that have nothing to do with it | mended: it says that the catalog has none |
 | Thin black gap at the outside corners of ledger stone in 3D | open |
-| "No trim or sealant chosen yet" for six surfaces, without saying which edges, while the check finds 0 problems | open |
-| `in` inside `space` in `add_space` is refused with only "Unrecognized key" | open |
+| "No trim or sealant chosen yet" for six surfaces, without saying which edges, while the check finds 0 problems | mended: the edges are named |
+| `in` inside `space` in `add_space` is refused with only "Unrecognized key" | mended: it says where `in` belongs |
 | No real stacked stone in the catalog | open |
 
 ## 2026-12-26: the peony drawn as one flower, and the vines with a new one, fresh critics

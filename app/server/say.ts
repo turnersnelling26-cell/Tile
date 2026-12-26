@@ -10,7 +10,8 @@ import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
 import { bounds, type Ring } from '../src/core/geometry.ts';
 import { narrowPieces } from '../src/core/checks.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
-import { glassOpenings, readyDoor } from '../src/core/glassOrder.ts';
+import { isCap, NO_COLOR } from '../src/core/caps.ts';
+import { glassOpenings, readyDoor, undrawn } from '../src/core/glassOrder.ts';
 import { GLASS_FIRST, GLASS_LAST, glassRows, HOW_WORDS, RIM_ASK, WOOD_NOTE, woodWords } from '../src/install/glassSheet.ts';
 import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
@@ -58,8 +59,8 @@ function layerLine(job: Job, l: Layer): string {
   return `${l.id} (${l.type}): ${what}, ${setTight(job, l) ? 'set tight, without grout' : `${joint}, ${grout}`}${mortar}${'region' in l && l.region ? `; only ${boxOf(job, l.region)}, ${at(job, l.region)}` : ''}`;
 }
 export function materialLine(job: Job, m: Material): string {
-  const size = m.size[0] ? ` ${formatLength(m.size[0], job.units, false)} x ${formatLength(m.size[1], job.units, false)} x ${formatLength(m.thickness, job.units)}` : '';
-  return `${m.id} (${m.type}): ${m.name}${madeBy(m) ? `, ${madeBy(m)}` : ''}${isTile(m) ? `, ${m.shape}${size}, ${m.finish}${m.surface && m.surface !== m.finish ? ` (${SURFACES[m.surface].name.toLowerCase()})` : ''}${m.edge ? `, ${m.edge}` : ''}${isShaped(m) ? `, not flat: ${BUMP_WORDS[m.bumps!]}, ${formatLength(m.relief.height, job.units)} deep` : ''}` : size}, ${m.color}${m.price ? `, ${money(m.price.amount, job.currency)} per ${perWords(m)}` : ', no price'}${m.verified ? '' : ', not checked'}`;
+  const size = m.size[0] ? ` ${formatLength(m.size[0], job.units, false)} x ${formatLength(m.size[1], job.units, false)} x ${isCap(m) && !m.thickness ? 'thickness not known' : formatLength(m.thickness, job.units)}${isCap(m) ? `, takes the place of ${formatLength(m.covers, job.units)} of tile along a free edge` : ''}` : '';
+  return `${m.id} (${m.type}): ${m.name}${madeBy(m) ? `, ${madeBy(m)}` : ''}${isTile(m) ? `, ${m.shape}${size}, ${m.finish}${m.surface && m.surface !== m.finish ? ` (${SURFACES[m.surface].name.toLowerCase()})` : ''}${m.edge ? `, ${m.edge}` : ''}${isShaped(m) ? `, not flat: ${BUMP_WORDS[m.bumps!]}, ${formatLength(m.relief.height, job.units)} deep` : ''}` : size}, ${isCap(m) && m.color === NO_COLOR ? 'no color given: ordered by the color of the tile, and drawn in it' : m.color}${m.price ? `, ${money(m.price.amount, job.currency)} per ${perWords(m)}` : ', no price'}${m.verified ? '' : ', not checked'}`;
 }
 
 export const partLine = (p: Part): string => `${p.id}: ${plural(p.count, p.unit)} of ${p.name}${madeBy(p) ? `, ${madeBy(p)}` : ''}${p.note ? ` (${p.note})` : ''}${p.counts ? ', counted from the drawing' : ''}`;
@@ -85,7 +86,7 @@ export function waterproofed(job: Job): string {
 export function glassed(job: Job): string {
   const all = glassOpenings(job), ready = readyDoor(job); if (typeof all === 'string') return all;
   return [`GLASS MADE TO MEASURE, seen from the room, outside the ${all.every(o => o.tub) ? 'tub' : all.some(o => o.tub) ? 'shower or tub' : 'shower'}. ${GLASS_FIRST}`, ...ready ? [`A ready door is on the buying list: ${ready.name}. ${all.some(o => o.wanted) ? 'Leave it out with choose_fixtures (leave_out: ["shower-door"]) if the glass shop makes the door.' : 'So no glass is asked for, and there is no sheet for it.'}`] : [],
-    ...all.flatMap(o => [`${o.id} (${o.name})${o.use === 'none' ? ': no glass here' : o.wanted ? '' : ': no glass asked for yet; say what “stands” there'}`, ...o.use === 'none' ? [] : [...glassRows(job, o).map(r => `- ${r.what}: ${r.size || 'NOT KNOWN'}${r.size && r.how ? ` (${HOW_WORDS[r.how]})` : ''}`), ...o.points.map(t => `- TO SETTLE: ${t}`), ...o.wanted ? woodWords(job, o).map(t => `- WOOD: ${t}`) : []]]),
+    ...all.flatMap(o => [`${o.id} (${o.name})${o.use === 'none' ? ': no glass here' : o.wanted ? '' : ': no glass asked for yet; say what “stands” there'}`, ...o.use === 'none' ? [] : [...glassRows(job, o).map(r => `- ${r.what}: ${r.size || 'NOT KNOWN'}${r.size && r.how ? ` (${HOW_WORDS[r.how]})` : ''}`), ...o.points.map(t => `- TO SETTLE: ${t}`), ...o.wanted ? [...woodWords(job, o).map(t => `- WOOD: ${t}`), `- IN 3D AND PICTURES: ${o.there.length ? `${o.there.map(t => t.name).join(' and ')} (${o.there.map(t => t.id).join(', ')}), a thing of its own, is what is seen there` : undrawn(o) ? `NOT DRAWN, because this is not decided: ${undrawn(o)}` : 'drawn there, in these sizes'}`] : []]]),
     ...all.some(o => o.wanted) ? [WOOD_NOTE(job), `${GLASS_LAST}${all.some(o => o.wanted && o.tub) ? ` ${RIM_ASK}` : ''} The sheet for the shop is “glass-order” in what save_package writes, and is in the installer’s papers.`] : []].join('\n');
 }
 /** Floor warming: each warmed floor with its cable, where things are, and the order of work. */

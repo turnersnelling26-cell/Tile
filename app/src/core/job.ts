@@ -149,6 +149,7 @@ const material = obj({
   laidAs: obj({ pattern: oneOf('basketweave', 'octagon-dot', 'windmill', 'chevron', 'cubes'), other: nullable(obj({ size: num(1, 1000), /** Null where its maker does not name it. */ color: nullable(color) })) }),
   /** Whether its maker lists it for shower floors. */ showerFloor: oneOf('yes', 'no'),
   /** What the coverage of a pack counts for, such as the trowel. */ packFor: str(),
+  /** Of a strip that is ceramic trim, such as a chair rail or bullnose: how high its face is (mm). Along a free edge it takes the place of that much tile (caps.ts). */ covers: num(1, 1000),
 });
 export const materialList = list(material);
 

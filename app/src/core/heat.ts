@@ -5,7 +5,7 @@ import { cutFrom, isTile, newId, type Job, type Part, type Surface, type Thing }
 import { contains } from './layout.ts';
 import type { Item, Product } from './catalog.ts';
 import { asMaterial, asPart, listPartPrice, type Catalog } from './products.ts';
-import { sidesOf, type Side } from './sides.ts';
+import { edgeAt, meetings, metBy, sidesOf, type Side } from './sides.ts';
 import { tileable, toRoom } from './surface.ts';
 import { backOf, onSurface, PIPES } from './things.ts';
 import { formatArea, formatLength, formatRun, inches, SQFT_MM2 } from './units.ts';
@@ -167,12 +167,17 @@ export const onWall = (s: Surface, { side, along }: Heat['wall']): Point => { co
 export function wallAt(s: Surface, p: Point): Heat['wall'] {
   return sidesOf(s).filter(x => !x.opening).map(w => { const [dx, dy] = [w.b[0] - w.a[0], w.b[1] - w.a[1]], t = Math.min(1, Math.max(0, ((p[0] - w.a[0]) * dx + (p[1] - w.a[1]) * dy) / (w.length ** 2))), at: Point = [w.a[0] + dx * t, w.a[1] + dy * t]; return { side: w.side, along: Math.round(w.length * t), far: apart(at, p) }; }).reduce((a, b) => b.far < a.far - 1e-6 ? b : a, { side: 0, along: 0, far: Infinity });
 }
-/** Where the thermostat starts out: beside a door that is drawn, otherwise at the middle of the longest side that nothing stands against. */
+/** What stands lower than this along a floor is a curb or the front of a platform, and no wall a box can be set in (mm). */
+const CURB = 700;
+/** Where the thermostat starts out: beside a door that is drawn, otherwise at the middle of the longest side that nothing stands against. Never where the floor meets a shower. */
 export function startWall(job: Job, s: Surface, zones: Zone[]): Heat['wall'] {
   const near = (p: Point) => Math.min(...zones.map(z => apart(middle(z.shape), p)), 1e9), door = job.things.filter(t => t.kind === 'door').map(t => { const [x, y] = onSurface(s, [t.at.x, t.at.y, t.at.z]); return [x, y] as Point; }).filter(p => { const b = bounds([s.outline]); return p[0] > b.x0 - 300 && p[0] < b.x1 + 300 && p[1] > b.y0 - 300 && p[1] < b.y1 + 300; })[0];
   if (door) { const { side, along } = wallAt(s, door), long = wallOf(s, side).length; return { side, along: Math.round(along > 250 ? along - 150 : Math.min(long, along + 150)) }; }
-  const best = sidesOf(s).filter(x => !x.opening).map(w => ({ w, room: Math.min(near([(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]), 1500) + w.length / 4 })).reduce((a, b) => b.room > a.room ? b : a).w;
-  return { side: best.side, along: Math.round(best.length / 2) };
+  const met = meetings(job), high = (o: Surface) => Math.max(...o.outline.map(p => toRoom(o, p)[2])) - s.place.z, clear = (w: Side) => !metBy(w, met).some(m => m.length > w.length / 2 && (m.other.surface.wet || Math.abs(m.other.surface.place.tiltDeg) > 45 && high(m.other.surface) < CURB)), all = sidesOf(s).filter(x => !x.opening), walls = all.filter(clear);
+  // At the middle of the wall, or beside a doorway that is there.
+  const beside = (w: Side) => { let at = w.length / 2; for (const d of edgeAt(w).doors ?? []) if (at > d.from - 150 && at < d.from + d.width + 150) at = d.from > w.length - d.from - d.width ? Math.max(0, d.from - 150) : Math.min(w.length, d.from + d.width + 150); return at; };
+  const best = (walls.length ? walls : all).map(w => ({ w, room: Math.min(near([(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]), 1500) + w.length / 4 })).reduce((a, b) => b.room > a.room ? b : a).w;
+  return { side: best.side, along: Math.round(beside(best)) };
 }
 
 /** How far a point is from the nearest line of these outlines. */

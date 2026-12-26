@@ -19,7 +19,9 @@ const HEARTH = 800;
 /** The least room round a job (mm): wide enough to stand back in. */
 const ROOM = 3400, STEP_BACK = 1900, BESIDE = 900;
 /** A tiled floor that is at least this long and wide is the floor of a whole room (mm). In a smaller one a camera has no room to stand back. */
-const ROOMY = 2400, /** A floor with doorways of its own is a room for sure, down to a powder room. */ SMALL = 1200;
+const ROOMY = 2400, /** A floor with doorways of its own is a room for sure, down to a powder room under the stairs. */ SMALL = 850;
+/** A floor named for a small room is all of that room, also before its door is drawn. */
+const WHOLE = /\b(powder|laundry|utility|mud ?room|pantry|closet|half bath|water closet)/i;
 const BASE = { high: 110, deep: 14 };
 const CASING = { wide: 75, deep: 18 };
 export const WINDOW = { width: 1000, low: 950, high: 2050 }, DOOR = { width: 810, height: 2030 };
@@ -66,6 +68,17 @@ function inPlaneOf(s: Surface, other: Surface): Point[] | null {
   const [u, v, n] = [toRoom(s, [1, 0]), toRoom(s, [0, 1]), toRoom(s, [0, 0], 1)], points = other.outline.map(p => toRoom(other, p));
   return points.every(p => Math.abs(dot(p, n)) < 5) ? points.map(p => [dot(p, u), dot(p, v)]) : null;
 }
+/** A door in a wall as it is seen. In a wainscot the tile ends below its top, but the door goes on up through the paint. */
+export function doorRing(s: Surface, o: Surface['openings'][number]): Ring {
+  if (o.type !== 'door' || !upright(s)) return o.outline;
+  const b = bounds([o.outline]), top = bounds([s.outline]).y1, high = DOOR.height - s.place.z;
+  return b.y1 < top - 2 || b.y1 >= high ? o.outline : rect(b.x0, b.y0, b.x1 - b.x0, high - b.y0);
+}
+/** Whether a door of a wall is only an opening: the floor says so, whose doorway it is. */
+export const doorless = (job: Job, s: Surface, o: Surface['openings'][number]): boolean => {
+  const b = bounds([o.outline]), [x, y] = toRoom(s, [(b.x0 + b.x1) / 2, b.y0]);
+  return job.surfaces.some(f => f.type === 'floor' && doorsOf(f).some(({ side, door: d }) => { const t = (d.from + d.width / 2) / side.length, [p, q] = toRoom(f, [side.a[0] + (side.b[0] - side.a[0]) * t, side.a[1] + (side.b[1] - side.a[1]) * t]); return isOpen(d) && Math.hypot(p - x, q - y) < 200; }));
+};
 /** Takes stretches out of a stretch, and leaves out what is too short to see. */
 const without = (from: number, to: number, holes: [number, number][]): [number, number][] =>
   holes.reduce<[number, number][]>((parts, [a, b]) => parts.flatMap(([p, q]): [number, number][] => b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]]), [[from, to]]).filter(([p, q]) => q - p > 30);
@@ -118,7 +131,8 @@ function shellFor(job: Job, round: Job['things']): Shell | null {
     const beside = Math.max(BESIDE, (ROOM - (high.at - low.at)) / 2), far = mouth + out * ROOM;
     box = axis(open) ? { p0: low.at - beside, p1: high.at + beside, q0: Math.min(mouth, far), q1: Math.max(mouth, far) } : { q0: low.at - beside, q1: high.at + beside, p0: Math.min(mouth, far), p1: Math.max(mouth, far) };
   }
-  const wide = job.surfaces.filter(s => s.type === 'floor' && !s.wet && !s.outdoors && Math.abs(s.place.tiltDeg) < 0.5 && s.place.z < 60).map(s => ({ b: around([plan(s)]), least: doorsOf(s).length ? SMALL : ROOMY })).find(({ b, least }) => Math.min(b.p1 - b.p0, b.q1 - b.q0) >= least)?.b;
+  const dry = !job.surfaces.some(s => s.wet) && !job.things.some(t => t.kind === 'tub');
+  const wide = job.surfaces.filter(s => s.type === 'floor' && !s.wet && !s.outdoors && Math.abs(s.place.tiltDeg) < 0.5 && s.place.z < 60).map(s => ({ b: around([plan(s)]), least: doorsOf(s).length || dry && WHOLE.test(s.name) ? SMALL : ROOMY })).find(({ b, least }) => Math.min(b.p1 - b.p0, b.q1 - b.q0) >= least)?.b;
   if (!recess) for (const [a, b] of [['left', 'right'], ['front', 'back']] as const) {
     const lowKey = a === 'left' ? 'p0' : 'q0', highKey = a === 'left' ? 'p1' : 'q1', low = closed[a], high = closed[b], from = full[lowKey], to = full[highKey];
     if (a === 'front' && !low && !high && !wide) { box.q0 = from - ROOM + BESIDE; box.q1 = to + BESIDE; continue; } // a panel that stands free, with room to stand back before it
@@ -156,7 +170,7 @@ function shellFor(job: Job, round: Job['things']): Shell | null {
       wall = keep(wall, p => { const at = turn.to(toRoom(s, p)); return (at[axis(side)] - limit) * inward[side][axis(side)]; });
     }
     const others = job.surfaces.map(o => inPlaneOf(s, o)).filter(r => r !== null);
-    if (wall.length > 2) beside.set(s.id, others.reduce((left, r) => subtract(left, [poly(r)]), [poly(wall)]));
+    if (wall.length > 2) beside.set(s.id, [...others, ...s.openings.filter(o => o.type === 'door').map(o => doorRing(s, o))].reduce((left, r) => subtract(left, [poly(r)]), [poly(wall)]));
     done.push(s);
   }
 

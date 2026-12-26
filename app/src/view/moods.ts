@@ -93,6 +93,16 @@ export function moodLight(job: Job, mood: Mood): Lighting {
 }
 const panel = ([x, y]: Point, z: number, lumens: number, name: string, id: string): Lamp => ({ id, name, at: { x: tidy(x), y: tidy(y), z }, size: [900, 600], turnDeg: 0, lumens: Math.round(lumens), kelvin: 5500 });
 
+/** Whether a picture would come out dark: a room with walls on all sides, tiled or painted, without a window or a lamp in the job. A bathroom without a window has its light on. */
+export function unlit(job: Job): boolean {
+  const shell = shellOf(job); if (!shell || job.lighting.lamps.length || shell.walls.some(w => w.window) || job.surfaces.some(s => s.openings.some(o => o.type === 'window'))) return false;
+  const { box: b } = shell, { to } = intoRoom(shell.turnDeg), closed = new Set<string>(shell.walls.map(w => w.name));
+  for (const s of job.surfaces) if (shell.outer.has(s.id)) { const r = bounds([s.outline.map(p => to(toRoom(s, p)))]), near = (n: number, m: number) => Math.abs(n - m) < 300; if (r.y1 - r.y0 < 60) closed.add(near(r.y0, b.q0) ? 'front' : 'back'); else if (r.x1 - r.x0 < 60) closed.add(near(r.x0, b.p0) ? 'left' : 'right'); }
+  return closed.size === 4;
+}
+/** The job as it is lit for a picture: with its own light, or, where that would be none at all, with lamps in the ceiling. */
+export const litFor = (job: Job): Job => unlit(job) ? { ...job, lighting: moodLight(job, 'evening') } : job;
+
 /** Which mood the light of a job is, if it is one. */
 export const moodOf = (job: Job): Mood | null => moodsFor(job).find(m => JSON.stringify(sorted(moodLight(job, m))) === JSON.stringify(sorted(job.lighting))) ?? null;
 const sorted = (l: Lighting) => [l.daylight, l.daylightFromDeg, l.brightness, l.whiteBalance, !!l.throughWindow, l.lamps.map(x => [x.at.x, x.at.y, x.at.z, x.size, x.lumens, x.kelvin, x.beam ?? null])];

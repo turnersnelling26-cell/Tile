@@ -20,6 +20,8 @@ const SAME = 0.3;
 const PAST = 200;
 /** mm: a pane whose foot is this near the top of the curb stands on it, on its tile. */
 const FOOT = 80;
+/** mm: a wall this near the end of the curb stands at it. */
+const THROUGH = 30;
 
 export type CurbFit = {
   name: string;
@@ -46,18 +48,29 @@ function sizes(b: Base, w: Work, f: CurbRun | null): Omit<CurbFit, 'hindered'> |
   return { name: parts.curb.name, wide, inside, outside, lift, floor, corner: f && curbPlan(w), done: [wide, inside, outside].every(([x, y]) => Math.abs(x - y) < SAME) };
 }
 
+/** Walls that begin at the outer face of the curb or past it, such as a tiled wainscot in the rest of the room: they belong to the room, even where they touch the curb. */
+function besides(w: Work, f: CurbRun[]): Set<Surface> {
+  const pan = new Set(w.groups.get('pan')), stands = new Set(w.all.flatMap(m => pan.has(m.one.surface) ? [m.other.surface] : pan.has(m.other.surface) ? [m.one.surface] : []));
+  return new Set(w.job.surfaces.filter(s => s.type === 'wall' && !stands.has(s) && f.some(r => ring(s).every(p => dot(r.n, p) > r.q[1] - NEAR))));
+}
 /** The surfaces that go up with the shower: its floor, curb, walls, and what is built on or into them. */
-function showerOf(w: Work): Set<Surface> {
-  const pan = w.groups.get('pan') ?? [], mine = new Set([...pan, ...w.groups.get('curb') ?? []]), first = new Set(mine), outer = (s: Surface) => s.type === 'floor' && !mine.has(s), grounded = new Set(w.all.flatMap(m => outer(m.one.surface) ? [m.other.surface] : outer(m.other.surface) ? [m.one.surface] : []));
+function showerOf(w: Work, f: CurbRun[]): Set<Surface> {
+  const room = besides(w, f), pan = w.groups.get('pan') ?? [], mine = new Set([...pan, ...w.groups.get('curb') ?? []]), first = new Set(mine), outer = (s: Surface) => s.type === 'floor' && !mine.has(s), grounded = new Set(w.all.flatMap(m => outer(m.one.surface) ? [m.other.surface] : outer(m.other.surface) ? [m.one.surface] : []));
   for (let more = true; more;) {
     more = false;
-    for (const m of w.all) for (const [x, y] of [[m.one.surface, m.other.surface], [m.other.surface, m.one.surface]]) if (mine.has(x) && !mine.has(y) && !outer(y) && (first.has(x) && y.type === 'wall' || !grounded.has(y) && (y.wet || y.type === 'other'))) { mine.add(y); more = true; }
+    for (const m of w.all) for (const [x, y] of [[m.one.surface, m.other.surface], [m.other.surface, m.one.surface]]) if (mine.has(x) && !mine.has(y) && !outer(y) && !room.has(y) && (first.has(x) && y.type === 'wall' || !grounded.has(y) && (y.wet || y.type === 'other'))) { mine.add(y); more = true; }
   }
   return mine;
 }
 /** A wall that stands on both floors would have to be lifted in one part only. */
 function held(w: Work, f: CurbRun[]): string {
-  const mine = showerOf(w), curb = new Set(w.groups.get('curb')), both = new Set(w.all.flatMap(m => m.corner === 'flat' ? [] : [[m.one, m.other], [m.other, m.one]].flatMap(([x, y]) => mine.has(x.surface) && !curb.has(x.surface) && !mine.has(y.surface) && y.surface.type === 'floor' && !f.some(r => r.top === y.surface) ? [x.surface.name] : [])));
+  const mine = showerOf(w, f), curb = new Set(w.groups.get('curb')), both = new Set(w.all.flatMap(m => m.corner === 'flat' ? [] : [[m.one, m.other], [m.other, m.one]].flatMap(([x, y]) => mine.has(x.surface) && !curb.has(x.surface) && !mine.has(y.surface) && y.surface.type === 'floor' && !f.some(r => r.top === y.surface) ? [x.surface.name] : [])));
+  // With a sloped foot the pan does not touch the wall, so also: a wall over the end of the curb that looks along it, from inside the shower to the floor of the room.
+  const room = besides(w, f), stands = new Set(w.all.flatMap(m => [[m.one.surface, m.other.surface], [m.other.surface, m.one.surface]].flatMap(([x, y]) => x.type === 'wall' && y.type === 'floor' && !mine.has(y) ? [x] : [])));
+  for (const s of stands) if (!room.has(s) && f.some(r => {
+    const p = ring(s), o = toRoom(s, [0, 0]), faces = toRoom(s, [0, 0], 1).map((v, i) => v - o[i]) as Vec3, [a, b] = r.ends, x = dot(r.t, p[0]), along = dot(faces, r.t), across = p.map(q => dot(r.n, q));
+    return Math.abs(along) > 0.99 && Math.abs(x - (along > 0 ? a : b)) < THROUGH && Math.min(...across) < r.q[0] - NEAR && Math.max(...across) > r.q[1] + NEAR;
+  })) both.add(s.name);
   return both.size ? `${[...both].join(' and ')} ${both.size > 1 ? 'stand' : 'stands'} on the floor of the shower and on that of the room. Divide it where the curb ends first.` : '';
 }
 
@@ -68,7 +81,7 @@ export function drawCurb(job: Job): { job: Job; notes: string[] } {
   if (!fit) throw new Error('There is no shower with one ready Schluter curb on the buying list. Build up behind the tile first.');
   if (typeof f === 'string' || fit.hindered) throw new Error(`The curb cannot be redrawn by itself. ${fit.hindered || f as string}`);
   if (fit.done) return { job, notes: [] };
-  const mine = showerOf(w), [{ n, t, q, ends, z }] = f, by = fit.wide[1] - fit.wide[0], raise = fit.inside[1] - fit.inside[0], slope = (z[1] - z[0]) / (q[1] - q[0]), { lift } = fit, add = (a: Vec3, z: number): Vec3 => [a[0], a[1], a[2] + z], none: Vec3 = [0, 0, 0];
+  const mine = showerOf(w, f), [{ n, t, q, ends, z }] = f, by = fit.wide[1] - fit.wide[0], raise = fit.inside[1] - fit.inside[0], slope = (z[1] - z[0]) / (q[1] - q[0]), { lift } = fit, add = (a: Vec3, z: number): Vec3 => [a[0], a[1], a[2] + z], none: Vec3 = [0, 0, 0];
   /** In line with two runs it is their corner, and stays on both lines. */
   const both = (on: CurbRun[]): Vec3 => { const [a, b] = on; if (!a) return none; const c = b ? 1 + dot(a.n, b.n) : 1; return [(a.n[0] + (b?.n[0] ?? 0)) * by / c, (a.n[1] + (b?.n[1] ?? 0)) * by / c, 0]; };
   const over = (r: CurbRun): Vec3 => [r.n[0] * by, r.n[1] * by, 0], tops = new Set(f.map(r => r.top)), outs = new Set(f.flatMap(r => r.out ?? [])), inLine = (r: CurbRun, p: Vec3) => { const x = dot(r.t, p); return Math.abs(dot(r.n, p) - r.q[1]) < NEAR && x > r.ends[0] - PAST && x < r.ends[1] + PAST; };

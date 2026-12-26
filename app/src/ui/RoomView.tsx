@@ -39,7 +39,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   useEffect(() => {
     live.current!.arrange = chosen === null ? null : { chosen, step: units === 'in' ? inches(0.5) : 10, onChoose: setChosen, onMove: (id, at) => onEdit({ things: job.things.map(t => t.id === id ? { ...t, at } : t) }) };
   });
-  useEffect(() => { void live.current!.show(shown, walls).then(f => { if (f) setFailed(f); }, e => setProblem(`The 3D view could not be built. ${(e as Error).message}`)); }, [shown.surfaces, shown.materials, shown.layers, shown.lighting, shown.things, shown.room, walls]);
+  useEffect(() => { void live.current!.show(shown, walls).then(f => { if (f) setFailed(f); }, e => setProblem(`The 3D view could not be built. ${(e as Error).message}`)); }, [shown.surfaces, shown.materials, shown.layers, shown.lighting, shown.things, shown.glass, shown.room, walls]);
   // The chosen surface has a line round it from when one is first chosen here, so a saved view opens clean.
   const first = useRef(surfaceId), [marking, setMarking] = useState(false);
   useEffect(() => { if (surfaceId !== first.current) setMarking(true); }, [surfaceId]);

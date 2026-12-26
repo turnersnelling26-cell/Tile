@@ -1,6 +1,6 @@
 // Glass made to measure, under the fixtures: each opening of the shower, and the rim of a tub, as it is seen from outside, with the few sizes a person types and the sheet for the glass shop.
 import { useMemo, useState } from 'react';
-import { glassOpenings, glassPrice, LEVEL, readyDoor, TUB_FIRST, withGlass, withGlassPrice, type EndName, type GlassOpening, type GlassPatch } from '../core/glassOrder.ts';
+import { glassOpenings, glassPrice, LEVEL, readyDoor, TUB_FIRST, undrawn, withGlass, withGlassPrice, type EndName, type GlassOpening, type GlassPatch } from '../core/glassOrder.ts';
 import type { Job } from '../core/job.ts';
 import { formatCut } from '../core/units.ts';
 import { GLASS_FIRST, glassRows, glassSvg, HOW_WORDS, TOP_WORDS, USE_WORDS, woodWords } from '../install/glassSheet.ts';
@@ -53,6 +53,7 @@ function OpeningCard({ job, o, onEdit }: { job: Job; o: GlassOpening; onEdit: (p
         <Row label="Metal"><TextInput label={`${o.name}: metal`} optional placeholder={o.metal || 'finish of the hinges'} value={t?.metal ?? ''} onChange={v => onEdit({ metal: v })} /></Row></>}
     </div>
     {!none && <details className="glass-more"><summary>All sizes, and where each comes from</summary><table><tbody>{glassRows(job, o).map(r => <tr key={r.what}><td>{r.what}</td><td>{r.size || <span className="caution">to fill in</span>}</td><td><small>{r.how ? HOW_WORDS[r.how] : ''}</small></td></tr>)}</tbody></table>{woodWords(job, o).map(x => <p key={x} className="hint">{x}</p>)}</details>}
+    {!none && o.wanted && !o.there.length && undrawn(o) && <p className="hint">Not seen in 3D and pictures yet. Still open: {undrawn(o)}.</p>}
     {!none && o.points.length > 0 && <ul className="glass-points">{o.points.map(p => <li key={p} className="caution">{p}</li>)}</ul>}
   </article>;
 }
@@ -63,7 +64,7 @@ export function GlassPart({ job, onEdit }: { job: Job; onEdit: (patch: Partial<J
   if (typeof all === 'string') return null; // no shower, or none with an open side
   const ready = readyDoor(job), wanted = all.filter(o => o.wanted), show = asked || wanted.length > 0 || !!job.glass?.length;
   return <section className="glass-part" aria-label="Glass made to measure">
-    <div className="lead"><div><h2>Glass made to measure</h2><p>{wanted.length ? GLASS_FIRST : ready ? `A ready door is chosen: ${ready.name}. This is only for glass that a shop makes.` : 'No glass is asked for yet. Say what stands in each opening, and the sheet for the glass shop is made from the drawing.'}</p></div>
+    <div className="lead"><div><h2>Glass made to measure</h2><p>{wanted.length ? GLASS_FIRST : ready ? `A ready door is chosen: ${ready.name}. This is only for glass that a shop makes.` : 'No glass is asked for yet. Say what stands in each opening, and the sheet for the glass shop is made from the drawing. Once its width, height and place are known, it is seen in 3D and in pictures.'}</p></div>
       <div className="actions">{wanted.length > 0 ? <SheetButtons job={job} html={() => glassHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }))} what="glass sheet" file="glass-order" /> : !show && <button onClick={() => setAsked(true)}>Have glass made</button>}</div></div>
     {wanted.length > 0 && ready && <p className="caution">A ready door is on the buying list too: {ready.name}. Leave it out above if the glass shop makes the door.</p>}
     {show && all.map(o => <OpeningCard key={o.id} job={job} o={o} onEdit={p => onEdit(withGlass(job, o, p, all))} />)}

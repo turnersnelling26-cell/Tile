@@ -1,5 +1,6 @@
 // Finding real products in the catalog and putting them into a job. A product becomes a material when the drawings count it (tile, grout, mortar,
 // membrane, trim), and a part when it is bought by the piece (drain, corner, pipe seal, tool). Nothing is filled in that its source does not say.
+import { NO_COLOR } from './caps.ts';
 import { lab } from './wear.ts';
 import { areaMm2, lengthMm, type CatalogFile, type Item, type Kind, type Product, type Source } from './catalog.ts';
 import { newId, newPack, plainLook, plainMake, plainStone, type Job, type Material, type Part } from './job.ts';
@@ -229,16 +230,16 @@ export function asMaterial(c: Catalog, p: Product, i: Item, id: string, coverage
   const tile = type === 'tile' || type === 'stone' || type === 'glass', strip = type === 'strip', laying = tile ? layingOf(p, i) : null, cover = laying && !i.pack.area ? sheetCover(p, laying) : null, line = lineFor(p, i, coverage), filled = type === 'grout' && !i.pack.litres ? groutLitres(p, i) : null,
     // A width that is not in the list is only needed to draw the piece: its height stands in for it.
     size = i.size && [lengthMm(i.size[0]), i.size[1] ? lengthMm(i.size[1]) : i.thickness ? lengthMm(i.thickness) : 0] as [number, number];
-  const hex = tile && p.shape === 'hexagon', chips = p.kind === 'mosaic', area = i.pack.area ? areaMm2(i.pack.area) : cover ? cover.area : !tile && !strip && line ? areaMm2(line.least) : null, noThickness = tile && !i.thickness, kind = i.pack.kind, look = tile ? tileLookOf(p, i) : null, said = tile ? finishSaid(p) : null, edge = tile ? edgeSaid(p) : null;
+  const hex = tile && p.shape === 'hexagon', chips = p.kind === 'mosaic', area = i.pack.area ? areaMm2(i.pack.area) : cover ? cover.area : !tile && !strip && line ? areaMm2(line.least) : null, noThickness = tile && !i.thickness, covers = strip && p.kind === 'tile-trim' && size && size[1] && !/\b(corner|end)\b/i.test(i.name) /* a single piece, not a run */ ? size[1] : 0, kind = i.pack.kind, look = tile ? tileLookOf(p, i) : null, said = tile ? finishSaid(p) : null, edge = tile ? edgeSaid(p) : null;
   return {
     id, name: itemName(p, i), maker: p.maker, type, shape: laying ? laying.shape : tile ? hex ? 'hexagon' : 'rectangle' : 'none',
     size: laying ? laying.size : tile || strip ? hex ? [Math.min(...size!), Math.min(...size!)] : size! : [0, 0], thickness: i.thickness ? lengthMm(i.thickness) : tile ? ASSUMED : 0,
-    color: i.color ?? look?.color ?? (strip ? '#b9bcbd' : '#c9c5bc'), finish: p.face || (strip ? 'satin' : 'matte'), variation: look?.variation ?? (tile ? 3 : 0), ...look ? { veins: look.veins, relief: look.relief } : plainLook(), ...plainMake(), ...plainStone(), ...laying ? { point: laying.point } : {},
+    color: i.color ?? look?.color ?? (strip ? NO_COLOR : '#c9c5bc'), finish: p.face || (strip ? 'satin' : 'matte'), variation: look?.variation ?? (tile ? 3 : 0), ...look ? { veins: look.veins, relief: look.relief } : plainLook(), ...plainMake(), ...plainStone(), ...laying ? { point: laying.point } : {},
     wetAreas: p.wet, floors: p.floors, exterior: p.exterior, dcof: p.dcof, verified: false,
-    source: `${sourceLine(c, p, 'sku')}${noThickness ? `. It gives no thickness: ${formatLength(ASSUMED, 'in')} is assumed` : ''}${filled ? `. One ${i.pack.kind} fills ${filled} litres of joint, worked out from its coverage table` : ''}${[...laying?.said ?? [], ...cover?.said ?? []].map(s => `. ${s}`).join('')}`,
+    source: `${sourceLine(c, p, 'sku')}${noThickness ? `. It gives no thickness: ${formatLength(ASSUMED, 'in')} is assumed` : ''}${covers && !i.thickness ? '. It gives no thickness, so how far it stands out is not known' : ''}${filled ? `. One ${i.pack.kind} fills ${filled} litres of joint, worked out from its coverage table` : ''}${[...laying?.said ?? [], ...cover?.said ?? []].map(s => `. ${s}`).join('')}`,
     // A sheet of mosaic is counted by the area of its box: how many sheets that is, is not how many tiles.
     pack: { ...newPack(tile ? kind === 'sheet' ? 'sheet' : 'box' : kind === 'piece' && !strip ? 'box' : kind), pieces: (tile && !chips) || strip && kind === 'box' ? i.pack.pieces : null, area: strip ? null : area && tidy(area), litres: type === 'grout' || type === 'sealant' ? i.pack.litres ?? filled : null }, price: listPrice(c, p, i, type),
-    ...look?.marks ? { marks: look.marks } : {}, ...look?.bumps ? { bumps: look.bumps } : {}, ...said?.surface ? { surface: said.surface, finishWords: said.words } : {}, ...edge ? { edge } : {}, ...i.sku ? { sku: i.sku } : {}, product: p.id, ...laying?.laidAs ? { laidAs: laying.laidAs } : {}, ...p.showerFloor ? { showerFloor: p.showerFloor } : {}, ...p.joint && (type === 'grout' || type === 'sealant') ? { joints: p.joint.map(s => tidy(lengthMm(s))) as [number, number] } : {}, ...!i.pack.area && line && !tile && !strip ? { packFor: line.how } : {},
+    ...look?.marks ? { marks: look.marks } : {}, ...look?.bumps ? { bumps: look.bumps } : {}, ...said?.surface ? { surface: said.surface, finishWords: said.words } : {}, ...edge ? { edge } : {}, ...i.sku ? { sku: i.sku } : {}, product: p.id, ...laying?.laidAs ? { laidAs: laying.laidAs } : {}, ...p.showerFloor ? { showerFloor: p.showerFloor } : {}, ...covers ? { covers } : {}, ...p.joint && (type === 'grout' || type === 'sealant') ? { joints: p.joint.map(s => tidy(lengthMm(s))) as [number, number] } : {}, ...!i.pack.area && line && !tile && !strip ? { packFor: line.how } : {},
   };
 }
 

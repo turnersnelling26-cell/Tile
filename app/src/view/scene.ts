@@ -1,16 +1,18 @@
 // Builds the one 3D scene that both the live view and the still pictures use, from the same pieces as the drawing.
 // Nothing here needs a browser, so tests can measure it.
 import { plateOver } from '../core/boxes.ts';
+import { capsOn } from '../core/caps.ts';
 import { Box3, BufferAttribute, BufferGeometry, Color, DataTexture, type DirectionalLight, Frustum, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshPhysicalMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Vector3 } from 'three';
 import { BARE, cutFrom, inlayOf, isShaped, type Job, type Layer, type Material, type Opening, type RoomLook, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, intersect, offset, poly, rect, subtract, union, type Point, type Poly } from '../core/geometry.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { SURFACES, surfaceOf, type Build } from '../core/finishes.ts';
+import { madePanes } from '../core/glassOrder.ts';
 import { endTrim, meetings, miters, reachOf, regionOf, trimsOf, type Outside } from '../core/sides.ts';
 import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, openSky, paneLight, windowGlow } from './light.ts';
-import { BASE, besideFeet, CASING, intoRoom, lookOf, outdoors, shellOf, type RoomBox, type Shell } from './shell.ts';
+import { BASE, besideFeet, CASING, doorless, doorRing, intoRoom, lookOf, outdoors, shellOf, type RoomBox, type Shell } from './shell.ts';
 import { grow, hiddenOf, turf, yardOf, type Yard } from './yard.ts';
 import { moodOf } from './moods.ts';
 import { bodyUnder, footOf, type Foot } from './cut.ts';
@@ -295,6 +297,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed, 0, leaning(0)), plain(MORTAR, 0.95), at);
       grouted.push(...filled);
     }
+    for (const c of layout ? capsOn(job, s) : []) put(`${s.id}/cap-${c.side.opening?.id ?? 'edge'}-${c.side.side}`, solids(flat(c.shapes), 0, Math.max(face, c.material.thickness) + 0.5, 1.5), plain(c.color, roughOf(c.finish)), at);
     for (const t of layout ? trimsOf(job, s) : []) {
       const m = job.materials.find(x => x.id === t.material);
       put(`${s.id}/trim-${t.side.opening?.id ?? 'edge'}-${t.side.side}`, solids(flat(t.shapes), 0, face, 0.3), plain(m?.color ?? '#b9bcbd', m ? roughOf(m.finish) : 0.4), at);
@@ -305,6 +308,12 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       // With a real inside, a niche needs no stand-in, and a firebox or a pane stands at the back of it.
       const f = !stand || deep === null || o.type === 'drain' ? stand : o.type === 'niche' ? null : { ...stand, low: -deep - 10, high: -deep }, pane = deep ? -deep - 5 : -BEHIND[s.type] + 10;
       // The beam of a mantel is a little shorter than its shelf: a board behind it fills the place left free in the tile.
+      if (o.type === 'door' && shell && !deep && !doorless(job, s, o)) {
+        // The door in its casing, all of it inside the place left free in the tile.
+        const d = bounds([doorRing(s, o)]), at = placement(s).multiply(new Matrix4().makeTranslation(d.x0 / 1000, d.y0 / 1000, 0.001));
+        for (const part of partsOf({ kind: 'door', size: [d.x1 - d.x0, Math.max(CASING.deep, face + 6), d.y1 - d.y0], color: TRIM, finish: 'satin' } as Job['things'][number], [])) put(part.name === 'leaf' ? name : `${name}/${part.name}`, part.geometry, part.metal ? new MeshPhysicalMaterial({ color: '#55585a', roughness: 0.35, metalness: 1 }) : plain(TRIM, 0.45), at);
+        continue;
+      }
       if (mantel) put(name, solids(hole, 0, face, 1), plain(mantel.color, 0.6), at);
       if (f && deep === null && isFirebox(o)) {
         // One looks into it: dark walls on all sides, and a back. The lining laps the raw edge of the wall by a hair. Where the inside is tiled, the dark begins at the back of the tile.
@@ -352,7 +361,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     const map = texture(grain(color, `#${new Color(color).multiplyScalar(0.3).getHexString()}`, Math.min(slabPixels, COARSE)), true); textures.push(map);
     return new MeshPhysicalMaterial({ map, roughness });
   };
-  const stood = !shell ? yard && around.furnished ? yardFurniture(job, yard) : [] : around.furnished ? furniture(job, shell) : fitted(job, shell);
+  const stood = [...madePanes(job), ...!shell ? yard && around.furnished ? yardFurniture(job, yard) : [] : around.furnished ? furniture(job, shell) : fitted(job, shell)];
   for (const t of [...job.things, ...stood]) {
     yield;
     const at = placement(backOf(t));

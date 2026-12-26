@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Press } from 'react';
 import { inlayOf, isDrawing, type FieldLayer, type InlayLayer, type Job, type MosaicLayer, type Surface } from '../core/job.ts';
+import { capsOn } from '../core/caps.ts';
 import { bounds, intersect, poly, rect, signedArea, type Box, type Point, type Ring } from '../core/geometry.ts';
 import { doorsOf, doorWords } from '../core/doorways.ts';
 import { DoorMark } from './DoorwaysPart.tsx';
@@ -223,6 +224,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
           {l.sheets && <path className="sheets" strokeWidth={1.2 * px} d={shapes(sheetLines(l.sheets, l.room))} />}
         </g>;
       })}
+      {capsOn(job, surface).map(c => <path key={`${c.side.opening?.id ?? ''}/${c.side.side}`} data-cap={c.material.id} d={shapes(c.shapes)} fill={c.color} fillRule="evenodd" stroke="#8a8f91" strokeWidth={px} />)}
       <path className="movement" d={shapes(intersect(movementArea(surface), [poly(outline)]))} />
       <path className="narrow" strokeWidth={1.5 * px} d={shapes((dragged ? [] : narrow).map(p => p.shape))} />
       {surface.openings.map(o => <path key={o.id} className="opening" strokeWidth={1.5 * px}

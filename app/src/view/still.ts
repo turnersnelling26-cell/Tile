@@ -8,6 +8,7 @@ import { Frustum, Matrix4, Mesh, type RectAreaLight } from 'three';
 import { buildBeside } from './beside.ts';
 import { closedIn, inPicture, openTowards, type Built } from './scene.ts';
 import { exposure } from './light.ts';
+import { litFor } from './moods.ts';
 import { FINE } from './slab.ts';
 
 export type StillOptions = { width: number; height: number; /** Light paths per pixel: more is smoother and slower. */ samples: number;
@@ -23,10 +24,10 @@ const INDOORS = 1.6;
 export const canRender = () => 'gpu' in navigator;
 
 /** Draws into `canvas` as it goes and returns the finished PNG, or null when stopped. */
-export async function renderStill(job: Job, look: Look, options: StillOptions, surroundings: boolean, canvas: HTMLCanvasElement,
+export async function renderStill(given: Job, look: Look, options: StillOptions, surroundings: boolean, canvas: HTMLCanvasElement,
   onProgress: (part: number) => void, signal: AbortSignal): Promise<Blob | null> {
   if (!canRender()) throw new Error('Realistic pictures need WebGPU, which this browser does not have. Use a current Edge or Chrome.');
-  const { width, height, samples, smooth } = options;
+  const { width, height, samples, smooth } = options, job = surroundings ? litFor(given) : given;
   // Smoothing holds the whole picture in one buffer, which at 4K is more than a graphics card gives without asking.
   const most = smooth ? (await navigator.gpu.requestAdapter())?.limits : undefined, holds = width * height * 16;
   if (most && holds > most.maxStorageBufferBindingSize) throw new Error('This graphics card cannot smooth a picture of this size. Choose another quality, or a smaller size.');

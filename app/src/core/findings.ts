@@ -1,5 +1,6 @@
 // Everything there is to settle on one surface, worst first. The screen, and whoever drives the app through MCP, read the same list.
 import { misfitWords } from './artSize.ts';
+import { capNotes } from './caps.ts';
 import { hiddenWords } from './behind.ts';
 import { curblessWords } from './curbless.ts';
 import { materialWarnings, narrowPieces, openProblems } from './checks.ts';
@@ -57,6 +58,6 @@ export function findings(job: Job, surface: Surface, { layout, error } = tryLayo
   const steam = steamFindings(job, surface), loose = looseSizes(job).filter(l => l.scan.surfaces.includes(surface.id));
   return {
     wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...steam.wrong, ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...openSide(job, surface), ...misfitWords(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
-    unsure: [...curblessOpen(job, surface), ...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...steam.unsure, ...raisedNotes(job, surface, layout), ...hiddenWords(job, surface), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
+    unsure: [...curblessOpen(job, surface), ...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...steam.unsure, ...raisedNotes(job, surface, layout), ...capNotes(job, surface, layout), ...hiddenWords(job, surface), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
   };
 }

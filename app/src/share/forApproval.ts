@@ -3,6 +3,7 @@
 import { openName } from '../core/choices.ts';
 import { planDays, whenWords } from '../core/days.ts';
 import { schedule } from '../core/fixtures.ts';
+import { glassToClient } from '../core/glassOrder.ts';
 import { bounds, ringArea } from '../core/geometry.ts';
 import { askedPrice, showsPrice } from '../core/issue.ts';
 import { cutFrom, type Job, type Material } from '../core/job.ts';
@@ -62,7 +63,7 @@ function priceWords(job: Job, p: Price): string {
 function questions(job: Job): string[] {
   const seen = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout])), open = job.materials.filter(m => seen.has(m.id) && isStandIn(m)), ask = (title: string, text: string, ...boxes: string[]) => `<div class="ask"><p><b>${title}</b></p><p>${text}</p><p>${boxes.map(tick).join('')}</p></div>`, out: string[] = [];
   if (open.length) out.push(ask('Products still to be chosen', `Drawn so far with a stand-in, not a product you can buy: ${e(listed(open.map(m => m.name)))}. Its look and price can still change.`, 'Please suggest some', 'I will choose myself'));
-  if (job.surfaces.some(s => s.wet) && !schedule(job).some(r => !r.hidden)) out.push(ask('Shower head, valve and glass', 'None are chosen in this design, and none are in it.', 'I have my own', 'Please suggest some'));
+  if (job.surfaces.some(s => s.wet) && !schedule(job).some(r => !r.hidden)) out.push(ask(glassToClient(job).length ? 'Shower head and valve' : 'Shower head, valve and glass', 'None are chosen in this design, and none are in it.', 'I have my own', 'Please suggest some'));
   out.push(ask('Samples', 'Screens and paper change colors. Hold the real tile and grout in the light of your room before you say yes.', 'I have seen them', 'I want to see them first'));
   if (!job.plan?.start) out.push('<div class="ask"><p><b>When may the work start?</b></p><p>Not before <span class="write" style="min-width:45mm"></span> &nbsp; Days that do not suit us <span class="write" style="min-width:45mm"></span></p></div>');
   return out;
@@ -71,7 +72,7 @@ function questions(job: Job): string[] {
 /** The paper for the client to answer at home. `job` has the pictures that go on it. */
 export function forApprovalHtml(job: Job, day: string, list: Sheet[] = sheets(job)): string {
   const { offer } = job, p = showsPrice(job) ? priceOf(job) : null, cash = (n: number) => e(money(n, job.currency)), code = versionOf(job), [from, ...address] = offer.from.trim().split('\n'), design = openName(job), holds = askedPrice(job) !== null && until(day, offer.validDays);
-  const pictures = job.pictures.filter(x => isCurrent(job, x)), [first, ...others] = pictures, whole = askedPrice(job) !== null, days = job.plan ? planDays(job, job.plan) : null, planned = !!days?.days.length && !days.missing.length, fixtures = schedule(job).filter(r => !r.hidden), look = presentationParts(job, list);
+  const pictures = job.pictures.filter(x => isCurrent(job, x)), [first, ...others] = pictures, whole = askedPrice(job) !== null, days = job.plan ? planDays(job, job.plan) : null, planned = !!days?.days.length && !days.missing.length, fixtures = schedule(job).filter(r => !r.hidden), glass = glassToClient(job), look = presentationParts(job, list);
   const when = planned ? `${plural(days!.days.length, 'working day')}${job.plan!.start ? `, starting ${e(whenWords(job.plan!, 0))}` : ', with the first day still to be agreed'}` : 'Still to be planned. You will hear the days before the work starts';
   const ours = [
     ...tapeFirst(job) || !job.site.sizes.length ? ['The room is still to be measured for the last time. Sizes and cuts can change a little.'] : [],
@@ -83,7 +84,7 @@ export function forApprovalHtml(job: Job, day: string, list: Sheet[] = sheets(jo
 ${first ? `<figure><img class="main" src="${first.jpeg}" alt="${e(first.name)}"><figcaption>${e(first.name)}. A picture made by computer, not a photo.</figcaption></figure>` : ''}
 ${others.length ? `<h2 class="new">More pictures</h2><div class="more">${others.slice(0, 4).map(x => `<figure><img src="${x.jpeg}" alt="${e(x.name)}"><figcaption>${e(x.name)}</figcaption></figure>`).join('')}</div>${look.note}` : ''}
 <h2 class="new">What goes where</h2>${places(job, list)}${others.length ? '' : look.note}
-${fixtures.length ? `<h2>Fixtures and glass</h2><table>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}<br><span class="soft">${e([r.part.maker, r.part.sku && `item ${r.part.sku}`, r.finish].filter(Boolean).join(', '))}</span></td></tr>`).join('')}</table>` : ''}
+${fixtures.length || glass.length ? `<h2>Fixtures and glass</h2><table>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}<br><span class="soft">${e([r.part.maker, r.part.sku && `item ${r.part.sku}`, r.finish].filter(Boolean).join(', '))}</span></td></tr>`).join('')}${glass.map(g => `<tr><td>${e(g.place)}</td><td>${e(g.what)}</td></tr>`).join('')}</table>` : ''}
 <h2>Price</h2>${p ? `${priceWords(job, p)}${offer.materials ? '' : '<p><b>This price is for the work only.</b> Tile, grout and other materials are not in it.</p>'}${whole && p.deposit ? `<p>To pay when the work is agreed: <b>${cash(p.deposit)}</b> (${offer.depositPercent}% of the total).</p>` : ''}${holds ? `<p>This price is good until ${e(holds)}.</p>` : ''}${p.options.length ? `<h3>You can add. Tick what you want</h3><table>${p.options.map(o => `<tr><td>${BOX}${e(o.text)}${o.detail ? `, ${e(o.detail)}` : ''}</td><td class="n">+ ${cash(o.amount)}</td></tr>`).join('')}</table><p class="soft">These are not in the total above.</p>` : ''}` : '<p>There is no price on this paper. It follows, and a yes to the design is not a yes to a price you have not seen.</p>'}
 ${offer.excludes.trim() ? paragraphs('Not included', offer.excludes) : '<h2>Not included</h2><p>Nothing is listed here yet. If you are not sure about something, such as plumbing, painting or taking out the old tile, ask before you say yes.</p>'}
 ${paragraphs('Conditions', offer.terms)}

@@ -2,20 +2,21 @@
 //
 // Every change goes the same way: read the job as it is now, change it, check it, write it back. The open app shows it at once, and either side can undo it.
 import { photo } from '../src/view/camera.ts';
-import { moodLight, moodsFor, type Mood } from '../src/view/moods.ts';
+import { moodLight, moodsFor, unlit, type Mood } from '../src/view/moods.ts';
 import { lookOf } from '../src/view/shell.ts';
 import { standAtWall } from '../src/view/stage.ts';
 import { existsSync, openAsBlob, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import './hints.ts';
 import { addChoice, changeChoice, openChoice, removeChoice, settleOn, takeSizes } from '../src/core/choices.ts';
 import { recordSave } from '../src/core/approve.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { startsFor } from '../src/core/outlets.ts';
 import { cover } from '../src/core/lay.ts';
 import { isWall, lineUp, parted } from '../src/core/courses.ts';
-import { signedArea, bounds, rect, type Point, type Ring } from '../src/core/geometry.ts';
+import { area, signedArea, bounds, rect, type Point, type Ring } from '../src/core/geometry.ts';
 import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, NEXT_FLOORS, COVERS, JOISTS, WOODS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Doorway, type Edge, type Entry, type FieldLayer, type Job, type Labor, type Layer, type Offer, type WorkOf, type Material, type Pattern, type Surface, type Thing } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings } from '../src/core/ratings.ts';
@@ -42,6 +43,7 @@ import { faceOf, LIKENESS, lookWords, recolored, TILE_KINDS, tileLookOf, USUAL_R
 import { firstLight, LOOKS, newBorder, newField, newJob, startedJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
 import { sealAll } from '../src/core/edges.ts';
 import { evenOut, flightLine, flightProblems, flightsOf, nosingOf, nosings, putNosing, risesOf, STAIR_SOURCE, startStairs, wholeAtNosing, type Dressed } from '../src/core/stairs.ts';
+import { tileable } from '../src/core/surface.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, SIDE_NAMES, sideIs, sidesOf, sideWhere, withEdge, type Meeting, type Side, type SideName } from '../src/core/sides.ts';
 import { holeFor, newThing, PRESETS, withThings, type Preset } from '../src/core/things.ts';
 import { pipesToTile, pipeWords } from '../src/core/pipes.ts';
@@ -86,7 +88,7 @@ import { isStandIn, layingOf } from '../src/core/sheeted.ts';
 import { steamLine, withSteam } from '../src/core/steam.ts';
 import { coverageChoices, enoughFor, findProducts, itemName, KIND_NAMES, listPrices, materialType, nearest, SHELVES, sourcesOf, takePrices, useProduct, type Found, type Priced } from '../src/core/products.ts';
 import type { Item, Kind, Product } from '../src/core/catalog.ts';
-import { alikeLayers, groutFor, groutLook, GROUT_LOOKS, meeting, wear, type GroutLook, type Worn, shortName } from '../src/core/wear.ts';
+import { alikeLayers, groutFor, groutLook, GROUT_LOOKS, joining, wear, type GroutLook, type Worn, shortName } from '../src/core/wear.ts';
 import { asReady, flangeSize, READY_NICHES, readyChoices, readyIn, type ReadyChoice } from '../src/core/niches.ts';
 import { lateNow } from '../src/install/late.ts';
 import { glassOpenings, withGlass } from '../src/core/glassOrder.ts';
@@ -336,7 +338,7 @@ export function layTile(start: Job, a: Lay): { job: Job; layers: string[]; added
   if (!tile || !isTile(tile)) throw new ToolError(`“${a.tile}” is not a tile of this job. ${listed(start.materials.filter(isTile))} Add another with set_material.`);
   if (!grout || start.materials.find(m => m.id === grout)?.type !== 'grout') throw new ToolError(`“${grout ?? ''}” is not a grout of this job. ${listed(start.materials.filter(m => m.type === 'grout'))} Add another with set_material.`);
   if (a.mortar && start.materials.find(m => m.id === a.mortar)?.type !== 'mortar') throw new ToolError(`“${a.mortar}” is not a mortar of this job. ${listed(start.materials.filter(m => m.type === 'mortar'))}`);
-  let on = typeof a.surfaces === 'string' ? start.surfaces.filter(s => a.surfaces === 'all' || (a.surfaces === 'bare' ? !start.layers.some(l => l.surface === s.id) : a.surfaces === 'floors' ? s.type === 'floor' : isWall(s))) : a.surfaces.map(id => { const s = start.surfaces.find(x => x.id === id); if (!s) throw new ToolError(`There is no surface “${id}”. ${listed(start.surfaces)}`); return s; });
+  let on = typeof a.surfaces === 'string' ? start.surfaces.filter(s => area(tileable(s)) > 1 /* not a drain that is a surface of its own */).filter(s => a.surfaces === 'all' || (a.surfaces === 'bare' ? !start.layers.some(l => l.surface === s.id) : a.surfaces === 'floors' ? s.type === 'floor' : isWall(s))) : a.surfaces.map(id => { const s = start.surfaces.find(x => x.id === id); if (!s) throw new ToolError(`There is no surface “${id}”. ${listed(start.surfaces)}`); return s; });
   // Named in a word and not one by one, a floor is left out when the source of the tile says it is not for floors.
   const unfit = typeof a.surfaces === 'string' && tile.floors === 'no' ? on.filter(s => s.type === 'floor') : [];
   if (unfit.length) on = on.filter(s => !unfit.includes(s));
@@ -354,7 +356,7 @@ export function layTile(start: Job, a: Lay): { job: Job; layers: string[]; added
     try { made = cover(job, s, tile, { grout, mortar: a.mortar, pattern: a.pattern, offset: a.offset, joint: a.joint === undefined ? undefined : len(a.joint, 'joint'), turned: a.turned, region, over: a.over, mix: strewn && mixOf(strewn), start: a.start }); } catch (e) { throw new ToolError((e as Error).message); }
     job = made.job; layers.push(made.id); extra.push(...made.added);
   }
-  if (!a.area && a.start !== 'corner') job = meeting(job, layers);
+  if (!a.area && a.start !== 'corner') job = joining(job, layers);
   return { job, layers, added: extra, skipped: unfit };
 }
 
@@ -699,7 +701,7 @@ const laidLike = (p: Product, items: Item[]): string[] => {
   const l = layingOf(p, items[0]); return [l ? `  Laid as ${patternWords({ type: l.laidAs?.pattern ?? l.shape } as Pattern).toLowerCase()}, by lay_tile without a pattern.${l.said.map(s => ` ${s}.`).join('')}` : `  Not drawn: ${undrawn(p)}`];
 };
 /** What a tile is made to look like, which is all a program can know before it sees the drawing. */
-const drawnAs = (p: Product, items: Item[]): string[] => { const l = items[0] && tileLookOf(p, items[0]); return l ? [`  Drawn as ${TILE_KINDS[l.kind].toLowerCase()}, ${l.variation}% lighter or darker from piece to piece. ${LIKENESS}`] : []; };
+const drawnAs = (p: Product, items: Item[]): string[] => { const l = items[0] && tileLookOf(p, items[0]); return l ? [`  Drawn as ${TILE_KINDS[l.kind].toLowerCase()}, ${Math.round(l.variation * 10) / 10}% lighter or darker from piece to piece. ${LIKENESS}`] : []; };
 const SAY = { yes: 'yes', no: 'NO', unknown: 'not stated' } as const;
 /** All that is known of a product, for the one that is chosen. */
 function productText(p: Product, items: Item[], most: number): string {
@@ -1115,7 +1117,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }, async a => {
       const { more, job } = await change(a.job, was => {
         let start = was, tile = a.tile;
-        if (typeof tile === 'object') { const { p, i } = chosen(tile.product, tile.item); if (!materialType(p, i)) throw new ToolError(undrawn(p)); const made = useProduct(was, catalog(), p, i); if (made.part || !isTile(made.job.materials.find(m => m.id === made.id)!)) throw new ToolError(`${p.name} is not a tile.`); start = made.job; tile = made.id; }
+        if (typeof tile === 'object') { const { p, i } = chosen(tile.product, tile.item); if (!materialType(p, i)) throw new ToolError(undrawn(p)); const made = useProduct(was, catalog(), p, i); if (made.part || !isTile(made.job.materials.find(m => m.id === made.id)!)) throw new ToolError(`${p.name} is not a tile${p.kind === 'tile-trim' ? ' that is laid over an area, but trim along an edge: put it into the job with use_product, then set_behind_and_edges with trim: {"strip": its id, "at": [{"surface": …, "sides": ["top"]}]}. It then takes the height of its face off the tile there' : ''}.`); start = made.job; tile = made.id; }
         const { grout, fit_niches: _, ...rest } = a, named = typeof grout === 'object', { job, ...more } = layTile(start, { ...rest, tile, ...named ? {} : { grout } } as Lay);
         if (!named) return round(job, { ...more, said: [] as string[] });
         // The grout is chosen beside the tile that now lies there, once for all of it.
@@ -1467,7 +1469,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: [`${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${held(plan.job, () => fitted(plan))}`, ...notCounted(plan.job)].join('\n') };
     }),
 
-    tool('shower_glass', 'Shower and tub glass made to measure', 'The sheet a glass shop quotes from, for glass that is not bought ready: every opening of the shower, and the front rim of a tub between tiled walls (fixed screen, swinging or sliding door), with its width at the bottom, middle and top, height, curb or floor out of level, walls out of plumb, bench to go round, door, hinges, and where solid wood has to be in the wall. Each size says whether it was taped on site, worked out, or only drawn. Without “openings” it only reads and lists their ids. Ask the user for the height and the side of the hinges: neither is ever guessed. All is seen from OUTSIDE the shower or tub. Over a tub also ask for the width of its front rim and what a level says of it. Use it where no ready door fits: without a curb, glass round a corner, odd widths, steam. For a ready door use choose_fixtures.', {
+    tool('shower_glass', 'Shower and tub glass made to measure', 'The sheet a glass shop quotes from, for glass that is not bought ready: every opening of the shower, and the front rim of a tub between tiled walls (fixed screen, swinging or sliding door), with its width at the bottom, middle and top, height, curb or floor out of level, walls out of plumb, bench to go round, door, hinges, and where solid wood has to be in the wall. Each size says whether it was taped on site, worked out, or only drawn. Without “openings” it only reads and lists their ids. Ask the user for the height and the side of the hinges: neither is ever guessed. All is seen from OUTSIDE the shower or tub. Over a tub also ask for the width of its front rim and what a level says of it. Use it where no ready door fits: without a curb, glass round a corner, odd widths, steam. For a ready door use choose_fixtures. A pane, door or slider whose width, height and place (from_left, or the side of the hinges) are given is drawn in 3D and pictures as clear glass and named on what the client approves; the answer says when it is not.', {
       job: jobId, openings: z.array(z.strictObject({ opening: z.string().optional().describe('Its id, from the answer; not needed when there is only one'), stands: z.enum(['door', 'slider', 'fixed', 'none']).optional().describe('door: on hinges; slider; fixed: one pane; none: no glass here'), height: length.optional(),
         width_bottom: length.optional().describe('Taped between the finished walls; leave out what was not measured'), width_middle: length.optional(), width_top: length.optional(), lean_left: length.optional().describe('How far the top of the left wall leans over the opening, on the length of the level; with a minus when it leans away'), lean_right: length.optional(), level: length.optional().describe('Length of that level, 72 in when left out'),
         hinges: z.enum(['left', 'right']).optional(), pane_width: length.optional().describe('Of the door, or of a fixed pane that leaves the rest open'), from_left: length.optional().describe('Where that door or pane starts; at the wall of the hinges when left out'), top: z.enum(['open', 'transom', 'closed']).optional().describe('transom: a flap over the door, for steam; closed: up to the ceiling'),
@@ -1734,7 +1736,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       if (a.what !== 'drawing' && a.what !== 'boards' && a.what !== 'waterproofing' && a.what !== 'warming' && a.what !== 'floor' && job === was) await client.setPicture(a.job, new Uint8Array(seen.jpeg)).catch(() => {}); // for the start page
       if (seen.picture) { const p = seen.picture; await change(a.job, was => ({ job: { ...was, pictures: [...was.pictures, { ...p, id: newId(p.id, was.pictures.map(x => x.id)) }] }, more: null })); }
       const camera = seen.look && ([seen.look.from, seen.look.to].map(p => `[${[p.x, p.y, p.z].map(n => `"${formatLength(n, job.units).replace('≈ ', '')}"`).join(', ')}]`));
-      return { jpeg: seen.jpeg, text: [`${job.name}, ${a.before ? 'before (left) and the new design (right), from the same place' : a.what === '3d' ? '3D view' : a.what === 'boards' ? 'backer board' : a.what}${a.surface ? ` of ${job.surfaces.find(s => s.id === a.surface)!.name}` : ''}.`, ...camera ? [`Camera from ${camera[0]} to ${camera[1]}.`] : [], ...seen.failed.length ? [`Could not be laid out: ${seen.failed.join(', ')}.`] : [], ...seen.picture ? ['Put in the client’s presentation.'] : []].join(' ') };
+      return { jpeg: seen.jpeg, text: [`${job.name}, ${a.before ? 'before (left) and the new design (right), from the same place' : a.what === '3d' ? '3D view' : a.what === 'boards' ? 'backer board' : a.what}${a.surface ? ` of ${job.surfaces.find(s => s.id === a.surface)!.name}` : ''}.`, ...camera ? [`Camera from ${camera[0]} to ${camera[1]}.`] : [], ...seen.failed.length ? [`Could not be laid out: ${seen.failed.join(', ')}.`] : [], ...a.what === 'picture' && unlit(other ? tried(job) : job) ? ['The room has no window and the job no lamps, so ceiling lamps were lit for this picture. “light” chooses another light.'] : [], ...seen.picture ? ['Put in the client’s presentation.'] : []].join(' ') };
     }, true),
 
     tool('undo', 'Undo', 'Takes back your last change to a job, and again for the one before. With “version”, puts back an earlier version; without knowing one, set “list” to see them.', { job: jobId, version: z.string().optional(), list: z.boolean().optional() }, async a => {
