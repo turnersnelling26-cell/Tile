@@ -39,7 +39,7 @@ export function baseSvg(job: Job, b: Base): string {
   }
   const d = b.drain!, q = bounds([d.outline]);
   out.push(`<path data-drain="" fill="#1d4e6b" fill-opacity="0.35" stroke="#1d4e6b" stroke-width="${n(0.35 * k)}" d="${path(d.outline)}"/>`);
-  if (b.tray && d.slot && b.curbless && q.y1 - q.y0 > q.x1 - q.x0) { // to a drain at the left or right
+  if (b.tray && d.slot && q.y1 - q.y0 > q.x1 - q.x0) { // to a drain at the left or right
     const y = h * 0.3, [x0, x1]: [number, number] = d.at[0] > w / 2 ? [w * 0.18, w * 0.6] : [w * 0.82, w * 0.4], s = Math.sign(x1 - x0); out.push(`<path data-fall="" fill="none" stroke="#1d4e6b" stroke-width="${n(0.5 * k)}" d="${path([[x0, y], [x1, y]], false)}${path([[x1 - s * 2.4 * k, y - 1.6 * k], [x1, y], [x1 - s * 2.4 * k, y + 1.6 * k]], false)}"/>`, text((x0 + x1) / 2, y + 1.6 * k, 2.6, 'falls', 'fill="#1d4e6b"'));
   } else if (b.tray && d.slot) { // the way it falls
     const x = w * 0.7, [y0, y1]: [number, number] = d.at[1] > h / 2 ? [h * 0.18, h * 0.6] : [h * 0.82, h * 0.4], s = Math.sign(y1 - y0); out.push(`<path data-fall="" fill="none" stroke="#1d4e6b" stroke-width="${n(0.5 * k)}" d="${path([[x, y0], [x, y1]], false)}${path([[x - 1.6 * k, y1 - s * 2.4 * k], [x, y1], [x + 1.6 * k, y1 - s * 2.4 * k]], false)}"/>`, text(x + 7 * k, (y0 + y1) / 2, 2.6, 'falls', 'fill="#1d4e6b"'));

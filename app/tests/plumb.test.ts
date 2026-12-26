@@ -96,7 +96,7 @@ test('the back wall of the shower sample leans with its niche, and every surface
   const job = shower(), id = 'shower-back-wall', l = leanTo(job, id, 6.35, 1828.8)!, next = done(job, l);
   assert.deepEqual(l.apart, []); assert.ok(l.moved.length >= 5 && l.moved.every(n => /niche/i.test(n)), l.moved.join()); assert.ok(l.cut.length >= 2, l.cut.join());
   for (const s of next.surfaces) for (const x of layoutSurface(next, s.id).layers) assert.ok(x.pieces.length);
-  const words = packageHtml(next, 'today'); assert.match(words, /out of plumb: its top leans 5\/16 in into the room over 90 27\/32 in/); assert.doesNotMatch(packageHtml(job, 'today'), /out of plumb/);
+  const words = packageHtml(next, 'today'); assert.match(words, /out of plumb: its top leans 5\/16 in into the room over 90 27\/32 in/); assert.doesNotMatch(packageHtml(job, 'today'), /as it was found, out of plumb|drawn out of plumb/); // the glass sheet asks of every wall how far out of plumb it is
 });
 
 test('it is recorded without a limit of our own, and refused for what is no wall', () => {

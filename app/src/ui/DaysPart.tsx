@@ -37,6 +37,7 @@ export function DaysPart({ job, onEdit, parts }: { job: Job; onEdit: (patch: Par
     </section>
     <section className="calendar" aria-label="Work plan">
       <h2>{daysLine(plan, p)}</h2>
+      {p.recess.map(t => <p key={t} className="caution">{t}</p>)}
       {gaps.map(t => <p key={t} className="caution">{t}</p>)}
       <ol>{p.days.map(d => <li key={d.at} className={d.work.length ? '' : 'idle'}><h3>Day {d.number}{d.date && <small>{dayWords(d.date)}</small>}</h3><div>
         {d.work.length ? <ul className="do">{d.work.map(w => <li key={w.step.task}>{workWords(w)}</li>)}</ul> : <p>Nothing to do on this job</p>}
@@ -44,6 +45,7 @@ export function DaysPart({ job, onEdit, parts }: { job: Job; onEdit: (patch: Par
         {d.bring.length > 0 && <details><summary>On site that morning: {d.bring.length === 1 ? '1 thing' : `${d.bring.length} things`}</summary><ul>{d.bring.map(b => <li key={b.name}>{b.name}: <b>{b.amount}</b></li>)}</ul></details>}
       </div></li>)}</ol>
       {p.ready.length > 0 && <><h3>Before water in the shower</h3>{p.ready.map(w => <p key={w.says} className="hint">{w.says}. {w.source}</p>)}</>}
+      {p.steam.length > 0 && <><h3>Before steam in the shower</h3>{p.steam.map(w => <p key={w.says} className="hint">{w.says}. {w.source}</p>)}</>}
       {PLAN_NOTES.map(t => <p key={t} className="hint">{t}</p>)}
     </section>
   </div>;

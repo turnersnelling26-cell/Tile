@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { catalog } from '../server/catalog.ts';
 import type { Product } from '../src/core/catalog.ts';
 
-type Kind = 'groutWall' | 'groutFloor' | 'before' | 'cover' | 'coverLiquid' | 'flood' | 'walk' | 'sealer' | 'water';
+type Kind = 'groutWall' | 'groutFloor' | 'before' | 'cover' | 'coverLiquid' | 'flood' | 'walk' | 'sealer' | 'water' | 'steam';
 /** What each kind is called on the sheets, the closest name first. */
 const NAMES: [Kind, RegExp[], RegExp][] = [
   ['groutWall', [/^Grout after, walls$/, /^Grout after$/, /^Time to grout$/], /^(epoxy-)?mortar$/], ['groutFloor', [/^Grout after, floors$/, /^Grout after$/, /^Time to grout$/], /^(epoxy-)?mortar$/],
@@ -14,6 +14,7 @@ const NAMES: [Kind, RegExp[], RegExp][] = [
   ['walk', [/^Open to foot traffic$/, /^Light foot traffic after$/, /^Light traffic after$/, /^Stay off for$/, /^Keep foot traffic off for$/, /^Open to traffic$/], /grout$/],
   ['sealer', [/^Seal new work after$/, /^Seal new grout after$/], /^sealer$/],
   ['water', [/^Water exposure \(shower\) after$/, /^Residential shower use after$/, /^Use of shower floors after$/, /^Water exposure after$/, /^Water exposure \(intermittent\) after$/, /^Keep water( and rain)? off for$/, /^Open to (light )?traffic and water after$/, /^Keep dry$/], /grout$|^sealant$|^sealer$/],
+  ['steam', [/^Steam shower use after$/, /^Fill pool or use steam room after$/], /grout$|^sealant$|^sealer$/],
 ];
 /** The longest time in the words of a sheet, in hours: "16 to 24 hours" is 24. */
 export function hoursIn(text: string): number | null {
@@ -27,8 +28,8 @@ export function waitsFile(): string {
   const rows = catalog().products.map(p => [p.id, waitsOf(p)] as const).filter(([, w]) => Object.keys(w).length).sort(([a], [b]) => a < b ? -1 : 1);
   return `// Made by tools/build-waits.ts from the makers' data sheets in the catalog. Do not edit: change the catalog, and run it again.
 /** Hours, the longest a sheet names, with its own words. Before grouting on walls and on floors; what a grout asks for before it goes in; before a bed or patch is
- *  covered, or coated with a liquid; before a water test; before anyone walks on it; before the stone and its grout are sealed, and before water. */
-export type Waits = { [K in 'groutWall' | 'groutFloor' | 'before' | 'cover' | 'coverLiquid' | 'flood' | 'walk' | 'sealer' | 'water']?: [hours: number, words: string] };
+ *  covered, or coated with a liquid; before a water test; before anyone walks on it; before the stone and its grout are sealed, before water, and before steam. */
+export type Waits = { [K in 'groutWall' | 'groutFloor' | 'before' | 'cover' | 'coverLiquid' | 'flood' | 'walk' | 'sealer' | 'water' | 'steam']?: [hours: number, words: string] };
 export const WAITS: Record<string, Waits> = {
 ${rows.map(([id, w]) => `  ${JSON.stringify(id)}: ${JSON.stringify(w)},`).join('\n')}
 };

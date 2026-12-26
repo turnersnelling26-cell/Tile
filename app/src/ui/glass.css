@@ -1,0 +1,10 @@
+.glass-part { margin: 26px 0 20px; }
+.glass-part .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.glass-card { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(290px, 360px); gap: 10px 26px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.glass-card figure { margin: 0; } .glass-card figcaption { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; } .glass-card figcaption b { font-size: 15px; font-weight: 600; } .glass-card figcaption span { color: var(--soft); font-size: 12px; }
+.glass-card .paper { display: grid; place-items: center; background: #fff; color: #1b1d20; border: 1px solid var(--line); border-radius: 8px; padding: 10px; } .glass-card .paper svg { width: 100%; height: auto; max-height: 440px; }
+.glass-card .row { grid-template-columns: 128px minmax(0, 1fr); } .glass-card fieldset { border: 0; margin: 12px 0; padding: 0; min-width: 0; } .glass-card legend { padding: 0 0 6px; font-weight: 600; }
+.glass-card .row > .lean { color: inherit; font-size: inherit; display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 6px; } .glass-card .lean > * { width: 100%; min-width: 0; }
+.glass-more, .glass-points { grid-column: 1 / -1; } .glass-more summary { cursor: pointer; } .glass-more table { width: 100%; max-width: 760px; margin: 8px 0; } .glass-more td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; } .glass-more small { color: var(--soft); }
+.glass-points { margin: 0; padding-left: 18px; } .glass-points li { margin: 2px 0; }
+@media (max-width: 1000px) { .glass-card { grid-template-columns: minmax(0, 1fr); } }

@@ -61,7 +61,7 @@ export function waySwaps(d: InlayDesign, way: string): Record<string, string> {
     all.forEach((s, i) => { out[s] = to.ladder[n < 2 ? 0 : Math.round(i * (k - 1) / (n - 1))]; });
   } else {
     // One that has been given another way already is known by its three stones.
-    const [g, stem] = [...VINES.filter(v => used.every(s => s === v.ground || s === v.vine || v.flowers.includes(s))).map(v => [v.ground, v.vine]), DRAWN[d.id]].find(([g, v]) => used.includes(g) && used.includes(v)) ?? [];
+    const [g, stem] = [...VINES.filter(v => used.every(s => s === v.ground || s === v.vine || v.flowers.includes(s))).map(v => [v.ground, v.vine]), DRAWN[d.id], ...d.id === 'vine-ivory-garden' ? [['ivory', 'dustyrose']] : [] /* its stems were taupe at first, under rose flowers, and still are in older jobs and in its border */].find(([g, v]) => used.includes(g) && used.includes(v)) ?? [];
     if (!g || !stem) throw new ColorWayError(`The stones of this ${d.id} were changed by hand, so its stems cannot be told from its flowers. Give the new ones by name with “stones”, or place the design again.`);
     out[g] = to.ground; out[stem] = to.vine;
     used.filter(s => s !== g && s !== stem).forEach((s, i) => { out[s] = to.flowers[Math.min(i, to.flowers.length - 1)]; });

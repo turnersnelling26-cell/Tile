@@ -8,7 +8,7 @@ import { layoutSurface } from '../core/layout.ts';
 import { path, shapes } from './paths.ts';
 
 export type Recent = { key: string; name: string; file: string; /** When it was last opened or saved. */ at: string; handle: FileSystemFileHandle; picture: Blob | null };
-/** Told to the window when a card has got its picture. */
+/** Told to the window when a job is kept, and once more when its card has got the picture of the whole space. */
 export const RENEWED = 'tile-recent-picture';
 const STORE = 'jobs', MOST = 8, WIDTH = 480, HEIGHT = 320;
 
@@ -31,7 +31,7 @@ export const forgetJob = (key: string) => run('readwrite', s => s.delete(key));
 export async function rememberJob(handle: FileSystemFileHandle, job: Job, layout: SurfaceLayout | null, card: Promise<Blob | null> = Promise.resolve(null)): Promise<void> {
   const all = await recentJobs(), same = await Promise.all(all.map(r => r.handle.isSameEntry(handle))), was = all.find((_, i) => same[i]);
   const picture = await pictureOf(job, layout) ?? was?.picture ?? null, now = { key: was?.key ?? crypto.randomUUID(), name: job.name, file: handle.name, at: new Date().toISOString(), handle, picture } satisfies Recent;
-  await run('readwrite', s => s.put(now));
+  await run('readwrite', s => s.put(now)); dispatchEvent(new Event(RENEWED)); // the start page may be open by now
   for (const old of all.filter(r => r !== was).slice(MOST - 1)) await forgetJob(old.key);
   // The whole space takes a moment longer. It goes on the card unless the job was saved again, or taken off, meanwhile.
   const whole = await card;

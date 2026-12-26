@@ -2399,4 +2399,96 @@ Many setters do it this way round; it is our own choice, not a rule. → Muchos 
 Large tile over the head can slide or come down until the mortar holds. → El azulejo grande sobre la cabeza puede resbalar o caerse mientras el mortero no agarra.
 Ask the maker of the mortar whether it may be used on a ceiling and with a tile of this weight, spread it on the ceiling and on the back of the tile, hold up each large tile with a prop until the mortar has set, and keep people out from under it. → Pregunte al fabricante del mortero si se puede usar en un techo y con un azulejo de este peso, póngalo en el techo y en el reverso del azulejo, sostenga cada azulejo grande con un puntal hasta que el mortero fragüe, y no deje que nadie pase por debajo.
 This is our own advice. → Es consejo nuestro.
+Bring the floors level at the shower entrance → Nivelar los pisos en la entrada de la ducha
+bring the floors level at the shower entrance → nivelar los pisos en la entrada de la ducha
+Tile benches and sills → Poner azulejo en bancos y repisas
+tile benches and sills → poner azulejo en bancos y repisas
+First: the entrance without a curb → Primero: la entrada sin bordillo
+This comes before tray, boards and tile. → Esto va antes de la base, los tableros y el azulejo.
+Check the heights again when it is done, with the real parts on the floor. → Al terminar, revise otra vez las alturas con las piezas reales sobre el piso.
+subfloor set between the joists → contrapiso puesto entre las viguetas
+joists lowered or cut down → viguetas bajadas o rebajadas
+floor of the room raised → piso del cuarto levantado
+solved another way → resuelto de otra manera
+the whole floor of the room → todo el piso del cuarto
+@ into the room → @ hacia el cuarto
+entrance → entrada
+The sheet of *, as we read it, names no time before steam is first used: ask its maker. → La hoja de *, según la leímos, no indica cuánto esperar antes de usar el vapor por primera vez: pregunte a su fabricante.
+* is not a real product yet, so nobody can say how long to wait before steam is first used: ask its maker. → * todavía no es un producto real, así que nadie puede decir cuánto esperar antes de usar el vapor por primera vez: pregunte a su fabricante.
+* is ruled out for steam by its maker: choose another. → * no se permite con vapor según su fabricante: elija otro.
+Steam in the shower → Vapor en la ducha
+Steam from * → Vapor desde *
+Steam from * at the earliest → Vapor desde * como muy pronto
+Fill pool or use steam room after * → Llenar la piscina o usar el cuarto de vapor después de *
+Steam shower use after * → Uso de la ducha de vapor después de *
+Nothing was read about steam on: *. → No se leyó nada sobre vapor de: *.
+Ask the maker before you order. → Pregunte al fabricante antes de pedir.
+Steam shower: the app plans no steam generator, nor its pipe, power, drain or controls. → Ducha de vapor: el programa no planea el generador de vapor, ni su tubo, corriente, desagüe o controles.
+Who designs the wall decides about a vapor retarder and insulation behind it, and about the walls around the shower. → Quien diseña la pared decide sobre la barrera de vapor y el aislamiento detrás de ella, y sobre las paredes alrededor de la ducha.
+~ is ruled out for a steam shower by its maker: ~ (~). → ~ no se permite en una ducha de vapor según su fabricante: ~ (~).
+~ does not hold steam back by itself: ~ (~). → ~ no detiene el vapor por sí solo: ~ (~).
+Put a sheet for steam rooms there. → Ponga ahí una membrana para cuartos de vapor.
+Choose another. → Elija otro.
+No ceiling is drawn over the steam shower. → No hay techo dibujado sobre la ducha de vapor.
+Is it tiled, and built like the walls? → ¿Lleva azulejo y se construye como las paredes?
+Steam reaches it too, so settle it before the board goes up, and draw it to have it counted. → El vapor también llega ahí; decídalo antes de poner el tablero, y dibújelo para que se cuente.
+Is * the ceiling of the steam shower? → ¿Es * el techo de la ducha de vapor?
+It is not marked as part of it. → No está marcado como parte de ella.
+Mark it as wet, see that it hangs over the shower floor, and choose the steam shower again. → Márquelo como mojado, revise que quede sobre el piso de la ducha y elija otra vez la ducha de vapor.
+* is in the steam shower and has no tile. → * está en la ducha de vapor y no tiene azulejo.
+What finishes it? → ¿Qué acabado lleva?
+This is a steam shower. → Esta es una ducha de vapor.
+Steam reaches every wall, the ceiling, niches and benches up to the top, so no seam, corner, screw or pipe may stay open anywhere. → El vapor llega a todas las paredes, al techo, a los nichos y a los bancos hasta arriba; ninguna junta, esquina, tornillo o tubo puede quedar abierto en ningún lado.
+HYDRO BAN Board: in a steam room only the tape in fortified thin-set is allowed on seams and corners, not the sealant and not the liquid membrane (its data sheet, page #). → HYDRO BAN Board: en un cuarto de vapor solo se permite la cinta con mortero de capa delgada fortificado en juntas y esquinas, no el sellador ni la membrana líquida (su hoja técnica, página #).
+Leave HYDRO BAN Adhesive & Sealant off: its own sheet rules it out for steam (page #). → No use HYDRO BAN Adhesive & Sealant: su propia hoja no lo permite con vapor (página #).
+At the edge of a ready shower pan the same page still asks for a bead of that sealant under the board. → En la orilla de una base de ducha prefabricada, la misma página todavía pide un cordón de ese sellador debajo del tablero.
+The two sheets do not agree there: ask LATICRETE before the boards go up. → Las dos hojas no coinciden en eso: pregunte a LATICRETE antes de poner los tableros.
+The HYDRO BAN Drain Collar is not for steam showers (its data sheet, page #). → El HYDRO BAN Drain Collar no es para duchas de vapor (su hoja técnica, página #).
+*: sealed like the walls, and its corners to them too. → *: se sella como las paredes, y también sus rincones con ellas.
+Here the board needs tab washers with its screws every @ and framing at most @ apart, and the finish weighs at most # lb per sq ft (its data sheet, pages # and #). → Aquí el tablero lleva arandelas con sus tornillos cada @ y estructura a @ de separación como máximo, y el acabado pesa como máximo # lb por pie² (su hoja técnica, páginas # y #).
+Cover washers and screws with the tape as well. → Cubra también las arandelas y los tornillos con la cinta.
+What the maker asks for overhead was not read: ask before it goes up. → No se leyó qué pide el fabricante para el techo: pregunte antes de ponerlo.
+For steam: * → Para vapor: *
+That figure is for a film # mils thick when dry. → Esa cifra es para una capa de # mils de espesor ya seca.
+RedGard: That figure is for a film # mils thick when dry. → RedGard: Esa cifra es para una capa de # mils de espesor ya seca.
+The pails here are counted for ordinary waterproofing, which is about # mils while still wet, so it takes more: ask Custom for the coats and the coverage. → Las cubetas aquí se cuentan para impermeabilización normal, de unos # mils todavía húmeda, así que hace falta más: pregunte a Custom por las capas y el rendimiento.
+KERDI has # perms, and Schluter’s price list names KERDI-DS, with #, for steam rooms (page #). → KERDI tiene # perms, y la lista de precios de Schluter indica KERDI-DS, con #, para cuartos de vapor (página #).
+Work the build-up out again, or ask Schluter. → Calcule otra vez las capas, o pregunte a Schluter.
+Seal the boards with ~, centered: ~, on every seam and every row of screws. → Selle los tableros con ~, centrada: ~, en cada junta y cada fila de tornillos.
+Set ~ in the inside corners ~, folded in the middle, at least @ on each side. → Ponga ~ en los rincones ~, doblada a la mitad, por lo menos @ a cada lado.
+Fold ~ over the outside edges ~. → Doble ~ sobre las esquinas exteriores ~.
+Set strips ~ of ~: * → Ponga las tiras ~ de ~: *
+1/4 x 3/16 in V-notch, for the tape and corners → llana en V de 1/4 x 3/16 pulg, para la cinta y las esquinas
+Set the ready corners first, in fortified thin-set combed with a # x # in V-notch. → Ponga primero las esquinas prefabricadas, en mortero de capa delgada fortificado, peinado con una llana en V de # x # pulg.
+Then the tape along the floor, and the upright corners last. → Luego la cinta a lo largo del piso, y al final los rincones verticales.
+It laps @ onto each corner piece and @ where two lengths meet, but not onto the tape beside it (pages # and #). → Se traslapa @ sobre cada esquina prefabricada y @ donde se unen dos tramos, pero no sobre la cinta de al lado (páginas # y #).
+Comb fortified thin-set with a # x # in V-notch, in one direction. → Peine mortero de capa delgada fortificado con una llana en V de # x # pulg, en una sola dirección.
+Bed the sheet and smooth it from the middle out, without air pockets, at least @ clear of the floor. → Asiente la membrana y alísela del centro hacia afuera, sin bolsas de aire, separada del piso por lo menos @.
+The floor goes in last (pages # and #). → El piso se pone al final (páginas # y #).
+*: Comb thin-set round it, slide the HYDRO BAN collar over the pipe or valve and press it in without air pockets (pages # and #). → *: Peine mortero de capa delgada alrededor, deslice el collarín HYDRO BAN sobre el tubo o la válvula y presiónelo sin bolsas de aire (páginas # y #).
+Drain: Bring the sheet over the bonding flange in fortified thin-set, up to the first bend of the drain (page #). → Desagüe: Lleve la membrana sobre la brida de unión con mortero de capa delgada fortificado, hasta la primera curva del desagüe (página #).
+A ready shower pan has its own instructions. → Una base de ducha prefabricada tiene sus propias instrucciones.
+At least # hours after the final cure at # °F and #% humidity; longer when it is cold or wet (page #). → Por lo menos # horas después del curado final a # °F y #% de humedad; más si hace frío o hay humedad (página #).
+Tile: At once where no flood test is asked for, otherwise after it (page #). → Azulejo: De inmediato si no se pide prueba de estanqueidad; si se pide, después de ella (página #).
+Steam reaches the whole wall and the ceiling, so all of it is sealed. → El vapor llega a toda la pared y al techo, así que todo se sella.
+At least # hours after the tape is set (HYDRO BAN Sealing Tape data sheet ~, page #). → Por lo menos # horas después de poner la cinta (hoja técnica de HYDRO BAN Sealing Tape ~, página #).
+After the water test. → Después de la prueba de estanqueidad.
+HYDRO BAN Board data sheet ~ → hoja técnica de HYDRO BAN Board ~
+HYDRO BAN Sheet Membrane data sheet ~ → hoja técnica de HYDRO BAN Sheet Membrane ~
+RedGard Fabric Membrane data sheet ~ → hoja técnica de RedGard Fabric Membrane ~
+Seams are lapped at least @, or butted with the seam tape over the joint. → Las juntas se traslapan por lo menos @, o van a tope con la cinta sobre la unión.
+Ready RedGard corners go in at changes of plane, joined with the seam tape, lapped and in mortar (page #). → En los cambios de plano van las esquinas prefabricadas RedGard, unidas con la cinta, traslapadas y con mortero (página #).
+Comb thin-set with at least a # x # in V-notch, only as much as is covered in about # minutes. → Peine mortero de capa delgada con una llana en V de # x # pulg por lo menos, solo lo que se cubra en unos # minutos.
+Bed the fabric with a flat trowel or taping knife and work the air out from the middle (page #). → Asiente la malla con una llana lisa o espátula y saque el aire desde el centro (página #).
+*: Slide the RedGard mixing valve or pipe seal over it, lapped in mortar, and fill gaps with CUSTOM Commercial 100% Silicone Sealant (page #). → *: Deslice encima el sello RedGard para válvula o tubo, traslapado con mortero, y rellene los huecos con CUSTOM Commercial 100% Silicone Sealant (página #).
+Drain: Bed the fabric in thin-set up to the edge of the flange, and in a bead of CUSTOM Commercial 100% Silicone Sealant on the flange. → Desagüe: Asiente la malla en mortero de capa delgada hasta la orilla de la brida, y sobre la brida en un cordón de CUSTOM Commercial 100% Silicone Sealant.
+A clamping ring is tightened at once (page #). → Un anillo de presión se aprieta de inmediato (página #).
+Not sooner than # hours after the membrane is set, at moderate temperature (page #). → No antes de # horas después de poner la membrana, a temperatura moderada (página #).
+Tile: As soon as it is set, or after the water test (page #). → Azulejo: En cuanto esté puesta, o después de la prueba de estanqueidad (página #).
+RedGard Seam Tape: @. → RedGard Seam Tape: @.
+HYDRO BAN Sealing Tape: @. → HYDRO BAN Sealing Tape: @.
+RedGard Seam Tape, ready corners and seals for pipes and valve are not in the catalog, so they are not on the buying list: the lengths here are before waste. → RedGard Seam Tape, las esquinas prefabricadas y los sellos para tubos y válvula no están en el catálogo, así que no están en la lista de compras: los largos de aquí son sin desperdicio.
+Where the shower meets the floor of the room, ~: ~ centered over the joint, @ on each floor. → Donde la ducha se une al piso del cuarto, ~: ~ centrada sobre la junta, @ en cada piso.
+Concrete or masonry, then ~ → Concreto o mampostería, luego ~
+Waterproofing Reinforcing Tape → Waterproofing Reinforcing Tape
 `;

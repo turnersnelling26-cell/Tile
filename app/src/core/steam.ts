@@ -19,6 +19,9 @@ export const STEAM: Record<string, SteamWord> = {
   'laticrete-hydro-ban-sheet': { steam: 'yes', holds: true, says: '“approved for steam showers / rooms as single membrane”, 0.06 perms', at: 'HYDRO BAN Sheet Membrane data sheet, page 1', url: 'https://cdnmdm.laticrete.com/Datasheet/NA/57/Datasheet_NA_en_57.pdf' },
   'laticrete-hydro-ban-board': { steam: 'yes', holds: true, says: 'for walls, floors and ceilings, “as well as in steam rooms and steam showers”', at: 'HYDRO BAN Board data sheet, pages 1 to 4', url: 'https://cdnmdm.laticrete.com/Datasheet/NA/42/Datasheet_NA_en_42.pdf',
     but: 'In a steam room its joints, corners, pipes and screws have to be sealed with HYDRO BAN Sheet Membrane Sealing Tape, corners and collars in fortified thin-set (option 2, page 3). On a ceiling it also needs tab washers, framing no more than 16 in apart, and a finish of 7.5 psf at most in 1/2 in (pages 2 and 4).' },
+  'laticrete-hydro-ban-sheet-tape': { steam: 'yes', says: '“Steam Showers / Steam Rooms” among its uses', at: 'HYDRO BAN Sealing Tape data sheet DS-65494, page 1', url: 'https://cdnmdm.laticrete.com/Datasheet/NA/51337/Datasheet_NA_en_51337.pdf' },
+  'laticrete-hydro-ban-corners': { steam: 'yes', says: 'named in the steps for HYDRO BAN Board in a steam room, which are the only ones allowed there', at: 'HYDRO BAN Board data sheet, page 3 (option 2)', url: 'https://cdnmdm.laticrete.com/Datasheet/NA/42/Datasheet_NA_en_42.pdf' },
+  'laticrete-hydro-ban-seals': { steam: 'yes', says: 'named in the steps for HYDRO BAN Board in a steam room, which are the only ones allowed there', at: 'HYDRO BAN Board data sheet, page 3 (option 2)', url: 'https://cdnmdm.laticrete.com/Datasheet/NA/42/Datasheet_NA_en_42.pdf' },
   'custom-redgard-fabric': { steam: 'yes', holds: true, says: '“commercial and residential steam showers”, under 0.5 perms', at: 'RedGard Fabric Membrane data sheet, page 1', url: 'https://www.custombuildingproducts.com/wp-content/uploads/RedGard-Fabric-Membrane-edits-11-4-26.pdf' },
   'custom-redgard': { steam: 'yes', holds: true, says: '“Meets low perm requirements for steam room vapor barriers”, 0.35 perms at 30 mils dry', at: 'RedGard data sheet TDS-104, pages 1 and 3', url: 'https://www.custombuildingproducts.com/wp-content/uploads/TDS-104-021425.pdf',
     but: 'That figure is for a film 30 mils thick when dry. The pails here are counted for ordinary waterproofing, which is about 29 mils while still wet, so it takes more: ask Custom for the coats and the coverage.' },
@@ -93,7 +96,7 @@ const refused = (name: string, s: SteamWord) => s.steam === 'no' ? `${name} is r
 /** Parts that steam reaches or that have to hold it. Drains, screws and mesh tape are not asked about. */
 const PART = /board$|tray|^bed$|^curb$|band|corners$|seals$|sealant|^ready-|membrane/;
 
-export type SteamFound = { /** By surface: at length on the first, in short on the others. */ wrong: Map<string, string[]>; /** Each of them once. */ out: string[]; /** For the maker, or for a person to settle, once for the whole shower. */ open: string[]; /** Where that is said. */ head: string };
+export type SteamFound = { /** By surface: at length on the first, in short on the others. */ wrong: Map<string, string[]>; /** Each of them once. */ out: string[]; /** For the maker, or for a person to settle, once for the whole shower. */ open: string[]; /** What has to be done for a product to be right for steam, also in `open`, and what was read of none. */ buts: string[]; ask: string[]; /** Where that is said. */ head: string };
 export function steamFound(job: Job): SteamFound | null {
   const rooms = job.surfaces.filter(s => s.steam); if (!rooms.length) return null;
   const w = workGroups(job), ids = new Set(rooms.map(s => s.id)), head = (rooms.find(s => w.groups.get('pan')?.includes(s)) ?? rooms[0]).id, wrong = new Map<string, string[]>(), ask = new Set<string>(), open: string[] = [], but = new Set<string>(), out = new Map<string, string>();
@@ -120,7 +123,7 @@ export function steamFound(job: Job): SteamFound | null {
   for (const s of rooms) if (overhead(w, s) && !job.layers.some(l => l.surface === s.id)) open.push(`${s.name} is in the steam shower and has no tile. What finishes it?`);
   open.push(...but); if (ask.size) open.push(`Nothing was read about steam on: ${list([...ask])}. Ask the maker before you order.`);
   open.push(STEAM_NOTE);
-  return { wrong, out: [...out.values()], open, head };
+  return { wrong, out: [...out.values()], open, buts: [...but], ask: [...ask], head };
 }
 /** The same for one surface, for its list of findings. */
 export function steamFindings(job: Job, surface: Surface): { wrong: string[]; unsure: string[] } {

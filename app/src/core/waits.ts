@@ -1,7 +1,7 @@
 // Made by tools/build-waits.ts from the makers' data sheets in the catalog. Do not edit: change the catalog, and run it again.
 /** Hours, the longest a sheet names, with its own words. Before grouting on walls and on floors; what a grout asks for before it goes in; before a bed or patch is
- *  covered, or coated with a liquid; before a water test; before anyone walks on it; before the stone and its grout are sealed, and before water. */
-export type Waits = { [K in 'groutWall' | 'groutFloor' | 'before' | 'cover' | 'coverLiquid' | 'flood' | 'walk' | 'sealer' | 'water']?: [hours: number, words: string] };
+ *  covered, or coated with a liquid; before a water test; before anyone walks on it; before the stone and its grout are sealed, before water, and before steam. */
+export type Waits = { [K in 'groutWall' | 'groutFloor' | 'before' | 'cover' | 'coverLiquid' | 'flood' | 'walk' | 'sealer' | 'water' | 'steam']?: [hours: number, words: string] };
 export const WAITS: Record<string, Waits> = {
   "aqua-mix-penetrating-sealer": {"sealer":[48,"Seal new work after 48 hours"],"water":[24,"Keep dry 24 hours"]},
   "aqua-mix-sealers-choice-gold-pf": {"sealer":[48,"Seal new work after 48 hours"],"water":[24,"Keep dry 24 hours"]},
@@ -44,7 +44,8 @@ export const WAITS: Record<string, Waits> = {
   "custom-versabond-lht": {"groutWall":[24,"Grout after 24 hours"],"groutFloor":[24,"Grout after 24 hours"]},
   "custom-versabond-lite": {"groutWall":[24,"Grout after 24 hours"],"groutFloor":[24,"Grout after 24 hours"]},
   "laticrete-125-tri-max": {"groutWall":[5,"Grout after 5 hours"],"groutFloor":[5,"Grout after 5 hours"]},
-  "laticrete-1500-sanded": {"walk":[12,"Open to foot traffic 12 hours"]},
+  "laticrete-1500-sanded": {"walk":[12,"Open to foot traffic 12 hours"],"steam":[336,"Fill pool or use steam room after 14 days"]},
+  "laticrete-1600-unsanded": {"steam":[336,"Fill pool or use steam room after 14 days"]},
   "laticrete-209-floor-mud": {"cover":[12,"Open to traffic 12 hours"],"coverLiquid":[12,"Open to traffic 12 hours"]},
   "laticrete-252-silver": {"groutWall":[24,"Grout after 24 hours"],"groutFloor":[24,"Grout after 24 hours"]},
   "laticrete-253-gold": {"groutWall":[24,"Grout after 24 hours"],"groutFloor":[24,"Grout after 24 hours"]},
@@ -67,11 +68,16 @@ export const WAITS: Record<string, Waits> = {
   "laticrete-lht-plus": {"groutWall":[24,"Grout after 24 hours"],"groutFloor":[24,"Grout after 24 hours"]},
   "laticrete-multimax-lite": {"groutWall":[24,"Grout after 24 hours"],"groutFloor":[24,"Grout after 24 hours"]},
   "laticrete-nxt-level": {"cover":[3,"Tile after 2 to 3 hours"],"coverLiquid":[3,"Tile after 2 to 3 hours"]},
+  "laticrete-permacolor": {"steam":[336,"Fill pool or use steam room after 14 days"]},
+  "laticrete-permacolor-select": {"steam":[336,"Fill pool or use steam room after 14 days"]},
+  "laticrete-permacolor-select-ns": {"steam":[336,"Fill pool or use steam room after 14 days"]},
   "laticrete-quick-cure-mortar-bed": {"cover":[1,"Open to foot traffic 60 minutes"],"coverLiquid":[1,"Open to foot traffic 60 minutes"]},
   "laticrete-ready-to-use": {"water":[168,"Use of shower floors after 7 days"]},
-  "laticrete-spectralock-1": {"walk":[24,"Open to traffic 24 hours"]},
-  "laticrete-spectralock-1-translucent": {"walk":[24,"Open to traffic 24 hours"]},
+  "laticrete-spectralock-1": {"walk":[24,"Open to traffic 24 hours"],"steam":[336,"Fill pool or use steam room after 14 days"]},
+  "laticrete-spectralock-1-translucent": {"walk":[24,"Open to traffic 24 hours"],"steam":[336,"Fill pool or use steam room after 14 days"]},
   "laticrete-spectralock-2000-ig": {"walk":[8,"Light traffic after 8 hours at 70 F"]},
+  "laticrete-spectralock-pro": {"steam":[240,"Fill pool or use steam room after 10 days"]},
+  "laticrete-spectralock-pro-translucent": {"steam":[240,"Fill pool or use steam room after 10 days"]},
   "laticrete-stonetech-bulletproof-sealer": {"sealer":[72,"Seal new grout after 72 hours"]},
   "laticrete-stonetech-enhancer-pro-sealer": {"sealer":[72,"Seal new grout after 72 hours"]},
   "laticrete-stonetech-heavy-duty-sealer": {"sealer":[72,"Seal new grout after 72 hours"]},
@@ -84,8 +90,8 @@ export const WAITS: Record<string, Waits> = {
   "mapei-flexcolor-cq": {"walk":[24,"Light foot traffic after 24 hours"],"water":[72,"Water exposure (shower) after 3 days"]},
   "mapei-keracaulk-s": {"water":[72,"Water exposure after 72 hours"]},
   "mapei-keracaulk-u": {"water":[72,"Water exposure after 72 hours"]},
-  "mapei-keracolor-s": {"water":[48,"Residential shower use after 24 to 48 hours"]},
-  "mapei-keracolor-u": {"water":[48,"Residential shower use after 24 to 48 hours"]},
+  "mapei-keracolor-s": {"water":[48,"Residential shower use after 24 to 48 hours"],"steam":[336,"Steam shower use after 14 days"]},
+  "mapei-keracolor-u": {"water":[48,"Residential shower use after 24 to 48 hours"],"steam":[336,"Steam shower use after 14 days"]},
   "mapei-keraflex-plus": {"groutWall":[16,"Grout walls after 8 to 16 hours"],"groutFloor":[24,"Grout floors after 24 hours"]},
   "mapei-keraflex-super": {"groutWall":[16,"Grout walls after 8 to 16 hours"],"groutFloor":[24,"Grout floors after 24 hours"]},
   "mapei-kerapoxy": {"walk":[24,"Stay off for 24 hours"]},

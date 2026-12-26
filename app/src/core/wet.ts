@@ -11,6 +11,7 @@ import { contains } from './layout.ts';
 import { readyIn, type InWall } from './niches.ts';
 import { roundOf } from './round.ts';
 import { toRoom, type Vec3 } from './surface.ts';
+import { hasSteam, steamFound } from './steam.ts';
 import { edgeAt, sidesOf, type Meeting } from './sides.ts';
 import { onSurface } from './things.ts';
 import { inches } from './units.ts';
@@ -33,7 +34,27 @@ const KERDI: WetRule = {
   drain: 'The KERDI collar of the drain is bedded in thin-set on the bonding flange and the floor (pages 28 to 30). On a stainless steel flange it is glued with KERDI-FIX, at least 1 in wide (page 30).',
   height: 'At least up to the shower head (page 22).', flood: 'At least 24 hours after the membrane is finished (page 7).', tile: 'After the water test, which is strongly recommended before any tile (page 7).', source: HANDBOOK,
 };
+/** HYDRO BAN Sealing Tape is 5 in wide, so it covers 2 1/2 in on both sides of a corner; the sheet asks for 2 in. Read on 2026-12-25. */
+const HYDRO_TAPE: WetRule = {
+  maker: 'LATICRETE', kind: 'sheet', lap: 2, corner: 2.5, band: 'HYDRO BAN Sealing Tape', must: true, coats: 1,
+  corners: 'Set the ready corners first, in fortified thin-set combed with a 1/4 x 3/16 in V-notch. Then the tape along the floor, and the upright corners last. It laps 2 in onto each corner piece and 2 in where two lengths meet, but not onto the tape beside it (pages 3 and 4).',
+  film: 'Comb fortified thin-set with a 1/4 x 3/16 in V-notch, in one direction. Bed the sheet and smooth it from the middle out, without air pockets, at least 1/4 in clear of the floor. The floor goes in last (pages 3 and 4).',
+  pipes: 'Comb thin-set round it, slide the HYDRO BAN collar over the pipe or valve and press it in without air pockets (pages 3 and 4).',
+  drain: 'Bring the sheet over the bonding flange in fortified thin-set, up to the first bend of the drain (page 4). A ready shower pan has its own instructions.',
+  height: 'The sheet names no height. Up to the shower head at least is our starting value.', flood: 'At least 24 hours after the final cure at 70 °F and 50% humidity; longer when it is cold or wet (page 4).', tile: 'At once where no flood test is asked for, otherwise after it (page 4).', source: 'HYDRO BAN Sheet Membrane data sheet DS-41-1026',
+};
 export const WET_RULES: Record<string, WetRule> = {
+  'laticrete-hydro-ban-sheet': HYDRO_TAPE,
+  // The board has no flood time of its own on its sheet; that of the tape is the same 24 hours.
+  'laticrete-hydro-ban-board': { ...HYDRO_TAPE, height: 'Steam reaches the whole wall and the ceiling, so all of it is sealed.', flood: 'At least 24 hours after the tape is set (HYDRO BAN Sealing Tape data sheet DS-65494-0326, page 2).', tile: 'After the water test.', source: 'HYDRO BAN Board data sheet DS-40-0926' },
+  'custom-redgard-fabric': {
+    maker: 'Custom Building Products', kind: 'sheet', lap: 2, corner: 2, band: 'RedGard Seam Tape', must: true, coats: 1,
+    corners: 'Seams are lapped at least 2 in, or butted with the seam tape over the joint. Ready RedGard corners go in at changes of plane, joined with the seam tape, lapped and in mortar (page 1).',
+    film: 'Comb thin-set with at least a 1/4 x 3/16 in V-notch, only as much as is covered in about 5 minutes. Bed the fabric with a flat trowel or taping knife and work the air out from the middle (page 1).',
+    pipes: 'Slide the RedGard mixing valve or pipe seal over it, lapped in mortar, and fill gaps with CUSTOM Commercial 100% Silicone Sealant (page 1).',
+    drain: 'Bed the fabric in thin-set up to the edge of the flange, and in a bead of CUSTOM Commercial 100% Silicone Sealant on the flange. A clamping ring is tightened at once (page 1).',
+    height: 'The sheet names no height. Up to the shower head at least is our starting value.', flood: 'Not sooner than 24 hours after the membrane is set, at moderate temperature (page 2).', tile: 'As soon as it is set, or after the water test (page 2).', source: 'RedGard Fabric Membrane data sheet TDS-550, January 7, 2026',
+  },
   'schluter-kerdi': KERDI, 'schluter-kerdi-ds': KERDI,
   'custom-redgard': {
     maker: 'Custom Building Products', kind: 'liquid', lap: 0, corner: 2, band: 'Waterproofing Reinforcing Tape', must: false, coats: 2, most: 40, dry: 'at least 15 mils on a solid wall above the floor cove or tub',
@@ -61,6 +82,8 @@ export const WET_RULES: Record<string, WetRule> = {
 const plain = (kind: WetRule['kind']): WetRule => ({ maker: '', kind, lap: 2, corner: 3, band: 'Band or fabric', must: false, coats: 0, corners: 'The instructions of this membrane were not read. 3 in on both sides of every corner is our starting value.', film: 'Coats and thickness are on its data sheet.', pipes: 'Seal every pipe by its data sheet.', drain: 'Run it onto the flange of the drain by its data sheet.', height: 'Up to the shower head at least is our starting value.', flood: 'As long after the last coat as its data sheet says.', tile: 'By its data sheet.', source: '' });
 /** Boards that are waterproof themselves, and what is put on their joints. */
 const READY: Record<string, { rule: string; seams: 'band' | 'sealant' }> = { 'schluter-kerdi-board': { rule: 'schluter-kerdi', seams: 'band' }, 'laticrete-hydro-ban-board': { rule: 'laticrete-hydro-ban', seams: 'sealant' }, 'jm-goboard': { rule: '', seams: 'sealant' } };
+/** In a steam shower LATICRETE allows its board only with the tape (its data sheet, page 3): the sealant is not for steam. */
+const readyRule = (product: string, steam: boolean) => steam && product === 'laticrete-hydro-ban-board' ? { rule: product, seams: 'band' as const } : READY[product];
 
 export type Way = 'across' | 'up';
 /** A surface, or the parts of a sloped shower floor together, which one membrane runs over. */
@@ -73,7 +96,7 @@ export type Coating = { material: Material; rule: WetRule; faces: { face: Face; 
 export type Run = { /** T1, T2 ... Corners of one niche, bench or curb, and rows on one wall, share theirs. */ label: string; /** Where it is, in words. */ where: string; kind: 'inside' | 'outside' | 'seam' | 'screws'; /** What seals it: a band or fabric, or a bead of sealant. */ by: 'band' | 'sealant'; length: number; /** Between floor and wall. */ cove: boolean; on: { face: Face; a: Point; b: Point; /** How far it covers this face (mm). */ wide: number; inward: Point | null }[]; /** How many there are, for the seams of boards. */ count: number; /** The joint of a shower floor without a curb with the floor outside. */ entrance?: true };
 export type Spot = { kind: 'inside' | 'outside' | 'pipe' | 'valve' | 'drain'; name: string; on: { face: Face; at: Point; /** Width and height of a drain or valve (mm). */ size: Point }[] };
 export type WetFace = { face: Face; /** Ready: a board, tray or curb that is waterproof itself. Open: nothing is chosen. */ how: 'sheet' | 'liquid' | 'ready' | 'open'; by: string };
-export type WetPlan = { faces: WetFace[]; sheets: Sheeting[]; coats: Coating[]; runs: Run[]; spots: Spot[]; /** Ready-made niches in wet walls, and whether a membrane goes over that wall. */ niches: (InWall & { membrane: boolean })[]; /** The rules for corners, pipes, drain and test: of the membrane, or of the maker of the boards. */ rule: WetRule | null; problems: string[] };
+export type WetPlan = { faces: WetFace[]; sheets: Sheeting[]; coats: Coating[]; runs: Run[]; spots: Spot[]; /** Ready-made niches in wet walls, and whether a membrane goes over that wall. */ niches: (InWall & { membrane: boolean })[]; /** The rules for corners, pipes, drain and test: of the membrane, or of the maker of the boards. */ rule: WetRule | null; /** A steam shower. */ steam: boolean; problems: string[] };
 
 /** The groups in the order they are waterproofed: walls first, the shower floor laps onto them (Schluter handbook, page 22; for the others our own order). */
 const ORDER: Group[] = ['wet-walls', 'niches', 'ready-niches', 'seats', 'ready-seats', 'pan', 'curb', 'floors', 'outdoors', 'dry-walls'], WET: Group[] = ['wet-walls', 'niches', 'seats', 'ready-seats', 'pan', 'curb'];
@@ -175,10 +198,12 @@ export function laySheets(faces: Face[], roll: Point, lap: number, wishes: Wish[
   return { ways: laid.map(x => x.way), laid, rolls: offRolls(laid.flatMap(x => x.raw.map(sizeOf)), roll) };
 }
 
+/** Sheets that are 1 m wide by their data sheets, though their names give it otherwise. */
+const METER = ['laticrete-hydro-ban-sheet', 'custom-redgard-fabric'];
 /** Length and width of a roll (mm), from its name and the area it holds: "KERDI, 1 m wide roll, 54 sq ft". */
-export function rollOf(m: Pick<Material, 'name' | 'pack'>): Point | null {
-  const wide = /(\d+(?:\.\d+)?) m wide/.exec(m.name);
-  return m.pack.kind !== 'roll' || !m.pack.area || !wide ? null : [Math.round(m.pack.area / (+wide[1] * 1000) / 100) * 100, +wide[1] * 1000];
+export function rollOf(m: Pick<Material, 'name' | 'pack'> & { product?: string }): Point | null {
+  const wide = METER.includes(m.product ?? '') ? 1 : +(/(\d+(?:\.\d+)?) m wide/.exec(m.name)?.[1] ?? 0);
+  return m.pack.kind !== 'roll' || !m.pack.area || !wide ? null : [Math.round(m.pack.area / (wide * 1000) / 100) * 100, wide * 1000];
 }
 /** Litres in a pail, from what its coverage counts for: "1 gal pail, shower pan liner (IAPMO), all coats". */
 const GALLON = 3.785411784, pailOf = (m: Material): number | null => { const g = /(\d+(?:\.\d+)?) gal/.exec(`${m.packFor ?? ''} ${m.name}`); return m.pack.litres ?? (g ? +g[1] * GALLON : null); };
@@ -206,7 +231,7 @@ export function collarSeals(m: Meeting): boolean {
   return left.length !== 1 || left[0][1] - left[0][0] < 0.99;
 }
 function plan(job: Job): WetPlan {
-  const work = workGroups(job), ready = keptDry(job), stuff = new Map(job.materials.map(m => [m.id, m])), membraneOf = (s: Surface) => s.waterproofing ? stuff.get(s.waterproofing) ?? null : null, problems: string[] = [];
+  const work = workGroups(job), steam = hasSteam(job), ready = keptDry(job), stuff = new Map(job.materials.map(m => [m.id, m])), membraneOf = (s: Surface) => s.waterproofing ? stuff.get(s.waterproofing) ?? null : null, problems: string[] = [];
   const rule = (m: Material): WetRule => WET_RULES[m.product ?? ''] ?? plain(rollOf(m) ? 'sheet' : 'liquid');
   // A mat under a dry floor is not waterproofing; a membrane that is known is drawn wherever it is.
   const list = ORDER.flatMap(g => (work.groups.get(g) ?? []).filter(s => WET.includes(g) || g === 'ready-niches' && s.wet || WET_RULES[membraneOf(s)?.product ?? ''] || s.wet && membraneOf(s) && membraneOf(s)!.pack.kind !== 'roll'));
@@ -231,7 +256,7 @@ function plan(job: Job): WetPlan {
     sheets.push({ material, rule: r, roll, faces: parts, strips, rolls: rolls.map(x => ({ used: x.used, pieces: x.pieces.map(p => ({ strip: strips[p.n], at: p.at, turned: p.turned })) })), area: all, cut: rolls.reduce((t, x) => t + x.used * roll[1], 0) });
   }
   const boards = boardPlans(job, work).filter(p => READY[p.product] && p.surfaces.some(x => ready.get(x.surface) === undefined || ready.get(x.surface)!.id === p.part.id));
-  const first = [...sheets, ...coats].map(x => x.rule).find(r => r.source) ?? WET_RULES[boards.map(p => READY[p.product].rule).find(Boolean) ?? ''] ?? [...sheets, ...coats][0]?.rule ?? null, main = first;
+  const first = [...sheets, ...coats].map(x => x.rule).find(r => r.source) ?? WET_RULES[boards.map(p => readyRule(p.product, steam).rule).find(Boolean) ?? ''] ?? [...sheets, ...coats][0]?.rule ?? null, main = first;
 
   // ---- Corners, edges and the seams of boards ----
   const at = new Map(faces.flatMap(f => f.surfaces.map(s => [s, f] as const))), runs: (Omit<Run, 'label' | 'where'> & { names: string[] })[] = [];
@@ -258,11 +283,11 @@ function plan(job: Job): WetPlan {
   const rank = (r: typeof runs[number]) => (r.kind === 'inside' ? 0 : r.kind === 'outside' ? 1 : 2) * 100 + Math.min(...r.on.map(x => faces.indexOf(x.face)));
   runs.sort((a, b) => rank(a) - rank(b));
   for (const p of boards) for (const x of p.surfaces) {
-    const f = at.get(x.surface), { seams } = READY[p.product]; if (!f) continue;
+    const f = at.get(x.surface), { seams } = readyRule(p.product, steam); if (!f) continue;
     const over = (kind: Run['kind'], all: typeof x.seams) => { if (all.length) runs.push({ kind, by: seams, names: [f.name], length: lengthOf(all), cove: false, count: all.length, on: all.map(s => lined(f, toRoom(x.surface, s.a), toRoom(x.surface, s.b), seams === 'band' ? corner : inches(1), null)) }); };
     over('seam', x.seams); if (seams === 'band') over('screws', screwRows(work, x));
   }
-  if (main) for (const { surface: s, a, b } of curbJoints(work)) { const f = at.get(s), band = ready.get(s)?.product?.startsWith('schluter') ?? false; if (f && ready.get(s)) runs.push({ kind: 'seam', by: band ? 'band' : 'sealant', names: [f.name], length: Math.hypot(...a.map((v, i) => v - b[i])), cove: false, count: 1, on: [lined(f, a, b, band ? corner : inches(1), null)] }); }
+  if (main) for (const { surface: s, a, b } of curbJoints(work)) { const f = at.get(s), band = ready.get(s)?.product?.startsWith('schluter') || steam && main.maker === 'LATICRETE'; if (f && ready.get(s)) runs.push({ kind: 'seam', by: band ? 'band' : 'sealant', names: [f.name], length: Math.hypot(...a.map((v, i) => v - b[i])), cove: false, count: 1, on: [lined(f, a, b, band ? corner : inches(1), null)] }); }
 
   // ---- Corners by the piece, and what goes through ----
   const wetList = faces.filter(f => WET.includes(f.group)).flatMap(f => f.surfaces), spots: Spot[] = cornerSpots(work, wetList).map(c => ({ kind: c.kind, name: c.kind === 'inside' ? 'Inside corner' : 'Outside corner', on: [...new Set(c.surfaces.flatMap(s => at.get(s) ?? []))].map(face => ({ face, at: face.at(c.at), size: [0, 0] as Point })) }));
@@ -276,8 +301,10 @@ function plan(job: Job): WetPlan {
   if (short.length) problems.push(`${short.map(x => x.f.name).join(', ')}: ends below the highest pipe of the shower. ${main?.height ?? ''}`);
   for (const c of coats) if (c.mils && c.rule.wet && (c.mils < c.rule.wet[0] - 0.5 || c.mils > c.rule.wet[1] + 0.5)) problems.push(`${c.material.name}: the coverage entered comes to ${Math.round(c.mils)} mils wet for each coat, and its sheet asks for ${c.rule.wet.join(' to ')}.`);
   if (sheets.some(x => !x.rule.source) || coats.some(x => !x.rule.source)) problems.push(`The instructions of ${[...sheets, ...coats].filter(x => !x.rule.source).map(x => x.material.name).join(', ')} were not read: laps, coats and waiting times here are for you to fill in from its data sheet.`);
+  // What is ruled out for steam, what nobody has read, and the ceiling. What has to be done is among the steps.
+  const found = steam ? steamFound(job) : null; if (found) problems.unshift(...found.out, ...found.open.filter(t => !found.buts.includes(t)));
   const base = (n: string) => n.split(',')[0], named = runs.map((r): Omit<Run, 'label'> => { const { names, ...rest } = r, [p, q] = names, inside = groupOf(r.on) !== 'pan' && q !== undefined && base(p) === base(q); return { ...rest, where: q === undefined ? r.on[0].face.group === 'niches' ? base(p) : p : inside ? base(p) : [r.on[0], r.on[1]].map((o, i) => o?.face.group === 'niches' ? base(names[i]) : names[i]).join(' to ') }; }), keys = [...new Set(named.map(r => `${r.kind} ${r.where}`))];
-  return { faces: about, sheets, coats, runs: named.map(r => ({ ...r, label: `T${keys.indexOf(`${r.kind} ${r.where}`) + 1}` })), spots, niches: readyIn(job).filter(x => x.wall.wet).map(x => ({ ...x, membrane: !!x.wall.waterproofing })), rule: main, problems };
+  return { faces: about, sheets, coats, runs: named.map(r => ({ ...r, label: `T${keys.indexOf(`${r.kind} ${r.where}`) + 1}` })), spots, niches: readyIn(job).filter(x => x.wall.wet).map(x => ({ ...x, membrane: !!x.wall.waterproofing })), rule: main, steam, problems };
 }
 const groupOf = (on: Run['on']): Group => on[0].face.group;
 /** The runs that share a label, as one line of a list. */

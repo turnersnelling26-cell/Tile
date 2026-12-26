@@ -21,7 +21,7 @@ export type MadeArt = GeoArt | PictureArt;
 /** Drawn by rule and named as pictures are. */
 const DRAWN: PictureArt[] = [...LOCK_ART, ...BLOOM_ART, ...VINE_ART, ...PICTURE_ART];
 /** The library begins with these: the best blooms, vines and locking sheets, as judged beside the pictures the owner sent (docs/REVIEWS.md). The others come last. */
-export const FRONT = ['vine-blue-court', 'peony-wall', 'garden-rose', 'lock-blue-court', 'vine-rose-mist', 'lock-night', 'vine-ivory-garden', 'water-lily'];
+export const FRONT = ['vine-blue-court', 'peony-wall', 'magnolia', 'lock-blue-court', 'vine-rose-mist', 'garden-rose', 'lock-night', 'vine-ivory-garden'];
 const FLOWING = [...LOCK_ART, ...BLOOM_ART, ...VINE_ART];
 export const MADE_ART: MadeArt[] = [...FRONT.map(id => FLOWING.find(a => a.id === id)!), ...GEO_ART, ...PICTURE_ART, ...FLOWING.filter(a => !FRONT.includes(a.id))];
 export const madeShelf = (g: MadeArt): Shelf => g.family === 'picture' ? g.shelf : 'geometric';
@@ -64,7 +64,7 @@ export const drawingFits = (d: InlayDesign, [w, h]: [number, number]): boolean =
 /** Limits a made design starts with: a joint that can be grouted, and pieces as long as they are drawn. The rest are the usual ones of the shop. */
 export const MADE_SHOP = { joint: inches(1 / 16), maxPiece: inches(24) };
 /** The same for one design: where the joint is the drawn line, dark or pale, it is a little wider, or it would be lost from across a room. */
-export const shopOf = (id: string): typeof MADE_SHOP => { const g = MADE_ART.find(x => x.id === id); return g && lineOf(g) ? { ...MADE_SHOP, joint: inches(3 / 32) } : MADE_SHOP; };
+export const shopOf = (id: string): typeof MADE_SHOP => { const g = MADE_ART.find(x => x.id === id); return g && lineOf(g) ? { ...MADE_SHOP, joint: inches(lineOf(g) === 'dark' ? 1 / 8 : 3 / 32) } : MADE_SHOP; };
 
 /** Whether a design drawn to size takes the whole surface, so that nothing that lies there now would still be seen. */
 export function coversAll(job: Job, design: InlayDesign, p: Pick<Place, 'surface' | 'center' | 'turned'>): boolean {

@@ -533,13 +533,16 @@ const tooling = obj({
 });
 
 /** The work of a job in the order of `days.ts`. */
-export const TASKS = ['demo', 'prep', 'level', 'boards', 'bed', 'wet', 'test', 'mat', 'walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'stone', 'finish'] as const;
+export const TASKS = ['demo', 'prep', 'recess', 'level', 'boards', 'bed', 'wet', 'test', 'mat', 'walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'stone', 'finish'] as const;
 export type Task = typeof TASKS[number];
 /** When the work is done. Only what the contractor says: the days themselves are worked out from it (days.ts). */
 const workPlan = obj({
   start: nullable(day), /** Saturday and Sunday are worked too. */ weekends: bool, /** Hours of work in a day. */ hours: num(1, 16),
   /** How long each task takes them: mm² in a day for work that is counted by area, and hours for the rest. A task that is not here was not entered. */ times: list(obj({ task: oneOf(...TASKS), value: num(0, 1e10) })),
 });
+
+/** How a shower without a curb meets the floor of the room (curbless.ts): what the contractor decided, null as long as it is open. */
+const entry = obj({ floor: nullable(oneOf('joists-lower', 'subfloor-between', 'room-raised', 'other')), note: str(), /** How far the membrane runs on into the room (mm), or over its whole floor. */ membrane: (v, path): number | 'whole' | null => v === null || v === 'whole' ? v : num(1, 1e5)(v, path) });
 
 /** What the job really took, for the contractor alone (result.ts): never on a paper for the client, nor in a design that is kept or approved. */
 const spent = obj({
@@ -551,6 +554,14 @@ const spent = obj({
 
 /** What the drawing does not show of steps (stairs.ts): the limits that count, how much higher the floor at the foot and on top becomes, and a mat or board under the tile of the treads (mm). */
 const stairs = obj({ use: oneOf('home', 'public'), foot: num(-500, 500), top: num(-500, 500), under: num(0, 200) });
+
+/** Glass that a shop makes to measure for one opening of a shower (glassOrder.ts): only what a person typed or measured, seen from outside the shower. What is left out is not known. */
+const glassOrder = obj({ /** The top of the curb it stands on, or the shower floor where there is no curb, and then which side of it, counted from 1; 0 on a curb. */ surface: id, side: num(0, 1e4) }, {
+  use: oneOf('door', 'slider', 'fixed', 'none'), height: positive, /** Between the finished walls. */ widths: obj({}, { bottom: positive, middle: positive, top: positive }),
+  /** How far the wall at each end is out of plumb over a level this long: above 0 when its top leans over the opening. */ lean: obj({}, { left: num(-1000, 1000), right: num(-1000, 1000) }), level: positive,
+  hinge: oneOf('left', 'right'), /** How wide the door is, or the one pane, and how far from the left end it starts. */ pane: positive, from: num(0, 1e5), top: oneOf('open', 'transom', 'closed'),
+  /** What it has to go round, in words. */ around: str(), /** Finish of hinges and clamps, when it is not that of the fixtures. */ metal: str(),
+});
 
 const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
@@ -576,7 +587,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, heat: list(heat), prep: list(prep), stairs, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, orders: list(order), bills: list(bill), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -590,7 +601,9 @@ export type OnHand = Infer<typeof onHand>;
 export type Part = Infer<typeof part>;
 export type Build = Infer<typeof build>;
 export type WorkPlan = Infer<typeof workPlan>;
+export type Entry = Infer<typeof entry>;
 export type Tearout = Infer<typeof tearout>;
+export type GlassOrder = Infer<typeof glassOrder>;
 export type Spent = Infer<typeof spent>;
 export type Prep = Infer<typeof prep>;
 export type FromScan = Infer<typeof fromScan>;

@@ -5,6 +5,7 @@ import { cornerGlass } from './curbs.ts';
 import { bases, boardThick, GLASS, type Base } from './base.ts';
 import { boardPlans } from './boards.ts';
 import { bounds, type Box, type Point } from './geometry.ts';
+import { madeGlass, type GlassOpening } from './glassOrder.ts';
 import type { Job, Surface } from './job.ts';
 import { flangeSize } from './niches.ts';
 import { roundOf } from './round.ts';
@@ -29,9 +30,20 @@ function topOf(s: Surface, box: Box): Point[] {
 /** How high the framing of a wall goes, this far along it. */
 export const topAt = ({ top: [a, b] }: Pick<FramedWall, 'top'>, x: number): number => a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
 
+/** Glass that was typed in for a glass shop and not drawn. */
+const typedGlass = (job: Job): GlassOpening[] => job.glass?.length && !job.things.some(t => GLASS.has(t.kind)) ? madeGlass(job) : [];
+/** The wood it needs in one wall, from what the glass stands on, or from the top of a bench it is cut out round, up to its top; up to the top of the wall while its height is open. */
+function typedBlocks(o: GlassOpening, s: Surface, box: Box): Block[] {
+  return (['left', 'right'] as const).flatMap((e): Block[] => {
+    const end = o.ends[e], w = end.wood; if (!w || end.wall?.id !== s.id) return [];
+    const b = bounds([s.outline]), q = bounds([o.surface.outline]), at = w.at ?? 0, u = w.from === 'left' ? b.x0 + at : b.x1 - at, [, v] = onSurface(s, toRoom(o.surface, [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2])), low = Math.max(v + (end.notch?.high ?? 0), box.y0), top = o.height.mm === null ? box.y1 : Math.min(box.y1, v + o.height.mm), half = GLASS_WOOD / 2, m = Math.min(Math.max(u, box.x0 + half), box.x1 - half);
+    return top - low < 1 ? [] : [{ name: o.name, kind: 'glass', at: [u, (low + top) / 2], box: { x0: m - half, x1: m + half, y0: low, y1: top }, clash: null }];
+  });
+}
+
 /** The walls whose boards go on studs. */
 export function framing(job: Job, w: Work = workGroups(job), floors: Base[] = bases(job, w)): FramedWall[] {
-  const b = boardThick(job), niches = w.groups.get('niches') ?? [], base = floors[0], pans = w.groups.get('pan') ?? [], lowest = Math.min(...pans.flatMap(s => s.outline.map(p => toRoom(s, p)[2])));
+  const typed = typedGlass(job), b = boardThick(job), niches = w.groups.get('niches') ?? [], base = floors[0], pans = w.groups.get('pan') ?? [], lowest = Math.min(...pans.flatMap(s => s.outline.map(p => toRoom(s, p)[2])));
   return boardPlans(job, w).flatMap(p => p.surfaces).filter(x => x.studs.length && x.surface.type === 'wall').map(({ surface: s, studs, loose, frame: box, first }): FramedWall => {
     const facing = (t: { turnDeg: number }) => Math.abs(((t.turnDeg - s.place.turnDeg) % 360 + 540) % 360 - 180) < 1;
     const gaps = s.openings.filter(o => o.type === 'niche').map((o): Gap => {
@@ -51,7 +63,7 @@ export function framing(job: Job, w: Work = workGroups(job), floors: Base[] = ba
     }));
     const seams = loose.filter(l => Math.abs(l.a[0] - l.b[0]) < 1).map((l): Block => ({ name: 'Seam of the boards', kind: 'seam', at: [l.a[0], (l.a[1] + l.b[1]) / 2], box: { x0: l.a[0] - STUD, x1: l.a[0] + STUD, y0: Math.min(l.a[1], l.b[1]), y1: Math.max(l.a[1], l.b[1]) }, clash: null }));
     const foot = toRoom(s, [0, box.y0])[2], lift = first !== null ? 0 : base?.low != null && floors.length === 1 ? foot - (lowest - base.low) : null;
-    return { surface: s, box, top: topOf(s, box), studs, ends: [box.x0 + STUD / 2, box.x1 - STUD / 2], gaps, blocks: [...pipes, ...panes, ...seams], lift };
+    return { surface: s, box, top: topOf(s, box), studs, ends: [box.x0 + STUD / 2, box.x1 - STUD / 2], gaps, blocks: [...pipes, ...panes, ...typed.flatMap(o => typedBlocks(o, s, box)), ...seams], lift };
   });
 }
 
@@ -65,6 +77,8 @@ export function framingPoints(job: Job, walls: FramedWall[], len: (mm: number) =
     for (const g of x.gaps) if (!g.ready && g.deep !== null) out.push(`${x.surface.name}: nothing stands behind the back board of ${g.name}. Settle what its screws hold in, such as strips of wood along its edges, before the boards go in.`);
     for (const b of x.blocks) if (b.clash !== null) out.push(`${x.surface.name}: a stud stands where ${b.name} comes, ${len(b.clash - x.box.x0)} from the left. Move the stud, or the pipe.`);
   }
-  if (!job.things.some(t => GLASS.has(t.kind)) && walls.length) { const held = [...new Set(cornerGlass(workGroups(job)).flatMap(g => g.walls.map(s => s.name)))]; out.push(held.length ? `The glass round the corner is not in the drawing. It ends at ${held.join(' and ')}, over the middle of the curb: put its wood in there now.` : 'No glass is in the drawing. If a door or pane comes later, its wood has to go in now.'); }
+  const typed = typedGlass(job);
+  for (const o of typed) if (o.height.mm === null && Object.values(o.ends).some(e => e.wood)) out.push(`${o.name}: the height of the glass is not decided, so its wood is drawn up to the top of the wall.`);
+  if (!job.things.some(t => GLASS.has(t.kind)) && !typed.length && walls.length) { const held = [...new Set(cornerGlass(workGroups(job)).flatMap(g => g.walls.map(s => s.name)))]; out.push(held.length ? `The glass round the corner is not in the drawing. It ends at ${held.join(' and ')}, over the middle of the curb: put its wood in there now.` : 'No glass is in the drawing. If a door or pane comes later, its wood has to go in now.'); }
   return out;
 }

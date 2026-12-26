@@ -1,8 +1,9 @@
 // The installer's sheets in Spanish, or in both languages. The finished English page is put into Spanish sentence by sentence with the phrase book
-// (phrases.ts), so that a drawing, a size and a number can never differ between the two. What the book lacks stays in English and is reported.
+// (phrases.ts and phrasesGlass.ts), so that a drawing, a size and a number can never differ between the two. What the book lacks stays in English and is reported.
 import type { Job } from '../core/job.ts';
 import { escape } from '../make/cutfile.ts';
 import { PHRASES } from './phrases.ts';
+import { PHRASES_GLASS } from './phrasesGlass.ts';
 
 /** English, Spanish, or Spanish with the English beside it. */
 export type Speech = 'en' | 'es' | 'both';
@@ -14,7 +15,7 @@ type Phrase = { test: RegExp; kinds: Kind[]; /** The longest part without a slot
 const quote = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const isSlot = (s: string): s is Kind => s === '#' || s === '@' || s === '*' || s === '~';
 
-const BOOK: Phrase[] = PHRASES.split('\n').filter(l => l.includes(' → ')).map((line): Phrase => {
+const BOOK: Phrase[] = `${PHRASES}${PHRASES_GLASS}`.split('\n').filter(l => l.includes(' → ')).map((line): Phrase => {
   const [en, es] = line.split(' → '), bits = en.split(/([#@*~])/), plain = bits.filter(b => !isSlot(b));
   return { test: new RegExp(`^${bits.map(b => isSlot(b) ? SLOT[b] : quote(b)).join('')}$`), kinds: bits.filter(isSlot), has: plain.reduce((a, b) => b.length > a.length ? b : a, ''), weight: plain.join('').length, es };
 }).sort((a, b) => b.weight - a.weight);
@@ -30,7 +31,7 @@ const ONLY_SIZES = new RegExp(`^${NUMBER}(?: (?:${UNIT}))?$`), WORDS = /\p{L}{2}
 
 /** What people and makers named: products, item numbers, sources, the client. These stay as they are, unless the book knows them. */
 function namesOf(job: Job): Set<string> {
-  const out = new Set<string>(), keys = new Set(['name', 'maker', 'sku', 'lot', 'by', 'client', 'source', 'finish', 'text', 'url', 'product']);
+  const out = new Set<string>(), keys = new Set(['name', 'maker', 'sku', 'lot', 'by', 'client', 'source', 'finish', 'text', 'url', 'product', 'metal', 'around']);
   const walk = (x: unknown, key = ''): void => { if (typeof x === 'string') { if (keys.has(key) && x.trim()) out.add(x.trim()); } else if (Array.isArray(x)) x.forEach(y => walk(y, key)); else if (x && typeof x === 'object') for (const [k, y] of Object.entries(x)) walk(y, k); };
   walk(job);
   // A sentence often leaves the size of a product off: “LevelQuik RS” for “LevelQuik RS, 50 lb bag”.

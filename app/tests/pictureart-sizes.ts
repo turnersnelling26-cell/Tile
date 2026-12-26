@@ -18,11 +18,11 @@ export const holds = (ids: string[], sizes: [number, number][]) => { for (const 
   assert.equal(pieces.filter(p => p.code === design.ground).length, 0, 'the ground shows nowhere: the pieces fill the whole rectangle');
   assert.equal(fixes.dropped, 0, 'pieces left out'); assert.equal(fixes.spots, 0, 'holes left to the grout'); assert.equal(fixes.thick, 0, 'parts widened');
   assert.ok(Math.min(...sizeOf) > 0.3, `a piece of ${Math.min(...sizeOf).toFixed(2)} sq in`);
-  // Joints of 1/16 or 3/32 in and points rounded at the shop's least width.
-  const share = sizeOf.reduce((a, b) => a + b, 0) / (w * h); assert.ok(share > 0.92 && share < 0.985, `${(share * 100).toFixed(1)}% stone`);
+  // Joints of 1/16 to 1/8 in and points rounded at the shop's least width.
+  const joint = shopOf(id).joint, share = sizeOf.reduce((a, b) => a + b, 0) / (w * h); assert.ok(share > 0.92 && share < 0.985, `${(share * 100).toFixed(1)}% stone`);
   // At the four edges: no strip less than 1/2 in deep, and only the joints between pieces show bare rim.
   for (const [side, long] of [[0, h], [1, w], [2, h], [3, w]]) {
-    const rim = box.filter(b => [b.x0 + w * IN / 2, b.y0 + h * IN / 2, w * IN / 2 - b.x1, h * IN / 2 - b.y1][side] < 1.5);
+    const rim = box.filter(b => [b.x0 + w * IN / 2, b.y0 + h * IN / 2, w * IN / 2 - b.x1, h * IN / 2 - b.y1][side] < joint / 2 + 0.3);
     const deep = Math.min(...rim.map(b => side % 2 ? b.y1 - b.y0 : b.x1 - b.x0)) / IN, along = rim.reduce((n, b) => n + (side % 2 ? b.x1 - b.x0 : b.y1 - b.y0), 0) / IN;
     assert.ok(deep > 0.5, `side ${side}: a piece only ${deep.toFixed(2)} in deep`); assert.ok(along > long * 0.96, `side ${side}: ${along.toFixed(1)} of ${long} in covered`);
   }

@@ -121,12 +121,15 @@ test('light or dark follows Windows, until the user picks one, which is kept', a
   assert.equal(await theme(), 'light');
   // Every word on the start page can be read on what is behind it, in both.
   for (const _ of ['light', 'dark']) {
-    const low = await page.evaluate(() => {
+    await page.getByRole('heading', { name: 'What are you tiling?' }).waitFor(); // drawn a moment after the page has loaded
+    const { low, read } = await page.evaluate(() => {
       const rgb = (c: string) => c.match(/[\d.]+/g)!.map(Number), lum = (c: number[]) => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-      const behind = (e: Element | null): number[] => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length < 4 || c[3] > 0) return c; } return [255, 255, 255]; };
-      return [...document.querySelectorAll('.start header *, .spaces *, .heading *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim())).flatMap(e => { const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), b = lum(behind(e).slice(0, 3)), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return k < 4.5 ? [`${e.textContent} ${k.toFixed(1)}`] : []; });
+      const wall = document.querySelector('.tiled-wall')!, w = wall.getBoundingClientRect(); // lies behind the top of the page without being round it
+      const behind = (e: Element | null): number[] => { const r = e!.getBoundingClientRect(), on = r.top >= w.top && r.bottom <= w.bottom; for (; e; e = e.parentElement) { if (on && e.matches('.hero')) return rgb(getComputedStyle(wall).backgroundColor); const c = rgb(getComputedStyle(e).backgroundColor); if (c.length < 4 || c[3] > 0) return c; } return [255, 255, 255]; };
+      const all = [...document.querySelectorAll('.start header *, .spaces *, .heading *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()));
+      return { read: all.length, low: all.flatMap(e => { const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), b = lum(behind(e).slice(0, 3)), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return k < 4.5 ? [`${e.textContent} ${k.toFixed(1)}`] : []; }) };
     });
-    assert.deepEqual(low, []);
+    assert.ok(read > 10, `${read} texts`); assert.deepEqual(low, []);
     await page.getByRole('button', { name: 'Light or dark' }).click();
   }
 });

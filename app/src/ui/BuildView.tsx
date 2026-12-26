@@ -3,14 +3,16 @@ import { useMemo, useState } from 'react';
 import { GROUP_WORDS, workGroups } from '../core/amounts.ts';
 import { hasSteam, showerSurfaces, withSteam } from '../core/steam.ts';
 import { assemble, BASE_WORDS, BOARDS, fitDrain, FLOOR_WORDS, groutLines, groutOf, GROUT_WORDS, NOTCH_WORDS, PAN_WORDS, startTrowels, TROWEL_SIZES, startBuild, SYSTEM_ABOUT, type Line, type Plan } from '../core/assembly.ts';
-import { cutFrom, SYSTEMS, type Build, type Group, type Job } from '../core/job.ts';
+import { bases } from '../core/base.ts';
+import { FLOOR_WAYS } from '../core/curbless.ts';
+import { cutFrom, SYSTEMS, type Build, type Entry, type Group, type Job } from '../core/job.ts';
 import { amountOf, jobTakeoff, type JobTakeoff } from '../core/takeoff.ts';
 import { formatCut, formatLength } from '../core/units.ts';
 import { plural, SYSTEM_NAMES } from '../core/words.ts';
 import { curbFit, curbWords, drawCurb } from '../install/curb.ts';
 import { warranties, warrantyWords } from '../core/warranty.ts';
 import { useCatalog } from './catalog.ts';
-import { Choice, LengthInput, Row } from './fields.tsx';
+import { Choice, LengthInput, MaybeLengthInput, Row, TextInput } from './fields.tsx';
 
 const options = <T extends string>(words: Record<T, string>) => Object.entries(words) as [T, string][];
 /** Close to the real thing where the trade knows a product by its color; judged by eye. */
@@ -51,6 +53,17 @@ function amount(line: Line, plan: Plan, bought: JobTakeoff): string {
   return !p ? '' : p.shared ? p.shared : p.packs === null ? amountOf(p, 'need', plan.job.units) : plural(p.packs, p.material.pack.kind);
 }
 
+/** How a shower without a curb meets the floor of the room. It goes into the job at once, not with the build-up. */
+function EntryFields({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
+  const [typing, setTyping] = useState(false), entry: Entry = job.entry ?? { floor: null, note: '', membrane: null }, set = (patch: Partial<Entry>) => { const next = { ...entry, ...patch }; onEdit({ entry: next.floor || next.note || next.membrane !== null ? next : undefined }); }, far = entry.membrane === null ? typing ? 'part' : 'open' : entry.membrane === 'whole' ? 'whole' : 'part';
+  return <>
+    <Row label="Entrance without a curb"><Choice label="How the floors meet at the entrance" value={entry.floor ?? 'open'} options={[['open', 'Not decided yet'], ...options(FLOOR_WAYS).map(([k, t]) => [k, t[0].toUpperCase() + t.slice(1)] as const)]} onChange={v => set({ floor: v === 'open' ? null : v })} /></Row>
+    {entry.floor && <Row label="Agreed"><TextInput label="What was agreed about the floor" optional placeholder="how much lower, and with whom" value={entry.note} onChange={note => set({ note })} /></Row>}
+    <Row label="Membrane into the room"><Choice label="How far the membrane runs into the room" value={far} options={[['open', 'Not decided yet'], ['part', 'So far'], ['whole', 'The whole floor']]} onChange={v => { setTyping(v === 'part'); set({ membrane: v === 'whole' ? 'whole' : null }); }} /></Row>
+    {far === 'part' && <Row label="How far"><MaybeLengthInput label="Membrane past the entrance" placeholder="not entered" units={job.units} value={entry.membrane as number} onChange={mm => set({ membrane: mm !== null && mm >= 1 ? mm : null })} /></Row>}
+  </>;
+}
+
 export function BuildView({ job: drawn, onEdit, onClose }: { job: Job; onEdit: (patch: Partial<Job>) => void; onClose: () => void }) {
   const { catalog, problem } = useCatalog(), [build, setBuild] = useState(() => startBuild(drawn)), [steam, setSteam] = useState(() => hasSteam(drawn)), job = useMemo(() => withSteam(drawn, steam), [drawn, steam]), set = (patch: Partial<Build>) => setBuild({ ...build, ...patch });
   const made = useMemo((): { plan: Plan; bought: JobTakeoff } | string | null => { if (!catalog) return null; try { const plan = assemble(job, catalog, build); return { plan, bought: jobTakeoff(plan.job) }; } catch (e) { return (e as Error).message; } }, [catalog, job, build]);
@@ -77,6 +90,7 @@ export function BuildView({ job: drawn, onEdit, onClose }: { job: Job; onEdit: (
       <div className="systems" role="group" aria-label="System">{SYSTEMS.map(s => <button key={s} aria-pressed={build.system === s} onClick={() => set({ system: s, picks: [], skip: [], ...build.grout !== 'keep' ? { grout: s === 'schluter' ? 'custom' : s } : {} })}><b>{SYSTEM_NAMES[s]}</b><small>{SYSTEM_ABOUT[s]}</small></button>)}</div>
       {(steam || showerSurfaces(drawn).length > 0) && <label className="tick suit steam"><input type="checkbox" checked={steam} onChange={e => setSteam(e.target.checked)} /><span><b>Steam shower</b><small>Takes a sheet or board its maker names for steam rooms, on all of the shower and its ceiling.</small></span></label>}
       <h2>What is there now</h2>
+      {(drawn.entry || bases(drawn).some(b => b.curbless)) && <EntryFields job={drawn} onEdit={onEdit} />}
       {has('wet-walls', 'niches', 'seats', 'curb') && <Row label="Wet walls"><Choice label="Behind wet walls" value={build.walls} options={options(BASE_WORDS)} onChange={walls => set({ walls })} /></Row>}
       {has('dry-walls') && <Row label="Dry walls"><Choice label="Behind dry walls" value={build.dryWalls} options={options(BASE_WORDS)} onChange={dryWalls => set({ dryWalls })} /></Row>}
       {has('pan', 'floors') && <Row label="Floor"><Choice label="Under the floor" value={build.floor} options={options(FLOOR_WORDS)} onChange={floor => set({ floor })} /></Row>}

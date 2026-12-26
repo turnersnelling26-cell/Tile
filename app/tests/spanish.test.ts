@@ -15,6 +15,7 @@ import { inches, SQFT_MM2 } from '../src/core/units.ts';
 import { WAITS } from '../src/core/waits.ts';
 import { heatHtml, labelsHtml, packageHtml, prepHtml, tearoutHtml, wetHtml } from '../src/install/package.ts';
 import { PHRASES } from '../src/install/phrases.ts';
+import { PHRASES_GLASS } from '../src/install/phrasesGlass.ts';
 import { speak, translator } from '../src/install/spanish.ts';
 import { catalog } from '../server/catalog.ts';
 
@@ -34,7 +35,7 @@ function compare(job: Job, html: string): string[] {
 }
 
 test('the phrase book has every phrase once, with the same signs on both sides', () => {
-  const lines = PHRASES.split('\n').filter(l => l.trim()), seen = new Set<string>();
+  const lines = `${PHRASES}${PHRASES_GLASS}`.split('\n').filter(l => l.trim()), seen = new Set<string>();
   assert.ok(lines.length > 1200);
   for (const l of lines) {
     const sides = l.split(' → '); assert.equal(sides.length, 2, l);

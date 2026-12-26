@@ -3,8 +3,9 @@
 import type { Work } from './amounts.ts';
 import { lengthMm } from './catalog.ts';
 import type { Base } from './base.ts';
-import { cutFrom, type Job, type Surface } from './job.ts';
+import { cutFrom, type Entry, type Job, type Surface } from './job.ts';
 import { toRoom } from './surface.ts';
+import { formatCut } from './units.ts';
 import { entrances, type Face } from './wet.ts';
 
 /** Read on 2026-12-25 in copies that sellers and the maker's own file server give out. None of them names a distance. */
@@ -37,6 +38,11 @@ export function written(job: Job, begins: string): string {
   const lines = [...job.notes.split('\n'), ...job.site.work.map(w => [w.what, w.note].filter(t => t.trim()).join(' '))].map(l => l.trim());
   return lines.flatMap(l => { const by = [begins, IN_SPANISH[begins] ?? begins].find(x => l.toLowerCase().startsWith(x.toLowerCase())); return by ? l.slice(by.length).trim() || [] : []; }).at(-1) ?? '';
 }
+/** The ways the two floors are brought together, in words. */
+export const FLOOR_WAYS: Record<Exclude<Entry['floor'], null>, string> = { 'joists-lower': 'joists lowered or cut down', 'subfloor-between': 'subfloor set between the joists', 'room-raised': 'floor of the room raised', other: 'solved another way' };
+/** How the heights are solved, and how far the membrane runs into the room: from the fields of the job, else from what was written. Empty as long as it is open. */
+export const solvedOf = (job: Job): string => job.entry?.floor ? [FLOOR_WAYS[job.entry.floor], job.entry.note.trim()].filter(Boolean).join(', ') : written(job, ENTRANCE_NOTE);
+export const membraneOf = (job: Job): string => job.entry?.membrane === 'whole' ? 'the whole floor of the room' : typeof job.entry?.membrane === 'number' ? `${formatCut(job.entry.membrane, job.units)} into the room` : written(job, MEMBRANE_NOTE);
 const tileOn = (job: Job, all: Surface[]): Layer | null => {
   const ids = new Set(all.map(s => s.id)), found = job.layers.filter(l => ids.has(l.surface)).flatMap(cutFrom).flatMap(id => job.materials.find(m => m.id === id) ?? []).filter(m => m.thickness > 0).sort((a, b) => b.thickness - a.thickness)[0];
   return found ? { what: found.name, thick: found.thickness } : null;
@@ -63,7 +69,7 @@ export function curblessOf(w: Work, face: Face, b: Pick<Base, 'low' | 'high' | '
   } else missing.push('the floor outside the entrance, with its mat and tile, because none is drawn there');
   const sum = (l: Layer[]) => l.reduce((t, x) => t + x.thick, 0), product = [job.materials.find(m => m.id === face.surfaces[0].waterproofing)?.product, tray?.product, b.parts.drain?.product].filter(p => p !== undefined);
   return { open: open.map(({ length, floor, rise }) => ({ length, floor, rise })), shower, room, roomName: floor?.name ?? '', missing, rest: missing.length === 1 && missing[0] === UNREAD_TRAY ? sum(shower) - sum(room) : null, step: missing.length ? null : sum(shower) - sum(room), channel: atOpenSide,
-    maker: product.some(p => p!.startsWith('schluter')) ? 'schluter' : product.some(p => p!.startsWith('laticrete')) ? 'laticrete' : null, solved: written(job, ENTRANCE_NOTE), membrane: written(job, MEMBRANE_NOTE) };
+    maker: product.some(p => p!.startsWith('schluter')) ? 'schluter' : product.some(p => p!.startsWith('laticrete')) ? 'laticrete' : null, solved: solvedOf(job), membrane: membraneOf(job) };
 }
 
 type Len = (mm: number) => string;
@@ -108,5 +114,9 @@ export function framingWords(c: Curbless, len: Len): string[] {
   if (c.solved) return [`Entrance without a curb, as written down: ${c.solved}`];
   return c.step !== null && Math.abs(c.step) <= MEETS ? [] : [...stepWords(c, len), `${FRAMING_WORDS} The layers are on the sheet of the shower base.`];
 }
+/** The floors do not meet as they are, or nobody knows yet: a task of its own before tray and boards. */
+export const needsRecess = (c: Curbless): boolean => c.solved !== '' || c.step === null || Math.abs(c.step) > MEETS;
+/** For the work plan and the order of work: what comes before everything that stands on the floor. */
+export const recessWords = (c: Curbless, len: Len): string[] => [...framingWords(c, len).map(t => t.replace(' The layers are on the sheet of the shower base.', '')), 'This comes before tray, boards and tile. Check the heights again when it is done, with the real parts on the floor.'];
 /** The same question for the sheets of the waterproofing, from the maker its rule names. */
-export const membraneOpen = (job: Job, maker: string): string[] => membranePoints({ maker: maker === 'Schluter' ? 'schluter' : maker === 'LATICRETE' ? 'laticrete' : null, membrane: written(job, MEMBRANE_NOTE) });
+export const membraneOpen = (job: Job, maker: string): string[] => membranePoints({ maker: maker === 'Schluter' ? 'schluter' : maker === 'LATICRETE' ? 'laticrete' : null, membrane: membraneOf(job) });

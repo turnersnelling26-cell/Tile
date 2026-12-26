@@ -9,7 +9,8 @@ import { buyingCsv } from '../src/install/buying.ts';
 import { lateNow } from '../src/install/late.ts';
 import { boardsOf } from '../src/install/boardSheet.ts';
 import { wetOf } from '../src/install/wetSheet.ts';
-import { boardHtml, clientPlanHtml, planHtml, wetHtml, heatHtml, tearoutHtml, prepHtml, buyingHtml, labelsHtml, packageHtml, sheets } from '../src/install/package.ts';
+import { madeGlass } from '../src/core/glassOrder.ts';
+import { boardHtml, glassHtml, clientPlanHtml, planHtml, wetHtml, heatHtml, tearoutHtml, prepHtml, buyingHtml, labelsHtml, packageHtml, sheets } from '../src/install/package.ts';
 import { proposalHtml } from '../src/share/proposal.ts';
 import { presentationHtml } from '../src/share/presentation.ts';
 import { billHtml } from '../src/share/bill.ts';
@@ -29,6 +30,7 @@ export async function papersOf(job: Job, day: string, { catalog, proposal, speec
   const late = lateNow(job, catalog), list = sheets(job), crew: [string, string][] = [['installer-package', packageHtml(job, day, list, true, late)], ['labels', labelsHtml(job, list)]], office: [string, string][] = [];
   if (boardsOf(job).length) crew.push(['backer-board', boardHtml(job, day)]);
   if (wetOf(job).faces.length) crew.push(['waterproofing', wetHtml(job, day)]);
+  if (madeGlass(job).length) crew.push(['glass-order', glassHtml(job, day)]);
   if (job.tearout) crew.push(['tear-out', tearoutHtml(job, day)]);
   if (prepsOf(job).length) crew.push(['floor', prepHtml(job, day)]);
   if (job.heat?.length) crew.push(['floor-warming', heatHtml(job, day)]);

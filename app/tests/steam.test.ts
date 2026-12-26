@@ -54,7 +54,7 @@ test('steam marks the whole shower, and without it nothing changes', () => {
 test('each system takes its own sheet or board for steam, on the ceiling too', () => {
   const on = withSteam(shower(true), true), sheet = (p: Plan, id: string) => p.job.surfaces.find(s => s.id === id)!.waterproofing;
   const s = plan(on, { system: 'schluter' }); assert.equal(product(s, 'wall-board'), 'usg-durock'); assert.equal(product(s, 'membrane'), 'schluter-kerdi-ds'); assert.equal(sheet(s, 'lid'), s.lines.find(l => l.role === 'membrane')!.id);
-  const l = plan(on, { system: 'laticrete' }); assert.equal(product(l, 'wall-board'), 'laticrete-hydro-ban-board'); assert.ok(!l.lines.some(x => x.product?.id === 'laticrete-hydro-ban-adhesive-sealant')); assert.match(l.lines.find(x => x.role === 'seam-band')!.check, /Sealing Tape/);
+  const l = plan(on, { system: 'laticrete' }); assert.equal(product(l, 'wall-board'), 'laticrete-hydro-ban-board'); assert.ok(!l.lines.some(x => x.product?.id === 'laticrete-hydro-ban-adhesive-sealant')); assert.equal(product(l, 'seam-band'), 'laticrete-hydro-ban-sheet-tape'); assert.equal(product(l, 'corner-band'), 'laticrete-hydro-ban-sheet-tape');
   assert.equal(product(plan(on, { system: 'laticrete', walls: 'concrete' }), 'membrane'), 'laticrete-hydro-ban-sheet');
   const c = plan(on, { system: 'custom' }), fabric = c.job.materials.find(m => m.product === 'custom-redgard-fabric')!; assert.equal(sheet(c, 'lid'), fabric.id); assert.ok(fabric.pack.area! > 9e6);
   const m = plan(on, { system: 'mapei' }); assert.match(m.warnings.join(), /Nothing that was read says that a membrane of MAPEI is for steam/);

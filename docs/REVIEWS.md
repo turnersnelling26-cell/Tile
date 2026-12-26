@@ -9,22 +9,40 @@ A shower of 60 x 48 in with a bench, a niche, a hand shower, large tile and glas
 | Finding | State |
 |---|---|
 | Nothing says that the subfloor of a curbless shower has to lie lower (about 1 1/2 in here) | mended: every layer on both sides of the entrance, and the step |
-| Steam is known to no part of the app | mended for Schluter, LATICRETE and Custom; the installer's sheets do not speak of it yet |
+| Steam is known to no part of the app | mended for Schluter, LATICRETE and Custom; on the installer's sheets and in the days of the work plan since 2026-12-26 |
 | A membrane was taken as the board of the wall | mended: refused, with what fits |
 | Ceiling board screwed at the spacing of a floor or wall | mended: 6 in where the maker says so, on joists |
-| Without a curb a ready door went on the buying list, drawn nowhere | mended: none is chosen, and it says why. A sheet for the glass shop is open |
+| Without a curb a ready door went on the buying list, drawn nowhere | mended: none is chosen, and it says why. There is a sheet for the glass shop since 2026-12-26 |
 | The diverter of the hand shower had no place, hole or depth, and stayed when the hand shower went | mended: drawn over the valve |
-| Waterproofing stopped at the entrance | mended: joint banded and counted. How far it goes into the room is asked |
+| Waterproofing stopped at the entrance | mended: joint banded and counted. How far it goes into the room is asked and has a field of its own |
 | 43 large tiles counted where a setter gets by with about 33, and no word why | mended: said beside the count, which stays the safe one |
 | No ceiling among the spaces; priced as a wall; “seen from the front” | mended |
 | Another wall for the valve was ignored in silence | mended: said, with how to move it |
-| Words about a curb where there is none | mended on the base, board and waterproofing sheets; one line of the book is left |
+| Words about a curb where there is none | mended, in the book too |
 | A search for “steam” missed the sheet made for it | mended |
 | 9 bags of mortar where 8 would do, at the edge of a rate | open, small |
 | Dark gaps at the edge of the niche and the end of the bench in 3D | not mended: these are the corners for which no trim was chosen yet |
 | Its own opinion: set the ceiling first | taken, marked as our choice |
 
 What it missed most: the steam choice, the recess, a real ceiling (all three are there now) and a page a glass shop can quote from.
+
+## 2026-12-26: the blooms built anew, three fresh critics one after the other
+
+Petals now lie over each other and end in one foot, veins run bold along each petal, three marbles were added (one with a few strong dark veins), the joint went from 3/32 to 1/8 in, and magnolias took the place of the parrot tulips, which two attempts could not make readable. Each critic was new, saw walls of 60 x 60 in beside the owner's reference pictures and knew no earlier grades; the drawings were changed in between.
+
+| Drawing | First | Second | Third (as it is now) | The worst of it now |
+|---|---|---|---|---|
+| Peonies | 6.5, 6.5, 7.5 | 6, 7, 7 | 7, 7, 7.5 | the heart is a clump like a pebble; small scraps at the feet |
+| Night callas | 7, 6.5, 7 | 5.5, 5, 6.5 | 7, 6.5, 7 | one flower stamped again and again; leaves broken up, stems stop dead |
+| Magnolias (new) | 6, 6, 5 | 6.5, 6, 6 | 6.5, 7, 6 | petals and the pieces between them are both white |
+| Garden roses | 6, 6, 5.5 | 6.5, 7, 6.5 | 6.5, 6, 6 | rings like a sliced onion, all seen from the front; crazy paving between them |
+| Water lilies | 6.5, 6.5, 6.5 | 5.5, 6.5, 6.5 | 5, 5.5, 5 | stiff stars with chopped back petals; pads like leftover blocks |
+
+None reaches what the owner's pictures have; the third critic would take the water lilies out. They stand late in the library now, and wait there for a new drawing or the owner's word. Asked for by the last two: veins with more contrast from piece to piece, as in a real slab, and nothing between flowers that is only filler.
+
+**About copying.** The second critic warned that the peonies had come to repeat the flower of a reference picture: an oval in a ring, a notched petal, a scalloped collar. The heart was made a folded bud and the notch went. The third found no tracing in any of the five and petals and layout of their own, but peonies of clearly the same family: they should not be moved closer, only made more different from flower to flower.
+
+The vines got leaves about a third larger, and the Ivory garden vine blush flowers on a rose vine, since a critic had asked for both. No critic has graded them since.
 
 ## 2026-12-25, late night: the blooms after one more round, another fresh critic
 

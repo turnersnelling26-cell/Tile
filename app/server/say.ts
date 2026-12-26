@@ -10,6 +10,8 @@ import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
 import { bounds, type Ring } from '../src/core/geometry.ts';
 import { narrowPieces } from '../src/core/checks.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
+import { glassOpenings, readyDoor } from '../src/core/glassOrder.ts';
+import { GLASS_FIRST, GLASS_LAST, glassRows, HOW_WORDS, WOOD_NOTE, woodWords } from '../src/install/glassSheet.ts';
 import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
 import { account, billState, depositOf, openOn, unbilledOrders } from '../src/core/bills.ts';
@@ -77,6 +79,13 @@ export function waterproofed(job: Job): string {
     ...p.runs.length ? ['CORNERS, EDGES AND SEAMS', ...runRows(p).map(r => `- ${r.label}: ${r.count > 1 ? `${r.count} x ` : ''}${runWords(r, job.units)}, ${r.where}, ${formatRun(r.length, job.units)}`)] : [], 'IN THIS ORDER', ...wetSteps(job, p).map((t, i) => `${i + 1}. ${t}`), ...p.rule?.source ? [`${p.rule.height} Read in: ${p.rule.source}.`] : [], ...WET_NOTES].join('\n');
 }
 
+/** Glass made to measure: every opening with each size and where it comes from, and what is still to be asked. */
+export function glassed(job: Job): string {
+  const all = glassOpenings(job), ready = readyDoor(job); if (typeof all === 'string') return all;
+  return [`GLASS MADE TO MEASURE, seen from outside the shower. ${GLASS_FIRST}`, ...ready ? [`A ready door is on the buying list: ${ready.name}. ${all.some(o => o.wanted) ? 'Leave it out with choose_fixtures (leave_out: ["shower-door"]) if the glass shop makes the door.' : 'So no glass is asked for, and there is no sheet for it.'}`] : [],
+    ...all.flatMap(o => [`${o.id} (${o.name})${o.use === 'none' ? ': no glass here' : o.wanted ? '' : ': no glass asked for yet; say what “stands” there'}`, ...o.use === 'none' ? [] : [...glassRows(job, o).map(r => `- ${r.what}: ${r.size || 'NOT KNOWN'}${r.size && r.how ? ` (${HOW_WORDS[r.how]})` : ''}`), ...o.points.map(t => `- TO SETTLE: ${t}`), ...o.wanted ? woodWords(job, o).map(t => `- WOOD: ${t}`) : []]]),
+    ...all.some(o => o.wanted) ? [WOOD_NOTE(job), `${GLASS_LAST} The sheet for the shop is “glass-order” in what save_package writes, and is in the installer’s papers.`] : []].join('\n');
+}
 /** Floor warming: each warmed floor with its cable, where things are, and the order of work. */
 export function warmed(job: Job): string {
   const plans = heatOf(job), cold = warmable(job).filter(s => !plans.some(p => p.surface.id === s.id));
@@ -111,7 +120,7 @@ export function planned(job: Job, plan: WorkPlan): string {
   return [daysLine(plan, p), ...planGaps(p).map(t => `- TO SETTLE: ${t}`), `TIMES (first day ${plan.start ?? 'not set'}, ${plan.hours} hours a day${plan.weekends ? ', weekends too' : ''})`,
     ...[...tasks].map(([t, amount]) => { const v = plan.times.find(x => x.task === t)?.value; return `- ${t} (${taskName(t, tasks)}${amount === null ? '' : `, ${formatArea(amount, units)}`}): ${v === undefined ? 'not entered' : `${TASK_WORDS[t].by === 'area' ? speedOf(v, units) : v} ${unitOf(t, units)}`}`; }),
     'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...d.drying.map(w => `  dries: ${waitWords(w, plan, d.at)}. ${w.says} [${w.source}]`)]),
-    ...((o: string[]) => o.length > 1 ? ['ORDER OF SETTING, as the corners ask for it', ...o] : [])(orderLines(job)), ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...PLAN_NOTES].join('\n');
+    ...((o: string[]) => o.length > 1 ? ['ORDER OF SETTING, as the corners ask for it', ...o] : [])(orderLines(job)), ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.steam.length ? ['BEFORE STEAM IS TURNED ON', ...p.steam.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.recess.length ? ['FLOORS LEVEL AT THE SHOWER ENTRANCE, before boards and tray (decisions go into build_up “entrance”)', ...p.recess.map(t => `- ${t}`)] : [], ...PLAN_NOTES].join('\n');
 }
 
 /** Spacers, clips and wedges: what is on the list, and what each layer takes. */

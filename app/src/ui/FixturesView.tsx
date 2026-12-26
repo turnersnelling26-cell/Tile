@@ -11,6 +11,7 @@ import { plural } from '../core/words.ts';
 import { standAtWall } from '../view/stage.ts';
 import { useCatalog } from './catalog.ts';
 import { Choice, Row, TextInput } from './fields.tsx';
+import { GlassPart } from './GlassPart.tsx';
 import { ProductArt } from './ProductArt.tsx';
 import { TapePart } from './TapePart.tsx';
 
@@ -78,6 +79,7 @@ export function FixturesView({ job, onEdit, onClose }: { job: Job; onEdit: (patc
         {open === l.slot && !l.skipped && <Swap l={l} catalog={catalog} finish={wish.finish} onPick={(p, i) => pick(l.slot, p, i)} />}
       </div>; })}</div>; })}
       {lines.length > 0 && <p className="hint">Each product, number and size was read on its maker’s or a seller’s page, which stands with it on the buying list. Pictures are our own drawings, not the products’. Supply lines, stops, drains and fastenings are not on this list unless it says so.</p>}
+      <GlassPart job={job} onEdit={onEdit} />
     </section>
   </div>;
 }
