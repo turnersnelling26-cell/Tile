@@ -36,6 +36,7 @@ import { SpaceArt, type SpaceKind } from './SpaceArt.tsx';
 import { switchTheme } from './theme.ts';
 import { today } from './today.ts';
 import { billsCsv } from '../core/billsList.ts';
+import { AllJobsPart } from './ResultsAll.tsx';
 import { money } from '../core/words.ts';
 
 /** What to start from: its drawing, its name, what comes next, and what the editor opens with. */
@@ -112,6 +113,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home:
     {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
     <Coming jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
     <Owed jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
+    {jobs.length > 0 && <AllJobsPart onOpen={id => void keep(Promise.resolve(id))} />}
     {home && <CopiesPart any={jobs.length > 0} />}
     {recent.length > 0 && <section aria-label="Recent jobs"><h2>{home ? 'Files opened before' : 'Recent'}</h2>
       <ul className="recent">{recent.map(r => <li key={r.key}>

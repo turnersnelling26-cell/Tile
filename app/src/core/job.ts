@@ -236,6 +236,9 @@ const layer = variant({
     soldAs: nullable(id),
     /** Single tiles changed by hand: the name of the tile in its pattern, so the change moves along with the pattern. */
     swaps: list(obj({ tile: str(/^[-:a-z0-9]{1,60}$/), material: id })),
+  }, {
+    /** Large porcelain panels (panels.ts): how the veins of one go with the next, and the number of the panel at the start of the pattern in the run of panels round the room. */
+    panels: obj({ veins: oneOf('any', 'same', 'book', 'flow'), first: num(-1000, 1000) }),
   }),
   /** A drawing cut from several stones by waterjet or by hand. The inlay engine makes the pieces, with its shop rules. */
   inlay: obj({

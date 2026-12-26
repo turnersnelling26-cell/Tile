@@ -103,9 +103,10 @@ Size, spacing and free span are to be taken below the floor; until then *, @ apa
 @ on average, @ to @ deep, over @ → @ en promedio, de @ a @ de espesor, sobre @
 @ to @; tile and mortar take @ of it → de @ a @; el azulejo y el mortero ocupan @ de eso
 @ in × @ in hexagon → hexágono de @ × @
+# cut piece has a part narrower than @ (red). → # pieza cortada tiene una parte más angosta que @ (en rojo).
+# cut piece has a part narrower than @, or half a tile for mosaic (a quarter where every other row is offset) (red). → # pieza cortada tiene una parte más angosta que @, o que media pieza en mosaico (un cuarto donde las hileras van alternadas) (en rojo).
 # cut pieces have a part narrower than @ (red). → # piezas cortadas tienen una parte más angosta que @ (en rojo).
 # cut pieces have a part narrower than @, or half a tile for mosaic (a quarter where every other row is offset) (red). → # piezas cortadas tienen una parte más angosta que @, o que media pieza en mosaico (un cuarto donde las hileras van alternadas) (en rojo).
-# cut piece has a part narrower than @ (red). → # pieza cortada tiene una parte más angosta que @ (en rojo).
 One cut piece has a part narrower than @ (red). → Una pieza cortada tiene una parte más angosta que @ (en rojo).
 # lb per sq ft of new work, # lb per sq ft in all with # lb per sq ft of floor and framing and # lb per sq ft of people and furniture → # lb por pie² de obra nueva, # lb por pie² en total con # lb por pie² de piso y estructura y # lb por pie² de personas y muebles
 @ cross → cruz de @
@@ -1886,6 +1887,7 @@ Not known if * suit outdoor use. → No se sabe si * sirven para exterior.
 Wet slip resistance (DCOF) of * is #. → La resistencia al deslizamiento en mojado (DCOF) de * es #.
 Your limit is #. → Su límite es #.
 *: its stones are not all the same thickness, so the faces will not be level unless each is bedded to suit. → *: sus piedras no tienen todas el mismo espesor, así que las caras no quedan parejas si no se ajusta el mortero de cada una.
+# inlay piece has a part narrower than the shop's limit (red). → # pieza de incrustación tiene una parte más angosta que el límite del taller (en rojo).
 # inlay pieces have a part narrower than the shop's limit (red). → # piezas de incrustación tienen una parte más angosta que el límite del taller (en rojo).
 Back → Fondo
 Left → Izquierda

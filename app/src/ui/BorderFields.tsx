@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { bandSearch, type BandCuts } from '../core/bandCuts.ts';
 import { onRow } from '../core/border.ts';
 import { bounds } from '../core/geometry.ts';
 import { canStartAgain, pastStrip, sameHeight, startAgain } from '../core/restart.ts';
@@ -13,9 +14,10 @@ import { formatLength, inches, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import BORDERS from '../../../inlay/borders/borders.json?raw';
 import { download, openText } from './files.ts';
+import { uncut } from './cutting.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
 import { LookRow } from './LookPick.tsx';
-import { borderWay } from '../core/colorWays.ts';
+import { borderIn, borderWay } from '../core/colorWays.ts';
 import { ColorWays } from './ColorWays.tsx';
 import { changes, Stones } from './InlayFields.tsx';
 import { shapes } from './SurfaceView.tsx';
@@ -36,6 +38,26 @@ function StripFields({ layer: l, surface, job, onChange, onLayers }: { layer: Bo
       <p className="hint">Now a {upright ? 'column' : 'row'} can be cut there. This starts {past?.field.name ?? 'the tile'} with a whole {upright ? 'column' : 'row'} past the strip{others ? `, and past the ${plural(others, 'strip')} at the same height on other walls` : ''}, as a layer of its own.</p></>
       : past?.own && <p className="hint">{past.field.name} starts here with a whole {upright ? 'column' : 'row'}, and moves with the strip.</p>}
   </>;
+}
+
+/** Narrow cuts that the band brings, and for a strip the nearest place without them. Looked for once the drawing has been still for a moment, one layout at a time, so that nothing waits for it. */
+function BandLine({ layer: l, job, onPlace }: { layer: BorderLayer; job: Job; onPlace: (at: number) => void }) {
+  const [found, setFound] = useState<{ of: Job['layers']; more: number; /** Undefined: this surface takes too long to look for one. */ better?: BandCuts['better'] } | null>(null);
+  useEffect(() => {
+    const search = bandSearch(job, l), here = { ...job, layers: job.layers.filter(x => x.surface === l.surface) }; let wait = window.setTimeout(function on() {
+      if (uncut(here).length) { wait = window.setTimeout(on, 400); return; } // laying it out would cut the stone here, while the worker is at it
+      for (const start = performance.now(); ;) {
+        const from = performance.now(), n = search.next(), now = performance.now();
+        if (n.done) return setFound({ of: job.layers, more: n.value?.more ?? 0, better: n.value?.better }); if (n.value && now - from > 150) return setFound({ of: job.layers, more: n.value });
+        if (now - start > 25) break;
+      }
+      wait = window.setTimeout(on, 10);
+    }, 500);
+    return () => clearTimeout(wait);
+  }, [job.layers, job.surfaces, job.materials, job.rules]);
+  if (found?.of !== job.layers || !found.more) return null; const { more, better } = found, up = l.strip?.upright, by = better && better.at - l.strip!.at, thing = l.strip ? 'strip' : 'border';
+  return <div className="band-line" role="status"><p><b>This {thing} leaves {plural(more, 'narrow cut')} more in the tile beside it.</b>{!better && !(l.strip && better === undefined) && ` ${l.strip ? 'No place within 6 in is better: moving the tile may help.' : 'Another distance from the edge, another width or moving the tile may help.'}`}</p>
+    {better && <button className="main" onClick={() => onPlace(better.at)}>Move it {formatLength(Math.abs(by!), job.units)} {up ? by! > 0 ? 'right' : 'left' : by! > 0 ? 'up' : 'down'}: {better.left ? `${better.left} left` : 'none left'}</button>}</div>;
 }
 
 /** How far a strip reaches. */
@@ -65,6 +87,7 @@ export function BorderFields({ onColors, layer: l, surface, laid, job, listed, o
     {length('Width of the band', l.width, 5, 1e4, width => onChange({ width }))}
     {tile && Math.abs(exact - l.width) > 0.01 && <button onClick={() => onChange({ width: Math.max(5, exact) })}>Make it {plural(rows, 'whole row')} ({formatLength(exact, units)})</button>}
     {follows}
+    <BandLine layer={l} job={job} onPlace={at => onChange({ strip: { ...l.strip!, at } })} />
     {l.strip ? <StripFields layer={l} surface={surface} job={job} onChange={onChange} onLayers={onLayers} /> : length('In from the edge', l.inset, 0, 1e5, inset => onChange({ inset }))}
     {drawn && <Stones open={open} job={job} stones={drawn.stones} names={Object.fromEntries(borderStones(drawn.design))} options={tiles.map(listed)} onChange={stones => setFill({ stones })} />}
     {asDrawing && <ColorWays design={asDrawing} way={null} own="Now" onPick={way => { if (way) onColors(way); }} />}
@@ -115,7 +138,7 @@ const PICTURES = Object.fromEntries(Object.entries(import.meta.glob<string>('../
 const spoken = (id: string) => { const n = id.replaceAll('-', ' '); return n[0].toUpperCase() + n.slice(1); };
 /** Choosing what a border is made of. Null means rows of plain tile. */
 export function BorderPicker({ units, onPick, onCancel }: { units: Job['units']; onPick: (d: BorderDesign | null, /** Open it in the drawing editor. */ draw?: boolean) => void; onCancel: () => void }) {
-  const [designs, setDesigns] = useState(() => [...borderArt(), ...readBorders(BORDERS)]), [chosen, setChosen] = useState<BorderDesign | null>(null), [error, setError] = useState('');
+  const [designs, setDesigns] = useState(() => [...borderArt(), ...readBorders(BORDERS)]), [chosen, choose] = useState<BorderDesign | null>(null), [way, setWay] = useState<string | null>(null), [error, setError] = useState('');
   const read = async () => {
     try {
       const file = await openText();
@@ -124,15 +147,16 @@ export function BorderPicker({ units, onPick, onCancel }: { units: Job['units'];
       setError(''); setDesigns([...found, ...designs]); setChosen(found[0]);
     } catch (e) { setError(`That file could not be used. ${(e as Error).message}`); }
   };
+  const setChosen = (d: BorderDesign | null) => { choose(d); setWay(null); }, drawing = useMemo(() => chosen && borderWay(chosen), [chosen]), colored = useMemo(() => chosen && way ? borderIn(chosen, way) : chosen, [chosen, way]);
   const [w, h] = chosen ? designSize(chosen.repeat).map(inches) : [0, 0];
   return <div className="area">
     {error && <p className="problem" role="alert">{error}</p>}
     <ul className="border-cards" role="radiogroup" aria-label="Border made of">
       <li><button role="radio" aria-checked={!chosen} onClick={() => setChosen(null)}><svg viewBox="0 0 160 53" aria-hidden="true"><path d="M0 0H160V53H0Z" className="under" /><path d="M2 2h20v16H2zM24 2h40v7H24zM66 2h40v7H66zM108 2h52v7h-52zM24 11h20v7H24zM46 11h40v7H46zM88 11h40v7H88zM130 11h30v7h-30zM2 20h9v33H2zM13 20h9v33h-9z" className="tile" /></svg><b>Rows of tile</b></button></li>
-      {designs.map((d, i) => <li key={i}><button role="radio" aria-checked={d === chosen} onClick={() => setChosen(d)}>{PICTURES[d.id] ? <img src={PICTURES[d.id]} alt="" loading="lazy" /> : <Preview design={d} />}<b>{spoken(d.id)}</b></button></li>)}
+      {designs.map((d, i) => <li key={i}><button role="radio" aria-checked={d === chosen} onClick={() => setChosen(d)}>{d === chosen && way ? <Preview design={colored!} /> : PICTURES[d.id] ? <img src={PICTURES[d.id]} alt="" loading="lazy" /> : <Preview design={d} />}<b>{spoken(d.id)}</b></button>
+        {d === chosen && <><p className="hint">{formatLength(h, units)} wide, repeats every {formatLength(w, units)}. {chosen.request ?? ''}{chosen.corner ? '' : ' It has no corner drawing, so the corners are plain blocks.'}</p>{drawing && <ColorWays design={drawing} way={way} onPick={setWay} />}</>}</li>)}
     </ul>
-    {chosen && <><p className="hint">{formatLength(h, units)} wide, repeats every {formatLength(w, units)}. {chosen.request ?? ''}{chosen.corner ? '' : ' It has no corner drawing, so the corners are plain blocks.'}</p></>}
-    <button className="main" onClick={() => onPick(chosen)}>Place it</button>
+    <button className="main" onClick={() => onPick(colored)}>Place it</button>
     <button onClick={() => onPick(units === 'in' ? blankBorder(8, 4) : blankBorder(200 / 25.4, 100 / 25.4), true)}>Start a new drawing</button>
     <button onClick={read}>Open a design file</button><button onClick={onCancel}>Cancel</button>
   </div>;

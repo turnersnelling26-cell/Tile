@@ -21,7 +21,7 @@ export type MadeArt = GeoArt | PictureArt;
 /** Drawn by rule and named as pictures are. */
 const DRAWN: PictureArt[] = [...LOCK_ART, ...BLOOM_ART, ...VINE_ART, ...PICTURE_ART];
 /** The library begins with these: the best blooms, vines and locking sheets, as judged beside the pictures the owner sent (docs/REVIEWS.md). The others come last. */
-export const FRONT = ['magnolia', 'vine-blue-court', 'night-calla', 'vine-rose-mist', 'water-lily', 'garden-rose', 'lock-night', 'vine-ivory-garden'];
+export const FRONT = ['iris-bed', 'vine-blue-court', 'magnolia', 'vine-rose-mist', 'water-lily', 'garden-rose', 'lock-night', 'vine-ivory-garden'];
 const FLOWING = [...LOCK_ART, ...BLOOM_ART, ...VINE_ART];
 export const MADE_ART: MadeArt[] = [...FRONT.map(id => FLOWING.find(a => a.id === id)!), ...GEO_ART, ...PICTURE_ART, ...FLOWING.filter(a => !FRONT.includes(a.id))];
 export const madeShelf = (g: MadeArt): Shelf => g.family === 'picture' ? g.shelf : 'geometric';

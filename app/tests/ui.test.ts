@@ -82,7 +82,7 @@ test('narrow cuts are shown, and a suggested start is applied', async () => {
   const best = page.locator('.starts button').first(), said = Number(/(\d+) narrow/.exec((await best.textContent())!)![1]);
   await best.click();
   // The drawing afterwards agrees with what the suggestion promised.
-  const flagged = page.getByText(/cut pieces have a part narrower/);
+  const flagged = page.getByText(/cut pieces? ha(?:ve|s) a part narrower/);
   assert.equal(await flagged.count() ? Number(/^\d+/.exec((await flagged.textContent())!)![0]) : 0, said);
   await page.getByText('To buy for this surface').waitFor();
 });

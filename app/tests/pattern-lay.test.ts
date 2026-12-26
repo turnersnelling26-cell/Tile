@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readJob, writeJob, type FieldLayer, type Job } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
-import { FIELDS_OF_OURS, laidPattern, layPattern, patternCard, ringOf } from '../src/core/patternLay.ts';
+import { FIELDS_OF_OURS, laidPattern, laidSketch, layPattern, laySketch, patternCard, ringOf, secondChoice } from '../src/core/patternLay.ts';
+import { newSketch, sketchSvg } from '../src/core/tileSketch.ts';
 import { decorated } from '../src/core/prints.ts';
 import { newField, newJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
 import { printHtml } from '../src/install/printPage.ts';
@@ -32,6 +33,16 @@ test('a pattern of several drawings takes a border too, and is changed back to o
 });
 test('the library begins with the best graded and ends with the weakest', () => {
   const ids = FIELDS_OF_OURS.map(t => t.id); assert.deepEqual(ids.slice(0, 6), ['lemon-grove', 'canal-carnation', 'sunflower-court', 'leaf-lens', 'palace-strap', 'star-and-cross']); assert.equal(ids.at(-1), 'ribbon-run'); assert.equal(new Set(ids).size, ids.length);
+});
+test('the second choice stands last, and can still be laid by its name', () => {
+  const ids = FIELDS_OF_OURS.map(t => t.id), second = ids.filter(secondChoice); assert.deepEqual(second.toSorted(), ['chapel-cross', 'garden-walk', 'ginkgo-fall', 'half-moon', 'medina-star', 'mission-tulip', 'ribbon-run']); assert.deepEqual(ids.slice(-second.length), second); assert.ok(ids.length - second.length >= 15);
+  for (const id of second) { const { job } = putPattern(wall(), { surfaces: ['wall'], pattern: { design: id } }); assert.equal(laidPattern(job, 'field')!.ask.id, id); assert.ok(patternList().includes(`- ${id}:`)); }
+});
+test('a drawn tile replaces the pattern, is found again to be changed, and its changed drawing replaces it', () => {
+  const first = layPattern(wall(), 'field', { id: withBorder.id, way: 0, colors: {} }, true).job, made = { ...first, prints: first.prints!.map(p => ({ ...p, method: 'screen' })) }, stroke = { tool: 'brush' as const, color: 0, width: 8, points: [[10, 50], [90, 50]] as [number, number][], symmetry: 'four' as const, over: true }, s = { ...newSketch(), items: [stroke] };
+  assert.equal(laidSketch(made, 'field'), null); const a = laySketch(made, 'field', sketchSvg(s), [[0]], 'Mine')!.job; assert.equal(a.prints!.length, 1); assert.equal(a.artworks!.length, 1); assert.equal(a.prints![0].method, 'screen');
+  const back = laidSketch(readJob(writeJob(a)), 'field')!; assert.equal(back.name, 'Mine'); assert.deepEqual(back.sketch, s); const b = laySketch(a, 'field', sketchSvg({ ...back.sketch, items: [stroke, { ...stroke, color: 2 }] }), [[2, 3], [1, 0]], back.name)!.job;
+  assert.equal(b.prints!.length, 1); assert.equal(b.artworks!.length, 1); assert.equal(b.prints![0].method, 'screen'); assert.equal(laidSketch(b, 'field')!.sketch.items.length, 2); assert.equal(laySketch(a, 'field', 'no drawing', [[0]], 'x'), null);
 });
 test('changed later: other colors, another drawing, and the method stays', () => {
   const t = withBorder, first = layPattern(wall(), 'field', { id: t.id, way: 0, colors: {} }, true).job, made = { ...first, prints: first.prints!.map(p => ({ ...p, method: 'screen' })) }, key = t.colors[1].key, next = layPattern(made, 'field', { id: t.id, way: 1, colors: { [key]: '#123456', none: '#ffffff' } }, false).job;

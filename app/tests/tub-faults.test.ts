@@ -71,7 +71,7 @@ test('what the build-up settles is one line of the check, and nothing else is', 
   assert.equal(said.match(/run build_up/g)!.length, 1); assert.doesNotMatch(said, /PROBLEM: (No movement joint|Cuts do not allow|Neither tile covers)|^ {2}No mortar chosen/m); assert.match(said, /No movement joint on \d+ surfaces/);
   // A true fault of the layout stays in the list, before and after.
   const back = job.surfaces.find(s => /back wall/.test(s.name))!, layer = job.layers.find(l => l.surface === back.id) as FieldLayer, b = bounds([back.outline]), off: Job = { ...job, layers: job.layers.map(l => l === layer ? { ...layer, origin: [b.x0 - inches(5.7), layer.origin[1]] } : l) };
-  assert.match(checked(off), /PROBLEM: \d+ cut pieces have a part narrower/); assert.match(checked(off), /run build_up; it settles/);
+  assert.match(checked(off), /PROBLEM: \d+ cut pieces? ha(?:ve|s) a part narrower/); assert.match(checked(off), /run build_up; it settles/);
   // Every point it names is gone once the build-up is in.
   const after = checked(built(job)); assert.doesNotMatch(after, /No movement joint at|Cuts do not allow|Neither tile covers|No mortar chosen|no waterproofing|run build_up/);
   // The screen says it once for a surface, and the few points of a small job by name.

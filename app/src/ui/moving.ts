@@ -2,8 +2,8 @@
 import { useEffect } from 'react';
 import { inches, tidy, type Units } from '../core/units.ts';
 import { isTile, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type MosaicLayer, type Opening, type Surface } from '../core/job.ts';
-import { bounds, simplify, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
-import { onRow } from '../core/border.ts';
+import { bounds, rotate, signedArea, simplify, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
+import { onRow, planBorder } from '../core/border.ts';
 import { designSize } from '../core/inlayDesign.ts';
 import { cutToArea, type SurfaceLayout } from '../core/layout.ts';
 import { edgeCuts, pulled, type EdgeCut } from '../core/place.ts';
@@ -47,12 +47,19 @@ export function boxTo(b: Box, [u, v]: Pull, to: Point, units: Units): Box {
   return { x0, x1, y0, y1 };
 }
 
-/** Which part of a border is held: all of it, or the edge that is lower, left or outer (`near`), or the one opposite (`far`). */
-export type BandPart = 'all' | 'near' | 'far';
+/** Which part of a border is held: all of it, or the edge that is lower, left or outer (`near`), or the one opposite (`far`); of a strip also its two ends, the left or lower one (`start`) and the other (`end`). */
+export type BandPart = 'all' | 'near' | 'far' | 'start' | 'end';
 export type Band = Pick<BorderLayer, 'strip' | 'inset' | 'width'>;
 /** A border pulled by `by` mm across its band. A strip that is moved goes to a whole step or, within `reach` mm, to a joint of the tile under it; an edge makes the band a whole number of steps wide, or of rows. */
 export function bandBy(job: Job, l: BorderLayer, part: BandPart, by: number, reach: number, free: boolean): Band {
   const step = stepOf(job.units), whole = (n: number) => tidy(Math.round(n / step) * step), { strip, inset } = l;
+  if (part === 'start' || part === 'end') {
+    // Ends go to whole steps; pulled out to both edges of the surface it runs from edge to edge again.
+    const surface = job.surfaces.find(s => s.id === l.surface); if (!strip || !surface) return bandOf(l);
+    const b = bounds([l.region ?? surface.outline]), [low, high] = strip.upright ? [b.y0, b.y1] : [b.x0, b.x1], [from, to] = strip.span ?? [low, high], put = (n: number, edge: number) => Math.abs(n - edge) <= Math.max(reach, step / 2) ? edge : whole(n - low) + low, least = 4 * step;
+    const span: [number, number] = part === 'start' ? [tidy(Math.min(to - least, Math.max(low, put(from + by, low)))), to] : [from, tidy(Math.max(from + least, Math.min(high, put(to + by, high))))];
+    return { strip: { ...strip, span: span[0] <= low && span[1] >= high ? null : span }, inset, width: l.width };
+  }
   if (part === 'all') {
     if (!strip) return { strip, inset, width: l.width };
     const put = { ...l, strip: { ...strip, at: strip.at + by } }, field = job.layers.slice(0, job.layers.findIndex(x => x.id === l.id)).findLast((x): x is FieldLayer => x.type === 'field' && x.surface === l.surface);
@@ -65,7 +72,7 @@ export function bandBy(job: Job, l: BorderLayer, part: BandPart, by: number, rea
   return part === 'far' ? { strip, inset, width } : strip ? { strip: { ...strip, at: tidy(strip.at - grown) }, inset, width } : { strip, inset: tidy(inset - grown), width };
 }
 
-type Drawn = InlayLayer | MosaicLayer;
+export type Drawn = InlayLayer | MosaicLayer;
 export const drawnSize = (l: Drawn): [number, number] => designSize(l.design).map(n => inches(n) * l.scale) as [number, number];
 /** A drawing pulled by a corner from one point to another: its middle stays, and it becomes a whole number of steps wide. */
 export function scaleTo(l: Drawn, units: Units, from: Point, to: Point): number {
@@ -78,12 +85,60 @@ export function turnTo(l: Drawn, from: Point, to: Point, free: boolean): number 
   const n = ((!free && Math.abs(near - deg) < 3 ? near : Math.round(deg)) % 360 + 540) % 360 - 180; return n === -180 ? 180 : n + 0;
 }
 
+// ---- Handles of borders and drawings ----
+/** Pixels: room for a finger, and how far past the corner it is taken, so that it does not cover the corner. */
+export const FINGER = 44, PAST = 12;
+/** Of a corner, in pixels from the middle of the thing: how far out the finger takes it, so that no two lie under one finger where the thing is small. */
+export const keepOut = (n: number): number => Math.abs(n) < 0.5 ? 0 : Math.sign(n || 1) * Math.max(Math.abs(n) + PAST * 0.75, FINGER / 2 + 1);
+export const cursorOf = ([x, y]: Point): string => ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][((Math.round(Math.atan2(y, x) / (Math.PI / 4)) % 4) + 4) % 4];
+export const bandOf = ({ strip, inset, width }: BorderLayer): Band => ({ strip, inset, width });
+/** The box of a straight strip on its surface. */
+export const bandBox = (l: BorderLayer, s: Surface): Box => { const b = bounds([l.region ?? s.outline]), { upright, at, span } = l.strip!; return upright ? { x0: at, x1: at + l.width, y0: span?.[0] ?? b.y0, y1: span?.[1] ?? b.y1 } : { x0: span?.[0] ?? b.x0, x1: span?.[1] ?? b.x1, y0: at, y1: at + l.width }; };
+/** The band of a border as it would be, or null where it does not fit. */
+export const planned = (l: BorderLayer, s: Surface): Poly | null => { try { return planBorder(l, l.region ?? s.outline).band; } catch { return null; } };
+/** The side in which most of a border runs: the longest one of what it follows. */
+const longest = (r: Ring): [Point, Point] => r.map((p, i): [Point, Point] => [p, r[(i + 1) % r.length]]).reduce((a, b) => Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) > Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1]) + 0.01 ? b : a);
+/** The middle of the near edge of a border where it is longest, straight across it, and half of its way along. */
+export const acrossOf = (l: BorderLayer, s: Surface): [Point, Point, Point] => {
+  if (l.strip) { const b = bandBox(l, s), up = l.strip.upright; return up ? [[b.x0, (b.y0 + b.y1) / 2], [1, 0], [0, (b.y1 - b.y0) / 2]] : [[(b.x0 + b.x1) / 2, b.y0], [0, 1], [(b.x1 - b.x0) / 2, 0]]; }
+  const r = l.region ?? s.outline, [p, q] = longest(r), len = Math.hypot(q[0] - p[0], q[1] - p[1]), along: Point = [(q[0] - p[0]) / len, (q[1] - p[1]) / len], n: Point = signedArea(r) > 0 ? [-along[1], along[0]] : [along[1], -along[0]];
+  return [[(p[0] + q[0]) / 2 + n[0] * l.inset, (p[1] + q[1]) / 2 + n[1] * l.inset], n, [along[0] * len / 2, along[1] * len / 2]];
+};
+
+export type BandDrag = { kind: 'band'; layer: BorderLayer; part: BandPart; /** Straight across the band, towards its far edge; for an end, along it. */ way: Point; from: Point; to: Band };
+export type ShapeDrag = { kind: 'shape'; layer: Drawn; turns: boolean; from: Point; to: Pick<Drawn, 'scale' | 'rotationDeg'> };
+export type Handle = { key: string; name: string; turns?: boolean; /** Where it is on the surface. */ spot: Point; begin: (from: Point) => BandDrag | ShapeDrag };
+/** What a border or drawing can be pulled by. `now`: as it looks, `is`: as the job has it; `px`: millimetres to a pixel. */
+export function handlesOf(now: BorderLayer | Drawn, is: BorderLayer | Drawn, surface: Surface, px: number): { middle: Point; all: Handle[] } {
+  if (now.type === 'border') {
+    const [p, n, half] = acrossOf(now, surface), { strip, width: w } = now, own = is as BorderLayer, mid: Point = [p[0] + n[0] * w / 2, p[1] + n[1] * w / 2];
+    const ends = strip ? (['start', 'end'] as const).map((part): Handle => { const k = part === 'end' ? 1 : -1; return { key: part, name: `${now.name}: ${strip.upright ? k < 0 ? 'lower' : 'upper' : k < 0 ? 'left' : 'right'} end`, spot: [mid[0] + half[0] * k, mid[1] + half[1] * k], begin: from => ({ kind: 'band', layer: own, part, way: strip.upright ? [0, 1] : [1, 0], from, to: bandOf(own) }) }; }) : [];
+    return { middle: mid, all: [...(['near', 'far'] as const).map((part): Handle => ({ key: part, name: `${now.name}: ${strip ? strip.upright ? part === 'near' ? 'left edge' : 'right edge' : part === 'near' ? 'lower edge' : 'upper edge' : part === 'near' ? 'outer edge' : 'inner edge'}`,
+      spot: part === 'near' ? p : [p[0] + n[0] * w, p[1] + n[1] * w], begin: from => ({ kind: 'band', layer: own, part, way: n, from, to: bandOf(own) }) })), ...ends] };
+  }
+  const [a, b] = drawnSize(now), k = 'circle' in now.design.canvas ? Math.SQRT1_2 : 1, own = is as Drawn, turned = (p: Point): Point => { const q = rotate(p, now.rotationDeg); return [q[0] + now.center[0], q[1] + now.center[1]]; };
+  const begin = (turns: boolean) => (from: Point): ShapeDrag => ({ kind: 'shape', layer: own, turns, from, to: { scale: own.scale, rotationDeg: own.rotationDeg } });
+  return { middle: now.center, all: [...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]): Handle => ({ key: `size ${x} ${y}`, name: `${now.name}: size`, spot: turned([x * a / 2 * k, y * b / 2 * k]), begin: begin(false) })),
+    { key: 'turn', name: `${now.name}: turn`, turns: true, spot: turned([0, b / 2 + 34 * px]), begin: begin(true) }] };
+}
+/** A border or drawing pulled to a point. Where a border does not fit, it stays as it was before. */
+export function pullTo<D extends BandDrag | ShapeDrag>(job: Job, surface: Surface, d: D, p: Point, px: number, free: boolean): D {
+  if (d.kind === 'shape') return { ...d, to: d.turns ? { scale: d.layer.scale, rotationDeg: turnTo(d.layer, d.from, p, free) } : { scale: scaleTo(d.layer, job.units, d.from, p), rotationDeg: d.layer.rotationDeg } };
+  const to = bandBy(job, d.layer, d.part, (p[0] - d.from[0]) * d.way[0] + (p[1] - d.from[1]) * d.way[1], 7 * px, free); return planned({ ...d.layer, ...to }, surface) ? { ...d, to } : d;
+}
+/** One press of an arrow key on a handle, `n` steps at once. */
+export function nudged<D extends BandDrag | ShapeDrag>(job: Job, surface: Surface, d: D, way: Point, n: number, px: number): D {
+  const step = stepOf(job.units); if (d.kind === 'band') return pullTo(job, surface, d, [d.from[0] + way[0] * n * step, d.from[1] + way[1] * n * step], px, true);
+  const more = (way[0] + way[1]) * n; return { ...d, to: d.turns ? { scale: d.layer.scale, rotationDeg: (d.layer.rotationDeg - more + 540) % 360 - 180 } : { scale: d.layer.scale * Math.max(0.1, 1 + more * step / drawnSize(d.layer)[0]), rotationDeg: d.layer.rotationDeg } };
+}
+export const arrowOf = (e: { key: string }): Point | undefined => ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, Point>)[e.key];
+
 /** The arrow keys move the tile a little, with Shift further. */
 export function useArrows(on: boolean, layer: FieldLayer | undefined, units: Units, onStart: (id: string, origin: Point) => void) {
   useEffect(() => {
     if (!on || !layer) return;
     const keys = (e: KeyboardEvent) => {
-      const way = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, Point>)[e.key];
+      const way = arrowOf(e);
       if (!way || e.ctrlKey || e.metaKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) return;
       e.preventDefault();
       const step = units === 'in' ? inches(e.shiftKey ? 1 : 1 / 8) : e.shiftKey ? 25 : 2;

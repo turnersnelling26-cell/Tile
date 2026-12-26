@@ -1,16 +1,18 @@
 // Lays one of our own patterns (tilePatterns.ts) on field tile: a decorated tile on every one, turned so that neighbors join, with a border and corners round it where one is wanted.
 import { newId, type Artwork, type FieldLayer, type Job, type Print } from './job.ts';
 import { layoutSurface } from './layout.ts';
-import { artOf, newPrint, printsOn, tidyPrints } from './prints.ts';
+import { artOf, newPrint, printsOn, readSvg, tidyPrints } from './prints.ts';
 import { isBorder, patternSvg, TILE_PATTERNS, type TilePattern } from './tilePatterns.ts';
+import { sketchOf, type Sketch } from './tileSketch.ts';
 
 export type PatternAsk = { id: string; /** From 0. */ way: number; /** By the names of its colors. */ colors: Record<string, string> };
 export const MANNERS: Record<TilePattern['manner'], string> = { majolica: 'Majolica and Talavera', 'blue-white': 'Blue on white', encaustic: 'Like cement tile', moorish: 'Moorish', 'arts-crafts': 'Arts and Crafts', botanical: 'Botanical', modern: 'Modern' };
 /** By the grades of the last two fresh critics, best first (2026-12-26); those of one grade by how well they stand after they were drawn anew. */
-const FRONT = ['lemon-grove', 'canal-carnation', 'sunflower-court', 'leaf-lens', 'palace-strap', 'star-and-cross', 'cloister-scroll', 'patio-rosette', 'fan-court', 'alcove-lantern', 'tulip-rounds', 'canal-posy', 'olive-trail', 'fern-lattice', 'veranda-rings', 'medina-star', 'chapel-cross', 'garden-walk', 'porch-star', 'mission-tulip', 'ginkgo-fall'];
-/** The lowest grades. Drawn anew and not graded since. */
-const LAST = ['half-moon', 'ribbon-run'];
-const place = (id: string) => { const i = FRONT.indexOf(id); return i >= 0 ? i : FRONT.length + 1 + LAST.indexOf(id); };
+const FRONT = ['lemon-grove', 'canal-carnation', 'sunflower-court', 'leaf-lens', 'palace-strap', 'star-and-cross', 'canal-posy', 'tulip-rounds', 'cloister-scroll', 'patio-rosette', 'fan-court', 'alcove-lantern', 'olive-trail', 'fern-lattice', 'veranda-rings', 'porch-star'];
+/** Second choice: critics gave them under 7. They stand behind “More patterns”, at the end of every list, and can be laid like any other. */
+const SECOND = ['medina-star', 'chapel-cross', 'mission-tulip', 'garden-walk', 'half-moon', 'ginkgo-fall', 'ribbon-run'];
+export const secondChoice = (id: string): boolean => SECOND.includes(id);
+const place = (id: string) => { const i = FRONT.indexOf(id); return i >= 0 ? i : FRONT.length + 1 + SECOND.indexOf(id); };
 export const FIELDS_OF_OURS = TILE_PATTERNS.filter(t => !isBorder(t)).toSorted((a, b) => place(a.id) - place(b.id));
 export const patternOf = (id: string): TilePattern | undefined => TILE_PATTERNS.find(t => t.id === id);
 
@@ -73,6 +75,16 @@ export function layPattern(job: Job, layer: string, ask: PatternAsk, border: boo
 export function laidPattern(job: Job, layer: string): { ask: PatternAsk; border: boolean; print: Print } | null {
   const own = printsOn(job, layer).flatMap(p => { const a = artOf(job, p).pattern, t = a && patternOf(a.id); return a && t ? [{ p, a, t }] : []; }), field = own.find(o => !isBorder(o.t)); if (!field) return null;
   return { ask: { id: field.a.id, way: field.a.way, colors: field.a.colors }, border: own.some(o => isBorder(o.t)), print: field.p };
+}
+/** The tile the user drew for a layer, as it can be drawn on again; null where there is none. */
+export function laidSketch(job: Job, layer: string): { sketch: Sketch; name: string; print: Print } | null {
+  for (const print of printsOn(job, layer)) { const a = artOf(job, print), sketch = a.kind === 'svg' && !a.pattern && sketchOf(a.data); if (sketch) return { sketch, name: a.name, print }; } return null;
+}
+/** Puts a tile the user drew on every tile of a layer, in place of the pattern or the drawn tile that was there; the way it is made stays. Null when the drawing cannot be read. */
+export function laySketch(job: Job, layer: string, svg: string, turns: number[][], name: string): { job: Job; id: string } | null {
+  const read = readSvg(svg); if (!read) return null; const old = printsOn(job, layer).filter(p => { const a = artOf(job, p); return a.pattern || a.kind === 'svg' && sketchOf(a.data); }), like = old[0], base = tidyPrints({ ...job, prints: (job.prints ?? []).filter(p => !old.includes(p)) });
+  const art: Artwork = { id: newId(name, (base.artworks ?? []).map(a => a.id)), name, ...read, source: 'Drawn in this app', spots: [] }, next = { ...base, artworks: [...base.artworks ?? [], art] }, id = newId(name, (next.prints ?? []).map(p => p.id));
+  return { job: { ...next, prints: [...next.prints ?? [], { ...newPrint(next, art, [layer], id), lies: 'each', turns: turns as Print['turns'], method: like?.method ?? null, ...like?.firings ? { firings: like.firings } : {} }] }, id };
 }
 /** So many tiles of a pattern as one picture, for a card. */
 export function patternCard(t: TilePattern, way = 0, colors: Record<string, string> = {}, n = 4): string {

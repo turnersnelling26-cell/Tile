@@ -274,6 +274,10 @@ A result typed in counts for another tile only with the same way of making, the 
 
 A post of 1 in under the lowest shelf (Skutt), then shelf after shelf, each with the shortest post or the height of the setter over it. One size of tile to a shelf, so a load of mixed sizes can only be better. Everything about the kiln is typed by its owner; what is missing is asked for. The heating elements are not in the plan, though Skutt wants one between any two shelves.
 
+## Murals of our own
+
+Five pictures for a wall of tile, drawn by us in flat colors (`core/muralArt*.ts`): Hill country, Koi, Wisteria, Flower jar and Kitchen garden. Each is drawn anew for the size of the wall, ends at whole tiles, and keeps heads and faces off the joints. Pick one under **Murals** where a wall gets its painted or printed tile, or `picture_on_tile` through MCP. `node tools/mural-sheet.ts <folder>` in `app/` makes pictures of all five to look at. **None has been painted, printed or fired.** Grades of a fresh critic are in `docs/REVIEWS.md`.
+
 ## Not known, or not read
 
 - The finest line of every method. Pébéo sells a marker with a 0.7 mm tip, which is the tip and not a promise of the line.

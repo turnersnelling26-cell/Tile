@@ -1,11 +1,11 @@
 // Stone art for an LLM: the design library, designs drawn by rule for a surface, and drawings of its own, with what the shop rules say about them and where.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { bandCuts } from '../src/core/bandCuts.ts';
 import { borderArt } from '../src/core/borderArt.ts';
 import { borderDesign, readBorders, type BorderDesign } from '../src/core/borderDesign.ts';
 import { ArtError, coversAll, drawingFits, fillOf, MADE_ART, madeArt, madeFits, madeKind, madeShelf, placeArt, placeBorder, shelfOf, SHELVES, spokenName, waysOf, type Place, type Shelf } from '../src/core/artShelf.ts';
 import { CENTER_ART, centerFloor, centerRules, layCenter } from '../src/core/centerArt.ts';
 import { drainFloor, floorArt, FLOOR_SHOP } from '../src/core/floorArt.ts';
-import { narrowPieces } from '../src/core/checks.ts';
 import { area, bounds } from '../src/core/geometry.ts';
 import { MAT } from '../src/core/inlay-engine.js';
 import { borderWay, colorWaysOf, waySwaps } from '../src/core/colorWays.ts';
@@ -205,25 +205,12 @@ function borderReport(job: Job, l: BorderLayer): string {
   lines.push(stoneWords(job, l));
   return [...lines, 'Cutting is unproven until a test piece was cut and measured. Look at it with look, what “drawing” or “3d”.'].join('\n');
 }
-/** What the band leaves of the tile beside it: narrow cuts it brings, and for a straight one the nearest place that brings fewer. */
+/** What the band leaves of the tile beside it, in words. */
 function besideBorder(job: Job, l: BorderLayer, at: (mm: number) => string): string[] {
-  // Which tiles are cut depends on the band and not on what is in it, so a band of plain tile stands in for the drawing.
-  const field = job.layers.find(x => x.surface === l.surface && x.type === 'field'); if (field?.type !== 'field') return [];
-  const count = (band: BorderLayer | null) => {
-    const now = { ...job, layers: job.layers.flatMap(x => x.id !== l.id ? [x] : band ? [band] : []) }, laid = layoutSurface(now, l.surface);
-    return narrowPieces(now, { ...laid, layers: laid.layers.filter(x => x.layer.type === 'field') }).length;
-  };
-  const plain: BorderLayer = { ...l, fill: { type: 'tile', material: field.material, corner: null } as BorderLayer['fill'] }, here = count(plain), without = count(null);
-  if (here <= without) return [];
-  const say = `The tile beside it is left with ${plural(here - without, 'more narrow cut')} than without the band.`, strip = l.strip;
+  const cuts = bandCuts(job, l), strip = l.strip; if (!cuts) return [];
+  const { more, better } = cuts, say = `The tile beside it is left with ${plural(more, 'more narrow cut')} than without the band.`;
   if (!strip) return [`${say} Another “inset” or “width”, or move_tile, may mend that.`];
-  const box = bounds([job.surfaces.find(x => x.id === l.surface)!.outline]), [low, high] = strip.upright ? [box.x0, box.x1] : [box.y0, box.y1];
-  let best: { by: number; n: number } | null = null;
-  for (let k = 1; k <= 24; k++) for (const by of [k, -k]) {
-    const to = strip.at + by * inches(1 / 4); if (to < low || to + l.width > high) continue; // still whole on the surface
-    const n = count({ ...plain, strip: { ...strip, at: to } }); if (n < (best?.n ?? here)) best = { by, n }; if (n <= without) { k = 99; break; }
-  }
-  if (!best) return [`${say} No place within 6 in is better: move_tile may be.`];
-  return [`${say} With its middle at ${at(strip.at + l.width / 2 + best.by * inches(1 / 4))} ${strip.upright ? '(“left”)' : '(“up”)'} there would be ${best.n <= without ? 'none' : best.n - without}.`];
+  if (!better) return [`${say} No place within 6 in is better: move_tile may be.`];
+  return [`${say} With its middle at ${at(better.at + l.width / 2)} ${strip.upright ? '(“left”)' : '(“up”)'} there would be ${better.left || 'none'}.`];
 }
 export const STONES = () => Object.entries(MAT).map(([id, m]) => `${id} (${m.n})`).join(', ');

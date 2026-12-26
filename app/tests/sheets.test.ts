@@ -89,7 +89,7 @@ test('a start with whole sheets from the corner is offered, and comes first wher
 });
 
 test('small tile is only flagged when less than half of it is left', () => {
-  const red = (w: number) => { const j = wall(w, 600); j.rules.minPiece = 25; return sheetsOf(j); }, sheetsOf = (j: Job) => /cut pieces have a part/.test(sheets(j)[0].problems.join(' '));
+  const red = (w: number) => { const j = wall(w, 600); j.rules.minPiece = 25; return sheetsOf(j); }, sheetsOf = (j: Job) => /cut pieces? ha(?:ve|s) a part/.test(sheets(j)[0].problems.join(' '));
   assert.equal(red(914), false); // 13 of 23 are left in the last row across
   assert.equal(red(908), true); // 7
 });

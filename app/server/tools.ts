@@ -59,7 +59,7 @@ import { gridOf, LEVELERS, pourOn, prepable, prepsOf, startPrep, withoutPour, wi
 import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/core/heat.ts';
 import { boardsOf, offered, pagesIn, papersOf, proposalHtml, wetOf } from './papers.ts';
 import { versionOf } from '../src/share/stamp.ts';
-import { printList, firingSaid, printReport, putPrint, patternList, putPattern, sheetsOf, UNPROVEN_PRINT, type LayAsk, type PrintAsk } from './prints.ts';
+import { muralList, printList, firingSaid, printReport, putPrint, patternList, putPattern, sheetsOf, UNPROVEN_PRINT, type LayAsk, type PrintAsk } from './prints.ts';
 import { shopOf } from './printShop.ts';
 import { METHOD_IDS } from '../src/core/decorMethods.ts';
 import { kilnMissing } from '../src/core/kiln.ts';
@@ -73,6 +73,8 @@ import { StoreError, type FileIn } from './store.ts';
 import { readFavorites, starred as star, writeFavorites } from '../src/core/favorites.ts';
 import { artList, artReport, designNames, library as artLibrary, putArt, STONES, type ArtAsk } from './art.ts';
 import { standWords } from '../src/core/answers.ts';
+import { PANEL_RULES, PANEL_SOURCES, SEAM_WAYS, VEIN_WAYS, isPanel, withPanels, type SeamWay, type VeinWay } from '../src/core/panels.ts';
+import { panelSaid } from '../src/core/panelWords.ts';
 import { sameWord } from './issues.ts';
 import { pictured } from './shown.ts';
 import { approvalNow, bookNeeds, COPIES, papersSaid } from '../src/core/issue.ts';
@@ -118,6 +120,7 @@ import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wa
 import { newPlan, paceOf, speedFrom, TASK_WORDS, TASKS, tasksOf, WET_BAND, withTime } from '../src/core/days.ts';
 import { agreedOf, withoutOrder, withOrder, writeOrder } from '../src/core/orders.ts';
 import { billsCsv } from '../src/core/billsList.ts';
+import { allReceipts, allResults } from './results.ts';
 import { checkIn, missingOf, needsOf, once, piecesWorth, SHELVES as SUPPLY_SHELVES, stateOf, withCredit, withNewPieces, withoutBack, withoutSupply, withSupply, writeBack, writeSupply, type Shelf } from '../src/core/supply.ts';
 import { supplied } from './supplied.ts';
 import { BILL_KINDS, withBill, withoutBill, writeBill, type BillKind } from '../src/core/bills.ts';
@@ -1159,10 +1162,12 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       const { more, job } = await change(a.job, was => {
         let start = was, tile = a.tile;
         if (typeof tile === 'object') { const { p, i } = chosen(tile.product, tile.item); if (!materialType(p, i)) throw new ToolError(undrawn(p)); const made = useProduct(was, catalog(), p, i); if (made.part || !isTile(made.job.materials.find(m => m.id === made.id)!)) throw new ToolError(`${p.name} is not a tile${p.kind === 'tile-trim' ? ' that is laid over an area, but trim along an edge: put it into the job with use_product, then set_behind_and_edges with trim: {"strip": its id, "at": [{"surface": …, "sides": ["top"]}]}. It then takes the height of its face off the tile there' : ''}.`); start = made.job; tile = made.id; }
-        const { grout, fit_niches: _, ...rest } = a, named = typeof grout === 'object', { job, ...more } = layTile(start, { ...rest, tile, ...named ? {} : { grout } } as Lay);
-        if (!named) return round(job, { ...more, said: [] as string[] });
+        const { grout, fit_niches: _, ...rest } = a, named = typeof grout === 'object', large = isPanel(start.materials.find(m => m.id === tile) ?? start.materials[0]) && !a.pattern && !a.area, { job: laid, ...more } = layTile(start, { ...rest, tile, ...large ? { pattern: 'grid' } : {}, ...named ? {} : { grout } } as Lay);
+        // Large porcelain panels: seams are planned, not found like the start of small tile.
+        const slabs = large ? withPanels(laid, more.layers, { seams: 'fewest' }) : null, job = slabs?.job ?? laid, about = slabs ? [...slabs.said, 'These are large panels: laid with the fewest seams. The tool “panels” has the plan of whole panels, other seams and the veins.'] : [];
+        if (!named) return round(job, { ...more, said: about });
         // The grout is chosen beside the tile that now lies there, once for all of it.
-        let next = job, own: string | undefined; const said: string[] = [];
+        let next = job, own: string | undefined; const said: string[] = [...about];
         for (const id of more.layers) { const l = next.layers.find(l => l.id === id)!, made = changeLook(next, { surface: l.surface, layer: id, grout: own ?? grout, everywhere: false }); next = made.job; own ??= next.layers.find(l => l.id === id)!.grout; for (const x of made.said) if (!said.includes(x)) said.push(x); }
         return round(next, { ...more, said });
         function round<T extends { said: string[]; layers: string[] }>(job: Job, more: T): { job: Job; more: T } {
@@ -1194,6 +1199,20 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     }, async a => {
       const { more, job } = await change(a.job, was => { const { job, ...more } = moveTile(was, a as Move), fit = nichesFit(job, more.layers, a.fit_niches); return { job: fit.job, more: { ...more, said: [...more.said, ...fit.said] } }; });
       return { text: [...more.said, ...more.layers.map(id => laidLine(job, id))].join('\n') };
+    }),
+
+    tool('panels', 'Large porcelain panels', 'For tile of a square metre and more (gauged porcelain panels, slabs), laid with lay_tile before: where the seams go, how the veins of neighbors meet, and which piece is cut from which whole panel, on all walls together, with weights, cut-outs to drill first, the order of setting and how many to order. Without “seams” and “veins” it only reads. Seams keep off niches and valves where they can. The drawing of every whole panel is in the installer’s package.', {
+      job: jobId, surfaces: z.array(z.string()).min(1).optional().describe('Ids of surfaces to change; all with panels when left out'),
+      seams: z.enum(Object.keys(SEAM_WAYS) as [SeamWay]).optional().describe('fewest: the fewest panels without a sliver. middle: a seam in the middle of the wall. niche: a seam at the side of the niche, so that it is cut out of the edges of two panels or one. corner: the rest of the panel cut at the end of one wall goes on round the corner, for veins that run round a shower; walls are done from the left'),
+      veins: z.enum(Object.keys(VEIN_WAYS) as [VeinWay]).optional().describe('any: every piece from anywhere, the fewest panels. same: every panel the same face and way up. book: neighbors mirror each other, which takes the maker’s matched pair of faces (A and B). flow: veins run on from panel to panel, which takes faces the maker prints as one picture. Ask the seller before promising book or flow; Daltile’s sheet names colors that have them (find_products: Panoramic)'),
+      strip: length.optional().describe('The narrowest strip of a panel you accept, 6 in when left out'), stand: z.enum(['upright', 'lying']).optional().describe('Left out: whichever takes fewer'), rules: z.boolean().default(false).describe('Also what makers ask for: flatness, mortar, trowel, coverage, joints, people, with sources'),
+    }, async a => {
+      const layersOf = (job: Job): FieldLayer[] => job.layers.filter((l): l is FieldLayer => l.type === 'field' && !l.region && isPanel(job.materials.find(m => m.id === l.material)!)), none = (job: Job) => new ToolError(`No large panels are laid in this job. A panel is a rectangular tile of 1 m² (10.8 sq ft) or more: ${job.materials.filter(isPanel).map(m => `${m.id} is one, lay it with lay_tile`).join(', ') || 'find one with find_products (Panoramic), or add it with set_material, then lay_tile'}.`);
+      let job = readJob((await known(a.job)).text), said: string[] = []; if (!layersOf(job).length) throw none(job);
+      const lost = a.surfaces?.filter(id => !layersOf(job).some(l => l.surface === id)); if (lost?.length) throw new ToolError(`No large panels on ${lost.join(', ')}. They are on: ${layersOf(job).map(l => l.surface).join(', ')}.`);
+      if ((a.strip !== undefined || a.stand) && !a.seams) throw new ToolError('“strip” and “stand” go with “seams”, for example "seams": "fewest".');
+      if (a.seams || a.veins) ({ job, more: said } = await change(a.job, was => { const made = withPanels(was, layersOf(was).filter(l => !a.surfaces || a.surfaces.includes(l.surface)).map(l => l.id), { seams: a.seams, veins: a.veins, strip: a.strip === undefined ? undefined : mm(a.strip, was.units, 'strip'), stand: a.stand }); return { job: made.job, more: made.said }; }));
+      return { text: [...said, ...panelSaid(job), ...a.rules ? ['What makers ask for (the instructions of this panel and this mortar go first):', ...PANEL_RULES.map(r => `- ${r.what}: ${r.says} (${PANEL_SOURCES[r.from].name}, ${PANEL_SOURCES[r.from].url})`)] : []].join('\n') };
     }),
 
     tool('stone_art', 'Inlay, opus sectile and mosaic art', 'Pictures and patterns cut from stone, for a shower floor, an entry, a feature wall, a niche or a rug in a floor. Without “design” and “draw” it lists what there is for the surface. “design” places one. For elegant opus sectile in veined marble take one of the first in the list: large blooms from edge to edge, or a scrolling vine on a stone ground. Those, geometric designs and pictures (water, mountains, trees, birds, fish, a moonrise) are drawn by rule for the width and height you give, or for the whole surface, and end cleanly at its edges. “draw” is your own original drawing, piece by piece or by rule, never a copy of someone’s work. The answer names every piece the shop cannot cut and where it lies: change the drawing and send it again with “replace”. Tile behind it is cut to fit round it.', {
@@ -1246,8 +1265,8 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: [...more.said, ...more.print ? [printReport(job, more.print), 'Look at it (look, 3d), choose the “method” with picture_on_tile, and save the sheets there.'] : []].join('\n') };
     }),
 
-    tool('picture_on_tile', 'Painted or printed picture on tile', 'Puts a picture or pattern on the face of field tile that is laid already: painted, printed or fired on, nothing is cut for it. A mural behind a range, a band, a panel in a shower wall, single decorated tiles, or a pattern on every tile. The picture comes from a file on this PC (JPEG, PNG, WebP, SVG) or is an SVG you draw yourself, original and never a copy of someone’s work. It runs on over walls that meet at a corner and leaves out niches, windows and valves. Without a picture, “change” or “remove” it lists what is there. Look at it afterwards (look, drawing and 3d).', {
-      job: jobId, file: z.string().optional().describe('Whole path of a picture on this PC'), svg: z.string().optional().describe('Your own drawing: <svg viewBox="0 0 60 36">…</svg>, best with one unit to the inch. No scripts, no links, no pictures from the web. What is left clear shows the tile'), art: z.string().optional().describe('Id of a picture the job has already'), name: z.string().min(1).optional(), made_by: z.string().optional().describe('Who made the picture and that it may be used, in the user’s words'),
+    tool('picture_on_tile', 'Painted or printed picture on tile', 'Puts a picture or pattern on the face of field tile that is laid already: painted, printed or fired on, nothing is cut for it. A mural behind a range, a band, a panel in a shower wall, single decorated tiles, or a pattern on every tile. The picture comes from a file on this PC (JPEG, PNG, WebP, SVG) or is an SVG you draw yourself, original and never a copy of someone’s work. Or it is one of our own murals (“art”). It runs on over walls that meet at a corner and leaves out niches, windows and valves. Without a picture, “change” or “remove” it lists what is there. Look at it afterwards (look, drawing and 3d).', {
+      job: jobId, file: z.string().optional().describe('Whole path of a picture on this PC'), svg: z.string().optional().describe('Your own drawing: <svg viewBox="0 0 60 36">…</svg>, best with one unit to the inch. No scripts, no links, no pictures from the web. What is left clear shows the tile'), art: z.string().optional().describe('Id of a picture the job has already, or a mural drawn by this app for the size it gets: hill-country, koi-pond, wisteria, flower-jar, kitchen-garden, each also in another color as “koi-pond/blue”. “murals” lists them with their colors'), name: z.string().min(1).optional(), made_by: z.string().optional().describe('Who made the picture and that it may be used, in the user’s words'),
       keep_whole: z.array(z.strictObject({ name: z.string().min(1), box: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]) })).optional().describe('Parts that no joint may cut, such as a face, an eye or lettering: [left, top, width, height] as shares of the whole picture. Look at the picture and mark them'),
       surfaces: z.array(z.string()).min(1).optional().describe('The first is where it is placed; it runs on over the others, which have to meet it at a corner'), layer: z.string().optional().describe('Id of a field layer, where a surface has several'),
       width: length.optional(), height: length.optional().describe('With one of the two the picture keeps its shape; with both it is cropped to them'), left: length.optional().describe('Its left edge, from the left end of the first surface'), up: length.optional().describe('Its lower edge, above the foot of the surface'), turned: z.number().min(-360).max(360).optional(), fill: z.boolean().optional().describe('Covers all tile of the first surface and crops what is over'),
@@ -1294,6 +1313,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const { job } = touched ? await change(a.job, was => { const typed = withKiln(withWork(was, id, patch), my); return { job: q.to_estimate ? estimateFirings(estimateMaking(typed), my) : typed, more: null }; }) : { job: now };
         return { text: makingSaid(job, id) };
       }
+      if (a.art === 'murals') return { text: muralList() };
       if (!a.file && !a.svg && !a.art && !a.change && !a.remove) return { text: printList(readJob((await known(a.job)).text)) };
       const { more, job } = await change(a.job, was => { const n = (v: string | number | undefined, name: string) => v === undefined ? undefined : mm(v, was.units, name); for (const k of ['width', 'height'] as const) if (a[k] !== undefined && !(n(a[k], k)! > 0)) throw new ToolError(`“${k}” has to be more than 0.`);
         const { job, ...more } = putPrint(was, { ...a, width: n(a.width, 'width'), height: n(a.height, 'height'), left: n(a.left, 'left'), up: n(a.up, 'up') } as PrintAsk); return { job, more }; });
@@ -1764,13 +1784,19 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${a.take_back ? 'Removed.' : 'Written. save_package puts it into the job folder as a PDF.'}\n\n${billed(job)}` };
     }),
 
-    tool('job_result', 'Was it worth it', 'What a job really took beside what was estimated: hours, receipts and leftovers, what an hour of work brought in, which work earned it, real speeds, the rate it would have taken, and the real waste. For the contractor alone: never put any of it before the client. Write down only what the user tells you. Compare a few jobs before suggesting another rate, and keep a speed, rate or waste for later jobs only when the user asks for it. Without anything to write it only reads.', {
-      job: jobId, hours: z.array(z.strictObject({ task: z.enum([...TASKS, 'other']).describe('other: driving, buying, meetings'), on: z.string().regex(/^\d{4}-\d\d-\d\d$/), people: z.number().int().min(1).max(100).default(1), hours: z.number().min(0.01).max(2000).describe('Hours each of them worked'), note: z.string().optional() })).optional().describe('Added to those that are there'),
+    tool('job_result', 'Was it worth it', 'What a job really took beside what was estimated: hours, receipts and leftovers, what an hour of work brought in, which work earned it, real speeds, the rate it would have taken, and the real waste. For the contractor alone: never put any of it before the client. Write down only what the user tells you. Compare a few jobs before suggesting another rate, and keep a speed, rate or waste for later jobs only when the user asks for it. Without anything to write it only reads. With “all” it compares every job: which kind pays best, and speeds, rates and waste averaged over the finished ones.', {
+      job: z.string().optional().describe('Id of the job; left out with “all” or “receipts_table”'), all: z.boolean().optional().describe('Every job with something written down, side by side; hour_should_bring goes with it'), keep: z.boolean().optional().describe('With “all”: keeps the averages that rest on two finished jobs or more as the usual speeds, rates and waste. Changes no job. Only when the user asks'), receipts_table: z.boolean().optional().describe('Every receipt and credit of every job as a CSV table for the bookkeeper'),
+      hours: z.array(z.strictObject({ task: z.enum([...TASKS, 'other']).describe('other: driving, buying, meetings'), on: z.string().regex(/^\d{4}-\d\d-\d\d$/), people: z.number().int().min(1).max(100).default(1), hours: z.number().min(0.01).max(2000).describe('Hours each of them worked'), note: z.string().optional() })).optional().describe('Added to those that are there'),
       receipts: z.array(z.strictObject({ on: z.string().regex(/^\d{4}-\d\d-\d\d$/), kind: z.enum(['materials', 'other']).describe('other: dump fees, rental, a helper, a permit'), amount: z.number().min(-1e7).max(1e7).describe('With its tax; below zero for money back'), from: z.string().optional(), text: z.string().optional() })).optional().describe('Added to those that are there'),
       left: z.array(z.strictObject({ material: z.string().describe('Id of a material on the buying list'), left: z.number().min(0).max(1e6).nullable().describe('Tiles, sheets or pieces of trim; packs of the rest, half a bag is 0.5. null takes the line out'), bought: z.number().min(0).max(1e6).optional().describe('In the same unit; as on the buying list when left out') })).optional(),
       remove: z.array(z.string()).optional().describe('Ids of hours or receipts that were wrong'), hour_should_bring: z.number().positive().max(1e5).optional().describe('What an hour of one person has to bring in, as the user says: wages, their taxes, insurance, truck, tools, profit. Kept for all jobs'),
       keep_speeds: z.array(z.enum(TASKS)).optional().describe('Keep how fast these went here for later work plans'), keep_rates: z.array(z.enum(['floors', 'wet-floors', 'walls', 'tops', 'boards', 'waterproofing', 'mats', 'leveling'])).optional().describe('Keep the rates under RATES for later estimates'), keep_waste_in: z.string().optional().describe('Name of one of the kept ways of building (my_usual) that should allow the waste found here'),
     }, async a => {
+      if (a.all || a.receipts_table) {
+        const one = Object.keys(a).filter(k => a[k as keyof typeof a] !== undefined && !['all', 'receipts_table', 'keep', 'hour_should_bring'].includes(k)); if (one.length) throw new ToolError(`“${one[0]}” is for one job. Leave it out with “all” and “receipts_table”.`);
+        try { return { text: [...a.all ? [await allResults(client, { keep: a.keep, hour: a.hour_should_bring })] : [], ...a.receipts_table ? [await allReceipts(client)] : []].join('\n\n') }; } catch (e) { throw new ToolError((e as Error).message); }
+      }
+      if (!a.job) throw new ToolError('Give “job”, the id of the job, or “all”.'); if (a.keep) throw new ToolError('“keep” goes with “all”. For one job there are keep_speeds, keep_rates and keep_waste_in.');
       const now = dayOf(new Date()), writes = !!(a.hours?.length || a.receipts?.length || a.left?.length || a.remove?.length), said: string[] = [];
       const { job } = writes ? await change(a.job, was => {
         let j = was; const there = loggable(was);

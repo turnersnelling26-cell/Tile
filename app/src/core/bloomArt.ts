@@ -5,6 +5,7 @@ import { design, type P, type Piece } from './geoArt.ts';
 import { art, type PictureArt } from './pictureArt.ts';
 import { leaf, lotus, magnolia, O, pad, petal, RAD, rose, type Flower, type Luck, type Petal, type Role } from './bloomForms.ts';
 import { calla } from './bloomCalla.ts';
+import { iris, stand, swords } from './bloomIris.ts';
 import { greatPeony, panelOf, peony } from './bloomPeony.ts';
 import { clamp, hash, lerp, Sheet } from './pictureArtSheet.ts';
 import { cutEach } from './tight.ts';
@@ -58,6 +59,7 @@ type Garden = {
   flower: Flower; /** Height of a flower in inches on a surface of about 60 x 60 in. */ size: number; /** The middle of the flower above its foot. */ heart: number;
   /** Where its small heart is, above the foot: no other flower is laid over that. */ eye?: number; /** How close they stand, in flowers. */ apart: number; /** The way they lean: degrees at a place, both from -1 to 1. */ lean: (x: number, y: number) => number; loose: number; /** Sizes of the flowers: the least, the most, and the share of large ones. */ sizes?: [number, number, number];
   /** What fills the space between: petals of the flower behind, leaves with them, round pads, or a plain ground with `leaves` on it (`blades`). */ between: 'petals' | 'both' | 'pads' | 'blades'; /** Whole leaves with one rib where there is room for them: how long and how wide in flowers, and how pointed. */ leaves?: [number, number, number]; /** The least share of a leaf that has to show: a leaf that peeps out in several places is only a dark scrap. */ seen?: number;  /** The ground under them is in fewer, larger pieces. */ whole?: boolean; /** Under all of it lies one plain ground, so that no joint runs through what the leaves leave open. */ ground?: boolean; /** The leaves stand upright and curve: this many degrees to either side at most. */ rise?: number; /** Each flower stands on a stem of this width, which runs on until it goes behind another flower or off the edge. */ stem?: number; ruffled: number; /** The least part of a leaf or a loose petal, and of any other, that stays a piece, in squares of a flower's height. */ scrap?: number; crumb?: number; /** How much larger the flowers of a large surface may be. */ grow?: number; /** Stones that a flower keeps to, one of these sets for each. */ moods?: string[][];
+  /** Lays the leaves behind the flowers by itself, from the back to the front, for flowers of this size that take these places. */ bed?: (w: number, h: number, size: number, seed: number, flowers: P[][]) => Petal[];
   /** Stones for each role, and how much each is wanted. */ stones: Partial<Record<Role, Record<string, number>>> & { front: Record<string, number> };
 };
 /** What petals leave between them is often a crumb. Each goes whole to the neighbor it touches most, and rather to what lies behind than to a petal in front, which would lose its line. */
@@ -162,6 +164,7 @@ function garden(w: number, h: number, way: number, g: Garden, id: number): Piece
   else if (g.ground) { roles[sheet.stones.length] = 'skirt'; sheet.piece('snow', [[-w, -h], [w, -h], [w, h], [-w, h]]); }
   else if (g.between === 'blades') for (const o of order) { const l = luck(o.n + 500); const m = g.whole ? 2 : 4; for (let i = 0; i < m; i++) paint([{ r: 'skirt', p: petal(heart, 360 / m * (i + l.rnd(0) + l.off(i + 1, 0.2)), reach * (1.15 + 0.25 * l.rnd(i + 10)), 0.8, { belly: 0.45, tip: 1, bend: (l.rnd(i + 20) < 0.5 ? 1 : -1) * 0.12 }) }], [o.x, o.y], o.turn, S * o.s, o.flip); }
   else for (const o of order) { const m = 5, l = luck(o.n + 500); for (let i = 0; i < m; i++) paint([{ r: 'skirt', p: petal(heart, 360 / m * (i + l.rnd(0) + l.off(i + 1, 0.2)), reach * (0.95 + 0.25 * l.rnd(i + 10)), 0.74, { belly: 0.7, tip: 0.5, bend: 0.1, ruffled: g.ruffled, every: 0.24, seed: seed + o.n * 9 + i }) }], [o.x, o.y], o.turn, S * o.s, o.flip); }
+  if (g.bed) put(g.bed(w, h, S, seed, all()));
   // Of a few ways a stem could bend, it takes the one that brings it well behind another flower first, or off the edge.
   const others = g.stem ? blooms.map(o => laid(flowers.get(o.n)!, o)) : [], inside = (ring: P[], x: number, y: number) => { let odd = false; ring.forEach(([ax, ay], i) => { const [bx, by] = ring[(i + 1) % ring.length]; if (ay > y !== by > y && x < ax + (y - ay) / (by - ay) * (bx - ax)) odd = !odd; }); return odd; }, stems: (() => void)[] = [];
   if (g.stem) for (const o of order) {
@@ -248,4 +251,8 @@ export const BLOOM_ART: PictureArt[] = [
     flower: greatPeony, place: panelOf, size: 40, heart: 0.5, eye: 0.6, apart: 1, lean: () => 0, loose: 0, between: 'blades', leaves: [0.6, 0.24, 1.2], seen: 0.6, whole: true, ruffled: 0, scrap: 0.02, crumb: 0.0043,
     moods: [['alba', 'paonazzo', 'blushveined'], ['dove', 'greige', 'silver']],
     stones: { front: { alba: 2, paonazzo: 5, dove: 2, greige: 2 }, skirt: { umber: 1 }, back: { blushveined: 2, paonazzo: 1, dove: 1, silver: 1 }, inner: { blushveined: 2, alba: 1, dove: 1 }, bud: { rosato: 1, blushveined: 1 }, deep: { blush: 1, rosato: 1 }, leaf: { taupe: 1 }, shade: { umber: 1 } } }, 4),
+  bloom('iris-bed', 'Bearded irises', 'Tall irises, some full on, some turned aside and some in bud, three petals standing and three hanging about a golden beard, in white and warm gray marble before split sword leaves in gray-green and dark gray that sweep up a gray-brown wall, for a shower or an entry.', {
+    flower: iris, place: stand, bed: swords, size: 26, grow: 1, heart: 0.5, eye: 0.55, apart: 1.12, sizes: [0.86, 1.08, 0.5], lean: (x, y) => 12 * Math.sin(1.7 * x + y), loose: 12, between: 'blades', ground: true, ruffled: 0, scrap: 0.045, crumb: 0.009,
+    moods: [['alba', 'paonazzo', 'dove'], ['alba', 'paonazzo', 'greige']],
+    stones: { front: { dove: 3, greige: 2 }, inner: { alba: 3, paonazzo: 1 }, back: { paonazzo: 1 }, deep: { silver: 1 }, bud: { honeyveined: 1 }, stem: { mist: 1 }, skirt: { umber: 1 }, leaf: { mist: 1 }, shade: { graphite: 1 } } }, 3),
 ];

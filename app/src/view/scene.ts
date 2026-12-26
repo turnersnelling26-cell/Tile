@@ -16,6 +16,7 @@ import { BASE, besideFeet, CASING, doorless, doorRing, intoRoom, lookOf, outdoor
 import { grow, hiddenOf, turf, yardOf, type Yard } from './yard.ts';
 import { moodOf } from './moods.ts';
 import { bodyUnder, footOf, type Foot } from './cut.ts';
+import { facePart, onSlab } from '../core/panels.ts';
 import { breathOf, COARSE, fineOf, grain, hash, partOf, randoms, toneOf, type Faced, type Skin, type Slab } from './slab.ts';
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
@@ -64,8 +65,8 @@ function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, buil
     const seed = hash(`${layer.id}:${tile}`), light = 1 + m.variation / 100 * toneOf(layer.id, tile);
     // Handmade glaze differs in tone too: some pieces warmer, some cooler.
     const warm = build.rim && !build.micro && m.type !== 'glass' ? m.variation / 250 * ((seed >>> 8) % 16 / 7.5 - 1) : 0, color = base.map((v, i) => Math.min(slab.color ? most : 1, v * light * (1 + warm * (1 - i)))) as [number, number, number], rim = rimOf(color, build, m.color);
-    const { turn, u, v } = partOf(m, layer.id, { tile, whole }, drawn), cos = Math.cos(turn), sin = Math.sin(turn), [x0, y0] = whole[0];
-    return { shape, color, ...rim ? { rim } : {}, ...flat ? {} : { tip: tipOf(seed, whole) }, slab: { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
+    const { turn, u, v } = partOf(m, layer.id, { tile, whole }, drawn), cos = Math.cos(turn), sin = Math.sin(turn), [x0, y0] = whole[0], face = layer.type === 'field' ? facePart(layer, m, whole) : null;
+    return { shape, color, ...rim ? { rim } : {}, ...flat ? {} : { tip: tipOf(seed, whole) }, slab: face ? onSlab(face) : { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
   });
 }
 

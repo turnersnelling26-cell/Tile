@@ -2,6 +2,41 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: tile patterns drawn with wet glaze, old against new, by a fresh critic
+
+Seven patterns redrawn in two or three tones of one glaze (`core/tilePaint.ts`), shown as pairs without saying which was new, 8 x 6 tiles with grout.
+
+| Pattern | Old | New | Now in the app |
+|---|---|---|---|
+| Canal posy | 7.5 | 6.5 | old: its rings and corner leaves hold the wall together |
+| Olive trail | 6.5 | 6 | old; in both every branch runs the same way, so the wall reads as slanted stripes |
+| Tulip rounds | 7.5 | 6 | old: the navy and gold round reads across a room |
+| Garden walk | 5.5 | 6.5 | new, still second choice |
+| Lemon grove | 7.5 | 7 | old |
+| Canal carnation | 7.5 | 6 | old |
+| Sunflower court | 6.5 | 7 | old; the new one reads at once as a sunflower, but the tips of its petals look chewed |
+
+**So more tones inside a stroke do not make a pattern better.** What counts on a wall is a clear order from large to small, a firm frame and dark against light. The maker graded the new ones 7 to 8.5. The other drawings are kept in `.autopilot/tmp/patterns/`.
+
+## 2026-12-26: five murals for painted tile, and a wall of irises in stone, by two fresh critics
+
+The first critic saw the first drawing of the murals. All five were then drawn again, and a second critic saw old and new side by side without knowing which was which. **It chose the new one all six times.** Their maker had graded the first round 7.5 to 8.5 and the second 7.5 to 8.5.
+
+| Mural | First drawing, first critic | First, second critic | New, second critic | Worst fault of the new one |
+|---|---|---|---|---|
+| Hill country | 5.5 | 4 | 7 (tall: 7) | the crown is cut off at the top and right; one star of leaves again and again; in the tall one the tree's shadow lies hard across the river |
+| Koi | 7 | 5 | 8 | the gold koi's tail was a thin stick: mended after the grade |
+| Wisteria | 7 | 6 | 7 | florets read as leaves or feathers; the green bird is stiff |
+| Jar of flowers | 7 | 6 | 8 | the white ruffled flowers melt into one |
+| Kitchen garden | 7.5 | 6 | 7 | two half figs crowd the lower right corner |
+
+| Stone wall, against the owner's pictures | Grade | Worst fault |
+|---|---|---|
+| Bearded irises, 60 x 60 in | 7 | petals are big, plain, rounded lobes without a ruffle or an inner cut |
+| Bearded irises, 60 x 96 in and three color ways | 8 | two or three poses of nearly one size: a tall wall starts to look stamped |
+| Magnolias, 60 x 60 in | 5 (7.5 from an earlier critic) | the ground is leftover shapes, neither leaf nor branch; pale back petals melt into it |
+
+The irises now open the library, as the critic would have it, and the night callas went back among the others. For the next flowers: the owner's pictures get their richness from many ruffled petals round a tight center, ours have too few pieces to a flower and edges that are too smooth. The fault that comes back everywhere is **one element stamped until it shows**: leaf stars, open flowers, wisteria cones, iris poses.
 ## 2026-12-26: a raised patio with a seat wall and steps, through the MCP tools
 
 By an AI that had only the tools: 20 x 16 ft of concrete, 2 % fall, a seat wall with a cap, two steps, brick house. "Mended" is held by a test (`patio-wall`, `yard`, `stairs`, `suggest`, `doorways`, `patio-house-ui`, `outdoor-search`).

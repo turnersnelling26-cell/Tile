@@ -36,11 +36,15 @@ export type Did = { task: Task | null; name: string; /** How much of it there is
   /** Area the crew does in one day of the plan (mm²), as it went here. */ speed: number | null; /** As the work plan has it. */ plannedSpeed: number | null };
 export type Left = { material: string; name: string; /** What it is counted in. */ unit: string; bought: number | null; /** Bought as typed, not as the list says. */ typed: boolean; count: number; /** Used beyond what the drawing takes, in percent; below zero when offcuts were used again. Null when it cannot be told. */ beyond: number | null; tile: boolean; /** Of what is over, so many packs went back to the supplier. */ back: number };
 export type RateNeeded = { labor: Labor; /** To bring in what an hour should. */ needed: number; per: string };
+/** What a rate has to pay for: so much of the work, the hours of all people for it, and what other lines bring in for the same hours. */
+export type Rated = { labor: Labor; amount: number; people: number; beside: number };
+/** The rate at which an hour brings in `goal`, over one job or several. */
+export const rateFor = (goal: number, on: Rated[]): number => cents(Math.max(0, sum(on.map(x => x.people)) * goal - sum(on.map(x => x.beside))) / sum(on.map(x => x.amount)));
 export type Result = {
   /** What the client pays, without tax; null while nothing is priced. `agreed`: they agreed to it. */ income: number | null; agreed: boolean;
   materials: { /** By the buying list; what has no price is left out. */ planned: number; unpriced: number; /** By the receipts; null without one. */ paid: number | null }; /** Credits for what went back to suppliers: `got` lowers what the materials cost, `expected` of the ones `awaited` does not. */ credits: { got: number; awaited: number; expected: number }; other: number;
   /** What is left for the work, before wages. */ left: number | null; /** All hours of all people. */ hours: number; /** Hours that belong to no task. */ loose: number; /** What one of them brought in. */ perHour: number | null; /** What an hour should bring in, as the user said. */ goal: number | null; /** What all hours fall short of that; below zero when they are over. */ short: number | null;
-  did: Did[]; stages: { id: string; name: string; charged: number; people: number; perHour: number | null }[]; /** Work charged that the app cannot give to a stage. */ unplaced: string[]; rates: RateNeeded[]; leftovers: Left[]; /** Beyond what the drawing takes, over all tile that was counted again. */ waste: number | null; finished: boolean; /** What makes the numbers less than sure. */ notes: string[];
+  did: Did[]; stages: { id: string; name: string; charged: number; people: number; perHour: number | null }[]; /** Work charged that the app cannot give to a stage. */ unplaced: string[]; /** What the hours say about each rate, whatever an hour should bring in. */ rated: Rated[]; rates: RateNeeded[]; leftovers: Left[]; /** Beyond what the drawing takes, over all tile that was counted again. */ waste: number | null; /** So much tile that rests on (mm² of the drawing). */ wasteArea: number; finished: boolean; /** What makes the numbers less than sure. */ notes: string[];
 };
 
 /** Which purchase of the buying list a leftover is of, and how many of its units there are. */
@@ -105,14 +109,15 @@ export function resultOf(job: Job, goal: number | null): Result {
 
   // ---- The rate it would take ----
   // Grout and sealant are in no line of their own, so the tile carries them, by area.
-  const TILE: Task[] = ['walls', 'tops', 'wet-floors', 'floors'], tiled = sum(TILE.map(t => tasks.get(t) ?? 0)), after = peopleIn(['grout', 'seal', 'stone']), rates: RateNeeded[] = [];
-  if (goal) for (const { l, task } of lines) {
+  const TILE: Task[] = ['walls', 'tops', 'wet-floors', 'floors'], tiled = sum(TILE.map(t => tasks.get(t) ?? 0)), after = peopleIn(['grout', 'seal', 'stone']), rated: Rated[] = [];
+  for (const { l, task } of lines) {
     if (!task || !['walls', 'tops', 'wet-floors', 'floors', 'boards', 'level', 'wet'].includes(l.of === 'leveling' ? 'level' : l.of === 'waterproofing' ? 'wet' : l.of)) continue;
     const own = peopleIn([task]), area = tasks.get(task) ?? 0, n = amountOfWork(l, work); if (!own || !area || !n || lines.filter(x => x.l.of === l.of).length > 1) continue;
     // What trim, niches and holes bring in is part of setting wall tile.
     const beside = task === 'walls' ? sum(lines.filter(x => ['trim', 'niches', 'holes'].includes(x.l.of)).map(x => x.amount)) : 0, people = own + (TILE.includes(task) ? after * area / tiled : 0);
-    rates.push({ labor: l, needed: cents(Math.max(0, people * goal - beside) / n), per: PER_WORDS[l.per] });
+    rated.push({ labor: l, amount: n, people, beside });
   }
+  const rates = goal ? rated.map((x): RateNeeded => ({ labor: x.labor, needed: rateFor(goal, [x]), per: PER_WORDS[x.labor.per] })) : [];
 
   // ---- What was over ----
   const items = leftable(takeoff.items), leftovers = spent.left.map((x): Left => {
@@ -124,7 +129,7 @@ export function resultOf(job: Job, goal: number | null): Result {
   for (const x of leftovers) if (x.back) { const p = items.find(i => i.purchase.material.id === x.material)?.purchase, full = p ? packsIn(p, x.count) : null; if (full !== null && x.back > full) notes.push(`More of ${x.name} went back to the supplier than is written down as left over. Count what went back too, or the waste comes out too high.`); }
   // Tile is weighed by what the drawing takes of each, so that a few pieces of an accent do not decide.
   const counted = leftovers.filter(x => x.tile && x.beyond !== null).map(x => { const p = items.find(i => i.purchase.material.id === x.material)!.purchase, face = p.material.size[0] * p.material.size[1]; return { area: p.used * face, beyond: x.beyond! }; }), whole = sum(counted.map(c => c.area));
-  return { income, agreed: contract !== null, materials: { planned, unpriced, paid: paid.length ? cost : null }, credits, other, left, hours, loose: did.find(d => d.task === null)?.people ?? 0, perHour, goal, short: goal === null || left === null || !hours ? null : cents(goal * hours - left), did, stages, unplaced, rates, leftovers, waste: whole ? sum(counted.map(c => c.beyond * c.area)) / whole : null, finished, notes };
+  return { income, agreed: contract !== null, materials: { planned, unpriced, paid: paid.length ? cost : null }, credits, other, left, hours, loose: did.find(d => d.task === null)?.people ?? 0, perHour, goal, short: goal === null || left === null || !hours ? null : cents(goal * hours - left), did, stages, unplaced, rated, rates, leftovers, waste: whole ? sum(counted.map(c => c.beyond * c.area)) / whole : null, wasteArea: whole, finished, notes };
 }
 
 /** The speed of one task as it went here, among the ones that are kept. */

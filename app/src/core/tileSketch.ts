@@ -63,8 +63,27 @@ export function itemSvg(s: Sketch, it: SketchItem): string {
 }
 const HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">';
 export const sketchBody = (s: Sketch): string => (s.base?.body ?? `<rect x="-1" y="-1" width="102" height="102" fill="${s.ground}"/>`) + s.items.map(it => itemSvg(s, it)).join('');
-/** The tile as it is made. */
-export const sketchSvg = (s: Sketch): string => `${HEAD}${sketchBody(s)}</svg>`;
+/** What a hand can hit: a tenth of the hundred a tile is wide. Kept no finer, so a tile that is opened again is drawn just as it was. */
+const settled = (s: Sketch): Sketch => ({ ...s, items: s.items.filter(it => it.points.length).map(it => ({ ...it, width: tenth(it.width), points: it.points.map(([x, y]): Spot => [tenth(x), tenth(y)]) })) });
+const tenth = (v: number) => Math.round(v * 10) / 10 + 0;
+const TOOLS: SketchTool[] = ['brush', 'line', 'shape', 'dot'], SYMMETRIES: Symmetry[] = ['none', 'mirror', 'four', 'eight'];
+/** The tile as it is made. The strokes go along in its <metadata>, which nothing draws or prints, so that it can be changed later. */
+export function sketchSvg(sketch: Sketch): string {
+  const s = settled(sketch), kept = { v: 1, ground: s.ground, colors: s.colors, lay: s.lay, items: s.items.map(it => [TOOLS.indexOf(it.tool), it.color, it.width, SYMMETRIES.indexOf(it.symmetry), +it.over, it.points.flat()]), ...s.base ? { base: { name: s.base.name, turns: s.base.turns, long: s.base.body.length } } : {} };
+  return `${HEAD}${sketchBody(s)}<metadata>${KEPT}${JSON.stringify(kept).replace(/[<>&]/g, c => `\\u00${c.charCodeAt(0).toString(16)}`)}</metadata></svg>`;
+}
+const KEPT = 'tile-sketch ', hexOf = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v), whole = (v: unknown, most: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < most;
+/** Whether it holds nothing but the plain parts our own patterns are made of. A job can come from anywhere, and this is put on the screen as it is. */
+const plain = (body: string) => !/[<>]/.test(body.replace(/<(?:g|path|circle|rect)(?: (?:transform|d|fill|x|y|width|height|cx|cy|r|stroke(?:-width|-linecap|-linejoin)?)="[\w #.,()+-]*")*\/?>|<\/g>/g, '')) && !/[^\s]/.test(body.replace(/<[^>]*>/g, ''));
+/** The strokes of a tile that was drawn here, from its SVG; null for any other drawing. */
+export function sketchOf(svg: string): Sketch | null {
+  const at = svg.lastIndexOf(`<metadata>${KEPT}`), end = svg.indexOf('</metadata>', at); if (at < 0 || end < 0) return null;
+  let k: any; try { k = JSON.parse(svg.slice(at + 10 + KEPT.length, end)); } catch { return null; }
+  if (k?.v !== 1 || !hexOf(k.ground) || !Array.isArray(k.colors) || !k.colors.length || !k.colors.every(hexOf) || !Object.hasOwn(LAYS, k.lay) || !Array.isArray(k.items)) return null;
+  const items: SketchItem[] = []; for (const it of k.items) { if (!Array.isArray(it)) return null; const [tool, color, width, symmetry, over, flat] = it; if (!whole(tool, 4) || !whole(color, k.colors.length) || !(width > 0 && width <= 200) || !whole(symmetry, 4) || !Array.isArray(flat) || flat.length % 2 || !flat.every(v => Number.isFinite(v) && Math.abs(v) < 1000)) return null; items.push({ tool: TOOLS[tool], color, width, symmetry: SYMMETRIES[symmetry], over: !!over, points: Array.from({ length: flat.length / 2 }, (_, i): Spot => [flat[2 * i], flat[2 * i + 1]]) }); }
+  let base: Sketch['base']; if (k.base) { const { name, turns, long } = k.base, from = svg.indexOf('>') + 1, body = svg.slice(from, from + long); if (typeof name !== 'string' || !whole(long, at + 1) || from + long > at || !plain(body) || !Array.isArray(turns) || !turns.length || !turns.every((r: unknown) => Array.isArray(r) && r.length && r.every(v => whole(v, 4)))) return null; base = { name, body, turns }; }
+  return { ground: k.ground, colors: k.colors, lay: k.lay, items, ...base ? { base } : {} };
+}
 /** So many tiles of it by so many, with their joints. */
 export function sketchWall(s: Sketch, count = 6): string {
   const turns = turnsOf(s), size = count * 101 - 1, cells = Array.from({ length: count * count }, (_, i) => { const r = Math.floor(i / count), c = i % count, row = turns[r % turns.length]; return `<use href="#t" transform="translate(${c * 101} ${(count - 1 - r) * 101}) rotate(${-90 * row[c % row.length]} 50 50)"/>`; });

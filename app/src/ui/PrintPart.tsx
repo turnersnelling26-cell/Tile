@@ -2,8 +2,10 @@
 import { useMemo, useRef, useState, type PointerEvent as Press } from 'react';
 import { ART_LIMIT, newId, type Artwork, type FieldLayer, type Job, type Print } from '../core/job.ts';
 import { bounds } from '../core/geometry.ts';
-import { artOf, decorated, dpiOf, fitTiles, layersOf, movePrint, moveTile, newPrint, printFindings, printsOn, readArt, readSvg, shapeOf, shiftFor, tidyPrints, together, unfold } from '../core/prints.ts';
-import { laidPattern, layPattern, patternOf } from '../core/patternLay.ts';
+import { decorated, dpiOf, fitTiles, layersOf, movePrint, moveTile, newPrint, printFindings, printsOn, readArt, shapeOf, shiftFor, tidyPrints, together, unfold } from '../core/prints.ts';
+import { laidPattern, laidSketch, layPattern, laySketch, patternOf } from '../core/patternLay.ts';
+import { layMural, muralIn, outOfShape } from '../core/muralArtLay.ts';
+import { MuralPicker } from './MuralPicker.tsx';
 import { PatternPicker } from './PatternPicker.tsx';
 import { choicesFor, methodFindings, methodOf } from '../core/decorPlace.ts';
 import { linesOf, sheetLine, sheetsHtml, sheetStart, UNPROVEN_PRINT, type SheetAsk } from '../make/printFiles.ts';
@@ -65,20 +67,21 @@ export function PrintPart({ job, layer, onEdit }: { job: Job; layer: FieldLayer;
     } catch (e) { setMessage((e as Error).message); }
     setBusy(false);
   };
-  const laid = useMemo(() => laidPattern(job, layer.id), [job.prints, job.artworks, layer.id]), [picking, setPicking] = useState(false);
+  const laid = useMemo(() => laidPattern(job, layer.id), [job.prints, job.artworks, layer.id]), [picking, setPicking] = useState(false), [mural, setMural] = useState<Print | 'new' | null>(null);
   /** A tile the user drew lies whole on every tile, in place of a pattern that was there; the way it is made stays. */
   const drawnTile = (svg: string, turns: number[][], name: string) => {
-    setPicking(false); const read = readSvg(svg); if (!read) { setMessage('This drawing could not be read.'); return; }
-    const old = all.filter(p => artOf(job, p).pattern), base = tidyPrints({ ...job, prints: (job.prints ?? []).filter(p => !old.includes(p)) }), art: Artwork = { id: newId(name, (base.artworks ?? []).map(a => a.id)), name, ...read, source: 'Drawn in this app', spots: [] }, next = { ...base, artworks: [...base.artworks ?? [], art] }, like = old[0];
-    put({ ...next, prints: [...next.prints ?? [], { ...newPrint(next, art, [layer.id], newId(name, (next.prints ?? []).map(p => p.id))), lies: 'each', turns: turns as Print['turns'], method: like?.method ?? null, ...like?.firings ? { firings: like.firings } : {} }] });
+    setPicking(false); const laid = laySketch(job, layer.id, svg, turns, name); if (!laid) { setMessage('This drawing could not be read.'); return; } put(laid.job);
     const [w, h] = job.materials.find(m => m.id === layer.material)!.size; setMessage(Math.abs(w - h) > 1 ? `It is drawn on a square, and this tile is ${formatLength(w, units)} x ${formatLength(h, units)}: it is pulled out of shape. Choose a square tile for this surface.` : '');
   };
   const choose = (id: string | null) => { into.current = id; input.current!.click(); };
   return <div className="prints">
     <input ref={input} type="file" accept={KINDS} aria-label="Picture for the tile" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void bring(f); }} />
-    {all.filter(p => together(job, p)[0] === p).map(p => <PrintFields key={p.id} job={job} p={p} layer={layer} units={units} onArt={() => choose(p.id)} onPut={put} />)}
-    <button disabled={busy} title="Painted, printed or fired on; nothing is cut for it" onClick={() => choose(null)}>{busy ? 'Reading…' : all.length ? 'Another picture on this tile' : 'Picture on the tile'}</button> <button onClick={() => setPicking(true)}>{laid ? 'Change the pattern' : 'Tile patterns'}</button>
-    {picking && <PatternPicker start={laid?.ask ?? null} border={laid?.border ?? false} onClose={() => setPicking(false)} onDraw={drawnTile} onPick={(ask, border) => { setPicking(false); try { const { job: next, said } = layPattern(job, layer.id, ask, border); put(next); setMessage(said.join(' ')); } catch (e) { setMessage((e as Error).message); } }} />}
+    {all.filter(p => together(job, p)[0] === p).map(p => <PrintFields key={p.id} job={job} p={p} layer={layer} units={units} onArt={() => choose(p.id)} onMural={() => setMural(p)} onPut={put} />)}
+    <div className="print-start"><button title="Pictures of our own to paint or print across the tile" onClick={() => setMural('new')}>Murals</button>
+      <button aria-label={laid ? 'Change the pattern' : 'Tile patterns'} title="A painted or printed pattern on every tile" onClick={() => setPicking(true)}>{laid ? 'Change the pattern' : 'Patterns'}</button>
+      <button disabled={busy} aria-label={all.length ? 'Another picture on this tile' : 'Picture on the tile'} title="Your own picture on the tile: painted, printed or fired on; nothing is cut for it" onClick={() => choose(null)}>{busy ? 'Reading…' : 'Your picture'}</button></div>
+    {mural && <MuralPicker job={job} layer={layer} old={mural === 'new' ? null : mural} onClose={() => setMural(null)} onLay={next => { setMural(null); setMessage(''); put(next); }} />}
+    {picking && <PatternPicker drawn={laidSketch(job, layer.id)} start={laid?.ask ?? null} border={laid?.border ?? false} onClose={() => setPicking(false)} onDraw={drawnTile} onPick={(ask, border) => { setPicking(false); try { const { job: next, said } = layPattern(job, layer.id, ask, border); put(next); setMessage(said.join(' ')); } catch (e) { setMessage((e as Error).message); } }} />}
     {message && <p className="hint" role="status">{message}</p>}
   </div>;
 
@@ -112,9 +115,9 @@ function Make({ job, p, art, name }: { job: Job; p: Print; art: Artwork; /** Whe
   </details>;
 }
 
-function PrintFields({ job, p, layer, units, onArt, onPut }: { job: Job; p: Print; layer: FieldLayer; units: Job['units']; onArt: () => void; onPut: (job: Job) => void }) {
+function PrintFields({ job, p, layer, units, onArt, onMural, onPut }: { job: Job; p: Print; layer: FieldLayer; units: Job['units']; onArt: () => void; onMural: () => void; onPut: (job: Job) => void }) {
   const art = job.artworks!.find(a => a.id === p.art)!, own = layersOf(job, p), first = own[0], surface = job.surfaces.find(s => s.id === first.surface)!, b = bounds([surface.outline]), shape = shapeOf(art, p.crop), dpi = dpiOf(job, p);
-  const group = together(job, p), all = (patch: Partial<Print>) => onPut({ ...job, prints: job.prints!.map(x => group.includes(x) ? { ...x, ...patch } : x) });
+  const ours = muralIn(art), group = together(job, p), all = (patch: Partial<Print>) => onPut({ ...job, prints: job.prints!.map(x => group.includes(x) ? { ...x, ...patch } : x) });
   const set = (patch: Partial<Print>) => onPut({ ...job, prints: job.prints!.map(x => x === p ? { ...x, ...patch } : x) }), across = p.lies === 'across';
   const sized = (size: [number, number]) => set({ size, at: [tidy(p.at[0] + (p.size[0] - size[0]) / 2), tidy(p.at[1] + (p.size[1] - size[1]) / 2)] });
   const found = useMemo(() => { try { return { list: printFindings(job).filter(f => f.print === p.id), shift: shiftFor(job, p), fit: fitTiles(job, p), tiles: own.reduce((t, l) => t + decorated(job, p, l).length, 0) }; } catch (e) { return { list: [{ text: (e as Error).message, kind: 'off' }], shift: null, fit: null, tiles: 0 }; } }, [job.prints, job.artworks, job.layers, job.surfaces, job.materials]);
@@ -126,6 +129,7 @@ function PrintFields({ job, p, layer, units, onArt, onPut }: { job: Job; p: Prin
     <Spots art={art} crop={p.crop} onChange={spots => onPut({ ...job, artworks: job.artworks!.map(a => a === art ? { ...a, spots } : a) })} />
     <p className="hint">{art.spots.length ? 'Marked parts are kept off joints and cuts.' : 'Drag a box over a face, an eye or lettering: the app then says when a joint cuts it.'} {plural(found.tiles, 'piece')} of tile{dpi === null ? '' : `, ${Math.round(dpi)} dots per inch`}.</p></>}
     {found.list.map((f, i) => <p key={i} className={f.kind === 'coarse' || f.kind === 'stretched' || f.kind === 'hidden' ? 'caution' : 'problem'}>{f.text}</p>)}
+    {ours && across && outOfShape(job, p) && <span className="order"><button className="primary" onClick={() => onPut(layMural(job, p.layers, ours, { size: p.size, at: p.at, whole: false }, p).job)}>Draw it anew for this size</button></span>}
     {found.shift && <span className="order"><button className="primary" onClick={() => onPut(movePrint(job, p.id, found.shift!.by))}>Move the picture</button><button onClick={() => onPut(moveTile(job, p.id, found.shift!.by))}>Move the tile</button></span>}
     {!art.pattern && !art.from && <Row label="Lies"><Choice label="How the picture lies" value={p.lies} options={[['across', 'Across the tiles'], ['each', 'Whole on every tile']]} onChange={lies => set({ lies })} /></Row>}
     {across && !art.from && <>
@@ -145,7 +149,7 @@ function PrintFields({ job, p, layer, units, onArt, onPut }: { job: Job; p: Prin
     {found.tiles > 0 && <MakingPart job={job} p={p} onPut={onPut} />}
     {found.tiles > 0 && group.map(q => <Make key={q.id} job={job} p={q} art={job.artworks!.find(a => a.id === q.art)!} name={group.length > 1 ? q.name : ''} />)}
     {found.tiles > 0 && <PrintFiles job={job} p={p} />}
-    {!art.from && <span className="order">{!art.pattern && <button onClick={onArt}>Change the picture</button>}<button className="remove" onClick={() => onPut({ ...job, prints: job.prints!.filter(x => !group.includes(x)) })}>Take it off</button></span>}
+    {!art.from && <span className="order">{ours ? <button onClick={onMural}>Change the mural</button> : !art.pattern && <button onClick={onArt}>Change the picture</button>}<button className="remove" onClick={() => onPut({ ...job, prints: job.prints!.filter(x => !group.includes(x)) })}>Take it off</button></span>}
     {!art.pattern && !art.from && <p className="hint">{formatLength(across ? p.size[0] : first ? job.materials.find(m => m.id === first.material)!.size[0] : 0, units)} wide. The tile is cut and bought as before.</p>}
   </section>;
 }

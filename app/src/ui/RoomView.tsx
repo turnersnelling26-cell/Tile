@@ -121,7 +121,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   const menus = useRef<HTMLDivElement>(null), shutMenus = (but?: Element) => { if (matchMedia('(max-width: 1180px)').matches) for (const d of menus.current!.children) if (d instanceof HTMLDetailsElement && d !== but) d.open = false; };
   useEffect(() => { const all = menus.current!, one = (e: Event) => { const now = e.target as HTMLDetailsElement; if (now.open && now.parentElement === all) shutMenus(now); }; all.addEventListener('toggle', one, true); return () => all.removeEventListener('toggle', one, true); }, []);
 
-  const hand = useRoomHand(live, shown, surface, still || before ? undefined : work, walking, onEdit);
+  const hand = useRoomHand(live, shown, surface, still || before ? undefined : work, walking);
 
   return <>{hand.bar}<div className={`room${walking ? ' on-foot' : ''}${hand.busy ? ' at-work' : ''}`}>
     <canvas ref={canvas} className="live" aria-label="3D view" onPointerDown={() => { setBefore(null); if (chosen === null) shutMenus(); }} onWheel={() => setBefore(null)} />

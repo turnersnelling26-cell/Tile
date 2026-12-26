@@ -1,6 +1,6 @@
 // "Draw your own tile": one square tile to draw on, and beside it the wall that comes of it, at once. The strokes and their copies are worked out in core/tileSketch.ts.
 import { useDeferredValue, useEffect, useMemo, useReducer, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { FIELDS_OF_OURS } from '../core/patternLay.ts';
+import { FIELDS_OF_OURS, secondChoice } from '../core/patternLay.ts';
 import { svgUrl } from '../core/prints.ts';
 import { patternSvg } from '../core/tilePatterns.ts';
 import type { Spot } from '../core/tileBrush.ts';
@@ -31,9 +31,9 @@ const WAYS: { id: Symmetry; name: string; pic: ReactNode }[] = [
 const LAY_PICS: Record<Lay, number[]> = { alike: [0, 0, 0, 0], quarter: [1, 2, 0, 3], mixed: [2, 0, 3, 3] };
 const ROOM = 9, FULL = 100 + 2 * ROOM;
 
-export function TileSketch({ onDone, onClose }: { onDone: (svg: string, turns: number[][], name: string) => void; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null), board = useRef<SVGSVGElement>(null), [h, go] = useReducer(step, null, (): History => ({ past: [], now: newSketch(), next: [], tag: '' })), now = h.now;
-  const [tool, setTool] = useState<Tool>('brush'), [color, setColor] = useState(0), [width, setWidth] = useState(8), [symmetry, setSymmetry] = useState<Symmetry>('none'), [over, setOver] = useState(true), [name, setName] = useState('My tile'), [draft, setDraft] = useState<SketchItem | null>(null), [base, setBase] = useState('');
+export function TileSketch({ start: was, onDone, onClose }: { /** A tile drawn before, to be changed. */ start?: { sketch: Sketch; name: string } | null; onDone: (svg: string, turns: number[][], name: string) => void; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null), board = useRef<SVGSVGElement>(null), [h, go] = useReducer(step, null, (): History => ({ past: [], now: was?.sketch ?? newSketch(), next: [], tag: '' })), now = h.now;
+  const [tool, setTool] = useState<Tool>('brush'), [color, setColor] = useState(0), [width, setWidth] = useState(8), [symmetry, setSymmetry] = useState<Symmetry>('none'), [over, setOver] = useState(true), [name, setName] = useState(was?.name ?? 'My tile'), [draft, setDraft] = useState<SketchItem | null>(null), [base, setBase] = useState(FIELDS_OF_OURS.find(t => t.name === was?.sketch.base?.name)?.id ?? '');
   useEffect(() => { dialog.current?.showModal(); board.current?.focus(); }, []);
   const shown = useMemo<Sketch>(() => draft ? { ...now, items: [...now.items, draft] } : now, [now, draft]), later = useDeferredValue(shown), wall = useMemo(() => svgUrl(sketchWall(later, 6)), [later]), change = (patch: Partial<Sketch>, tag?: string) => go({ to: { ...now, ...patch }, tag });
   // The tile as it is drawn on, turned upright, and what the tiles round it show at its sides.
@@ -47,13 +47,13 @@ export function TileSketch({ onDone, onClose }: { onDone: (svg: string, turns: n
     setDraft(d => d && { ...d, points: d.tool === 'line' || d.tool === 'dot' ? [d.points[0], more.at(-1)!] : [...d.points, ...more] });
   };
   const up = () => { if (draft && itemSvg(now, draft)) change({ items: [...now.items, draft] }); setDraft(null); };
-  const leave = () => { if (!h.past.length || confirm('Leave this tile? What you drew is not kept.')) onClose(); };
+  const leave = () => { if (!h.past.length || confirm(was ? 'Leave this tile? It stays as it was.' : 'Leave this tile? What you drew is not kept.')) onClose(); };
   const start = (id: string) => { setBase(id); const t = FIELDS_OF_OURS.find(t => t.id === id); if (!t) return change({ base: undefined }); change({ base: { name: t.name, body: patternSvg(id).replace(/^<svg[^>]*>|<\/svg>$/g, ''), turns: t.turns }, lay: layOf(t.turns) }); if (name === 'My tile') setName(`${t.name}, mine`); };
   const cut = useMemo(() => cutAtJoint(now), [now]), empty = !now.items.length && !draft, mixed = now.lay === 'mixed';
-  return <dialog ref={dialog} className="tile-sketch" aria-label="Draw your own tile" onCancel={e => { e.preventDefault(); leave(); }} onKeyDown={e => {
+  return <dialog ref={dialog} className="tile-sketch" aria-label={was ? 'Change the drawing' : 'Draw your own tile'} onCancel={e => { e.preventDefault(); leave(); }} onKeyDown={e => {
     const typing = e.target instanceof HTMLInputElement && e.target.type === 'text', key = e.key.toLowerCase(); if (!typing && (e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) { e.preventDefault(); go(key === 'y' || e.shiftKey ? 'redo' : 'undo'); } e.stopPropagation();
   }}><div>
-    <header><h1>Draw your own tile</h1><input type="text" aria-label="Name of the tile" value={name} maxLength={60} onChange={e => setName(e.target.value)} /><span />
+    <header><h1>{was ? 'Change the drawing' : 'Draw your own tile'}</h1><input type="text" aria-label="Name of the tile" value={name} maxLength={60} onChange={e => setName(e.target.value)} /><span />
       <button onClick={() => go('undo')} disabled={!h.past.length} title="Ctrl+Z"><Pic><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12H9" /></Pic>Undo</button><button onClick={() => go('redo')} disabled={!h.next.length} title="Ctrl+Y"><Pic><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h5" /></Pic>Redo</button>
       <button onClick={leave}>Cancel</button><button className="main" disabled={!now.items.length && !now.base} onClick={() => onDone(sketchSvg(now), turnsOf(now), name.trim() || 'My tile')}>Put it on the tile</button></header>
     <div className="sketch-body">
@@ -67,7 +67,7 @@ export function TileSketch({ onDone, onClose }: { onDone: (svg: string, turns: n
         <h2>Repeat each stroke</h2>
         <div role="group" aria-label="Repeat each stroke" className="sketch-pick four">{WAYS.map(w => <button key={w.id} aria-pressed={symmetry === w.id} onClick={() => setSymmetry(w.id)}><Pic>{w.pic}</Pic>{w.name}</button>)}</div>
         <label className="sketch-over"><input type="checkbox" checked={over && !mixed} disabled={mixed} onChange={e => setOver(e.target.checked)} /><span>Carry on over the edge<small>{mixed ? 'Not with mixed turns: any side can lie against any other.' : 'What leaves one side comes in on the next tile.'}</small></span></label>
-        <label className="sketch-start">Start from<select value={base} onChange={e => start(e.target.value)}><option value="">A blank tile</option>{FIELDS_OF_OURS.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        <label className="sketch-start">Start from<select value={base} onChange={e => start(e.target.value)}><option value="">A blank tile</option>{FIELDS_OF_OURS.filter(t => !secondChoice(t.id)).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}<optgroup label="More patterns">{FIELDS_OF_OURS.filter(t => secondChoice(t.id)).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup></select></label>
       </div>
       <div className="sketch-tile">
         <svg ref={board} viewBox={`${-ROOM} ${-ROOM} ${FULL} ${FULL}`} data-tool={tool} tabIndex={0} role="img" aria-label="The tile to draw on" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDraft(null)}>

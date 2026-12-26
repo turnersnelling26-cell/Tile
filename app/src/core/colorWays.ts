@@ -9,6 +9,8 @@ export type ColorWay = { id: string; name: string; /** What it is cut from, in a
 type VineWay = ColorWay & { ground: string; flowers: string[]; vine: string };
 /** Stones from light to dark. The lightest of a drawing becomes the lightest here, so what stood out still does. */
 type LadderWay = ColorWay & { ladder: string[] };
+/** A stone for each part of the plant, always in the same order, so that a beard stays gold and a leaf darker than the flower. */
+type PartWay = ColorWay & { parts: string[] };
 
 const VINES: VineWay[] = [
   { id: 'blue', name: 'Blue-gray', words: 'pearl flowers, tan vine, blue-gray ground', ground: 'bluestone', flowers: ['shell', 'petal', 'rosato'], vine: 'almond' },
@@ -26,6 +28,13 @@ const BLOOMS: LadderWay[] = [
   { id: 'sand', name: 'Sand', words: 'cream to tan marble', ladder: ['ivory', 'crema', 'petal', 'silver', 'almond', 'taupe', 'travertine'] },
   { id: 'white', name: 'Nearly white', words: 'white and cream marble, told apart by its veins', ladder: ['snow', 'paonazzo', 'ivory', 'petal', 'rosato', 'shell', 'silver'] },
   { id: 'storm', name: 'Storm', words: 'pale gray to dark gray marble', ladder: ['carrara', 'silver', 'taupe', 'mist', 'bluestone', 'graphite', 'charcoal'] },
+];
+/** Irises: two for the standards, two for the falls, the inside of the flower, the beard, the two halves of a leaf, the ground. */
+const IRIS = ['alba', 'paonazzo', 'dove', 'greige', 'silver', 'honeyveined', 'mist', 'graphite', 'umber'];
+const IRISES: PartWay[] = [
+  { id: 'taupe', name: 'Taupe', words: 'white and warm gray irises, taupe leaves, dark gray ground', parts: ['alba', 'paonazzo', 'dove', 'greige', 'silver', 'honeyveined', 'taupe', 'umber', 'graphite'] },
+  { id: 'blue', name: 'Blue-gray', words: 'white and blue-gray irises, taupe leaves, dark gray ground', parts: ['alba', 'paonazzo', 'bluestone', 'bardiglio', 'silver', 'honeyveined', 'taupe', 'umber', 'graphite'] },
+  { id: 'blush', name: 'Blush', words: 'white and blush irises, gray-green leaves, gray-brown ground', parts: ['alba', 'paonazzo', 'blushveined', 'rosato', 'shell', 'honeyveined', 'mist', 'graphite', 'umber'] },
 ];
 const SHAPES: LadderWay[] = [
   { id: 'black', name: 'Black and white', words: 'white, grays and black', ladder: ['snow', 'carrara', 'bardiglio', 'bluestone', 'graphite', 'charcoal', 'nero'] },
@@ -47,18 +56,22 @@ const usesOf = (d: InlayDesign): string[] => {
 /** The color ways a design has besides its own. None for pictures: water is blue for a reason. */
 export function colorWaysOf(id: string): ColorWay[] {
   const made = MADE_ART.find(g => g.id === id); if (!made) return [];
-  return id in DRAWN ? VINES : made.family !== 'picture' ? id === 'eclipse' ? [] /* ten stones: two would become one */ : SHAPES : lineOf(made) ? BLOOMS : [];
+  return id === 'iris-bed' ? IRISES : id in DRAWN ? VINES : made.family !== 'picture' ? id === 'eclipse' ? [] /* ten stones: two would become one */ : SHAPES : lineOf(made) ? BLOOMS : [];
 }
 /** One repeat of a border as a drawing with the color ways of the vine it is drawn after. */
 export const borderWay = (b: BorderDesign): InlayDesign => ({ ...b.repeat, id: { 'vine-ivory': 'vine-ivory-garden', 'vine-night': 'vine-clematis-night' }[b.id] ?? b.id });
 /** Which stone becomes which, by the stones the design has now. */
 export function waySwaps(d: InlayDesign, way: string): Record<string, string> {
-  const ways = colorWaysOf(d.id), to = ways.find(w => w.id === way) as VineWay | LadderWay | undefined, used = usesOf(d), ground = d.stones[d.ground];
+  const ways = colorWaysOf(d.id), to = ways.find(w => w.id === way) as VineWay | LadderWay | PartWay | undefined, used = usesOf(d), ground = d.stones[d.ground];
   if (!to) throw new ColorWayError(ways.length ? `“${d.id}” has no color way “${way}”. It has ${ways.map(w => `${w.id} (${w.words})`).join('; ')}.` : `“${d.id}” has no ready color ways. Give other stones by name with “stones”.`);
   const out: Record<string, string> = {};
   if ('ladder' in to) {
     const all = [...new Set([...used, ground])].sort((a, b) => light(b) - light(a) || (a < b ? -1 : 1)), n = all.length, k = to.ladder.length;
     all.forEach((s, i) => { out[s] = to.ladder[n < 2 ? 0 : Math.round(i * (k - 1) / (n - 1))]; });
+  } else if ('parts' in to) {
+    const now = [IRIS, ...IRISES.map(w => w.parts)].find(all => used.every(s => all.includes(s)));
+    if (!now) throw new ColorWayError(`The stones of this ${d.id} were changed by hand, so its leaves cannot be told from its petals. Give the new ones by name with “stones”, or place the design again.`);
+    now.forEach((s, i) => { if (used.includes(s) || s === ground) out[s] = to.parts[i]; });
   } else {
     // One that has been given another way already is known by its three stones.
     const [g, stem] = [...VINES.filter(v => used.every(s => s === v.ground || s === v.vine || v.flowers.includes(s))).map(v => [v.ground, v.vine]), DRAWN[d.id], ...d.id === 'vine-ivory-garden' ? [['ivory', 'dustyrose']] : [] /* its stems were taupe at first, under rose flowers, and still are in older jobs and in its border */].find(([g, v]) => used.includes(g) && used.includes(v)) ?? [];
@@ -71,6 +84,10 @@ export function waySwaps(d: InlayDesign, way: string): Record<string, string> {
 /** The same drawing in the stones of a color way. */
 export function inWay(d: InlayDesign, way: string): InlayDesign {
   const to = waySwaps(d, way); return { ...d, stones: Object.fromEntries(Object.entries(d.stones).map(([c, s]) => [c, to[s] ?? s])) };
+}
+/** A border with its corner and its turn in the stones of a color way. */
+export function borderIn(b: BorderDesign, way: string): BorderDesign {
+  const to = waySwaps(borderWay(b), way), put = <D extends InlayDesign | null>(d: D): D => d && { ...d, stones: Object.fromEntries(Object.entries(d.stones).map(([c, s]) => [c, to[s] ?? s])) }; return { ...b, repeat: put(b.repeat), corner: put(b.corner), turn: put(b.turn) };
 }
 /** Ways that would change something: a design drawn in blue-gray is not offered in the same blue-gray. */
 export function otherWays(d: InlayDesign): (ColorWay & { design: InlayDesign })[] {

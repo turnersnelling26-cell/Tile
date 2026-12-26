@@ -13,6 +13,7 @@ import { unitArea } from './library.ts';
 import { sameFace } from './mix.ts';
 import { blankNotes, moreBlanks } from './making.ts';
 import { withOffcuts } from './offcuts.ts';
+import { isPanel, panelPlans } from './panels.ts';
 import { ledgerCorner, setTight } from './raised.ts';
 import { perSheet } from './sheets.ts';
 import { countedTwice, throughs } from './through.ts';
@@ -252,7 +253,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const loose = new Set<Material>(), about = new Map<Material, Set<string>>();
   const large = new Map<Material, { all: number; less: number }>();
   const onFloors = new Map<string, SurfaceLayout['layers'][number]['pieces']>();
-  const bare: string[] = [], dry: string[] = [], unsealed: string[] = [];
+  const layouts = new Map<Surface, SurfaceLayout>(), twice = new Set<string>(), bare: string[] = [], dry: string[] = [], unsealed: string[] = [];
   const dryAlready = keptDry(job);
   const setting = (s: Surface, layout: SurfaceLayout | null) => {
     if (s.waterproofing) add(s.waterproofing, s.name, area(tileable(s))); else if (s.wet && layout && !dryAlready.has(s)) dry.push(s.name);
@@ -270,7 +271,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
     if (crossed(job, s)) { if (laid || s.waterproofing) failed.push(s.name); continue; }
     if (!laid) { setting(s, null); continue; }
     let rows: LayerTakeoff[], layout: SurfaceLayout;
-    try { layout = layoutSurface(job, s.id); rows = takeoff(job, s.id, layout); } catch { failed.push(s.name); continue; }
+    try { layout = layoutSurface(job, s.id); layouts.set(s, layout); rows = takeoff(job, s.id, layout); } catch { failed.push(s.name); continue; }
     if (s.type === 'floor') for (const l of layout.layers) onFloors.set(l.layer.id, l.pieces);
     // What the pattern asks of its main tile also goes for the tiles mixed in with it.
     for (const l of layout.layers) if (l.about && l.layer.type === 'field') { const main = find(l.layer.material); for (const m of new Set(l.pieces.map(p => p.material))) if (sameFace(m, main)) about.set(m, (about.get(m) ?? new Set()).add(l.about)); }
@@ -287,7 +288,9 @@ export function jobTakeoff(job: Job): JobTakeoff {
       }
       if (!setTight(job, layer)) add(layer.grout, name, groutCm3);
       if (layer.type === 'field' && layer.trim) for (const run of endRuns(freeEnds(job, layer))) add(layer.trim.strip, name, run);
-      if (layer.mortar) add(layer.mortar, name, bedded); else if (bedded > 0) bare.push(name);
+      // A large panel is spread on the wall and on its own back.
+      const backs = layout.layers.find(l => l.layer === layer)!.pieces.reduce((t, p) => t + (isPanel(p.material) ? p.area : 0), 0); if (backs && layer.mortar) twice.add(layer.mortar);
+      if (layer.mortar) add(layer.mortar, name, bedded + backs); else if (bedded > 0) bare.push(name);
     }
     setting(s, layout);
   }
@@ -297,6 +300,8 @@ export function jobTakeoff(job: Job): JobTakeoff {
     const s = sums.get(id); if (!s || !s.used || find(id).sheet) continue;
     sums.set(id, { ...s, used: s.used - n, cells: s.cells * (s.used - n) / s.used }); const m = find(id), had = large.get(m); if (had) large.set(m, { all: had.all - n, less: Math.max(0, had.less - n) });
   }
+  // Large porcelain panels are counted from what is cut from each, as the panel sheets show it.
+  const slabs = new Map(panelPlans(job, s => layouts.get(s) ?? null).map(p => [p.material, p])), slabNotes = (m: Material): string[] => { const p = slabs.get(m); return p ? [`${count(p.panels.length, 'whole panel')} as laid out on the panel sheet${p.single > p.panels.length ? `, where a new one for every piece would take ${p.single}` : ''}. ${p.kept ? 'Every piece keeps its place in the panel, so that the veins meet as drawn. ' : ''}The waste of the job is the spare: panels break.`] : []; };
   /** For tile that is cut into chips: what one gives. */
   const chipNotes = (m: Material): string[] => [...new Set(job.layers.flatMap(l => l.type === 'mosaic' && cutFrom(l).includes(m.id) ? [l.chip] : []))].filter(c => chipsFrom(m, c) > 1)
     .map(c => `One gives ${chipsFrom(m, c)} mosaic chips of ${formatLength(c, job.units)}, with nothing taken off for the width of the cuts.`);
@@ -333,11 +338,11 @@ export function jobTakeoff(job: Job): JobTakeoff {
   /** A sheet membrane is counted from its strips, laps and offcuts included, instead of by area with waste. */
   const strips = (m: Material) => { const x = m.pack.kind === 'roll' ? wetPlan(job).sheets.find(x => x.material.id === m.id) : undefined; return x && { need: x.cut, packs: x.rolls.length, note: `${count(x.strips.length, 'strip')} laid out on the waterproofing sheets, with laps of ${formatLength(inches(x.rule.lap), job.units)}. No spare is counted: ${formatRun(x.roll[0] * x.rolls.length - x.rolls.reduce((t, r) => t + r.used, 0), job.units)} is left on the ${x.rolls.length > 1 ? 'rolls' : 'roll'}.` }; };
   const items = [...sums].map(([id, s]): Purchase => {
-    const m = find(id), again = reuses(m), used = again ? s.used - again.all + again.less : s.used;
+    const m = find(id), again = reuses(m), slab = slabs.get(m), used = slab ? s.used - slab.single + slab.panels.length : again ? s.used - again.all + again.less : s.used;
     const bought = isTile(m) ? tilePurchase(m, s.layers, used, s.cells * (s.used ? used / s.used : 1), waste, have(m), job.units, blank(m)) : null;
-    return bought ? { ...bought, notes: [...carried.get(m.id) ?? [], ...blanks.get(m.id)?.why ?? [], ...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...cutNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units, have(m))
+    return bought ? { ...bought, notes: [...carried.get(m.id) ?? [], ...blanks.get(m.id)?.why ?? [], ...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...slabs.has(m) ? slabNotes(m) : cutNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units, have(m))
       : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste, have(m)) : areaPurchase(m, s.layers, s.used, waste, have(m), m.type === 'waterproofing' ? strips(m) : undefined);
-  }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
+  }).map(p => twice.has(p.material.id) ? { ...p, notes: ['Large panels count twice: mortar goes on the wall and on the back of the panel, here with the same trowel.', ...p.notes] } : p).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
   items.sort((a, b) => rank(a) - rank(b));
   const met = meetings(job), open = job.surfaces.filter(s => !crossed(job, s)).flatMap(s => { const sides = sidesOf(s).filter(x => undecidedEdge(job, x, met)).map(x => sideWhere(x) ?? x.name); return sides.length ? [`${s.name}, ${[...new Set(sides)].join(', ')}`] : []; });

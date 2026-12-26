@@ -37,6 +37,13 @@ test('a vine is seen in other stones and placed in them', async () => {
   // Water is blue for a reason.
   await pick('koi-current'); await library.getByText(/About \d+ pieces/).waitFor(); assert.equal(await colors.count(), 0);
 });
+test('a border is seen in other stones before it is placed, its corners too', async () => {
+  const { page } = await open({ viewport: { width: 1440, height: 900 } }); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Add border' }).click(); await page.getByRole('radio', { name: /blue court/i }).click();
+  const colors = page.getByRole('group', { name: 'Stone colors' }); await colors.getByRole('button', { name: 'Night' }).click(); await page.getByRole('radio', { name: /blue court/i }).getByRole('img').waitFor(); await colors.scrollIntoViewIfNeeded(); await shot(page, 'ways-border');
+  await page.getByRole('button', { name: 'Place it' }).click(); await page.locator('[data-layer=border] path.tiles').first().waitFor({ state: 'attached' }); await save(page);
+  const l = readJob(await stored(page)).layers.find(l => l.type === 'border')!; assert.ok(l.type === 'border' && l.fill.type === 'inlay'); const { repeat, corner, turn } = l.fill.design;
+  for (const d of [repeat, corner, turn]) if (d) assert.ok(Object.values(d.stones).includes('graphite') && !Object.values(d.stones).includes('bluestone'), `${d.id}: ${Object.values(d.stones)}`);
+});
 test('on a phone and in the dark the pictures stay large enough to press, and nothing runs out of the window', async () => {
   const { page, colors, pick } = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   await pick('garden-rose'); await colors.waitFor(); await colors.getByRole('button', { name: 'Storm' }).click(); await page.waitForTimeout(1500); await shot(page, 'ways-phone');

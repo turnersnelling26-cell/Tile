@@ -20,6 +20,7 @@
 .sketch-tile .round { opacity: .3; pointer-events: none; } .sketch-tile .edge { fill: none; stroke: var(--ink); stroke-width: .35; opacity: .55; pointer-events: none; } .sketch-tile .axes { fill: none; stroke: #7a7f86; stroke-width: .3; stroke-dasharray: 1.4 1.4; opacity: .8; pointer-events: none; } .sketch-tile text { fill: #6d6a60; font: 600 5px var(--display); pointer-events: none; }
 .sketch-under { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: calc(100dvh - 190px); margin: 10px auto 0; } .sketch-under button { min-height: 42px; padding: 4px 14px; } .sketch-under small { text-align: right; }
 .sketch-wall > img { display: block; width: 100%; max-width: calc(100dvh - 190px); height: auto; margin: 0 auto 12px; border-radius: 8px; user-select: none; } .sketch-wall .sketch-pick, .sketch-wall .hint { max-width: calc(100dvh - 190px); margin-inline: auto; } .sketch-wall .sketch-pick button { min-height: 60px; }
+.more-patterns { display: block; min-height: 42px; margin: 22px auto 18px; padding: 4px 18px; }
 .gallery header .draw-own { min-height: 36px; padding: 4px 14px; font-weight: 600; border-color: var(--accent); }
 @media (max-width: 1000px) {
   .tile-sketch { width: 100vw; height: 100dvh; border-radius: 0; } .tile-sketch header input { width: 120px; } .sketch-body { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 16px; padding: 0 16px 16px; overflow-y: auto; align-content: start; }

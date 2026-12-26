@@ -28,6 +28,7 @@ import { escape as e } from '../make/cutfile.ts';
 import { miterCuts, SAME, surfaceCuts, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
 import { letterOf } from '../make/nest.ts';
 import { patterns } from '../make/sections.ts';
+import { panelSection } from './panelSheet.ts';
 import { byMiddle, faceWords } from '../core/tileShape.ts';
 import { buyingTable } from './buying.ts';
 import { lateHtml } from './late.ts';
@@ -284,7 +285,7 @@ export function packageParts(job: Job, list = sheets(job), large = false, brief 
   const parts = `${behind.length ? `<h3>Behind the tile</h3><table data-behind=""><tr><th>Part</th><th class="n">How many</th><th>Where</th></tr>${behind.map(({ part: p, shared }) => `<tr><td>${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td><td class="n">${shared ? e(shared) : plural(p.count, p.unit)}</td><td>${e(p.note)}</td></tr>`).join('')}</table>` : ''}
 ${fixtures.length ? `<h3>Fixtures and glass</h3>${[...loose, ...guards(job)].map(x => `<p class="bad">${e(x.text)}</p>`).join('')}<table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th><th class="n">How many</th><th>Where, measured to the finished wall</th><th>Hole in the wall</th><th>Depth from the finished tile</th></tr>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}${madeBy(r.part) ? `, ${e(madeBy(r.part))}` : ''}${r.notes ? `<br><span class="soft">${e(r.notes)}</span>` : ''}</td><td>${e(r.finish)}</td><td class="n">${r.part.count}</td><td>${e(r.where)}</td><td>${e(r.hole)}</td><td>${e(r.depth)}</td></tr>`).join('')}</table><p class="soft">Holes and depths are from the makers’ sheets named on the buying list. Heights are from the drawing, over the floor line of the room; the sheet of a wall measures from the bottom edge of that wall, so its numbers can differ. Hold the real parts against them before the wall is closed.${frame ? ' For the pipes in the wall go by the framing sheet: it counts from the subfloor.' : ''}</p>` : ''}`;
   const where = `<h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${setTight(job, l) ? 'none, set tight' : e(find(l.grout).name)}</td></tr>`).join('')}</table>`;
-  return { start, sign, products, parts, where, plan: job.plan ? planSection(job, job.plan) : '', tearout: tearoutSection(job), prep: prepSection(job), stairs: stairSection(job), frame, boards: boardSection(job), base: baseSection(job), glass: glassSection(job), wet: wetSection(job), heat: heatSection(job), order: orderSection(job, list), saw: sawSection(job, list, all),
+  return { start, sign, products, parts, where, plan: job.plan ? planSection(job, job.plan) : '', tearout: tearoutSection(job), prep: prepSection(job), stairs: stairSection(job), frame, boards: boardSection(job), base: baseSection(job), glass: glassSection(job), wet: wetSection(job), heat: heatSection(job), order: orderSection(job, list), saw: sawSection(job, list, all), panels: panelSection(job),
     every: once ? onceSection(once) : '', surfaces: list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null, large, once)) };
 }
 /** Everything on paper for the installer. `day` is written on the front. */
@@ -292,7 +293,7 @@ export function packageHtml(job: Job, day: string, list = sheets(job), large = f
   // Most of these have a paper of their own too, so here each follows on the page of the one before.
   const p = packageParts(job, list, large, true), on = (html: string) => html && `<div class="follows">${html}</div>`, front = `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Job package, ${e(day)}.</p>
 ${lateHtml(late)}${p.start}${p.sign}</div></div>`;
-  return page(`${job.name}: job package`, [front, `<section><h2>Materials</h2>${p.products}\n${p.parts}\n${p.where}${buyingTable(job, false, false)}</section>`, p.plan, p.tearout, p.prep, p.stairs, p.frame, ...[p.boards, p.base].map(on), p.glass, ...[p.wet, p.heat, p.order, p.saw].map(on), p.every, ...p.surfaces, ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
+  return page(`${job.name}: job package`, [front, `<section><h2>Materials</h2>${p.products}\n${p.parts}\n${p.where}${buyingTable(job, false, false)}</section>`, p.plan, p.tearout, p.prep, p.stairs, p.frame, ...[p.boards, p.base].map(on), p.glass, ...[p.wet, p.heat, p.order, p.saw].map(on), p.panels, p.every, ...p.surfaces, ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
 }
 
 /** One label for every cut tile, to print, cut apart and stick on. */

@@ -10,7 +10,9 @@ import { firingPlan, type MyKiln } from '../src/core/myKiln.ts';
 import { METHOD_IDS } from '../src/core/decorMethods.ts';
 import { madeFor, sheetLine, sheetsHtml, sheetStart, UNPROVEN_PRINT } from '../src/make/printFiles.ts';
 import { noColors } from '../src/make/printShop.ts';
-import { FIELDS_OF_OURS, laidPattern, layPattern, MANNERS } from '../src/core/patternLay.ts';
+import { FIELDS_OF_OURS, laidPattern, layPattern, MANNERS, secondChoice } from '../src/core/patternLay.ts';
+import { layMural, muralIn, muralNamed, startSize } from '../src/core/muralArtLay.ts';
+import { MURALS, muralOf } from '../src/core/muralArt.ts';
 import { plural } from '../src/core/words.ts';
 import { formatLength } from '../src/core/units.ts';
 
@@ -49,9 +51,18 @@ export function putPrint(was: Job, a: PrintAsk): { job: Job; id: string | null; 
   if (a.remove) { const gone = together(job, find(a.remove)); return { job: tidyPrints({ ...job, prints: job.prints!.filter(p => !gone.includes(p)) }), id: null, said: ['Taken off. The tile stays as it is.'] }; }
   const old = a.change ? find(a.change) : null;
   let art = old ? job.artworks!.find(x => x.id === old.art)! : null;
+  // A mural of our own is drawn for the size it gets, also when only the size of one that lies there is changed.
+  const had = old && muralIn(artOf(job, old)), named = !a.file && !a.svg && a.art && !job.artworks?.some(x => x.id === a.art) ? muralNamed(a.art) : null, mural = named ?? (had && !a.file && !a.svg && !a.art && !a.crop && (a.width !== undefined || a.height !== undefined || a.fill) ? had : null);
+  if (mural) {
+    if (a.crop || a.repeat && a.repeat !== 'none' || a.each) throw new Error('A mural of ours lies there once and is drawn for its size, so it is not cropped or repeated. Give “width” and “height” instead.');
+    const m = muralOf(mural.id)!, layers = a.surfaces || a.layer ? layersFor(job, a) : old?.layers ?? []; if (!layers.length) throw new Error('Say on which “surfaces”: the first is where it is placed, and it runs on over the walls that meet it.');
+    const b = bounds([job.surfaces.find(s => s.id === (job.layers.find(l => l.id === layers[0]) as FieldLayer).surface)!.outline]), like = old && !named ? old.size : old?.size ?? startSize(job, layers[0], m), size: [number, number] = [a.width ?? like[0], a.height ?? like[1]];
+    const laid = layMural(job, layers, mural, a.fill ? {} : { size, at: [a.left === undefined ? undefined : b.x0 + a.left, a.up === undefined ? undefined : b.y0 + a.up], whole: a.whole_tiles }, old), { file: _, svg: _s, art: _a, surfaces: _u, layer: _l, width: _w, height: _h, left: _x, up: _y, fill: _f, crop: _c, repeat: _r, each: _e, whole_tiles: _t, change: _i, ...rest } = a, q = putPrint(laid.job, { ...rest, change: laid.id });
+    return { ...q, said: [`${m.name} is drawn for ${formatLength(laid.size[0], job.units)} x ${formatLength(laid.size[1], job.units)}${a.fill || a.whole_tiles === false ? '' : ' (on tile in straight rows it ends where whole tiles end)'}. It was drawn by this app, so it may be used. Colors: ${m.ways.map(w => `${m.id}/${w.id}`).join(' or ')}.`, ...q.said] };
+  }
   if (a.file || a.svg) { const fresh = bringIn(job, a); art = fresh; job = { ...job, artworks: [...job.artworks ?? [], fresh] }; if (a.file && !a.made_by && !was.artworks?.some(x => x.source === '')) said.push(RIGHTS); }
-  else if (a.art) { art = job.artworks?.find(x => x.id === a.art) ?? null; if (!art) throw new Error(`There is no picture “${a.art}” in this job. ${listed(job.artworks ?? [])}`); }
-  if (!art) throw new Error('Give the picture: “file” (a path on this PC), “svg” (your own drawing), or “art” (one the job has already).');
+  else if (a.art) { art = job.artworks?.find(x => x.id === a.art) ?? null; if (!art) throw new Error(`There is no picture “${a.art}” in this job. ${listed(job.artworks ?? [])} ${muralList()}`); }
+  if (!art) throw new Error('Give the picture: “file” (a path on this PC), “svg” (your own drawing), or “art” (one the job has already, or a mural of ours: “art”: "murals" lists them).');
   if (a.keep_whole && !(a.file || a.svg) || a.made_by && !(a.file || a.svg)) { const next = { ...art, ...a.keep_whole ? { spots: a.keep_whole } : {}, ...a.made_by ? { source: a.made_by } : {} }; job = { ...job, artworks: job.artworks!.map(x => x.id === next.id ? next : x) }; art = next; }
   const layers = a.surfaces || a.layer ? layersFor(job, a) : old?.layers ?? []; if (!layers.length) throw new Error('Say on which “surfaces”: the first is where it is placed, and it runs on over the walls that meet it.');
   if (a.method && !(METHOD_IDS as readonly string[]).includes(a.method)) throw new Error(`“${a.method}” is not a way of making it. There are: ${METHOD_IDS.join(', ')}.`);
@@ -90,7 +101,7 @@ export function printReport(job: Job, id: string): string {
   return [`${p.id}: ${printLine(job, p)}.`, ...printFindings(job).filter(f => f.print === id).map(f => `LOOK: ${f.text}`),
     ...shift ? [`Moving the picture ${shiftWords(job, shift.by)} leaves ${shift.broken || 'none'} of ${shift.was} marked parts on a joint or cut: “settle”: "picture" does it, or "tile" moves the tile instead.`] : [],
     ...(() => { const fit = fitTiles(job, p); return fit && fit.tiles < fit.was ? [`It ends in the middle of tiles. “whole_tiles” makes it ${formatLength(fit.print.size[0], job.units)} x ${formatLength(fit.print.size[1], job.units)}, on ${fit.tiles} tiles in place of ${fit.was}.`] : []; })(),
-    ...!a.spots.length && p.lies === 'across' ? ['Nothing is marked to stay whole. Look at the picture, and give faces, eyes and lettering in “keep_whole”, so that joints through them are found.'] : [],
+    ...!a.spots.length && p.lies === 'across' && !muralIn(a) ? ['Nothing is marked to stay whole. Look at the picture, and give faces, eyes and lettering in “keep_whole”, so that joints through them are found.'] : [],
     ...methodFindings(job).filter(f => f.print === id).map(f => `${f.firm ? 'WRONG' : 'LOOK'}: ${f.text}`),
     ...methodOf(p) ? [] : [methodChoices(job, p)],
     ...layersOf(job, p).some(l => !by.has(l.id)) ? ['It only runs on over walls that meet end to end.'] : []].join('\n');
@@ -107,11 +118,13 @@ export function firingSaid(job: Job, p: Print, my: MyKiln): string {
   return [`${p.name} (${p.id}):`, ...plan.load.loads === null ? [] : [`  ${loadLine(plan.load)} ${plan.load.sizes.map(s => `${s.perShelf} of ${s.label} to a shelf`).join(', ')}.`], ...plan.firings.length ? [`  Firings, hottest first: ${plan.firings.map(f => `${f.what} ${f.cone ? `cone ${f.cone}` : '(cone not known)'}`).join(', then ')}.`] : [],
     ...plan.days === null ? [] : [`  The kiln is busy for about ${Math.ceil(plan.days)} days.`], ...plan.cost === null ? [] : [`  Firing costs ${job.currency}${plan.cost.toFixed(2)}.`], ...plan.missing.length ? [`  Still to ask the user: ${plan.missing.join('; ')}.`] : [], ...[...plan.load.problems, ...plan.warnings, ...plan.load.notes].map(t => `  LOOK: ${t}`)].join('\n');
 }
+/** Our own murals in words. */
+export const muralList = (): string => [`Murals drawn by this app, each drawn anew for the size it gets. Lay one with “art” and “surfaces”:`, ...MURALS.map(m => `- ${m.id}: ${m.name}. ${m.words} ${m.place}. Best near ${m.best.map(v => Math.round(v / 25.4)).join(' x ')} in. Colors: ${m.ways.map(w => `${m.id}/${w.id}`).join(', ')}.`)].join('\n');
 export type LayAsk = { find?: string; design?: string; way?: number; colors?: string | Record<string, string>; border?: boolean };
 /** The library of our own patterns in words, or those a word finds. */
 export function patternList(find = ''): string {
   const word = find.trim().toLowerCase(), list = FIELDS_OF_OURS.filter(t => !word || `${t.id} ${t.name} ${t.about} ${MANNERS[t.manner]}`.toLowerCase().includes(word)); if (!list.length) return `No pattern has “${find}”. The manners are: ${Object.values(MANNERS).join(', ')}.`;
-  return [`${plural(list.length, 'pattern')} for square tile, drawn by this app:`, ...list.map(t => `- ${t.id}: ${t.name}, ${MANNERS[t.manner].toLowerCase()}. ${t.about} ${t.ways > 1 ? `way 1 to ${t.ways}. ` : ''}Color ways: ${t.colorWays.map(w => w.id).join(', ')}. Colors: ${t.colors.map(c => `${c.key} ${c.hex}`).join(', ')}.${t.border ? ' Has a border.' : ''}`)].join('\n');
+  return [`${plural(list.length, 'pattern')} for square tile, drawn by this app:`, ...list.map(t => `- ${t.id}: ${t.name}, ${MANNERS[t.manner].toLowerCase()}. ${t.about} ${t.ways > 1 ? `way 1 to ${t.ways}. ` : ''}Color ways: ${t.colorWays.map(w => w.id).join(', ')}. Colors: ${t.colors.map(c => `${c.key} ${c.hex}`).join(', ')}.${t.border ? ' Has a border.' : ''}${secondChoice(t.id) ? ' Second choice: critics liked the others better.' : ''}`)].join('\n');
 }
 /** Lays a pattern on every surface named, or changes the one that is there. */
 export function putPattern(was: Job, a: PrintAsk & { pattern: LayAsk }): { job: Job; ids: string[]; said: string[] } {
@@ -139,4 +152,4 @@ export function sheetsOf(job: Job, id: string | undefined, a: SheetsAsk): { name
   if (!madeFor(job, p).length) throw new Error('No tile carries this picture yet, so there is nothing to print.');
   return { name: `${p.id}${ask.lines ? '-lines' : ''}${ask.mirror ? '-mirrored' : ''}`, html: sheetsHtml(job, p, ask), line: sheetLine(job, p, ask) };
 }
-export const printList = (job: Job): string => job.prints?.length ? job.prints.map(p => printReport(job, p.id)).join('\n\n') : 'Nothing lies on the tile of this job yet. Lay field tile first, then give a picture (“file”, or your own “svg”) and the “surfaces”.';
+export const printList = (job: Job): string => job.prints?.length ? job.prints.map(p => printReport(job, p.id)).join('\n\n') : 'Nothing lies on the tile of this job yet. Lay field tile first, then give a picture (“file”, your own “svg”, or a mural of ours as “art”) and the “surfaces”.';

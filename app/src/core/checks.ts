@@ -11,6 +11,7 @@ import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
 import { area, bounds, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, type Point, type Poly } from './geometry.ts';
 import { heatsOf } from './heat.ts';
+import { panelProblems, withoutRows } from './panels.ts';
 import { lowOf, raisedProblems, setTight } from './raised.ts';
 import { narrowParts } from './inlay.ts';
 import { layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
@@ -149,8 +150,8 @@ const matProblems = (job: Job, surface: Surface, layout: SurfaceLayout | null): 
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...throughProblems(job, surface), ...overlapProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...matProblems(job, surface, layout), ...trimProblems(job, surface), ...raisedProblems(job, surface, layout), ...doorProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
-    ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && flagCut(job, p.material, l.layer) < job.rules.minPiece)) ? ', or half a tile for mosaic (a quarter where every other row is offset)' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
+  return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...withoutRows(layout) ? [] : courseProblems(job, surface), ...throughProblems(job, surface), ...overlapProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...matProblems(job, surface, layout), ...trimProblems(job, surface), ...raisedProblems(job, surface, layout), ...panelProblems(job, surface, layout), ...doorProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
+    ...(thin.field ? [`${thin.field} cut ${thin.field === 1 ? 'piece has' : 'pieces have'} a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && flagCut(job, p.material, l.layer) < job.rules.minPiece)) ? ', or half a tile for mosaic (a quarter where every other row is offset)' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay ${thin.inlay === 1 ? 'piece has' : 'pieces have'} a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
 

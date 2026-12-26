@@ -4,6 +4,7 @@
 // too, and the frame of the picture cuts them off. The third kind, for free turns, lets only a stem or a band through the middle of each edge, or the same rings on all four.
 
 import { arc, jog, n, p, press, curve, ring, stroke, type Spot } from './tileBrush.ts';
+import * as Paint from './tilePaint.ts';
 
 export type PatternColor = { key: string; name: string; hex: string };
 export type TilePattern = {
@@ -29,7 +30,7 @@ const TONES: Record<string, [string, string, number][]> = {
   'cloister-scroll': [['warm', 'dark', 0.24], ['mid', 'dark', 0.24]], 'veranda-rings': [['mid', 'dark', 0.24], ['warm', 'dark', 0.2]], 'medina-star': [['strap', 'gold', 0.2], ['green', 'strap', 0.2]], 'mission-tulip': [['flower', 'dark', 0.26], ['leaf', 'ground', 0.24]],
   'lemon-grove': [['lemon', 'shade', 0.4]], 'half-moon': [['two', 'ground', 0.16], ['one', 'two', 0.2]], 'patio-rosette': [['pale', 'blue', 0.28], ['gold', 'red', 0.3]],
   'chapel-cross': [['mid', 'dark', 0.2], ['dark', 'mid', 0.2]], 'alcove-lantern': [['deep', 'light', 0.13], ['gold', 'dark', 0.2]], 'olive-trail': [['fruit', 'dark', 0.5]], 'fern-lattice': [['flower', 'dark', 0.24]],
-  'ginkgo-fall': [['leaf', 'tone', 0.5]], 'garden-walk': [['flower', 'dark', 0.24]], 'ribbon-run': [['ribbon', 'ground', 0.17], ['edge', 'dot', 0.3]], 'fan-court': [['mid', 'dark', 0.2]],
+  'ginkgo-fall': [['leaf', 'tone', 0.5]], 'garden-walk': [['flower', 'dark', 0.3], ['leaf', 'dark', 0.4]], 'ribbon-run': [['ribbon', 'ground', 0.17], ['edge', 'dot', 0.3]], 'fan-court': [['mid', 'dark', 0.2]],
 };
 const between = (a: string, b: string, part: number) => '#' + [1, 3, 5].map(i => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return Math.round(x + (y - x) * part).toString(16).padStart(2, '0'); }).join('');
 /** The tone that goes with a color in the pattern that is being drawn. */
@@ -388,34 +389,26 @@ add('leaf-lens', 'Leaf lens', 'modern', 'Backsplash or shower wall; circles of l
 
 add('garden-walk', 'Garden walk', 'botanical', 'Kitchen or sunroom wall; roses, daisies and tulips on a vine that winds slantwise over the wall; four drawings change places.', 3,
   'ground:Cream:#f2ecdb|stem:Vine:#5d7a52|leaf:Leaf green:#7b9a68|dark:Deep green:#3d5f46|flower:Dusty rose:#c7776a|heart:Straw:#e4b85a', ['blue:Blue and white:#eff1ec,#355c9e,#8fabd0,#27488a,#5f86be,#dfe6ea', 'gold:Night and gold:#28383c,#8a9a74,#9fb08a,#5f7a66,#d9a24a,#f0e2bd'], SAME, (c, w, mate) => {
-    // The vine crosses every edge at the same place and with the same slant, but finds its own way inside: down to the right, up and over, or straight through with a shoot on it. The fourth drawing is nearly bare.
+    // The vine crosses every edge at the same place and with the same slant, and the leaves and the small flower that lie over the joints are the same on every tile. Inside, each of the four drawings goes its own way and carries another flower.
+    const rose: Paint.Glaze = { body: c.flower, pool: c['flower+'], thin: c.heart }, deepRose: Paint.Glaze = { body: c['flower+'], pool: c['flower+'], thin: c.flower }, straw: Paint.Glaze = { body: c.heart, pool: c.flower, thin: c.ground }, pale: Paint.Glaze = { body: c.leaf, pool: c['leaf+'] }, deep: Paint.Glaze = { body: c.dark, pool: c.dark, thin: c['leaf+'] };
     const W1 = [[0, 36, 30, 47, 60, 50, 64, 100], [64, 0, 68, 24, 78, 27, 100, 36]], paths = [W1, [[0, 36, 26, 46, 57, 54, 64, 0], [64, 100, 57, 60, 66, 23, 100, 36]], [[0, 36, 34, 49, 62, 21, 100, 36], [64, 100, 60, 80, 45, 62, 47.6, 43]], W1][mate];
     // Thin at the joints, thick and thin again on its way; it is drawn a little past both ends, straight on.
-    const along = (a: number[]) => { const at = curve(a, 22), on = (q: Spot, r: Spot): Spot => { const l = Math.hypot(q[0] - r[0], q[1] - r[1]); return [q[0] + (q[0] - r[0]) / l * 9, q[1] + (q[1] - r[1]) / l * 9]; }; return fill(stroke([on(at[0], at[1]), ...at, on(at[22], at[21])], t => 1.3 + 0.75 * Math.max(0, Math.sin(Math.PI * (t * 1.3 - 0.15))) * (0.75 + 0.5 * Math.cos(t * 9 + mate))), c.stem); };
-    const lf = (x: number, y: number, a: number, L: number, bow = 0.12) => put(...rooted([...paths, ...shoots], x, y), a, brushed(L, L * 0.46, c.leaf, c.dark, c.ground, bow));
-    const shoots = [
-      [[30, 47, 42, 60, 40, 72, 27, 75], [68, 14, 58, 8, 46, 14, 34, 19], [58, 68, 64, 56, 78, 54, 83, 66]],
-      [[38, 44, 48, 60, 40, 74, 26, 74], [79, 32, 88, 44, 90, 56, 82, 68]],
-      [[49, 60, 38, 62, 28, 68, 25, 76], [64, 0, 66, 6, 62, 11, 60, 13]],
-      [[30, 47, 40, 58, 38, 68, 30, 73], [64, 0, 64, 6, 62, 10, 60, 14]]][mate].map((a, i) => mate > 1 && i === 1 ? a : [...rooted(paths, a[0], a[1]), ...a.slice(2)]);
-    const vine = shoots.map(a => brush(a, c.stem, 2.8, 0.9, 0.7)).join('') + paths.map(along).join('');
-    const rose = (L: number) => round(5, s => painted('heart', L, L * 1.1, c.flower, c.dark, c.ground, c.dark, 1.2, s)) + round(5, s => painted('heart', L * 0.62, L * 0.7, c.flower, c.heart, c.ground, c.dark, 1, s + 6), 36) + dot(0, 0, L * 0.2, c.heart) + round(5, dot(0, -L * 0.13, 0.9, c.dark));
-    const daisy = (L: number) => round(11, s => painted('round', L, L * 0.44, c.ground, c.flower, c.ground, c.dark, 1.1, s)) + dot(0, 0, L * 0.34, c.dark) + dot(-0.4, -0.4, L * 0.29, c.heart) + round(6, s => dot(0, -L * 0.17, 0.9 + jog(s, 2, 0.2), c.flower));
-    const cup = (L: number) => bent(L * 0.62, L * 0.4, c.leaf, 1) + bent(L * 0.62, L * 0.4, c.dark, -1) + put(0, -L * 0.12, 0, tulip(L, L * 0.84, c.flower, c.heart, c.ground, c.dark));
-    const berries = [[-6, -5], [1, -10], [7, -3]].map(([x, y]) => brush([0, 9, x * 0.2, 3, x * 0.6, y * 0.4, x, y], c.stem, 1.8, 1, 0.8) + dot(x, y, 3.8, c.dark) + dot(x - 0.4, y - 0.4, 3, c.flower) + dot(x - 1.1, y - 1.3, 1, c.ground)).join('');
-    /** A flower at the end of its stem: which one, where, which way it looks and how large it is. */
-    const flower = (kind: number, x: number, y: number, a: number, L: number) => kind === 3 ? put(x, y, a, berries) : kind === 2 ? put(x - Math.sin(a * Math.PI / 180) * L * 0.6, y + Math.cos(a * Math.PI / 180) * L * 0.6, a, cup(L * 1.36)) : put(x, y, a, kind ? daisy(L) : rose(L));
-    const kind = (q: number) => [[0, 1, 2, 3], [0, 2, 0, 3], [1, 1, 2, 3]][w][q], leaves = [
-      [[9, 41, -18, 19], [22, 46, 16, 20], [13, 43, 148, 17], [44, 55, 40, 22], [63, 88, -52, 20], [63, 84, 58, 19], [41, 63, 118, 17], [82, 26, 134, 20], [76, 22, -4, 17], [70, 58, -8, 16]],
-      [[12, 41, -22, 20], [20, 43, 156, 18], [52, 38, 74, 16], [60, 18, -74, 20], [44, 58, 118, 19], [62, 74, 62, 19], [64, 56, -56, 17], [88, 50, 104, 13]],
-      [[12, 40, -14, 19], [24, 40, 160, 20], [70, 32, 24, 22], [80, 31, 142, 24], [52, 74, 82, 24], [56, 84, -64, 20], [36, 63, -36, 16]],
-      [[14, 41, 150, 20], [22, 43, 14, 21], [50, 58, 48, 22], [60, 76, -128, 18], [82, 28, 146, 21]]][mate].map(([x, y, a, L], i) => lf(x, y, a, L, i % 2 ? -0.12 : 0.12)).join('');
-    const blooms = [
-      [[0, 24, 76, -122, 18], [1, 29, 20, -70, 15], [2, 81.6, 73, 158, 14]],
-      [[1, 23, 76, -110, 17], [0, 80, 73, -160, 16.4]],
-      [[2, 24, 81, -168, 14], [3, 60, 14, 190, 13]],
-      [[3, 28, 76, -120, 14], [2, 58, 20, 205, 11]]][mate].map(([q, x, y, a, L]) => flower(kind(q), x, y, a, L)).join('');
-    return ground(c.ground) + vine + leaves + blooms;
+    const along = (a: number[]) => { const at = curve(a, 22), on = (q: Spot, r: Spot): Spot => { const l = Math.hypot(q[0] - r[0], q[1] - r[1]); return [q[0] + (q[0] - r[0]) / l * 9, q[1] + (q[1] - r[1]) / l * 9]; }; return fill(stroke([on(at[0], at[1]), ...at, on(at[22], at[21])], t => 1.5 + 0.9 * Math.max(0, Math.sin(Math.PI * (t * 1.3 - 0.15))) * (0.75 + 0.5 * Math.cos(t * 9 + mate))), c.stem); };
+    const shoots = [[[31, 46, 40, 56, 36, 64, 30, 70], [58, 68, 64, 60, 74, 66, 80, 74], [70, 16, 56, 6, 40, 8, 30, 16]], [[60, 64, 52, 58, 40, 62, 32, 68], [70, 36, 80, 50, 86, 60, 82, 74], [42, 42, 30, 32, 24, 24, 26, 14]], [[52, 60, 40, 62, 30, 70, 25, 80], [57, 78, 66, 68, 76, 66, 82, 70], [34, 41, 24, 32, 24, 22, 28, 14]], [[31, 46, 40, 56, 32, 64, 22, 66], [58, 68, 66, 60, 78, 62, 83, 70], [70, 16, 56, 6, 42, 8, 32, 18]]][mate].map((a): number[] => [...rooted(paths, a[0], a[1]), ...a.slice(2)]);
+    const lf = (x: number, y: number, a: number, L: number, s: number, bow = 0.16) => put(x, y, a, Paint.leafAt(L, L * (0.44 + jog(s, 3, 0.06)), s % 3 ? pale : deep, s % 3 ? deep : pale, s, bow)), leaf = (x: number, y: number, a: number, L: number, s: number, bow = 0.16) => lf(...rooted([...paths, ...shoots], x, y), a, L, s, bow);
+    const star5 = (x: number, y: number, r: number, s: number, g = rose) => put(x, y, s * 17, Paint.starFlower(r, 5, g, c.dark, s) + Paint.dab(0, 0, r * 0.09, c.heart, s));
+    const daisy = (x: number, y: number, R: number, s: number) => put(x, y, s * 9, [...Array(11).keys()].sort((a, b) => a % 2 - b % 2).map(i => put(0, 0, i * 360 / 11 + jog(s, i, 5), Paint.painted(R * (1 + jog(s, i + 20, 0.09)), R * 0.5, straw, c['flower+'], s + i * 3, { hairs: 1, w: 0.9, notch: 0.02 }))).join('') + Paint.dab(0, 0, R * 0.3, c.dark, s) + [0, 1, 2, 3, 4, 5, 6].map(i => put(0, 0, i * 51, Paint.dab(0, -R * (0.17 + jog(s, i, 0.03)), R * 0.05, c.heart, i))).join('') + Paint.dab(0, 0, R * 0.07, c.heart, 3));
+    const cup = (x: number, y: number, a: number, L: number, s: number, g = rose) => put(x, y, a, put(0, L * 0.12, 0, Paint.leafAt(L * 0.6, L * 0.3, pale, deep, s, 0.7)) + Paint.tulipAt(L, L * 0.86, g, g === rose ? straw : rose, c.dark, s, g === rose ? c.heart : c['flower+']));
+    const big = (x: number, y: number, R: number, s: number) => put(x, y, s, Paint.openFlower(R, 6, rose, deepRose, c.dark, c.heart, s)), kind = [[0, 1, 2, 3], [1, 0, 3, 2], [2, 1, 0, 3]][w][mate];
+    /** The large one of this tile, at the end of the first shoot. */
+    const chief = (x: number, y: number, a: number) => kind === 0 ? big(x, y, 20.5, 11) : kind === 1 ? daisy(x, y, 19.5, 4) : kind === 2 ? cup(x + 11, y + 1, a, 27, 23) : star5(x, y, 13, 6) + star5(x + 17, y + 13, 9, 9, straw);
+    const inside = [
+      [leaf(18, 42, 158, 24, 3), leaf(46, 52, 34, 25, 4), leaf(60, 78, 64, 22, 5, -0.16), leaf(62, 86, -64, 25, 6), leaf(38, 58, 96, 16, 7), leaf(50, 8, 150, 17, 8), leaf(44, 9, -150, 16, 9), leaf(24, 42, 12, 23, 10, -0.16), star5(29, 18, 10, 7, straw), cup(79, 67, 154, 20, 13, straw), chief(27, 72, -40)],
+      [leaf(18, 42, 176, 20, 13), leaf(30, 44, 86, 22, 14, -0.16), leaf(54, 30, -52, 22, 15), leaf(63, 70, 78, 21, 16), leaf(61, 82, -74, 25, 17), leaf(82, 50, 58, 15, 18), leaf(45, 62, -28, 20, 19), leaf(74, 33, 162, 24, 20), star5(27, 16, 11, 8), star5(82, 76, 11, 12, rose), chief(27, 73, -40)],
+      [leaf(18, 41, 170, 22, 21), leaf(42, 38, 28, 24, 22), leaf(66, 30, -24, 22, 23, -0.16), leaf(78, 30, 158, 25, 24), leaf(50, 56, 62, 24, 25), leaf(60, 84, -68, 25, 26), leaf(38, 63, -46, 20, 27), leaf(70, 68, 20, 16, 28), daisy(29, 17, 12.5, 7), star5(83, 73, 11, 14, straw), chief(26, 73, -46)],
+      [leaf(18, 42, 164, 22, 33), leaf(46, 52, 30, 26, 34), leaf(60, 78, 70, 20, 35), leaf(62, 86, -66, 24, 36), leaf(37, 57, 104, 15, 37), leaf(50, 7, 176, 20, 38), leaf(24, 42, 10, 24, 39), leaf(80, 26, 170, 20, 40), star5(30, 19, 9, 15), cup(79, 65, 160, 23, 17), chief(24, 70, -40)]][mate].join('');
+    const joint = [lf(95, 33.6, 132, 24, 41), lf(104.6, 37.6, 40, 23, 42, -0.16), lf(63.4, 94.6, 138, 24, 43), lf(64.4, 104.6, -124, 21, 44)];
+    return ground(c.ground) + shoots.map((a, i) => Paint.hair(curve(a, 9), c.stem, 2.8, i + mate, 0.9, 0.5)).join('') + paths.map(along).join('') + beside(joint) + inside;
   }, undefined, [[0, 2, 1, 3], [1, 3, 0, 2], [2, 0, 3, 1], [3, 1, 2, 0]]);
 
 // --- Free turns: sixteen tiles make the figure. Only the middle of each edge is crossed, or all four edges are alike. ---

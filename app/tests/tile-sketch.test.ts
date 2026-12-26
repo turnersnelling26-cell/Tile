@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { cutAtJoint, newSketch, sketchSvg, sketchWall, tidy, tileFromStrokes, turnsOf, type Lay, type Sketch, type SketchItem } from '../src/core/tileSketch.ts';
+import { cutAtJoint, layOf, newSketch, sketchOf, sketchSvg, sketchWall, tidy, tileFromStrokes, turnsOf, type Lay, type Sketch, type SketchItem } from '../src/core/tileSketch.ts';
 import { chance, type Spot } from '../src/core/tileBrush.ts';
 
 const SIZE = 800;
@@ -39,4 +39,18 @@ test('a program draws a tile from a short list of strokes, and it lies on a job'
   assert.throws(() => tileFromStrokes([{ color: 'blue', points: [[1, 1]] }]), /#rrggbb/); assert.throws(() => tileFromStrokes([{ color: '#112233', points: [] }]), /needs its points/);
   const { newField, newJob, newMaterial, newSurface } = await import('../src/core/starter.ts'), { putPrint } = await import('../server/prints.ts'), { readJob, writeJob } = await import('../src/core/job.ts'), j = newJob('t', 'T', 'in'), w = { ...j, surfaces: [newSurface('w', 'W', 'wall', 900, 600)], materials: [...j.materials, { ...newMaterial('tile'), id: 'six', size: [150, 150] as [number, number] }] };
   const job = { ...w, layers: [newField('f', 'F', 'w', 'six', w.materials.find(m => m.type === 'grout')!.id)] } as import('../src/core/job.ts').Job, made = readJob(writeJob(putPrint(job, { surfaces: ['w'], svg, name: 'Mine', each: true, turns }).job)); assert.deepEqual(made.prints![0].turns, turns); assert.equal(made.artworks![0].kind, 'svg');
+});
+test('a drawn tile can be opened again: the same strokes, colors, turns and text, also on top of a pattern of the library and after a job was saved', async () => {
+  const { patternSvg, TILE_PATTERNS } = await import('../src/core/tilePatterns.ts'), { drawingOf } = await import('../src/make/printShop.ts'), { readSvg } = await import('../src/core/prints.ts');
+  const t = TILE_PATTERNS.find(t => t.id === 'olive-trail')!, base = { name: 'Olive <trail> & co', body: patternSvg(t.id).replace(/^<svg[^>]*>|<\/svg>$/g, ''), turns: t.turns };
+  for (const s of [sketch('quarter', wild(4)), { ...sketch('mixed', wild(7, false)), ground: '#aabbcc' }, { ...sketch(layOf(t.turns), wild(5)), base }]) {
+    const text = sketchSvg(s), again = sketchOf(text)!; assert.ok(again); assert.equal(again.items.length, s.items.length); assert.deepEqual([again.ground, again.colors, again.lay, again.base], [s.ground, s.colors, s.lay, s.base]); assert.deepEqual(turnsOf(again), turnsOf(s)); assert.equal(sketchSvg(again), text);
+    const kept = readSvg(text)!; assert.equal(sketchSvg(sketchOf(kept.data)!), text); const read = drawingOf({ id: 'a', name: 'a', ...kept, source: '', spots: [] }); assert.notEqual(typeof read, 'string'); assert.equal((text.match(/<metadata>/g) ?? []).length, 1);
+  }
+  assert.equal(sketchOf(patternSvg('leaf-lens')), null); assert.equal(sketchOf('<svg/>'), null);
+});
+test('a drawing from elsewhere that calls itself one of ours is not opened when anything in it is odd', () => {
+  const s = { ...sketch('alike', wild(1)), base: { name: 'x', body: '<rect x="0" y="0" width="100" height="100" fill="#ffffff"/>', turns: [[0 as const]] } }, text = sketchSvg(s); assert.ok(sketchOf(text));
+  for (const body of ['<script>alert(1)</script>', '<image href="x" onerror="alert(1)"/>', '<path d="M0 0" onclick="a"/>', '<rect fill="url(#a)" style="x"/>', 'words', '<g']) assert.equal(sketchOf(sketchSvg({ ...s, base: { ...s.base, body } })), null, body);
+  for (const [a, b] of [['"ground":"#', '"ground":"url#'], ['"lay":"alike"', '"lay":"toString"'], ['"v":1', '"v":2'], ['"items":[[0', '"items":[[9'], ['{"v"', '{v']]) { assert.ok(text.includes(a), a); assert.equal(sketchOf(text.replace(a, b)), null, b); }
 });
