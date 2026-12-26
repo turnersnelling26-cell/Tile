@@ -6,6 +6,7 @@ import { schedule } from '../core/fixtures.ts';
 import { glassToClient } from '../core/glassOrder.ts';
 import { bounds, ringArea } from '../core/geometry.ts';
 import { askedPrice, showsPrice } from '../core/issue.ts';
+import { NOT_STONE, printedOn } from '../core/printed.ts';
 import { cutFrom, type Job, type Material } from '../core/job.ts';
 import { priceOf, type Price } from '../core/price.ts';
 import { isStandIn } from '../core/sheeted.ts';
@@ -40,7 +41,7 @@ function places(job: Job, list: Sheet[]): string {
     const tiles = cutFrom(l).map(find), how = l.type === 'field' ? `${patternWords(l.pattern)}${l.mix?.type === 'alternate' ? ', every other tile in the second color' : l.mix?.type === 'flowers' ? ', the second color as flowers' : l.mix ? ', the colors mixed' : ''}` : l.type === 'border' ? `border, ${len(l.width)} wide` : l.type === 'inlay' ? `picture in cut tile, “${l.name}”` : `mosaic, “${l.name}”`;
     // Most names of tile hold their size already, in the maker's round numbers.
     const row = (t: Material) => `<p>${chip(t)}<b>${e(t.name)}</b><br><span class="soft">${e([madeBy(t), /\d ?[x×] ?\d|\d in\b/i.test(t.name) ? '' : faceWords(t, len)].filter(Boolean).join(', '))}</span></p>`;
-    return `${tiles.length > 4 ? `<p>${tiles.slice(0, 6).map(chip).join('')}<b>${e(tiles[0].name)} and ${tiles.length - 1} more</b></p>` : tiles.map(row).join('')}<p>Laid as: ${e(how)}</p><p>${chip(find(l.grout))}Grout: ${e(find(l.grout).name)}, lines ${len(l.joint)} wide</p>`;
+    return `${tiles.length > 4 ? `<p>${tiles.slice(0, 6).map(chip).join('')}<b>${e(tiles[0].name)} and ${tiles.length - 1} more</b></p>` : tiles.map(row).join('')}<p>Laid as: ${e(how)}</p>${printedOn(job, l.id) ? `<p><b>${NOT_STONE}</b></p>` : ''}<p>${chip(find(l.grout))}Grout: ${e(find(l.grout).name)}, lines ${len(l.joint)} wide</p>`;
   }).join('');
   const laid = list.filter(s => s.layout).map(s => ({ s, size: ringArea(s.surface.outline), text: says(s) })).sort((a, b) => b.size - a.size);
   const bare = job.surfaces.filter(s => !job.layers.some(l => l.surface === s.id)).map(s => s.name);

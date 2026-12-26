@@ -14,10 +14,10 @@ export function useAtHome(): boolean {
   return home;
 }
 /** Makes a PDF of a page and saves it. `html` is asked for when it is pressed. */
-export function PdfButton({ html, name, text = 'Save as PDF', label, main = false, disabled = false }: { html: () => string; /** Of the file, without its ending. */ name: string; text?: string; /** For a screen reader, where several stand side by side. */ label?: string; main?: boolean; disabled?: boolean }) {
+export function PdfButton({ html, name, text = 'Save as PDF', label, main = false, disabled = false }: { html: () => string | Promise<string>; /** Of the file, without its ending. */ name: string; text?: string; /** For a screen reader, where several stand side by side. */ label?: string; main?: boolean; disabled?: boolean }) {
   const [state, setState] = useState<'ready' | 'making' | { problem: string }>('ready'), home = useAtHome();
   if (!home) return null;
-  const make = async () => { setState('making'); try { download(new Uint8Array(await (await makePdf(html())).arrayBuffer()), `${name}.pdf`, 'application/pdf'); setState('ready'); } catch (e) { setState({ problem: (e as Error).message }); } };
+  const make = async () => { setState('making'); try { download(new Uint8Array(await (await makePdf(await html())).arrayBuffer()), `${name}.pdf`, 'application/pdf'); setState('ready'); } catch (e) { setState({ problem: (e as Error).message }); } };
   return <><button className={main ? 'main' : undefined} aria-label={label} disabled={disabled || state === 'making'} aria-busy={state === 'making'} onClick={() => void make()}>{state === 'making' ? 'Making the PDF' : text}</button>{typeof state === 'object' && <span className="problem" role="alert">No PDF was made. {state.problem}</span>}</>;
 }
 

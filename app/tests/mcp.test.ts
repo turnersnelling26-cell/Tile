@@ -42,10 +42,20 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'approval', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'movement_joints', 'my_kiln', 'my_library', 'my_usual', 'picture_on_tile', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'saw_list', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'shower_glass', 'spacers_and_clips', 'stairs', 'stone_art', 'suggest_designs', 'supplier_orders', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'approval', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'cut_or_print', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'movement_joints', 'my_kiln', 'my_library', 'my_usual', 'picture_on_tile', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'saw_list', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'shower_glass', 'spacers_and_clips', 'stairs', 'stone_art', 'suggest_designs', 'supplier_orders', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
   assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job', 'saw_list']);
+});
+
+test('a design that is cut is printed on tile and cut again, by a program', async () => {
+  const { text } = await good('create_job', { name: 'Printed' }), job = /\(id ([a-z0-9-]+)\)/.exec(text)![1];
+  await good('add_space', { job, space: { kind: 'shower', width: '48 in', depth: '36 in', drain: { type: 'linear', along: 'back' } } });
+  const moon = { canvas: { rect: [24, 24] }, ground: 'B', stones: { B: 'bardiglio', M: 'thassos' }, parts: [{ t: 'disc', c: [0, 0], r: 8, s: 'M' }] }, laid = await good('stone_art', { job, surface: 'shower-back-wall', draw: moon }), layer = /\((inlay[a-z0-9-]*)\)/.exec(laid.text)![1], before = await kept(job);
+  assert.match((await good('cut_or_print', { job, layer, compare: true })).text, /To set\n {2}Cut: \d+ pieces? of stone.*\n {2}Printed: \d+ tiles/); assert.deepEqual(await kept(job), before, 'comparing changes nothing');
+  const said = (await good('cut_or_print', { job, layer, as: 'printed', tile: 8, line_width: '1/16 in' })).text; assert.match(said, /8 in x 8 in/); assert.match(said, /not stone/); assert.match(said, /“method”/);
+  const now = await kept(job); assert.equal(now.prints!.length, 1); assert.ok(Math.abs(now.artworks![0].from!.line!.width - 1.5875) < 1e-6);
+  await good('cut_or_print', { job, layer, as: 'cut' }); assert.deepEqual({ ...await kept(job), history: [] }, { ...before, history: [] });
 });
 
 test('stone art is listed, drawn by hand on a shower wall, corrected, and laid on the floor in front of the drain', async () => {

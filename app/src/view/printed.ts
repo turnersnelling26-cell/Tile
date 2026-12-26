@@ -4,7 +4,9 @@ import { ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilte
 import type { Box } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
 import { fingerprint, artMark } from '../core/marks.ts';
-import { decoratedTiles, drawn, reachOf } from '../core/prints.ts';
+import { artUrl, decoratedTiles, drawn, reachOf } from '../core/prints.ts';
+import { dataUrl } from '../make/jpeg.ts';
+import { hasStone, stonePicture } from './stoneFile.ts';
 
 /** Pixels of the longer side at most: more than a screen shows of a wall, and 64 MB on the graphics card. */
 const MOST = 4096, /** And for each mm: 200 dots per inch. */ FINEST = 8, MANY = 4;
@@ -26,7 +28,8 @@ export async function paintPrints(job: Job): Promise<void> {
     const had = kept.get(w.key); if (had) { kept.delete(w.key); kept.set(w.key, had); continue; }
     const { box } = w, wide = box.x1 - box.x0, high = box.y1 - box.y0, scale = Math.min(FINEST, MOST / Math.max(wide, high)), px: [number, number] = [Math.max(1, Math.round(wide * scale)), Math.max(1, Math.round(high * scale))];
     try {
-      const data = await raster(`<svg xmlns="http://www.w3.org/2000/svg" width="${px[0]}" height="${px[1]}" viewBox="${box.x0} ${-box.y1} ${wide} ${high}" preserveAspectRatio="none">${w.svg}${drawn(job, layer, 'p')}</svg>`, px);
+      const stone = new Map<string, string>(); for (const a of job.artworks ?? []) if (hasStone(a) && job.prints!.some(p => p.art === a.id && p.layers.includes(layer))) { const b = await stonePicture(a); if (b) stone.set(a.id, dataUrl(b)); }
+      const data = await raster(`<svg xmlns="http://www.w3.org/2000/svg" width="${px[0]}" height="${px[1]}" viewBox="${box.x0} ${-box.y1} ${wide} ${high}" preserveAspectRatio="none">${w.svg}${drawn(job, layer, 'p', a => stone.get(a.id) ?? artUrl(a))}</svg>`, px);
       kept.set(w.key, { key: w.key, tiles: decoratedTiles(job, layer), box, px, data }); for (const old of [...kept.keys()].slice(0, -MANY)) kept.delete(old);
     } catch (e) { console.warn('A picture on the tile could not be painted.', e); }
   }

@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, record, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 55;
+export const SCHEMA_VERSION = 56;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -577,8 +577,14 @@ const glassOrder = obj({ /** The top of the curb it stands on, or the shower flo
 });
 
 const share = num(0, 1);
+/** The cut work a printed picture stands for, whole, so that it can be cut again and painted anew at any size. */
+const stoneSource = obj({ /** As it was, and which layer of the job it was, from 0. */ layer, index: num(0, 1e4), /** Its stones and grout as they were. */ stones: list(material, 1),
+  /** The surface it lay on: a border follows its edge. */ outline: ring, /** Left, bottom, right and top of the picture on that surface (mm). */ box: ((v, path) => { const b = list(num(-1e6, 1e6), 4)(v, path); if (b.length !== 4 || b[2] <= b[0] || b[3] <= b[1]) throw new FormatError(`${path}: must be left, bottom, right and top`); return b as [number, number, number, number]; }) as Check<[number, number, number, number]>,
+  /** Every piece with the veins of its stone, or in its one color. */ look: oneOf('stone', 'plain'), /** The lines between the pieces; null leaves them out. */ line: nullable(obj({ color, width: num(0.1, 20) })),
+  /** The blank tile the app brought in for it. */ blank: nullable(id) });
+export type StoneSource = Infer<typeof stoneSource>;
 /** A picture that is painted, printed or fired onto tile: `data` is a JPEG, PNG or WebP picture as a data URL, or the text of an SVG drawing. It is kept in the job, so a copy of the job is whole. */
-const artwork: Check<{ id: string; name: string; kind: 'picture' | 'svg'; data: string; size: [number, number]; source: string; spots: { name: string; box: [number, number, number, number] }[]; pattern?: { id: string; way: number; colors: Record<string, string> } }> = (v, path) => {
+const artwork: Check<{ id: string; name: string; kind: 'picture' | 'svg'; data: string; size: [number, number]; source: string; spots: { name: string; box: [number, number, number, number] }[]; pattern?: { id: string; way: number; colors: Record<string, string> }; from?: StoneSource }> = (v, path) => {
   const a = artworkShape(v, path);
   if (a.data.length > ART_LIMIT) throw new FormatError(`${path}.data: the picture is larger than ${Math.round(ART_LIMIT * 0.75 / 1e6)} MB`);
   if (a.kind === 'picture' ? !/^data:image\/(jpeg|png|webp);base64,/.test(a.data) || /[^A-Za-z0-9+/=]/.test(a.data.slice(a.data.indexOf(',') + 1)) : !/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/.test(a.data)) throw new FormatError(`${path}.data: must be a JPEG, PNG or WebP picture, or an SVG drawing`);
@@ -589,7 +595,8 @@ export const ART_LIMIT = 12e6;
 const artworkShape = obj({ id, name: str(/\S/), kind: oneOf('picture', 'svg'), data: str(), /** Dots across and down; for an SVG drawing the width and height of its view. */ size: pair(positive),
   /** Who made it and who has the right to use it, in the user's words. */ source: str(),
   /** What must not be cut by a joint: a face, an eye, lettering. Left, top, width and height as shares of the picture. */ spots: list(obj({ name: str(/\S/), box: ((v, path) => { const b = list(share, 4)(v, path); if (b.length !== 4) throw new FormatError(`${path}: must be four numbers`); return b as [number, number, number, number]; }) as Check<[number, number, number, number]> })) }, {
-  /** Drawn by the app itself (tilePatterns.ts): which pattern, which variation from 0, and the colors that differ from it. */ pattern: obj({ id, way: num(0, 1e4), colors: record(/^[a-z][a-zA-Z0-9-]{0,39}$/, color) }) });
+  /** Drawn by the app itself (tilePatterns.ts): which pattern, which variation from 0, and the colors that differ from it. */ pattern: obj({ id, way: num(0, 1e4), colors: record(/^[a-z][a-zA-Z0-9-]{0,39}$/, color) }),
+  /** Drawn from an inlay, mosaic or border that is printed in place of being cut (printed.ts). */ from: stoneSource });
 /** A picture or pattern that lies on the face of field tile that is there already (prints.ts). Nothing is cut for it, and the tile stays what it is. */
 const print = obj({
   id, name: str(/\S/), art: id,
@@ -759,12 +766,13 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54].includes(from)) return data;
+  if (!Number.isInteger(from) || from < 1 || from >= SCHEMA_VERSION) return data; // every version there was, so that none can be forgotten here
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 55) return d; // version 56 added cut work that is printed instead
   if (from === 54) return d; // version 55 added pictures that lie on the tile
   if (from === 53) return d; // version 54 added returns to suppliers, and what a glass shop asks of a tub
   if (from === 52) return d; // version 53 added orders to suppliers

@@ -3,6 +3,8 @@
 import { beforeOf } from '../core/before.ts';
 import { capsOn } from '../core/caps.ts';
 import { bounds, type Ring } from '../core/geometry.ts';
+import { artOf, drawn, printsOn } from '../core/prints.ts';
+import { NOT_STONE, printedOn } from '../core/printed.ts';
 import { cutFrom, isTile, type Job, type Material, type Picture, type Surface } from '../core/job.ts';
 import { otherPictures } from '../core/choices.ts';
 import { schedule } from '../core/fixtures.ts';
@@ -34,6 +36,8 @@ const colorScale = (job: Job, surface: Surface, layout: SurfaceLayout, room: [nu
 /** The scale of that drawing in words. */
 export const colorNote = (job: Job, surface: Surface, layout: SurfaceLayout, room?: [number, number]): string => scaleNote(colorScale(job, surface, layout, room), job.units);
 /** The surface square on, in the colors of its materials. */
+/** A photo of many megabytes would make the papers too large to send. */
+const drawnSmall = (job: Job, layer: string): boolean => printsOn(job, layer).every(p => artOf(job, p).data.length < 3e6);
 export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room: [number, number] = COLOR_ROOM): string {
   // Tile can run a little past the surface, over the edge of the next.
   const b = reach(surface, layout), w = b.x1 - b.x0, h = b.y1 - b.y0, k = colorScale(job, surface, layout, room), n = (v: number) => fixed(v), out: string[] = [];
@@ -43,6 +47,7 @@ export function colorSvg(job: Job, surface: Surface, layout: SurfaceLayout, room
     out.push(`<path fill="${job.materials.find(m => m.id === layer.grout)!.color}" fill-rule="evenodd" d="${grouted.map(all).join('')}"/>`);
     for (const [m, own] of Map.groupBy(pieces, p => p.material)) for (const [step, same] of Map.groupBy(own, p => shadeOf(p.tile) % STEPS))
       out.push(`<path fill="${shade(m.color, (step / (STEPS - 1) - 0.5) * m.variation / 100)}" fill-rule="evenodd" d="${same.map(p => all(p.shape)).join('')}"/>`);
+    if (job.prints && drawnSmall(job, layer.id)) out.push(drawn(job, layer.id, `color-${surface.id}`));
   }
   for (const c of capsOn(job, surface)) out.push(`<path fill="${c.color}" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.15 * k)}" d="${c.shapes.map(all).join('')}"/>`);
   for (const o of surface.openings) out.push(`<path fill="#fff" stroke="#777" stroke-width="${n(0.25 * k)}" d="${path(o.outline)}"/>`);
@@ -82,7 +87,7 @@ export function presentationParts(job: Job, list: Sheet[] = sheets(job)) {
   }
   const drawings = shown.map(({ surface: s, layout }) => {
     const b = bounds([s.outline]), on = layers.filter(l => l.surface === s.id);
-    return `<section data-surface="${e(s.id)}"><h2>${e(s.name)}</h2><p class="soft">${len(b.x1 - b.x0)} × ${len(b.y1 - b.y0)} overall</p>${colorSvg(job, s, layout!)}${colorNote(job, s, layout!)}<p>${on.map(l => `${e(l.name)}: ${e(cutFrom(l).map(id => job.materials.find(m => m.id === id)!.name).join(', '))}`).join('<br>')}</p></section>`;
+    return `<section data-surface="${e(s.id)}"><h2>${e(s.name)}</h2><p class="soft">${len(b.x1 - b.x0)} × ${len(b.y1 - b.y0)} overall</p>${colorSvg(job, s, layout!)}${colorNote(job, s, layout!)}<p>${on.map(l => `${e(l.name)}: ${e(cutFrom(l).map(id => job.materials.find(m => m.id === id)!.name).join(', '))}${printedOn(job, l.id) ? `. <b>${NOT_STONE}</b>` : ''}`).join('<br>')}</p></section>`;
   });
   const note = `<p class="soft">Pictures and drawings are our own likeness of each material, made by computer and not the maker’s pictures, and screens and paper change colors. Real tile and stone differ from piece to piece. Judge color, finish and grout from real samples in the light of the room.${job.pictures.length && (job.room?.furnished || job.things.some(t => STAGING.has(t.kind))) ? ' Furniture, mirrors, towels, plants and the like in the pictures only show the room: they are not part of the work or the price.' : ''}${job.pictures.length && job.surfaces.some(s => s.outdoors) ? ' House, garden and planting in the pictures are drawn by the app and are not your own: they are not part of the work or the price.' : ''}</p>`;
   const materials = `<section><h2>Materials</h2><table><tr><th>Material</th><th>Size</th><th>Finish</th><th>Where</th></tr>${[...used].sort(([a], [b]) => Number(isTile(b)) - Number(isTile(a))).map(([m, where]) => materialRow(job, m, [...where])).join('')}</table>

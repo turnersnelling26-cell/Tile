@@ -86,6 +86,8 @@ import { SpaceArt } from './SpaceArt.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 import { plural } from '../core/words.ts';
 import { PrintPart } from './PrintPart.tsx';
+import { MadeAs } from './MadeAs.tsx';
+import { canPrint, printedOn } from '../core/printed.ts';
 import { movePrint } from '../core/prints.ts';
 import { TileFields } from './TileFields.tsx';
 import { LaidPicture } from './LaidPicture.tsx';
@@ -513,6 +515,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           return <details key={l.id} className={many ? 'one-of' : undefined} open={!many || l === unfolded || !!trouble} onToggle={e => { if (!many || trouble || e.target !== e.currentTarget) return; const open = e.currentTarget.open; if (open && l !== unfolded) setOpenLayer(l.id); else if (!open && l === unfolded) setOpenLayer(''); }}><summary className={trouble ? 'problem' : undefined}>{l.name}{many && l !== unfolded && !trouble && <small>{layerSays(l, job)}</small>}</summary>
           {trouble && <p className="problem">{trouble}</p>}
           {l.type === 'field' && <div className="look"><button className="picture-of" aria-label="Choose from pictures" title="Choose from pictures" onClick={() => pick(wearing ? null : 'tile', l.id)}><LaidPicture job={job} layer={l} /></button><Wearing job={job} layer={l} picking={field === l ? wearing?.what ?? null : null} onPick={what => pick(what, l.id)} /></div>}
+          {(canPrint(l) || printedOn(job, l.id)) && <MadeAs job={job} layer={l} print={printedOn(job, l.id)} onJob={(next, said) => { setOpenLayer(l.id); edit({ layers: next.layers, materials: next.materials, prints: next.prints, artworks: next.artworks }); setMessage(said); }} />}
           {l.type === 'inlay' && <InlayFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
           {l.type === 'mosaic' && <MosaicFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<MosaicLayer>, added: Material[] = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
           {l.type === 'border' && <BorderFields fold={fold} open={folds.includes(l.type)} follows={where} layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => edit({ layers: changeBorder(job, l, patch) })} onLayers={layers => { keeps.current = layers.length > job.layers.length; setOpenLayer(l.id); edit({ layers }); }} onColors={way => recolor(l, way)} onRedraw={panel => drawPanel(l, panel)} />}

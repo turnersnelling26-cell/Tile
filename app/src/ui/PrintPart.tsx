@@ -15,6 +15,7 @@ import { formatLength, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { artFile } from './PrintedTile.tsx';
+import { hasStone, stoneBeside } from '../view/stoneFile.ts';
 import './prints.css';
 
 const KINDS = 'image/jpeg,image/png,image/webp,image/svg+xml';
@@ -88,13 +89,14 @@ function Ways({ job, p, onChange }: { job: Job; p: Print; onChange: (method: str
 const PAPERS_IN = [['8.5x11', 'Letter, 8 1/2 x 11 in'], ['11x17', 'Tabloid, 11 x 17 in'], ['13x19', '13 x 19 in'], ['210x297', 'A4'], ['297x420', 'A3']] as const, sizeOf = (v: string): [number, number] => { const [a, b] = v.split('x').map(Number); return a < 100 ? [a * 25.4, b * 25.4] : [a, b]; };
 /** The tiles at true size, for a decal printer, a print shop or a brush. */
 function Make({ job, p, art, name }: { job: Job; p: Print; art: Artwork; /** Where several stand under each other. */ name: string }) {
-  const [paper, setPaper] = useState<string>(job.units === 'in' ? '8.5x11' : '210x297'), [ask, setAsk] = useState<Partial<SheetAsk>>({}), [open, setOpen] = useState(false), full: SheetAsk = { ...sheetStart(job, p), ...ask, paper: sizeOf(paper) }, traced = linesOf(art, 1) !== null, tick = (label: string, on: boolean, patch: Partial<SheetAsk>) => <label className="tick"><input type="checkbox" checked={on} onChange={() => setAsk({ ...ask, ...patch })} />{label}</label>;
+  const [paper, setPaper] = useState<string>(job.units === 'in' ? '8.5x11' : '210x297'), [ask, setAsk] = useState<Partial<SheetAsk>>({}), [open, setOpen] = useState(false), full: SheetAsk = { ...sheetStart(job, p), ...ask, paper: sizeOf(paper) }, traced = linesOf(art, 1) !== null, [busy, setBusy] = useState(false),
+    /* Every tile of printed stone is painted for itself, which takes up to a minute: beside the screen. */ sheets = async () => { if (!hasStone(art) || full.lines) return sheetsHtml(job, p, full); const r = await stoneBeside({ job, print: p, ask: full }); if (!r.html) throw new Error(r.problem ?? 'The tiles could not be painted.'); return r.html; }, tick = (label: string, on: boolean, patch: Partial<SheetAsk>) => <label className="tick"><input type="checkbox" checked={on} onChange={() => setAsk({ ...ask, ...patch })} />{label}</label>;
   return <details onToggle={e => setOpen(e.currentTarget.open)}><summary>Sheets to make the tiles from{name && `: ${name}`}</summary>{open && <>
     <Row label="Paper or film"><Choice label="Paper or film" value={paper} options={PAPERS_IN as unknown as [string, string][]} onChange={setPaper} /></Row>
     <Row label="Past the tile"><LengthInput label="Picture past the tile" units={job.units} min={0} max={25} value={full.bleed} onChange={bleed => setAsk({ ...ask, bleed })} /></Row>
     {tick('Mirrored, for transfers', full.mirror, { mirror: !full.mirror })}{traced && tick('Only outlines, to trace and paint', full.lines, { lines: !full.lines })}{tick('Every different tile once', !full.all, { all: !full.all })}
     <p className="hint">{sheetLine(job, p, full)}</p>
-    <span className="order"><PdfButton html={() => sheetsHtml(job, p, full)} name={`${newId(job.name, [])}-${p.id}-tiles`} text="Sheets as PDF" /><button onClick={() => print(sheetsHtml(job, p, full))}>Print the sheets</button></span>
+    <span className="order"><PdfButton html={sheets} name={`${newId(job.name, [])}-${p.id}-tiles`} text="Sheets as PDF" /><button disabled={busy} aria-busy={busy} onClick={async () => { setBusy(true); try { print(await sheets()); } finally { setBusy(false); } }}>{busy ? 'Painting the tiles' : 'Print the sheets'}</button></span>
     <p className="caution">{UNPROVEN_PRINT}</p></>}
   </details>;
 }
@@ -109,13 +111,13 @@ function PrintFields({ job, p, layer, units, onArt, onPut }: { job: Job; p: Prin
   const beside = job.layers.filter((l): l is FieldLayer => l.type === 'field' && !p.layers.includes(l.id) && own.some(o => unfold(job.surfaces.find(s => s.id === o.surface)!, job.surfaces.find(s => s.id === l.surface)!) !== null)), nameOf = (l: FieldLayer) => job.surfaces.find(s => s.id === l.surface)!.name;
   return <section className="print" aria-label={`Picture on the tile: ${p.name}`}>
     <h3>{p.name}</h3>
-    {art.pattern ? <p className="hint">{plural(found.tiles, 'tile')}{group.length > 1 && ` in the field, ${plural(group.slice(1).reduce((t, q) => t + decorated(job, q, layer).length, 0), 'tile')} in its border`}, drawn by this app{(patternOf(art.pattern.id)?.ways ?? 1) > 1 ? `, drawing ${art.pattern.way + 1}` : ''}. Colors, other drawings and the border are under “Change the pattern”.</p> : <>
+    {art.from ? <p className="hint">{plural(found.tiles, 'piece')} of tile. Size, stones and drawing are those of the cut design: choose “Cut stone” above to change them, then print it again.</p> : art.pattern ? <p className="hint">{plural(found.tiles, 'tile')}{group.length > 1 && ` in the field, ${plural(group.slice(1).reduce((t, q) => t + decorated(job, q, layer).length, 0), 'tile')} in its border`}, drawn by this app{(patternOf(art.pattern.id)?.ways ?? 1) > 1 ? `, drawing ${art.pattern.way + 1}` : ''}. Colors, other drawings and the border are under “Change the pattern”.</p> : <>
     <Spots art={art} crop={p.crop} onChange={spots => onPut({ ...job, artworks: job.artworks!.map(a => a === art ? { ...a, spots } : a) })} />
     <p className="hint">{art.spots.length ? 'Marked parts are kept off joints and cuts.' : 'Drag a box over a face, an eye or lettering: the app then says when a joint cuts it.'} {plural(found.tiles, 'piece')} of tile{dpi === null ? '' : `, ${Math.round(dpi)} dots per inch`}.</p></>}
     {found.list.map((f, i) => <p key={i} className={f.kind === 'coarse' || f.kind === 'stretched' || f.kind === 'hidden' ? 'caution' : 'problem'}>{f.text}</p>)}
     {found.shift && <span className="order"><button className="primary" onClick={() => onPut(movePrint(job, p.id, found.shift!.by))}>Move the picture</button><button onClick={() => onPut(moveTile(job, p.id, found.shift!.by))}>Move the tile</button></span>}
-    {!art.pattern && <Row label="Lies"><Choice label="How the picture lies" value={p.lies} options={[['across', 'Across the tiles'], ['each', 'Whole on every tile']]} onChange={lies => set({ lies })} /></Row>}
-    {across && <>
+    {!art.pattern && !art.from && <Row label="Lies"><Choice label="How the picture lies" value={p.lies} options={[['across', 'Across the tiles'], ['each', 'Whole on every tile']]} onChange={lies => set({ lies })} /></Row>}
+    {across && !art.from && <>
       <Row label="Width"><LengthInput label="Width of the picture" units={units} min={10} value={p.size[0]} onChange={w => sized([w, w / shape])} /></Row>
       <Row label="Height"><LengthInput label="Height of the picture" units={units} min={10} value={p.size[1]} onChange={h => sized([h * shape, h])} /></Row>
       <Row label="From the left"><LengthInput label="Picture from the left" units={units} value={p.at[0] - b.x0} onChange={x => set({ at: [b.x0 + x, p.at[1]] })} /></Row>
@@ -125,12 +127,12 @@ function PrintFields({ job, p, layer, units, onArt, onPut }: { job: Job; p: Prin
       <Row label="Goes on"><Choice label="How the picture goes on" value={p.repeat} options={REPEATS} onChange={repeat => set({ repeat })} /></Row>
       <Row label="At the joints"><Choice label="At the joints" value={p.joints} options={[['hide', 'Grout hides a strip of it'], ['spread', 'Nothing is lost']]} onChange={joints => set({ joints })} /></Row></>}
     {!across && !art.pattern && <Row label="Turned"><Choice label="How the tiles are turned" value={JSON.stringify(p.turns)} options={[['[[0]]', 'All one way'], ['[[0,1],[3,2]]', 'Four make a circle'], ['[[0,2]]', 'Every other one upside down'], ...['[[0]]', '[[0,1],[3,2]]', '[[0,2]]'].includes(JSON.stringify(p.turns)) ? [] : [[JSON.stringify(p.turns), 'As set by the program'] as const]]} onChange={t => set({ turns: JSON.parse(t) })} /></Row>}
-    {across && first.id === layer.id && beside.map(l => <label key={l.id} className="tick"><input type="checkbox" checked={false} onChange={() => set({ layers: [...p.layers, l.id] })} />Runs on over {nameOf(l)}</label>)}
-    {across && own.slice(1).map(l => <label key={l.id} className="tick"><input type="checkbox" checked onChange={() => set({ layers: p.layers.filter(x => x !== l.id) })} />Runs on over {nameOf(l)}</label>)}
+    {across && !art.from && first.id === layer.id && beside.map(l => <label key={l.id} className="tick"><input type="checkbox" checked={false} onChange={() => set({ layers: [...p.layers, l.id] })} />Runs on over {nameOf(l)}</label>)}
+    {across && !art.from && own.slice(1).map(l => <label key={l.id} className="tick"><input type="checkbox" checked onChange={() => set({ layers: p.layers.filter(x => x !== l.id) })} />Runs on over {nameOf(l)}</label>)}
     <Ways job={job} p={p} onChange={method => all({ method })} />
     {found.tiles > 0 && inOwnKiln(p) && <KilnPart job={job} p={p} onFirings={firings => all({ firings })} onEstimate={offer => onPut({ ...job, offer })} />}
     {found.tiles > 0 && group.map(q => <Make key={q.id} job={job} p={q} art={job.artworks!.find(a => a.id === q.art)!} name={group.length > 1 ? q.name : ''} />)}
-    <span className="order">{!art.pattern && <button onClick={onArt}>Change the picture</button>}<button className="remove" onClick={() => onPut({ ...job, prints: job.prints!.filter(x => !group.includes(x)) })}>Take it off</button></span>
-    {!art.pattern && <p className="hint">{formatLength(across ? p.size[0] : first ? job.materials.find(m => m.id === first.material)!.size[0] : 0, units)} wide. The tile is cut and bought as before.</p>}
+    {!art.from && <span className="order">{!art.pattern && <button onClick={onArt}>Change the picture</button>}<button className="remove" onClick={() => onPut({ ...job, prints: job.prints!.filter(x => !group.includes(x)) })}>Take it off</button></span>}
+    {!art.pattern && !art.from && <p className="hint">{formatLength(across ? p.size[0] : first ? job.materials.find(m => m.id === first.material)!.size[0] : 0, units)} wide. The tile is cut and bought as before.</p>}
   </section>;
 }

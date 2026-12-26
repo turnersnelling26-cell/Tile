@@ -1,6 +1,8 @@
 // What an LLM can do with the app, one tool each. mcp.ts offers them through MCP; this file knows nothing of that, so tests can call them directly.
 //
 // Every change goes the same way: read the job as it is now, change it, check it, write it back. The open app shows it at once, and either side can undo it.
+import { bothWays } from '../src/core/bothWays.ts';
+import { canPrint, cutAgain, printAgain, printedOn, printInstead, type PrintAsk as StoneAsk } from '../src/core/printed.ts';
 import { photo } from '../src/view/camera.ts';
 import { moodLight, moodsFor, unlit, type Mood } from '../src/view/moods.ts';
 import { lookOf } from '../src/view/shell.ts';
@@ -1212,6 +1214,23 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const { job, ...more } = putArt(was, { ...a, width: n(a.width, 'width'), height: n(a.height, 'height'), joint: n(a.joint, 'joint'), longest: n(a.longest, 'longest'), inset: n(a.inset, 'inset'), at } as ArtAsk, kept); return { job, more };
       });
       return { text: [...more.said, ...more.layers.map(id => artReport(job, id)), ...notCounted(job)].join('\n') };
+    }),
+
+    tool('cut_or_print', 'Cut from stone, or printed on tile', 'Every inlay, opus sectile, mosaic and drawn border can be made two ways from one drawing: cut from stone, or as a picture of that stone painted, printed or fired on ordinary tile. This changes a design that is laid (stone_art) from one to the other and back; nothing is lost, and cut again it is exactly as it was. “compare” only sets both side by side. Printed, it is a picture on tile: picture_on_tile with “change” chooses the method and saves the sheets with every tile at true size. To change its size, stones or drawing, cut it again first. Always tell the client that a printed one is printed tile and not stone.', {
+      job: jobId, layer: z.string().describe('Id of the inlay, mosaic or border, or of the tile it is printed on'), as: z.enum(['cut', 'printed']).optional(), compare: z.boolean().optional().describe('Pieces, look, cost, time and place of both ways; changes nothing'),
+      tile: z.union([z.number(), z.string()]).optional().describe('What it is printed on: the side of a square white blank, 6 in when left out (a border takes the size that suits its width), sold in 4.25, 6, 8 and 12 in; or the id of a rectangular tile of the job'), joint: length.optional().describe('Between the tiles; 1/16 in when left out'),
+      shows: z.enum(['stone', 'plain']).optional().describe('stone: each piece with the veins of its stone, the usual. plain: even colors, for hand painting'), lines: z.boolean().optional().describe('Whether the joints of the design are printed as lines; true when left out'), line_color: z.string().regex(/^#[0-9a-f]{6}$/).optional().describe('The color of the grout when left out'), line_width: length.optional(),
+    }, async a => {
+      const text = (j: Job, id: string) => bothWays(j, id).rows.map(r => `${r.what}\n  Cut: ${r.cut}.\n  Printed: ${r.printed}.`).join('\n'), say = <T,>(f: () => T): T => { try { return f(); } catch (e) { throw e instanceof ToolError ? e : new ToolError((e as Error).message); } };
+      const there = (j: Job) => { if (!j.layers.some(l => l.id === a.layer)) throw new ToolError(`There is no layer “${a.layer}”. ${listed(j.layers.filter(l => canPrint(l) || printedOn(j, l.id)))}`); return printedOn(j, a.layer)?.id ?? null; };
+      if (a.compare || !a.as) { const j = readJob((await known(a.job)).text); return { text: `${say(() => text(j, there(j) ?? a.layer))}\nNothing was changed. “as” chooses one.` }; }
+      const { more, job } = await change(a.job, was => say(() => {
+        const n = (v: string | number, name: string) => mm(v, was.units, name), print = there(was);
+        if (a.as === 'cut') { if (!print) throw new ToolError(`${a.layer} is cut already.`); return { job: cutAgain(was, print), more: { said: ['It is cut from stone again, exactly as it was. The white tile brought in for it is gone, unless you gave it a price or a product.'], print: null as string | null } }; }
+        const ask: StoneAsk = { ...a.tile === undefined ? {} : { tile: typeof a.tile === 'string' && was.materials.some(m => m.id === a.tile) ? a.tile : n(a.tile, 'tile') }, ...a.joint === undefined ? {} : { joint: n(a.joint, 'joint') }, ...a.shows ? { look: a.shows } : {}, ...a.lines === false ? { line: null } : a.lines || a.line_color || a.line_width !== undefined ? { line: { ...a.line_color ? { color: a.line_color } : {}, ...a.line_width === undefined ? {} : { width: n(a.line_width, 'line_width') } } } : {} };
+        const { job, ...more } = print ? printAgain(was, print, ask) : printInstead(was, a.layer, ask); return { job, more };
+      }));
+      return { text: [...more.said, ...more.print ? [printReport(job, more.print), 'Look at it (look, 3d), choose the “method” with picture_on_tile, and save the sheets there.'] : []].join('\n') };
     }),
 
     tool('picture_on_tile', 'Painted or printed picture on tile', 'Puts a picture or pattern on the face of field tile that is laid already: painted, printed or fired on, nothing is cut for it. A mural behind a range, a band, a panel in a shower wall, single decorated tiles, or a pattern on every tile. The picture comes from a file on this PC (JPEG, PNG, WebP, SVG) or is an SVG you draw yourself, original and never a copy of someone’s work. It runs on over walls that meet at a corner and leaves out niches, windows and valves. Without a picture, “change” or “remove” it lists what is there. Look at it afterwards (look, drawing and 3d).', {

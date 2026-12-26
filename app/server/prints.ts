@@ -43,6 +43,8 @@ function layersFor(job: Job, a: PrintAsk): string[] {
 
 export function putPrint(was: Job, a: PrintAsk): { job: Job; id: string | null; said: string[] } {
   let job = was; const said: string[] = [], find = (id: string): Print => { const p = job.prints?.find(p => p.id === id); if (!p) throw new Error(`There is no picture on the tile called “${id}”. ${listed(job.prints ?? [])}`); return p; };
+  const stone = [a.remove, a.change].flatMap(id => id ? [find(id)] : []).find(p => artOf(job, p).from);
+  if (stone && (a.remove || a.file || a.svg || a.art || a.surfaces || a.layer || a.crop || a.repeat || a.each !== undefined || a.fill !== undefined || a.whole_tiles || a.settle || [a.width, a.height, a.left, a.up, a.turned].some(v => v !== undefined))) throw new Error(`${stone.name} is a cut design that is printed, so its drawing, size and place are kept. Cut it again with cut_or_print, change it with stone_art, and print it again.`);
   if (a.remove) { const gone = together(job, find(a.remove)); return { job: tidyPrints({ ...job, prints: job.prints!.filter(p => !gone.includes(p)) }), id: null, said: ['Taken off. The tile stays as it is.'] }; }
   const old = a.change ? find(a.change) : null;
   let art = old ? job.artworks!.find(x => x.id === old.art)! : null;

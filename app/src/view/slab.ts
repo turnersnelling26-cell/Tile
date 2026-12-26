@@ -355,6 +355,8 @@ const bytes = (s: Slab): number => (s.color?.data.byteLength ?? 0) + (s.relief?.
 export const slabKey = (m: Faced, px: number): string => JSON.stringify([px, m.id, m.color, m.size, m.finish, m.veins, m.relief, m.marks, m.bumps]);
 /** Paints a slab without keeping it, for a worker that gives it away. It is the same to the last byte wherever it is painted. */
 export const paintSlab = (m: Faced, px: number): Slab => ({ color: colors(m, px, randoms(hash(`${m.id}:color`))), relief: relief(m, px, randoms(hash(`${m.id}:relief`))) });
+/** Only its colors, for a picture that has no relief. */
+export const paintColor = (m: Faced, px: number): Slab['color'] => colors(m, px, randoms(hash(`${m.id}:color`)));
 /** The slab for a material if it was painted before, or has nothing on it that takes time to paint. */
 export function keptSlab(m: Faced, px: number): Slab | null {
   if (!m.veins.amount && !m.veins.clouds && !isRough(m)) return { color: null, relief: null };
