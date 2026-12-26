@@ -2,7 +2,7 @@
 //
 // Every change goes the same way: read the job as it is now, change it, check it, write it back. The open app shows it at once, and either side can undo it.
 import { bothWays } from '../src/core/bothWays.ts';
-import { canPrint, cutAgain, printAgain, printedOn, printInstead, type PrintAsk as StoneAsk } from '../src/core/printed.ts';
+import { canPrint, cutAgain, printAgain, printedOn, printInstead, printNew, type PrintAsk as StoneAsk } from '../src/core/printed.ts';
 import { photo } from '../src/view/camera.ts';
 import { moodLight, moodsFor, unlit, type Mood } from '../src/view/moods.ts';
 import { lookOf } from '../src/view/shell.ts';
@@ -52,7 +52,7 @@ import { tileable } from '../src/core/surface.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, SIDE_NAMES, sideIs, sidesOf, sideWhere, withEdge, type Meeting, type Side, type SideName } from '../src/core/sides.ts';
 import { holeFor, newThing, PRESETS, withThings, type Preset } from '../src/core/things.ts';
 import { pipesToTile, pipeWords } from '../src/core/pipes.ts';
-import { SQFT_MM2, formatArea, formatCut, formatLength, formatSpan, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
+import { SQFT_MM2, formatArea, formatCut, formatLength, formatSpan, inches, parseArea, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { money, patternWords, plural } from '../src/core/words.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
 import { gridOf, LEVELERS, pourOn, prepable, prepsOf, startPrep, withoutPour, withoutPrep, withPrep, withReading } from '../src/core/prep.ts';
@@ -60,9 +60,11 @@ import { coldFloor, thermostatsOf, wallAt, warmable, warmFloor } from '../src/co
 import { boardsOf, offered, pagesIn, papersOf, proposalHtml, wetOf } from './papers.ts';
 import { versionOf } from '../src/share/stamp.ts';
 import { printList, firingSaid, printReport, putPrint, patternList, putPattern, sheetsOf, UNPROVEN_PRINT, type LayAsk, type PrintAsk } from './prints.ts';
+import { shopOf } from './printShop.ts';
 import { METHOD_IDS } from '../src/core/decorMethods.ts';
 import { kilnMissing } from '../src/core/kiln.ts';
-import { estimateFirings, jobFirings, kilnLine, kilnPrints, newMyKiln, readMyKiln, writeMyKiln, type MyKiln } from '../src/core/myKiln.ts';
+import { estimateFirings, jobFirings, kilnLine, kilnPrints, newMyKiln, readMyKiln, withKiln, writeMyKiln, type MyKiln } from '../src/core/myKiln.ts';
+import { estimateMaking, withWork, type Work } from '../src/core/making.ts';
 import { stamped } from '../src/share/stamp.ts';
 import { kilnHtml } from '../src/install/kilnPage.ts';
 import { StoreError, type FileIn } from './store.ts';
@@ -108,7 +110,7 @@ import { assemble, behindWords, BOARDS, fitDrain, groutLines, startBuild } from 
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
 import { addHours, addReceipt, keepRate, keepSpeed, leftable, loggable, resultOf, setLeft, wasteToAllow, withSpent } from '../src/core/result.ts';
-import { approvalSaid, resulted, billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, glassed, laidLine, raisedLaid, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
+import { approvalSaid, resulted, billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, glassed, laidLine, makingSaid, raisedLaid, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
 import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
 import { newPlan, paceOf, speedFrom, TASK_WORDS, TASKS, tasksOf, WET_BAND, withTime } from '../src/core/days.ts';
 import { agreedOf, withoutOrder, withOrder, writeOrder } from '../src/core/orders.ts';
@@ -1193,6 +1195,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       as: z.enum(['inlay', 'mosaic', 'border']).optional().describe('inlay: each shape one piece of stone, the usual. mosaic: the same drawing laid in small square chips. border: a band that repeats a drawing round the surface or across it; “width” is then the width of the band. Draw one with “draw”: canvas [length of one repeat, height of the band], the edge of the room at the bottom, what runs out at the right coming in at the left; and "corner": [parts] in a square as high as the band, in at the left and out at the top; "turn": [parts], in at the left and out at the bottom, for corners that point into the room'),
       run: z.enum(['round', 'level', 'upright']).optional().describe('Border: round the surface (the usual), or straight across it, with “up” or “left” for its middle'), inset: length.optional().describe('Border: from the edge of the surface to the band; 4 in when left out'), replace: z.string().optional().describe('Id of an inlay or mosaic there, which this takes the place of'), clear: z.boolean().optional().describe('Takes all else off the surface first; done by itself for shower floors made for their drain'),
       name: z.string().min(1).optional(), grout: z.string().optional().describe('Id of a grout of the job'), joint: length.optional().describe('Between its pieces; 3/32 in for blooms, 1/16 in for vines, geometric designs and shower floors, 1/32 in for the others'), longest: length.optional().describe('Pieces longer than this get a seam'),
+      made_as: z.enum(['cut', 'printed']).optional().describe('printed: laid at once as printed tile, 6 in white blanks, in place of cut stone; cut when left out. cut_or_print changes it later, sets both side by side and chooses the tile. Always tell the client that it is printed tile and not stone'),
       way: z.number().int().min(1).optional().describe('Another drawing of the same kind, by number, for designs whose list line says so'),
       favorite: z.boolean().optional().describe('With “design”: gives it the user’s star in the library, or takes it off. Only when they say that they like it. Without “surface” nothing is laid'),
       colors: z.string().optional().describe('A ready color way of a design, one of the “colors” its list line names: the same pieces in stones that go together, such as night, forest or blush. With “design”, or with “replace” alone for one that is there. For a client who wants to choose, place it, look, and try two or three'),
@@ -1211,9 +1214,11 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const s = was.surfaces.find(x => x.id === a.surface), n = (v: string | number | undefined, name: string) => v === undefined ? undefined : mm(v, was.units, name), b = s && bounds([s.outline]), left = n(a.left, 'left'), up = n(a.up, 'up');
         for (const k of ['width', 'height', 'joint', 'longest'] as const) { const v = n(a[k], k); if (v !== undefined && !(v > 0)) throw new ToolError(`“${k}” has to be more than 0.`); }
         const at: Point | undefined = b && (left !== undefined || up !== undefined) ? [left === undefined ? (b.x0 + b.x1) / 2 : b.x0 + left, up === undefined ? (b.y0 + b.y1) / 2 : b.y0 + up] : undefined;
-        const { job, ...more } = putArt(was, { ...a, width: n(a.width, 'width'), height: n(a.height, 'height'), joint: n(a.joint, 'joint'), longest: n(a.longest, 'longest'), inset: n(a.inset, 'inset'), at } as ArtAsk, kept); return { job, more };
+        const { job, ...more } = putArt(was, { ...a, width: n(a.width, 'width'), height: n(a.height, 'height'), joint: n(a.joint, 'joint'), longest: n(a.longest, 'longest'), inset: n(a.inset, 'inset'), at } as ArtAsk, kept);
+        if (a.made_as !== 'printed') return { job, more: { ...more, prints: [] as string[] } };
+        try { const made = printNew(job, more.layers); if (!made.prints.length) throw new ToolError('Nothing new was laid that could be printed. For a design that is there, use cut_or_print.'); return { job: made.job, more: { said: [...more.said, ...made.said], layers: [] as string[], prints: made.prints } }; } catch (e) { throw e instanceof ToolError ? e : new ToolError((e as Error).message); }
       });
-      return { text: [...more.said, ...more.layers.map(id => artReport(job, id)), ...notCounted(job)].join('\n') };
+      return { text: [...more.said, ...more.layers.map(id => artReport(job, id)), ...more.prints.map(id => printReport(job, id)), ...notCounted(job)].join('\n') };
     }),
 
     tool('cut_or_print', 'Cut from stone, or printed on tile', 'Every inlay, opus sectile, mosaic and drawn border can be made two ways from one drawing: cut from stone, or as a picture of that stone painted, printed or fired on ordinary tile. This changes a design that is laid (stone_art) from one to the other and back; nothing is lost, and cut again it is exactly as it was. “compare” only sets both side by side. Printed, it is a picture on tile: picture_on_tile with “change” chooses the method and saves the sheets with every tile at true size. To change its size, stones or drawing, cut it again first. Always tell the client that a printed one is printed tile and not stone.', {
@@ -1245,18 +1250,41 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       each: z.boolean().optional().describe('The whole picture on every tile, for decorated tile'), turns: z.array(z.array(z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)])).min(1)).min(1).optional().describe('With “each”: quarter turns from tile to tile, rows from the bottom, repeated: [[0, 1], [3, 2]] joins four quarter circles'), tiles: z.array(z.string()).nullable().optional().describe('Only these tiles, by their names in the pattern, "row:column"; null for all'),
       change: z.string().optional().describe('Id of a picture on the tile to change; only what you give changes'), settle: z.enum(['picture', 'tile']).optional().describe('Moves the picture, or the tile under it, by the least that keeps the marked parts off joints and cuts'), whole_tiles: z.boolean().optional().describe('Lets it end where whole tiles end, with a little cropped to keep its shape, so that no tile is made for a sliver'), remove: z.string().optional().describe('Id of a picture on the tile to take off'),
       pattern: z.strictObject({ find: z.string().optional().describe('For the list: a word such as blue, moorish, floor'), design: z.string().optional().describe('Id from the list'), way: z.number().int().min(1).optional().describe('Another drawing of the same pattern, by number'), colors: z.union([z.string(), z.record(z.string(), z.string())]).optional().describe('A color way by its id, or single colors: {"dark": "#1f3f6e"}'), border: z.boolean().optional().describe('With its border and corners in the outermost whole tiles') }).optional().describe('Our own patterns for square tile, a decorated tile on every one, turned so that they join. {} lists them. With “design” and “surfaces” it lays one; on a surface that has one, only what you give changes'),
-      sheets: z.strictObject({ paper: z.tuple([length, length]).optional().describe('Of the paper, decal film or printer; Letter or A4 when left out'), bleed: length.optional().describe('Picture past the sides of the tile; 1/8 in when left out'), mirror: z.boolean().optional().describe('For transfers laid on face down'), lines: z.boolean().optional().describe('Only the outlines, to trace for painting by hand. Drawings (SVG) only'), one_of_each: z.boolean().optional().describe('Every different tile once, with how many are needed') }).optional().describe('Saves a PDF in the job’s folder with every tile numbered and at true size, for a decal printer, a print shop or a brush. Alone, or with “change” to say which picture'),
+      making: z.strictObject({ by: z.enum(['self', 'shop']).optional().describe('self: the user paints, prints or fires. shop: a print shop or studio makes them'), tests: z.number().int().min(0).max(1000).nullable().optional().describe('Tiles used up for tests'), spare_percent: z.number().min(0).max(300).nullable().optional(), artwork_hours: z.number().min(0).max(2000).nullable().optional().describe('For the drawing, films and tests'), minutes_a_tile: z.number().min(0).max(1000).nullable().optional(), hour_costs: z.number().min(0).max(1e5).nullable().optional(), colors_cost: z.number().min(0).nullable().optional().describe('Colors, glaze, decals and films together'), shop_price: z.number().min(0).nullable().optional(), shop_days: z.number().int().min(0).max(1000).nullable().optional().describe('From the order until the tiles are here'),
+        to_estimate: z.boolean().optional().describe('Puts the cost, and that of the firings, into the estimate as lines of their own, in place of those put there before') }).optional().describe('With “change”: what it takes to make the tiles, only as the user says it, never a guess. Spares and tests go on the buying list as blanks; work_plan then says by when to begin. Loads and hours come from my_kiln by themselves. {} only reads'),
+      sheets: z.strictObject({ paper: z.tuple([length, length]).optional().describe('Of the paper, decal film or printer; Letter or A4 when left out'), bleed: length.optional().describe('Picture past the sides of the tile; 1/8 in when left out'), mirror: z.boolean().optional().describe('For transfers laid on face down'), lines: z.boolean().optional().describe('Only the outlines, to trace for painting by hand. Drawings (SVG) only'), one_of_each: z.boolean().optional().describe('Every different tile once, with how many are needed'), spares_each: z.number().int().min(0).max(100).optional().describe('So many spares of every tile'), spares_percent: z.number().min(0).max(200).optional().describe('Or spares in percent, rounded up for each tile'), color_key: z.boolean().optional().describe('Pages at the end with every color, what it covers, and a test tile. Drawings with plain colors only') }).optional().describe('Saves a PDF in the job’s folder with every tile numbered and at true size, for a decal printer, a print shop or a brush. Alone, or with “change” to say which picture'),
+      shop: z.strictObject({
+        svg: z.boolean().optional().describe('One drawing per different tile at true size; the usual when neither png nor films is asked for. Drawings only'),
+        png: z.union([z.literal(150), z.literal(200), z.literal(300), z.literal(600)]).optional().describe('One picture per different tile at so many dots per inch, sRGB'),
+        films: z.strictObject({ way: z.enum(['knock-out', 'overprint']).optional().describe('knock-out: bare tile under every color, the usual. overprint: a color runs on under those printed after it'), overlap: length.optional().describe('How far each color grows over the ones it is drawn on; 0 when left out. Ask the shop, never guess'), order: z.enum(['drawn', 'light']).optional().describe('Printed first: as the drawing lays them, or the lightest') }).optional().describe('Silk screen: one black film per color and tile. Drawings with plain colors only'),
+        bleed: length.optional(), mirror: z.boolean().optional().describe('For transfers laid on face down'),
+        spares_each: z.number().int().min(0).max(100).optional(), spares_percent: z.number().min(0).max(200).optional(),
+        jar_covers: z.string().optional().describe('Area one jar of color covers, such as "2 sq ft", only as the user says it: the key then says how many jars'),
+      }).optional().describe('Saves a ZIP for a print shop, decal printer or silk screener: a file per different tile, a list, a map, and for drawings the color key and a test tile. Alone, or with “change” to say which picture'),
     }, async a => {
       if (a.sheets && !a.file && !a.svg && !a.art && !a.remove) {
         const job = readJob((await known(a.job)).text), { sheets: q } = a; let made: ReturnType<typeof sheetsOf>;
-        try { made = sheetsOf(job, a.change, { mirror: q.mirror, lines: q.lines, one_of_each: q.one_of_each, ...q.paper ? { paper: [mm(q.paper[0], job.units, 'paper'), mm(q.paper[1], job.units, 'paper')] } : {}, ...q.bleed === undefined ? {} : { bleed: mm(q.bleed, job.units, 'bleed') } }); } catch (e) { throw e instanceof ToolError ? e : new ToolError((e as Error).message); }
+        try { made = sheetsOf(job, a.change, { mirror: q.mirror, lines: q.lines, one_of_each: q.one_of_each, spares_each: q.spares_each, spares_percent: q.spares_percent, color_key: q.color_key, ...q.paper ? { paper: [mm(q.paper[0], job.units, 'paper'), mm(q.paper[1], job.units, 'paper')] } : {}, ...q.bleed === undefined ? {} : { bleed: mm(q.bleed, job.units, 'bleed') } }); } catch (e) { throw e instanceof ToolError ? e : new ToolError((e as Error).message); }
         const { folder } = await client.setFiles(a.job, 'printed-tile', [{ name: `${made.name}.pdf`, base64: (await client.pdf(made.html)).toString('base64') }]);
         return { text: `Saved in ${folder}: ${made.name}.pdf. ${made.line} The numbers are those of the map in the installer’s package (save_package).\n${UNPROVEN_PRINT}` };
+      }
+      if (a.shop && !a.file && !a.svg && !a.art && !a.remove) {
+        const job = readJob((await known(a.job)).text), { shop: q } = a, jar = q.jar_covers === undefined ? undefined : parseArea(q.jar_covers, job.units); if (jar === null) throw new ToolError('“jar_covers” is an area, such as "2 sq ft" or "0.2 m²".');
+        let made: Awaited<ReturnType<typeof shopOf>>;
+        try { made = await shopOf(job, a.change, { svg: q.svg, png: q.png, mirror: q.mirror, spares_each: q.spares_each, spares_percent: q.spares_percent, jar_covers: jar, ...q.bleed === undefined ? {} : { bleed: mm(q.bleed, job.units, 'bleed') }, ...q.films ? { films: { way: q.films.way, order: q.films.order, ...q.films.overlap === undefined ? {} : { overlap: mm(q.films.overlap, job.units, 'overlap') } } } : {} }); } catch (e) { throw e instanceof ToolError ? e : new ToolError((e as Error).message); }
+        let folder = ''; for (const f of made.files) folder = (await client.setFiles(a.job, 'printed-tile', [{ name: f.name, base64: Buffer.from(f.data).toString('base64') }])).folder;
+        return { text: `Saved in ${folder}: ${made.files.map(f => f.name).join(', ')}. ${made.line}\n${UNPROVEN_PRINT}` };
       }
       if (a.pattern) {
         const q: LayAsk = a.pattern; if (!q.design && q.way === undefined && q.colors === undefined && q.border === undefined) return { text: patternList(q.find) };
         const { more, job } = await change(a.job, was => { const { job, ...more } = putPattern(was, { ...a, pattern: q } as Parameters<typeof putPattern>[1]); return { job, more }; });
         return { text: [...more.said, ...more.ids.map(id => printReport(job, id))].join('\n') };
+      }
+      if (a.making) {
+        const q = a.making, id = a.change; if (!id) throw new ToolError('Say with “change” for which picture on the tile “making” is.'); const { my } = await myKiln(), { job: _, change: __, making: ___, ...also } = a; if (Object.keys(also).length) throw new ToolError('Give “making” with nothing but “change”: change the picture in a call of its own.');
+        const patch: Partial<Work> = Object.fromEntries(([['by', q.by], ['tests', q.tests], ['spare', q.spare_percent], ['artwork', q.artwork_hours], ['each', q.minutes_a_tile], ['rate', q.hour_costs], ['colors', q.colors_cost], ['price', q.shop_price], ['days', q.shop_days]] as const).filter(([, v]) => v !== undefined)), touched = Object.keys(patch).length > 0 || q.to_estimate, now = readJob((await known(a.job)).text); if (!now.prints?.some(p => p.id === id)) throw new ToolError(`There is no picture on the tile called “${id}”. ${listed(now.prints ?? [])}`);
+        const { job } = touched ? await change(a.job, was => { const typed = withKiln(withWork(was, id, patch), my); return { job: q.to_estimate ? estimateFirings(estimateMaking(typed), my) : typed, more: null }; }) : { job: now };
+        return { text: makingSaid(job, id) };
       }
       if (!a.file && !a.svg && !a.art && !a.change && !a.remove) return { text: printList(readJob((await known(a.job)).text)) };
       const { more, job } = await change(a.job, was => { const n = (v: string | number | undefined, name: string) => v === undefined ? undefined : mm(v, was.units, name); for (const k of ['width', 'height'] as const) if (a[k] !== undefined && !(n(a[k], k)! > 0)) throw new ToolError(`“${k}” has to be more than 0.`);
@@ -1284,7 +1312,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       for (const p of all) lines.push(firingSaid(job, p, my));
       if (a.to_estimate) {
         const sum = jobFirings(job, my); if (!sum) throw new ToolError(`The cost of the firings cannot be worked out yet, so the estimate is as it was. ${lines.at(-1)}`);
-        await change(a.job!, was => ({ job: estimateFirings(was, my), more: null })); lines.push(`In the estimate: ${job.currency}${sum.cost.toFixed(2)} for ${plural(sum.firings, 'firing')}. Do this again when the tile, the firings or the kiln change.`);
+        await change(a.job!, was => ({ job: estimateFirings(withKiln(was, my), my), more: null })); lines.push(`Loads and hours are in the work plan (work_plan). In the estimate: ${job.currency}${sum.cost.toFixed(2)} for ${plural(sum.firings, 'firing')}. Do this again when the tile, the firings or the kiln change.`);
       }
       if (a.save) { const html = kilnHtml(job, my, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }))!, { folder } = await client.setFiles(a.job!, 'printed-tile', [{ name: 'kiln.pdf', base64: (await client.pdf(stamped(html, job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' })))).toString('base64') }]); lines.push(`Saved in ${folder}: kiln.pdf.`); }
       return { text: lines.join('\n') };

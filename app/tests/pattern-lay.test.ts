@@ -45,3 +45,13 @@ test('a pattern and its border are made, fired and taken off as one', () => {
   const paper = printHtml(b, field(b)); assert.equal(paper.match(/data-print-map/g)!.length, 1, 'one map'); assert.match(paper, />A<\/text>[\s\S]*>B<\/text>/); assert.match(paper, />C<\/text>/); assert.match(paper, /B: /);
   assert.equal(kilnPrints(b).length, 1); assert.equal(firingPlan(b, b.prints![0], newMyKiln()).batches[0].count, b.prints!.reduce((t, p) => t + decorated(b, p, field(b)).length, 0)); assert.equal(putPrint(b, { remove: b.prints![1].id }).job.prints, undefined);
 });
+test('a pattern of several drawings covers every tile once, mixed as its table says, and is changed and taken off as one', () => {
+  const t = FIELDS_OF_OURS.find(t => t.mix && !t.border)!, { job, ids, said } = layPattern(wall(), 'field', { id: t.id, way: 0, colors: {} }, false), all = layoutSurface(job, 'wall').layers[0].pieces.map(p => p.tile); assert.equal(ids.length, t.mates! + 1); assert.match(said.join(' '), /drawings/);
+  const own = job.prints!.map(p => decorated(job, p, field(job)).map(d => d.piece.tile)); assert.equal(own.flat().length, all.length); assert.equal(new Set(own.flat()).size, new Set(all).size);
+  for (const [m, tiles] of own.entries()) for (const tile of tiles) { const [r, c] = tile.split(':').map(Number), mix = t.mix!, at = (v: number, n: number) => (v % n + n) % n; assert.equal(mix[at(r, mix.length)][at(c, mix[0].length)], m, tile); }
+  const next = layPattern(job, 'field', { id: withBorder.id, way: 0, colors: {} }, false).job; assert.equal(next.prints!.length, 1); assert.equal(next.artworks!.length, 1); assert.equal(laidPattern(job, 'field')!.ask.id, t.id);
+});
+test('inside a border a pattern of four turned tiles begins with a whole flower', () => {
+  const t = FIELDS_OF_OURS.find(t => t.border && t.turns.length === 2 && !t.mix)!, { job, said } = layPattern(wall(), 'field', { id: t.id, way: 0, colors: {} }, true), ring = ringOf(job, field(job))!, p = job.prints![0], [r, c] = [ring.rows[0] + 1, ring.cols[0] + 1], at = (v: number) => (v % 2 + 2) % 2;
+  assert.deepEqual([p.turns[at(r)][at(c)], p.turns[at(r)][at(c + 1)], p.turns[at(r + 1)][at(c)], p.turns[at(r + 1)][at(c + 1)]], [2, 3, 1, 0]); assert.match(said.join(' '), /number of tiles up is odd/);
+});

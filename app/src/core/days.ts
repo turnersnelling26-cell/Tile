@@ -5,6 +5,7 @@ import { bases } from './base.ts';
 import { area } from './geometry.ts';
 import { needsRecess, recessWords, type Curbless } from './curbless.ts';
 import { TASKS, type Job, type Material, type Part, type Surface, type Task, type WorkPlan } from './job.ts';
+import { blanksOf, madePrints, workshops, type Workshop } from './making.ts';
 import { READY_NICHES } from './niches.ts';
 import { tileWork, workIn, type Usual } from './price.ts';
 import { setTight } from './raised.ts';
@@ -12,7 +13,7 @@ import { READY_SEATS, readSeat } from './seats.ts';
 import { STEAM } from './steam.ts';
 import { crossed, tileable } from './surface.ts';
 import { tearoutOf } from './tearout.ts';
-import { amountOf, jobTakeoff } from './takeoff.ts';
+import { amountOf, jobTakeoff, type Purchase } from './takeoff.ts';
 import { formatArea, formatCut, SQFT_MM2 } from './units.ts';
 import { WAITS } from './waits.ts';
 import { hasWet, WET_RULES, wetPlan } from './wet.ts';
@@ -41,7 +42,7 @@ export type Wait = { /** What dries, and what it holds up. */ what: string; hour
 export type Item = { name: string; amount: string };
 export type Step = { task: Task; name: string; amount: string; /** Hours of work, or of standing water; null until it is entered. */ hours: number | null; from: number; to: number; /** What it had to wait for, the longest first. */ after: Wait[]; bring: Item[] };
 export type Day = { /** 1 is the first day of work. */ number: number; /** Days since the first, with the free ones. */ at: number; date: string | null; work: { step: Step; begins: boolean; ends: boolean }[]; bring: Item[]; /** What goes on drying after this day's work. */ drying: Wait[] };
-export type Days = { steps: Step[]; days: Day[]; /** When it can be used. */ ready: Wait[]; /** When steam may be turned on; empty where there is none, or no sheet says it. */ steam: Wait[]; /** What has to be done about the floor of a shower without a curb. */ recess: string[]; /** Tasks without a time: the plan is longer than it says. */ missing: Task[]; /** What no sheet says. */ open: string[] };
+export type Days = { steps: Step[]; days: Day[]; /** When it can be used. */ ready: Wait[]; /** When steam may be turned on; empty where there is none, or no sheet says it. */ steam: Wait[]; /** What has to be done about the floor of a shower without a curb. */ recess: string[]; /** Tasks without a time: the plan is longer than it says. */ missing: Task[]; /** What no sheet says. */ open: string[]; /** Decorated tile that is made before its wall is tiled. */ workshop: Workshop[] };
 
 export const dateAt = (start: string, days: number): string => new Date(Date.parse(`${start}T00:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -86,8 +87,11 @@ function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
     const on = new Set(job.surfaces.filter(s => job.layers.some(l => l.surface === s.id && (JSON.stringify(l).includes(`"${m.id}"`)))).map(tileWork)); return tiles.find(t => on.has(t as 'walls')) ?? first(...tiles);
   };
   const old = tearoutOf(job); if (old?.bags) put('demo', 'Bags for debris', `${old.bags}`);
+  // Blanks go to the kiln or the shop first: what comes to the site is the finished tile, without the tests and spares.
+  const made = new Map<string, number>(); for (const p of madePrints(job)) if (p.work) for (const [id, n] of blanksOf(job, p)) made.set(id, (made.get(id) ?? 0) + n);
+  const finished = (i: Purchase): string | null => { const n = made.get(i.material.id); return !n || i.unit !== 'tiles' ? null : n >= i.used ? plural(n, 'finished tile') : `${amountOf(i, 'need', job.units)}, ${n} of them finished`; };
   const list = jobTakeoff(job), from = new Map(list.parts.map(p => [p.part.id, p.shared]));
-  for (const i of list.items) put(at(i.material), i.material.name, i.shared ? i.shared : (i.unit === 'litres' || i.unit === 'area') && i.packs !== null ? `${plural(i.packs + (i.have ?? 0), i.material.pack.kind)} for ${amountOf(i, 'need', job.units)}` : amountOf(i, 'need', job.units));
+  for (const i of list.items) put(at(i.material), i.material.name, finished(i) ?? (i.shared ? i.shared : (i.unit === 'litres' || i.unit === 'area') && i.packs !== null ? `${plural(i.packs + (i.have ?? 0), i.material.pack.kind)} for ${amountOf(i, 'need', job.units)}` : amountOf(i, 'need', job.units)));
   for (const p of liveParts(job)) if (p.count > 0) {
     const many = from.get(p.id) ?? plural(p.count, p.unit), r = p.role ?? '', behind = /behind the wall/i.test(p.note);
     if (p.counts?.floor) { put(first('level'), p.name, many); continue; }
@@ -167,16 +171,21 @@ export function planDays(job: Job, plan: WorkPlan = job.plan ?? newPlan()): Days
     const drying = all.filter(w => w.until - w.hours < evening && w.until > (work.length ? evening : d * 24 + BEGIN) + EPS);
     days.push({ number: days.length + 1, at: d, date: date(d), work, bring: work.filter(w => w.begins).flatMap(w => w.step.bring), drying: longest(drying) });
   }
-  return { steps, days, ready, steam, recess, missing: steps.filter(s => s.hours === null).map(s => s.task), open: [...open] };
+  const workshop = job.prints?.length ? workshops(job, plan, id => { const s = job.surfaces.find(s => s.id === id), step = s && steps.find(x => x.task === tileWork(s)); return step ? on(step.from) : null; }, works) : [];
+  return { steps, days, ready, steam, recess, workshop, missing: steps.filter(s => s.hours === null).map(s => s.task), open: [...open] };
 }
 /** Of things that dry side by side, the one that takes longest for each reason. */
 const longest = (all: Wait[]): Wait[] => [...Map.groupBy(all, w => w.what).values()].map(l => l.reduce((a, b) => b.until > a.until ? b : a));
+
+/** When to begin in the workshop: a date, or so many days before the work on site. */
+export const beginWords = (p: WorkPlan, day: number): string => p.start ? `by ${dayWords(dateAt(p.start, day))}` : day < 0 ? `at least ${plural(-day, 'day')} before Day 1` : `by Day ${day + 1}`;
 
 /** The whole plan in one line. */
 export function daysLine(plan: WorkPlan, p: Days): string {
   if (!p.steps.length) return 'Lay some tile first.';
   const last = p.days.at(-1), use = p.ready[0], hot = p.steam[0], days = p.days.filter(d => d.work.some(w => w.step.task !== 'test')).length, early = p.missing.length ? ' at the earliest' : '';
-  return `${p.missing.length ? 'At least ' : ''}${plural(days, 'day')} of work${last ? `, done ${plan.start ? '' : 'on '}${whenWords(plan, last.at)}${early}` : ''}${use ? `. Water in the shower from ${whenWords(plan, Math.floor(use.until / 24 + EPS))}${early}` : ''}${hot ? `. Steam from ${whenWords(plan, Math.floor(hot.until / 24 + EPS))}${early}` : ''}.`;
+  const begin = Math.min(...p.workshop.flatMap(w => w.begin ?? []));
+  return `${begin < Infinity ? `Begin the decorated tile ${beginWords(plan, begin)}. ` : ''}${p.missing.length ? 'At least ' : ''}${plural(days, 'day')} of work${last ? `, done ${plan.start ? '' : 'on '}${whenWords(plan, last.at)}${early}` : ''}${use ? `. Water in the shower from ${whenWords(plan, Math.floor(use.until / 24 + EPS))}${early}` : ''}${hot ? `. Steam from ${whenWords(plan, Math.floor(hot.until / 24 + EPS))}${early}` : ''}.`;
 }
 /** Work on one day in words: "Set wall tile, begins". */
 export const workWords = (w: Day['work'][number]): string => `${w.step.name}${w.begins && w.ends ? '' : w.begins ? ', begin' : w.ends ? ', finish' : ', go on'}`;

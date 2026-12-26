@@ -4,6 +4,8 @@ import { designs, traits, type Design } from '../core/choices.ts';
 import { area } from '../core/geometry.ts';
 import { glassToClient } from '../core/glassOrder.ts';
 import { NOT_STONE, printedOn } from '../core/printed.ts';
+import { methodOf } from '../core/decorPlace.ts';
+import { printsOn, together } from '../core/prints.ts';
 import { cutFrom, settingOf, type Job, type Material } from '../core/job.ts';
 import { priceOf, type Price } from '../core/price.ts';
 import { faceWords } from '../core/tileShape.ts';
@@ -32,7 +34,7 @@ function scope(job: Job, list: Sheet[]): string {
     const rows = new Map<string, { where: string[]; size: number; text: string }>();
     for (const { item: { sheet }, short } of g.items) for (const { layer: l, grouted } of sheet.layout?.layers ?? []) {
       const tiles = cutFrom(l).map(find), main = tiles[0], how = l.type === 'field' ? patternWords(l.pattern) : l.type === 'border' ? `border ${len(l.width)} wide` : l.type === 'inlay' ? `inlay “${l.name}”` : `mosaic “${l.name}”`;
-      const faced = l.type === 'field' ? faceWords(main, len) : '', text = `<b>${e(tiles.length > 3 ? `${main.name} and ${tiles.length - 1} more` : tiles.map(t => t.name).join(', '))}</b>${madeBy(main) ? `, ${e(madeBy(main))}` : ''}${faced ? `, ${e(faced)}` : ''}${faced.includes(how) ? '' : `, ${e(how)}`}. ${e(find(l.grout).name)}, ${len(l.joint)} joints.${printedOn(job, l.id) ? ` ${NOT_STONE}` : ''}`;
+      const faced = l.type === 'field' ? faceWords(main, len) : '', text = `<b>${e(tiles.length > 3 ? `${main.name} and ${tiles.length - 1} more` : tiles.map(t => t.name).join(', '))}</b>${madeBy(main) ? `, ${e(madeBy(main))}` : ''}${faced ? `, ${e(faced)}` : ''}${faced.includes(how) ? '' : `, ${e(how)}`}. ${e(find(l.grout).name)}, ${len(l.joint)} joints.${printedOn(job, l.id) ? ` ${NOT_STONE}` : printsOn(job, l.id).filter(p => together(job, p)[0] === p).map(p => { const m = methodOf(p); return ` With the picture “${e(p.name)}” on it${m ? `, ${e(m.name.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()))}` : ''}.`; }).join('')}`;
       const place = short.replace(/,.*/, ''), r = rows.get(text) ?? { where: [], size: 0, text };
       rows.set(text, { ...r, where: r.where.includes(place) ? r.where : [...r.where, place], size: r.size + area(grouted) });
     }

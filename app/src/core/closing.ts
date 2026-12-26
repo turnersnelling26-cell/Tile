@@ -1,5 +1,7 @@
 // The end of a job: what is still missing before it can be handed over, how the makers want each surface looked after, and what the closing file is made from.
 // Nothing here is guessed: what was not recorded is said to be missing, and care is only what a maker's page says, with its link.
+import { methodOf, placeOfAll } from './decorPlace.ts';
+import { madePrints } from './making.ts';
 import { hasWet, wetPlan } from './wet.ts';
 import { isTile, PHOTO_STAGES, type Job, type Material, type Site } from './job.ts';
 import type { Catalog } from './products.ts';
@@ -48,6 +50,9 @@ export function careOf(job: Job, catalog: Catalog): Care[] {
     put(`Grout: ${m.name}`, [m], { source: cement ? PAGES.grout : page ? { title: page.title, url: page.url } : null, clean: [cement ? 'Use a pH-neutral cleaner.' : wait ? `Keep household cleaners off it for the first ${wait}.` : 'Ask its maker how to clean it before using anything strong: the pages read do not say.'], never: [],
       seal: cement ? 'A sealer is a choice, for extra protection: its sheet names penetrating sealers.' : /^(not|never)/.test(seal) ? 'Its maker says it does not need to be sealed.' : joints ? `Seal the joints ${joints} after grouting.` : 'Whether it needs a sealer was not found. Its data sheet says so.' });
   }
+  for (const p of madePrints(job)) { const m = methodOf(p), at = placeOfAll(job, p); if (!m) continue;
+    const says = m.limits.filter(l => l.about === 'cleaners' || l.about === 'wear' && (at.floor || !m.under) || l.about === 'water' && (at.wet || at.outdoors)), from = says.find(l => l.source)?.source;
+    out.push({ what: `Decorated tile: ${p.name}`, on: [m.name], clean: [...says.map(l => l.says), ...m.under ? [] : ['The picture lies on top of the glaze: no scouring powder and no rough pads. That is our own advice.']], never: [], seal: '', source: from ? { title: m.sources.find(s => s.url === from)?.title ?? 'The page it was read on', url: from } : null }); }
   const seals = used.filter(m => m.type === 'sealant');
   if (seals.length) out.push({ what: 'Sealant in corners', on: names(seals), clean: ['It is there to move. When it opens or comes loose, have it renewed. That is our own advice; no care page of its maker was read.'], never: [], seal: '', source: null });
   return out;

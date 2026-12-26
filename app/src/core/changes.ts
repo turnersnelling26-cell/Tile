@@ -2,7 +2,8 @@
 import { designs, ownLines } from './choices.ts';
 import { bounds, type Ring } from './geometry.ts';
 import { SURFACES, type Surface } from './finishes.ts';
-import { newRecords, type Job, type Layer, type Material, type Mix, type MosaicLayer, type Thing } from './job.ts';
+import { newRecords, type Job, type Layer, type Material, type Mix, type MosaicLayer, type Print, type Thing } from './job.ts';
+import { newWork } from './making.ts';
 import { RUNS } from './shades.ts';
 import { KINDS } from './things.ts';
 import { formatCut, formatLength } from './units.ts';
@@ -54,7 +55,7 @@ const TOOLING: Fields = {
 const STOCK: Fields = { name: ['name', text], material: ['material', material], size: ['size', size], count: ['how many', plain] };
 const PART: Fields = { name: ['name', text], maker: ['maker', text], sku: ['item number', text], product: ['product of the catalog', text], count: ['how many', plain], unit: ['unit', plain], note: ['note', text], price: ['price', (v, job) => v === null ? 'not entered' : money(v, job.currency)], source: ['source', text], verified: ['checked', yes], role: ['place in the build-up'], fixture: ['what its sheet asks for'], counts: ['how it is counted'], dry: ['what it keeps dry'], heat: ['floor it warms', (id, job) => job.surfaces.find(s => s.id === id)?.name ?? id] };
 const THING: Fields = { name: ['name', text], kind: ['kind', v => KINDS[v as Thing['kind']]], at: ['place'], size: ['size', (v, job) => v.map((n: number) => len(n, job)).join(' × ')], turnDeg: ['turned', degrees], color: ['color', plain], finish: ['finish', plain], part: ['real product'], metal: ['color of the metal', plain] };
-const PRINT: Fields = { name: ['name', text], art: ['picture'], layers: ['where it lies'], lies: ['one picture or one on each tile', plain], at: ['place', spot], size: ['size', (v, job) => v.map((n: number) => len(n, job)).join(' × ')], turnDeg: ['turned', degrees], crop: ['part that is used'], repeat: ['repeat', plain], joints: ['at the joints', v => v === 'hide' ? 'lost behind the grout' : 'spread'], tiles: ['tiles', v => v === null ? 'all' : String(v.length)], turns: ['turns'], method: ['how it is made'] };
+const PRINT: Fields = { name: ['name', text], art: ['picture'], layers: ['where it lies'], lies: ['one picture or one on each tile', plain], at: ['place', spot], size: ['size', (v, job) => v.map((n: number) => len(n, job)).join(' × ')], turnDeg: ['turned', degrees], crop: ['part that is used'], repeat: ['repeat', plain], joints: ['at the joints', v => v === 'hide' ? 'lost behind the grout' : 'spread'], tiles: ['tiles', v => v === null ? 'all' : String(v.length)], turns: ['turns'], method: ['how it is made'], firings: ['firings'], work: ['what it takes to make the tile'] };
 const JOB: Fields = { name: ['name', text], client: ['client', text], notes: ['notes'], units: ['units', plain], currency: ['currency', plain] };
 const OFFER: Fields = { intro: ['introduction'], showPrice: ['shows the price', yes], materials: ['includes materials', yes], markupPercent: ['added to materials', percent], lines: ['lines of the price'] };
 
@@ -147,6 +148,8 @@ export function describeChanges(first: Job, after: Job): string[] {
   return out;
 }
 
+/** Hours, rates and what a shop asks are the contractor's own. Only blanks for tests and spares count for the design, because they are on the buying list. */
+const withoutPrivate = ({ work, ...p }: Print): Print => !work || work.tests === null && work.spare === null ? p : { ...p, work: { ...newWork(work.by), tests: work.tests, spare: work.spare } };
 /** The job without its pictures, frames of a video, approvals, change orders, invoices, orders to suppliers, hours and receipts, site records and history, and without the designs that are not open: what is kept with an approval. The offer stays, for its
  *  price, with the amounts that only this design has. */
-export const designOnly = ({ choices, openChoice, orders: _, bills: __, supply: _s, spent: ___, ...job }: Job): Job => ({ ...job, ...newRecords(), views: job.views.map(({ before, ...v }) => v), offer: choices ? { ...job.offer, lines: [...job.offer.lines, ...ownLines({ ...job, choices, openChoice })] } : job.offer });
+export const designOnly = ({ choices, openChoice, orders: _, bills: __, supply: _s, spent: ___, ...job }: Job): Job => ({ ...job, ...newRecords(), ...job.prints?.some(p => p.work) ? { prints: job.prints.map(withoutPrivate) } : {}, views: job.views.map(({ before, ...v }) => v), offer: choices ? { ...job.offer, lines: [...job.offer.lines, ...ownLines({ ...job, choices, openChoice })] } : job.offer });

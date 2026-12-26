@@ -4,6 +4,7 @@ import { coneCelsius, firingCost, firingOrder, kilnDays, loadPlan, newKiln, reac
 import { methodOf } from './decorPlace.ts';
 import type { Artwork, Job, Print } from './job.ts';
 import { FormatError } from './schema.ts';
+import { newWork, withWork } from './making.ts';
 import { plural } from './words.ts';
 import { together } from './prints.ts';
 import { madeFor } from '../make/printFiles.ts';
@@ -36,18 +37,20 @@ export type FiringPlan = {
   /** The tiles as they go on a shelf, before spares. */ batches: Batch[]; load: LoadPlan;
   /** Hottest first. */ firings: (Firing & { /** Whether the kiln gets that hot; null when one of the two is not known. */ reached: boolean | null })[];
   /** Still to be typed or read on a label, and what goes wrong. */ missing: string[]; warnings: string[];
-  days: number | null; cost: number | null;
+  /** Loads with that of the tests. */ rounds: number | null; days: number | null; cost: number | null;
 };
+/** Tests go through every firing once, before the rest: a load of its own. */
+const testLoads = (job: Job, p: Print): number => together(job, p)[0].work?.tests ? 1 : 0;
 /** Everything the kiln has to do for one print, a pattern with its border. Nothing is assumed: what is not typed is named as missing. */
 export function firingPlan(job: Job, p: Print, my: MyKiln): FiringPlan {
   const bySize = Map.groupBy(together(job, p).flatMap(q => madeFor(job, q)), m => m.size.map(v => v.toFixed(1)).join('x')), len = (mm: number) => formatLength(mm, job.units);
   const batches = [...bySize.values()].map((all): Batch => { const layer = all[0].tiles[0].layer, thick = job.materials.find(m => m.id === layer.material)?.thickness; return { label: `${len(all[0].size[0])} x ${len(all[0].size[1])}`, width: all[0].size[0], height: all[0].size[1], ...thick ? { thick } : {}, count: all.reduce((t, m) => t + m.tiles.length, 0) }; });
   const { setter } = my, way: Way = my.way === 'flat' ? { kind: 'flat' } : { kind: 'setters', tiles: setter.tiles, height: setter.height, ...setter.width !== null && setter.depth !== null ? { footprint: [setter.width, setter.depth] as [number, number] } : {} };
-  const load = loadPlan(my.kiln, batches, (my.spare ?? 0) / 100, way, my.gap ?? 0), missing = [...load.missing]; if (my.spare === null) missing.push('how many spares you make (percent)'); if (my.gap === null) missing.push('the gap between two tiles on the shelf');
+  const spare = together(job, p)[0].work?.spare ?? my.spare, load = loadPlan(my.kiln, batches, (spare ?? 0) / 100, way, my.gap ?? 0), missing = [...load.missing]; if (spare === null) missing.push('how many spares you make (percent)'); if (my.gap === null) missing.push('the gap between two tiles on the shelf');
   const plan = p.firings ?? [], { order, warnings } = firingOrder(plan), firings = order.map(f => ({ ...f, reached: f.cone ? reaches(my.kiln, f.cone) : null }));
   if (!plan.length) missing.push('the firings, each with the cone on the label of its color or glaze'); if (my.kiln.cone === null) missing.push('the highest cone of the kiln');
-  const ready = my.spare !== null && my.gap !== null ? load.loads : null;
-  return { batches, load, firings, missing, warnings: [...warnings, ...firings.filter(f => f.reached === false).map(f => `${f.what} needs cone ${f.cone}, and your kiln goes to cone ${my.kiln.cone} at most.`)], days: plan.length ? kilnDays(ready, plan.length, my.heat, my.cool) : null, cost: plan.length ? firingCost(ready, plan.length, my.cost) : null };
+  const ready = spare !== null && my.gap !== null ? load.loads === null ? null : load.loads + testLoads(job, p) : null;
+  return { batches, load, firings, missing, warnings: [...warnings, ...firings.filter(f => f.reached === false).map(f => `${f.what} needs cone ${f.cone}, and your kiln goes to cone ${my.kiln.cone} at most.`)], rounds: ready, days: plan.length ? kilnDays(ready, plan.length, my.heat, my.cool) : null, cost: plan.length ? firingCost(ready, plan.length, my.cost) : null };
 }
 /** Whether this print is made in an own kiln. */
 export const inOwnKiln = (p: Print): boolean => !!methodOf(p)?.ownKiln;
@@ -57,7 +60,7 @@ const FIRING_LINE = 'kiln-firings';
 /** All firings of the job, and what they cost by the user's own price for one; null while a number for it is missing. */
 export function jobFirings(job: Job, my: MyKiln): { firings: number; cost: number } | null {
   const plans = kilnPrints(job).map(p => firingPlan(job, p, my)); if (!plans.length || plans.some(p => p.cost === null)) return null;
-  return { firings: plans.reduce((t, p) => t + p.load.loads! * p.firings.length, 0), cost: Math.round(plans.reduce((t, p) => t + p.cost!, 0) * 100) / 100 };
+  return { firings: plans.reduce((t, p) => t + p.rounds! * p.firings.length, 0), cost: Math.round(plans.reduce((t, p) => t + p.cost!, 0) * 100) / 100 };
 }
 /** What the estimate has for the firings now; null when it has none. */
 export const firingInEstimate = (job: Job): number | null => job.offer.lines.find(l => l.id === FIRING_LINE)?.amount ?? null;
@@ -66,6 +69,17 @@ export function estimateFirings(job: Job, my: MyKiln): Job {
   const now = jobFirings(job, my); if (!now) return job;
   const line = { id: FIRING_LINE, text: `Firing the decorated tile, ${plural(now.firings, 'firing')}`, amount: now.cost, optional: false }, had = job.offer.lines.some(l => l.id === FIRING_LINE);
   return { ...job, offer: { ...job.offer, lines: had ? job.offer.lines.map(l => l.id === FIRING_LINE ? { ...line, optional: l.optional } : l) : [...job.offer.lines, line] } };
+}
+
+/** Loads and hours taken over into the job, for its work plan and spares, because the kiln itself is kept outside it. The same job when nothing changes. */
+export function withKiln(job: Job, my: MyKiln): Job {
+  let next = job;
+  for (const p of kilnPrints(job)) {
+    const work = p.work ?? newWork(); if (work.by === 'shop') continue;
+    const { load } = firingPlan(job, p, my), kiln = load.loads !== null && my.heat !== null && my.cool !== null ? { loads: load.loads, hours: my.heat + my.cool } : /* A kiln that is not filled in here says nothing about the one the job was planned with. */ work.kiln, spare = work.spare ?? my.spare;
+    if (!p.work || work.spare !== spare || JSON.stringify(work.kiln) !== JSON.stringify(kiln)) next = withWork(next, p.id, { spare, kiln });
+  }
+  return next;
 }
 
 /** The kiln in a few words. */

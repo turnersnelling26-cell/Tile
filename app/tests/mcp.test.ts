@@ -56,6 +56,9 @@ test('a design that is cut is printed on tile and cut again, by a program', asyn
   const said = (await good('cut_or_print', { job, layer, as: 'printed', tile: 8, line_width: '1/16 in' })).text; assert.match(said, /8 in x 8 in/); assert.match(said, /not stone/); assert.match(said, /“method”/);
   const now = await kept(job); assert.equal(now.prints!.length, 1); assert.ok(Math.abs(now.artworks![0].from!.line!.width - 1.5875) < 1e-6);
   await good('cut_or_print', { job, layer, as: 'cut' }); assert.deepEqual({ ...await kept(job), history: [] }, { ...before, history: [] });
+  // Printed from the start: never cut stone in between, and cut_or_print turns it back.
+  const place = (await kept(job)).layers.find(l => l.id === layer)!.surface, direct = (await good('stone_art', { job, surface: place, design: 'eight-star-lattice', clear: true, made_as: 'printed' })).text; assert.match(direct, /is now printed on \d+ tiles/); assert.match(direct, /not stone/);
+  const straight = await kept(job); assert.ok(straight.prints!.length); assert.ok(!straight.layers.some(l => l.surface === place && l.type === 'inlay'));
 });
 
 test('stone art is listed, drawn by hand on a shower wall, corrected, and laid on the floor in front of the drain', async () => {

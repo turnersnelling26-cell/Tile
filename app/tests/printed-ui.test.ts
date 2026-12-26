@@ -19,3 +19,15 @@ test('the roses are printed instead of cut, and cut again', async () => {
   await page.setViewportSize({ width: 390, height: 800 }); await page.waitForTimeout(300); await shot(page, 'printed-phone'); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'nothing sticks out at the side'); await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByLabel('Made as').selectOption('cut'); await page.getByText(/cut from stone again/).waitFor(); const back = await now(); assert.deepEqual({ ...back, history: [] }, { ...start, history: [] });
 });
+
+test('a design of the library is laid as printed tile from the start', async () => {
+  const page = await app({ viewport: { width: 1440, height: 900 } }), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  await button(/rose wall bath/).click(); await page.getByLabel('Layer name').first().waitFor({ state: 'attached' }); await save(page);
+  const start = readJob(await stored(page)), bare = start.surfaces.find(s => start.layers.some(l => l.surface === s.id && l.type === 'field') && !start.layers.some(l => l.surface === s.id && l.type === 'inlay'))!;
+  await button(bare.name).first().click(); await button('Add inlay').click();
+  const library = page.getByRole('dialog', { name: 'Design library' }); await library.locator('[data-design=eight-star-lattice]').click();
+  await library.getByLabel('Made as').selectOption('printed'); await library.getByText(/not stone/).first().waitFor(); await shot(page, 'printed-library');
+  await library.getByRole('button', { name: 'Place it' }).click(); await page.getByText(/is now printed on \d+ tiles/).waitFor(); await page.locator('svg.drawing [data-print] image, svg.drawing [data-print] use').first().waitFor({ state: 'attached' });
+  await page.waitForTimeout(1500); await shot(page, 'printed-start'); await save(page); const now = readJob(await stored(page)); assert.equal(now.prints!.length, 1); assert.ok(now.artworks![0].from); assert.equal(now.layers.filter(l => l.type === 'inlay').length, start.layers.filter(l => l.type === 'inlay').length, 'no cut stone was added');
+  await page.getByLabel('Made as').first().selectOption('cut'); await page.getByText(/cut from stone again/).waitFor();
+});

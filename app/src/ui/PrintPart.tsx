@@ -2,13 +2,16 @@
 import { useMemo, useRef, useState, type PointerEvent as Press } from 'react';
 import { ART_LIMIT, newId, type Artwork, type FieldLayer, type Job, type Print } from '../core/job.ts';
 import { bounds } from '../core/geometry.ts';
-import { decorated, dpiOf, fitTiles, layersOf, movePrint, moveTile, newPrint, printFindings, printsOn, readArt, shapeOf, shiftFor, tidyPrints, together, unfold } from '../core/prints.ts';
+import { artOf, decorated, dpiOf, fitTiles, layersOf, movePrint, moveTile, newPrint, printFindings, printsOn, readArt, readSvg, shapeOf, shiftFor, tidyPrints, together, unfold } from '../core/prints.ts';
 import { laidPattern, layPattern, patternOf } from '../core/patternLay.ts';
 import { PatternPicker } from './PatternPicker.tsx';
 import { choicesFor, methodFindings, methodOf } from '../core/decorPlace.ts';
 import { linesOf, sheetLine, sheetsHtml, sheetStart, UNPROVEN_PRINT, type SheetAsk } from '../make/printFiles.ts';
 import { inOwnKiln } from '../core/myKiln.ts';
 import { KilnPart } from './KilnPart.tsx';
+import { MakingPart } from './MakingPart.tsx';
+import { PrintFiles, SparesRow } from './PrintFiles.tsx';
+import { drawingOf } from '../make/printShop.ts';
 import { PdfButton } from './PdfButtons.tsx';
 import { print } from './print.ts';
 import { formatLength, tidy } from '../core/units.ts';
@@ -63,12 +66,19 @@ export function PrintPart({ job, layer, onEdit }: { job: Job; layer: FieldLayer;
     setBusy(false);
   };
   const laid = useMemo(() => laidPattern(job, layer.id), [job.prints, job.artworks, layer.id]), [picking, setPicking] = useState(false);
+  /** A tile the user drew lies whole on every tile, in place of a pattern that was there; the way it is made stays. */
+  const drawnTile = (svg: string, turns: number[][], name: string) => {
+    setPicking(false); const read = readSvg(svg); if (!read) { setMessage('This drawing could not be read.'); return; }
+    const old = all.filter(p => artOf(job, p).pattern), base = tidyPrints({ ...job, prints: (job.prints ?? []).filter(p => !old.includes(p)) }), art: Artwork = { id: newId(name, (base.artworks ?? []).map(a => a.id)), name, ...read, source: 'Drawn in this app', spots: [] }, next = { ...base, artworks: [...base.artworks ?? [], art] }, like = old[0];
+    put({ ...next, prints: [...next.prints ?? [], { ...newPrint(next, art, [layer.id], newId(name, (next.prints ?? []).map(p => p.id))), lies: 'each', turns: turns as Print['turns'], method: like?.method ?? null, ...like?.firings ? { firings: like.firings } : {} }] });
+    const [w, h] = job.materials.find(m => m.id === layer.material)!.size; setMessage(Math.abs(w - h) > 1 ? `It is drawn on a square, and this tile is ${formatLength(w, units)} x ${formatLength(h, units)}: it is pulled out of shape. Choose a square tile for this surface.` : '');
+  };
   const choose = (id: string | null) => { into.current = id; input.current!.click(); };
   return <div className="prints">
     <input ref={input} type="file" accept={KINDS} aria-label="Picture for the tile" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void bring(f); }} />
     {all.filter(p => together(job, p)[0] === p).map(p => <PrintFields key={p.id} job={job} p={p} layer={layer} units={units} onArt={() => choose(p.id)} onPut={put} />)}
     <button disabled={busy} title="Painted, printed or fired on; nothing is cut for it" onClick={() => choose(null)}>{busy ? 'Reading…' : all.length ? 'Another picture on this tile' : 'Picture on the tile'}</button> <button onClick={() => setPicking(true)}>{laid ? 'Change the pattern' : 'Tile patterns'}</button>
-    {picking && <PatternPicker start={laid?.ask ?? null} border={laid?.border ?? false} onClose={() => setPicking(false)} onPick={(ask, border) => { setPicking(false); try { const { job: next, said } = layPattern(job, layer.id, ask, border); put(next); setMessage(said.join(' ')); } catch (e) { setMessage((e as Error).message); } }} />}
+    {picking && <PatternPicker start={laid?.ask ?? null} border={laid?.border ?? false} onClose={() => setPicking(false)} onDraw={drawnTile} onPick={(ask, border) => { setPicking(false); try { const { job: next, said } = layPattern(job, layer.id, ask, border); put(next); setMessage(said.join(' ')); } catch (e) { setMessage((e as Error).message); } }} />}
     {message && <p className="hint" role="status">{message}</p>}
   </div>;
 
@@ -94,7 +104,8 @@ function Make({ job, p, art, name }: { job: Job; p: Print; art: Artwork; /** Whe
   return <details onToggle={e => setOpen(e.currentTarget.open)}><summary>Sheets to make the tiles from{name && `: ${name}`}</summary>{open && <>
     <Row label="Paper or film"><Choice label="Paper or film" value={paper} options={PAPERS_IN as unknown as [string, string][]} onChange={setPaper} /></Row>
     <Row label="Past the tile"><LengthInput label="Picture past the tile" units={job.units} min={0} max={25} value={full.bleed} onChange={bleed => setAsk({ ...ask, bleed })} /></Row>
-    {tick('Mirrored, for transfers', full.mirror, { mirror: !full.mirror })}{traced && tick('Only outlines, to trace and paint', full.lines, { lines: !full.lines })}{tick('Every different tile once', !full.all, { all: !full.all })}
+    {tick('Mirrored, for transfers', full.mirror, { mirror: !full.mirror })}{traced && tick('Only outlines, to trace and paint', full.lines, { lines: !full.lines })}{tick('Every different tile once', !full.all, { all: !full.all })}{!hasStone(art) && !full.lines && typeof drawingOf(art) !== 'string' && tick('Color key and test tile at the end', !!full.key, { key: !full.key })}
+    {full.all && <SparesRow of="sheets" value={full.spares ?? {}} onChange={spares => setAsk({ ...ask, spares })} />}
     <p className="hint">{sheetLine(job, p, full)}</p>
     <span className="order"><PdfButton html={sheets} name={`${newId(job.name, [])}-${p.id}-tiles`} text="Sheets as PDF" /><button disabled={busy} aria-busy={busy} onClick={async () => { setBusy(true); try { print(await sheets()); } finally { setBusy(false); } }}>{busy ? 'Painting the tiles' : 'Print the sheets'}</button></span>
     <p className="caution">{UNPROVEN_PRINT}</p></>}
@@ -131,7 +142,9 @@ function PrintFields({ job, p, layer, units, onArt, onPut }: { job: Job; p: Prin
     {across && !art.from && own.slice(1).map(l => <label key={l.id} className="tick"><input type="checkbox" checked onChange={() => set({ layers: p.layers.filter(x => x !== l.id) })} />Runs on over {nameOf(l)}</label>)}
     <Ways job={job} p={p} onChange={method => all({ method })} />
     {found.tiles > 0 && inOwnKiln(p) && <KilnPart job={job} p={p} onFirings={firings => all({ firings })} onEstimate={offer => onPut({ ...job, offer })} />}
+    {found.tiles > 0 && <MakingPart job={job} p={p} onPut={onPut} />}
     {found.tiles > 0 && group.map(q => <Make key={q.id} job={job} p={q} art={job.artworks!.find(a => a.id === q.art)!} name={group.length > 1 ? q.name : ''} />)}
+    {found.tiles > 0 && <PrintFiles job={job} p={p} />}
     {!art.from && <span className="order">{!art.pattern && <button onClick={onArt}>Change the picture</button>}<button className="remove" onClick={() => onPut({ ...job, prints: job.prints!.filter(x => !group.includes(x)) })}>Take it off</button></span>}
     {!art.pattern && !art.from && <p className="hint">{formatLength(across ? p.size[0] : first ? job.materials.find(m => m.id === first.material)!.size[0] : 0, units)} wide. The tile is cut and bought as before.</p>}
   </section>;

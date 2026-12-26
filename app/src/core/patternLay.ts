@@ -6,19 +6,19 @@ import { isBorder, patternSvg, TILE_PATTERNS, type TilePattern } from './tilePat
 
 export type PatternAsk = { id: string; /** From 0. */ way: number; /** By the names of its colors. */ colors: Record<string, string> };
 export const MANNERS: Record<TilePattern['manner'], string> = { majolica: 'Majolica and Talavera', 'blue-white': 'Blue on white', encaustic: 'Like cement tile', moorish: 'Moorish', 'arts-crafts': 'Arts and Crafts', botanical: 'Botanical', modern: 'Modern' };
-/** What two fresh critics put in front on 2026-12-26 (docs/REVIEWS.md). The others follow as they were drawn. */
-const FRONT = ['star-and-cross', 'porch-star', 'sunflower-court', 'canal-posy', 'lemon-grove', 'veranda-rings', 'alcove-lantern', 'palace-strap', 'canal-carnation', 'chapel-cross'];
-/** Under 6 with the second critic, so they stand last until they are drawn anew. */
-const LAST = ['cloister-scroll', 'garden-walk', 'ribbon-run', 'half-moon'];
+/** By the grades of the last fresh critic, best first (docs/REVIEWS.md, 2026-12-26). The others follow as they were drawn. */
+const FRONT = ['star-and-cross', 'patio-rosette', 'fan-court', 'palace-strap', 'sunflower-court', 'veranda-rings', 'cloister-scroll', 'leaf-lens', 'alcove-lantern', 'lemon-grove', 'porch-star', 'mission-tulip', 'tulip-rounds', 'fern-lattice', 'medina-star', 'chapel-cross', 'ribbon-run'];
+/** Drawn anew after the lowest grade and not graded since. */
+const LAST = ['half-moon'];
 const place = (id: string) => { const i = FRONT.indexOf(id); return i >= 0 ? i : FRONT.length + 1 + LAST.indexOf(id); };
 export const FIELDS_OF_OURS = TILE_PATTERNS.filter(t => !isBorder(t)).toSorted((a, b) => place(a.id) - place(b.id));
 export const patternOf = (id: string): TilePattern | undefined => TILE_PATTERNS.find(t => t.id === id);
 
 /** Only the colors this pattern has, and only those that differ from the library. */
 const own = (t: TilePattern, colors: Record<string, string>) => Object.fromEntries(t.colors.flatMap(c => { const v = colors[c.key]?.toLowerCase(); return v && /^#[0-9a-f]{6}$/.test(v) && v !== c.hex.toLowerCase() ? [[c.key, v]] : []; }));
-function artFor(job: Job, { id, way, colors }: PatternAsk): Artwork {
+function artFor(job: Job, { id, way, colors }: PatternAsk, mate = 0): Artwork {
   const t = patternOf(id)!, mine = own(t, colors), turn = ((Math.trunc(way) % t.ways) + t.ways) % t.ways;
-  return { id: newId(t.name, (job.artworks ?? []).map(a => a.id)), name: t.name, kind: 'svg', data: patternSvg(id, turn, mine), size: [100, 100], source: 'Drawn by this app', spots: [], pattern: { id, way: turn, colors: mine } };
+  return { id: newId(t.name, (job.artworks ?? []).map(a => a.id)), name: mate ? `${t.name}, drawing ${mate + 1}` : t.name, kind: 'svg', data: patternSvg(id, turn, mine, mate), size: [100, 100], source: 'Drawn by this app', spots: [], pattern: { id, way: turn, colors: mine } };
 }
 const square = (job: Job, l: FieldLayer): boolean => { const m = job.materials.find(m => m.id === l.material)!; return m.shape === 'rectangle' && Math.abs(m.size[0] - m.size[1]) < 1; };
 /** Why this pattern cannot lie on that tile, or how it will not join; empty when all is well. */
@@ -47,15 +47,25 @@ function turnsFor(ring: NonNullable<ReturnType<typeof ringOf>>, of: Map<string, 
   const R = ring.rows[1] - ring.rows[0] + 1, C = ring.cols[1] - ring.cols[0] + 1, out = Array.from({ length: R }, () => Array<0 | 1 | 2 | 3>(C).fill(0)); for (const [tile, t] of of) { const [r, c] = spot(tile)!; out[mod(r, R)][mod(c, C)] = t; } return out;
 }
 
+/** The same table begun at the first tile inside the border, so that the field starts there with a whole flower and not with half of one. */
+const begin = <T,>(table: T[][], [r0, c0]: [number, number]): T[][] => table.map((_, r) => table[r].map((_, c) => { const row = table[mod(r - r0, table.length)]; return row[mod(c - c0, row.length)]; }));
+
 /** Puts a pattern on the tile of a layer, in place of the pattern that was there (its way of making stays). `said` tells what was left out. */
 export function layPattern(job: Job, layer: string, ask: PatternAsk, border: boolean): { job: Job; ids: string[]; said: string[] } {
   const l = job.layers.find((l): l is FieldLayer => l.type === 'field' && l.id === layer), t = patternOf(ask.id); if (!l) throw new Error(`“${layer}” is not a layer of field tile.`); if (!t || isBorder(t)) throw new Error(`There is no tile pattern “${ask.id}”.`);
   const { stop, care } = patternTrouble(job, l, t), said = care ? [care] : []; if (stop) throw new Error(stop);
   const old = printsOn(job, l.id).filter(p => artOf(job, p).pattern), like = old[0]; let next = tidyPrints({ ...job, prints: (job.prints ?? []).filter(p => !old.includes(p)) }); const ids: string[] = [];
-  const put = (a: PatternAsk, turns: Print['turns'], tiles: string[] | null) => { const art = artFor(next, a); next = { ...next, artworks: [...next.artworks ?? [], art] }; const p: Print = { ...newPrint(next, art, [l.id], newId(art.name, (next.prints ?? []).map(p => p.id))), lies: 'each', turns, tiles, method: like?.method ?? null, ...like?.firings ? { firings: like.firings } : {} }; next = { ...next, prints: [...next.prints ?? [], p] }; ids.push(p.id); };
+  const put = (a: PatternAsk, turns: Print['turns'], tiles: string[] | null, mate = 0) => { const art = artFor(next, a, mate); next = { ...next, artworks: [...next.artworks ?? [], art] }; const p: Print = { ...newPrint(next, art, [l.id], newId(art.name, (next.prints ?? []).map(p => p.id))), lies: 'each', turns, tiles, method: like?.method ?? null, ...like?.firings ? { firings: like.firings } : {} }; next = { ...next, prints: [...next.prints ?? [], p] }; ids.push(p.id); };
   const ring = border && t.border ? ringOf(job, l) : null;
   if (border && !t.border) said.push(`${t.name} has no border of its own.`); else if (border && !ring) said.push('No border was laid: it needs tile in a straight grid, at least 4 whole tiles each way.');
-  put(ask, t.turns, ring ? ring.inside : null);
+  const from: [number, number] = ring ? [ring.rows[0] + 1, ring.cols[0] + 1] : [0, 0], turns = ring ? begin(t.turns, from) : t.turns;
+  if (!t.mix) put(ask, turns, ring ? ring.inside : null);
+  else { // Several drawings: each lies on tiles of its own, named one by one.
+    const mix = ring ? begin(t.mix, from) : t.mix, all = ring ? ring.inside : (layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id)?.pieces ?? []).map(p => p.tile), which = (tile: string) => { const s = spot(tile.replace(/^(-?\d+:-?\d+).*$/, '$1')), row = s && mix[mod(s[0], mix.length)]; return row ? row[mod(s![1], row.length)] : 0; };
+    for (let m = 0; m <= t.mates!; m++) { const own = [...new Set(all.filter(tile => which(tile) === m))]; if (own.length || !m) put(ask, turns, own, m); }
+    said.push(`${t.name} comes in ${t.mates! + 1} drawings that change places, and each is given to its tiles by name. If the tile is laid otherwise later, put the pattern on again.`);
+  }
+  if (ring && t.turns.length === 2) { const odd = ([[ring.cols, 'across'], [ring.rows, 'up']] as const).flatMap(([[a, b], word]) => (b - a - 1) % 2 ? [word] : []); if (odd.length) said.push(`Four tiles make one flower, and inside the border the number of tiles ${odd.join(' and ')} is odd, so the last ones show half a flower. An even number would show whole ones.`); }
   if (ring) { put({ ...ask, id: t.border!.id }, turnsFor(ring, ring.straight), [...ring.straight.keys()]); put({ ...ask, id: t.border!.corner }, turnsFor(ring, ring.corners), [...ring.corners.keys()]); said.push('The border runs in the outermost whole tiles. Cut tiles outside it stay plain.'); }
   return { job: next, ids, said };
 }
@@ -66,6 +76,6 @@ export function laidPattern(job: Job, layer: string): { ask: PatternAsk; border:
 }
 /** So many tiles of a pattern as one picture, for a card. */
 export function patternCard(t: TilePattern, way = 0, colors: Record<string, string> = {}, n = 4): string {
-  const one = patternSvg(t.id, way, colors).replace(/^<svg[^>]*>|<\/svg>$/g, ''), turns = t.turns, cells = Array.from({ length: n * n }, (_, i) => { const r = Math.floor(i / n), c = i % n, q = turns[r % turns.length][c % turns[r % turns.length].length]; return `<use href="#t" transform="translate(${c * 101} ${(n - 1 - r) * 101}) rotate(${-90 * q} 50 50)"/>`; });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n * 101 - 1} ${n * 101 - 1}" width="400" height="400"><defs><clipPath id="k"><rect width="100" height="100"/></clipPath><g id="t" clip-path="url(#k)">${one}</g></defs><rect width="${n * 101}" height="${n * 101}" fill="#cfcabd"/>${cells.join('')}</svg>`;
+  const drawings = Array.from({ length: 1 + (t.mates ?? 0) }, (_, m) => patternSvg(t.id, way, colors, m).replace(/^<svg[^>]*>|<\/svg>$/g, '')), turns = t.turns, mixed = (r: number, c: number) => { const row = t.mix?.[r % t.mix.length]; return row ? row[c % row.length] : 0; }, cells = Array.from({ length: n * n }, (_, i) => { const r = Math.floor(i / n), c = i % n, q = turns[r % turns.length][c % turns[r % turns.length].length]; return `<use href="#t${mixed(r, c)}" transform="translate(${c * 101} ${(n - 1 - r) * 101}) rotate(${-90 * q} 50 50)"/>`; });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n * 101 - 1} ${n * 101 - 1}" width="400" height="400"><defs><clipPath id="k"><rect width="100" height="100"/></clipPath>${drawings.map((d, m) => `<g id="t${m}" clip-path="url(#k)">${d}</g>`).join('')}</defs><rect width="${n * 101}" height="${n * 101}" fill="#cfcabd"/>${cells.join('')}</svg>`;
 }

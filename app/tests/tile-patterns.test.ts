@@ -8,8 +8,8 @@ const SIZE = 400, SMEAR = 4, LEAST = 60;
 type Side = 'left' | 'right' | 'top' | 'bottom';
 type Pixels = Uint8ClampedArray;
 /** The tile as it lies after so many quarter turns counterclockwise. */
-async function tile(id: string, way: number, turn: number): Promise<Pixels> {
-  const im = await loadImage(Buffer.from(patternSvg(id, way).replace('width="100" height="100"', `width="${SIZE}" height="${SIZE}"`))), g = createCanvas(SIZE, SIZE).getContext('2d');
+async function tile(id: string, way: number, turn: number, mate = 0): Promise<Pixels> {
+  const im = await loadImage(Buffer.from(patternSvg(id, way, {}, mate).replace('width="100" height="100"', `width="${SIZE}" height="${SIZE}"`))), g = createCanvas(SIZE, SIZE).getContext('2d');
   g.translate(SIZE / 2, SIZE / 2); g.rotate(-turn * Math.PI / 2); g.drawImage(im, -SIZE / 2, -SIZE / 2, SIZE, SIZE); return g.getImageData(0, 0, SIZE, SIZE).data;
 }
 /** The pixels so far inside one side, from the left or from the top. */
@@ -59,6 +59,22 @@ test('the patterns of sixteen tiles take any turn beside any other', async () =>
     for (const a of px) for (const b of px) if (misfit(a, 'right', b, 'left') > MOST) bad.push(`${t.id} way ${way}`);
   }
   assert.deepEqual(bad, []); assert.ok(fields.filter(t => t.turns.length === 4).length >= 4);
+});
+
+test('where a pattern has more than one drawing, any of them joins any other, and each is another drawing', async () => {
+  const bad: string[] = [], several = fields.filter(t => t.mates); assert.ok(several.length >= 4);
+  for (const t of several) {
+    const all = Array.from({ length: t.mates! + 1 }, (_, m) => m); assert.equal(new Set(all.map(m => patternSvg(t.id, 0, {}, m))).size, all.length, t.id); assert.ok(t.mix!.flat().every(m => all.includes(m)) && all.every(m => t.mix!.flat().includes(m)), t.id);
+    for (const m of all) assert.ok(!/NaN|undefined|Infinity|e-\d/.test(patternSvg(t.id, t.ways - 1, {}, m)), t.id);
+    for (let way = 0; way < t.ways; way++) {
+      const px = await Promise.all(all.map(m => Promise.all([0, 1, 2, 3].map(q => tile(t.id, way, q, m)))));
+      for (let r = 0; r < t.turns.length; r++) for (let c = 0; c < t.turns[r].length; c++) for (const a of all) for (const b of all) {
+        const own = px[a][t.turns[r][c]], over = t.turns[(r + 1) % t.turns.length], x = misfit(own, 'right', px[b][t.turns[r][(c + 1) % t.turns[r].length]], 'left'), y = misfit(own, 'top', px[b][over[c % over.length]], 'bottom');
+        if (Math.max(x, y) > MOST) bad.push(`${t.id} way ${way} at ${r},${c}, ${a} with ${b}: ${x} beside, ${y} above`);
+      }
+    }
+  }
+  assert.deepEqual(bad, []);
 });
 
 test('a border runs on and turns its corner on all four sides', async () => {

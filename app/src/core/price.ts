@@ -5,6 +5,7 @@ import { ownLines } from './choices.ts';
 import { area } from './geometry.ts';
 import { glassUnpriced } from './glassOrder.ts';
 import { heatPlans } from './heat.ts';
+import { makingStale } from './making.ts';
 import { poured } from './prep.ts';
 import { doubled, tearoutOf } from './tearout.ts';
 import { newId, newOffer, WORK_UNITS, type Job, type Labor, type Offer, type Surface, type Task, TASKS, type WorkOf, type WorkPlan } from './job.ts';
@@ -66,6 +67,7 @@ export function priceOf(job: Job, work = job.offer.labor.some(l => l.of !== 'typ
   }
   const twice = doubled(job); if (twice) gaps = [...gaps, `“${twice}” stands beside the counted lines for taking out the old. Leave one of them out, or the client pays twice.`];
   if (work && work.ceilings > 0 && offer.labor.some(l => l.of === 'walls') && !offer.labor.some(l => l.of === 'ceilings')) gaps = [...gaps, 'The tile of the ceiling has no line of its own, and the line for wall tile leaves it out.'];
+  if (job.prints?.some(p => p.work)) gaps = [...gaps, ...makingStale(job)];
   if (glassUnpriced(job, [...offer.lines, ...ownLines(job)])) gaps = [...gaps, 'The glass made to measure is not in this price yet. Put in what the glass shop asks, or write under what is not included that the client orders the glass.'];
   for (const l of offer.labor) {
     const n = l.of === 'typed' ? l.count : amountOfWork(l, work!);

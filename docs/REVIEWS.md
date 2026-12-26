@@ -28,6 +28,17 @@ The seven weakest were then drawn anew (Palace strap, Fan court, Garden walk, Ha
 | 5.5 | Cloister scroll, Garden walk, Ribbon run |
 | 4.5 | Half-moon |
 
+Later the same day most were drawn anew with a brush of uneven width, and four got several drawings that change from tile to tile. A third fresh critic gave 17 of 23 fields and all three borders 7 or more; the six below were changed again, and a fourth, who knew none of the grades, saw the 23 fields (first drawing of each, no borders):
+
+| Grade | Patterns |
+|---|---|
+| 8 | Star and cross, Palace strapwork, Leaf lens, Alcove lantern |
+| 7 | Patio rosette, Fan court, Veranda rings, Cloister wreath, Lemon grove, Porch star, Tulip rounds, Medina star, Chapel cross, Ribbon run, Canal posy, Olive trail |
+| 6 | Sunflower court, Mission tulip, Fern lattice, Canal carnation |
+| 5 | Ginkgo fall, Garden walk, Half moon |
+
+So 16, not the twenty that are wanted. No copy of a product was seen. What it said would help most: Half moon, join the halves into full circles; Garden walk, more than one flower and a vine that flows; Ginkgo fall, no leaf at the same place on every joint; Canal carnation, a calmer vine and a flower that is no cog; Sunflower court, link the flowers; Mission tulip, more contrast of leaf and ground; Fern lattice, calmer edges. Of all florals: line and fill are too even to look painted.
+
 Ten fields and two borders are at 7, so **twenty good ones are not reached**. The ten stand in front, the four under 6 last; the critic would leave those four out. Open: brush-like lines of uneven width and small differences from tile to tile (the critic's main point: everything looks like flat vector drawing), two or three alternate tiles for Ginkgo fall and Olive trail, four lemons that are alike, a canal border whose corners turn cleanly, a field that ends at its border without half stars.
 
 ## 2026-12-26: a tub taken out for a walk-in shower, through the MCP tools

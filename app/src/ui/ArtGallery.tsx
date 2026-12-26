@@ -8,6 +8,7 @@ import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.t
 import type { Surface } from '../core/job.ts';
 import type { Rating } from '../core/ratings.ts';
 import { readFavorites, starred, writeFavorites } from '../core/favorites.ts';
+import { NOT_STONE } from '../core/printed.ts';
 import { newInlay } from '../core/starter.ts';
 import { shared } from './shared.ts';
 import { formatLength, inches, type Units } from '../core/units.ts';
@@ -57,9 +58,9 @@ const thumb = (g: MadeArt, [w, h]: [number, number]): [number, number] => {
   return [Math.min(MOST_MADE, a * up), Math.min(MOST_MADE, b * up)];
 };
 
-export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: { surface: Surface; /** The free floor in front of a drain. */ pan: { size: [number, number] } | null; units: Units; as: 'inlay' | 'mosaic'; onPick: (d: InlayDesign) => void; onNew: () => void; onClose: () => void }) {
+export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: { surface: Surface; /** The free floor in front of a drain. */ pan: { size: [number, number] } | null; units: Units; as: 'inlay' | 'mosaic'; onPick: (d: InlayDesign, printed: boolean) => void; onNew: () => void; onClose: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]), [own, setOwn] = useState<Entry[]>([]), [error, setError] = useState(''), [shelf, setShelf] = useState<Shelf | 'all' | 'liked'>('all'), [find, setFind] = useState(''), [fits, setFits] = useState(false), [rejected, setRejected] = useState(false);
-  const [way, setWay] = useState(1), [color, setColor] = useState<string | null>(null), [liked, setLiked] = useState<string[]>([]), [chosenId, setChosenId] = useState(''), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
+  const [way, setWay] = useState(1), [color, setColor] = useState<string | null>(null), [liked, setLiked] = useState<string[]>([]), [chosenId, setChosenId] = useState(''), [printed, setPrinted] = useState(false), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => { let here = true; loadGroups().then(g => { if (here) setGroups(g); }, e => { if (here) setError(`The designs could not be read. ${(e as Error).message}`); }); return () => { here = false; }; }, []);
@@ -109,6 +110,8 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
           {plain && <ColorWays design={plain} way={color} onPick={setColor} />}
           {drawn?.design && <p className="hint">About {plural(drawn.design.parts.length, 'piece')} of stone{as === 'mosaic' ? ' as drawn, laid in chips' : ''}. {surface.outline.length !== 4 || surface.openings.length ? 'It is cut off at openings and slanted edges of the surface.' : ''}</p>}</>
           : <p className="hint">{formatLength(w, units)} × {formatLength(h, units)}. {canLie(chosen) ? 'It is made smaller if the surface is smaller, and can be sized afterwards.' : 'That is more than twice the size of this surface, so its small pieces will be too thin.'}</p>}
-        <button className="main" disabled={!drawn?.design || !shown} onClick={() => onPick(shown!)}>Place it</button></section>}
+        <p className="art-made"><label>Made as <select value={printed ? 'printed' : 'cut'} onChange={e => setPrinted(e.target.value === 'printed')}><option value="cut">{as === 'mosaic' ? 'Cut stone chips' : 'Cut stone'}</option><option value="printed">Printed tile</option></select></label></p>
+        {printed && <p className="hint">{NOT_STONE} You can change it to cut stone later, and back.</p>}
+        <button className="main" disabled={!drawn?.design || !shown} onClick={() => onPick(shown!, printed)}>Place it</button></section>}
     </div></div></dialog>;
 }

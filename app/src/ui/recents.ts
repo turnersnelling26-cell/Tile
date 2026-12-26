@@ -28,14 +28,22 @@ function run<T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => IDBRequest
 export const recentJobs = async (): Promise<Recent[]> => (await run<Recent[]>('readonly', s => s.getAll())).sort((a, b) => b.at.localeCompare(a.at));
 export const forgetJob = (key: string) => run('readwrite', s => s.delete(key));
 
+let before: Promise<unknown> = Promise.resolve();
 export async function rememberJob(handle: FileSystemFileHandle, job: Job, layout: SurfaceLayout | null, card: Promise<Blob | null> = Promise.resolve(null)): Promise<void> {
+  // One after the other: a job that is opened and saved at once has two cards on the way, and the older one must not come last.
+  const kept = before.then(() => putCard(handle, job, layout)); before = kept.catch(() => {});
+  const now = await kept;
+  // The whole space takes a moment longer. It goes on the card unless the job was saved again, or taken off, meanwhile.
+  const whole = await card;
+  if (whole && (await recentJobs()).some(r => r.key === now.key && r.at === now.at)) { await run('readwrite', s => s.put({ ...now, picture: whole })); dispatchEvent(new Event(RENEWED)); }
+}
+
+async function putCard(handle: FileSystemFileHandle, job: Job, layout: SurfaceLayout | null): Promise<Recent> {
   const all = await recentJobs(), same = await Promise.all(all.map(r => r.handle.isSameEntry(handle))), was = all.find((_, i) => same[i]);
   const picture = await pictureOf(job, layout) ?? was?.picture ?? null, now = { key: was?.key ?? crypto.randomUUID(), name: job.name, file: handle.name, at: new Date().toISOString(), handle, picture } satisfies Recent;
   await run('readwrite', s => s.put(now)); dispatchEvent(new Event(RENEWED)); // the start page may be open by now
   for (const old of all.filter(r => r !== was).slice(MOST - 1)) await forgetJob(old.key);
-  // The whole space takes a moment longer. It goes on the card unless the job was saved again, or taken off, meanwhile.
-  const whole = await card;
-  if (whole && (await recentJobs()).some(r => r.key === now.key && r.at === now.at)) { await run('readwrite', s => s.put({ ...now, picture: whole })); dispatchEvent(new Event(RENEWED)); }
+  return now;
 }
 
 const TONES = [0, 0.05, -0.045, 0.02];

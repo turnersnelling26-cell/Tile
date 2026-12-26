@@ -87,7 +87,7 @@ import { SurfaceView } from './SurfaceView.tsx';
 import { plural } from '../core/words.ts';
 import { PrintPart } from './PrintPart.tsx';
 import { MadeAs } from './MadeAs.tsx';
-import { canPrint, printedOn } from '../core/printed.ts';
+import { canPrint, printedOn, printNew } from '../core/printed.ts';
 import { movePrint } from '../core/prints.ts';
 import { TileFields } from './TileFields.tsx';
 import { LaidPicture } from './LaidPicture.tsx';
@@ -265,14 +265,15 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
     // A second one over the whole surface would hide the first.
     edit({ layers: [...job.layers, layers.length ? { ...l, region: middle() } : l] });
   };
-  const addDrawing = (type: 'inlay' | 'mosaic', design: InlayDesign) => {
+  const addDrawing = (type: 'inlay' | 'mosaic', design: InlayDesign, printed = false) => {
     const grout = job.materials.find(m => m.type === 'grout')?.id;
     if (!grout) { setMessage('Add a grout under Materials first.'); return; }
     const { job: next } = placeArt(job, design, { surface: surface.id, as: type, grout: wantsLine(design) ? undefined : layers[0]?.grout ?? grout });
     // Tile under a design that takes the whole surface would have nowhere to go.
     const over = layers.length > 0 && coversAll(job, design, { surface: surface.id });
-    edit({ layers: next.layers.flatMap(l => job.layers.includes(l) ? over && l.surface === surface.id ? [] : [l] : [{ ...l, mortar } as Layer]), materials: next.materials });
-    if (over) setMessage(`Laid in place of what was on ${surface.name}. Undo brings that back.`);
+    const laid = { ...next, layers: next.layers.flatMap(l => job.layers.includes(l) ? over && l.surface === surface.id ? [] : [l] : [{ ...l, mortar } as Layer]) }, instead = over ? [`Laid in place of what was on ${surface.name}. Undo brings that back.`] : [];
+    if (printed) try { const made = printNew(laid, next.layers.filter(l => !job.layers.includes(l)).map(l => l.id)); edit({ layers: made.job.layers, materials: made.job.materials, prints: made.job.prints, artworks: made.job.artworks }); setMessage([...instead, ...made.said].join(' ')); } catch (e) { setMessage((e as Error).message); return; }
+    else { edit({ layers: laid.layers, materials: laid.materials }); if (over) setMessage(instead[0]); }
     setPicking(null); setTab('drawing');
   };
   const pan = useMemo(() => surface ? drainFloor(job, surface) : null, [job.surfaces, job.layers, job.materials, surface]);
@@ -538,7 +539,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           {job.surfaces.length > 1 && (courses(job, l) || l.type === 'field' && hasPatternRound(job, l)) && <button onClick={() => meet(l)}>Line up the rows round the corners</button>}
           <button className="remove" onClick={() => edit({ layers: job.layers.filter(x => x !== l) })}>{{ inlay: 'Remove inlay', mosaic: 'Remove mosaic', field: 'Remove tile', border: 'Remove border' }[l.type]}</button>
         </details>; })}
-        {picking === 'inlay' || picking === 'mosaic' ? <ArtGallery surface={surface} pan={pan} units={units} as={picking} onPick={d => addDrawing(picking, d)} onNew={() => newDrawing(picking)} onClose={() => setPicking(null)} /> : picking === 'border' ? <BorderPicker units={units} onPick={addBorder} onCancel={() => setPicking(null)} />
+        {picking === 'inlay' || picking === 'mosaic' ? <ArtGallery surface={surface} pan={pan} units={units} as={picking} onPick={(d, printed) => addDrawing(picking, d, printed)} onNew={() => newDrawing(picking)} onClose={() => setPicking(null)} /> : picking === 'border' ? <BorderPicker units={units} onPick={addBorder} onCancel={() => setPicking(null)} />
           : <>{!field && <div className="look">{tab === 'drawing' /* in 3D it stands over the picture */ && <Wearing job={job} layer={null} picking={wearing?.what ?? null} onPick={pick} />}{!job.layers.length && <button onClick={() => { setIdeas(true); goTo('choices'); }}><Icon name="ideas" />Suggest designs</button>}</div>}<button onClick={addLayer}>Add field tile</button><button onClick={() => setPicking('border')}>Add border</button><button onClick={() => setPicking('inlay')}>Add inlay</button><button onClick={() => setPicking('mosaic')}>Add mosaic</button></>}
         {slopes && !picking && <CenterPicker faces={slopes} onPick={addCenter} />}
         {pan && !picking && <FloorPicker size={pan.size} onPick={addFloor} />}

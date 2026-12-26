@@ -63,6 +63,21 @@ The names of cables and wires are read by the app (`cableOf` in `core/heat.ts`):
 and the thermostats are 0802-0403-T and 0802-0404-T on their 2025 sheet, so compare the numbers when ordering. The area is that of the manual's size guide; its spacing chart says about 1 sq ft in 15 more.
 The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay or contactor for more than 15 A was found.
 
+## Blanks and colors for decorated tile
+
+`blanks.json`, read on 2026-12-26: what is painted or printed on, and what goes with it, for the ways of `core/decorMethods.ts` (docs/DECORATED.md).
+
+- **Bisque blanks** (shelf Tile and stone): Krueger, Chesapeake, Alligator Clay, Seattle Pottery Supply and Bisque Imports, 4 1/4, 6 and 8 in. All have "bisque blank, to be glazed and fired" in their names. Chesapeake's CCX3196
+  is not for grouted work, says its page. Where a seller names Dal Tile as the brand, the item number is still the seller's own.
+- **Sublimation blanks**: HeatPressNation and Joto. They are coated and are printed in a heat press.
+- **Colors and kiln things** (shelf Tools and care, kind `tool`, because there is no kind for glaze or kiln furniture): Mayco Stroke & Coat (3 colors), two brushing clears, AC310 and Designer Liner; AMACO Velvet (2 colors) and LG-10; decal paper for iron toner; three tile setters.
+  A pint is entered as 0.473 litres, which is only the US pint converted. Colors on the screen are judged from their names.
+- **Wet places, floors, outdoors** are "unknown" for all of them: no page settles it. For fired tile it depends on the glaze too.
+- **Not found**: bisque in 3 x 6, 4 x 4 (sellers call 4 1/4 that) or 12 x 12; the thickness of most bisque; white glazed tile sold for decals or china paint with a cone it may be fired to (plain glossy wall tile such as Daltile Color Wheel is in the catalog, but no page says how it takes a second firing);
+  china paint (not looked for); square feet for a pint of any color or clear, only the number of coats; packs of AC310 and Designer Liner; the sheet size of the decal paper; how many tiles the two setters sold by Blick hold.
+- **Doubtful**: Joto gives 7.8 mm and two different press temperatures; HeatPressNation's matte tile is also said to have a light gloss.
+- **Not read**: theceramicshop.com, coastalbusiness.com and nascoeducation.com forbid Claude by name in robots.txt, and coastalbusiness.com also answered 403. schoolspecialty.com led to a maintenance page.
+
 ## Readers and updates
 
 `app/server/readers/` reads makers' own sites without an LLM or a paid service. `polite.ts` is the only way out: it keeps robots.txt, asks one page at a time with a pause, says nothing about the owner, and stops for good at a refusal.

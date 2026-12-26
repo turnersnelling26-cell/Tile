@@ -8,7 +8,7 @@ import { build, preview } from 'vite';
 
 /** What the button on the start page is called, and the saved view that shows the sample best. */
 const SAMPLES: Record<string, [sample: string, view: string]> = {
-  'kitchen-backsplash': ['kitchen backsplash', 'Range, from the left'], 'walk-in-shower': ['walk-in shower', 'Front'], entryway: ['entryway floor', 'From the front door'],
+  'kitchen-backsplash': ['kitchen backsplash', 'Range, from the left'], 'walk-in-shower': ['walk-in shower', 'Front'], 'painted-kitchen': ['painted kitchen', 'Range, from the left'], entryway: ['entryway floor', 'From the front door'],
   'hill-country-shower': ['Hill Country shower', 'Front'], 'marble-bathroom': ['marble bathroom', 'From the door'], 'corner-shower': ['corner shower', 'From the door'], 'rose-wall-bath': ['rose wall bath', 'From the door'], 'restaurant-bar': ['restaurant bar', 'From the stools'], 'mural-wall': ['mural wall', 'Whole wall'], 'mosaic-panel': ['mosaic panel', 'Whole panel'],
 };
 const root = fileURLToPath(new URL('..', import.meta.url)), outDir = join(root, 'node_modules', '.app-tests', `pictures-${process.pid}`), folder = join(root, 'src', 'assets', 'samples');

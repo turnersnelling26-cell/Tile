@@ -6,6 +6,7 @@ import backsplash from '../../samples/kitchen-backsplash.json?raw';
 import entryway from '../../samples/entryway.json?raw';
 import hillCountry from '../../samples/hill-country-shower.json?raw';
 import corner from '../../samples/corner-shower.json?raw';
+import painted from '../../samples/painted-kitchen.json?raw';
 import marble from '../../samples/marble-bathroom.json?raw';
 import bar from '../../samples/restaurant-bar.json?raw';
 import roses from '../../samples/rose-wall-bath.json?raw';
@@ -16,6 +17,7 @@ import backsplashPicture from '../assets/samples/kitchen-backsplash.webp';
 import entrywayPicture from '../assets/samples/entryway.webp';
 import hillCountryPicture from '../assets/samples/hill-country-shower.webp';
 import cornerPicture from '../assets/samples/corner-shower.webp';
+import paintedPicture from '../assets/samples/painted-kitchen.webp';
 import marblePicture from '../assets/samples/marble-bathroom.webp';
 import barPicture from '../assets/samples/restaurant-bar.webp';
 import rosesPicture from '../assets/samples/rose-wall-bath.webp';
@@ -45,6 +47,7 @@ const SPACES: [art: SpaceKind, name: string, words: string, begin: Beginning][] 
 ];
 const SAMPLES = [
   { file: hillCountry, picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },
+  { file: painted, picture: paintedPicture, name: 'Painted kitchen', button: 'painted kitchen', words: 'A lemon tree painted on tile for your own kiln, with firings, days and cost' },
   { file: corner, picture: cornerPicture, name: 'Corner shower', button: 'corner shower', words: 'Stone fronds that open from the corner over the drain, with curb and niche to match' },
   { file: bar, picture: barPicture, name: 'Restaurant bar', button: 'restaurant bar', words: 'Green glaze in herringbone, a bar front of whole tile' },
   { file: roses, picture: rosesPicture, name: 'Rose wall bath', button: 'rose wall bath', words: 'Opus sectile roses in veined marble, floor to ceiling behind the tub' },

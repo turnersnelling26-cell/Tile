@@ -9,6 +9,7 @@ import { coneCelsius, loadLine } from '../src/core/kiln.ts';
 import { firingPlan, type MyKiln } from '../src/core/myKiln.ts';
 import { METHOD_IDS } from '../src/core/decorMethods.ts';
 import { madeFor, sheetLine, sheetsHtml, sheetStart, UNPROVEN_PRINT } from '../src/make/printFiles.ts';
+import { noColors } from '../src/make/printShop.ts';
 import { FIELDS_OF_OURS, laidPattern, layPattern, MANNERS } from '../src/core/patternLay.ts';
 import { plural } from '../src/core/words.ts';
 import { formatLength } from '../src/core/units.ts';
@@ -127,13 +128,14 @@ export function putPattern(was: Job, a: PrintAsk & { pattern: LayAsk }): { job: 
   if (a.method !== undefined || a.firings) for (const id of ids) job = putPrint(job, { change: id, method: a.method, firings: a.firings }).job;
   return { job, ids, said: [...said] };
 }
-export type SheetsAsk = { paper?: [number, number]; bleed?: number; mirror?: boolean; lines?: boolean; one_of_each?: boolean };
+export type SheetsAsk = { paper?: [number, number]; bleed?: number; mirror?: boolean; lines?: boolean; one_of_each?: boolean; spares_each?: number; spares_percent?: number; /** The colors with what they cover, and a test tile, on pages at the end. */ color_key?: boolean };
 /** The sheets at true size for one print, as a page for the press, with a line on what they are. */
 export function sheetsOf(job: Job, id: string | undefined, a: SheetsAsk): { name: string; html: string; line: string } {
   const p = id ? job.prints?.find(p => p.id === id) : job.prints?.length === 1 ? job.prints[0] : undefined; if (!p) throw new Error(`Say for which picture on the tile, with “change”. ${listed(job.prints ?? [])}`);
   const art = job.artworks!.find(x => x.id === p.art)!; if (a.lines && art.kind !== 'svg') throw new Error('Outlines can only be made of a drawing (SVG). This is a photo or scan: print it as it is and trace it, or bring in a drawing.');
   if (a.paper?.some(v => !(v >= 50)) || a.bleed !== undefined && !(a.bleed >= 0 && a.bleed <= 25)) throw new Error('“paper” has to be 2 in or more each way, and “bleed” from 0 to 1 in.');
-  const start = sheetStart(job, p), ask = { ...start, ...a.paper ? { paper: a.paper } : {}, ...a.bleed === undefined ? {} : { bleed: a.bleed }, mirror: !!a.mirror, lines: !!a.lines, ...a.one_of_each === undefined ? {} : { all: !a.one_of_each } };
+  if (a.spares_each !== undefined && a.spares_percent !== undefined) throw new Error('Give the spares as “spares_each” or as “spares_percent”, not both.'); const no = a.color_key ? noColors(job, p) : null; if (no) throw new Error(no);
+  const spares = a.spares_each ? { each: a.spares_each } : a.spares_percent ? { percent: a.spares_percent } : undefined, start = sheetStart(job, p), ask = { ...start, ...a.paper ? { paper: a.paper } : {}, ...a.bleed === undefined ? {} : { bleed: a.bleed }, mirror: !!a.mirror, lines: !!a.lines, ...a.one_of_each === undefined ? spares ? { all: true } : {} : { all: !a.one_of_each }, ...spares ? { spares } : {}, ...a.color_key ? { key: true } : {} };
   if (!madeFor(job, p).length) throw new Error('No tile carries this picture yet, so there is nothing to print.');
   return { name: `${p.id}${ask.lines ? '-lines' : ''}${ask.mirror ? '-mirrored' : ''}`, html: sheetsHtml(job, p, ask), line: sheetLine(job, p, ask) };
 }

@@ -111,6 +111,12 @@ export function printInstead(was: Job, id: string, ask: PrintAsk = {}): { job: J
   if (fresh) said.push('The white tile is a stand-in: choose a real blank that suits the way it is made.');
   return { job, print: print.id, said };
 }
+/** Layers that were just laid made as printed tile at once, for a design that is chosen printed from the start. */
+export function printNew(job: Job, laid: string[], ask: PrintAsk = {}): { job: Job; prints: string[]; said: string[] } {
+  const prints: string[] = [], said: string[] = []; let now = job;
+  for (const l of job.layers) if (laid.includes(l.id) && canPrint(l)) { const made = printInstead(now, l.id, ask); now = made.job; prints.push(made.print); said.push(...made.said.filter(s => !said.includes(s))); }
+  return { job: now, prints, said };
+}
 const over = (band: number, side: number) => { const k = Math.max(1, Math.ceil((band + TILE_JOINT - 0.8) / (side + TILE_JOINT))); return k * (side + TILE_JOINT) - TILE_JOINT - band; };
 
 /** What a printed design was made with, to make it again with something changed. */

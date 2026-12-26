@@ -597,6 +597,13 @@ const artworkShape = obj({ id, name: str(/\S/), kind: oneOf('picture', 'svg'), d
   /** What must not be cut by a joint: a face, an eye, lettering. Left, top, width and height as shares of the picture. */ spots: list(obj({ name: str(/\S/), box: ((v, path) => { const b = list(share, 4)(v, path); if (b.length !== 4) throw new FormatError(`${path}: must be four numbers`); return b as [number, number, number, number]; }) as Check<[number, number, number, number]> })) }, {
   /** Drawn by the app itself (tilePatterns.ts): which pattern, which variation from 0, and the colors that differ from it. */ pattern: obj({ id, way: num(0, 1e4), colors: record(/^[a-z][a-zA-Z0-9-]{0,39}$/, color) }),
   /** Drawn from an inlay, mosaic or border that is printed in place of being cut (printed.ts). */ from: stoneSource });
+const printWork = obj({
+  by: oneOf('self', 'shop'), /** Blanks used up for tests, and spares on top in percent. */ tests: nullable(num(0, 1000)), spare: nullable(num(0, 300)),
+  /** Hours for the drawing, tests and films, and minutes of painting or printing for one tile. */ artwork: nullable(num(0, 2000)), each: nullable(num(0, 1000)),
+  /** Of the user's own work, by the hour; colors, glaze, decals and films together. */ rate: nullable(num(0, 1e5)), colors: nullable(num(0, 1e7)),
+  /** What a shop asks for all of it, and how many days after the order the tiles are here. */ price: nullable(num(0, 1e8)), days: nullable(num(0, 1000)),
+  /** Taken from the user's kiln, which is kept outside the job: loads of all tiles with spares, and the hours of one firing. */ kiln: nullable(obj({ loads: num(1, 1e5), hours: num(0, 400) })),
+});
 /** A picture or pattern that lies on the face of field tile that is there already (prints.ts). Nothing is cut for it, and the tile stays what it is. */
 const print = obj({
   id, name: str(/\S/), art: id,
@@ -611,6 +618,7 @@ const print = obj({
   /** How it is made (decorMethods.ts); null while nobody has decided. */ method: nullable(str(/^[a-z][a-z-]{0,39}$/)),
 }, {
   /** Fired by the user: every firing with the cone on the label of its color or glaze, null until it was read there. */ firings: list(obj({ what: str(/\S/), cone: nullable(str(/^(0?[1-9]|0[12]\d|1[0-4])$/)) })),
+  /** What it takes to make its tiles (making.ts), as the user typed it; null for what they have not said. */ work: printWork,
 });
 
 const jobShape = obj({

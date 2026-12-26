@@ -1,7 +1,9 @@
 // A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
 import { resultOf } from '../src/core/result.ts';
-import { daysLine, dayWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
-import { PLAN_NOTES, planGaps, waitWords } from '../src/install/daySheet.ts';
+import { daysLine, dayWords, hourWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
+import { PLAN_NOTES, planGaps, waitWords, workshopRow } from '../src/install/daySheet.ts';
+import { makingInEstimate, makingOf } from '../src/core/making.ts';
+import { together } from '../src/core/prints.ts';
 import { orderLines } from '../src/install/orderSheet.ts';
 import { doorsOf, doorWords } from '../src/core/doorways.ts';
 import type { WorkPlan } from '../src/core/job.ts';
@@ -119,12 +121,20 @@ export function renovated(job: Job): string {
       ...plans.map(p => p.done ? `${p.scan.name} is drawn to the new board.` : `TO SETTLE: ${p.scan.name} ${p.scan.board ? 'is drawn to the new board by other thicknesses than those listed now' : 'is still drawn to the old tile'}. With “to_board”: “new” it is ${formatCut(p.width, u)} wide and ${formatCut(p.depth, u)} deep.`), 'IN THIS ORDER', ...tearoutSteps(t, s).map((x, i) => `${i + 1}. ${x}`), ...TEAROUT_NOTES]].join('\n');
 }
 
+/** What it takes to make the tiles of a print, and what is still to be asked. */
+export function makingSaid(job: Job, id: string): string {
+  const m = makingOf(job, together(job, job.prints!.find(p => p.id === id)!)[0]), told = makingInEstimate(job, m.p);
+  return [`MAKING ITS TILES${m.work ? m.work.by === 'shop' ? ', by a shop' : ', by the user' : ''}: ${plural(m.tiles, 'tile')} on the wall${m.made > m.tiles ? `, ${m.made} made with tests and spares` : ''}.`, ...m.hands ? [`  By hand: ${hourWords(m.hands)}.`] : [], ...m.kiln ? [`  In the kiln: ${hourWords(m.kiln)}, day and night.`] : [],
+    ...m.cost === null ? [] : [`  Cost: ${job.currency}${m.cost.toFixed(2)}${m.work!.by === 'self' && m.kiln ? ', without the firings (my_kiln)' : ''}. ${told === null ? 'Not in the estimate yet: “making”: {"to_estimate": true}.' : told === m.cost ? 'It is in the estimate.' : `The estimate still has ${job.currency}${told.toFixed(2)}: “making”: {"to_estimate": true}.`}`], ...m.missing.length ? [`  Still to ask the user, never to guess: ${m.missing.join('; ')}.`] : []].join('\n');
+}
+
 /** The work plan: the times as entered, then each day. */
 export function planned(job: Job, plan: WorkPlan): string {
   const tasks = tasksOf(job), p = planDays(job, plan), units = job.units, needs = job.supply ? needsOf(job) : [];
   if (!p.steps.length) return 'There is no work to plan yet. Lay the tile first.';
   return [daysLine(plan, p), ...planGaps(p).map(t => `- TO SETTLE: ${t}`), `TIMES (first day ${plan.start ?? 'not set'}, ${plan.hours} hours a day${plan.weekends ? ', weekends too' : ''})`,
     ...[...tasks].map(([t, amount]) => { const v = plan.times.find(x => x.task === t)?.value; return `- ${t} (${taskName(t, tasks)}${amount === null ? '' : `, ${formatArea(amount, units)}`}): ${v === undefined ? 'not entered' : `${TASK_WORDS[t].by === 'area' ? speedOf(v, units) : v} ${unitOf(t, units)}`}`; }),
+    ...p.workshop.length ? ['DECORATED TILE, made beforehand (times with picture_on_tile “making” and my_kiln)', ...p.workshop.map(w => { const r = workshopRow(w, plan); return `- ${r.name}: ${r.begin}${r.time ? `, ${r.time}` : ''}. ${r.ready}.`; })] : [],
     'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...notHere(job, d.bring.map(b => b.name), d.date, needs).map(t => `  NOT HERE YET: ${t}`), ...d.drying.map(w => `  dries: ${waitWords(w, plan, d.at)}. ${w.says} [${w.source}]`)]),
     ...((o: string[]) => o.length > 1 ? ['ORDER OF SETTING, as the corners ask for it', ...o] : [])(orderLines(job)), ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.steam.length ? ['BEFORE STEAM IS TURNED ON', ...p.steam.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.recess.length ? ['FLOORS LEVEL AT THE SHOWER ENTRANCE, before boards and tray (decisions go into build_up “entrance”)', ...p.recess.map(t => `- ${t}`)] : [], ...PLAN_NOTES].join('\n');
 }

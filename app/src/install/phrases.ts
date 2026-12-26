@@ -2598,4 +2598,36 @@ Lying flat it holds water: choose a flat tile here, unless its maker lists this 
 ~ is set to be mitered at *, and its face is not flat: the two faces meet only where high points meet high points. → ~ está puesto para cortarse a inglete en *, y su cara no es lisa: las dos caras solo coinciden donde un punto alto se junta con otro punto alto.
 Use its maker’s corner pieces, or let one tile run past the other. → Use las piezas de esquina de su fabricante, o deje que un azulejo pase por delante del otro.
 Use its maker’s corner pieces or an edge profile, or let one tile run past the other. → Use las piezas de esquina de su fabricante o un perfil, o deje que un azulejo pase por delante del otro.
+Decorated tile, made beforehand → Azulejo decorado, hecho de antemano
+Begin the decorated tile by *. → Empiece el azulejo decorado a más tardar el *.
+Begin the decorated tile at least # days before Day 1. → Empiece el azulejo decorado al menos # días antes del Día 1.
+Begin the decorated tile at least 1 day before Day 1. → Empiece el azulejo decorado al menos 1 día antes del Día 1.
+By * → A más tardar el *
+At least # days before Day 1 → Al menos # días antes del Día 1
+At least 1 day before Day 1 → Al menos 1 día antes del Día 1
+Before work on * → Antes del trabajo del *
+Begin → Empezar
+It takes → Tarda
+To be ready → Debe estar listo
+Not known yet → Aún no se sabe
+~, # tiles → ~, # azulejos
+# days by hand, then # days in the kiln, day and night → # días a mano, luego # días en el horno, de día y de noche
+1 day by hand, then # days in the kiln, day and night → 1 día a mano, luego # días en el horno, de día y de noche
+# days by hand, then 1 day in the kiln, day and night → # días a mano, luego 1 día en el horno, de día y de noche
+1 day by hand, then 1 day in the kiln, day and night → 1 día a mano, luego 1 día en el horno, de día y de noche
+# days by hand, then # days at the shop → # días a mano, luego # días en el taller
+1 day by hand, then # days at the shop → 1 día a mano, luego # días en el taller
+# days by hand → # días a mano
+1 day by hand → 1 día a mano
+# days in the kiln, day and night → # días en el horno, de día y de noche
+# days at the shop → # días en el taller
+1 day at the shop → 1 día en el taller
+Made before the tile on site is set. → Se hace antes de colocar el azulejo en la obra.
+Whoever paints is taken to have time for it beside the work on site. → Se cuenta con que quien pinta tiene tiempo para ello además del trabajo en la obra.
+Have the blanks and the colors there when it begins. → Tenga ahí las piezas en blanco y los colores cuando empiece.
+# finished tiles → # azulejos terminados
+1 finished tile → 1 azulejo terminado
+# tiles, # of them finished → # azulejos, # de ellos terminados
+Leave more time: a test that fails is made again. → Deje más tiempo: una prueba que sale mal se repite.
+~, before the tile can be made in time: *. → ~, antes de poder hacer el azulejo a tiempo: *.
 `;
