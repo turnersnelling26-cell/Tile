@@ -39,3 +39,9 @@ test('no label lies on a border or an inlay, and the edges behind a border still
     }
   }
 });
+
+test('a narrow cut between a drain and the edge of the floor is written beside the drain, not past the drawing', () => {
+  const cut = { from: [150, 20], to: [250, 20], inward: [0, -1], end: 'bottom', sizes: [22], full: false, small: true, opening: 'drain' }, drain = { x0: 150, x1: 250, y0: 20, y1: 40 };
+  const [l, ...more] = placeCuts([cut] as unknown as Parameters<typeof placeCuts>[0], { outline: [[0, 0], [400, 0], [400, 300], [0, 300]], keepOff: [drain], px: 1, units: 'mm', besideOpenings: true }), b = boxOf(l);
+  assert.equal(more.length, 0); assert.ok(b.x0 >= 0 && b.x1 <= 400 && b.y0 >= 0 && b.y1 <= 300, JSON.stringify(b)); assert.ok(!covers(b, drain)); assert.deepEqual(l.lead![0], [250, 20]);
+});

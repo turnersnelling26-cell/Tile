@@ -31,6 +31,8 @@ async function drag(page: Page, svg: Locator, from: [number, number], to: [numbe
 }
 const close = (a: readonly number[], b: readonly number[], off = 0.06) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) < off), `${a} is not ${b}`);
 const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+/** One of the stones of the drawing, by its picture. */
+const stone = (page: Page, what: string, code: string) => page.getByRole('group', { name: what, exact: true }).getByRole('button', { name: new RegExp(`\\(${code}\\)$`) }).click();
 
 test('parts are moved, recolored, reshaped, added and taken back, and the job gets the new drawing in one step', async () => {
   const page = await start();
@@ -38,7 +40,7 @@ test('parts are moved, recolored, reshaped, added and taken back, and the job ge
   const svg = page.getByRole('img', { name: 'Drawing being changed' });
   assert.ok(await page.locator('#save').isDisabled() && await page.getByRole('button', { name: 'Close' }).isDisabled());
   await drag(page, svg, [-5, -5], [-4, -6]);
-  await page.getByLabel('Part stone', { exact: true }).selectOption('V');
+  await stone(page, 'Part stone', 'V');
   assert.equal(await page.getByLabel('Radius', { exact: true }).inputValue(), '3 in', 'sizes are shown as laid, at one and a half times');
   await type(page, 'Radius', '2 1/4');
   await page.mouse.click(...await spot(svg, 0, 2)); // the stem, by its middle point
@@ -47,7 +49,7 @@ test('parts are moved, recolored, reshaped, added and taken back, and the job ge
   await page.mouse.dblclick(...await spot(svg, 0, 6)); assert.equal(await svg.locator('circle.corner').count(), 3); // and one put in
   await click(page, 'Undo change'); await click(page, 'Undo change');
   await click(page, 'Leaf');
-  await page.getByLabel('New parts in', { exact: true }).selectOption('R');
+  await stone(page, 'New parts in', 'R');
   await drag(page, svg, [0, -1], [0, -8]);
   await click(page, 'Dot'); await page.mouse.click(...await spot(svg, 8, 8));
   await page.keyboard.press('Control+z'); // the dot is gone again, and nothing else
@@ -94,8 +96,8 @@ test('a new drawing is made from nothing, saved as a design file and laid as a m
   await page.getByText('6 parts', { exact: true }).waitFor();
   await page.keyboard.press('Control+a'); await click(page, 'Turn right'); await click(page, 'Undo change');
   await click(page, 'Add a stone');
-  await page.getByLabel('Stone A', { exact: true }).selectOption('verde');
-  await page.getByLabel('Background stone').selectOption('A');
+  await click(page, 'Stone A'); await click(page, 'Verde Guatemala');
+  await stone(page, 'Background stone', 'A');
   await type(page, 'Drawing name', 'Garden gate'); await type(page, 'Drawing width', '26');
   await shot(page, 'redraw-new');
   const [file] = await Promise.all([page.waitForEvent('download'), click(page, 'Save as a design file')]);

@@ -26,6 +26,21 @@ A shower of 60 x 48 in with a bench, a niche, a hand shower, large tile and glas
 
 What it missed most: the steam choice, the recess, a real ceiling (all three are there now) and a page a glass shop can quote from.
 
+## 2026-12-26, third round: stone that breaks and rusts like marble, and the five blooms again
+
+Marble now has short sheared streaks, veins browned by iron in warm stone, beds of gray-brown stone in the strongest kinds, and calm stones with long blank places (`broken` in `view/slab.ts`); two stones came in (veined blush, veined honey). Four critics, each new and told nothing, at 60 x 60 in, versions 1 to 3 by the number of that day (roses, lilies, callas and peonies now open with what was version 3, 3, 3 and 2):
+
+| Round | Peonies | Roses | Magnolias | Callas | Lilies |
+|---|---|---|---|---|---|
+| 1 | 6.5, 7, 6.5 | 5.5, 5, 6.5 | 7.5, 5.5, 6.5 | 6.5, 6, 7.5 | 6, 5.5, 7 |
+| 2, after new rose hearts, room for leaves, lighter magnolia ground | 6.5, 7, 6.5 | 6.5, 6.5, 7 | 7.5, 5.5, 6 | 6, 6, 7.5 | 7, 7, 7.5 |
+| 3, after the closed magnolia went and the stone got its beds | 6.5, 6, 7 | 6, 6.5, 7 | 6.5, 7.5, 7.5 | 7, 6, 6 | 7, 6.5, 7.5 |
+| 4, only the redrawn ones | 5.5, 5, 4.5 | 7, 7, 7.5 | | 6, 6.5, 6.5 | |
+
+**About copying.** The first three critics said that the peonies were too near the flower of the reference pictures (a scalloped collar behind a bowl, all petals to one low point, white and taupe). The flower was therefore given up and another drawn: a tree peony wide open, in white, cream and blush. The fourth found nothing too close any more, but its golden heart looked like a fried egg; the heart was then closed with small petals. A fifth gave that last peony 5.5, 5, 4.5 and 6 (versions 1 to 4): not too close, but its petals are lumps of one size with an even wobble, the tan stone beside the heart is a second center, and gray slabs lie between the flowers. It is weaker than the one it replaces, so it no longer stands in the front row of the library.
+
+Asked for and still open: a peony whose petals have a narrow root, calm sides and a ruffled lip only, in very different sizes, some blooms seen from the side, one heart to a flower; a calla without joints straight across its tube, and stems that end behind something; rose petals of uneven width, some folded outward; pads of the lilies with a rim or cuts; dark leaf stone and blue that look less like watercolor; whites that differ (cold, cream, gray); longer, tighter curves.
+
 ## 2026-12-26, later: blooms in stone with more contrast, lilies drawn anew
 
 Four marbles were added (nearly plain white, dark-veined smoke, gray-brown, deep blue-gray). Flowers come in kinds dealt out in turn, and whole leaves with one midrib or whole pads lie where there is room. A fresh critic, 60 x 60 in, ways 1 to 3: peonies 6, 6, 6.5; callas 6.5, 6, 7.5; magnolias 6.5, 7, 7.5; roses 5, 5, 5.5; lilies 6.5, 5.5, 6.5. The roses were then given leaves and darker stone between them, and a second fresh critic gave them 5.5, 5, 6.5. Peonies and roses did not gain on the round before; lilies did. Asked for: every piece between flowers a whole leaf, petal or pad, clearly apart in tone; vein blots that do not repeat (`view/slab.ts`); no needle-thin petal feet. No copying found, but the peonies use the references' recipe and should move further away.

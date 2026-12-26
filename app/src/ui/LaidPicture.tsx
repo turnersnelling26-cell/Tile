@@ -15,11 +15,11 @@ const TONES = [0, 0.03, -0.035, 0.012];
 const toned = (hex: string, by: number) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 + by)))).toString(16).padStart(2, '0')).join('');
 
 type LaidPieces = { w: number; h: number; paths: { fill: string; d: string }[]; pieces: Piece[] };
-/** `job.materials` holds everything the layer names. `wide`: millimetres to show, instead of what suits a small card; the picture is then two thirds as high. */
-export function laidPaths(job: Job, layer: FieldLayer, wide?: number): LaidPieces | null {
+/** `job.materials` holds everything the layer names. `wide`: millimetres to show, instead of what suits a small card; the picture is then `tall` times as high, two thirds unless said. */
+export function laidPaths(job: Job, layer: FieldLayer, wide?: number, tall = 2 / 3): LaidPieces | null {
   const main = job.materials.find(m => m.id === layer.material);
   if (!main) return null;
-  const w = wide ?? across(main), h = wide ? w * 2 / 3 : w * HIGH / WIDE, s = newSurface('picture', '', 'wall', w, h);
+  const w = wide ?? across(main), h = wide ? w * tall : w * HIGH / WIDE, s = newSurface('picture', '', 'wall', w, h);
   try {
     const laid = layoutSurface({ ...job, surfaces: [s], layers: [{ ...layer, surface: s.id, region: null, trim: null, origin: [w * 0.04, h * 0.05], edgeJoint: 0, swaps: [] }] }, s.id).layers[0].pieces, by = new Map<string, string[]>();
     laid.forEach((p, i) => { const fill = toned(p.material.color, TONES[(i * 7 + (i >> 2)) % 4]), d = shapes([p.shape]); if (!by.has(fill)) by.set(fill, []); by.get(fill)!.push(d); });

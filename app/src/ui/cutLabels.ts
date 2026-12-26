@@ -27,6 +27,7 @@ export function placeCuts(cuts: EdgeCut[], { outline, keepOff, drawn = [], px, u
   const taken = [...keepOff], out: CutLabel[] = [], wall = bounds([outline]);
   // Those beside openings have less room than the edges of the surface; among the rest the narrow cuts matter most.
   const order = cuts.filter(c => besideOpenings || !c.opening).toSorted((a, b) => +b.small - +a.small || +!!b.opening - +!!a.opening);
+  const inWall = (b: Box) => b.x0 >= wall.x0 && b.x1 <= wall.x1 && b.y0 >= wall.y0 && b.y1 <= wall.y1;
   for (const c of order) {
     // At an upright edge several sizes stand under each other, which leaves the drawing in sight.
     const level = c.end === 'bottom' || c.end === 'top', words = cutWords(c, units), along = Math.hypot(c.to[0] - c.from[0], c.to[1] - c.from[1]);
@@ -37,7 +38,7 @@ export function placeCuts(cuts: EdgeCut[], { outline, keepOff, drawn = [], px, u
       for (const t of ALONG) {
         const edge: Point = [c.from[0] + (c.to[0] - c.from[0]) * t, c.from[1] + (c.to[1] - c.from[1]) * t];
         const at: Point = [edge[0] + c.inward[0] * (wide / 2 + 7 * px + step), edge[1] + c.inward[1] * (high / 2 + 7 * px + step)], box = boxOf({ at, wide, high });
-        if (c.opening && (box.x0 < wall.x0 || box.x1 > wall.x1)) continue;
+        if (c.opening && !inWall(box)) continue;
         if (within && ![[box.x0, box.y0], [box.x1, box.y0], [box.x1, box.y1], [box.x0, box.y1]].every(p => contains([outline], p as Point))) continue;
         if (taken.some(b => covers(box, b)) || off.some(s => onShape(box, s))) continue;
         return { cut: c, lines, at, wide, high, lead: further ? [edge, [at[0] - c.inward[0] * wide / 2, at[1] - c.inward[1] * high / 2]] : null };
@@ -52,6 +53,13 @@ export function placeCuts(cuts: EdgeCut[], { outline, keepOff, drawn = [], px, u
     // Over a border along the edge, up to about 100 pixels in.
     if (!found && drawn.length && !c.opening) for (let further = level ? 3 : 1; further <= (level ? 3 : 7) && !found; further++) found = either(further, true);
     found ??= either(0, false);
+    // The strip between a drain and the edge of the floor is often lower than a label: a cut that is too narrow is then written past the end of the drain, with a line to it.
+    if (!found && c.opening && c.small) for (const [end, other] of [[c.to, c.from], [c.from, c.to]]) {
+      const lines = least ?? all, wide = (Math.max(...lines.map(l => l.trim().length)) * 6.4 + 14) * px, high = (lines.length * 14 + 5) * px, out = [Math.sign(Math.round(end[0] - other[0])), Math.sign(Math.round(end[1] - other[1]))], half = level ? wide / 2 : high / 2;
+      const at: Point = level ? [end[0] + out[0] * (half + 12 * px), end[1]] : [end[0], end[1] + out[1] * (half + 12 * px)], box = boxOf({ at, wide, high });
+      if (!inWall(box) || taken.some(b => covers(box, b)) || drawn.some(d => onShape(box, d))) continue;
+      found = { cut: c, lines, at, wide, high, lead: [end, [at[0] - (level ? out[0] * half : 0), at[1] - (level ? 0 : out[1] * half)]] }; break;
+    }
     // A cut that is too narrow is worth more than the drawing under its size.
     if (!found && c.small && drawn.length) found = either(0, true, []);
     if (found) { out.push(found); taken.push(boxOf(found)); }

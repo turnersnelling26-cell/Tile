@@ -22,6 +22,7 @@ import { usedIn, warrantyWords, type Judged } from '../src/core/warranty.ts';
 import { SURFACES } from '../src/core/finishes.ts';
 import { newest, sinceYes, type Issue, type Need, type Shelf } from '../src/core/issue.ts';
 import { BUMP_WORDS } from '../src/core/looks.ts';
+import { raisedNotes, raisedOn, raisedSaid, setTight } from '../src/core/raised.ts';
 import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Order, type Part } from '../src/core/job.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
@@ -53,7 +54,7 @@ function layerLine(job: Job, l: Layer): string {
   const joint = `${formatLength(l.joint, job.units)} joints`, grout = nameOf(job, l.grout), mortar = l.mortar ? `, set in ${nameOf(job, l.mortar)}` : '';
   const what = l.type === 'field' ? `${nameOf(job, l.material)}, ${l.pattern.type}${'offset' in l.pattern ? ` ${Math.round(l.pattern.offset * 100)}%` : ''}${l.rotationDeg ? `, turned ${l.rotationDeg}°` : ''}${l.mix ? `, mixed (${l.mix.type})` : ''}`
     : l.type === 'border' ? `${l.strip ? 'strip' : 'border'} ${formatLength(l.width, job.units)} wide of ${cutFrom(l).map(id => nameOf(job, id)).join(', ')}` : `design “${l.name}” in ${cutFrom(l).map(id => nameOf(job, id)).join(', ')}`;
-  return `${l.id} (${l.type}): ${what}, ${joint}, ${grout}${mortar}${'region' in l && l.region ? `; only ${boxOf(job, l.region)}, ${at(job, l.region)}` : ''}`;
+  return `${l.id} (${l.type}): ${what}, ${setTight(job, l) ? 'set tight, without grout' : `${joint}, ${grout}`}${mortar}${'region' in l && l.region ? `; only ${boxOf(job, l.region)}, ${at(job, l.region)}` : ''}`;
 }
 export function materialLine(job: Job, m: Material): string {
   const size = m.size[0] ? ` ${formatLength(m.size[0], job.units, false)} x ${formatLength(m.size[1], job.units, false)} x ${formatLength(m.thickness, job.units)}` : '';
@@ -259,6 +260,12 @@ export function laidLine(job: Job, layerId: string): string {
   const outlets = [...new Set(at)].map(o => `${o.id} ${at.filter(x => x === o).length}`);
   const edges = own.layer.type === 'field' ? cutsLine(job, edgeCuts(job, own.layer, own.room, own.pieces)) : '';
   return `- ${s.name}: layer ${layerId}, ${plural(own.pieces.length, 'tile')}, ${own.pieces.filter(p => p.cut).length} cut, ${formatArea(own.pieces.reduce((t, p) => t + p.area, 0), job.units)}${own.note ? `. ${own.note}` : ''}${own.about ? `. ${own.about}` : ''}${edges ? `\n    cuts at the edges: ${edges}` : ''}${bad.length ? `\n    PROBLEM: ${bad.join('\n    PROBLEM: ')}` : ''}${outlets.length ? `\n    narrow pieces beside outlets: ${outlets.join(', ')}. move_tile with “fewest”, or “beside” with a side of one outlet, moves the rows` : ''}${later.length ? '\n    still open, as after every laying: which tile runs behind in the corners, and movement joints. build_up or set_behind_and_edges settles them; check_job lists them' : ''}`;
+}
+/** What is different about tile that is not flat, for the layers that were just laid: each tile and each thing to settle once, however many surfaces have it. */
+export function raisedLaid(job: Job, layers: string[]): string[] {
+  const on = job.surfaces.filter(s => raisedOn(job, s).length && job.layers.some(l => layers.includes(l.id) && l.surface === s.id)), notes = new Map<string, string[]>(); if (!on.length) return [];
+  for (const s of on) for (const n of raisedNotes(job, s, tryLayout(job, s).layout)) notes.set(n, [...notes.get(n) ?? [], s.name]);
+  return [...raisedSaid(job, [...new Set(on.flatMap(s => raisedOn(job, s)))]), ...[...notes].map(([n, at]) => `TO SETTLE (${at.length > 3 ? `${at.slice(0, 2).join(', ')} and ${at.length - 2} more` : at.join(', ')}): ${n}`)];
 }
 /** What the next steps settle by themselves, so it is not a fault of the laying. */
 const LATER = /^(Cuts do not allow for the tile on the next surface|Neither tile covers the edge|No movement joint at)/;

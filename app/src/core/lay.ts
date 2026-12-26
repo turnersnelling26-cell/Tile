@@ -17,7 +17,7 @@ export type Cover = {
 export function cover(job: Job, s: Surface, tile: Material, a: Cover): { job: Job; id: string; added: Material[] } {
   const own = job.layers.filter(l => l.surface === s.id), front = !!a.region || !!a.over, gone = front ? [] : own.filter(l => l.type === 'field' && !l.region), kept = job.layers.filter(l => !gone.includes(l));
   let l = newField(newId(`${s.name.slice(0, 40)} tile`, kept.map(x => x.id)), a.region || own.some(x => x.type === 'field') && a.over ? 'Accent tile' : 'Field tile', s.id, tile.id, a.grout);
-  l = { ...l, mortar: a.mortar ?? own.at(-1)?.mortar ?? null, joint: a.joint ?? l.joint, rotationDeg: a.turned ?? 0, region: a.region ?? null };
+  l = { ...l, mortar: a.mortar ?? own.at(-1)?.mortar ?? null, joint: a.joint ?? (tile.bumps === 'ledger' ? 0 /* stacked stone is set stone on stone */ : l.joint), rotationDeg: a.turned ?? 0, region: a.region ?? null };
   const made = withPattern({ ...job, layers: kept }, l, a.pattern ?? usualPattern(tile));
   if (!made) throw new Error(`${tile.name} does not fit the pattern ${a.pattern}. Choose another pattern, or a tile of the shape it needs.`);
   l = made.layer;

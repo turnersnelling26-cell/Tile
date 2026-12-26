@@ -108,7 +108,7 @@ const material = obj({
    *  `spacing` (mm) is about how far apart the veins are. For pictures only. */
   veins: obj({ amount: num(0, 100), clouds: num(0, 100), spacing: num(2, 5000), color }),
   /** An uneven face: how far (mm) the high points stand above the low ones, and about how far apart they are. For pictures
-   *  only: cuts, checks and grout still take the face as flat. */
+   *  only, but for a face with a true depth (`isShaped`), which raised.ts judges. Cuts take every face as flat. */
   relief: obj({ height: num(0, 40), spacing: num(0.5, 2000) }),
   wetAreas: answer, floors: answer, exterior: answer,
   /** Wet slip resistance (DCOF) from the data sheet; null when not known. */
@@ -683,7 +683,7 @@ export const newSite = (): Site => ({ sizes: [], work: [], lots: [], punch: [], 
 export const newRecords = (): Pick<Job, 'pictures' | 'offer' | 'approvals' | 'site' | 'history'> => ({ pictures: [], offer: newOffer(), approvals: [], site: newSite(), history: [] });
 
 /** One flat color and a flat face. The other numbers are where the settings start when they are turned on. */
-/** Faces with a true depth: thickness is then the highest point, and the lowest lies `relief.height` below it (view/shaped.ts). Pictures only, like all relief. */
+/** Faces with a true depth: thickness is then the highest point, and the lowest lies `relief.height` below it (view/shaped.ts). What that means on the job is in raised.ts. */
 export const isShaped = (m: Pick<Material, 'bumps' | 'relief'>): boolean => m.relief.height > 0 && ['flutes', 'waves', 'bevel', 'cushion', 'pyramid', 'ledger'].includes(m.bumps ?? '');
 export const plainLook = (): Pick<Material, 'veins' | 'relief'> => ({ veins: { amount: 0, clouds: 0, spacing: 60, color: '#8a8d90' }, relief: { height: 0, spacing: 40 } });
 

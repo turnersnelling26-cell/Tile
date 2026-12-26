@@ -35,7 +35,8 @@ test('stone gets sealer by its face, and fired tile gets none', () => {
 });
 
 test('a list without a single price has no total of $0.00', () => {
-  const job = floor('stone'), none = sumOf(jobTakeoff(job)); assert.equal(none.amount, null);
+  // With a joint, so that grout without a price is on the list too: tile set tight takes none.
+  const job = floor('stone', 10, inches(1 / 8)), none = sumOf(jobTakeoff(job)); assert.equal(none.amount, null);
   for (const text of [buying(job), buyingTable(job), buyingCsv(job)]) assert.doesNotMatch(text, /\$0\.00/); assert.match(buying(job), /No total yet: nothing on this list has a price\./);
   const paid = { ...job, materials: job.materials.map(m => m.id === 'big' ? { ...m, price: { amount: 5, per: 'piece' as const } } : m) }, some = sumOf(jobTakeoff(paid));
   assert.equal(some.amount, 550); assert.match(some.label, /^Total so far, without/); assert.match(buying(paid), /no cost: \$550\.00/);

@@ -2491,4 +2491,54 @@ RedGard Seam Tape, ready corners and seals for pipes and valve are not in the ca
 Where the shower meets the floor of the room, ~: ~ centered over the joint, @ on each floor. → Donde la ducha se une al piso del cuarto, ~: ~ centrada sobre la junta, @ en cada piso.
 Concrete or masonry, then ~ → Concreto o mampostería, luego ~
 Waterproofing Reinforcing Tape → Waterproofing Reinforcing Tape
+Tile with a raised face → Azulejo con relieve
+~: @ thick at its high points and @ at its low ones → ~: @ de grueso en los puntos altos y @ en los bajos
+Its ribs run level, from side to side. → Sus canales van a nivel, de lado a lado.
+Its ribs run straight up and down. → Sus canales van a plomo, de arriba abajo.
+Its ribs run both ways, as the pattern lies. → Sus canales van en los dos sentidos, según el patrón.
+Its ribs run on the slant, as drawn. → Sus canales van inclinados, como en el dibujo.
+Its waves run level, from side to side. → Sus ondas van a nivel, de lado a lado.
+Its waves run straight up and down. → Sus ondas van a plomo, de arriba abajo.
+Its waves run both ways, as the pattern lies. → Sus ondas van en los dos sentidos, según el patrón.
+Its waves run on the slant, as drawn. → Sus ondas van inclinadas, como en el dibujo.
+Its stones run level, from side to side. → Sus piedras van a nivel, de lado a lado.
+Its stones run straight up and down. → Sus piedras van a plomo, de arriba abajo.
+Its stones run both ways, as the pattern lies. → Sus piedras van en los dos sentidos, según el patrón.
+Its stones run on the slant, as drawn. → Sus piedras van inclinadas, como en el dibujo.
+Lay a few tiles out dry first and line the relief up from tile to tile. → Primero presente unos azulejos en seco y haga coincidir el relieve de uno a otro.
+Turn every tile the same way. → Ponga todos los azulejos en el mismo sentido.
+Outside corners: start each row with the maker’s corner piece, and turn every other one round so that no seam runs up the corner. → Esquinas exteriores: empiece cada hilada con la pieza de esquina del fabricante y gire una sí y una no, para que ninguna unión suba por la esquina.
+Mitered corners: the two faces meet only where high points meet high points. → Esquinas a inglete: las dos caras solo coinciden donde un punto alto se junta con otro punto alto.
+Cut one pair and hold it up before you cut the rest. → Corte un par y preséntelo antes de cortar los demás.
+Inside corners: set the wall with the raised face first where you can choose, and scribe the tile that stops against it, or the low points stay open. → Esquinas interiores: si puede elegir, coloque primero la pared con relieve y recorte a la forma el azulejo que topa con ella; si no, los puntos bajos quedan abiertos.
+Trim: ~ is @ high, and ~ is @ thick at its high points and @ at its low ones: * → Perfil: ~ tiene @ de alto, y ~ tiene @ de grueso en los puntos altos y @ en los bajos: *
+the profile stands @ above the low points → el perfil sobresale @ de los puntos bajos
+the profile is level with the low points → el perfil queda al ras de los puntos bajos
+the profile stands @ above the low points, and the high points stand @ above the profile → el perfil sobresale @ de los puntos bajos, y los puntos altos sobresalen @ del perfil
+the profile is level with the low points, and the high points stand @ above the profile → el perfil queda al ras de los puntos bajos, y los puntos altos sobresalen @ del perfil
+Hold a cut piece in the profile before you order it. → Presente una pieza cortada en el perfil antes de pedirlo.
+The shower glass lands on the raised face. → El vidrio de la ducha cae sobre el relieve.
+The cover plate of * lands on the raised face. → La placa de * cae sobre el relieve.
+The cover plates of * land on the raised face. → Las placas de * caen sobre el relieve.
+The shower glass and the cover plate of * land on the raised face. → El vidrio de la ducha y la placa de * caen sobre el relieve.
+The shower glass and the cover plates of * land on the raised face. → El vidrio de la ducha y las placas de * caen sobre el relieve.
+Settle before setting whether flat tile goes there or the relief is ground down. → Antes de colocar, decida si ahí va azulejo liso o si se rebaja el relieve.
+The stones stand out by different amounts, so a straight edge over the face tells nothing: keep the rows level and the ends tight. → Las piedras sobresalen unas más que otras, así que una regla sobre la cara no dice nada: mantenga las hiladas a nivel y los extremos bien juntos.
+Judge how even the tile lies at the edges, and high point against high point, not across the relief. → Revise si el azulejo está parejo en las orillas y de punto alto a punto alto, no a través del relieve.
+Set tight together, without grout. → Colocar a hueso, sin lechada.
+Take off mortar that comes through the joints before it dries. → Quite el mortero que salga por las uniones antes de que seque.
+Grout stays in the relief: try it on a spare tile, grout small areas and wash at once with a brush. → La lechada se queda en el relieve: pruébela en un azulejo de sobra, aplíquela por áreas pequeñas y lave enseguida con cepillo.
+A grout release goes on before; that of Custom has to cover the whole face and dry at least 30 minutes, and can discolor some light tile and stone. → Antes se aplica un protector contra la lechada (grout release); el de Custom tiene que cubrir toda la cara y secar al menos 30 minutos, y puede manchar algunos azulejos y piedras claros.
+Allow more time and more spare tile than for flat tile. → Cuente con más tiempo y más azulejo de sobra que con azulejo liso.
+The buying list counts #% waste. → La lista de compras cuenta #% de desperdicio.
+Our own judgment, except where a source is named. → Es criterio nuestro, salvo donde se nombra una fuente.
+The instructions of the tile’s maker come first. → Las instrucciones del fabricante del azulejo van primero.
+none, set tight → ninguna, a hueso
+~ has a face that is @ deep. → La cara de ~ tiene un relieve de @.
+Underfoot it is rough to stand on, and holds water: choose a flat tile here, unless its maker lists this one for it. → En el piso es áspero al pisar y retiene agua: elija aquí un azulejo liso, salvo que su fabricante indique este para ese uso.
+Underfoot it is rough to stand on and to clean: choose a flat tile here, unless its maker lists this one for it. → En el piso es áspero al pisar y difícil de limpiar: elija aquí un azulejo liso, salvo que su fabricante indique este para ese uso.
+Lying flat it holds water: choose a flat tile here, unless its maker lists this one for it. → Acostado retiene agua: elija aquí un azulejo liso, salvo que su fabricante indique este para ese uso.
+~ is set to be mitered at *, and its face is not flat: the two faces meet only where high points meet high points. → ~ está puesto para cortarse a inglete en *, y su cara no es lisa: las dos caras solo coinciden donde un punto alto se junta con otro punto alto.
+Use its maker’s corner pieces, or let one tile run past the other. → Use las piezas de esquina de su fabricante, o deje que un azulejo pase por delante del otro.
+Use its maker’s corner pieces or an edge profile, or let one tile run past the other. → Use las piezas de esquina de su fabricante o un perfil, o deje que un azulejo pase por delante del otro.
 `;

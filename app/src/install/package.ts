@@ -40,6 +40,8 @@ import { isHeatMat } from '../core/heat.ts';
 import { heatOf, heatSection } from './heatSheet.ts';
 import { prepSection } from './prepSheet.ts';
 import { stairSection } from './stairSheet.ts';
+import { raisedOn, setTight } from '../core/raised.ts';
+import { raisedHtml } from './raisedSheet.ts';
 import { lockHtml } from './lockPage.ts';
 import { tapeHtml, tearoutSection } from './tearoutSheet.ts';
 import { clientPlan, planSection } from './daySheet.ts';
@@ -132,11 +134,12 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   for (const { layer } of layout.layers) {
     const g = job.materials.find(m => m.id === layer.grout)!;
     const bed = job.materials.find(m => m.id === layer.mortar);
-    out.push(`${layer.name}: ${bed ? `set in ${bed.name}. The drawings count on ${len(layer.bed)} of mortar behind the tile once it is pressed in${ridge(bed.packFor, layer.bed, len)}: check yours before you cut at a corner. ` : ''}${len(layer.joint)} joints, ${g.name}.${layer.edgeJoint && layer.type === 'field' ? ` Leave ${len(layer.edgeJoint)} open at the edges of the surface and around openings, for sealant or trim.` : ''}`);
+    out.push(`${layer.name}: ${bed ? `set in ${bed.name}. The drawings count on ${len(layer.bed)} of mortar behind the tile once it is pressed in${ridge(bed.packFor, layer.bed, len)}: check yours before you cut at a corner. ` : ''}${setTight(job, layer) ? 'Set tight together, without grout.' : `${len(layer.joint)} joints, ${g.name}.`}${layer.edgeJoint && layer.type === 'field' ? ` Leave ${len(layer.edgeJoint)} open at the edges of the surface and around openings, for sealant or trim.` : ''}`);
   }
-  const pipes = surface.openings.filter(o => roundOf(o));
+  const raised = raisedOn(job, surface), pipes = surface.openings.filter(o => roundOf(o));
   if (pipes.length && layout.layers.some(l => l.pieces.length)) out.push(`Holes for pipes (${pipes.map(o => o.name).join(', ')}): before drilling, hold each fitting to the wall and check that its plate covers the hole and that the tile face is within the depth its maker allows. Seal round the pipe before the plate goes on.`);
-  if (layout.layers.some(l => l.pieces.length)) out.push(`Before the mortar sets, check with a straight edge that no tile edge stands more than your limit of ${len(job.rules.maxStep)} above the next one${layout.layers.some(l => cutFrom(l.layer).some(id => job.materials.find(m => m.id === id)!.spread.bow)) ? ', beyond what the bow of the tile itself makes' : ''}.`);
+  // Stacked stone has no even edges to check.
+  if (layout.layers.some(l => l.pieces.length && !cutFrom(l.layer).every(id => raised.some(m => m.id === id && m.bumps === 'ledger')))) out.push(`Before the mortar sets, check with a straight edge that no tile edge stands more than your limit of ${len(job.rules.maxStep)} above the next one${layout.layers.some(l => cutFrom(l.layer).some(id => job.materials.find(m => m.id === id)!.spread.bow)) ? ', beyond what the bow of the tile itself makes' : ''}.`);
   return out;
 }
 
@@ -216,6 +219,7 @@ ${layout && hatched(layout).length ? `<p data-key="">${hatchKey(layout, `s${numb
 ${places.length ? `<h3>Places</h3><table><tr><th></th><th class="n">From the left</th><th class="n">From the bottom</th><th class="n">Size</th><th>Measured</th></tr>${places.join('')}</table><p class="soft">From the left and from the bottom: straight across and straight down to the edge of this surface, before tile.</p>` : ''}${s.openings.some(o => o.type === 'outlet') ? `<p>${e(boxNote(u))}</p>` : ''}${guards(job).filter(g => g.surface === s).map(g => `<p class="bad" data-guard="">${e(g.text)}</p>`).join('')}${bands.map(b => `<p>${e(b)}</p>`).join('')}</div>
 <div><h3>Setting out, in an order to start from</h3><ol>${steps(job, sheet, level).map(t => `<li>${e(t)}</li>`).join('')}</ol></div></div>
 ${behindTile(job, sheet, all)}
+${raisedHtml(job, s, layout, all)}
 ${chips.map(p => `<h3>${e(p.layer.name)}, pattern ${p.letter}: chips for each section</h3><p class="soft">Nipped chips are counted too. Sections are numbered from the upper left, row by row.</p><table><tr><th>Section</th>${[...p.keys].map(([m, k]) => `<th class="n">${k}: ${e(m.name)}</th>`).join('')}</tr>${p.sections.map(x => `<tr><td>${x.label}</td>${[...p.keys].map(([m]) => `<td class="n">${x.counts.get(m) ?? ''}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
 ${(layout?.layers ?? []).map(l => sheetsHtml(job, l)).join('')}
 ${(layout?.layers ?? []).filter(l => l.pieces.length).map(l => lockHtml(job, l.layer)).join('')}
@@ -242,7 +246,7 @@ ${slanted.length ? `<h3>Cuts at an angle</h3><p>Lay the tile face up with its lo
  * No price is in it: what things cost is not for the installer's copy. */
 export function packageParts(job: Job, list = sheets(job), large = false) {
   const layers = job.layers.filter(l => list.some(s => s.surface.id === l.surface)), find = (id: string) => job.materials.find(m => m.id === id)!;
-  const setting = new Set(list.flatMap(s => settingOf(job, s.surface))), used = job.materials.filter(m => setting.has(m.id) || layers.some(l => l.grout === m.id || cutFrom(l).includes(m.id) || (l.type === 'field' && l.soldAs === m.id)));
+  const setting = new Set(list.flatMap(s => settingOf(job, s.surface))), used = job.materials.filter(m => setting.has(m.id) || layers.some(l => l.grout === m.id && !setTight(job, l) || cutFrom(l).includes(m.id) || (l.type === 'field' && l.soldAs === m.id)));
   const all = meetings(job), levels = levelLines(job, list, all), troubled = list.filter(s => s.problems.length);
   const start = `${tapeHtml(job)}
 <p class="bad">Unproven until checked on site: measure every surface before cutting, and cut one test tile of each kind.</p>
@@ -253,7 +257,7 @@ export function packageParts(job: Job, list = sheets(job), large = false) {
   const products = `<table><tr><th>Material</th><th>Size</th><th class="n">Thickness</th><th>Checked against the real product</th></tr>${used.map(m => `<tr><td class="wide">${e(m.name)}${madeBy(m) ? `, ${e(madeBy(m))}` : ''}</td><td>${isTile(m) ? sizeOf(m, job) : m.type === 'strip' ? `${KIND_WORDS.strip}, ${formatRun(m.size[0], job.units)} long` : KIND_WORDS[m.type]}</td><td class="n">${isTile(m) ? formatLength(m.thickness, job.units) : ''}</td><td>${m.verified ? `Yes: ${e(m.source)}` : `<span class="bad">No. ${isTile(m) ? 'Measure it before ordering or cutting.' : 'Check its data sheet before ordering.'}</span>${m.product ? `<br><span class="soft">Read in: ${e(m.source)}</span>` : ''}`}</td></tr>`).join('')}</table>`;
   const parts = `${behind.length ? `<h3>Behind the tile</h3><table data-behind=""><tr><th>Part</th><th class="n">How many</th><th>Where</th></tr>${behind.map(({ part: p, shared }) => `<tr><td>${e(p.name)}${madeBy(p) ? `, ${e(madeBy(p))}` : ''}</td><td class="n">${shared ? e(shared) : plural(p.count, p.unit)}</td><td>${e(p.note)}</td></tr>`).join('')}</table>` : ''}
 ${fixtures.length ? `<h3>Fixtures and glass</h3>${[...loose, ...guards(job)].map(x => `<p class="bad">${e(x.text)}</p>`).join('')}<table data-fixtures=""><tr><th>Place</th><th>Product</th><th>Finish</th><th class="n">How many</th><th>Where, measured to the finished wall</th><th>Hole in the wall</th><th>Depth from the finished tile</th></tr>${fixtures.map(r => `<tr><td>${e(r.slot)}</td><td>${e(r.part.name)}${madeBy(r.part) ? `, ${e(madeBy(r.part))}` : ''}${r.notes ? `<br><span class="soft">${e(r.notes)}</span>` : ''}</td><td>${e(r.finish)}</td><td class="n">${r.part.count}</td><td>${e(r.where)}</td><td>${e(r.hole)}</td><td>${e(r.depth)}</td></tr>`).join('')}</table><p class="soft">Holes and depths are from the makers’ sheets named on the buying list. Heights are from the drawing, over the floor line of the room; the sheet of a wall measures from the bottom edge of that wall, so its numbers can differ. Hold the real parts against them before the wall is closed.${frame ? ' For the pipes in the wall go by the framing sheet: it counts from the subfloor.' : ''}</p>` : ''}`;
-  const where = `<h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${e(find(l.grout).name)}</td></tr>`).join('')}</table>`;
+  const where = `<h3>Where it goes</h3><table><tr><th>Surface</th><th>Layer</th><th>Tile</th><th class="n">Joint</th><th>Grout</th></tr>${layers.map(l => `<tr><td>${e(list.find(s => s.surface.id === l.surface)!.surface.name)}</td><td>${e(l.name)}</td><td>${hasMap(l) ? `${inlayOf(l) ? 'Inlay, map' : 'Mosaic, pattern'} ${letterOf(job, l)}` : e(cutFrom(l).map(id => find(id).name).join(', '))}</td><td class="n">${formatLength(l.joint, job.units)}</td><td>${setTight(job, l) ? 'none, set tight' : e(find(l.grout).name)}</td></tr>`).join('')}</table>`;
   return { start, sign, products, parts, where, plan: job.plan ? planSection(job, job.plan) : '', tearout: tearoutSection(job), prep: prepSection(job), stairs: stairSection(job), frame, boards: boardSection(job), base: baseSection(job), glass: glassSection(job), wet: wetSection(job), heat: heatSection(job), order: orderSection(job, list), saw: sawSection(job, list, all),
     surfaces: list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null, large)) };
 }

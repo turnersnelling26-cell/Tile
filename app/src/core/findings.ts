@@ -6,6 +6,7 @@ import { crossesItself, type Point } from './geometry.ts';
 import { cutFrom, isDrawing, type Job, type Material, type Surface } from './job.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { prepProblems } from './prep.ts';
+import { raisedNotes, setTight } from './raised.ts';
 import { heatPlans, heatProblems } from './heat.ts';
 import { looseSizes, onBoard, SIZE_WORDS } from './taped.ts';
 import { stairProblems } from './stairs.ts';
@@ -24,7 +25,7 @@ export function tryLayout(job: Job, surface: Surface): { layout: SurfaceLayout |
 
 /** The tile, grout and sets on a surface. */
 export const laidOn = (job: Job, surfaceId: string): Material[] =>
-  job.materials.filter(m => job.layers.some(l => l.surface === surfaceId && (cutFrom(l).includes(m.id) || l.grout === m.id || l.type === 'field' && l.soldAs === m.id)));
+  job.materials.filter(m => job.layers.some(l => l.surface === surfaceId && (cutFrom(l).includes(m.id) || l.grout === m.id && !setTight(job, l) || l.type === 'field' && l.soldAs === m.id)));
 
 /** The top of a curb that is drawn otherwise than the ready one that is bought: its tile, and that of the walls beside it, would be cut wrong. */
 function curbDrawn(job: Job, surface: Surface): string[] {
@@ -55,6 +56,6 @@ export function findings(job: Job, surface: Surface, { layout, error } = tryLayo
   const steam = steamFindings(job, surface), loose = looseSizes(job).filter(l => l.scan.surfaces.includes(surface.id));
   return {
     wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...steam.wrong, ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...openSide(job, surface), ...misfitWords(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
-    unsure: [...curblessOpen(job, surface), ...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...steam.unsure, ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
+    unsure: [...curblessOpen(job, surface), ...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...steam.unsure, ...raisedNotes(job, surface, layout), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
   };
 }

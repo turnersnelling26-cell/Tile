@@ -2,10 +2,13 @@
 // is only what they entered; how long to wait is only what the sheets of the products in the job say (waits.ts, wet.ts), and where a sheet is silent that is said.
 import { liveParts, stoneFace, workGroups } from './amounts.ts';
 import { bases } from './base.ts';
+import { area } from './geometry.ts';
 import { needsRecess, recessWords, type Curbless } from './curbless.ts';
 import { TASKS, type Job, type Material, type Surface, type Task, type WorkPlan } from './job.ts';
 import { tileWork, workIn, type Usual } from './price.ts';
+import { setTight } from './raised.ts';
 import { STEAM } from './steam.ts';
+import { crossed, tileable } from './surface.ts';
 import { tearoutOf } from './tearout.ts';
 import { amountOf, jobTakeoff } from './takeoff.ts';
 import { formatArea, formatCut, SQFT_MM2 } from './units.ts';
@@ -60,7 +63,8 @@ export function tasksOf(job: Job): Map<Task, number | null> {
   if (out.has('wet') && hasWet(wet) && wet.rule && (wet.spots.some(s => s.kind === 'drain') || wet.faces.some(f => f.face.group === 'pan'))) put('test', null);
   put('mat', work.mats);
   for (const k of TILE) put(k, work[k as 'walls']);
-  put('grout', tiled); put('seal', null);
+  // Stacked stone that is set tight takes no grout.
+  put('grout', tiled - job.surfaces.filter(s => { const own = job.layers.filter(l => l.surface === s.id); return own.length > 0 && !crossed(job, s) && own.every(l => setTight(job, l)); }).reduce((n, s) => n + area(tileable(s)), 0)); put('seal', null);
   if (parts.some(p => p.role === 'sealer')) put('stone', job.surfaces.reduce((n, s) => n + stoneFace(job, s), 0));
   put('finish', null);
   return out;

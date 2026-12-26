@@ -122,8 +122,12 @@ function mark(part: Float32Array, m: Faced, px: number, world: number, random: (
       }
       return;
     }
-    case 'broken': { // pale marble that was crushed and healed: ragged dark veins that break off, thicken to blots and scatter in flecks, over faint beds, clouds and hairlines
-      const push = new Float32Array(px * px), f = new Float32Array(px * px), hair = new Float32Array(px * px), shown = new Float32Array(px * px), grit = new Float32Array(px * px), cloud = new Float32Array(px * px), beds = new Float32Array(px * px);
+    case 'broken': { const random2 = randoms(hash(`${m.id}:dashes`)), { clouds } = m.veins, strong = amount >= 95, sheared = clouds >= 30 ? Math.max(0.08, 0.5 - clouds / 100) : strong ? 0.8 : amount < 60 ? 0.3 : 0.6 /* cloudy stone drifts more than it breaks, and calm stone has long blank places */, other = strong ? new Float32Array(px * px) : null;
+      // The strongest marbles have beds of another stone in them: gray-brown, sharp on one side, crushed within.
+      if (other) { addNoise(other, px, random2, count(n * 0.3), count(n * 0.95)); addNoise(other, px, random2, count(n * 1.4), count(n * 3), 0.24); addNoise(other, px, random2, count(n * 5), count(n * 9), 0.07); }
+      // pale marble that was crushed and healed: ragged dark veins that break off, thicken to blots and scatter in flecks, over faint beds, clouds and hairlines
+      const push = new Float32Array(px * px), f = new Float32Array(px * px), hair = new Float32Array(px * px), shown = new Float32Array(px * px), grit = new Float32Array(px * px), cloud = new Float32Array(px * px), beds = new Float32Array(px * px), dash = new Float32Array(px * px), some = new Float32Array(px * px);
+      addNoise(dash, px, random2, count(n * 0.8), count(n * 6.5)); addNoise(dash, px, random2, count(n * 2.4), count(n * 15), 0.35); addNoise(some, px, random2, count(n * 0.45), count(n * 0.8)); addNoise(some, px, random2, count(n * 2.6), count(n * 7), 0.75);
       addNoise(beds, px, random, count(n * 0.6), count(n * 7), 0.7); addNoise(beds, px, random, count(n * 1.7), count(n * 18), 0.6); addNoise(beds, px, random, count(n * 5), count(n * 45), 0.4);
       addNoise(push, px, random, count(n * 0.6), count(n * 0.6), 1); addNoise(push, px, random, count(n * 2), count(n * 2), 0.35); addNoise(push, px, random, count(n * 7), count(n * 7), 0.13); addNoise(push, px, random, count(n * 20), count(n * 20), 0.05);
       addNoise(f, px, random, count(n * 0.28), count(n * 1.9)); addNoise(hair, px, random, count(n * 0.5), count(n * 3)); addNoise(shown, px, random, count(n * 0.3), count(n * 1.1), 1); addNoise(shown, px, random, count(n * 1.3), count(n * 3.4), 0.5);
@@ -131,8 +135,11 @@ function mark(part: Float32Array, m: Faced, px: number, world: number, random: (
       const read = (a: Float32Array, i: number, j: number, k: number) => a[((j + Math.round(push[i] * 0.42 * spacing / step)) % px + px) % px * px + k];
       for (let j = 0, i = 0; j < px; j++) for (let k = 0; k < px; k++, i++) {
         const v = Math.abs(read(f, i, j, k)), here = Math.max(0, Math.min(1, 0.15 + 2.2 * read(shown, i, j, k))), rough = 0.62 + 0.75 * grit[i];
-        const bold = Math.max(0, 1 - v / (0.014 + 0.075 * here * here)) * here * rough * 1.5, near = Math.max(0, 1 - v / 0.24) * here * Math.max(0, 0.16 + 0.5 * grit[i]), thin = Math.max(0, 1 - Math.abs(read(hair, i, j, k)) / 0.016) * 0.4 * Math.max(0, 0.5 + shown[i]);
-        put(i, bold + near + thin + 0.17 * Math.max(0, 0.25 + cloud[i]) + 0.3 * Math.max(0, read(beds, i, j, k) - 0.08));
+        // Where the stone was sheared, short thin streaks lie side by side, and most of them end within a hand's breadth.
+        const go = Math.max(0, Math.min(1, 2.6 * read(some, i, j, k) - 0.1)), dashes = Math.max(0, 1 - Math.abs(read(dash, i, j, k)) / (0.02 + 0.06 * go)) * go * (0.45 + 0.9 * Math.max(0, 0.4 + grit[i]));
+        const b0 = other ? read(other, i, j, k) - 0.33 : 0, bed = b0 > 0 ? Math.min(1, b0 / (0.014 + 0.3 * Math.max(0, Math.min(1, 0.4 + 2.5 * read(shown, i, j, k))))) * (0.2 + 0.24 * Math.exp(-b0 / 0.09) + 0.3 * Math.max(0, grit[i]) + 0.25 * Math.max(0, read(beds, i, j, k))) : 0;
+        const bold = Math.max(0, 1 - v / (0.012 + 0.034 * here * here)) * here * rough * 1.15, near = Math.max(0, 1 - v / 0.3) * here * Math.max(0, 0.14 + 0.62 * grit[i]), thin = Math.max(0, 1 - Math.abs(read(hair, i, j, k)) / 0.016) * 0.4 * Math.max(0, 0.5 + shown[i]);
+        put(i, bold + near + thin + sheared * dashes + bed + 0.17 * Math.max(0, 0.25 + cloud[i]) + 0.3 * Math.max(0, read(beds, i, j, k) - 0.08));
       }
       return;
     }
@@ -230,9 +237,12 @@ function colors(m: Faced, px: number, random: () => number): Slab['color'] {
   const base = lightOf(m.color), vein = lightOf(m.veins.color), mix = (p: number) => base.map((v, i) => v + (vein[i] - v) * p), data = new Uint8Array(px * px * 4);
   // Turned into sRGB through a table: one step of it is far finer than 8 bits can hold.
   const table = Array.from({ length: 4097 }, (_, i) => mix(i / 4096).map(srgb));
+  // Healed marble is seldom of one color: iron has browned its veins in some places, and the stone round them is a trace creamier there.
+  const iron = m.marks === 'broken' && amount && base[0] > base[2] /* no rust in blue and green stone */ ? addNoise(addNoise(new Float32Array(px * px), px, randoms(hash(`${m.id}:iron`)), count(n * 0.5), count(n * 0.9)), px, randoms(hash(`${m.id}:iron2`)), count(n * 2), count(n * 5), 0.5) : null, warm = iron && table.map((c, i) => { const p = i / 4096, q = Math.min(1, Math.max(0, 2.4 * (p - 0.12 - m.veins.clouds / 100))); return [c[0] + 15 * q, c[1] + 3 * q, c[2] - 1 - 13 * q].map((v, k) => Math.max(0, Math.min(Math.max(srgb(base[k]), srgb(vein[k])), v))); });
   let least = 1, most = 0;
   for (let i = 0; i < part.length; i++) {
-    const [r, g, b] = table[Math.round(part[i] * 4096)];
+    let [r, g, b] = table[Math.round(part[i] * 4096)];
+    if (iron && iron[i] > 0.12) { const k = Math.min(1, (iron[i] - 0.12) * 3), [x, y, z] = warm![Math.round(part[i] * 4096)]; r += (x - r) * k; g += (y - g) * k; b += (z - b) * k; }
     data[4 * i] = r; data[4 * i + 1] = g; data[4 * i + 2] = b; data[4 * i + 3] = 255;
     if (part[i] < least) least = part[i];
     if (part[i] > most) most = part[i];

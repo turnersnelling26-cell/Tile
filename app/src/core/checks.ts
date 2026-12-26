@@ -9,6 +9,7 @@ import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
 import { area, bounds, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, type Point, type Poly } from './geometry.ts';
 import { heatsOf } from './heat.ts';
+import { lowOf, raisedProblems, setTight } from './raised.ts';
 import { narrowParts } from './inlay.ts';
 import { layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
@@ -112,7 +113,7 @@ export function trimProblems(job: Job, surface: Surface): string[] {
   const shown = [...fields.flatMap(l => l.trim ? [{ id: l.trim.strip, tiles: [l.material] }] : []), ...surface.edges.filter(e => e.free || typeof e.laps === 'number' && e.laps > 0).flatMap(e => e.strips.map(id => ({ id, tiles: fields.map(l => l.material) })))];
   return [...new Set(shown.flatMap(({ id, tiles }) => {
     const trim = find(id), all = tiles.flatMap(t => find(t) ?? []);
-    if (!trim?.product || !trim.thickness || trim.thickness < 1 /* a sealing band, not a profile */ || !all.length || all.some(t => trim.thickness >= t.thickness - 0.3 && trim.thickness <= t.thickness + 3.2)) return [];
+    if (!trim?.product || !trim.thickness || trim.thickness < 1 /* a sealing band, not a profile */ || !all.length || all.some(t => trim.thickness >= lowOf(t) - 0.3 /* a raised face: raisedNotes gives both heights */ && trim.thickness <= t.thickness + 3.2)) return [];
     const t = all[0], low = trim.thickness < t.thickness;
     return [`${trim.name} is ${len(trim.thickness)} high and ${t.name} is ${len(t.thickness)} thick, so the ${low ? 'edge of the tile would stand out above it' : 'trim would stand out above the tile'}. Choose the ${low ? 'next height up' : 'height that goes with the tile'}.`];
   }))];
@@ -145,7 +146,7 @@ const matProblems = (job: Job, surface: Surface, layout: SurfaceLayout | null): 
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...matProblems(job, surface, layout), ...trimProblems(job, surface), ...doorProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
+  return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...matProblems(job, surface, layout), ...trimProblems(job, surface), ...raisedProblems(job, surface, layout), ...doorProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
     ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && flagCut(job, p.material, l.layer) < job.rules.minPiece)) ? ', or half a tile for mosaic (a quarter where every other row is offset)' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
@@ -209,7 +210,7 @@ const NEEDS = [['floors', 'floors'], ['wetAreas', 'wet areas'], ['exterior', 'ou
 /** Compares where each material is used with what the user entered from its data sheet. It holds no rules of its own. */
 export function suitability(job: Job, surfaceId: string): Suitability[] {
   const s = findSurface(job, surfaceId), needed = { floors: s.type === 'floor', wetAreas: s.wet, exterior: s.outdoors }, found: Suitability[] = [];
-  for (const id of [...job.layers.filter(l => l.surface === surfaceId).flatMap(l => [...cutFrom(l), l.grout]), ...settingOf(job, s)]) {
+  for (const id of [...job.layers.filter(l => l.surface === surfaceId).flatMap(l => [...cutFrom(l), ...setTight(job, l) ? [] : [l.grout]]), ...settingOf(job, s)]) {
     const m = job.materials.find(x => x.id === id)!;
     if (found.some(f => f.material === m)) continue;
     for (const [key, words] of NEEDS) {

@@ -12,6 +12,7 @@ import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { unitArea } from './library.ts';
 import { sameFace } from './mix.ts';
 import { withOffcuts } from './offcuts.ts';
+import { setTight } from './raised.ts';
 import { perSheet } from './sheets.ts';
 import { crossed, tileable } from './surface.ts';
 import { formatArea, formatLength, formatRun, inches, SQFT_MM2, type Units } from './units.ts';
@@ -43,7 +44,7 @@ export function takeoff(job: Job, surfaceId: string, layout: SurfaceLayout = lay
     const bedded = area(grouted), jointArea = Math.max(0, bedded - tileArea);
     return {
       layer, kinds, tiles, order: kinds.reduce((s, k) => s + k.order, 0),
-      tileArea, jointArea, groutCm3: jointArea * depth / 1000, bedded,
+      tileArea, jointArea, groutCm3: setTight(job, layer) ? 0 : jointArea * depth / 1000, bedded,
       stones: inlay ? [...Map.groupBy(pieces, p => p.material)].map(([material, own]) => ({
         material, pieces: own.length, area: own.reduce((s, p) => s + p.area, 0),
       })) : [],
@@ -253,7 +254,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
         const before = stones.get(c.material) ?? { layers: [], used: 0 };
         stones.set(c.material, { layers: [...before.layers, name], used: before.used + c.area });
       }
-      add(layer.grout, name, groutCm3);
+      if (!setTight(job, layer)) add(layer.grout, name, groutCm3);
       if (layer.type === 'field' && layer.trim) for (const run of endRuns(freeEnds(job, layer))) add(layer.trim.strip, name, run);
       if (layer.mortar) add(layer.mortar, name, bedded); else if (bedded > 0) bare.push(name);
     }

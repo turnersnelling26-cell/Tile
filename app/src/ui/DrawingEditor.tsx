@@ -12,6 +12,7 @@ import { plural } from '../core/words.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { download } from './files.ts';
+import { StoneOf, StoneSwap } from './StonePictures.tsx';
 
 type View = { x: number; y: number; w: number };
 type Drag = { kind: 'move'; from: Point; to: Point } | { kind: 'handle'; index: number; to: Point } | { kind: 'box'; from: Point; to: Point; add: boolean } | { kind: 'draw'; from: Point; to: Point };
@@ -19,7 +20,6 @@ const outline = (r: Ring) => 'M' + r.map(p => `${p[0].toFixed(3)} ${p[1].toFixed
 const TOOL_ICONS: Record<Tool, IconName> = { rib: 'stem', leaf: 'leaf', flower: 'flower', blob: 'oval', shape: 'trace', disc: 'dot', ring: 'ring' };
 const NAMES: Record<Part['t'], string> = { ...TOOLS, group: 'Group', radial: 'Repeat round the middle', mirror: 'Mirrored pair' };
 const FIELD = { s: 'Stone', s2: 'Other half', inner: 'Inner petals', center: 'Center' } as const;
-const STONES = Object.entries(MAT).map(([id, m]) => [id, m.n] as const).sort((a, b) => a[1].localeCompare(b[1]));
 
 /** Steps to draw in, at the size laid. */
 const STEPS: Record<Units, [string, number][]> = { in: [['1/16 in', inches(1 / 16)], ['1/8 in', inches(1 / 8)], ['1/4 in', inches(1 / 4)], ['1/2 in', inches(1 / 2)], ['1 in', inches(1)]], mm: [['1 mm', 1], ['2 mm', 2], ['5 mm', 5], ['10 mm', 10], ['25 mm', 25]] };
@@ -149,7 +149,7 @@ export function DrawingEditor({ design, of, panel, units, scale, material, onDon
   const shift = drag?.kind === 'move' ? `translate(${drag.to[0] - drag.from[0]} ${drag.to[1] - drag.from[1]})` : undefined;
   // Drawn again only when a part changes, not at every movement of the mouse.
   const palette = JSON.stringify(d.stones), rows = useMemo(() => new Map(d.parts.map(p => [p, <Drawn key="shape" part={p} color={color} edge={unit * 0.6} />])), [d.parts, palette, view.w]);
-  const lines = Object.keys(d.stones), used = stoneCodes(d), codes = lines.map(c => [c, `${MAT[d.stones[c]]?.n ?? d.stones[c]} (${c})`] as const);
+  const lines = Object.keys(d.stones), used = stoneCodes(d), codes = lines.map(code => ({ code, stone: d.stones[code], color: color(code) }));
   const set = (patch: object) => swap(p => [{ ...p, ...patch } as Part]);
   const length = (label: string, value: number, put: (inch: number) => void, min = 0.02) => <Row label={label}><LengthInput label={label} units={units} min={min * mm} max={1000 * mm} value={value * mm} onChange={v => put(Math.round(v / mm * 1000) / 1000)} /></Row>;
   const long = one && (one.t === 'rib' || one.t === 'shape') ? withFewerPoints(one, 0.03) : null, points = (p: Part | null) => p && 'p' in p ? p.p.length : 0;
@@ -168,7 +168,7 @@ export function DrawingEditor({ design, of, panel, units, scale, material, onDon
       <h2>Draw</h2>
       <div className="tools palette"><button aria-pressed={!tool} onClick={() => pickTool(null)}><Icon name="arrow" />Select</button>{(Object.keys(TOOLS) as Tool[]).map(t => <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}><Icon name={TOOL_ICONS[t]} />{TOOLS[t]}</button>)}</div>
       <p className="hint">{!tool ? 'Click a part, or drag a box around several. Hold Shift to add more. Drag to move them.' : PATHS.includes(tool) ? 'Click along the line, point by point. Press Enter or double-click to finish.' : DRAGS.includes(tool) ? 'Drag from its base to its tip.' : 'Click where its middle goes.'}</p>
-      <Row label="New parts in"><Choice label="New parts in" value={paint} options={codes} onChange={setPaint} /></Row>
+      <StoneOf title="New parts in" stones={codes} value={paint} onPick={setPaint} />
       <Row label="Snap to"><Choice label="Snap to" value={String(snap)} options={[['0', 'Nothing'], ...STEPS[units].map(([t, v]) => [String(v), t] as [string, string])]} onChange={v => setSnap(Number(v))} /></Row>
       {snap > 0 && <p className="hint">Points and parts go in these steps from the middle, and catch the middle, the edges and the points of other parts. Hold Alt to draw freely.</p>}
       <div className="actions"><button onClick={undo} disabled={!past.length}><Icon name="undo" />Undo change</button><button onClick={redo} disabled={!future.length}><Icon name="redo" />Redo change</button></div>
@@ -220,8 +220,8 @@ export function DrawingEditor({ design, of, panel, units, scale, material, onDon
       {!sel.length && <p className="hint">Choose a part to change its stone and size.</p>}
       {box && place('Middle', [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2], ([x, y]) => by([x - (box.x0 + box.x1) / 2, y - (box.y0 + box.y1) / 2]))}
       {spot && one && place(spot.name, spot.at, p => { const made = handlesOf(one)[picked!].set(p); swap(() => [made]); })}
-      {one && stonesOf(one).map(([f, code]) => <Row key={f} label={FIELD[f]}><Choice label={`Part ${FIELD[f].toLowerCase()}`} value={code} options={codes} onChange={c => set({ [f]: c })} /></Row>)}
-      {sel.length > 1 && <Row label="Stone for all"><select aria-label="Stone for all" value="" onChange={e => swap(p => [stonesOf(p).length ? { ...p, s: e.target.value } as Part : p])}><option value="" disabled>Choose</option>{codes.map(([c, t]) => <option key={c} value={c}>{t}</option>)}</select></Row>}
+      {one && stonesOf(one).map(([f, code]) => <StoneOf key={f} title={FIELD[f]} label={`Part ${FIELD[f].toLowerCase()}`} stones={codes} value={code} onPick={c => set({ [f]: c })} />)}
+      {sel.length > 1 && <StoneOf title="Stone for all" stones={codes} value={null} onPick={c => swap(p => [stonesOf(p).length ? { ...p, s: c } as Part : p])} />}
       {one?.t === 'rib' && <>{length('Width at the start', Array.isArray(one.w) ? one.w[0] : one.w, v => set({ w: [v, Array.isArray(one.w) ? one.w[1] : one.w] }))}{length('Width at the end', Array.isArray(one.w) ? one.w[1] : one.w, v => set({ w: [Array.isArray(one.w) ? one.w[0] : one.w, v] }))}</>}
       {one?.t === 'leaf' && <>{length('Leaf width', one.w, w => set({ w }))}<Row label="Bend"><NumberInput label="Bend" unit="%" min={-100} max={100} value={(one.bend ?? 0) * 100} onChange={n => set({ bend: n / 100 })} /></Row>
         <label className="tick"><input type="checkbox" checked={one.s2 !== undefined} onChange={e => { const { s2: _, ...rest } = one; swap(() => [e.target.checked ? { ...rest, s2: paint } : rest]); }} /> Two halves in different stones</label></>}
@@ -236,10 +236,10 @@ export function DrawingEditor({ design, of, panel, units, scale, material, onDon
       {handles.length > 0 && points(one) > 0 && <p className="hint">Drag a point to bend it. Double-click the part to add a point, or a point to take it away.</p>}
       {one && points(long) > 0 && points(long) < points(one) && <><p className="hint">{points(one)} points{handles.length ? '' : ', too many to drag one by one'}.</p><button onClick={() => swap(() => [long!])}>Make it {points(long)} points</button></>}
       <h2>Stones</h2>
-      {lines.map(c => <div key={c} className="stone"><i style={{ background: color(c) }} /><Choice label={`Stone ${c}`} value={d.stones[c]} options={STONES.some(([id]) => id === d.stones[c]) ? STONES : [[d.stones[c], d.stones[c]], ...STONES]} onChange={name => edit({ stones: { ...d.stones, [c]: name } })} />
-        <button aria-label={`Remove stone ${c}`} disabled={used.includes(c)} onClick={() => { const { [c]: _, ...stones } = d.stones; if (paint === c) setPaint(d.ground); edit({ stones }); }}>×</button></div>)}
+      {lines.map(c => <StoneSwap key={c} own={{ code: c, stone: d.stones[c], color: color(c) }} onPick={name => edit({ stones: { ...d.stones, [c]: name } })}>
+        <button aria-label={`Remove stone ${c}`} disabled={used.includes(c)} onClick={() => { const { [c]: _, ...stones } = d.stones; if (paint === c) setPaint(d.ground); edit({ stones }); }}>×</button></StoneSwap>)}
       <button onClick={() => { const c = freeCode(d); edit({ stones: { ...d.stones, [c]: 'carrara' } }); setPaint(c); }}>Add a stone</button>
-      <Row label="Background"><Choice label="Background stone" value={d.ground} options={codes} onChange={ground => edit({ ground })} /></Row>
+      <StoneOf title="Background" label="Background stone" stones={codes} value={d.ground} onPick={ground => edit({ ground })} />
       <p className="hint">Changing a stone here changes it everywhere in the drawing. Under Tile you choose the real material it is cut from.</p>
       <h2>Drawing</h2>
       {panel ? panel.which === 'repeat' ? length('Length of a repeat', w, v => edit({ canvas: { rect: [v, h] } }), 1) : <p className="hint">A square as high as the repeat.</p> : <>

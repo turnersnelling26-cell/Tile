@@ -60,9 +60,9 @@ export function InstallView({ job, onEdit, onStep }: { /** Opens another step. *
     <BookPart job={job} first="installer" />
     <div className="actions">
       {parts}
-      <PaperActions job={job} html={() => say(packageHtml(job, todayWords(), list, false, lateNow(job, catalog)))} pdf={() => say(packageHtml(job, todayWords(), list, true, lateNow(job, catalog)))} what="package" file={`package${FILE[speech]}`} />
+      <PaperActions job={job} html={() => say(packageHtml(job, todayWords(), list, false, lateNow(job, catalog)))} pdf={() => say(packageHtml(job, todayWords(), list, true, lateNow(job, catalog)))} what="package" file={`package${FILE[speech]}`} {...phone && { saveText: 'Web page' }} />
       {phone && <label className="go-to">Go to <select aria-label="Go to" value="" onChange={e => goTo(e.target.value)}>
-        <option value="" disabled>a surface</option>{list.map(s => <option key={s.surface.id} value={s.surface.id}>{s.number}. {s.surface.name}</option>)}</select></label>}
+        <option value="" disabled>Go to a surface</option>{list.map(s => <option key={s.surface.id} value={s.surface.id}>{s.number}. {s.surface.name}</option>)}</select></label>}
       <Rest>
       <button disabled={!cuts} onClick={() => print(say(labelsHtml(job, list)))}>Print {plural(cuts, 'label')}</button>
       <SpeechChoice />
