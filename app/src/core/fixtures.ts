@@ -4,6 +4,7 @@
 // Facts come from the catalog. Which places a space has, and where on the wall they start, are choices of our own that can be moved afterwards.
 import { workGroups, type Work } from './amounts.ts';
 import { boardThick } from './base.ts';
+import { barPlace, barProblems, barWood, grabBars } from './blocking.ts';
 import { lengthMm, type Item, type Product } from './catalog.ts';
 import { cornerGlass } from './curbs.ts';
 import { bounds, type Point } from './geometry.ts';
@@ -137,7 +138,7 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
     wanted = SLOT_IDS.filter(s => { if (asked.has('hand-shower')) withHand(asked); if (asked.has('basin')) asked.add('faucet'); return asked.has(s) && !dry(s) && !(alone && /^diverter/.test(s) && !wish.add.includes(s)); }), lines: FixtureLine[] = [], warnings: string[] = [], notes: string[] = [], fresh = new Set<string>(), len = (n: number) => formatLength(n, start.units), about8 = (n: number) => len(rough(n, start.units));
   let job: Job = { ...start, parts: start.parts.filter(p => !p.fixture) };
   const tub = wanted.includes('tub-spout'), foot = tub ? tileOver(start, w) : null, door = doorway(start, w), boxed = new Map<SlotId, string>();
-  let lead: Product | null = null, wall: Surface | null | undefined;
+  let lead: Product | null = null, wall: Surface | null | undefined, newBar = '';
 
   for (const slot of wanted) {
     const s = slotOf(slot), base = { slot, does: s.does, inBox: '', part: '', skipped: wish.without.includes(slot) }, from = boxed.get(slot);
@@ -204,7 +205,7 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
         const on = d.wall ? wall ??= valveWall(start, w, wish.wall) : draw === 'grab-bar' ? widest(w) : draw === 'shower-door' ? door?.curb ?? null : null;
         if (!on) continue; // where a toilet or a tub goes is not guessed
         const one = newThing(job, d.draws, on); if (d.wall) fresh.add(one.id);
-        old.push(d.wall ? toRound(draw === 'hand-shower' ? beside(job, one, on) : draw === 'diverter' ? above(job, one, on) : one, start.units) : draw === 'grab-bar' ? { ...one, at: { ...one.at, z: tidy(one.at.z - inches(48 - GRAB)) } } : one); job = { ...job, things: [...job.things, ...old] };
+        old.push(d.wall ? toRound(draw === 'hand-shower' ? beside(job, one, on) : draw === 'diverter' ? above(job, one, on) : one, start.units) : one); if (draw === 'grab-bar') { newBar = one.id; line.check = [line.check, `Drawn in the middle of ${on.name}, ${len(grabUp(start.units))} above the floor line to its middle, as a start of our own: ask the user where they want to hold on, and move it there.`].filter(Boolean).join(' '); } job = { ...job, things: [...job.things, ...old] };
         if (draw === 'shower-door' && door) old[0].size = [door.width, old[0].size[1], old[0].size[2]];
         if (draw === 'shower-door') job = { ...job, things: job.things.map(t => t === old[0] ? centred(newThing(start, d.draws!, on), old[0].size) : t) }, old[0] = job.things.at(-1)!;
       }
@@ -212,6 +213,7 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
       for (const t of old) {
         const size = t.size.map((n, k) => draw === 'shower-door' ? k === 2 || k === 0 && !door ? mm[k] ?? n : n : draw === 'valve' ? k === 1 ? mm[1] ?? n : plate || n : draw === 'shower-head' ? k === 0 ? mm[0] ?? n : n : mm[k] ?? n).map(n => tidy(Math.max(1, n!))) as Thing['size'];
         const next: Thing = { ...centred(t, size), name: `${SLOTS[draw].does}`, part: id, ...draw === 'shower-door' ? { metal: FAMILY_COLORS[familyOf(finish) ?? wish.finish], ...slides(p) ? { kind: 'glass-slider' as const, size: [size[0], inches(2.5), size[2]] as Thing['size'] } : t.kind === 'glass-slider' ? { kind: 'glass-door' as const, size: [size[0], inches(0.375), size[2]] as Thing['size'] } : {} } : { color: i.color ?? (d.own ? t.color : FAMILY_COLORS[familyOf(finish) ?? wish.finish]), finish: d.own ? t.finish : shineOf(finish) } };
+        if (draw === 'grab-bar' && t.id === newBar) next.at = { ...next.at, z: tidy(grabUp(start.units) - size[2] / 2) };
         job = { ...job, things: job.things.map(x => x.id === t.id ? next : x) };
       }
     }
@@ -244,8 +246,8 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
 const NO_CURB = 'There is no curb to stand it on, so its opening is not known and no ready glass is put on the list. Have a glass shop measure the entrance when the tile is on and make it, or choose a ready screen yourself.';
 /** What a basin without a place of its own is stood on. */
 export const UNDER = 'Cabinet under the basin', COUNTER = 'Counter over the basin';
-/** Our own starting height of a grab bar (in), how far a hand shower starts beside the valve, and a diverter over it. */
-const GRAB = 34, ASIDE = 12, OVER = 9;
+/** Our own starting height of a grab bar, from the floor line to its middle (in), how far a hand shower starts beside the valve, and a diverter over it. */
+const GRAB = 34, ASIDE = 12, OVER = 9, grabUp = (units: Job['units']): number => units === 'in' ? inches(GRAB) : 860;
 /** The widest wet wall, for what is not plumbed. */
 const widest = (w: Work): Surface | null => { const wide = (s: Surface) => { const b = bounds([s.outline]); return b.x1 - b.x0; }; return (w.groups.get('wet-walls') ?? []).filter(s => s.type === 'wall' && Math.abs(s.place.tiltDeg - 90) < 10).sort((a, b) => wide(b) - wide(a))[0] ?? null; };
 /** A hand shower next to the valve instead of over it, on the side with more room. */
@@ -277,6 +279,7 @@ export type FixtureProblem = { text: string; /** The surface it belongs to, when
 export function fixtureProblems(job: Job): FixtureProblem[] {
   const mine = job.parts.filter(p => p.fixture && p.count > 0), len = (n: number) => formatLength(n, job.units), about8 = (n: number) => len(rough(n, job.units)), out: FixtureProblem[] = inDoorway(job);
   if (!mine.length) return out;
+  out.push(...barProblems(job));
   for (const p of mine) {
     const f = p.fixture!, drawn = job.things.filter(t => t.part === p.id), at = drawn.map(t => holeFor(job, t)?.surface.id).find(x => x) ?? null, say = (text: string) => out.push({ text, surface: at });
     const behind = f.needs.length ? job.parts.filter(x => f.needs.includes(x.product)).reduce((n, x) => n + x.count, 0) : p.count;
@@ -315,6 +318,7 @@ export const valveHoles = (job: Job): ValveHole[] => { const guard = guardOf(job
 export type ScheduleRow = { part: Part; slot: string; /** Empty for what nobody sees. */ finish: string; /** Behind the wall, so not of interest to the client. */ hidden: boolean; /** Where it is, as far as it is drawn. */ where: string; hole: string; /** How deep it is set, from the finished tile to where its sheet measures. */ depth: string; notes: string };
 /** The fixtures as the plumber and the tile setter need them: where, which, how big a hole and how deep. */
 export function schedule(job: Job): ScheduleRow[] {
+  const bars = grabBars(job);
   const len = (n: number) => formatLength(n, job.units), range = (r: [number, number] | null) => !r ? '' : r[0] === r[1] ? len(r[0]) : `${len(r[0])} to ${len(r[1])}`, order = (p: Part) => SLOT_IDS.indexOf(p.fixture!.slot as SlotId);
   return job.parts.filter(p => p.fixture && p.count > 0).sort((a, b) => order(a) - order(b)).map(part => {
     const f = part.fixture!, spots = job.things.filter(t => t.part === part.id).flatMap(t => {
@@ -322,9 +326,9 @@ export function schedule(job: Job): ScheduleRow[] {
       if (!s || !o) return [];
       const b = bounds([s.outline]), q = bounds([o.outline]), floor = toRoom(s, [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2])[2];
       return [`${t.name === slotOf(f.slot as SlotId)?.does ? '' : `${t.name}: `}${s.name}, middle ${len((q.x0 + q.x1) / 2 - b.x0)} from the left and ${s.type === 'wall' ? `${len(floor)} above the floor line` : `${len((q.y0 + q.y1) / 2 - b.y0)} up`}`];
-    }), deep = part.fixture!.depth;
+    }), deep = part.fixture!.depth, held = bars.filter(b => b.part === part);
     const t = job.things.find(t => t.part === part.id) ?? (slotOf(f.slot as SlotId)?.behind ? job.things.find(t => t.kind === 'shower-valve') : undefined), wall = t && holeFor(job, t)?.surface, skin = wall ? faceOf(job, wall) : 0, board = wall?.wet && job.build?.walls === 'studs' ? boardThick(job) : 0, hidden = !!slotOf(f.slot as SlotId)?.behind;
     const drawn = job.things.filter(t => t.part === part.id).flatMap(t => { const o = job.surfaces.flatMap(s => s.openings).find(o => o.id === holeId(t)), r = o && roundOf(o); return r ? [`${t.name === slotOf(f.slot as SlotId)?.does ? '' : `${t.name} `}${len(r.d)}${r.square ? ' square' : ''}`] : []; });
-    return { part, slot: slotOf(f.slot as SlotId)?.does ?? 'Fixture', where: spots.join('; '), finish: hidden ? '' : f.finish, hidden, hole: range(f.slot === 'rough-valve' && t ? asksOf(job, t).hole ?? f.hole : f.hole) || (drawn.length ? `drawn ${drawn.join(', ')}; the sheet gives none` : ''), depth: deep ? `${range(deep)}${skin > 0 ? board ? `; tile and mortar take ${len(skin)} of it and the board ${len(board)}, which leaves ${range([Math.max(0, deep[0] - skin - board), Math.max(0, deep[1] - skin - board)])} behind the face of the studs` : `; tile and mortar take ${len(skin)} of it` : ''}` : '', notes: f.notes };
+    return { part, slot: slotOf(f.slot as SlotId)?.does ?? 'Fixture', where: [...spots, ...held.map(b => barPlace(job, b))].join('; '), finish: hidden ? '' : f.finish, hidden, hole: range(f.slot === 'rough-valve' && t ? asksOf(job, t).hole ?? f.hole : f.hole) || (drawn.length ? `drawn ${drawn.join(', ')}; the sheet gives none` : ''), depth: deep ? `${range(deep)}${skin > 0 ? board ? `; tile and mortar take ${len(skin)} of it and the board ${len(board)}, which leaves ${range([Math.max(0, deep[0] - skin - board), Math.max(0, deep[1] - skin - board)])} behind the face of the studs` : `; tile and mortar take ${len(skin)} of it` : ''}` : '', notes: [f.notes.replace(/\.+$/, ''), ...held.map(b => barWood(job, b))].filter(Boolean).join('. ') };
   });
 }

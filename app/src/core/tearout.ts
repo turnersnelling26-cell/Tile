@@ -1,11 +1,11 @@
 // What comes out before the new work begins: old tile and what it is fixed to, by area and weight, fixtures, bags, and how much larger the room gets.
 // Thicknesses are starting values of ours until somebody has opened the wall. Weights are from a printed table; where it has none, that is said.
 import { workGroups } from './amounts.ts';
-import { area, bounds, poly, subtract, union } from './geometry.ts';
+import { area, bounds, intersect, poly, subtract, union } from './geometry.ts';
 import { newId, type Job, type Surface, type Tearout } from './job.ts';
-import { faceOf } from './things.ts';
+import { faceOf, PRESETS } from './things.ts';
 import { crossed, toRoom, type Vec3 } from './surface.ts';
-import { inches, SQFT_MM2 } from './units.ts';
+import { formatArea, formatLength, inches, SQFT_MM2 } from './units.ts';
 import { WEIGHT_SOURCE } from './words.ts';
 
 export type OldFace = Tearout['faces'][number];
@@ -32,16 +32,80 @@ const OLD: Partial<Record<Job['things'][number]['kind'], string>> = { tub: 'Tub'
 /** What is added with one click. */
 export const ADD_THINGS: [string, boolean][] = [['Tub', false], ['Toilet', true], ['Vanity', true], ['Glass door', false], ['Shower pan', false], ['Valve and trim', false], ['Baseboard', true]];
 
+/** How high the rim of an old tub is taken to be until it is said: that of the tub the app draws. */
+const tubRim = () => inches(PRESETS.tub.size[2]);
 const isFlat = (s: Surface) => Math.abs(s.place.tiltDeg) < 45;
+const isHole = (o: Surface['openings'][number]): boolean => o.type === 'window' || o.type === 'door' || o.type === 'obstacle';
 /** Old tile runs past pipes and outlets and over what will be a niche; only real holes in the wall are left out. */
-const oldArea = (s: Surface): number => area(subtract(union([poly(s.outline)]), union(s.openings.filter(o => o.type === 'window' || o.type === 'door' || o.type === 'obstacle').map(o => poly(o.outline)))));
+const oldArea = (s: Surface): number => area(subtract(union([poly(s.outline)]), union(s.openings.filter(isHole).map(o => poly(o.outline)))));
 
-/** The walls and floors that will be tiled, as they probably are now. Curb, bench and niches are new work, so they are not in it. */
+/** The walls and floors that will be tiled, as they probably are now. Curb, bench and niches are new work, so they are not in it, and neither is the pan of a shower: what stood there has to be
+ *  said (`withStood`). Only a space from a video shows what is there; in a drawing glass, valves and whatever was chosen as a product belong to the new design. */
 export function startTearout(job: Job): Tearout {
-  const { groups } = workGroups(job), at = (s: Surface) => [...groups].find(([, list]) => list.includes(s))?.[0], things: OldThing[] = [];
-  const faces = job.surfaces.filter(s => !crossed(job, s) && s.type !== 'other' && !['curb', 'niches', 'ready-niches', 'seats', 'ready-seats'].includes(at(s) ?? '') && (groups.size === 0 || at(s))).map((s): OldFace => { const pan = at(s) === 'pan'; return faceFrom(s, pan ? 'mortar' : s.wet || isFlat(s) ? 'cement-board' : 'drywall'); });
-  for (const t of job.things) { const name = OLD[t.kind]; if (!name) continue; const had = things.find(x => x.name === name); if (had) had.count++; else things.push({ id: newId(name, things.map(x => x.id)), name, count: 1, keep: t.kind === 'toilet', weight: null }); }
+  const { groups } = workGroups(job), at = (s: Surface) => [...groups].find(([, list]) => list.includes(s))?.[0], things: OldThing[] = [], seen = scannedOnes(job);
+  const faces = job.surfaces.filter(s => !crossed(job, s) && s.type !== 'other' && !['curb', 'niches', 'ready-niches', 'seats', 'ready-seats'].includes(at(s) ?? '') && (at(s) !== 'pan' || seen.has(s.id)) && (groups.size === 0 || at(s))).map((s): OldFace => at(s) === 'pan' ? faceFrom(s, 'mortar') : faceFrom(s, s.wet || isFlat(s) ? 'cement-board' : 'drywall'));
+  for (const t of job.things) { const name = OLD[t.kind]; if (!name || t.part || !seen.size && !STANDS.has(t.kind)) continue; const had = things.find(x => x.name === name); if (had) had.count++; else things.push({ id: newId(name, things.map(x => x.id)), name, count: 1, keep: STANDS.has(t.kind), weight: null }); }
   return { faces, things, before1978: 'unknown', haul: 'bags', bag: BAG, board: BOARD };
+}
+/** What stands in a room and is most often put back: a tub, glass or a valve that is only drawn may as well be the new one, so those are asked for. */
+const STANDS = new Set<Job['things'][number]['kind']>(['toilet', 'sink', 'basin']);
+/** Surfaces that were drawn from a video of the room as it is. */
+const scannedOnes = (job: Job): Set<string> => new Set((job.scans ?? []).flatMap(s => s.surfaces));
+
+// ---- What stood there, as the contractor says it ----
+export const STOOD = ['tub', 'tiled-shower', 'shower-pan', 'nothing'] as const;
+export type Stood = { /** What stood where the shower or tub goes now. */ what?: typeof STOOD[number]; /** How high the old tile went, and where it began, over the floor (mm). */ tileTo?: number; tileFrom?: number; /** Whether the old floor of the room comes out. */ floorOut?: boolean };
+const isTub = (name: string) => /\btub\b|bathtub/i.test(name) && !/spout|drain|faucet|door|screen|glass/i.test(name), isPan = (name: string) => /shower (pan|base|tray|stall|unit)|\bpan\b/i.test(name), EMPTY = 'Floor where the new shower goes';
+const wetWalls = (job: Job) => (workGroups(job).groups.get('wet-walls') ?? []).filter(s => s.type === 'wall' && Math.abs(s.place.tiltDeg - 90) < 10), panOf = (job: Job) => (workGroups(job).groups.get('pan') ?? []).filter(s => s.type !== 'other'), roomFloors = (job: Job) => { const pan = new Set(panOf(job)); return job.surfaces.filter(s => s.type === 'floor' && isFlat(s) && !s.outdoors && !pan.has(s) && !crossed(job, s)); };
+/** The part of a wall between two heights over the floor, less its real holes. */
+const between = (s: Surface, from: number, to: number): number => { const z = s.place.z, b = bounds([s.outline]); return to <= from ? 0 : area(subtract(intersect([poly(s.outline)], [poly([[b.x0 - 1, from - z], [b.x1 + 1, from - z], [b.x1 + 1, to - z], [b.x0 - 1, to - z]])]), union(s.openings.filter(isHole).map(o => poly(o.outline))))); };
+/** Puts what the contractor says into the list. The notes say what was taken for it, in words for the user. */
+export function withStood(job: Job, was: Tearout, said: Stood): { tearout: Tearout; notes: string[] } {
+  const notes: string[] = [], pan = panOf(job), ids = new Set(pan.map(s => s.id)), u = job.units, len = (n: number) => formatLength(n, u); let t = was;
+  if (said.what) {
+    t = { ...t, faces: said.what === 'tiled-shower' ? [...t.faces.filter(f => f.name !== EMPTY), ...pan.filter(s => !t.faces.some(f => f.surface === s.id || f.id === s.id)).map(s => faceFrom(s, 'mortar'))] : t.faces.filter(f => f.name !== EMPTY && !ids.has(f.surface ?? f.id)) };
+    t = { ...t, things: t.things.filter(x => !(x.weight === null && (x.name === 'Tub' && said.what !== 'tub' || x.name === 'Shower pan' && said.what !== 'shower-pan'))) }; // what an earlier answer put in
+    const add = (name: string) => { t = { ...t, things: [...t.things, { id: newId(name, t.things.map(x => x.id)), name, count: 1, keep: false, weight: null }] }; };
+    if (said.what === 'tub' && !t.things.some(x => isTub(x.name))) add('Tub');
+    if (said.what === 'shower-pan' && !t.things.some(x => isPan(x.name))) add('Shower pan');
+    if (said.what === 'nothing') t = { ...t, faces: [...t.faces, { ...typedFace(t, 'floor'), id: newId(EMPTY, t.faces.map(f => f.id)), name: EMPTY, ...STAYS }] };
+  }
+  if (said.tileTo !== undefined || said.tileFrom !== undefined) {
+    const seen = scannedOnes(job), walls = wetWalls(job), tub = said.what === 'tub' || t.things.some(x => !x.keep && isTub(x.name)), from = said.tileFrom ?? (tub ? tubRim() : 0), bare: number[] = [];
+    if (said.tileTo === undefined) notes.push('Say how high the old tile went as well: without it the walls keep the area of the new drawing.');
+    else for (const s of walls) {
+      if (seen.has(s.id)) { notes.push(`${s.name} was drawn from a video, so it keeps the area of the drawing.`); continue; }
+      const old = t.faces.find(f => f.surface === s.id || f.id === s.id) ?? faceFrom(s, 'cement-board'), now = between(s, from, said.tileTo); bare.push(oldArea(s) - now);
+      t = now > 1 ? { ...t, faces: [...t.faces.some(f => f.id === old.id) ? t.faces.map(f => f.id === old.id ? { ...f, area: now, surface: null } : f) : [...t.faces, { ...old, area: now, surface: null }]] } : { ...t, faces: t.faces.filter(f => f.id !== old.id) };
+    }
+    if (said.tileTo !== undefined && said.tileFrom === undefined && tub) notes.push(`The old tile is counted from the rim of the tub, taken as ${len(tubRim())} above the floor, our own starting value. Give its real height when it is known.`);
+    const rest = bare.reduce((n, a) => n + Math.max(0, a), 0); if (rest > 0.1 * SQFT_MM2) notes.push(`The new walls cover about ${formatArea(rest, u)} that had no old tile. Its drywall or plaster is not in the weight: if it comes out too, list it as a wall of its own, with its area.`);
+  }
+  if (said.floorOut !== undefined) for (const s of roomFloors(job)) {
+    const old = t.faces.find(f => f.surface === s.id || f.id === s.id);
+    if (!said.floorOut) t = { ...t, faces: old ? t.faces.map(f => f === old ? { ...f, ...STAYS } : f) : [...t.faces, { ...faceFrom(s, 'cement-board'), ...STAYS }] };
+    else if (!old || old.cover === 'none' && old.behind === 'stays') { const one = faceFrom(s, 'cement-board'); t = { ...t, faces: old ? t.faces.map(f => f === old ? { ...one, id: old.id } : f) : [...t.faces, one] }; }
+  }
+  return { tearout: t, notes };
+}
+/** The plain “Tub” or “Shower pan” that an answer put in, when it is now named closer: “Steel tub”. */
+export const namedCloser = (t: Tearout, name: string): OldThing | undefined => t.things.find(x => x.weight === null && (x.name === 'Tub' && isTub(name) || x.name === 'Shower pan' && isPan(name)));
+/** A wall or floor stays as it is. The floor of a room with a new shower is kept in the list as staying, so that nobody asks for it again; taken off once more it is gone. */
+export function leaveFace(job: Job, t: Tearout, id: string): Tearout {
+  const old = t.faces.find(f => f.id === id), floor = old && (panOf(job).length || wetWalls(job).length) && roomFloors(job).some(s => s.id === (old.surface ?? old.id)) && !(old.cover === 'none' && old.behind === 'stays');
+  return { ...t, faces: floor ? t.faces.map(f => f === old ? { ...f, ...STAYS } : f) : t.faces.filter(f => f !== old) };
+}
+/** Nothing comes off and nothing comes out: said, and not forgotten. */
+const STAYS = { cover: 'none', coverThick: 0, behind: 'stays', behindThick: 0 } as const;
+/** What nobody has said yet about the room as it was. The new drawing cannot tell it, and weight, bags and price hang on it. */
+export function tearoutAsks(job: Job, t: Tearout | undefined = job.tearout): string[] {
+  if (!t) return [];
+  const out: string[] = [], pan = panOf(job), walls = wetWalls(job), seen = scannedOnes(job), listed = (s: Surface) => t.faces.find(f => f.surface === s.id || f.id === s.id);
+  if (pan.length && !pan.some(s => seen.has(s.id) || listed(s)) && !t.faces.some(f => f.name === EMPTY) && !t.things.some(x => isTub(x.name) || isPan(x.name))) out.push('What stood where the new shower goes: a tub, a tiled shower, a ready shower pan, or nothing? Nothing is counted for it yet.');
+  const high = walls.filter(s => { const f = listed(s); return f && f.surface === s.id && f.cover !== 'none' && !seen.has(s.id); });
+  if (high.length) out.push(`How high did the old tile go? Until it is said, ${high.map(s => s.name).join(', ')} ${high.length === 1 ? 'is' : 'are'} counted as high as the new tile.`);
+  if (walls.length || pan.length) { const open = roomFloors(job).filter(s => !listed(s)); if (open.length) out.push(`Does the old floor come out, and what is it? ${open.map(s => s.name).join(', ')} ${open.length === 1 ? 'is' : 'are'} not in the list yet.`); }
+  return out;
 }
 export const faceFrom = (s: Surface, behind: Behind): OldFace => ({ id: s.id, name: s.name, kind: isFlat(s) ? 'floor' : 'wall', surface: s.id, area: Math.round(oldArea(s)), cover: 'tile', coverThick: COVER_WORDS.tile.thick, behind, behindThick: BEHIND_WORDS[behind].thick });
 /** One that is not in the drawing, such as a wall that will only be painted. */

@@ -1,7 +1,7 @@
 // Taking out the old: each wall and floor drawn as it is cut through, with what comes out of it, and beside it the area, weight, bags and order of work.
 import { useMemo, useState } from 'react';
 import { newId, type Job, type Tearout } from '../core/job.ts';
-import { ADD_THINGS, BEHIND_WORDS, changeFace, COVER_WORDS, faceFrom, HAUL_WORDS, startTearout, TEAROUT_NOTES, tearoutOf, tearoutSteps, typedFace, weightWords, type Behind, type Cover, type OldRow } from '../core/tearout.ts';
+import { ADD_THINGS, BEHIND_WORDS, changeFace, COVER_WORDS, faceFrom, HAUL_WORDS, leaveFace, startTearout, TEAROUT_NOTES, tearoutAsks, tearoutOf, tearoutSteps, typedFace, weightWords, type Behind, type Cover, type OldRow } from '../core/tearout.ts';
 import { formatArea, formatCut, formatLength } from '../core/units.ts';
 import { tearoutHtml } from '../install/package.ts';
 import { boardPlans, spaceOf, toBoard } from '../install/tape.ts';
@@ -54,11 +54,12 @@ export function TearView({ job, onEdit, onClose }: { job: Job; onEdit: (patch: P
     <section aria-label="What comes out">
       <h2 className="sum">{tearoutLine(job, s)}</h2>
       {s.unweighed.length > 0 && <p className="hint">Not in the weight, because it is not known: {s.unweighed.join(', ')}.</p>}
+      {tearoutAsks(job, t).map(x => <p key={x} className="caution" data-ask="">{x}</p>)}
       {s.warnings.map(w => <p key={w.text} className="caution">{w.text} <span className="hint">{w.source.split(' and ').map((x, i) => <span key={x}>{i ? ', ' : ''}<a href={x} target="_blank" rel="noreferrer">{i ? 'and there' : 'Read it there'}</a></span>)}</span></p>)}
       <h3>Walls and floors</h3>
       <p className="hint">Left of the red line stays, right of it comes out. Open a small spot first: thicknesses are usual ones until you have looked.</p>
       <ul className="olds" aria-label="Walls and floors that come out">{s.rows.map(r => <li key={r.id} data-old={r.id}><CutThrough r={r} /><div>
-        <div className="top"><TextInput label={`Name of ${r.name}`} value={r.name} onChange={name => change(r.id, { name })} /><button aria-label={`Leave ${r.name} as it is`} title="Nothing is taken out here" onClick={() => set({ faces: t.faces.filter(f => f.id !== r.id) })}>×</button></div>
+        <div className="top"><TextInput label={`Name of ${r.name}`} value={r.name} onChange={name => change(r.id, { name })} /><button aria-label={`Leave ${r.name} as it is`} title="Nothing is taken out here" onClick={() => onEdit({ tearout: leaveFace(job, t, r.id) })}>×</button></div>
         <label>On it<Choice label={`On ${r.name}`} value={r.cover} options={options(COVER_WORDS)} onChange={cover => change(r.id, { cover })} /></label>{r.cover === 'none' ? <span /> : <label>Thick<LengthInput label={`Covering of ${r.name}, thick`} units={u} min={0} max={200} value={r.coverThick} onChange={coverThick => change(r.id, { coverThick })} /></label>}
         <label>Behind it<Choice label={`Behind ${r.name}`} value={r.behind} options={options(BEHIND_WORDS)} onChange={behind => change(r.id, { behind })} /></label>{r.behind === 'stays' ? <span /> : <label>Thick<LengthInput label={`Behind ${r.name}, thick`} units={u} min={0} max={300} value={r.behindThick} onChange={behindThick => change(r.id, { behindThick })} /></label>}
         <label>Area<AreaInput label={`Area of ${r.name}`} units={u} value={r.now || null} onChange={v => { if (v) change(r.id, { area: v }); }} /></label><span className="weigh"><small>{r.surface ? 'as drawn' : <>typed {job.surfaces.some(x => x.id === r.id) && <button className="bare link" onClick={() => set({ faces: t.faces.map(f => f.id === r.id ? { ...f, surface: r.id } : f) })}>as drawn</button>}</>}</small><b>{r.kg === null ? 'Weight not known' : weightWords(r.kg, u)}</b></span></div></li>)}</ul>

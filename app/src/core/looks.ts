@@ -129,9 +129,11 @@ export function faceOf(kind: TileKind, color: string, second: string | null, fac
   }
 }
 
+/** Stacked stone is split rock, where "blue" or "gold" is a cast over gray and never the color of a glaze: this much of its strength is left. Our own judgment. */
+const LEDGER = /\bledger\b|\bsplit[- ]?face\b|\bstacked stone\b/, QUIET = 0.22;
 /** Relief that a design word names. Ribs run along the long side, as we draw it; the page rarely says which way. */
 const RELIEFS: [RegExp, NonNullable<Material['bumps']>, number, number][] = [
-  [/\b(?:reverse )?flute[ds]?\b|\bfluted\b|\bribbed\b|\bridge\b|\bcrosstread\b|\blinear matte\b|\bstream\b/, 'flutes', 2.2, 22], [/\bwave\b|\bwave crest\b|\bfrequency\b/, 'waves', 3, 50], [/\bbevel(?:ed)?\b/, 'bevel', 2.5, 11], [/\bcushion(?:ed)?\b|\bpillow(?:ed)?\b/, 'cushion', 1.5, 8], [/\bledger\b|\bsplit[- ]?face\b|\bstacked stone\b/, 'ledger', 14, 32], [/\bpyramid\b|\bapex\b|\bstar\b/, 'pyramid', 3, 40], [/\bwoven\b|\bweave\b/, 'weave', 1, 14], [/\b(?:reverse )?dots?\b|\bcircle\b/, 'dots', 0.4, 34],
+  [LEDGER, 'ledger', 14, 32] /* first: “3D wave stacked stone” is a ledger panel */, [/\b(?:reverse )?flute[ds]?\b|\bfluted\b|\bribbed\b|\bridge\b|\bcrosstread\b|\blinear matte\b|\bstream\b/, 'flutes', 2.2, 22], [/\bwave\b|\bwave crest\b|\bfrequency\b/, 'waves', 3, 50], [/\bbevel(?:ed)?\b/, 'bevel', 2.5, 11], [/\bcushion(?:ed)?\b|\bpillow(?:ed)?\b/, 'cushion', 1.5, 8], [/\bpyramid\b|\bapex\b|\bstar\b/, 'pyramid', 3, 40], [/\bwoven\b|\bweave\b/, 'weave', 1, 14], [/\b(?:reverse )?dots?\b|\bcircle\b/, 'dots', 0.4, 34],
 ];
 /** How high and how far apart each form usually is (mm): a start, to be put right by the tile in hand. */
 export const USUAL_RELIEF: Record<NonNullable<Material['bumps']> | 'uneven', Material['relief']> = { ...Object.fromEntries(RELIEFS.map(([, form, height, spacing]) => [form, { height, spacing }])) as Record<NonNullable<Material['bumps']>, Material['relief']>, grain: { height: 0.3, spacing: 20 }, uneven: { height: 1, spacing: 40 } };
@@ -156,7 +158,7 @@ export function lookFromWords(p: Product, i: Item): TileLook | null {
   // Some makers say the main color. It leads where the name has no plain color (“Zanzibar”: blue), and the name leans it: a beige called “Saddle” is a browner beige.
   const wood = kind === 'wood', main = p.facts.find(f => f.label === 'Main color')?.value, leads = !!main && !wordsOf(called).some(w => BASES.has(w) || MARBLES.test(w)) && !!colorSaid(main, wood), heard = (leads ? colorSaid(`${called.replace(/\s*(?:\/|&|\band\b)\s*/gi, ' ')} ${main}`, wood) : null) ?? colorSaid(called, wood) ?? (/^(honed|polished|tumbled|filled|matte|glossy|satin|mixed)/i.test(called) ? colorSaid(p.name.split(',')[0], wood) : null),
     // "Golden Reverie" is no gold tile: a metal alone names the veins of a marble, and says nothing about its ground. A second color only shows where the kind has a place for it.
-    metal = kind === 'marble' && heard && METALS.test(heard.words) ? heard : null, said = metal ? null : heard, color = said?.color ?? UNTOLD[kind] ?? '#c9c5bc', second = metal?.color ?? (['marble', 'slate', 'terrazzo', 'speckled', 'handmade'].includes(kind) ? said?.second ?? null : null);
+    metal = kind === 'marble' && heard && METALS.test(heard.words) ? heard : null, said = metal ? null : heard, split = p.body === 'stone' && p.kind === 'tile' && LEDGER.test(design), color = split && said ? shift(said.color, 0, QUIET) : said?.color ?? UNTOLD[kind] ?? '#c9c5bc', second = metal?.color ?? (['marble', 'slate', 'terrazzo', 'speckled', 'handmade'].includes(kind) ? said?.second ?? null : null);
   if (metal) from.push({ words: metal.words, gave: 'the color of its veins' });
   from.push(said ? { words: said.words, gave: leads ? 'its color, led by the main color on its page' : 'its color' } : { words: `“${called}”`, gave: 'no color: a middle tone stands in until you set it' });
   const grade = /V([1-4])/.exec(p.facts.find(f => f.label === 'Shade variation')?.value ?? '')?.[1], variation = grade ? GRADES[grade] * (kind === 'marble' ? GROUND_SHARE : 1) : kind === 'plain' || kind === 'glass' ? 2 : 5;
@@ -164,6 +166,8 @@ export function lookFromWords(p: Product, i: Item): TileLook | null {
   const finish = p.face || 'matte', long = i.size ? Math.max(...i.size.map(s => s ? lengthMm(s) : 0)) || 300 : 300;
   const face = faceOf(kind, color, second, finish, p.kind === 'mosaic' ? Math.min(long, 100) : long, grade ? GRADES[grade] : 5, called), bump = p.kind === 'tile' ? RELIEFS.find(([r]) => r.test(design)) : undefined;
   if (bump) { from.push({ words: bump[0].exec(design)![0], gave: BUMP_WORDS[bump[1]] }); Object.assign(face, { bumps: bump[1], relief: { height: bump[2], spacing: bump[3] } }); }
+  // The stones of a panel differ from each other (`view/shaped.ts`); patches or veins that run on over them would look painted.
+  if (split) { delete face.marks; face.veins = { ...face.veins, amount: 0, clouds: 26, spacing: 55 }; }
   const shine = finishSaid(p);
   if (shine.surface) from.push({ words: shine.words, gave: `the surface “${SURFACES[shine.surface].name.toLowerCase()}”` });
   else if (shine.unread) from.push({ words: shine.unread, gave: `no one finish the app knows: drawn ${finish === 'gloss' ? 'glossy' : finish}, and to be compared with a sample` });

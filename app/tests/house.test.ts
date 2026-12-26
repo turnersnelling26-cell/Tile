@@ -23,7 +23,10 @@ import { openJoints } from '../src/core/movement.ts';
 import { house, laid, room } from './houseJob.ts';
 import { inches } from '../src/core/units.ts';
 import { tryLayout } from '../src/core/findings.ts';
-import { packageHtml } from '../src/install/package.ts';
+import { acrossDoors } from '../src/core/across.ts';
+import { narrowPieces } from '../src/core/checks.ts';
+import { labelsHtml, packageHtml, sheets } from '../src/install/package.ts';
+import { sawCuts } from '../src/install/saw.ts';
 import { layTile, moveTile, setDoors } from '../server/tools.ts';
 
 const floor = (job: Job, id: string) => job.surfaces.find(s => s.id === id)!;
@@ -94,7 +97,26 @@ test('rooms off a plan, side by side with a wall between: one doorway said to le
 
 test('the sheet of the second room says that the lines come from the first', () => {
   const job = laid(), text = packageHtml(job, 'today').replace(/<[^>]+>/g, ' '); assert.deepEqual([...text.matchAll(/The rows run on from ([^,:]+) through the doorway: carry its lines on/g)].map(m => m[1]), ['Great room floor', 'Hall floor', 'Hall floor']);
-  assert.match(text, /A tile that lies across the doorway is drawn on both sheets/);
+  assert.match(text, /A tile that lies across a doorway is one piece\. It is cut and numbered on the sheet of the room with the larger part of it/);
+});
+
+test('a tile across a doorway is one piece at the saw, on its label and in the checks', () => {
+  const job = laid(), list = sheets(job), into = list.flatMap(s => s.cuts.cuts.filter(c => c.into).map(c => ({ on: s.surface.name, c }))); assert.ok(into.length >= 5, `${into.length}`);
+  // No edge gap where the tile goes on: both parts end on the line, and every tile cut in one is as large as its parts together.
+  const across = acrossDoors(job), tiles = [...new Set(across.values())]; assert.ok(tiles.length > into.length);
+  for (const t of tiles) assert.ok(Math.abs(t.whole.area - t.parts.reduce((n, p) => n + p.piece.area, 0)) < 5, `${t.whole.area}`);
+  assert.ok(tiles.some(t => !t.whole.cut), 'some are whole');
+  // Every tile is on one sheet only: pieces and whole tiles of the lists together are the tiles that lie there.
+  const listed = list.reduce((n, s) => n + s.cuts.cuts.reduce((k, c) => k + c.pieces.length, 0) + [...s.cuts.whole.values()].reduce((k, v) => k + v, 0), 0), parts = job.surfaces.reduce((n, s) => n + layoutSurface(job, s.id).layers[0].pieces.length, 0); assert.equal(listed, parts - tiles.reduce((n, t) => n + t.parts.length - 1, 0));
+  assert.equal(sawCuts(list.map(s => ({ cuts: s.cuts, miters: [] }))).reduce((n, c) => n + c.pieces.reduce((k, p) => k + (p.twice ? p.count / 2 : p.count), 0), 0), list.flatMap(s => s.cuts.cuts).filter(c => c.kind === 'straight').reduce((n, c) => n + c.pieces.length, 0));
+  // The other sheet says which number it has, and the label where it goes.
+  const { on, c } = into[0], rest = list.flatMap(s => (s.cuts.rest ?? []).filter(r => r.label === c.label && r.on.name === on)); assert.equal(rest.length, c.pieces.length); assert.match(labelsHtml(job, list), new RegExp(`<b>${c.label}</b>.*?Across to: ${c.into![0]}`)); assert.match(packageHtml(job, 'today', list), new RegExp(`Lies across the doorway into ${c.into![0]}\\. Cut it in one piece`));
+  // Where the rows do not meet, or a joint lies between, they are two pieces.
+  const off = { ...job, layers: job.layers.map(l => l.id === 'hall-floor-tile' ? { ...l, origin: [(l as FieldLayer).origin[0] + 30, (l as FieldLayer).origin[1] + 40] as Point } as FieldLayer : l) }; assert.equal(acrossDoors(off).size, 0); assert.ok(sheets(off).every(s => !s.cuts.rest && s.cuts.cuts.every(x => !x.into)));
+});
+
+test('the best start leaves no sliver beside the jamb of a doorway', () => {
+  const job = laid(); assert.deepEqual(job.surfaces.flatMap(s => narrowPieces(job, layoutSurface(job, s.id))), []);
 });
 
 test('tile under cabinets is named', () => {

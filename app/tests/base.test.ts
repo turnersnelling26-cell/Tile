@@ -34,7 +34,7 @@ function pointShower(build: Partial<Build>, fromLeft = 30, turnDeg = 0): Job {
 }
 
 test('heights of the trays are those of the catalog, and the sloped ones rise by 2%', () => {
-  const items = c.products.filter(p => ['schluter-kerdi-shower-lts', 'schluter-kerdi-shower-t', 'schluter-kerdi-shower-tt'].includes(p.id)).flatMap(p => p.items.filter(i => i.thickness && !/neo/.test(i.name)).map(i => ({ p, i })));
+  const items = c.products.filter(p => ['schluter-kerdi-shower-lts', 'schluter-kerdi-shower-t', 'schluter-kerdi-shower-ts', 'schluter-kerdi-shower-tt'].includes(p.id)).flatMap(p => p.items.filter(i => i.thickness && !/neo/.test(i.name)).map(i => ({ p, i })));
   for (const [sku, high] of Object.entries(TRAY_HIGH)) { const x = items.find(x => x.i.sku === sku); assert.ok(x, sku); assert.equal(lengthMm(x.i.thickness!), high, sku); }
   const low = items.filter(x => x.p.id === 'schluter-kerdi-shower-lts').map(({ i }) => TRAY_HIGH[i.sku!] - lengthMm(i.size![1]!) * TRAY_FALL); assert.ok(Math.max(...low) - Math.min(...low) < 2, low.join());
 });
@@ -59,8 +59,10 @@ test('a tray with its drain in the middle is cut so that the drains meet, howeve
     near(b.drain!.hole![0], 30); near(b.drain!.hole![1], 18); assert.equal(b.sides.filter(s => s.kind === 'wall').length, 3);
     assert.match(b.tray.cuts[0].where, /left wall/); assert.match(b.tray.cuts[1].where, /right wall/);
   }
-  // 4 in off the middle: more off one side, and the other has to be filled up.
-  const [b] = bases(pointShower({}, 26)); assert.deepEqual([b.tray!.cuts[0].by, b.tray!.cuts[1].by].map(v => Math.round((v - (b.tray!.size[0] - inches(60)) / 2) / 25.4)), [4, -4]); assert.match(baseSteps(b)!.steps.join(), /Fill what the tray does not reach/);
+  // Off the middle: more off one side. By 4 in the next longer tray, 72 in, still covers the floor; by 10 in it does not, and the other side has to be filled up.
+  const off = (b: ReturnType<typeof bases>[number]) => [b.tray!.cuts[0].by, b.tray!.cuts[1].by].map(v => Math.round((v - (b.tray!.size[0] - inches(60)) / 2) / 25.4));
+  const [a] = bases(pointShower({}, 26)); assert.deepEqual(off(a), [4, -4]); near(a.tray!.size[0], 72); assert.ok(a.tray!.cuts.every(x => x.by >= -1)); assert.doesNotMatch(baseSteps(a)!.steps.join(), /Fill what the tray does not reach/);
+  const [b] = bases(pointShower({}, 20)); assert.deepEqual(off(b), [10, -10]); assert.match(baseSteps(b)!.steps.join(), /Fill what the tray does not reach/);
 });
 
 test('a mortar bed, and a maker whose steps were not read', () => {

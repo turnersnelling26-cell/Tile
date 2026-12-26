@@ -2,6 +2,7 @@
 import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type Layer, type Material, type Surface } from './job.ts';
 import { movementProblems } from './edges.ts';
 import { courseProblems } from './courses.ts';
+import { acrossDoors } from './across.ts';
 import { inDoorways, overlapProblems, throughProblems } from './through.ts';
 import { levelProblems } from './level.ts';
 import { patternLevelProblems } from './repeats.ts';
@@ -76,11 +77,11 @@ function slanted(p: Piece, layer: Layer): boolean {
   return r.length <= p.whole.length + 4 /* not round a hole */ && r.some((q, i) => { const to = r[(i + 1) % r.length]; return Math.hypot(to[0] - q[0], to[1] - q[1]) > 3 && own.every(o => off(way(q, to), o) > 3); });
 }
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
-export const narrowPieces = (job: Job, layout: SurfaceLayout, least: typeof flagCut = flagCut): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
-  const on = job.surfaces.find(s => s.id === layer.surface), across = on ? inDoorways(on) : () => false; // what goes on in the next room is the rest of a tile, not a cut
+export const narrowPieces = (job: Job, layout: SurfaceLayout, least: typeof flagCut = flagCut, joined = acrossDoors(job)): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
+  const on = job.surfaces.find(s => s.id === layer.surface), across = on ? inDoorways(on) : () => false; // what goes on in the next room is the rest of a tile, not a cut. What is known to be one tile is judged as one, on the floor that has most of it
   const shop = inlayOf(layer);
   if (layer.type === 'mosaic') return []; // no chip is nipped narrower than its own limit
-  return pieces.filter(p => !p.shape.outer.some((a, i, r) => across(a, r[(i + 1) % r.length])) && (shop ? p.thin || p.weak : !(small(p.material) && (p.area < CHIP || slanted(p, layer))) && tooNarrow(job, layer, p, least(job, p.material, layer))));
+  return pieces.filter(p => { const x = joined.get(p); if (x) return x.own === p && x.whole.cut && !small(p.material) && tooNarrow(job, layer, x.whole, least(job, p.material, layer)); return !p.shape.outer.some((a, i, r) => across(a, r[(i + 1) % r.length])) && (shop ? p.thin || p.weak : !(small(p.material) && (p.area < CHIP || slanted(p, layer))) && tooNarrow(job, layer, p, least(job, p.material, layer))); });
 });
 
 /** Things about an inlay to settle before it is cut, in words for the user. */

@@ -1,5 +1,6 @@
 // The job package: one page to print or save, with everything the installer and the buyer need. Made from the job alone, so it
 // always agrees with the drawings; the day it was made is handed in.
+import { acrossDoors, type Across } from '../core/across.ts';
 import { runsOnFrom } from '../core/through.ts';
 import { boxNote } from '../core/boxes.ts';
 import { materialWarnings, narrowPieces, openProblems } from '../core/checks.ts';
@@ -24,7 +25,7 @@ import { perSheet, sheetCuts, sheetSize } from '../core/sheets.ts';
 import { formatArea, formatLength, formatRun, inches } from '../core/units.ts';
 import { KIND_WORDS, madeBy, plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
-import { miterCuts, onRound, SAME, surfaceCuts, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
+import { miterCuts, SAME, surfaceCuts, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
 import { letterOf } from '../make/nest.ts';
 import { patterns } from '../make/sections.ts';
 import { byMiddle, faceWords } from '../core/tileShape.ts';
@@ -51,23 +52,30 @@ import { leanOf } from './plumb.ts';
 import { levelLines, type LevelLine } from './levelLine.ts';
 import { placed, setOut, siteChecks, type Mark } from './setout.ts';
 import { agreedHtml, isRecorded, recordHtml } from './record.ts';
-import { angledCuts, sawCuts, type AngledCut, type SawPiece } from './saw.ts';
-import { cutSvg, hatched, hatchKey, LARGE, partScale, partsOf, partSvg, scaleOf, short, smallNotches, surfaceSvg, unlabelled, USUAL } from './sheet.ts';
+import { ANGLED, angledCuts, sawCuts, type SawPiece } from './saw.ts';
+import { cutNotes, cutSvg, hatched, hatchKey, LARGE, partScale, partsOf, partSvg, scaleOf, short, surfaceSvg, USUAL } from './sheet.ts';
 import { scaleNote } from '../make/scale.ts';
 
 export type Sheet = { surface: Surface; /** Its place in the job, from 1. */ number: number; layout: SurfaceLayout | null; cuts: SurfaceCuts; problems: string[] };
 
 /** Every surface with something laid on it. */
 export function sheets(job: Job): Sheet[] {
-  return job.surfaces.flatMap((surface, i): Sheet[] => {
+  const across = acrossDoors(job), all = job.surfaces.flatMap((surface, i): Sheet[] => {
     if (!job.layers.some(l => l.surface === surface.id)) return [];
     let layout: SurfaceLayout | null = null, error = '';
     if (crossed(job, surface)) error = 'An outline crosses itself, so this surface could not be laid out.';
     else try { layout = layoutSurface(job, surface.id); } catch (x) { error = (x as Error).message; }
     const problems = [...(error ? [error] : []), ...openProblems(job, surface, layout, layout ? narrowPieces(job, layout) : []), ...materialWarnings(job, surface.id).map(w => w.text)];
-    return [{ surface, number: i + 1, layout, problems, cuts: layout ? surfaceCuts(job, surface, layout) : { cuts: [], whole: new Map() } }];
+    return [{ surface, number: i + 1, layout, problems, cuts: layout ? surfaceCuts(job, surface, layout, across) : { cuts: [], whole: new Map() } }];
   });
+  if (across.size) for (const s of all) s.cuts.rest = restOf(s, all, across);
+  return all;
 }
+/** The parts of tiles on this floor that are numbered on the sheet of the next one, or belong to a whole tile. */
+const restOf = ({ surface, layout }: Sheet, all: Sheet[], across: Map<Piece, Across>): SurfaceCuts['rest'] => (layout?.layers ?? []).flatMap(l => l.pieces.flatMap(piece => {
+  const x = across.get(piece); if (!x || x.on === surface && x.whole.cut) return [];
+  return [{ piece, on: x.on, label: all.find(s => s.surface === x.on)?.cuts.cuts.find(c => c.pieces.includes(x.own))?.label ?? null }];
+}));
 
 const STYLE = `@page { size: landscape; margin: 10mm } * { box-sizing: border-box } body { font: 10.5pt/1.4 "Segoe UI", Arial, sans-serif; color: #1d2224; max-width: 257mm; margin: 0 auto; padding: 4mm 0; background: #fff }
 h1 { font-size: 20pt; margin: 0 0 2mm } h2 { font-size: 15pt; margin: 0 0 1mm; break-after: avoid } h3 { font-size: 11pt; margin: 5mm 0 1.5mm; break-after: avoid } p { margin: 0 0 2mm } .soft { color: #5d676b } .bad { color: #a3341f } .kind { display: inline-block; margin-right: 5mm } .kind svg { vertical-align: middle }
@@ -89,17 +97,14 @@ const INSIDE = 'Sizes are to the bare surface. In an inside corner, tile that st
 const blank = '<span class="write"></span>';
 
 function cutCard(c: TileCut, job: Job): string {
-  const u = job.units, small = unlabelled(c), holes = c.shape.holes.filter(h => !onRound(c.rounds, h[0], h[1])).map(h => { const b = bounds([h]); return `Hole ${short(b.x1 - b.x0, u)} × ${short(b.y1 - b.y0, u)}, ${short(b.x0, u)} from the left and ${short(b.y0, u)} from the bottom of the tile.`; });
-  const from = (v: number, low: string) => v < -0.05 ? `${short(-v, u)} outside the ${low} edge` : `${short(v, u)} from the ${low} edge`, [tw, th] = [bounds([c.tile]).x1, bounds([c.tile]).y1];
-  const rounds = c.rounds.map(({ at: [x, y], d }) => `Hole ${short(d, u)} across. Its middle, marked in red, is ${from(x, 'left')} and ${from(y, 'bottom')} of the whole tile${x < 0 || y < 0 || x > tw || y > th ? ', so it lies off this tile' : ''}.`);
-  const notes = [...rounds, ...holes, ...smallNotches(c, u).map(x => x.words), ...(small.length ? [`Short ${small.length === 1 ? 'side' : 'sides'} not marked: ${small.map(d => short(d, u)).join(', ')}.`] : [])];
+  const u = job.units, notes = cutNotes(c, u);
   return `<div class="cut">${cutSvg(c, u)}<b>${c.number}</b> &nbsp;cut ${c.pieces.length}<br>${KINDS[c.kind]}, ${short(c.size[0], u)} × ${short(c.size[1], u)}<br><span class="soft">${e(c.material.name)}</span>${notes.map(t => `<br>${e(t)}`).join('')}${c.narrow ? '<br><span class="bad">Has a very narrow part</span>' : ''}</div>`;
 }
 
 const markWords = (m: Mark, job: Job) => m.distance < 0.5 ? `corner ${m.from}` : `${short(m.distance, job.units)} ${job.units} from corner ${m.from} towards corner ${m.towards}`;
 
 /** What to do on site, in an order to start from. Every number comes from the job; nothing here is a rule of the trade. */
-function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): string[] {
+function steps(job: Job, { surface, layout, cuts }: Sheet, level: LevelLine | null): string[] {
   if (!layout) return [];
   const len = (mm: number) => `${short(mm, job.units)} ${job.units}`, wall = Math.abs(surface.place.tiltDeg) >= 45, out = ['Measure the surface and fill in the sizes on this sheet. If one is off, enter them all under On site, correct the drawing there and print again: the cuts change with it.'];
   const behind = job.materials.find(m => m.id === surface.waterproofing);
@@ -121,7 +126,8 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   for (const j of surface.movementJoints) if (j.slab) out.push(Math.abs(j.slab.at - j.at) <= j.width / 2 + 0.5 ? `The movement joint ${j.runs === 'across' ? `${len(j.at - low.y0)} up` : `${len(j.at - low.x0)} from the left`} lies over a joint of the slab. Measure that joint again before you snap the first line: the tile follows it.` : `A joint of the slab lies ${len(Math.abs(j.slab.at - j.at))} beside the movement joint. Cover the whole floor with a crack isolation membrane that its maker approves for this.`);
   if (level) out.push(`Mark one level line at the same height on this wall and on ${level.others.join(', ')}, with a laser or a long level. Here it runs from ${markWords(level.line.a, job)}, to ${markWords(level.line.b, job)}. ${level.rows.map(r => r.above ? `${r.name}: the next row starts ${len(r.above)} above it.` : `${r.name}: a row starts on it, with the bottom edge of its tiles.`).join(' ')} If the floor or counter is off level, trust this line and check the cuts below it.`);
   for (const l of layout.layers) if (l.about && l.pieces.length) out.push(`${l.layer.name}: ${l.about}`);
-  for (const t of runsOnFrom(job, surface)) out.push(`The rows run on from ${t.a.name} through the doorway: carry its lines on into this room, and check the red lines here against them before any tile is set.`, 'A tile that lies across the doorway is drawn on both sheets, a part on each. Set it whole.');
+  for (const t of runsOnFrom(job, surface)) out.push(`The rows run on from ${t.a.name} through the doorway: carry its lines on into this room, and check the red lines here against them before any tile is set.`);
+  if (cuts.rest?.length || cuts.cuts.some(c => c.into)) out.push('A tile that lies across a doorway is one piece. It is cut and numbered on the sheet of the room with the larger part of it; the part on the other sheet is gray, with the same number. Gray without a number is a whole tile.');
   for (const l of layout.layers) if (l.layer.type === 'field') {
     const s = setOut(surface, l);
     if (!s) continue;
@@ -136,7 +142,7 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   for (const { layer } of layout.layers) {
     const g = job.materials.find(m => m.id === layer.grout)!;
     const bed = job.materials.find(m => m.id === layer.mortar);
-    out.push(`${layer.name}: ${bed ? `set in ${bed.name}. The drawings count on ${len(layer.bed)} of mortar behind the tile once it is pressed in${ridge(bed.packFor, layer.bed, len)}: check yours before you cut at a corner. ` : ''}${setTight(job, layer) ? 'Set tight together, without grout.' : `${len(layer.joint)} joints, ${g.name}.`}${layer.edgeJoint && layer.type === 'field' ? ` Leave ${len(layer.edgeJoint)} open at the edges of the surface and around openings, for sealant or trim.` : ''}`);
+    out.push(`${layer.name}: ${bed ? `set in ${bed.name}. The drawings count on ${len(layer.bed)} of mortar behind the tile once it is pressed in${ridge(bed.packFor, layer.bed, len)}: check yours before you cut at a corner. ` : ''}${setTight(job, layer) ? 'Set tight together, without grout.' : `${len(layer.joint)} joints, ${g.name}.`}${layer.edgeJoint && layer.type === 'field' ? ` Leave ${len(layer.edgeJoint)} open at the edges of the surface and around openings, for sealant or trim${cuts.rest?.length ? ', but not in the doorway where the tile goes on' : ''}.` : ''}`);
   }
   const raised = raisedOn(job, surface), pipes = surface.openings.filter(o => roundOf(o));
   if (pipes.length && layout.layers.some(l => l.pieces.length)) out.push(`Holes for pipes (${pipes.map(o => o.name).join(', ')}): before drilling, hold each fitting to the wall and check that its plate covers the hole and that the tile face is within the depth its maker allows. Seal round the pipe before the plate goes on.`);
@@ -217,7 +223,7 @@ ${offCurb(job).has(s.id) ? `<p class="bad">${CURB_OFF}</p>` : besideCurb(job).ha
 ${layout ? surfaceSvg(job, s, layout, cuts, level, parts, leaf) + scaleNote(scaleOf(s, u, leaf), u) : ''}
 ${parts.length ? `<p data-parts=""><b>The numbers of the cuts are too small to read here.</b> The dotted parts ${parts.map(p => p.name).join(', ')} follow at the end of this sheet, larger. Where no part is marked, there are no numbered cuts.</p>` : ''}
 ${layout && hatched(layout).length ? `<p data-key="">${hatchKey(layout, `s${number}`)}</p>` : ''}
-<p class="soft">Yellow: cut tiles, with the number of the cut. Pink: cuts with a very narrow part. Red dashes: layout lines. Red outline: the first tile${layout?.layers.some(l => l.sheets) ? ' or sheet. Tile on sheets has no numbers: see the list of sheets' : ''}. Numbers in circles: corners.${level ? ' Purple: the level line of the room.' : ''}${s.movementJoints.length || s.edges.some(x => x.sealant) ? ' Blue: sealant, no grout.' : ''}${s.edges.some(x => x.strips.length) || layout?.layers.some(({ layer: l }) => l.type === 'field' && l.trim && freeEnds(job, l).length) ? ' Green: trim or band.' : ''}</p>${leaf === LARGE ? '</div>' : ''}
+<p class="soft">Yellow: cut tiles, with the number of the cut. Pink: cuts with a very narrow part.${cuts.rest?.length ? ' Gray: part of a tile that lies across a doorway.' : ''} Red dashes: layout lines. Red outline: the first tile${layout?.layers.some(l => l.sheets) ? ' or sheet. Tile on sheets has no numbers: see the list of sheets' : ''}. Numbers in circles: corners.${level ? ' Purple: the level line of the room.' : ''}${s.movementJoints.length || s.edges.some(x => x.sealant) ? ' Blue: sealant, no grout.' : ''}${s.edges.some(x => x.strips.length) || layout?.layers.some(({ layer: l }) => l.type === 'field' && l.trim && freeEnds(job, l).length) ? ' Green: trim or band.' : ''}</p>${leaf === LARGE ? '</div>' : ''}
 <div class="columns"><div><h3>Check on site first</h3><table><tr><th>Size</th><th class="n">In the drawing</th><th>Measured</th></tr>${siteChecks(s).map(c => `<tr><td>${c.what}</td><td class="n">${short(c.size, u)}</td><td>${measured(c.check) ?? blank}</td></tr>`).join('')}</table>
 ${places.length ? `<h3>Places</h3><table><tr><th></th><th class="n">From the left</th><th class="n">From the bottom</th><th class="n">Size</th><th>Measured</th></tr>${places.join('')}</table><p class="soft">From the left and from the bottom: straight across and straight down to the edge of this surface, before tile.</p>` : ''}${s.openings.some(o => o.type === 'outlet') ? `<p>${e(boxNote(u))}</p>` : ''}${guards(job).filter(g => g.surface === s).map(g => `<p class="bad" data-guard="">${e(g.text)}</p>`).join('')}${bands.map(b => `<p>${e(b)}</p>`).join('')}</div>
 <div><h3>Setting out, in an order to start from</h3><ol>${steps(job, sheet, level).map(t => `<li>${e(t)}</li>`).join('')}</ol></div></div>
@@ -231,9 +237,6 @@ ${parts.map(p => `<div class="part${leaf === LARGE ? ' large' : ''}"><h3>${numbe
 }
 
 const numbers = (pieces: SawPiece[]): string => pieces.map(p => `<span class="kind">${p.label}${p.count > 1 ? ` × ${p.count}` : ''}${p.twice ? ' †' : ''}${p.miters ? ` (${p.miters === p.count ? '' : `${p.miters} `}miter)` : ''}</span>`).join(' ');
-const CORNER: [string, string] = ['along the long side', 'along the end'];
-/** What an angled cut is called, and what its two marks are. */
-const ANGLED: Record<AngledCut['way'], [string, string, string]> = { across: ['Across', 'at the top', 'at the bottom'], lengthwise: ['Lengthwise', 'at the left', 'at the right'], 'off-left': ['Upper left corner cut off', ...CORNER], 'off-right': ['Upper right corner cut off', ...CORNER], 'keep-left': ['Only the upper left corner is kept', ...CORNER], 'keep-right': ['Only the upper right corner is kept', ...CORNER] };
 /** All straight cuts of the job by size, so that the saw is set once for each. Nothing when there are none. */
 function sawSection(job: Job, list: Sheet[], all: Meeting[]): string {
   const own = list.map(s => ({ cuts: s.cuts, miters: s.layout ? miterCuts(job, s.surface, s.layout, all) : [] })), rows = sawCuts(own), slanted = angledCuts(own), u = job.units, others = list.flatMap(s => s.cuts.cuts).reduce((n, c) => n + c.pieces.length, 0);
@@ -273,7 +276,7 @@ ${lateHtml(late)}${p.start}${p.sign}</div></div>`;
 
 /** One label for every cut tile, to print, cut apart and stick on. */
 export function labelsHtml(job: Job, list = sheets(job)): string {
-  const all = meetings(job), labels = list.flatMap(s => { const bevels = s.layout ? miterCuts(job, s.surface, s.layout, all) : [], ends = (p: Piece) => bevels.filter(m => m.pieces.includes(p)).map(m => m.side.name).join(', '); return s.cuts.cuts.flatMap(c => c.pieces.map((p, i) => `<div class="label"><b>${c.label}</b> &nbsp;${i + 1} of ${c.pieces.length}<br>${e(s.surface.name)}<br>${e(c.material.name)}<br>${short(c.size[0], job.units)} × ${short(c.size[1], job.units)} ${job.units}${ends(p) ? `<br>Miter: ${e(ends(p))}` : ''}</div>`)); });
+  const all = meetings(job), labels = list.flatMap(s => { const bevels = s.layout ? miterCuts(job, s.surface, s.layout, all) : [], ends = (p: Piece) => bevels.filter(m => m.pieces.includes(p)).map(m => m.side.name).join(', '); return s.cuts.cuts.flatMap(c => c.pieces.map((p, i) => `<div class="label"><b>${c.label}</b> &nbsp;${i + 1} of ${c.pieces.length}<br>${e(s.surface.name)}<br>${e(c.material.name)}<br>${short(c.size[0], job.units)} × ${short(c.size[1], job.units)} ${job.units}${c.into ? `<br>Across to: ${e(c.into.join(', '))}` : ''}${ends(p) ? `<br>Miter: ${e(ends(p))}` : ''}</div>`)); });
   return page(`${job.name}: labels`, `<div class="labels">${labels.join('')}</div>`);
 }
 

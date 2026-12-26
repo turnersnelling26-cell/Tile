@@ -2,6 +2,7 @@
 // shower head and the glass. Only what follows from the drawing: how a wall is framed, and whether it carries the house, is for a carpenter and the code.
 import { workGroups, type Work } from './amounts.ts';
 import { cornerGlass } from './curbs.ts';
+import { BAR_WOOD, grabBars } from './blocking.ts';
 import { bases, boardThick, GLASS, type Base } from './base.ts';
 import { boardPlans } from './boards.ts';
 import { bounds, type Box, type Point } from './geometry.ts';
@@ -18,7 +19,7 @@ export const STUD = inches(1.5);
 /** Solid wood behind the edge of a door or pane, across and upright: a 2 x 6 on the flat. Our own starting value. */
 export const GLASS_WOOD = inches(5.5);
 export type Gap = { name: string; /** Between the framing, from the left and lower corner of the wall (mm). */ box: Box; /** Clear depth it needs behind the face of the studs; null for a ready one. */ deep: number | null; ready: boolean; /** Studs that would stand in it. */ cut: number[] };
-export type Block = { name: string; kind: 'valve' | 'pipe' | 'glass' | 'seam'; /** For a pipe its middle, for the others the middle of the wood. */ at: Point; /** The wood behind it. */ box: Box; /** A stud that stands where the pipe comes. */ clash: number | null };
+export type Block = { name: string; kind: 'valve' | 'pipe' | 'glass' | 'seam' | 'bar'; /** For a pipe its middle, for the others the middle of the wood. */ at: Point; /** The wood behind it. */ box: Box; /** A stud that stands where the pipe comes. */ clash: number | null };
 export type FramedWall = { surface: Surface; box: Box; /** Its top from left to right, as the drawing has it: the top plate follows a sloped ceiling. */ top: Point[]; /** Middles of the studs. */ studs: number[]; ends: number[]; gaps: Gap[]; blocks: Block[]; /** How far the bottom of the drawing is over the subfloor (mm): 0 where it is measured from there and between the bare studs; null when it is not known. */ lift: number | null };
 
 /** The top of a wall whose upper edge is one sloped line, as under a ceiling that falls to one side; level at the top of the box for any other, also one with steps in it. */
@@ -61,9 +62,10 @@ export function framing(job: Job, w: Work = workGroups(job), floors: Base[] = ba
       const top = Math.min(box.y1, v + t.size[2]), half = GLASS_WOOD / 2, m = Math.min(Math.max(u, box.x0 + half), box.x1 - half);
       return [{ name: t.name, kind: 'glass', at: [u, (Math.max(v, box.y0) + top) / 2], box: { x0: m - half, x1: m + half, y0: Math.max(v, box.y0), y1: top }, clash: null }];
     }));
+    const bars = grabBars(job).filter(g => g.surface.id === s.id).map((g): Block => ({ name: g.thing.name, kind: 'bar', at: g.at, box: { x0: Math.max(box.x0, g.ends[0] - BAR_WOOD.past), x1: Math.min(box.x1, g.ends[1] + BAR_WOOD.past), y0: g.at[1] - BAR_WOOD.high / 2, y1: g.at[1] + BAR_WOOD.high / 2 }, clash: null }));
     const seams = loose.filter(l => Math.abs(l.a[0] - l.b[0]) < 1).map((l): Block => ({ name: 'Seam of the boards', kind: 'seam', at: [l.a[0], (l.a[1] + l.b[1]) / 2], box: { x0: l.a[0] - STUD, x1: l.a[0] + STUD, y0: Math.min(l.a[1], l.b[1]), y1: Math.max(l.a[1], l.b[1]) }, clash: null }));
     const foot = toRoom(s, [0, box.y0])[2], lift = first !== null ? 0 : base?.low != null && floors.length === 1 ? foot - (lowest - base.low) : null;
-    return { surface: s, box, top: topOf(s, box), studs, ends: [box.x0 + STUD / 2, box.x1 - STUD / 2], gaps, blocks: [...pipes, ...panes, ...typed.flatMap(o => typedBlocks(o, s, box)), ...seams], lift };
+    return { surface: s, box, top: topOf(s, box), studs, ends: [box.x0 + STUD / 2, box.x1 - STUD / 2], gaps, blocks: [...pipes, ...bars, ...panes, ...typed.flatMap(o => typedBlocks(o, s, box)), ...seams], lift };
   });
 }
 

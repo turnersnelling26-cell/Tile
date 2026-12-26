@@ -5,7 +5,7 @@ import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
-import type { Job, Thing } from '../core/job.ts';
+import type { Job, Surface, Thing } from '../core/job.ts';
 import { offset, poly, subtract, type Point, type Poly } from '../core/geometry.ts';
 import { contains } from '../core/layout.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
@@ -49,6 +49,7 @@ export type Hand = {
 };
 /** Flat shapes that stand before a surface while something is being moved: tile as it would lie, or the line round an opening. */
 export type Ghost = { shapes: Poly[]; color: string; /** Drawn over everything and not lit. */ line?: boolean }[];
+type Laid = { surface: string; layer?: string; meshes: Mesh[]; of: Ghost };
 
 export class LiveView {
   readonly canvas: HTMLCanvasElement;
@@ -80,7 +81,7 @@ export class LiveView {
   /** Set while something can be moved on the chosen surface. */
   hand: Hand | null = null;
   #handing = false;
-  #ghost: { surface: string; layer?: string; meshes: Mesh[] } | null = null;
+  #ghost: Laid | null = null;
   /** Called after each picture, for what is written over it. */
   onDrawn: (() => void) | null = null;
   #marked: string | null = null;
@@ -157,17 +158,24 @@ export class LiveView {
 
   /** Shows how a surface would be, before its room is built again; null takes it away. What is shown stays until the next room is there, so nothing jumps back in between. */
   ghost(surface: string, ghost: Ghost | null, layer?: string) {
-    const s = this.#job?.surfaces.find(s => s.id === surface); this.#lay(null);
-    if (ghost && s && this.#built) {
-      const face = this.#face(surface, layer), meshes = ghost.filter(g => g.shapes.length).map((g, i) => {
+    const s = this.#job?.surfaces.find(s => s.id === surface), was = this.#ghost, all = ghost?.filter(g => g.shapes.length) ?? [];
+    if (all.length && was && was.surface === surface && was.layer === layer && was.of.length === all.length && was.of.every((g, i) => g.color === all[i].color && g.line === all[i].line)) {
+      // The next step of the same drag: only shapes that changed are made again, and materials stay, which the graphics card would have to set up anew.
+      const face = this.#face(surface, layer);
+      was.meshes.forEach((m, i) => { if (was.of[i].shapes !== all[i].shapes) { m.geometry.dispose(); m.geometry = solids(all[i].shapes.map(shape => ({ shape })), face, face + 1.5 + i); } });
+      was.of = all; this.draw(); return;
+    }
+    this.#lay(null);
+    if (all.length && s && this.#built) {
+      const face = this.#face(surface, layer), meshes = all.map((g, i) => {
         const mesh = new Mesh(solids(g.shapes.map(shape => ({ shape })), face, face + 1.5 + i), g.line ? new MeshBasicMaterial({ color: g.color, toneMapped: false, depthTest: false }) : new MeshStandardMaterial({ color: g.color, roughness: 0.5 }));
         mesh.name = `ghost/${i}`; if (g.line) mesh.renderOrder = 2; mesh.matrixAutoUpdate = false; mesh.matrix.copy(placement(s)); mesh.matrixWorldNeedsUpdate = true; return mesh;
       });
-      this.#lay({ surface, layer, meshes });
+      this.#lay({ surface, layer, meshes, of: all });
     }
     this.draw();
   }
-  #lay(next: { surface: string; layer?: string; meshes: Mesh[] } | null) {
+  #lay(next: Laid | null) {
     for (const m of this.#ghost?.meshes ?? []) { m.removeFromParent(); m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); }
     this.#ghost = next; if (next) this.#built!.scene.add(...next.meshes);
   }
@@ -186,12 +194,19 @@ export class LiveView {
     const before = (this.#built?.scene.children ?? []).filter((o): o is Mesh => o instanceof Mesh && o.visible && !own(o) && !(o.material as MeshBasicMaterial).transparent);
     return points.map(p => { const to = this.#spot(surface, p); if (!to) return false; const way = to.sub(eye), far = way.length() - 0.02; ray.set(eye, way.normalize()); ray.far = far; return ray.intersectObjects(before, false).length === 0; });
   }
+  /** The point of a surface under a place in the window, also past its edges; null when it is seen from behind or nearly along it. */
+  pointAt(surface: string, layer: string | undefined, at: { clientX: number; clientY: number }): Point | null { const s = this.#job?.surfaces.find(s => s.id === surface); return s ? this.#onFace(s, layer, this.#ray(at))?.at ?? null : null; }
+  #onFace(s: Surface, layer: string | undefined, ray: Raycaster): { at: Point; far: number } | null {
+    const back = placement(s).invert(), from = ray.ray.origin.clone().applyMatrix4(back), way = ray.ray.direction.clone().transformDirection(back), t = (this.#face(s.id, layer) / 1000 - from.z) / way.z;
+    return !(t > 0) || t > 50 ? null : { at: [(from.x + way.x * t) * 1000, (from.y + way.y * t) * 1000], far: t };
+  }
+  /** Ends what the hand is doing, as if it had never begun. */
+  letGo() { this.#cancel(); }
   /** Where a press fell on the surface that can be worked on: the face itself, or an opening in it. */
   #touch(e: PointerEvent, any = false): { at: Point; opening: string | null } | null {
     const h = this.hand, s = h && this.#job?.surfaces.find(s => s.id === h.surface); if (!h || !s || !this.#built) return null;
-    const ray = this.#ray(e), back = placement(s).invert(), from = ray.ray.origin.clone().applyMatrix4(back), way = ray.ray.direction.clone().transformDirection(back), t = (this.#face(s.id, h.layer) / 1000 - from.z) / way.z;
-    if (!(t > 0) || t > 50) return null; // seen from behind, or nearly along it
-    const at: Point = [(from.x + way.x * t) * 1000, (from.y + way.y * t) * 1000]; if (any) return { at, opening: null };
+    const ray = this.#ray(e), on = this.#onFace(s, h.layer, ray); if (!on) return null;
+    const { at, far: t } = on; if (any) return { at, opening: null };
     const hit = ray.intersectObjects(this.#built.scene.children.filter(o => o instanceof Mesh && o.visible && !o.name.startsWith('ghost/') && !(o.material as MeshBasicMaterial).transparent), false)[0];
     const opening = s.openings.find(o => contains([o.outline], at))?.id ?? null, own = hit?.object.name.startsWith(`${s.id}/`);
     if (hit && !own && !(opening && hit.distance > t - 0.03)) return null; // something stands before it
@@ -214,7 +229,7 @@ export class LiveView {
     this.#built.scene.add(mesh);
   }
 
-  #ray(e: PointerEvent): Raycaster {
+  #ray(e: { clientX: number; clientY: number }): Raycaster {
     const r = this.canvas.getBoundingClientRect(), ray = new Raycaster();
     ray.setFromCamera(new Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), this.#camera);
     return ray;

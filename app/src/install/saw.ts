@@ -32,6 +32,10 @@ export type AngledWay = 'across' | 'lengthwise' | 'off-left' | 'off-right' | 'ke
  *  `angle` in degrees is read from a cut square to the long side, and lengthwise from the long side. */
 export type AngledCut = { material: Material; way: AngledWay; angle: number; marks: [number, number]; count: number; pieces: SawPiece[] };
 
+const CORNER: [string, string] = ['along the long side', 'along the end'];
+/** What an angled cut is called, and what its two marks are. */
+export const ANGLED: Record<AngledCut['way'], [string, string, string]> = { across: ['Across', 'at the top', 'at the bottom'], lengthwise: ['Lengthwise', 'at the left', 'at the right'], 'off-left': ['Upper left corner cut off', ...CORNER], 'off-right': ['Upper right corner cut off', ...CORNER], 'keep-left': ['Only the upper left corner is kept', ...CORNER], 'keep-right': ['Only the upper right corner is kept', ...CORNER] };
+
 function angledOf(c: TileCut): { way: AngledWay; marks: [number, number]; angle: number } | null {
   const { x0, y0, x1, y1 } = bounds([c.tile]), w = x1 - x0, h = y1 - y0, sides = cutSides(c.shape, c.tile);
   if (c.kind !== 'angled' || c.material.sheet || c.tile.length !== 4 || sides.length !== 1 || !c.tile.every(p => (near(p[0], x0) || near(p[0], x1)) && (near(p[1], y0) || near(p[1], y1)))) return null;

@@ -6,11 +6,13 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { readCatalog } from '../src/core/catalog.ts';
 import { openProblems } from '../src/core/checks.ts';
 import { tasksOf } from '../src/core/days.ts';
 import { findings, tryLayout } from '../src/core/findings.ts';
 import { readJob, type Job, type Material } from '../src/core/job.ts';
-import { lowOf, raisedBy, raisedNotes, raisedProblems, wayOf } from '../src/core/raised.ts';
+import { asMaterial, joinCatalog } from '../src/core/products.ts';
+import { ledgerCorner, lowOf, raisedBy, raisedNotes, raisedProblems, wayOf } from '../src/core/raised.ts';
 import { newMaterial } from '../src/core/starter.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
 import { inches } from '../src/core/units.ts';
@@ -90,7 +92,7 @@ test('the finished samples have nothing new to settle', () => {
 });
 
 test('a chimney breast of ledger panels with a tiled hearth: offcuts are used, nothing asks for grout, and the hearth has its mortar', async () => {
-  assert.match(await good('find_products', { text: 'ledger stone' }), /no stacked stone \(ledger panels\) yet\. Add the user’s own with set_material/);
+  assert.match(await good('find_products', { text: 'ledger stone' }), /stacked stone \(Tile\)/);
   await good('create_job', { name: 'Breast' }); const job = 'breast';
   await good('add_space', { job, name: 'Fireplace', space: { kind: 'fireplace', width: '84 in', height: '108 in', projection: '24 in', opening: { up: '8 in', width: '42 in', height: '30 in' }, hearth: { width: '84 in', depth: '20 in', height: '16 in' } } });
   const tile = made(await good('set_material', { job, type: 'stone', name: 'Ledger panel', size: ['24 in', '6 in'], thickness: '1 in', color: '#8f877b', relief: { form: 'ledger', height: '1/2 in' }, pack: { kind: 'box', pieces: 8 } })), top = ['fireplace-hearth'], ids = (await kept(job)).surfaces.map(s => s.id).filter(s => !top.includes(s));
@@ -100,4 +102,30 @@ test('a chimney breast of ledger panels with a tiled hearth: offcuts are used, n
   // By hand: 84 x 92 less 42 x 30, two sides of 24 x 108, and the hearth 84 x 16 and twice 20 x 16, all in inches; a panel covers one square foot.
   const feet = (84 * 92 - 42 * 30 + 2 * 24 * 108 + 84 * 16 + 2 * 20 * 16) / 144, p = jobTakeoff(now).items.find(i => i.material.id === tile)!; assert.ok(p.used >= feet * 0.97 && p.used < feet * 1.3, `${p.used} panels for ${feet} sq ft`); assert.equal(p.packs, Math.ceil(p.need / 8));
   assert.match(p.notes.join(' '), /Counted with offcuts used, as stacked stone is set: \d+ pieces in place of \d+/); assert.match(p.notes.join(' '), /Order its maker’s corner pieces for there/); assert.doesNotMatch(p.notes.join(' '), /bullnose/);
+});
+
+test('real stacked stone of MSI: every panel knows its corner piece, and the buying list counts one for every row of every corner', async () => {
+  const file = readCatalog(JSON.parse(readFileSync(new URL('../src/catalog/msi.json', import.meta.url), 'utf8'))), catalog = joinCatalog([file]), panels = file.products.filter(p => p.kind === 'tile' && /stacked stone/.test(p.name));
+  assert.ok(panels.length > 60);
+  for (const p of panels) for (const i of p.items) { const m = asMaterial(catalog, p, i, 'x'), corner = file.products.find(c => c.id === `${p.id}-corner`); assert.equal(m.bumps, 'ledger', p.name); assert.equal(ledgerCorner(m), corner?.items[0].sku, `${p.name}: LEDGER_CORNERS in raised.ts is not as the catalog has it`); }
+
+  await good('create_job', { name: 'Blue breast' }); const job = 'blue-breast';
+  await good('add_space', { job, name: 'Fireplace', space: { kind: 'fireplace', width: '60 in', height: '96 in', projection: '18 in', opening: { up: '12 in', width: '36 in', height: '30 in' } } });
+  await good('use_product', { job, product: 'msi-sierra-blue-split-face-stacked-stone' }); const tile = (await kept(job)).materials.find(m => m.sku === 'LPNLQSIEBLU624')!.id;
+  const walls = (await kept(job)).surfaces.map(s => s.id); await good('lay_tile', { job, surfaces: walls, tile }); assert.equal(jobTakeoff(await kept(job)).parts.length, 0, 'nobody has said how the corners end'); await good('build_up', { job, dryWalls: 'cement-board' });
+  const now = await kept(job), list = jobTakeoff(now), p = list.items.find(i => i.material.id === tile)!, line = list.parts.find(x => x.part.sku === 'LPNLQSIEBLU618COR')!;
+  assert.ok(now.layers.every(l => l.type !== 'field' || l.joint === 0));
+  const corner = (x: { part: { role?: string } }) => x.part.role === 'ledger-corner', front = now.surfaces[0]; assert.match(raisedNotes(now, front, tryLayout(now, front).layout).join(' '), /gives no thickness, and the job counts with 5\/16 in/);
+  // By hand: two corners of 96 in, 16 rows of 6 in each.
+  const count = Math.ceil(32 * (1 + now.rules.wastePercent / 100)); assert.equal(line.part.count, count); assert.equal(line.part.product, 'msi-sierra-blue-split-face-stacked-stone-corner'); assert.equal(line.part.note, '2 outside corners');
+  assert.match(p.notes.join(' '), new RegExp(`One goes in every row: 32 pieces, ${count} with waste, of its corner piece LPNLQSIEBLU618COR, which has a line of its own`));
+  // Its price is kept in the job, and the count goes on following the drawing. Put on the list by hand, it is not counted twice.
+  const priced: Job = { ...now, parts: [{ ...line.part, count: 1, price: 10 }] }, again = jobTakeoff(priced).parts.filter(x => x.part.sku === line.part.sku); assert.deepEqual(again.map(x => [x.part.count, x.cost]), [[count, count * 10]]);
+  const { role: _, ...byHand } = line.part; assert.deepEqual(jobTakeoff({ ...now, parts: [{ ...byHand, count: 5 }] }).parts.map(x => x.part.count), [5]);
+  // Its measured thickness entered, with the number typed in again: the corner is found all the same.
+  await good('set_material', { job, id: tile, thickness: '1 1/4 in' }); const thick = await kept(job); assert.equal(jobTakeoff(thick).parts.find(corner)!.part.sku, 'LPNLQSIEBLU618COR'); assert.doesNotMatch(raisedNotes(thick, thick.surfaces[0], tryLayout(thick, thick.surfaces[0]).layout).join(' '), /gives no thickness/);
+  // Stone without a corner in the catalog gets the count in words only; set upright, it gets none.
+  const own = { ...now, materials: now.materials.map(m => m.id === tile ? { ...m, sku: undefined, product: undefined } : m) }; assert.ok(!jobTakeoff(own).parts.some(corner)); assert.match(jobTakeoff(own).items[0].notes.join(' '), /One goes in every row: 32 pieces.*item number is not known/);
+  const upright = { ...now, layers: now.layers.map(l => l.type === 'field' ? { ...l, rotationDeg: 90 } : l) }; assert.ok(!jobTakeoff(upright).parts.some(corner));
+  nothingLeft(now, packageHtml(now, 'December 26, 2026'));
 });

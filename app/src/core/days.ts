@@ -5,8 +5,10 @@ import { bases } from './base.ts';
 import { area } from './geometry.ts';
 import { needsRecess, recessWords, type Curbless } from './curbless.ts';
 import { TASKS, type Job, type Material, type Part, type Surface, type Task, type WorkPlan } from './job.ts';
+import { READY_NICHES } from './niches.ts';
 import { tileWork, workIn, type Usual } from './price.ts';
 import { setTight } from './raised.ts';
+import { READY_SEATS, readSeat } from './seats.ts';
 import { STEAM } from './steam.ts';
 import { crossed, tileable } from './surface.ts';
 import { tearoutOf } from './tearout.ts';
@@ -72,6 +74,8 @@ export function tasksOf(job: Job): Map<Task, number | null> {
 
 /** A tub that is built in goes in before the board, which laps over its lip. One that stands free comes last, with the other fixtures. */
 const builtIn = (p: Part): boolean => p.fixture?.slot === 'tub' && !/free-?standing/i.test(p.name);
+/** Whether a ready-made seat stands on the floor of the shower: one that hangs has a front that ends above it. */
+const stands = (job: Job, p: Part): boolean => { const own = job.surfaces.filter(s => s.ready && s.ready.product === p.counts?.niche?.product && s.ready.item === p.counts.niche.item && Math.abs(s.place.tiltDeg) < 10).map(s => readSeat(job, s.id)); return !own.length || own.some(s => !s || s.size.thick === 0); };
 /** What each task needs, at the task that takes it first. Amounts are for the whole job. */
 function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
   const out = new Map<Task, Item[]>(), first = (...of: Task[]): Task => of.find(t => there.has(t)) ?? 'prep', put = (task: Task, name: string, amount: string) => { const list = out.get(task) ?? [], had = list.find(x => x.name === name); if (had) had.amount += ` + ${amount}`; else out.set(task, [...list, { name, amount }]); };
@@ -89,6 +93,9 @@ function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
     if (p.counts?.floor) { put(first('level'), p.name, many); continue; }
     if (r === 'sealer') { put(first('stone', 'finish'), p.name, many); continue; }
     if (p.heat) { put(first('mat', 'floors'), p.name, many); continue; }
+    // A ready-made seat, bench or niche is part of what is waterproofed. What stands is set on the tray or bed, which is there by then, right before the membrane; what hangs or sits in the wall goes in with the boards.
+    const seat = r.startsWith('ready-seat') || p.product in READY_SEATS;
+    if (seat || p.product in READY_NICHES || /^(ready-niche|niche-sealant)/.test(r)) { put(seat && stands(job, p) ? first('wet', 'boards') : first('boards', 'wet'), p.name, many); continue; }
     put(p.fixture ? behind || builtIn(p) ? 'prep' : first('finish') : /board|screws|tape/.test(r) && !/band/.test(r) ? first('boards', 'wet', 'mat') : r === 'bed' ? 'bed' : /^(drain|grate|tray|curb)/.test(r) ? r === 'grate' ? first('wet-floors', 'finish') : first('bed', 'wet') : /^mat-/.test(r) ? first('mat') : /membrane|band|corners|seals|joint-sealant|floor-mortar/.test(r) ? first('wet', 'mat', 'boards') : p.counts?.by === 'clips' || p.counts?.by === 'wedges' || p.counts?.by === 'spacers' ? first(...tiles) : first('finish'), p.name, many);
   }
   return out;

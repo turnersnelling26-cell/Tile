@@ -1,6 +1,7 @@
 // What goes in before the boards and the tile, on paper: the framing with its openings and solid wood, and the base of the shower with tray or mortar bed, drain,
 // curb and glass, in plan and with heights, and the order in which its maker wants it built.
-import { basePoints, bases, slantOf, betweenStuds, baseSteps, BED_MM, HOLE_MOST, IN_BOX, TRAY_FALL, type Base } from '../core/base.ts';
+import { basePoints, bases, stepOver, slantOf, betweenStuds, baseSteps, BED_MM, HOLE_MOST, IN_BOX, TRAY_FALL, type Base } from '../core/base.ts';
+import { BAR_WOOD } from '../core/blocking.ts';
 import { framingWords, NOT_COUNTED, thickWords, together, type Curbless } from '../core/curbless.ts';
 import { slantWords } from './curb.ts';
 import { framing, framingPoints, GLASS_WOOD, STUD, topAt, type FramedWall } from '../core/framing.ts';
@@ -79,6 +80,7 @@ export function baseRows(job: Job, b: Base): [string, string][] {
   if (b.low !== null) out.push([tray ? 'Top of the tray at the drain, over the subfloor' : 'Top of the mortar bed at the drain, over the subfloor', len(b.low)]);
   if (b.high !== null) out.push([tray && b.low === null ? 'Edge of the tray before it is cut, over the subfloor' : tray ? 'Top of the tray at its high end' : 'Top of the mortar bed at its highest edge', len(b.high)]);
   if (curb?.bought) out.push(['Curb that is bought, without tile', `${len(curb.bought.wide)} wide, ${len(curb.bought.high)} high`]);
+  const step = stepOver(job, b); if (step !== null) out.push(['Step over the finished curb, from the tile of the floor outside', len(step)]);
   for (const g of b.glass) if (g.fromCurb !== null) out.push([`${g.name}: its middle, from the shower’s edge of the curb`, len(g.fromCurb)]);
   return out;
 }
@@ -130,7 +132,7 @@ export function frameSvg(job: Job, x: FramedWall): string {
   const W = w + left + spare, H = h + below + spare;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" data-frame="${e(x.surface.id)}" role="img" aria-label="Framing of ${e(x.surface.name)}" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(b.x0 - left)} ${n(-b.y1 - spare)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif">${out.join('')}</svg>`;
 }
-const WHAT = { valve: 'Cross piece behind the valve body', pipe: 'Cross piece for the elbow of the pipe', glass: 'Upright wood behind the edge of the glass', seam: 'Upright wood behind a seam of the boards' } as const;
+const WHAT = { valve: 'Cross piece behind the valve body', pipe: 'Cross piece for the elbow of the pipe', glass: 'Upright wood behind the edge of the glass', seam: 'Upright wood behind a seam of the boards', bar: 'Cross piece behind both ends' } as const;
 
 /** Openings and solid wood of every framed wall. Nothing when no board goes on studs, or a wall has neither. */
 export function frameSection(job: Job): string {
@@ -139,17 +141,18 @@ export function frameSection(job: Job): string {
   const len = (v: number) => say(v, job), points = [...bases(job).flatMap(b => b.curbless ? framingWords(b.curbless, len) : []), ...framingPoints(job, walls, len)], bare = walls.every(x => x.lift === 0), lifted = !bare && walls.some(x => x.lift !== null), rows = walls.flatMap(x => {
     const line = (what: string, l: string, v: number, size: string) => `<tr><td>${e(x.surface.name)}</td><td>${e(what)}</td><td class="n">${l}</td><td class="n">${len(v - x.box.y0)}</td>${lifted ? `<td class="n">${x.lift === null ? '' : len(v - x.box.y0 + x.lift)}</td>` : ''}<td class="n">${size}</td></tr>`;
     return [...x.gaps.map(g => line(g.ready ? `${g.name}: hole in the board` : `${g.name}: opening between the framing`, len(g.box.x0 - x.box.x0), g.box.y0, `${len(g.box.x1 - g.box.x0)} × ${len(g.box.y1 - g.box.y0)}${g.deep === null ? '' : ` × ${len(g.deep)} deep`}`)),
-      ...x.blocks.map(b => line(b.kind === 'seam' ? WHAT.seam : `${WHAT[b.kind]}: ${b.name}`, len(b.at[0] - x.box.x0), b.kind === 'glass' || b.kind === 'seam' ? b.box.y0 : b.at[1], b.kind === 'glass' || b.kind === 'seam' ? `${len(b.box.y1 - b.box.y0)} tall` : ''))];
+      ...x.blocks.map(b => line(b.kind === 'seam' ? WHAT.seam : `${WHAT[b.kind]}: ${b.name}`, len(b.at[0] - x.box.x0), b.kind === 'glass' || b.kind === 'seam' ? b.box.y0 : b.at[1], b.kind === 'glass' || b.kind === 'seam' ? `${len(b.box.y1 - b.box.y0)} tall` : b.kind === 'bar' ? `${len(b.box.x1 - b.box.x0)} × ${len(b.box.y1 - b.box.y0)}` : ''))];
   });
   return `<section data-frame-sheet=""><h2>Framing: openings and solid wood</h2><p>What the studs have to leave open and what has to be in the wall before the boards close it. Seen from the shower${bare ? ', measured between the bare studs and from the subfloor' : ', to the face of the boards'}; the studs are those of the board sheets.</p>
 <div class="faces">${walls.map(x => `<div class="cut" style="border:0;padding:0"><h3>${e(x.surface.name)}</h3>${frameSvg(job, x)}${scaleNote(frameScale(x, job), job.units)}</div>`).join('')}</div>
 <p class="soft">Light: studs and plates. Darker: header, sill and cross pieces. Blue: wood for the glass. Numbers at the edges: middles of the studs from the left, and heights from ${bare ? 'the subfloor' : 'the bottom of the wall'}.${bare ? ' The black line inside is the wall as it is tiled.' : ''}</p>
 <table data-frame-list=""><tr><th>Wall</th><th>What</th><th class="n">From the left</th><th class="n">${bare ? 'From the subfloor' : 'From the bottom of the wall'}</th>${lifted ? '<th class="n">Over the subfloor</th>' : ''}<th class="n">Size</th></tr>${rows.join('')}</table>
-<p class="soft">From the left: to the near side of an opening, and to the middle of a pipe or of the glass. An opening for a niche built of board is larger than the niche by the board on each side.${lifted ? ' Heights over the subfloor count the base of the shower, without thin-set.' : ''}</p>
+<p class="soft">From the left: to the near side of an opening, and to the middle of a pipe, a bar or the glass. An opening for a niche built of board is larger than the niche by the board on each side.${lifted ? ' Heights over the subfloor count the base of the shower, without thin-set.' : ''}</p>
 ${points.length ? ul(points, true) : ''}<ul>${[
     'The valve sets how deep its cross piece sits: see its depth under Fixtures and glass, and hold the real body against a scrap of board, mortar and tile.',
     `Wood for the glass is drawn ${len(GLASS_WOOD)} wide, which is our own starting value. The manual of the door says where its screws go. Where a stud stands there already, fill only the rest.`,
     ...walls.some(x => x.gaps.some(g => !g.ready)) ? ['The boards that line a niche go behind the board of the wall: its two sides stand between sill and top, and its back between the four others. Then the sizes of the board list fit.'] : [],
+    ...walls.some(x => x.blocks.some(b => b.kind === 'bar')) ? [`Wood behind a grab bar is drawn ${len(BAR_WOOD.high)} high and ${len(BAR_WOOD.past)} longer than the bar at each end, which is our own starting value. The sheet that comes with the bar says where its screws go.`] : [],
     'Grab bars, seats that hang and other heavy things are screwed into solid wood, not into board. Put wood in now for any that may come later, and write down where it is.',
     'How the wall is framed and nailed, and whether it may be cut, is for a carpenter and the local code to say.'].map(t => `<li>${e(t)}</li>`).join('')}</ul></section>`;
 }

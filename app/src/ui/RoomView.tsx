@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { newId, type Job, type Lamp, type Lighting, type RoomLook } from '../core/job.ts';
 import { bounds } from '../core/geometry.ts';
 import { toRoom } from '../core/surface.ts';
@@ -44,7 +44,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   // The chosen surface has a line round it from when one is first chosen here, so a saved view opens clean.
   const first = useRef(surfaceId), [marking, setMarking] = useState(false);
   useEffect(() => { if (surfaceId !== first.current) setMarking(true); }, [surfaceId]);
-  useEffect(() => { live.current!.onSurface = id => { if (id) onSurface(id); setMarking(id !== null); }; live.current!.mark(marking ? surfaceId : null); });
+  useEffect(() => { live.current!.onSurface = id => { hand.leave(); if (id) onSurface(id); setMarking(id !== null); }; live.current!.mark(marking ? surfaceId : null); });
   const url = still?.state === 'done' ? still.url : '';
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
@@ -62,7 +62,8 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     addEventListener('keydown', down, true); addEventListener('keyup', up); addEventListener('blur', rest);
     return () => { rest(); removeEventListener('keydown', down, true); removeEventListener('keyup', up); removeEventListener('blur', rest); };
   }, [walking]);
-  const look = lookOf(job), room = (patch: Partial<RoomLook>) => onEdit({ room: { ...look, ...patch } }), high = shellOf(job)?.ceiling;
+  // Kept while the job is the same: this is drawn again at every step of a drag, and to work out the room takes longer than to lay the tile.
+  const look = useMemo(() => lookOf(job), [job]), room = (patch: Partial<RoomLook>) => onEdit({ room: { ...look, ...patch } }), high = useMemo(() => shellOf(job)?.ceiling, [job]);
   const surface = job.surfaces.find(s => s.id === surfaceId);
   const saveView = () => {
     const title = name.trim() || `View ${job.views.length + 1}`;
@@ -81,8 +82,8 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     }] });
   };
   // A place for the picture that will be made, which may be narrower than the window.
-  const [wide, tall] = size === 'own' ? own : size.split('x').map(Number), places = (Object.keys(SHOTS) as Shot[]).filter(s => photo(job, s, 1.5));
-  const mood = moodOf(job);
+  const [wide, tall] = size === 'own' ? own : size.split('x').map(Number), places = useMemo(() => (Object.keys(SHOTS) as Shot[]).filter(s => photo(job, s, 1.5)), [job]);
+  const mood = useMemo(() => moodOf(job), [job]), moods = useMemo(() => moodsFor(job), [job]), outside = useMemo(() => outdoors(job), [job]);
   const make = async () => {
     const [width, height] = [wide, tall], look = live.current!.current();
     const c = document.createElement('canvas'); // a fresh one each time: a canvas cannot change graphics device
@@ -115,7 +116,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   const menus = useRef<HTMLDivElement>(null), shutMenus = (but?: Element) => { if (matchMedia('(max-width: 1180px)').matches) for (const d of menus.current!.children) if (d instanceof HTMLDetailsElement && d !== but) d.open = false; };
   useEffect(() => { const all = menus.current!, one = (e: Event) => { const now = e.target as HTMLDetailsElement; if (now.open && now.parentElement === all) shutMenus(now); }; all.addEventListener('toggle', one, true); return () => all.removeEventListener('toggle', one, true); }, []);
 
-  const hand = useRoomHand(live, shown, surface, still || before ? undefined : work, walking);
+  const hand = useRoomHand(live, shown, surface, still || before ? undefined : work, walking, onEdit);
 
   return <>{hand.bar}<div className={`room${walking ? ' on-foot' : ''}${hand.busy ? ' at-work' : ''}`}>
     <canvas ref={canvas} className="live" aria-label="3D view" onPointerDown={() => { setBefore(null); if (chosen === null) shutMenus(); }} onWheel={() => setBefore(null)} />
@@ -125,15 +126,15 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     <div className="wearing" role="group" aria-label="The chosen surface" title="Click a surface in the room to choose it">{children}</div>
     {hand.over}{hand.tools}
     <div className="views dock" role="group" aria-label="Views">
-      <div className="look-from"><button onClick={() => go(a => wholeRoom(job, a))}>{outdoors(job) ? 'All of it' : 'Whole room'}</button>
+      <div className="look-from"><button onClick={() => go(a => wholeRoom(job, a))}>{outside ? 'All of it' : 'Whole room'}</button>
       {surface && <button onClick={() => go(a => straightOn(surface, a))}>Straight on: {surface.name}</button>}
       {places.length > 0 && <span className="places" role="group" aria-label="Places for a picture">{places.map(s => <button key={s} onClick={() => go(a => photo(job, s, Math.min(a, wide / tall)) ?? wholeRoom(job, a))}>{SHOTS[s]}</button>)}</span>}
       <button aria-pressed={walking} onClick={() => { setBefore(null); setWalking(!walking); }}><Icon name="walk" /> {walking ? 'Stop walking' : 'Walk through'}</button></div>
       <div className="look-more">{job.views.length > 0 && <div className="kept">{job.views.map(v => <span key={v.id} className="saved"><button aria-pressed={v.before ? before === v.id : undefined} title={v.before ? 'The new design over the room as it was filmed, from the same place' : undefined} onClick={() => go(() => v, v.before && before !== v.id ? v.id : null)}>{v.before ? v.name.replace(/^As in the video/, 'Before and after') : v.name}</button>
         <button aria-label={`Remove view ${v.name}`} onClick={() => onEdit({ views: job.views.filter(x => x !== v) })}>×</button></span>)}</div>}
       <form onSubmit={e => { e.preventDefault(); saveView(); }}><input aria-label="View name" placeholder="Name this view" value={name} onChange={e => setName(e.target.value)} /><button>Save view</button></form>
-      <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> {outdoors(job) ? 'House and garden' : 'Room around the job'}</label>
-      {walls && (high !== undefined || outdoors(job)) && <label className="check" title="What such a place usually has in it: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> {outdoors(job) ? 'Table, chairs and pots' : 'Furnish the room'}</label>}</div>
+      <label className="check"><input type="checkbox" checked={walls} onChange={e => setWalls(e.target.checked)} /> {outside ? 'House and garden' : 'Room around the job'}</label>
+      {walls && (high !== undefined || outside) && <label className="check" title="What such a place usually has in it: only for the pictures, on no list and in no price"><input type="checkbox" checked={!!look.furnished} onChange={e => { const { furnished: _, ...rest } = look; onEdit({ room: e.target.checked ? { ...rest, furnished: true } : rest }); }} /> {outside ? 'Table, chairs and pots' : 'Furnish the room'}</label>}</div>
     </div>
     {walking && <div className="walking" role="group" aria-label="Walk">
       <p>Drag to look round. Walk with the arrows, or W A S D. Esc stops.</p>
@@ -142,7 +143,7 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
     </div>}
     <div className="panels" ref={menus}>
       <details><summary>Light</summary>
-        <div className="moods" role="group" aria-label="Ready light">{moodsFor(job).map(m => <button key={m} aria-pressed={mood === m} title={MOODS[m].says} onClick={() => onEdit({ lighting: moodLight(job, m) })}><i data-mood={m} />{MOODS[m].words}</button>)}</div>
+        <div className="moods" role="group" aria-label="Ready light">{moods.map(m => <button key={m} aria-pressed={mood === m} title={MOODS[m].says} onClick={() => onEdit({ lighting: moodLight(job, m) })}><i data-mood={m} />{MOODS[m].words}</button>)}</div>
         <p className="hint">{mood ? MOODS[mood].says : 'A ready light takes the place of the lights below. Undo brings yours back.'}</p>
         <Row label="Daylight, lux"><NumberInput label="Daylight" min={0} max={200000} value={job.lighting.daylight} onChange={daylight => light({ daylight })} /></Row>
         <Row label="Comes from"><NumberInput label="Daylight from" unit="°" value={job.lighting.daylightFromDeg} onChange={daylightFromDeg => light({ daylightFromDeg })} /></Row>

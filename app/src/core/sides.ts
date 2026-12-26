@@ -100,6 +100,9 @@ const TOUCH = 3;
 export const LEFT_OVER = 25;
 /** Planes that differ by less than this (sine of the angle, about 6 degrees) run on into each other, like the folds of a shower floor. */
 const FLAT = 0.1;
+/** The same for two parts of one shower floor, neither of them steeper than PAN degrees: with the drain near one end the short side falls 12% and more while the edge stays level, and is still a fold and no corner. */
+const FOLD = 0.27, PAN = 15;
+const inPan = (s: Surface) => Math.abs(s.place.tiltDeg) < PAN && (s.type === 'floor' || s.openings.some(o => o.type === 'drain'));
 export type Meeting = { one: Side; other: Side; /** Length they share (mm), from this far along `one`. */ from: number; length: number; corner: 'inside' | 'outside' | 'flat' };
 
 /** Every place where the sides of two surfaces touch in the room. Each pair is listed once. */
@@ -115,7 +118,8 @@ export function meetings(job: Job): Meeting[] {
       // Whether the other face rises in front of this one, falls away behind it, or runs on.
       const { surface: s, a: o } = p.side, { surface: t, a: c, inward: n } = q.side;
       const rise = dot(minus(toRoom(t, [c[0] + n[0] * 1000, c[1] + n[1] * 1000]), toRoom(t, c)), minus(toRoom(s, o, 1), toRoom(s, o))) / 1000;
-      found.push({ one: p.side, other: q.side, from, length, corner: rise > FLAT ? 'inside' : rise < -FLAT ? 'outside' : 'flat' });
+      const flat = inPan(s) && inPan(t) ? FOLD : FLAT;
+      found.push({ one: p.side, other: q.side, from, length, corner: rise > flat ? 'inside' : rise < -flat ? 'outside' : 'flat' });
     }
   });
   return found;

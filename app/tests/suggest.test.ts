@@ -76,3 +76,8 @@ test('an idea goes in the place of the design, or beside it with its name and wh
   const [one, two] = ask(kitchen), laid = takeIdea(kitchen, one, false); assert.equal(laid.choices, undefined); assert.deepEqual(plain(laid), plain(one.job));
   const both = readJob(writeJob(takeIdea(kitchen, two, true))), [a, b] = designs(both); assert.ok(b.open); assert.equal(b.name, two.name); assert.equal(b.note, two.why); assert.deepEqual(a.job.layers, kitchen.layers); assert.deepEqual(b.job.layers, two.job.layers);
 });
+
+test('a paver of 2 cm for outdoors is not offered on a floor indoors', () => {
+  const thick = (i: Idea) => i.chosen.flatMap(x => x.surfaces).flatMap(id => (i.job.layers.filter(l => l.surface === id) as FieldLayer[]).map(l => of(i.job, l.material))).filter(m => m.thickness >= 19 && m.exterior === 'yes').map(m => m.name);
+  for (const tone of [undefined, ...Object.keys(TONES)] as (Tone | undefined)[]) for (const turn of [0, 1]) for (const i of ask(bath, { tone, turn })) assert.deepEqual(thick(i), [], `${tone} ${i.id}`);
+});

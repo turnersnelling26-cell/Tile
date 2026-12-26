@@ -42,10 +42,10 @@ const sizeOf = (b: Buffer) => { for (let i = 2; i < b.length;) { if (b[i + 1] >=
 
 test('the tools say what they are for, and every field is described well enough to be called', async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'approval', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'movement_joints', 'my_library', 'my_usual', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'shower_glass', 'spacers_and_clips', 'stairs', 'stone_art', 'suggest_designs', 'supplier_orders', 'undo', 'use_product', 'waterproofing', 'work_plan']);
+  assert.deepEqual(tools.map(t => t.name).sort(), ['add_space', 'approval', 'build_up', 'buying_list', 'catalog_updates', 'change_look', 'change_orders', 'check_job', 'choices', 'choose_fixtures', 'closing_file', 'create_job', 'cut_boards', 'edit_job', 'find_products', 'floor_plan', 'floor_ready', 'floor_warming', 'invoices', 'job_copies', 'job_result', 'lay_tile', 'library_material', 'list_jobs', 'look', 'measure_space', 'move_tile', 'movement_joints', 'my_library', 'my_usual', 'price_job', 'price_lists', 'put_in_wall', 'read_job', 'renovation', 'save_package', 'saw_list', 'scan_space', 'seat_or_shelf', 'set_behind_and_edges', 'set_material', 'show_job', 'shower_glass', 'spacers_and_clips', 'stairs', 'stone_art', 'suggest_designs', 'supplier_orders', 'undo', 'use_product', 'waterproofing', 'work_plan']);
   for (const t of tools) { assert.ok(t.description!.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); }
   assert.match(client.getInstructions() ?? '', /create_job/);
-  assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job']);
+  assert.deepEqual(tools.filter(t => t.annotations?.readOnlyHint).map(t => t.name).sort(), ['buying_list', 'check_job', 'find_products', 'list_jobs', 'look', 'my_library', 'read_job', 'saw_list']);
 });
 
 test('stone art is listed, drawn by hand on a shower wall, corrected, and laid on the floor in front of the drain', async () => {
@@ -366,6 +366,9 @@ test('real products from the catalog, with their item numbers, on the buying lis
   assert.match((await good('find_products', { text: 'KD4 GRK E' })).text, /schluter-kerdi-drain-grate-classic/);
   assert.match((await good('find_products', { text: 'jolly anodized', forTileThickness: '3/8 in' })).text, /item J 100 AE/);
   assert.match((await good('find_products', { text: 'unobtainium' })).text, /Nothing in the catalog fits/);
+  // Words that fit only tile without the slip resistance asked for: it is named as not meeting it, never as found.
+  const slip = (await good('find_products', { text: 'gray 12 x 24 matte', suits: ['floors', 'wet'], least_dcof: 0.42 })).text; assert.doesNotMatch(slip, /^Found:/m); assert.match(slip, /No tile whose maker prints a DCOF of 0\.42 or more fits these words\. .*do NOT meet it: /);
+  assert.match((await good('find_products', { text: 'unobtainium seat' })).text, /Nothing in the catalog has “unobtainium” in it/);
 
   const put = async (args: Record<string, unknown>) => /^([a-z0-9-]+)(?: \(|:)/m.exec((await good('use_product', { job, ...args })).text.split('\n')[1])![1];
   const membrane = await put({ product: 'schluter-kerdi', item: 'KERDI 200/10M' }), band = await put({ product: 'schluter-kerdi-band', item: 'keba100125' }), grate = await put({ product: 'schluter-kerdi-drain-grate-classic', item: 'KD4 GRK E', note: 'Middle of the pan' });

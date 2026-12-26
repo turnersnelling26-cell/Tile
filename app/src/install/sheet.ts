@@ -107,7 +107,7 @@ export function partSvg(job: Job, surface: Surface, part: Part, leaf: Leaf = USU
 }
 
 /** The surface as it will be tiled, seen from the front, with everything needed to set it out. With `parts`, it shows where they are. */
-export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts }: SurfaceCuts, level: LevelLine | null = null, parts: Part[] = [], leaf: Leaf = USUAL): string {
+export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { cuts, rest = [] }: SurfaceCuts, level: LevelLine | null = null, parts: Part[] = [], leaf: Leaf = USUAL): string {
   const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = LEFT, below = BELOW, spare = SPARE, k = scaleOf(surface, job.units, leaf);
   const n = (v: number) => fixed(v), all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
   const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${escape(words)}</text>`;
@@ -127,6 +127,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     }
     if (sheets) out.push(`<path data-sheets="${layer.id}" fill="none" stroke="#1d2224" stroke-width="${n(0.3 * k)}" d="${sheetLines(sheets, room).map(all).join('')}"/>`);
   }
+  if (rest.length) out.push(`<path data-tiles="rest" fill="#dfe3e4" fill-rule="evenodd" stroke="#777" stroke-width="${n(0.12 * k)}" d="${rest.map(r => all(r.piece.shape)).join('')}"/>`);
   out.push(`<path data-tiles="narrow" fill="#f3b3a2" fill-rule="evenodd" stroke="#a3341f" stroke-width="${n(0.2 * k)}" d="${cuts.filter(c => c.narrow).flatMap(c => c.pieces).map(p => all(p.shape)).join('')}"/>`);
   for (const c of capsOn(job, surface)) out.push(`<path data-cap="${c.material.id}" fill="#dcebdd" fill-rule="evenodd" stroke="#3f8f4f" stroke-width="${n(0.2 * k)}" d="${c.shapes.map(all).join('')}"/>`);
   for (const o of surface.openings) {
@@ -152,6 +153,9 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   }
   for (const { cut: c, at, size, past } of numerals(cuts, k)) {
     out.push(text(at[0], at[1], Math.max(size, 0.4), String(c.number), `${middle} data-cut="${c.number}"${past || kinds.some(x => x.style && x.material === c.material) ? ` stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"` : ''}`));
+  }
+  for (const { piece, label } of rest) if (label) { // the number it has on the sheet of the next room, where there is room for it
+    const { at, room } = labelPoint(piece.shape), size = Math.min(2.2, 1.6 * room / k, 3.2 * room / k / label.length); if (size >= 1) out.push(text(at[0], at[1], size, label, `${middle} data-rest="${label}" fill="#4a5357"`));
   }
   // An inlay's pieces have a map of their own; here only its letter.
   for (const { layer, pieces } of layout.layers) if (hasMap(layer) && pieces.length) {
@@ -241,3 +245,10 @@ export const unlabelled = ({ shape, tile, kind, rounds }: TileCut): number[] => 
   const told = new Set(smallNotches({ shape, tile, kind }, 'mm').flatMap(x => x.sides)), own = tile.length > 8 ? cutSides(shape, tile) : null; // the curves of a fish scale are drawn with many short lines, which are not cut
   return kind === 'shaped' || (kind === 'straight' && r.length === 4) ? [] : r.flatMap((p, i) => { const q = r[(i + 1) % r.length]; return told.has(i) || onRound(rounds, p, q) || own?.every(([a]) => a !== p) ? [] : [Math.hypot(q[0] - p[0], q[1] - p[1])]; }).filter(d => d <= 2.2 * k);
 };
+/** What the drawing of a cut cannot say by itself: holes, notches and short sides, in words. */
+export function cutNotes(c: TileCut, u: Units): string[] {
+  const small = unlabelled(c), holes = c.shape.holes.filter(h => !onRound(c.rounds, h[0], h[1])).map(h => { const b = bounds([h]); return `Hole ${short(b.x1 - b.x0, u)} × ${short(b.y1 - b.y0, u)}, ${short(b.x0, u)} from the left and ${short(b.y0, u)} from the bottom of the tile.`; });
+  const from = (v: number, low: string) => v < -0.05 ? `${short(-v, u)} outside the ${low} edge` : `${short(v, u)} from the ${low} edge`, [tw, th] = [bounds([c.tile]).x1, bounds([c.tile]).y1];
+  const rounds = c.rounds.map(({ at: [x, y], d }) => `Hole ${short(d, u)} across. Its middle, marked in red, is ${from(x, 'left')} and ${from(y, 'bottom')} of the whole tile${x < 0 || y < 0 || x > tw || y > th ? ', so it lies off this tile' : ''}.`);
+  return [...c.into ? [`Lies across the doorway into ${c.into.join(' and ')}. Cut it in one piece.`] : [], ...rounds, ...holes, ...smallNotches(c, u).map(x => x.words), ...(small.length ? [`Short ${small.length === 1 ? 'side' : 'sides'} not marked: ${small.map(d => short(d, u)).join(', ')}.`] : [])];
+}

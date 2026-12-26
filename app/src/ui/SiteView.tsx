@@ -2,6 +2,7 @@ import { PdfButton } from './PdfButtons.tsx';
 import { stamped } from '../share/stamp.ts';
 import { useMemo, useRef, useState } from 'react';
 import { cutFrom, newId, PHOTO_STAGES, settingOf, type Job, type Site, type Surface } from '../core/job.ts';
+import { BLOCKING_NOTE } from '../core/blocking.ts';
 import { STAGE_WORDS, type PhotoStage } from '../core/closing.ts';
 import { isWall } from '../core/courses.ts';
 import { flatLimit, judge, leanWords, stepLimit } from '../core/flat.ts';
@@ -18,7 +19,7 @@ import { SidesPicture } from './SettingView.tsx';
 import { Standing, type Stand } from './Standing.tsx';
 import { dayOf, today, todayWords } from './today.ts';
 
-const WORK = ['Surface checked and flat', 'Waterproofing put on', 'Waterproofing tested', 'Tile set', 'Grouted', 'Sealant put in', 'Sealed', 'Cleaned and handed over'];
+const WORK = ['Surface checked and flat', BLOCKING_NOTE, 'Waterproofing put on', 'Waterproofing tested', 'Tile set', 'Grouted', 'Sealant put in', 'Sealed', 'Cleaned and handed over'];
 
 /** What was measured, done and used on site, and what is still open. All of it is kept in the job file and prints with the job package. */
 export function SiteView({ job, surface, onEdit, onClosing, onResult }: { job: Job; surface: Surface | undefined; onEdit: (patch: Partial<Job>) => void; onClosing: () => void; onResult: () => void }) {

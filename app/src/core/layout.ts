@@ -4,7 +4,7 @@ import type { BorderLayer, FieldLayer, InlayLayer, Job, Layer, Material, MosaicL
 import { cutFrom, isDrawing } from './job.ts';
 import { plainBlock } from './borderDesign.ts';
 import { borderScale, planBorder, type BorderPlan } from './border.ts';
-import { area, bounds, intersect, offset, poly, rect, ringArea, signedArea, rotate, smallestRect, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
+import { area, bounds, intersect, offset, poly, rect, ringArea, signedArea, rotate, smallestRect, subtract, union, type Box, type Point, type Poly, type Ring } from './geometry.ts';
 import { hasSpur, inlayArea, narrowParts, placeInlay, placePanel, type Inlay } from './inlay.ts';
 import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
@@ -16,6 +16,7 @@ import { laidSheets, whyLoose, type LaidSheet } from './sheets.ts';
 import { baysOf } from './movement.ts';
 import { lineOf, meetings, reachOf } from './sides.ts';
 import { findSurface, movementArea, tileable } from './surface.ts';
+import { openStrips } from './through.ts';
 import { faceArea } from './tileShape.ts';
 import { formatLength, MM_PER_IN } from './units.ts';
 
@@ -256,6 +257,7 @@ export function layerAreas(job: Job, surfaceId: string, plans = plansOf(job, sur
   for (const layer of job.layers.filter(l => l.surface === surfaceId).reverse()) {
     const base = reachOf(job, layer, met);
     let room = isDrawing(layer) ? inlayRoom(base, layer) : layer.type === 'border' ? borderRoom(base, layer, plans.get(layer)!) : offset(base, -layer.edgeJoint);
+    if (layer.type === 'field') { const on = openStrips(job, surface, layer); if (on.length) room = union([...room, ...on]); } // in a doorway the same tile goes on through, it has no edge
     room = subtract(room, gaps); // a movement joint goes through everything, and is not grout
     let grouted = room;
     for (const other of above) { room = subtract(room, offset(other, layer.joint)); grouted = subtract(grouted, other); }

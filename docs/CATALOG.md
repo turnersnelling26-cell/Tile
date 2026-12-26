@@ -109,13 +109,17 @@ Natural stone is read too, and "for wet walls" rests on Daltile's page, which sp
 
 ### MSI
 
-`msi.ts` reads the tile and mosaic parts of the site (`SECTIONS`); slabs, vinyl, wood, pavers, copings, stacked stone and thresholds are not read. Read on 2026-12-25: 319 series, 699 products with 1,225 items, from 836 of 850 pages. The other 14 answered with a server error; the monthly look asks for them again. 14 pages are overviews without a table of facts. Left out: 8 slabs, 3 plank walls and 6 pages of reclaimed clay brick, for which the catalog has no kind.
+`msi.ts` reads the tile and mosaic parts of the site (`SECTIONS`); slabs, vinyl, wood, pavers, copings, loose veneer stones (Rockmount veneers, Terrado) and thresholds are not read. Read on 2026-12-25, stacked stone on 2026-12-26: 858 products with 1,384 items, from 916 of 930 pages, of which 699 products with 1,225 items in 319 series are tile and mosaic. The other 14 pages answered with a server error; the monthly look asks for them again. 16 pages have no table of facts or no list of sizes: 14 overviews and two of the mini stacked stone. Left out: 8 slabs, 3 plank walls and 6 pages of reclaimed clay brick, for which the catalog has no kind.
 
 - Every size has a **real item number**. Not on the pages: what is in a box, the size of a sheet, and mostly the thickness.
 - **A page lists its neighbors too.** What it says about floors, walls and outdoors counts only for the tile the page is about. An item without a page of its own is in the catalog with "not stated".
 - **Showers** are rarely in its table of uses. "For wet areas" then rests on the words of the page ("shower surrounds"), which are kept as the proof. "Floors, showers" is not taken for shower floors. Mosaics with metal are marked as not for wet areas, by MSI's own general notice, whatever their page says.
 - Its lists shorten names ("TUS IVORY"); the address of the page spells the color out. The series of wall tile and mosaics is worked out from names that share their first word (`msiCatalog`).
 - The page's **main color** leads the look, and the name of the color leans it.
+- **Stacked stone (ledger panels)**: 83 panels in 52 stones, as 6 x 24, XL 9 x 24 and mini 4.5 x 16, one product for each page. 76 have their **corner piece**, a product of its own that is bought by the piece (id of the panel with `-corner`). The page never says which row is the corner: its number does ("…618COR").
+  The size stays as printed: "6x12x6" is the height and two legs, "6x18" the height and, as we read it, both legs together. **Not on the pages:** thickness (5/16 in is assumed, too thin: the app asks to measure a panel), what is in a box, weight, and mostly where it may go. Uses are only stated where the table has an answer; where it says no to homes and yes to shops, nothing is.
+  Left out: the 3D honed corner of Casa Blend, whose page has no panel. Without a corner on their page: Sage Green, White Oak and Casa Blend in multi finish, and the four minis.
+- **Corners on the buying list**: `LEDGER_CORNERS` in `core/raised.ts` holds the corner of each panel, because a job does not carry the catalog. `raised.test.ts` fails when it is not as in `msi.json`; after a new reading, bring it up to date. A panel that only the monthly update found gets its count in words, without a number.
 - Blends (stone and glass) stand under the part that asks for the most care: metal, then stone, then glass.
 
 ## How tile is drawn
@@ -126,6 +130,7 @@ the finish, the shade variation (V1 to V4) and design words such as fluted, wave
 - **Colors are our judgment of the word.** "Dove Grey" is a gray leaned by dove; "Calacatta Gold" is white with gold veins. About 80% of the 3,300 tiles have a name that says a color. The others ("Zion", "Las Vegas") get a middle tone and say
   **no color: a stand-in**; the catalog gives them no color, so no color filter finds them.
 - V1 to V4 are words too: 1.5, 4, 8 and 14% lighter or darker from piece to piece is our own reading. So are the sizes of ribs, waves and chips.
+- **Stacked stone** is drawn with ledges of uneven depth, also where its maker calls it a wave, and each stone of a panel in its own shade, without patches that run across them, and with about a fifth of the strength of the color its name says: "Sierra Blue" is a blue-gray rock and no blue glaze. Our own judgment.
 - **Printed and molded patterns of a maker are not imitated.** Names such as "deco" or "honeycomb" are drawn without the pattern, and say so.
 - **Finish:** the maker's words for it ("satin polished", "abrasive", "undulated glossy") choose one of eleven surfaces, by the table `WORDS` in `core/finishes.ts`. The words go into the job with the tile. Words the table does not know are not guessed: the tile says so and is drawn by its short finish (now only "mix" and "mixed"). A new word belongs in that table, with a line in `finishes.test.ts`.
 - **Putting one right:** change color, markings or relief of the tile under Materials and press **Save to library** (MCP: `set_material`, then `library_material` with `save`). From then on every size of that color of the series is drawn that way.

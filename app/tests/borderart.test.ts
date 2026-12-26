@@ -25,11 +25,16 @@ for (const b of borderArt()) test(`${b.id}: repeat, corner and turn are cut with
     const share = pieces.reduce((n, p) => n + area([p.shape]), 0) / (w * h * scale ** 2 * stretch * IN * IN); assert.ok(share > 0.85 && share < 1, `${d.id}: ${share.toFixed(3)} stone`);
   }
 });
-test('The vine runs on from one repeat to the next and into the corner: a band of its stone at the middle of every end', () => {
+test('The flower on the joint closes: what one panel ends in, the next one begins with, in the run and round both corners', () => {
   for (const b of borderArt()) {
-    const stem = (d: typeof b.repeat, x: number, y: number) => placePanel(d, 1, 1, SHOP, [0, 0], 0).pieces.find(p => { const o = p.shape.outer.map(([a, c]) => [a / IN - x, c / IN - y]); let on = false; o.forEach(([ax, ay], i) => { const [bx, by] = o[(i + 1) % o.length]; if (ay > 0 !== by > 0 && ax + (bx - ax) * -ay / (by - ay) > 0) on = !on; }); return on; })?.code[0];
-    const w = (b.repeat.canvas as { rect: [number, number] }).rect[0] / 2 - 0.15, found = [stem(b.repeat, -w, 0), stem(b.repeat, w, 0), stem(b.corner!, -3.85, 0), stem(b.corner!, 0, 3.85), stem(b.turn!, -3.85, 0), stem(b.turn!, 0, -3.85)];
-    assert.equal(new Set(found).size, 1, `${b.id}: ${found}`); assert.equal(b.repeat.stones[Object.keys(b.repeat.stones).find(c => c[0] === found[0])!], b.repeat.stones.C1);
+    const cut = (d: typeof b.repeat) => placePanel(d, 1, 1, SHOP, [0, 0], 0).pieces, repeat = cut(b.repeat), corner = cut(b.corner!), turn = cut(b.turn!), w = (b.repeat.canvas as { rect: [number, number] }).rect[0] / 2 - 0.06, h = 3.94;
+    const stone = (d: typeof b.repeat, pieces: typeof repeat, x: number, y: number) => { const p = pieces.find(p => { let on = false; const o = p.shape.outer.map(([a, c]) => [a / IN - x, c / IN - y]); o.forEach(([ax, ay], i) => { const [bx, by] = o[(i + 1) % o.length]; if (ay > 0 !== by > 0 && ax + (bx - ax) * -ay / (by - ay) > 0) on = !on; }); return on; }); return p && d.stones[p.code]; };
+    // From the heart of the flower through both its rings to the ground and the frame, along the run (t to its left).
+    for (const t of [0, 0.25, -0.25, 1, -1, 1.85, -1.85, 2.75, -2.75, 3.3, -3.3, 3.8, -3.8]) {
+      const found = [stone(b.repeat, repeat, w, t), stone(b.repeat, repeat, -w, t), stone(b.corner!, corner, -h, t), stone(b.corner!, corner, -t, h), stone(b.turn!, turn, -h, t), stone(b.turn!, turn, t, -h)];
+      assert.ok(found[0], `${b.id}: a joint at ${t}`); assert.equal(new Set(found).size, 1, `${b.id} at ${t}: ${found}`);
+    }
+    assert.equal(stone(b.repeat, repeat, w, 0), b.repeat.stones.C1, b.id);
   }
 });
 test('A border goes on by name, is told in repeats, and takes the place of another', () => {

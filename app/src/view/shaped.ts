@@ -9,7 +9,7 @@ import type { Solid } from './solid.ts';
 
 type Form = Pick<Material, 'bumps' | 'relief' | 'thickness'>;
 /** A flat part of a face: how far below the highest point each spot of it lies (mm), and which way it looks there. */
-export type Facet = { ring: Ring; below: (p: Point) => number; normal: (p: Point) => [number, number, number]; /** It ends in steps, so it has sides of its own. */ steps: boolean };
+export type Facet = { ring: Ring; below: (p: Point) => number; normal: (p: Point) => [number, number, number]; /** It ends in steps, so it has sides of its own. */ steps: boolean; /** How light its stone is, 1 as the tile. */ tone?: number };
 
 /** How far the lowest point lies below the highest: never so far that less than a third of the tile is left. */
 export const depthOf = (m: Form): number => isShaped(m) ? Math.min(m.relief.height, m.thickness * 0.65) : 0;
@@ -54,7 +54,7 @@ export function facetsOf(m: Form, whole: Ring, seed: string): Facet[] {
         let end = u + m.relief.spacing * (2.5 + 5 * random()); if (u1 - end < m.relief.spacing * 1.5) end = u1;
         // Each stone stands out by its own amount and leans a little.
         const down = deep * (0.2 + 0.55 * random()), lean = 0.2 * deep * random(), tip = 0.2 * deep * random(), ring = box(u, end, v, top);
-        out.push({ ...plane(ring, [ring[0], down + lean], [ring[1], down + tip], [ring[2], down]), steps: true }); u = end;
+        out.push({ ...plane(ring, [ring[0], down + lean], [ring[1], down + tip], [ring[2], down]), steps: true, /* no two stones of a panel are of one shade */ tone: 0.72 + 0.28 * (down * 97 % 1) }); u = end;
       }
       v = top;
     }
@@ -100,14 +100,14 @@ export function pieceFacets(m: Form, whole: Ring, shape: Poly, seed: string): { 
 export function shapedSolids(m: Form, items: (Solid & { whole: Ring; seed: string })[], low: number, high: number, lean?: (p: Point, z: number) => Point): BufferGeometry {
   const position: number[] = [], normal: number[] = [], uv: number[] = [], colors: number[] = [], tangent: number[] = [], index: number[] = [];
   for (const { shape, whole, seed, color, slab } of items) {
-    const vertex = (p: Point, z: number, n: readonly number[], along = slab?.along) => {
+    const vertex = (p: Point, z: number, n: readonly number[], tone = 1, along = slab?.along) => {
       const [x, y] = lean ? lean(p, z) : p; position.push(x / 1000, y / 1000, z / 1000); normal.push(n[0], n[1], n[2]);
-      if (color) colors.push(...color); if (slab) { uv.push(...slab.at(p)); tangent.push(...along!, 0, 1); }
+      if (color) colors.push(...color.map(v => v * tone)); if (slab) { uv.push(...slab.at(p)); tangent.push(...along!, 0, 1); }
       return position.length / 3 - 1;
     };
     const edges = [shape.outer, ...shape.holes].flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]] as const)), on = (p: Point, [a, b]: readonly [Point, Point]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / l < 0.02; };
     for (const { ring, holes, facet } of pieceFacets(m, whole, shape, seed)) {
-      const front = [ring, ...holes].flat().map(p => vertex(p, high - facet.below(p), facet.normal(p)));
+      const front = [ring, ...holes].flat().map(p => vertex(p, high - facet.below(p), facet.normal(p), facet.tone));
       if (!holes.length && convex(ring)) for (let i = 1; i < front.length - 1; i++) index.push(front[0], front[i], front[i + 1]);
       else {
         const flat = [ring, ...holes].flat(), points = (r: Ring) => r.map(p => new Vector2(...p));
@@ -116,7 +116,7 @@ export function shapedSolids(m: Form, items: (Solid & { whole: Ring; seed: strin
       for (const side of [ring, ...holes]) side.forEach((p, i) => {
         const q = side[(i + 1) % side.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.01 || !facet.steps && !edges.some(e => on(p, e) && on(q, e))) return;
         // On a side the markings run along it: a direction straight into the side would leave its light undefined, which shows as black.
-        const n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l, 0], way: Point = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], a = vertex(p, low, n, way), b = vertex(q, low, n, way), c = vertex(q, high - facet.below(q), n, way), d = vertex(p, high - facet.below(p), n, way);
+        const n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l, 0], way: Point = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], t = facet.tone, a = vertex(p, low, n, t, way), b = vertex(q, low, n, t, way), c = vertex(q, high - facet.below(q), n, t, way), d = vertex(p, high - facet.below(p), n, t, way);
         index.push(a, b, c, a, c, d);
       });
     }

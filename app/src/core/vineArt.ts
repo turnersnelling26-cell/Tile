@@ -6,9 +6,9 @@ import { ENGINE_SLACK, narrowParts } from './inlay.ts';
 import { cutEach } from './tight.ts';
 import { area, bounds, offset, subtract, type Poly } from './geometry.ts';
 import { art, type PictureArt } from './pictureArt.ts';
-import { hash, lerp, ribbon, Sheet, unit } from './pictureArtSheet.ts';
+import { lerp, ribbon, Sheet, unit } from './pictureArtSheet.ts';
 import { fair } from './vineFair.ts';
-import { leafLine, leafWide, plan, type Flower, type Style, type Vine } from './vineArtBoard.ts';
+import { leafLine, leafWide, plan, type Style, type Vine } from './vineArtBoard.ts';
 import { wildFlower, type Wild } from './vineFlowers.ts';
 
 const RAD = Math.PI / 180;
@@ -74,62 +74,6 @@ class Fine extends Sheet {
   /** Every joint runs straight into the rim for its last bit. */
   private meet(): void { const { nx, ny, lab } = this, m = Math.max(1, Math.round(0.1 / Math.min(this.cx, this.cy))), into = (k: number, n: number) => Math.min(n - 1 - m, Math.max(m, k)), out = lab.slice(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (i === m && j >= m && j < ny - m) i = Math.max(i, nx - m); if (i < nx) out[j * nx + i] = lab[into(j, ny) * nx + into(i, nx)]; } this.lab = out; }
   cell(x: number, y: number): number { const i = Math.floor((x + this.w / 2) / this.cx), j = Math.floor((y + this.h / 2) / this.cy); return i < 0 || j < 0 || i >= this.nx || j >= this.ny ? -1 : j * this.nx + i; }
-}
-
-/** Radius of the eye of a flower (in), as small as it can be cut and set. */
-const EYE = 0.3;
-/** Least radius of a twisted middle (in): its three blades are then still pieces one can hold. */
-const LEAST_HEART = 0.74;
-/** A petal as an ogive: how wide each half is, where it is widest (both as parts of its length), and how full its sides stay on their way to the point (1 is straight). Both sides run into one clean tip, so nothing thin stands out that could chip. */
-type Petal = { half: number; at: number; full: number };
-const PETALS = {
-  /** Broad, drawn to a real point. */ pointed: { half: 0.33, at: 0.49, full: 1.75 },
-  /** Broader still, for the borders. */ round: { half: 0.35, at: 0.5, full: 1.85 },
-  /** Broad and full, its point drawn in more softly. */ cupped: { half: 0.345, at: 0.5, full: 1.85 },
-  /** Slimmer, so that the points stand free, like clematis. */ slender: { half: 0.3, at: 0.48, full: 1.65 },
-  /** For the second ring. */ almond: { half: 0.32, at: 0.52, full: 1.8 },
-} satisfies Record<string, Petal>;
-/** How far the tip of a petal reaches, as a part of the radius of the flower. */
-const TIP = 1.08;
-export type Bloom = { petals: number; shape: keyof typeof PETALS; /** Second ring: its length as a part of the first, and how many. */ inner: number; /** Pieces of the twisted middle, and its size. */ heart: number; middle: number; /** How far petals lean round (degrees at the tip). */ lean: number; /** How much the petals of one flower differ from each other: 0 hardly, 1 plainly. */ unlike?: number };
-
-const petal = (f: Flower, long: number, turn: number, { half, at, full }: Petal, wide: number, lean: number): P[] => {
-  const n = 28, side = (a: number) => a < at ? 0.05 + (half * wide - 0.05) * Math.sin(Math.PI / 2 * a / at) ** 1.15 : half * wide * (1 - ((a - at) / (1 - at)) ** full);
-  const line = Array.from({ length: n + 1 }, (_, i): P => [i / n, side(i / n)]);
-  return [...line.map(([a, b]): P => [a, -b]), ...line.slice(0, -1).reverse()].map(([a, b]): P => { const t = turn * RAD + lean * RAD * a * a, x = a * long * TIP, y = b * long; return [f.x + x * Math.cos(t) - y * Math.sin(t), f.y + x * Math.sin(t) + y * Math.cos(t)]; });
-};
-/** A ring of petals, each lying over the one before it all the way round; or, with `mid`, meeting in one curved seam halfway between them, where the points of the ring above come to lie. */
-function ring(g: Fine, stone: string, outlines: P[][], mid?: (x: number, y: number) => number): void {
-  const n = outlines.length, ids = outlines.map(() => g.add(stone)), hit = new Map<number, number[]>();
-  outlines.forEach((o, k) => g.over(o, i => { const h = hit.get(i); if (h) h.push(k); else hit.set(i, [k]); }));
-  if (mid) for (const i of hit.keys()) { const a = i % g.nx; g.lab[i] = ids[mid((a + 0.5) * g.cx - g.w / 2, ((i - a) / g.nx + 0.5) * g.cy - g.h / 2)]; }
-  else for (const [i, ks] of hit) g.lab[i] = ids[ks.find(k => !ks.includes((k + 1) % n)) ?? ks[0]];
-}
-function bloom(g: Fine, f: Flower, b: Bloom, stone: string): void {
-  const n = b.petals, step = 360 / n, wide = (Math.tan(Math.PI / n) / Math.tan(Math.PI / 6)) ** 0.7;
-  // No two petals are quite alike: a little longer or shorter, a little out of step.
-  const own = (k: number, j: number) => hash(Math.round(f.x * 97), Math.round(f.y * 97), k * 7 + j) - 0.5;
-  const by = b.unlike ?? 0, seam = (k: number) => 9 * by * own((k + n) % n, 5), outer = Array.from({ length: n }, (_, k) => petal(f, f.r * (0.98 + (0.05 + 0.13 * by) * own(k, 1)), f.turn + k * step + (4 + 5 * by) * own(k, 2), PETALS[b.shape], wide * (1 + 0.16 * by * own(k, 4)), b.lean * (1 + 1.1 * by * own(k, 6))));
-  // Where petals differ, the seam between two of them does not stand halfway either.
-  ring(g, stone, outer, (x, y) => { const d = Math.hypot(x - f.x, y - f.y) / f.r / TIP, a = (Math.atan2(y - f.y, x - f.x) / RAD - f.turn - b.lean * d * d) / step, k = Math.floor(a); return ((a - k >= 0.5 + seam(k) / step ? k + 1 : k) % n + n) % n; });
-  ring(g, stone, Array.from({ length: n }, (_, k) => petal(f, f.r * b.inner * (1 + (0.03 + 0.13 * by) * own(k, 3)), f.turn + (k + 0.5) * step + b.lean * (b.inner ** 2 - 1.3) + 7 * by * own(k, 7), PETALS.almond, wide * (1 + 0.1 * by * own(k, 8)), b.lean * 1.3)));
-  heart(g, f, Math.max(LEAST_HEART, f.r * b.middle), f.r < 3.4 ? b.heart : b.heart + 1, stone);
-}
-/** The twisted middle: blades that all sweep round the same way, each tip over a seam between two petals. Three or four meet in one point; the points of more could not be cut there, so they end at a small round eye. */
-function heart(g: Fine, f: Flower, r: number, n: number, stone: string): void {
-  const eye = n > 4 ? Math.max(EYE, r * 0.3) : 0, sweep = n > 4 ? 40 : 78, ids = Array.from({ length: n }, () => g.add(stone)), middle = eye ? g.add(stone) : -1;
-  g.over(Array.from({ length: 40 }, (_, i): P => [f.x + r * 1.2 * Math.cos(i * Math.PI / 20), f.y + r * 1.2 * Math.sin(i * Math.PI / 20)]), (i, x, y) => {
-    const d = Math.hypot(x - f.x, y - f.y); if (d < eye) { g.lab[i] = middle; return; }
-    const out = (d - eye) / (r - eye), t = (((Math.atan2(y - f.y, x - f.x) / RAD - f.turn + sweep * (1 - out)) / 360 * n + 0.37) % n + n) % n, k = Math.floor(t);
-    // Each blade swells to its tip on the leading side and falls away behind it.
-    if (out < 0.84 + 0.2 * Math.sin(Math.PI * (t - k))) g.lab[i] = ids[k];
-  });
-}
-
-/** One flower by itself, its pieces fitted to each other without a gap, for a border. */
-export function flowerPieces(f: Flower, b: Bloom, stone: string): Piece[] {
-  const side = f.r * 2.7, g = new Fine(side, side, 0.05); g.lab.fill(g.add('')); bloom(g, { ...f, x: 0, y: 0 }, b, stone);
-  return g.cut(least(1), 0.2).filter(o => o.s === stone).map(({ s, p }) => ({ s, p: p.map(([x, y]): P => [x + f.x, y + f.y]) }));
 }
 
 /** Seams of the ground: what is in it is tied to the rim, so that no piece rings round another, and what is still too large is parted where it is narrow. */

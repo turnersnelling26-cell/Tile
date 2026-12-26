@@ -2,6 +2,30 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: a tub taken out for a walk-in shower, through the MCP tools
+
+By an AI that had only the tools (102 calls): a tub of 60 x 30 in goes, a shower with a low curb comes in its place, its drain 10 in from the left where the tub had it. "Mended" is held by a test (`pan-end-drain`, `base`, `suggest`, `mcp`, `tub-to-shower`).
+
+| Finding | State |
+|---|---|
+| With the drain near one end the four slopes stood too steeply to each other for the app: it took them for separate floors, put band into the pan and called it open along a side | mended: parts of one shower floor belong together up to a slope of 15° |
+| The build-up bought a tray with its drain in the middle, without a word | mended: Schluter's tray with the drain 10 in from its end, or the size that covers the floor from where the drain is drawn; what no tray reaches is said, with how much |
+| `find_products` with a least DCOF answered with tile that has none, as "Found" | mended: such tile is named as not meeting it |
+| A search for a fold-down seat gave unrelated products instead of saying there is none | mended: the word that nothing in the catalog has is named |
+| A 2 cm paver for outdoors was suggested for the bathroom floor | mended |
+| `leave_out: ["curb"]` was refused, so a curb built on the site could not be planned | mended: it gets board and membrane like the walls |
+| The ready curb is 6 in high where 3 in was drawn | told by `build_up` and `check_job`; the step from the finished floor outside is told there and on the base sheet. No lower ready curb is in the catalog |
+| `renovation` listed the new valve, door and shower as old things to take out | mended: it asks what stood there, how high its tile went and whether the floor comes out |
+| `work_plan` brought the foam seat on the last day, after the water test | mended: with the boards, or with the tray |
+| It names a day it is finished although no task has a time | open |
+| The grab bar had no place, no height and no wood in the wall | mended: on the schedule and the framing sheet, asked for until it is in |
+| 38 large tiles bought where 23 would do when offcuts are used again | both are named; which to buy is the owner's decision |
+| 24 x 48 in on a wall of 60 in leaves two strips of 6 5/16 in | open: say it when it is laid, with a layout that has one cut |
+| "Soft" grout chose Custom's #145 Light Smoke, whose stored color looks too brown | open: compare with the maker's chart |
+| 95 to 116 pages of paper, and 44 "problems" before the build-up was worked out | open |
+
+What was right by hand: tray, boards, mat, band and mortar, the hole schedule and the joist check.
+
 ## 2026-12-26: the ground floor of a house in one tile, through the MCP tools
 
 By an AI that had the tools and could then look into the code. A great room of 34 x 18 ft, a hall, a powder room and a laundry, all in one plank of 8 x 47 in running through the doorways. "Mended" is held by a test (`house`, `house-mcp`, `house-ui`).
@@ -15,16 +39,15 @@ By an AI that had the tools and could then look into the code. A great room of 3
 | Floor heights 72 in apart in different rooms counted as "flat enough" | mended |
 | Leveling wedges were counted for the whole floor at once | mended: for what is set in a day |
 | A plank across a doorway was bought twice | mended |
+| The same plank stood on the saw list as two pieces, and slivers beside the jambs of the doors were not seen | mended: one piece with one number, no gap in the doorway, and a start without slivers there |
 | The installer's sheet did not say how the rows get from room to room | mended, in English and Spanish; no native speaker has read the Spanish |
 | Tile under cabinets and an island was bought without a word; an island that stood on no floor was no problem | mended: both are named |
 | 60 boxes where 49 do when offcuts are used again | both are named; which to buy is the owner's decision |
-| The saw list and labels show a plank across a doorway as two cut pieces | open |
-| A narrow cut beside the jamb of a door is not weighed when the start is found | open |
 | `save_package` takes 5 to 8 s | partly mended: its papers are printed three at a time (eight papers of a house in 1.0 s where one by one took 2.3); the pictures for the book are still made one by one |
 | In 3D all rooms stood in one box with a wood floor between them and no walls | mended: walls with cased openings between the rooms, the tile runs through (`house-view`) |
 | Two rooms that lie over each other (the laundry over the powder room, by mistake) were not named | mended: `check_job` and the drawing name them, with how far |
 
-Not tried: 12 x 24 and 24 x 48 tile, `floor_plan` with a real plan. The PDF pages were not looked at. The 31 bags of thin-set for about 700 sq ft were not compared with the maker's coverage.
+Looked at afterwards: 12 x 24, 48 x 24, 12 x 12, 24 x 4 herringbone and 24 x 24 on the diagonal all go through the doorways, with rows that meet; herringbone and diagonal keep some narrow pieces. The installer's pages were read and are right. The thin-set (31 to 32 bags) is what the maker's coverage gives: 30 sq ft to a bag over the mat, and 150 under it, on 799 sq ft with 10% waste. Not tried: `floor_plan` with a real plan.
 
 In the same session the start of a job was looked at on a phone (390 x 844): the form of a new space lay hidden behind its own preview, so no space could be added by sizes. Mended (`phone-start-ui`).
 
@@ -194,6 +217,19 @@ Marble now has short sheared streaks, veins browned by iron in warm stone, beds 
 **About copying.** The first three critics said that the peonies were too near the flower of the reference pictures (a scalloped collar behind a bowl, all petals to one low point, white and taupe). The flower was therefore given up and another drawn: a tree peony wide open, in white, cream and blush. The fourth found nothing too close any more, but its golden heart looked like a fried egg; the heart was then closed with small petals. A fifth gave that last peony 5.5, 5, 4.5 and 6 (versions 1 to 4): not too close, but its petals are lumps of one size with an even wobble, the tan stone beside the heart is a second center, and gray slabs lie between the flowers. It is weaker than the one it replaces, so it no longer stands in the front row of the library.
 
 Asked for and still open: a peony whose petals have a narrow root, calm sides and a ruffled lip only, in very different sizes, some blooms seen from the side, one heart to a flower; a calla without joints straight across its tube, and stems that end behind something; rose petals of uneven width, some folded outward; pads of the lilies with a rim or cuts; dark leaf stone and blue that look less like watercolor; whites that differ (cold, cream, gray); longer, tighter curves.
+
+## 2026-12-26: the vine borders with the joint through the flower, two fresh AI critics
+
+Neither knew which was old or new. The mirrored leaf pairs are gone: the joint between panels runs through an open double flower, the vine is one wide S with a full curl, and it turns the corner. Two small changes after the last grading (stem of the hanging flower, a slight turn of the inner petals) were not graded.
+
+| Border | First critic: before | first try | Second critic: before | first try | as it is now |
+|---|---|---|---|---|---|
+| Blue court | 5 | 6.5 | 5.5 | 6.5 | 7 |
+| Rose and mist | 5.5 | 6.5 | 5.5 | 6.5 | 7.5 |
+| Night | 5 | 7 | 5.5 | 7 | 7.5 |
+| Ivory | 5.5 | 7 | 5.5 | 6 | 7.5 |
+
+Left: the straight joint cuts through the heart of the flower; all large flowers face front at an even step, so they look a little stamped; two flowers and a bud crowd each corner; the two petal stones of Blue court are close in tone; at some scales beyond those in the tests a few pieces are too narrow (8 kinds in ten trials, 22 before).
 
 ## 2026-12-26, later: blooms in stone with more contrast, lilies drawn anew
 

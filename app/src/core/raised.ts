@@ -23,6 +23,8 @@ const CUSHION = 2;
 const AT_EDGE = 40;
 /** mm: how far a cover plate usually reaches past its hole, and how much wall a hinge or a glass clamp takes on each side of the glass. */
 const PLATE = 30, HINGE = inches(2);
+/** mm: stacked stone under this with a thickness that nobody read is to be measured. Our own. */
+const ASSUMED_BELOW = 12;
 /** Percent: MSI asks for this much more stacked stone than the wall measures. */
 const LEDGER_WASTE = 10;
 
@@ -107,6 +109,8 @@ export function raisedNotes(job: Job, s: Surface, layout: SurfaceLayout | null):
   if (glass || plates.length) out.push(`${flatPlaces(glass, plates)} on tile with a raised face. Plan a flat place there: flat tile of the same thickness, or the relief ground down, and ask the glass shop or the maker of the trim how deep a groove its seal can fill.`);
   const loose = job.layers.filter(l => l.surface === s.id && l.type === 'field' && l.joint > 0 && cutFrom(l).some(id => tiles.some(m => m.id === id && m.bumps === 'ledger')));
   if (loose.length) out.push(`${loose[0].name}: stacked stone is usually set tight, without grout, and this has a joint of ${formatLength(loose[0].joint, job.units)}. If its maker says so too, lay it with a joint of 0: then no grout is counted.`);
+  const guessed = tiles.find(m => m.bumps === 'ledger' && /gives no thickness: .* is assumed/.test(m.source) && m.thickness < ASSUMED_BELOW);
+  if (guessed) out.push(`${guessed.name}: its maker’s page gives no thickness, and the job counts with ${formatLength(guessed.thickness, job.units)}, which is thin for stacked stone. Measure a panel at its high points and enter that: corners, trim and mantel go by it.`);
   if (tiles.some(m => m.bumps === 'ledger') && job.rules.wastePercent < LEDGER_WASTE) out.push(`The buying list counts ${job.rules.wastePercent}% waste. MSI asks for ${LEDGER_WASTE}% more of its stacked stone (${RAISED_SOURCES.ledger.url}).`);
   return out;
 }
@@ -114,3 +118,28 @@ export const flatPlaces = (glass: boolean, plates: Opening[]): string => { const
 
 /** For an answer in words, once for each tile: what is different about it. */
 export const raisedSaid = (job: Job, tiles: Material[]): string[] => tiles.filter(m => raisedBy(m) > 0).map(m => `${m.name} is not flat: ${thickWords(job, m)}. Its grooves need more time for setting and cleaning, and cut pieces fit in fewer places, so allow more waste than for flat tile (our own judgment; the job counts ${job.rules.wastePercent}%). The installer’s sheet has a part on it.`);
+
+/** The corner piece that MSI sells for each of its stacked stone panels, by item number: the job does not carry the catalog, and the buying list needs it. `raised.test.ts` holds it against the catalog. */
+const LEDGER_CORNERS: Record<string, string> = {
+  'LPNLDLAGBLO924': 'LPNLDLAGBLO918COR', 'LPNLDMOUBLU624': 'LPNLDMOUBLU618COR', 'LPNLLCANOAK924': 'LPNLLCANOAK918COR', 'LPNLLCLABLO924': 'LPNLLCLABLO918COR',
+  'LPNLLMAYWHI624': 'LPNLLMAYWHI618COR', 'LPNLLMAYWHI924': 'LPNLLMAYWHI918COR', 'LPNLLTAJCRE924': 'LPNLLTAJCRE918COR', 'LPNLLTAJCRE924-3DH': 'LPNLLTAJCRE918COR-3DH',
+  'LPNLLTAJCRE924SB-3D': 'LPNLLTAJCRE918CORSB-3D', 'LPNLLTAJCRE924SB-XLP': 'LPNLLTAJCRE918CORSB-XLP', 'LPNLMALAGRY624': 'LPNLMALAGRY618COR', 'LPNLMALAGRY624-3DH': 'LPNLMALAGRY618COR-3DH',
+  'LPNLMALAGRY624-MULTI': 'LPNLMALAGRY618COR-MULTI', 'LPNLMALAGRY924': 'LPNLMALAGRY918COR', 'LPNLMARACAR624': 'LPNLMARACAR618COR', 'LPNLMARAVEN924': 'LPNLMARAVEN918COR',
+  'LPNLMARCWHI624-3DH': 'LPNLMARCWHI618COR-3DH', 'LPNLMARCWHI624-MULTI': 'LPNLMARCWHI618COR-MULTI', 'LPNLMATLBLU924': 'LPNLMATLBLU918COR', 'LPNLMCALCRE624-3DH': 'LPNLMCALCRE618COR-3DH',
+  'LPNLMCOSBLK624': 'LPNLMCOSBLK618COR', 'LPNLMCOSBLK624-3DW': 'LPNLMCOSBLK618COR-3DW', 'LPNLMCOSGRY624': 'LPNLMCOSGRY618COR', 'LPNLMCOSGRY624-3DW': 'LPNLMCOSGRY618COR-3DW',
+  'LPNLMCOSWHI624': 'LPNLMCOSWHI618COR', 'LPNLMCOSWHI624-3DW': 'LPNLMCOSWHI618COR-3DW', 'LPNLMGLABLK624': 'LPNLMGLABLK618COR', 'LPNLMGLAGRY624': 'LPNLMGLAGRY618COR',
+  'LPNLMGRYOAK624': 'LPNLMGRYOAK618COR', 'LPNLMGRYOAK624-3DH': 'LPNLMGRYOAK618COR-3DH', 'LPNLMLAGGRA924': 'LPNLMLAGGRA918COR', 'LPNLMLUNGRY624': 'LPNLMLUNGRY618COR',
+  'LPNLMMARNER624': 'LPNLMMARNER618COR', 'LPNLMOCEBLU924': 'LPNLMOCEBLU918COR', 'LPNLMROYCRE924': 'LPNLMROYCRE918COR', 'LPNLMROYCRE924-3DH': 'LPNLMROYCRE918COR-3DH',
+  'LPNLMSIESEL924': 'LPNLMSIESEL918COR', 'LPNLMSILCAN624': 'LPNLMSILCAN618COR', 'LPNLMSTOPEA924': 'LPNLMSTOPEA918COR', 'LPNLMTUSCRE924': 'LPNLMTUSCRE918COR',
+  'LPNLMWHIOAK624': 'LPNLMWHIOAK618COR', 'LPNLMWHIOAK624-3DH': 'LPNLMWHIOAK618COR-3DH', 'LPNLQAMBFAL624': 'LPNLQAMBFAL618COR', 'LPNLQARCGLD624': 'LPNLQARCGLD618COR',
+  'LPNLQARCWHI624': 'LPNLQARCWHI618COR', 'LPNLQARCWHI924': 'LPNLQARCWHI918COR', 'LPNLQCANCRE624': 'LPNLQCANCRE618COR', 'LPNLQCOACAN624': 'LPNLQCOACAN618COR',
+  'LPNLQCOACAN924': 'LPNLQCOACAN918COR', 'LPNLQGLDHON624': 'LPNLQGLDHON618COR', 'LPNLQGLDHON924': 'LPNLQGLDHON918COR', 'LPNLQGLDWHI624': 'LPNLQGLDWHI618COR',
+  'LPNLQGLDWHI924': 'LPNLQGLDWHI918COR', 'LPNLQGOLCAN924': 'LPNLQGOLCAN918COR', 'LPNLQROYWHI624': 'LPNLQROYWHI618COR', 'LPNLQROYWHI924': 'LPNLQROYWHI918COR',
+  'LPNLQSEDGRY624': 'LPNLQSEDGRY66COR', 'LPNLQSIEBLU624': 'LPNLQSIEBLU618COR', 'LPNLQSIEBLU924': 'LPNLQSIEBLU918COR', 'LPNLQSPAAUT624': 'LPNLQSPAAUT618COR',
+  'LPNLQSUNSIL624': 'LPNLQSUNSIL618COR', 'LPNLSCALGLD624': 'LPNLSCALGLD618COR', 'LPNLSCALGLD924': 'LPNLSCALGLD918COR', 'LPNLSGLDRUS624': 'LPNLSGLDRUS618COR',
+  'LPNLSPREBLK624': 'LPNLSPREBLK618COR', 'LPNLSPREBLK924': 'LPNLSPREBLK918COR', 'LPNLSRUSGLD624': 'LPNLSRUSGLD618COR', 'LPNLTDURCRE624': 'LPNLTDURCRE618COR',
+  'LPNLTICEGRY624': 'LPNLTICEGRY618COR', 'LPNLTPHI624': 'LPNLTPHI618COR', 'LPNLTPHI924': 'LPNLTPHI918COR', 'LPNLTROMBEI624': 'LPNLTROMBEI618COR',
+  'LPNLTROMBEI924': 'LPNLTROMBEI918COR', 'LPNLTSCA624': 'LPNLTSCA618COR', 'LPNLTSIL624': 'LPNLTSIL618COR', 'LPNLTSIL924': 'LPNLTSIL918COR',
+};
+/** The item number of the corner piece that goes with a panel, where the catalog has one. */
+export const ledgerCorner = (m: Material): string | undefined => m.maker === 'MSI' && m.sku ? LEDGER_CORNERS[m.sku] : undefined;

@@ -5,6 +5,7 @@
 // product comes from the catalog with its page. What the catalog does not hold is said to be missing, never made up.
 import { areaMm2, lengthMm, type Item, type Kind, type Product } from './catalog.ts';
 import { atDrain, GROUP_WORDS, inGroups, liveParts, packsFor, stoneFace, workGroups } from './amounts.ts';
+import { bases, SHORT, trayWay } from './base.ts';
 import { BOARD_RULES, overheadOf } from './boards.ts';
 import { curbCuts, curbRuns, slantedCorners } from './curbs.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
@@ -173,11 +174,15 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   if (pan.length) {
     // The side with the linear drain, and how far the floor runs to it.
     const run = slot ? (() => { const [along, up] = size(slot.s.outline), [x, y] = size(slot.o.outline); return x >= y ? [along, up] : [up, along]; })() : null;
-    const covers = (i: Item) => { const [a, b] = sizeMm(i), fits = (p: number, q: number) => p >= (run ?? plan)[0] - 1 && q >= (run ?? plan)[1] - 1; return !/neo-angle/.test(i.name) && (fits(a, b) || !run && fits(b, a)); }, least = (a: Item, b: Item) => { const [p, q] = [sizeMm(a), sizeMm(b)]; return p[0] * p[1] - q[0] * q[1]; };
+    const covers = (i: Item) => { const [a, b] = sizeMm(i), fits = (p: number, q: number) => p >= (run ?? plan)[0] - 1 && q >= (run ?? plan)[1] - 1; return !/neo-angle|off-center/.test(i.name) && (fits(a, b) || !run && fits(b, a)); }, least = (a: Item, b: Item) => { const [p, q] = [sizeMm(a), sizeMm(b)]; return p[0] * p[1] - q[0] * q[1]; };
     trays = S || system === 'laticrete' && !slot;
+    // How much of the floor a tray leaves open when its drain comes under the drawn one. Of those that cover the floor the one that leaves least, then the smallest.
+    const shower = run || drains.length !== 1 ? undefined : bases(job, w)[0], open = (i: Item): number => { if (!shower?.drain) return 0; const { short } = trayWay(sizeMm(i), i.sku ?? undefined, shower.size, shower.drain.at); return short > SHORT ? short : 0; }, fit = (a: Item, b: Item) => open(a) - open(b) || least(a, b);
+    const openest = (id: string) => Math.min(Infinity, ...c.products.find(p => p.id === id)!.items.filter(covers).map(open)), T: Want = ['schluter-kerdi-shower-t', covers, fit], TS: Want = ['schluter-kerdi-shower-ts', covers, fit], TT: Want = ['schluter-kerdi-shower-tt', covers, fit], ended = S && !run && openest(TS[0]) < Math.min(openest(T[0]), openest(TT[0]));
     if (trays && build.pan === 'tray') {
-      const line = choose('tray', 'Sloped shower tray', ['pan'], !S ? [['laticrete-hydro-ban-modular-pan', covers, least]] : run ? [['schluter-kerdi-shower-lts', covers, least]] : [['schluter-kerdi-shower-t', covers, least], ['schluter-kerdi-shower-tt', covers, least]],
-        `The smallest tray that covers the ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])} floor. ${run ? 'It slopes one way to the drain; its height in the list is that of the high end, from which its direction was read.' : 'Cut it back evenly, so that its drain stays in the middle of the slopes.'} ${S ? 'Its top is KERDI already.' : 'It is waterproof itself and ready to tile; the collar for the drain comes with it.'}`, run ? 'Hold its size against the slope you want before you order.' : S ? '' : 'Read in the maker’s instructions how far it may be cut.');
+      const line = choose('tray', 'Sloped shower tray', ['pan'], !S ? [['laticrete-hydro-ban-modular-pan', covers, fit]] : run ? [['schluter-kerdi-shower-lts', covers, least]] : ended ? [TS, T, TT] : [T, TT],
+        `The smallest tray that covers the ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])} floor. ${run ? 'It slopes one way to the drain; its height in the list is that of the high end, from which its direction was read.' : ended ? 'Its drain lies toward one end, as it is drawn here. Cut it back so that the drain stays where it is drawn.' : shower?.drain && Math.max(Math.abs(shower.drain.at[0] - shower.size[0] / 2), Math.abs(shower.drain.at[1] - shower.size[1] / 2)) > SHORT ? 'Cut it back so that its drain comes where it is drawn.' : 'Cut it back evenly, so that its drain stays in the middle of the slopes.'} ${S ? 'Its top is KERDI already.' : 'It is waterproof itself and ready to tile; the collar for the drain comes with it.'}`, run ? 'Hold its size against the slope you want before you order.' : S ? '' : 'Read in the maker’s instructions how far it may be cut.');
+      if (line && line.item.size?.[1] && open(line.item)) warnings.push(`${itemName(line.product, line.item)}: with its drain under the one that is drawn it leaves ${len(open(line.item))} of the floor open. Fill that up in the slope of the tray, choose a mortar bed, or draw the drain where the tray has it.${S ? '' : ' LATICRETE also makes trays with the drain off the center, but where it lies in them was not read.'}`);
       if (line) { part(line, 1, 'Shower floor', ['pan']); readyPan = true; foot = line.item.thickness ? lengthMm(line.item.thickness) : 0; S ? under('tray-mortar', 'Mortar under the tray', ['pan'], /^1\/4 x 3\/8/, 'a 1/4 x 3/8 in trowel, which has to fill the whole back of the tray', '1/4 x 3/8 in trowel, to the subfloor. Its sheet has no line for trays, so it is counted like tile over a mat') : under('tray-mortar', 'Mortar under the tray', ['pan'], /1\/2 x 1\/2/, 'the 1/2 x 1/2 in trowel that its sheet asks for'); }
       else if (!lines.at(-1)!.skipped) { lines.pop(); warnings.push(`No ready tray in the catalog covers a floor of ${len((run ?? plan)[0])} x ${len((run ?? plan)[1])}, so a mortar bed is planned.`); }
     }
@@ -218,7 +223,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     // Round a corner: the length that needs the fewest joints within a run, then the fewest pieces, with the least left over.
     const cut = (i: Item) => { const [l, w] = sizeMm(i); return curbCuts(runs!, { wide: w || wide, long: l }); }, better = runs ? (a: Item, b: Item) => { const [p, q] = [cut(a), cut(b)]; return p.joined - q.joined || p.count - q.count || p.count * sizeMm(a)[0] - q.count * sizeMm(b)[0]; } : packFor(long, i => sizeMm(i)[0]);
     const ready: Want[] = S ? [['schluter-kerdi-board-sc', undefined, better]] : system === 'laticrete' ? [['laticrete-hydro-ban-curb', undefined, better]] : [];
-    if (ready.some(([id]) => c.products.some(p => p.id === id)) && !build.skip.includes('curb')) {
+    if (ready.some(([id]) => c.products.some(p => p.id === id))) {
       const line = choose('curb', 'Ready curb', ['curb'], ready, runs ? `A foam curb that is waterproof by itself. It turns the corner: ${runs.map(r => len(r.inner[1] - r.inner[0])).join(' and ')} on the shower’s side.` : `A foam curb that is waterproof by itself, for the ${len(long)} entrance.`);
       if (line) {
         part(line, line.item.size && runs ? cut(line.item).count : line.item.size ? curbTops.reduce((n, s) => n + Math.ceil(Math.max(...size(s.outline)) / sizeMm(line.item)[0] - 0.01), 0) : curbTops.length, runs ? 'Entrance and open side' : 'Entrance', ['curb']); readyCurb = true;

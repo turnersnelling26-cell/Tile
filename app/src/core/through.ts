@@ -1,7 +1,7 @@
 // Tile that runs on from room to room. Floors of one level that lie on both sides of a doorway said to have “the same tile runs on” are one floor to a setter: the rows of one go on in the next,
 // the tile lies in the doorway too, under the wall, and the length without a movement joint is counted through the opening.
 import { doorsOf, putDoor, type DoorIn } from './doorways.ts';
-import { bounds, intersect, poly, signedArea, type Point } from './geometry.ts';
+import { bounds, intersect, poly, signedArea, type Point, type Poly, type Ring } from './geometry.ts';
 import type { Doorway, FieldLayer, Job, MovementJoint, Surface } from './job.ts';
 import { baysOf, jointsAlong, leadOf } from './movement.ts';
 import { evenOffset } from './patterns.ts';
@@ -106,6 +106,28 @@ export function throughProblems(job: Job, s: Surface, ways = throughs(job)): str
     return [`${m.name}: its rows do not run on from ${t.a.name} through the doorway (${t.door.name}). They are ${[Math.abs(off[0]) > MEET && `${len(off[0])} beside each other`, Math.abs(off[1]) > MEET && `${len(off[1])} further along`].filter(Boolean).join(' and ')}. Moving the tile of either floor brings both together.`];
   });
 }
+
+// ---- One tile on two floors ----
+/** The doorways out of a floor with no wall between, behind which its tile goes on row by row: to a setter there is no edge there, and no joint. */
+export function onward(job: Job, s: Surface, ways = throughs(job)): { t: Through; l: FieldLayer; m: FieldLayer }[] {
+  const l = leadOf(job, s); if (!l || l.region) return [];
+  return ways.flatMap(t => {
+    const m = t.a.id === s.id && t.gap <= 1 ? leadOf(job, t.b) : undefined; if (!m || !alike(job, l, m)) return [];
+    const to = startIn(job, l, m, t), off = missedBy(job, l, m, t) ?? [m.origin[0] - to[0], m.origin[1] - to[1]]; return Math.abs(off[0]) <= MEET && Math.abs(off[1]) <= MEET ? [{ t, l, m }] : [];
+  });
+}
+/** The strips along the line between two floors in a doorway, where the tile of a layer does not keep its edge gap because it goes on. */
+export function openStrips(job: Job, s: Surface, layer: FieldLayer): Poly[] {
+  if (!level(s) || job.surfaces.length < 2 || leadOf(job, s) !== layer) return [];
+  return onward(job, s).flatMap(({ t }) => {
+    const [p, q] = [back(s, t.from), back(s, t.to)], long = Math.hypot(q[0] - p[0], q[1] - p[1]), e = layer.edgeJoint, u: Point = [(q[0] - p[0]) / long, (q[1] - p[1]) / long], o = back(s, [t.from[0] - t.way[0], t.from[1] - t.way[1]]), n: Point = [o[0] - p[0], o[1] - p[1]];
+    if (long < 2 * e + 1 || e <= 0) return [];
+    const at = (d: number, deep: number): Point => [p[0] + u[0] * d + n[0] * deep, p[1] + u[1] * d + n[1] * deep], ring = [at(e, 0), at(long - e, 0), at(long - e, e + 0.5), at(e, e + 0.5)]; return [poly(signedArea(ring) > 0 ? ring : ring.reverse())];
+  });
+}
+/** Places of the house on a floor, and places of one floor on another. */
+export const onFloor = (s: Surface, r: Ring): Ring => r.map(p => back(s, p));
+export const seenFrom = (from: Surface, to: Surface, r: Ring): Ring => r.map(p => back(to, out(from, p)));
 
 // ---- How far tile runs through doorways ----
 /** How far it is from a place straight on over a floor to a movement joint or the end of the tile, and on through the next doorway (mm). */

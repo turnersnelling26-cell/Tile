@@ -58,9 +58,26 @@ test('MSI pages become catalog entries; a neighbor on the page does not get what
   assert.equal(of('NRENDEN3X12').p.wet, 'unknown'); const picket = of('NRENDOVPIC2.5X13'); assert.equal(layingOf(picket.p, picket.i)?.shape, 'picket');
 });
 
+test('stacked stone: the panel is tile set tight, its corner a piece of its own, and nothing is said that the page does not print', () => {
+  const NONE = ['Flooring', 'Residential:', 'Commercial:'], NO = ['Flooring', 'Residential:', 'No', 'Commercial:', 'No'], read = (path: string, o: Parameters<typeof html>[0]) => ({ page: readMsi(AT + path, html(o))!, read: '2026-12-26' });
+  const pages = [
+    read('stacked-stone/sierra-blue/', { title: 'Sierra Blue Stacked Stone', trail: 'Stacked Stone', specs: ['Primary Color(s)', 'Blue', 'Material Type', 'Quartzite', 'Variations', 'Medium', 'Available Finishes', 'Split Face', 'Grout Free', 'Yes'], uses: NONE, rows: { Hardscape: [['6x12x6', 'Sierra Blue Corner &quot; L&quot; Panel 6x18', 'LPNLQSIEBLU618COR', ''], ['6X24', 'Sierra Blue Panel 6x24', 'LPNLQSIEBLU624', '']] } }),
+    // The number says which one is the corner, not the name; and the size is height and both legs together.
+    read('stacked-stone/xl-tuscan-cream/', { title: 'XL Rockmount Tuscan Cream', trail: 'Stacked Stone', specs: ['Primary Color(s)', 'White-Warm', 'Material Type', 'Marble', 'Available Finishes', 'Split Face'], uses: NO, rows: { Hardscape: [['9x18', 'XL ROCKMOUNT TUSCAN CREAM PANEL 9X18', 'LPNLMTUSCRE918COR', 'Split Face'], ['9x24', 'XL ROCKMOUNT TUSCAN CREAM PANEL 9X24', 'LPNLMTUSCRE924', 'Split Face']] } }),
+    read('stacked-stone/cosmic-gray-3d-wave/', { title: 'Cosmic Gray 3d Wave Stacked Stone', trail: 'Stacked Stone', specs: ['Material Type', 'Marble', 'Available Finishes', 'Split Face'], uses: NONE, rows: { Hardscape: [['6X24', 'ROCKMOUNT Cosmic Gray 3D WavePanel 6x24', 'LPNLMCOSGRY624-3DW', '']] } }),
+    read('stacked-stone/casa-blend-3d-honed/', { title: 'Casa Blend 3d Honed Stacked Stone', trail: 'Stacked Stone', specs: ['Material Type', 'Travertine'], uses: NONE, rows: { Hardscape: [['6x12x6', 'Casa Blend 3D Honed &quot; L&quot; Panel 6x18', 'LPNLTCASBLE618COR-3DH', '']] } }),
+  ], left: string[] = [], file = msiCatalog(pages, left), of = (id: string) => file.products.find(p => p.id === id)!;
+  assert.deepEqual(faults(readCatalog(JSON.parse(catalogText(file)))), []); assert.equal(catalogText(msiCatalog(pages.toReversed())), catalogText(file)); assert.equal(file.products.length, 5); assert.match(left.join(), /Casa Blend 3d Honed Stacked Stone: only a corner piece/);
+  const blue = of('msi-sierra-blue-split-face-stacked-stone'), corner = of('msi-sierra-blue-split-face-stacked-stone-corner');
+  assert.deepEqual([blue.kind, blue.body, blue.face, blue.wet, blue.floors, blue.exterior, blue.items[0].size, blue.items[0].thickness, blue.items[0].pack.pieces], ['tile', 'stone', 'textured', 'unknown', 'unknown', 'unknown', ['24 in', '6 in'], null, null]);
+  assert.deepEqual([corner.kind, corner.items[0].sku, corner.items[0].name, corner.items[0].size], ['profile-part', 'LPNLQSIEBLU618COR', '6 x 12 x 6', null]);
+  const cream = of('msi-tuscan-cream-split-face-stacked-stone-xl'); assert.deepEqual([cream.items[0].sku, cream.floors, of(`${cream.id}-corner`).items[0].name], ['LPNLMTUSCRE924', 'no', '9 x 18']);
+  for (const p of file.products.filter(p => p.kind === 'tile')) assert.equal(tileLookOf(p, p.items[0])!.bumps, 'ledger', p.name); // also where it is called a wave
+});
+
 test('only pages of tile are asked for', () => {
-  const list = ['porcelain-kenzzi/zanzibar/', 'porcelain-slabs/x/', 'luxury-vinyl-planks/cyrus/a/', 'porcelain-collection/kenzzi/', 'marble/angora/', 'granite/x/', 'domino/', 'wood-look-tile/porcelain/braxton/a/', 'stacked-stone/a/'].map(p => ({ url: AT + p, changed: '' }));
-  assert.deepEqual(tilePages(list).map(x => x.url.slice(AT.length)), ['marble/angora/', 'porcelain-kenzzi/zanzibar/', 'wood-look-tile/porcelain/braxton/a/']);
+  const list = ['porcelain-kenzzi/zanzibar/', 'porcelain-slabs/x/', 'luxury-vinyl-planks/cyrus/a/', 'porcelain-collection/kenzzi/', 'marble/angora/', 'granite/x/', 'domino/', 'wood-look-tile/porcelain/braxton/a/', 'stacked-stone/a/', 'mini-stacked-stone-panels/b/', 'hardscape/stacked-stone/', 'rockmount-stacked-stone-veneers/c/'].map(p => ({ url: AT + p, changed: '' }));
+  assert.deepEqual(tilePages(list).map(x => x.url.slice(AT.length)), ['marble/angora/', 'mini-stacked-stone-panels/b/', 'porcelain-kenzzi/zanzibar/', 'stacked-stone/a/', 'wood-look-tile/porcelain/braxton/a/']);
 });
 
 test('Marazzi is read by the reader for Daltile, under its own name and from its own site', () => {

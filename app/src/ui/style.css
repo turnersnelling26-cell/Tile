@@ -646,7 +646,14 @@ h2 > .working { display: inline; margin-left: 12px; font-size: 13px; font-weight
 .room:has(> .before) > .hand-tools, .stage:has(.picks) .hand-tools, .room:has(> .still:not([hidden])) > .hand-tools { display: none; }
 @media (max-width: 1180px) { .hand-tools { top: 116px; grid-auto-flow: column; } .at-work > .hand-tools { top: 68px; } .hand-tools button:first-child:not(:last-child) { margin: 0 5px 0 0; } .room > .tip-line { left: 12px; top: 124px; } }
 @media (max-width: 600px) { .hand-tools { top: 100px; left: 6px; } .at-work > .hand-tools { top: 54px; } .room > .tip-line { left: 6px; top: 110px; } .stage > .room.at-work > .live { top: 48px; height: calc(100% - 148px); } }
-@media (pointer: coarse) { .hand-tools button { width: 44px; height: 44px; } }
+.over-room .size rect { fill: #3c63ff; stroke: #fff; } .over-room .size text { fill: #fff; } .over-room .size.no rect { fill: #b3261e; }
+/* Handles to pull: as large as a finger, the dot that shows them on the corner itself. Blue and white on any tile, in light and dark. */
+.grips { position: absolute; width: 0; height: 0; } .grips .grip { position: absolute; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; touch-action: none; }
+.grip i { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 4px; background: #fff; border: 2.5px solid #3c63ff; box-shadow: 0 1px 4px #0007; transform: translate(var(--x), var(--y)); box-sizing: border-box; } .grip.turns i { border-radius: 50%; background: #3c63ff; border-color: #fff; }
+.grips button.grip:is(:hover, :active, :focus) { background: none; } .grip:hover i, .grip:active i { background: #3c63ff; border-color: #fff; } .grips .grip:focus-visible { outline: none; } .grip:focus-visible i { outline: 3px solid #ffb000; outline-offset: 1px; }
+.room > .wearing { z-index: 1; } /* no line and no handle over it */
+.room:has(> .before) > .grips, .stage:has(.picks) .grips, .room:has(> .still:not([hidden])) > .grips { display: none; }
+@media (pointer: coarse) { .hand-tools button { width: 44px; height: 44px; } .grip i { width: 20px; height: 20px; margin: -10px; } }
 .at-work > .panels { display: none !important; } /* the wall needs the room while something is moved on it */ .stage:has(> .room) > .placing { position: relative; } .stage:has(> .room) > .placing .larger { position: absolute; z-index: 2; left: 62px; top: calc(100% + 68px); padding: 5px 10px; color: var(--ink); background: var(--paper); border-radius: var(--r); box-shadow: var(--lift); pointer-events: none; }
 @media (max-width: 1180px) { .stage:has(> .room) > .placing .larger { left: 12px; top: calc(100% + 124px); } }
 @media (max-width: 600px) { .stage:has(> .room) > .placing .larger { left: 6px; top: calc(100% + 110px); } }

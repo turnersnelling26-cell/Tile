@@ -362,6 +362,12 @@ Corner # to # → Esquina # a #
 Diagonal # to # → Diagonal # a #
 Its edge shows along @ of outside corners. → Su borde queda a la vista en @ de esquinas exteriores.
 It turns outside corners along @. → Dobla esquinas exteriores a lo largo de @.
+One goes in every row: # piece, # with waste. → Va una en cada hilada: # pieza, # con desperdicio.
+One goes in every row: # pieces, # with waste. → Va una en cada hilada: # piezas, # con desperdicio.
+One goes in every row: # pieces, # with waste, of its corner piece *, which has a line of its own. → Va una en cada hilada: # piezas, # con desperdicio, de su pieza de esquina *, que tiene su propia línea.
+One goes in every row: # pieces, # with waste, of its corner piece *, which you put on the list yourself: compare the number. → Va una en cada hilada: # piezas, # con desperdicio, de su pieza de esquina *, que usted puso en la lista: compare el número.
+What the corners cover is not taken off the panels. → Lo que cubren las esquinas no se descuenta de los paneles.
+They are not on this list: their item number is not known. → No están en esta lista: no se conoce su número de artículo.
 Order its maker’s corner pieces for there: they are not counted here. → Pida para esas partes las piezas de esquina de su fabricante: no están contadas aquí.
 Counted with offcuts used, as stacked stone is set: # pieces in place of #, before waste. → Contado con los recortes usados, como se coloca la piedra apilada: # piezas en lugar de #, antes del desperdicio.
 Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. → Pida azulejo con borde terminado (como bullnose) para esas partes, púlalo, o elija un perfil en Setting.
@@ -447,6 +453,7 @@ The drawings count on @ of mortar behind the tile once it is pressed in, and a #
 The drawings count on @ of mortar behind the tile once it is pressed in: check yours before you cut at a corner. → Los dibujos cuentan con @ de mortero detrás del azulejo ya presionado: revise el suyo antes de cortar en una esquina.
 @ joints, *. → Juntas de @, *.
 Leave @ open at the edges of the surface and around openings, for sealant or trim. → Deje @ libres en los bordes de la superficie y alrededor de los huecos, para sellador o perfil.
+Leave @ open at the edges of the surface and around openings, for sealant or trim, but not in the doorway where the tile goes on. → Deje @ libres en los bordes de la superficie y alrededor de los huecos, para sellador o perfil, pero no en la puerta por donde sigue el azulejo.
 *: # whole sheets, # cut → *: # hojas enteras, # cortadas
 *: # whole sheet, # cut → *: # hoja entera, # cortadas
 *: # whole sheets → *: # hojas enteras
@@ -1157,7 +1164,13 @@ tile is mitered with the next surface’s: bevel the back of this end by #° fro
 *: waterproof itself on *. → *: ya es impermeable en *.
 *: Its joint is not the one inside the sheets of *, so every sheet would show. → *: su junta no es la que traen por dentro las hojas de *, así que se notaría cada hoja.
 The rows run on from * through the doorway: carry its lines on into this room, and check the red lines here against them before any tile is set. → Las hiladas siguen desde * por la puerta: pase sus líneas a este cuarto y compare con ellas las líneas rojas de aquí antes de poner azulejo.
-A tile that lies across the doorway is drawn on both sheets, a part on each. Set it whole. → El azulejo que queda a través de la puerta está dibujado en las dos hojas, una parte en cada una. Póngalo entero.
+A tile that lies across a doorway is one piece. → El azulejo que queda a través de una puerta es una sola pieza.
+It is cut and numbered on the sheet of the room with the larger part of it; the part on the other sheet is gray, with the same number. → Se corta y se numera en la hoja del cuarto que tiene la parte más grande; la parte en la otra hoja va en gris, con el mismo número.
+Gray without a number is a whole tile. → En gris y sin número es un azulejo entero.
+Gray: part of a tile that lies across a doorway. → Gris: parte de un azulejo que queda a través de una puerta.
+Lies across the doorway into *. → Queda a través de la puerta hacia *.
+Cut it in one piece. → Córtelo en una sola pieza.
+Across to: * → Sigue en: *
 The marks are too far apart to say → Las marcas están demasiado separadas para saberlo
 They are @ apart, and flatness is judged along 10 ft: a bump or dip between two marks does not show. → Están a @ una de otra, y lo plano se juzga a lo largo de 10 pies: un bulto o un hundimiento entre dos marcas no se nota.
 Read them at most @ apart, better every @, or go over the floor with a 10 ft straightedge. → Mídalas a no más de @, mejor cada @, o revise el piso con una regla de 10 pies.
@@ -1475,6 +1488,11 @@ Sloped shower tray → Base de ducha con pendiente
 Its top is KERDI already. → Su cara superior ya es KERDI.
 It slopes one way to the drain; its height in the list is that of the high end, from which its direction was read. → Tiene pendiente en un solo sentido hacia el desagüe; su altura en la lista es la del extremo alto, de donde se leyó su dirección.
 Cut it back evenly, so that its drain stays in the middle of the slopes. → Recórtela pareja, para que el desagüe quede en el centro de las pendientes.
+Its drain lies toward one end, as it is drawn here. → Su desagüe está hacia un extremo, como está dibujado aquí.
+Cut it back so that the drain stays where it is drawn. → Recórtela de modo que el desagüe quede donde está dibujado.
+Cut it back so that its drain comes where it is drawn. → Recórtela de modo que su desagüe quede donde está dibujado.
+With its drain under the one that is drawn, the tray ends short of the floor: *. → Con su desagüe debajo del que está dibujado, la base no llega a cubrir el piso: *.
+Fill that up in the slope of the tray, or choose a tray with its drain in another place, or a mortar bed. → Rellene eso con la pendiente de la base, o elija una base con el desagüe en otro lugar, o una cama de mortero.
 It is waterproof itself and ready to tile; the collar for the drain comes with it. → Ya es impermeable y está lista para el azulejo; trae el collar del desagüe.
 Hold its size against the slope you want before you order. → Compare su medida con la pendiente que quiere antes de pedir.
 Read in the maker’s instructions how far it may be cut. → Lea en las instrucciones del fabricante cuánto se puede recortar.
@@ -2033,7 +2051,8 @@ Cross piece behind the valve body: * → Travesaño detrás del cuerpo de la vá
 Cross piece for the elbow of the pipe: * → Travesaño para el codo del tubo: *
 Upright wood behind the edge of the glass: * → Madera vertical detrás del borde del vidrio: *
 Upright wood behind a seam of the boards → Madera vertical detrás de una junta de los tableros
-From the left: to the near side of an opening, and to the middle of a pipe or of the glass. → Desde la izquierda: hasta el lado más cercano de un hueco, y hasta el centro de un tubo o del vidrio.
+Cross piece behind both ends: * → Travesaño detrás de los dos extremos: *
+From the left: to the near side of an opening, and to the middle of a pipe, a bar or the glass. → Desde la izquierda: hasta el lado más cercano de un hueco, y hasta el centro de un tubo, de una barra o del vidrio.
 An opening for a niche built of board is larger than the niche by the board on each side. → El hueco para un nicho hecho de tablero es más grande que el nicho: se suma el tablero en cada lado.
 Heights over the subfloor count the base of the shower, without thin-set. → Las alturas sobre el contrapiso incluyen la base de la ducha, sin el mortero.
 *: nothing stands behind the back board of *. → *: no hay nada detrás del tablero del fondo de *.
@@ -2052,6 +2071,14 @@ If a door or pane comes later, its wood has to go in now. → Si más adelante s
 The valve sets how deep its cross piece sits: see its depth under Fixtures and glass, and hold the real body against a scrap of board, mortar and tile. → La válvula decide a qué profundidad va su travesaño: vea su profundidad en Accesorios y vidrio, y pruebe el cuerpo real contra un trozo de tablero, mortero y azulejo.
 Wood for the glass is drawn @ wide, which is our own starting value. → La madera para el vidrio está dibujada de @ de ancho, un valor inicial nuestro.
 The manual of the door says where its screws go. → El manual de la puerta dice dónde van sus tornillos.
+Wood behind a grab bar is drawn @ high and @ longer than the bar at each end, which is our own starting value. → La madera detrás de una barra de apoyo se dibuja de @ de alto y @ más larga que la barra en cada extremo, valor inicial nuestro.
+The sheet that comes with the bar says where its screws go. → La hoja que viene con la barra dice dónde van sus tornillos.
+Before the board goes on: solid wood (blocking) in the wall behind both ends, @ and @ from the left, @ above the floor line → Antes de poner el tablero: madera maciza (refuerzo) en la pared detrás de los dos extremos, a @ y a @ de la izquierda, a @ sobre la línea del piso
+Grab bar on *: nobody has written down yet that solid wood (blocking) is in the wall behind both ends. → Barra de apoyo en *: nadie ha anotado todavía que hay madera maciza (refuerzo) en la pared detrás de los dos extremos.
+It has to be in before the board goes on. → Tiene que estar puesta antes de poner el tablero.
+Once it is, note “Blocking behind the grab bar” under Site, as work done. → Cuando esté, anote «Refuerzo detrás de la barra de apoyo» en Obra, como trabajo hecho.
+* is on the list and hangs on no wall, so nobody can tell where its solid wood has to go. → * está en la lista y no cuelga de ninguna pared, así que nadie puede decir dónde va su madera maciza.
+Draw it at its place. → Dibújela en su lugar.
 Grab bars, seats that hang and other heavy things are screwed into solid wood, not into board. → Las barras de apoyo, los asientos colgados y otras cosas pesadas se atornillan a madera maciza, no al tablero.
 Put wood in now for any that may come later, and write down where it is. → Ponga ahora madera para lo que pueda venir después, y anote dónde está.
 How the wall is framed and nailed, and whether it may be cut, is for a carpenter and the local code to say. → Cómo se arma y se clava la pared, y si se puede cortar, lo dicen un carpintero y el código local.
@@ -2142,6 +2169,7 @@ Edge of the tray before it is cut, over the subfloor → Borde de la bandeja ant
 Top of the mortar bed at the drain, over the subfloor → Parte de arriba de la cama de mortero en el desagüe, sobre el contrapiso
 Top of the mortar bed at its highest edge → Parte de arriba de la cama de mortero en su borde más alto
 Curb that is bought, without tile → Bordillo que se compra, sin azulejo
+Step over the finished curb, from the tile of the floor outside → Paso sobre el bordillo terminado, desde el azulejo del piso de afuera
 @ wide, @ high → @ de ancho, @ de alto
 *: its middle, from the shower’s edge of the curb → *: su centro, desde el borde del bordillo del lado de la ducha
 Heights are without the thin-set under it. → Las alturas son sin el mortero de abajo.

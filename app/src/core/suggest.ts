@@ -40,6 +40,8 @@ export type Wish = { tone?: Tone; /** Goes before `tone`. */ like?: Like; feel?:
 
 type Cand = { p: Product; i: Item; m: Material; kind: TileKind; long: number; wide: number; series: string; /** The name of its color. */ called: string; small: boolean; /** Made for outdoors, so offered only there. */ out: boolean };
 const NOT_FIELD = /\b(deco|trim|cove|bullnose|dimensional|wall accents?|3d)\b/i, FOR_OUT = /\b(paver|outdoors?|abrasive)\b/i;
+/** mm: porcelain this thick that may be used outdoors is a paver (2 cm), which the makers sell to be laid loose or on gravel too. Indoors it only makes the floor high. */
+const PAVER = 19;
 const known = new WeakMap<Catalog, Cand[]>();
 /** Tile that can be laid and whose color its name tells. One with a pattern of its maker's own is left out, because it is not drawn. */
 function candidates(c: Catalog): Cand[] {
@@ -47,7 +49,7 @@ function candidates(c: Catalog): Cand[] {
   const all = c.products.flatMap(p => p.kind !== 'tile' && p.kind !== 'mosaic' || NOT_FIELD.test(p.name) ? [] : p.items.flatMap((i): Cand[] => {
     const look = materialType(p, i) ? tileLookOf(p, i) : null; if (!look || !look.told || look.standIn || /\/|\b(blend|mix|multi)/i.test(i.name.split(',')[0])) return []; // a blend of colors is drawn in one of them
     const m = asMaterial(c, p, i, `${p.id}/${i.sku ?? i.name}`), [a, b] = m.size;
-    return [{ p, i, m, kind: look.kind, long: Math.max(a, b) / 25.4, wide: Math.min(a, b) / 25.4, series: `${p.maker}/${tileSeries(p)}`, called: i.name.split(',')[0].replace(/^matte /i, ''), small: p.kind === 'mosaic', out: FOR_OUT.test(p.name) }];
+    return [{ p, i, m, kind: look.kind, long: Math.max(a, b) / 25.4, wide: Math.min(a, b) / 25.4, series: `${p.maker}/${tileSeries(p)}`, called: i.name.split(',')[0].replace(/^matte /i, ''), small: p.kind === 'mosaic', out: FOR_OUT.test(p.name) || m.thickness >= PAVER && m.exterior === 'yes' }];
   }));
   known.set(c, all); return all;
 }

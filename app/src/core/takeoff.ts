@@ -12,7 +12,7 @@ import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { unitArea } from './library.ts';
 import { sameFace } from './mix.ts';
 import { withOffcuts } from './offcuts.ts';
-import { setTight } from './raised.ts';
+import { ledgerCorner, setTight } from './raised.ts';
 import { perSheet } from './sheets.ts';
 import { countedTwice, throughs } from './through.ts';
 import { crossed, tileable } from './surface.ts';
@@ -197,13 +197,40 @@ const HALVES: Record<string, Pick<Part, 'name' | 'sku' | 'unit' | 'note'>> = {
   'custom-ceg-lite': { name: 'CEG-Lite Part B, 9.5 lb pail', sku: 'LWCEGB1-EA', unit: 'pail', note: 'One with each color tub (part A). The grout is mixed from both' },
   'bostik-ezpoxy-ezclean': { name: 'EzPoxy EzClean Resin Kit, part A and part B', sku: '30850997', unit: 'box', note: 'One with each sand/colorant pack. The grout is mixed from both' },
 };
-export const isHalf = (p: Part): boolean => p.role === 'grout-half';
+export const isHalf = (p: Part): boolean => p.role === 'grout-half' || p.role === CORNER;
+/** The maker's corner pieces of stacked stone. Like the other half of a grout they follow a line of the list, are always counted anew, and are only kept in the job for their price. */
+const CORNER = 'ledger-corner';
+/** How many corner pieces each stacked stone takes: in every upright outside corner that it turns, one for each row, whichever leg lies on which side. Our own count, from the height of the
+ *  corner and of a panel. Corners with a trim or a miter take none, and neither does stone that is set upright. Rows are not looked at one by one: a corner is rounded up to whole rows. */
+function cornerPieces(job: Job): Map<string, { rows: number; corners: number }> {
+  const out = new Map<string, { rows: number; corners: number }>(), all = job.materials.some(m => m.bumps === 'ledger') ? outsides(job) : [];
+  for (const c of all) {
+    if (!c.square || edgeAt(c.one).laps !== 0 || edgeAt(c.other).laps !== null) continue;
+    const back = all.find(x => x.one === c.other && x.other === c.one)!, there = showing(job, back.one, back.from, back.length);
+    for (const m of job.materials) {
+      if (m.bumps !== 'ledger') continue;
+      const on = (list: typeof there) => list.filter(x => x.layer.type === 'field' && x.layer.material === m.id && x.layer.rotationDeg % 180 === 0 && x.high - x.low > 0.9 * x.length);
+      const met = on(showing(job, c.one, c.from, c.length)).flatMap(a => on(there).map(b => Math.min(a.high, b.high) - Math.max(a.low, b.low))).filter(h => h > 1);
+      if (!met.length) continue;
+      const had = out.get(m.id) ?? { rows: 0, corners: 0 }; out.set(m.id, { rows: had.rows + met.reduce((n, h) => n + up(+(h / Math.min(...m.size)).toFixed(2)), 0), corners: had.corners + 1 });
+    }
+  }
+  return out;
+}
+/** Those of a stone whose corner is in the catalog, as lines of the buying list. */
+function cornersOf(job: Job, turned: Map<string, { rows: number; corners: number }>, waste: number): Part[] {
+  return [...turned].flatMap(([id, { rows, corners }]) => {
+    const m = job.materials.find(x => x.id === id)!, sku = ledgerCorner(m), kept = job.parts.find(p => p.role === CORNER && p.sku === sku);
+    if (!sku || job.parts.some(p => p.role !== CORNER && p.sku === sku && p.count > 0)) return []; // not known, or put in by hand
+    return [{ id: kept?.id ?? newId(`corner ${sku}`, job.parts.map(p => p.id)), name: `${m.name.split(', ')[0]}, corners`, maker: m.maker, sku, product: m.product ? `${m.product}-corner` : '', count: up(rows * waste), unit: 'piece', note: count(corners, 'outside corner') /* how they are counted is said with the panels; these few words are in the Spanish book */, price: kept?.price ?? null, source: m.source, verified: kept?.verified ?? false, role: CORNER }];
+  });
+}
 /** The other halves of the grout on the list. A price that was typed for one stays in the job's own parts; how many is always worked out here. */
 function halvesOf(job: Job, items: Purchase[]): Part[] {
   const by = Map.groupBy(items.filter(p => { const h = p.material.type === 'grout' && HALVES[p.material.product ?? '']; return h && h.sku !== p.material.sku; }), p => p.material.product!);
   return [...by].flatMap(([product, of]) => {
-    const h = HALVES[product], kept = job.parts.find(p => isHalf(p) && p.product === product);
-    if (job.parts.some(p => !isHalf(p) && p.product === product && p.sku === h.sku && p.count > 0)) return []; // put in by hand
+    const h = HALVES[product], kept = job.parts.find(p => p.role === 'grout-half' && p.product === product);
+    if (job.parts.some(p => p.role !== 'grout-half' && p.product === product && p.sku === h.sku && p.count > 0)) return []; // put in by hand
     return [{ id: newId(`half ${h.sku}`, job.parts.filter(p => p !== kept).map(p => p.id)), maker: of[0].material.maker, product, price: null, source: of[0].material.source, verified: false, ...h, ...kept ? { id: kept.id, price: kept.price, verified: kept.verified } : {}, role: 'grout-half', count: of.reduce((n, p) => n + (p.packs ?? 0), 0) }];
   });
 }
@@ -280,7 +307,14 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const beveled = new Map<string, number>();
   for (const s of job.surfaces) for (const c of miters(job, s)) for (const x of showing(job, c.one, c.from, c.length)) if (x.layer.type === 'field') beveled.set(x.layer.material, (beveled.get(x.layer.material) ?? 0) + x.length);
   const miterNotes = (m: Material): string[] => { const n = beveled.get(m.id); return n && n > 1 ? [`It is mitered along ${formatRun(n, job.units)} of its edge. That suits only tile that is the same all through, and thin edges chip: allow spares.`] : []; };
-  const endNotes = (m: Material): string[] => { const n = ends.get(m.id); return n && n > 1 ? m.bumps === 'ledger' ? [`It turns outside corners along ${formatRun(n, job.units)}. Order its maker’s corner pieces for there: they are not counted here.`] : [`Its edge shows along ${formatRun(n, job.units)} of outside corners. Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. Such tile is not counted apart.`] : []; };
+  const turned = cornerPieces(job), cornerParts = cornersOf(job, turned, waste);
+  const cornerNote = (m: Material, run: number): string => {
+    const at = `It turns outside corners along ${formatRun(run, job.units)}.`, sku = ledgerCorner(m), rows = turned.get(m.id)?.rows, part = sku && cornerParts.find(p => p.sku === sku);
+    if (!rows) return `${at} Order its maker’s corner pieces for there: they are not counted here.`;
+    const each = `One goes in every row: ${count(rows, 'piece')}, ${up(rows * waste)} with waste`;
+    return !sku ? `${at} Order its maker’s corner pieces for there. ${each}. They are not on this list: their item number is not known.` : part ? `${at} ${each}, of its corner piece ${sku}, which has a line of its own. What the corners cover is not taken off the panels.` : `${at} ${each}, of its corner piece ${sku}, which you put on the list yourself: compare the number.`;
+  };
+  const endNotes = (m: Material): string[] => { const n = ends.get(m.id); return n && n > 1 ? m.bumps === 'ledger' ? [cornerNote(m, n)] : [`Its edge shows along ${formatRun(n, job.units)} of outside corners. Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. Such tile is not counted apart.`] : []; };
   const stopNotes = (m: Material): string[] => { const n = stops.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} where the tile stops in the middle of a surface. Order tile with a finished edge for there, polish it, or choose a trim under Setting.`] : []; };
   /** Worth a line from two tiles and a twentieth up. */
   /** Stacked stone: what is cut off one row starts the next, so a whole panel for every cut would buy far too many. Our own reading of how it is set. */
@@ -307,7 +341,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const met = meetings(job), open = job.surfaces.filter(s => !crossed(job, s)).flatMap(s => { const sides = sidesOf(s).filter(x => undecidedEdge(job, x, met)).map(x => sideWhere(x) ?? x.name); return sides.length ? [`${s.name}, ${[...new Set(sides)].join(', ')}`] : []; });
   const undecided = open.length ? `No trim or sealant chosen yet for edges of ${open.join('; ')}.` : '';
   const doors = bareDoors(job), gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : []), ...(doors.length ? [`No transition chosen for ${names(doors)}.`] : []), ...spacingGaps(job)];
-  const each: JobTakeoff['parts'] = [...liveParts(job).filter(p => !isHalf(p)), ...halvesOf(job, items)].map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) }));
+  const each: JobTakeoff['parts'] = [...liveParts(job).filter(p => !isHalf(p)), ...halvesOf(job, items), ...cornerParts].map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) }));
   const { items: list, parts } = shareBags(job, items, each, (p, laid) => areaPurchase(p.material, p.layers, p.used, waste, p.have ?? 0, laid)), all = [...list, ...parts];
   return { items: list, parts, failed, gaps, undecided, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
 }

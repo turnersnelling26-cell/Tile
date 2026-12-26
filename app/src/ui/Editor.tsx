@@ -468,7 +468,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
         : <div className="empty"><SpaceArt kind="room" /><h2>Add a surface to start</h2><p>Build a shower or another space from its measurements, or draw the outline of a wall or floor.</p></div>}
       {tray}
       {surface && !drawing && !tray && FIELDS.includes(tab) && <WayLine job={job} onUse={w => void useWay(w)} onLook={() => goTo('setting')} />}
-      {surface && !drawing && !tray && !moving && FIELDS.includes(tab) && <AroundLine key={job.id} job={job} onEdit={(patch, done) => { edit(patch); setMessage(done); }} />}
+      {surface && !drawing && !tray && !moving && FIELDS.includes(tab) && <AroundLine key={`around ${job.id}`} job={job} onEdit={(patch, done) => { edit(patch); setMessage(done); }} />}
       {surface && !drawing && !tray && FIELDS.includes(tab) && <BehindPart line job={job} onEdit={(patch, done) => { edit(patch); setMessage(done); }} />}
       {cutting.length > 0 && !drawing && <p className="cutting-note" role="status">Cutting the stone: {cutting.map(l => l.name).join(', ')}</p>}
       {surface && !drawing && (tab === 'drawing' || tab === 'room') && <footer>

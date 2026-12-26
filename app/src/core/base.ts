@@ -6,7 +6,7 @@ import { lengthMm } from './catalog.ts';
 import { cornerGlass, curbPlan, curbSize, type CurbPlan } from './curbs.ts';
 import { bounds, offset, poly, type Box, type Point, type Ring } from './geometry.ts';
 import { curblessOf, heightPoints, type Curbless } from './curbless.ts';
-import type { Job, Opening, Part, Surface, Thing } from './job.ts';
+import { cutFrom, type Job, type Opening, type Part, type Surface, type Thing } from './job.ts';
 import { toRoom } from './surface.ts';
 import { backOf } from './things.ts';
 import { inches } from './units.ts';
@@ -15,8 +15,19 @@ import { facesOf } from './wet.ts';
 /** Height of the ready trays of the catalog (mm) by item number: at the high end of those with one slope, all round of those with the drain in the middle. */
 export const TRAY_HIGH: Record<string, number> = {
   'KSLT 1000 S': 42, 'KSLT 1220 S': 46, 'KSLT 1395 S': 50, 'KSLT 915/1395 S': 50, 'KSLT 915/1830 S': 58, 'KSLT 965/1930 S': 60, 'KSLT 1930/965 S': 41,
-  'KST 965/1525': 29, 'KST 1220/1525': 28, 'KST 1220/1830': 32, 'KST 1525': 30, 'KST 965/810 BF': 23, 'KST 915 BF': 22, 'KST 965 BF': 23, 'KST 915/1220 BF': 25,
+  'KST 965/1525': 29, 'KST 965/1525 S': 29, 'KST 1220/1525': 28, 'KST 1220/1830': 32, 'KST 1525': 30, 'KST 965/810 BF': 23, 'KST 915 BF': 22, 'KST 965 BF': 23, 'KST 915/1220 BF': 25,
 };
+/** mm from one short end of a tray to its drain, midway between the long sides, by item number: the maker's list. The drain of every other point-drain tray here is in the middle. */
+const DRAIN_FROM_END: Record<string, number> = { 'KST 965/1525 S': inches(10) };
+/** mm: a tray that ends this little short of a wall is a matter of where exactly the drain is drawn. */
+export const SHORT = inches(1);
+/** How a tray with a point drain lies when its drain is under the one that is drawn: turned and swapped whichever way leaves least to fill up. `cuts` is what comes off on the left, on the right,
+ *  at the entrance and at the back, less than 0 where it has to be filled up; `short` is all of that filling together. */
+export function trayWay(bought: Point, sku: string | undefined, floor: Point, at: Point): { size: Point; cuts: [number, number, number, number]; short: number } {
+  const end = DRAIN_FROM_END[sku ?? ''], long = bought[0] >= bought[1] ? 0 : 1, mid: Point = [bought[0] / 2, bought[1] / 2], places: Point[] = end === undefined ? [mid] : [end, bought[long] - end].map((d): Point => long ? [mid[0], d] : [d, mid[1]]);
+  const ways = [false, true].flatMap(turned => places.map(p => { const [t, d]: Point[] = turned ? [[bought[1], bought[0]], [p[1], p[0]]] : [bought, p], cuts: [number, number, number, number] = [d[0] - at[0], t[0] - d[0] - (floor[0] - at[0]), d[1] - at[1], t[1] - d[1] - (floor[1] - at[1])]; return { size: t, cuts, short: cuts.reduce((sum, x) => sum + Math.max(0, -x), 0) }; }));
+  return ways.reduce((best, x) => x.short < best.short - 1 ? x : best);
+}
 /** Fall of the trays with one slope: their heights in the list rise by 2% of their length (41 mm at 38 in, 60 mm at 76 in). */
 export const TRAY_FALL = 0.02;
 /** Middle of the outlet from the wall for a KERDI-LINE that stands at it (mm), and the largest hole for it: Schluter's handbook, page 31. */
@@ -110,9 +121,9 @@ export function bases(job: Job, w: Work = workGroups(job)): Base[] {
         if (top !== null) { low = top - bought[1] * TRAY_FALL; high = top - Math.max(0, off) * TRAY_FALL; }
       } else {
         // The drain of the tray comes under the drain of the drawing. Either way round, whichever leaves least to fill up.
-        const ways = [bought, [bought[1], bought[0]] as Point].map(t => [t[0] / 2 - at[0], t[0] / 2 - (size[0] - at[0]), t[1] / 2 - at[1], t[1] / 2 - (size[1] - at[1])]), short = (v: number[]) => v.reduce((sum, x) => sum + Math.max(0, -x), 0), best = short(ways[1]) < short(ways[0]) - 1 ? 1 : 0, by = ways[best];
+        const way = trayWay(bought, parts.tray.sku, size, at), by = way.cuts;
         const near = (test: (p: Point) => number) => turned.find(x => Math.abs(test(x.a)) < 5 && Math.abs(test(x.b)) < 5);
-        tray = { size: best ? [bought[1], bought[0]] : bought, high: top, cuts: [{ where: names(near(p => p[0]), 'left'), by: by[0] }, { where: names(near(p => p[0] - size[0]), 'right'), by: by[1] }, { where: names(near(p => p[1]), 'entrance'), by: by[2] }, { where: names(near(p => p[1] - size[1]), 'back'), by: by[3] }] };
+        tray = { size: way.size, high: top, cuts: [{ where: names(near(p => p[0]), 'left'), by: by[0] }, { where: names(near(p => p[0] - size[0]), 'right'), by: by[1] }, { where: names(near(p => p[1]), 'entrance'), by: by[2] }, { where: names(near(p => p[1] - size[1]), 'back'), by: by[3] }] };
         if (top !== null) high = top;
       }
     } else if (parts.bed) { low = BED_MM; high = BED_MM + fall; }
@@ -173,12 +184,22 @@ export function curbOff(b: Base): { wide: boolean; inside: boolean; outside: boo
   return { wide: Math.abs(wide - curb.wide) > 3, inside: S && base !== null && Math.abs(high - base - curb.inside) > 6, outside: S && curb.outside !== null && Math.abs(high - (curb.floor ?? 0) - curb.outside) > 6 };
 }
 
+/** mm: how high one steps over the curb with all tile on, from the tile of the floor outside. Null when no floor or no tile is drawn there, or the curb has none. The thin-set under both is taken as equal. */
+export function stepOver(job: Job, b: Base): number | null {
+  const { curb } = b; if (!curb || curb.floor === null) return null;
+  const top = curb.bought && b.parts.curb?.product?.startsWith('schluter') ? curb.bought.high - curb.floor : curb.outside, w = workGroups(job), pan = new Set(w.groups.get('pan')), curbs = new Set(w.groups.get('curb'));
+  const floor = w.all.flatMap(m => curbs.has(m.one.surface) ? [m.other.surface] : curbs.has(m.other.surface) ? [m.one.surface] : []).find(s => s.type === 'floor' && !pan.has(s));
+  const thick = (id: string | undefined): number | null => { const l = job.layers.find(l => l.surface === id && l.type === 'field'); return l ? Math.max(...cutFrom(l).map(m => job.materials.find(x => x.id === m)!.thickness)) : null; }, over = thick(curb.id), under = thick(floor?.id);
+  return top === null || over === null || under === null ? null : top + over - under;
+}
 /** What a slanted entrance cuts off the corner of the floor, along the front and along the side (mm). Null when the floor has none. */
 export function slantOf(b: Base): Point | null { const x = b.sides.find(s => s.kind !== 'wall' && Math.abs(s.a[0] - s.b[0]) > 20 && Math.abs(s.a[1] - s.b[1]) > 20); return x ? [Math.abs(x.a[0] - x.b[0]), Math.abs(x.a[1] - x.b[1])] : null; }
 /** What differs between the base as it is bought and as it is drawn, or is still open. `len` writes a length. */
 export function basePoints(b: Base, len: (mm: number) => string): string[] {
   const out: string[] = b.curbless ? heightPoints(b.curbless, len) : [], { curb } = b;
   if (!b.parts.tray && !b.parts.bed) out.push('Neither a tray nor a mortar bed is chosen.');
+  const gaps = b.tray && b.drain && !b.drain.slot ? b.tray.cuts.filter(c => c.by < -SHORT) : [];
+  if (gaps.length) out.push(`With its drain under the one that is drawn, the tray ends short of the floor: ${gaps.map(g => `${len(-g.by)} at “${g.where}”`).join(', ')}. Fill that up in the slope of the tray, or choose a tray with its drain in another place, or a mortar bed.`);
   const slant = slantOf(b); if (slant && b.parts.tray) out.push(`The entrance is slanted: cut the corner off the tray from a point ${len(slant[0])} from it along the front to one ${len(slant[1])} from it along the side. A tray that falls to its middle is lower halfway along that cut than at its ends, so level its edge under the curb with mortar, and ask the maker whether this tray may be cut that way.`);
   if (!b.parts.drain) out.push('No drain is chosen. Its hole and flange decide the rest.');
   if (b.drain && !b.drain.hole) out.push('Where the outlet of this drain sits was not read. Take it from the drain itself before the hole is cut.');

@@ -8,8 +8,10 @@ import { colorSaid } from '../../src/core/looks.ts';
 import { faceOf, sizeOf } from './daltile.ts';
 
 export const MSI_MAP = 'https://www.msisurfaces.com/sitemap.xml';
-/** Parts of the site that hold tile and mosaics. Slabs, vinyl, wood, pavers, copings, stacked stone and thresholds are not read. */
-export const SECTIONS = /^(?:(?:porcelain|ceramic|glass)-(?!slabs|prefab|collection)[a-z0-9-]+|wood-look-tile|domino|subway-tile|geometric-mosaics|natural-stone-mosaics|encaustic-mosaics|decorative-blends|crystallized-glass-[a-z0-9-]+|inkjet-glass|1x1-[a-z0-9-]+|marble(?:-\d+x\d+(?:-[a-z]+)?)?|travertine|slate|limestone|sandstone|carrara-white|arabescato-carrara|bianco-dolomite|greecian-white|crema-marfil|calacatta-gold|emperador-dark|white-oak|tundra-gray|antique-white|whisper-white|bay-blue|dove-gray|morning-fog|artisan-taupe|montauk-[a-z]+|tuscany-[a-z]+|kenzzi|dymo|hyde-studio|brickstaks|pietra(?:-series)?)$/;
+/** Parts of the site that hold tile and mosaics. Slabs, vinyl, wood, pavers, copings, loose veneer stones and thresholds are not read. */
+export const SECTIONS = /^(?:(?:porcelain|ceramic|glass)-(?!slabs|prefab|collection)[a-z0-9-]+|wood-look-tile|domino|subway-tile|geometric-mosaics|natural-stone-mosaics|encaustic-mosaics|decorative-blends|crystallized-glass-[a-z0-9-]+|inkjet-glass|1x1-[a-z0-9-]+|marble(?:-\d+x\d+(?:-[a-z]+)?)?|travertine|slate|limestone|sandstone|carrara-white|arabescato-carrara|bianco-dolomite|greecian-white|crema-marfil|calacatta-gold|emperador-dark|white-oak|tundra-gray|antique-white|whisper-white|bay-blue|dove-gray|morning-fog|artisan-taupe|montauk-[a-z]+|tuscany-[a-z]+|kenzzi|dymo|hyde-studio|brickstaks|pietra(?:-series)?|(?:mini-)?stacked-stone(?:-panels)?)$/;
+/** Panels of stacked stone (ledger) have parts of their own. */
+const STACKED = /^(?:mini-stacked-stone-panels|stacked-stone)$/;
 const parts = (url: string) => new URL(url).pathname.split('/').filter(Boolean);
 export const tilePages = (all: { url: string; changed: string }[]) => all.filter(x => { const p = parts(x.url); return p.length > 1 && SECTIONS.test(p[0]) && !x.url.includes('?'); }).sort((a, b) => a.url < b.url ? -1 : a.url > b.url ? 1 : 0);
 
@@ -23,7 +25,7 @@ export type MsiPage = {
   /** Its table of uses, "Flooring Residential" and so on: true for Yes, false for No. Rows without an answer are left out. */ uses: Record<string, boolean>;
   /** Where its text speaks of showers, a few words of it. */ shower: string; rows: MsiRow[];
 };
-const LABELS = ['Primary Color(s)', 'Material Type', 'PEI RATING', 'Style', 'Tile Type', 'Coefficient Of Friction', 'Shade Variations', 'Variations', 'RECTIFIED/NON-RECTIFIED', 'Chips Per Sheet', 'Collection', 'Size', 'Available Finishes', 'Country', 'Environmental', 'Additional Resources'];
+const LABELS = ['Primary Color(s)', 'Material Type', 'PEI RATING', 'Style', 'Tile Type', 'Coefficient Of Friction', 'Shade Variations', 'Variations', 'RECTIFIED/NON-RECTIFIED', 'Chips Per Sheet', 'Collection', 'Size', 'Available Finishes', 'Grout Free', 'Country', 'Environmental', 'Additional Resources'];
 
 /** One product page. Null when it is not laid out like one, which is counted by whoever asks; without rows for a page of a slab or of loose stones. */
 export function readMsi(url: string, html: string): MsiPage | null {
@@ -95,7 +97,7 @@ const USES: [string, RegExp][] = [['floors at home', /^Flooring Residential$/], 
 const NOTICE: Source = { id: 'msi-disclaimer', title: 'MSI, website copyright and disclaimer', url: 'https://www.msisurfaces.com/copyright-disclaimer.aspx', by: 'maker', dated: '', read: '2026-12-25' };
 
 export function msiCatalog(all: { page: MsiPage; read: string }[], left: string[] = [], had: (sku: string) => boolean = () => false): CatalogFile {
-  const taken = new Map<string, Made>(), sorted = all.toSorted((a, b) => a.page.url < b.page.url ? -1 : a.page.url > b.page.url ? 1 : 0), plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const taken = new Map<string, Made>(), sorted = all.filter(x => !STACKED.test(parts(x.page.url)[0])).toSorted((a, b) => a.page.url < b.page.url ? -1 : a.page.url > b.page.url ? 1 : 0), plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
   const tiles = (p: MsiPage) => p.rows.filter(r => /^(Tiles|Decorative Mosaics)/.test(r.group) && r.sku);
   for (const { page, read } of sorted) {
     const rows = tiles(page), body = bodyOf(page); if (!rows.length) { left.push(`${page.title}: no tile in its list of sizes`); continue; } if (!body) { left.push(page.specs['Material Type'] ? `${page.title}: the catalog has no kind for its material, ${page.specs['Material Type'].toLowerCase()}` : `${page.title}: the page does not say what it is made of`); continue; }
@@ -136,5 +138,37 @@ export function msiCatalog(all: { page: MsiPage; read: string }[], left: string[
     products.push({ id: idOf(name), maker: 'MSI', name, kind: m.kind, about: m.kind === 'tile-trim' ? 'Bullnose, moldings and other edge pieces in the look of this series.' : `${material}${(m.body === 'stone' || /blend/i.test(m.page.specs['Material Type'] ?? '')) && m.page.specs['Material Type'] ? ` (${m.page.specs['Material Type'].toLowerCase()})` : ''} ${sheet ? 'mosaic on sheets' : 'tile'}${floors === 'yes' ? ' for floors and walls' : u.some(x => x.says === 'walls' && x.yes) ? ' for walls' : ''}.${look}`,
       body: m.kind === 'tile-trim' ? '' : m.body, shape: m.kind === 'tile-trim' ? '' : m.shape, face: m.kind === 'tile-trim' ? '' : faceOf(m.finish || (m.body === 'glass' ? 'glass' : ''), m.design), wet: m.kind === 'tile-trim' ? 'unknown' : wet, floors, exterior, dcof: dcof(m) ? +dcof(m) : null, joint: null, coverage: [], facts, goesWith: [], proof, items, ...onPan ? { showerFloor: onPan } : {} });
   }
-  return { kind: 'tile-catalog', sources: [...sources.values()], products };
+  const seen = new Set(products.flatMap(p => p.items.map(i => plain(i.sku!)))), stacked = stackedStone(all.filter(x => STACKED.test(parts(x.page.url)[0])), left, sku => seen.has(plain(sku)) || had(sku), idOf);
+  return { kind: 'tile-catalog', sources: [...sources.values(), ...stacked.sources], products: [...products, ...stacked.products] };
+}
+
+/** A row is a corner piece when its number says so, "…618COR": its name can be as short as "PANEL 9X18". The number without its length is the same for the panel and its corner. */
+const corner = (sku: string) => /\dCOR/.test(sku), stemOf = (sku: string) => sku.replace(/(\d)(?:24|18|6)(?:COR)?(?=[A-Z-]|$)/, '$1');
+/** What the address of a page says besides the name of the stone. */
+const HOW = /\b(3d|honed|wave|multi|finish|splitface|sandblasted|xlp)\b/g;
+/** Panels of stacked stone, one product for each page, and the corner piece as a product of its own beside it: it is bought by the piece and not laid as tile. Its id is that of the panel with
+ *  "-corner", which the buying list relies on (cornersOf in core/takeoff.ts). Its size stays as printed: "6x12x6" gives a height and two legs, "6x18" the height and both legs together. */
+function stackedStone(all: { page: MsiPage; read: string }[], left: string[], had: (sku: string) => boolean, idOf: (s: string) => string): Pick<CatalogFile, 'sources' | 'products'> {
+  const sources: Source[] = [], products: Product[] = [], taken = new Set<string>();
+  for (const { page, read } of all.toSorted((a, b) => a.page.url < b.page.url ? -1 : 1)) {
+    const [section, last] = parts(page.url), rows = page.rows.filter(r => r.sku && !had(r.sku) && !taken.has(r.sku)), panels = rows.filter(r => !corner(r.sku) && sizeOf(flat(r.size))), material = page.specs['Material Type'] ?? '';
+    if (bodyOf(page) !== 'stone') { left.push(`${page.title}: the page does not say which stone it is`); continue; }
+    if (!panels.length) { left.push(`${page.title}: ${rows.length ? 'only a corner piece and no panel' : 'nothing'} in its list of sizes`); continue; }
+    const address = last.replaceAll('-', ' '), printed = (page.specs['Available Finishes'] ?? '').toLowerCase().split(/\s*,\s*/).filter(f => f && !/^misc|^multi finish$/.test(f)), named = [...address.matchAll(HOW)].map(m => m[0]).join(' ').replace('splitface', 'split face').replace('xlp', 'XLP');
+    const finish = named || (printed.includes('split face') || panels.some(r => /split ?fac/i.test(r.name)) ? 'split face' : printed.join(' and ')), face = faceOf(/multi/.test(finish) ? printed.join(' and ') : finish, '');
+    const stone = title(address.replace(HOW, ' ').replace(/\b(panel|mini|xl)\b/g, ' ').replace(/\s+/g, ' ').trim()), sort = /^mini/.test(section) ? 'mini' : /^9/.test(panels[0].size) ? 'XL' : '', name = [stone, `${finish} stacked stone`.trim(), sort].filter(Boolean).join(', ');
+    const src = `msi-page-${slug(`${section} ${last}`)}`, id = idOf(name), floor = Object.entries(page.uses).filter(([k]) => /^Flooring/.test(k)).map(([, v]) => v), floors = !floor.length || new Set(floor).size > 1 ? 'unknown' as const : floor[0] ? 'yes' as const : 'no' as const;
+    sources.push({ id: src, title: `MSI ${page.title}, product page`, url: page.url, by: 'maker', dated: '', read });
+    const spec = ([['Primary Color(s)', 'Main color'], ['Variations', 'Shade variation'], ['Shade Variations', 'Shade variation'], ['Grout Free', 'Grout free']] as const).flatMap(([on, label]) => page.specs[on] ? [{ on, label, value: page.specs[on].replace(/-(Cool|Warm|Light|Dark)$/, (_, w: string) => ` (${w.toLowerCase()})`) }] : []);
+    const corners = rows.filter(r => corner(r.sku) && panels.some(p => stemOf(p.sku) === stemOf(r.sku))), item = (r: MsiRow, name: string, size: Item['size'], kind: 'box' | 'piece'): Item => ({ sku: r.sku, seen: `${r.name}, ID#: ${r.sku}`, name, color: null, size, thickness: null, pack: { kind, pieces: null, area: null, litres: null, kg: null } }), from = (r: MsiRow) => `${r.size} ${r.name} ID#: ${r.sku}`;
+    for (const r of rows) { taken.add(r.sku); if (!panels.includes(r) && !corners.includes(r)) left.push(`${r.name} (${r.sku}): it is not clear which panel it goes with`); }
+    const wet = page.shower ? 'yes' as const : 'unknown' as const;
+    products.push({ id, maker: 'MSI', name, kind: 'tile', about: `Ledger panels of natural stone (${material.toLowerCase()}) for walls and fireplaces, set tight, stone on stone.${corners.length ? '' : ' Its page lists no corner piece.'}`, body: 'stone', shape: 'rectangle', face, wet, floors, exterior: 'unknown', dcof: null, joint: null, coverage: [],
+      facts: spec.map(({ label, value }) => ({ label, value })), goesWith: corners.map(r => ({ what: `its corner piece ${r.sku}`, must: false, why: 'For outside corners, one in every row' })),
+      proof: [{ source: src, page: '', says: from(panels[0]), for: ['sku', 'size'] }, ...spec.length ? [{ source: src, page: '', says: spec.map(x => `${x.on}: ${page.specs[x.on]}`).join('; '), for: ['facts' as const] }] : [], ...floors !== 'unknown' ? [{ source: src, page: '', says: Object.entries(page.uses).map(([k, v]) => `${k}: ${v ? 'Yes' : 'No'}`).join('; '), for: ['floors' as const] }] : [], ...page.shower ? [{ source: src, page: '', says: page.shower, for: ['wet' as const] }] : []],
+      items: panels.map(r => item(r, `${stone}, ${said(flat(r.size.toLowerCase()))} panel`, sizeOf(flat(r.size)), 'box')) });
+    if (corners.length) products.push({ id: `${id}-corner`, maker: 'MSI', name: `${stone} corner piece, ${name.split(', ').slice(1).join(', ')}`, kind: 'profile-part', about: 'Corner of the same stacked stone, in one piece, for outside corners: one in every row. The next one is turned round, so that its long and short legs take turns.', body: '', shape: '', face: '', wet: 'unknown', floors: 'unknown', exterior: 'unknown', dcof: null, joint: null, coverage: [],
+      facts: corners.map(r => ({ label: `Size on its page`, value: r.size })), goesWith: panels.map(r => ({ what: `the panels ${r.sku}`, must: false, why: '' })), proof: [{ source: src, page: '', says: from(corners[0]), for: ['sku', 'facts'] }], items: corners.map(r => item(r, said(r.size), null, 'piece')) });
+  }
+  return { sources, products };
 }

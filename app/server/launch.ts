@@ -69,7 +69,8 @@ export async function ensure(say: (words: string) => void = () => {}, newest = f
   let ended = false;
   child.on('exit', () => { ended = true; }); child.unref();
   for (let i = 0; i < 150; i++) {
-    if ((await hello(PORT))?.version === version) return url;
+    // On a busy PC the first answer can take longer than `hello` waits. Another program on this port ends the one just started, and is named below.
+    if ((await hello(PORT).catch(() => null))?.version === version) return url;
     if (ended) break; // unless another start was a little quicker
     await wait(100);
   }

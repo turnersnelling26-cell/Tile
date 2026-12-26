@@ -7,6 +7,7 @@ import { mapSvg, patternSvg, stoneDxf, stoneSvg } from '../make/cutfile.ts';
 import { printMap, printPattern } from '../make/paper.ts';
 import { patterns } from '../make/sections.ts';
 import { BoardsPart, useBoards } from './BoardsPart.tsx';
+import { SawPart } from './SawPart.tsx';
 import { TapePart } from './TapePart.tsx';
 import { HeatPart } from './HeatPart.tsx';
 import { useWet, WetPart } from './WetPart.tsx';
@@ -50,9 +51,9 @@ function StockTable({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) =
 }
 
 /** What can be on the page, and where it is. */
-const PARTS: Record<string, string> = { 'Backer board': '.boards:not([aria-label=Waterproofing], [aria-label="Floor warming"])', 'Board cut list': 'table[aria-label="Board pieces"]', Waterproofing: '[aria-label=Waterproofing]', 'Strips to cut': 'table[aria-label="Membrane strips"]', 'Floor warming': '[aria-label="Floor warming"]', 'Inlay and mosaic': '.inlay-cuts' };
+const PARTS: Record<string, string> = { 'Backer board': '.boards:not([aria-label=Waterproofing], [aria-label="Floor warming"])', 'Board cut list': 'table[aria-label="Board pieces"]', Waterproofing: '[aria-label=Waterproofing]', 'Strips to cut': 'table[aria-label="Membrane strips"]', 'Floor warming': '[aria-label="Floor warming"]', 'Saw list': '.saw-list', 'Inlay and mosaic': '.inlay-cuts' };
 
-/** Everything that is cut before it goes on the wall: backer board and waterproofing first, then inlay and mosaic where there is any. */
+/** Everything that is cut before it goes on the wall: backer board and waterproofing first, then field tile at the saw, then inlay and mosaic where there is any. */
 export function CutView({ job, onEdit, onSystem }: { job: Job; onEdit: (patch: Partial<Job>) => void; onSystem: () => void }) {
   const plans = useBoards(job), wet = useWet(job), art = job.layers.some(l => inlayOf(l) || l.type === 'mosaic');
   // The page is long, so what is on it stands above it, and is one touch away.
@@ -67,6 +68,7 @@ export function CutView({ job, onEdit, onSystem }: { job: Job; onEdit: (patch: P
     {plans.length > 0 ? <BoardsPart job={job} plans={plans} onEdit={onEdit} /> : <div className="boards"><div className="lead"><div><h2>Backer board</h2><p>{job.parts.some(p => /-board$/.test(p.role ?? '')) ? 'The board in this job was chosen before the app could lay sheets out. Open the build-up and put it into the job again.' : 'No board in this job yet. Choose what goes on the studs or the subfloor, such as HardieBacker, and every sheet is laid out here with a cut list.'}</p></div><button className="main" onClick={onSystem}>Choose the board</button></div></div>}
     <WetPart job={job} plan={wet} onEdit={onEdit} onSystem={onSystem} />
     <HeatPart job={job} onEdit={onEdit} />
+    {soon && <SawPart job={job} />}
     {art && (soon ? <Arranged job={job} onEdit={onEdit} /> : <Arranging />)}
   </div>;
 }
