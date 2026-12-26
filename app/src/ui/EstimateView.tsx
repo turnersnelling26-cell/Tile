@@ -7,6 +7,9 @@ import { money, plural } from '../core/words.ts';
 import { changeChoice, designs } from '../core/choices.ts';
 import { offered, proposalHtml } from '../share/proposal.ts';
 import { Choice, MoneyInput, NumberInput, Row, TextInput, Words } from './fields.tsx';
+import { BehindPart, useBehind } from './BehindPart.tsx';
+import { useCatalog } from './catalog.ts';
+import { lateNow } from '../install/late.ts';
 import { usual } from './usual.ts';
 import { useShots } from './shots.ts';
 import { todayWords } from './today.ts';
@@ -18,7 +21,7 @@ export function EstimateView({ job, onEdit, onBuying, onChoices, onResult }: { j
   // The drawings of every design take a while; rates and words change often, and change none of them.
   const drawn = useMemo(() => offered(job), [...design, job.choices, job.openChoice, job.pictures, job.lighting, job.things, job.views]), shots = useShots(several ? drawn : []), list = drawn.find(d => d.open)?.list ?? drawn[0].list;
   const offers = useMemo(() => drawn.map(d => { const j = { ...d.job, offer: job.offer, currency: job.currency }; return { ...d, job: j, price: d.open ? price : priceOf(j), picture: d.picture ?? shots.of[d.id] }; }), [drawn, price, Object.keys(shots.of).join(), shots.of[drawn[0].id]]);
-  const html = useMemo(() => proposalHtml(job, todayWords(), offers), [job, offers]);
+  const late = !!useBehind(job), { catalog } = useCatalog(), html = useMemo(() => proposalHtml(job, todayWords(), offers, late), [job, offers, late]);
   const now = several ? designs(job).find(d => d.open)! : null, own = job.choices?.find(c => c.id === job.openChoice)?.lines ?? [], setOwn = (lines: typeof own) => onEdit(changeChoice(job, job.openChoice!, { lines }));
   const agreed = useMemo(() => agreedOf(job), [job.approvals, job.orders]);
   const [known, setKnown] = useState<Usual>(noUsual), [said, setSaid] = useState('');
@@ -32,6 +35,7 @@ export function EstimateView({ job, onEdit, onBuying, onChoices, onResult }: { j
   return <div className="estimate">
     <section aria-label="Estimate">
       <div className="form">
+        <BehindPart job={job} onEdit={onEdit} />
         {now && <p className="of-designs">These numbers are for <b>{now.letter}. {now.name}</b>. Your rates count for every design. <button className="bare link" onClick={onChoices}>Compare them</button></p>}
         {!offer.labor.length && <div className="begin"><h3>Start with what is in the drawing</h3><p>The areas, trim, niches and holes are counted for you. You enter what you charge, once: your rates can be kept for the next job.</p>
           <button className="main" onClick={() => onEdit({ offer: startOffer(job, known) })}>Start the estimate</button></div>}
@@ -89,7 +93,7 @@ export function EstimateView({ job, onEdit, onBuying, onChoices, onResult }: { j
         <span className="sum">Total{now && ` of ${now.letter}`}</span><span className="sum">{cash(price.total)}</span>
         {agreed && agreed.total !== null && <><span>Agreed with the client{agreed.added ? ', with change orders' : ''}</span><span>{cash(agreed.total)}</span>{Math.abs(agreed.total - price.total) >= 0.005 && <span className="caution">What is different becomes a change order, under Client.</span>}</>}
         {price.missing.length > 0 && <span className="caution">Without {price.missing.length} {price.missing.length === 1 ? 'thing' : 'things'} that {price.missing.length === 1 ? 'has' : 'have'} no price yet</span>}
-        <span className="actions"><PaperActions job={job} html={() => html} what="proposal" file="proposal" />{!several && <button onClick={onChoices}>Offer a second design</button>}<button className="bare" onClick={onResult}>How it really went</button></span>
+        <span className="actions"><PaperActions job={job} html={() => proposalHtml(job, todayWords(), offers, !!lateNow(job, catalog))} what="proposal" file="proposal" />{!several && <button onClick={onChoices}>Offer a second design</button>}<button className="bare" onClick={onResult}>How it really went</button></span>
       </div>
     </section>
     <iframe title="Proposal" srcDoc={html} sandbox="allow-same-origin" />

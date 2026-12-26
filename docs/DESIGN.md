@@ -58,7 +58,7 @@ What follows from it for the screens:
 |---|---|
 | Start page | A wall of dark tile, drawn by rule in `Start.tsx` with a few in cobalt, carries the question *What are you tiling?*; the nine kinds of job are laid across its lower edge with narrow joints, like tile. Below it: a scan or a plan, your jobs, samples |
 | Narrow window, up to 1180 px | Lying: one column of 272 px on the right, surfaces above, openings and tile of the chosen one below. Upright, up to 900 px: the drawing over the whole width, both panels side by side below it. On steps with the surfaces only, they stand in columns below. While tile is chosen from pictures the *Move tile* bar and the right panel step aside. Estimate and Client put the paper below what is typed |
-| Fingers | Where the screen is touched (`pointer: coarse`), fields are 38 px, surfaces 42 and tools 44 |
+| Fingers | Where the screen is touched (`pointer: coarse`), fields are at least 40 px, surfaces 42 and tools 44 |
 | Bar, 48 px | Back to the start, name of the job, units, undo and redo, then what was saved, panels, light or dark, Save. Save is the only filled button of the frame |
 | Rail, 76 px | The ten steps in the order of a job, in four groups: design, prepare, build, show. Keys 1 to 9, then 0 |
 | Left panel, 244 px | The surfaces and the details of the chosen one. On Drawing, 3D, Setting and On site |
@@ -101,7 +101,7 @@ What follows from it for the screens:
 ## Known gaps
 
 - The editor for inlay drawings and *Measure step by step* keep their own layout in a narrow window; the first is cramped upright.
-- At 390 px (a phone) the start page, Materials and Buying list are laid out; the other steps are not, and labels are crowded on the drawing.
+- At 390 px (a phone) the start page, Materials, Buying list, the drawing and the drawing editor are laid out: tools have a row of their own over the drawing, and in the editor the drawing stands on top with its tools below. 3D, Setting, Cutting, On site and Client were not looked at there.
 - Borders, inlay and mosaic in the right panel still show every field at once.
 - The stones of inlays and mosaics, and trim, are still chosen from lists of words. Tile cards show the color only: no veins or glaze, and no penny rounds or pebbles, which cannot be laid yet.
 - The room around a job in 3D has no furniture or vanity, no vaulted ceiling and one kind of window. A shower whose bathroom floor is as wide as itself stands at the end of a narrow room.

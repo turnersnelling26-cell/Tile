@@ -2,6 +2,24 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25, third round: blooms redrawn and the first locking sheets, by another AI critic who had not seen them made
+
+On a 60 x 60 in wall in veined stone, beside the owner's five pictures (taken as 9 of 10). The owner has not rated anything yet. The new vines were not in this round.
+
+| Design | Grade | What falls short |
+|---|---|---|
+| Peony wall | 7 | outer petals end on a flat 2 in line; seams cut across petals |
+| Garden roses | 7 | leftover blocks between the roses |
+| Water lilies | 6.5 | petals sliced flat |
+| Blue court, sheets | 6 | small flowers with many tiny pieces |
+| Night callas | 5.5 | lumpy dark ground; tubes cut off square |
+| Night, sheets | 5.5 | small flowers; slabs of the wrong stone along the edges |
+| Parrot tulips (new) | 5 | a rectangular block of ground; side flowers like eggs |
+| Rose and mist, sheets | 4.5 | slabs of the wrong stone along the edges |
+| Ivory, sheets | 4 | the vine reads as broken sticks |
+
+Mended afterwards and **not graded again**: larger flowers with a heart of three pieces and the right stone along the edges of all four sheets. Seen by their maker only: the square repeat still shows, and Night keeps small tan half-discs along the bottom edge. Poppy meadow (3.5 before) was dropped. The faults of the blooms are open.
+
 ## 2026-12-25: blooms and vines beside the pictures the owner sent, by two AI critics who had not seen them made
 
 Each design on a 60 x 60 in wall in its veined stone, next to the five pictures. The first round led to the mendings, the second graded what came of them. The grades are an AI's, of 10; the owner has not rated anything yet.

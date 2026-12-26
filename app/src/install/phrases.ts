@@ -7,6 +7,33 @@
 // desfasar), GoBoard GB-132-ES (bordillo, desagüe, azulejo, sellador) and James Hardie's HardieBacker guide (tablero de cemento, azulejo).
 // The sentences are our own. No native tile setter has read them yet.
 export const PHRASES = String.raw`
+*: sheets that lock together → *: hojas que encajan entre sí
+# locking sheets of @ x @: # whole, # cut at the edges. → # hojas que encajan, de @ x @: # enteras y # cortadas en los bordes.
+# locking sheet of @ x @: # whole, # cut at the edges. → # hoja que encaja, de @ x @: # enteras y # cortadas en los bordes.
+Order #, spares included. → Pida #, con las de repuesto incluidas.
+Openings are not taken off. → No se descuentan las aberturas.
+# sheets hold every piece, if pieces cut off at one edge are used at another. → # hojas contienen todas las piezas, si las que se cortan en un borde se usan en otro.
+# pieces at the edges are cut in one with the crumb beside them, from spare stone. → # piezas de los bordes se cortan junto con el trocito de al lado, de piedra de repuesto.
+# piece at the edges is cut in one with the crumb beside it, from spare stone. → # pieza de los bordes se corta junto con el trocito de al lado, de piedra de repuesto.
+Shop drawing: one sheet → Dibujo para el taller: una hoja
+All sheets are alike. → Todas las hojas son iguales.
+The heavy outline follows the drawing and fits the next sheet on all four sides. → El contorno grueso sigue el dibujo y encaja con la hoja vecina en los cuatro lados.
+It repeats every @, across and up. → Se repite cada @, a lo ancho y a lo alto.
+Key → Clave
+In one sheet → En una hoja
+# pieces, joints included → # piezas, con las juntas
+Where every sheet goes → Dónde va cada hoja
+Row and place, from the lower left. → Fila y lugar, desde abajo a la izquierda.
+Red: the first sheet. → Rojo: la primera hoja.
+Yellow: cut at an edge. → Amarillo: cortada en un borde.
+Have the shop mark the middle of every sheet, the red cross of the drawing, on its paper or film. → Pida al taller que marque el centro de cada hoja, la cruz roja del dibujo, en su papel o película.
+Snap one line @ from the left edge of the stone and one @ up from its lower edge, and then every @ from both. → Marque una línea a @ del borde izquierdo de la piedra y otra a @ de su borde inferior, y luego cada @ desde las dos.
+The middle of a sheet lies on every crossing. → En cada cruce va el centro de una hoja.
+Lay the first four sheets dry and check that the joint between them is as wide as inside them: @. → Presente en seco las primeras cuatro hojas y revise que la junta entre ellas sea igual de ancha que dentro de ellas: @.
+Set the first sheet, #-#, on its crossing. → Coloque la primera hoja, #-#, en su cruce.
+Work outward from it, and cut the edges last. → Siga desde ella hacia afuera y corte los bordes al final.
+No shop has made these sheets yet. → Ningún taller ha hecho todavía estas hojas.
+Have one sheet cut and fitted to a second before the rest is ordered. → Haga cortar una hoja y encajarla con otra antes de pedir las demás.
 The rules named here are for the United States, and the local building department decides about permits. → Las reglas que se nombran aquí son de Estados Unidos, y la oficina local de construcción decide sobre los permisos.
 
 @ square → @ de lado, cuadrado
@@ -351,6 +378,13 @@ Corners, edges and seams → Rincones, bordes y juntas
 Correct this list by it. → Corrija esta lista según eso.
 Cost → Costo
 Counted from the drawings. → Contado de los dibujos.
+The buying list is not complete yet. → La lista de compras aún no está completa.
+The buying list is out of date. → La lista de compras no está al día.
+Do not order from it. → No haga pedidos con ella.
+Drawn after the list was worked out, so not counted: → Dibujado después de hacer la lista, así que no está contado:
+Still counted, though it is no longer in the drawing: → Todavía contado, aunque ya no está en el dibujo:
+Bring the list up to date in the app, then print this again. → Ponga la lista al día en la aplicación y vuelva a imprimir esta hoja.
+What is missing or left over is named under Buying. → Lo que falta o sobra se nombra en la parte de compras.
 Counted in sheets of # x # in, a size of our own to start with → Contado en hojas de # x # pulg, un tamaño inicial nuestro
 Cover mat and wire with a full bed of modified thin-set at least @ thick, and set the tile. → Cubra el tapete y el cable con una cama completa de mortero de capa delgada modificado de por lo menos @ de espesor, y ponga el azulejo.
 Coverage for: *. → Rendimiento para: *.
@@ -1424,6 +1458,10 @@ It is waterproof itself and ready to tile; the collar for the drain comes with i
 Hold its size against the slope you want before you order. → Compare su medida con la pendiente que quiere antes de pedir.
 Read in the maker’s instructions how far it may be cut. → Lea en las instrucciones del fabricante cuánto se puede recortar.
 Mortar under the tray → Mortero debajo de la base
+Mortar under the band → Mortero debajo de la cinta
+Screws → Tornillos
+Wide band where two walls meet → Cinta ancha donde se encuentran dos paredes
+Sealant beside another grout → Sellador junto a otra lechada
 Mortar under the boards → Mortero debajo de los tableros
 Mortar under the membrane → Mortero debajo de la membrana
 Mortar under the mat → Mortero debajo del tapete

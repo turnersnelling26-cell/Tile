@@ -79,7 +79,8 @@ import { coverageChoices, enoughFor, findProducts, itemName, KIND_NAMES, listPri
 import type { Item, Kind, Product } from '../src/core/catalog.ts';
 import { alikeLayers, groutFor, groutLook, GROUT_LOOKS, meeting, wear, type GroutLook, type Worn } from '../src/core/wear.ts';
 import { flangeSize, READY_NICHES, readyChoices } from '../src/core/niches.ts';
-import { assemble, behind, behindWords, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
+import { lateNow } from '../src/install/late.ts';
+import { assemble, behindWords, BOARDS, fitDrain, groutLines, startBuild } from '../src/core/assembly.ts';
 import { chooseFixtures, FAMILIES, keyOf, SLOT_IDS, SLOTS, startWish, type Family, type SlotId } from '../src/core/fixtures.ts';
 import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/core/spacing.ts';
 import { addHours, addReceipt, keepRate, keepSpeed, leftable, loggable, resultOf, setLeft, wasteToAllow, withSpent } from '../src/core/result.ts';
@@ -475,7 +476,11 @@ export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; sai
 // ---- What is put into a wall ----
 type InWall = { surface: string; add?: Fit; opening?: string; remove?: boolean; name?: string; left?: string | number; up?: string | number; centered?: boolean; width?: string | number; height?: string | number; depth?: string | number; whole_tile?: boolean; ready?: false | { product: string; item?: string } };
 /** What was drawn after the build-up and is not counted yet, as lines for the end of an answer. */
-function notCounted(job: Job): string[] { let b = null; try { b = behind(job, catalog()); } catch { /* the job says elsewhere what cannot be laid out */ } return b ? [`NOT COUNTED YET, because it was drawn after the build-up: ${behindWords(b)}. Run build_up without choices to bring it up to date, or with leave_out: ${JSON.stringify([...job.build!.skip, ...new Set(b.lines.filter(l => l.part).map(l => l.role))])} when it is not wanted.`] : []; }
+function notCounted(job: Job): string[] {
+  const b = lateNow(job, catalog()); if (!b) return []; // the job says elsewhere what cannot be laid out
+  const over = b.extra.length ? `STILL COUNTED, though it is no longer in the drawing: ${b.extra.map(x => `${x.name} (${plural(x.count, x.unit)})`).join(', ')}. ` : '';
+  return b.lines.length ? [`${over}NOT COUNTED YET, because it was drawn after the build-up: ${behindWords(b)}. Run build_up without choices to bring it up to date, or with leave_out: ${JSON.stringify([...job.build!.skip, ...new Set(b.lines.filter(l => l.part).map(l => l.role))])} when it is not wanted.`] : [`${over}Run build_up without choices to bring it up to date.`];
+}
 const readyList = (units: Units) => readyChoices(catalog()).map(x => `${x.p.id} ${x.i.sku} (${x.ready.size.map(n => formatLength(n, units)).join(' x ')})`).join(', ');
 /** Puts a niche, valve, outlet, window or door into a wall, changes one, or takes it out. */
 export function inWall(start: Job, a: InWall): { job: Job; said: string[]; opening: string | null } {
@@ -654,7 +659,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
   const proposal = async (job: Job, day: string) => {
     const of = offered(job);
     if (of.length > 1) for (const d of of) if (!d.picture && d.job.layers.length) d.picture = await eyes.look(writeJob(d.job), { what: '3d', view: d.job.views[0]?.id, width: 1080, height: 720 }).then(s => `data:image/jpeg;base64,${s.jpeg.toString('base64')}`, () => undefined);
-    return proposalHtml(job, day, of);
+    return proposalHtml(job, day, of, !!lateNow(job, catalog()));
   };
   return [
     tool('list_jobs', 'List jobs', 'Lists the tile jobs on this PC, newest first, and the finished samples a job can start from.', {}, async () => {

@@ -66,10 +66,11 @@ function compare(of: Offered[]): string {
 ${alike.length ? `<h3>The same in ${of.length === 2 ? 'both' : 'all'}</h3><ul>${alike.map(w => `<li>${e(w)}: ${e(is(0, w))}</li>`).join('')}</ul>` : ''}`;
 }
 
-export function proposalHtml(job: Job, day: string, of: Offered[] = offered(job)): string {
+/** `unfinished`: the build-up of the open design is not up to date. The client reads this paper, so it says only that the price can still change, not which part is missing. */
+export function proposalHtml(job: Job, day: string, of: Offered[] = offered(job), unfinished = false): string {
   const { offer } = job, holds = until(day, offer.validDays), paragraphs = (title: string, text: string) => text.trim() ? `<h2>${title}</h2><p class="lines">${e(text.trim())}</p>` : '', line = '<span class="write" style="min-width:50mm"></span>', [one] = of, several = of.length > 1;
   return page(`${job.name}: proposal`, `${STYLE}<div class="head"><div class="who">${e(offer.from.trim() || 'Proposal')}</div><div class="when">${offer.from.trim() ? '<b>Proposal</b><br>' : ''}${e(day)}${holds ? `<br>Good until ${e(holds)}` : ''}</div></div>
-<h1>${e(job.name)}</h1>${job.client ? `<p>For ${e(job.client)}</p>` : ''}${offer.intro.trim() ? `<p class="lines">${e(offer.intro.trim())}</p>` : ''}${!several && one.picture ? `<img class="work" src="${one.picture}" alt="${e(one.name)}">` : ''}
+<h1>${e(job.name)}</h1>${job.client ? `<p>For ${e(job.client)}</p>` : ''}${offer.intro.trim() ? `<p class="lines">${e(offer.intro.trim())}</p>` : ''}${unfinished && of.some(d => d.open) ? '<p class="bad" data-late="">Draft: this price can still change.</p>' : ''}${!several && one.picture ? `<img class="work" src="${one.picture}" alt="${e(one.name)}">` : ''}
 ${several ? `${compare(of)}${of.map(d => `<section class="one"><h2>${d.letter}. ${e(d.name)}</h2>${design(d.job, d.list, d.price, 'h3')}</section>`).join('')}` : design(one.job, one.list, one.price)}
 ${paragraphs('Not included', offer.excludes)}${paragraphs('Conditions', offer.terms)}
 ${of.every(d => !d.price.total) ? '<p class="bad" data-no-price="">Not to be signed yet: the price is missing.</p>' : `<div class="sign"><h2>Accepted</h2>${several ? `<p>Mark one:</p>${of.map(d => `<p><span class="box"></span><b>${d.letter}. ${e(d.name)}</b>${d.price.total ? `, ${e(money(d.price.total, d.job.currency))}` : ''}</p>`).join('')}` : ''}<p style="margin-top:8mm">Name ${line} &nbsp; Signature ${line} &nbsp; Date <span class="write"></span></p></div>`}`);

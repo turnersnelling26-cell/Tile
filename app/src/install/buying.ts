@@ -1,8 +1,10 @@
 // The buying list on paper and as a table for a spreadsheet, from the same count as the screen.
 import type { Job } from '../core/job.ts';
+import type { OutOfDate } from '../core/assembly.ts';
 import { amountOf, jobTakeoff } from '../core/takeoff.ts';
 import { KIND_WORDS, madeBy, money, perWords, plural } from '../core/words.ts';
 import { escape as e } from '../make/cutfile.ts';
+import { lateLines } from './late.ts';
 
 /** What nobody has put in: once a part does something, it is on the list and no longer named here. */
 export function leftOut(job: Job): string {
@@ -21,7 +23,7 @@ export function buyingTable(job: Job, notes = false, prices = true): string {
 }
 
 /** One row per material, in the form spreadsheets open. Amounts are plain numbers with their unit in a column of their own. */
-export function buyingCsv(job: Job): string {
+export function buyingCsv(job: Job, late: OutOfDate | null = null): string {
   const { items, parts, total, unpriced, failed, gaps, undecided } = jobTakeoff(job), metric = job.units === 'mm';
   const cell = (v: string | number) => {
     // A cell that starts like a formula would be run by the spreadsheet.
@@ -39,5 +41,5 @@ export function buyingCsv(job: Job): string {
   const head = ['Material', 'Brand and product', 'Item number', 'Kind', 'Used', 'Unit', `With ${job.rules.wastePercent}% waste`, 'Unit', 'Buy', 'Packs of', 'Price', 'Price per', 'Cost', 'Currency', 'Checked', 'Where', 'Notes', 'Source'];
   const end = [[unpriced ? `Total so far, ${plural(unpriced, 'item')} without a cost` : 'Total', ...Array(11).fill(''), total, job.currency], ...failed.map(f => [`Not counted: ${f} has a problem to fix first.`]), ...gaps.map(g => [g]), ...undecided ? [[undecided]] : [], [leftOut(job)]];
   // The mark at the start tells Excel that the text is UTF-8.
-  return '\ufeff' + [head, ...rows, ...end].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  return '\ufeff' + [...lateLines(late).map(l => [l]), head, ...rows, ...end].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }

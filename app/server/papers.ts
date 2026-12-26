@@ -6,6 +6,7 @@ import type { Catalog } from '../src/core/products.ts';
 import { planDays } from '../src/core/days.ts';
 import { tellable } from '../src/install/daySheet.ts';
 import { buyingCsv } from '../src/install/buying.ts';
+import { lateNow } from '../src/install/late.ts';
 import { boardsOf } from '../src/install/boardSheet.ts';
 import { wetOf } from '../src/install/wetSheet.ts';
 import { boardHtml, clientPlanHtml, planHtml, wetHtml, heatHtml, tearoutHtml, prepHtml, buyingHtml, labelsHtml, packageHtml, sheets } from '../src/install/package.ts';
@@ -24,24 +25,24 @@ export { buyingCsv, boardsOf, wetOf };
 export type JobPaper = { name: string } & ({ html: string; text?: undefined } | { html?: undefined; text: string });
 
 /** Every paper this job has something to say on. `left` collects what stayed in English. */
-export async function papersOf(job: Job, day: string, { catalog, proposal = async () => proposalHtml(job, day), speech = 'en', left, shown = job }: { catalog: Catalog; /** The proposal, where its pictures have to be made first. */ proposal?: () => Promise<string>; speech?: Speech; left?: Set<string>; /** The job with the pictures for its book, where some were made for it. */ shown?: Job }): Promise<JobPaper[]> {
-  const list = sheets(job), crew: [string, string][] = [['installer-package', packageHtml(job, day, list, true)], ['labels', labelsHtml(job, list)]], office: [string, string][] = [];
+export async function papersOf(job: Job, day: string, { catalog, proposal, speech = 'en', left, shown = job }: { catalog: Catalog; /** The proposal, where its pictures have to be made first. */ proposal?: () => Promise<string>; speech?: Speech; left?: Set<string>; /** The job with the pictures for its book, where some were made for it. */ shown?: Job }): Promise<JobPaper[]> {
+  const late = lateNow(job, catalog), list = sheets(job), crew: [string, string][] = [['installer-package', packageHtml(job, day, list, true, late)], ['labels', labelsHtml(job, list)]], office: [string, string][] = [];
   if (boardsOf(job).length) crew.push(['backer-board', boardHtml(job, day)]);
   if (wetOf(job).faces.length) crew.push(['waterproofing', wetHtml(job, day)]);
   if (job.tearout) crew.push(['tear-out', tearoutHtml(job, day)]);
   if (prepsOf(job).length) crew.push(['floor', prepHtml(job, day)]);
   if (job.heat?.length) crew.push(['floor-warming', heatHtml(job, day)]);
   if (job.plan) { crew.push(['work-plan', planHtml(job, job.plan, day)]); if (tellable(job.plan, planDays(job, job.plan))) office.push(['days-for-the-client', clientPlanHtml(job, job.plan, day)]); }
-  office.push(['buying-list', buyingHtml(job, day)], ['presentation', presentationHtml(job, day, list)]);
-  if (job.offer.labor.length || job.offer.lines.length || job.choices) office.push(['proposal', await proposal()]);
+  office.push(['buying-list', buyingHtml(job, day, late)], ['presentation', presentationHtml(job, day, list)]);
+  if (job.offer.labor.length || job.offer.lines.length || job.choices) office.push(['proposal', await (proposal?.() ?? proposalHtml(job, day, undefined, !!late))]);
   for (const o of job.orders ?? []) if (o.state !== 'declined') office.push([`change-order-${o.number}`, changeOrderHtml(job, o)]);
   for (const b of job.bills ?? []) office.push([`invoice-${newId(b.name, [])}`, billHtml(job, b)]);
   if (job.site.closing?.finished) office.push(['closing-file', closingHtml(job, catalog, day)]);
   // The complete book first, then the copies for each reader.
-  const book = (reader: Reader) => bookHtml(shown, day, { catalog, reader, list }), books: [string, string][] = [['book', book('complete')], ['book-client', book('client')], ['book-buyer', book('buyer')]];
+  const book = (reader: Reader) => bookHtml(shown, day, { catalog, reader, list, late }), books: [string, string][] = [['book', book('complete')], ['book-client', book('client')], ['book-buyer', book('buyer')]];
   crew.unshift(['book-installer', book('installer')]);
   const spoken = speech === 'en' ? [] : crew.map(([name, html]): [string, string] => { const said = speak(html, job, speech); said.left.forEach(l => left?.add(l)); return [`${name}${speech === 'es' ? '-es' : '-es-en'}`, said.html]; });
-  return [...[...books, ...crew, ...office, ...spoken].map(([name, html]) => ({ name, html: stamped(html, job, day) })), { name: 'buying-list', text: buyingCsv(job) }];
+  return [...[...books, ...crew, ...office, ...spoken].map(([name, html]) => ({ name, html: stamped(html, job, day) })), { name: 'buying-list', text: buyingCsv(job, late) }];
 }
 
 /** How many pages a PDF from our own press has. It writes every page as an object that can be read as it is. */

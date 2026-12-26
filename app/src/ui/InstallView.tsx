@@ -7,6 +7,9 @@ import { plural } from '../core/words.ts';
 import { labelsHtml, packageHtml, sheets } from '../install/package.ts';
 import { templateDxf, templateSvg } from '../make/cutfile.ts';
 import { printTemplates } from '../make/paper.ts';
+import { BehindPart, useBehind } from './BehindPart.tsx';
+import { useCatalog } from './catalog.ts';
+import { lateNow } from '../install/late.ts';
 import { TapePart } from './TapePart.tsx';
 import { DaysPart } from './DaysPart.tsx';
 import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
@@ -18,7 +21,8 @@ import { FILE, SpeechChoice, useSpeech } from './SpeechChoice.tsx';
 export function InstallView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
   const [part, setPart] = useState<'sheets' | 'days'>('sheets');
   const list = useMemo(() => sheets(job), [job.surfaces, job.materials, job.layers, job.rules, job.units]);
-  const english = useMemo(() => packageHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), list), [job, list]), { hear, say, speech } = useSpeech(job), { html, left } = useMemo(() => hear(english), [english, hear]);
+  const late = useBehind(job), { catalog } = useCatalog(); // the page in view follows the drawing a moment later; what is printed is worked out when it is asked for
+  const english = useMemo(() => packageHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), list, false, late), [job, list, late]), { hear, say, speech } = useSpeech(job), { html, left } = useMemo(() => hear(english), [english, hear]);
   const [paper, setPaper] = usePaper(job);
   const shaped = useMemo(() => list.map(s => ({ s, own: s.cuts.cuts.filter(c => c.kind === 'shaped') })).filter(x => x.own.length).map(x => ({ ...x, plan: printTemplates(job, x.s.surface.name, x.own, paper) })), [job, list, paper]);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -28,10 +32,11 @@ export function InstallView({ job, onEdit }: { job: Job; onEdit: (patch: Partial
   if (part === 'days') return <DaysPart job={job} onEdit={onEdit} parts={parts} />;
   return <div className="install">
     <TapePart job={job} onEdit={onEdit} />
+    <BehindPart job={job} onEdit={onEdit} />
     <BookPart job={job} first="installer" />
     <div className="actions">
       {parts}
-      <PaperActions job={job} html={() => html} pdf={() => say(packageHtml(job, todayWords(), list, true))} what="package" file={`package${FILE[speech]}`} />
+      <PaperActions job={job} html={() => say(packageHtml(job, todayWords(), list, false, lateNow(job, catalog)))} pdf={() => say(packageHtml(job, todayWords(), list, true, lateNow(job, catalog)))} what="package" file={`package${FILE[speech]}`} />
       <button disabled={!cuts} onClick={() => print(say(labelsHtml(job, list)))}>Print {plural(cuts, 'label')}</button>
       <SpeechChoice />
       <label>Go to <select aria-label="Go to" value="" onChange={e => frame.current?.contentDocument?.querySelector(`[data-surface="${e.target.value}"]`)?.scrollIntoView()}>

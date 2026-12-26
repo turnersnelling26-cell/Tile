@@ -52,8 +52,9 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
 
   const fit = (w: number, h: number) => {
     const b = surface ? bounds([surface.outline]) : { x0: 0, y0: 0, x1: 3000, y1: 2400 };
-    const scale = Math.min(Math.max(w - 130, 50) / (b.x1 - b.x0 || 1), Math.max(h - 124, 50) / (b.y1 - b.y0 || 1));
-    setView({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 + 13 / scale, scale }); // a little low, to keep clear of the tools at the top
+    const [beside, over, low] = w < 460 ? [72, 64, 0] : w < 760 ? [130, 144, 22] : [130, 124, 13]; // a little low, to keep clear of the tools at the top; on a phone they have a row of their own
+    const scale = Math.min(Math.max(w - beside, 50) / (b.x1 - b.x0 || 1), Math.max(h - over, 50) / (b.y1 - b.y0 || 1));
+    setView({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 + low / scale, scale });
   };
   useLayoutEffect(() => {
     const seen = new ResizeObserver(([e]) => { const { width: w, height: h } = e.contentRect; setSize([w, h]); if (w && h) fit(w, h); });
@@ -194,7 +195,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
     {surface && !tracing && (fields.length > 0 || wall) && <div className="pick-tool" role="group" aria-label="Tools"><button className="bare" aria-pressed={!placing && !adding} title="Drag to look round, and drag corners and openings (V)" onClick={() => onMoving(false)}><Icon name="hand" />Look round</button>
       {fields.length > 0 && <button className="bare" aria-pressed={placing} title="Drag the tile and watch the cuts at every edge (M)" onClick={() => onMoving(true)}><Icon name="move" />Move tile</button>}
       {wall && <span className="put-in" role="group" aria-label="Put into the wall">{FITS.map(k => <button key={k} className="bare" aria-pressed={adding === k} aria-label={`Put in a ${FIT_WORDS[k][0].toLowerCase()}`} title={FIT_WORDS[k][1]} onClick={() => { setHover(null); onAdding(adding === k ? null : k); }}><Icon name={k} /><span>{FIT_WORDS[k][0]}</span></button>)}</span>}</div>}
-    {adding && <p className="tip-line" role="note">{wrong ?? `Click where the ${FIT_WORDS[adding][0].toLowerCase()} goes. Its size can be changed afterwards. Esc to stop.`}</p>}
+    {adding && <p className="tip-line" role="note">{wrong ?? <>Click where the {FIT_WORDS[adding][0].toLowerCase()} goes.<span className="more"> Its size can be changed afterwards. Esc to stop.</span></>}</p>}
     <div className="zoom" role="group" aria-label="Zoom"><button className="bare" aria-label="Zoom in" title="Zoom in (or turn the wheel)" onClick={() => zoom(1.3)}><Icon name="plus" /></button>
       <button className="bare" aria-label="Zoom out" title="Zoom out" onClick={() => zoom(1 / 1.3)}><Icon name="minus" /></button>
       <button className="bare" aria-label="Show all of it" title="Show all of it" onClick={() => fit(...size)}><Icon name="fit" /></button></div>

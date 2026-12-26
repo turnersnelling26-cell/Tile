@@ -1,6 +1,7 @@
 // The complete book of a job: every part of the work in one PDF with a cover, contents and bookmarks, put together from the same sections as the separate papers.
 // Each reader has a copy of their own. What things cost the contractor, notes and hours are in the complete copy or nowhere.
 import { liveParts } from '../core/amounts.ts';
+import type { OutOfDate } from '../core/assembly.ts';
 import { basePoints, bases, baseSteps } from '../core/base.ts';
 import { closingOf, closingPoints } from '../core/closing.ts';
 import { planDays } from '../core/days.ts';
@@ -17,6 +18,7 @@ import { formatCut, formatLength } from '../core/units.ts';
 import { usedIn } from '../core/warranty.ts';
 import { KIND_WORDS, madeBy, money } from '../core/words.ts';
 import { buyingTable } from '../install/buying.ts';
+import { lateHtml, lateNow, lateTitle } from '../install/late.ts';
 import { clientPlan, tellable } from '../install/daySheet.ts';
 import { page, packageParts, sheets, type Sheet } from '../install/package.ts';
 import { undecidedEdges } from '../core/edges.ts';
@@ -82,7 +84,7 @@ function sources(job: Job, used: Material[]): string {
   return `<section data-sources=""><h2>Sources</h2>${by.size ? `<table><tr><th>Read for</th><th>Page</th></tr>${[...by].map(([url, names]) => `<tr><td class="wide">${[...names].map(e).join('<br>')}</td><td style="overflow-wrap: anywhere">${link(url, url)}</td></tr>`).join('')}</table>` : ''}${none.length ? `<p>No page is noted for: ${e([...new Set(none)].join(', '))}.</p>` : ''}</section>`;
 }
 
-export function bookHtml(job: Job, day: string, { catalog, reader = 'complete', list = sheets(job), edition }: { catalog: Catalog; reader?: Reader; list?: Sheet[]; edition?: Edition }): string {
+export function bookHtml(job: Job, day: string, { catalog, reader = 'complete', list = sheets(job), edition, late = reader === 'client' ? null : lateNow(job, catalog) }: { catalog: Catalog; reader?: Reader; list?: Sheet[]; edition?: Edition; /** What the buying list lacks; worked out when it is not given. The client does not order, so that copy never says it. */ late?: OutOfDate | null }): string {
   const mine = (...who: Reader[]) => who.includes(reader), full = mine('complete'), used = usedIn(job), p = packageParts(job, list, true), look = presentationParts(job, list), { care, warranties } = closingOf(job, catalog), { offer } = job;
   const plan = job.plan, days = plan && tellable(plan, planDays(job, plan)), priced = offer.labor.length > 0 || offer.lines.length > 0, agreed = (job.orders ?? []).filter(o => o.state === 'agreed'), yes = approvedBy(job);
   const section = (title: string, body: string, on = false) => body ? `<section${on ? ' class="on"' : ''}><h2>${title}</h2>${body}</section>` : '';
@@ -94,7 +96,7 @@ export function bookHtml(job: Job, day: string, { catalog, reader = 'complete', 
     { title: 'Before the tile', body: mine('complete', 'installer') ? [section('Start here', `${p.start}</div></div>`), p.tearout, p.prep, p.stairs, p.frame, p.boards, p.base, p.wet, p.heat] : [] },
     { title: 'Setting the tile', body: mine('complete', 'installer') ? [section('Which tile goes where', p.where.replace(/^<h3>.*?<\/h3>/, '')), p.order, p.saw, ...p.surfaces] : [] },
     { title: 'Days', body: mine('complete', 'installer') ? [p.plan] : mine('client') && plan && days ? [`<section>${clientPlan(job, plan)}</section>`] : [] },
-    { title: 'Buying', body: mine('client') ? [] : [section('Buying list', `<p class="bad">Counted from the drawings. Check it against the measured surfaces and the makers’ data sheets before ordering.</p>${buyingTable(job, true, !mine('installer'))}`)] },
+    { title: 'Buying', body: mine('client') ? [] : [section('Buying list', `${lateHtml(late)}<p class="bad">Counted from the drawings. Check it against the measured surfaces and the makers’ data sheets before ordering.</p>${buyingTable(job, true, !mine('installer'))}`)] },
     { title: 'Price', look: 'as-signed', body: mine('complete', 'client') && priced ? [other ? `<p class="bad">The price agreed on is ${e(money(other.agreed, job.currency))}. The one below was worked out later, with other rates, prices or tile already bought.</p>` : '', `<section>${design(job, list, priceOf(job))}</section>`, agreed.length ? section('Agreed changes', `<table>${agreed.map(o => `<tr><td>${o.number}. ${e(o.title)}</td><td class="n">${e(signed(o.amount, job.currency))}</td></tr>`).join('')}</table>`, true) : '', offer.excludes.trim() ? section('Not included', `<p class="lines">${e(offer.excludes.trim())}</p>`, true) : '', offer.terms.trim() ? section('Conditions', `<p class="lines">${e(offer.terms.trim())}</p>`, true) : '', job.approvals.length ? section('Agreed', agreedHtml(job), true) : ''] : [] },
     { title: 'Looking after it', look: 'as-kept', body: mine('buyer') ? [] : [mine('installer') || !care.length ? '' : section('Care', careHtml(care)), section('Warranties', warrantyHtml(warranties)), mine('client') && offer.from.trim() && job.site.closing?.promise.trim() ? section('Our own warranty', `<p class="lines">${e(job.site.closing.promise.trim())}</p>`, true) : ''] },
     { title: 'Open points and sources', body: [mine('complete', 'installer') ? openPoints(job, list, used, reader) : '', full && job.notes.trim() ? section('Notes', `<p class="lines">${e(job.notes.trim())}</p>`, true) : '', sources(job, used), full && isRecorded(job) ? section('As built', recordHtml(job)) : ''] },
@@ -108,10 +110,10 @@ export function bookHtml(job: Job, day: string, { catalog, reader = 'complete', 
     const inner = x.body.filter(Boolean).join('\n').replace(/<h2>(.*?)<\/h2>/g, (_, t: string) => { const at = `at-${++n}`; row(at, t.replace(/<[^>]*>/g, ''), false); return `<h2 id="${at}">${t}</h2>`; });
     return `<div class="bookpart${x.look ? ` ${x.look}` : ''}"><h1 id="${id}">${x.title}</h1>${inner}</div>`;
   }).join('\n');
-  const state = yes ? `<p><b>Approved by ${e(yes.by)} on ${dateWords(yes.on)}.</b>${edition ? ` Book ${edition.number}, version ${versionOf(job)}.` : ''}</p>` : '<p class="bad"><b>Draft, not approved.</b></p>';
+  const state = yes ? `<p><b>Approved by ${e(yes.by)} on ${dateWords(yes.on)}.</b>${edition ? ` Book ${edition.number}, version ${versionOf(job)}.` : ''}</p>` : '<p class="bad"><b>Draft, not approved.</b></p>', order = late && !mine('client') ? `<p class="bad"><b>${lateTitle(late)}</b> What is missing or left over is named under Buying.</p>` : '';
   // Without a picture the largest surface stands on the cover, in its colors.
   const [largest] = look.shown.toSorted((a, b) => ringArea(b.surface.outline) - ringArea(a.surface.outline)), drawn = largest ? `<figure>${colorSvg(job, largest.surface, largest.layout!, [180, 100])}<figcaption>${e(largest.surface.name)}</figcaption></figure>` : '';
-  const cover = `<div class="cover"><p class="kind">${READERS[reader]}</p><h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}${e(day)}.</p>${state}${look.first ?? drawn}<p class="who">${e(offer.from.trim())}</p></div>`;
+  const cover = `<div class="cover"><p class="kind">${READERS[reader]}</p><h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}${e(day)}.</p>${state}${order}${look.first ?? drawn}<p class="who">${e(offer.from.trim())}</p></div>`;
   const style = `<style>${LOOKS} ${within('as-shown', look.style)} ${within('as-signed', SIGNED)} ${within('as-kept', LOOK)}</style>`;
   return page(`${job.name}: ${READERS[reader].toLowerCase()}${yes ? '' : ', draft, not approved'}`, `${style}${cover}<div class="contents"><h1>Contents</h1><div><ul>${rows.join('')}</ul></div></div>\n${body}`);
 }

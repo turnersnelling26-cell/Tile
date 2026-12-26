@@ -32,13 +32,14 @@ export function DrawingEditor({ design, of, panel, units, scale, material, onDon
   const [past, setPast] = useState<InlayDesign[]>([]), [d, setD] = useState(design), [future, setFuture] = useState<InlayDesign[]>([]);
   const [chosen, setChosen] = useState<ReadonlySet<Part>>(new Set()), [tool, setTool] = useState<Tool | null>(null), [draft, setDraft] = useState<Ring>([]), [cursor, setCursor] = useState<Point>([0, 0]);
   const [drag, setDrag] = useState<Drag | null>(null), [paint, setPaint] = useState(() => stoneCodes(design).find(c => c !== design.ground) ?? Object.keys(design.stones).find(c => c !== design.ground) ?? design.ground), [problem, setProblem] = useState('');
-  const svg = useRef<SVGSVGElement>(null), [w, h] = designSize(d), room = panel ? 1.7 : 1.1, whole: View = { x: -w * room / 2, y: -h * room / 2, w: w * room }, [view, setView] = useState<View>(whole);
-  const high = view.w * h / w, unit = view.w / 700; // about one pixel, in inches of the drawing
+  const svg = useRef<SVGSVGElement>(null), [w, h] = designSize(d), room = panel ? 1.7 : 1.1, whole: View = { x: -w * room / 2, y: -h * room / 2, w: w * room }, [view, setView] = useState<View>(whole), [seen, setSeen] = useState<[number, number]>([700, 700]);
+  const high = view.w * h / w, unit = Math.max(view.w / 700, view.w / seen[0], high / seen[1]); // about one pixel, in inches of the drawing; on a phone it is as large as a pixel is there
   const [snap, setSnap] = useState(0), [picked, setPicked] = useState<number | null>(null), [cutting, setCutting] = useState(false), [cut, setCut] = useState<{ of: InlayDesign; pieces: TrialPiece[] } | { of: InlayDesign; error: string } | null>(null);
   const mm = inches(1) * scale, step = snap / mm, sel = d.parts.filter(p => chosen.has(p)), one = sel.length === 1 ? sel[0] : null, size = Math.min(w, h) / 12;
   const color = (code: string) => (d.stones[code] === design.stones[code] ? material(code) : null) ?? MAT[d.stones[code]]?.c ?? '#b9b4aa';
 
   useEffect(() => setView(whole), [w, h]);
+  useEffect(() => { const look = new ResizeObserver(([e]) => { const { width, height } = e.contentRect; if (width && height) setSeen([width, height]); }); look.observe(svg.current!); return () => look.disconnect(); }, []);
   useEffect(() => setPicked(null), [one?.t, chosen.size]);
   // The engine can take a second, so the screen first shows that it is at work.
   useEffect(() => {
@@ -203,13 +204,15 @@ export function DrawingEditor({ design, of, panel, units, scale, material, onDon
         {step > unit * 7 && <rect className="cut" x={-w / 2} y={-h / 2} width={w} height={h} fill="url(#steps)" />}
         <path className="shade" fillRule="evenodd" d={`M${-w * 3} ${-h * 3}H${w * 3}V${h * 3}H${-w * 3}Z${'circle' in d.canvas ? `M${-w / 2} 0a${w / 2} ${w / 2} 0 1 0 ${w} 0a${w / 2} ${w / 2} 0 1 0 ${-w} 0Z` : `M${-w / 2} ${-h / 2}V${h / 2}H${w / 2}V${-h / 2}Z`}`} />
         <g transform={shift} className="chosen" strokeWidth={unit * 1.6}>{(shown ? [shown] : sel).flatMap(shapesOf).map((s, i) => <path key={i} d={s.rings.map(outline).join('')} />)}</g>
+        {/* A finger needs more room than the dot shows. The dots lie on top, so where two are close the one that is touched is taken. */}
+        {!shift && handles.map((k, i) => <circle key={`reach-${i}`} className="reach" cx={k.at[0]} cy={k.at[1]} r={unit * 20} onPointerDown={e => { if (!e.button) setPicked(i); begin(e, { kind: 'handle', index: i, to: k.at }); }} />)}
         {!shift && handles.map((k, i) => <circle key={i} className="corner" cx={k.at[0]} cy={k.at[1]} r={unit * 5.5} strokeWidth={unit * 2} data-picked={picked === i || undefined} onPointerDown={e => { if (!e.button) setPicked(i); begin(e, { kind: 'handle', index: i, to: k.at }); }}><title>{k.name}</title></circle>)}
         {lines2 && lines2.x !== null && <path className="caught" strokeWidth={unit * 1.2} strokeDasharray={`${unit * 5}`} d={`M${lines2.x} ${-h}V${h}`} />}{lines2 && lines2.y !== null && <path className="caught" strokeWidth={unit * 1.2} strokeDasharray={`${unit * 5}`} d={`M${-w} ${lines2.y}H${w}`} />}
         {drag?.kind === 'box' && <rect className="moving" strokeWidth={unit} x={Math.min(drag.from[0], drag.to[0])} y={Math.min(drag.from[1], drag.to[1])} width={Math.abs(drag.to[0] - drag.from[0])} height={Math.abs(drag.to[1] - drag.from[1])} />}
         {drag?.kind === 'draw' && Math.hypot(drag.to[0] - drag.from[0], drag.to[1] - drag.from[1]) > unit * 3 && <Drawn part={newPart(tool!, [drag.from, drag.to], size, paint)} color={color} edge={unit} />}
         {draft.length > 0 && <>{<Drawn part={newPart('rib', [...draft, cursor], tool === 'rib' ? size : unit * 8, paint)} color={color} edge={unit * 0.6} />}{draft.map((p, i) => <circle key={i} className="corner" cx={p[0]} cy={p[1]} r={unit * 4} strokeWidth={unit * 1.5} />)}</>}
       </svg>
-      <footer><span>{plural(d.parts.length, 'part')}</span>{problem && <span className="problem" role="alert">{problem}</span>}{cutting && (cut?.of !== d ? <span role="status">Working out the pieces</span> : 'error' in cut ? <span className="problem" role="alert">{cut.error}</span> : <span role="status">{plural(cut.pieces.length, 'piece')} at the size laid{weak ? <b className="problem">, {weak} with a part narrower than the limit (red)</b> : ''}</span>)}<span>{words && `${words} `}Parts can overlap: the one in front is cut into those behind. The shop limits or the size of the chips are applied when you use the drawing.</span></footer>
+      <footer><span>{plural(d.parts.length, 'part')}</span>{problem && <span className="problem" role="alert">{problem}</span>}{cutting && (cut?.of !== d ? <span role="status">Working out the pieces</span> : 'error' in cut ? <span className="problem" role="alert">{cut.error}</span> : <span role="status">{plural(cut.pieces.length, 'piece')} at the size laid{weak ? <b className="problem">, {weak} with a part narrower than the limit (red)</b> : ''}</span>)}{words && <span>{words}</span>}<span className="more">Parts can overlap: the one in front is cut into those behind. The shop limits or the size of the chips are applied when you use the drawing.</span></footer>
     </section>
     <aside aria-label="Drawing details">
       <h2>{one ? NAMES[one.t] : 'Chosen parts'}</h2>

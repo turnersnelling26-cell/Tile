@@ -11,6 +11,7 @@ import { layoutSurface } from '../src/core/layout.ts';
 import { readRatings, type AllRatings, type Rating } from '../src/core/ratings.ts';
 import { formatLength, inches, MM_PER_IN } from '../src/core/units.ts';
 import { plural } from '../src/core/words.ts';
+import { lockNote } from '../src/install/lockPage.ts';
 
 const BATCHES = new URL('../../inlay/designs/', import.meta.url);
 type Kept = { design: InlayDesign; batch: string; rating: Rating | null };
@@ -97,6 +98,7 @@ export function artReport(job: Job, id: string): string {
   if (!laid || !laid.pieces.length) return `${l.name} (${l.id}) has nowhere to go: something lies over it, or it is off the surface.`;
   const where = (p: typeof laid.pieces[number]) => { const b = bounds([p.shape.outer]); return `${p.tile} (${p.material.name}, ${at(b.x1 - b.x0)} x ${at(b.y1 - b.y0)}) at ${at((b.x0 + b.x1) / 2)} from the left, ${at((b.y0 + b.y1) / 2)} up`; };
   const lines = [`${l.name} (${l.id}), ${size}: ${plural(laid.pieces.length, l.type === 'mosaic' ? 'chip' : 'piece')} on ${job.surfaces.find(s => s.id === l.surface)!.name}.`];
+  const lock = lockNote(job, l); if (lock) lines.push(`${lock.words} The installer’s package has the shop drawing of one sheet and a map of all of them.`);
   if (l.type === 'inlay') {
     const weak = laid.pieces.filter(p => p.thin || p.weak), small = laid.pieces.filter(p => !weak.includes(p) && area([p.shape]) < 0.3 * MM_PER_IN ** 2), list = (words: string, of: typeof weak) => of.length && lines.push(`${words} (${of.length}):`, ...of.slice(0, MOST).map(p => `- ${where(p)}`), ...of.length > MOST ? [`- and ${of.length - MOST} more`] : []);
     const stones = new Map<string, number>(); for (const p of laid.pieces) stones.set(p.material.name, (stones.get(p.material.name) ?? 0) + area([p.shape])); const sum = [...stones.values()].reduce((a, b) => a + b, 0);

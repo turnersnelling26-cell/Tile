@@ -84,7 +84,7 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
     if (degree.get(a)! > 2 || degree.get(b)! > 2 || group.get(a) === group.get(b) && chance() < 0.62) continue;
     const dir = Math.atan2(b.y - a.y, b.x - a.x); let best: P[] | null = null, top = -Infinity;
     for (let c = 0; c < 44; c++) {
-      const side = chance() < 0.5 ? 1 : -1, s1 = chance(...s.swing) * RAD * side, s2 = chance(...s.swing) * RAD * (chance() < 0.72 ? side : -side), k = chance(0.42, 0.62) * d;
+      const side = chance() < 0.5 ? 1 : -1, s1 = chance(...s.swing) * RAD * side, s2 = chance(...s.swing) * RAD * (chance() < 0.72 ? side : -side), k = chance(0.44, 0.68) * d;
       const line = even(bezier([a.x, a.y], [a.x + Math.cos(dir + s1) * k, a.y + Math.sin(dir + s1) * k], [b.x - Math.cos(dir + s2) * k, b.y - Math.sin(dir + s2) * k], [b.x, b.y], 90), step);
       const out = line.filter(p => far(p, [a.x, a.y]) > a.r * 0.8 && far(p, [b.x, b.y]) > b.r * 0.8); let tight = Infinity, room = Infinity;
       for (let i = 4; i + 4 < line.length; i += 2) { const p = line[i - 4], q = line[i], r = line[i + 4], t = Math.abs(Math.atan2((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]), (q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1]))); tight = Math.min(tight, 4 * step / (t + 1e-6)); }
@@ -112,30 +112,36 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
   const blocked = new Uint8Array(field.d.length), roomAt = (x: number, y: number) => Math.min(field.at(x, y), heads.at(x, y));
   const leafLong = () => chance(...s.leaf) * u;
   const tryLeaf = (x: number, y: number): boolean => {
-    let best: Leaf | null = null, top = 0;
-    for (let c = 0; c < 60; c++) {
-      const long = leafLong(), a = chance(0, 2 * Math.PI), cx = x + chance(-0.7, 0.7) * u, cy = y + chance(-0.7, 0.7) * u, dx = Math.cos(a) * long / 2, dy = Math.sin(a) * long / 2, l: Leaf = { from: [cx - dx, cy - dy], to: [cx + dx, cy + dy], bend: chance(-0.16, 0.16) }, mid = leafLine(l);
+    let best: Leaf | null = null, top = -Infinity;
+    for (let c = 0; c < 110; c++) {
+      const long = leafLong(), a = chance(0, 2 * Math.PI), cx = x + chance(-1.1, 1.1) * u, cy = y + chance(-1.1, 1.1) * u, dx = Math.cos(a) * long / 2, dy = Math.sin(a) * long / 2, l: Leaf = { from: [cx - dx, cy - dy], to: [cx + dx, cy + dy], bend: chance(-0.16, 0.16) }, mid = leafLine(l);
       if (mid.some((p, i) => !inside(...p, -leafWide(i / (mid.length - 1), long, s.broad) - Math.max(0.85, clear * 1.2)))) continue;
       let room = Infinity; mid.forEach((p, i) => { room = Math.min(room, roomAt(...p) - leafWide(i / (mid.length - 1), long, s.broad)); });
-      if (room > Math.max(top, clear * 1.05)) { top = room; best = l; }
+      if (room <= clear * 1.05) continue;
+      // Its foot is near a stem and turned to it, so that the short seam between them reads as its stalk; its tip points into the open.
+      const foot = roomAt(...l.from), back = roomAt(l.from[0] - Math.cos(a) * 0.5 * u, l.from[1] - Math.sin(a) * 0.5 * u), score = Math.min(room, clear * 1.7) / u - 0.9 * Math.abs(foot / u - 0.95) + 1.5 * Math.min(0.4, (foot - back) / u) + 0.25 * Math.min(2, roomAt(...l.to) / u);
+      if (score > top) { top = score; best = l; }
     }
     if (!best) return false;
     const l = best, mid = leafLine(l), long = far(l.from, l.to); leaves.push(l); mid.forEach((p, i) => field.add([p], leafWide(i / (mid.length - 1), long, s.broad))); return true;
   };
-  const sprung: P[] = []; // where branches stand already
+  let curls = 0; const sprung: P[] = []; // where branches stand already
   /** Over a leaf: asked where a branch still stands so near its own vine that the field says nothing. */
   const onLeaf = (q: P) => leaves.some(l => { const long = far(l.from, l.to); return far(q, l.from) < long * 1.3 && far(q, l.to) < long * 1.3 && leafLine(l).some((p, i) => far(p, q) < leafWide(i / 12, long, s.broad) + wide / 2 + clear); });
   const tryCurl = (x: number, y: number, room: number): boolean => {
     let best: Vine | null = null, top = -Infinity;
     // Places to spring from: along the vines near here, on both sides.
-    const roots: { p: P; a: number; k: number }[] = [];
-    for (const v of vines) for (let i = 5; i < v.line.length - (v.bulb ? Math.round(5.5 * u / step) : 5); i += 3) { const p = v.line[i], d = far(p, [x, y]); if (d > 8.5 * u || d < 1.2 * u || flowers.some(f => far(p, [f.x, f.y]) < f.r + 0.4 * u) || Math.abs(Math.max(Math.abs(p[0]) - X, Math.abs(p[1]) - Y)) < 1.4 * u || sprung.some(q => far(p, q) < 1.7 * u)) continue; const q = v.line[i + 1], a = Math.atan2(q[1] - p[1], q[0] - p[0]); roots.push({ p, a, k: 0 }, { p, a: a + Math.PI, k: 0 }); }
+    const roots: { p: P; a: number; k: number; of?: Vine }[] = [];
+    // Not right where a branch springs itself: two forks in one place are a knot.
+    for (const v of vines) for (let i = v.branch ? Math.round(2.4 * u / step) : 5; i < v.line.length - (v.bulb ? Math.round(5.5 * u / step) : 5); i += 3) { const p = v.line[i], d = far(p, [x, y]); if (d > 8.5 * u || d < 1.2 * u || flowers.some(f => far(p, [f.x, f.y]) < f.r + 0.4 * u) || Math.abs(Math.max(Math.abs(p[0]) - X, Math.abs(p[1]) - Y)) < 1.4 * u || sprung.some(q => far(p, q) < 1.7 * u)) continue; const q = v.line[i + 1], a = Math.atan2(q[1] - p[1], q[0] - p[0]); roots.push({ p, a, k: 0, of: v }, { p, a: a + Math.PI, k: 0, of: v }); }
     for (const f of flowers) if (far([f.x, f.y], [x, y]) < 9 * u + f.r) for (let k = 0; k < 6; k++) { const a = Math.atan2(y - f.y, x - f.x) + chance(-1.2, 1.2); roots.push({ p: [f.x + Math.cos(a) * f.r * 0.45, f.y + Math.sin(a) * f.r * 0.45], a: a + chance(-0.5, 0.5), k: 1 }); }
     if (!roots.length) return false;
+    // Three sizes in turn: a wide loop, a small hook and one between. Another size only where the one whose turn it is does not fit well.
+    const sizes = [s.tight[1] * 1.45, Math.max(0.8, s.tight[0] * 0.84), (s.tight[0] + s.tight[1]) / 2], turnOf = curls % 3;
     for (let c = 0; c < 420; c++) {
       const root = roots[Math.floor(chance() * roots.length) % roots.length], to = Math.atan2(y - root.p[1], x - root.p[0]), off = Math.atan2(Math.sin(to - root.a), Math.cos(to - root.a));
       if (Math.abs(off) > 2) continue;
-      const side = off > 0 ? 1 : -1, end = 1 / (chance(...s.tight) * u), turn = chance(...s.turns) * RAD, first = 1 / (chance(4, 9) * u), p = chance(1.1, 2.6), flip = chance() < 0.4;
+      const side = off > 0 ? 1 : -1, size = chance() < 0.6 ? turnOf : Math.floor(chance() * 2.99), end = 1 / (sizes[size] * chance(0.93, 1.07) * u), turn = chance(...s.turns) * RAD, first = 1 / (chance(4, 9) * u), p = chance(1.1, 2.6), flip = chance() < 0.4;
       // It leaves along its vine and winds tighter and tighter; or it swings out one way first and curls the other.
       const mean = first + (end - first) / (p + 1), long = turn / mean, out = chance(30, 65) * RAD, k0 = 1 / (chance(2.4, 4) * u), lead = out / k0, all = long + lead;
       const line = flip ? grow(root.p, root.a, all, step, t => { const at = t * all; if (at < lead) return side * k0 * Math.min(1, (lead - at) / (0.4 * lead)) * 1.25; const z = (at - lead) / long; return -side * (first + (end - first) * z ** p) * Math.min(1, z / 0.12); }) : grow(root.p, root.a, long, step, t => side * (first + (end - first) * t ** p));
@@ -150,10 +156,12 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
       // The bulb keeps off its own stem, and is not cut by the rim.
       if (line.some((q, i) => i < line.length - 1.9 * u * 2 / step && far(q, tip) < wide * 1.35 + clear * 0.85) || !inside(...tip, -(wide + Math.max(0.75, clear * 1.1))) && inside(...tip, wide * 1.2)) continue;
       const middle = line.slice(Math.floor(line.length * 0.55)), cx = middle.reduce((n, q) => n + q[0], 0) / middle.length, cy = middle.reduce((n, q) => n + q[1], 0) / middle.length;
-      const score = -far([cx, cy], [x, y]) / u + 0.5 * Math.min(free / u, 1.6) + 0.12 * Math.min(line.length * step / u, 14);
-      if (score > top && far([cx, cy], [x, y]) < Math.max(room * 1.1, 2 * u)) { top = score; best = { line, bulb: true, branch: true }; }
+      const score = -far([cx, cy], [x, y]) / u + 0.5 * Math.min(free / u, 1.6) + 0.12 * Math.min(line.length * step / u, 14) + (size === turnOf ? 0.9 : 0);
+      // While it is still beside its own vine, the field cannot tell whether another one is in the way.
+      const crowded = () => vines.some(v => v !== root.of && v.line.some((q, i) => i % 2 === 0 && far(q, root.p) < (soon + 6) * step && line.some((o, k) => k <= soon && k % 3 === 0 && far(o, q) < wide + clear)));
+      if (score > top && far([cx, cy], [x, y]) < Math.max(room * 1.1, 2 * u) && !crowded()) { top = score; best = { line, bulb: true, branch: true }; }
     }
-    if (!best) return false; put(best); sprung.push(best.line[0]); return true;
+    if (!best) return false; put(best); curls++; sprung.push(best.line[0]); return true;
   };
   for (let k = 0; k < 900; k++) {
     let at = -1, most = 1.25 * u;

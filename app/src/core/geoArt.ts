@@ -94,7 +94,7 @@ export function fit(w: number, h: number, want: { m: number; b: [number, number]
 /** Puts letters on the pieces. Pieces of one stone that may touch get letters of their own (A1, A2), or the engine could join them. */
 export function design(id: string, w: number, h: number, request: string, drawn: Piece[]): InlayDesign {
   // What `fit` left free on two sides gets a plain band in the stone of the outermost one.
-  const X = Math.max(...drawn.flatMap(q => q.p.map(p => p[0]))), Y = Math.max(...drawn.flatMap(q => q.p.map(p => p[1]))), rim = drawn.find(q => q.p.some(p => p[0] > X - 0.01 && p[1] > Y - 0.01))!.s, pieces = [...drawn];
+  const far = (k: 0 | 1) => drawn.reduce((m, q) => q.p.reduce((n, p) => Math.max(n, p[k]), m), -Infinity), X = far(0), Y = far(1), rim = drawn.find(q => q.p.some(p => p[0] > X - 0.01 && p[1] > Y - 0.01))!.s, pieces = [...drawn];
   const band = (x0: number, y0: number, x1: number, y1: number) => { const down = y1 - y0 > x1 - x0, n = Math.max(1, Math.round((down ? y1 - y0 : x1 - x0) / 10)); for (let i = 0; i < n; i++) pieces.push({ s: rim, p: down ? box(x0, y0 + (y1 - y0) * i / n, x1, y0 + (y1 - y0) * (i + 1) / n) : box(x0 + (x1 - x0) * i / n, y0, x0 + (x1 - x0) * (i + 1) / n, y1) }); };
   if (w / 2 - X > 0.05) { band(-w / 2, -h / 2, -X, h / 2); band(X, -h / 2, w / 2, h / 2); }
   if (h / 2 - Y > 0.05) { band(-w / 2, -h / 2, w / 2, -Y); band(-w / 2, Y, w / 2, h / 2); }

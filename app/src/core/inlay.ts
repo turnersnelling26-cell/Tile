@@ -4,6 +4,7 @@ import type { InlayLayer } from './job.ts';
 import { area, intersect, offset, poly, rect, rotate, sealed, subtract, tidy, type Point, type Poly, type Ring } from './geometry.ts';
 import { makeEngine, type EnginePiece, type Fixes } from './inlay-engine.js';
 import { designSize, scaleDesign, stretchDesign, type InlayDesign } from './inlayDesign.ts';
+import { cutEach } from './tight.ts';
 import { MM_PER_IN } from './units.ts';
 
 const UNITS = 1000; // Clipper units per inch, as in the engine's own tools
@@ -61,7 +62,7 @@ function cut(design: InlayDesign, scale: number, { joint, minWidth, maxPiece }: 
   // drawing to spare all round, and then trimmed.
   const spare = panel ? 2 * minWidth / MM_PER_IN : 0, W = w + 2 * spare, H = h + 2 * spare;
   if ('circle' in d.canvas ? w / 2 > REACH_IN : Math.hypot(W, H) / 2 > REACH_IN) throw new Error(`This inlay is too big for the inlay engine: more than ${2 * REACH_IN} in (${Math.round(2 * REACH_IN * MM_PER_IN)} mm) corner to corner. Make it smaller, or split it into panels.`);
-  const { pieces, fixes } = makeEngine(ClipperLib, UNITS, joint / MM_PER_IN).compose(panel ? { ...d, canvas: { rect: [W, H] } } : d, minWidth / MM_PER_IN, maxPiece / MM_PER_IN + 2 * spare);
+  const { pieces, fixes } = (panel ? null : cutEach(d, UNITS, joint / MM_PER_IN, minWidth / MM_PER_IN, maxPiece / MM_PER_IN)) ?? makeEngine(ClipperLib, UNITS, joint / MM_PER_IN).compose(panel ? { ...d, canvas: { rect: [W, H] } } : d, minWidth / MM_PER_IN, maxPiece / MM_PER_IN + 2 * spare);
   let result: Cut['pieces'] = pieces.map((p: EnginePiece) => ({ id: p.id, code: p.s, thin: p.fragile, weak: false, trimmed: false, rings: whole(p.ps.map(r => r.map(fromEngine))) }));
   if (panel) {
     const limit = minWidth * ENGINE_SLACK, mm = [w * MM_PER_IN - joint, h * MM_PER_IN - joint], edge = [poly(rect(-mm[0] / 2, -mm[1] / 2, mm[0], mm[1]))];

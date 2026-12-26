@@ -10,6 +10,7 @@ import { inShade } from '../core/companions.ts';
 import { RUNS, type Shading } from '../core/shades.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
+import { lockNote } from '../install/lockPage.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
 
 /** What the engine changed so the drawing can be cut, in words. */
@@ -79,8 +80,10 @@ export function MosaicFields({ layer: l, laid, job, surface, listed, onChange, o
 }) {
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
     <Row label={label}><LengthInput label={label} units={job.units} min={min} max={max} value={value} onChange={set} /></Row>;
+  const sheets = useMemo(() => lockNote(job, l), [job, l]);
   return <>
     <p className="hint">{l.design.id}: {laid ? `${plural(laid.pieces.length, 'chip')}, ${laid.pieces.filter(p => p.cut).length} of them nipped.` : 'not laid out'}</p>
+    {sheets && <p className="hint" data-locking="">{sheets.words} The shop drawing and the map of the sheets are on the installer’s sheet of this surface.</p>}
     {length('Chip size', l.chip, 3, 100, chip => onChange({ chip, minChip: Math.min(l.minChip, chip) }))}
     {length('Least joint', l.joint, 0, 20, joint => onChange({ joint }))}
     <Row label="Background"><Choice label="Background" value={l.rows === null ? 'all' : 'some'} options={[['some', 'Straight rows'], ['all', 'Follows the drawing']]} onChange={v => onChange({ rows: v === 'all' ? null : 2 })} /></Row>

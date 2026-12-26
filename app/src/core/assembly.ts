@@ -414,12 +414,16 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
 
 /** What the build-up would add now, because something was drawn after it was worked out: a first niche or valve, another wall. */
 export type Behind = { /** What it does, in the words of the plan, and for which kinds of surface. */ lines: { role: string; does: string; on: Group[]; part: boolean }[]; /** Its result with the choices of the job. */ job: Job };
-export function behindWords(b: Behind): string {
+/** The same, and what the build-up still counts though the drawing no longer has it: the tray of a shower floor that was taken out. */
+export type OutOfDate = Behind & { extra: { role: string; name: string; count: number; unit: string }[] };
+export function behindWords(b: Pick<Behind, 'lines'>): string {
   const words = [...new Set(b.lines.map(l => l.does.replace(/^[A-Z](?=[a-z])/, x => x.toLowerCase())))], on = [...new Set(b.lines.flatMap(l => l.on))], where = on.length <= 2 ? ` (${on.map(g => GROUP_WORDS[g].toLowerCase()).join(', ')})` : '';
   return words.join(', ') + where;
 }
 /** Null when the job has no build-up, or nothing is missing. Amounts of what is there follow the drawing by themselves; what was changed by hand is not held against it. */
-export function behind(job: Job, c: Catalog): Behind | null {
+export function behind(job: Job, c: Catalog): Behind | null { const found = outOfDate(job, c); return found?.lines.length ? found : null; }
+/** Null when the build-up is right for the drawing: nothing is missing in it and nothing is left over. */
+export function outOfDate(job: Job, c: Catalog): OutOfDate | null {
   if (!job.build) return null;
   const plan = assemble(job, c, job.build), was = new Map(job.surfaces.map(s => [s.id, s])), laid = new Map(job.layers.map(l => [l.id, l])), w = workGroups(job), groupOf = new Map([...w.groups].flatMap(([g, all]) => all.map(s => [s.id, g] as const)));
   const lines = plan.lines.flatMap((l): Behind['lines'] => {
@@ -434,7 +438,9 @@ export function behind(job: Job, c: Catalog): Behind | null {
     }
     return on.length ? [{ role: l.role, does: l.does, on, part: l.part }] : [];
   });
-  return lines.length ? { lines, job: plan.job } : null;
+  // Left over for sure is only what the build-up has no use for any more and what still has a number. What is counted from the drawing went to none by itself.
+  const roles = new Set(plan.lines.map(l => l.role)), extra = liveParts(job).flatMap(p => p.role && p.count > 0 && !roles.has(p.role) ? [{ role: p.role, name: p.name, count: p.count, unit: p.unit }] : []);
+  return lines.length || extra.length ? { lines, extra, job: plan.job } : null;
 }
 
 const size = (r: Surface['outline']): [number, number] => { const b = bounds([r]); return [b.x1 - b.x0, b.y1 - b.y0]; };

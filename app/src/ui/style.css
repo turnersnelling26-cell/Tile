@@ -108,7 +108,7 @@ aside > details > summary { font-weight: 600; }
 .sheets { fill: none; stroke: #1b1d20; fill-rule: evenodd; pointer-events: none; }
 .movement { fill: #3b7fc4; stroke: #3b7fc4; stroke-width: 2px; vector-effect: non-scaling-stroke; fill-rule: evenodd; pointer-events: none; }
 .behind { pointer-events: none; opacity: .55; } .inlay { cursor: move; } .moving { fill: #2748b822; stroke: #2748b8; pointer-events: none; }
-.redraw > svg { flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; } .redraw .pen { cursor: crosshair; } .redraw .part { cursor: move; } .redraw .end { margin-left: auto; display: flex; gap: 6px; } .stage.redraw footer { gap: 4px 20px; }
+.redraw > svg { flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; } .redraw .pen { cursor: crosshair; } .reach { fill: transparent; pointer-events: none; } .redraw .pen .reach { pointer-events: none; } .redraw .part { cursor: move; } .redraw .end { margin-left: auto; display: flex; gap: 6px; } .stage.redraw footer { gap: 4px 20px; }
 .shade { fill: var(--canvas); opacity: .8; pointer-events: none; } .cut { pointer-events: none; } .caught { fill: none; stroke: #c2208a; pointer-events: none; } [data-picked] { fill: #2f7dff; } .chosen { fill: #2f7dff33; stroke: #1766e0; pointer-events: none; }
 .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; } .tools .remove { margin: 0; } .stone { display: grid; grid-template-columns: 18px minmax(0, 1fr) 28px; gap: 6px; align-items: center; margin-bottom: 4px; } .stone i { height: 18px; border: 1px solid var(--line); border-radius: 3px; } .stone button { padding: 4px 0; }
 .design { display: block; width: 100%; max-height: 260px; margin: 8px 0 4px; background: #55595a; }
@@ -271,7 +271,7 @@ header .status.failed { color: var(--bad); font-weight: 600; } .start section > 
   .work:has(.picks) > aside[aria-label=Surfaces] { grid-area: 2 / 2 / 3 / 4 !important; } .work:has(> nav):has(.picks) { grid-template-rows: minmax(0, 4fr) minmax(0, 1fr); }
 }
 /* Fingers: a tablet gets larger targets everywhere, without a setting. */
-@media (pointer: coarse) { :root { --h: 38px; } .surfaces button { min-height: 42px; } .zoom button, .pick-tool button { min-height: 44px; min-width: 44px; } summary { padding: 5px 0; } .tick { min-height: 32px; align-items: center; } input[type=checkbox] { width: 20px; height: 20px; } .tick { grid-template-columns: 22px minmax(0, 1fr); } .recent .forget { opacity: 1; min-height: 32px; min-width: 32px; } }
+@media (pointer: coarse) { :root { --h: 40px; } .placing .steps button { width: 40px; height: 40px; } .reach { pointer-events: all; } .work > aside summary { min-height: 40px; align-content: center; } .stone { grid-template-columns: 18px minmax(0, 1fr) 40px; } .surfaces button { min-height: 42px; } .zoom button, .pick-tool button { min-height: 44px; min-width: 44px; } summary { padding: 5px 0; } .tick { min-height: 32px; align-items: center; } input[type=checkbox] { width: 20px; height: 20px; } .tick { grid-template-columns: 22px minmax(0, 1fr); } .recent .forget { opacity: 1; min-height: 32px; min-width: 32px; } }
 /* Measuring on site, one size at a time: read at arm's length and tapped with a thumb, so everything here is larger than elsewhere */
 .by-steps { width: 100%; min-height: 40px; margin: 4px 0 6px; }
 .walk { flex: 1; min-width: 0; display: flex; background: var(--canvas); } .walk.pick { display: block; padding: 40px max(24px, 12vw); overflow-y: auto; } .walk.pick .spaces { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
@@ -429,7 +429,7 @@ button.link { display: inline; min-height: 0; padding: 0; color: var(--accent); 
 .shelf-line { display: flex; align-items: center; gap: 8px; margin: 6px 0; } .shelf-line i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--soft); flex: none; } .shelf-line span { flex: 1; }
 .ready-made { margin: 10px 0; } .ready-made h4 { margin: 12px 0 6px; } .ready-made h4 small { color: var(--soft); font-weight: 400; }
 .ready-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; } .ready-list button { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; } .ready-list svg { height: 84px; max-width: 100%; } .ready-list rect { fill: var(--paper); stroke: currentColor; stroke-width: 9; } .ready-list .flange { fill: var(--tint); stroke-width: 5; stroke-dasharray: 18 12; } .ready-list small { color: var(--soft); }
-.late.from-lists { display: flex; align-items: center; gap: 12px; } .late.from-lists > span { flex: 1; }
+.late.from-lists { display: flex; align-items: center; gap: 12px; } .late.from-lists > span { flex: 1; } .install > .late.from-lists { margin: 10px 14px 0; }
 .joints-part { margin: 0 0 22px; } .joints-part ul { margin: 6px 0 10px; padding-left: 18px; } .joints-part li { margin: 2px 0; } .jointed { margin: 4px 0 14px; } .jointed .actions { margin-top: 6px; } .joints-picture { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 8px 0; max-width: 620px; } .joints-picture svg { display: block; max-height: 300px; }
 .stairs-part { margin: 0 0 22px; } .stairs-part ul { margin: 6px 0 10px; padding-left: 18px; } .stairs-part li { margin: 2px 0; } .stairs-picture { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 8px 0; max-width: 620px; } .stairs-picture svg { display: block; width: 100%; height: auto; max-height: 340px; }
 
@@ -483,4 +483,18 @@ button.link { display: inline; min-height: 0; padding: 0; color: var(--accent); 
   .buying > table > tbody > tr:not(:has(> [colspan])) > td:not(:first-child, :empty)::before { display: block; font-size: 11px; font-weight: 400; color: var(--soft); } .buying > table > tbody > tr:not(:has(> [colspan])) > td:nth-child(2)::before { content: "Used"; } .buying > table > tbody > tr:not(:has(> [colspan])) > td:nth-child(3)::before { content: "With waste"; }
   .buying > table > tbody > tr:not(:has(> [colspan])) > td:nth-child(4)::before { content: "On hand"; } .buying > table > tbody > tr:not(:has(> [colspan])) > td:nth-child(5)::before { content: "Buy"; } .buying > table > tbody > tr:not(:has(> [colspan])) > td:nth-child(6)::before { content: "Price"; } .buying > table > tbody > tr:not(:has(> [colspan])) > td:nth-child(7)::before { content: "Cost"; }
   .buying > table > tfoot > tr { display: flex; justify-content: space-between; gap: 12px; }
+}
+/* Drawing an inlay in an upright window: the drawing over the whole width, what to draw with and what it is made of side by side below it. */
+@media (max-width: 900px) and (orientation: portrait) {
+  .work:has(> .redraw) { display: grid; grid-template: minmax(0, 3fr) minmax(0, 2fr) / minmax(0, 1fr) minmax(0, 1fr); } .work > .stage.redraw { grid-area: 1 / 1 / 2 / 3; }
+  .work:has(> .redraw) > aside { grid-area: 2 / 1 / 3 / 2; width: auto; border-top: 1px solid var(--line); } .work:has(> .redraw) > aside:last-child { grid-area: 2 / 2 / 3 / 3; }
+}
+/* The drawing on a phone: the tools lie in a row above it and the zoom beside it, so nothing covers the work. While tile is moved the drawing has the panels' room too. */
+@media (max-width: 600px) {
+  .board > .pick-tool { left: 0; right: 0; top: 0; height: 52px; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); overflow: auto hidden; scrollbar-width: none; } .board > .pick-tool button { flex: 1 0 auto; min-width: 44px; padding: 3px 4px; } .pick-tool:has(.put-in) > button { max-width: 58px; } .board .put-in { flex: 1; }
+  .board > .zoom { right: 3px; bottom: 3px; flex-direction: column; box-shadow: none; } .board > .drawing { width: calc(100% - 50px); } .board > .pick-tool ~ .drawing { top: 53px; height: calc(100% - 53px); } .board > .tip-line { left: 4px; right: 56px; top: auto; bottom: 3px; }
+  .work:has(.placing[role=toolbar]) > aside { display: none; } .work:has(> nav):has(> aside):has(.placing[role=toolbar]) { grid-template-rows: minmax(0, 1fr) 0 auto !important; }
+  .placing[role=toolbar] { padding: 6px 10px; gap: 6px; } .placing .way { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); flex: 1 0 100%; gap: 6px; align-items: end; } .placing .way label { flex-direction: column; align-items: stretch; gap: 1px; } .placing label input { width: 100%; } .placing > :is(select, button, .largest) { flex: 1 1 auto; max-width: none; } .placing .largest button { flex: 1; }
+  .stage footer ul { max-height: 84px; } .way-line, .late.from-lists { flex-wrap: wrap; } .way-line > span, .late.from-lists > span { flex: 1 0 100%; }
+  .stage.redraw nav { padding: 6px 8px; } .stage.redraw nav button { flex: 1 0 auto; padding-inline: 8px; } .redraw .end { flex: 1 0 100%; } :is(.redraw, .tip-line) .more { display: none; } .work:has(> .redraw) .row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }

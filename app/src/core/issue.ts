@@ -2,7 +2,7 @@
 // Only a person approves. server/issues.ts makes the books, share/book.ts what is in them.
 import { liveParts } from './amounts.ts';
 import { approve, approvedJob } from './approve.ts';
-import { behind, behindWords } from './assembly.ts';
+import { behindWords, outOfDate } from './assembly.ts';
 import { designOnly } from './changes.ts';
 import { planDays } from './days.ts';
 import { findings, tryLayout } from './findings.ts';
@@ -67,7 +67,7 @@ export function bookNeeds(job: Job, c: Catalog): Need[] {
   add('Design', bare.length ? 'open' : 'done', bare.length ? `Without tile: ${few(bare.map(s => s.name))}.` : 'Every surface has its tile.', 'lay_tile');
   const generic = (usedIn(job) as Material[]).filter(isStandIn);
   add('Products', generic.length ? 'open' : 'done', generic.length ? `Still stand-ins and not real products: ${few(generic.map(m => m.name))}.` : 'Every material is a product that somebody chose.', 'find_products');
-  let stale = ''; try { const b = behind(job, c); if (b) stale = `Not counted yet, because it was drawn later: ${behindWords(b)}.`; } catch { /* what cannot be laid out is said under Checks */ }
+  let stale = ''; try { const b = outOfDate(job, c); if (b) stale = [b.lines.length ? `Not counted yet, because it was drawn later: ${behindWords(b)}.` : '', b.extra.length ? `Still counted, though it is no longer in the drawing: ${b.extra.map(x => x.name).join(', ')}.` : ''].filter(Boolean).join(' '); } catch { /* what cannot be laid out is said under Checks */ }
   add('Behind the tile', !job.build || stale ? 'open' : 'done', !job.build ? 'What goes between the framing and the tile is not chosen.' : stale || 'Boards, membrane, mortar and grout are chosen and counted.', 'build_up');
   if (job.surfaces.some(s => s.wet)) { const chosen = liveParts(job).some(p => p.fixture && p.count > 0); add('Fixtures and glass', chosen ? 'done' : 'open', chosen ? 'Chosen, with their holes in the tile.' : 'No valve, shower head or glass is chosen. Leave it so when the client brings their own.', 'choose_fixtures', chosen ? 'app' : 'user'); }
   const wrong = job.surfaces.flatMap(s => findings(job, s, tryLayout(job, s)).wrong.map(t => `${s.name}: ${t}`)).filter(t => !t.endsWith('See Client.')), loose = fixtureProblems(job).filter(x => x.surface === null).map(x => x.text), gaps = jobTakeoff(job).gaps, all = [...wrong, ...loose, ...gaps];

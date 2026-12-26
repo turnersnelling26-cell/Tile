@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { newId, type Job, type Part } from '../core/job.ts';
 import { amountOf, haveWord, jobTakeoff } from '../core/takeoff.ts';
 import { buyingCsv, leftOut } from '../install/buying.ts';
+import { lateNow } from '../install/late.ts';
 import { buyingHtml } from '../install/package.ts';
 import { grouped, madeBy, money, perWords, plural } from '../core/words.ts';
 import { listPrices, takePrices, type Priced } from '../core/products.ts';
@@ -37,8 +38,8 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
     <TapePart job={job} onEdit={onEdit} />
     <BehindPart job={job} onEdit={onEdit} />
     <h2>To buy for the whole job</h2>
-    <div className="actions"><PaperActions job={job} html={() => buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }))} what="list" file="buying-list" />
-      <button onClick={() => download(buyingCsv(job), `${newId(job.name, [])}-buying-list.csv`, 'text/csv')}>Save for a spreadsheet (CSV)</button></div>
+    <div className="actions"><PaperActions job={job} html={() => buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), lateNow(job, catalog))} what="list" file="buying-list" />
+      <button onClick={() => download(buyingCsv(job, lateNow(job, catalog)), `${newId(job.name, [])}-buying-list.csv`, 'text/csv')}>Save for a spreadsheet (CSV)</button></div>
     {failed.length > 0 && <p className="problem">Not counted, because {failed.length === 1 ? 'it has' : 'they have'} a problem to fix first: {failed.join(', ')}.</p>}
     {undecided && <p className="hint">{undecided} Choose it under Setting.</p>}
     {gaps.map(g => <p key={g} className="caution">{g} {loose.includes(g) ? 'Choose other clips below, or change the joint.' : 'Choose it under Setting.'}</p>)}

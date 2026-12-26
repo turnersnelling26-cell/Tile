@@ -25,6 +25,8 @@ import { letterOf } from '../make/nest.ts';
 import { patterns } from '../make/sections.ts';
 import { byMiddle, faceWords } from '../core/tileShape.ts';
 import { buyingTable } from './buying.ts';
+import { lateHtml } from './late.ts';
+import type { OutOfDate } from '../core/assembly.ts';
 import { baseSection, frameSection } from './baseSheet.ts';
 import { boardSection, boardsOf, span } from './boardSheet.ts';
 import { wetOf, wetSection } from './wetSheet.ts';
@@ -34,6 +36,7 @@ import { isHeatMat } from '../core/heat.ts';
 import { heatOf, heatSection } from './heatSheet.ts';
 import { prepSection } from './prepSheet.ts';
 import { stairSection } from './stairSheet.ts';
+import { lockHtml } from './lockPage.ts';
 import { tapeHtml, tearoutSection } from './tearoutSheet.ts';
 import { clientPlan, planSection } from './daySheet.ts';
 import { flatLimit, longOn } from '../core/flat.ts';
@@ -210,6 +213,7 @@ ${places.length ? `<h3>Places</h3><table><tr><th></th><th class="n">From the lef
 ${behindTile(job, sheet, all)}
 ${chips.map(p => `<h3>${e(p.layer.name)}, pattern ${p.letter}: chips for each section</h3><p class="soft">Nipped chips are counted too. Sections are numbered from the upper left, row by row.</p><table><tr><th>Section</th>${[...p.keys].map(([m, k]) => `<th class="n">${k}: ${e(m.name)}</th>`).join('')}</tr>${p.sections.map(x => `<tr><td>${x.label}</td>${[...p.keys].map(([m]) => `<td class="n">${x.counts.get(m) ?? ''}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
 ${(layout?.layers ?? []).map(l => sheetsHtml(job, l)).join('')}
+${(layout?.layers ?? []).filter(l => l.pieces.length).map(l => lockHtml(job, l.layer)).join('')}
 ${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.length, 'kind')}</h3><p class="soft">Face up, on the outline of the whole tile. Some are used turned round. Cuts that differ by less than ${u === 'in' ? 'about 1/64 in' : `${SAME} mm`} share a number. ${INSIDE} Whole tiles: ${[...cuts.whole].map(([l, n]) => `${e(l.name)} ${n}`).join(', ')}.</p><div class="cuts">${cuts.cuts.map(c => cutCard(c, job)).join('')}</div>` : ''}
 ${parts.map(p => `<div class="part${leaf === LARGE ? ' large' : ''}"><h3>${number}. ${e(s.name)}, part ${p.name}</h3><p class="soft">From ${len(p.from[0] - low.x0)} to ${len(p.to[0] - low.x0)} from the left, and from ${len(p.from[1] - low.y0)} to ${len(p.to[1] - low.y0)} from the bottom.</p>${partSvg(job, s, p, leaf)}${scaleNote(partScale(p, u, leaf), u)}</div>`).join('\n')}</section>`;
 }
@@ -249,9 +253,9 @@ ${fixtures.length ? `<h3>Fixtures and glass</h3>${[...loose, ...guards(job)].map
     surfaces: list.map(s => surfaceSection(job, s, all, levels.get(s.surface.id) ?? null, large)) };
 }
 /** Everything on paper for the installer. `day` is written on the front. */
-export function packageHtml(job: Job, day: string, list = sheets(job), large = false): string {
+export function packageHtml(job: Job, day: string, list = sheets(job), large = false, late: OutOfDate | null = null): string {
   const p = packageParts(job, list, large), front = `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Job package, ${e(day)}.</p>
-${p.start}${p.sign}</div></div>`;
+${lateHtml(late)}${p.start}${p.sign}</div></div>`;
   return page(`${job.name}: job package`, [front, `<section><h2>Materials</h2>${p.products}\n${p.parts}\n${p.where}${buyingTable(job, false, false)}</section>`, p.plan, p.tearout, p.prep, p.stairs, p.frame, p.boards, p.base, p.wet, p.heat, p.order, p.saw, ...p.surfaces, ...(isRecorded(job) ? [`<section><h2>As built</h2>${recordHtml(job)}</section>`] : [])].join('\n'));
 }
 
@@ -280,4 +284,4 @@ export const clientPlanHtml = (job: Job, plan: WorkPlan, day: string): string =>
 export const siteHtml = (job: Job, day: string): string => page(`${job.name}: as-built record`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}As-built record and punch list, ${e(day)}.</p><h3>Agreed</h3>${agreedHtml(job) || '<p>No approval is recorded.</p>'}${recordHtml(job)}<p>Handed over by ${blank} &nbsp; Received by ${blank} &nbsp; Date ${blank}</p>`);
 
 /** The buying list alone, to print or send to a shop. */
-export const buyingHtml = (job: Job, day: string): string => page(`${job.name}: buying list`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Buying list, ${e(day)}.</p>${tapeHtml(job)}<p class="bad">Counted from the drawings. Check it against the measured surfaces and the makers’ data sheets before ordering.</p>${buyingTable(job, true)}`);
+export const buyingHtml = (job: Job, day: string, late: OutOfDate | null = null): string => page(`${job.name}: buying list`, `<h1>${e(job.name)}</h1><p>${job.client ? `For ${e(job.client)}. ` : ''}Buying list, ${e(day)}.</p>${lateHtml(late)}${tapeHtml(job)}<p class="bad">Counted from the drawings. Check it against the measured surfaces and the makers’ data sheets before ordering.</p>${buyingTable(job, true)}`);

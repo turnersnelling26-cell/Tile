@@ -5,6 +5,7 @@ import { GEO_ART, geoArt, type Family, type GeoArt } from './geoArt.ts';
 import { PICTURE_ART, type PictureArt } from './pictureArt.ts';
 import { BLOOM_ART } from './bloomArt.ts';
 import { VINE_ART } from './vineArt.ts';
+import { LOCK_ART } from './lockArt.ts';
 import { designSize, type InlayDesign } from './inlayDesign.ts';
 import { newId, type InlayLayer, type Job, type Material, type MosaicLayer, type Surface } from './job.ts';
 import { newInlay, newMosaic } from './starter.ts';
@@ -16,10 +17,10 @@ export const FAMILIES: Record<Family, string> = { cosmatesque: 'Cosmatesque', ro
 /** Everything drawn by rule for the size of a surface: geometry and pictures. */
 export type MadeArt = GeoArt | PictureArt;
 /** Drawn by rule and named as pictures are. */
-const DRAWN: PictureArt[] = [...BLOOM_ART, ...VINE_ART, ...PICTURE_ART];
-/** The library begins with these: the best blooms and vines, as judged beside the pictures the owner sent (docs/REVIEWS.md). The other blooms come last. */
-export const FRONT = ['garden-rose', 'vine-blue-court', 'vine-rose-mist', 'water-lily', 'vine-clematis-night', 'vine-graphite-scroll', 'vine-ivory-garden', 'vine-meadow-floor'];
-const FLOWING = [...BLOOM_ART, ...VINE_ART];
+const DRAWN: PictureArt[] = [...LOCK_ART, ...BLOOM_ART, ...VINE_ART, ...PICTURE_ART];
+/** The library begins with these: the best blooms, vines and locking sheets, as judged beside the pictures the owner sent (docs/REVIEWS.md). The others come last. */
+export const FRONT = ['garden-rose', 'lock-blue-court', 'peony-wall', 'vine-rose-mist', 'lock-night', 'water-lily', 'vine-blue-court', 'parrot-tulip'];
+const FLOWING = [...LOCK_ART, ...BLOOM_ART, ...VINE_ART];
 export const MADE_ART: MadeArt[] = [...FRONT.map(id => FLOWING.find(a => a.id === id)!), ...GEO_ART, ...PICTURE_ART, ...FLOWING.filter(a => !FRONT.includes(a.id))];
 export const madeShelf = (g: MadeArt): Shelf => g.family === 'picture' ? g.shelf : 'geometric';
 /** Whether its joints are meant to be dark, as a drawn line, or pale, round darker petals. */
