@@ -41,7 +41,7 @@ test('in 3D a surface is chosen by a click, tried on and changed there; a drag o
   await page.getByRole('navigation').getByRole('button', { name: '3D view' }).click(); await page.waitForFunction(() => Number(document.querySelector<HTMLElement>('canvas.live')?.dataset.drawn) > 0);
   await page.getByRole('button', { name: 'From the entrance', exact: true }).click(); await page.waitForTimeout(300);
   const box = (await canvas.boundingBox())!, at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
-  await page.mouse.click(...at(0.15, 0.72)); await name.getByText('Shower left wall').waitFor(); assert.equal(await button(page, 'Shower left wall').getAttribute('aria-pressed'), 'true');
+  await page.mouse.click(...at(0.24, 0.3)); /* beside the valve: the picture ends above the views, so the wall lies elsewhere in it */ await name.getByText('Shower left wall').waitFor(); assert.equal(await button(page, 'Shower left wall').getAttribute('aria-pressed'), 'true');
   await page.mouse.move(...at(0.5, 0.45)); await page.mouse.down(); await page.mouse.move(...at(0.55, 0.45), { steps: 4 }); await page.mouse.up(); assert.equal(await name.textContent(), 'Shower left wall');
   await page.getByRole('button', { name: 'From the entrance', exact: true }).click();
   await button(page, 'Shower back wall').click(); await page.locator('.wearing').getByRole('button', { name: 'Choose tile from pictures' }).click();

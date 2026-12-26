@@ -28,7 +28,11 @@ Object.assign(MAT,{
 // (both in percent) and how far apart the veins lie (mm). `marks` is for stone that is drawn out in streaks or was crushed and healed. `run` is for grounds, whose veins all run one way; in the others they follow each piece. Our own likenesses of kinds of stone, not of any quarry's or maker's.
 Object.assign(MAT,{
  snow:{n:'White marble, calm',c:'#f2f0ec',v:'#a5a09a',o:.35,f:.05,look:[52,0,140],marks:'broken'},
- paonazzo:{n:'White marble, strongly veined',c:'#f0ede7',v:'#857b72',o:.6,f:.05,look:[88,0,110],marks:'broken'},
+ paonazzo:{n:'White marble, strongly veined',c:'#f0ede7',v:'#5b5047',o:.6,f:.05,look:[100,0,120],marks:'broken'},
+ alba:{n:'White marble, nearly plain',c:'#f4f2ee',v:'#aaa39b',o:.3,f:.05,look:[52,0,160],marks:'broken'},
+ smoke:{n:'Smoke marble, dark veins',c:'#c6bdb3',v:'#352c26',o:.6,f:.05,look:[100,34,92],marks:'broken'},
+ umber:{n:'Gray-brown marble',c:'#968b80',v:'#564b43',o:.6,f:.05,look:[80,40,100],marks:'broken'},
+ slate:{n:'Deep blue-gray marble',c:'#6f7e89',v:'#3c4851',o:.5,f:.06,look:[74,50,60],marks:'broken'},
  ivory:{n:'Cream marble',c:'#ebe5d9',v:'#a28c70',o:.4,f:.05,look:[62,0,130],marks:'broken'},
  silver:{n:'Warm gray marble',c:'#cdc7bf',v:'#8c8276',o:.4,f:.05,look:[78,30,80],marks:'broken'},
  taupe:{n:'Taupe marble, veined',c:'#b7aea4',v:'#7d7168',o:.6,f:.05,look:[72,34,105],marks:'broken'},

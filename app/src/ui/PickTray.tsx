@@ -19,6 +19,8 @@ import { Laid, LaidPicture, laidPaths } from './LaidPicture.tsx';
 import { PATTERNS } from './TileFields.tsx';
 
 export type Picking = 'tile' | 'pattern' | 'grout';
+/** What is laid, in one word. Rows that do not move against each other are a grid, whatever they were set out as. */
+export const laidName = (p: FieldLayer['pattern']) => patternName(p.type === 'running-bond' && !p.offset ? 'grid' : p.type);
 export const patternName = (type: string) => PATTERNS.find(([t]) => t === type)?.[1].replace(/ \(.*/, '') ?? type;
 const KINDS = [['tile', 'Tile'], ['pattern', 'Pattern'], ['grout', 'Grout']] as const;
 /** Pictures shown before "Show more". */
@@ -171,5 +173,5 @@ export function Wearing({ job, layer, picking, onPick }: { job: Job; layer: Fiel
   if (!layer) return <button className="main" aria-pressed={picking === 'tile'} onClick={() => onPick(picking ? null : 'tile')}>Choose tile</button>;
   const tile = job.materials.find(m => m.id === layer.material)!, grout = job.materials.find(m => m.id === layer.grout)!;
   const part = (k: Picking, name: string, says: string, dot?: string) => <button key={k} aria-label={`Choose ${name.toLowerCase()} from pictures`} title={says} aria-pressed={picking === k} onClick={() => onPick(picking === k ? null : k)}>{dot && <i style={{ background: dot }} />}<span><small>{name}</small>{says}</span><Icon name="up" /></button>;
-  return <>{part('tile', 'Tile', shortName(tile), tile.color)}{part('pattern', 'Pattern', patternName(layer.pattern.type))}{part('grout', 'Grout', grout.product ? grout.name.split(', ').find(x => x.startsWith('#')) ?? grout.name : grout.name, grout.color)}</>;
+  return <>{part('tile', 'Tile', shortName(tile), tile.color)}{part('pattern', 'Pattern', laidName(layer.pattern))}{part('grout', 'Grout', grout.product ? grout.name.split(', ').find(x => x.startsWith('#')) ?? grout.name : grout.name, grout.color)}</>;
 }

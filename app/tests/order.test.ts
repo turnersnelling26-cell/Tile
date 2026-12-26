@@ -1,4 +1,5 @@
 // The corners of a niche without notches in the tile, its bands on a flat drawing, and the order in which surfaces are set.
+import { resize } from '../src/core/fitted.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +19,9 @@ import { packageHtml } from '../src/install/package.ts';
 import { planned } from '../server/say.ts';
 import { nicheSvg, openedNiches } from '../src/install/wetSheet.ts';
 
-const sample = (name: string): Job => readJob(readFileSync(new URL(`../samples/${name}.json`, import.meta.url), 'utf8')), bath = sample('marble-bathroom');
+const sample = (name: string): Job => readJob(readFileSync(new URL(`../samples/${name}.json`, import.meta.url), 'utf8')), fitted = sample('marble-bathroom');
+/** With the niche 24 x 13 in, between the joints of the tile, as it was before niches could be sized to them: the sizes below were worked out by hand for it. */
+const bath = resize(fitted, 'shower-back-wall', 'niche', { x0: inches(18), y0: inches(46.72), x1: inches(42), y1: inches(59.72) }).job;
 const near = (a: number, b: number, off = 0.02) => assert.ok(Math.abs(a - inches(b)) < off * 25.4, `${(a / 25.4).toFixed(3)} is not ${b}`), find = (job: Job, id: string) => job.surfaces.find(s => s.id === id)!;
 const pieces = (job: Job, id: string) => layoutSurface(job, id).layers.flatMap(l => l.pieces);
 
@@ -29,6 +32,8 @@ test('the tile round a niche is cut square: the sill fits between the sides, and
   near(h.x0, 18.25); near(h.x1, 41.75); near(hole.y1 - h.y1, 0.25); near(h.y0 - hole.y0, 0);
   // A piece at a corner of a rectangle has six corners, and none has more.
   const cut = pieces(bath, 'shower-back-wall').map(p => p.shape.outer.length); assert.ok(cut.every(n => n === 4 || n === 6)); assert.equal(cut.filter(n => n === 6).length, 4);
+  // Sized to the joints, as the sample has it now, none of them has to be cut round a corner.
+  assert.ok(pieces(fitted, 'shower-back-wall').every(p => p.shape.outer.length === 4));
   // The sill: 24 in less 1/2 in of tile and 1/8 in of joint at each end.
   const [sill, ...more] = pieces(bath, 'shower-niche-sill'), b = bounds([sill.shape.outer]); assert.equal(more.length, 0); assert.equal(sill.shape.outer.length, 4); near(b.x1 - b.x0, 22.75);
   // Trims meet in the corners and do not run on behind the tile.

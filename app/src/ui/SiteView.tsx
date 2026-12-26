@@ -14,6 +14,8 @@ import { print } from './print.ts';
 import { DayInput, LengthInput, MaybeLengthInput, TextInput } from './fields.tsx';
 import { TapePart } from './TapePart.tsx';
 import { shrink } from './photo.ts';
+import { SidesPicture } from './SettingView.tsx';
+import { Standing, type Stand } from './Standing.tsx';
 import { dayOf, today, todayWords } from './today.ts';
 
 const WORK = ['Surface checked and flat', 'Waterproofing put on', 'Waterproofing tested', 'Tile set', 'Grouted', 'Sealant put in', 'Sealed', 'Cleaned and handed over'];
@@ -27,15 +29,25 @@ export function SiteView({ job, surface, onEdit, onClosing, onResult }: { job: J
   const next = (what: string, list: { id: string }[]) => newId(what, list.map(x => x.id));
   const places = <><option value="">Whole job</option>{job.surfaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</>;
   const used = new Set([...job.layers.flatMap(l => [...cutFrom(l), l.grout, ...(l.type === 'field' && l.soldAs ? [l.soldAs] : [])]), ...job.surfaces.flatMap(s => settingOf(job, s))]);
-  const waiting = site.punch.filter(p => p.done === null).length;
-  return <div className="record">
+  const waiting = site.punch.filter(p => p.done === null).length, top = useRef<HTMLDivElement>(null), tiled = job.surfaces.filter(s => job.layers.some(l => l.surface === s.id)), wet = tiled.some(s => s.wet), test = site.tests?.at(-1);
+  const go = (part: string) => () => top.current?.querySelector(`[data-part="${part}"]`)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), some = (list: { surface: string | null }[]) => tiled.filter(s => list.some(x => x.surface === s.id)).length, over = site.level.filter(r => judge(job, r).over).length;
+  const stands: Stand[] = [
+    { id: 'sizes', state: tiled.length && some(site.sizes) === tiled.length ? 'good' : 'none', title: 'Sizes', says: `${some(site.sizes)} of ${tiled.length} surfaces`, onGo: go('sizes') },
+    { id: 'flat', state: over ? 'open' : tiled.length && some(site.level) === tiled.length ? 'good' : 'none', title: 'Flatness', says: over ? `${over} over your limit` : `${some(site.level)} of ${tiled.length} surfaces`, onGo: go('flat') },
+    ...wet ? [{ id: 'water', state: !test ? 'none' as const : test.tight ? 'good' as const : 'open' as const, title: 'Water test', says: !test ? 'None written down' : test.tight ? `Tight after ${test.hours} hours` : 'It was not tight' }] : [],
+    { id: 'work', state: site.work.length ? 'good' : 'none', title: 'Work', says: site.work.length ? `Last: ${site.work.at(-1)!.what}` : 'Nothing written down', onGo: go('work') },
+    { id: 'photos', state: site.photos.length ? 'good' : 'none', title: 'Photos', says: site.photos.length ? `${site.photos.length} kept` : 'None yet', onGo: go('photos') },
+    { id: 'punch', state: waiting ? 'open' : site.punch.length ? 'good' : 'none', title: 'Still to do', says: waiting ? `${waiting} open` : site.punch.length ? 'All done' : 'Nothing on the list', onGo: go('punch') },
+  ];
+  return <div className="record" ref={top}>
     <div className="actions"><button className="main" onClick={onClosing}>Closing file for the client</button> <button onClick={() => print(siteHtml(job, todayWords()))}>Print the as-built record</button> <PdfButton text="As-built record as PDF" name={`${newId(job.name, [])}-as-built`} html={() => stamped(siteHtml(job, todayWords()), job, todayWords())} /> <button onClick={onResult}>Hours, receipts, was it worth it?</button></div>
 
+    <Standing label="How far the site is" list={stands} />
     <TapePart job={job} onEdit={onEdit} always />
-    <h2>Measured on site{surface && `: ${surface.name}`}</h2>
+    <h2 data-part="sizes">Measured on site{surface && `: ${surface.name}`}</h2>
     {!surface ? <p className="hint">Add a surface first.</p> : <>
       <p className="hint">Type what the tape says. The drawing does not change by itself. With every side and enough diagonals measured, the button below corrects it, and the cuts follow.</p>
-      <table aria-label="Measured sizes"><thead><tr><th>Size</th><th>In the drawing</th><th>Measured</th><th>Difference</th></tr></thead><tbody>{siteSizes(surface).map(s => {
+      <div className="measured"><table aria-label="Measured sizes"><thead><tr><th>Size</th><th>In the drawing</th><th>Measured</th><th>Difference</th></tr></thead><tbody>{siteSizes(surface).map(s => {
         const mine = site.sizes.find(x => x.surface === surface.id && x.check === s.check), off = mine ? mine.measured - s.size : 0;
         return <tr key={s.check}><td>{s.what}</td><td>{formatLength(s.size, units)}</td>
           <td><MaybeLengthInput label={`Measured, ${s.what}`} value={mine?.measured ?? null} units={units} onChange={v => {
@@ -43,12 +55,12 @@ export function SiteView({ job, surface, onEdit, onClosing, onResult }: { job: J
             set({ sizes: v === null ? others : [...others, { surface: surface.id, check: s.check, drawn: s.size, measured: v }] });
           }} /></td>
           <td>{mine && (Math.abs(off) < 0.05 ? 'none' : `${formatLength(Math.abs(off), units)} ${off > 0 ? 'more' : 'less'}`)}{mine && Math.abs(mine.drawn - s.size) > 0.05 && <small className="caution">The drawing said {formatLength(mine.drawn, units)} when this was measured.</small>}</td></tr>;
-      })}</tbody></table>
+      })}</tbody></table><figure><SidesPicture s={surface} /><figcaption className="hint">The numbers are the corners in the list.</figcaption></figure></div>
       <Correct key={surface.id} job={job} surface={surface} onEdit={onEdit} />
 
       <Level key={`level ${surface.id}`} job={job} surface={surface} onAdd={r => set({ level: [...site.level, { ...r, id: next(r.type, site.level), surface: surface.id, on: today() }] })} onDrop={id => drop('level', id)} onEdit={onEdit} /></>}
 
-    <h2>Work done</h2>
+    <h2 data-part="work">Work done</h2>
     <form className="actions" onSubmit={e => {
       e.preventDefault();
       if (!doing.trim()) return;
@@ -71,7 +83,7 @@ export function SiteView({ job, surface, onEdit, onClosing, onResult }: { job: J
     <select aria-label="Add a lot for" value="" onChange={e => set({ lots: [...site.lots, { id: next('lot', site.lots), material: e.target.value, lot: '', note: '' }] })}>
       <option value="" disabled>Add a lot number for</option>{job.materials.filter(m => used.has(m.id)).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
 
-    <h2>Punch list{site.punch.length > 0 && `: ${waiting ? `${waiting} open` : 'all done'}`}</h2>
+    <h2 data-part="punch">Punch list{site.punch.length > 0 && `: ${waiting ? `${waiting} open` : 'all done'}`}</h2>
     <form className="actions" onSubmit={e => {
       e.preventDefault();
       if (!open.trim()) return;
@@ -84,7 +96,7 @@ export function SiteView({ job, surface, onEdit, onClosing, onResult }: { job: J
       <td data-label="For"><TextInput optional label="Point for" value={p.by} onChange={by => change('punch', p.id, { by })} /></td><td data-label="Found">{p.found}</td>
       <td data-label="Done on">{p.done && <DayInput label="Done on" value={p.done} onChange={done => change('punch', p.id, { done })} />}</td><td className="gone"><button aria-label={`Remove point ${p.text}`} onClick={() => drop('punch', p.id)}>×</button></td></tr>)}</tbody></table>}
 
-    <h2>Photos</h2>
+    <h2 data-part="photos">Photos</h2>
     <Photos site={site} here={surface} places={places} onAdd={made => set({ photos: made.reduce((all, p) => [...all, { ...p, id: next('photo', all), surface: surface?.id ?? null, note: '' }], site.photos) })} onChange={(id, patch) => change('photos', id, patch)} onDrop={id => drop('photos', id)} />
   </div>;
 }
@@ -127,7 +139,7 @@ function Level({ job, surface, onAdd, onDrop, onEdit }: { job: Job; surface: Sur
     setSaid([`${surface.name} now stands as it was found.`, done.cut.length ? `Cut to it where they meet: ${done.cut.join(', ')}.` : '', done.moved.length ? `Moved along with it: ${done.moved.join(', ')}.` : '', done.apart.length ? `These no longer meet: ${done.apart.join('; ')}. Measure and correct them too.` : ''].filter(Boolean).join(' '));
   };
   const u = job.units, [length, setLength] = useState(u === 'in' ? inches(72) : 2000), [gap, setGap] = useState<number | null>(null), [step, setStep] = useState<number | null>(null), len = (n: number) => formatLength(n, u), mine = job.site.level.filter(r => r.surface === surface.id);
-  return <><h2>Flat and level: {surface.name}</h2>
+  return <><h2 data-part="flat">Flat and level: {surface.name}</h2>
     <p className="hint">Before tile: the widest gap under a straightedge, laid in several directions. For the tile on this surface your limits give {len(flatLimit(job, surface.id, length))} under one {len(length)} long. After: the most one tile edge stands above the next; your limit is {len(stepLimit(job, surface.id))}. Both are set under Setting.</p>
     <div className="actions level"><label>Straightedge <LengthInput label="Straightedge" units={u} min={100} max={10000} value={length} onChange={setLength} /></label><label>Widest gap <MaybeLengthInput label="Widest gap" units={u} value={gap} onChange={setGap} /></label>
       <button disabled={gap === null || gap > 1000} onClick={() => { onAdd({ type: 'flat', length, gap: gap! }); setGap(null); }}>Add gap</button>

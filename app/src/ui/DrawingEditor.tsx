@@ -10,11 +10,13 @@ import { piecesOf, type Laid, type TrialPiece } from '../core/trial.ts';
 import { inches, type Units } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { Icon, type IconName } from './icons.tsx';
 import { download } from './files.ts';
 
 type View = { x: number; y: number; w: number };
 type Drag = { kind: 'move'; from: Point; to: Point } | { kind: 'handle'; index: number; to: Point } | { kind: 'box'; from: Point; to: Point; add: boolean } | { kind: 'draw'; from: Point; to: Point };
 const outline = (r: Ring) => 'M' + r.map(p => `${p[0].toFixed(3)} ${p[1].toFixed(3)}`).join('L') + 'Z';
+const TOOL_ICONS: Record<Tool, IconName> = { rib: 'stem', leaf: 'leaf', flower: 'flower', blob: 'oval', shape: 'trace', disc: 'dot', ring: 'ring' };
 const NAMES: Record<Part['t'], string> = { ...TOOLS, group: 'Group', radial: 'Repeat round the middle', mirror: 'Mirrored pair' };
 const FIELD = { s: 'Stone', s2: 'Other half', inner: 'Inner petals', center: 'Center' } as const;
 const STONES = Object.entries(MAT).map(([id, m]) => [id, m.n] as const).sort((a, b) => a[1].localeCompare(b[1]));
@@ -164,14 +166,13 @@ export function DrawingEditor({ design, of, panel, units, scale, material, onDon
   return <>
     <aside aria-label="Drawing tools">
       <h2>Draw</h2>
-      <div className="tools"><button aria-pressed={!tool} onClick={() => pickTool(null)}>Select</button>{(Object.keys(TOOLS) as Tool[]).map(t => <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{TOOLS[t]}</button>)}</div>
+      <div className="tools palette"><button aria-pressed={!tool} onClick={() => pickTool(null)}><Icon name="arrow" />Select</button>{(Object.keys(TOOLS) as Tool[]).map(t => <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}><Icon name={TOOL_ICONS[t]} />{TOOLS[t]}</button>)}</div>
       <p className="hint">{!tool ? 'Click a part, or drag a box around several. Hold Shift to add more. Drag to move them.' : PATHS.includes(tool) ? 'Click along the line, point by point. Press Enter or double-click to finish.' : DRAGS.includes(tool) ? 'Drag from its base to its tip.' : 'Click where its middle goes.'}</p>
       <Row label="New parts in"><Choice label="New parts in" value={paint} options={codes} onChange={setPaint} /></Row>
       <Row label="Snap to"><Choice label="Snap to" value={String(snap)} options={[['0', 'Nothing'], ...STEPS[units].map(([t, v]) => [String(v), t] as [string, string])]} onChange={v => setSnap(Number(v))} /></Row>
       {snap > 0 && <p className="hint">Points and parts go in these steps from the middle, and catch the middle, the edges and the points of other parts. Hold Alt to draw freely.</p>}
-      <button onClick={undo} disabled={!past.length}>Undo change</button><button onClick={redo} disabled={!future.length}>Redo change</button>
-      <h2>Chosen parts</h2>
-      {!sel.length ? <p className="hint">Nothing is chosen.</p> : <>
+      <div className="actions"><button onClick={undo} disabled={!past.length}><Icon name="undo" />Undo change</button><button onClick={redo} disabled={!future.length}><Icon name="redo" />Redo change</button></div>
+      {sel.length > 0 && <><h2>Chosen parts</h2>
         <p className="hint">{one ? NAMES[one.t] : plural(sel.length, 'part')}</p>
         <div className="tools">
           <button onClick={() => { const made = sel.map(p => change(p, { move: [size / 2, size / 2] })); edit({ parts: [...d.parts, ...made] }, made); }}>Duplicate</button>
@@ -189,7 +190,7 @@ export function DrawingEditor({ design, of, panel, units, scale, material, onDon
         </div></>}
     </aside>
     <section className="stage redraw">
-      <nav><button onClick={() => zoom(1 / 1.4)}>Zoom in</button><button onClick={() => zoom(1.4)}>Zoom out</button><button onClick={() => setView(whole)}>Show all</button><button aria-pressed={cutting} onClick={() => setCutting(!cutting)}>Show the {of === 'mosaic' || typeof of !== 'string' && of.type === 'mosaic' ? 'chips' : 'cut pieces'}</button>
+      <nav><button aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1 / 1.4)}><Icon name="plus" /></button><button aria-label="Zoom out" title="Zoom out" onClick={() => zoom(1.4)}><Icon name="minus" /></button><button aria-label="Show all" title="Show all" onClick={() => setView(whole)}><Icon name="fit" /></button><button aria-pressed={cutting} onClick={() => setCutting(!cutting)}><Icon name="cutting" />Show the {of === 'mosaic' || typeof of !== 'string' && of.type === 'mosaic' ? 'chips' : 'cut pieces'}</button>
         {draft.length > 1 && <button className="main" onClick={finish}>Finish the {tool === 'rib' ? 'stem' : 'outline'}</button>}
         <span className="end"><button onClick={() => { if (!past.length || confirm('Drop the changes to this drawing?')) onCancel(); }}>Cancel</button><button className="main" onClick={done}>Use this drawing</button></span></nav>
       <svg ref={svg} className={tool ? 'pen' : undefined} role="img" aria-label="Drawing being changed" viewBox={`${view.x} ${view.y} ${view.w} ${high}`} onPointerDownCapture={settle} onPointerDown={press} onPointerMove={moving} onPointerUp={end} onPointerCancel={() => setDrag(null)} onDoubleClick={twice}>

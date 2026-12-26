@@ -8,6 +8,7 @@ import { overhead, type Ceiling } from './ceiling.ts';
 import type { Job, Surface } from './job.ts';
 import { rect, type Point } from './geometry.ts';
 import { newId } from './job.ts';
+import { flangeTrouble } from './niches.ts';
 import { newOpening } from './starter.ts';
 import { surfaceProblems } from './surface.ts';
 import { inches, tidy, type Units } from './units.ts';
@@ -166,6 +167,7 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
     if (rise >= n.height) { problems.push(`The ${name} is too low for its sill to slope.`); return; }
     niche(wall, startOf[n.wall], turnOf[n.wall], n, name, `Niche ${i + 1}`, k);
   });
+  problems.push(...flangeTrouble([...wallOf.values()]));
   for (const x of surfaces) problems.push(...surfaceProblems(x).map(p => `${x.name}: ${p}`));
   return { surfaces, problems, notes, falls };
 }

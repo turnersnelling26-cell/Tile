@@ -46,7 +46,7 @@ export function ApproveView({ opened, onOpen, onClose }: { opened: Opened & { ke
   const broken = [...marks].filter(([, m]) => !m).map(([id]) => job.surfaces.find(s => s.id === id)!.name), ready = marks.size > 0 && !broken.length, design = openName(job), fixtures = schedule(job).filter(r => !r.hidden);
   // The large places are drawn, the largest first; curbs and the sides of a niche are named.
   const laid = list.filter(s => s.layout).map(s => ({ ...s, big: ringArea(s.surface.outline) })).sort((a, b) => b.big - a.big), big = laid.filter((x, i) => i < 3 || x.big > 0.5e6), small = laid.filter(x => !big.includes(x));
-  const tileOf = (surface: string) => job.layers.filter(l => l.surface === surface).map(l => `${cutFrom(l).map(id => used.get(id)!.name).join(' and ')}${l.type === 'field' ? `, ${patternWords(l.pattern).replace('rows offset 0%', 'straight rows')}` : ''}`);
+  const tileOf = (surface: string) => job.layers.filter(l => l.surface === surface).map(l => `${cutFrom(l).map(id => used.get(id)!.name).join(' and ')}${l.type === 'field' ? `, ${patternWords(l.pattern)}` : ''}`);
 
   const agree = async () => {
     setBusy(true); setProblem('');

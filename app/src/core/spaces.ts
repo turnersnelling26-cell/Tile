@@ -4,6 +4,7 @@
 // Directions are those of `build.ts`: x right, y away from someone standing in front, z up. All sizes are to the bare faces behind the tile.
 import { builder, type Place, type Recess, type Spot } from './build.ts';
 import { bounds, intersect, poly, rect, ringArea, signedArea, type Point, type Ring } from './geometry.ts';
+import { flangeTrouble } from './niches.ts';
 import { overhead, type Ceiling } from './ceiling.ts';
 import { newId, type Doorway, type Job, type Opening, type Surface, type Thing } from './job.ts';
 import { newDoorway, putDoor } from './doorways.ts';
@@ -213,7 +214,7 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
       else if (NICHE_FALL * n.depth >= n.height) problems.push(`The ${title} is too low for its sill to slope.`);
       else niche(at.wall, at.start, at.turn, n, title, `Niche ${i + 1}`, NICHE_FALL);
     });
-    holes(s.holes ?? [], walls, 0, NICHE_FALL);
+    holes(s.holes ?? [], walls, 0, NICHE_FALL); problems.push(...flangeTrouble([...walls.values()].map(w => w.wall)));
     if (s.niches.length || s.holes?.some(h => h.depth > 0)) notes.push(`The sill of a niche${s.holes?.length ? ' or window' : ''} falls ${NICHE_FALL * 100}% towards the tub, our own starting value.`);
   } else if (s.kind === 'steps') {
     const { width: W, tread: T, landing: L } = s, k = s.fall / 100, n = s.rises?.length ?? s.count;

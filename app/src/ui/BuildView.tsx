@@ -16,19 +16,19 @@ import { Choice, LengthInput, MaybeLengthInput, Row, TextInput } from './fields.
 
 const options = <T extends string>(words: Record<T, string>) => Object.entries(words) as [T, string][];
 /** Close to the real thing where the trade knows a product by its color; judged by eye. */
-const COLORS: [RegExp, string][] = [[/^schluter-(kerdi|ditra)/, '#e07a35'], [/redgard/, '#b4463c'], [/hydro-ban-board/, '#8f9a92'], [/hydro-ban|hydro-barrier/, '#6d7553'], [/strata/, '#c9b44d'], [/aquadefense/, '#3c8f97'], [/mortar-bed|speedslope/, '#a8a49b'], [/backer|durock|wonder/, '#a5a8a6']];
-type Slab = { name: string; color: string; look: 'studs' | 'wood' | 'solid' | 'combed' | 'tile' | 'mat' };
+export const LAYER_COLORS: [RegExp, string][] = [[/^schluter-(kerdi|ditra)/, '#e07a35'], [/redgard/, '#b4463c'], [/hydro-ban-board/, '#8f9a92'], [/hydro-ban|hydro-barrier/, '#6d7553'], [/strata/, '#c9b44d'], [/aquadefense/, '#3c8f97'], [/mortar-bed|speedslope/, '#a8a49b'], [/backer|durock|wonder/, '#a5a8a6']];
+export type Slab = { name: string; color: string; /** unknown: nobody has chosen it. */ look: 'studs' | 'wood' | 'solid' | 'combed' | 'tile' | 'mat' | 'unknown'; /** Tile whose joints line up, not laid in bond. */ straight?: boolean };
 
 /** What lies on what, from the framing to the tile, for one kind of surface. */
 function slabs(job: Job, build: Build, lines: Line[], g: Group): Slab[] {
   const floor = g === 'pan' || g === 'floors', base = g === 'dry-walls' ? build.dryWalls : build.walls, own = new Set(workGroups(job).groups.get(g)?.map(s => s.id)), tiles = job.layers.filter(l => own.has(l.surface)).flatMap(cutFrom).map(id => job.materials.find(m => m.id === id)!);
   const start: Slab = g === 'outdoors' ? { name: 'Concrete', color: '#b4b2ad', look: 'solid' } : floor ? { name: FLOOR_WORDS[build.floor], color: build.floor === 'wood' ? '#cdaa78' : '#b4b2ad', look: build.floor === 'wood' ? 'wood' : 'solid' } : { name: BASE_WORDS[base], color: base === 'studs' ? '#d3b283' : base === 'drywall' ? '#dcd9d1' : '#aaaca9', look: base === 'studs' ? 'studs' : 'solid' };
   const at = (l: Line) => /^(bed|tray)$/.test(l.role) ? 1 : /board$|curb$/.test(l.role) ? 2 : /membrane$|mat$/.test(l.role) ? 3 : 4;
-  return [start, ...lines.filter(l => l.on.includes(g) && l.product && !l.skipped && (/(^bed|^tray|board|^curb|membrane|mat)$/.test(l.role) || l.role.startsWith('tile-mortar'))).toSorted((a, b) => at(a) - at(b)).map((l): Slab => ({ name: l.product!.name, color: l.role.startsWith('tile-mortar') ? /white/i.test(l.item!.name) ? '#ecebe7' : '#9c9d9b' : COLORS.find(([re]) => re.test(l.product!.id))?.[1] ?? '#b9b6ae', look: l.role.startsWith('tile-mortar') ? 'combed' : /mat$/.test(l.role) ? 'mat' : 'solid' })),
+  return [start, ...lines.filter(l => l.on.includes(g) && l.product && !l.skipped && (/(^bed|^tray|board|^curb|membrane|mat)$/.test(l.role) || l.role.startsWith('tile-mortar'))).toSorted((a, b) => at(a) - at(b)).map((l): Slab => ({ name: l.product!.name, color: l.role.startsWith('tile-mortar') ? /white/i.test(l.item!.name) ? '#ecebe7' : '#9c9d9b' : LAYER_COLORS.find(([re]) => re.test(l.product!.id))?.[1] ?? '#b9b6ae', look: l.role.startsWith('tile-mortar') ? 'combed' : /mat$/.test(l.role) ? 'mat' : 'solid' })),
     ...tiles.length ? [{ name: tiles[0].name, color: tiles[0].color, look: 'tile' as const }] : []];
 }
 /** The layers cut back one behind the other, as makers and installers draw a wall. */
-function CutAway({ list, title }: { list: Slab[]; title: string }) {
+export function CutAway({ list, title }: { list: Slab[]; title: string }) {
   const W = 340, H = 118, step = (W - 50) / list.length, id = title.replace(/\W/g, '');
   return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${list.map(s => s.name).join(', then ')}`}>
     {list.map((s, i) => { const x = i * step, w = W - x, d = `M${x + (i ? 9 : 0)} 0H${W}V${H}H${x}Z`; return <g key={i}>
@@ -38,9 +38,10 @@ function CutAway({ list, title }: { list: Slab[]; title: string }) {
         <path d={d} fill={s.look === 'studs' ? 'var(--tone-k)' : s.look === 'tile' ? '#8d8a83' : s.color} opacity={s.look === 'studs' ? .55 : 1} />
         {s.look === 'studs' && Array.from({ length: Math.ceil(w / 46) + 1 }, (_, k) => <rect key={k} x={x + 6 + k * 46} width="13" height={H} fill={s.color} stroke="#8c6b3e" strokeWidth=".7" />)}
         {s.look === 'wood' && Array.from({ length: 9 }, (_, k) => <path key={k} d={`M${x} ${6 + k * 14}q${w / 4} ${k % 2 ? 6 : -5} ${w / 2} 0t${w / 2} 0`} fill="none" stroke="#a37f4c" strokeWidth=".8" />)}
+        {s.look === 'unknown' && Array.from({ length: Math.ceil((w + H) / 14) }, (_, k) => <path key={k} d={`M${x + k * 14} 0l${-H} ${H}`} stroke="#fff" opacity=".45" strokeWidth="5" />)}
         {s.look === 'combed' && Array.from({ length: 18 }, (_, k) => <path key={k} d={`M${x} ${3 + k * 7}H${W}`} stroke="#000" opacity=".16" strokeWidth="2.4" />)}
         {s.look === 'mat' && Array.from({ length: Math.ceil(w / 11) * 11 }, (_, k) => <rect key={k} x={x + (k % Math.ceil(w / 11)) * 11 + 2} y={Math.floor(k / Math.ceil(w / 11)) * 11 + 2} width="7" height="7" fill="#000" opacity=".14" />)}
-        {s.look === 'tile' && Array.from({ length: 12 }, (_, k) => { const r = Math.floor(k / 3), c = k % 3; return <rect key={k} x={x - 30 + c * 62 + (r % 2 ? 31 : 0)} y={r * 30 + 1} width="60.5" height="28.5" fill={s.color} />; })}
+        {s.look === 'tile' && Array.from({ length: 12 }, (_, k) => { const r = Math.floor(k / 3), c = k % 3; return <rect key={k} x={x - 30 + c * 62 + (r % 2 && !s.straight ? 31 : 0)} y={r * 30 + 1} width="60.5" height="28.5" fill={s.color} />; })}
       </g>
       <circle cx={x + 17} cy="14" r="8.5" fill="#fff" stroke="#1b1d20" strokeWidth=".8" /><text x={x + 17} y="17.6" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#1b1d20">{i + 1}</text></g>; })}
   </svg>;

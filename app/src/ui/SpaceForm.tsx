@@ -5,6 +5,7 @@ import { canStand, type MadeRoom } from '../core/stand.ts';
 import { formatLength, inches } from '../core/units.ts';
 import type { WalkKind } from '../install/walk.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { NicheFields } from './NicheFields.tsx';
 import { builtIn, StandPart, startStanding } from './StandPart.tsx';
 
 /** Percent, about 1/4 in per foot: a usual start for a patio, our own choice and not from a standard. */
@@ -100,11 +101,7 @@ export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview,
       {(['back', 'left', 'right'] as const).map(w => tick(WALLS.find(([x]) => x === w)![1], s.walls[w], on => put({ ...s, walls: { ...s.walls, [w]: on } })))}
       {size('Past the tub', s.past, past => put({ ...s, past }), 'Past the tub', 0)}
       {tick('The front of the tub is tiled', s.apron, apron => put({ ...s, apron }))}
-      {s.niches.map((n, i) => { const set = (patch: Partial<typeof n>) => put({ ...s, niches: s.niches.map((x, k) => k === i ? { ...x, ...patch } : x) }); return <details key={i} open><summary>Niche {i + 1}</summary>
-        <Row label="In the"><Choice label={`Niche ${i + 1} wall`} value={n.wall} options={[['back', 'Back wall'], ['left', 'Left wall'], ['right', 'Right wall']]} onChange={wall => set({ wall })} /></Row>
-        {([['across', 'From left'], ['up', 'Up'], ['width', 'Width'], ['height', 'Height'], ['depth', 'Depth']] as const).map(([k, words]) => size(words, n[k], v => set({ [k]: v }), `Niche ${i + 1} ${k}`))}
-        <button className="remove" onClick={() => put({ ...s, niches: s.niches.filter((_, k) => k !== i) })}>Remove niche</button></details>; })}
-      <button onClick={() => put({ ...s, niches: [...s.niches, { wall: 'back', across: u(24, 575), up: u(44, 1100), width: u(12, 350), height: u(12, 300), depth: u(3.5, 90) }] })}>Add niche</button>
+      <NicheFields job={job} niches={s.niches} onChange={niches => put({ ...s, niches })} />
     </>}
     {s.kind === 'steps' && <>
       {size('Width', s.width, width => put({ ...s, width }))}

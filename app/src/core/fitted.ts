@@ -8,10 +8,11 @@ import { area, bounds, intersect, poly, rect, subtract, type Box, type Point } f
 import { newId, siteWithout, type Edge, type FieldLayer, type Job, type Layer, type Opening, type Surface } from './job.ts';
 import { contains, layerAreas } from './layout.ts';
 import { insideOf } from './openings.ts';
-import { flangeSize, READY_DEPTH, readyIn, type Ready, type ReadyChoice } from './niches.ts';
+import { flangeSize, READY_DEPTH, readyChoices, readyIn, type Ready, type ReadyChoice } from './niches.ts';
 import { ENDS, repeatOf, toMeet, type Axis } from './place.ts';
 import { asPart, type Catalog } from './products.ts';
 import { newHole, roundOf } from './round.ts';
+import { lowsOf } from './rows.ts';
 import { corners, decideCorners, edgeAt, meetings, outsides, reshape, withEdge, type Meeting, type Side } from './sides.ts';
 import { newOpening } from './starter.ts';
 import { findSurface, toRoom } from './surface.ts';
@@ -202,6 +203,13 @@ export function setReady(job: Job, c: Catalog, surface: string, id: string, { re
   return withParts(next, c);
 }
 
+/** A job with new surfaces whose ready-made niches (`Recess.ready`) go onto the buying list, their insides without board and membrane. */
+export function takeReady(job: Job, c: Catalog, made: string[]): Job {
+  const all = readyChoices(c), ids = new Set(made);
+  for (const { wall, opening: o, ready: r } of readyIn(job)) { const x = ids.has(wall.id) ? all.find(x => x.ready.product === r.product && x.ready.item === r.item) : undefined; if (x) job = setReady(job, c, wall.id, o.id, x); }
+  return job;
+}
+
 /** Takes an opening out, with its inside and the tile on it. */
 export function fillIn(job: Job, surface: string, id: string): Job {
   const wall = findSurface(job, surface), o = wall.openings.find(x => x.id === id)!, gone = new Set(roundOf(o) ? [] : insideOf(wall, o, meetings(job)));
@@ -210,23 +218,28 @@ export function fillIn(job: Job, surface: string, id: string): Job {
 
 /** mm: no niche is made lower or narrower than this to end at joints. Our own choice. */
 const LEAST = 150;
+/** By itself a niche gets at most a third larger or smaller, and its middle moves at most 4 in sideways, where the studs decide, and 6 1/4 in up or down, half a row of 12 in tile: it has to go on holding tall bottles, within reach, where it was wanted. Beside large tile that can
+ *  mean that a side stays between two joints. Our own choice. */
+export const NEARBY = { share: 1 / 3, shift: [inches(4), inches(6.25)] as [number, number] };
 /** The size nearest to what an opening has, whose sides all lie at joints of the tile, so that whole tile goes round it. `across` and `up` are false where the pattern has no even rows that way, or where nothing
- *  fits: an opening that fits between two studs is not made wider than that. Null when neither way can be done. */
-export function toWhole(job: Job, l: FieldLayer, id: string): { box: Box; across: boolean; up: boolean } | null {
+ *  fits; `turns`: at its left and right (or above and below, with tile stood up) more than one row of an offset pattern ends, so that whole tile and cuts take turns there: an opening that fits between two studs is not made wider than that. Null when neither way can be done. */
+export function toWhole(job: Job, l: FieldLayer, id: string, /** How much larger or smaller it may get, as a part of its size, and how far its middle may go, side to side and up or down (mm). */ may: { share: number; shift: [number, number] } = { share: Infinity, shift: [Infinity, Infinity] }): { box: Box; across: boolean; up: boolean; turns: boolean } | null {
   const wall = findSurface(job, l.surface), o = wall.openings.find(x => x.id === id), r = repeatOf(job, l), room = layerAreas(job, l.surface).get(l)?.room, meet = r && room && toMeet(wall, l, room, true).find(m => m.opening.id === id);
   if (!o || !r || !meet) return null;
-  const b = bounds([o.outline]), box: Box = { ...b }, clear = (job.build?.studs ?? inches(16)) - STUD, did: [boolean, boolean] = [false, false];
-  for (const axis of [0, 1] as Axis[]) {
+  const b = bounds([o.outline]), box: Box = { ...b }, clear = (job.build?.studs ?? inches(16)) - STUD, did: [boolean, boolean] = [false, false], along = (Math.round(l.rotationDeg / 90) % 2 ? 1 : 0) as Axis; let turns = false;
+  // Its height first: that decides beside which rows it lies.
+  for (const axis of [1 - along, along] as Axis[]) {
     if (!r.even[axis]) continue;
     const [lo, hi] = (axis ? ['y0', 'y1'] : ['x0', 'x1']) as [keyof Box, keyof Box], step = r.step[axis], span = b[hi] - b[lo], most = axis === 0 && span <= clear + 0.5 ? clear + 0.5 : Infinity;
     const near = (from: number, at: number) => { const d = (((at - from) % step) + step) % step; return [d - 2 * step, d - step, d, d + step].map(n => Math.abs(n) < 0.05 ? 0 : n); };
-    const best = near(meet.box[lo], r.low[axis] + r.tile[axis]).flatMap(p => near(meet.box[hi], r.low[axis]).map(q => [p, q])).filter(([p, q]) => {
+    const [cl, ch] = (axis ? ['x0', 'x1'] : ['y0', 'y1']) as [keyof Box, keyof Box], lows = lowsOf(l, r, axis, meet.box[cl] + box[cl] - b[cl], meet.box[ch] + box[ch] - b[ch]);
+    const best = lows.flatMap(low => near(meet.box[lo], low + r.tile[axis])).flatMap(p => lows.flatMap(low => near(meet.box[hi], low)).map(q => [p, q])).filter(([p, q]) => {
       const now = { ...box, [lo]: b[lo] + p, [hi]: b[hi] + q }, long = span + q - p;
-      return long >= Math.min(LEAST, span) && long <= most && whyNot(wall, rect(now.x0, now.y0, now.x1 - now.x0, now.y1 - now.y0), id) === null;
+      return Math.abs(long - span) <= span * may.share && Math.abs(p + q) / 2 <= may.shift[axis] && long >= Math.min(LEAST, span) && long <= most && whyNot(wall, rect(now.x0, now.y0, now.x1 - now.x0, now.y1 - now.y0), id) === null;
     }).sort((x, y) => Math.abs(x[0]) + Math.abs(x[1]) - Math.abs(y[0]) - Math.abs(y[1]))[0];
-    if (best) { box[lo] = tidy(b[lo] + best[0]); box[hi] = tidy(b[hi] + best[1]); did[axis] = true; }
+    if (best) { box[lo] = tidy(b[lo] + best[0]); box[hi] = tidy(b[hi] + best[1]); did[axis] = true; if (lows.length > 1) turns = true; }
   }
-  return did[0] || did[1] ? { box, across: did[0], up: did[1] } : null;
+  return did[0] || did[1] ? { box, across: did[0], up: did[1], turns } : null;
 }
 
 export type Distance = { end: 'left' | 'right' | 'bottom' | 'top'; from: Point; to: Point; length: number };

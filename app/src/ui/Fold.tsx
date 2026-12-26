@@ -4,7 +4,7 @@ import { formatCut, formatLength } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 
 /** What can be folded under "All settings", each remembered by itself: who opens it for a border need not see it for every tile. */
-export const KINDS = ['field', 'border', 'inlay', 'mosaic', 'surface'] as const;
+export const KINDS = ['field', 'border', 'inlay', 'mosaic', 'surface', 'limits'] as const;
 export type Kind = typeof KINDS[number];
 const KEY = 'tile-all-settings';
 const read = (): Kind[] => { try { const v = localStorage.getItem(KEY); return v === '1' ? [...KINDS] : KINDS.filter(k => v?.split(',').includes(k)); } catch { return []; } };
@@ -15,9 +15,9 @@ export function useFolds(): [Kind[], (kind: Kind, on: boolean) => void] {
 }
 
 /** What is not needed on most jobs. Folded it says in one line what is set in it; with something wrong in it, it stands open. */
-export const Fold = ({ says, wrong = false, open, onOpen, children }: { says: string; wrong?: boolean; open: boolean; onOpen: (open: boolean) => void; children: ReactNode }) =>
+export const Fold = ({ title = 'All settings', says, wrong = false, open, onOpen, children }: { title?: string; says: string; wrong?: boolean; open: boolean; onOpen: (open: boolean) => void; children: ReactNode }) =>
   <details className="fine" open={open || wrong} onToggle={e => { if (e.currentTarget === e.target && !wrong && e.currentTarget.open !== open) onOpen(e.currentTarget.open); }}>
-    <summary><span>All settings</span><small title={says}>{says}</small></summary>{children}</details>;
+    <summary><span>{title}</span><small title={says}>{says}</small></summary>{children}</details>;
 
 /** From -180 up to and with 180, as a person would say it; null when it is not turned. */
 const turn = (deg: number): string | null => { const n = Math.round((((deg % 360) + 540) % 360 - 180) * 10) / 10; return n ? `turned ${Math.abs(n) === 180 ? 180 : n}°` : null; };

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CEILING_FALL, type LowSide } from '../core/ceiling.ts';
 import type { Job, Surface } from '../core/job.ts';
-import { buildShower, newShower, type Niche, type Shower, type Side, type Wall } from '../core/shower.ts';
+import { buildShower, newShower, type Shower, type Side, type Wall } from '../core/shower.ts';
 import type { WalkKind } from '../install/walk.ts';
 import { freePlace } from '../core/spaces.ts';
 import type { MadeRoom, Standable } from '../core/stand.ts';
 import { formatLength, inches } from '../core/units.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { NicheFields } from './NicheFields.tsx';
 import { builtIn, StandPart, startStanding } from './StandPart.tsx';
 
 const WALLS = [['back', 'Back wall'], ['left', 'Left wall'], ['right', 'Right wall']] as const;
@@ -24,7 +25,6 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
   useEffect(() => onPreview(problems.length ? [] : built.surfaces, room), [s, stand]);
   const drop = Math.max(0, ...built.surfaces.map(x => place.z - x.place.z));
   const size = (label: string, value: number, onChange: (mm: number) => void, name = label) => <Row label={label}><LengthInput label={name} units={units} min={1} value={value} onChange={onChange} /></Row>;
-  const setNiche = (i: number, patch: Partial<Niche>) => set({ niches: s.niches.map((n, k) => k === i ? { ...n, ...patch } : n) });
 
   return <div className="shower" role="form" aria-label="Shower">
     <h2>Add a shower</h2>
@@ -61,13 +61,7 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
     <Row label="Bench"><Choice label="Bench" value={bench?.along ?? 'none'} options={[['none', 'None'], ...WALLS]}
       onChange={v => set({ bench: v === 'none' ? null : { depth: u(15, 380), height: u(18, 460), ...bench, along: v as Wall } })} /></Row>
     {bench && <>{size('Depth', bench.depth, depth => set({ bench: { ...bench, depth } }), 'Bench depth')}{size('Seat height', bench.height, height => set({ bench: { ...bench, height } }))}</>}
-    {s.niches.map((n, i) => <details key={i} open><summary>Niche {i + 1}</summary>
-      <Row label="In the"><Choice label={`Niche ${i + 1} wall`} value={n.wall} options={WALLS} onChange={wall => setNiche(i, { wall })} /></Row>
-      {([['across', 'From left'], ['up', 'Up'], ['width', 'Width'], ['height', 'Height'], ['depth', 'Depth']] as const).map(([k, words]) =>
-        <div key={k}>{size(words, n[k], v => setNiche(i, { [k]: v }), `Niche ${i + 1} ${k}`)}</div>)}
-      <button className="remove" onClick={() => set({ niches: s.niches.filter((_, k) => k !== i) })}>Remove niche</button>
-    </details>)}
-    <button onClick={() => set({ niches: [...s.niches, { wall: 'back', across: u(24, 575), up: u(44, 1100), width: u(12, 350), height: u(12, 300), depth: u(3.5, 90) }] })}>Add niche</button>
+    <NicheFields job={job} niches={s.niches} onChange={niches => set({ niches })} />
     <StandPart job={job} stand={stand} space={what} onChange={setStand} />
     {!stand && <><h3>Its place</h3>
     <p className="hint">The back left corner, at the height of the floor at the entrance.</p>

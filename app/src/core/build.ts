@@ -1,7 +1,7 @@
 // What the builders of showers and other spaces share: turning measurements into ordinary surfaces of the job.
 //
 // A space is worked out in its own directions: x runs right, y runs away from someone standing in front of it, z is up.
-import { newId, type Surface } from './job.ts';
+import { newId, type Opening, type Surface } from './job.ts';
 import { rect, type Point, type Ring } from './geometry.ts';
 import { newOpening, newSurface } from './starter.ts';
 import { tidy } from './units.ts';
@@ -10,7 +10,7 @@ import { tidy } from './units.ts';
 export type Place = { x: number; y: number; z: number; turnDeg: number };
 export type Spot = [number, number, number];
 /** A recess in a wall. `across` is from the left end of the wall, seen from in front; `up` is a height in the space. */
-export type Recess = { across: number; up: number; width: number; height: number; depth: number };
+export type Recess = { across: number; up: number; width: number; height: number; depth: number; /** A niche that is bought ready-made, in this size (niches.ts). */ ready?: Opening['ready'] };
 
 const turnTidy = (deg: number) => tidy(((deg + 180) % 360 + 360) % 360 - 180) || 0;
 
@@ -49,7 +49,7 @@ export function builder(title: string, place: Place, taken: string[], wetByDefau
   };
   /** Opens a niche in a wall and adds its inside. */
   const niche = (wall: Surface, start: Point, t: number, n: Recess, name: string, title: string, k: number) => {
-    wall.openings = [...wall.openings, newOpening(newId('niche', wall.openings.map(o => o.id)), title, 'niche', tidy(n.across), tidy(n.up - (wall.place.z - place.z)), n.width, n.height)];
+    wall.openings = [...wall.openings, { ...newOpening(newId('niche', wall.openings.map(o => o.id)), title, 'niche', tidy(n.across), tidy(n.up - (wall.place.z - place.z)), n.width, n.height), ...n.ready ? { ready: n.ready } : {} }];
     inside(name, start, t, n, k, { back: true, sill: true });
   };
   return { surfaces, put, upright, sloped, inside, niche };

@@ -1,7 +1,9 @@
 // Ready-made niches: foam boxes with a flange that are bought instead of built. Which sizes there are comes from the catalog; how each maker wants its niche
 // fixed and sealed stands here, with the page it was read on.
 import { lengthMm, type Item, type Product } from './catalog.ts';
-import type { Job, Opening } from './job.ts';
+import { area, bounds, intersect, poly, rect, subtract } from './geometry.ts';
+import type { Recess } from './build.ts';
+import type { Job, Opening, Surface } from './job.ts';
 import type { Catalog } from './products.ts';
 import { inches, tidy } from './units.ts';
 
@@ -45,3 +47,13 @@ export function readyChoices(c: Catalog): ReadyChoice[] {
 export type InWall = { wall: Job['surfaces'][number]; opening: Opening; ready: Ready };
 /** The ready niches of a job, where they are. */
 export const readyIn = (job: Job): InWall[] => job.surfaces.flatMap(wall => wall.openings.flatMap(opening => opening.type === 'niche' && opening.ready ? [{ wall, opening, ready: opening.ready }] : []));
+
+/** A recess of a new space made ready-made: it takes that size, its middle and lower edge stay. */
+export const asReady = <T extends Recess>(n: T, { ready }: ReadyChoice): T => ({ ...n, across: tidy(n.across + (n.width - ready.size[0]) / 2), width: ready.size[0], height: ready.size[1], depth: READY_DEPTH, ready });
+/** Where the flange of a ready niche runs past its wall or over another opening, in words. */
+export const flangeTrouble = (walls: Surface[]): string[] => walls.flatMap(wall => wall.openings.flatMap(o => {
+  if (!o.ready) return [];
+  const b = bounds([o.outline]), [W, H] = flangeSize(o.ready), own = [poly(rect(b.x0 - o.ready.flange[0], b.y0 - o.ready.flange[1], W, H))], says = `The flange of ${o.name}`;
+  if (area(subtract(own, [poly(wall.outline)])) > 1) return [`${says} runs past the edge of ${wall.name}. Move it further in.`];
+  const hit = wall.openings.find(x => x !== o && area(intersect(own, [poly(x.outline)])) > 1); return hit ? [`${says} runs over ${hit.name}. Move one of them.`] : [];
+}));

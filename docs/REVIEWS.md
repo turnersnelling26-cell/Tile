@@ -26,6 +26,14 @@ A shower of 60 x 48 in with a bench, a niche, a hand shower, large tile and glas
 
 What it missed most: the steam choice, the recess, a real ceiling (all three are there now) and a page a glass shop can quote from.
 
+## 2026-12-26, later: blooms in stone with more contrast, lilies drawn anew
+
+Four marbles were added (nearly plain white, dark-veined smoke, gray-brown, deep blue-gray). Flowers come in kinds dealt out in turn, and whole leaves with one midrib or whole pads lie where there is room. A fresh critic, 60 x 60 in, ways 1 to 3: peonies 6, 6, 6.5; callas 6.5, 6, 7.5; magnolias 6.5, 7, 7.5; roses 5, 5, 5.5; lilies 6.5, 5.5, 6.5. The roses were then given leaves and darker stone between them, and a second fresh critic gave them 5.5, 5, 6.5. Peonies and roses did not gain on the round before; lilies did. Asked for: every piece between flowers a whole leaf, petal or pad, clearly apart in tone; vein blots that do not repeat (`view/slab.ts`); no needle-thin petal feet. No copying found, but the peonies use the references' recipe and should move further away.
+
+## 2026-12-26: the vine borders drawn again, two fresh AI critics
+
+Two-line frame, bowed seams, and the joint between panels as the midrib of a pair of leaves. Both gave the same grades: Blue court 6, Rose and mist 6, Night 6.5, Ivory 4.5 (before: 5.5, 6, 6, 5). First to mend: the mirrored leaf pairs on the straight joint, which come back like a stamp; short pieces of vine; small curls.
+
 ## 2026-12-26: the blooms built anew, three fresh critics one after the other
 
 Petals now lie over each other and end in one foot, veins run bold along each petal, three marbles were added (one with a few strong dark veins), the joint went from 3/32 to 1/8 in, and magnolias took the place of the parrot tulips, which two attempts could not make readable. Each critic was new, saw walls of 60 x 60 in beside the owner's reference pictures and knew no earlier grades; the drawings were changed in between.

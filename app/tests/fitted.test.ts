@@ -75,7 +75,7 @@ test('a size that ends at the joints, worked out by hand', () => {
   const l: FieldLayer = { ...newField('f', 'Field', 'w', 't'), pattern: { type: 'grid' }, joint: 2, edgeJoint: 5, origin: [105, 5] }; job.layers = [l];
   // The tile stops 5 before the hole, at 295 and 655 across and at 195 and 465 up. Tiles end at 103, 303, 503 and begin at 505, 705; rows end at 203 and begin at 405, 505.
   // Across, 8 and 50 to the right would make it 392 wide, more than the 368.3 between studs, so the right side goes 150 to the left. Up, 8 and 40.
-  assert.deepEqual(toWhole(job, l, 'n'), { box: { x0: 308, x1: 500, y0: 208, y1: 500 }, across: true, up: true });
+  assert.deepEqual(toWhole(job, l, 'n'), { box: { x0: 308, x1: 500, y0: 208, y1: 500 }, across: true, up: true, turns: false });
   const next = resize(job, 'w', 'n', toWhole(job, l, 'n')!.box).job, laid = layoutSurface(next, 'w').layers[0];
   const round = edgeCuts(next, l, laid.room, laid.pieces).filter(c => c.opening); assert.equal(round.length, 4); assert.ok(round.every(c => c.full), 'whole tile on every side');
   assert.deepEqual(toWhole(next, l, 'n')!.box, { x0: 308, x1: 500, y0: 208, y1: 500 }, 'and then it stays');

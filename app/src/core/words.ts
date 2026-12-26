@@ -18,6 +18,7 @@ const PATTERNS: Record<string, string> = { grid: 'straight joints', 'random-bond
 export const patternWords = (p: Pattern): string => {
   if (p.type !== 'running-bond') return PATTERNS[p.type] ?? p.type.replaceAll('-', ' ');
   const n = Math.round(p.offset * 100);
+  if (!(n % 100)) return PATTERNS.grid;
   return `rows offset ${n === 50 ? 'by half' : n === 33 || n === 67 ? 'by a third' : n === 25 || n === 75 ? 'by a quarter' : `${n}%`}`;
 };
 
