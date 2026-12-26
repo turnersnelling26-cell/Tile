@@ -34,8 +34,8 @@ test('a tile border and a drawn border are laid on a floor, changed and saved', 
 
   // Then a drawing that repeats.
   await page.getByRole('button', { name: 'Add border' }).click();
-  await page.getByLabel('Border made of').selectOption({ label: 'flower-vine' });
-  await page.locator('svg.design path').first().waitFor();
+  await page.getByRole('radio', { name: 'Flower vine' }).click();
+  await page.getByText(/repeats every/).waitFor();
   await shot(page, 'border-pick');
   await page.getByRole('button', { name: 'Place it' }).click();
   await page.getByText('Repeats on each side').click();

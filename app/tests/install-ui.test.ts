@@ -16,7 +16,7 @@ test('the job package is shown, follows the job, and is saved and printed', asyn
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   const sheet = page.frameLocator('iframe[title="Job package"]');
   await sheet.getByRole('heading', { name: 'Sample: entryway floor' }).waitFor();
-  await page.getByLabel('Go to').selectOption('entry-floor');
+  await page.getByRole('navigation', { name: 'Sheets of the package' }).getByRole('button', { name: /^1 ?Entry floor/ }).click();
   await sheet.locator('svg.surface').waitFor();
   await shot(page, 'install');
   const get = async (button: ReturnType<typeof page.getByRole>) => {

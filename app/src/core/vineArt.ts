@@ -1,7 +1,9 @@
 // Opus sectile in the manner of a scrolling vine on a stone ground: pinwheel flowers of a few broad pieces, a vine of steady width that ends in curls with a
 // round bulb, free leaves, and a ground of large pieces. Its seams are few and curved and run from a tip or a curl to what lies nearest, so that they hardly
 // show. Drawn by rule for any size; every number gives another drawing. The drawings are ours. Where things go is worked out in vineArtBoard.ts.
-import type { P, Piece } from './geoArt.ts';
+import { design, type P, type Piece } from './geoArt.ts';
+import { ENGINE_SLACK, hasSpur, narrowParts } from './inlay.ts';
+import { cutEach } from './tight.ts';
 import { area, offset, subtract, type Poly } from './geometry.ts';
 import { art, type PictureArt } from './pictureArt.ts';
 import { hash, lerp, ribbon, Sheet, unit } from './pictureArtSheet.ts';
@@ -26,7 +28,7 @@ class Fine extends Sheet {
       const { lab } = this, edge = new Uint8Array(lab.length);
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const p = j * nx + i, l = lab[p]; if (i && lab[p - 1] !== l || i < nx - 1 && lab[p + 1] !== l || j && lab[p - nx] !== l || j < ny - 1 && lab[p + nx] !== l) edge[p] = 1; }
       const { dx, dy } = tools.nearest(edge), core = new Int32Array(lab.length).fill(-1);
-      for (let p = 0; p < lab.length; p++) if (dx[p] > 4000 || Math.hypot(dx[p], dy[p]) + 0.5 >= r) core[p] = lab[p];
+      const lim = Math.max(0, r - 0.5) ** 2; for (let p = 0; p < lab.length; p++) { const d = dx[p] * dx[p] + dy[p] * dy[p]; if (d > lim + 1e-6 || d > lim - 1e-6 && Math.hypot(dx[p], dy[p]) + 0.5 >= r) core[p] = lab[p]; }
       const parts = tools.split(core), depth = new Int32Array(parts.of.length), keep = new Uint8Array(lab.length);
       for (let p = 0; p < lab.length; p++) if (parts.lab[p] >= 0) { const i = p % nx, j = (p - i) / nx; depth[parts.lab[p]] = Math.max(depth[parts.lab[p]], Math.min(i, j, nx - 1 - i, ny - 1 - j)); }
       for (let p = 0; p < lab.length; p++) if (parts.lab[p] >= 0 && depth[parts.lab[p]] >= deep) keep[p] = 1;
@@ -50,7 +52,7 @@ class Fine extends Sheet {
     return this.cut(least(u), 0.2);
   }
   /** Every joint runs straight into the rim for its last bit. */
-  private meet(): void { const { nx, ny, lab } = this, m = Math.max(1, Math.round(0.1 / Math.min(this.cx, this.cy))), into = (k: number, n: number) => Math.min(n - 1 - m, Math.max(m, k)); this.lab = lab.map((_, p) => { const i = p % nx, j = (p - i) / nx; return lab[into(j, ny) * nx + into(i, nx)]; }); }
+  private meet(): void { const { nx, ny, lab } = this, m = Math.max(1, Math.round(0.1 / Math.min(this.cx, this.cy))), into = (k: number, n: number) => Math.min(n - 1 - m, Math.max(m, k)), out = lab.slice(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (i === m && j >= m && j < ny - m) i = Math.max(i, nx - m); if (i < nx) out[j * nx + i] = lab[into(j, ny) * nx + into(i, nx)]; } this.lab = out; }
   cell(x: number, y: number): number { const i = Math.floor((x + this.w / 2) / this.cx), j = Math.floor((y + this.h / 2) / this.cy); return i < 0 || j < 0 || i >= this.nx || j >= this.ny ? -1 : j * this.nx + i; }
 }
 
@@ -59,7 +61,7 @@ const EYE = 0.3;
 /** Half of a petal's outline each way: how far out (0 to 1) and how far to the side, both as parts of its length. The tip is the last of the first half. */
 type Petal = [number, number][];
 const PETALS = {
-  /** Broad shoulders and a point that leans a little. */ pointed: [[0, -0.05], [0.25, -0.17], [0.4, -0.27], [0.52, -0.335], [0.64, -0.345], [0.77, -0.275], [0.91, -0.125], [1.08, 0.07], [0.94, 0.135], [0.79, 0.215], [0.65, 0.27], [0.52, 0.28], [0.4, 0.23], [0.25, 0.15], [0, 0.05]],
+  /** Broad shoulders and a point that leans a little. */ pointed: [[0, -0.05], [0.25, -0.17], [0.4, -0.27], [0.52, -0.335], [0.64, -0.34], [0.77, -0.262], [0.92, -0.125], [1.12, 0.045], [0.94, 0.115], [0.79, 0.205], [0.65, 0.27], [0.52, 0.28], [0.4, 0.23], [0.25, 0.15], [0, 0.05]],
   /** Round, with a small nick of a point. */ round: [[0, -0.05], [0.25, -0.16], [0.4, -0.25], [0.52, -0.325], [0.66, -0.36], [0.8, -0.325], [0.92, -0.2], [0.99, -0.06], [1.03, 0.04], [0.98, 0.14], [0.88, 0.26], [0.75, 0.32], [0.62, 0.325], [0.5, 0.285], [0.38, 0.22], [0.25, 0.15], [0, 0.05]],
   /** Long and slender, like clematis. */ slender: [[0, -0.05], [0.25, -0.16], [0.42, -0.24], [0.55, -0.27], [0.7, -0.225], [0.86, -0.11], [1, 0.03], [0.86, 0.12], [0.7, 0.2], [0.55, 0.23], [0.42, 0.21], [0.25, 0.14], [0, 0.05]],
   /** An oval with a soft end, for the second ring. */ almond: [[0, -0.05], [0.18, -0.16], [0.36, -0.27], [0.54, -0.315], [0.72, -0.28], [0.87, -0.17], [0.97, -0.05], [1, 0.03], [0.96, 0.11], [0.86, 0.2], [0.72, 0.275], [0.54, 0.305], [0.36, 0.26], [0.18, 0.155], [0, 0.05]],
@@ -96,6 +98,12 @@ function heart(g: Fine, f: Flower, r: number, n: number, stone: string): void {
   });
 }
 
+/** One flower by itself, its pieces fitted to each other without a gap, for a border. */
+export function flowerPieces(f: Flower, b: Bloom, stone: string): Piece[] {
+  const side = f.r * 2.7, g = new Fine(side, side, 0.05); g.lab.fill(g.add('')); bloom(g, { ...f, x: 0, y: 0 }, b, stone);
+  return g.cut(least(1), 0.2).filter(o => o.s === stone).map(({ s, p }) => ({ s, p: p.map(([x, y]): P => [x + f.x, y + f.y]) }));
+}
+
 /** Seams of the ground: what is in it is tied to the rim, so that no piece rings round another, and what is still too large is parted where it is narrow. */
 function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come first. */ dear: number; leaf?: boolean }[], most: number): Uint8Array {
   const { nx, ny, lab } = g, wall = new Uint8Array(lab.length), taken = (i: number) => lab[i] >= 0 || wall[i] === 1, c = Math.min(g.cx, g.cy);
@@ -105,8 +113,16 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
     let out = false; for (let d = c; d < reach; d += c * 0.8) { const q: P = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d], i = g.cell(...q); if (i < 0) return out ? { end: q, at: -2, long: d } : null; if (taken(i)) { if (out) return wall[i] ? null : { end: q, at: i, long: d }; if (d > 0.45 * u) return null; } else out = true; } return null;
   };
   const bent = (p: P, q: P, by: number): P[] => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(4, Math.ceil(l / c / 0.5)), m: P = [(p[0] + q[0]) / 2 - (q[1] - p[1]) * by * 2, (p[1] + q[1]) / 2 + (q[0] - p[0]) * by * 2]; return Array.from({ length: n + 1 }, (_, i): P => { const t = i / n, v = 1 - t; return [v * v * p[0] + 2 * v * t * m[0] + t * t * q[0], v * v * p[1] + 2 * v * t * m[1] + t * t * q[1]]; }); };
-  /** Keeps off everything but its two ends. */
-  const free = (line: P[], off = 0.42): boolean => { const n = line.length - 1, long = Math.hypot(line[n][0] - line[0][0], line[n][1] - line[0][1]); for (let i = 1; i < n; i++) { const d = Math.min(i, n - i) / n * long; if (d < 0.35 * u) continue; const r = Math.min(off * u, d * 0.55), [x, y] = line[i], [a, b] = line[i - 1], l = Math.hypot(x - a, y - b) || 1; for (const k of [-1, 0, 1]) { const q = g.cell(x - (y - b) / l * r * k, y + (x - a) / l * r * k); if (q < 0 ? k === 0 : taken(q)) return false; } if (Math.min(g.w / 2 - Math.abs(x), g.h / 2 - Math.abs(y)) < Math.min(0.8 * u, d * 0.6)) return false; } return true; };
+  /** Whether such a line keeps off everything but its two ends. Asked before it is made, because most of those that are tried never become one. */
+  const freeBent = (p: P, q: P, by: number, off: number): boolean => {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(4, Math.ceil(l / c / 0.5)), mx = (p[0] + q[0]) / 2 - (q[1] - p[1]) * by * 2, my = (p[1] + q[1]) / 2 + (q[0] - p[0]) * by * 2; let a = p[0], b = p[1];
+    for (let i = 1; i < n; i++) {
+      const t = i / n, v = 1 - t, x = v * v * p[0] + 2 * v * t * mx + t * t * q[0], y = v * v * p[1] + 2 * v * t * my + t * t * q[1], d = Math.min(i, n - i) / n * l;
+      if (d >= 0.35 * u) { const r = Math.min(off * u, d * 0.55), s = Math.hypot(x - a, y - b) || 1; for (let k = -1; k < 2; k++) { const z = g.cell(x - (y - b) / s * r * k, y + (x - a) / s * r * k); if (z < 0 ? k === 0 : taken(z)) return false; } if (Math.min(g.w / 2 - Math.abs(x), g.h / 2 - Math.abs(y)) < Math.min(0.8 * u, d * 0.6)) return false; }
+      a = x; b = y;
+    }
+    return true;
+  };
   // Asked for again and again, but another answer only comes when a seam was laid within reach.
   const known = new Map<string, Map<typeof anchors[number], Ray[]>>(), forget = (line: P[]) => { for (const [k, at] of known) { const r = Number(k.split(' ')[0]) * 1.2 + 2 * u; for (const o of at.keys()) if (line.some(q => Math.hypot(q[0] - o.p[0], q[1] - o.p[1]) < r)) at.delete(o); } };
   const rays = (o: typeof anchors[number], open: number, reach: number, off = 0.42): Ray[] => { const k = `${reach} ${open} ${off}`; let at = known.get(k); if (!at) known.set(k, at = new Map()); let out = at.get(o); if (!out) at.set(o, out = shine(o, open, reach, off)); return out; };
@@ -116,7 +132,7 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
       const hit = shoot(o.p, o.a + d * RAD, reach); if (!hit || hit.long < 0.5 * u) continue;
       // Not into the last inch before the rim, nor into a corner of it: a crumb would be left there.
       const gaps = [g.w / 2 - Math.abs(hit.end[0]), g.h / 2 - Math.abs(hit.end[1])]; if (hit.at === -2 ? Math.max(...gaps) < 1.3 * u : Math.min(...gaps) < 0.9 * u) continue;
-      for (const by of d >= 0 ? [-0.13, 0.13, 0] : [0.13, -0.13, 0]) { const line = bent(o.p, hit.end, by); if (free(line, off)) { out.push({ line, long: hit.long, cost: hit.long * (1 + Math.abs(d) / 110) + (hit.at === -2 ? 1.2 * u : 0) + (1 - o.dear) * 1.6 * u, from, to: hit.at }); break; } }
+      for (const by of d >= 0 ? [-0.13, 0.13, 0] : [0.13, -0.13, 0]) if (freeBent(o.p, hit.end, by, off)) { out.push({ line: bent(o.p, hit.end, by), long: hit.long, cost: hit.long * (1 + Math.abs(d) / 110) + (hit.at === -2 ? 1.2 * u : 0) + (1 - o.dear) * 1.6 * u, from, to: hit.at }); break; }
     }
     return out.sort((a, b) => a.cost - b.cost);
   };
@@ -138,6 +154,15 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
   const F = 3, mx = Math.floor(nx / F), my = Math.floor(ny / F), stuck = new Set<number>();
   const coarse = (): Uint8Array => { const o = new Uint8Array(mx * my); for (let j = 0; j < my; j++) for (let i = 0; i < mx; i++) { let ok = 1; for (let b = 0; b < F && ok; b++) for (let a = 0; a < F; a++) if (taken((j * F + b) * nx + i * F + a)) { ok = 0; break; } o[j * mx + i] = ok; } return o; };
   const flood = (open: Uint8Array, s: number, put: (q: number) => void): number => { const stack = [s]; open[s] = 0; let n = 0; while (stack.length) { const p = stack.pop()!, i = p % mx; n++; put(p); for (const q of [i ? p - 1 : -1, i < mx - 1 ? p + 1 : -1, p - mx, p + mx]) if (q >= 0 && q < open.length && open[q]) { open[q] = 0; stack.push(q); } } return n; };
+  const seen = new Int32Array(mx * my), stack = new Int32Array(mx * my); let turn = 0;
+  /** How many of these cells still hang together with the first of them when a seam is laid; afterwards `seen` holds `turn` for those and for the seam. */
+  const reach = (mine: Uint8Array, cells: number[], line: P[]): number => {
+    turn++; for (const p of line) { const k = small(...p); if (k >= 0) seen[k] = turn; }
+    const from = cells.find(k => seen[k] !== turn); if (from === undefined) return -1;
+    let top = 1, n = 0; stack[0] = from; seen[from] = turn; const go = (q: number) => { if (mine[q] && seen[q] !== turn) { seen[q] = turn; stack[top++] = q; } };
+    while (top) { const p = stack[--top], i = p % mx; n++; if (i) go(p - 1); if (i < mx - 1) go(p + 1); if (p >= mx) go(p - mx); if (p + mx < mine.length) go(p + mx); }
+    return n;
+  };
   const small = (x: number, y: number): number => { const k = g.cell(x, y); if (k < 0) return -1; const I = Math.floor(k % nx / F), J = Math.floor(Math.floor(k / nx) / F); return I < mx && J < my ? J * mx + I : -1; };
   for (let round = 0; round < 60; round++) {
     const open = coarse(), all = open.slice(), who = new Int32Array(mx * my).fill(-1), rooms: { s: number; cells: number[]; x0: number; x1: number; y0: number; y1: number; same: [number, number][] }[] = []; let cut = 0;
@@ -154,8 +179,7 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
         const i = g.cell(...o.p); if (i < 0) continue; const X = Math.floor(i % nx / F), Y = Math.floor(i / nx / F); if (X < x0 - 6 || X > x1 + 6 || Y < y0 - 6 || Y > y1 + 6) continue;
         for (const r of rays(o, hard ? 108 : same.length || long ? 63 : 45, (hard ? 18 : same.length || long ? 13 : 8) * u, hard ? 0.28 : 0.42).slice(0, hard ? 14 : same.length || long ? 6 : 3)) {
           const q = small(...r.line[r.line.length >> 1]); if (q < 0 || !mine[q]) continue;
-          const trial = mine.slice(); for (const p of r.line) { const k = small(...p); if (k >= 0) trial[k] = 0; }
-          const from = cells.find(k => trial[k]); if (from === undefined) continue; const part = flood(trial, from, () => {}) / cells.length, share = Math.min(part, 1 - part), parted = same.filter(([a, b]) => trial[a] !== trial[b]).length;
+          const got = reach(mine, cells, r.line); if (got < 0) continue; const left = (k: number) => mine[k] && seen[k] !== turn, part = got / cells.length, share = Math.min(part, 1 - part), parted = same.filter(([a, b]) => left(a) !== left(b)).length;
           const score = Math.min(share, 0.42) * 26 * u - r.cost + parted * 40 * u; if ((parted ? share > 0.03 : large && share > (long ? 0.05 : 0.14)) && score > top) { top = score; best = r; }
         }
       }
@@ -168,17 +192,32 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
 
 /** Where so many points meet that the shop's rounding of them leaves a hole big enough to be filled with a crumb of stone, and pieces that are hardly more than a crumb once rounded (`whole`): middle of each. */
 type Crumb = { x: number; y: number; whole: boolean };
-function crumbs(pieces: Piece[]): Crumb[] {
+/** What the shop's rounding takes from one piece: all of it, or bits. */
+type Lost = { all: P | null; bits: { x: number; y: number; a: number }[] };
+function crumbs(pieces: Piece[], known: Map<string, Lost>): Crumb[] {
   const lost: { x: number; y: number; a: number }[] = [], r = 0.156 * 25.4, out: Crumb[] = [], used = new Set<number>(), IN2 = 645.16;
   const middle = (o: P[]): P => [o.reduce((n, q) => n + q[0], 0) / o.length / 25.4, o.reduce((n, q) => n + q[1], 0) / o.length / 25.4];
-  for (const { p } of pieces) {
+  // Mending changes a few pieces and all are asked about again: those that stayed as they were have their answer.
+  for (const { p } of pieces) { const key = p.join(' '); let one = known.get(key); if (!one) known.set(key, one = judge(p)); if (one.all) out.push({ x: one.all[0], y: one.all[1], whole: true }); lost.push(...one.bits); }
+  function judge(p: P[]): Lost {
     const all: Poly[] = [{ outer: p.map(([x, y]): P => [x * 25.4, y * 25.4]), holes: [] }], core = offset(all, -r), left = offset(core, r);
     // Also one so narrow that the shop's rounding would part it in the middle.
     const size = area(all), waist = size < 0.9 * IN2 ? offset(all, -0.181 * 25.4) : null;
-    if (area(left) < 0.27 * IN2 || waist && (waist.length !== 1 || area(offset(waist, 0.181 * 25.4)) < 0.62 * size)) { const [x, y] = middle(core[0]?.outer ?? all[0].outer); out.push({ x, y, whole: true }); continue; }
-    for (const q of subtract(all, left)) { const a = area([q]) / IN2; if (a > 0.006) { const [x, y] = middle(q.outer); lost.push({ x, y, a }); } }
+    if (area(left) < 0.27 * IN2 || waist && (waist.length !== 1 || area(offset(waist, 0.181 * 25.4)) < 0.62 * size)) return { all: middle(core[0]?.outer ?? all[0].outer), bits: [] };
+    const bits: Lost['bits'] = []; for (const q of subtract(all, left)) { const a = area([q]) / IN2; if (a > 0.006) { const [x, y] = middle(q.outer); bits.push({ x, y, a }); } }
+    return { all: null, bits };
   }
   lost.forEach((o, i) => { if (used.has(i)) return; let { a } = o, x = o.x * o.a, y = o.y * o.a; lost.forEach((q, j) => { if (j > i && !used.has(j) && Math.hypot(q.x - o.x, q.y - o.y) < 0.42) { used.add(j); a += q.a; x += q.x * q.a; y += q.y * q.a; } }); if (a > 0.043) out.push({ x: x / a, y: y / a, whole: false }); });
+  return out;
+}
+/** Pieces with a part too narrow for the shop once their joints are open, by where that part is. */
+function weakest(w: number, h: number, pieces: Piece[]): Crumb[] {
+  const made = cutEach(design('v', w, h, '', pieces), 1000, 3 / 32, 1 / 4, 24), out: Crumb[] = [], least = 0.25 * 25.4;
+  for (const { ps, area: size } of made?.pieces ?? []) {
+    const rings = ps.map(r => r.map((q): P => [q.X * 0.0254, q.Y * 0.0254])), all: Poly[] = [{ outer: rings[0], holes: rings.slice(1) }]; if (!hasSpur(all[0], least)) continue;
+    const thin = narrowParts(all, least * ENGINE_SLACK).sort((a, b) => area([b]) - area([a]))[0] ?? all[0], [x, y] = [0, 1].map(k => thin.outer.reduce((n, q) => n + q[k], 0) / thin.outer.length / 25.4);
+    out.push({ x, y, whole: size < 0.45 });
+  }
   return out;
 }
 /** The same pieces with only the points their lines need, which is most of the time it takes to cut them. A line that two pieces share is thinned once for both, so they still meet. */
@@ -190,9 +229,11 @@ function leaner(pieces: Piece[], off: number): Piece[] {
     while (go.length) { const [a, b] = go.pop()!, [ax, ay] = line[a], [bx, by] = line[b], l = Math.hypot(bx - ax, by - ay); let most = off, m = -1; for (let i = a + 1; i < b; i++) { const [x, y] = line[i], d = l < 1e-6 ? Math.hypot(x - ax, y - ay) : Math.abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / l; if (d > most) { most = d; m = i; } } if (m > 0) { keep[m] = 1; go.push([a, m], [m, b]); } }
     return line.filter((_, i) => keep[i]);
   };
+  // Whose line it is changes at a corner between three pieces, or where a joint meets the rim. A corner for one of them is one for all, or their lines would part there.
+  const corner = new Set<string>();
+  for (const { p } of pieces) { const n = p.length, who = p.map(q => users.get(key(q))!); p.forEach((q, i) => { for (const o of [who[(i + 1) % n], who[(i + n - 1) % n]]) if (who[i].length >= o.length && who[i].join() !== o.join()) corner.add(key(q)); }); }
   return pieces.map(({ s, p }) => {
-    // Whose line it is changes at a corner between three pieces, or where a joint meets the rim.
-    const who = p.map(q => users.get(key(q))!.join()), n = p.length, node = p.map((_, i) => who[i] !== who[(i + 1) % n] && who[i].length >= who[(i + 1) % n].length || who[i] !== who[(i + n - 1) % n] && who[i].length >= who[(i + n - 1) % n].length), first = node.indexOf(true);
+    const n = p.length, node = p.map(q => corner.has(key(q))), first = node.indexOf(true);
     const start = first < 0 ? p.reduce((b, q, i) => key(q) < key(p[b]) ? i : b, 0) : first, out: P[] = []; let line: P[] = [p[start]];
     for (let k = 1; k <= n; k++) { const i = (start + k) % n; line.push(p[i]); if (node[i] || k === n) { const a = line[0], b = line.at(-1)!, back = a[0] > b[0] || a[0] === b[0] && a[1] > b[1], done = thin(back ? [...line].reverse() : line); if (back) done.reverse(); out.push(...done.slice(0, -1)); line = [p[i]]; } }
     return { s, p: out };
@@ -236,7 +277,9 @@ function scroll(w: number, h: number, way: number, seed: number, k: Look) {
   for (let s = 0; s < lab.length; s++) if (lab[s] < 0 && !wall[s]) { const n = g.add(k.ground), stack = [s]; lab[s] = n; while (stack.length) { const q = stack.pop()!, i = q % nx; for (const o of [i ? q - 1 : -1, i < nx - 1 ? q + 1 : -1, q - nx, q + nx]) if (o >= 0 && o < lab.length && lab[o] < 0 && !wall[o]) { lab[o] = n; stack.push(o); } } }
   for (let left = true; left; ) { left = false; for (let q = 0; q < lab.length; q++) if (lab[q] < 0) { const i = q % nx, o = [i ? q - 1 : -1, i < nx - 1 ? q + 1 : -1, q - nx, q + nx].find(o => o >= 0 && o < lab.length && lab[o] >= 0 && g.stones[lab[o]] === k.ground) ?? [q - 1, q + 1, q - nx, q + nx].find(o => o >= 0 && o < lab.length && lab[o] >= 0); if (o === undefined) left = true; else lab[q] = lab[o]; } }
   let pieces = g.cut(least(u), 0.2);
-  for (let round = 0; round < 5; round++) { const at = crumbs(pieces); if (!at.length) break; pieces = g.heal(at, u, k.stem); }
+  const known = new Map<string, Lost>(); for (let round = 0; round < 5; round++) { const at = crumbs(pieces, known); if (!at.length) break; pieces = g.heal(at, u, k.stem); }
+  // What the shop itself would still call weak, at the limits a vine is laid with: mended in its place, or left as it was where that does not help.
+  for (let round = 0, bad = weakest(w, h, pieces); bad.length && round < 4; round++) { const was = { lab: g.lab.slice(), stones: g.stones }, next = g.heal(bad, u, k.stem), left = weakest(w, h, next); if (left.length > bad.length) { Object.assign(g, was); break; } pieces = next; bad = left; }
   return w * h > 3000 ? leaner(pieces, 0.014 * u) : pieces;
 }
 

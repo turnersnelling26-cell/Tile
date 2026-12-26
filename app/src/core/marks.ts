@@ -35,7 +35,7 @@ export function surfaceMark(job: Job, s: Surface, layout: SurfaceLayout): string
   const pieces = layout.layers.flatMap(l => l.pieces.map(p => `${of(p.material)} ${[p.shape.outer, ...p.shape.holes].map(ringText).join('/')}`)).sort();
   const layers = layout.layers.map(({ layer: l }) => JSON.stringify([productOf(job, l.grout), productOf(job, l.mortar), l.joint, l.bed, l.groutRecess, ...(l.type === 'field' && l.trim ? [productOf(job, l.trim.strip), l.trim.shows] : [])])).sort();
   const setting = [s.type, s.substrate, productOf(job, s.waterproofing), s.movementJoints.map(j => [j.runs, j.at, j.width, productOf(job, j.sealant), ...j.profile ? [productOf(job, j.profile)] : []]),
-    s.edges.map(e => JSON.stringify([e.opening, e.side, productOf(job, e.sealant), e.strips.map(id => productOf(job, id)), e.free, e.against, e.laps])).sort()];
+    s.edges.map(e => JSON.stringify([e.opening, e.side, productOf(job, e.sealant), e.strips.map(id => productOf(job, id)), e.free, e.against, e.laps, ...e.doors?.length ? [e.doors.map(d => [d.from, d.width, d.next, d.lower, productOf(job, d.profile), d.plain])] : []])).sort()];
   return fingerprint(JSON.stringify([ringText(s.outline), s.openings.map(o => ringText(o.outline)).sort(), setting, layers, pieces]));
 }
 

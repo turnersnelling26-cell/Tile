@@ -7,16 +7,18 @@ import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
-import { area, bounds, intersect, offset, poly, rotate, sides, type Point } from './geometry.ts';
+import { area, bounds, intersect, offset, poly, rotate, sides, smallestRect, type Point } from './geometry.ts';
+import { heatsOf } from './heat.ts';
 import { narrowParts } from './inlay.ts';
 import { layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
 import { findSurface, surfaceProblems } from './surface.ts';
 import { fittingProblems } from './things.ts';
+import { doorProblems } from './doorways.ts';
 import { fixtureProblems } from './fixtures.ts';
 import { thinProblems } from './stand.ts';
 import { shapeFor } from './tileShape.ts';
-import { formatLength } from './units.ts';
+import { formatLength, inches } from './units.ts';
 
 /** Our own choice. */
 const POINT = 3;
@@ -108,11 +110,34 @@ export function trimProblems(job: Job, surface: Surface): string[] {
   }))];
 }
 
+/** Mats whose maker names a smallest tile, side by side (mm): the fact “Smallest tile” of the catalog, which a test compares. The sources speak of the tile and make no
+ *  exception for tile that comes on sheets, so each chip of a sheet is judged by its own size. */
+export const MAT_LEAST: Record<string, number> = {
+  'schluter-ditra': inches(2), 'schluter-ditra-xl': inches(2), 'schluter-ditra-heat': inches(2), 'schluter-ditra-heat-duo': inches(2), 'custom-redgard-uncoupling-mat': inches(2), 'laticrete-strata-heat-mat': inches(3.5),
+};
+/** mm: tile is sold by its nominal size, and a 2 in one is a little smaller. As in heat.ts. */
+const NOMINAL = 3;
+/** Layers with pieces too small for the mat under them. Field and border tile goes by its size before it is cut; the stones of a drawing by the smallest rectangle round each. */
+export function smallOnMat(job: Job, surface: Surface, layout: SurfaceLayout | null): { layer: Layer; mat: Material; text: string }[] {
+  const mat = job.materials.find(m => m.id === surface.waterproofing), least = MAT_LEAST[mat?.product ?? '']; if (!mat || !least) return [];
+  const short = mat.name.split(', ')[0], limit = formatLength(least, job.units), find = (id: string) => job.materials.find(m => m.id === id), warmed = heatsOf(job).some(h => h.surface.id === surface.id);
+  const small = (size: readonly number[]) => Math.min(...size) < least - NOMINAL;
+  return job.layers.filter(l => l.surface === surface.id).flatMap(layer => {
+    const tiles = cutFrom(layer).flatMap(id => find(id) ?? []).filter(m => isTile(m) && small(m.size));
+    if (warmed && tiles.length) return []; // heat.ts says it
+    const drawn = layer.type === 'mosaic' || inlayOf(layer) !== null;
+    const count = drawn ? layout?.layers.find(x => x.layer.id === layer.id)?.pieces.filter(p => { const r = smallestRect(p.shape.outer); return small([0, 1].map(i => Math.hypot(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]))); }).length ?? 0 : 0;
+    if (drawn ? !count : !tiles.length) return [];
+    return [{ layer, mat, text: `${layer.name}: ${drawn ? `${count} of its pieces are` : `${tiles.map(m => m.name).join(', ')} is`} too small for the mat under ${drawn ? 'them' : 'it'}. The maker of ${short} asks for tile of at least ${limit} each way.` }];
+  });
+}
+const matProblems = (job: Job, surface: Surface, layout: SurfaceLayout | null): string[] => smallOnMat(job, surface, layout).map(x => `${x.text} Leave the mat out there, or keep the small pieces off it.${x.mat.product === 'laticrete-strata-heat-mat' ? ' Under smaller tile its manual wants a leveling compound over the mat first.' : ''}`);
+
 /** Everything to settle on a surface before it is cut or laid, in words for the user. The layout is null when it could not be made. */
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...trimProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
+  return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...matProblems(job, surface, layout), ...trimProblems(job, surface), ...doorProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
     ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && flagCut(job, p.material, l.layer) < job.rules.minPiece)) ? ', or half a tile for mosaic (a quarter where every other row is offset)' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }
@@ -190,14 +215,18 @@ export function suitability(job: Job, surfaceId: string): Suitability[] {
   return found;
 }
 
-/** Compares the wet slip resistance entered for each tile of a wet floor with the user's limit. Slope, wear and cleaning are not
+/** Indoor floors that are dry in the drawing and yet walked on wet at times, by what they are called. Trade sources quote ANSI A137.1 and A326.3 for “level indoor floors walked on when wet” (see
+ *  `SETTING_RULES`) and name no rooms: that these are such floors is our own reading, so it is only said as something to look at. */
+const WET_AT_TIMES: [RegExp, string][] = [[/\bbath|\bpowder|\btoilet|\bwc\b/i, 'bathroom'], [/\bkitchen/i, 'kitchen'], [/\blaundry|\butility/i, 'laundry'], [/\bmud ?room|\bentry|\bentrance|\bfoyer|\bvestibule/i, 'entry']];
+export const wetAtTimes = (s: Surface): string | null => s.type !== 'floor' || s.wet || s.outdoors ? null : WET_AT_TIMES.find(([is]) => is.test(s.name.replace('Room or entryway', '') /* what the app calls any room */))?.[1] ?? null;
+/** Compares the wet slip resistance entered for each tile of a wet floor with the user's limit, and that of a floor which gets wet at times. Slope, wear and cleaning are not
  *  looked at. */
 export function slipping(job: Job, surfaceId: string): Suitability[] {
   const s = findSurface(job, surfaceId), limit = job.rules.minDcof;
-  if (s.type !== 'floor' || !s.wet) return [];
+  const room = wetAtTimes(s); if (s.type !== 'floor' || !s.wet && !room) return [];
   const ids = new Set(job.layers.filter(l => l.surface === surfaceId).flatMap(cutFrom));
   return job.materials.filter(m => ids.has(m.id) && (m.dcof === null || m.dcof < limit - 1e-9)).map(m => ({
-    material: m, unsuitable: m.dcof !== null, text: m.dcof === null ? `No wet slip resistance (DCOF) entered for ${m.name}. Check its data sheet.` : `Wet slip resistance (DCOF) of ${m.name} is ${m.dcof}. Your limit is ${limit}.`,
+    material: m, unsuitable: m.dcof !== null && s.wet, text: room ? `${m.dcof === null ? `No wet slip resistance (DCOF) entered for ${m.name}` : `Wet slip resistance (DCOF) of ${m.name} is ${m.dcof}, under your limit of ${limit} for wet floors`}. This floor is not marked as wet, but the floor of ${room === 'entry' ? 'an entry' : `a ${room}`} is walked on wet at times: ${m.dcof === null ? 'check its data sheet' : 'choose with care'}.` : m.dcof === null ? `No wet slip resistance (DCOF) entered for ${m.name}. Check its data sheet.` : `Wet slip resistance (DCOF) of ${m.name} is ${m.dcof}. Your limit is ${limit}.`,
   }));
 }
 

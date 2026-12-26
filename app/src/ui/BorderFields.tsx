@@ -7,6 +7,7 @@ import { blankBorder, borderStones, plainBlock, readBorders, type BorderDesign, 
 import { placePanel } from '../core/inlay.ts';
 import { designSize } from '../core/inlayDesign.ts';
 import type { LayerPieces } from '../core/layout.ts';
+import { borderArt } from '../core/borderArt.ts';
 import { newBorder } from '../core/starter.ts';
 import { formatLength, inches, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
@@ -95,9 +96,11 @@ function Preview({ design }: { design: BorderDesign }) {
     {[...drawn.color].map(([code, fill]) => <path key={code} fill={fill} fillRule="evenodd" d={shapes(drawn.pieces.filter(p => p.code === code).map(p => p.shape))} />)}</svg>;
 }
 
+const PICTURES = Object.fromEntries(Object.entries(import.meta.glob<string>('../assets/designs/border-*.webp', { eager: true, import: 'default' })).map(([path, url]) => [path.split('/border-').at(-1)!.slice(0, -5), url]));
+const spoken = (id: string) => { const n = id.replaceAll('-', ' '); return n[0].toUpperCase() + n.slice(1); };
 /** Choosing what a border is made of. Null means rows of plain tile. */
 export function BorderPicker({ units, onPick, onCancel }: { units: Job['units']; onPick: (d: BorderDesign | null, /** Open it in the drawing editor. */ draw?: boolean) => void; onCancel: () => void }) {
-  const [designs, setDesigns] = useState(() => readBorders(BORDERS)), [chosen, setChosen] = useState<BorderDesign | null>(null), [error, setError] = useState('');
+  const [designs, setDesigns] = useState(() => [...borderArt(), ...readBorders(BORDERS)]), [chosen, setChosen] = useState<BorderDesign | null>(null), [error, setError] = useState('');
   const read = async () => {
     try {
       const file = await openText();
@@ -109,10 +112,11 @@ export function BorderPicker({ units, onPick, onCancel }: { units: Job['units'];
   const [w, h] = chosen ? designSize(chosen.repeat).map(inches) : [0, 0];
   return <div className="area">
     {error && <p className="problem" role="alert">{error}</p>}
-    <select aria-label="Border made of" value={chosen ? designs.indexOf(chosen) : -1} onChange={e => setChosen(designs[Number(e.target.value)] ?? null)}>
-      <option value={-1}>Rows of tile</option>{designs.map((d, i) => <option key={i} value={i}>{d.id}</option>)}
-    </select>
-    {chosen && <><Preview design={chosen} /><p className="hint">{formatLength(h, units)} wide, repeats every {formatLength(w, units)}. {chosen.request ?? ''}{chosen.corner ? '' : ' It has no corner drawing, so the corners are plain blocks.'}</p></>}
+    <ul className="border-cards" role="radiogroup" aria-label="Border made of">
+      <li><button role="radio" aria-checked={!chosen} onClick={() => setChosen(null)}><svg viewBox="0 0 160 53" aria-hidden="true"><path d="M0 0H160V53H0Z" className="under" /><path d="M2 2h20v16H2zM24 2h40v7H24zM66 2h40v7H66zM108 2h52v7h-52zM24 11h20v7H24zM46 11h40v7H46zM88 11h40v7H88zM130 11h30v7h-30zM2 20h9v33H2zM13 20h9v33h-9z" className="tile" /></svg><b>Rows of tile</b></button></li>
+      {designs.map((d, i) => <li key={i}><button role="radio" aria-checked={d === chosen} onClick={() => setChosen(d)}>{PICTURES[d.id] ? <img src={PICTURES[d.id]} alt="" loading="lazy" /> : <Preview design={d} />}<b>{spoken(d.id)}</b></button></li>)}
+    </ul>
+    {chosen && <><p className="hint">{formatLength(h, units)} wide, repeats every {formatLength(w, units)}. {chosen.request ?? ''}{chosen.corner ? '' : ' It has no corner drawing, so the corners are plain blocks.'}</p></>}
     <button className="main" onClick={() => onPick(chosen)}>Place it</button>
     <button onClick={() => onPick(units === 'in' ? blankBorder(8, 4) : blankBorder(200 / 25.4, 100 / 25.4), true)}>Start a new drawing</button>
     <button onClick={read}>Open a design file</button><button onClick={onCancel}>Cancel</button>

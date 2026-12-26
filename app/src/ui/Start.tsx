@@ -23,7 +23,7 @@ import { dropDraft, leftDrafts, type Draft } from './drafts.ts';
 import { download, openJob, reopenJob, type Beginning, type Opened } from './files.ts';
 import { Icon, Mark } from './icons.tsx';
 import { useCards } from './cards.ts';
-import { forgetJob, recentJobs, type Recent } from './recents.ts';
+import { forgetJob, recentJobs, RENEWED, type Recent } from './recents.ts';
 import { hear, keepNew, listJobs, openKept, removeKept, type Listed } from './home.ts';
 import { SpaceArt, type SpaceKind } from './SpaceArt.tsx';
 import { switchTheme } from './theme.ts';
@@ -56,6 +56,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home:
   const [recent, setRecent] = useState<Recent[]>([]), lookBack = () => recentJobs().then(setRecent, () => setRecent([]));
   const [jobs, setJobs] = useState<Listed[]>([]), lookHome = () => { if (home) listJobs().then(setJobs, e => setError((e as Error).message)); };
   useEffect(() => { look(); lookBack(); lookHome(); return home ? hear(lookHome) : undefined; }, []);
+  useEffect(() => { addEventListener(RENEWED, lookBack); return () => removeEventListener(RENEWED, lookBack); }, []);
   useEffect(() => { if (problem) setError(problem); }, [problem]);
   const own = home ? { kept: null } : {};
   const begin = (title: string, how?: Beginning) => onOpen({ job: startedJob(newId(title, []), title, units), file: null, saved: false, begin: how, ...own });

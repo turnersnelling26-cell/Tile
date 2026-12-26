@@ -8,6 +8,7 @@ import { jobTakeoff } from '../core/takeoff.ts';
 import { basePoints, bases, curbOff } from '../core/base.ts';
 import { fixtureProblems, guards, schedule } from '../core/fixtures.ts';
 import { spacingFor, undecidedEdge } from '../core/edges.ts';
+import { doorsOf, doorWords } from '../core/doorways.ts';
 import { corners, edgeAt, endOf, freeEnds, outsides, sameSide, meetings, metBy, sidesOf, type Meeting, type Side } from '../core/sides.ts';
 import { inlayOutline } from '../core/inlay.ts';
 import { area, bounds } from '../core/geometry.ts';
@@ -177,8 +178,9 @@ function behindTile(job: Job, { surface: s, layout, cuts }: Sheet, all: ReturnTy
     return [`<tr><td>${e(x.name)}</td><td class="n">${len(x.length)}</td><td>${what.join('; ')}</td></tr>`];
   });
   const joints = s.movementJoints.map(j => `<tr><td>Movement joint ${j.runs === 'across' ? `across, middle ${len(j.at - low.y0)} up` : `up, middle ${len(j.at - low.x0)} from the left`}</td><td class="n">${len(j.width)} wide</td><td>${j.profile ? find(j.profile) : j.sealant ? find(j.sealant) : none}</td></tr>`);
+  const doors = doorsOf(s).map(x => { const w = doorWords(job, x); return `<tr data-door="${x.door.id}"><td>${e(x.door.name)}, in ${e(x.side.name.replace(/^Side/, 'side'))}</td><td class="n">${len(x.door.width)}</td><td${w.chosen ? '' : ' class="bad"'}>${e(w.text)}</td></tr>`; });
   const stops = job.layers.flatMap(l => l.type !== 'field' || l.surface !== s.id ? [] : freeEnds(job, l).map(x => `<tr><td>${e(l.name)}, where it stops ${sideWords(x.side)}</td><td class="n">${len(x.to - x.from)}</td><td>${l.trim ? `${find(l.trim.strip)}, showing ${len(l.trim.shows)}` : 'its edge shows, so it needs a finished edge'}</td></tr>`));
-  return `<div class="columns"><div><h3>Behind the tile</h3><table>${facts.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div><div><h3>Along the edges</h3>${rows.length + stops.length + joints.length ? `<table>${rows.join('')}${stops.join('')}${joints.join('')}</table>` : '<p>Nothing entered yet.</p>'}</div></div>`;
+  return `<div class="columns"><div><h3>Behind the tile</h3><table>${facts.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div><div><h3>Along the edges</h3>${rows.length + doors.length + stops.length + joints.length ? `<table>${rows.join('')}${doors.join('')}${stops.join('')}${joints.join('')}</table>` : '<p>Nothing entered yet.</p>'}</div></div>`;
 }
 
 /** Tile on sheets: how many go on whole, and what the others are trimmed to. */

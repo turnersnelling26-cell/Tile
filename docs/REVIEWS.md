@@ -2,6 +2,49 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25, fourth round: blooms, vines and borders after another redrawing, by a strict AI critic who had not seen them made
+
+Beside the owner's five pictures. The owner has not rated anything yet. The locking sheets were redrawn as well and were not in this round.
+
+| Design | Grade | What falls short |
+|---|---|---|
+| Blue court vine | 7 | the best of all |
+| Peony wall | 6, way 2: 5 | hearts in blocks, one bloom without a heart |
+| Garden roses | 6 | all seen from above, like cut onions; leftover blocks |
+| Rose and mist vine | 6 | pink on pink |
+| Ivory garden vine | 6 | petals without a point |
+| Water lilies | 5, way 2: 4 | petals chopped |
+| Night callas | 5, way 2: 4 | one flower stamped again and again; level streaks in the ground |
+| Clematis at night | 5 | curls jammed |
+| Graphite scroll | 5 | reads as wrought iron and stops short of the flowers |
+| Meadow floor | 5 | flowers of one size, like wallpaper |
+| Parrot tulips | 4, way 2: 3 | saw-tooth edges, loose shards |
+| Four vine borders | 3 to 5 | holes in the flowers |
+
+What the critic asks for: outer petals that come to a real point; vines that grow out of the flower and fork without stubs; pieces between blooms that look like petals or leaves, and one wrapped oval heart in each bloom. They would drop Parrot tulips, Graphite scroll and the second way of lilies and callas.
+
+Mended afterwards and **not graded again**: the holes in the borders, and sharper petals on the pointed flowers of the vines. The rest is open.
+
+## 2026-12-25: an entry hall with a vine border and two doorways, by an AI that had only the MCP tools
+
+12 x 10 ft, from the empty job to drawing, 3D, realistic picture and package.
+
+| What fell short | State |
+|---|---|
+| Schluter DITRA went under border stones far smaller than the 2 x 2 in its maker asks for | mended: `build_up`, `check_job` and the sheets name the layer, the mat and the limit. The mat is still planned, and cannot be left out under the border alone |
+| `stone_art` `find` matched only a whole phrase | mended: word by word |
+| Thin stones of a border listed one by one in every repeat | mended: each place once, in inches of the drawing |
+| Own borders started with a joint narrower than their grout allows | mended |
+| A 6 ft opening drawn as one closed door; no "outside" and no other tile as the next floor | mended: an opening is drawn open, by itself when wider than 42 in; `outside` and `other tile` can be chosen |
+| "White" flowers come out pinkish gray, and the stones of a ready design can be chosen only through `edit_job` | open |
+| A level strip leaves slivers of tile without a word; no better height is offered | mended: told when it is laid, with the nearest height that leaves fewer; the outlets it meets are not named |
+| No least width for a border: Ivory at 5 in has 43 stones nobody can cut | open; each is named |
+| The tile round a border is not looked at again for narrow cuts | partly: the new narrow cuts are counted when it is laid; moving the tile is left to `move_tile` |
+| Border stone 3/8 in beside tile of 5/16 in: the step is told only by `check_job` | open |
+| 77 spacers for 80 tiles in running bond, beside a text that says two each | open |
+| No sealer for marble at an outside door; a total of $0.00 when nothing has a price | open |
+| Cut labels lie over the border in the drawing | open |
+
 ## 2026-12-25, third round: blooms redrawn and the first locking sheets, by another AI critic who had not seen them made
 
 On a 60 x 60 in wall in veined stone, beside the owner's five pictures (taken as 9 of 10). The owner has not rated anything yet. The new vines were not in this round.

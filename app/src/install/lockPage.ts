@@ -15,9 +15,9 @@ const PALE = ['#ffffff', '#ece6da', '#c9b79c', '#b9c4c4', '#d8c3bd'];
 export function lockNote(job: Job, layer: Layer) {
   if (layer.type !== 'inlay') return null;
   const of = sheetsOf(layer.design); if (!of) return null;
-  const k = MM_PER_IN * layer.scale, side = formatLength(of.sheet.side * k, job.units), all = of.hung.length, first = of.hung.find(h => h.whole) ?? of.hung[0], [w, h] = 'rect' in layer.design.canvas ? layer.design.canvas.rect : [0, 0];
+  const k = MM_PER_IN * layer.scale, side = formatLength(of.sheet.side * k, job.units), drop = formatLength(of.sheet.side * of.sheet.drop * k, job.units), all = of.hung.length, first = of.hung.find(h => h.whole) ?? of.hung[0], [w, h] = 'rect' in layer.design.canvas ? layer.design.canvas.rect : [0, 0];
   const stoneOf = (s: string): string => { const code = Object.entries(layer.design.stones).find(([c, id]) => id === s && c !== layer.design.ground)?.[0]; return job.materials.find(m => m.id === layer.stones.find(x => x.code === code)?.material)?.name ?? s; };
-  return { of, k, side, all, order: all + spareSheets(all), first, from: [formatLength((first.x + w / 2) * k, job.units), formatLength((h / 2 - first.y) * k, job.units)], size: [w, h] as [number, number], stones: of.stones.map((s, i) => ({ ...s, key: `S${i + 1}`, name: stoneOf(s.stone) })),
+  return { of, k, side, /** How much lower the next column lies. */ drop, all, order: all + spareSheets(all), first, from: [formatLength((first.x + w / 2) * k, job.units), formatLength((h / 2 - first.y) * k, job.units)], size: [w, h] as [number, number], stones: of.stones.map((s, i) => ({ ...s, key: `S${i + 1}`, name: stoneOf(s.stone) })),
     words: `${plural(all, 'locking sheet')} of ${side} x ${side}: ${of.whole} whole, ${of.cut} cut at the edges. Order ${all + spareSheets(all)}, spares included.` };
 }
 
@@ -48,12 +48,12 @@ export function sheetMap(job: Job, layer: Layer): string {
 /** The part of the installer's sheet about them, and nothing for any other layer. */
 export function lockHtml(job: Job, layer: Layer): string {
   const note = lockNote(job, layer); if (!note) return '';
-  const { of, side, stones } = note, area = (sq: number) => formatArea(sq * inches(1) ** 2 * (layer.type === 'inlay' ? layer.scale ** 2 : 1), job.units);
+  const { of, side, drop, stones } = note, area = (sq: number) => formatArea(sq * inches(1) ** 2 * (layer.type === 'inlay' ? layer.scale ** 2 : 1), job.units);
   return `<div data-lock=""><h3>${e(layer.name)}: sheets that lock together</h3>
 <p>${e(note.words)} Openings are not taken off.${of.fewest < note.all ? ` ${of.fewest} sheets hold every piece, if pieces cut off at one edge are used at another.` : ''}${of.joined ? ` ${plural(of.joined, 'piece')} at the edges ${of.joined === 1 ? 'is' : 'are'} cut in one with the crumb beside ${of.joined === 1 ? 'it' : 'them'}, from spare stone.` : ''}</p>
-<h3>Shop drawing: one sheet</h3><p>All sheets are alike. The heavy outline follows the drawing and fits the next sheet on all four sides. It repeats every ${side}, across and up.</p>${sheetSvg(job, layer)}
+<h3>Shop drawing: one sheet</h3><p>All sheets are alike. The heavy outline follows the drawing and fits the next sheet on all four sides. It repeats every ${side}, across and up. The next column to the right lies ${drop} lower, half a sheet.</p>${sheetSvg(job, layer)}
 <table><tr><th>Key</th><th>Stone</th><th class="n">In one sheet</th></tr>${stones.map(s => `<tr><td>${s.key}</td><td>${e(s.name)}</td><td class="n">${area(s.area)}</td></tr>`).join('')}<tr><td></td><td>${plural(of.sheet.pieces.length, 'piece')}, joints included</td><td class="n">${area(of.area)}</td></tr></table>
 <h3>Where every sheet goes</h3><p>Row and place, from the lower left. Red: the first sheet. Yellow: cut at an edge.</p>${sheetMap(job, layer)}
-<ol><li>Have the shop mark the middle of every sheet, the red cross of the drawing, on its paper or film.</li><li>Snap one line ${e(note.from[0])} from the left edge of the stone and one ${e(note.from[1])} up from its lower edge, and then every ${side} from both. The middle of a sheet lies on every crossing.</li><li>Lay the first four sheets dry and check that the joint between them is as wide as inside them: ${formatLength(layer.joint, job.units)}.</li><li>Set the first sheet, ${note.first.row}-${note.first.col}, on its crossing. Work outward from it, and cut the edges last.</li></ol>
+<ol><li>Have the shop mark the middle of every sheet, the red cross of the drawing, on its paper or film.</li><li>Snap one line ${e(note.from[0])} from the left edge of the stone and one ${e(note.from[1])} up from its lower edge. Then snap lines every ${side} across and every ${drop} up. The middle of a sheet lies on every second crossing, as on the map.</li><li>Lay the first four sheets dry and check that the joint between them is as wide as inside them: ${formatLength(layer.joint, job.units)}.</li><li>Set the first sheet, ${note.first.row}-${note.first.col}, on its crossing. Work outward from it, and cut the edges last.</li></ol>
 <p class="bad">No shop has made these sheets yet. Have one sheet cut and fitted to a second before the rest is ordered.</p></div>`;
 }

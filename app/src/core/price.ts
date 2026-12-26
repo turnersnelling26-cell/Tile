@@ -38,7 +38,7 @@ export function workIn(job: Job): Record<Exclude<WorkOf, 'typed'>, number> {
     sum.niches += s.openings.filter(o => o.type === 'niche').length;
     sum.holes += s.openings.filter(o => o.type === 'pipe' || o.type === 'outlet').length;
     // Trim is on edges that show; a band in an inside corner is not trim.
-    for (const side of sidesOf(s)) { const e = edgeAt(side); if (e.strips.length && (e.free || typeof e.laps === 'number' || side.opening)) sum.trim += side.length; }
+    for (const side of sidesOf(s)) { const e = edgeAt(side); if (e.strips.length && (e.free || typeof e.laps === 'number' || side.opening)) sum.trim += side.length; for (const d of e.doors ?? []) if (d.profile) sum.trim += d.width; }
     for (const l of job.layers) if (l.surface === s.id && l.type === 'field' && l.trim) sum.trim += endRuns(freeEnds(job, l)).reduce((a, b) => a + b, 0);
   }
   return sum;

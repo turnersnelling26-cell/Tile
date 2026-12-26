@@ -114,7 +114,7 @@ test('a strip is laid in the real app', async () => {
   await page.evaluate(t => (window as any).store('job.json', t), writeJob(job));
   await page.getByRole('button', { name: 'Open a job file' }).click();
   await page.getByRole('button', { name: 'Add border' }).click();
-  await page.getByLabel('Border made of').selectOption({ label: 'flower-vine' });
+  await page.getByRole('radio', { name: 'Flower vine' }).click();
   await page.getByRole('button', { name: 'Place it' }).click();
   await page.getByLabel('Follows').selectOption('strip');
   await page.getByText('Repeats', { exact: true }).click();

@@ -7,6 +7,7 @@ import { areaMm2, lengthMm, type Item, type Product } from './catalog.ts';
 import { atDrain, GROUP_WORDS, inGroups, liveParts, packsFor, workGroups } from './amounts.ts';
 import { BOARD_RULES } from './boards.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
+import { smallOnMat } from './checks.ts';
 import { groutBeside, sealAll } from './edges.ts';
 import { HEAT_RULES, heatsOf, withMat } from './heat.ts';
 import { cutFrom, newId, withoutMaterial, type Build, type Counts, type Group, type Job, type Material, type NOTCHES, type Opening, type Part, type Surface } from './job.ts';
@@ -18,6 +19,7 @@ import { flangeSize, readyIn, READY_NICHES } from './niches.ts';
 import { edgeAt, meetings, sidesOf, withEdge } from './sides.ts';
 import { jobTakeoff } from './takeoff.ts';
 import { facesOf, laySheets, WET_RULES } from './wet.ts';
+import { layoutSurface } from './layout.ts';
 import { usedBy } from './library.ts';
 import { SYSTEM_NAMES } from './words.ts';
 import { toRoom } from './surface.ts';
@@ -137,7 +139,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const planned = new Set(inGroups(w, groups));
   job = { ...job, surfaces: job.surfaces.map(s => planned.has(s) ? { ...s, waterproofing: null, edges: s.edges.flatMap(e => {
     const inside = w.all.some(m => m.corner === 'inside' && [m.one, m.other].some(x => x.surface === s && x.side === e.side && (x.opening?.id ?? null) === e.opening)), strips = inside ? e.strips.filter(id => !bands.has(id)) : e.strips;
-    return strips.length === e.strips.length ? [e] : strips.length || e.sealant || e.free || e.against || e.laps !== null ? [{ ...e, strips }] : [];
+    return strips.length === e.strips.length ? [e] : strips.length || e.sealant || e.free || e.against || e.laps !== null || e.doors?.length ? [{ ...e, strips }] : [];
   }) } : s) };
 
   // ---- Shower floor, drain and curb ----
@@ -330,11 +332,9 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     const wants = mats[system].map(([id]): Want => { const [, better] = byArea(id, /./, ['floors']); return [id, i => !/full pallets only/.test(i.name), better]; });
     if (floorBoard) cement(['floors'], 'floor', true, floorBoard);
     else if (wants.length) {
-      const line = choose('floor-mat', 'Uncoupling mat', ['floors'], wants, `Lets ${build.floor === 'wood' ? 'the wood floor' : 'the slab'} move a little without cracking the tile.`), small = line && factOf(line.product, 'Smallest tile'), least = small ? lengthMm(small.split(/ ?x/)[0].replace('"', ' in')) : 0;
+      const line = choose('floor-mat', 'Uncoupling mat', ['floors'], wants, `Lets ${build.floor === 'wood' ? 'the wood floor' : 'the slab'} move a little without cracking the tile.`);
       membrane(['floors'], material(line, line ? coverageOf(line.product, line.item)[0]?.how : undefined));
       if (line) under('mat-mortar', 'Mortar under the mat', ['floors'], S ? /^DITRA-TROWEL/ : /1\/4 x 1\/4/, S ? 'the 11/64 in trowel made for DITRA' : 'a 1/4 x 1/4 in trowel, for you to check with the mat’s sheet');
-      const tiny = [...new Set(job.layers.filter(l => w.groups.get('floors')!.some(s => s.id === l.surface)).flatMap(cutFrom))].map(id => job.materials.find(m => m.id === id)!).filter(m => Math.min(...m.size) < least - 3);
-      if (line && tiny.length) warnings.push(`${line.product.name} takes tile from ${small}, and ${tiny.map(m => m.name).join(', ')} is smaller.`);
       if (line?.product.id === 'schluter-ditra' && build.floor === 'wood') line.check = `For joists ${factOf(line.product, 'Joist spacing, single-layer plywood or OSB subfloor') ?? ''} For wider ones choose DITRA-XL.`;
     } else { if (build.floor === 'wood') cement(['floors'], 'floor', true); liquid('floor-membrane', ['floors']); lines.at(-1)!.why = 'Keeps small cracks of the floor out of the tile. The catalog has no uncoupling mat of this maker.'; }
   }
@@ -395,6 +395,14 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const seal = lines.find(l => l.role === 'sealant');
   if (seal?.product && !seal.skipped && !job.surfaces.some(x => x.edges.some(e => e.sealant === seal.id) || x.movementJoints.some(j => j.sealant === seal.id))) seal.check = 'Not counted yet: the drawing has no joint for it. Where the tile meets a counter or a tub, choose it for that edge under Setting.';
   if (job.surfaces.some(x => [...planned].some(y => y.id === x.id) && [x, ...x.openings].some(y => /\bfire/i.test(y.name)))) warnings.push('There is a fireplace. Nothing here was chosen for heat: check the board, mat, mortar and sealant, and how far from the opening each may be used, with the fireplace’s manual and the local code.');
+
+  // Small stones and mosaic over a mat that is not made for them: the mat stays in the plan, since the rest of the floor may want it, but it is said.
+  for (const s of job.surfaces) if ([...planned].some(p => p.id === s.id) && s.waterproofing) {
+    const laid = (() => { try { return layoutSurface(job, s.id); } catch { return null; } })(); // what cannot be laid is reported with its surface
+    const small = smallOnMat(job, s, laid); if (!small.length) continue;
+    const role = lines.find(l => l.id === s.waterproofing)?.role ?? 'floor-mat';
+    warnings.push(`${s.name}: ${small.map(x => x.text).join(' ')} The mat is in the plan all the same, because it is the usual one of this system for the whole floor. Before you buy it, leave it out (“${role}”) and tile on the ${build.floor === 'wood' ? 'floor board instead' : 'slab itself'}, or keep the small pieces off this floor.`);
+  }
 
   // ---- What the tile is set on, in words ----
   const said = (g: Group): string => {

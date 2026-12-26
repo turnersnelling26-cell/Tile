@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { inlayOf, newId, type Job, type Stock } from '../core/job.ts';
 import { formatLength, type Units } from '../core/units.ts';
 import { plural } from '../core/words.ts';
@@ -13,6 +13,7 @@ import { useWet, WetPart } from './WetPart.tsx';
 import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
+import { cutBeside } from './cutting.ts';
 import { shapes } from './SurfaceView.tsx';
 
 const ClayPart = lazy(() => import('./ClayPart.tsx')); // it brings part of the 3D code, which is large
@@ -48,15 +49,25 @@ function StockTable({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) =
   </>;
 }
 
+/** What can be on the page, and where it is. */
+const PARTS: Record<string, string> = { 'Backer board': '.boards:not([aria-label=Waterproofing], [aria-label="Floor warming"])', 'Board cut list': 'table[aria-label="Board pieces"]', Waterproofing: '[aria-label=Waterproofing]', 'Strips to cut': 'table[aria-label="Membrane strips"]', 'Floor warming': '[aria-label="Floor warming"]', 'Inlay and mosaic': '.inlay-cuts' };
+
 /** Everything that is cut before it goes on the wall: backer board and waterproofing first, then inlay and mosaic where there is any. */
 export function CutView({ job, onEdit, onSystem }: { job: Job; onEdit: (patch: Partial<Job>) => void; onSystem: () => void }) {
   const plans = useBoards(job), wet = useWet(job), art = job.layers.some(l => inlayOf(l) || l.type === 'mosaic');
-  return <div className="buying">
+  // The page is long, so what is on it stands above it, and is one touch away.
+  const page = useRef<HTMLDivElement>(null), [parts, setParts] = useState<string[]>([]);
+  useEffect(() => { const there = Object.keys(PARTS).filter(k => page.current!.querySelector(PARTS[k])); setParts(was => was.join() === there.join() ? was : there); });
+  // Cutting a drawing into hundreds of stones takes seconds: it is done beside the screen, and the boards can be read meanwhile.
+  const [soon, setSoon] = useState(false);
+  useEffect(() => { let on = true; const wait = setTimeout(() => void (art ? cutBeside(job) : Promise.resolve()).then(() => { if (on) setSoon(true); }), 60); return () => { on = false; clearTimeout(wait); }; }, []);
+  return <div className="buying cutting" ref={page}>
+    {parts.length > 1 && <nav className="jump" aria-label="On this page">{parts.map(k => <button key={k} onClick={() => page.current!.querySelector(PARTS[k])?.scrollIntoView({ block: 'start' })}>{k}</button>)}</nav>}
     <TapePart job={job} onEdit={onEdit} />
     {plans.length > 0 ? <BoardsPart job={job} plans={plans} onEdit={onEdit} /> : <div className="boards"><div className="lead"><div><h2>Backer board</h2><p>{job.parts.some(p => /-board$/.test(p.role ?? '')) ? 'The board in this job was chosen before the app could lay sheets out. Open the build-up and put it into the job again.' : 'No board in this job yet. Choose what goes on the studs or the subfloor, such as HardieBacker, and every sheet is laid out here with a cut list.'}</p></div><button className="main" onClick={onSystem}>Choose the board</button></div></div>}
     <WetPart job={job} plan={wet} onEdit={onEdit} onSystem={onSystem} />
     <HeatPart job={job} onEdit={onEdit} />
-    {art && <InlayCuts job={job} onEdit={onEdit} />}
+    {art && (soon ? <InlayCuts job={job} onEdit={onEdit} /> : <div className="inlay-cuts"><h2>Inlay and mosaic</h2><p role="status">Arranging the pieces on their stone</p></div>)}
   </div>;
 }
 

@@ -8,13 +8,15 @@ import { jointProblems } from './movement.ts';
 import { formatLength, tidy } from './units.ts';
 
 const tiled = (job: Job, s: Surface) => job.layers.some(l => l.surface === s.id);
+/** Doorways take up all of this side, so there is no wall along it. */
+export const allDoors = (side: Side): boolean => !!side.surface.edges.length && (edgeAt(side).doors ?? []).reduce((n, d) => n + d.width, 0) > side.length - LEFT_OVER;
 /** Whether tile needs room to move here: in every inside corner with another surface, tiled or not, and all round a floor, where a wall, curb or
  *  cabinet may stand even if it is not in the job. An edge the floor turns over, or runs on from, does not count. */
 export function needsJoint(job: Job, side: Side, all: Meeting[]): boolean {
   if (standOff(job, side) === null) return false;
   const met = metBy(side, all);
   if (met.some(m => m.corner === 'inside' && m.length > LEFT_OVER)) return true;
-  return side.surface.type === 'floor' && !side.opening && met.filter(m => m.corner !== 'inside').reduce((n, m) => n + m.length, 0) < side.length - LEFT_OVER;
+  return side.surface.type === 'floor' && !side.opening && !allDoors(side) && met.filter(m => m.corner !== 'inside').reduce((n, m) => n + m.length, 0) < side.length - LEFT_OVER;
 }
 /** Sealant in a corner is chosen on one of the two sides, and counts for both. */
 export function dealtWith(side: Side, all: Meeting[]): boolean {
@@ -44,10 +46,13 @@ export function sealAll(job: Job, sealant: string, alike = false): Surface[] {
 /** The gaps between the tile and a side, or the tile of the next surface where it stops there: length and width, and how deep each is
  *  to the back of the tile (mm). */
 export function gapsAt(job: Job, side: Side, layout: SurfaceLayout): { length: number; width: number; depth: number }[] {
-  const stops = edgeAt(side).against ? corners(job).filter(c => sameSide(c.one, side)).sort((a, b) => a.from - b.from) : [], parts: [number, number, number][] = [];
+  // A transition stands in a doorway in place of the sealant.
+  const own = edgeAt(side), shut = (own.doors ?? []).filter(d => d.profile);
+  const stops = own.against ? corners(job).filter(c => sameSide(c.one, side)).sort((a, b) => a.from - b.from) : [], parts: [number, number, number][] = [];
   let done = 0;
   for (const c of stops) { if (c.from > done + 1) parts.push([done, c.from, 0]); parts.push([c.from, c.from + c.length, c.clear]); done = c.from + c.length; }
   if (side.length > done + 1) parts.push([done, side.length, 0]);
+  for (const { from, width } of shut) parts.splice(0, parts.length, ...parts.flatMap(([a, b, c]): [number, number, number][] => from + width <= a || from >= b ? [[a, b, c]] : ([[a, from, c], [from + width, b, c]] as [number, number, number][]).filter(([p, q]) => q > p + 1)));
   return layout.layers.flatMap(({ layer, depth, grouted }) => parts.flatMap(([from, to, clear]) => {
     // Whether the tile starts right behind the gap: a thin line there, as far as it lies on this layer.
     const near = clear + layer.edgeJoint + 0.25, run = area(intersect([beside(side, near, near + 0.5, from, to)], grouted)) / 0.5;
@@ -117,7 +122,7 @@ export function groutLine(job: Job, s: Surface, runs: MovementJoint['runs'], nea
 /** An edge of the tile that meets nothing in the drawing, and of which nobody has said how it ends. Null when that is settled. */
 export function undecidedEdge(job: Job, x: Side, all: Meeting[]): string | null {
   const own = edgeAt(x), [, up] = x.inward;
-  if (x.opening || x.length < 25 || own.sealant || own.strips.length || own.free || own.against || own.laps !== null || !job.layers.some(l => l.surface === x.surface.id && l.type === 'field' && !l.region)) return null;
+  if (x.opening || x.length < 25 || own.sealant || own.strips.length || own.free || own.against || own.laps !== null || allDoors(x) || !job.layers.some(l => l.surface === x.surface.id && l.type === 'field' && !l.region)) return null;
   if (metBy(x, all).reduce((t, m) => t + m.length, 0) > x.length / 2) return null;
   if (Math.abs(x.surface.place.tiltDeg) < 45) return 'not decided: how the floor ends here, with a joint, a profile or a threshold';
   return up < -0.9 ? 'not decided: sealant to the ceiling, or trim where the tile stops below it' : up > 0.9 ? 'not decided: what the tile stands on here, and the joint to it' : 'not decided: the tile ends here and its edge shows. Choose a trim or tile with a finished edge';

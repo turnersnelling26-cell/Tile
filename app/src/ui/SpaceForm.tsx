@@ -33,20 +33,20 @@ export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview,
   const tick = (label: string, checked: boolean, onChange: (on: boolean) => void) => <label key={label} className="tick"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /> {label}</label>;
   const pick = (kind: Shape['kind']) => { const names = SPACES.map(([, words]) => words as string), shape = newShape(kind, units); setStand(canStand(shape) ? startStanding(job, shape) : null); setSpace({ ...space, shape, name: names.includes(space.name) ? SPACES.find(([k]) => k === kind)![1] : space.name }); };
 
-  const holes = (list: Hole[], walls: readonly (readonly [WallName, string])[], from: string, onChange: (holes: Hole[]) => void) => {
+  const holes = (list: Hole[], walls: readonly (readonly [WallName, string])[], from: string, onChange: (holes: Hole[]) => void, /** Where doors can be: in a room also in walls without tile. */ ways = walls) => {
     const set = (i: number, patch: Partial<Hole>) => onChange(list.map((h, k) => k === i ? { ...h, ...patch } : h));
-    const add = (type: Hole['type']) => onChange([...list, { wall: walls[0]?.[0] ?? 'back', type, depth: 0, across: u(24, 600),
+    const add = (type: Hole['type']) => onChange([...list, { wall: (type === 'door' ? ways : walls)[0]?.[0] ?? 'back', type, depth: 0, across: u(24, 600),
       ...{ window: { up: u(6, 150), width: u(24, 600), height: u(36, 900) }, door: { up: 0, width: u(32, 800), height: u(80, 2000) }, outlet: { up: u(5, 125), width: u(2.25, 57), height: u(3.75, 95) } }[type] }]);
     return <><h3>Openings</h3>
       {list.map((h, i) => { const n = `Opening ${i + 1}`; return <details key={i} open><summary>{HOLES.find(([t]) => t === h.type)![1]}</summary>
-        <Row label="In the"><Choice label={`${n} wall`} value={h.wall} options={walls} onChange={wall => set(i, { wall })} /></Row>
+        <Row label="In the"><Choice label={`${n} wall`} value={h.wall} options={h.type === 'door' ? ways : walls} onChange={wall => set(i, { wall })} /></Row>
         {size('From left', h.across, across => set(i, { across }), `${n} from left`, 0)}
         {h.type !== 'door' && size(from, h.up, up => set(i, { up }), `${n} up`, 0)}
-        {size('Width', h.width, width => set(i, { width }), `${n} width`)}{size('Height', h.height, height => set(i, { height }), `${n} height`)}
-        {h.type !== 'outlet' && size('Tiled inside, depth', h.depth, depth => set(i, { depth }), `${n} depth`, 0)}
+        {size('Width', h.width, width => set(i, { width }), `${n} width`)}{walls.some(([w]) => w === h.wall) && size('Height', h.height, height => set(i, { height }), `${n} height`)}
+        {h.type !== 'outlet' && walls.some(([w]) => w === h.wall) && size('Tiled inside, depth', h.depth, depth => set(i, { depth }), `${n} depth`, 0)}
         <button className="remove" onClick={() => onChange(list.filter((_, k) => k !== i))}>Remove it</button>
       </details>; })}
-      {HOLES.map(([t, words]) => <button key={t} disabled={!walls.length} onClick={() => add(t)}>Add {words.toLowerCase()}</button>)}</>;
+      {HOLES.map(([t, words]) => <button key={t} disabled={!(t === 'door' ? ways : walls).length} onClick={() => add(t)}>Add {words.toLowerCase()}</button>)}</>;
   };
 
   return <div className="shower" role="form" aria-label="Space">
@@ -77,7 +77,8 @@ export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview,
       {s.notch && ((c: NonNullable<typeof s.notch>) => <>{size('Its width', c.width, width => put({ ...s, notch: { ...c, width } }), 'Left out width')}{size('Its depth', c.depth, depth => put({ ...s, notch: { ...c, depth } }), 'Left out depth')}</>)(s.notch)}
       {tick('Outdoors', s.outdoors, outdoors => { const { fall: _, ...rest } = s; put({ ...rest, outdoors, ...outdoors && !Object.values(s.walls).some(Boolean) ? { fall: PATIO_FALL } : {} }); })}
       {s.outdoors && !Object.values(s.walls).some(Boolean) && <Row label="Falls to the front"><NumberInput label="Falls to the front" unit="%" min={0} max={20} value={s.fall ?? 0} onChange={fall => put({ ...s, fall })} /></Row>}
-      {Object.values(s.walls).some(Boolean) && holes(s.holes, WALLS.filter(([w]) => s.walls[w]), 'Above the floor', list => put({ ...s, holes: list }))}
+      {(!s.outdoors || Object.values(s.walls).some(Boolean)) && holes(s.holes, WALLS.filter(([w]) => s.walls[w]), 'Above the floor', list => put({ ...s, holes: list }), WALLS)}
+      {s.holes.some(h => h.type === 'door') && <p className="hint">What lies past each door, and the strip that goes there, are asked under Setting once the floor is tiled.</p>}
     </>}
     {s.kind === 'fireplace' && ((o: typeof s.opening) => <>
       {size('Width', s.width, width => put({ ...s, width }))}{size('Tile up to', s.height, height => put({ ...s, height }))}

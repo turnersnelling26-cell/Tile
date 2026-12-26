@@ -42,7 +42,7 @@ export function merge(list: Material[], more: Material[]): Material[] {
 
 /** The layers, surfaces and stone on hand that use a material. */
 export const usedBy = (job: Job, id: string): { id: string; name: string }[] => [...job.layers.filter(l => cutFrom(l).includes(id) || l.grout === id || l.mortar === id || (l.type === 'field' && l.soldAs === id)),
-  ...job.surfaces.filter(s => s.waterproofing === id || s.movementJoints.some(j => j.sealant === id || j.profile === id) || s.edges.some(e => e.sealant === id || e.strips.includes(id))), ...job.stock.filter(s => s.material === id).map(s => ({ id: s.id, name: `stone on hand: ${s.name}` }))];
+  ...job.surfaces.filter(s => s.waterproofing === id || s.movementJoints.some(j => j.sealant === id || j.profile === id) || s.edges.some(e => e.sealant === id || e.strips.includes(id) || e.doors?.some(d => d.profile === id))), ...job.stock.filter(s => s.material === id).map(s => ({ id: s.id, name: `stone on hand: ${s.name}` }))];
 
 /** Why a changed material cannot go into the job, in words for the user, or null when it can. */
 export function conflict(job: Job, next: Material): string | null {

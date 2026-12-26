@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Press } from 'react';
 import { inlayOf, isDrawing, type FieldLayer, type InlayLayer, type Job, type MosaicLayer, type Surface } from '../core/job.ts';
 import { bounds, intersect, poly, rect, signedArea, type Box, type Point, type Ring } from '../core/geometry.ts';
+import { doorsOf, doorWords } from '../core/doorways.ts';
+import { DoorMark } from './DoorwaysPart.tsx';
 import { inlayOutline } from '../core/inlay.ts';
 import { contains, cutToArea, type Piece, type SurfaceLayout } from '../core/layout.ts';
 import { edgeCuts, pulled, type Axis } from '../core/place.ts';
@@ -222,6 +224,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
       {surface.openings.map(o => <path key={o.id} className="opening" strokeWidth={1.5 * px}
         d={path([(drag?.kind === 'opening' || drag?.kind === 'size') && drag.id === o.id && ghost ? ghost : o.outline])} data-chosen={o.id === picked || undefined} onPointerDown={e => adding ? press(e) : start(e, { kind: 'opening', id: o.id, from: at(e) })}><title>{o.name}</title></path>)}
       <path className="outline" strokeWidth={2 * px} d={path([outline])} />
+      {!dragged && doorsOf(surface).map(x => <DoorMark key={x.door.id} x={x} px={px} title={`${x.door.name}: ${doorWords(job, x).text}`} />)}
       {cutLabels.map(({ cut: c, lines, at: [x, up], wide, high, lead }, i) => { const y = -up; // a small label just inside the edge, where a setter would write the size on the wall
         return <g key={i} className={c.small ? 'cut small' : 'cut'} data-end={c.end} data-opening={c.opening || undefined}>{lead && <path className="cut-lead" strokeWidth={1.5 * px} d={`M${lead[0][0]} ${-lead[0][1]}L${lead[1][0]} ${-lead[1][1]}`} />}<rect x={x - wide / 2} y={y - high / 2} width={wide} height={high} rx={5 * px} strokeWidth={px} /><text fontSize={11.5 * px}>{lines.map((l, k) => <tspan key={k} x={x} y={y + (k - (lines.length - 1) / 2) * 14 * px}>{l}</tspan>)}</text></g>;
       })}

@@ -1,0 +1,13 @@
+/* Doorways of a floor, under Setting. */
+.doorways { max-width: 940px; }
+.doorways article { border-top: 1px solid var(--line); padding: 10px 0 12px; }
+.doorways .door { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: end; }
+.doorways .door label { display: grid; gap: 3px; font-size: 12px; color: var(--soft); }
+.doorways .door label input { width: 88px; }
+.doorways .door > button { margin-left: auto; }
+.doorways .goes { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 2px 12px; align-items: center; margin-top: 8px; }
+.doorways .goes > svg { width: 66px; height: 44px; grid-row: 1 / span 2; }
+.doorways .goes select { max-width: 100%; }
+.doorways .goes small { color: var(--soft); }
+@media (max-width: 620px) { .doorways .goes { grid-template-columns: minmax(0, 1fr); } .doorways .goes > svg { display: none; } }
+g.doorway path { fill: none; } g.doorway .gap { stroke: var(--paper); } g.doorway .strip-in { stroke: #3f8f4f; } g.doorway .jamb { stroke: var(--ink); } g.doorway[data-open] .strip-in { stroke: #c0281c; }

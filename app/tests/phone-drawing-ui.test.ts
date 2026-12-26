@@ -60,6 +60,7 @@ test('Estimate, Install and the buying list name what was drawn later, and the b
   const page = await open(fitIn(built, 'shower-right-wall', 'valve', [inches(18), inches(40)]).job, 390, 844), late = page.locator('.late');
   for (const [name, paper] of [['Buying list', null], ['Estimate', 'Proposal'], ['Install', 'Job package']] as const) {
     await step(page, name); await late.getByText('not counted yet').waitFor(); await shot(page, `phone-late-${name.toLowerCase().replace(' ', '-')}`); assert.ok((await late.boundingBox())!.width <= 390, name);
+    if (name === 'Estimate') await page.getByRole('button', { name: 'The proposal' }).click(); // on a phone it takes turns with the numbers
     if (paper) await page.frameLocator(`iframe[title="${paper}"]`).locator('[data-late]').waitFor();
   }
   await late.getByRole('button', { name: 'Bring it up to date' }).click(); await late.waitFor({ state: 'detached' });

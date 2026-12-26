@@ -7,8 +7,10 @@ import { BLOOM_ART } from './bloomArt.ts';
 import { VINE_ART } from './vineArt.ts';
 import { LOCK_ART } from './lockArt.ts';
 import { designSize, type InlayDesign } from './inlayDesign.ts';
-import { newId, type InlayLayer, type Job, type Material, type MosaicLayer, type Surface } from './job.ts';
-import { newInlay, newMosaic } from './starter.ts';
+import { newId, type BorderLayer, type InlayLayer, type Job, type Material, type MosaicLayer, type Surface } from './job.ts';
+import { borderArt } from './borderArt.ts';
+import type { BorderDesign } from './borderDesign.ts';
+import { newBorder, newInlay, newMosaic } from './starter.ts';
 import { inches } from './units.ts';
 
 export const SHELVES = { geometric: 'Geometric', field: 'All-over patterns', flowers: 'Flowers', leaves: 'Leaves and trees', water: 'Water and sea', animals: 'Animals and birds', sky: 'Land and sky', borders: 'Runners', other: 'Other' } as const;
@@ -19,7 +21,7 @@ export type MadeArt = GeoArt | PictureArt;
 /** Drawn by rule and named as pictures are. */
 const DRAWN: PictureArt[] = [...LOCK_ART, ...BLOOM_ART, ...VINE_ART, ...PICTURE_ART];
 /** The library begins with these: the best blooms, vines and locking sheets, as judged beside the pictures the owner sent (docs/REVIEWS.md). The others come last. */
-export const FRONT = ['garden-rose', 'lock-blue-court', 'peony-wall', 'vine-rose-mist', 'lock-night', 'water-lily', 'vine-blue-court', 'parrot-tulip'];
+export const FRONT = ['vine-blue-court', 'peony-wall', 'garden-rose', 'lock-blue-court', 'vine-rose-mist', 'lock-night', 'vine-ivory-garden', 'water-lily'];
 const FLOWING = [...LOCK_ART, ...BLOOM_ART, ...VINE_ART];
 export const MADE_ART: MadeArt[] = [...FRONT.map(id => FLOWING.find(a => a.id === id)!), ...GEO_ART, ...PICTURE_ART, ...FLOWING.filter(a => !FRONT.includes(a.id))];
 export const madeShelf = (g: MadeArt): Shelf => g.family === 'picture' ? g.shelf : 'geometric';
@@ -74,9 +76,11 @@ export function coversAll(job: Job, design: InlayDesign, p: Pick<Place, 'surface
 const far = (hex: string, to: number[]) => Math.hypot(...[1, 3, 5].map((i, k) => parseInt(hex.slice(i, i + 2), 16) - to[k]));
 /** The grout of the job that comes nearest to the joint a design is drawn for. Null when it is drawn for none, or the job has nothing near it. */
 function jointFor(job: Job, id: string): string | null {
-  const made = MADE_ART.find(g => g.id === id), line = made && lineOf(made), to = line === 'dark' ? [88, 86, 84] : [236, 232, 222];
-  if (!line) return null;
-  const best = job.materials.filter(m => m.type === 'grout').sort((a, b) => far(a.color, to) - far(b.color, to))[0];
+  const made = MADE_ART.find(g => g.id === id), line = made && lineOf(made);
+  return line ? groutFor(job, line) : null;
+}
+function groutFor(job: Job, line: 'dark' | 'pale'): string | null {
+  const to = line === 'dark' ? [88, 86, 84] : [236, 232, 222], best = job.materials.filter(m => m.type === 'grout').sort((a, b) => far(a.color, to) - far(b.color, to))[0];
   return best && far(best.color, to) < 90 ? best.id : null;
 }
 export class ArtError extends Error {}
@@ -92,5 +96,18 @@ export function placeArt(job: Job, design: InlayDesign, p: Place): { job: Job; l
   const width = inches(designSize(design)[0]), full = { ...layer, ...made && p.as === 'inlay' ? shopOf(design.id) : {}, ...p.width ? { scale: p.width / width } : {}, rotationDeg: p.turned ?? 0, mortar: there[0]?.mortar ?? null } as InlayLayer | MosaicLayer;
   const layers = p.instead ? job.layers.filter(l => l.id !== p.instead) : job.layers;
   return { job: { ...job, layers: [...layers, full], materials: [...job.materials, ...materials] }, layer: full, materials };
+}
+export type BorderPlace = { surface: string; /** Of the band (mm); as drawn when left out. */ width?: number; /** From the edge of the surface to the band (mm); 4 in when left out. */ inset?: number; joint?: number; name?: string; grout?: string; /** Straight across instead of round: level or upright, with the middle of the band this far up or from the left (mm). */ strip?: { upright: boolean; middle: number }; instead?: string };
+/** Lays a border round a surface, or straight across it, in front of what lies there. */
+export function placeBorder(job: Job, design: BorderDesign, p: BorderPlace): { job: Job; layer: BorderLayer; materials: Material[] } {
+  const s = job.surfaces.find(x => x.id === p.surface);
+  if (!s) throw new ArtError(`There is no surface “${p.surface}”. The surfaces are ${job.surfaces.map(x => x.id).join(', ')}.`);
+  const there = job.layers.filter(l => l.surface === s.id), ours = borderArt().some(b => b.id === design.id), grout = p.grout ?? (ours ? groutFor(job, 'pale') : null) ?? there[0]?.grout ?? job.materials.find(m => m.type === 'grout')?.id;
+  if (!grout || job.materials.find(m => m.id === grout)?.type !== 'grout') throw new ArtError(p.grout ? `“${p.grout}” is not a grout of this job.` : 'The job has no grout yet. Add one first.');
+  const { layer, materials } = newBorder(newId('border', job.layers.map(l => l.id)), p.name ?? `Border ${job.layers.filter(l => l.type === 'border').length + 1}`, s.id, design, job.materials, grout), width = p.width ?? layer.width;
+  // No narrower than the grout may be used, where its maker says so.
+  const of = job.materials.find(m => m.id === grout), least = of?.joints?.[0] ?? 0;
+  const full: BorderLayer = { ...layer, width, joint: p.joint ?? Math.max(ours ? inches(1 / 16) : layer.joint, least), inset: p.inset ?? layer.inset, mortar: there[0]?.mortar ?? null, strip: p.strip ? { upright: p.strip.upright, at: p.strip.middle - width / 2, span: null } : null };
+  return { job: { ...job, layers: [...p.instead ? job.layers.filter(l => l.id !== p.instead) : job.layers, full], materials: [...job.materials, ...materials] }, layer: full, materials };
 }
 export { GEO_ART, geoArt };

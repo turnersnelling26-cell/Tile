@@ -1,5 +1,6 @@
 // Drawings for the installer, as SVG text: a surface with its sizes, layout lines and cut numbers, and a small one of each cut.
 import { bounds, intersect, poly, signedArea, type Point, type Ring } from '../core/geometry.ts';
+import { doorsOf, needOf } from '../core/doorways.ts';
 import { edgeAt, freeEnds, sidesOf } from '../core/sides.ts';
 import { cutFrom, hasMap, type Job, type Material, type Surface } from '../core/job.ts';
 import { movementArea } from '../core/surface.ts';
@@ -109,7 +110,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   const b = bounds([surface.outline]), w = b.x1 - b.x0, h = b.y1 - b.y0, left = LEFT, below = BELOW, spare = SPARE, k = scaleOf(surface, job.units, leaf);
   const n = (v: number) => fixed(v), all = (p: { outer: Ring; holes: Ring[] }) => [p.outer, ...p.holes].map(r => path(r)).join('');
   const text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" ${more}>${escape(words)}</text>`;
-  const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [], kinds = hatched(layout);
+  const middle = 'text-anchor="middle" dominant-baseline="central"', out: string[] = [], /** Names of doorways, over everything else. */ late: string[] = [], kinds = hatched(layout);
 
   for (const { layer, pieces, grouted, room, sheets } of layout.layers) {
     out.push(`<path fill="#d3d3d0" fill-rule="evenodd" d="${grouted.map(all).join('')}"/>`);
@@ -141,6 +142,12 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     const at = (d: number): Point => [x.a[0] + (x.b[0] - x.a[0]) * d / x.length - x.inward[0] * 0.6 * k, x.a[1] + (x.b[1] - x.a[1]) * d / x.length - x.inward[1] * 0.6 * k];
     out.push(`<path data-edge="end" fill="none" stroke="#3f8f4f" stroke-width="${n(0.7 * k)}" d="${path([at(from), at(to)], false)}"/>`);
   }
+  // A doorway: the wall is open there, with a tick at each jamb, the transition just outside and its name past that, where nothing else is written.
+  for (const { side: x, door: d } of doorsOf(surface)) {
+    const at = (along: number, off: number): Point => [x.a[0] + (x.b[0] - x.a[0]) * along / x.length + x.inward[0] * off * k, x.a[1] + (x.b[1] - x.a[1]) * along / x.length + x.inward[1] * off * k], to = d.from + d.width;
+    out.push(`<g data-door="${d.id}"><path fill="none" stroke="#fff" stroke-width="${n(0.9 * k)}" d="${path([at(d.from, 0), at(to, 0)], false)}"/>${d.profile && edgeAt(x).sealant ? `<path fill="none" stroke="#fff" stroke-width="${n(0.8 * k)}" d="${path([at(d.from, 0.6), at(to, 0.6)], false)}"/>` : ''}<path fill="none" stroke="#000" stroke-width="${n(0.4 * k)}" d="${[d.from, to].map(v => path([at(v, -1.6), at(v, 1)], false)).join('')}"/>${d.profile ? `<path data-edge="door" fill="none" stroke="#3f8f4f" stroke-width="${n(0.7 * k)}" d="${path([at(d.from, -0.6), at(to, -0.6)], false)}"/>` : `<path data-edge="door-open" fill="none" stroke="${needOf(d) === 'none' ? '#777' : '#c0281c'}" stroke-width="${n(0.35 * k)}" stroke-dasharray="${n(k)} ${n(k)}" d="${path([at(d.from, -0.6), at(to, -0.6)], false)}"/>`}</g>`);
+    const [tx, ty] = at(d.from + d.width / 2, -3.1), words = `${d.name}, ${formatLength(d.width, job.units)}`, size = Math.min(2.4, 1.7 * d.width / k / words.length); if (size > 0.8) late.push(text(tx, ty, size, words, `${middle} data-door-name="${d.id}" stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"${Math.abs(x.inward[0]) > 0.7 ? ` transform="rotate(${x.inward[0] > 0 ? 90 : -90} ${n(tx)} ${n(-ty)})"` : ''}`));
+  }
   for (const { cut: c, at, size, past } of numerals(cuts, k)) {
     out.push(text(at[0], at[1], Math.max(size, 0.4), String(c.number), `${middle} data-cut="${c.number}"${past || kinds.some(x => x.style && x.material === c.material) ? ` stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"` : ''}`));
   }
@@ -164,6 +171,7 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
     const p = level.line.a.at, q = level.line.b.at;
     out.push(`<path data-level="" fill="none" stroke="#7a3db8" stroke-width="${n(0.45 * k)}" stroke-dasharray="${n(5 * k)} ${n(1 * k)} ${n(1 * k)} ${n(1 * k)}" d="${path([[p[0] - 3 * k, p[1]], [q[0] + 3 * k, q[1]]], false)}"/>`, text(q[0] + 3.4 * k, q[1], 2.2, 'level', 'dominant-baseline="central" fill="#7a3db8"'));
   }
+  out.push(...late);
   const turn = signedArea(surface.outline) < 0 ? -1 : 1, r = surface.outline, c = r.length;
   r.forEach((p, i) => { // outside the corner, halfway between its two sides
     const unit = ([x, y]: Point, [x1, y1]: Point): Point => { const d = Math.hypot(x1 - x, y1 - y) || 1; return [(y1 - y) / d * turn, (x - x1) / d * turn]; };

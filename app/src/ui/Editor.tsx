@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { isDrawing, isTile, cutFrom, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
+import { isDrawing, isTile, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
 import { bounds, rect, type Box, type Point, type Ring } from '../core/geometry.ts';
 import { narrowPieces, type Start } from '../core/checks.ts';
 import { startsFor } from '../core/outlets.ts';
@@ -40,7 +40,8 @@ import { byHand, fillIn, fitIn, hollowOut, resize, setReady, toWhole, usualSize,
 import { BehindPart } from './BehindPart.tsx';
 import { OpeningPart } from './OpeningPart.tsx';
 import { Icon, Mark } from './icons.tsx';
-import { pictureOf, rememberJob } from './recents.ts';
+import { cardOf } from './cards.ts';
+import { rememberJob } from './recents.ts';
 import { sendPicture } from './home.ts';
 import { switchTheme } from './theme.ts';
 import { BorderFields, BorderPicker } from './BorderFields.tsx';
@@ -54,9 +55,10 @@ import { CutView } from './CutView.tsx';
 import { EstimateView } from './EstimateView.tsx';
 import { ResultView } from './ResultView.tsx';
 import { InstallView } from './InstallView.tsx';
+import { mainColor, Outline } from './Outline.tsx';
 import { DrawingEditor } from './DrawingEditor.tsx';
 import { centerFloor, layCenter, type CENTER_ART } from '../core/centerArt.ts';
-import { coversAll, placeArt, wantsLine } from '../core/artShelf.ts';
+import { coversAll, placeArt, placeBorder, wantsLine } from '../core/artShelf.ts';
 import { ArtGallery } from './ArtGallery.tsx';
 import { useCut } from './cutting.ts';
 import { CenterPicker, FloorPicker, InlayFields, MosaicFields, middleOf } from './InlayFields.tsx';
@@ -177,13 +179,13 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const unchecked = surface ? laidOn(job, surface.id).filter(m => !m.verified) : [];
 
   // A link to the file, and a picture of the work, for the start page.
-  useEffect(() => { if (file) rememberJob(file.handle, job, layout).catch(() => {}); }, [file]);
+  useEffect(() => { if (file) rememberJob(file.handle, job, layout, cardOf(job).catch(() => null)).catch(() => {}); }, [file]);
 
   // The same for a job in the folder, a little after the last change.
   useEffect(() => {
     const id = keeping.kept?.id;
     if (!id || dirty) return;
-    const wait = setTimeout(() => void pictureOf(job, layout).then(p => p && sendPicture(id, p)).catch(() => {}), 1200);
+    const wait = setTimeout(() => void cardOf(job).then(p => p && sendPicture(id, p)).catch(() => {}), 1200);
     return () => clearTimeout(wait);
   }, [keeping.kept, dirty]);
   const goTo = (t: Tab) => { if ((t === 'room' || t === 'setting') && !surface) return; setTab(t); setSystem(false); if (!FIELDS.includes(t)) setWearing(null); if (t !== 'drawing') setTracing(null); };
@@ -291,7 +293,8 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const addBorder = (of: BorderDesign | null, draw = false) => {
     const grout = job.materials.find(m => m.type === 'grout')?.id, tile = job.materials.find(m => isTile(m) && m.shape === 'rectangle');
     if (!grout || !tile) { setMessage('Add a rectangular tile and a grout under Materials first.'); return; }
-    const { layer, materials } = newBorder(newId('border', job.layers.map(x => x.id)), `Border ${layers.filter(l => l.type === 'border').length + 1}`, surface.id, of ?? tile, job.materials, grout), made = { ...layer, mortar };
+    let made: BorderLayer, materials: Material[];
+    if (of) ({ layer: made, materials } = placeBorder(job, of, { surface: surface.id })); else { ({ layer: made, materials } = newBorder(newId('border', job.layers.map(x => x.id)), `Border ${layers.filter(l => l.type === 'border').length + 1}`, surface.id, tile, job.materials, grout)); made = { ...made, mortar }; }
     edit({ layers: [...job.layers, made], materials: [...job.materials, ...materials] });
     setPicking(null); setTab('drawing');
     if (draw) drawPanel(made, 'repeat');
@@ -515,12 +518,4 @@ function Surfaces({ job, chosen, onChoose }: { job: Job; chosen?: Surface; onCho
   return <div className="surfaces">{grouped(job.surfaces).map(g => g.title
     ? <details key={g.items[0].item.id} open><summary>{g.title}<small>{g.items.length}</small></summary><ul>{g.items.map(x => one(x.item, x.short))}</ul></details>
     : <ul key={g.items[0].item.id}>{one(g.items[0].item, g.items[0].short)}</ul>)}</div>;
-}
-
-/** The color of the main tile on a surface, or null when it is bare. */
-const mainColor = (job: Job, s: Surface): string | null => { const l = job.layers.find(l => l.surface === s.id); return l ? job.materials.find(m => m.id === (inlayOf(l)?.stones[0]?.material ?? cutFrom(l)[0]))?.color ?? null : null; };
-/** The outline of a surface as a small picture: filled with its tile, or dashed while it is bare. */
-function Outline({ surface, color }: { surface: Surface; color: string | null }) {
-  const b = bounds([surface.outline]), k = Math.min(28 / (b.x1 - b.x0), 20 / (b.y1 - b.y0));
-  return <svg className={color ? 'outline-of' : 'outline-of bare-face'} viewBox="-16 -12 32 24" aria-hidden="true"><path fill={color ?? 'none'} d={'M' + surface.outline.map(([x, y]) => `${((x - (b.x0 + b.x1) / 2) * k).toFixed(2)} ${((b.y0 + b.y1) / 2 - y) * k}`).join('L') + 'Z'} /></svg>;
 }

@@ -98,7 +98,7 @@ export function compare(was: Job, now: Job): { changes: string[]; seen: Set<stri
       } else if (l.type === 'border' && p.type === 'border' && p.width !== l.width) facet(s, `border: ${len(p.width)} → ${len(l.width)} wide`);
     }
     turn(s, 'waterproofing', j => [j.surfaces.find(x => x.id === s.id)!.waterproofing]);
-    turn(s, 'trim', j => [...j.surfaces.find(x => x.id === s.id)!.edges.flatMap(e => e.strips), ...j.layers.flatMap(l => l.surface === s.id && l.type === 'field' && l.trim ? [l.trim.strip] : [])].filter(id => !/band/i.test(j.materials.find(m => m.id === id)!.name)).sort());
+    turn(s, 'trim', j => [...j.surfaces.find(x => x.id === s.id)!.edges.flatMap(e => [...e.strips, ...(e.doors ?? []).flatMap(d => d.profile ?? [])]), ...j.layers.flatMap(l => l.surface === s.id && l.type === 'field' && l.trim ? [l.trim.strip] : [])].filter(id => !/band/i.test(j.materials.find(m => m.id === id)!.name)).sort());
   }
   const marks = [was, now].map(j => jobMarks(j)), quiet = now.surfaces.filter(s => !told.has(s.id) && marks[0].has(s.id) && marks[0].get(s.id) !== marks[1].get(s.id));
   out.push(...[...facets].map(([text, on]) => `${on.length === marks[1].size && on.length > 2 ? 'Everywhere' : few(on)}${text.includes(': ') ? ', ' : ': '}${text}`));

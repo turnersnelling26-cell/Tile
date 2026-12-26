@@ -41,7 +41,7 @@ export function even(line: P[], step: number): P[] {
 }
 const bezier = (a: P, b: P, c: P, d: P, n: number): P[] => Array.from({ length: n + 1 }, (_, i): P => { const t = i / n, u = 1 - t, f = (k: 0 | 1) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]; return [f(0), f(1)]; });
 /** A line that starts at a point in a direction and bends by `bend` (per inch) at each part of its length. */
-function grow([x, y]: P, heading: number, long: number, step: number, bend: (t: number) => number): P[] {
+export function grow([x, y]: P, heading: number, long: number, step: number, bend: (t: number) => number): P[] {
   const n = Math.max(6, Math.round(long / step)), out: P[] = [[x, y]]; let a = heading;
   for (let i = 0; i < n; i++) { const k = bend((i + 0.5) / n) * long / n; a += k / 2; x += Math.cos(a) * long / n; y += Math.sin(a) * long / n; a += k / 2; out.push([x, y]); }
   return out;
@@ -127,7 +127,8 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
   };
   let curls = 0; const sprung: P[] = []; // where branches stand already
   /** Over a leaf: asked where a branch still stands so near its own vine that the field says nothing. */
-  const onLeaf = (q: P) => leaves.some(l => { const long = far(l.from, l.to); return far(q, l.from) < long * 1.3 && far(q, l.to) < long * 1.3 && leafLine(l).some((p, i) => far(p, q) < leafWide(i / 12, long, s.broad) + wide / 2 + clear); });
+  const shapes = new Map<Leaf, { long: number; at: { p: P; off: number }[] }>(), shapeOf = (l: Leaf) => { let o = shapes.get(l); if (!o) { const long = far(l.from, l.to); shapes.set(l, o = { long, at: leafLine(l).map((p, i) => ({ p, off: leafWide(i / 12, long, s.broad) + wide / 2 + clear })) }); } return o; };
+  const onLeaf = (q: P) => leaves.some(l => { const { long, at } = shapeOf(l); return Math.abs(q[0] - l.from[0]) < long * 1.3 && far(q, l.from) < long * 1.3 && far(q, l.to) < long * 1.3 && at.some(o => far(o.p, q) < o.off); });
   const tryCurl = (x: number, y: number, room: number): boolean => {
     let best: Vine | null = null, top = -Infinity;
     // Places to spring from: along the vines near here, on both sides.

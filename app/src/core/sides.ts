@@ -27,7 +27,8 @@ const NONE = { sealant: null, strips: [], free: false, against: false, laps: nul
 export const edgeAt = (s: Pick<Side, 'surface' | 'opening' | 'side'>): Edge => s.surface.edges.find(e => e.opening === (s.opening?.id ?? null) && e.side === s.side) ?? { opening: s.opening?.id ?? null, side: s.side, ...NONE };
 /** The surface's list of edges with one changed. An edge with nothing decided is not kept. */
 export function withEdge(s: Pick<Side, 'surface' | 'opening' | 'side'>, patch: Partial<Edge>): Edge[] {
-  const now = edgeAt(s), next = { ...now, ...patch }, empty = !next.sealant && !next.strips.length && !next.free && !next.against && next.laps === null, known = s.surface.edges.includes(now);
+  const now = edgeAt(s), next = { ...now, ...patch }, empty = !next.sealant && !next.strips.length && !next.free && !next.against && next.laps === null && !next.doors?.length, known = s.surface.edges.includes(now);
+  if (!next.doors?.length) delete next.doors;
   return known ? s.surface.edges.flatMap(e => e !== now ? [e] : empty ? [] : [next]) : empty ? s.surface.edges : [...s.surface.edges, next];
 }
 
@@ -35,6 +36,24 @@ export function withEdge(s: Pick<Side, 'surface' | 'opening' | 'side'>, patch: P
 export function reshape(s: Surface, patch: Partial<Surface>): Surface {
   const next = { ...s, ...patch };
   if (patch.edges) return next;
+  return { ...next, edges: keepDoors(s, { ...next, edges: movedEdges(s, next) }) };
+}
+/** Doorways stay where they are in the room when the outline of their floor changes: on the side that now runs there, or else at the same distance from the corner of their side.
+ *  The one that is on no side any more, because something now stands before it, goes. */
+export function keepDoors(was: Surface, now: Surface): Edge[] {
+  const doors = sidesOf(was).filter(x => !x.opening).flatMap(x => (edgeAt(x).doors ?? []).map(d => ({ x, d }))); if (!doors.length) return now.edges;
+  let next: Surface = { ...now, edges: now.edges.map(({ doors: _, ...e }) => e) };
+  const at = (x: Side, d: number): Point => [x.a[0] + (x.b[0] - x.a[0]) * d / x.length, x.a[1] + (x.b[1] - x.a[1]) * d / x.length];
+  for (const { x, d } of doors) {
+    const sides = sidesOf(next).filter(y => !y.opening), mid = at(x, d.from + d.width / 2), along = (y: Side, p: Point) => ((p[0] - y.a[0]) * (y.b[0] - y.a[0]) + (p[1] - y.a[1]) * (y.b[1] - y.a[1])) / y.length;
+    const on = sides.find(y => { const t = along(y, mid), q = at(y, t); return t > 0 && t < y.length && Math.hypot(q[0] - mid[0], q[1] - mid[1]) < 1 && y.inward[0] * x.inward[0] + y.inward[1] * x.inward[1] > 0.9; });
+    const to = on ?? (was.outline.length === now.outline.length ? sides.find(y => y.side === x.side) : undefined); if (!to) continue;
+    const from = on ? Math.max(0, Math.round((along(on, mid) - d.width / 2) * 1e4) / 1e4) : d.from;
+    next = { ...next, edges: withEdge(to, { doors: [...edgeAt(to).doors ?? [], { ...d, from }] }) };
+  }
+  return next.edges;
+}
+function movedEdges(s: Surface, next: Surface): Edge[] {
   const moved = (was: Ring, now: Ring, side: number): number[] => {
     if (was.length === now.length) return [side];
     const same = (p: Point, q: Point) => p[0] === q[0] && p[1] === q[1];
@@ -48,7 +67,7 @@ export function reshape(s: Surface, patch: Partial<Surface>): Surface {
     return side === head ? [] : [side > head ? side - 1 : side];
   };
   const rings = (x: Surface, id: string | null) => id === null ? x.outline : x.openings.find(o => o.id === id)?.outline;
-  return { ...next, edges: s.edges.flatMap(e => { const was = rings(s, e.opening), now = rings(next, e.opening); return was && now ? moved(was, now, e.side).map(side => ({ ...e, side })) : []; }) };
+  return s.edges.flatMap(e => { const was = rings(s, e.opening), now = rings(next, e.opening); return was && now ? moved(was, now, e.side).map(side => ({ ...e, side })) : []; });
 }
 
 const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

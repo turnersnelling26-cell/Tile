@@ -2,8 +2,10 @@
 //
 // A sheet is measured in its own units, x to the right and y DOWN, as it lies on the screen: points (1/72 in) of a PDF, pixels of a picture. `mm` is how much of
 // the real house one such unit is. The job has y up; `planSurfaces` turns it over.
+import { newDoorway, putDoor } from './doorways.ts';
 import { bounds, crossesItself, ringArea, signedArea, simplify, type Point, type Ring } from './geometry.ts';
 import { newId, type Job, type Surface } from './job.ts';
+import { sidesOf } from './sides.ts';
 import { wallsRound } from './spaces.ts';
 import { newOpening, newSurface } from './starter.ts';
 import { toRoom } from './surface.ts';
@@ -119,6 +121,13 @@ export function planSurfaces(rooms: PlanRoom[], scales: Record<number, number>, 
       const id = newId(r.name, taken); taken.push(id);
       const floor: Surface = { ...newSurface(id, r.name, 'floor', 1, 1), outline: turned(r.outline).map(at), place: { x: tidy(left + (b.x0 - all.x0) * mm), y: tidy(start.y + (all.y1 - b.y1) * mm), z: 0, turnDeg: 0, tiltDeg: 0 } };
       r.leave.forEach((l, i) => { const name = r.leave.length > 1 ? `Left out ${i + 1}` : 'Left out'; floor.openings.push({ ...newOpening(newId(name, floor.openings.map(o => o.id)), name, 'obstacle', 0, 0, 1, 1), outline: (signedArea(l) > 0 ? [...l].reverse() : l).map(at) }); });
+      // The ways through its walls are doorways of the floor; what lies past them the plan does not say.
+      let ways = floor;
+      r.doors.forEach(([a, z], i) => {
+        const [p, q] = [at(a), at(z)], width = tidy(Math.hypot(q[0] - p[0], q[1] - p[1])), mid: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], { side, off, t } = sideAt(floor.outline, mid), x = sidesOf(ways).find(y => !y.opening && y.side === side);
+        if (x && width > 1 && width < x.length && off < 300) ways = putDoor(ways, null, { side, door: newDoorway(ways, x, job.units, { name: r.doors.length > 1 ? `Door ${i + 1}` : 'Door', from: tidy(Math.min(x.length - width, Math.max(0, t * x.length - width / 2))), width }) });
+      });
+      floor.edges = ways.edges;
       surfaces.push(floor);
       if (!r.walls.some(Boolean)) continue;
       const n = r.outline.length, blank = { ...job, surfaces: [floor], layers: [] }, sideOf = (i: number) => flip ? (2 * n - 2 - i) % n : i;

@@ -18,10 +18,12 @@ test('Four different sheets, in the library, each of three stones', () => {
   for (const a of LOCK_ART) { assert.ok(MADE_ART.includes(a)); assert.equal(new Set(lockSheet(a.id)!.pieces.map(p => p.s)).size, 3); }
 });
 for (const { id } of LOCK_ART) test(`${id}: every line of a sheet is a line of the same sheet or of a neighbor, so nothing is left open or covered twice, and no joint between sheets is straight`, () => {
-  const { side, pieces } = lockSheet(id)!, k = (n: number) => { const m = Math.round(n * 1000) % (side * 1000); return m < 0 ? m + side * 1000 : m; }, seen = new Map<string, number>();
+  const { side, drop, pieces } = lockSheet(id)!, S = side * 1000, seen = new Map<string, number>();
+  // The same point of every sheet has one name: a step to the next column goes down by the drop as well.
+  const k = (x: number, y: number) => { const X = Math.round(x * 1000), i = Math.floor(X / S), Y = Math.round(y * 1000) - i * drop * S; return `${X - i * S},${Y - Math.floor(Y / S) * S}`; }; assert.equal(drop, 0.5, 'a half drop');
   assert.ok(Math.abs(pieces.reduce((n, q) => n + areaOf(q.p), 0) - side * side) < 0.05, 'as large as the square it repeats by');
   const turn = pieces.map(({ p }) => Math.sign(p.reduce((s, [x, y], i) => { const [a, b] = p[(i + 1) % p.length]; return s + x * b - a * y; }, 0))); assert.equal(new Set(turn).size, 1);
-  for (const { p } of pieces) p.forEach(([x, y], i) => { const [a, b] = p[(i + 1) % p.length], A = `${k(x)},${k(y)}`, B = `${k(a)},${k(b)}`; if (A !== B) seen.set(`${A} ${B}`, (seen.get(`${A} ${B}`) ?? 0) + 1); });
+  for (const { p } of pieces) p.forEach(([x, y], i) => { const [a, b] = p[(i + 1) % p.length], A = k(x, y), B = k(a, b); if (A !== B) seen.set(`${A} ${B}`, (seen.get(`${A} ${B}`) ?? 0) + 1); });
   for (const [line, n] of seen) { const [a, b] = line.split(' '); assert.equal(n, 1, line); assert.equal(seen.get(`${b} ${a}`), 1, `nothing on the other side of ${line}`); }
   // The outline hangs together, has no hole, and no part of it runs straight for more than 3 in.
   const out = lockOutline(lockSheet(id)!); assert.ok(out.length <= 2 && ringArea(out[0].outer) > 0.6 * side * side, `${out.length} parts`);
@@ -36,8 +38,16 @@ for (const [w, h] of [[36, 96], [59.75, 81.7]] as P[]) for (const { id } of LOCK
   // Counted: whole and cut ones are all there is, and together they hold at least the wall.
   const s = sheetsOf(madeArt(id, w, h))!; assert.equal(s.whole + s.cut, s.hung.length); assert.ok(s.whole >= 1 && s.hung.length * 225 >= w * h && s.fewest <= s.hung.length && s.fewest * 225 > w * h * 0.95);
   assert.equal(new Set(s.hung.map(o => `${o.row} ${o.col}`)).size, s.hung.length);
-  for (const o of s.hung) for (const q of s.hung) assert.ok(Math.abs((o.x - q.x) / 15 - Math.round((o.x - q.x) / 15)) < 1e-3 && Math.abs((o.y - q.y) / 15 - Math.round((o.y - q.y) / 15)) < 1e-3, 'on one grid');
+  for (const o of s.hung) for (const q of s.hung) { const i = (o.x - q.x) / 15, j = (o.y - q.y) / 15 - i * s.sheet.drop; assert.ok(Math.abs(i - Math.round(i)) < 1e-3 && Math.abs(j - Math.round(j)) < 1e-3, 'on one grid, each column half a sheet lower'); if (o.col === q.col && o.row < q.row) assert.ok(o.y > q.y, 'counted from below'); }
   const page = lockHtml(put.job, put.layer), note = lockNote(put.job, put.layer)!; assert.match(page, /data-lock-sheet/); assert.match(page, /data-lock-map/); assert.ok(page.includes(note.words) && note.order > s.hung.length); assert.ok(note.stones.every(x => x.name !== x.stone), 'named as in the job'); assert.deepEqual([...speak(`<div>${page}</div>`, put.job, 'es').left], [], 'all of it is in Spanish too');
+});
+test('No bit of vine or petal is left alone at an edge, and no piece of ground is wider than a saw table takes', () => {
+  for (const { id } of LOCK_ART) for (const [w, h] of [[60, 60], [96, 60]]) {
+    const wall = lockWall(id, w, h).pieces, sums = new Map<string, number>(); for (const q of wall) sums.set(q.s, (sums.get(q.s) ?? 0) + areaOf(q.p)); const ground = [...sums].sort((a, b) => b[1] - a[1])[0][0];
+    const drawn = wall.filter(q => q.s !== ground).map(q => ({ q, ends: new Set(q.p.map(p => p.join())), rim: q.p.some(([x, y]) => Math.abs(Math.abs(x) - w / 2) < 1e-3 || Math.abs(Math.abs(y) - h / 2) < 1e-3) }));
+    for (const a of drawn) if (a.rim && areaOf(a.q.p) < 1.5) assert.ok(drawn.some(b => b !== a && b.q.p.some(p => a.ends.has(p.join()))), `${id} ${w} x ${h}: ${a.q.s} alone near ${a.q.p[0]}`);
+    assert.ok(Math.max(...wall.map(q => areaOf(q.p))) < 50, id);
+  }
 });
 test('What is kept is what the rule draws', () => {
   const [id, look] = Object.entries(LOCK_LOOKS)[0], made = drawSheet(look)!, r3 = (n: number) => Math.round(n * 1000) / 1000;

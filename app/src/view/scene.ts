@@ -129,7 +129,7 @@ const FLOORS: Record<RoomLook['floor'], { size: Point; color: string; dark: stri
 function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeometry, m: MeshPhysicalMaterial, at?: Matrix4) => void, textures: DataTexture[], level: (z: number, turnDeg: number) => Matrix4, glow: Color, slabPixels: number) {
   const flat = (shapes: Poly[]) => shapes.map(shape => ({ shape })), ring = (r: { x0: number; y0: number; x1: number; y1: number }, by: number) => rect(r.x0 - by, r.y0 - by, r.x1 - r.x0 + 2 * by, r.y1 - r.y0 + 2 * by);
   const trim = () => plain(TRIM, 0.45);
-  for (const { name, surface, shapes, baseboards, window, door } of shell.walls) {
+  for (const { name, surface, shapes, baseboards, window, door: first, more, open } of shell.walls) {
     const at = placement(surface), id = `room-${name}`;
     put(`${id}/wall`, solids(flat(shapes), -BEHIND.wall, 0), plain(look.paint, 0.85), at);
     put(`${id}/base`, solids(flat(baseboards.map(([from, to]) => poly(rect(from, 0, to - from, BASE.high)))), 0, BASE.deep, 3), trim(), at);
@@ -142,9 +142,21 @@ function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeom
       put(`${id}/stool`, solids(flat([poly(rect(b.x0 - CASING.wide - 15, b.y0 - 22, b.x1 - b.x0 + 2 * CASING.wide + 30, 22))]), -35, 45, 3), trim(), at);
       put(`${id}/pane`, solids(flat([poly(rect(b.x0, b.y0, 2 * (mid - b.x0), b.y1 - b.y0))]), -62, -58), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: glow }), at);
     }
-    if (door) {
-      const b = bounds([door]), out = placement({ ...surface, place: { ...surface.place } }).multiply(new Matrix4().makeTranslation(b.x0 / 1000, 0, 0.002));
+    for (const [i, door] of [...first ? [first] : [], ...more].entries()) {
+      const b = bounds([door]), id = `room-${name}${i ? `-${i + 1}` : ''}`, out = placement({ ...surface, place: { ...surface.place } }).multiply(new Matrix4().makeTranslation(b.x0 / 1000, 0, 0.002));
       put(`${id}/door-casing`, solids(flat(subtract([poly(rect(b.x0 - CASING.wide, 0, b.x1 - b.x0 + 2 * CASING.wide, b.y1 + CASING.wide))], [poly(rect(b.x0, -1, b.x1 - b.x0, b.y1 + 1))])), 0, CASING.deep, 3), trim(), at);
+      const way = open.find(o => o.ring === door);
+      if (way) {
+        // An opening without a door: lined through the wall, and past it a plain lit hall whose floor goes on, so one does not look into the dark.
+        const piece = shapes.map(p => bounds([p.outer])).find(p => p.x0 < b.x0 + 1 && p.x1 > b.x1 - 1) ?? b; // it keeps out of a shower beside it
+        const hall = { x0: Math.min(b.x0, Math.max(b.x0 - 500, piece.x0 + 150)), x1: Math.max(b.x1, Math.min(b.x1 + 500, piece.x1 - 150)), deep: 1800, high: b.y1 + 300 }, back = -BEHIND.wall, end = back - hall.deep, slab = (key: string, r: ReturnType<typeof rect>, from: number, to: number, color: string, glows: number) => { const m = plain(color, 0.9); m.emissive = new Color(color); m.emissiveIntensity = glows; put(`${id}/past-${key}`, solids(flat([poly(r)]), from, to), m, at); };
+        put(`${id}/jambs`, solids(flat([rect(b.x0, 0, 18, b.y1), rect(b.x1 - 18, 0, 18, b.y1), rect(b.x0, b.y1 - 18, b.x1 - b.x0, 18)].map(r => poly(r))), back, 1), trim(), at);
+        slab('floor', rect(hall.x0, -12, hall.x1 - hall.x0, 12), end, 0, way.floor ?? FLOORS[look.floor].color, 0.08);
+        slab('wall', rect(hall.x0, 0, hall.x1 - hall.x0, hall.high), end - 10, end, look.paint, 0.2);
+        for (const [key, x] of [['left', hall.x0 - 10], ['right', hall.x1]] as const) slab(key, rect(x, 0, 10, hall.high), end, back, look.paint, 0.18);
+        slab('ceiling', rect(hall.x0, hall.high, hall.x1 - hall.x0, 10), end, back, look.paint, 0.18);
+        continue;
+      }
       for (const part of partsOf({ kind: 'door', size: [b.x1 - b.x0, 12, b.y1 - b.y0], color: TRIM, finish: 'satin' } as Job['things'][number], [])) put(`${id}/door-${part.name}`, part.geometry, part.metal ? new MeshPhysicalMaterial({ color: '#55585a', roughness: 0.35, metalness: 1 }) : trim(), out);
     }
   }

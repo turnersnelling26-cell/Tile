@@ -56,8 +56,11 @@ export function cutEach(d: InlayDesign, SC: number, joint: number, minW: number,
   const made: (EnginePiece & { r: number; t: number })[] = []; let tips = 0, dropped = 0;
   for (const { s, ps: all } of shapes) {
     const core = (off(all, -r) as Path[]).map(tidy); if (areaOf(minus(all, off(core, r))) > 0.004) tips++;
+    const room: Path[] = off(all, 0.002 - joint / 2);
     for (const e of off(core, r - joint / 2, true) as { outer: Path; holes: Path[] }[]) {
       let ps: Path[] = C.JS.Lighten([e.outer, ...e.holes], 4); const h = minW * 0.46, points = whole(minus(ps, off((off(ps, -h) as Path[]).map(tidy), h))).filter(q => { const a = areaOf(q); return a > 0.002 && a < 0.01; });
+      // Growing back can shoot out past a corner of the piece, over the joint and onto its neighbor.
+      const past = minus(ps, room); if (areaOf(past) > 0.0008) { const kept = minus(ps, off(past, 0.0005)); if (kept.length === ps.length) ps = kept; }
       // A last sharp point the size of a joint is blunted; anything bigger stays and is reported.
       if (points.length) { const blunt = minus(ps, points.flat()); if (blunt.length === ps.length) ps = blunt; }
       const area = areaOf(ps); if (area < 0.03) { dropped++; continue; }

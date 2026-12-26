@@ -4,7 +4,8 @@
 // Directions are those of `build.ts`: x right, y away from someone standing in front, z up. All sizes are to the bare faces behind the tile.
 import { builder, type Place, type Recess, type Spot } from './build.ts';
 import { bounds, intersect, poly, rect, ringArea, signedArea, type Point, type Ring } from './geometry.ts';
-import { newId, type Job, type Opening, type Surface, type Thing } from './job.ts';
+import { newId, type Doorway, type Job, type Opening, type Surface, type Thing } from './job.ts';
+import { newDoorway, putDoor } from './doorways.ts';
 import { meetings, metBy, sidesOf } from './sides.ts';
 import { newOpening, newSurface } from './starter.ts';
 import { surfaceProblems, toRoom, type Vec3 } from './surface.ts';
@@ -14,7 +15,7 @@ import { inches, tidy, type Units } from './units.ts';
 export type WallName = 'back' | 'left' | 'right' | 'front';
 /** A window, door or outlet in a wall. `across` is from the left end of the wall, seen from in front; `up` from the counter or the floor.
  *  `depth` is how far tile goes on into it, 0 for not at all. */
-export type Hole = Recess & { wall: WallName; type: 'window' | 'door' | 'outlet' };
+export type Hole = Recess & { wall: WallName; type: 'window' | 'door' | 'outlet'; /** Of a door of a room: what floor lies past it, and how far below the face of the tile (doorways.ts). */ next?: Doorway['next']; lower?: number; /** An opening without a door in it. */ open?: boolean };
 type Walls = Record<WallName, boolean>;
 
 export type Backsplash = { kind: 'backsplash'; width: number; /** Length of the tile on the walls at its ends, 0 for none. */ left: number; right: number;
@@ -129,8 +130,10 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
     if (k < 0 || k && walled) return none(k < 0 ? 'The fall must be zero or more.' : 'A floor that falls can be drawn here only without tiled walls. Leave the fall out, and set the tilt of the floor afterwards.');
     const floor = k ? sloped('floor', 'floor', ring.map(([x, y]): Point => [x, y - D]), [0, -D, 0], 0, k) : put('floor', 'floor', [0, -D, 0], 0, 0, ring), walls: Parameters<typeof holes>[1] = new Map();
     let extra = 0;
+    const sideOf = new Map<WallName, number>();
     ring.forEach((p, i) => {
       const q = ring[(i + 1) % ring.length], of: WallName | null = four ? (['front', 'right', 'back', 'left'] as const)[i] : p[1] === 0 && q[1] === 0 ? 'front' : p[1] === D && q[1] === D ? 'back' : p[0] === 0 && q[0] === 0 ? 'left' : p[0] === W && q[0] === W ? 'right' : null;
+      if (of) sideOf.set(of, i);
       // The walls of the corner left out go with the two they join.
       const beside = c && c.corner.split('-') as WallName[];
       if (of ? !s.walls[of] : !beside!.every(x => s.walls[x])) return;
@@ -138,7 +141,15 @@ export function buildSpace({ name, place, shape: s }: Space, taken: string[] = [
       const wall = put(of ? `${of} wall` : `corner wall ${++extra}`, 'wall', [...start, 0], turn, 90, rect(0, 0, Math.hypot(p[0] - q[0], p[1] - q[1]), s.height));
       if (of) walls.set(of, { wall, start, turn });
     });
-    holes(s.holes, walls, 0);
+    // A door is a way out of the floor too, also in a wall that gets no tile, where it is nothing else.
+    const doors = s.holes.filter(h => h.type === 'door'); let laid = floor;
+    doors.forEach((h, i) => {
+      const name = doors.length > 1 ? `Door ${i + 1}` : 'Door', side = sidesOf(laid).find(x => !x.opening && x.side === sideOf.get(h.wall)), from = side ? side.length - h.across - h.width : 0;
+      if (!side || !more(h.width) || h.across < -0.01 || from < -0.01) { if (!walls.has(h.wall) || !side) problems.push(!more(h.width) ? `${name}: every size must be more than zero.` : `${name} runs past the end of the ${h.wall} wall.`); return; }
+      laid = putDoor(laid, null, { side: side.side, door: newDoorway(laid, side, 'in', { name, from: Math.max(0, tidy(from)), width: h.width, next: h.next ?? 'unknown', lower: h.lower ?? null, ...h.open === undefined ? {} : { open: h.open } }) });
+    });
+    floor.edges = laid.edges;
+    holes(s.holes.filter(h => h.type !== 'door' || walls.has(h.wall)), walls, 0);
     if (s.outdoors) for (const x of surfaces) x.outdoors = true;
     if (s.outdoors && floor.place.tiltDeg === 0) notes.push('The floor is level. Outdoors, water has to run off it: say how much it falls to the front, or set its tilt afterwards to what was built.');
   } else if (s.kind === 'fireplace') {

@@ -1,12 +1,15 @@
 // Stone art for an LLM: the design library, designs drawn by rule for a surface, and drawings of its own, with what the shop rules say about them and where.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { ArtError, coversAll, drawingFits, fillOf, MADE_ART, madeArt, madeFits, madeKind, madeShelf, placeArt, shelfOf, SHELVES, spokenName, waysOf, type Place, type Shelf } from '../src/core/artShelf.ts';
+import { borderArt } from '../src/core/borderArt.ts';
+import { borderDesign, readBorders, type BorderDesign } from '../src/core/borderDesign.ts';
+import { ArtError, coversAll, drawingFits, fillOf, MADE_ART, madeArt, madeFits, madeKind, madeShelf, placeArt, placeBorder, shelfOf, SHELVES, spokenName, waysOf, type Place, type Shelf } from '../src/core/artShelf.ts';
 import { CENTER_ART, centerFloor, layCenter } from '../src/core/centerArt.ts';
 import { drainFloor, floorArt, FLOOR_SHOP } from '../src/core/floorArt.ts';
+import { narrowPieces } from '../src/core/checks.ts';
 import { area, bounds } from '../src/core/geometry.ts';
 import { MAT } from '../src/core/inlay-engine.js';
 import { designSize, readDesigns, type InlayDesign } from '../src/core/inlayDesign.ts';
-import type { InlayLayer, Job, MosaicLayer, Surface } from '../src/core/job.ts';
+import type { BorderLayer, InlayLayer, Job, MosaicLayer, Surface } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { readRatings, type AllRatings, type Rating } from '../src/core/ratings.ts';
 import { formatLength, inches, MM_PER_IN } from '../src/core/units.ts';
@@ -25,21 +28,49 @@ export function library(mine: AllRatings = {}): Kept[] {
   return shelf.map(k => ({ ...k, rating: mine[k.batch]?.ratings[k.design.id] ?? k.rating }));
 }
 
+let bands: BorderDesign[] | null = null;
+/** Borders that are ready: those in the manner of the vines first. */
+const borders = (): BorderDesign[] => bands ??= [...borderArt(), ...readBorders(readFileSync(new URL('../../inlay/borders/borders.json', import.meta.url), 'utf8'))];
+/** A border by name or drawn in the call: one repeat as any drawing, with what fills a corner beside it. */
+function borderOf(a: ArtAsk): BorderDesign {
+  if (a.design) { const found = borders().find(b => b.id === a.design); if (!found) throw new ArtError(`There is no border “${a.design}”. The borders are ${borders().map(b => b.id).join(', ')}.`); return found; }
+  const { corner, turn, request, ...rest } = a.draw as Record<string, unknown>, rect = (rest.canvas as { rect?: [number, number] } | undefined)?.rect;
+  if (!rect) throw new ArtError('A border is drawn as one repeat: “draw” needs "canvas": {"rect": [length of one repeat, height of the band]} in inches.');
+  if (rect[0] < 1 || rect[1] < 0.5) throw new ArtError(`A repeat of ${rect.join(' x ')} in is too small. The first number is its length along the wall and the second the height of the band, in inches.`);
+  const block = (parts: unknown, id: string) => parts === undefined ? null : { ...rest, id, canvas: { rect: [rect[1], rect[1]] }, parts };
+  const made = borderDesign({ id: 'my-border', ...typeof request === 'string' ? { request } : {}, repeat: { id: 'my-repeat', ...rest }, corner: block(corner, 'my-corner'), turn: block(turn, 'my-turn') }, 'draw');
+  const strange = [...new Set(Object.values(made.repeat.stones))].filter(n => !MAT[n]); if (strange.length) throw new ArtError(`There is no stone called ${strange.join(', ')}. The stones are ${Object.keys(MAT).join(', ')}.`);
+  return made;
+}
+function putBorder(job: Job, a: ArtAsk, s: Surface): { job: Job; layers: string[]; said: string[] } {
+  const old = a.replace === undefined ? null : job.layers.find(l => l.id === a.replace && l.surface === s.id && l.type === 'border'), run = a.run ?? 'round', b = bounds([s.outline]), said: string[] = [];
+  if (old === undefined) throw new ArtError(`“${a.replace}” is not a border on ${s.name}. ${job.layers.filter(l => l.surface === s.id && l.type === 'border').map(l => l.id).join(', ') || 'It has none'}.`);
+  if (a.height !== undefined || a.turned || a.way || a.clear || a.longest) throw new ArtError('A border takes “width” (of the band), “inset”, “run”, “left” or “up”, “joint”, “name”, “grout” and “replace”, and none of “height”, “turned”, “way”, “clear”, “longest”.');
+  if (run === 'round' && a.at) throw new ArtError('A border that runs round follows the edge, “inset” from it: “left” and “up” are for one that runs level or upright.');
+  if (run !== 'round' && a.inset !== undefined) throw new ArtError('“inset” is for a border that runs round. Say with “up” or “left” where the middle of a straight one is.');
+  const design = borderOf(a), at = a.at ?? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], { job: next, layer } = placeBorder(job, design, { surface: s.id, width: a.width, inset: a.inset, joint: a.joint, name: a.name ?? old?.name, grout: a.grout, instead: old?.id, ...run === 'round' ? {} : { strip: { upright: run === 'upright', middle: at[run === 'upright' ? 0 : 1] } } });
+  if (old) layer.id = old.id;
+  if (run === 'round' && !design.corner) said.push('It has no drawing for its corners, so they are plain blocks. Give “corner” in “draw” to fill them.');
+  return { job: next, layers: [layer.id], said };
+}
+
 const inchesOf = ([w, h]: [number, number]) => `${+w.toFixed(1)} x ${+h.toFixed(1)} in`;
 /** What there is to choose from, for a surface or in general. */
 export function artList(job: Job, surface: Surface | null, find: string, kept: Kept[]): string {
-  const word = find.trim().toLowerCase(), has = (...text: string[]) => !word || text.join(' ').toLowerCase().includes(word), lines: string[] = [], pan = surface && drainFloor(job, surface), room = surface && fillOf(surface, pan);
+  const word = find.trim().toLowerCase(), parts = word.split(/[\s,]+/).filter(w => w && !/^(a|an|and|the|of|with|on|for|in)$/.test(w)).map(w => w.length > 3 ? w.replace(/s$/, '') : w), has = (...text: string[]) => { const all = text.join(' ').toLowerCase(); return parts.every(w => all.includes(w)); }, lines: string[] = [], pan = surface && drainFloor(job, surface), room = surface && fillOf(surface, pan);
   if (pan) lines.push('Shower floors drawn for this pan and its drain:', ...floorArt(pan.size).filter(d => has(d.id, d.request ?? '')).map(d => `- ${d.id}: ${d.request}`), '');
   if (surface && centerFloor(job, surface)) lines.push('Shower floors drawn for the drain in the middle, laid on all four slopes at once:', ...CENTER_ART.filter(r => has(r.id, r.words)).map(r => `- ${r.id}: ${r.words}`), '');
   const made = MADE_ART.filter(g => has(g.id, g.name, g.words, madeKind(g), SHELVES[madeShelf(g)]) && (!room || madeFits(g, room) && (surface!.type === 'floor' ? g.suits.includes('floor') : g.suits.some(x => x !== 'floor'))));
   for (const [kind, of] of [['Pictures', made.filter(g => g.family === 'picture')], ['Geometric designs', made.filter(g => g.family !== 'picture')]] as const) if (of.length) lines.push(`${kind}, drawn by rule for the size you give${room ? ` (the whole of ${surface!.name}, ${inchesOf(room)}, when you give none)` : ''}:`, ...of.map(g => `- ${g.id} (${g.family === 'picture' ? SHELVES[g.shelf] : madeKind(g)}; for ${g.suits.join(', ')}; at least ${inchesOf(g.least)}${waysOf(g) > 1 ? `; way 1 to ${waysOf(g)}` : ''}): ${g.words}`), '');
+  if (!surface || surface.type === 'floor' || !pan) { const of = borders().filter(b => has(b.id, b.request ?? '', 'border')); if (of.length) lines.push('Borders, with “as”: "border": a band round the surface that turns its corners, or a strip across it:', ...of.map(b => `- ${b.id} (border, ${inchesOf(designSize(b.repeat))} a repeat): ${b.request ?? spokenName(b.id)}`), ''); }
   const drawn = kept.filter(k => k.rating?.verdict !== 'reject' && has(k.design.id, k.design.request ?? '', SHELVES[shelfOf(k.design.id)]) && (!room || drawingFits(k.design, room))), out = kept.filter(k => k.rating?.verdict === 'reject').length;
   for (const k of Object.keys(SHELVES) as Shelf[]) { const of = drawn.filter(x => shelfOf(x.design.id) === k); if (of.length) lines.push(`${SHELVES[k]}:`, ...of.map(({ design, rating }) => `- ${design.id}, ${inchesOf(designSize(design))}${rating ? `, the user said ${rating.verdict}` : ''}: ${design.request ?? spokenName(design.id)}`), ''); }
+  if (!lines.length) lines.push(`Nothing has all the words “${find.trim()}”${surface ? ` and fits ${surface.name}` : ''}. Try one word, or draw your own.`, '');
   if (out) lines.push(`${plural(out, 'design')} the user rejected ${out === 1 ? 'is' : 'are'} left out.`);
-  return lines.length ? lines.join('\n') : 'Nothing matches. Try another word, or draw your own.';
+  return lines.join('\n');
 }
 
-export type ArtAsk = { surface: string; design?: string; draw?: Record<string, unknown>; width?: number; height?: number; at?: [number, number]; turned?: number; as?: 'inlay' | 'mosaic'; replace?: string; name?: string; grout?: string; way?: number; joint?: number; longest?: number; clear?: boolean };
+export type ArtAsk = { surface: string; design?: string; draw?: Record<string, unknown>; width?: number; height?: number; at?: [number, number]; turned?: number; as?: 'inlay' | 'mosaic' | 'border'; run?: 'round' | 'level' | 'upright'; inset?: number; replace?: string; name?: string; grout?: string; way?: number; joint?: number; longest?: number; clear?: boolean };
 /** Which of the ways a design can be drawn. */
 function ways(a: ArtAsk): number {
   const one = MADE_ART.find(g => g.id === a.design)!, most = waysOf(one);
@@ -51,6 +82,9 @@ export function putArt(job: Job, a: ArtAsk, kept: Kept[]): { job: Job; layers: s
   const s = job.surfaces.find(x => x.id === a.surface);
   if (!s) throw new ArtError(`There is no surface “${a.surface}”. The surfaces are ${job.surfaces.map(x => x.id).join(', ')}.`);
   if (!a.design === !a.draw) throw new ArtError('Give either “design”, the id of one from the list, or “draw”, a drawing of your own.');
+  if (a.as === 'border') return putBorder(job, a, s);
+  if (a.run || a.inset !== undefined) throw new ArtError('“run” and “inset” are for borders: say “as”: "border".');
+  if (a.design && borders().some(b => b.id === a.design) && !MADE_ART.some(g => g.id === a.design) && !kept.some(k => k.design.id === a.design)) throw new ArtError(`“${a.design}” is a border: say “as”: "border".`);
   const old = a.replace === undefined ? null : job.layers.find(l => l.id === a.replace && l.surface === s.id && (l.type === 'inlay' || l.type === 'mosaic'));
   if (old === undefined) throw new ArtError(`“${a.replace}” is not an inlay or mosaic on ${s.name}. ${job.layers.filter(l => l.surface === s.id && (l.type === 'inlay' || l.type === 'mosaic')).map(l => l.id).join(', ') || 'It has none'}.`);
   const rule = a.design && CENTER_ART.find(r => r.id === a.design);
@@ -82,7 +116,7 @@ export function putArt(job: Job, a: ArtAsk, kept: Kept[]): { job: Job; layers: s
   }
   // Tile under something that takes the whole surface would only be reported as having nowhere to go.
   if (coversAll(job, design, { surface: s.id, center: a.at, turned: a.turned })) instead ??= true;
-  const place: Place = { surface: s.id, as: a.as ?? 'inlay', center, width, turned: a.turned, name: a.name ?? old?.name, grout: a.grout, instead: old?.id };
+  const place: Place = { surface: s.id, as: a.as === 'mosaic' ? 'mosaic' : 'inlay', center, width, turned: a.turned, name: a.name ?? old?.name, grout: a.grout, instead: old?.id };
   const { job: next, layer } = placeArt(instead ? { ...job, layers: job.layers.filter(l => l.surface !== s.id || l === old) } : job, design, place);
   if (layer.type === 'inlay' && (a.joint !== undefined || a.longest !== undefined || Object.keys(shop).length)) Object.assign(layer, shop, a.joint === undefined ? {} : { joint: a.joint }, a.longest === undefined ? {} : { maxPiece: a.longest });
   if (layer.type === 'mosaic' && a.joint !== undefined) layer.joint = a.joint;
@@ -94,7 +128,8 @@ export function putArt(job: Job, a: ArtAsk, kept: Kept[]): { job: Job; layers: s
 const MOST = 12;
 /** What was laid, and every place the shop could not cut or that looks like a mistake, by where it is on the surface. */
 export function artReport(job: Job, id: string): string {
-  const l = job.layers.find(x => x.id === id) as InlayLayer | MosaicLayer, laid = layoutSurface(job, l.surface).layers.find(x => x.layer.id === id), at = (mm: number) => formatLength(mm, job.units).replace('≈ ', ''), size = designSize(l.design).map(n => at(inches(n) * l.scale)).join(' x ');
+  const band = job.layers.find(x => x.id === id); if (band?.type === 'border') return borderReport(job, band);
+  const l = band as InlayLayer | MosaicLayer, laid = layoutSurface(job, l.surface).layers.find(x => x.layer.id === id), at = (mm: number) => formatLength(mm, job.units).replace('≈ ', ''), size = designSize(l.design).map(n => at(inches(n) * l.scale)).join(' x ');
   if (!laid || !laid.pieces.length) return `${l.name} (${l.id}) has nowhere to go: something lies over it, or it is off the surface.`;
   const where = (p: typeof laid.pieces[number]) => { const b = bounds([p.shape.outer]); return `${p.tile} (${p.material.name}, ${at(b.x1 - b.x0)} x ${at(b.y1 - b.y0)}) at ${at((b.x0 + b.x1) / 2)} from the left, ${at((b.y0 + b.y1) / 2)} up`; };
   const lines = [`${l.name} (${l.id}), ${size}: ${plural(laid.pieces.length, l.type === 'mosaic' ? 'chip' : 'piece')} on ${job.surfaces.find(s => s.id === l.surface)!.name}.`];
@@ -109,5 +144,48 @@ export function artReport(job: Job, id: string): string {
     if (!weak.length && !small.length) lines.push('Every piece can be cut by these shop rules.');
   }
   return [...lines, 'Cutting is unproven until a test piece was cut and measured. Look at it with look, what “drawing” or “3d”.'].join('\n');
+}
+function borderReport(job: Job, l: BorderLayer): string {
+  const laid = layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id), at = (mm: number) => formatLength(mm, job.units).replace('≈ ', ''), name = job.surfaces.find(s => s.id === l.surface)!.name;
+  if (!laid?.pieces.length || !laid.plan) return `${l.name} (${l.id}) has nowhere to go on ${name}: the band is too wide or too far in, or something lies over it.`;
+  const lines = [`${l.name} (${l.id}), a band ${at(l.width)} wide on ${name}: ${plural(laid.pieces.length, 'piece')}.`, `Repeats: ${laid.plan.sides.map((s, i) => `${l.strip ? '' : `side ${i + 1} `}${s.repeats} of ${at((s.end - s.start) / s.repeats)}${Math.abs(s.stretch - 1) < 0.005 ? '' : ` (${Math.abs((s.stretch - 1) * 100).toFixed(0)}% ${s.stretch > 1 ? 'longer' : 'shorter'} than drawn)`}`).join(', ')}.`];
+  const far = laid.plan.sides.filter(s => s.stretch > 1.25 || s.stretch < 0.8).length; if (far) lines.push('More than a fifth longer or shorter shows in the flowers: another “width” or “inset” brings the repeats nearer to how they were drawn.');
+  if (laid.plan.skewed) lines.push(`${plural(laid.plan.skewed, 'corner')} not square: cut on the diagonal there.`);
+  const weak = laid.pieces.filter(p => p.thin || p.weak);
+  // The same fault comes back in every repeat, so it is said once, by where it is in the drawing.
+  const faults = new Map<string, { say: string; n: number }>(), high = l.fill.type === 'inlay' ? designSize(l.fill.design.repeat)[1] : 1, scale = l.width / (high * MM_PER_IN);
+  for (const p of weak) {
+    const b = bounds([p.shape.outer]), x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2, side = laid.plan.sides[Number(/^side (\d+)/.exec(p.tile)?.[1] ?? NaN) - 1] ?? (l.strip ? laid.plan.sides[0] : undefined);
+    let key = p.tile.replace(/^corner \d+/, 'corner'), say = `${p.tile} (${p.material.name}) at ${at(x)} from the left, ${at(y)} up`;
+    if (side && !/^corner/.test(p.tile)) {
+      const t = -side.deg * Math.PI / 180, dx = x - side.from[0], dy = y - side.from[1], long = (side.end - side.start) / side.repeats, u = dx * Math.cos(t) - dy * Math.sin(t) - side.start, v = dx * Math.sin(t) + dy * Math.cos(t) - (l.strip ? 0 : l.inset), X = ((u % long) / long - 0.5) * long / side.stretch / scale / MM_PER_IN, Y = high / 2 - v / scale / MM_PER_IN;
+      key = `${X.toFixed(0)} ${Y.toFixed(0)}`; say = `${p.material.name}, near x ${X.toFixed(1)}, y ${Y.toFixed(1)} of the drawing (inches, y down)`;
+    }
+    const f = faults.get(key); if (f) f.n++; else faults.set(key, { say, n: 1 });
+  }
+  if (weak.length) lines.push(`TOO THIN TO CUT: narrower than ${at(l.fill.type === 'inlay' ? l.fill.minWidth : 0)} in some part (${plural(faults.size, 'place')}, ${plural(weak.length, 'piece')} in all):`, ...[...faults.values()].slice(0, MOST).map(f => `- ${f.say}${f.n > 1 ? `, ${f.n} times` : ''}`), 'Usual causes: a line that ends right at the end of the repeat (let it run an inch past), a sharp turn in a “rib”, two shapes that nearly touch, or a band laid much narrower than it was drawn.'); else lines.push('Every piece can be cut by these shop rules.');
+  lines.push(...besideBorder(job, l, at));
+  return [...lines, 'Cutting is unproven until a test piece was cut and measured. Look at it with look, what “drawing” or “3d”.'].join('\n');
+}
+/** What the band leaves of the tile beside it: narrow cuts it brings, and for a straight one the nearest place that brings fewer. */
+function besideBorder(job: Job, l: BorderLayer, at: (mm: number) => string): string[] {
+  // Which tiles are cut depends on the band and not on what is in it, so a band of plain tile stands in for the drawing.
+  const field = job.layers.find(x => x.surface === l.surface && x.type === 'field'); if (field?.type !== 'field') return [];
+  const count = (band: BorderLayer | null) => {
+    const now = { ...job, layers: job.layers.flatMap(x => x.id !== l.id ? [x] : band ? [band] : []) }, laid = layoutSurface(now, l.surface);
+    return narrowPieces(now, { ...laid, layers: laid.layers.filter(x => x.layer.type === 'field') }).length;
+  };
+  const plain: BorderLayer = { ...l, fill: { type: 'tile', material: field.material, corner: null } as BorderLayer['fill'] }, here = count(plain), without = count(null);
+  if (here <= without) return [];
+  const say = `The tile beside it is left with ${plural(here - without, 'more narrow cut')} than without the band.`, strip = l.strip;
+  if (!strip) return [`${say} Another “inset” or “width”, or move_tile, may mend that.`];
+  const box = bounds([job.surfaces.find(x => x.id === l.surface)!.outline]), [low, high] = strip.upright ? [box.x0, box.x1] : [box.y0, box.y1];
+  let best: { by: number; n: number } | null = null;
+  for (let k = 1; k <= 24; k++) for (const by of [k, -k]) {
+    const to = strip.at + by * inches(1 / 4); if (to < low || to + l.width > high) continue; // still whole on the surface
+    const n = count({ ...plain, strip: { ...strip, at: to } }); if (n < (best?.n ?? here)) best = { by, n }; if (n <= without) { k = 99; break; }
+  }
+  if (!best) return [`${say} No place within 6 in is better: move_tile may be.`];
+  return [`${say} With its middle at ${at(strip.at + l.width / 2 + best.by * inches(1 / 4))} ${strip.upright ? '(“left”)' : '(“up”)'} there would be ${best.n <= without ? 'none' : best.n - without}.`];
 }
 export const STONES = () => Object.entries(MAT).map(([id, m]) => `${id} (${m.n})`).join(', ');

@@ -3,6 +3,7 @@ import { resultOf } from '../src/core/result.ts';
 import { daysLine, dayWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
 import { PLAN_NOTES, planGaps, waitWords } from '../src/install/daySheet.ts';
 import { orderLines } from '../src/install/orderSheet.ts';
+import { doorsOf, doorWords } from '../src/core/doorways.ts';
 import type { WorkPlan } from '../src/core/job.ts';
 import { assemble } from '../src/core/assembly.ts';
 import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
@@ -187,6 +188,7 @@ export function summary(job: Job): string {
   for (const s of job.surfaces) {
     lines.push(`- ${s.id} “${s.name}”: ${s.type}, ${boxOf(job, s.outline)}${s.wet ? ', wet' : ''}${s.outdoors ? ', outdoors' : ''}${s.waterproofing ? `, waterproofed with ${nameOf(job, s.waterproofing)}` : ''}`);
     for (const o of s.openings) { const r = roundOf(o); lines.push(`    opening ${o.id} (${o.type}): ${r ? `${r.square ? 'square' : 'round'}, ${formatLength(r.d, job.units)} wide` : boxOf(job, o.outline)}, ${at(job, o.outline)}`); }
+    for (const x of doorsOf(s)) lines.push(`    doorway ${x.door.id} “${x.door.name}” in side ${x.side.side + 1}: ${formatLength(x.door.width, job.units)} wide; ${doorWords(job, x).text}`);
     const own = job.layers.filter(l => l.surface === s.id);
     if (!own.length) lines.push('    nothing laid yet');
     for (const l of own) lines.push(`    layer ${layerLine(job, l)}`);

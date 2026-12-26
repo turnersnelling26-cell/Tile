@@ -50,7 +50,7 @@ What follows from it for the screens:
 4. **Quiet until it matters.** What is found about a surface is counted in the bar under the drawing, worst first, and listed when asked. The choice to list is kept.
 5. **Nothing is only a color.** Red and ochre come with words and an icon; bare surfaces are dashed.
 6. **The frame is a dark slab, the work is lit.** Bar and steps are the same near-black in light and dark; the step that is open is one cobalt tile in it. The frame stays neutral (rule 1), and the eye goes to the drawing.
-7. **Nothing lies over the work in a narrow window.** Panels move beside or below the drawing; they do not float over it and need not be opened first.
+7. **Nothing lies over the work in a narrow window.** Panels move beside or below the drawing; they do not float over it and need not be opened first. On a phone nothing lies over the 3D picture either: tile and menus above it, views below, no side panels.
 
 ## The parts
 
@@ -68,7 +68,11 @@ What follows from it for the screens:
 | Under the stage | Areas and counts on the left, what was found on the right |
 | Materials | What the drawing uses comes first; stand-ins that every job starts with stand below, under *At hand, not used yet*. That products are not checked is said once above the list, with *Check them off*; each has only a small question mark. Beside the fields stands a large picture of the material as it is laid in this job, with its joint and grout |
 | Cut labels | They keep clear of each other: moved along their edge, or two sizes put in one label |
-| Cards of jobs | A small drawing of the job's main tile, made beside the screen and kept in its folder |
+| Cards of jobs | The whole space with its tile, from a little above and one side, near walls left out. Drawn beside the screen, kept in the job's folder |
+| Phone, Estimate and Client | What is typed and the paper take turns behind a two-part switch. Estimate opens on the numbers with the total in sight, Client on what they see |
+| Install | The sheets stand beside the paper by number and outline, with what is to be settled in ochre; on a phone a select |
+| Cutting | A bar at the top says what is on the page and goes there |
+| Total | What it is made of as one bar, from two parts on. Work without a rate has an ochre field, and one link goes to the next |
 | Buying list | A swatch for each material. Where it goes is said once: the tile, then the space with its surfaces in brackets |
 | Shelves of products | Materials, "Find real products": shelves on the left in the order of a shop, search and cards in the middle, the chosen product on the right at 372 px with sizes as buttons, finishes as swatches, one filled button to use it, then what its source says and the link to it. Profiles are drawn as a cut through the tile edge, because that is how the trade tells them apart |
 | Measuring step by step | One question at a time, for a tablet in one hand: what is measured on a picture with the tape in blue, the size in a 68 px field that is always ready to type in, a keypad with eighths, 44 px and larger. Enter or Tab goes on. A size far from the one it should match is asked about once, not refused. What the sizes say about the walls stands under the question as soon as it is known. All sizes so far on the left, each a button to correct it. Sizes are kept in the browser until they are used |
@@ -101,7 +105,7 @@ What follows from it for the screens:
 ## Known gaps
 
 - The editor for inlay drawings and *Measure step by step* keep their own layout in a narrow window; the first is cramped upright.
-- At 390 px (a phone) the start page, Materials, Buying list, the drawing and the drawing editor are laid out: tools have a row of their own over the drawing, and in the editor the drawing stands on top with its tools below. 3D, Setting, Cutting, On site and Client were not looked at there.
+- At 390 px (a phone) every step but Setting and On site is laid out: tools have a row of their own over the drawing, and in the editor the drawing stands on top with its tools below. Setting and On site were not looked at there.
 - Borders, inlay and mosaic in the right panel still show every field at once.
 - The stones of inlays and mosaics, and trim, are still chosen from lists of words. Tile cards show the color only: no veins or glaze, and no penny rounds or pebbles, which cannot be laid yet.
 - The room around a job in 3D has no furniture or vanity, no vaulted ceiling and one kind of window. A shower whose bathroom floor is as wide as itself stands at the end of a narrow room.

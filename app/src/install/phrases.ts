@@ -27,8 +27,10 @@ Row and place, from the lower left. → Fila y lugar, desde abajo a la izquierda
 Red: the first sheet. → Rojo: la primera hoja.
 Yellow: cut at an edge. → Amarillo: cortada en un borde.
 Have the shop mark the middle of every sheet, the red cross of the drawing, on its paper or film. → Pida al taller que marque el centro de cada hoja, la cruz roja del dibujo, en su papel o película.
-Snap one line @ from the left edge of the stone and one @ up from its lower edge, and then every @ from both. → Marque una línea a @ del borde izquierdo de la piedra y otra a @ de su borde inferior, y luego cada @ desde las dos.
-The middle of a sheet lies on every crossing. → En cada cruce va el centro de una hoja.
+The next column to the right lies @ lower, half a sheet. → La siguiente columna a la derecha va @ más abajo, media hoja.
+Snap one line @ from the left edge of the stone and one @ up from its lower edge. → Marque una línea a @ del borde izquierdo de la piedra y otra a @ de su borde inferior.
+Then snap lines every @ across and every @ up. → Luego marque líneas cada @ a lo ancho y cada @ a lo alto.
+The middle of a sheet lies on every second crossing, as on the map. → El centro de una hoja va en un cruce sí y otro no, como en el plano.
 Lay the first four sheets dry and check that the joint between them is as wide as inside them: @. → Presente en seco las primeras cuatro hojas y revise que la junta entre ellas sea igual de ancha que dentro de ellas: @.
 Set the first sheet, #-#, on its crossing. → Coloque la primera hoja, #-#, en su cruce.
 Work outward from it, and cut the edges last. → Siga desde ella hacia afuera y corte los bordes al final.
@@ -1798,6 +1800,10 @@ Choose another sealant, or change the joint. → Elija otro sellador, o cambie l
 * is @ high and * is @ thick, so the trim would stand out above the tile. → * mide @ de alto y * tiene @ de espesor, así que el perfil sobresaldría del azulejo.
 Choose the next height up. → Elija la altura siguiente.
 Choose the height that goes with the tile. → Elija la altura que va con el azulejo.
+*: # of its pieces are too small for the mat under them. → *: # de sus piezas son demasiado chicas para el tapete que llevan debajo.
+*: * is too small for the mat under it. → *: * es demasiado chico para el tapete que lleva debajo.
+The maker of * asks for tile of at least @ each way. → El fabricante de * pide azulejo de por lo menos @ por lado.
+Leave the mat out there, or keep the small pieces off it. → No ponga el tapete ahí, o no ponga las piezas chicas encima de él.
 * is marked as not suitable for wet areas. → * está marcado como no apto para zonas mojadas.
 * is marked as not suitable for floors. → * está marcado como no apto para pisos.
 * is marked as not suitable for outdoor use. → * está marcado como no apto para exterior.
@@ -2179,4 +2185,92 @@ drains → desagües
 corners → esquinas
 spacers → espaciadores
 leveling clips → clips niveladores
+*, in side # to # → *, en el lado # a #
+cut it @ long → córtelo a @ de largo
+starts @ from corner # → empieza a @ de la esquina #
+the tile goes on, no transition → el azulejo sigue, sin perfil de transición
+no transition needed → no hace falta perfil de transición
+transition not decided → perfil de transición sin decidir
+next floor: tile, which goes on → piso siguiente: azulejo, que sigue
+next floor: tile, which goes on, @ lower → piso siguiente: azulejo, @ más bajo
+next floor: tile, which goes on, @ higher → piso siguiente: azulejo, @ más alto
+next floor: wood → piso siguiente: madera
+next floor: wood, level with the tile → piso siguiente: madera, a nivel del azulejo
+next floor: wood, @ lower → piso siguiente: madera, @ más bajo
+next floor: wood, @ higher → piso siguiente: madera, @ más alto
+next floor: vinyl → piso siguiente: vinilo
+next floor: vinyl, level with the tile → piso siguiente: vinilo, a nivel del azulejo
+next floor: vinyl, @ lower → piso siguiente: vinilo, @ más bajo
+next floor: vinyl, @ higher → piso siguiente: vinilo, @ más alto
+next floor: carpet → piso siguiente: alfombra
+next floor: carpet, level with the tile → piso siguiente: alfombra, a nivel del azulejo
+next floor: carpet, @ lower → piso siguiente: alfombra, @ más bajo
+next floor: carpet, @ higher → piso siguiente: alfombra, @ más alto
+next floor: bare concrete → piso siguiente: concreto sin cubrir
+next floor: bare concrete, level with the tile → piso siguiente: concreto sin cubrir, a nivel del azulejo
+next floor: bare concrete, @ lower → piso siguiente: concreto sin cubrir, @ más bajo
+next floor: bare concrete, @ higher → piso siguiente: concreto sin cubrir, @ más alto
+next floor: another floor → piso siguiente: otro piso
+next floor: another floor, level with the tile → piso siguiente: otro piso, a nivel del azulejo
+next floor: another floor, @ lower → piso siguiente: otro piso, @ más bajo
+next floor: another floor, @ higher → piso siguiente: otro piso, @ más alto
+*: no transition chosen where the tile meets wood, level with the tile. → *: no se ha elegido perfil donde el azulejo se encuentra con madera, a nivel del azulejo.
+*: no transition chosen where the tile meets wood, @ lower. → *: no se ha elegido perfil donde el azulejo se encuentra con madera, @ más abajo.
+*: no transition chosen where the tile meets wood, @ higher. → *: no se ha elegido perfil donde el azulejo se encuentra con madera, @ más arriba.
+*: no transition chosen where the tile meets vinyl, level with the tile. → *: no se ha elegido perfil donde el azulejo se encuentra con vinilo, a nivel del azulejo.
+*: no transition chosen where the tile meets vinyl, @ lower. → *: no se ha elegido perfil donde el azulejo se encuentra con vinilo, @ más abajo.
+*: no transition chosen where the tile meets vinyl, @ higher. → *: no se ha elegido perfil donde el azulejo se encuentra con vinilo, @ más arriba.
+*: no transition chosen where the tile meets carpet, level with the tile. → *: no se ha elegido perfil donde el azulejo se encuentra con alfombra, a nivel del azulejo.
+*: no transition chosen where the tile meets carpet, @ lower. → *: no se ha elegido perfil donde el azulejo se encuentra con alfombra, @ más abajo.
+*: no transition chosen where the tile meets carpet, @ higher. → *: no se ha elegido perfil donde el azulejo se encuentra con alfombra, @ más arriba.
+*: no transition chosen where the tile meets bare concrete, level with the tile. → *: no se ha elegido perfil donde el azulejo se encuentra con concreto sin cubrir, a nivel del azulejo.
+*: no transition chosen where the tile meets bare concrete, @ lower. → *: no se ha elegido perfil donde el azulejo se encuentra con concreto sin cubrir, @ más abajo.
+*: no transition chosen where the tile meets bare concrete, @ higher. → *: no se ha elegido perfil donde el azulejo se encuentra con concreto sin cubrir, @ más arriba.
+*: no transition chosen where the tile meets another floor, level with the tile. → *: no se ha elegido perfil donde el azulejo se encuentra con otro piso, a nivel del azulejo.
+*: no transition chosen where the tile meets another floor, @ lower. → *: no se ha elegido perfil donde el azulejo se encuentra con otro piso, @ más abajo.
+*: no transition chosen where the tile meets another floor, @ higher. → *: no se ha elegido perfil donde el azulejo se encuentra con otro piso, @ más arriba.
+*: no transition chosen where the tile meets tile, which goes on, level with the tile. → *: no se ha elegido perfil donde el azulejo se encuentra con azulejo, a nivel del azulejo.
+*: no transition chosen where the tile meets tile, which goes on, @ lower. → *: no se ha elegido perfil donde el azulejo se encuentra con azulejo, @ más abajo.
+*: no transition chosen where the tile meets tile, which goes on, @ higher. → *: no se ha elegido perfil donde el azulejo se encuentra con azulejo, @ más arriba.
+Choose one under Setting, or say that none is needed. → Elija uno en Setting, o diga que no hace falta.
+*: the next floor is @ higher than the tile, and no profile of the catalog is made to go up from tile. → *: el piso siguiente está @ más alto que el azulejo, y ningún perfil del catálogo está hecho para subir desde el azulejo.
+Plan a threshold or a reducer on that floor, or a thicker build-up under this one. → Prevea un umbral o un reductor en ese piso, o una base más gruesa debajo de este.
+*: the next floor is @ lower, more than the @ that tile and mortar take up, so it is a step down and no profile covers it. → *: el piso siguiente está @ más bajo, más que los @ que ocupan el azulejo y el mortero, así que es un escalón y ningún perfil lo cubre.
+*: no profile of the catalog for it comes in a height for tile @ thick. → *: ningún perfil del catálogo para esto viene en una altura para azulejo de @ de grueso.
+Once that is settled, mark it as needing no profile. → Cuando esté resuelto, márquelo como que no necesita perfil.
+This floor is not marked as wet, but the floor of a bathroom is walked on wet at times: check its data sheet. → Este piso no está marcado como mojado, pero el piso de un baño a veces se pisa mojado: consulte su hoja de datos.
+This floor is not marked as wet, but the floor of a bathroom is walked on wet at times: check their data sheets. → Este piso no está marcado como mojado, pero el piso de un baño a veces se pisa mojado: consulte sus hojas de datos.
+This floor is not marked as wet, but the floor of a kitchen is walked on wet at times: check its data sheet. → Este piso no está marcado como mojado, pero el piso de una cocina a veces se pisa mojado: consulte su hoja de datos.
+This floor is not marked as wet, but the floor of a kitchen is walked on wet at times: check their data sheets. → Este piso no está marcado como mojado, pero el piso de una cocina a veces se pisa mojado: consulte sus hojas de datos.
+This floor is not marked as wet, but the floor of a laundry is walked on wet at times: check its data sheet. → Este piso no está marcado como mojado, pero el piso de una lavandería a veces se pisa mojado: consulte su hoja de datos.
+This floor is not marked as wet, but the floor of a laundry is walked on wet at times: check their data sheets. → Este piso no está marcado como mojado, pero el piso de una lavandería a veces se pisa mojado: consulte sus hojas de datos.
+This floor is not marked as wet, but the floor of an entry is walked on wet at times: check its data sheet. → Este piso no está marcado como mojado, pero el piso de una entrada a veces se pisa mojado: consulte su hoja de datos.
+This floor is not marked as wet, but the floor of an entry is walked on wet at times: check their data sheets. → Este piso no está marcado como mojado, pero el piso de una entrada a veces se pisa mojado: consulte sus hojas de datos.
+Wet slip resistance (DCOF) of * is #, under your limit of # for wet floors. → La resistencia al deslizamiento en mojado (DCOF) de * es #, por debajo de su límite de # para pisos mojados.
+This floor is not marked as wet, but the floor of a bathroom is walked on wet at times: choose with care. → Este piso no está marcado como mojado, pero el piso de un baño a veces se pisa mojado: elija con cuidado.
+This floor is not marked as wet, but the floor of a kitchen is walked on wet at times: choose with care. → Este piso no está marcado como mojado, pero el piso de una cocina a veces se pisa mojado: elija con cuidado.
+This floor is not marked as wet, but the floor of a laundry is walked on wet at times: choose with care. → Este piso no está marcado como mojado, pero el piso de una lavandería a veces se pisa mojado: elija con cuidado.
+This floor is not marked as wet, but the floor of an entry is walked on wet at times: choose with care. → Este piso no está marcado como mojado, pero el piso de una entrada a veces se pisa mojado: elija con cuidado.
+Door # → Puerta #
+Door #, @ → Puerta #, @
+* (side # to #) → * (lado # a #)
+Door # (side # to #) runs past the end of its side, which is @ long. → La puerta # (lado # a #) pasa del final de su lado, que mide @.
+Door # (side # to #) lies over another doorway of the same side. → La puerta # (lado # a #) queda encima de otra puerta del mismo lado.
+*: nobody has said what floor is on the other side, and how much higher or lower than the tile it is. → *: nadie ha dicho qué piso hay al otro lado ni cuánto más alto o más bajo que el azulejo está.
+*: nobody has said how much higher or lower than the tile the other floor is. → *: nadie ha dicho cuánto más alto o más bajo que el azulejo está el otro piso.
+Until then no transition is on the buying list. → Hasta entonces no hay perfil de transición en la lista de compras.
+No transition chosen for *. → No se ha elegido perfil de transición para *.
+next floor: another tile, already there → piso siguiente: otro azulejo que ya está
+next floor: another tile, already there, level with the tile → piso siguiente: otro azulejo que ya está, a nivel del azulejo
+next floor: another tile, already there, @ lower → piso siguiente: otro azulejo que ya está, @ más bajo
+next floor: another tile, already there, @ higher → piso siguiente: otro azulejo que ya está, @ más alto
+*: no transition chosen where the tile meets another tile, already there, level with the tile. → *: no se ha elegido perfil donde el azulejo se encuentra con otro azulejo que ya está, a nivel del azulejo.
+*: no transition chosen where the tile meets another tile, already there, @ lower. → *: no se ha elegido perfil donde el azulejo se encuentra con otro azulejo que ya está, @ más abajo.
+*: no transition chosen where the tile meets another tile, already there, @ higher. → *: no se ha elegido perfil donde el azulejo se encuentra con otro azulejo que ya está, @ más arriba.
+leads outside → da al exterior
+an opening without a door → una abertura sin puerta
+the tile stops at the sill of the outside door → el azulejo termina en el umbral de la puerta exterior
+sill of the outside door not settled → umbral de la puerta exterior sin decidir
+*: the tile stops at the outside door, and which sill or threshold it meets there is not settled. → *: el azulejo termina en la puerta exterior, y no está decidido con qué umbral se encuentra allí.
+Find out which sill the door has or gets, how high it stands over the tile, and leave a joint for sealant along it. → Averigüe qué umbral tiene o tendrá la puerta y cuánto sobresale del azulejo, y deje una junta para sellador a lo largo.
 `;

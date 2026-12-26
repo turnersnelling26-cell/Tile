@@ -34,7 +34,7 @@ const about = (job: Job, w: number, h: number) => job.units === 'in' ? `about ${
 function places(job: Job, list: Sheet[]): string {
   const find = (id: string) => job.materials.find(m => m.id === id)!, len = (n: number) => formatLength(n, job.units), chip = (m: Material) => `<span class="chip" style="background:${m.color}"></span>`;
   // Reinforcing band is a strip in the job, and nothing that anybody will see.
-  const trims = (s: Sheet) => [...new Set([...s.surface.edges.flatMap(x => x.strips), ...job.layers.flatMap(l => l.surface === s.surface.id && l.type === 'field' && l.trim ? [l.trim.strip] : [])])].map(find).filter(m => !/band/i.test(m.name));
+  const trims = (s: Sheet) => [...new Set([...s.surface.edges.flatMap(x => [...x.strips, ...(x.doors ?? []).flatMap(d => d.profile ?? [])]), ...job.layers.flatMap(l => l.surface === s.surface.id && l.type === 'field' && l.trim ? [l.trim.strip] : [])])].map(find).filter(m => !/band/i.test(m.name));
   const says = (s: Sheet) => job.layers.filter(l => l.surface === s.surface.id).map(l => {
     const tiles = cutFrom(l).map(find), how = l.type === 'field' ? `${patternWords(l.pattern).replace('rows offset 0%', 'straight rows')}${l.mix?.type === 'alternate' ? ', every other tile in the second color' : l.mix?.type === 'flowers' ? ', the second color as flowers' : l.mix ? ', the colors mixed' : ''}` : l.type === 'border' ? `border, ${len(l.width)} wide` : l.type === 'inlay' ? `picture in cut tile, “${l.name}”` : `mosaic, “${l.name}”`;
     // Most names of tile hold their size already, in the maker's round numbers.

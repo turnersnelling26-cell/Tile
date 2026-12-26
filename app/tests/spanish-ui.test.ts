@@ -20,7 +20,7 @@ test('the package is shown, printed and saved in Spanish, and the choice holds f
   const [saved] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save it as a web page' }).click()]); assert.match(saved.suggestedFilename(), /-package-es\.html$/);
   await language.selectOption('both');
   await sheet.locator('h3 .en', { hasText: 'To settle before work starts' }).waitFor();
-  await page.getByLabel('Go to').selectOption({ index: 1 }); await shot(page, 'spanish-both');
+  await page.getByRole('navigation', { name: 'Sheets of the package' }).getByRole('button').nth(1).click(); await shot(page, 'spanish-both');
   // The work plan asks the same question and already has the answer, also after the app was closed.
   await page.getByRole('button', { name: 'Work plan', exact: true }).click(); assert.equal(await language.inputValue(), 'both');
   await page.reload();

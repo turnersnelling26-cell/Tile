@@ -2,10 +2,11 @@
 // the job. Nothing here is measured, bought or listed. It is worked out from the job itself, so it always fits: a tiled wall runs on in paint, a
 // shower open at the front becomes an alcove in the wall of a larger room, and a side with nothing on it gets a plain wall further out.
 import { area, bounds, intersect, poly, rect, subtract, type Box, type Point, type Poly, type Ring } from '../core/geometry.ts';
-import { BARE, type Job, type RoomLook, type Surface } from '../core/job.ts';
+import { BARE, cutFrom, type Doorway, type Job, type RoomLook, type Surface } from '../core/job.ts';
 import { newSurface } from '../core/starter.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf } from '../core/things.ts';
+import { doorsOf, isOpen } from '../core/doorways.ts';
 
 /** Usual heights in a house (mm): an 8 ft ceiling, and how much of a wall a tall tiled wall has to be before the ceiling is taken to be at its top. */
 export const CEILING = 2440, TALL = 2300;
@@ -29,7 +30,10 @@ const SIDES = ['back', 'right', 'front', 'left'] as const;
 export type SideName = typeof SIDES[number];
 export type RoomBox = { p0: number; p1: number; q0: number; q1: number };
 /** One painted wall of its own, drawn from its lower left corner as seen from inside the room. */
-export type ShellWall = { name: SideName; surface: Surface; shapes: Poly[]; baseboards: [from: number, to: number][]; window: Ring | null; door: Ring | null };
+export type ShellWall = { name: SideName; surface: Surface; shapes: Poly[]; baseboards: [from: number, to: number][]; window: Ring | null; door: Ring | null; /** More doors than one, where the floor of the job has several ways out on this side. */ more: Ring[]; /** Those of them that are openings without a door: the wall is cut there. With the color of the floor past it, null for the floor of the room. */ open: { ring: Ring; floor: string | null }[] };
+/** What the floor past an opening looks like, as far as the job says; the colors are our own. */
+const PAST: Partial<Record<Doorway['next'], string>> = { vinyl: '#a89a86', carpet: '#b9b2a7', concrete: '#a9a7a2', 'other tile': '#c4c0b8', outside: '#a7a294' };
+const pastOf = (job: Job, s: Surface, d: Doorway): string | null => { const l = d.next === 'tile' && job.layers.find(x => x.surface === s.id && x.type === 'field'); return l ? job.materials.find(m => m.id === cutFrom(l)[0])?.color ?? null : PAST[d.next] ?? null; };
 export type Shell = {
   /** Which way the room is turned: that of its largest wall. */ turnDeg: number;
   /** The room in its own directions, `p` along the largest wall and `q` towards it. A recess lies outside it. */ box: RoomBox;
@@ -160,6 +164,8 @@ function shellFor(job: Job, round: Job['things']): Shell | null {
   const view = recess?.side ?? opposite[free.find(s => closed[opposite[s]]) ?? 'front'];
   // Daylight comes in beside what is looked at, on the side it shines from, so it is in the picture and rakes over the tile.
   const lit = free.filter(s => axis(s) !== axis(view)).sort((a, b) => (inward[a][0] - inward[b][0]) * bright[0] + (inward[a][1] - inward[b][1]) * bright[1])[0], exit = free.find(s => s === opposite[view]);
+  // Doorways of the job's own floors stand where they are, and then no other door is made up.
+  const doorways = job.surfaces.filter(s => s.type === 'floor').flatMap(s => doorsOf(s).map(({ side: x, door: d }) => ({ ends: [d.from, d.from + d.width].map(v => toRoom(s, [x.a[0] + (x.b[0] - x.a[0]) * v / x.length, x.a[1] + (x.b[1] - x.a[1]) * v / x.length])), open: isOpen(d), floor: pastOf(job, s, d) })));
   for (const name of SIDES) {
     if (!recess && closed[name] || recess && !free.includes(name) && name !== recess.side) continue;
     const [at, turned, length] = start[name], [x, y] = turn.from(at), surface: Surface = { ...newSurface('room', 'Room', 'wall', length, ceiling), place: { x, y, z: 0, turnDeg: turnDeg + turned, tiltDeg: 90 } };
@@ -169,13 +175,16 @@ function shellFor(job: Job, round: Job['things']): Shell | null {
       const along = [recess.from, recess.to].map(v => Math.abs(v - at[1 - axis(name)])).sort((a, b) => a - b) as [number, number], n = inward[name], o = turn.from([at[0] + n[0], at[1] + n[1]]);
       surface.place.x = o[0]; surface.place.y = o[1]; gaps = [along]; shapes = subtract(shapes, [poly(rect(along[0], -10, along[1] - along[0], ceiling + 20))]);
     }
-    if (name === lit && length > WINDOW.width + 2 * 400) {
-      const beside = Math.min(length / 2, 550 + WINDOW.width / 2), middle = name === LEFT_OF[view] ? length - beside : beside; // near what is looked at
+    const o = toRoom(surface, [0, 0]), u = toRoom(surface, [1, 0]), v = toRoom(surface, [0, 0], 1), into = (p: Vec3, a: Vec3) => (p[0] - o[0]) * (a[0] - o[0]) + (p[1] - o[1]) * (a[1] - o[1]);
+    const open: ShellWall['open'] = [], ways = doorways.flatMap(({ ends, open: bare, floor }): Ring[] => { const at = ends.map(p => into(p, u)).sort((a, b) => a - b); if (!(ends.every(p => Math.abs(into(p, v)) < 60) && at[0] > -30 && at[1] < length + 30)) return []; const r = rect(at[0], 0, at[1] - at[0], Math.min(DOOR.height, ceiling - 100)); if (bare) open.push({ ring: r, floor }); return [r]; });
+    if (open.length) shapes = subtract(shapes, open.map(({ ring: r }) => { const b = bounds([r]); return poly(rect(b.x0, -10, b.x1 - b.x0, b.y1 + 10)); }));
+    const beside = Math.min(length / 2, 550 + WINDOW.width / 2), middle = name === LEFT_OF[view] ? length - beside : beside; // near what is looked at
+    if (name === lit && length > WINDOW.width + 2 * 400 && !ways.some(r => r[0][0] < middle + WINDOW.width / 2 + 200 && r[1][0] > middle - WINDOW.width / 2 - 200)) {
       window = rect(middle - WINDOW.width / 2, WINDOW.low, WINDOW.width, Math.min(WINDOW.high, ceiling - 200) - WINDOW.low);
       shapes = subtract(shapes, [poly(window)]);
     }
-    if (name === exit && length > DOOR.width + 2 * 300) door = rect(length - DOOR.width - 300, 0, DOOR.width, DOOR.height);
-    walls.push({ name, surface, shapes, window, door, baseboards: without(0, length, [...gaps, ...door ? [[door[0][0] - CASING.wide, door[1][0] + CASING.wide] as [number, number]] : []]) });
+    if (ways.length) door = ways[0]; else if (!doorways.length && name === exit && length > DOOR.width + 2 * 300) door = rect(length - DOOR.width - 300, 0, DOOR.width, DOOR.height);
+    walls.push({ name, surface, shapes, window, door, more: ways.slice(1), open, baseboards: without(0, length, [...gaps, ...[...door ? [door] : [], ...ways.slice(1)].map((r): [number, number] => [r[0][0] - CASING.wide, r[1][0] + CASING.wide])]) });
   }
 
   // The floor of the room, up to what the job lays and into the recess where the job leaves it bare.

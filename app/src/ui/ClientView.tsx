@@ -22,6 +22,7 @@ import { download } from './files.ts';
 import { useRoomPicture, type RoomPicture } from './roomPicture.ts';
 import { ShelfPart, useShelf } from './ShelfPart.tsx';
 import { today, todayWords } from './today.ts';
+import { onScreen, Sides, type Side } from './narrow.tsx';
 
 const ROLES = Object.entries(ROLE_WORDS) as [Approval['role'], string][];
 
@@ -34,7 +35,9 @@ export function ClientView({ job, history, onEdit, id, onApprove }: { job: Job; 
   const price = useMemo(() => priceOf(job), [...design, job.offer]);
   const [paper, setPaper] = useState<string | null>(null), order = job.orders?.find(o => o.id === paper) ?? null, bill = job.bills?.find(b => b.id === paper) ?? null, page = useMemo(() => order ? { title: `Change order ${order.number}`, file: `change-order-${order.number}`, kind: 'Change order', html: changeOrderHtml(job, order) } : bill ? { title: `Invoice ${bill.name}`, file: `invoice-${newId(bill.name, [])}`, kind: 'Invoice', html: billHtml(job, bill) } : null, [order, bill, job.name, job.client, job.approvals, job.orders, job.offer.from, job.currency]);
   const name = (what: string, type: string) => `${newId(job.name, [])}-${what}.${type}`;
-  return <div className="client">
+  const [side, setSide] = useState<Side>('paper'), show = (id: string | null) => { setPaper(id); if (id) setSide('paper'); }, seen = useMemo(() => onScreen(page?.html ?? html), [page, html]);
+  return <div className={`client see-${side}`}>
+    <Sides side={side} own="What you enter" paper="What they see" onSide={setSide} />
     <section aria-label="For the client">
       {openName(job) && <p className="hint">For the design that is open: {openName(job)!.letter}. {openName(job)!.name}. The proposal, under Estimate, has them all.</p>}
       {id && <p className="to-approve"><button className="main" disabled={!job.layers.length} onClick={onApprove}>Open the approval page</button><small>Pictures, products, price and open points on one page. After the yes, the finished book is made by itself.</small></p>}
@@ -49,7 +52,7 @@ export function ClientView({ job, history, onEdit, id, onApprove }: { job: Job; 
       <h2>Price</h2>
       <label className="tick"><input type="checkbox" checked={offer.showPrice} onChange={e => setOffer({ showPrice: e.target.checked })} /> Show a price</label>
       {offer.showPrice && <p>Total: <b>{money(price.total, job.currency)}</b></p>}
-      {offer.showPrice && price.missing.length > 0 && <p className="caution">No cost for: {price.missing.join(', ')}. The presentation says that they are left out.</p>}
+      {offer.showPrice && price.missing.length > 0 && <details className="missing"><summary className="caution">No price yet for {plural(price.missing.length, 'thing')}. The presentation says that they are left out.</summary><ul>{price.missing.map((m, i) => <li key={i}>{m}</li>)}</ul></details>}
       <p className="hint">Labor, tax and the lines of the price are under Estimate.</p>
 
       <h2>Approvals</h2>
@@ -58,16 +61,16 @@ export function ClientView({ job, history, onEdit, id, onApprove }: { job: Job; 
         onSave={() => download(writeJob({ ...approvedJob(a), name: `${job.name}, approved ${a.on}` }), name(`approved-${a.on}`, 'json'))} onBack={() => onEdit(backTo(job, a))} />)}
       <NewApproval key={job.approvals.length} job={job} marks={marks} total={offer.showPrice ? price.total : null} onAdd={a => onEdit({ approvals: [...job.approvals, a] })} />
 
-      <OrdersPart job={job} shown={order?.id ?? null} onShow={setPaper} onEdit={onEdit} />
-      <BillsPart job={job} shown={bill?.id ?? null} onShow={setPaper} onEdit={onEdit} />
+      <OrdersPart job={job} shown={order?.id ?? null} onShow={show} onEdit={onEdit} />
+      <BillsPart job={job} shown={bill?.id ?? null} onShow={show} onEdit={onEdit} />
 
       <h2>History</h2>
       <p className="hint">Written each time you save.</p>
       {history.length === 0 ? <p>Not saved yet.</p> : [...history].reverse().slice(0, 50).map((h, i) => <details key={h.at + i} open={i === 0}><summary>{new Date(h.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</summary><ul className="changes">{h.changes.map((c, k) => <li key={k}>{c}</li>)}</ul></details>)}
       {history.length > 50 && <button onClick={() => download(history.map(h => [h.at, ...h.changes].join('\n  ')).join('\n') + '\n', name('history', 'txt'), 'text/plain')}>Save all {plural(history.length, 'entry', 'entries')}</button>}
     </section>
-    {page ? <div className="order-paper"><div><b>{page.title}</b> <PaperActions key={page.file} job={job} html={() => page.html} what={page.title} printText="Print it" file={page.file} /> <button className="bare" onClick={() => setPaper(null)}>Back to the presentation</button></div><iframe title={page.kind} srcDoc={page.html} sandbox="allow-same-origin" /></div>
-      : list.length ? <iframe title="Presentation" srcDoc={html} sandbox="allow-same-origin" /> : <p className="empty">Lay some tile first. The presentation is made from it.</p>}
+    {page ? <div className="order-paper"><div><b>{page.title}</b> <PaperActions key={page.file} job={job} html={() => page.html} what={page.title} printText="Print it" file={page.file} /> <button className="bare" onClick={() => setPaper(null)}>Back to the presentation</button></div><iframe title={page.kind} srcDoc={seen} sandbox="allow-same-origin" /></div>
+      : list.length ? <iframe title="Presentation" srcDoc={seen} sandbox="allow-same-origin" /> : <p className="empty">Lay some tile first. The presentation is made from it.</p>}
   </div>;
 }
 

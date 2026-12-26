@@ -8,6 +8,8 @@ import { layoutSurface } from '../core/layout.ts';
 import { path, shapes } from './paths.ts';
 
 export type Recent = { key: string; name: string; file: string; /** When it was last opened or saved. */ at: string; handle: FileSystemFileHandle; picture: Blob | null };
+/** Told to the window when a card has got its picture. */
+export const RENEWED = 'tile-recent-picture';
 const STORE = 'jobs', MOST = 8, WIDTH = 480, HEIGHT = 320;
 
 function run<T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -26,11 +28,14 @@ function run<T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => IDBRequest
 export const recentJobs = async (): Promise<Recent[]> => (await run<Recent[]>('readonly', s => s.getAll())).sort((a, b) => b.at.localeCompare(a.at));
 export const forgetJob = (key: string) => run('readwrite', s => s.delete(key));
 
-export async function rememberJob(handle: FileSystemFileHandle, job: Job, layout: SurfaceLayout | null): Promise<void> {
+export async function rememberJob(handle: FileSystemFileHandle, job: Job, layout: SurfaceLayout | null, card: Promise<Blob | null> = Promise.resolve(null)): Promise<void> {
   const all = await recentJobs(), same = await Promise.all(all.map(r => r.handle.isSameEntry(handle))), was = all.find((_, i) => same[i]);
-  const picture = await pictureOf(job, layout) ?? was?.picture ?? null;
-  await run('readwrite', s => s.put({ key: was?.key ?? crypto.randomUUID(), name: job.name, file: handle.name, at: new Date().toISOString(), handle, picture } satisfies Recent));
+  const picture = await pictureOf(job, layout) ?? was?.picture ?? null, now = { key: was?.key ?? crypto.randomUUID(), name: job.name, file: handle.name, at: new Date().toISOString(), handle, picture } satisfies Recent;
+  await run('readwrite', s => s.put(now));
   for (const old of all.filter(r => r !== was).slice(MOST - 1)) await forgetJob(old.key);
+  // The whole space takes a moment longer. It goes on the card unless the job was saved again, or taken off, meanwhile.
+  const whole = await card;
+  if (whole && (await recentJobs()).some(r => r.key === now.key && r.at === now.at)) { await run('readwrite', s => s.put({ ...now, picture: whole })); dispatchEvent(new Event(RENEWED)); }
 }
 
 const TONES = [0, 0.05, -0.045, 0.02];

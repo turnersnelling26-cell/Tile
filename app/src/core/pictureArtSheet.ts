@@ -100,7 +100,11 @@ export class Sheet {
     for (let s = 0; s < lab.length; s++) {
       if (lab[s] < 0 || out[s] >= 0) continue;
       const n = of.push(lab[s]) - 1, l = lab[s]; let top = 0, count = 0; stack[top++] = s; out[s] = n;
-      while (top) { const p = stack[--top], i = p % nx, j = (p - i) / nx; count++; const go = (q: number) => { if (lab[q] === l && out[q] < 0) { out[q] = n; stack[top++] = q; } }; if (i) go(p - 1); if (i < nx - 1) go(p + 1); if (j) go(p - nx); if (j < ny - 1) go(p + nx); }
+      while (top) {
+        const p = stack[--top], i = p % nx, last = nx * (ny - 1); count++;
+        if (i && lab[p - 1] === l && out[p - 1] < 0) { out[p - 1] = n; stack[top++] = p - 1; } if (i < nx - 1 && lab[p + 1] === l && out[p + 1] < 0) { out[p + 1] = n; stack[top++] = p + 1; }
+        if (p >= nx && lab[p - nx] === l && out[p - nx] < 0) { out[p - nx] = n; stack[top++] = p - nx; } if (p < last && lab[p + nx] === l && out[p + nx] < 0) { out[p + nx] = n; stack[top++] = p + nx; }
+      }
       size.push(count);
     }
     return { lab: out, of, size };
@@ -109,9 +113,21 @@ export class Sheet {
   private nearest(marked: Uint8Array): { dx: Int16Array; dy: Int16Array } {
     const { nx, ny } = this, FAR = 8000, dx = new Int16Array(marked.length).fill(FAR), dy = new Int16Array(marked.length).fill(FAR);
     for (let i = 0; i < marked.length; i++) if (marked[i]) dx[i] = dy[i] = 0;
-    const look = (p: number, i: number, j: number, a: number, b: number) => { const I = i + a, J = j + b; if (I < 0 || J < 0 || I >= nx || J >= ny) return; const q = p + b * nx + a, x = dx[q] + a, y = dy[q] + b; if (x * x + y * y < dx[p] * dx[p] + dy[p] * dy[p]) { dx[p] = x; dy[p] = y; } };
-    for (let j = 0; j < ny; j++) { for (let i = 0; i < nx; i++) { const p = j * nx + i; look(p, i, j, -1, 0); look(p, i, j, 0, -1); look(p, i, j, -1, -1); look(p, i, j, 1, -1); } for (let i = nx - 1; i >= 0; i--) look(j * nx + i, i, j, 1, 0); }
-    for (let j = ny - 1; j >= 0; j--) { for (let i = nx - 1; i >= 0; i--) { const p = j * nx + i; look(p, i, j, 1, 0); look(p, i, j, 0, 1); look(p, i, j, 1, 1); look(p, i, j, -1, 1); } for (let i = 0; i < nx; i++) look(j * nx + i, i, j, -1, 0); }
+    // Written out, because this is asked of millions of cells a dozen times. Down the sheet (s = 1) and up again (-1): from the cell before in the row, the three of the row before, and back along the row.
+    for (const s of [1, -1]) for (let j = s > 0 ? 0 : ny - 1; j >= 0 && j < ny; j += s) {
+      const row = j * nx, over = j - s >= 0 && j - s < ny, before = row - s * nx, end = s > 0 ? nx : -1;
+      for (let i = s > 0 ? 0 : nx - 1; i !== end; i += s) {
+        const p = row + i; let X = dx[p], Y = dy[p], D = X * X + Y * Y; if (!D) continue; const back = i - s >= 0 && i - s < nx, on = i + s >= 0 && i + s < nx;
+        if (back) { const q = p - s, x = dx[q] - s, y = dy[q], d = x * x + y * y; if (d < D) { X = x; Y = y; D = d; } }
+        if (over) {
+          { const q = before + i, x = dx[q], y = dy[q] - s, d = x * x + y * y; if (d < D) { X = x; Y = y; D = d; } }
+          if (back) { const q = before + i - s, x = dx[q] - s, y = dy[q] - s, d = x * x + y * y; if (d < D) { X = x; Y = y; D = d; } }
+          if (on) { const q = before + i + s, x = dx[q] + s, y = dy[q] - s, d = x * x + y * y; if (d < D) { X = x; Y = y; D = d; } }
+        }
+        dx[p] = X; dy[p] = Y;
+      }
+      for (let i = s > 0 ? nx - 2 : 1; i >= 0 && i < nx; i -= s) { const p = row + i, X = dx[p], Y = dy[p], D = X * X + Y * Y; if (!D) continue; const x = dx[p + s] + s, y = dy[p + s]; if (x * x + y * y < D) { dx[p] = x; dy[p] = y; } }
+    }
     return { dx, dy };
   }
   /** Takes every part narrower than `width` or smaller than `least` sq in from its piece and gives it to what lies beside it. */
@@ -155,7 +171,7 @@ export class Sheet {
     // The corners of the cells that a joint runs through, with their neighbors along joints.
     const side = (i: number, j: number, d: number): [number, number] => d === 0 ? [at(i, j - 1), at(i, j)] : d === 1 ? [at(i, j), at(i - 1, j)] : d === 2 ? [at(i - 1, j), at(i - 1, j - 1)] : [at(i - 1, j - 1), at(i, j - 1)]; // left and right of the step
     const ways = new Uint8Array(V * (ny + 1)), X = new Float64Array(ways.length), Y = new Float64Array(ways.length), active: number[] = [];
-    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = j * V + i; X[v] = i * cx; Y[v] = j * cy; for (let d = 0; d < 4; d++) { const [a, b] = side(i, j, d); if (a !== b) ways[v] |= 1 << d; } if (ways[v]) active.push(v); }
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = j * V + i, l = lab[j * nx + i]; X[v] = i * cx; Y[v] = j * cy; if (i && j && i < nx && j < ny && lab[j * nx + i - 1] === l && lab[(j - 1) * nx + i] === l && lab[(j - 1) * nx + i - 1] === l) continue; for (let d = 0; d < 4; d++) { const [a, b] = side(i, j, d); if (a !== b) ways[v] |= 1 << d; } if (ways[v]) active.push(v); }
     const to = [1, V, -1, -V], bits = (v: number) => [0, 1, 2, 3].filter(d => ways[v] >> d & 1), rim = (v: number) => { const i = v % V, j = (v - i) / V; return [i === 0 || i === nx, j === 0 || j === ny]; };
     // Lines from node to node, a node being where three pieces or a piece and the rim meet.
     const node = (v: number) => { const n = bits(v).length, [a, b] = rim(v); return n > 2 || a && b; }, lines: { v: number[]; left: number; right: number }[] = [], seen = new Set<number>();
@@ -172,7 +188,12 @@ export class Sheet {
     }
     // Smoothed and then swelled by as much, again and again: the steps of the grid go and round things keep their size.
     const all = [...pull].map(([v, q]) => ({ v, q, r: rim(v) })).filter(o => !(o.r[0] && o.r[1])), NX = new Float64Array(all.length), NY = new Float64Array(all.length);
-    for (let k = 0; k < 28; k++) { const f = k % 2 ? -0.52 : 0.5; all.forEach(({ v, q, r }, n) => { let x = 0, y = 0; for (const o of q) { x += X[o]; y += Y[o]; } NX[n] = r[0] ? X[v] : X[v] + f * (x / q.length - X[v]); NY[n] = r[1] ? Y[v] : Y[v] + f * (y / q.length - Y[v]); }); all.forEach(({ v }, n) => { X[v] = NX[n]; Y[v] = NY[n]; }); }
+    const own = Int32Array.from(all, o => o.v), from = new Int32Array(all.length + 1), fixed = Uint8Array.from(all, o => (o.r[0] ? 1 : 0) + (o.r[1] ? 2 : 0)); all.forEach((o, n) => { from[n + 1] = from[n] + o.q.length; }); const next = Int32Array.from(all.flatMap(o => o.q));
+    for (let k = 0; k < 28; k++) {
+      const f = k % 2 ? -0.52 : 0.5;
+      for (let n = 0; n < own.length; n++) { const v = own[n], a = from[n], b = from[n + 1]; let x = 0, y = 0; for (let o = a; o < b; o++) { x += X[next[o]]; y += Y[next[o]]; } NX[n] = fixed[n] & 1 ? X[v] : X[v] + f * (x / (b - a) - X[v]); NY[n] = fixed[n] & 2 ? Y[v] : Y[v] + f * (y / (b - a) - Y[v]); }
+      for (let n = 0; n < own.length; n++) { X[own[n]] = NX[n]; Y[own[n]] = NY[n]; }
+    }
     const point = (v: number): P => [X[v] - this.w / 2, Y[v] - this.h / 2], TOL = 0.012;
     const thin = (v: number[]): number[] => { // Douglas and Peucker: only the points a line needs
       const keep = new Uint8Array(v.length); keep[0] = keep[v.length - 1] = 1; const go: [number, number][] = [[0, v.length - 1]];

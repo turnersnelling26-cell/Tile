@@ -13,6 +13,8 @@ import { SYSTEM_NAMES } from '../core/words.ts';
 import { tearoutOf } from '../core/tearout.ts';
 import { prepable, prepLine, prepSums } from '../core/prep.ts';
 import { tearoutLine } from '../install/tearoutSheet.ts';
+import { doorsOf } from '../core/doorways.ts';
+import { DoorMark, DoorwaysPart } from './DoorwaysPart.tsx';
 import { JointsPart } from './JointsPart.tsx';
 import { StairsPart } from './StairsPart.tsx';
 import { WaysPart, type Used } from './WaysPart.tsx';
@@ -31,6 +33,7 @@ function Outline({ s, open }: { s: Surface; open: Side[] }) {
     {s.movementJoints.map(j => <line key={j.id} {...(j.runs === 'across' ? { x1: b.x0, x2: b.x1, y1: -j.at, y2: -j.at } : { x1: j.at, x2: j.at, y1: -b.y0, y2: -b.y1 })} stroke="#3b7fc4" strokeWidth={2 * k} />)}
     {open.map(x => line(x, '#d9482b', `open ${x.name} ${x.side}`))}
     {sidesOf(s).filter(x => edgeAt(x).sealant).map(x => line(x, '#3b7fc4', `${x.name} ${x.side}`))}
+    {doorsOf(s).map(x => <DoorMark key={x.door.id} x={x} px={k} title={x.door.name} />)}
     {s.outline.map((p, i) => { // outside the corner
       const n = s.outline.length, u = ([x, y]: readonly [number, number], [x1, y1]: readonly [number, number]) => { const d = Math.hypot(x1 - x, y1 - y) || 1; return [(y1 - y) / d * turn, (x - x1) / d * turn]; };
       const [ax, ay] = u(s.outline[(i + n - 1) % n], p), [bx, by] = u(p, s.outline[(i + 1) % n]), d = Math.hypot(ax + bx, ay + by) || 1;
@@ -116,6 +119,7 @@ export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem,
           <td><input type="checkbox" aria-label={`No sealant needed, ${x.name}`} checked={e.free} disabled={e.sealant !== null} onChange={v => setEdge(x, { free: v.target.checked })} /></td></tr>;
       })}</tbody></table>
 
+    <DoorwaysPart job={job} surface={s} onEdit={onEdit} />
     {stops.length > 0 && <><h3>Where the tile stops</h3>
       {stops.map(({ l, ends }) => <div key={l.id} className="row"><span>{l.name}: {ends.length === 1 ? 'one end' : `${ends.length} ends`} in the middle of the surface, {formatRun(ends.reduce((n, e) => n + e.to - e.from, 0), units)}</span>
         <span>{pick('strip', `Trim where ${l.name} stops`, l.trim?.strip ?? null, 'No trim: the edge of the tile shows', id => using('strip', id, strip => ({ layers: job.layers.map(x => x === l ? { ...l, trim: strip ? { strip, shows: l.trim?.shows ?? (units === 'in' ? 3.175 : 3) } : null } : x) })))}

@@ -2,11 +2,15 @@
 // page stands, and kept in the jobs folder, so each is made once.
 import { useEffect, useRef, useState } from 'react';
 import type { CardAnswer, CardAsk } from './cardWorker.ts';
+import type { Job } from '../core/job.ts';
 import { pictureUrl, readKept, sendPicture, type Listed } from './home.ts';
 import { wantsPicture } from './wants.ts';
 
 /** ms: a drawing that takes longer is given up for this visit. */
 const LONGEST = 20000;
+/** Since when cards show the whole space: an older picture shows one wall, and is made again. */
+const RENEWED = Date.parse('2026-12-26T01:45:00Z');
+const wanted = (j: Listed) => wantsPicture(j) || !j.problem && j.surfaces > 0 && Number(j.picture) < RENEWED;
 const versionOf = (j: Listed) => `${j.id} ${j.at}`, tried = new Set<string>(), made = new Map<string, string>();
 
 function draw(ask: CardAsk, worker: Worker): Promise<Blob | null> {
@@ -17,9 +21,14 @@ function draw(ask: CardAsk, worker: Worker): Promise<Blob | null> {
     worker.postMessage(ask);
   });
 }
+/** The picture of a job that is open, for its card. */
+export async function cardOf(job: Job): Promise<Blob | null> {
+  const worker = new Worker(new URL('./cardWorker.ts', import.meta.url), { type: 'module' });
+  try { return await draw({ id: job.id, text: job }, worker); } finally { worker.terminate(); }
+}
 /** What each card shows, as it comes. */
 export function useCards(jobs: Listed[]): (j: Listed) => string | null {
-  const [, turn] = useState(0), latest = useRef(jobs), want = jobs.filter(j => wantsPicture(j) && !tried.has(versionOf(j))).map(versionOf).join('|');
+  const [, turn] = useState(0), latest = useRef(jobs), want = jobs.filter(j => wanted(j) && !tried.has(versionOf(j))).map(versionOf).join('|');
   latest.current = jobs;
   useEffect(() => {
     if (!want) return;
@@ -27,7 +36,7 @@ export function useCards(jobs: Listed[]): (j: Listed) => string | null {
     const stop = () => { worker?.terminate(); worker = null; };
     const work = async () => {
       for (;;) {
-        const j = latest.current.find(j => wantsPicture(j) && !tried.has(versionOf(j)));
+        const j = latest.current.find(j => wanted(j) && !tried.has(versionOf(j)));
         if (!on || !j) break;
         try {
           const { text } = await readKept(j.id); if (!on) return;

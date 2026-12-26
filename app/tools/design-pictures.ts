@@ -12,7 +12,7 @@ const folder = new URL('../src/assets/designs/', import.meta.url), batches = new
 const designs: InlayDesign[] = [];
 for (const b of (await readdir(batches)).filter(n => n.startsWith('batch-'))) designs.push(...readDesigns(await readFile(new URL(`${b}/candidates.json`, batches), 'utf8')));
 await mkdir(folder, { recursive: true });
-if (!wanted.length) for (const f of await readdir(folder)) if (![...designs, ...MADE_ART].some(d => `${d.id}.webp` === f)) await rm(new URL(f, folder));
+if (!wanted.length) for (const f of await readdir(folder)) if (!f.startsWith('border-') /* tools/border-sheet.ts */ && ![...designs, ...MADE_ART].some(d => `${d.id}.webp` === f)) await rm(new URL(f, folder));
 const browser = await chromium.launch({ channel: 'msedge' }).catch(() => chromium.launch({ channel: 'chrome' }));
 try {
   const page = await browser.newPage();

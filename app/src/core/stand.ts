@@ -6,7 +6,7 @@ import { area, bounds, intersect, poly, rect, ringArea, signedArea, subtract, ty
 import { newId, type Edge, type Job, type Surface, type Thing } from './job.ts';
 import { curbRound, type Shower } from './shower.ts';
 import { openSides } from './edges.ts';
-import { sidesOf, withEdge } from './sides.ts';
+import { sidesOf, withEdge, keepDoors } from './sides.ts';
 import type { Shape, WallName } from './spaces.ts';
 import { surfaceProblems, toRoom, type Vec3 } from './surface.ts';
 import { PRESETS, withThings, type Preset } from './things.ts';
@@ -155,12 +155,13 @@ const exact = (r: Ring, was: Ring): Ring => r.map(p => was.find(q => Math.hypot(
 /** What was settled along the sides of an outline, for the sides that are still there in whole or in part. */
 function kept(s: Surface, outline: Ring): Edge[] {
   const turned = signedArea(s.outline) * signedArea(outline) < 0; if (turned) outline.reverse();
-  return [...s.edges.filter(e => e.opening !== null), ...outline.flatMap((p, i) => {
+  const edges = [...s.edges.filter(e => e.opening !== null), ...outline.flatMap((p, i) => {
     const q = outline[(i + 1) % outline.length], mid: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
     const side = s.outline.findIndex((a, k) => { const b = s.outline[(k + 1) % s.outline.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
       const along = (mid[0] - a[0]) * u[0] + (mid[1] - a[1]) * u[1]; return Math.abs((mid[0] - a[0]) * u[1] - (mid[1] - a[1]) * u[0]) < 0.1 && along > 0 && along < long && (q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1] > 0; });
     const e = s.edges.find(x => x.opening === null && x.side === side); return e ? [{ ...e, side: i }] : [];
   })];
+  return keepDoors(s, { ...s, outline, edges });
 }
 
 /** Walls that stand between a tiled space and a floor of the room, and have no thickness on that floor: its tile would be cut to the face of the tile inside. Showers that were stood in a

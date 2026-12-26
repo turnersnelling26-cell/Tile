@@ -81,7 +81,7 @@ function planOf(job: Job, shell: Shell): Plan {
     }
   }
   if (shell.recess) { const { side, from: a, to: c } = shell.recess, o = startOf(shell, side), i = side === 'back' || side === 'front' ? 0 : 1; ways.push(foot(shell, { side, x: Math.min(Math.abs(a - o[i]), Math.abs(c - o[i])), width: c - a, deep: WAY })); }
-  for (const w of shell.walls) if (w.door) { const d = box(w.door); ways.push(foot(shell, { side: w.name, x: d.x0 - 90, width: wide(d) + 180, deep: DOOR })); }
+  for (const w of shell.walls) for (const door of [...w.door ? [w.door] : [], ...w.more]) { const d = box(door); ways.push(foot(shell, { side: w.name, x: d.x0 - 90, width: wide(d) + 180, deep: DOOR })); }
   for (const s of job.surfaces) if (upright(s)) for (const o of s.openings) { const d = bounds([o.outline]), low = toRoom(s, [d.x0, d.y0])[2]; if (low < 60 && d.y1 - d.y0 > 1500) ways.push(box([[d.x0, 0], [d.x1, 0], [d.x0, DOOR], [d.x1, DOOR]].map(([x, out]) => into(toRoom(s, [x, d.y0], out))))); }
 
   // What the pictures are about: the shower or tub, or else the largest tiled wall. It may be hidden from none of the places a picture is taken from.
@@ -100,7 +100,7 @@ function place(p: Plan, w: Want, others: { foot: Box; up: number; high: number; 
   for (const side of SIDES) {
     const wall = shell.walls.find(x => x.name === side), long = lengthOf(shell, side), low = w.up ?? 0, top = low + w.high;
     // Windows and doors of this wall, whether it is one of the room or of the job: nothing hangs over them, and nothing higher than the sill stands before them.
-    const gaps: [number, number][] = [wall?.window, wall?.door].filter(r => !!r).map(r => box(r as Point[])).filter(b => b.y0 < top && b.y1 > low).map(b => [b.x0 - 80, b.x1 + 80]);
+    const gaps: [number, number][] = [wall?.window, wall?.door, ...wall?.more ?? []].filter(r => !!r).map(r => box(r as Point[])).filter(b => b.y0 < top && b.y1 > low).map(b => [b.x0 - 80, b.x1 + 80]);
     for (const s of p.job.surfaces) if (upright(s)) for (const o of s.openings) if (o.type !== 'pipe' && o.type !== 'niche') {
       const b = bounds([o.outline]), ends = [b.x0, b.x1].map(x => p.into(toRoom(s, [x, 0]))), start = at(shell, side, 0, 0), [q, r] = ends.map(e => ({ x: (e[0] - start[0]) * ALONG[side][0] + (e[1] - start[1]) * ALONG[side][1], out: (e[0] - start[0]) * IN[side][0] + (e[1] - start[1]) * IN[side][1] }));
       if (Math.abs(q.out) < 60 && Math.abs(r.out) < 60 && b.y0 + s.place.z < top && b.y1 + s.place.z > low) gaps.push([Math.min(q.x, r.x) - 30, Math.max(q.x, r.x) + 30]);

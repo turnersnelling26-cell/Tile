@@ -26,6 +26,14 @@ const opening = obj({
 });
 
 const ending: Check<number | 'miter'> = (v, path) => v === 'miter' ? v : num(0, 100)(v, path);
+/** What lies on the other side of a doorway. `tile`: the same tile goes on; `other tile`: a tiled floor that is there already; `outside`: out of the house; `unknown`: nobody has said yet. */
+export const NEXT_FLOORS = ['unknown', 'tile', 'wood', 'vinyl', 'carpet', 'concrete', 'other tile', 'other', 'outside'] as const;
+/** A doorway in the wall along a side of a floor, where its tile meets the floor of the next room (doorways.ts). */
+const doorway = obj({
+  id, name: str(/\S/), /** From the first corner of the side to the opening, and the width of the opening (mm). */ from: num(0, 1e6), width: positive,
+  next: oneOf(...NEXT_FLOORS), /** How far the top of that floor lies below the face of the tile (mm), below 0 when it is higher. Null while not known. */ lower: nullable(num(-500, 500)),
+  /** The threshold or transition strip that is set there. */ profile: nullable(id), /** The user decided that none is needed. */ plain: bool,
+}, { /** An opening without a door in it. Left out: by its width (`isOpen`, doorways.ts). */ open: bool });
 /** What is done along one side of a surface or of an opening. Sides count from 0: side 0 runs from corner 1 to corner 2. */
 const edge = obj({
   /** The opening whose side it is; null for the surface's own outline. */
@@ -42,7 +50,7 @@ const edge = obj({
    *  is how much of a trim shows at its end (mm), 0 for none. `miter`: the tiles of both surfaces run on until their faces meet, and are beveled
    *  behind them; then it is set on both sides. Null when it does not run on. */
   laps: nullable(ending),
-});
+}, { /** Doorways along this side of a floor. */ doors: list(doorway) });
 /** A movement joint through the tile, right across the surface: no tile and no grout, only sealant. */
 const movementJoint = obj({
   id,
@@ -571,6 +579,7 @@ const jobShape = obj({
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
 export type Edge = Infer<typeof edge>;
+export type Doorway = Infer<typeof doorway>;
 export type MovementJoint = Infer<typeof movementJoint>;
 export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
@@ -609,7 +618,7 @@ export const cutFrom = (l: Layer): string[] => {
 /** What a surface is covered with, as opposed to what holds, fills or trims it. */
 export const isTile = (m: Material): boolean => m.type === 'tile' || m.type === 'stone' || m.type === 'glass';
 /** Everything a job uses on a surface besides its tile and grout, by id. */
-export const settingOf = (job: Job, s: Surface): string[] => [...new Set([s.waterproofing, ...job.layers.filter(l => l.surface === s.id).flatMap(l => [l.mortar, l.type === 'field' && l.trim ? l.trim.strip : null]), ...s.movementJoints.flatMap(j => [j.sealant, j.profile ?? null]), ...s.edges.flatMap(e => [e.sealant, ...e.strips])].filter(id => id !== null))];
+export const settingOf = (job: Job, s: Surface): string[] => [...new Set([s.waterproofing, ...job.layers.filter(l => l.surface === s.id).flatMap(l => [l.mortar, l.type === 'field' && l.trim ? l.trim.strip : null]), ...s.movementJoints.flatMap(j => [j.sealant, j.profile ?? null]), ...s.edges.flatMap(e => [e.sealant, ...e.strips, ...(e.doors ?? []).map(d => d.profile)])].filter(id => id !== null))];
 export type View = Infer<typeof view>;
 export type Thing = Infer<typeof thing>;
 export type Picture = Infer<typeof picture>;
@@ -793,11 +802,14 @@ export function checkJob(data: unknown): Job {
     typed(s.waterproofing, 'waterproofing', `surfaces.${s.id}`);
     for (const j of s.movementJoints) { typed(j.sealant, 'sealant', `surfaces.${s.id}.movementJoints.${j.id}`); if (j.profile) typed(j.profile, 'strip', `surfaces.${s.id}.movementJoints.${j.id}`); }
     unique(s.edges.map(e => ({ id: `${e.opening ?? ''}/${e.side}` })), `edges of ${s.id}`);
+    unique(s.edges.flatMap(e => e.doors ?? []), `doors of ${s.id}`);
     for (const e of s.edges) {
       const where = `surfaces.${s.id}.edges`, ring = e.opening === null ? s.outline : s.openings.find(o => o.id === e.opening)?.outline;
       if (!ring || !Number.isInteger(e.side) || e.side >= ring.length) throw new FormatError(`${where}: there is no side ${e.side}${e.opening === null ? '' : ` of "${e.opening}"`}`);
       typed(e.sealant, 'sealant', where);
       for (const id of e.strips) typed(id, 'strip', where);
+      if (e.doors?.length && (e.opening !== null || s.type !== 'floor')) throw new FormatError(`${where}: a doorway belongs to an outer side of a floor`);
+      for (const d of e.doors ?? []) typed(d.profile, 'strip', `${where}.doors.${d.id}`);
       if (new Set(e.strips).size !== e.strips.length) throw new FormatError(`${where}: a strip is there twice`);
     }
   }

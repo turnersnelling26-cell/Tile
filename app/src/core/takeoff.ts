@@ -2,6 +2,7 @@
 import { keptDry, liveParts, packsUsed, workGroups } from './amounts.ts';
 import { sealantAt, profilesThrough, sealantThrough, stripsNeeded, undecidedEdge } from './edges.ts';
 import { spacingGaps } from './spacing.ts';
+import { bareDoors, doorsOf } from './doorways.ts';
 import { wetPlan } from './wet.ts';
 import { showing } from './courses.ts';
 import { endRuns, freeEnds, edgeAt, meetings, miters, outsides, sidesOf } from './sides.ts';
@@ -203,6 +204,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
       if (e.sealant && layout) add(e.sealant, s.name, sealantAt(job, side, layout));
       for (const id of e.strips) add(id, s.name, side.length);
     }
+    for (const { door: d } of doorsOf(s)) if (d.profile) add(d.profile, `${s.name}, ${d.name}`, d.width);
     for (const j of layout ? profilesThrough(s, layout) : []) for (const run of j.runs) add(j.id, s.name, run);
     for (const j of layout ? sealantThrough(s, layout!) : []) if (j.id) add(j.id, s.name, j.cm3); else unsealed.push(s.name);
   };
@@ -262,7 +264,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   items.sort((a, b) => rank(a) - rank(b));
   const met = meetings(job), open = job.surfaces.filter(s => !crossed(job, s)).flatMap(s => sidesOf(s).some(x => undecidedEdge(job, x, met)) ? [s.name] : []);
   const undecided = open.length ? `No trim or sealant chosen yet for edges of ${names(open)}.` : '';
-  const gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : []), ...spacingGaps(job)];
+  const doors = bareDoors(job), gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : []), ...(doors.length ? [`No transition chosen for ${names(doors)}.`] : []), ...spacingGaps(job)];
   const each: JobTakeoff['parts'] = liveParts(job).map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) }));
   const { items: list, parts } = shareBags(job, items, each, (p, laid) => areaPurchase(p.material, p.layers, p.used, waste, p.have ?? 0, laid)), all = [...list, ...parts];
   return { items: list, parts, failed, gaps, undecided, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
