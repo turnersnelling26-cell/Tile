@@ -11,6 +11,7 @@
 //   jobs/favorites.json       the designs of the library the user marked with a star
 //   jobs/usual.json           the contractor's rates and conditions
 //   jobs/ways.json            how the contractor builds: system, boards, grout, trim, by name
+//   jobs/kiln.json            the user's own kiln, and how they load and fire it
 //   jobs/brands.json          the price lists the user brought, with their prices
 //   jobs/earlier/             those as they were at the start of each day they changed
 import { createHash } from 'node:crypto';
@@ -28,13 +29,14 @@ import { openOn } from '../src/core/bills.ts';
 import { comingOf, suppliersOf, type Coming } from '../src/core/supply.ts';
 import { readWays, writeWays } from '../src/core/ways.ts';
 import { readBrands, writeBrands } from '../src/core/brand.ts';
+import { readMyKiln, writeMyKiln } from '../src/core/myKiln.ts';
 
 export type Listed = { id: string; name: string; client: string; surfaces: number; units: 'in' | 'mm'; /** When it was last changed. */ at: string; /** Changes when the picture does; null without one. */ picture: string | null; /** Why it cannot be opened, or empty. */ problem: string; /** Invoices with something still open on them. */ owed: Owed[]; /** The numbers of all its invoices. */ invoices: string[]; /** Orders to suppliers of which something has not come. */ coming: Coming[]; /** Whom its orders went to. */ suppliers: string[]; /** Whether a client's answer or the end of the work is written in it. */ heard: boolean; /** Where it stands with the client: null while it is being drawn, left out while that is not worked out. */ stand?: Stand | null };
 export type Owed = { invoice: string; amount: number; due: string | null; currency: string };
 export type Version = { version: string; /** When it stopped being the newest. */ at: string; /** Who changed it then: `app` or `mcp`. */ by: string };
 export type Kept = { id: string; rev: string; text: string };
 /** What is kept for all jobs together, and how it is checked before it is. */
-const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)), ways: (text: string) => writeWays(readWays(text)), brands: (text: string) => writeBrands(readBrands(text)), favorites: (text: string) => writeFavorites(readFavorites(text)) };
+const SHARED = { materials: (text: string) => writeMaterials(readMaterials(text)), ratings: (text: string) => writeAllRatings(readAllRatings(text)), usual: (text: string) => writeUsual(readUsual(text)), ways: (text: string) => writeWays(readWays(text)), brands: (text: string) => writeBrands(readBrands(text)), favorites: (text: string) => writeFavorites(readFavorites(text)), kiln: (text: string) => writeMyKiln(readMyKiln(text)) };
 /** `brands`: price lists the user brought (core/brand.ts). */
 export type SharedName = keyof typeof SHARED;
 export const SHARED_NAMES = Object.keys(SHARED) as SharedName[];

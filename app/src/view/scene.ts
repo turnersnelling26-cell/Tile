@@ -19,6 +19,7 @@ import { bodyUnder, footOf, type Foot } from './cut.ts';
 import { breathOf, COARSE, fineOf, grain, hash, partOf, randoms, toneOf, type Faced, type Skin, type Slab } from './slab.ts';
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
+import { paintedOn, printedLook } from './printed.ts';
 import { rises, solids, type Solid } from './solid.ts';
 import { fitted, furniture, yardFurniture } from './stage.ts';
 import { partsOf } from './things.ts';
@@ -269,7 +270,9 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
 
     const grouted: Poly[] = [], bevels = miters(job, s, met);
     const leaning = (gap: number) => bevels.length ? (p: Point, z: number) => bevel(bevels, face, gap, p, z) : undefined;
-    for (const { layer, depth, pieces, grouted: filled } of layout?.layers ?? []) {
+    for (const { layer, depth, pieces: every, grouted: filled } of layout?.layers ?? []) {
+      // Tile that something is painted or printed on has a mesh of its own, with the picture as it was painted for this layer (printed.ts). Without a browser it stays plain.
+      const print = layer.type === 'field' && job.prints ? paintedOn(job, layer.id) : null, pieces = print ? every.filter(p => !print.tiles.has(p.tile)) : every;
       face = Math.max(face, layer.bed + depth);
       const find = (id: string) => job.materials.find(x => x.id === id)!, grout = find(layer.grout), all = cutFrom(layer).map(find);
       let sunk = 0; const seen: Poly[] = [];
@@ -284,6 +287,12 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
         if (under) { sunk = Math.max(sunk, under); seen.push(...own.map(p => p.shape)); }
         if (under) put(`${id}-front`, solids(cut.map(({ shape, tip }) => ({ shape, tip })), top - under + 0.02, top, round, leaning(layer.edgeJoint)), clearFront(), at);
         yield;
+        const shown = print && every.filter(p => p.material === m && print.tiles.has(p.tile));
+        if (shown?.length) {
+          const face = printedLook(look, print!, textures), solid = tileSolids(layer, m, shown, slab, build, !!around.flat).map((c, i) => { const t = Math.min(1, 1 + m.variation / 100 * toneOf(layer.id, shown[i].tile)); return { ...c, rim: undefined, color: [t, t, t] as [number, number, number], slab: { along: [1, 0] as Point, at: ([x, y]: Point): Point => [x / 1000, y / 1000] } }; });
+          put(`${id}/printed`, deep ? shapedSolids(m, solid.map((c, i) => ({ ...c, whole: shown[i].whole, seed: shown[i].tile })), layer.bed, top, leaning(layer.edgeJoint)) : solids(solid, layer.bed, top, round, leaning(layer.edgeJoint)), face, at);
+          yield;
+        }
       }
       const bed = layer.bed, level = bed + Math.max(0.1, Math.min(...all.map(m => m.thickness - (layer.type === 'field' ? edgeBelow(m) : 0))) - Math.max(layer.groutRecess, FLUSH));
       const joint = 'joint' in layer ? layer.joint : 2, filler = () => groutLook(grout, joint, textures, texture), laid = (shapes: Poly[]): Solid[] => shapes.map(shape => ({ shape, slab: { along: [1, 0], at: ([x, y]: Point): Point => [x / 1000, y / 1000] } }));
@@ -292,7 +301,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       put(`${s.id}/${layer.id}/grout`, solids(laid(net), bed, level, 0, leaning(layer.edgeJoint)), filler(), at);
       yield;
       // Struck with a float, a joint is a little hollow: it rises to the tile on both sides.
-      const rise = Math.min(joint * 0.1, Math.max(layer.groutRecess, FLUSH) - 0.05), beside = layer.type === 'field' && joint >= 1 && pieces.length < WANDER ? pieces.map(p => p.shape) : [];
+      const rise = Math.min(joint * 0.1, Math.max(layer.groutRecess, FLUSH) - 0.05), beside = layer.type === 'field' && joint >= 1 && every.length < WANDER ? every.map(p => p.shape) : [];
       if (beside.length) { const areas = filled.map(p => ({ p, b: bounds([p.outer]) })); put(`${s.id}/${layer.id}/hollow`, rises(beside, level + 0.01, level + 0.01 + rise, joint * 0.42, q => areas.some(({ p, b }) => q[0] > b.x0 && q[0] < b.x1 && q[1] > b.y0 && q[1] < b.y1 && within(q, p)), leaning(layer.edgeJoint)), filler(), at); }
       yield;
       // The gap at the edges takes sealant, drawn in the grout's color.

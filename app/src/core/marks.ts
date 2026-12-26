@@ -1,6 +1,6 @@
 // Fingerprints: short texts that change when a design does, so the app can tell that what was approved, or shown in a picture, is
 // no longer what the job says. They find changes; they do not prove that a file was not tampered with.
-import type { Approval, Job, Material, Surface } from './job.ts';
+import type { Approval, Artwork, Job, Material, Surface } from './job.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import type { Ring } from './geometry.ts';
 import { crossed } from './surface.ts';
@@ -29,6 +29,12 @@ function ringText(r: Ring): string {
 const product = ({ name, maker, type, shape, size, point, thickness, color, finish, variation, veins, relief, marks, bumps, surface, edge, grain, sku }: Material) => ({ name, maker, ...(sku ? { sku } : {}), type, shape, size, ...(point ? { point } : {}), thickness, color, finish, variation, veins, relief, ...(marks ? { marks } : {}), ...(bumps ? { bumps } : {}), ...(surface ? { surface } : {}), ...(edge ? { edge } : {}), ...(grain === 'any' ? {} : { grain }) });
 const productOf = (job: Job, id: string | null) => { const m = job.materials.find(x => x.id === id); return m ? product(m) : null; };
 
+const artMarks = new WeakMap<object, string>();
+/** A picture is large and does not change, so its fingerprint is worked out once. */
+export const artMark = (a: Artwork): string => artMarks.get(a) ?? (artMarks.set(a, fingerprint(a.data)), artMarks.get(a)!);
+/** What lies on the tile of these layers. */
+export const printsMark = (job: Job, layers: string[]) => (job.prints ?? []).filter(p => p.layers.some(l => layers.includes(l))).map(({ id: _, name: __, art, ...p }) => [artMark(job.artworks!.find(a => a.id === art)!), p]);
+
 /** The fingerprint of one surface as it will be built: every piece, what it is made of, and what holds, fills and trims it. */
 export function surfaceMark(job: Job, s: Surface, layout: SurfaceLayout): string {
   const made = new Map<Material, string>(), of = (m: Material) => made.get(m) ?? (made.set(m, fingerprint(JSON.stringify(product(m)))), made.get(m)!);
@@ -36,7 +42,8 @@ export function surfaceMark(job: Job, s: Surface, layout: SurfaceLayout): string
   const layers = layout.layers.map(({ layer: l }) => JSON.stringify([productOf(job, l.grout), productOf(job, l.mortar), l.joint, l.bed, l.groutRecess, ...(l.type === 'field' && l.trim ? [productOf(job, l.trim.strip), l.trim.shows] : [])])).sort();
   const setting = [s.type, s.substrate, productOf(job, s.waterproofing), s.movementJoints.map(j => [j.runs, j.at, j.width, productOf(job, j.sealant), ...j.profile ? [productOf(job, j.profile)] : []]),
     s.edges.map(e => JSON.stringify([e.opening, e.side, productOf(job, e.sealant), e.strips.map(id => productOf(job, id)), e.free, e.against, e.laps, ...e.doors?.length ? [e.doors.map(d => [d.from, d.width, d.next, d.lower, productOf(job, d.profile), d.plain])] : []])).sort()];
-  return fingerprint(JSON.stringify([ringText(s.outline), s.openings.map(o => ringText(o.outline)).sort(), setting, layers, pieces]));
+  const prints = printsMark(job, job.layers.filter(l => l.surface === s.id).map(l => l.id));
+  return fingerprint(JSON.stringify([...prints.length ? [prints] : [], ringText(s.outline), s.openings.map(o => ringText(o.outline)).sort(), setting, layers, pieces]));
 }
 
 /** The fingerprint of every surface with something laid on it; null where it cannot be laid out. */
@@ -56,7 +63,7 @@ export function sceneMark(job: Job): string {
   // Fields that say nothing are left out, so that pictures from before there were such fields stay up to date. How tile is bought does not show.
   const layers = job.layers.map(({ name: _, ...l }) => l.type !== 'field' ? l.type === 'mosaic' && !l.shades.length ? { ...l, shades: undefined } : l : { ...l, trim: l.trim ?? undefined, mix: l.mix ?? undefined, swaps: l.swaps.length ? l.swaps : undefined, soldAs: undefined }), named = JSON.stringify(layers);
   return fingerprint(JSON.stringify([surfaces, named, job.materials.filter(m => named.includes(`"${m.id}"`)).map(({ name: _, maker: __, ...look }) => [look.id, look.shape, look.size, look.thickness, look.color, look.finish, look.variation, look.veins, look.relief, ...look.point ? [look.point] : [], ...look.marks || look.bumps ? [{ marks: look.marks, bumps: look.bumps }] : [], ...look.surface || look.edge ? [{ surface: look.surface, edge: look.edge }] : []]),
-    { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }, ...job.things.length ? [job.things.map(({ name: _, id: __, part: ___, ...t }) => t)] : [], ...job.room ? [{ room: job.room }] : [], /* glass made to measure that is drawn (madePanes) */ ...job.glass?.some(shows) ? [{ glass: job.glass.filter(shows).map(g => [g.surface, g.side, g.use, g.height, g.pane, g.from, g.hinge, g.widths?.bottom, g.rim, g.metal]) }] : [], ...capped(job).length ? [{ caps: capped(job) }] : []]));
+    { ...job.lighting, lamps: job.lighting.lamps.map(({ name: _, ...l }) => l) }, ...job.things.length ? [job.things.map(({ name: _, id: __, part: ___, ...t }) => t)] : [], ...job.room ? [{ room: job.room }] : [], ...job.prints?.length ? [{ prints: printsMark(job, job.layers.map(l => l.id)) }] : [], /* glass made to measure that is drawn (madePanes) */ ...job.glass?.some(shows) ? [{ glass: job.glass.filter(shows).map(g => [g.surface, g.side, g.use, g.height, g.pane, g.from, g.hinge, g.widths?.bottom, g.rim, g.metal]) }] : [], ...capped(job).length ? [{ caps: capped(job) }] : []]));
 }
 
 export type Standing = { surface: string; name: string; /** new: laid after the approval, or not part of it. broken: it cannot be laid out now. */ state: 'same' | 'changed' | 'gone' | 'new' | 'broken' };

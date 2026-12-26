@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 54,
+  "schemaVersion": 55,
   "id": "sample-restaurant-bar",
   "name": "Sample: restaurant bar",
   "client": "",

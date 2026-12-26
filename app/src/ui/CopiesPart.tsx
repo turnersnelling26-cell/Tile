@@ -5,7 +5,7 @@ import { bringBack, copyNow, copyState, copyTo, hear, listCopies, type CopyListe
 import { Icon } from './icons.tsx';
 
 const when = (at: string) => { const d = new Date(at), today = d.toDateString() === new Date().toDateString(), time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); return today ? `today, ${time}` : `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' } })}, ${time}`; };
-const SHARED: Record<string, string> = { materials: 'material library', ratings: 'ratings', usual: 'rates', ways: 'usual ways', brands: 'price lists' };
+const SHARED: Record<string, string> = { materials: 'material library', ratings: 'ratings', usual: 'rates', ways: 'usual ways', brands: 'price lists', favorites: 'favorite designs', kiln: 'kiln' };
 
 /** `any`: whether there are jobs to lose. */
 export function CopiesPart({ any }: { any: boolean }) {

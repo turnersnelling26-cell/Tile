@@ -45,6 +45,7 @@ import { stairSection } from './stairSheet.ts';
 import { raisedOn, setTight } from '../core/raised.ts';
 import { raisedHtml } from './raisedSheet.ts';
 import { lockHtml } from './lockPage.ts';
+import { printHtml } from './printPage.ts';
 import { tapeHtml, tearoutSection } from './tearoutSheet.ts';
 import { clientPlan, planSection } from './daySheet.ts';
 import { flatLimit, longOn } from '../core/flat.ts';
@@ -232,6 +233,7 @@ ${raisedHtml(job, s, layout, all)}
 ${chips.map(p => `<h3>${e(p.layer.name)}, pattern ${p.letter}: chips for each section</h3><p class="soft">Nipped chips are counted too. Sections are numbered from the upper left, row by row.</p><table><tr><th>Section</th>${[...p.keys].map(([m, k]) => `<th class="n">${k}: ${e(m.name)}</th>`).join('')}</tr>${p.sections.map(x => `<tr><td>${x.label}</td>${[...p.keys].map(([m]) => `<td class="n">${x.counts.get(m) ?? ''}</td>`).join('')}</tr>`).join('')}</table>`).join('')}
 ${(layout?.layers ?? []).map(l => sheetsHtml(job, l)).join('')}
 ${(layout?.layers ?? []).filter(l => l.pieces.length).map(l => lockHtml(job, l.layer)).join('')}
+${job.prints ? (layout?.layers ?? []).map(l => printHtml(job, l.layer)).join('') : ''}
 ${cuts.cuts.length ? `<h3>Cuts: ${plural(cut, 'piece')} in ${plural(cuts.cuts.length, 'kind')}</h3><p class="soft">Face up, on the outline of the whole tile. Some are used turned round. Cuts that differ by less than ${u === 'in' ? 'about 1/64 in' : `${SAME} mm`} share a number. ${INSIDE} Whole tiles: ${[...cuts.whole].map(([l, n]) => `${e(l.name)} ${n}`).join(', ')}.</p><div class="cuts">${cuts.cuts.map(c => cutCard(c, job)).join('')}</div>` : ''}
 ${parts.map(p => `<div class="part${leaf === LARGE ? ' large' : ''}"><h3>${number}. ${e(s.name)}, part ${p.name}</h3><p class="soft">From ${len(p.from[0] - low.x0)} to ${len(p.to[0] - low.x0)} from the left, and from ${len(p.from[1] - low.y0)} to ${len(p.to[1] - low.y0)} from the bottom.</p>${partSvg(job, s, p, leaf)}${scaleNote(partScale(p, u, leaf), u)}</div>`).join('\n')}</section>`;
 }

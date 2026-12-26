@@ -3,7 +3,7 @@ import type { Job, Layer, Material } from './job.ts';
 import type { SurfaceLayout } from './layout.ts';
 
 /** What of a job no layout depends on: pictures and papers, which are large or change often. */
-const OTHER = new Set(['pictures', 'history', 'approvals', 'scans', 'choices', 'views', 'lighting', 'orders', 'bills', 'supply', 'room', 'offer', 'site', 'spent', 'onHand', 'stock', 'plan']);
+const OTHER = new Set(['pictures', 'history', 'approvals', 'scans', 'choices', 'views', 'lighting', 'orders', 'bills', 'supply', 'room', 'offer', 'site', 'spent', 'onHand', 'stock', 'plan', 'artworks', 'prints' /* a picture on the tile moves none of it */]);
 const numbers = new WeakMap<object, number>(); let last = 0;
 /** A drawing counts as the same while it is the same object, as it does for its cuts. */
 const numberOf = (o: object): number => { let n = numbers.get(o); if (n === undefined) numbers.set(o, n = ++last); return n; };

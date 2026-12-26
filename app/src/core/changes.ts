@@ -54,6 +54,7 @@ const TOOLING: Fields = {
 const STOCK: Fields = { name: ['name', text], material: ['material', material], size: ['size', size], count: ['how many', plain] };
 const PART: Fields = { name: ['name', text], maker: ['maker', text], sku: ['item number', text], product: ['product of the catalog', text], count: ['how many', plain], unit: ['unit', plain], note: ['note', text], price: ['price', (v, job) => v === null ? 'not entered' : money(v, job.currency)], source: ['source', text], verified: ['checked', yes], role: ['place in the build-up'], fixture: ['what its sheet asks for'], counts: ['how it is counted'], dry: ['what it keeps dry'], heat: ['floor it warms', (id, job) => job.surfaces.find(s => s.id === id)?.name ?? id] };
 const THING: Fields = { name: ['name', text], kind: ['kind', v => KINDS[v as Thing['kind']]], at: ['place'], size: ['size', (v, job) => v.map((n: number) => len(n, job)).join(' × ')], turnDeg: ['turned', degrees], color: ['color', plain], finish: ['finish', plain], part: ['real product'], metal: ['color of the metal', plain] };
+const PRINT: Fields = { name: ['name', text], art: ['picture'], layers: ['where it lies'], lies: ['one picture or one on each tile', plain], at: ['place', spot], size: ['size', (v, job) => v.map((n: number) => len(n, job)).join(' × ')], turnDeg: ['turned', degrees], crop: ['part that is used'], repeat: ['repeat', plain], joints: ['at the joints', v => v === 'hide' ? 'lost behind the grout' : 'spread'], tiles: ['tiles', v => v === null ? 'all' : String(v.length)], turns: ['turns'], method: ['how it is made'] };
 const JOB: Fields = { name: ['name', text], client: ['client', text], notes: ['notes'], units: ['units', plain], currency: ['currency', plain] };
 const OFFER: Fields = { intro: ['introduction'], showPrice: ['shows the price', yes], materials: ['includes materials', yes], markupPercent: ['added to materials', percent], lines: ['lines of the price'] };
 
@@ -127,6 +128,8 @@ export function describeChanges(first: Job, after: Job): string[] {
   fields('Tiles made in clay', before.clay, after.clay, TOOLING);
   fields('Limits', before.rules, after.rules, RULES);
   lists(before.views, after.views, v => `View ${v.name}`, (_, y) => out.push(`View ${y.name}: changed`));
+  lists(before.artworks ?? [], after.artworks ?? [], a => `Picture for tile, ${a.name}`, (_, y) => out.push(`Picture for tile, ${y.name}: changed`));
+  lists(before.prints ?? [], after.prints ?? [], p => `On the tile, ${p.name}`, (x, y) => fields(`On the tile, ${y.name}`, x, y, PRINT));
   if (!same(before.lighting, after.lighting)) out.push('Light in the 3D view: changed');
   if (!same(before.room, after.room)) out.push('Paint, floor, ceiling or furniture round the job in the 3D view: changed');
   lists(before.things, after.things, t => `In the room, ${t.name}`, (x, y) => fields(`In the room, ${y.name}`, x, y, THING));

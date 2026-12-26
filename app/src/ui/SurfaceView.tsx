@@ -18,24 +18,26 @@ import { FacedPieces } from './Face.tsx';
 import { Icon } from './icons.tsx';
 import { cutsOf, laidAgain, middleAt, openingAt, snapped, startAt, stepOf, useArrows } from './moving.ts';
 import { path, shapes } from './paths.ts';
+import { outlineOn, printsOn } from '../core/prints.ts';
+import { PrintedTile } from './PrintedTile.tsx';
 import { PlaceBar } from './PlaceBar.tsx';
 import { StoneFaces } from './Stones.tsx';
 
 type View = { x: number; y: number; scale: number }; // the surface point at the middle of the drawing, and pixels per mm
-type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'tile'; layer: FieldLayer; from: Point; origin: Point } | { kind: 'corner'; index: number } | { kind: 'place'; fit: Fit } | { kind: 'size'; id: string; /** The corner of the box that stays. */ from: Point } | { kind: 'opening'; id: string; from: Point } | { kind: 'inlay'; layer: InlayLayer | MosaicLayer; from: Point; to: Point };
+type Drag = { kind: 'print'; id: string; from: Point; by: Point } | { kind: 'pan'; from: Point; view: View } | { kind: 'tile'; layer: FieldLayer; from: Point; origin: Point } | { kind: 'corner'; index: number } | { kind: 'place'; fit: Fit } | { kind: 'size'; id: string; /** The corner of the box that stays. */ from: Point } | { kind: 'opening'; id: string; from: Point } | { kind: 'inlay'; layer: InlayLayer | MosaicLayer; from: Point; to: Point };
 
 export { shapes };
 
 export const FIT_WORDS: Record<Fit, [string, string]> = { niche: ['Niche', 'Put in a niche, with its back, sill, top and sides'], valve: ['Valve', 'Cut a round hole for a valve or pipe'], outlet: ['Outlet', 'Cut out an outlet or switch'], window: ['Window', 'Put in a window'], door: ['Door', 'Put in a door'] };
 
 /** The drawing of one surface. Surface y runs up; the drawing flips it. With no surface, or while tracing, it lets the user draw an outline. */
-export function SurfaceView({ surface, layout, narrow, job, tracing, painting, moving, adding, onAdding, onPlace, picked, onPick, onLayer, onSize, onMoving, onStart, onRunOn, onMeet, onLargest, onOutline, onOpening, onInlay, onDrawn, onTile }: {
+export function SurfaceView({ surface, layout, narrow, job, tracing, painting, moving, adding, onAdding, onPlace, picked, onPick, onLayer, onSize, onMoving, onStart, onRunOn, onMeet, onLargest, onOutline, onOpening, onInlay, onPrint, onDrawn, onTile }: {
   surface: Surface | null; layout: SurfaceLayout | null; narrow: Piece[]; job: Job; /** Draw an area on top of the surface instead of moving things. */ tracing: boolean;
   /** The layer whose tiles are changed by clicking them. */ painting: string | null; onTile: (p: Piece) => void;
   /** Dragging moves the tile, not the view. */ moving: boolean; onMoving: (on: boolean) => void; onStart: (id: string, origin: Point) => void; onRunOn: (l: FieldLayer) => void; onMeet: (l: FieldLayer, opening: string, axis: Axis) => void; onLargest: (l: FieldLayer, everywhere: boolean) => void;
   /** What a click puts into the wall. */ adding: Fit | null; onAdding: (kind: Fit | null) => void; onPlace: (kind: Fit, middle: Point) => void;
   /** The opening that is chosen: it shows how far it is from the edges, and corners to pull. */ picked: string | null; onPick: (id: string | null) => void; /** Tile, a border or a drawing that was clicked, the uppermost there. */ onLayer: (id: string) => void; onSize: (id: string, to: Box) => void;
-  onOutline: (r: Ring) => void; onOpening: (id: string, r: Ring) => void; onInlay: (id: string, center: Point) => void; onDrawn: (r: Ring) => void;
+  onOutline: (r: Ring) => void; onOpening: (id: string, r: Ring) => void; onInlay: (id: string, center: Point) => void; /** A picture on the tile was dragged this far. */ onPrint?: (id: string, by: Point) => void; onDrawn: (r: Ring) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null), moved = useRef(false);
   const [size, setSize] = useState<[number, number]>([0, 0]), [view, setView] = useState<View | null>(null);
@@ -97,10 +99,12 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
     moved.current = true;
     if (drag.kind === 'pan') setView({ ...drag.view, x: drag.view.x - (e.clientX - drag.from[0]) / drag.view.scale, y: drag.view.y + (e.clientY - drag.from[1]) / drag.view.scale });
     else if (drag.kind === 'tile') setDrag({ ...drag, origin: originTo(drag, e) });
+    else if (drag.kind === 'print') setDrag({ ...drag, by: printBy(drag, e) });
     else if (drag.kind === 'inlay') setDrag({ ...drag, to: inlayTo(drag, e) });
     else if (drag.kind === 'size') { const b = boxTo(drag.from, e); setGhost(rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0)); }
     else setGhost(ringTo(drag, e));
   };
+  const printBy = (d: Extract<Drag, { kind: 'print' }>, e: Press): Point => { const p = at(e); return snapped([p[0] - d.from[0], p[1] - d.from[1]], snap); };
   const inlayTo = (d: Extract<Drag, { kind: 'inlay' }>, e: Press): Point => { const p = at(e), [x, y] = d.layer.center; return snapped([x + p[0] - d.from[0], y + p[1] - d.from[1]], snap); };
   const ringTo = (d: Extract<Drag, { kind: 'corner' | 'opening' }>, e: Press): Ring => {
     if (d.kind === 'corner') return surface!.outline.map((p, i) => i === d.index ? snapped(at(e), snap) : p);
@@ -112,6 +116,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
       if (drag.kind === 'tile') { const to = originTo(drag, e); if (to.some((n, i) => n !== drag.layer.origin[i])) onStart(drag.layer.id, to); }
       if (drag.kind === 'corner') onOutline(ringTo(drag, e));
       if (drag.kind === 'opening') onOpening(drag.id, ringTo(drag, e));
+      if (drag.kind === 'print') { const by = printBy(drag, e); if (by[0] || by[1]) onPrint?.(drag.id, by); }
       if (drag.kind === 'inlay') { const to = inlayTo(drag, e); if (to.some((n, i) => n !== drag.layer.center[i])) onInlay(drag.layer.id, to); }
     }
     if (drag?.kind === 'place') { onPlace(drag.fit, middleOf(drag.fit, at(e))); setHover(null); }
@@ -122,6 +127,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
       const p = at(e), hit = moving ? undefined : layout?.layers.findLast(l => l.pieces.some(x => contains([x.shape.outer, ...x.shape.holes], p))); if (hit) onLayer(hit.layer.id);
     }
     if (drag?.kind === 'inlay') onLayer(drag.layer.id);
+    if (drag?.kind === 'print') { const on = job.prints?.find(p => p.id === drag.id)?.layers.find(id => layout?.layers.some(l => l.layer.id === id)); if (on) onLayer(on); }
     // A click, or a hand that shook a little while clicking.
     if (drag?.kind === 'pan' && painting && Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) < 4) {
       const p = at(e), hit = layout?.layers.find(l => l.layer.id === painting)?.pieces.find(x => contains([x.shape.outer, ...x.shape.holes], p));
@@ -199,12 +205,15 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
           {[...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <path key={m.id} className="tiles" data-material={m.id} fill={m.color} fillRule="evenodd" d={shapes(own.map(p => p.shape))} />)}
           {inlayOf(l.layer) && <StoneFaces layer={l.layer.id} pieces={l.pieces} />}
           {l.layer.type === 'field' && !dragged && [...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <FacedPieces key={m.id} m={m} pieces={own} px={px} draw={all => shapes(all.map(p => p.shape))} />)}
+          {l.layer.type === 'field' && job.prints && <PrintedTile job={dragged?.id === l.layer.id ? { ...job, layers: job.layers.map(x => x.id === dragged.id ? dragged : x) } : job} layer={l.layer.id} />}
           {l.sheets && <path className="sheets" strokeWidth={1.2 * px} d={shapes(sheetLines(l.sheets, l.room))} />}
         </g>;
       })}
       {capsOn(job, surface).map(c => <path key={`${c.side.opening?.id ?? ''}/${c.side.side}`} data-cap={c.material.id} d={shapes(c.shapes)} fill={c.color} fillRule="evenodd" stroke="#8a8f91" strokeWidth={px} />)}
       <path className="movement" d={shapes(intersect(movementArea(surface), [poly(outline)]))} />
       <path className="narrow" strokeWidth={1.5 * px} d={shapes((dragged ? [] : narrow).map(p => p.shape))} />
+      {onPrint && !pen && !placing && !painting && !adding && layout?.layers.flatMap(l => printsOn(job, l.layer.id).filter(p => p.lies === 'across' && p.repeat === 'none').flatMap(p => { const ring = outlineOn(job, p, l.layer.id); if (!ring) return []; const by: Point = drag?.kind === 'print' && drag.id === p.id ? drag.by : [0, 0];
+        return [<path key={`${l.layer.id}/${p.id}`} className="print-grip" data-print={p.id} data-moving={by[0] !== 0 || by[1] !== 0 || undefined} strokeWidth={1.5 * px} d={path([ring.map(([x, y]): Point => [x + by[0], y + by[1]])])} onPointerDown={e => start(e, { kind: 'print', id: p.id, from: at(e), by: [0, 0] })}><title>{`${p.name}: drag to move the picture`}</title></path>]; }))}
       {surface.openings.map(o => <path key={o.id} className="opening" strokeWidth={1.5 * px}
         d={path([(drag?.kind === 'opening' || drag?.kind === 'size') && drag.id === o.id && ghost ? ghost : o.outline])} data-chosen={o.id === picked || undefined} onPointerDown={e => adding ? press(e) : start(e, { kind: 'opening', id: o.id, from: at(e) })}><title>{o.name}</title></path>)}
       <path className="outline" strokeWidth={2 * px} d={path([outline])} />

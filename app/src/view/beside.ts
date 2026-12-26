@@ -1,5 +1,6 @@
 // Builds a scene without holding up the screen: its shapes in short steps, and the slabs of its stone in workers. A live view shows stand-ins meanwhile; a picture waits.
 import type { Job } from '../core/job.ts';
+import { paintPrints } from './printed.ts';
 import { sceneSteps, type Built, type Later } from './scene.ts';
 import { keepSlab, keptSlab, paintSlab, slabKey, type Faced, type Slab } from './slab.ts';
 import type { SlabAsk } from './slabWorker.ts';
@@ -54,6 +55,7 @@ export async function buildBeside(job: Job, surroundings: boolean, px: number, s
       if (performance.now() - since > TURN) { await pause(); if (stopped()) return null; since = performance.now(); }
     }
   };
+  await paintPrints(job); if (stopped()) return null;
   const built = await build(); if (!built || !wanted.size) return built;
   onRough?.(built);
   let same = true;

@@ -10,7 +10,7 @@ import { FormatError } from './schema.ts';
 import { patternWords, SYSTEM_NAMES } from './words.ts';
 
 /** What a design is made of. The rest belongs to the job. */
-const DESIGN = ['surfaces', 'materials', 'layers', 'stock', 'onHand', 'parts', 'things', 'build', 'heat', 'prep', 'stairs', 'entry', 'scans', 'glass'] as const;
+const DESIGN = ['surfaces', 'materials', 'layers', 'stock', 'onHand', 'parts', 'things', 'build', 'heat', 'prep', 'stairs', 'entry', 'scans', 'glass', 'artworks', 'prints'] as const;
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const letterOf = (i: number) => String.fromCharCode(65 + i % 26);
 

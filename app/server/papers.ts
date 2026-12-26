@@ -14,6 +14,8 @@ import { boardHtml, glassHtml, clientPlanHtml, planHtml, wetHtml, heatHtml, tear
 import { proposalHtml } from '../src/share/proposal.ts';
 import { presentationHtml } from '../src/share/presentation.ts';
 import { billHtml } from '../src/share/bill.ts';
+import { kilnHtml } from '../src/install/kilnPage.ts';
+import type { MyKiln } from '../src/core/myKiln.ts';
 import { returnHtml, supplyHtml } from '../src/install/supplySheet.ts';
 import { changeOrderHtml } from '../src/share/changeOrder.ts';
 import { closingHtml } from '../src/share/closing.ts';
@@ -27,13 +29,14 @@ export { buyingCsv, boardsOf, wetOf };
 export type JobPaper = { name: string } & ({ html: string; text?: undefined } | { html?: undefined; text: string });
 
 /** Every paper this job has something to say on. `left` collects what stayed in English. */
-export async function papersOf(job: Job, day: string, { catalog, proposal, speech = 'en', left, shown = job }: { catalog: Catalog; /** The proposal, where its pictures have to be made first. */ proposal?: () => Promise<string>; speech?: Speech; left?: Set<string>; /** The job with the pictures for its book, where some were made for it. */ shown?: Job }): Promise<JobPaper[]> {
+export async function papersOf(job: Job, day: string, { catalog, proposal, speech = 'en', left, shown = job, kiln }: { catalog: Catalog; /** The user's own, for tile they decorate and fire themselves. */ kiln?: MyKiln; /** The proposal, where its pictures have to be made first. */ proposal?: () => Promise<string>; speech?: Speech; left?: Set<string>; /** The job with the pictures for its book, where some were made for it. */ shown?: Job }): Promise<JobPaper[]> {
   const late = lateNow(job, catalog), list = sheets(job), crew: [string, string][] = [['installer-package', packageHtml(job, day, list, true, late)], ['labels', labelsHtml(job, list)]], office: [string, string][] = [];
   if (boardsOf(job).length) crew.push(['backer-board', boardHtml(job, day)]);
   if (wetOf(job).faces.length) crew.push(['waterproofing', wetHtml(job, day)]);
   if (madeGlass(job).length) crew.push(['glass-order', glassHtml(job, day)]);
   if (job.tearout) crew.push(['tear-out', tearoutHtml(job, day)]);
   if (prepsOf(job).length) crew.push(['floor', prepHtml(job, day)]);
+  const firing = kiln ? kilnHtml(job, kiln, day) : null; if (firing) crew.push(['kiln', firing]);
   if (job.heat?.length) crew.push(['floor-warming', heatHtml(job, day)]);
   if (job.plan) { crew.push(['work-plan', planHtml(job, job.plan, day)]); if (tellable(job.plan, planDays(job, job.plan))) office.push(['days-for-the-client', clientPlanHtml(job, job.plan, day)]); }
   office.push(['buying-list', buyingHtml(job, day, late)], ['presentation', presentationHtml(job, day, list)]);

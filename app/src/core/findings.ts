@@ -1,4 +1,6 @@
 // Everything there is to settle on one surface, worst first. The screen, and whoever drives the app through MCP, read the same list.
+import { methodFindings } from './decorPlace.ts';
+import { printFindings, type PrintFinding } from './prints.ts';
 import { misfitWords } from './artSize.ts';
 import { capNotes } from './caps.ts';
 import { hiddenWords } from './behind.ts';
@@ -50,6 +52,8 @@ function openSide(job: Job, surface: Surface): string[] {
 /** What an entrance without a curb leaves open: the step in the subfloor, and how far the membrane goes. */
 const curblessOpen = (job: Job, surface: Surface): string[] => { const c = surface.type === 'floor' && surface.wet ? bases(job).find(b => b.id === surface.id)?.curbless : null; return !c ? [] : job.build ? curblessWords(c, mm => formatCut(mm, job.units)) : ['No curb: the subfloor of this shower has to lie lower than the floor outside. The build-up works out by how much.']; };
 
+/** What spoils a picture on the tile, and not only makes it less good. */
+const firm = (k: PrintFinding['kind']) => k === 'joint' || k === 'cut' || k === 'off' || k === 'apart';
 export type Findings = { /** To put right. */ wrong: string[]; /** Not known yet. */ unsure: string[] };
 export function findings(job: Job, surface: Surface, { layout, error } = tryLayout(job, surface), narrow = layout ? narrowPieces(job, layout) : []): Findings {
   const suits = materialWarnings(job, surface.id), unchecked = laidOn(job, surface.id).filter(m => !m.verified);
@@ -57,7 +61,7 @@ export function findings(job: Job, surface: Surface, { layout, error } = tryLayo
   const stale = layout && job.approvals.length ? outdated(job, surface.id, surfaceMark(job, surface, layout)) : [];
   const steam = steamFindings(job, surface), loose = looseSizes(job).filter(l => l.scan.surfaces.includes(surface.id));
   return {
-    wrong: [...error ? [error] : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...steam.wrong, ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...openSide(job, surface), ...misfitWords(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
-    unsure: [...curblessOpen(job, surface), ...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...steam.unsure, ...raisedNotes(job, surface, layout), ...capNotes(job, surface, layout), ...hiddenWords(job, surface), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
+    wrong: [...error ? [error] : [], ...layout && job.prints ? [...printFindings(job).filter(f => f.surface === surface.id && firm(f.kind)), ...methodFindings(job).filter(f => f.surface === surface.id && f.firm)].map(f => f.text) : [], ...openProblems(job, surface, layout, narrow), ...suits.filter(x => x.unsuitable).map(x => x.text), ...steam.wrong, ...cold, ...prepProblems(job, surface.id), ...stairProblems(job, surface), ...curbDrawn(job, surface), ...openSide(job, surface), ...misfitWords(job, surface), ...stale.map(a => `Changed since ${a.by} approved it on ${a.on}. See Client.`)],
+    unsure: [...layout && job.prints ? [...printFindings(job).filter(f => f.surface === surface.id && !firm(f.kind)), ...methodFindings(job).filter(f => f.surface === surface.id && !f.firm)].map(f => f.text) : [], ...curblessOpen(job, surface), ...loose.length ? [`${loose.every(onBoard) ? 'Sizes are worked out for the new board' : 'Sizes are from a video'}. Not checked by tape: ${loose.map(l => SIZE_WORDS[l.size].toLowerCase()).join(', ')} of ${loose[0].scan.name}.`] : [], ...suits.filter(x => !x.unsuitable).map(x => x.text), ...steam.unsure, ...raisedNotes(job, surface, layout), ...capNotes(job, surface, layout), ...hiddenWords(job, surface), ...unchecked.length ? [`Not checked against the real product: ${unchecked.map(m => m.name).join(', ')}.`] : []],
   };
 }

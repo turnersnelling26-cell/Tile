@@ -4,9 +4,9 @@ import { borderDesign, borderStones } from './borderDesign.ts';
 import { inlayDesign, stoneCodes } from './inlayDesign.ts';
 import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
-import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
+import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, record, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 54;
+export const SCHEMA_VERSION = 55;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -576,6 +576,36 @@ const glassOrder = obj({ /** The top of the curb it stands on, or the shower flo
   /** What it has to go round, in words. */ around: str(), /** Finish of hinges and clamps, when it is not that of the fixtures. */ metal: str(),
 });
 
+const share = num(0, 1);
+/** A picture that is painted, printed or fired onto tile: `data` is a JPEG, PNG or WebP picture as a data URL, or the text of an SVG drawing. It is kept in the job, so a copy of the job is whole. */
+const artwork: Check<{ id: string; name: string; kind: 'picture' | 'svg'; data: string; size: [number, number]; source: string; spots: { name: string; box: [number, number, number, number] }[]; pattern?: { id: string; way: number; colors: Record<string, string> } }> = (v, path) => {
+  const a = artworkShape(v, path);
+  if (a.data.length > ART_LIMIT) throw new FormatError(`${path}.data: the picture is larger than ${Math.round(ART_LIMIT * 0.75 / 1e6)} MB`);
+  if (a.kind === 'picture' ? !/^data:image\/(jpeg|png|webp);base64,/.test(a.data) || /[^A-Za-z0-9+/=]/.test(a.data.slice(a.data.indexOf(',') + 1)) : !/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/.test(a.data)) throw new FormatError(`${path}.data: must be a JPEG, PNG or WebP picture, or an SVG drawing`);
+  return a as ReturnType<typeof artwork>;
+};
+/** Characters of the largest picture a job takes: about 9 MB of file, enough for 60 x 36 in at 150 dots per inch. Our own choice, because every version of a job is kept. */
+export const ART_LIMIT = 12e6;
+const artworkShape = obj({ id, name: str(/\S/), kind: oneOf('picture', 'svg'), data: str(), /** Dots across and down; for an SVG drawing the width and height of its view. */ size: pair(positive),
+  /** Who made it and who has the right to use it, in the user's words. */ source: str(),
+  /** What must not be cut by a joint: a face, an eye, lettering. Left, top, width and height as shares of the picture. */ spots: list(obj({ name: str(/\S/), box: ((v, path) => { const b = list(share, 4)(v, path); if (b.length !== 4) throw new FormatError(`${path}: must be four numbers`); return b as [number, number, number, number]; }) as Check<[number, number, number, number]> })) }, {
+  /** Drawn by the app itself (tilePatterns.ts): which pattern, which variation from 0, and the colors that differ from it. */ pattern: obj({ id, way: num(0, 1e4), colors: record(/^[a-z][a-zA-Z0-9-]{0,39}$/, color) }) });
+/** A picture or pattern that lies on the face of field tile that is there already (prints.ts). Nothing is cut for it, and the tile stays what it is. */
+const print = obj({
+  id, name: str(/\S/), art: id,
+  /** The layers of field tile it lies on. The first is where it is placed; it runs on over the others, which meet it at a corner. One that is gone is passed over. */ layers: list(id, 1),
+  /** `across`: one picture over many tiles. `each`: the whole of it on every tile. */ lies: oneOf('across', 'each'),
+  /** Its lower left corner on the first surface, and its width and height as laid (mm). Of `each`, the size does nothing. */ at: point, size: pair(positive), /** About its middle, counterclockwise. */ turnDeg: num(-360, 360),
+  /** The part of the picture that is used: left, top, width and height as shares of it. */ crop: ((v, path) => { const b = list(share, 4)(v, path); if (b.length !== 4 || b[2] <= 0 || b[3] <= 0 || b[0] + b[2] > 1.000001 || b[1] + b[3] > 1.000001) throw new FormatError(`${path}: must be left, top, width and height within the picture`); return b as [number, number, number, number]; }) as Check<[number, number, number, number]>,
+  /** How it goes on past its own size: not at all, side by side, every other one mirrored, or each column moved up by half. */ repeat: oneOf('none', 'grid', 'mirror', 'half-drop'),
+  /** `hide`: what falls on a joint is lost. `spread`: each tile takes the share of its joints too, so that nothing is lost and the picture is pulled in by a joint on every tile. */ joints: oneOf('hide', 'spread'),
+  /** Only these tiles, by their name in the pattern; null for all it reaches. */ tiles: nullable(list(str(/^[-:a-z0-9]{1,60}$/))),
+  /** Of `each`: quarter turns from tile to tile, row by row from the bottom, over and over: [[0, 1], [3, 2]] joins four quarter circles. */ turns: list(list(oneOf(0, 1, 2, 3), 1), 1),
+  /** How it is made (decorMethods.ts); null while nobody has decided. */ method: nullable(str(/^[a-z][a-z-]{0,39}$/)),
+}, {
+  /** Fired by the user: every firing with the cone on the label of its color or glaze, null until it was read there. */ firings: list(obj({ what: str(/\S/), cone: nullable(str(/^(0?[1-9]|0[12]\d|1[0-4])$/)) })),
+});
+
 const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
   id: str(JOB_ID), name: str(), client: str(), notes: str(),
@@ -600,7 +630,8 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), supply: list(supplyOrder), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), supply: list(supplyOrder), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id,
+  /** Pictures for tile, and where they lie (prints.ts). */ artworks: list(artwork), prints: list(print) });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -629,6 +660,8 @@ export type Tooling = Infer<typeof tooling>;
 export type Pattern = Infer<typeof pattern>;
 export type Mix = Infer<typeof mix>;
 export type Layer = Infer<typeof layer>;
+export type Artwork = Infer<typeof artwork>;
+export type Print = Infer<typeof print>;
 export type FieldLayer = Extract<Layer, { type: 'field' }>;
 export type InlayLayer = Extract<Layer, { type: 'inlay' }>;
 export type MosaicLayer = Extract<Layer, { type: 'mosaic' }>;
@@ -726,12 +759,13 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 54) return d; // version 55 added pictures that lie on the tile
   if (from === 53) return d; // version 54 added returns to suppliers, and what a glass shop asks of a tub
   if (from === 52) return d; // version 53 added orders to suppliers
   if (from === 51) return d; // version 52 added steam, and things for a laundry, a mudroom and a patio
@@ -902,6 +936,8 @@ export function checkJob(data: unknown): Job {
     for (const c of job.choices) { unique(c.lines, `choices.${c.id}.lines`); if ((c.design === '') !== (c.id === job.openChoice)) throw new FormatError(`choices.${c.id}.design: must be there, except for the choice that is open`); }
   }
   for (const o of job.orders ?? []) if (!job.approvals.some(a => a.id === o.contract)) throw new FormatError(`orders.${o.id}: there is no approval "${o.contract}"`);
+  unique(job.artworks ?? [], 'artworks'); unique(job.prints ?? [], 'prints');
+  for (const p of job.prints ?? []) if (!job.artworks?.some(a => a.id === p.art)) throw new FormatError(`prints.${p.id}: there is no artwork "${p.art}"`);
   unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.orders ?? [], 'orders'); unique(job.bills ?? [], 'bills'); unique(job.supply ?? [], 'supply'); for (const o of job.supply ?? []) unique(o.back ?? [], `supply.${o.id}.back`); unique(job.spent?.hours ?? [], 'spent.hours'); unique(job.spent?.receipts ?? [], 'spent.receipts'); unique((job.spent?.left ?? []).map(x => ({ id: x.material })), 'spent.left'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
   for (const l of job.offer.labor) if (!(WORK_UNITS[l.of] as readonly string[]).includes(l.per)) throw new FormatError(`offer.labor.${l.id}.per: ${l.of} is counted by ${WORK_UNITS[l.of].join(' or ')}, not by ${l.per}`);
   for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);

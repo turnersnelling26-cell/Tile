@@ -48,6 +48,8 @@ import { hasWet, runRows } from '../src/core/wet.ts';
 import { pailWords, runWords, stripRows, WET_NOTES, wetLines, wetOf, wetSteps } from '../src/install/wetSheet.ts';
 import { spacingGaps, spacingLines, spacingOf, spacingRules, startSpacing } from '../src/core/spacing.ts';
 import { leftOut } from '../src/install/buying.ts';
+import { printsOn } from '../src/core/prints.ts';
+import { methodOf } from '../src/core/decorPlace.ts';
 
 const boxOf = (job: Job, r: Ring) => { const b = bounds([r]), len = (n: number) => formatLength(n, job.units, false); return `${len(b.x1 - b.x0)} x ${len(b.y1 - b.y0)} ${job.units}`; };
 const at = (job: Job, r: Ring) => { const b = bounds([r]); return `${formatLength(b.x0, job.units)} from the left, ${formatLength(b.y0, job.units)} up`; };
@@ -205,7 +207,7 @@ export function summary(job: Job): string {
     for (const x of doorsOf(s)) lines.push(`    doorway ${x.door.id} “${x.door.name}” in side ${x.side.side + 1}: ${formatLength(x.door.width, job.units)} wide; ${doorWords(job, x).text}`);
     const own = job.layers.filter(l => l.surface === s.id);
     if (!own.length) lines.push('    nothing laid yet');
-    for (const l of own) lines.push(`    layer ${layerLine(job, l)}`);
+    for (const l of own) lines.push(`    layer ${layerLine(job, l)}`, ...l.type === 'field' ? printsOn(job, l.id).map(p => `      on its face: ${p.id} “${p.name}”${p.layers[0] === l.id ? '' : ', running on from another surface'}, ${methodOf(p)?.name ?? 'how it is made is not chosen'} (picture_on_tile)`) : []);
   }
   if (!job.surfaces.length) lines.push('none yet: use add_space');
   lines.push('', 'MATERIALS (* in use)', ...job.materials.map(m => `${used.has(m.id) ? '*' : '-'} ${materialLine(job, m)}`));

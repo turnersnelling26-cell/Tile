@@ -85,6 +85,8 @@ import type { WalkKind } from '../install/walk.ts';
 import { SpaceArt } from './SpaceArt.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
 import { plural } from '../core/words.ts';
+import { PrintPart } from './PrintPart.tsx';
+import { movePrint } from '../core/prints.ts';
 import { TileFields } from './TileFields.tsx';
 import { LaidPicture } from './LaidPicture.tsx';
 import { PickTray, Wearing, type Picking } from './PickTray.tsx';
@@ -463,7 +465,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           <b>{surface.name}</b><Wearing job={job} layer={field} picking={wearing?.what ?? null} onPick={pick} /></RoomView></Suspense> : surface || drawing
         ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={drawing ? job : seen} moving={moving} onMoving={moveTile}
             adding={!drawing && tab === 'drawing' ? adding : null} onAdding={putting} onPlace={putIn} picked={picked?.id ?? null} onPick={setPickedId} onLayer={setOpenLayer} onSize={(id, to) => sizeOpening(surface.openings.find(o => o.id === id)!, to)} onStart={startTile} onRunOn={goRound} onMeet={meetJoint} onLargest={setLargest}
-            onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} painting={brush && !drawing ? brush.id : null} onTile={p => paint(brush!, p)} tracing={!drawing && tracing !== null}
+            onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} onPrint={(id, by) => edit({ prints: movePrint(job, id, by).prints })} painting={brush && !drawing ? brush.id : null} onTile={p => paint(brush!, p)} tracing={!drawing && tracing !== null}
             onDrawn={outline => { if (tracing && !drawing) { setLayer(tracing, { region: outline }); setTracing(null); } else addSurface(outline); }} />
         : <div className="empty"><SpaceArt kind="room" /><h2>Add a surface to start</h2><p>Build a shower or another space from its measurements, or draw the outline of a wall or floor.</p></div>}
       {tray}
@@ -528,6 +530,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           {/* Only while the layer is as it was when these were worked out. */}
           {starts?.layer === l && layout && <ul className="starts">{starts.list.map(s => <li key={s.name}>
             <button onClick={() => setLayer(l.id, { origin: [tidy(s.origin[0]), tidy(s.origin[1])] })}>{s.name}<span>{s.narrow} narrow, {s.cuts} cut{s.sheets !== null && `, ${s.sheets} sheets`}</span></button></li>)}</ul>}</>)}
+          {l.type === 'field' && <PrintPart job={job} layer={l} onEdit={edit} />}
           {l.type === 'field' && also}
           {job.surfaces.length > 1 && (courses(job, l) || l.type === 'field' && hasPatternRound(job, l)) && <button onClick={() => meet(l)}>Line up the rows round the corners</button>}
           <button className="remove" onClick={() => edit({ layers: job.layers.filter(x => x !== l) })}>{{ inlay: 'Remove inlay', mosaic: 'Remove mosaic', field: 'Remove tile', border: 'Remove border' }[l.type]}</button>

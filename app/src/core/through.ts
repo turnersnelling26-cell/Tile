@@ -1,5 +1,6 @@
 // Tile that runs on from room to room. Floors of one level that lie on both sides of a doorway said to have “the same tile runs on” are one floor to a setter: the rows of one go on in the next,
 // the tile lies in the doorway too, under the wall, and the length without a movement joint is counted through the opening.
+import { followPrints } from './prints.ts';
 import { doorsOf, putDoor, type DoorIn } from './doorways.ts';
 import { bounds, intersect, poly, signedArea, type Point, type Poly, type Ring } from './geometry.ts';
 import type { Doorway, FieldLayer, Job, MovementJoint, Surface } from './job.ts';
@@ -206,7 +207,7 @@ export function countedTwice(job: Job, laid: Map<string, { whole: Point[]; mater
 
 /** After the tile was moved: movement joints that lay at its rows go along, and where that changes how far the tile is moved apart, the next floors follow again, so that rows which ran on still do. */
 export function settle(before: Job, after: Job): Job {
-  let next = jointsAlong(before, after); if (before.layers === after.layers && before.surfaces === after.surfaces) return next;
+  let next = followPrints(before, jointsAlong(before, after)); if (before.layers === after.layers && before.surfaces === after.surfaces) return next;
   const ways = throughs(next), old = throughs(before), meets = (job: Job, id: string, by: Through[]) => job.layers.some(l => l.id === id) && floorsWith(job, id, by).every(l => !throughProblems(job, findSurface(job, l.surface), by).length), there = (id: string) => before.layers.some(l => l.id === id);
   // Tile just laid in one more room follows the rooms that have it already, also when it is the largest.
   const met = leads(after, ways).map(id => there(id) ? id : floorsWith(after, id, ways).find(l => there(l.id))?.id ?? id).filter(id => meets(after, id, ways) || meets(before, id, old));

@@ -2,6 +2,34 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: patterns for painted and printed tile, two fresh critics
+
+By an AI that saw only the five contact sheets. 7 is "I would show it to a client". 23 fields and 3 borders.
+
+| Grade | Patterns |
+|---|---|
+| 7.5 | Star and cross; chain border |
+| 7 | Sunflower court, Porch star, Veranda rings, Lemon grove, Canal posy, Alcove lantern |
+| 6.5 | Canal carnation, Medina star, Mission tulip, Patio rosette, Fern lattice, Ginkgo fall, Leaf lens, Ribbon run |
+| 6 | Tulip rounds, Chapel cross; canal border |
+| 5 to 5.5 | Cloister scroll, Half-moon, Palace strap, Olive trail, Fan court; garland border |
+| 4 | Garden walk |
+
+No line that misses its neighbor at a joint was seen, and no copy of a product.
+
+The seven weakest were then drawn anew (Palace strap, Fan court, Garden walk, Half-moon, Cloister scroll, Olive trail, garland border) and six others corrected (Medina star, Chapel cross, Porch star, Tulip rounds, Lemon grove, canal border). A second fresh critic, who did not know the first grades:
+
+| Grade | Patterns |
+|---|---|
+| 7.5 | Star and cross, Porch star, Sunflower court; chain border |
+| 7 | Canal posy, Lemon grove, Veranda rings, Alcove lantern, Palace strap, Canal carnation, Chapel cross; garland border |
+| 6.5 | Medina star, Mission tulip, Patio rosette; canal border |
+| 6 | Tulip rounds, Olive trail, Fern lattice, Ginkgo fall, Leaf lens, Fan court |
+| 5.5 | Cloister scroll, Garden walk, Ribbon run |
+| 4.5 | Half-moon |
+
+Ten fields and two borders are at 7, so **twenty good ones are not reached**. The ten stand in front, the four under 6 last; the critic would leave those four out. Open: brush-like lines of uneven width and small differences from tile to tile (the critic's main point: everything looks like flat vector drawing), two or three alternate tiles for Ginkgo fall and Olive trail, four lemons that are alike, a canal border whose corners turn cleanly, a field that ends at its border without half stars.
+
 ## 2026-12-26: a tub taken out for a walk-in shower, through the MCP tools
 
 By an AI that had only the tools (102 calls): a tub of 60 x 30 in goes, a shower with a low curb comes in its place, its drain 10 in from the left where the tub had it. "Mended" is held by a test (`pan-end-drain`, `base`, `suggest`, `mcp`, `tub-to-shower`).
