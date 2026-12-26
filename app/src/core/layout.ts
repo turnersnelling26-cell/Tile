@@ -9,7 +9,7 @@ import { hasSpur, inlayArea, narrowParts, placeInlay, placePanel, type Inlay } f
 import { designSize } from './inlayDesign.ts';
 import type { Fixes } from './inlay-engine.js';
 import { chooser, othersOf } from './mix.ts';
-import { layMosaic, lostStones, narrowest, partsLaid } from './mosaic.ts';
+import { chipKey, layMosaic, lostStones, narrowest, partsLaid } from './mosaic.ts';
 import { shadesOf } from './shades.ts';
 import { patternTiles } from './patterns.ts';
 import { laidSheets, whyLoose, type LaidSheet } from './sheets.ts';
@@ -160,12 +160,22 @@ function trimInlay(job: Job, layer: InlayLayer, room: Poly[]): { pieces: Piece[]
   return { pieces: list, fixes, note: null };
 }
 
+/** Of the area of a mosaic, what its chips are laid in, in the drawing's own position: null for all of the drawing. */
+function chipRoom(layer: MosaicLayer, room: Poly[]): Poly[] | null {
+  const { center: [cx, cy], rotationDeg: deg } = layer, home = (r: Ring): Ring => r.map(([x, y]) => rotate([x - cx, y - cy], -deg));
+  return area(inlayArea(layer)) - area(room) > NOTHING * 100 ? room.map(p => ({ outer: home(p.outer), holes: p.holes.map(home) })) : null;
+}
+/** What the chips of a mosaic are kept by (`chipKey`), or null where it has no area. To lay them beside the screen: `lay` does it. */
+export function chipsOf(job: Job, layer: MosaicLayer): { key: string; lay: () => void } | null {
+  const own = layerAreas(job, layer.surface).get(layer)?.room; if (!own?.length) return null;
+  const room = chipRoom(layer, own); return { key: chipKey(layer, room), lay: () => { layMosaic(layer, room); lostStones(layer); } };
+}
 /** The chips of a mosaic. Where the area is smaller than the drawing, the rows run round what is in the way. */
 function layChips(job: Job, layer: MosaicLayer, room: Poly[]): { pieces: Piece[]; note: string | null } {
   if (!room.length) return { pieces: [], note: null };
   const { center: [cx, cy], rotationDeg: deg, chip } = layer, find = (id: string) => job.materials.find(m => m.id === id)!, stone = new Map(layer.stones.map(s => [s.code, job.materials.find(m => m.id === s.material)!]));
-  const trimmed = area(inlayArea(layer)) - area(room) > NOTHING * 100, home = (r: Ring): Ring => r.map(([x, y]) => rotate([x - cx, y - cy], -deg)), out = (r: Ring): Ring => r.map(p => { const [x, y] = rotate(p, deg); return [x + cx, y + cy]; });
-  const chips = layMosaic(layer, trimmed ? room.map(p => ({ outer: home(p.outer), holes: p.holes.map(home) })) : null);
+  const out = (r: Ring): Ring => r.map(p => { const [x, y] = rotate(p, deg); return [x + cx, y + cy]; });
+  const chips = layMosaic(layer, chipRoom(layer, room));
   const own = shadesOf(layer, chips, partsLaid.get(chips) ?? []), used = new Map([...new Set(own)].map(id => [id, find(id)]));
   const rings = room.flatMap(p => [p.outer, ...p.holes]), edges = rings.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]] as [Point, Point])), pieces: Piece[] = [];
   chips.forEach(({ ring, whole, nipped }, i) => {

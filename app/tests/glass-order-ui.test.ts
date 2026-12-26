@@ -16,7 +16,8 @@ test('the glass of a shower without a curb is typed in and kept', async () => {
   await fill('height', 'tall'); assert.equal(await card.getByLabel('Shower entrance: height', { exact: true }).getAttribute('aria-invalid'), 'true'); await fill('height', '78');
   await card.scrollIntoViewIfNeeded(); await shot(page, 'glass-typed'); await card.getByText('All sizes, and where each comes from').click(); assert.match(await card.getByRole('row', { name: /^Width at the bottom/ }).innerText(), /49 3\/4 in\s+taped on site/); await shot(page, 'glass-sizes');
   await part.getByRole('button', { name: /glass sheet/ }).first().waitFor(); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing runs out of the window');
-  await page.getByRole('button', { name: '← Materials' }).click(); await save(page);
+  await part.getByLabel('Price of the glass').fill('1850'); await page.keyboard.press('Enter'); await part.getByLabel('Price of the glass').scrollIntoViewIfNeeded(); await shot(page, 'glass-price');
+  await page.getByRole('button', { name: '← Materials' }).click(); await save(page); assert.deepEqual(readJob(await stored(page)).offer.lines.filter(l => /Glass/.test(l.text)).map(l => l.amount), [1850]);
   const [g] = readJob(await stored(page)).glass!; assert.equal(g.use, 'door'); assert.equal(g.height, inches(78)); assert.equal(g.widths!.bottom, inches(49.75)); assert.deepEqual(g.lean, { left: 9.525, right: -6.35 });
 });
 

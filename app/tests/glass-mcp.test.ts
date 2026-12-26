@@ -30,3 +30,13 @@ test('shower_glass: what is known and not, typed like a tape says it, and the sh
   for (const [opening, says] of [[{ opening: 'door-1' }, /no opening “door-1”.*shower-curb-top \(Shower curb\)/], [{ height: '0 in' }, /height must be more than zero/i], [{ height: 'tall' }, /not a length/]] as const) { const a = await call('shower_glass', { job: 'bath', openings: [opening] }); assert.ok(a.failed); assert.match(a.text, says); }
   await good('shower_glass', { job: 'bath', openings: [{ forget: true }] }); assert.equal((await kept()).glass, undefined);
 });
+
+test('over a tub: its rim, and what is not for a tub is refused for a shower', async () => {
+  const read = async (id: string) => readJob((await app.read(id)).text);
+  await good('create_job', { name: 'Tub bath' }); await good('add_space', { job: 'tub-bath', name: 'Tub', space: { kind: 'tub', width: '60 in', depth: '32 in', rim: '20 in' } }); await good('lay_tile', { job: 'tub-bath', surfaces: 'all', tile: 'white-gloss-3x6' });
+  await good('choose_fixtures', { job: 'tub-bath' }); const first = await good('shower_glass', { job: 'tub-bath' }); assert.match(first, /outside the tub/); assert.match(first, /Width of the front rim of the tub: NOT KNOWN/); assert.match(first, /Shower head: (at the (left|right) end|on the wall behind the tub) \(from the drawing\)/); assert.match(first, /Width at the bottom: 59 \S+ in|Width at the bottom: 59 in/);
+  const typed = await good('shower_glass', { job: 'tub-bath', openings: [{ stands: 'fixed', height: '58 in', pane_width: '34 in', from_left: 0, rim_width: '3 in', higher_at_right: '-1/8 in', falls_in: '1/8 in', shower_head: 'left', lean_left: '1/4 in' }] });
+  assert.match(typed, /Rim of the tub, from left to right: 1\/8 in higher at the left \(taped on site\)/); assert.match(typed, /WOOD: Tub left wall: it holds the edge of the glass\. .*over the front rim of the tub, with its middle about/); assert.match(typed, /whether its rim carries this glass/);
+  const [g] = (await read('tub-bath')).glass!; assert.deepEqual([g.rim, g.rise, g.fall, g.head], [inches(3), -inches(0.125), inches(0.125), 'left']); assert.match(await good('save_package', { job: 'tub-bath' }), /glass-order\.pdf/);
+  const wrong = await call('shower_glass', { job: 'bath', openings: [{ rim_width: '3 in' }] }); assert.ok(wrong.failed); assert.match(wrong.text, /Shower curb is not a tub/);
+});

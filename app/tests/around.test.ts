@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalog } from '../server/catalog.ts';
 import { aroundWords, wholeAround } from '../src/core/around.ts';
+import { movedAround, togetherWords } from '../src/core/aroundTile.ts';
+import { runOn } from '../src/core/place.ts';
+import { largestCuts } from '../src/core/largest.ts';
 import { readInside, resize, setReady } from '../src/core/fitted.ts';
 import { bounds, intersect, poly, rect } from '../src/core/geometry.ts';
 import { readJob, writeJob, type FieldLayer, type Job } from '../src/core/job.ts';
@@ -14,8 +17,9 @@ import { inches } from '../src/core/units.ts';
 import { newField, newJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
 
 const read = (name: string): Job => readJob(readFileSync(new URL(`../samples/${name}.json`, import.meta.url), 'utf8'));
-/** The marble bathroom has its niche at the joints by now: here it is 24 x 13 in again, as it was asked for. */
-const sample = (name: string): Job => name === 'marble-bathroom' ? resize(read(name), 'shower-back-wall', 'niche', { x0: inches(18), y0: inches(46.72), x1: inches(42), y1: inches(59.72) }).job : read(name);
+/** The marble bathroom has its niche at the joints by now, and its tile moved for it: here both are again as they were asked for, 24 x 13 in and with the largest cuts at the ends of the wall. */
+const before = (job: Job): Job => largestCuts(job, job.layers.filter(l => l.surface === 'shower-back-wall').map(l => l.id))!.job;
+const sample = (name: string): Job => name === 'marble-bathroom' ? resize(before(read(name)), 'shower-back-wall', 'niche', { x0: inches(18), y0: inches(46.72), x1: inches(42), y1: inches(59.72) }).job : read(name);
 /** For every tile that touches a side of the niche, whether it has there the edge it was made with. Worked out from the pieces, not from the joints. */
 const edges = (job: Job, wall: string) => {
   const o = job.surfaces.find(s => s.id === wall)!.openings.find(o => o.type === 'niche')!, b = bounds([o.outline]), out: { side: string; made: boolean }[] = [];
@@ -52,7 +56,7 @@ test('in the samples the inside follows, the rows still meet, and nothing round 
   }
 });
 
-test('the marble bathroom was built with its niche at the joints', () => { const job = read('marble-bathroom'); assert.equal(wholeAround(job), null); assert.deepEqual(good(job, 'shower-back-wall'), ['above', 'below']); });
+test('the marble bathroom was built with its niche at the joints', () => { const job = read('marble-bathroom'); assert.equal(wholeAround(job), null); assert.equal(movedAround(job), null); assert.deepEqual(good(job, 'shower-back-wall'), ['above', 'below', 'left', 'right']); });
 
 test('a ready-made niche keeps its size and goes to the joints it can reach', () => {
   const start = sample('marble-bathroom'), at = start.surfaces.flatMap(s => s.openings.filter(o => o.type === 'niche').map(o => ({ s, o })))[0], pick = readyChoices(catalog()).find(x => x.ready.item === 'KB 12 SN 305 508 A1')!;
@@ -76,4 +80,37 @@ test('in an offset pattern the joints of the rows beside the niche count, also w
       assert.equal(most, rows === 1 ? 4 : 2, words); if (rows === 1) assert.equal(turns, 0, words); else if (offset === 0.5) assert.equal(turns, 2, words);
     }
   }
+});
+
+test('the tile moves along where only that brings all four sides to a joint, by hand', () => {
+  // Tile of 396 with a joint of 4 on a wall of 1500: columns every 400. From 300 on a niche of 390: whole columns end at 296 or begin at 700 only when the tile starts at -100, 300, 700.
+  const job = newJob('j', 'J', 'mm'); job.materials.push({ ...newMaterial('tile'), id: 't', name: 'T', size: [396, 196] });
+  job.surfaces = [{ ...newSurface('w', 'Wall', 'wall', 1500, 1000), openings: [newOpening('n', 'Niche', 'niche', 300, 404, 396, 190)] }];
+  const l: FieldLayer = { ...newField('f', 'Field', 'w', 't'), pattern: { type: 'grid' }, joint: 4, edgeJoint: 4, origin: [150, 4] }; job.layers = [l];
+  // It starts at 150, 550, 950: the next columns lie 150 to either side of the niche, more than 4 in away.
+  assert.deepEqual(wholeAround(job)?.niches[0].sides ?? [], ['above', 'below']); const a = movedAround(job)!, [t] = a.tile, [n] = a.niches; assert.equal(n.sides.length, 4); assert.deepEqual(good(a.job, 'w'), ['above', 'below', 'left', 'right']);
+  // The new start, worked out from the niche: a tile would lie exactly in it.
+  const at = a.job.layers[0].type === 'field' ? a.job.layers[0].origin : [0, 0], off = (n.to.x0 - at[0]) % 400; assert.ok(Math.min(Math.abs(off), 400 - Math.abs(off)) < 0.5, `${n.to.x0} and ${at[0]}`); assert.equal(at[1], 4, 'not up or down'); assert.ok(Math.abs(t.by) <= 202 && Math.abs((n.to.x0 + n.to.x1 - n.from.x0 - n.from.x1) / 2) <= inches(4) + 0.01);
+  // The cuts at both ends, from the pieces: what the words say, and no less than half a tile less than before.
+  const ends = (j: Job) => Math.min(...layoutSurface(j, 'w').layers[0].pieces.map(p => bounds([p.shape.outer])).filter(b => b.x0 < 5 || b.x1 > 1495).map(b => b.x1 - b.x0)); assert.ok(Math.abs(ends(a.job) - t.now) < 1, `${ends(a.job)} ${t.now}`); assert.ok(Math.abs(ends(job) - t.was) < 1); assert.ok(t.now >= 101);
+  assert.match(togetherWords(t, 'mm'), /^Wall: the tile goes \d+ mm to the (left|right); the smallest cut at the ends of the wall (stays|is then) /); assert.equal(movedAround(a.job), null, 'once is enough'); assert.equal(movedAround(job, ['other']), null);
+  // Not for two niches, which would want two starts, nor for tile without such rows.
+  const two: Job = { ...job, surfaces: [{ ...job.surfaces[0], openings: [...job.surfaces[0].openings, newOpening('m', 'Second', 'niche', 1000, 404, 300, 190)] }] }; assert.equal(movedAround(two), null); assert.equal(movedAround({ ...job, layers: [{ ...l, rotationDeg: 45 }] }), null);
+});
+
+test('in three showers of 12 x 24 tile one press leaves no cut round the niche, and rows and corners as good as before', () => {
+  for (const name of ['walk-in-shower', 'marble-bathroom', 'hill-country-shower']) {
+    const job = sample(name), a = movedAround(job)!; assert.ok(a, name); const w = a.tile[0].wall; assert.deepEqual(good(a.job, w), ['above', 'below', 'left', 'right'], name); assert.ok(a.tile[0].now > inches(4.5), `${name}: ${a.tile[0].now}`);
+    for (const f of a.job.surfaces) assert.deepEqual(courseProblems(a.job, f), courseProblems(job, job.surfaces.find(x => x.id === f.id)!), `${name}: ${f.name}`);
+    // The sill and the top of the niche are of one piece, or of two alike.
+    const o = a.job.surfaces.find(s => s.id === w)!.openings.find(o => o.type === 'niche')!, inside = readInside(a.job, a.job.surfaces.find(s => s.id === w)!, o); assert.ok(inside && inside !== 'other');
+    for (const role of ['sill', 'top'] as const) { const wide: number[] = layoutSurface(a.job, inside.ids.get(role)!).layers[0].pieces.map(p => bounds([p.shape.outer])).map(b => Math.round(b.x1 - b.x0)); assert.ok(new Set(wide).size === 1 && wide.length <= 2, `${name}, ${role}: ${wide}`); }
+    assert.deepEqual(readJob(writeJob(a.job)), a.job); assert.equal(movedAround(a.job), null);
+  }
+});
+
+test('tile that runs on round the corners goes on doing so', () => {
+  const start = read('walk-in-shower'), id = 'shower-back-wall', of = (j: Job) => j.layers.find((l): l is FieldLayer => l.type === 'field' && l.surface === id && !l.region)!, job = { ...start, layers: runOn(start, of(start)) };
+  const a = movedAround(job); if (!a) assert.fail('nothing found'); assert.ok(a.tile[0].along.length >= 1, 'the side walls went along'); assert.match(togetherWords(a.tile[0], 'in'), /and with it .*round the corner/);
+  const again = runOn(a.job, of(a.job)); again.forEach((l, i) => { const x = a.job.layers[i]; if (l.type === 'field' && x.type === 'field') assert.ok(Math.hypot(l.origin[0] - x.origin[0], l.origin[1] - x.origin[1]) < 1, x.surface); });
 });

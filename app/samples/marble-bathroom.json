@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 53,
+  "schemaVersion": 54,
   "id": "sample-marble-bathroom",
   "name": "Sample: marble bathroom",
   "client": "",
@@ -207,10 +207,10 @@
           "name": "Niche 1",
           "type": "niche",
           "outline": [
-            [457.2, 1190.118],
-            [1066.8, 1190.118],
-            [1066.8, 1507.365],
-            [457.2, 1507.365]
+            [368.3, 1190.118],
+            [996.95, 1190.118],
+            [996.95, 1507.365],
+            [368.3, 1507.365]
           ]
         }
       ],
@@ -739,13 +739,13 @@
       "type": "other",
       "outline": [
         [0, 0],
-        [609.6, 0],
-        [609.6, 315.469],
+        [628.65, 0],
+        [628.65, 315.469],
         [0, 315.469]
       ],
       "openings": [],
       "place": {
-        "x": 457.2,
+        "x": 368.3,
         "y": 88.9,
         "z": 1210.092,
         "turnDeg": 0,
@@ -810,13 +810,13 @@
       "type": "other",
       "outline": [
         [0, 0],
-        [609.6, 0],
-        [609.6, 88.917778],
+        [628.65, 0],
+        [628.65, 88.917778],
         [0, 88.917778]
       ],
       "openings": [],
       "place": {
-        "x": 457.2,
+        "x": 368.3,
         "y": 0,
         "z": 1208.314,
         "turnDeg": 0,
@@ -879,13 +879,13 @@
       "type": "other",
       "outline": [
         [0, 0],
-        [609.6, 0],
-        [609.6, 88.9],
+        [628.65, 0],
+        [628.65, 88.9],
         [0, 88.9]
       ],
       "openings": [],
       "place": {
-        "x": 457.2,
+        "x": 368.3,
         "y": 88.9,
         "z": 1525.561,
         "turnDeg": 0,
@@ -943,7 +943,7 @@
       ],
       "openings": [],
       "place": {
-        "x": 457.2,
+        "x": 368.3,
         "y": 0,
         "z": 1208.314,
         "turnDeg": 90,
@@ -988,7 +988,7 @@
       ],
       "openings": [],
       "place": {
-        "x": 1066.8,
+        "x": 996.95,
         "y": 88.9,
         "z": 1208.314,
         "turnDeg": -90,
@@ -2082,7 +2082,7 @@
       "edgeJoint": 3.175,
       "trim": null,
       "groutRecess": 1,
-      "origin": [763.5875, 1193.04],
+      "origin": [990.6, 1193.04],
       "rotationDeg": 0,
       "mix": null,
       "soldAs": null,
@@ -2226,7 +2226,7 @@
       "edgeJoint": 3.175,
       "trim": null,
       "groutRecess": 1,
-      "origin": [0, -117.410086],
+      "origin": [9.525, -117.410086],
       "rotationDeg": 0,
       "mix": null,
       "soldAs": null,
@@ -2250,7 +2250,7 @@
       "edgeJoint": 3.175,
       "trim": null,
       "groutRecess": 1,
-      "origin": [0, 0],
+      "origin": [315.9125, 0],
       "rotationDeg": 0,
       "mix": null,
       "soldAs": null,
@@ -2346,7 +2346,7 @@
       "edgeJoint": 3.175,
       "trim": null,
       "groutRecess": 1,
-      "origin": [306.3875, 159.322],
+      "origin": [315.9125, 159.322],
       "rotationDeg": 0,
       "mix": null,
       "soldAs": null,

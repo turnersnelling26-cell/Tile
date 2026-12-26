@@ -3,10 +3,10 @@
 import { bounds, type Box } from './geometry.ts';
 import { isWall } from './courses.ts';
 import { NEARBY, readInside, resize, tileAt, toWhole } from './fitted.ts';
-import type { Job } from './job.ts';
+import type { FieldLayer, Job } from './job.ts';
 import { flangeTrouble } from './niches.ts';
 import { toJoint } from './openings.ts';
-import { repeatOf, toMeet } from './place.ts';
+import { repeatOf, roomBox, startFor, toMeet } from './place.ts';
 import { layerAreas } from './layout.ts';
 import { roundOf } from './round.ts';
 import { lowsOf } from './rows.ts';
@@ -47,13 +47,23 @@ export function wholeAround(job: Job, only?: string[]): { job: Job; niches: Arou
       if ((['x0', 'x1', 'y0', 'y1'] as const).every(k => Math.abs(to[k] - from[k]) < AT)) continue;
       const made = resize(next, w, id, to); if (made.loose || made.unready) continue;
       const is = atJoints(made.job, w, id), was = atJoints(next, w, id); if (2 * is.sides.length + is.turns.length <= 2 * was.sides.length + was.turns.length) continue;
-      next = made.job; niches.push({ wall: w, id, name: o.name, ready: false, from, to, ...is });
+      next = Math.abs(to.x1 - to.x0 - from.x1 + from.x0) < AT ? made.job : fewPieces(made.job, w, id); niches.push({ wall: w, id, name: o.name, ready: false, from, to, ...is });
     } catch { /* no room for it there: it stays */ }
   }
   return niches.length ? { job: next, niches } : null;
 }
+/** The sill and the top of a niche with their tile in the middle where one tile reaches from side to side, and in two alike where it is a little wider, so that no narrow piece is left there after its width has changed. */
+function fewPieces(job: Job, w: string, id: string): Job {
+  const wall = findSurface(job, w), inside = readInside(job, wall, wall.openings.find(x => x.id === id)!, meetings(job)); if (!inside || inside === 'other') return job;
+  const moved = new Map<string, FieldLayer>();
+  for (const role of ['sill', 'top'] as const) for (const l of job.layers) if (l.type === 'field' && !l.region && l.surface === inside.ids.get(role)) {
+    const r = repeatOf(job, l), room = r?.even[0] && layerAreas(job, l.surface).get(l)?.room, b = room && roomBox(room); if (!r || !b || b.x1 - b.x0 > 2 * r.tile[0] || lowsOf(l, r, 0, b.y0, b.y1).length > 1) continue;
+    moved.set(l.id, { ...l, origin: startFor(l, r, b, 0, b.x1 - b.x0 > r.tile[0] + 0.05 ? 'joint' : 'tile') });
+  }
+  return moved.size ? { ...job, layers: job.layers.map(l => moved.get(l.id) ?? l) } : job;
+}
 /** How many sides of an opening lie at a joint of the tile round it. */
-function atJoints(job: Job, w: string, id: string): Pick<Around, 'sides' | 'turns'> {
+export function atJoints(job: Job, w: string, id: string): Pick<Around, 'sides' | 'turns'> {
   const wall = findSurface(job, w), o = wall.openings.find(x => x.id === id)!, b = bounds([o.outline]), l = tileAt(job, wall, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2])!;
   const meet = toMeet(wall, l, layerAreas(job, w).get(l)!.room).find(m => m.opening.id === id); return meet ? sidesAt(job, l, meet.box) : { sides: [], turns: [] };
 }

@@ -1,6 +1,7 @@
 // Stone floors for a shower whose drain is in the middle: four slopes that meet in valleys. Each slope is a face of its own, cut and set by itself, so every
 // row is drawn to end exactly at a valley, at the same distance from the drain as the row of the slope beside it. The rings then close round the drain, and no
 // piece lies across a valley, where it would rock. Made by rule from the pan, as in floorArt.ts; sizes are our own choices.
+import { corner, FROND_STONES, type Slope } from './cornerArt.ts';
 import { cells, FLOOR_SHOP, lettered, random, type Line } from './floorArt.ts';
 import { bounds, offset, subtract, tidy, type Point, type Ring } from './geometry.ts';
 import type { InlayDesign } from './inlayDesign.ts';
@@ -11,7 +12,7 @@ import { tileable, toRoom, type Vec3 } from './surface.ts';
 import { inches, MM_PER_IN } from './units.ts';
 
 /** One slope: its free outline (mm), drain edge first, then the valley, the wall and the other valley. */
-export type Face = { surface: Surface; ring: [Point, Point, Point, Point] };
+export type Face = { surface: Surface; ring: [Point, Point, Point, Point]; /** A wall goes up from its outer side: not glass or an entrance. */ walled: boolean };
 /** Left open along a wall and on each side of a valley. */
 export const CENTER_GAP = inches(1 / 16);
 
@@ -30,15 +31,26 @@ export function centerFloor(job: Job, s: Surface): Face[] | null {
     if (inner.length !== 1 || inner[0].holes.length || inner[0].outer.length !== 4) return null;
     const ring = x.outline.map(p => inner[0].outer.reduce((a, b) => Math.hypot(a[0] - p[0], a[1] - p[1]) < Math.hypot(b[0] - p[0], b[1] - p[1]) ? a : b)) as Face['ring'];
     if (new Set(ring).size !== 4 || depthOf(ring) < inches(9)) return null;
-    faces.push({ surface: x, ring });
+    faces.push({ surface: x, ring, walled: standsAt(job, x) });
   }
   return faces;
+}
+/** Whether a wall stands on the outer side of a slope. A curb is no wall. */
+function standsAt(job: Job, slope: Surface): boolean {
+  const [a, b] = [slope.outline[2], slope.outline[3]].map(p => toRoom(slope, p)), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  return job.surfaces.some(w => {
+    if (w.type !== 'wall') return false;
+    const at = w.outline.map(p => toRoom(w, p)), high = at.map(p => p[2]); if (Math.max(...high) - Math.min(...high) < inches(24)) return false;
+    const p = at.reduce((x, y) => y[0] + y[1] * 1e-3 < x[0] + x[1] * 1e-3 ? y : x), q = at.reduce((x, y) => Math.hypot(y[0] - p[0], y[1] - p[1]) > Math.hypot(x[0] - p[0], x[1] - p[1]) ? y : x), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1) return false;
+    const t = ((m[0] - p[0]) * (q[0] - p[0]) + (m[1] - p[1]) * (q[1] - p[1])) / l, off = Math.abs((m[0] - p[0]) * (q[1] - p[1]) - (m[1] - p[1]) * (q[0] - p[0])) / l;
+    return t > 0 && t < l && off < inches(1);
+  });
 }
 /** How far it is from the drain edge to the wall, straight up the slope. */
 const depthOf = ([a, b, c, d]: Ring) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (p: Point) => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l; return (at(c) + at(d)) / 2; };
 
 /** `lines` says how far out a line lies, 0 at the drain and 1 at the wall, for a place along the slope from valley to valley (0 to 1). At both valleys every slope must say the same. */
-type Rule = { id: string; name: string; words: string; stones: Record<string, string>; long: number; ground: string; line: (t: number, u: number, face: number, rows: number) => number; shade: (row: number, rows: number, u: number, face: number) => { stones: string[]; want: number } };
+type Rule = { /** Grows from the corner where two walls meet, and is not made of rows round the drain. */ corner?: true; id: string; name: string; words: string; stones: Record<string, string>; long: number; ground: string; line: (t: number, u: number, face: number, rows: number) => number; shade: (row: number, rows: number, u: number, face: number) => { stones: string[]; want: number } };
 const tri = (x: number) => 4 * Math.abs(x - Math.floor(x + 0.5)) - 1; // 1 at a half, -1 at whole numbers
 /** Bends least at the drain and at the wall, so rows never pinch there. */
 const free = (t: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
@@ -56,10 +68,13 @@ export const CENTER_ART: Rule[] = [
     stones: { K: 'emperador', C: 'terracotta', S: 'rosa', R: 'crema', T: 'thassos', G: 'onyx', V: 'travertine' },
     line: (t, u, face, rows) => t + free(t) * ((0.22 / rows) * Math.sin(t * 17) + Math.sin(Math.PI * u) * (1 / rows) * (0.8 * Math.sin(u * 5 + face * 1.7 + t * 2) + 0.35 * Math.sin(u * 13 + face * 4.1 - t * 3))),
     shade: (row, rows) => { const bands = ['K', 'C', 'S', 'T', 'G', 'C', 'R', 'S', 'V', 'K', 'R', 'V'], k = Math.floor((row + 0.5) / rows * bands.length); return { stones: [bands[k], bands[Math.min(bands.length - 1, k + 1)]], want: 0.1 }; } },
+  { id: 'corner-fronds', name: 'Corner fronds', corner: true, words: 'Long fronds of pale and taupe marble that spring from the corner of the walls, bend round the drain and open toward the glass, over still blue-gray water.', ground: 'bluestone', long: 4, stones: FROND_STONES,
+    line: t => t, shade: () => ({ stones: ['B'], want: 0 }) },
 ];
 
 /** One of them for four slopes: a drawing for each, with its middle on the surface (mm). */
 export function centerArt(rule: Rule, faces: Face[]): { surface: Surface; design: InlayDesign; center: Point }[] {
+  if (rule.corner) return fromCorner(rule, faces);
   const depths = faces.map(f => depthOf(f.ring) / MM_PER_IN), few = Math.min(...depths), rows = Math.max(6, Math.min(Math.floor(few / 1.15), Math.round(Math.sqrt(few * Math.max(...depths)) / 1.8)));
   return faces.map(({ surface, ring }, face) => {
     const b = bounds([ring]), center: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], chance = random(31 + face);
@@ -72,6 +87,26 @@ export function centerArt(rule: Rule, faces: Face[]): { surface: Surface; design
     // Every row has stones of its own, so the rows are made one by one and keep the letters of the row before out of their own.
     const shapes = cells(parts.map(({ row }): [Line, Line] => [line(row, row), line(row + 1, row)]), rule.long, Object.keys(rule.stones), (_, row) => { const { stones, want } = parts[row].s, i = Math.max(0, Math.min(stones.length - 1, Math.round(want + (chance() - 0.5) * 0.5))); return Object.keys(rule.stones).indexOf(stones[i]); }, () => 0.5 + (chance() - 0.5) * 0.9);
     return { surface, center, design: { id: rule.id, canvas: { rect: [Math.round((b.x1 - b.x0) / MM_PER_IN * 1000) / 1000, Math.round((b.y1 - b.y0) / MM_PER_IN * 1000) / 1000] }, sure: 1, ground: 'G', stones: { G: rule.ground, ...lettered(shapes, rule.stones) }, parts: shapes, request: rule.words } };
+  });
+}
+
+/** The corner a drawing grows from: where two walls meet, best with none across from it; of two alike the one at the back, then the left. Given as the slope before it, whose far valley ends there. */
+export function growsFrom(faces: Face[]): number {
+  const score = faces.map((f, i) => { const [x, y] = toRoom(f.surface, f.surface.outline[2]), on = (k: number) => Number(faces[(i + k) % 4].walled); return (on(0) + on(1)) * 1e9 - (on(2) + on(3)) * 1e8 + y * 10 - x; });
+  return score.indexOf(Math.max(...score));
+}
+function fromCorner(rule: Rule, faces: Face[]): ReturnType<typeof centerArt> {
+  const first = growsFrom(faces), round = [0, 1, 2, 3].map(k => faces[(first + k) % 4]), flat = (f: Face, p: Point): Point => { const [x, y] = toRoom(f.surface, p); return [x / MM_PER_IN, y / MM_PER_IN]; };
+  // Seen from above with the corner at 0, 0 and the walls along the axes.
+  const o = flat(round[0], round[0].surface.outline[2]), along = (p: Point, l = Math.hypot(p[0] - o[0], p[1] - o[1])): Point => [(p[0] - o[0]) / l, (p[1] - o[1]) / l], ex = flat(round[0], round[0].surface.outline[3]), ey = flat(round[1], round[1].surface.outline[2]), x = along(ex), y = along(ey);
+  const plan = (p: Point): Point => [(p[0] - o[0]) * x[0] + (p[1] - o[1]) * x[1], (p[0] - o[0]) * y[0] + (p[1] - o[1]) * y[1]], outer = round.map(f => f.surface.outline.map(p => plan(flat(f, p))) as Slope);
+  const drawn = corner({ size: [Math.hypot(ex[0] - o[0], ex[1] - o[1]), Math.hypot(ey[0] - o[0], ey[1] - o[1])], drain: [outer[0][1], outer[2][1]] }, outer);
+  return round.map(({ surface, ring }, i) => {
+    const b = bounds([ring]), center: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], [d0, d1, w1, w0] = outer[i], l = Math.hypot(d1[0] - d0[0], d1[1] - d0[1]), e = [(d1[0] - d0[0]) / l, (d1[1] - d0[1]) / l], up = ([a, c]: Point): Point => [(a - d0[0]) * e[0] + (c - d0[1]) * e[1], Math.abs((a - d0[0]) * e[1] - (c - d0[1]) * e[0])], [a1, h] = up(w1), [a0] = up(w0);
+    // By how far out and how far from valley to valley a point is, so that both sides of a valley keep the same places.
+    const lay = (p: Point): Point => { const [s, v] = up(p), t = v / h, lo = a0 * t, hi = l + (a1 - l) * t, u = (s - lo) / (hi - lo), q = [0, 1].map(k => (ring[0][k] + (ring[1][k] - ring[0][k]) * u) * (1 - t) + (ring[3][k] + (ring[2][k] - ring[3][k]) * u) * t); return [Math.round((q[0] - center[0]) / MM_PER_IN * 1e4) / 1e4 + 0, Math.round((center[1] - q[1]) / MM_PER_IN * 1e4) / 1e4 + 0]; };
+    const parts = drawn[i].map(c => ({ t: 'shape' as const, s: c.stone, p: c.ring.map(lay) }));
+    return { surface, center, design: { id: rule.id, canvas: { rect: [Math.round((b.x1 - b.x0) / MM_PER_IN * 1000) / 1000, Math.round((b.y1 - b.y0) / MM_PER_IN * 1000) / 1000] }, sure: 1, ground: 'W', stones: { W: rule.ground, ...lettered(parts, rule.stones) }, parts, request: rule.words } };
   });
 }
 

@@ -6,6 +6,8 @@ Glass made to measure, * → Vidrio a la medida, *
 These sizes are for a price. → Estas medidas son para un presupuesto.
 The glass shop measures the finished tile itself before it makes anything. → El taller de vidrio mide por su cuenta el azulejo terminado antes de fabricar nada.
 Every drawing is seen from the room, standing outside the shower. → Cada dibujo se ve desde el cuarto, de pie fuera de la ducha.
+Every drawing is seen from the room, standing outside the tub. → Cada dibujo se ve desde el cuarto, de pie fuera de la tina.
+Every drawing is seen from the room, standing outside the shower or tub. → Cada dibujo se ve desde el cuarto, de pie fuera de la ducha o de la tina.
 Left and right are meant that way. → Izquierda y derecha se entienden así.
 Widths go from finished tile to finished tile. → Los anchos van de azulejo terminado a azulejo terminado.
 Where glass meets glass at a corner, they go to the middle of its thickness. → Donde el vidrio se une con vidrio en una esquina, van hasta el centro de su espesor.
@@ -44,6 +46,17 @@ Floor, across → Piso, hacia la ducha
 @ higher at the left → @ más alto a la izquierda
 falls @ into the shower on @ → baja @ hacia la ducha en @
 falls @ towards the room on @ → baja @ hacia el cuarto en @
+Left: tile and mortar on the wall → Izquierda: azulejo y mortero sobre la pared
+Right: tile and mortar on the wall → Derecha: azulejo y mortero sobre la pared
+Width of the front rim of the tub → Ancho del borde delantero de la tina
+Rim of the tub, from left to right → Borde de la tina, de izquierda a derecha
+Rim of the tub, across → Borde de la tina, a lo ancho
+falls @ into the tub → baja @ hacia la tina
+falls @ into the tub on @ → baja @ hacia la tina en @
+falls @ towards the room → baja @ hacia el cuarto
+at the left end → en el extremo izquierdo
+at the right end → en el extremo derecho
+on the wall behind the tub → en la pared detrás de la tina
 What stands here → Qué va aquí
 Hinged door → Puerta con bisagras
 Sliding door → Puerta corrediza
@@ -87,6 +100,13 @@ Where the door or pane stands in the opening is not decided. → No está decidi
 * ends @ above the bottom of the glass. → * termina @ por encima del borde inferior del vidrio.
 Higher up nothing holds the glass on that side. → Más arriba nada sostiene el vidrio de ese lado.
 The glass is higher than the ceiling: there is @ between the finished curb or floor and the finished ceiling. → El vidrio es más alto que el techo: hay @ entre el bordillo o piso terminado y el techo terminado.
+The glass is higher than the ceiling: there is @ between the rim of the tub and the finished ceiling. → El vidrio es más alto que el techo: hay @ entre el borde de la tina y el techo terminado.
+The width of the front rim of the tub is not measured, so where the glass stands on it is not known. → El ancho del borde delantero de la tina no está medido, así que no se sabe dónde se apoya el vidrio en él.
+Nobody has held a level to the rim of the tub yet, along it and across it. → Nadie le ha puesto un nivel todavía al borde de la tina, a lo largo y a lo ancho.
+The rim of the tub falls towards the room, so water that lands on it runs out. → El borde de la tina baja hacia el cuarto, así que el agua que cae en él sale hacia fuera.
+Ask the glass shop how that is sealed. → Pregunte al taller de vidrio cómo se sella eso.
+The end with the shower head is not known. → No se sabe en qué extremo está la regadera.
+The fixed glass stands at the end away from the shower head, and the end with the head stays open. → El vidrio fijo está en el extremo opuesto a la regadera, y el extremo de la regadera queda abierto.
 This is a steam shower: decide whether the glass closes it up to the ceiling, or a transom opens over the door. → Es una ducha de vapor: decida si el vidrio la cierra hasta el techo o si un montante se abre sobre la puerta.
 This is a steam shower and its top stays open, so the steam goes into the room. → Es una ducha de vapor y queda abierta por arriba, así que el vapor sale al cuarto.
 No ceiling is drawn over the shower, so the height up to it is not known. → No hay techo dibujado sobre la ducha, así que no se sabe la altura hasta él.
@@ -97,6 +117,9 @@ Wood in the wall → Madera en la pared
 Solid wood over the whole height of the glass, at the edge of the shower floor. → Madera maciza en toda la altura del vidrio, en el borde del piso de la ducha.
 Solid wood over the whole height of the glass, with its middle about @ from the left end of the wall, seen from inside the shower. → Madera maciza en toda la altura del vidrio, con su centro a unas @ del extremo izquierdo de la pared, visto desde dentro de la ducha.
 Solid wood over the whole height of the glass, with its middle about @ from the right end of the wall, seen from inside the shower. → Madera maciza en toda la altura del vidrio, con su centro a unas @ del extremo derecho de la pared, visto desde dentro de la ducha.
+Solid wood over the whole height of the glass, over the front rim of the tub. → Madera maciza en toda la altura del vidrio, sobre el borde delantero de la tina.
+Solid wood over the whole height of the glass, over the front rim of the tub, with its middle about @ from the left end of the wall, seen from inside the tub. → Madera maciza en toda la altura del vidrio, sobre el borde delantero de la tina, con su centro a unas @ del extremo izquierdo de la pared, visto desde dentro de la tina.
+Solid wood over the whole height of the glass, over the front rim of the tub, with its middle about @ from the right end of the wall, seen from inside the tub. → Madera maciza en toda la altura del vidrio, sobre el borde delantero de la tina, con su centro a unas @ del extremo derecho de la pared, visto desde dentro de la tina.
 Put this wood in before the wall is closed. → Ponga esta madera antes de cerrar la pared.
 @ wide is our own starting value: ask the glass shop where its screws go. → @ de ancho es un valor inicial nuestro: pregunte al taller de vidrio dónde van sus tornillos.
 From the glass shop → Del taller de vidrio
@@ -105,4 +128,5 @@ Measured on the finished tile, on → Medido sobre el azulejo terminado, el
 Hinges, clamps, handle and seals → Bisagras, grapas, manija y sellos
 Price, with fitting → Precio, con instalación
 Nothing here says how thick the glass has to be, which hinges carry it or what gaps it needs: the glass shop decides that, by its maker’s instructions and the local code. → Nada de esto dice qué espesor debe tener el vidrio, qué bisagras lo sostienen ni qué holguras necesita: eso lo decide el taller de vidrio, según las instrucciones de su fabricante y el código local.
+Ask the glass shop and the maker of the tub whether its rim carries this glass. → Pregunte al taller de vidrio y al fabricante de la tina si su borde soporta este vidrio.
 `;

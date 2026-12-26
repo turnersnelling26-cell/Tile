@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 53;
+export const SCHEMA_VERSION = 54;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -365,6 +365,9 @@ const supplyOrder = obj({
   id, number: num(1, 9999), to: str(), on: day, /** When a person sent it; the app never does. */ sent: nullable(day), /** When it has to be there. */ need: nullable(day), /** Where to, or that it is picked up. */ ship: str(), note: str(),
   lines: list(obj({ /** What of the buying list it is: material/<id>, material/<id>/stone or part/<id>. */ key: str(), name: str(), maker: str(), sku: str(), count: num(0, 1e6), unit: str(),
     came: list(obj({ on: day, count: num(0, 1e6), /** Shade, size or batch from the box. */ lot: str(), note: str() })) }), 1),
+}, {
+  /** What went back to the supplier, by the full pack. `swap`: they send new ones, so there is no credit. `expect`: the credit they said it would be, after any fee; `credit`: what really came. Both with tax, as on their paper. */
+  back: list(obj({ id, number: num(1, 9999), on: day, why: oneOf('over', 'wrong', 'broken'), note: str(), lines: list(obj({ key: str(), count: num(1, 1e6) }), 1), swap: bool, expect: nullable(num(0, 1e7)), credit: nullable(obj({ on: day, amount: num(0, 1e7) })) })),
 });
 
 /** The layers of the work a photo can show, in the order they are covered. */
@@ -562,11 +565,13 @@ const spent = obj({
 /** What the drawing does not show of steps (stairs.ts): the limits that count, how much higher the floor at the foot and on top becomes, and a mat or board under the tile of the treads (mm). */
 const stairs = obj({ use: oneOf('home', 'public'), foot: num(-500, 500), top: num(-500, 500), under: num(0, 200) });
 
-/** Glass that a shop makes to measure for one opening of a shower (glassOrder.ts): only what a person typed or measured, seen from outside the shower. What is left out is not known. */
-const glassOrder = obj({ /** The top of the curb it stands on, or the shower floor where there is no curb, and then which side of it, counted from 1; 0 on a curb. */ surface: id, side: num(0, 1e4) }, {
+/** Glass that a shop makes to measure for one opening of a shower, or for the rim of a tub (glassOrder.ts): only what a person typed or measured, seen from outside the shower. What is left out is not known. */
+const glassOrder = obj({ /** The top of the curb it stands on, or the shower floor where there is no curb, and then which side of it, counted from 1; 0 on a curb. For a tub the wall behind it, and 0. */ surface: id, side: num(0, 1e4) }, {
   use: oneOf('door', 'slider', 'fixed', 'none'), height: positive, /** Between the finished walls. */ widths: obj({}, { bottom: positive, middle: positive, top: positive }),
   /** How far the wall at each end is out of plumb over a level this long: above 0 when its top leans over the opening. */ lean: obj({}, { left: num(-1000, 1000), right: num(-1000, 1000) }), level: positive,
   hinge: oneOf('left', 'right'), /** How wide the door is, or the one pane, and how far from the left end it starts. */ pane: positive, from: num(0, 1e5), top: oneOf('open', 'transom', 'closed'),
+  /** What a level found of the curb, rim or floor it stands on (mm): how much higher the right end is, and how much lower the edge towards the water, below zero when it falls towards the room. */ rise: num(-1000, 1000), fall: num(-1000, 1000),
+  /** Of a tub: how wide its front rim is, and at which end the shower head is. */ rim: positive, head: oneOf('left', 'right', 'back'),
   /** What it has to go round, in words. */ around: str(), /** Finish of hinges and clamps, when it is not that of the fixtures. */ metal: str(),
 });
 
@@ -605,6 +610,7 @@ export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
 export type Stock = Infer<typeof stock>;
 export type SupplyOrder = Infer<typeof supplyOrder>;
+export type SupplyReturn = NonNullable<SupplyOrder['back']>[number];
 export type OnHand = Infer<typeof onHand>;
 export type Part = Infer<typeof part>;
 export type Build = Infer<typeof build>;
@@ -719,12 +725,13 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 53) return d; // version 54 added returns to suppliers, and what a glass shop asks of a tub
   if (from === 52) return d; // version 53 added orders to suppliers
   if (from === 51) return d; // version 52 added steam, and things for a laundry, a mudroom and a patio
   if (from === 50) return d; // version 51 added sealer, counted by the face of the stone
@@ -894,7 +901,7 @@ export function checkJob(data: unknown): Job {
     for (const c of job.choices) { unique(c.lines, `choices.${c.id}.lines`); if ((c.design === '') !== (c.id === job.openChoice)) throw new FormatError(`choices.${c.id}.design: must be there, except for the choice that is open`); }
   }
   for (const o of job.orders ?? []) if (!job.approvals.some(a => a.id === o.contract)) throw new FormatError(`orders.${o.id}: there is no approval "${o.contract}"`);
-  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.orders ?? [], 'orders'); unique(job.bills ?? [], 'bills'); unique(job.supply ?? [], 'supply'); unique(job.spent?.hours ?? [], 'spent.hours'); unique(job.spent?.receipts ?? [], 'spent.receipts'); unique((job.spent?.left ?? []).map(x => ({ id: x.material })), 'spent.left'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
+  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.orders ?? [], 'orders'); unique(job.bills ?? [], 'bills'); unique(job.supply ?? [], 'supply'); for (const o of job.supply ?? []) unique(o.back ?? [], `supply.${o.id}.back`); unique(job.spent?.hours ?? [], 'spent.hours'); unique(job.spent?.receipts ?? [], 'spent.receipts'); unique((job.spent?.left ?? []).map(x => ({ id: x.material })), 'spent.left'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
   for (const l of job.offer.labor) if (!(WORK_UNITS[l.of] as readonly string[]).includes(l.per)) throw new FormatError(`offer.labor.${l.id}.per: ${l.of} is counted by ${WORK_UNITS[l.of].join(' or ')}, not by ${l.per}`);
   for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');

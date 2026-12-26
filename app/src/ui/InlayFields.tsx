@@ -149,7 +149,7 @@ export function FloorPicker({ size, onPick }: { size: [number, number]; onPick: 
 export function CenterPicker({ faces, onPick }: { faces: Face[]; onPick: (rule: typeof CENTER_ART[number]) => void }) {
   const made = useMemo(() => CENTER_ART.map(rule => ({ rule, ...centerPlan(rule, faces) })), [faces]);
   return <details className="floors" open><summary>Stone floors made for this drain</summary>
-    <p className="hint">Laid on all four slopes at once. The rows close into rings round the drain, and no piece crosses a valley.</p>
+    <p className="hint">Laid on all four slopes at once. The drawing meets at the valleys, and no piece crosses one.</p>
     {made.map(({ rule, box, cells }) => <button key={rule.id} className="card" onClick={() => onPick(rule)}><svg viewBox={box.join(' ')} aria-hidden="true">{cells.map((c, i) => <path key={i} fill={MAT[c.stone].c} stroke="#8f8b84" strokeWidth={1.6} d={'M' + c.ring.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z'} />)}</svg>
       <b>{rule.name}</b><small>{rule.words}</small></button>)}
   </details>;

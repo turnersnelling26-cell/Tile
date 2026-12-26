@@ -4,7 +4,7 @@
 // between them is never narrower than asked, wherever the rows meet.
 import { area, bounds, intersect, offset, rect, ringArea, simplify, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
 import { designSize, type InlayDesign } from './inlayDesign.ts';
-import { drawnAreas } from './inlay.ts';
+import { drawnAreas, textOf } from './inlay.ts';
 import type { MosaicLayer } from './job.ts';
 import { MM_PER_IN } from './units.ts';
 
@@ -246,9 +246,22 @@ const furthest = (lines: Line[], p: Point): Line => lines.map(({ n, d }) => ({ n
 
 const leastPart = (l: MosaicLayer) => Math.max(1, l.chip * LEAST_PART);
 type Sizes = Pick<MosaicLayer, 'chip' | 'joint' | 'minChip'>;
-// A big mosaic takes a second or more, and the app asks for the same one many times.
-const done = new WeakMap<InlayDesign, Map<string, Chip[]>>();
-const KEEP = 6;
+// A big mosaic takes a second or more, and the app asks for the same one many times. It is kept by what is drawn and not by the object, so that a program that runs beside the screen can lay the chips and hand them
+// over (`packedChips`, `keepChips`).
+const done = new Map<string, Chip[]>();
+const KEEP = 12;
+const keep = (key: string, chips: Chip[], parts: Poly[]) => { if (done.size >= KEEP) done.delete(done.keys().next().value!); done.set(key, chips); partsLaid.set(chips, parts); };
+const marks = new WeakMap<InlayDesign, string>();
+/** What is drawn as a short mark, two sums over its text, since a key for every step of a drag would otherwise hold the whole drawing. */
+function markOf(d: InlayDesign): string {
+  let m = marks.get(d); if (m !== undefined) return m;
+  const t = textOf(d); let a = 0x811c9dc5, b = 5381; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b, 33) + c | 0; }
+  marks.set(d, m = `${t.length}.${a >>> 0}.${b >>> 0}`); return m;
+}
+/** Names a mosaic by all that decides its chips. */
+export const chipKey = (l: MosaicLayer, room: Poly[] | null): string => JSON.stringify([l.scale, l.chip, l.joint, l.minChip, l.rows, room?.map(p => [p.outer, ...p.holes].map(r => r.map(q => q.map(v => Math.round(v * 100)))))]) + markOf(l.design);
+/** Whether the chips are laid already, so that asking for them takes no time. */
+export const areLaid = (key: string): boolean => done.has(key);
 /** The outlines of the parts that chips were laid in, by the list `layMosaic` gave. */
 export const partsLaid = new WeakMap<Chip[], Poly[]>();
 
@@ -256,10 +269,8 @@ export const partsLaid = new WeakMap<Chip[], Poly[]>();
 export const mosaicShop = (l: MosaicLayer) => ({ joint: l.joint, minWidth: leastPart(l), maxPiece: 1e6 });
 /** Lays a mosaic in the drawing's own position: its middle at 0, 0, not turned. `room` is what is left for it there; null is all of it. */
 export function layMosaic(l: MosaicLayer, room: Poly[] | null): Chip[] {
-  const kept = done.get(l.design) ?? new Map<string, Chip[]>(), key = JSON.stringify([l.scale, l.chip, l.joint, l.minChip, l.rows, room?.map(p => [p.outer, ...p.holes].map(r => r.map(q => q.map(v => Math.round(v * 100)))))]);
-  done.set(l.design, kept);
-  const before = kept.get(key);
-  if (before) return before;
+  const key = chipKey(l, room), before = done.get(key);
+  if (before) { done.delete(key); done.set(key, before); return before; } // the one used last is dropped last
   const [w, h] = designSize(l.design).map(n => n * l.scale * MM_PER_IN), about = (room ? area(room) : w * h * ('circle' in l.design.canvas ? Math.PI / 4 : 1)) / (l.chip + l.joint) ** 2;
   if (about > MAX_CHIPS) throw new Error(tooMany(about));
   const parts = drawnAreas(l.design, l.scale, l.joint, leastPart(l)).flatMap(({ code, shape }) => (room ? intersect([shape], room) : [shape]).map(s => ({ code, shape: s, size: area([s]) })));
@@ -267,10 +278,22 @@ export function layMosaic(l: MosaicLayer, room: Poly[] | null): Chip[] {
   // Small parts first, so the details get the whole chips and the background is nipped around them.
   parts.sort((a, b) => Number(a.code === ground) - Number(b.code === ground) || a.size - b.size);
   for (const [i, { code, shape }] of parts.entries()) { laid.part = i; fill(laid, code, shape, l, code === ground ? l.rows : null); }
-  partsLaid.set(laid.chips, parts.map(p => p.shape));
-  if (kept.size >= KEEP) kept.delete(kept.keys().next().value!);
-  kept.set(key, laid.chips);
+  keep(key, laid.chips, parts.map(p => p.shape));
   return laid.chips;
+}
+/** The chips of a mosaic as a few long lists of numbers, which go from one program to another in no time. Ten thousand and more small objects would hold up the screen as they arrive. */
+export type PackedChips = { key: string; codes: string[]; /** For each chip: its code, corners of its outline and of its square, whether it is nipped, and its part. */ of: Uint32Array; at: Float64Array; parts: Poly[] };
+export function packedChips(key: string): PackedChips | null {
+  const chips = done.get(key); if (!chips) return null;
+  const codes = [...new Set(chips.map(c => c.code))], number = new Map(codes.map((c, i) => [c, i])), of = new Uint32Array(5 * chips.length), at = new Float64Array(2 * chips.reduce((n, c) => n + c.ring.length + c.whole.length, 0)); let k = 0;
+  chips.forEach((c, i) => { of.set([number.get(c.code)!, c.ring.length, c.whole.length, Number(c.nipped), c.part], 5 * i); for (const ring of [c.ring, c.whole]) for (const p of ring) { at[k++] = p[0]; at[k++] = p[1]; } });
+  return { key, codes, of, at, parts: partsLaid.get(chips) ?? [] };
+}
+export function keepChips({ key, codes, of, at, parts }: PackedChips): void {
+  if (done.has(key)) return;
+  const chips: Chip[] = []; let k = 0; const ring = (n: number): Ring => Array.from({ length: n }, (): Point => [at[k++], at[k++]]);
+  for (let i = 0; i < of.length; i += 5) chips.push({ code: codes[of[i]], ring: ring(of[i + 1]), whole: ring(of[i + 2]), nipped: of[i + 3] === 1, part: of[i + 4] });
+  keep(key, chips, parts);
 }
 
 const sums = (parts: { code: string; shape: Poly }[]): Map<string, number> => parts.reduce((m, p) => m.set(p.code, (m.get(p.code) ?? 0) + area([p.shape])), new Map<string, number>());

@@ -35,3 +35,12 @@ test('lay_tile says when tile is cut round a niche, and fits it when asked', asy
   const told = await good('lay_tile', { job: 'fit', surfaces: 'walls', tile: 'white-gloss-3x6' }); assert.match(told, /With “fit_niches”: true: Niche 1: .*at the joints/); assert.equal(await niche(), was);
   const done = await good('lay_tile', { job: 'fit', surfaces: 'walls', tile: 'white-gloss-3x6', fit_niches: true }); assert.match(done, /Niche 1: .*at the joints.*The framing must allow it/); assert.notEqual(await niche(), was);
 });
+
+test('lay_tile and move_tile move the tile along when only that brings all sides of a niche to a joint', async () => {
+  await good('create_job', { name: 'Both' }); await good('add_space', { job: 'both', name: 'Shower', space: { kind: 'shower', width: '60 in', depth: '36 in', niches: [{ wall: 'back', across: '18 in', up: '46 in', width: '24 in', height: '13 in' }] } });
+  const surfaces = ['shower-back-wall', 'shower-left-wall', 'shower-right-wall'], tile = { product: 'daltile-marble-attache-polished', item: 'MA87 12 x 24 Polished' }, state = async () => { const j = readJob((await app.read('both')).text), x = j.surfaces.find(s => s.id === surfaces[0])!.openings[0].outline.map(p => p[0]), l = j.layers.find(l => l.surface === surfaces[0])!; return { wide: Math.max(...x) - Math.min(...x), at: l.type === 'field' ? l.origin[0] : 0, layer: l.id }; };
+  await good('lay_tile', { job: 'both', surfaces, tile, offset: 0.33 }); const was = await state(), told = await good('move_tile', { job: 'both', layer: was.layer, largest: 'here' }); assert.match(told, /With “fit_niches”: "with_tile", which moves the tile as well: .*: the tile goes .* smallest cut at the ends of the wall .*at the joints all round/); const before = await state(); assert.equal(before.wide, was.wide);
+  const done = await good('move_tile', { job: 'both', layer: was.layer, largest: 'here', fit_niches: 'with_tile' }); assert.match(done, /at the joints all round\. The framing must allow it/); const now = await state(); assert.notEqual(now.at, before.at);
+  // Where nothing more can be had, it says so.
+  assert.match(await good('lay_tile', { job: 'both', surfaces: ['shower-left-wall'], tile, offset: 0.33, fit_niches: 'with_tile' }), /No niche gets more sides at a joint/);
+});

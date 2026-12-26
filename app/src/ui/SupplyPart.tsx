@@ -1,13 +1,14 @@
 // Orders to suppliers under the buying list: tick what goes to one supplier, send the sheet yourself, and check in what comes, with its shade lot.
 import { useEffect, useMemo, useState } from 'react';
 import type { Job, SupplyOrder } from '../core/job.ts';
-import { cameOf, isLate, many, needsOf, once, received, SHELVES, stateOf, supplyOf, supplyText, wantsLot, withoutSupply, withSupply, writeSupply, type Shelf } from '../core/supply.ts';
+import { hereOf, isLate, many, needsOf, once, received, SHELVES, stateOf, supplyOf, supplyText, wantsLot, withoutSupply, withSupply, writeSupply, type Shelf } from '../core/supply.ts';
 import type { JobTakeoff } from '../core/takeoff.ts';
 import { plural } from '../core/words.ts';
 import { supplyHtml } from '../install/supplySheet.ts';
 import { DayInput, NumberInput, Row, TextInput, Words } from './fields.tsx';
 import { atHome, listJobs } from './home.ts';
 import { Icon } from './icons.tsx';
+import { ReturnLine, ReturnPart } from './ReturnPart.tsx';
 import { PaperActions } from './PdfButtons.tsx';
 import { today } from './today.ts';
 import './supply.css';
@@ -21,7 +22,8 @@ export function SupplyPart({ job, list, onEdit }: { job: Job; list: Pick<JobTake
     <p className="hint">{!orders.length ? 'Tick what goes to one supplier and write the order. You send it; the app sends nothing. When it comes, check it in here with the shade lot from the boxes.' : able.length ? `${plural(able.length, 'line')} of the list ${able.length === 1 ? 'is' : 'are'} not ordered yet.` : 'Everything on the list is ordered.'}</p>
     {says.length > 0 && <ul className="says">{says.map(s => <li key={s} className="caution">{s}</li>)}</ul>}
     {orders.length > 0 && <div className="supply-orders">{orders.map(o => { const state = stateOf(o), late = isLate(o, today()); return <button key={o.id} aria-pressed={o === on} onClick={() => setShown(o === on ? null : o.id)}><span className={`stamp ${late ? 'late' : state}`}>{late ? 'Late' : STATE[state]}</span><b>{o.to}</b><small>Order {o.number}, {plural(o.lines.length, 'line')}{o.need ? `, needed by ${o.need}` : ''}</small></button>; })}</div>}
-    {on && <OneOrder key={on.id} job={job} order={on} onEdit={onEdit} onRemove={() => { if (confirm(`Remove order ${on.number} to ${on.to}?`)) { setShown(null); onEdit({ supply: withoutSupply(job, on.id) }); } }} />}
+    <ReturnLine job={job} list={list} needs={needs} />
+    {on && <OneOrder key={on.id} job={job} order={on} list={list} needs={needs} onEdit={onEdit} onRemove={() => { if (confirm(`Remove order ${on.number} to ${on.to}?`)) { setShown(null); onEdit({ supply: withoutSupply(job, on.id) }); } }} />}
     {open.length > 0 && <NewOrder key={orders.length} job={job} needs={needs} open={open} onWrite={o => { onEdit({ supply: withSupply(job, o) }); setShown(o.id); }} />}
   </section>;
 }
@@ -33,8 +35,8 @@ export function SupplyLine({ job, list }: { job: Job; list: Pick<JobTakeoff, 'it
     <button onClick={() => document.getElementById('supplier-orders')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{orders.length ? 'Orders and deliveries' : 'Order from suppliers'}</button></p>;
 }
 
-function OneOrder({ job, order: o, onEdit, onRemove }: { job: Job; order: SupplyOrder; onEdit: (patch: Partial<Job>) => void; onRemove: () => void }) {
-  const put = (patch: Partial<SupplyOrder>) => onEdit({ supply: withSupply(job, { ...o, ...patch }) }), [now, setNow] = useState<Record<string, number>>({}), [lots, setLots] = useState<Record<string, string>>({}), [copied, setCopied] = useState(''), waiting = o.lines.filter(l => cameOf(l) < l.count), some = o.lines.some(l => now[l.key]);
+function OneOrder({ job, order: o, list, needs, onEdit, onRemove }: { job: Job; order: SupplyOrder; list: Pick<JobTakeoff, 'items' | 'parts'>; needs: ReturnType<typeof needsOf>; onEdit: (patch: Partial<Job>) => void; onRemove: () => void }) {
+  const put = (patch: Partial<SupplyOrder>) => onEdit({ supply: withSupply(job, { ...o, ...patch }) }), [now, setNow] = useState<Record<string, number>>({}), [lots, setLots] = useState<Record<string, string>>({}), [copied, setCopied] = useState(''), waiting = o.lines.filter(l => hereOf(o, l) < l.count), some = o.lines.some(l => now[l.key]);
   const take = () => { onEdit(received(job, o.id, o.lines.filter(l => now[l.key]).map(l => ({ key: l.key, count: now[l.key], lot: lots[l.key] })), today())); setNow({}); setLots({}); };
   return <div className="one-order" role="group" aria-label={`Order ${o.number}`}>
     <div className="actions"><PaperActions job={job} html={() => supplyHtml(job, o)} what="order" file={`order-${o.number}`} /><button onClick={() => navigator.clipboard.writeText(supplyText(job, o)).then(() => setCopied('Copied. Paste it into a mail or message.'), () => setCopied('This browser does not let the app copy. Save the PDF instead.'))}>Copy as text</button>
@@ -42,11 +44,12 @@ function OneOrder({ job, order: o, onEdit, onRemove }: { job: Job; order: Supply
     {copied && <p className="hint" role="status">{copied}</p>}
     <div className="facts"><Row label="Supplier"><TextInput label="Supplier" value={o.to} onChange={to => put({ to })} /></Row><Row label="Needed by"><DayInput label="Needed by" value={o.need ?? ''} onChange={need => put({ need })} /></Row>
       <label className="long">Deliver to<Words label="Deliver to" rows={2} value={o.ship} placeholder="Address of the site, or picked up by you" onChange={ship => put({ ship })} /></label><label className="long">Note<Words label="Note on the order" rows={2} value={o.note} placeholder="Call before delivery, for example" onChange={note => put({ note })} /></label></div>
-    <table><thead><tr><th>What</th><th>Ordered</th><th>Here</th>{waiting.length > 0 && <><th>Came now</th><th>Shade lot on the box</th></>}</tr></thead><tbody>{o.lines.map(l => { const came = cameOf(l), left = l.count - came, had = [...new Set(l.came.map(c => c.lot).filter(Boolean))]; return <tr key={l.key} className={left <= 0 ? 'here' : ''}>
+    <table><thead><tr><th>What</th><th>Ordered</th><th>Here</th>{waiting.length > 0 && <><th>Came now</th><th>Shade lot on the box</th></>}</tr></thead><tbody>{o.lines.map(l => { const came = hereOf(o, l), left = l.count - came, had = [...new Set(l.came.map(c => c.lot).filter(Boolean))]; return <tr key={l.key} className={left <= 0 ? 'here' : ''}>
       <td><b>{l.name}</b><small>{[l.maker, l.sku && `item ${l.sku}`].filter(Boolean).join(', ')}</small></td><td>{l.count} {l.count === 1 ? l.unit : many(l.unit)}</td><td>{came ? <>{came}{left <= 0 && <Icon name="good" />}</> : ''}{had.length > 0 && <small>lot {had.join(', ')}</small>}</td>
       {waiting.length > 0 && (left > 0 ? <><td className="have"><NumberInput label={`Came now: ${l.name}`} min={0} max={1e6} value={now[l.key] ?? 0} onChange={n => setNow(x => ({ ...x, [l.key]: n }))} /></td><td>{wantsLot(l, job) ? <input aria-label={`Lot: ${l.name}`} value={lots[l.key] ?? ''} placeholder="shade, caliber" onChange={e => setLots(x => ({ ...x, [l.key]: e.target.value }))} /> : null}</td></> : <td colSpan={2} />)}</tr>; })}</tbody></table>
-    <div className="actions">{waiting.length > 0 && <><button onClick={() => setNow(Object.fromEntries(waiting.map(l => [l.key, l.count - cameOf(l)])))}>All of it came</button><button className="main" disabled={!some} onClick={take}>Check it in</button></>}
-      {!o.lines.some(l => l.came.length) ? <button onClick={onRemove}>Remove this order</button> : <button onClick={() => { if (confirm('Take back everything that was checked in on this order?')) put({ lines: o.lines.map(l => ({ ...l, came: [] })) }); }}>Take back what was checked in</button>}</div>
+    <div className="actions">{waiting.length > 0 && <><button onClick={() => setNow(Object.fromEntries(waiting.map(l => [l.key, l.count - hereOf(o, l)])))}>All of it came</button><button className="main" disabled={!some} onClick={take}>Check it in</button></>}
+      {!o.lines.some(l => l.came.length) ? <button onClick={onRemove}>Remove this order</button> : !o.back?.length && <button onClick={() => { if (confirm('Undo everything that was checked in on this order?')) put({ lines: o.lines.map(l => ({ ...l, came: [] })) }); }}>Undo the check-in</button>}</div>
+    <ReturnPart job={job} order={o} list={list} needs={needs} onEdit={onEdit} />
   </div>;
 }
 

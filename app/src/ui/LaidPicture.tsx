@@ -9,7 +9,7 @@ import { shapes } from './SurfaceView.tsx';
 
 const WIDE = 160, HIGH = 100;
 /** mm across the picture: about 14 tiles, but large tile is let look larger than small. */
-const across = (m: Material) => Math.max(Math.max(...m.size) * 1.25, 900 * (Math.sqrt(14 * faceArea(m) * WIDE / HIGH) / 900) ** 0.72);
+export const across = (m: Material) => Math.max(Math.max(...m.size) * 1.25, 900 * (Math.sqrt(14 * faceArea(m) * WIDE / HIGH) / 900) ** 0.72);
 /** No two tiles of a batch are quite alike; a hair of it keeps the picture from looking printed. */
 const TONES = [0, 0.03, -0.035, 0.012];
 const toned = (hex: string, by: number) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 + by)))).toString(16).padStart(2, '0')).join('');

@@ -2,13 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { glassOpenings, madeGlass, withGlass, type GlassOpening, type GlassPatch } from '../src/core/glassOrder.ts';
+import { glassOpenings, glassPrice, madeGlass, withGlass, withGlassPrice, type GlassOpening, type GlassPatch } from '../src/core/glassOrder.ts';
 import { readJob, writeJob, type Job } from '../src/core/job.ts';
 import { buildShower, newShower, type Shower } from '../src/core/shower.ts';
 import { newField, newJob } from '../src/core/starter.ts';
 import { faceOf, newThing } from '../src/core/things.ts';
 import { assemble, startBuild } from '../src/core/assembly.ts';
 import { framing, framingPoints } from '../src/core/framing.ts';
+import { priceOf } from '../src/core/price.ts';
 import { inches } from '../src/core/units.ts';
 import { glassRows, glassSection, glassSvg, woodWords } from '../src/install/glassSheet.ts';
 import { glassHtml, packageHtml } from '../src/install/package.ts';
@@ -125,4 +126,14 @@ test('glass that is only typed in gets its wood on the framing sheet, where the 
   // Above a bench it is cut out round, and nothing where nobody wants glass.
   const seat = put(built(shower(BENCH)), { use: 'fixed', height: inches(76) }), b = wood(seat, 'left wall'); assert.equal(b.length, 1); assert.ok(b[0].box.y1 - b[0].box.y0 < inches(60) && b[0].box.y1 - b[0].box.y0 > inches(55)); // In Spanish too.
   const es = speak(`<p>${points(high).find(p => p.includes('height of the glass'))}</p>`, high, 'es'); assert.deepEqual(es.left, []); assert.match(es.html, /su madera se dibuja hasta lo alto de la pared/); assert.equal(wood(put(plain, { use: 'none' }), 'left wall').length, 0);
+});
+
+test('glass that a shop makes is missed in the price until a line names it, or the client orders it', () => {
+  const start = shower(), gap = (job: Job) => priceOf(job).gaps.some(g => /glass made to measure is not in this price/.test(g)); assert.equal(gap(start), false, 'nobody asked for glass');
+  const asked = put(start, { use: 'door', height: inches(78) }); assert.equal(gap(asked), true); assert.equal(glassPrice(asked), null);
+  const priced: Job = readJob(writeJob({ ...asked, ...withGlassPrice(asked, 1850) })), was = priceOf(asked), now = priceOf(priced); assert.equal(gap(priced), false); assert.equal(glassPrice(priced), 1850); assert.ok(Math.abs(now.subtotal - was.subtotal - 1850) < 0.01);
+  const again = { ...priced, ...withGlassPrice(priced, 1900) }; assert.deepEqual(again.offer.lines.map(l => [l.text, l.amount]), [['Glass made to measure', 1900]]); assert.deepEqual({ ...again, ...withGlassPrice(again, null) }.offer.lines, []);
+  // Under a name of the contractor's own, or left to the client.
+  const line = (text: string, amount: number): Job => ({ ...asked, offer: { ...asked.offer, lines: [{ id: 'x', text, amount, optional: false }] } });
+  assert.equal(gap(line('Shower glass by Smith', 2000)), false); assert.equal(gap(line('Shower glass by Smith', 0)), true); assert.equal(gap(line('Painting', 200)), true); assert.equal(gap({ ...asked, offer: { ...asked.offer, excludes: 'Plumbing, glass, painting' } }), false);
 });

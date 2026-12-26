@@ -41,7 +41,8 @@ const fromEngine = (p: { X: number; Y: number }): Point => [p.X / UNITS * MM_PER
 const done = new Map<string, Cut>();
 const KEEP = 160; // a border needs one for each length of side
 const texts = new WeakMap<InlayDesign, string>();
-const textOf = (d: InlayDesign): string => { let t = texts.get(d); if (t === undefined) texts.set(d, t = JSON.stringify([d.canvas, d.ground, d.parts, d.seams ?? null, d.sure ?? null])); return t; };
+/** What is drawn, as a text: the same drawing read again counts as the same. */
+export const textOf = (d: InlayDesign): string => { let t = texts.get(d); if (t === undefined) texts.set(d, t = JSON.stringify([d.canvas, d.ground, d.parts, d.seams ?? null, d.sure ?? null])); return t; };
 const keyOf = (design: InlayDesign, scale: number, { joint, minWidth, maxPiece }: Shop, stretch: number | null): string => [scale, joint, minWidth, maxPiece, stretch, textOf(design)].join();
 const keep = (key: string, made: Cut) => { if (done.size >= KEEP) done.delete(done.keys().next().value!); done.set(key, made); };
 /** What the engine worked out, to be handed from one program to another. */

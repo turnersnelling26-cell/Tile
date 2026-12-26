@@ -1,32 +1,38 @@
 // The build-up behind the tile: choose what is there and whose system goes on it, see every layer with its product and amount, and put it into the job at once.
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { GROUP_WORDS, workGroups } from '../core/amounts.ts';
 import { hasSteam, showerSurfaces, withSteam } from '../core/steam.ts';
 import { assemble, BASE_WORDS, BOARDS, fitDrain, FLOOR_WORDS, groutLines, groutOf, GROUT_WORDS, NOTCH_WORDS, PAN_WORDS, startTrowels, TROWEL_SIZES, startBuild, SYSTEM_ABOUT, type Line, type Plan } from '../core/assembly.ts';
 import { bases } from '../core/base.ts';
 import { FLOOR_WAYS } from '../core/curbless.ts';
-import { cutFrom, SYSTEMS, type Build, type Entry, type Group, type Job } from '../core/job.ts';
+import { cutFrom, SYSTEMS, type Build, type Entry, type FieldLayer, type Group, type Job } from '../core/job.ts';
 import { amountOf, jobTakeoff, type JobTakeoff } from '../core/takeoff.ts';
 import { formatCut, formatLength } from '../core/units.ts';
 import { plural, SYSTEM_NAMES } from '../core/words.ts';
 import { curbFit, curbWords, drawCurb } from '../install/curb.ts';
 import { warranties, warrantyWords } from '../core/warranty.ts';
 import { useCatalog } from './catalog.ts';
+import { across, laidPaths } from './LaidPicture.tsx';
 import { Choice, LengthInput, MaybeLengthInput, Row, TextInput } from './fields.tsx';
 
 const options = <T extends string>(words: Record<T, string>) => Object.entries(words) as [T, string][];
 /** Close to the real thing where the trade knows a product by its color; judged by eye. */
 export const LAYER_COLORS: [RegExp, string][] = [[/^schluter-(kerdi|ditra)/, '#e07a35'], [/redgard/, '#b4463c'], [/hydro-ban-board/, '#8f9a92'], [/hydro-ban|hydro-barrier/, '#6d7553'], [/strata/, '#c9b44d'], [/aquadefense/, '#3c8f97'], [/mortar-bed|speedslope/, '#a8a49b'], [/backer|durock|wonder/, '#a5a8a6']];
-export type Slab = { name: string; color: string; /** unknown: nobody has chosen it. */ look: 'studs' | 'wood' | 'solid' | 'combed' | 'tile' | 'mat' | 'unknown'; /** Tile whose joints line up, not laid in bond. */ straight?: boolean };
+export type Slab = { name: string; color: string; /** unknown: nobody has chosen it. */ look: 'studs' | 'wood' | 'solid' | 'combed' | 'tile' | 'mat' | 'unknown'; /** The tile as it is laid, to show its own pattern and grout. */ laid?: { job: Job; layer: FieldLayer } };
 
 /** What lies on what, from the framing to the tile, for one kind of surface. */
 function slabs(job: Job, build: Build, lines: Line[], g: Group): Slab[] {
-  const floor = g === 'pan' || g === 'floors', base = g === 'dry-walls' ? build.dryWalls : build.walls, own = new Set(workGroups(job).groups.get(g)?.map(s => s.id)), tiles = job.layers.filter(l => own.has(l.surface)).flatMap(cutFrom).map(id => job.materials.find(m => m.id === id)!);
+  const floor = g === 'pan' || g === 'floors', base = g === 'dry-walls' ? build.dryWalls : build.walls, own = new Set(workGroups(job).groups.get(g)?.map(s => s.id)), on = job.layers.filter(l => own.has(l.surface)), field = on.find((l): l is FieldLayer => l.type === 'field'), tiles = on.flatMap(cutFrom).map(id => job.materials.find(m => m.id === id)!);
   const start: Slab = g === 'outdoors' ? { name: 'Concrete', color: '#b4b2ad', look: 'solid' } : floor ? { name: FLOOR_WORDS[build.floor], color: build.floor === 'wood' ? '#cdaa78' : '#b4b2ad', look: build.floor === 'wood' ? 'wood' : 'solid' } : { name: BASE_WORDS[base], color: base === 'studs' ? '#d3b283' : base === 'drywall' ? '#dcd9d1' : '#aaaca9', look: base === 'studs' ? 'studs' : 'solid' };
   const at = (l: Line) => /^(bed|tray)$/.test(l.role) ? 1 : /board$|curb$/.test(l.role) ? 2 : /membrane$|mat$/.test(l.role) ? 3 : 4;
   return [start, ...lines.filter(l => l.on.includes(g) && l.product && !l.skipped && (/(^bed|^tray|board|^curb|membrane|mat)$/.test(l.role) || l.role.startsWith('tile-mortar'))).toSorted((a, b) => at(a) - at(b)).map((l): Slab => ({ name: l.product!.name, color: l.role.startsWith('tile-mortar') ? /white/i.test(l.item!.name) ? '#ecebe7' : '#9c9d9b' : LAYER_COLORS.find(([re]) => re.test(l.product!.id))?.[1] ?? '#b9b6ae', look: l.role.startsWith('tile-mortar') ? 'combed' : /mat$/.test(l.role) ? 'mat' : 'solid' })),
-    ...tiles.length ? [{ name: tiles[0].name, color: tiles[0].color, look: 'tile' as const }] : []];
+    ...tiles.length ? [{ name: tiles[0].name, color: tiles[0].color, look: 'tile' as const, ...field && on[0] === field ? { laid: { job, layer: field } } : {} }] : []];
 }
+/** The end of the row, in the pattern the tile is laid in. */
+const LaidFace = memo(function LaidFace({ job, layer, x, w, h }: { job: Job; layer: FieldLayer; x: number; w: number; h: number }) {
+  const of = job.materials.find(m => m.id === layer.material), laid = useMemo(() => of && laidPaths(job, layer, across(of) * w / 160, h / w), [job.materials, layer, w, h]); if (!laid) return null;
+  return <g transform={`translate(${x} ${h}) scale(${w / laid.w})`}><rect y={-laid.h} width={laid.w} height={laid.h} fill={job.materials.find(m => m.id === layer.grout)?.color ?? '#8d8a83'} />{laid.paths.map(p => <path key={p.fill} d={p.d} fill={p.fill} fillRule="evenodd" />)}</g>;
+});
 /** The layers cut back one behind the other, as makers and installers draw a wall. */
 export function CutAway({ list, title }: { list: Slab[]; title: string }) {
   const W = 340, H = 118, step = (W - 50) / list.length, id = title.replace(/\W/g, '');
@@ -41,7 +47,7 @@ export function CutAway({ list, title }: { list: Slab[]; title: string }) {
         {s.look === 'unknown' && Array.from({ length: Math.ceil((w + H) / 14) }, (_, k) => <path key={k} d={`M${x + k * 14} 0l${-H} ${H}`} stroke="#fff" opacity=".45" strokeWidth="5" />)}
         {s.look === 'combed' && Array.from({ length: 18 }, (_, k) => <path key={k} d={`M${x} ${3 + k * 7}H${W}`} stroke="#000" opacity=".16" strokeWidth="2.4" />)}
         {s.look === 'mat' && Array.from({ length: Math.ceil(w / 11) * 11 }, (_, k) => <rect key={k} x={x + (k % Math.ceil(w / 11)) * 11 + 2} y={Math.floor(k / Math.ceil(w / 11)) * 11 + 2} width="7" height="7" fill="#000" opacity=".14" />)}
-        {s.look === 'tile' && Array.from({ length: 12 }, (_, k) => { const r = Math.floor(k / 3), c = k % 3; return <rect key={k} x={x - 30 + c * 62 + (r % 2 && !s.straight ? 31 : 0)} y={r * 30 + 1} width="60.5" height="28.5" fill={s.color} />; })}
+        {s.laid ? <LaidFace {...s.laid} x={x} w={w} h={H} /> : s.look === 'tile' && Array.from({ length: 12 }, (_, k) => { const r = Math.floor(k / 3), c = k % 3; return <rect key={k} x={x - 30 + c * 62 + (r % 2 ? 31 : 0)} y={r * 30 + 1} width="60.5" height="28.5" fill={s.color} />; })}
       </g>
       <circle cx={x + 17} cy="14" r="8.5" fill="#fff" stroke="#1b1d20" strokeWidth=".8" /><text x={x + 17} y="17.6" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#1b1d20">{i + 1}</text></g>; })}
   </svg>;

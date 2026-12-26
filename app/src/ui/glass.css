@@ -8,3 +8,4 @@
 .glass-more, .glass-points { grid-column: 1 / -1; } .glass-more summary { cursor: pointer; } .glass-more table { width: 100%; max-width: 760px; margin: 8px 0; } .glass-more td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; } .glass-more small { color: var(--soft); }
 .glass-points { margin: 0; padding-left: 18px; } .glass-points li { margin: 2px 0; }
 @media (max-width: 1000px) { .glass-card { grid-template-columns: minmax(0, 1fr); } }
+.glass-price { padding: 14px 0 0; max-width: 560px; } .glass-price .row { grid-template-columns: 170px minmax(0, 200px); } .glass-price .hint { margin: 6px 0 0; }

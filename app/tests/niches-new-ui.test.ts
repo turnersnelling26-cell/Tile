@@ -22,8 +22,19 @@ test('a ready-made niche is picked in the form of a new shower, stands in the pr
 test('one press sizes the niche to the joints; undo gives it back, and refusing is remembered', async () => {
   const page = await app({ viewport: { width: 1440, height: 900 } }); await page.getByRole('button', { name: /Open the Walk-in shower/i }).first().click(); await page.getByRole('button', { name: 'Shower back wall' }).click();
   const line = page.locator('.way-line').filter({ hasText: 'Tile is cut at the niche' }), size = async () => { await save(page); const b = bounds([readJob(await stored(page)).surfaces.flatMap(s => s.openings).find(o => o.type === 'niche')!.outline]); return [b.x1 - b.x0, b.y1 - b.y0].map(v => Math.round(v / 2.54) / 10); };
-  await line.getByText(/24 x 12 1\/2 in instead of 24 x 13 in, its middle .* up, at the joints above and below/).waitFor(); await page.waitForTimeout(400); await shot(page, 'niche-around'); await line.getByRole('button', { name: 'Size to the joints' }).click();
+  await line.getByRole('button', { name: 'What moves' }).click(); await line.getByText(/24 x 12 1\/2 in instead of 24 x 13 in, its middle .* up, at the joints above and below/).waitFor(); await page.waitForTimeout(400); await shot(page, 'niche-around'); await line.getByRole('button', { name: 'Size to the joints' }).click();
   await line.waitFor({ state: 'detached' }); await page.locator('header .status').getByText(/Sized to the joints/).waitFor(); await shot(page, 'niche-around-done'); assert.deepEqual(await size(), [24, 12.5]);
   await page.getByRole('button', { name: 'Undo' }).first().click(); await line.waitFor(); assert.deepEqual(await size(), [24, 13]); await line.getByRole('button', { name: 'Leave the niches as they are' }).click(); await line.waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Shower left wall' }).click(); await page.waitForTimeout(900); assert.equal(await line.count(), 0); await page.context().close();
+});
+
+test('the second button moves tile and niche together, and nothing round the niche is offered afterwards', async () => {
+  for (const [scheme, width, height] of [['light', 1440, 900], ['dark', 390, 844]] as const) {
+    const page = await app({ viewport: { width, height }, colorScheme: scheme }); await page.getByRole('button', { name: /Open the Walk-in shower/i }).first().click(); await page.locator('.around-line').count();
+    if (width > 1000) await page.getByRole('button', { name: 'Shower back wall' }).click();
+    const line = page.locator('.around-line'), both = line.getByRole('button', { name: 'Move tile and niche' }); await both.waitFor(); await page.waitForTimeout(400); await shot(page, `niche-both-folded-${width}`); const low = await line.boundingBox(); assert.ok(low && low.height < (width < 1000 ? 140 : 60), JSON.stringify(low)); await line.getByRole('button', { name: 'What moves' }).click();
+    await line.getByText(/the tile goes 8 in to the right; the smallest cut at the ends of the wall stays 4 5\/8 in/).waitFor(); await page.waitForTimeout(400); await shot(page, `niche-both-${width}`);
+    const box = await line.boundingBox(); assert.ok(box && box.height < height * 0.45 && box.x >= 0 && box.x + box.width <= width + 1, JSON.stringify(box));
+    await both.click(); await line.waitFor({ state: 'detached' }); await page.locator('header .status').getByText(/Tile and niche moved/).waitFor({ state: 'attached' }); await page.waitForTimeout(1200); assert.equal(await line.count(), 0); await shot(page, `niche-both-done-${width}`); await page.context().close();
+  }
 });

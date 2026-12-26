@@ -4,7 +4,7 @@ import { builder } from './build.ts';
 import { suggestStarts } from './checks.ts';
 import { alsoOn, isWall } from './courses.ts';
 import { sealAll } from './edges.ts';
-import { area, bounds, intersect, poly, rect, subtract, type Box, type Point } from './geometry.ts';
+import { area, bounds, intersect, poly, rect, subtract, type Box, type Point, type Poly } from './geometry.ts';
 import { newId, siteWithout, type Edge, type FieldLayer, type Job, type Layer, type Opening, type Surface } from './job.ts';
 import { contains, layerAreas } from './layout.ts';
 import { insideOf } from './openings.ts';
@@ -223,8 +223,8 @@ const LEAST = 150;
 export const NEARBY = { share: 1 / 3, shift: [inches(4), inches(6.25)] as [number, number] };
 /** The size nearest to what an opening has, whose sides all lie at joints of the tile, so that whole tile goes round it. `across` and `up` are false where the pattern has no even rows that way, or where nothing
  *  fits; `turns`: at its left and right (or above and below, with tile stood up) more than one row of an offset pattern ends, so that whole tile and cuts take turns there: an opening that fits between two studs is not made wider than that. Null when neither way can be done. */
-export function toWhole(job: Job, l: FieldLayer, id: string, /** How much larger or smaller it may get, as a part of its size, and how far its middle may go, side to side and up or down (mm). */ may: { share: number; shift: [number, number] } = { share: Infinity, shift: [Infinity, Infinity] }): { box: Box; across: boolean; up: boolean; turns: boolean } | null {
-  const wall = findSurface(job, l.surface), o = wall.openings.find(x => x.id === id), r = repeatOf(job, l), room = layerAreas(job, l.surface).get(l)?.room, meet = r && room && toMeet(wall, l, room, true).find(m => m.opening.id === id);
+export function toWhole(job: Job, l: FieldLayer, id: string, /** How much larger or smaller it may get, as a part of its size, and how far its middle may go, side to side and up or down (mm). */ may: { share: number; shift: [number, number] } = { share: Infinity, shift: [Infinity, Infinity] }, /** The area of the tile, where it is known: it stays the same wherever the tile starts. */ known?: Poly[]): { box: Box; across: boolean; up: boolean; turns: boolean } | null {
+  const wall = findSurface(job, l.surface), o = wall.openings.find(x => x.id === id), r = repeatOf(job, l), room = known ?? layerAreas(job, l.surface).get(l)?.room, meet = r && room && toMeet(wall, l, room, true).find(m => m.opening.id === id);
   if (!o || !r || !meet) return null;
   const b = bounds([o.outline]), box: Box = { ...b }, clear = (job.build?.studs ?? inches(16)) - STUD, did: [boolean, boolean] = [false, false], along = (Math.round(l.rotationDeg / 90) % 2 ? 1 : 0) as Axis; let turns = false;
   // Its height first: that decides beside which rows it lies.

@@ -36,7 +36,7 @@ const typedGlass = (job: Job): GlassOpening[] => job.glass?.length && !job.thing
 function typedBlocks(o: GlassOpening, s: Surface, box: Box): Block[] {
   return (['left', 'right'] as const).flatMap((e): Block[] => {
     const end = o.ends[e], w = end.wood; if (!w || end.wall?.id !== s.id) return [];
-    const b = bounds([s.outline]), q = bounds([o.surface.outline]), at = w.at ?? 0, u = w.from === 'left' ? b.x0 + at : b.x1 - at, [, v] = onSurface(s, toRoom(o.surface, [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2])), low = Math.max(v + (end.notch?.high ?? 0), box.y0), top = o.height.mm === null ? box.y1 : Math.min(box.y1, v + o.height.mm), half = GLASS_WOOD / 2, m = Math.min(Math.max(u, box.x0 + half), box.x1 - half);
+    const b = bounds([s.outline]), q = bounds([o.surface.outline]), at = w.at ?? 0, u = w.from === 'left' ? b.x0 + at : b.x1 - at, [, v] = onSurface(s, o.tub ? o.mid : toRoom(o.surface, [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2])), low = Math.max(v + (end.notch?.high ?? 0), box.y0), top = o.height.mm === null ? box.y1 : Math.min(box.y1, v + o.height.mm), half = GLASS_WOOD / 2, m = Math.min(Math.max(u, box.x0 + half), box.x1 - half);
     return top - low < 1 ? [] : [{ name: o.name, kind: 'glass', at: [u, (low + top) / 2], box: { x0: m - half, x1: m + half, y0: low, y1: top }, clash: null }];
   });
 }

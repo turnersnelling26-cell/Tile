@@ -11,7 +11,7 @@
 ["choose_fixtures",{"finish":"black","like":"modern"}],
 ["set_behind_and_edges",{"trim":{"strip":"schluter-j-100-mgs","shows":"1/8 in","at":"outside-corners"}}],
 ["set_behind_and_edges",{"trim":{"strip":"schluter-j-100-mgs","shows":"1/8 in","at":[{"surface":"shower-back-wall","sides":[3]},{"surface":"shower-left-wall","sides":[5,6]},{"surface":"shower-right-wall","sides":[4,5]},{"surface":"shower-curb-outside","sides":[2,4]}]}}],
-["move_tile",{"layer":"shower-back-wall-tile","largest":"everywhere","fit_niches":true}],
+["move_tile",{"layer":"shower-back-wall-tile","largest":"everywhere","fit_niches":"with_tile"}],
 ["move_tile",{"layer":"shower-floor-tile","fewest":true}],
 ["move_tile",{"layer":"shower-niche-back-tile","fewest":true}],
 ["edit_job",{"changes":[{"at":"","set":{"notes":"Sample job, made only with the MCP tools: samples/steps/marble-bathroom.json. Sizes are made up. Check every product with its maker before ordering."}},{"at":"","set":{"room":{"furnished":true}}},{"at":"lighting","set":{"mood":"day"}},{"at":"views","add":{"id":"from-the-door","name":"From the door","from":{"x":1180,"y":-2680,"z":1380},"to":{"x":860,"y":0,"z":1010},"fovDeg":66}}]}],

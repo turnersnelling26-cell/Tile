@@ -20,8 +20,9 @@ import { planned } from '../server/say.ts';
 import { nicheSvg, openedNiches } from '../src/install/wetSheet.ts';
 
 const sample = (name: string): Job => readJob(readFileSync(new URL(`../samples/${name}.json`, import.meta.url), 'utf8')), fitted = sample('marble-bathroom');
-/** With the niche 24 x 13 in, between the joints of the tile, as it was before niches could be sized to them: the sizes below were worked out by hand for it. */
-const bath = resize(fitted, 'shower-back-wall', 'niche', { x0: inches(18), y0: inches(46.72), x1: inches(42), y1: inches(59.72) }).job;
+/** With the niche 24 x 13 in, between the joints of the tile, and the tile where it was before both could be moved to meet: the sizes below were worked out by hand for it. */
+const START: Record<string, [number, number]> = { 'shower-back-wall': [763.5875, 1193.04], 'shower-niche-sill': [0, -117.410086], 'shower-niche-top': [0, 0], 'shower-niche-back': [306.3875, 159.322] };
+const placed = resize(fitted, 'shower-back-wall', 'niche', { x0: inches(18), y0: inches(46.72), x1: inches(42), y1: inches(59.72) }).job, bath: Job = { ...placed, layers: placed.layers.map(l => l.type === 'field' && START[l.surface] ? { ...l, origin: START[l.surface] } : l) };
 const near = (a: number, b: number, off = 0.02) => assert.ok(Math.abs(a - inches(b)) < off * 25.4, `${(a / 25.4).toFixed(3)} is not ${b}`), find = (job: Job, id: string) => job.surfaces.find(s => s.id === id)!;
 const pieces = (job: Job, id: string) => layoutSurface(job, id).layers.flatMap(l => l.pieces);
 
