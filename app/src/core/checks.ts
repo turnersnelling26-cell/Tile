@@ -7,7 +7,7 @@ import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
 import { cornerProblems } from './sides.ts';
 import { othersOf, stepSize } from './mix.ts';
-import { area, bounds, intersect, offset, poly, rotate, sides, smallestRect, type Point } from './geometry.ts';
+import { area, bounds, intersect, offset, poly, rect, rotate, sides, signedArea, smallestRect, type Point, type Poly } from './geometry.ts';
 import { heatsOf } from './heat.ts';
 import { narrowParts } from './inlay.ts';
 import { layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
@@ -26,12 +26,20 @@ const POINT = 3;
 const EVEN = 0.05;
 /** mm²: thin spots no larger than this, at the corners where a round hole meets the edge of a tile, come from the way thin parts are found. Measured: up to 7 mm² at holes of 1 1/4 to 4 in, against 19 and more for a strip that is 10 mm wide and 2 mm long. A neck that is 1/16 in under the limit passes with them. */
 const SPECK = 8;
+/** Whether a thin part is only the heel of a slanted cut: a three-cornered bit whose longest side is grown together with the tile, so it neither sticks out nor snaps. It comes where a mitered end
+ *  begins a little in from the edge, as on the top of a curb that turns the corner with a trim along it. The way thin parts are found takes the blunt corner there for one. */
+function heel(p: Poly, tile: Poly): boolean {
+  const r = p.outer.filter((b, i) => { const a = p.outer.at(i - 1)!, c = p.outer[(i + 1) % p.outer.length], long = Math.hypot(c[0] - a[0], c[1] - a[1]); return Math.hypot(b[0] - a[0], b[1] - a[1]) > EVEN && (long < EVEN || Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / long > EVEN); });
+  if (r.length !== 3 || p.holes.length) return false;
+  const way = Math.sign(signedArea(r)), sides = r.map((a, i) => { const b = r[(i + 1) % 3], long = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2 + way * (b[1] - a[1]) / long * 0.5, y = (a[1] + b[1]) / 2 - way * (b[0] - a[0]) / long * 0.5; return { long, grown: area(intersect([poly(rect(x - 0.1, y - 0.1, 0.2, 0.2))], [tile])) > 0 }; }).sort((a, b) => b.long - a.long);
+  return sides[0].grown && !sides[1].grown && !sides[2].grown;
+}
 /** True when any part of the piece, such as the leg left beside an outlet, is narrower than `width`. */
 export function isNarrow(drawn: Piece, width: number): boolean {
   if (!drawn.cut || width <= 0 || drawn.material.shape === 'pebble') return false; // along an edge a setter takes another pebble instead of cutting one
   const piece = withoutTongues(drawn);
   // Beside a round hole the corners of the notch count as thin by a speck, although the tile is wide there.
-  const round = piece.shape.outer.length > piece.whole.length + 8, thin = narrowParts([piece.shape], width - EVEN).filter(p => !round || area([p]) > SPECK);
+  const round = piece.shape.outer.length > piece.whole.length + 8, thin = narrowParts([piece.shape], width - EVEN).filter(p => (!round || area([p]) > SPECK) && !heel(p, piece.shape));
   if (area(thin) <= 1) return false;
   // A tile that comes with sharp points, such as a fish scale, is not flagged for having them. Cut down its middle, half a point stays, which is
   // thin a little further up: up to POINT times the thin part of the whole tile there is let through.

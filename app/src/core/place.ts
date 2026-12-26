@@ -1,6 +1,6 @@
 // Where a field of tile starts: the cut it leaves at every edge, starts that look balanced, the start that gives a cut of a wanted size, and tile
 // that runs on round the corners of a room.
-import { leastCut } from './checks.ts';
+import { flagCut } from './checks.ts';
 import { heightOn, isWall } from './courses.ts';
 import { bounds, ringArea, type Box, type Point, type Poly } from './geometry.ts';
 import type { FieldLayer, Job, Layer, Opening, Surface } from './job.ts';
@@ -95,7 +95,7 @@ export function edgeCuts(job: Job, l: FieldLayer, room: Poly[], pieces: Piece[])
   const s = findSurface(job, l.surface), open = s.movementJoints.length ? openJoints(job, s) : null, joints = s.movementJoints.filter(j => open!.has(j.id)), atJoint = (a: Point, b: Point) => joints.some(j => { const k = j.runs === 'up' ? 0 : 1; return [a, b].every(p => Math.abs(Math.abs(p[k] - j.at) - j.width / 2) < 0.1); });
   const m = job.materials.find(x => x.id === l.material);
   if (!m || l.pattern.type === 'pebble') return [];
-  const least = leastCut(job, m), main = m.size[0] * m.size[1] / 10; // the dots between large tiles are cut wherever the wall falls
+  const least = flagCut(job, m), main = m.size[0] * m.size[1] / 10; // the dots between large tiles are cut wherever the wall falls
   return room.flatMap(({ outer, holes }) => [outer, ...holes].flatMap(ring => ring.flatMap((a, i): EdgeCut[] => {
     const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), opening = ring !== outer;
     if (long < (opening ? SIDE : SHORT) || atJoint(a, b)) return [];

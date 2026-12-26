@@ -13,6 +13,7 @@ import { daylight, fixtures, openSky, paneLight, windowGlow } from './light.ts';
 import { BASE, besideFeet, CASING, intoRoom, lookOf, outdoors, shellOf, type RoomBox, type Shell } from './shell.ts';
 import { grow, hiddenOf, turf, yardOf, type Yard } from './yard.ts';
 import { moodOf } from './moods.ts';
+import { bodyUnder, footOf, type Foot } from './cut.ts';
 import { COARSE, grain, hash, partOf, randoms, toneOf, type Skin, type Slab } from './slab.ts';
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
@@ -82,6 +83,11 @@ function skinTexture({ px, world, data }: Skin, isColor: boolean): DataTexture {
 const HANGS = 25;
 const CONCRETE = '#aaa69d', BACKDROP = '#e4e4e2', /** Nothing is laid yet: the boards of a new space, which stand out from the paint. */ BOARD = '#b4bab9', TRIM = '#f3f1ec';
 const plain = (color: string, roughness: number) => new MeshPhysicalMaterial({ color, roughness });
+
+/** Mortar, and the cut through a wall. */
+const MORTAR = '#a3a19b', SECTION = '#9b968e';
+/** Names of what is only seen where the wall called that is left out. */
+const CUT = 'cut:';
 
 /** Places a mesh made in the surface's own directions into the room. */
 export function placement(s: Surface): Matrix4 {
@@ -198,7 +204,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
   const put = (name: string, geometry: BufferGeometry, material: MeshPhysicalMaterial, matrix?: Matrix4) => {
     if (!geometry.index?.count) { geometry.dispose(); material.dispose(); return; }
     const mesh = new Mesh(geometry, material);
-    mesh.name = name;
+    mesh.name = name; mesh.visible = !name.startsWith(CUT);
     if (matrix) { mesh.matrixAutoUpdate = false; mesh.matrix.copy(matrix); }
     scene.add(mesh);
   };
@@ -206,6 +212,10 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
 
   const panes = panesOf(job, shell), only = !!job.lighting.throughWindow && panes.length > 0;
   const glow = windowGlow(job.lighting, only ? { room: insideOfRoom(shell!), panes: panes.reduce((t, p) => t + p.wide * p.high, 0) } : undefined);
+
+  const plan = new Matrix4().copy(placement({ ...job.surfaces[0], place: { x: 0, y: 0, z: 0, turnDeg: 0, tiltDeg: 0 } }));
+  /** The foot of a wall, hidden until the wall is left out (`openTowards`). */
+  const cut = (id: string, foot: Foot | null) => { if (!foot) return; put(`${CUT}${id}/foot`, solids(flat(foot.shapes), foot.from - 22, foot.to), plain(SECTION, 0.9), plan); };
 
   for (const s of job.surfaces) {
     if ([s, ...s.openings].some(o => crossesItself(o.outline))) { failed.push(s.name); continue; }
@@ -216,6 +226,10 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       layout = layoutSurface(job, s.id); layouts.set(s.id, layout);
     } catch { failed.push(s.name); }
     if (!shell?.plain.some(p => p.id === s.id)) put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(s.color !== BARE ? s.color : yard ? CONCRETE : shell && !job.layers.length ? BOARD : s.color, 0.7), at);
+
+    // A curb or bench is solid, which shows at its end where the wall there is left out. Its body goes straight down, although its top slopes.
+    const body = crossed(job, s) ? null : bodyUnder(s, met), fall = Math.tan(s.place.tiltDeg * Math.PI / 180);
+    if (body) put(`${s.id}/core`, solids(flat(offset(base, 0.3)), -body * Math.cos(s.place.tiltDeg * Math.PI / 180), -1, 0, ([x, y], z) => [x, y + z * fall]), plain(layout?.layers.length ? MORTAR : s.color, 0.95), at);
 
     const grouted: Poly[] = [], bevels = miters(job, s, met);
     const leaning = (gap: number) => bevels.length ? (p: Point, z: number) => bevel(bevels, face, gap, p, z) : undefined;
@@ -250,7 +264,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       // Grown by a hair first, so no sliver is left along the edge of the grout.
       const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005), ...ends]);
       put(`${s.id}/${layer.id}/edge`, solids(flat(gap), bed, level, 0, leaning(0)), plain(grout.color, 0.38), at);
-      if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed, 0, leaning(0)), plain('#a3a19b', 0.95), at);
+      if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed, 0, leaning(0)), plain(MORTAR, 0.95), at);
       grouted.push(...filled);
     }
     for (const t of layout ? trimsOf(job, s) : []) {
@@ -269,7 +283,9 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       } else if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
       if (o.type === 'window') put(name, solids(hole, pane, pane + 5), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: glow }), at);
     }
-    const painted = shell?.beside.get(s.id);
+    const painted = shell?.beside.get(s.id), foot = surroundings && s.type === 'wall' && !crossed(job, s) ? footOf(job, s, base, painted ?? [], s.openings.filter(o => o.type === 'door').map(o => o.outline), !!shell, BEHIND.wall) : null;
+    cut(s.id, foot);
+    if (foot && layout?.layers.length) put(`${CUT}${s.id}/tile`, solids(flat(foot.tiled), 0, face), plain(job.materials.find(m => m.id === cutFrom(layout!.layers[0].layer)[0])!.color, 0.5), at);
     if (painted) {
       put(`${s.id}/plain-wall`, solids(flat(painted), -BEHIND.wall, 0), plain(s.color === BARE || job.layers.some(l => l.surface === s.id) ? around.paint : s.color, 0.85), at); // a painted wall of the job has its own color
       const foot = -s.place.z;
@@ -294,6 +310,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       put('room-ceiling/ring', solids(flat([{ outer: disc(r + 18), holes: [disc(r)] }]), -4, 0.5, 1.5), plain('#f6f5f2', 0.5), at);
       put('room-ceiling/lens', solids(flat([poly(disc(r))]), -1.5, 0.5), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff1dc', emissiveIntensity: 4 }), at);
     } else if (!l.beam && shell.ceiling - l.at.z < 90) put('room-ceiling/lamp', solids(flat([poly(rect(-l.size[0] / 2, -l.size[1] / 2, l.size[0], l.size[1]))]), 4, Math.max(HANGS, shell.ceiling - l.at.z) + 1), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff6e8', emissiveIntensity: 0.9 }), placement({ ...job.surfaces[0], place: { ...l.at, z: Math.min(l.at.z, shell.ceiling - HANGS), turnDeg: l.turnDeg, tiltDeg: 0 } }));
+    for (const w of shell?.walls ?? []) cut(`room-${w.name}`, footOf(job, w.surface, [], [], [...w.door ? [w.door] : [], ...w.more], true, BEHIND.wall));
     if (shell) furnish(shell, around, put, textures, level, glow, slabPixels);
   }
 
@@ -372,7 +389,7 @@ export function inPicture(mesh: Mesh, seen: Frustum): boolean {
 /** Whether the room still closes round the camera: nothing is left out but walls that stand inside it. Then no light gets in but through its windows. */
 export function closedIn(scene: Scene): boolean {
   const shell = scene.userData.shell as Shell | null;
-  return scene.children.every(o => { const id = o.name.split('/')[0]; return o.visible || !!shell && !shell.recess && !id.startsWith('room-') && shell.beside.has(id) && !shell.outer.has(id); });
+  return scene.children.every(o => { const id = o.name.split('/')[0]; return o.visible || id.startsWith(CUT) || !!shell && !shell.recess && !id.startsWith('room-') && shell.beside.has(id) && !shell.outer.has(id); });
 }
 /** Leaves out the walls that are seen from behind, with what stands against them, so a room with walls all round can be looked into from outside. */
 export function openTowards(scene: Scene, job: Job, { x, y, z }: Look['from']): void {
@@ -384,5 +401,5 @@ export function openTowards(scene: Scene, job: Job, { x, y, z }: Look['from']): 
   const behind = new Set([...shell ? [...shell.walls.filter(w => past(w.surface)).map(w => `room-${w.name}`), ...z > shell.ceiling ? ['room-ceiling'] : []] : [], ...hidden.map(s => s.id), ...[...job.things, ...scene.userData.stood as Job['things']].filter(t => [...hidden, ...shell?.walls.filter(w => past(w.surface)).map(w => w.surface) ?? []].some(s => against(s, t))).map(t => `thing:${t.id}`)]);
   // Out of doors: a fence one stands behind, and the house when one stands past its front.
   const yard = scene.userData.yard as Yard | null; if (yard) for (const id of hiddenOf(yard, [x, y])) behind.add(id);
-  for (const o of scene.children) if (o instanceof Mesh) o.visible = !behind.has(o.name.split('/')[0]);
+  for (const o of scene.children) if (o instanceof Mesh) { const id = o.name.split('/')[0]; o.visible = id.startsWith(CUT) ? behind.has(id.slice(CUT.length)) : !behind.has(id); }
 }

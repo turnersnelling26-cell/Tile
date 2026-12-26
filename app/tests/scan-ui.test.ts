@@ -59,7 +59,7 @@ test('a video becomes a shower on the screen, and a tiled one through MCP', asyn
 
   // A size taken by tape sets all the others.
   await page.getByLabel('Width is measured').click(); await page.getByLabel('Width', { exact: true }).fill('59 1/16 in'); await page.keyboard.press('Enter');
-  await go.click(); await page.getByRole('button', { name: 'Add shower', exact: true }).waitFor();
+  await go.click(); await page.getByRole('button', { name: 'Add a surface or space', exact: true }).waitFor();
   const client = new Client(server.url, 'mcp:t'), [listed] = await client.list(), { text } = await client.read(listed.id), job = readJob(text);
   assert.ok(Math.abs(size(text, 'back wall')[0] - 59.0625 * IN) < 0.01);
   assert.ok(job.surfaces.some(s => s.name.includes('niche'))); assert.equal(job.things.length, 1); assert.equal(job.things[0].kind, 'shower-valve');
@@ -123,7 +123,7 @@ test('a room scan of a phone app has its own size, and starts a room without a v
   await page.getByText('The scan has its own size').waitFor({ timeout: 60000 }); await page.getByRole('button', { name: 'Room', exact: true }).click();
   await page.getByRole('button', { name: 'Window', exact: true }).click(); await page.getByText('Window, back wall').waitFor();
   await page.locator('.loading').waitFor({ state: 'detached' }).catch(() => {}); await shot(page, 'scan-mesh');
-  await page.getByRole('button', { name: /^Start the job/ }).click(); await page.getByRole('button', { name: 'Add shower', exact: true }).waitFor();
+  await page.getByRole('button', { name: /^Start the job/ }).click(); await page.getByRole('button', { name: 'Add a surface or space', exact: true }).waitFor();
   const client = new Client(server.url, 'mcp:t'), floors = await Promise.all((await client.list()).map(async j => ({ name: j.name, text: (await client.read(j.id)).text }))), room = floors.find(j => j.name === 'Room')!.text, [w, d] = size(room, 'floor');
   assert.equal(readJob(room).surfaces.find(s => s.name.endsWith('back wall'))!.openings.length, 1); assert.match(readJob(room).notes, /from a room scan \(bath\.obj/);
   assert.ok(Math.abs(w - 2400) < 25 && Math.abs(d - 1700) < 25, `${w} x ${d}`);

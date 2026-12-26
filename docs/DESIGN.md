@@ -62,6 +62,8 @@ What follows from it for the screens:
 | Bar, 48 px | Back to the start, name of the job, units, undo and redo, then what was saved, panels, light or dark, Save. Save is the only filled button of the frame |
 | Rail, 76 px | The ten steps in the order of a job, in four groups: design, prepare, build, show. Keys 1 to 9, then 0 |
 | Left panel, 244 px | The surfaces and the details of the chosen one. On Drawing, 3D, Setting and On site |
+| List of surfaces | One line for each: shape in the color of its tile, name, size to the nearest half inch, and a red mark with the number of problems. The tile is named only where it changes from the line above, as in a finish schedule. Problems of the other surfaces are counted while nothing else is going on; a closed group keeps their sum in sight. What is only to be checked is not marked, because in a new job that is every line |
+| Adding a surface | One button, *Add*, beside the heading. It opens a list in words: a whole space (shower, another space, measure step by step, rooms from a plan) or one wall or floor (rectangle, outline). In an empty job it stands open |
 | Right panel, 288 px | Openings, layers and their fields. On Drawing and 3D only |
 | Over the drawing | The two tools at the top left, zoom at the lower right. On a wall five more stand beside them: niche, valve, outlet, window, door. One click chooses what, the next says where; until then it follows the pointer at its usual size, with the distances to the edges of the wall in blue, red with the reason where it cannot go. What was put in is chosen at once: corners to pull, distances, and only its own fields on the right. On a narrow stage the words go under the icons. With *Move tile* a bar above the drawing: cuts to type, four balanced starts each way as pictures, *Whole tile beside* a niche or window, where a niche can also be moved to a joint, and *Largest cuts*. Where the sizes at an edge do not fit, only the smallest is shown ("from 4 11/16 in"). Several sizes at an upright edge stand under each other, so they cover less |
 | Stage | Middle grey behind drawings. Lists and tables are on paper, at most 1080 px wide, in the middle |
@@ -88,7 +90,7 @@ What follows from it for the screens:
 | Round the job in 3D | A believable, quiet room: warm white paint, plain floor, one window. It must never compete with the tile, and nothing in it looks like part of the offer, so there is no furniture. The first view stands in it, level, so upright lines stay upright. *Walk through*: arrows or W A S D, drag to look, four 48 px buttons for a tablet; on a small screen the other panels step aside. Paint, floor and ceiling are chosen by swatch |
 | The first look in 3D | Fills the picture with the tiled work, from a place someone could stand or a step behind a wall that is left out, and never shows the void round a room. What tile is built against (counter and cabinets, tub) is there even in an unfurnished room |
 | Cut sizes | Never lie on a border or inlay, unless the cut is too narrow: they stand past it with a line back |
-| All settings | Joint, gaps, start, turn, mixes and single tiles of a layer are folded away under this until asked for, and then stay open |
+| All settings | What most jobs do not need is folded under this: of tile the joint, gaps, start, turn, mixes and single tiles; of a border the corners, offset, shop limits and drawings of corners; of inlay and mosaic the typed place, turn, shades and shop limits; of a surface its corners, position and bare color. Folded, a line says what is set ("1/8 in joint, turned 45°"). Each kind is remembered by itself. Stones are a row of their colors until opened. A layer that cannot be laid says why at its own heading, and its fold stands open |
 
 - **Type.** Segoe UI Variable, which Windows has, so nothing is loaded. 13 px for work, 12 for notes and labels, 11 on the rail, 14 to 15 semibold for headings, 26 for the title of a page. Numbers in tables line up.
 - **Space.** Steps of 2, mostly 6, 10, 14 and 20. Fields are 30 px high.
@@ -100,6 +102,12 @@ What follows from it for the screens:
 - **Dark.** The same names with other values. Paper (prints, cutting maps, the presentation) stays white in both, because it is a picture of paper.
 - **Words.** Plain, in the user's terms. A button says what happens.
 
+## Why the panels fold (2026-12-25)
+
+At 1366 x 768 the 13 surfaces of the shower with six add buttons below them filled the left panel, and a border showed 15 to 20 fields. Adding a surface is done a few times in a job and choosing one all day, so the
+buttons went behind one word and the room went to the list. A field stays in sight when most jobs set it, or when it is how a setter would name the thing: width of the band, in from the edge, chip size, overall width,
+tile, grout. The rest is one click away and says what is in it, so nothing set there is a surprise. This is a judgment; no contractor has used it yet.
+
 ## Looking at it
 
 `node tools/screens.ts <folder> 1440x900 light "walk-in shower"` in `app/` takes a picture of every step. Do it before and after a change, also at `1024x700`, `820x1180` and in `dark`. `tests/narrow-ui.test.ts` checks that both small windows keep the drawing clear and that nothing runs out sideways.
@@ -107,7 +115,7 @@ What follows from it for the screens:
 ## Known gaps
 
 - The editor for inlay drawings and *Measure step by step* keep their own layout in a narrow window; the first is cramped upright.
-- At 390 px (a phone) every step is laid out: tools have a row of their own over the drawing, and in the editor the drawing stands on top with its tools below. A table with things to fill in becomes one block per row (`.by-row`). Left: under Setting and On site the list of surfaces takes the lower 40%.
-- Borders, inlay and mosaic in the right panel still show every field at once.
+- At 390 px (a phone) every step is laid out: tools have a row of their own over the drawing, and in the editor the drawing stands on top with its tools below. A table with things to fill in becomes one block per row (`.by-row`). Under Setting and On site one line above the page says which surface it is, and the list is not there.
+- With three layers on a floor the right panel is still about two screens long at 768 px: every layer is open at once.
 - The stones of inlays and mosaics, and trim, are still chosen from lists of words. Tile cards show the color only: no veins or glaze, and no penny rounds or pebbles, which cannot be laid yet.
 - The room around a job in 3D has no furniture or vanity, no vaulted ceiling and one kind of window. A shower whose bathroom floor is as wide as itself stands at the end of a narrow room.

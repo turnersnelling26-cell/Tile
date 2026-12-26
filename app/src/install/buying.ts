@@ -1,4 +1,5 @@
 // The buying list on paper and as a table for a spreadsheet, from the same count as the screen.
+import { csv } from '../core/csv.ts';
 import { cutFrom, type Job } from '../core/job.ts';
 import { SEALERS, type OutOfDate } from '../core/assembly.ts';
 import { amountOf, jobTakeoff, sumOf } from '../core/takeoff.ts';
@@ -25,11 +26,6 @@ export function buyingTable(job: Job, notes = false, prices = true): string {
 /** One row per material, in the form spreadsheets open. Amounts are plain numbers with their unit in a column of their own. */
 export function buyingCsv(job: Job, late: OutOfDate | null = null): string {
   const list = jobTakeoff(job), { items, parts, failed, gaps, undecided } = list, sum = sumOf(list), metric = job.units === 'mm';
-  const cell = (v: string | number) => {
-    // A cell that starts like a formula would be run by the spreadsheet.
-    const text = typeof v === 'number' ? String(v) : /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-  };
   const size: Record<string, [string, number]> = { tiles: ['tiles', 1], sheets: ['sheets', 1], litres: ['litres', 1], area: metric ? ['m2', 1e6] : ['sq ft', 304.8 ** 2], length: metric ? ['m', 1000] : ['ft', 304.8] };
   size.stone = size.area;
   const rows = items.map(p => {
@@ -40,6 +36,5 @@ export function buyingCsv(job: Job, late: OutOfDate | null = null): string {
   rows.push(...parts.map(({ part: p, cost, shared }) => [p.name, p.maker, p.sku, 'Bought by the piece', p.count, p.unit, p.count, p.unit, p.count, p.unit, p.price ?? '', p.price === null ? '' : p.unit, cost ?? '', job.currency, p.verified ? 'yes' : 'no', p.note, shared ? `${shared}.` : '', p.source]));
   const head = ['Material', 'Brand and product', 'Item number', 'Kind', 'Used', 'Unit', `With ${job.rules.wastePercent}% waste`, 'Unit', 'Buy', 'Packs of', 'Price', 'Price per', 'Cost', 'Currency', 'Checked', 'Where', 'Notes', 'Source'];
   const end = [[sum.label, ...Array(11).fill(''), sum.amount ?? '', job.currency], ...failed.map(f => [`Not counted: ${f} has a problem to fix first.`]), ...gaps.map(g => [g]), ...undecided ? [[undecided]] : [], [leftOut(job)]];
-  // The mark at the start tells Excel that the text is UTF-8.
-  return '\ufeff' + [...lateLines(late).map(l => [l]), head, ...rows, ...end].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  return csv([...lateLines(late).map(l => [l]), head, ...rows, ...end]);
 }

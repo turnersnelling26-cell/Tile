@@ -2,6 +2,23 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25, night: vines with broader petals and a third fewer curls, another fresh critic
+
+By eye beside the owner's reference pictures 3, 4 and 5. The critic did not know how they were made, nor the grades before; critics differ by about a point, so small steps mean little.
+
+| Drawing | Grade | The worst of it |
+|---|---|---|
+| Rose and mist vine | 7 (was 5) | flower centers cramped |
+| Clematis at night | 6.5 (was 7) | the vine swells to a wedge at one edge |
+| Blue court vine | 6 (was 6) | too many curls alike; a stray crescent of ground beside a flower |
+| Ivory garden vine | 6 (was 5) | ground in patches of different beige |
+| Slate flower vine | 5.5 (was 5) | flowers flat and hardly veined |
+| Meadow floor | 5 (was 4) | crowded; a curl ends on a petal |
+| Borders: Rose and mist, Night, Blue court, Ivory | 6, 6, 5.5, 5 (Rose and mist, Night and Ivory were 4, 5 and 4) | the same strip repeats; straight joints cut the vine |
+
+Asked for, in this order: petals with one clean point instead of a small hook, a clearly turned second ring and a small pinwheel; one long S from flower to flower and curls in two or three sizes; a quieter ground, and borders with a second strip and curved seams.
+After this grading the flower stones got more difference in tone from piece to piece, and the flower was drawn once more: petals with one clean point, the second ring pointing at the seams between them, a pinwheel of three blades. All six vines at 36, 48 and 60 in square, ways 1 to 3, are without a weak piece. By our own eye clearly calmer; no fresh critic has graded it. Still weak: the smallest flowers are busy inside, and a few vines end bluntly beside a petal.
+
 ## 2026-12-25, evening: the vines drawn again, a fresh critic
 
 By eye beside the owner's reference pictures 3, 4 and 5; 48 x 48 in, sheets at 45 x 45. The critic did not see the drawings before.

@@ -78,7 +78,7 @@ test('a shower and a room out of square, seen from above while they are measured
   await asked('Across the floor, from back left to front right'); await page.waitForTimeout(100); await shot(page, 'walk-floor'); await tap('Across the floor, from back left to front right', 'Share it between both');
   await tap('Is there a curb?', 'Curb'); await button('Usual height').click(); await button('Usual thickness').click(); await tap('Is there a bench?', 'No bench');
   await page.getByText(/back wall leans in by 1\/8 in/).waitFor(); await page.getByText(/left wall is not square.*1\/4 in wider/).waitFor(); await button(/^Draw it/).click();
-  await button('Measure step by step').click(); await button(/^Entryway|^Room/).click(); await tap('Is tile going on the walls too?', 'Only the floor');
+  await button('Add a surface or space').click(); await button('Measure step by step').click(); await button(/^Entryway|^Room/).click(); await tap('Is tile going on the walls too?', 'Only the floor');
   await send('Along the front wall', '10\''); await send('Along the left wall', '8\''); await send('Along the back wall', '9\' 11"'); await send('Along the right wall', '8\' 1/2"');
   await asked('From the front left to the back right corner'); await page.waitForTimeout(100); await shot(page, 'walk-room'); await tap('From the front left to the back right corner', 'I cannot reach it');
   await page.getByText(/out of square/).waitFor(); await button('Draw it, 1 surface').click(); await button('Add field tile').waitFor(); await save(page);

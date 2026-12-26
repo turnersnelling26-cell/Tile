@@ -8,6 +8,7 @@ import { drainFloor, floorArt, FLOOR_SHOP } from '../src/core/floorArt.ts';
 import { narrowPieces } from '../src/core/checks.ts';
 import { area, bounds } from '../src/core/geometry.ts';
 import { MAT } from '../src/core/inlay-engine.js';
+import { borderWay, colorWaysOf, waySwaps } from '../src/core/colorWays.ts';
 import { designSize, readDesigns, type InlayDesign } from '../src/core/inlayDesign.ts';
 import type { BorderLayer, InlayLayer, Job, MosaicLayer, Surface } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
@@ -68,8 +69,8 @@ export function artList(job: Job, surface: Surface | null, find: string, kept: K
   if (pan) lines.push('Shower floors drawn for this pan and its drain:', ...floorArt(pan.size).filter(d => has(d.id, d.request ?? '')).map(d => `- ${d.id}: ${d.request}`), '');
   if (surface && centerFloor(job, surface)) lines.push('Shower floors drawn for the drain in the middle, laid on all four slopes at once:', ...CENTER_ART.filter(r => has(r.id, r.words)).map(r => `- ${r.id}: ${r.words}`), '');
   const made = MADE_ART.filter(g => has(g.id, g.name, g.words, madeKind(g), SHELVES[madeShelf(g)]) && (!room || madeFits(g, room) && (surface!.type === 'floor' ? g.suits.includes('floor') : g.suits.some(x => x !== 'floor'))));
-  for (const [kind, of] of [['Pictures', made.filter(g => g.family === 'picture')], ['Geometric designs', made.filter(g => g.family !== 'picture')]] as const) if (of.length) lines.push(`${kind}, drawn by rule for the size you give${room ? ` (the whole of ${surface!.name}, ${inchesOf(room)}, when you give none)` : ''}:`, ...of.map(g => `- ${g.id} (${g.family === 'picture' ? SHELVES[g.shelf] : madeKind(g)}; for ${g.suits.join(', ')}; at least ${inchesOf(g.least)}${waysOf(g) > 1 ? `; way 1 to ${waysOf(g)}` : ''}): ${g.words}`), '');
-  if (!surface || surface.type === 'floor' || !pan) { const of = borders().filter(b => has(b.id, b.request ?? '', 'border')); if (of.length) lines.push('Borders, with “as”: "border": a band round the surface that turns its corners, or a strip across it:', ...of.map(b => `- ${b.id} (border, ${inchesOf(designSize(b.repeat))} a repeat): ${b.request ?? spokenName(b.id)}`), ''); }
+  for (const [kind, of] of [['Pictures', made.filter(g => g.family === 'picture')], ['Geometric designs', made.filter(g => g.family !== 'picture')]] as const) if (of.length) lines.push(`${kind}, drawn by rule for the size you give${room ? ` (the whole of ${surface!.name}, ${inchesOf(room)}, when you give none)` : ''}:`, ...of.map(g => `- ${g.id} (${g.family === 'picture' ? SHELVES[g.shelf] : madeKind(g)}; for ${g.suits.join(', ')}; at least ${inchesOf(g.least)}${waysOf(g) > 1 ? `; way 1 to ${waysOf(g)}` : ''}${(c => c.length ? `; colors ${c.map(w => w.id).join(', ')}` : '')(colorWaysOf(g.id))}): ${g.words}`), '');
+  if (!surface || surface.type === 'floor' || !pan) { const of = borders().filter(b => has(b.id, b.request ?? '', 'border')); if (of.length) lines.push('Borders, with “as”: "border": a band round the surface that turns its corners, or a strip across it:', ...of.map(b => `- ${b.id} (border, ${inchesOf(designSize(b.repeat))} a repeat${(c => c.length ? `; colors ${c.map(w => w.id).join(', ')}` : '')(colorWaysOf(borderWay(b).id))}): ${b.request ?? spokenName(b.id)}`), ''); }
   const drawn = kept.filter(k => k.rating?.verdict !== 'reject' && has(k.design.id, k.design.request ?? '', SHELVES[shelfOf(k.design.id)]) && (!room || drawingFits(k.design, room))), out = kept.filter(k => k.rating?.verdict === 'reject').length;
   for (const k of Object.keys(SHELVES) as Shelf[]) { const of = drawn.filter(x => shelfOf(x.design.id) === k); if (of.length) lines.push(`${SHELVES[k]}:`, ...of.map(({ design, rating }) => `- ${design.id}, ${inchesOf(designSize(design))}${rating ? `, the user said ${rating.verdict}` : ''}: ${design.request ?? spokenName(design.id)}`), ''); }
   if (lines.length === (liked.length ? 2 : 0)) lines.push(`Nothing${liked.length ? ' else' : ''} has all the words “${find.trim()}”${surface ? ` and fits ${surface.name}` : ''}. Try one word, or draw your own.`, '');
@@ -77,7 +78,7 @@ export function artList(job: Job, surface: Surface | null, find: string, kept: K
   return lines.join('\n');
 }
 
-export type ArtAsk = { surface: string; design?: string; draw?: Record<string, unknown>; width?: number; height?: number; at?: [number, number]; turned?: number; as?: 'inlay' | 'mosaic' | 'border'; run?: 'round' | 'level' | 'upright'; inset?: number; replace?: string; name?: string; grout?: string; way?: number; joint?: number; longest?: number; clear?: boolean; stones?: Record<string, string> };
+export type ArtAsk = { surface: string; design?: string; draw?: Record<string, unknown>; width?: number; height?: number; at?: [number, number]; turned?: number; as?: 'inlay' | 'mosaic' | 'border'; run?: 'round' | 'level' | 'upright'; inset?: number; replace?: string; name?: string; grout?: string; way?: number; joint?: number; longest?: number; clear?: boolean; stones?: Record<string, string>; /** A ready color way, by name. */ colors?: string };
 /** Which of the ways a design can be drawn. */
 function ways(a: ArtAsk): number {
   const one = MADE_ART.find(g => g.id === a.design)!, most = waysOf(one);
@@ -86,7 +87,16 @@ function ways(a: ArtAsk): number {
 }
 /** Places a design by name, or one that is drawn in the call, or gives one that is there other stones. Lengths in mm. */
 export function putArt(job: Job, a: ArtAsk, kept: Kept[]): { job: Job; layers: string[]; said: string[] } {
-  const { stones, ...rest } = a;
+  const { stones, colors, ...rest } = a;
+  if (colors !== undefined) {
+    if (stones) throw new ArtError('Give “colors”, a ready color way, or “stones”, your own choice. To change one stone of a ready way, place it first and then call again with “replace” and “stones”.');
+    if (a.draw) throw new ArtError('“colors” is for the designs of the list that name color ways. A drawing of your own takes “stones”.');
+    const made = a.design ? layArt(job, rest, kept) : null, l = (made?.job ?? job).layers.find(l => l.id === (made?.layers[0] ?? a.replace) && l.surface === a.surface);
+    const drawing = l?.type === 'inlay' || l?.type === 'mosaic' ? l.design : l?.type === 'border' && l.fill.type === 'inlay' ? borderWay(l.fill.design) : null;
+    if (!l || !drawing) throw new ArtError('Say with “design” what to place in these colors, or with “replace” which inlay, mosaic or drawn border there gets them.');
+    const swaps = waySwaps(drawing, colors), next = Object.keys(swaps).some(s => swaps[s] !== s) ? putArt(made?.job ?? job, made ? { surface: a.surface, replace: l.id, stones: swaps } : { ...rest, stones: swaps }, kept) : { job: made?.job ?? job, layers: [l.id], said: ['It has these stones already.'] };
+    return { ...next, layers: made?.layers ?? next.layers, said: [...made?.said ?? [], ...next.said] };
+  }
   if (!stones) return layArt(job, rest, kept);
   if (!Object.keys(stones).length) throw new ArtError('“stones” is empty. Say what a stone is now and what it becomes, such as {"shell": "petal"}.');
   let made: ReturnType<typeof layArt> = { job, layers: [], said: [] };

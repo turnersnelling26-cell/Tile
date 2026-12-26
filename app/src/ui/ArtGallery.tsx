@@ -1,6 +1,7 @@
 // The design library as a wall of pictures: what is drawn by rule for the size of the surface, and the inlay project's drawings, sorted by what they show.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawingFits, fillOf, lineOf, MADE_ART, madeFits, madeKind, madeShelf, MOST_MADE, shelfOf, SHELVES, spokenName, waysOf, type MadeArt, type Shelf } from '../core/artShelf.ts';
+import { colorWaysOf, inWay } from '../core/colorWays.ts';
 import { MAT } from '../core/inlay-engine.js';
 import { smallestRect } from '../core/geometry.ts';
 import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
@@ -13,6 +14,7 @@ import { formatLength, inches, type Units } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import type { StonePiece } from '../view/stones.ts';
 import { useDrawn } from './artDrawing.ts';
+import { ColorWays, ringsOf } from './ColorWays.tsx';
 import { DesignPicture, loadGroups, type Group } from './designs.tsx';
 import { LengthInput } from './fields.tsx';
 import { openText } from './files.ts';
@@ -25,7 +27,6 @@ type Entry = { id: string; name: string; shelf: Shelf; words: string; made?: Mad
 /** Kept beside the jobs, where the assistant sees them too. */
 const favorites = shared<string[]>('favorites', 'tile-liked-designs', () => [], readFavorites, writeFavorites, (here, brought) => [...new Set([...here, ...brought])]);
 
-const ringsOf = (p: InlayDesign['parts'][number]): string => p.t !== 'shape' ? '' : [p.p, ...(p as { holes?: [number, number][][] }).holes ?? []].map(r => 'M' + r.map(q => q.join(' ')).join('L') + 'Z').join('');
 /** A drawing whose parts are all plain shapes, as those made by rule are: shown at once, without cutting it. */
 export function PlainPicture({ design, className, most = 420 }: { design: InlayDesign; className?: string; /** Pixels of its stone on the long side. */ most?: number }) {
   const made = MADE_ART.find(g => g.id === design.id), line = made && lineOf(made) === 'dark' ? '#6b6764' : made && lineOf(made) === 'pale' ? '#e9e5da' : '#8f8b84';
@@ -58,7 +59,7 @@ const thumb = (g: MadeArt, [w, h]: [number, number]): [number, number] => {
 
 export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: { surface: Surface; /** The free floor in front of a drain. */ pan: { size: [number, number] } | null; units: Units; as: 'inlay' | 'mosaic'; onPick: (d: InlayDesign) => void; onNew: () => void; onClose: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]), [own, setOwn] = useState<Entry[]>([]), [error, setError] = useState(''), [shelf, setShelf] = useState<Shelf | 'all' | 'liked'>('all'), [find, setFind] = useState(''), [fits, setFits] = useState(false), [rejected, setRejected] = useState(false);
-  const [way, setWay] = useState(1), [liked, setLiked] = useState<string[]>([]), [chosenId, setChosenId] = useState(''), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
+  const [way, setWay] = useState(1), [color, setColor] = useState<string | null>(null), [liked, setLiked] = useState<string[]>([]), [chosenId, setChosenId] = useState(''), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => { let here = true; loadGroups().then(g => { if (here) setGroups(g); }, e => { if (here) setError(`The designs could not be read. ${(e as Error).message}`); }); return () => { here = false; }; }, []);
@@ -72,7 +73,8 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
   const made = useDrawn(chosen?.made ? chosen.id : null, size, way), drawn = chosen?.design ? { design: chosen.design, problem: '' } : made, drawing = !!chosen && !drawn;
   // While it is drawn the last drawing of the same design stays, dimmed; for one just chosen its small picture stands there.
   const last = useRef<{ id: string; design: InlayDesign } | null>(null); if (chosen?.made && made?.design) last.current = { id: chosen.id, design: made.design };
-  const shown = drawn?.design ?? (drawing && last.current?.id === chosen.id ? last.current.design : null);
+  const plain = drawn?.design ?? (drawing && last.current?.id === chosen.id ? last.current.design : null), recolored = color && chosen?.made ? colorWaysOf(chosen.id).find(w => w.id === color) : undefined;
+  const shown = useMemo(() => plain && recolored ? inWay(plain, recolored.id) : plain, [plain, recolored?.id]);
   useEffect(() => { let on = true; const read = () => void favorites.read().then(l => { if (on) setLiked(l); }, e => { if (on) setError((e as Error).message); }); read(); const stop = favorites.hear(read); return () => { on = false; stop(); }; }, []);
   const like = (id: string) => { const on = !liked.includes(id); setLiked(starred(liked, id, on)); void favorites.change(l => starred(l, id, on)).then(setLiked, e => setError((e as Error).message)); };
   const read = async () => {
@@ -80,7 +82,7 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
       const file = await openText();
       if (!file) return;
       const more = readDesigns(file.text).map((design): Entry => ({ id: design.id, name: design.id, shelf: 'other', words: design.request ?? '', design, from: 'From your file' }));
-      setError(''); setOwn(now => [...more, ...now.filter(x => !more.some(m => m.id === x.id))]); setShelf('all'); setFind(''); setChosenId(more[0].id);
+      setError(''); setOwn(now => [...more, ...now.filter(x => !more.some(m => m.id === x.id))]); setShelf('all'); setFind(''); setColor(null); setChosenId(more[0].id);
     } catch (e) { setError(`That file could not be used. ${(e as Error).message}`); }
   };
   const count = (k: Shelf | 'all' | 'liked') => base.filter(e => k === 'all' || (k === 'liked' ? liked.includes(e.id) : e.shelf === k)).length, [w, h] = drawn?.design ? designSize(drawn.design).map(inches) : [0, 0];
@@ -93,19 +95,20 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
         <label><input type="checkbox" checked={rejected} onChange={e => setRejected(e.target.checked)} />Show those you rejected</label></nav>
       <div className="gallery-wall">{error && <p className="problem" role="alert">{error}</p>}
         {!list.length ? <p className="empty">{shelf === 'liked' && !liked.length ? 'No favorites yet. Press the star on a design to keep it here.' : 'No design matches. Try another word, another kind, or take off “Fits”.'}</p>
-          : <ul>{list.map(e => <li key={e.id}><button className="art-card" data-design={e.id} aria-pressed={chosenId === e.id} onClick={() => { setChosenId(e.id); setWay(1); }}>
+          : <ul>{list.map(e => <li key={e.id}><button className="art-card" data-design={e.id} aria-pressed={chosenId === e.id} onClick={() => { if (e.id !== chosenId) { setWay(1); setColor(null); } setChosenId(e.id); }}>
             {e.made && !PICTURES[e.id] ? <Made of={e.made} size={thumb(e.made, size)} /> : <span className="art-face">{PICTURES[e.id] ? <img src={PICTURES[e.id]} alt="" loading="lazy" /> : <DesignPicture design={e.design!} />}</span>}
             <b>{e.name}</b><small>{e.from || designSize(e.design!).map(n => formatLength(inches(n), units)).join(' × ')}{e.rating && ` (${e.rating.verdict})`}</small></button>
             <button className="art-star" aria-label={`Favorite: ${e.name}`} aria-pressed={liked.includes(e.id)} onClick={() => like(e.id)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.6l2.3 4.7 5.2.7-3.8 3.6.9 5.1L10 14.3l-4.6 2.4.9-5.1L2.5 8l5.2-.7z" /></svg></button></li>)}</ul>}</div>
       {chosen && <section aria-label="Chosen design"><div className="art-large" aria-busy={drawing}>{shown ? chosen.made ? <PlainPicture design={shown} most={1000} /> : <DesignPicture key={chosen.id} design={shown} /> : drawing && PICTURES[chosen.id] ? <img src={PICTURES[chosen.id]} alt="" /> : null}{drawing && <p className="cutting-note" role="status">Drawing…</p>}</div>
-        <h2>{chosen.name}</h2>{chosen.words && <p>{chosen.words}</p>}
+        <h2>{chosen.name}</h2>{chosen.words && <p>{recolored ? `The same drawing in other stones: ${recolored.words}.` : chosen.words}</p>}
         {drawn?.problem && <p className="problem">{drawn.problem}</p>}
         {chosen.made ? <><p className="hint">Drawn by rule for the size you give, so that every edge ends on purpose. Starts as large as {surface.name}.</p>
           <div className="art-size"><label>Width<LengthInput label="Design width" units={units} min={inches(12)} max={inches(MOST_MADE)} value={inches(size[0])} onChange={mm => setSize([mm / inches(1), size[1]])} /></label>
             <label>Height<LengthInput label="Design height" units={units} min={inches(12)} max={inches(MOST_MADE)} value={inches(size[1])} onChange={mm => setSize([size[0], mm / inches(1)])} /></label></div>
           {waysOf(chosen.made) > 1 && <p className="art-ways"><button onClick={() => setWay(way % waysOf(chosen.made!) + 1)}>Draw it another way</button><small>{drawing ? '' : `${way} of ${waysOf(chosen.made)}`}</small></p>}
+          {plain && <ColorWays design={plain} way={color} onPick={setColor} />}
           {drawn?.design && <p className="hint">About {plural(drawn.design.parts.length, 'piece')} of stone{as === 'mosaic' ? ' as drawn, laid in chips' : ''}. {surface.outline.length !== 4 || surface.openings.length ? 'It is cut off at openings and slanted edges of the surface.' : ''}</p>}</>
           : <p className="hint">{formatLength(w, units)} × {formatLength(h, units)}. {canLie(chosen) ? 'It is made smaller if the surface is smaller, and can be sized afterwards.' : 'That is more than twice the size of this surface, so its small pieces will be too thin.'}</p>}
-        <button className="main" disabled={!drawn?.design} onClick={() => onPick(drawn!.design!)}>Place it</button></section>}
+        <button className="main" disabled={!drawn?.design || !shown} onClick={() => onPick(shown!)}>Place it</button></section>}
     </div></div></dialog>;
 }

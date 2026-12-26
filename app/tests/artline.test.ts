@@ -15,7 +15,7 @@ const lay = (job: Job, design: string, more = {}) => { const r = putArt(job, { s
 test('the best eight blooms and vines come first, none is lost, and the list says how many ways each is drawn', () => {
   assert.ok(BLOOM_ART.length >= 5 && VINE_ART.length >= 6 && FRONT.length === 8); assert.deepEqual(MADE_ART.slice(0, 8).map(a => a.id), FRONT); for (const a of [...BLOOM_ART, ...VINE_ART]) assert.equal(MADE_ART.filter(b => b === a).length, 1, a.id);
   const said = artList(wall(), wall().surfaces[0], '', []);
-  for (const a of [...BLOOM_ART, ...VINE_ART]) assert.match(said, new RegExp(`^- ${a.id} \\(Flowers; .*way 1 to ${waysOf(a)}\\): `, 'm'));
+  for (const a of [...BLOOM_ART, ...VINE_ART]) assert.match(said, new RegExp(`^- ${a.id} \\(Flowers; .*way 1 to ${waysOf(a)}; colors [a-z, ]+\\): `, 'm'));
   assert.ok(BLOOM_ART.every(a => lineOf(a) === 'dark') && VINE_ART.every(a => lineOf(a) === 'pale'));
 });
 

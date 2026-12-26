@@ -33,7 +33,7 @@ test('The vine runs on from one repeat to the next and into the corner: a band o
   }
 });
 test('A border goes on by name, is told in repeats, and takes the place of another', () => {
-  const job = floor(), list = artList(job, job.surfaces[0], 'border', []); assert.match(list, /vine-blue-court \(border, 19 x 8 in a repeat\)/); assert.match(list, /greek-key/);
+  const job = floor(), list = artList(job, job.surfaces[0], 'border', []); assert.match(list, /vine-blue-court \(border, 19 x 8 in a repeat; colors [^)]*night[^)]*\)/); assert.match(list, /greek-key/);
   const one = putArt(job, { surface: 'floor', design: 'vine-ivory', as: 'border', inset: 8 * IN }, []), l = one.job.layers.at(-1) as BorderLayer;
   assert.equal(l.type, 'border'); assert.equal(l.inset, 8 * IN); assert.equal(l.width, 8 * IN); assert.equal(l.joint, IN / 16);
   // 120 - 16 = 104 in outside and 88 in between the corner blocks: 5 repeats of 17.6 in. 96 - 16 - 16 = 64 in: 3 of 21 1/3 in.

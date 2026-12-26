@@ -652,7 +652,7 @@
       "thickness": 9.525,
       "color": "#ebe4de",
       "finish": "satin",
-      "variation": 3,
+      "variation": 8,
       "veins": {
         "amount": 70,
         "clouds": 0,
@@ -740,7 +740,7 @@
       "thickness": 9.525,
       "color": "#e8dbd3",
       "finish": "satin",
-      "variation": 3,
+      "variation": 8,
       "veins": {
         "amount": 72,
         "clouds": 0,

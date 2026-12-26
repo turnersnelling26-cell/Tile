@@ -26,7 +26,7 @@ export const loggable = (job: Job, tasks = tasksOf(job)): Task[] => TASKS.filter
 
 /** Which task a counted line of the estimate is for. Null: it is part of several, such as trim, or a line of the user's own. */
 const TASK_OF: Partial<Record<WorkOf, Task>> = { floors: 'floors', 'wet-floors': 'wet-floors', walls: 'walls', tops: 'tops', boards: 'boards', leveling: 'level', 'old-walls': 'demo', 'old-floors': 'demo', 'old-things': 'demo', debris: 'demo', heat: 'mat', mats: 'mat', trim: 'walls', niches: 'walls', holes: 'walls' };
-export const STAGES = [['out', 'Taking out, preparing, boards', ['demo', 'prep', 'level', 'boards', 'bed']], ['wet', 'Waterproofing and mats', ['wet', 'test', 'mat']], ['tile', 'Tile, grout and sealant', ['walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal']], ['end', 'Fixtures, glass and clean up', ['finish']]] as const satisfies readonly (readonly [string, string, readonly Task[]])[];
+export const STAGES = [['out', 'Taking out, preparing, boards', ['demo', 'prep', 'level', 'boards', 'bed']], ['wet', 'Waterproofing and mats', ['wet', 'test', 'mat']], ['tile', 'Tile, grout and sealant', ['walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'stone']], ['end', 'Fixtures, glass and clean up', ['finish']]] as const satisfies readonly (readonly [string, string, readonly Task[]])[];
 const stageOf = (t: Task) => STAGES.find(s => (s[2] as readonly Task[]).includes(t))![0];
 /** The app's own words for a line that is typed (START in price.ts). Anything else is not guessed. */
 const TYPED: [RegExp, Task][] = [[/^(tear out and haul away|dumpster and dump fees)$/i, 'demo'], [/^prep walls and floor$/i, 'prep'], [/^water test of the shower floor$/i, 'test'], [/^electrician for the floor warming$/i, 'mat'], [/^(protect and clean up|put back what was set aside)$/i, 'finish']];
@@ -72,7 +72,7 @@ export function resultOf(job: Job, goal: number | null): Result {
 
   // ---- The rate it would take ----
   // Grout and sealant are in no line of their own, so the tile carries them, by area.
-  const TILE: Task[] = ['walls', 'tops', 'wet-floors', 'floors'], tiled = sum(TILE.map(t => tasks.get(t) ?? 0)), after = peopleIn(['grout', 'seal']), rates: RateNeeded[] = [];
+  const TILE: Task[] = ['walls', 'tops', 'wet-floors', 'floors'], tiled = sum(TILE.map(t => tasks.get(t) ?? 0)), after = peopleIn(['grout', 'seal', 'stone']), rates: RateNeeded[] = [];
   if (goal) for (const { l, task } of lines) {
     if (!task || !['walls', 'tops', 'wet-floors', 'floors', 'boards', 'level', 'wet'].includes(l.of === 'leveling' ? 'level' : l.of === 'waterproofing' ? 'wet' : l.of)) continue;
     const own = peopleIn([task]), area = tasks.get(task) ?? 0, n = amountOfWork(l, work); if (!own || !area || !n || lines.filter(x => x.l.of === l.of).length > 1) continue;

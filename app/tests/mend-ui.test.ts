@@ -23,7 +23,7 @@ test('an older bathroom: three buttons, each used once, with the wall as thick a
 test('a new tub in a room asks how thick its free wall is, and the floor ends at the outer face', async () => {
   const page = await app({ viewport: { width: 1440, height: 900 } }), button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }); page.setDefaultTimeout(15000);
   await page.getByLabel('Job name').fill('Bath'); await button('Create job').click(); await button('Add another space').click(); await page.getByLabel('Space kind').selectOption('room');
-  await type(page, 'Width', '96'); await type(page, 'Depth', '60'); await button('Add 1 surface').click(); await button(/Add another space|Add space/).first().click(); await page.getByLabel('Space kind').selectOption('tub');
+  await type(page, 'Width', '96'); await type(page, 'Depth', '60'); await button('Add 1 surface').click(); await button('Add a surface or space').click(); await button(/Add another space|Add space/).first().click(); await page.getByLabel('Space kind').selectOption('tub');
   const thick = page.getByLabel('Thickness of the wall that stands out into the room'); await page.getByLabel('Against the').waitFor(); assert.equal(await thick.count(), 0, 'the tub fills the left wall');
   await page.getByLabel('Against the').selectOption('back'); await thick.waitFor(); assert.equal(await thick.inputValue(), '4 1/2 in'); await page.getByText(/ends at the outer face of that wall, counted as 4 1\/2 in thick/).waitFor(); await page.waitForTimeout(500); await thick.scrollIntoViewIfNeeded(); await shot(page, 'wall-thickness');
   await type(page, 'Thickness of the wall that stands out into the room', '5'); await button('Add 3 surfaces').click(); await save(page);

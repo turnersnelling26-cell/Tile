@@ -12,7 +12,7 @@ test('a tub added to a bathroom stands in it, and one undo takes tub and floor b
   await button('Add another space').click(); await page.getByLabel('Space kind').selectOption('room');
   assert.equal(await page.getByLabel('It stands', { exact: true }).count(), 0, 'nothing to stand in yet');
   await type(page, 'Width', '96'); await type(page, 'Depth', '60'); await button('Add 1 surface').click();
-  await button(/Add another space|Add space/).first().click(); await page.getByLabel('Space kind').selectOption('tub');
+  await button('Add a surface or space').click(); await button(/Add another space|Add space/).first().click(); await page.getByLabel('Space kind').selectOption('tub');
   // It chose the wall it just fits.
   assert.equal(await page.getByLabel('Against the').inputValue(), 'left');
   await page.getByText(/now ends at it: no tile under it/).waitFor(); await page.waitForTimeout(600); await shot(page, 'stand-tub');

@@ -531,7 +531,7 @@ const tooling = obj({
 });
 
 /** The work of a job in the order of `days.ts`. */
-export const TASKS = ['demo', 'prep', 'level', 'boards', 'bed', 'wet', 'test', 'mat', 'walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'finish'] as const;
+export const TASKS = ['demo', 'prep', 'level', 'boards', 'bed', 'wet', 'test', 'mat', 'walls', 'tops', 'wet-floors', 'floors', 'grout', 'seal', 'stone', 'finish'] as const;
 export type Task = typeof TASKS[number];
 /** When the work is done. Only what the contractor says: the days themselves are worked out from it (days.ts). */
 const workPlan = obj({

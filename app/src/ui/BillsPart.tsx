@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { listJobs } from './home.ts';
 import { account, BILL_KINDS, billState, depositOf, openOn, paidOn, unbilledOrders, withBill, withoutBill, writeBill, type BillKind } from '../core/bills.ts';
 import { newId, type Bill, type Job } from '../core/job.ts';
 import { money, plural } from '../core/words.ts';
@@ -51,7 +52,7 @@ function NewBill({ job, deposit, change, agreed, left, onAdd }: { job: Job; /** 
     {free && <Row label="How much"><span className="much"><NumberInput label="How much to bill" min={-1e8} max={1e8} value={much} onChange={setMuch} /><Choice label="Billed as" value={by} options={agreed ? [['percent', '% of the total'], ['amount', job.currency]] : [['amount', job.currency]]} onChange={setBy} /></span></Row>}
     {kind !== 'change' && <Row label="Words"><input aria-label="Words of the invoice" placeholder={kind === 'progress' ? 'Shower tiled, for example' : BILL_KINDS[kind]} value={text} onChange={e => setText(e.target.value)} /></Row>}
     <Row label="Due in, days"><NumberInput label="Due in, days" min={0} max={365} value={due} onChange={setDue} /></Row>
-    <button className="main" onClick={() => { setProblem(''); try { onAdd(writeBill(job, { kind, on: today(), due: inDays(due), text, ...kind === 'change' ? { order } : {}, ...free ? { [by]: much } : {} })); } catch (e) { setProblem((e as Error).message); } }}>Write it</button>
+    <button className="main" onClick={async () => { setProblem(''); const taken = await listJobs().then(all => all.filter(j => j.id !== job.id).flatMap(j => j.invoices), () => [] /* opened without the jobs folder */); try { onAdd(writeBill(job, { taken, kind, on: today(), due: inDays(due), text, ...kind === 'change' ? { order } : {}, ...free ? { [by]: much } : {} })); } catch (e) { setProblem((e as Error).message); } }}>Write it</button>
     {problem && <p className="problem" role="alert">{problem}</p>}
     <p className="hint">{plural(job.bills?.length ?? 0, 'invoice')} so far. The final bill takes what is left. The tax is split evenly over them: ask your accountant whether that is right where you work.</p>
   </details>;

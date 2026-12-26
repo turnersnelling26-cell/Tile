@@ -4,7 +4,7 @@
 import { design, type P, type Piece } from './geoArt.ts';
 import { ENGINE_SLACK, narrowParts } from './inlay.ts';
 import { cutEach } from './tight.ts';
-import { area, offset, subtract, type Poly } from './geometry.ts';
+import { area, bounds, offset, subtract, type Poly } from './geometry.ts';
 import { art, type PictureArt } from './pictureArt.ts';
 import { hash, lerp, ribbon, Sheet, unit } from './pictureArtSheet.ts';
 import { leafLine, leafWide, plan, type Flower, type Style, type Vine } from './vineArtBoard.ts';
@@ -76,35 +76,40 @@ class Fine extends Sheet {
 
 /** Radius of the eye of a flower (in), as small as it can be cut and set. */
 const EYE = 0.3;
-/** Half of a petal's outline each way: how far out (0 to 1) and how far to the side, both as parts of its length. The tip is the last of the first half. */
-type Petal = [number, number][];
+/** Least radius of a twisted middle (in): its three blades are then still pieces one can hold. */
+const LEAST_HEART = 0.74;
+/** A petal as an ogive: how wide each half is, where it is widest (both as parts of its length), and how full its sides stay on their way to the point (1 is straight). Both sides run into one clean tip, so nothing thin stands out that could chip. */
+type Petal = { half: number; at: number; full: number };
 const PETALS = {
-  /** Broad shoulders and a point that leans a little. */ pointed: [[0, -0.05], [0.25, -0.17], [0.4, -0.27], [0.52, -0.335], [0.64, -0.34], [0.77, -0.262], [0.92, -0.125], [1.12, 0.045], [0.94, 0.115], [0.79, 0.205], [0.65, 0.27], [0.52, 0.28], [0.4, 0.23], [0.25, 0.15], [0, 0.05]],
-  /** Round, with a small nick of a point. */ round: [[0, -0.05], [0.25, -0.16], [0.4, -0.25], [0.52, -0.325], [0.66, -0.36], [0.8, -0.325], [0.92, -0.2], [0.99, -0.06], [1.03, 0.04], [0.98, 0.14], [0.88, 0.26], [0.75, 0.32], [0.62, 0.325], [0.5, 0.285], [0.38, 0.22], [0.25, 0.15], [0, 0.05]],
-  /** Broad and full, drawn in to a small soft point. */ cupped: [[0, -0.05], [0.25, -0.17], [0.4, -0.27], [0.53, -0.325], [0.66, -0.335], [0.79, -0.265], [0.92, -0.14], [1.1, 0.03], [0.93, 0.11], [0.8, 0.205], [0.67, 0.275], [0.54, 0.28], [0.4, 0.225], [0.25, 0.15], [0, 0.05]],
-  /** Long and slender, like clematis. */ slender: [[0, -0.05], [0.25, -0.16], [0.42, -0.24], [0.55, -0.27], [0.7, -0.225], [0.86, -0.11], [1, 0.03], [0.86, 0.12], [0.7, 0.2], [0.55, 0.23], [0.42, 0.21], [0.25, 0.14], [0, 0.05]],
-  /** An oval with a soft end, for the second ring. */ almond: [[0, -0.05], [0.18, -0.16], [0.36, -0.27], [0.54, -0.315], [0.72, -0.28], [0.87, -0.17], [0.97, -0.05], [1, 0.03], [0.96, 0.11], [0.86, 0.2], [0.72, 0.275], [0.54, 0.305], [0.36, 0.26], [0.18, 0.155], [0, 0.05]],
+  /** Broad, drawn to a real point. */ pointed: { half: 0.33, at: 0.49, full: 1.75 },
+  /** Broader still, for the borders. */ round: { half: 0.35, at: 0.5, full: 1.85 },
+  /** Broad and full, its point drawn in more softly. */ cupped: { half: 0.345, at: 0.5, full: 1.85 },
+  /** Slimmer, so that the points stand free, like clematis. */ slender: { half: 0.3, at: 0.48, full: 1.65 },
+  /** For the second ring. */ almond: { half: 0.32, at: 0.52, full: 1.8 },
 } satisfies Record<string, Petal>;
+/** How far the tip of a petal reaches, as a part of the radius of the flower. */
+const TIP = 1.08;
 export type Bloom = { petals: number; shape: keyof typeof PETALS; /** Second ring: its length as a part of the first, and how many. */ inner: number; /** Pieces of the twisted middle, and its size. */ heart: number; middle: number; /** How far petals lean round (degrees at the tip). */ lean: number };
 
-const petal = (f: Flower, long: number, turn: number, shape: Petal, wide: number, lean: number): P[] => {
-  // A soft line up each side; the tip itself stays a point.
-  const tip = shape.reduce((best, p, i) => p[0] > shape[best][0] ? i : best, 0), side = (part: Petal): P[] => part.flatMap(([a, b], i): P[] => { if (i === part.length - 1) return [[a, b]]; const n = part[i + 1], p = part[Math.max(0, i - 1)], q = part[Math.min(part.length - 1, i + 2)]; return [0, 0.25, 0.5, 0.75].map((t): P => { const g = (k: 0 | 1) => 0.5 * (2 * [a, b][k] + (n[k] - p[k]) * t + (2 * p[k] - 5 * [a, b][k] + 4 * n[k] - q[k]) * t * t + (3 * [a, b][k] - p[k] - 3 * n[k] + q[k]) * t ** 3); return [g(0), g(1)]; }); });
-  return [...side(shape.slice(0, tip + 1)), ...side(shape.slice(tip)).slice(1)].map(([a, b]): P => { const t = turn * RAD + lean * RAD * a * a, x = a * long, y = b * wide * long; return [f.x + x * Math.cos(t) - y * Math.sin(t), f.y + x * Math.sin(t) + y * Math.cos(t)]; });
+const petal = (f: Flower, long: number, turn: number, { half, at, full }: Petal, wide: number, lean: number): P[] => {
+  const n = 28, side = (a: number) => a < at ? 0.05 + (half * wide - 0.05) * Math.sin(Math.PI / 2 * a / at) ** 1.15 : half * wide * (1 - ((a - at) / (1 - at)) ** full);
+  const line = Array.from({ length: n + 1 }, (_, i): P => [i / n, side(i / n)]);
+  return [...line.map(([a, b]): P => [a, -b]), ...line.slice(0, -1).reverse()].map(([a, b]): P => { const t = turn * RAD + lean * RAD * a * a, x = a * long * TIP, y = b * long; return [f.x + x * Math.cos(t) - y * Math.sin(t), f.y + x * Math.sin(t) + y * Math.cos(t)]; });
 };
-/** A ring of petals, each lying over the one before it all the way round. */
-function ring(g: Fine, stone: string, outlines: P[][]): void {
+/** A ring of petals, each lying over the one before it all the way round; or, with `mid`, meeting in one curved seam halfway between them, where the points of the ring above come to lie. */
+function ring(g: Fine, stone: string, outlines: P[][], mid?: (x: number, y: number) => number): void {
   const n = outlines.length, ids = outlines.map(() => g.add(stone)), hit = new Map<number, number[]>();
   outlines.forEach((o, k) => g.over(o, i => { const h = hit.get(i); if (h) h.push(k); else hit.set(i, [k]); }));
-  for (const [i, ks] of hit) g.lab[i] = ids[ks.find(k => !ks.includes((k + 1) % n)) ?? ks[0]];
+  if (mid) for (const i of hit.keys()) { const a = i % g.nx; g.lab[i] = ids[mid((a + 0.5) * g.cx - g.w / 2, ((i - a) / g.nx + 0.5) * g.cy - g.h / 2)]; }
+  else for (const [i, ks] of hit) g.lab[i] = ids[ks.find(k => !ks.includes((k + 1) % n)) ?? ks[0]];
 }
 function bloom(g: Fine, f: Flower, b: Bloom, stone: string): void {
-  const n = b.petals, step = 360 / n, wide = Math.tan(Math.PI / n) / Math.tan(Math.PI / 6);
+  const n = b.petals, step = 360 / n, wide = (Math.tan(Math.PI / n) / Math.tan(Math.PI / 6)) ** 0.7;
   // No two petals are quite alike: a little longer or shorter, a little out of step.
   const own = (k: number, j: number) => hash(Math.round(f.x * 97), Math.round(f.y * 97), k * 7 + j) - 0.5;
-  ring(g, stone, Array.from({ length: n }, (_, k) => petal(f, f.r * (0.97 + 0.09 * own(k, 1)), f.turn + k * step + 7 * own(k, 2), PETALS[b.shape], wide * 1.08, b.lean)));
-  ring(g, stone, Array.from({ length: n }, (_, k) => petal(f, f.r * b.inner * (0.98 + 0.07 * own(k, 3)), f.turn + (k + 0.5) * step - b.lean * 0.3 + 5 * own(k, 4), b.shape === 'slender' ? PETALS.pointed : PETALS.almond, wide * 1.02, b.lean * 1.3)));
-  heart(g, f, f.r * b.middle, b.heart, stone);
+  ring(g, stone, Array.from({ length: n }, (_, k) => petal(f, f.r * (0.98 + 0.05 * own(k, 1)), f.turn + k * step + 4 * own(k, 2), PETALS[b.shape], wide, b.lean)), (x, y) => { const d = Math.hypot(x - f.x, y - f.y) / f.r / TIP; return (Math.round((Math.atan2(y - f.y, x - f.x) / RAD - f.turn - b.lean * d * d) / step) % n + n) % n; });
+  ring(g, stone, Array.from({ length: n }, (_, k) => petal(f, f.r * b.inner * (1 + 0.03 * own(k, 3)), f.turn + (k + 0.5) * step + b.lean * (b.inner ** 2 - 1.3), PETALS.almond, wide, b.lean * 1.3)));
+  heart(g, f, Math.max(LEAST_HEART, f.r * b.middle), f.r < 3.4 ? b.heart : b.heart + 1, stone);
 }
 /** The twisted middle: blades that all sweep round the same way, each tip over a seam between two petals. Three or four meet in one point; the points of more could not be cut there, so they end at a small round eye. */
 function heart(g: Fine, f: Flower, r: number, n: number, stone: string): void {
@@ -113,7 +118,7 @@ function heart(g: Fine, f: Flower, r: number, n: number, stone: string): void {
     const d = Math.hypot(x - f.x, y - f.y); if (d < eye) { g.lab[i] = middle; return; }
     const out = (d - eye) / (r - eye), t = (((Math.atan2(y - f.y, x - f.x) / RAD - f.turn + sweep * (1 - out)) / 360 * n + 0.37) % n + n) % n, k = Math.floor(t);
     // Each blade swells to its tip on the leading side and falls away behind it.
-    if (out < 0.74 + 0.36 * Math.sin(Math.PI * (t - k) ** 0.7) ** 0.9) g.lab[i] = ids[k];
+    if (out < 0.84 + 0.2 * Math.sin(Math.PI * (t - k))) g.lab[i] = ids[k];
   });
 }
 
@@ -124,7 +129,7 @@ export function flowerPieces(f: Flower, b: Bloom, stone: string): Piece[] {
 }
 
 /** Seams of the ground: what is in it is tied to the rim, so that no piece rings round another, and what is still too large is parted where it is narrow. */
-function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come first. */ dear: number; leaf?: boolean }[], most: number): Uint8Array {
+function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come first. */ dear: number; leaf?: boolean }[], most: number): { wall: Uint8Array; /** Number of the piece of ground a cell belongs to, or -1. */ room: Int32Array } {
   const { nx, ny, lab } = g, wall = new Uint8Array(lab.length), taken = (i: number) => lab[i] >= 0 || wall[i] === 1, c = Math.min(g.cx, g.cy);
   type Ray = { /** Worked out when it is asked for: few are. */ line: P[]; mid: P; long: number; cost: number; from: number; to: number };
   /** From a point into the open until something is met. -2 is the rim. */
@@ -200,7 +205,7 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
         const tried: Ray[] = [];
         for (const o of anchors) {
           const i = g.cell(...o.p); if (i < 0) continue; const X = Math.floor(i % nx / F), Y = Math.floor(i / nx / F); if (X < x0 - 6 || X > x1 + 6 || Y < y0 - 6 || Y > y1 + 6) continue;
-          const all = rays(o, hard ? 108 : same.length || long ? 63 : 45, (hard ? 18 : same.length || long ? 13 : 8) * u, hard ? 0.28 : 0.42), n = Math.min(all.length, hard ? 14 : same.length || long ? 6 : 3); for (let k = 0; k < n; k++) { const q = small(...all[k].mid); if (q >= 0 && mine[q]) tried.push(all[k]); }
+          const all = rays(o, hard ? 108 : same.length || long ? 63 : 45, (hard ? long ? 26 : 18 : same.length || long ? 13 : 8) * u, hard ? 0.28 : 0.42), n = Math.min(all.length, hard ? long ? 99 : 14 : same.length || long ? 6 : 3); for (let k = 0; k < n; k++) { const q = small(...all[k].mid); if (q >= 0 && mine[q]) tried.push(all[k]); }
         }
         // The cheapest first: once not even an even split could make up for its cost, none that follows can win.
         for (const r of tried.sort((a, b) => a.cost - b.cost)) {
@@ -213,7 +218,10 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
     }
     if (!cut) break;
   }
-  return wall;
+  // The rooms as they were measured, on the fine cells: two that hang together only by a neck narrower than a piece may be are two pieces, or they would be one too long for the shop.
+  const room = new Int32Array(lab.length).fill(-1), open = coarse(), few = 0.6 * u * u / (F * F * g.cx * g.cy);
+  for (let s = 0, k = 0; s < open.length; s++) if (open[s]) { const cells: number[] = []; flood(open, s, q => { cells.push(q); }); if (cells.length < few) continue; for (const q of cells) { const i = q % mx, j = (q - i) / mx; for (let b = 0; b < F; b++) for (let a = 0; a < F; a++) room[(j * F + b) * nx + i * F + a] = k; } k++; }
+  return { wall, room };
 }
 
 /** Where so many points meet that the shop's rounding of them leaves a hole big enough to be filled with a crumb of stone, and pieces that are hardly more than a crumb once rounded (`whole`): middle of each. */
@@ -242,6 +250,8 @@ function weakest(w: number, h: number, pieces: Piece[]): Crumb[] {
   for (const { ps, area: size } of made?.pieces ?? []) {
     // Turned over as `placeInlay` does it: Clipper rounds a mirrored shape another way. Judged as by `hasSpur`, and once more by a hair more than the shop asks.
     const [outer, ...holes] = ps.map(r => r.map((q): P => [q.X * 0.0254, -q.Y * 0.0254])), all: Poly[] = [{ outer, holes }], worst = (by: number, most: number) => narrowParts(all, by).filter(q => area([q]) > most).sort((a, b) => area([b]) - area([a]))[0];
+    // A bit of a petal that only just looks in over the rim goes to what lies beside it.
+    const b = bounds([outer]), X = w * 12.7 - 1.5, Y = h * 12.7 - 1.5; if ((b.x0 < -X || b.x1 > X) && b.x1 - b.x0 < 11 || (b.y0 < -Y || b.y1 > Y) && b.y1 - b.y0 < 11) { out.push({ x: (b.x0 + b.x1) / 50.8, y: -(b.y0 + b.y1) / 50.8, whole: true }); continue; }
     const thin = worst(width, 1.9) ?? worst(width * 1.028, 1.9) ?? (size < 0.13 || !offset(all, -width / 2).length ? all[0] : null); if (!thin) continue;
     const [x, y] = [0, 1].map(k => thin.outer.reduce((n, q) => n + q[k], 0) / thin.outer.length / 25.4); out.push({ x, y: -y, whole: size < 0.45 });
   }
@@ -282,14 +292,16 @@ function scroll(w: number, h: number, way: number, seed: number, k: Look) {
     const n = v.line.length - 1, step = Math.hypot(v.line[1][0] - v.line[0][0], v.line[1][1] - v.line[0][1]), parts = Math.max(1, Math.round(n * step / seg));
     const whole = ribbon(v.line, t => wide * (v.bulb ? lerp(1, 0.9, t) : 1)), left = whole.slice(0, n + 1), right = whole.slice(n + 1).reverse();
     // Joints across a vine stand clear of flowers and the rim, or a crumb of it would be left there.
-    const clear = (i: number) => { const [x, y] = v.line[i]; return p.flowers.every(f => Math.hypot(x - f.x, y - f.y) > f.r + 1.4 * u) && Math.min(Math.abs(Math.abs(x) - w / 2), Math.abs(Math.abs(y) - h / 2)) > 1.4 * u && !forks.some(o => o.from === v && [0, 0.5, 1].some(t => Math.hypot(x - lerp(o.at[0], o.to[0], t), y - lerp(o.at[1], o.to[1], t)) < 1.5 * u)); }, joints = [0];
+    const clear = (i: number, off = 1.4 * u) => { const [x, y] = v.line[i]; return p.flowers.every(f => Math.hypot(x - f.x, y - f.y) > f.r + off) && Math.min(Math.abs(Math.abs(x) - w / 2), Math.abs(Math.abs(y) - h / 2)) > off && !forks.some(o => o.from === v && [0, 0.5, 1].some(t => Math.hypot(x - lerp(o.at[0], o.to[0], t), y - lerp(o.at[1], o.to[1], t)) < off)); }, joints = [0];
     for (let i = 1; i < parts; i++) { const at = Math.round(n * i / parts); for (let d = 0; d < 0.5 * n / parts; d++) { const j = [at + d, at - d].find(j => j > joints.at(-1)! + 3 && j < n - 3 && clear(j)); if (j !== undefined) { joints.push(j); break; } } }
     joints.push(n);
+    // Where that left a length no shop can handle, a joint may stand a little nearer to them.
+    for (let i = 0; i + 1 < joints.length; i++) { const a = joints[i], b = joints[i + 1], m = a + b >> 1; if ((b - a) * step < Math.max(1.6 * seg, 17)) continue; for (let d = 0; d < 0.35 * (b - a); d++) { const j = [m + d, m - d].find(j => clear(j, 0.8 * u)); if (j !== undefined) { joints.splice(i + 1, 0, j); break; } } }
     // A branch grows out of its vine: up to where the two stand apart it is one piece with it, so it leaves in one line and no blunt end shows.
     const from = v.branch ? p.vines.find(o => o !== v && o.line.some(q => q[0] === v.line[0][0] && q[1] === v.line[0][1])) : undefined, first = g.stones.length;
     if (from) { let i = 2; while (i < n - 8 && i * step < 4 * u && from.line.some(q => Math.hypot(q[0] - v.line[i][0], q[1] - v.line[i][1]) < wide * 1.8)) i++; if (joints.length > 2 && joints[1] < i + 2 * u / step) joints.splice(1, 1); forks.push({ ring: [...left.slice(0, i + 1), ...right.slice(0, i + 1).reverse()], at: v.line[0], to: v.line[i], own: first, from }); }
     for (let i = 0; i + 1 < joints.length; i++) { const a = joints[i], b = joints[i + 1]; g.piece(k.stem, [...left.slice(a, b + 1), ...right.slice(a, b + 1).reverse()]); if (i === joints.length - 2 && v.bulb) { const [x, y] = v.line[n], r = wide * 0.74, id = g.stones.length - 1; g.over(Array.from({ length: 28 }, (_, j): P => [x + r * Math.cos(j * Math.PI / 14), y + r * Math.sin(j * Math.PI / 14)]), q => { g.lab[q] = id; }); } }
-    for (let i = 3; i < n - 2; i += Math.max(2, Math.round(1.1 * u / step))) { const a = turnOf(v.line[i - 1], v.line[i + 1]); for (const s of [1, -1]) anchors.push({ p: [v.line[i][0] - Math.sin(a) * wide * 0.45 * s, v.line[i][1] + Math.cos(a) * wide * 0.45 * s], a: a + s * Math.PI / 2, dear: v.bulb && i > n * 0.5 ? 0.6 : 0.2 }); }
+    for (let i = 3; i < n - 2; i += Math.max(2, Math.round(1.6 * u / step))) { const a = turnOf(v.line[i - 1], v.line[i + 1]); for (const s of [1, -1]) anchors.push({ p: [v.line[i][0] - Math.sin(a) * wide * 0.45 * s, v.line[i][1] + Math.cos(a) * wide * 0.45 * s], a: a + s * Math.PI / 2, dear: v.bulb && i > n * 0.5 ? 0.6 : 0.2 }); }
   }
   for (const { ring, at, own } of forks) { const i = g.cell(...at), to = i < 0 ? -1 : g.lab[i]; if (to >= 0) g.over(ring, q => { if (g.lab[q] === own) g.lab[q] = to; }); }
   for (const f of p.flowers) { bloom(g, f, k.bloom, k.flower); for (let i = 0; i < k.bloom.petals; i++) { const t = (f.turn + i * 360 / k.bloom.petals + k.bloom.lean) * RAD; anchors.push({ p: [f.x + Math.cos(t) * f.r * 0.9, f.y + Math.sin(t) * f.r * 0.9], a: t, dear: 0.9 }); } }
@@ -300,9 +312,15 @@ function scroll(w: number, h: number, way: number, seed: number, k: Look) {
     const inside = new Set(starts);
     for (const s of starts) if (!seen.has(s)) { const part = [s]; seen.add(s); let on = false; for (let n = 0; n < part.length; n++) { const q = part[n], i = q % g.nx; for (const o of [i ? q - 1 : -1, i < g.nx - 1 ? q + 1 : -1, q - g.nx, q + g.nx]) if (o < 0 || o >= g.lab.length) on = true; else if (stem(o) && !seen.has(o)) { if (inside.has(o)) { seen.add(o); part.push(o); } else on = true; } } if (!on) for (const q of part) g.lab[q] = -1; }
   }
-  const wall = seams(g, u, anchors, Math.min(15 * u, 20)), { nx, lab } = g;
+  const { wall, room } = seams(g, u, anchors, Math.min(15 * u, 20)), { nx, lab } = g;
+  // Each room grows into what is left round it, all at the same pace; whatever none of them reaches is a piece of its own.
+  const ids: number[] = []; let edge: number[] = []; for (let s = 0; s < lab.length; s++) if (room[s] >= 0 && lab[s] < 0) { lab[s] = ids[room[s]] ??= g.add(k.ground); edge.push(s); }
+  while (edge.length) { const next: number[] = []; for (const q of edge) { const i = q % nx; for (const o of [i ? q - 1 : -1, i < nx - 1 ? q + 1 : -1, q - nx, q + nx]) if (o >= 0 && o < lab.length && lab[o] < 0 && !wall[o]) { lab[o] = lab[q]; next.push(o); } } edge = next; }
   for (let s = 0; s < lab.length; s++) if (lab[s] < 0 && !wall[s]) { const n = g.add(k.ground), stack = [s]; lab[s] = n; while (stack.length) { const q = stack.pop()!, i = q % nx; for (const o of [i ? q - 1 : -1, i < nx - 1 ? q + 1 : -1, q - nx, q + nx]) if (o >= 0 && o < lab.length && lab[o] < 0 && !wall[o]) { lab[o] = n; stack.push(o); } } }
   for (let left = true; left; ) { left = false; for (let q = 0; q < lab.length; q++) if (lab[q] < 0) { const i = q % nx, o = [i ? q - 1 : -1, i < nx - 1 ? q + 1 : -1, q - nx, q + nx].find(o => o >= 0 && o < lab.length && lab[o] >= 0 && g.stones[lab[o]] === k.ground) ?? [q - 1, q + 1, q - nx, q + nx].find(o => o >= 0 && o < lab.length && lab[o] >= 0); if (o === undefined) left = true; else lab[q] = lab[o]; } }
+  // A leaf that no seam reached would lie in one piece of ground like an eye, which cannot be sawn: it is left out.
+  const round = p.leaves.map(() => new Set<number>()); for (let q = nx; q < lab.length - nx; q++) if (lab[q] < round.length) for (const o of [q - 1, q + 1, q - nx, q + nx]) if (lab[o] !== lab[q]) round[lab[q]].add(lab[o]);
+  for (let q = 0; q < lab.length; q++) if (round[lab[q]]?.size === 1) [lab[q]] = round[lab[q]];
   let pieces = g.cut(least(u), 0.2);
   // A place that two mendings did not help is left as it is: every one costs a cut of the whole sheet.
   const known = new Map<string, Lost>(), done: P[] = []; for (let round = 0; round < 5; round++) { const at = crumbs(pieces, known).filter(o => done.filter(q => Math.hypot(o.x - q[0], o.y - q[1]) < 0.5).length < 2); if (!at.length) break; done.push(...at.map((o): P => [o.x, o.y])); pieces = g.heal(at, u, k.stem); }
@@ -317,16 +335,16 @@ function scroll(w: number, h: number, way: number, seed: number, k: Look) {
   return out;
 }
 
-const STAR: Bloom = { petals: 6, shape: 'pointed', inner: 0.66, heart: 3, middle: 0.32, lean: 9 };
-const USUAL: Omit<Style, 'petals' | 'lean'> = { apart: 12.2, radius: [2.5, 4.3], vine: 0.48, clear: 0.62, turns: [250, 390], tight: [0.95, 1.35], leaves: 0.2, leaf: [2.7, 3.6], broad: 0.44, swing: [40, 86] };
+const STAR: Bloom = { petals: 6, shape: 'pointed', inner: 0.58, heart: 3, middle: 0.27, lean: 9 };
+const USUAL: Omit<Style, 'petals' | 'lean'> = { apart: 12.2, radius: [2.5, 4.3], vine: 0.48, clear: 0.62, turns: [250, 390], tight: [0.95, 1.35], quiet: 3, leaves: 0.2, leaf: [2.7, 3.6], broad: 0.44, swing: [40, 86] };
 const vine = (id: string, name: string, suits: PictureArt['suits'], words: string, seed: number, look: Partial<Look> & Pick<Look, 'ground' | 'flower' | 'stem'>, least: [number, number] = [30, 30]): PictureArt =>
   art(id, name, 'flowers', suits, least, words, (w, h, way) => scroll(w, h, way, seed, { ...USUAL, bloom: STAR, ...look }), { line: 'pale', ways: 9 });
 
 export const VINE_ART: PictureArt[] = [
   vine('vine-blue-court', 'Blue court vine', ['wall', 'floor'], 'White pinwheel flowers on a tan vine that scrolls over blue-gray marble, for a shower wall, a vanity wall or a floor.', 1, { ground: 'bluestone', flower: 'shell', stem: 'almond' }),
-  vine('vine-rose-mist', 'Rose and mist vine', ['wall', 'floor'], 'Blush flowers of five round petals and a rose vine on calm gray-green marble, for a bath wall or a bedroom floor.', 2, { ground: 'mist', flower: 'rosato', stem: 'dustyrose', bloom: { petals: 5, shape: 'cupped', inner: 0.64, heart: 3, middle: 0.32, lean: 6 }, apart: 12.4, radius: [2.5, 4.2], leaves: 0.32, leaf: [2.9, 3.9], broad: 0.5, swing: [42, 88] }),
-  vine('vine-clematis-night', 'Clematis at night', ['wall', 'floor'], 'Slender pearl flowers on a tan vine over dark gray marble, for a feature wall, a bar front or an entry.', 43, { ground: 'graphite', flower: 'shell', stem: 'almond', bloom: { petals: 6, shape: 'slender', inner: 0.6, heart: 3, middle: 0.3, lean: 7 }, apart: 12.8, radius: [2.8, 4.3], leaves: 0.14, leaf: [3, 3.9], broad: 0.34, turns: [290, 450], tight: [0.95, 1.2] }),
-  vine('vine-ivory-garden', 'Ivory garden vine', ['wall', 'floor'], 'Broad rose flowers on a soft taupe vine over cream marble, warm and quiet enough for a whole bathroom.', 4, { ground: 'ivory', flower: 'dustyrose', stem: 'taupe', bloom: { petals: 6, shape: 'cupped', inner: 0.68, heart: 3, middle: 0.33, lean: 12 }, apart: 12.6, radius: [2.6, 4.3], vine: 0.54, leaves: 0.26, leaf: [3, 4.2], broad: 0.5, tight: [1.05, 1.6] }),
-  vine('vine-graphite-scroll', 'Slate flower vine', ['wall', 'floor'], 'A few blue-gray flowers on a long tan vine over calm white marble, for a tall shower wall or behind a tub.', 5, { ground: 'snow', flower: 'bluestone', stem: 'almond', bloom: { petals: 5, shape: 'cupped', inner: 0.66, heart: 3, middle: 0.33, lean: 14 }, apart: 14.6, radius: [2.8, 4], vine: 0.46, leaves: 0.12, leaf: [2.8, 3.8], broad: 0.38, turns: [300, 470], tight: [0.95, 1.3], swing: [40, 85] }),
-  vine('vine-meadow-floor', 'Meadow floor', ['floor', 'wall'], 'Starry flowers, large and small, set close on a fine rose vine over taupe marble, scaled for a shower floor or a niche wall.', 6, { ground: 'taupe', flower: 'shell', stem: 'dustyrose', bloom: { petals: 6, shape: 'pointed', inner: 0.6, heart: 3, middle: 0.37, lean: 10 }, apart: 9.4, radius: [2.05, 3.2], vine: 0.42, clear: 0.55, leaves: 0.3, leaf: [2.2, 2.9], broad: 0.46, turns: [230, 330], tight: [0.85, 1.15] }),
+  vine('vine-rose-mist', 'Rose and mist vine', ['wall', 'floor'], 'Blush flowers of five broad petals and a rose vine on calm gray-green marble, for a bath wall or a bedroom floor.', 2, { ground: 'mist', flower: 'rosato', stem: 'dustyrose', bloom: { petals: 5, shape: 'cupped', inner: 0.58, heart: 3, middle: 0.27, lean: 6 }, apart: 12.4, radius: [2.5, 4.2], leaves: 0.32, leaf: [2.9, 3.9], broad: 0.5, swing: [42, 88] }),
+  vine('vine-clematis-night', 'Clematis at night', ['wall', 'floor'], 'Slender pearl flowers on a tan vine over dark gray marble, for a feature wall, a bar front or an entry.', 43, { ground: 'graphite', flower: 'shell', stem: 'almond', bloom: { petals: 6, shape: 'slender', inner: 0.58, heart: 3, middle: 0.27, lean: 7 }, apart: 12.8, radius: [2.8, 4.3], leaves: 0.14, leaf: [3, 3.9], broad: 0.34, quiet: 3, turns: [270, 400], tight: [0.95, 1.2] }),
+  vine('vine-ivory-garden', 'Ivory garden vine', ['wall', 'floor'], 'Broad rose flowers on a soft taupe vine over cream marble, warm and quiet enough for a whole bathroom.', 4, { ground: 'ivory', flower: 'dustyrose', stem: 'taupe', bloom: { petals: 6, shape: 'cupped', inner: 0.58, heart: 3, middle: 0.27, lean: 12 }, apart: 12.6, radius: [2.6, 4.3], vine: 0.54, leaves: 0.26, leaf: [3, 4.2], broad: 0.5, tight: [1.05, 1.6] }),
+  vine('vine-graphite-scroll', 'Slate flower vine', ['wall', 'floor'], 'A few blue-gray flowers on a long tan vine over calm white marble, for a tall shower wall or behind a tub.', 5, { ground: 'snow', flower: 'bluestone', stem: 'almond', bloom: { petals: 5, shape: 'cupped', inner: 0.58, heart: 3, middle: 0.27, lean: 14 }, apart: 14.6, radius: [2.8, 4.3], quiet: 3.2, vine: 0.46, leaves: 0.12, leaf: [2.8, 3.8], broad: 0.38, turns: [280, 420], tight: [0.95, 1.3], swing: [40, 85] }),
+  vine('vine-meadow-floor', 'Meadow floor', ['floor', 'wall'], 'Starry flowers, large and small, set close on a fine rose vine over taupe marble, scaled for a shower floor or a niche wall.', 6, { ground: 'taupe', flower: 'shell', stem: 'dustyrose', bloom: { petals: 6, shape: 'pointed', inner: 0.58, heart: 3, middle: 0.27, lean: 10 }, apart: 9.4, radius: [2.05, 3.2], vine: 0.42, clear: 0.55, quiet: 2.3, leaves: 0.3, leaf: [2.2, 2.9], broad: 0.46, turns: [230, 330], tight: [0.85, 1.15] }),
 ];

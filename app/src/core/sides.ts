@@ -13,6 +13,16 @@ export type Side = {
   /** As on the installer's sheet: "Side 1 to 2", or "Window, top". */ name: string;
 };
 
+export const SIDE_NAMES = ['left', 'right', 'bottom', 'top', 'front', 'back'] as const;
+export type SideName = typeof SIDE_NAMES[number];
+/** Where a side is, for one who looks at the surface: "left" is the left edge of a wall and the left jamb of a window. On a floor front is bottom and back is top. Null for a slanted side. */
+export function sideWhere(s: Side): SideName | null {
+  const [x, y] = s.opening ? [-s.inward[0], -s.inward[1]] : s.inward, floor = s.surface.type === 'floor';
+  return y > 0.9 ? floor ? 'front' : 'bottom' : y < -0.9 ? floor ? 'back' : 'top' : x > 0.9 ? 'left' : x < -0.9 ? 'right' : null;
+}
+/** Whether a side is one that is called so. A notched wall has more than one top. */
+export const sideIs = (s: Side, name: SideName): boolean => { const at = sideWhere(s); return at !== null && at === (s.surface.type === 'floor' ? { bottom: 'front', top: 'back' }[name as 'bottom'] ?? name : { front: 'bottom', back: 'top' }[name as 'front'] ?? name); };
+
 /** Every side of a surface, then those of its openings. A round hole for a pipe has none to decide anything about. */
 export function sidesOf(surface: Surface): Side[] {
   const ring = (r: Ring, opening: Opening | null): Side[] => r.map((a, side): Side => {
@@ -248,13 +258,27 @@ export function endRuns(ends: FreeEnd[]): number[] {
 /** The trim itself, on the surface: just inside the end of the area. */
 export const endTrim = (job: Job, l: Layer): Poly[] => l.type !== 'field' || !l.trim?.shows ? [] : union(freeEnds(job, l).map(e => beside(e.side, 0, l.trim!.shows, e.from, e.to)));
 
+/** Where the surface runs on into another in the same plane, as the top of a curb does round a corner: the mitered line between them goes on through what laps over past both, so neither
+ *  tile stands in the place of the other and no square is left open at the point. What lies past these lines is the other surface's. */
+function mitersOn(job: Job, s: Surface, all: Meeting[]): { sides: Side[]; past: Poly[] } {
+  const lapping = (x: Side) => beforeAfter(x).some(y => edgeAt(y).laps !== null);
+  const sides = all.filter(m => m.corner === 'flat').flatMap(m => m.one.surface === s ? [[m.one, m.other]] : m.other.surface === s ? [[m.other, m.one]] : []).filter(([x, y]) => !x.opening && !y.opening && lapping(x) && lapping(y) && standing(job, y)).map(([x]) => x);
+  return { sides, past: sides.map(x => beside(x, -200, 0, -200, x.length + 200)) };
+}
+/** From where to where something that laps over this side by `by` runs, with its ends at such a line brought past it: on beyond a corner that points out, and in one that points in to its very end,
+ *  which the tile on the side of a curb would else take up. */
+function onPast(x: Side, by: number, from: number, to: number, sides: Side[]): [number, number] {
+  const [prev, next] = beforeAfter(x).map(y => sides.some(k => sameSide(k, y))), far = 4 * Math.max(0, by), close = 2 * Math.max(0, by) + 1;
+  return [prev && from < close ? -far : from, next && to > x.length - close ? x.length + far : to];
+}
+
 /** The area the tile of a layer can cover, before its gap at the edges is taken off: the bare surface, less what tile in inside corners takes
  *  up, and more where tile runs on in outside corners. With `end` 0 it stops at the face of the next tile, where nothing comes off. */
 export function reachOf(job: Job, l: Layer, all = meetings(job), end = l.type === 'field' ? l.edgeJoint : 0): Poly[] {
   const s = findSurface(job, l.surface), bare = tileable(s), taken = takenByCorners(job, s, all), region = l.type === 'field' ? regionOf(job, l) : null, own = region ? subtract(intersect(bare, region), endTrim(job, l)) : bare;
   const mine = l.type !== 'field' ? [] : outsides(job, all).filter(c => c.one.surface === s && settled(c)); // a border or a drawing ends where it was drawn
   if (!mine.length) return subtract(own, taken);
-  const inner = corners(job, all);
+  const inner = corners(job, all), on = mitersOn(job, s, all);
   // Where this layer is the one that shows along an edge.
   const later = job.layers.slice(job.layers.indexOf(l) + 1).filter(x => x.surface === s.id).flatMap(x => { try { return regionOf(job, x) ?? bare; } catch { return []; } });
   // A trim wider than the tile runs past the edge, such as a stair nosing, goes on to the face of the next side: no tile beside its end.
@@ -281,26 +305,26 @@ export function reachOf(job: Job, l: Layer, all = meetings(job), end = l.type ==
   }
   for (const r of runs) {
     if (r.by <= 0) continue;
-    more.push(beside(r.side, -r.by, 1, r.from, r.to));
+    more.push(beside(r.side, -r.by, 1, ...onPast(r.side, r.by, r.from, r.to, on.sides)));
     // Where two sides that run on meet, the square between them.
     const next = beforeAfter(r.side)[1], n = runs.find(q => sameSide(q.side, next) && q.from < 1 && q.by > 0);
     if (!n || r.to < r.side.length - 1 || !pointsOut(r.side, next)) continue;
     const { b: [px, py], inward: [ix, iy] } = r.side, [jx, jy] = next.inward, det = ix * jy - iy * jx, m: Point = [(-r.by * jy + n.by * iy) / det, (-n.by * ix + r.by * jx) / det];
     more.push(poly([[px + ix * 0.5 + jx * 0.5, py + iy * 0.5 + jy * 0.5], [px - ix * r.by, py - iy * r.by], [px + m[0], py + m[1]], [px - jx * n.by, py - jy * n.by]]));
   }
-  return subtract(more.length ? union([...own, ...more]) : own, [...taken, ...less]);
+  return subtract(more.length ? union([...own, ...more]) : own, [...taken, ...less, ...on.past]);
 }
 
 /** Trim that shows at the end of tile in outside corners: where it stands on the surface, and the strip chosen for it, if any. */
 export function trimsOf(job: Job, s: Surface, all = meetings(job)): { side: Side; shapes: Poly[]; material: string | null }[] {
   if (!s.edges.some(e => e.laps)) return [];
-  const mine = outsides(job, all).filter(c => c.one.surface === s && settled(c)), inner = corners(job, all);
-  const away = [...takenByCorners(job, s, all), ...mine.filter(c => endOf(c) === 'under').map(c => inFront(c, inner))];
+  const mine = outsides(job, all).filter(c => c.one.surface === s && settled(c)), inner = corners(job, all), on = mitersOn(job, s, all);
+  const away = [...on.past, ...takenByCorners(job, s, all), ...mine.filter(c => endOf(c) === 'under').map(c => inFront(c, inner))];
   return mine.flatMap(c => {
     const e = edgeAt(c.one), [prev, next] = beforeAfter(c.one), more = (y: Side, out: boolean) => out ? mine.find(k => sameSide(k.one, y) && edgeAt(y).laps !== null)?.over ?? 0 : 0; // round a corner of the outline
     // Inside a niche or window the trims of two sides meet in the corner, and neither runs on behind the tile.
     const meets = (y: Side, out: boolean) => { const k = c.one.opening && !out ? mine.find(k => sameSide(k.one, y)) : undefined, laps = k && edgeAt(y).laps; return typeof laps === 'number' && laps ? k!.over - laps : 0; };
-    const [first, last] = betweenEnds(c, inner), start = Math.max(first, first < c.over + 1 ? meets(prev, pointsOut(prev, c.one)) : 0), end = Math.min(last, last > c.one.length - c.over - 1 ? c.one.length - meets(next, pointsOut(c.one, next)) : Infinity), from = start - (start < 1 ? more(prev, pointsOut(prev, c.one)) : 0), to = end + (end > c.one.length - 1 ? more(next, pointsOut(c.one, next)) : 0);
+    const [first, last] = betweenEnds(c, inner), start = Math.max(first, first < c.over + 1 ? meets(prev, pointsOut(prev, c.one)) : 0), end = Math.min(last, last > c.one.length - c.over - 1 ? c.one.length - meets(next, pointsOut(c.one, next)) : Infinity), [from, to] = onPast(c.one, c.over, start - (start < 1 ? more(prev, pointsOut(prev, c.one)) : 0), end + (end > c.one.length - 1 ? more(next, pointsOut(c.one, next)) : 0), on.sides);
     return typeof e.laps === 'number' && e.laps ? [{ side: c.one, shapes: subtract([beside(c.one, -c.over, e.laps - c.over, from, to)], away), material: e.strips[0] ?? null }] : [];
   });
 }

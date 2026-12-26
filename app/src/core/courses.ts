@@ -86,3 +86,8 @@ export function lineUp(job: Job, start: Layer): Layer[] {
   const moved = new Map(rowsWith(job, start).map(x => [x.layer.id, x.up]));
   return job.layers.map(l => { const up = moved.get(l.id); return up && l.type === 'field' ? { ...l, origin: [l.origin[0], tidy(l.origin[1] + up)] } : l; });
 }
+/** The layers whose rows ran on into those of this one and no longer do, now that it was moved. */
+export function parted(was: Job, now: Job, id: string): Layer[] {
+  const of = (job: Job) => { const l = job.layers.find(l => l.id === id); return l ? rowsWith(job, l) : []; }, met = new Set(of(was).filter(x => Math.abs(x.up) < 0.01).map(x => x.layer.id));
+  return of(now).filter(x => met.has(x.layer.id) && Math.abs(x.up) >= 0.01).map(x => x.layer);
+}

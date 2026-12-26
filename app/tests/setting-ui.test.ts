@@ -87,6 +87,7 @@ test('which tile runs behind in a corner is chosen in the app, and the cuts foll
   await page.getByLabel('Job name').fill('Corner');
   await page.getByRole('button', { name: 'Create job' }).click();
   for (const kind of ['floor', 'wall']) {
+    if (kind === 'wall') await page.getByRole('button', { name: 'Add a surface or space' }).click();
     await page.getByRole('button', { name: 'Add rectangle' }).click();
     await page.getByLabel('Surface kind').selectOption(kind);
     await page.getByRole('button', { name: 'Add field tile' }).click();

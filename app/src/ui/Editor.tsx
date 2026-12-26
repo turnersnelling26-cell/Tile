@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { changeWords } from '../core/changeWords.ts';
 import { isDrawing, isTile, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
-import { bounds, rect, type Box, type Point, type Ring } from '../core/geometry.ts';
+import { bounds, crossesItself, rect, type Box, type Point, type Ring } from '../core/geometry.ts';
 import { narrowPieces, type Start } from '../core/checks.ts';
 import { startsFor } from '../core/outlets.ts';
 import { findings, laidOn, tryLayout } from '../core/findings.ts';
@@ -56,10 +56,14 @@ import { CutView } from './CutView.tsx';
 import { EstimateView } from './EstimateView.tsx';
 import { ResultView } from './ResultView.tsx';
 import { InstallView } from './InstallView.tsx';
-import { mainColor, Outline } from './Outline.tsx';
+import { Fold, layerSays, surfaceSays, useFolds } from './Fold.tsx';
+import { SurfaceLine, SurfaceList, SurfacesHead } from './SurfaceList.tsx';
+import { usePhone } from './narrow.tsx';
 import { DrawingEditor } from './DrawingEditor.tsx';
 import { centerFloor, layCenter, type CENTER_ART } from '../core/centerArt.ts';
 import { coversAll, placeArt, placeBorder, wantsLine } from '../core/artShelf.ts';
+import { borderWay, waySwaps } from '../core/colorWays.ts';
+import { restone } from '../core/restone.ts';
 import { ArtGallery } from './ArtGallery.tsx';
 import { useCut } from './cutting.ts';
 import { CenterPicker, FloorPicker, InlayFields, MosaicFields, middleOf } from './InlayFields.tsx';
@@ -78,7 +82,7 @@ import { WalkView } from './WalkView.tsx';
 import type { WalkKind } from '../install/walk.ts';
 import { SpaceArt } from './SpaceArt.tsx';
 import { SurfaceView } from './SurfaceView.tsx';
-import { grouped, plural } from '../core/words.ts';
+import { plural } from '../core/words.ts';
 import { TileFields } from './TileFields.tsx';
 import { LaidPicture } from './LaidPicture.tsx';
 import { PickTray, Wearing, type Picking } from './PickTray.tsx';
@@ -91,7 +95,7 @@ const TABS = STEPS.flat();
 type Tab = typeof TABS[number][0] | /** Not a step of its own: opened from the bar at the top. */ 'choices';
 /** Steps that are about one surface show the list of them; those that change its tile also show the fields for it. The others get the whole width. */
 const LISTS: Tab[] = ['drawing', 'room', 'setting', 'site'], FIELDS: Tab[] = ['drawing', 'room'];
-const OPEN = 'tile-checks-open', FINE = 'tile-all-settings';
+const OPEN = 'tile-checks-open';
 const remembered = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } }, remember = (key: string, on: boolean) => { try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* only remembered less long */ } };
 const listed = (m: Material) => [m.id, m.verified ? m.name : `${m.name} (not checked)`] as const;
 const count = ({ tiles, order, sheets }: TileUse) => sheets ? `${sheets.order} ${sheets.order === 1 ? 'sheet' : 'sheets'} (${sheets.whole ? sheets.used : `${tiles} tiles`} used)` : `${order} tiles (${tiles} used)`;
@@ -120,7 +124,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const [wide, setWide] = useState(false); // both side panels put away
   const [listing, setListing] = useState(() => remembered(OPEN)); // everything found about the surface is listed, not only counted
   const list = (on: boolean) => { setListing(on); remember(OPEN, on); };
-  const [fine, setFine] = useState(() => remembered(FINE)); // every setting of a tile is listed, not only what it looks like
+  const [folds, setFold] = useFolds(), phone = usePhone(); // where every setting is listed, not only those of most jobs
   const [wearing, setWearing] = useState<{ what: Picking; /** The layer it is for; the first field tile of the surface when null. */ layer: string | null } | null>(null); // the pictures to choose from are open
   const [trial, setTrial] = useState<{ of: Job; job: Job } | null>(null); // a tile, pattern or grout that is only pointed at
 
@@ -326,6 +330,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
     if (best?.moved.length) edit({ layers: best.job.layers });
     setMessage(!best ? 'This pattern never repeats, so no start is better than another.' : `${bestWords(best, units)}${best.moved.length > 1 ? ` ${best.moved.length} surfaces moved, with their rows level.` : ''}`);
   };
+  const recolor = (l: InlayLayer | MosaicLayer | BorderLayer, way: string) => { try { const design = l.type !== 'border' ? l.design : l.fill.type === 'inlay' ? borderWay(l.fill.design) : null; if (!design) return; const { job: next, said } = restone(job, l.id, waySwaps(design, way)); edit({ layers: next.layers, materials: next.materials }); setMessage(said.filter(x => !/: now /.test(x)).join(' ')); } catch (e) { setMessage((e as Error).message); } };
   const goRound = (l: FieldLayer) => { const next = runOn(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(`The tile runs on to ${n === 1 ? '1 other wall' : `${n} other walls`}. Look at the narrow cuts there.`); };
   const setPattern = (l: FieldLayer, type: Pattern['type']) => {
     const next = withPattern(job, l, type);
@@ -366,6 +371,14 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   // The page reads the job from the folder, so what is not saved goes there first.
   const toApprove = async () => { const id = await keeping.now() && keeping.id(); if (id) { closing.current = true; void later(() => dropDraft(draft)).then(() => onApprove(id)); } else setMessage('The last changes could not be saved, so there is no page to approve them on yet.'); };
 
+  const choose = (s: Surface) => { setSurfaceId(s.id); setDrawing(false); setTracing(null); setAdding(null); setPickedId(null); };
+  const listShown = building || drawing || LISTS.includes(tab) && !wide && !(tab === 'setting' && system) && !(tab === 'site' && handing);
+  /** On a phone the list would take the room of a page that is not about the tile, so one line says which surface it is. */
+  const oneLine = phone && listShown && !building && !drawing && surface && !FIELDS.includes(tab);
+  const crossed = surface && crossesItself(surface.outline), walls = surface && (surface.type === 'floor' || surface.type === 'countertop') && Math.abs(surface.place.tiltDeg) < 45 ? <WallsRound job={job} onAdd={addWalls} /> : null, anyWall = job.surfaces.some(isWall);
+  /** Why a layer cannot be laid, for its own fields. */
+  const troubleOf = (l: Layer) => { if (!laid.error.startsWith(`${l.name}: `)) return ''; if (!isDrawing(l) && l.region && crossesItself(l.region)) return 'The sides of this area cross each other. Move a corner.'; const why = laid.error.slice(l.name.length + 2); return why[0].toUpperCase() + why.slice(1); };
+
   return <div className="editor">
     <header>
       <button className="bare home" aria-label="Close" title="Close, back to the start page" onClick={close} disabled={!!redrawing}><Icon name="back" /><Mark /></button>
@@ -390,34 +403,37 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
     {building === 'plan' ? <PlanView units={job.units} job={job} onAdd={form.onBuild} onClose={form.onCancel} /> : building === 'walk' ? <WalkView job={job} kind={walking} onBuild={form.onBuild} onCancel={form.onCancel} /> : <>
     <nav aria-label="Show as">{STEPS.map((group, i) => <div key={i} className="group">{group.map(([t, words]) =>
       <button key={t} aria-pressed={tab === t && !building && !drawing} title={`${words} (${(TABS.findIndex(x => x[0] === t) + 1) % 10})`} disabled={!!building || drawing || (t === 'room' || t === 'setting') && !surface} onClick={() => goTo(t)}><Icon name={t} />{words}</button>)}</div>)}</nav>
-    {(building || drawing || LISTS.includes(tab) && !wide && !(tab === 'setting' && system) && !(tab === 'site' && handing)) && <aside aria-label="Surfaces">
+    {oneLine ? job.surfaces.length > 1 && <SurfaceLine job={job} chosen={surface} onChoose={choose} /> : listShown && <aside aria-label="Surfaces">
       {building === 'shower' && <ShowerForm {...form} />}{building === 'space' && <SpaceForm {...form} kind={opened.begin === 'shower' || opened.begin === 'draw' || job.surfaces.length ? undefined : opened.begin} />}
-      {!building && <><h2>Surfaces</h2>
-      <Surfaces job={job} chosen={surface} onChoose={s => { setSurfaceId(s.id); setDrawing(false); setTracing(null); setAdding(null); setPickedId(null); }} />
-      <div className="adding"><button onClick={() => addSurface()}>Add rectangle</button>
-      <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setTab('drawing'); setTracing(null); }}>Draw outline</button>
-      <button onClick={() => build('shower')}>Add shower</button>
-      <button onClick={() => build('space')}>Add another space</button>
-      {home && <button onClick={() => build('plan')}>Add rooms from a plan</button>}
-      <button onClick={() => walkRound(null)}>Measure step by step</button></div>
+      {!building && <><SurfacesHead empty={!job.surfaces.length} busy={drawing} whole={<><button onClick={() => build('shower')}>Add shower</button>
+        <button onClick={() => build('space')}>Add another space</button>
+        <button onClick={() => walkRound(null)}>Measure step by step</button>
+        {home && <button onClick={() => build('plan')}>Add rooms from a plan</button>}</>}
+        single={<><button onClick={() => addSurface()}>Add rectangle</button>
+        <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setTab('drawing'); setTracing(null); }}>Draw outline</button></>} />
+      <SurfaceList job={job} seen={seen} chosen={surface} wrong={wrong.length} onChoose={choose} />
       {surface && !drawing && FIELDS.includes(tab) && <>
         <h2>Details</h2>
         <Row label="Name"><TextInput label="Surface name" value={surface.name} onChange={name => setSurface({ name })} /></Row>
         <Row label="Kind"><Choice label="Surface kind" value={surface.type} options={SURFACES} onChange={type => setSurface({ type, place: { ...surface.place, tiltDeg: type === 'floor' || type === 'countertop' ? 0 : 90 } })} /></Row>
-        <Row label="Bare color"><input type="color" aria-label="Bare color" value={surface.color} onChange={e => setSurface({ color: e.target.value })} /></Row>
         <label className="tick"><input type="checkbox" checked={surface.wet} onChange={e => setSurface({ wet: e.target.checked })} /> Gets wet (shower, tub, steam room)</label>
         <label className="tick"><input type="checkbox" checked={surface.outdoors} onChange={e => setSurface({ outdoors: e.target.checked })} /> Outdoors</label>
+        {(outOfSquare(surface) ?? 0) > 0.5 && <p>Out of square: the diagonals differ by {formatLength(outOfSquare(surface)!, units)}.</p>}
+        {crossed && <p className="problem">Its sides cross each other. Move a corner.</p>}
+        {!anyWall && walls}
+        <Fold says={surfaceSays(surface, fall)} wrong={crossed} open={folds.includes('surface')} onOpen={on => setFold('surface', on)}>
         <h3>Corners</h3>
         <p className="hint">Drag a corner, or type where it is. Double-click an edge to add one.</p>
         <Corners ring={surface.outline} units={units} name="Corner" onChange={outline => setSurface({ outline })} />
         {fall !== null && fall > 0 && <p>Falls {fall.toFixed(1)}%.</p>}
-        {(outOfSquare(surface) ?? 0) > 0.5 && <p>Out of square: the diagonals differ by {formatLength(outOfSquare(surface)!, units)}.</p>}
-        {(surface.type === 'floor' || surface.type === 'countertop') && Math.abs(surface.place.tiltDeg) < 45 && <WallsRound job={job} onAdd={addWalls} />}
+        {anyWall && walls}
         <h3>Position in the room</h3>
         {(['x', 'y', 'z'] as const).map(k => <Row key={k} label={{ x: 'Along', y: 'Back', z: 'Up' }[k]}>
           <LengthInput label={`Position ${k}`} units={units} value={surface.place[k]} onChange={v => setSurface({ place: { ...surface.place, [k]: v } })} /></Row>)}
         <Row label="Turned"><NumberInput label="Turned" unit="°" value={surface.place.turnDeg} onChange={turnDeg => setSurface({ place: { ...surface.place, turnDeg } })} /></Row>
         <Row label="Tilt (90 is plumb)"><NumberInput label="Tilt" unit="°" min={-180} max={180} value={surface.place.tiltDeg} onChange={tiltDeg => setSurface({ place: { ...surface.place, tiltDeg } })} /></Row>
+        <Row label="Bare color"><input type="color" aria-label="Bare color" value={surface.color} onChange={e => setSurface({ color: e.target.value })} /></Row>
+        </Fold>
         <button className="remove" onClick={removeSurface}>Remove surface</button>
       </>}</>}
     </aside>}
@@ -456,23 +472,31 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
         {surface.openings.some(o => roundOf(o)) && <p className="hint">Round holes are for pipes and valves; a valve whose square guard comes through the tile needs a square one. The tile is cut larger all round by its edge gap. Take the size from the maker’s sheet, and check that the plate of the fitting covers the hole.</p>}
         <CornerPart job={job} surface={surface} onFail={why => setMessage(`Nothing was changed. ${why}`)} onEdit={(next, done, open) => { const { surfaces, layers, things, parts, site } = next; edit({ surfaces, layers, site, ...things !== job.things ? { things } : {}, ...parts !== job.parts ? { parts } : {} }); setMessage(done); if (open) setSurfaceId(open); }} />
         <h2>Tile</h2>
-        {layers.map(l => <details key={l.id} open><summary>{l.name}</summary>
-          {l.type === 'field' && <div className="look"><button className="picture-of" aria-label="Choose from pictures" title="Choose from pictures" onClick={() => pick(wearing ? null : 'tile', l.id)}><LaidPicture job={job} layer={l} /></button><Wearing job={job} layer={l} picking={field === l ? wearing?.what ?? null : null} onPick={what => pick(what, l.id)} /></div>}
-          <Fine on={l.type !== 'field'} open={fine} onOpen={on => { setFine(on); remember(FINE, on); }}>
-          <Row label="Name"><TextInput label="Layer name" value={l.name} onChange={name => setLayer(l.id, { name })} /></Row>
-          {!isDrawing(l) && <><Row label={l.type === 'field' ? 'Covers' : 'Follows'}><Choice label={l.type === 'field' ? 'Covers' : 'Follows'} value={l.type === 'border' && l.strip ? 'strip' : l.region ? 'part' : 'all'} options={l.type === 'field' ? [['all', 'All of the surface'], ['part', 'Part of it']] : [['all', 'The edge of the surface'], ['part', 'Its own outline'], ['strip', 'A straight line']]}
+        {layers.map(l => {
+          const trouble = troubleOf(l), where = !isDrawing(l) && <><Row label={l.type === 'field' ? 'Covers' : 'Follows'}><Choice label={l.type === 'field' ? 'Covers' : 'Follows'} value={l.type === 'border' && l.strip ? 'strip' : l.region ? 'part' : 'all'} options={l.type === 'field' ? [['all', 'All of the surface'], ['part', 'Part of it']] : [['all', 'The edge of the surface'], ['part', 'Its own outline'], ['strip', 'A straight line']]}
             onChange={v => { setTracing(null); setLayer(l.id, l.type === 'border' ? follow(l, v) : { region: v === 'all' ? null : middle() }); }} /></Row>
           {l.region && <div className="area">
             <BoxFields ring={l.region} units={units} name="Area" onChange={region => setLayer(l.id, { region })} />
             <button aria-pressed={tracing === l.id} onClick={() => { setTracing(tracing === l.id ? null : l.id); setTab('drawing'); }}>Draw the area</button>
             <details><summary>Corners of the area</summary><Corners ring={l.region} units={units} name="Area corner" onChange={region => setLayer(l.id, { region })} /></details>
-          </div>}</>}
+          </div>}</>;
+          const also = job.surfaces.length > 1 && <Row label="Also lay it on"><select aria-label="Also lay it on" value="" onChange={e => copyLayer(l, e.target.value)}>
+            <option value="" disabled>Choose a surface</option>
+            {bare.filter(isWall).length > 1 && <option value="*walls">All walls with no tile yet ({bare.filter(isWall).length})</option>}{bare.length > 1 && <option value="*bare">Everything with no tile yet ({bare.length})</option>}{job.surfaces.filter(s => s !== surface).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Row>;
+          /** What this kind of layer needs less often, folded with its name and its order. */
+          const fold = (less: ReactNode) => <Fold says={layerSays(l, job)} wrong={!!trouble && l.type !== 'border'} open={folds.includes(l.type)} onOpen={on => setFold(l.type, on)}>
+          <Row label="Name"><TextInput label="Layer name" value={l.name} onChange={name => setLayer(l.id, { name })} /></Row>
           {layers.length > 1 && <Row label="Order"><span className="order">
             <button disabled={l === layers.at(-1)} onClick={() => reorder(l, 1)}>Bring forward</button><button disabled={l === layers[0]} onClick={() => reorder(l, -1)}>Send back</button></span></Row>}
-          {l.type === 'inlay' && <InlayFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
-          {l.type === 'mosaic' && <MosaicFields layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<MosaicLayer>, added: Material[] = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
-          {l.type === 'border' && <BorderFields layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => edit({ layers: changeBorder(job, l, patch) })} onLayers={layers => edit({ layers })} onRedraw={panel => drawPanel(l, panel)} />}
-          {l.type === 'field' && <><TileFields layer={l} about={layout?.layers.find(x => x.layer === l)?.about} job={job} listed={listed} onPattern={t => setPattern(l, t)} onChange={(patch, added = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })}
+          {less}{l.type !== 'field' && also}</Fold>;
+          return <details key={l.id} open><summary>{l.name}</summary>
+          {trouble && <p className="problem">{trouble}</p>}
+          {l.type === 'field' && <div className="look"><button className="picture-of" aria-label="Choose from pictures" title="Choose from pictures" onClick={() => pick(wearing ? null : 'tile', l.id)}><LaidPicture job={job} layer={l} /></button><Wearing job={job} layer={l} picking={field === l ? wearing?.what ?? null : null} onPick={what => pick(what, l.id)} /></div>}
+          {l.type === 'inlay' && <InlayFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
+          {l.type === 'mosaic' && <MosaicFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<MosaicLayer>, added: Material[] = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
+          {l.type === 'border' && <BorderFields fold={fold} open={folds.includes(l.type)} follows={where} layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>) => edit({ layers: changeBorder(job, l, patch) })} onLayers={layers => edit({ layers })} onColors={way => recolor(l, way)} onRedraw={panel => drawPanel(l, panel)} />}
+          {l.type === 'field' && fold(<>{where}
+          <TileFields layer={l} about={layout?.layers.find(x => x.layer === l)?.about} job={job} listed={listed} onPattern={t => setPattern(l, t)} onChange={(patch, added = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })}
             painting={painting?.layer === l.id ? painting.material : null} onPaint={material => { setPainting(material === null ? null : { layer: l.id, material }); setTracing(null); if (material !== null) setTab('drawing'); }} />
           <Row label="Grout"><Choice label="Grout" value={l.grout} onChange={grout => setLayer(l.id, { grout })} options={job.materials.filter(m => m.type === 'grout').map(listed)} /></Row>
           <Row label="Joint"><LengthInput label="Joint" units={units} min={0} value={l.joint} onChange={joint => setLayer(l.id, { joint: Math.min(joint, 100) })} /></Row>
@@ -484,14 +508,11 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           <button disabled={!layout} onClick={() => setStarts({ layer: l, list: startsFor(job, l) })}>Suggest a start</button>
           {/* Only while the layer is as it was when these were worked out. */}
           {starts?.layer === l && layout && <ul className="starts">{starts.list.map(s => <li key={s.name}>
-            <button onClick={() => setLayer(l.id, { origin: [tidy(s.origin[0]), tidy(s.origin[1])] })}>{s.name}<span>{s.narrow} narrow, {s.cuts} cut{s.sheets !== null && `, ${s.sheets} sheets`}</span></button></li>)}</ul>}</>}
-          </Fine>
-          {job.surfaces.length > 1 && <Row label="Also lay it on"><select aria-label="Also lay it on" value="" onChange={e => copyLayer(l, e.target.value)}>
-            <option value="" disabled>Choose a surface</option>
-            {bare.filter(isWall).length > 1 && <option value="*walls">All walls with no tile yet ({bare.filter(isWall).length})</option>}{bare.length > 1 && <option value="*bare">Everything with no tile yet ({bare.length})</option>}{job.surfaces.filter(s => s !== surface).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Row>}
+            <button onClick={() => setLayer(l.id, { origin: [tidy(s.origin[0]), tidy(s.origin[1])] })}>{s.name}<span>{s.narrow} narrow, {s.cuts} cut{s.sheets !== null && `, ${s.sheets} sheets`}</span></button></li>)}</ul>}</>)}
+          {l.type === 'field' && also}
           {job.surfaces.length > 1 && (courses(job, l) || l.type === 'field' && hasPatternRound(job, l)) && <button onClick={() => meet(l)}>Line up the rows round the corners</button>}
           <button className="remove" onClick={() => edit({ layers: job.layers.filter(x => x !== l) })}>{{ inlay: 'Remove inlay', mosaic: 'Remove mosaic', field: 'Remove tile', border: 'Remove border' }[l.type]}</button>
-        </details>)}
+        </details>; })}
         {picking === 'inlay' || picking === 'mosaic' ? <ArtGallery surface={surface} pan={pan} units={units} as={picking} onPick={d => addDrawing(picking, d)} onNew={() => newDrawing(picking)} onClose={() => setPicking(null)} /> : picking === 'border' ? <BorderPicker units={units} onPick={addBorder} onCancel={() => setPicking(null)} />
           : <>{!field && tab === 'drawing' && <div className="look"><Wearing job={job} layer={null} picking={wearing?.what ?? null} onPick={pick} />{!job.layers.length && <button onClick={() => { setIdeas(true); goTo('choices'); }}><Icon name="ideas" />Suggest designs</button>}</div>}<button onClick={addLayer}>Add field tile</button><button onClick={() => setPicking('border')}>Add border</button><button onClick={() => setPicking('inlay')}>Add inlay</button><button onClick={() => setPicking('mosaic')}>Add mosaic</button></>}
         {slopes && !picking && <CenterPicker faces={slopes} onPick={addCenter} />}
@@ -508,16 +529,4 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
     </aside>}</>}</>}
     </div>
   </div>;
-}
-
-/** All settings of a tile, put away until they are asked for. Other layers show theirs, because they have no pictures to choose from here. */
-const Fine = ({ on, open, onOpen, children }: { on: boolean; open: boolean; onOpen: (open: boolean) => void; children: ReactNode }) => on ? <>{children}</>
-  : <details className="fine" open={open} onToggle={e => { if (e.currentTarget === e.target && e.currentTarget.open !== open) onOpen(e.currentTarget.open); }}><summary>All settings</summary>{children}</details>;
-
-/** The surfaces of the job. Those of one space, which have its name in front, are under one heading that can be closed. */
-function Surfaces({ job, chosen, onChoose }: { job: Job; chosen?: Surface; onChoose: (s: Surface) => void }) {
-  const one = (s: Surface, short: string) => <li key={s.id}><button aria-pressed={s === chosen} aria-label={s.name} title={s.name} onClick={() => onChoose(s)}><Outline surface={s} color={mainColor(job, s)} /><span>{short}</span></button></li>;
-  return <div className="surfaces">{grouped(job.surfaces).map(g => g.title
-    ? <details key={g.items[0].item.id} open><summary>{g.title}<small>{g.items.length}</small></summary><ul>{g.items.map(x => one(x.item, x.short))}</ul></details>
-    : <ul key={g.items[0].item.id}>{one(g.items[0].item, g.items[0].short)}</ul>)}</div>;
 }

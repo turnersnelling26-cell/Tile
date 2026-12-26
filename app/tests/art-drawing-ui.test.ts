@@ -14,7 +14,7 @@ const open = async () => {
   await page.getByRole('button', { name: 'Add inlay' }).click();
   const library = page.getByRole('dialog', { name: 'Design library' }), chosen = library.getByLabel('Chosen design');
   await library.locator('[data-design=vine-blue-court] img').waitFor();
-  return { page, library, chosen, place: library.getByRole('button', { name: 'Place it' }), path: () => chosen.locator('svg path').last().getAttribute('d') };
+  return { page, library, chosen, place: library.getByRole('button', { name: 'Place it' }), path: () => chosen.locator('.art-large svg path').last().getAttribute('d') };
 };
 
 test('the page stays alive while a vine is drawn for a large wall', async () => {

@@ -1,5 +1,6 @@
 // From the client's yes to the finished book: whether the design is still the one that was approved, what the book lacks before anybody is asked, and what a book that was made says about itself.
 // Only a person approves. server/issues.ts makes the books, share/book.ts what is in them.
+import { bounds } from './geometry.ts';
 import { liveParts } from './amounts.ts';
 import { approve, approvedJob } from './approve.ts';
 import { behindWords, outOfDate } from './assembly.ts';
@@ -55,11 +56,13 @@ export function otherPrice(job: Job): { agreed: number; now: number } | null {
 export type Need = { step: string; state: 'done' | 'open' | 'missing'; text: string; /** Who can answer it: only the user, or whoever works in the app. */ who: 'user' | 'app'; /** The MCP tool for it. */ tool: string };
 const few = (names: string[], most = 4) => names.length > most ? `${names.slice(0, most).join('; ')}; and ${names.length - most} more` : names.join('; ');
 
+/** The square in the middle of four slopes is the drain itself. */
+const allDrain = (s: Job['surfaces'][number]): boolean => { const b = bounds([s.outline]); return s.openings.some(o => { if (o.type !== 'drain') return false; const d = bounds([o.outline]); return d.x0 <= b.x0 + 1 && d.y0 <= b.y0 + 1 && d.x1 >= b.x1 - 1 && d.y1 >= b.y1 - 1; }); };
 /** The steps of a job in the order they are done, each with what is there or what is still missing. */
 export function bookNeeds(job: Job, c: Catalog): Need[] {
   const out: Need[] = [], add = (step: string, state: Need['state'], text: string, tool: string, who: Need['who'] = 'app') => { out.push({ step, state, text, tool, who }); };
   if (!job.surfaces.length) { add('Space', 'missing', 'No surfaces yet.', 'add_space'); return out; }
-  const tape = tapeFirst(job), laid = new Set(job.layers.map(l => l.surface)), bare = job.surfaces.filter(s => !laid.has(s.id));
+  const tape = tapeFirst(job), laid = new Set(job.layers.map(l => l.surface)), bare = job.surfaces.filter(s => !laid.has(s.id) && s.type !== 'countertop' && !allDrain(s));
   if (tape) add('Space', 'open', tape, 'renovation', 'user');
   else if (!job.site.sizes.length) add('Space', 'open', `${plural(job.surfaces.length, 'surface')}, by the sizes that were entered. No size is noted as measured on site.`, 'measure_space', 'user');
   else add('Space', 'done', `${plural(job.surfaces.length, 'surface')}, with sizes measured on site.`, 'measure_space');

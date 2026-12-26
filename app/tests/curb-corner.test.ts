@@ -8,10 +8,10 @@ import { curbCuts, curbPlan, curbRuns } from '../src/core/curbs.ts';
 import { findings } from '../src/core/findings.ts';
 import { chooseFixtures, startWish } from '../src/core/fixtures.ts';
 import { framing, framingPoints } from '../src/core/framing.ts';
-import { bounds } from '../src/core/geometry.ts';
+import { area, bounds, intersect, type Point, type Poly } from '../src/core/geometry.ts';
 import { readJob, writeJob, type Job, type Surface } from '../src/core/job.ts';
 import { buildShower, newShower, type Shower } from '../src/core/shower.ts';
-import { meetings } from '../src/core/sides.ts';
+import { meetings, outsides, reachOf, setLap } from '../src/core/sides.ts';
 import { newField, newJob, newSurface } from '../src/core/starter.ts';
 import { toRoom } from '../src/core/surface.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
@@ -49,7 +49,7 @@ test('both runs get the bought width and height, and meet at a miter, however th
     for (const name of ['curb, outside', `curb ${open}, outside`]) { near(low(at(next, name)), 0); near(top(at(next, name)), 5.952); }
     const [b] = bases(next); assert.deepEqual(b.size.map(len), ['60 in', '36 in']); assert.ok(!Object.values(curbOff(b)).some(Boolean)); near(b.curb!.inside, 4.03);
     // Half an inch more of the room's floor along both runs: 60 (1/2 in deeper) and 36 1/2 long.
-    const area = (s: Surface) => Math.abs(s.outline.reduce((t, [x, y], i) => { const [p, q] = s.outline[(i + 1) % s.outline.length]; return t + x * q - p * y; }, 0)) / 2 / 645.16; assert.ok(Math.abs(area(at(next, 'Room floor')) - area(at(job, 'Room floor')) - (64.5 * 0.5 + 41 * 0.5)) < 0.1);
+    const sqIn = (s: Surface) => Math.abs(s.outline.reduce((t, [x, y], i) => { const [p, q] = s.outline[(i + 1) % s.outline.length]; return t + x * q - p * y; }, 0)) / 2 / 645.16; assert.ok(Math.abs(sqIn(at(next, 'Room floor')) - sqIn(at(job, 'Room floor')) - (64.5 * 0.5 + 41 * 0.5)) < 0.1);
     for (const s of next.surfaces) assert.equal(findings(next, s).wrong.some(t => /curb is not drawn|floor is open/.test(t)), false, s.name);
     assert.ok(job.surfaces.filter(s => /curb.*top/.test(s.name)).every(s => findings(job, s).wrong.some(t => /curb is not drawn.*can draw it as it is bought/.test(t))));
     assert.equal(curbFit(next)!.done, true); assert.equal(drawCurb(next).job, next, 'pressed twice it does nothing more');
@@ -107,4 +107,19 @@ test('glass round the corner is told as made to measure, with the finished size 
   const plan = chooseFixtures(job, c, startWish(job)); assert.ok(!plan.lines.some(l => l.slot === 'shower-door')); assert.match(plan.notes.join(), /glass shop make it to measure.*on Shower curb and .* on Shower curb right/);
   const wood = framingPoints(job, framing(job), len).find(t => /glass/.test(t))!; assert.match(wood, /It ends at Shower (left|back) wall and Shower (left|back) wall, over the middle of the curb/); const say = translator(job); assert.notEqual(say(wood), wood); assert.deepEqual([...say.left], []);
   assert.equal(bases(drawCurb(shower('right', { walls: { back: true, left: true, right: true }, curb: { height: inches(4), width: inches(5) } })).job)[0].curb!.corner, null);
+});
+
+test('tile that laps over the sides of the curb meets at the miter: no square left open at the point, and no tile twice', () => {
+  for (const open of ['right', 'left'] as const) {
+    let job = drawCurb(shower(open)).job; const names = ['curb, top', `curb ${open}, top`], over = (j: Job) => outsides(j).filter(c => names.some(n => c.one.surface.name.endsWith(n)) && /curb.*(inside|outside)$/.test(c.other.surface.name));
+    for (let i = 0; i < over(job).length; i++) job = { ...job, surfaces: setLap(job, over(job)[i].one, 'over') };
+    // Both tops seen from above, in the room: what their tile may cover.
+    const flat = (s: Surface, r: Point[]) => r.map(q => toRoom(s, q)).map(([x, y]): Point => [x, y]), bare = bounds(names.map(n => flat(at(job, n), at(job, n).outline)));
+    const seen = names.map(n => { const s = at(job, n); return reachOf(job, job.layers.find(l => l.surface === s.id)!, meetings(job), 0).map((p): Poly => ({ outer: flat(s, p.outer), holes: [] })); }), all = bounds(seen.flat().map(p => p.outer));
+    assert.ok(area(intersect(seen[0], seen[1])) < 5, `${open}: ${area(intersect(seen[0], seen[1]))} mm2 twice`);
+    // The square past the outer point of the corner is filled by the two together.
+    const [x0, x1] = open === 'right' ? [bare.x1, all.x1] : [all.x0, bare.x0]; assert.ok(x1 - x0 > 5 && bare.y0 - all.y0 > 5, `${x1 - x0} and ${bare.y0 - all.y0} mm past`);
+    const square: Poly[] = [{ outer: [[x0, all.y0], [x1, all.y0], [x1, bare.y0], [x0, bare.y0]], holes: [] }], filled = seen.reduce((t, p) => t + area(intersect(p, square)), 0);
+    assert.ok(Math.abs(filled - area(square)) < 5, `${open}: ${filled} of ${area(square)} mm2`);
+  }
 });

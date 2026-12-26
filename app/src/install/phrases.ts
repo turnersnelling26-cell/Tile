@@ -749,6 +749,8 @@ Set shower floor tile → Poner azulejo en el piso de la ducha
 Set wall tile → Poner azulejo en paredes
 Set floor tile → Poner azulejo en el piso
 Seal corners and joints → Sellar rincones y juntas
+Seal the stone → Sellar la piedra
+Sealing the stone → Sellado de la piedra
 Level the floor → Nivelar el piso
 Lay floor warming → Poner la calefacción del piso
 Water test → Prueba de agua (estanqueidad)
@@ -765,6 +767,7 @@ Floor tile → Azulejo del piso
 *: # days, until * → *: # días, hasta *
 late that evening → tarde esa noche
 The grout, before anyone steps on it → La lechada, antes de que alguien la pise
+The grout, before the stone is sealed → La lechada, antes de sellar la piedra
 The waterproofing, before the water test → La impermeabilización, antes de la prueba de agua
 Water in the shower → Agua en la ducha
 *: Grout after # hours → *: Lechada después de # horas
@@ -1720,6 +1723,10 @@ Wait after setting in cement mortar * → Espera después de pegar con mortero d
 Keep foot traffic off for * → No pisar durante *
 Keep water and rain off for * → Proteger del agua y la lluvia durante *
 Keep water off for * → Proteger del agua durante *
+Keep dry * → Mantener seco durante *
+Seal new work after * → Sellar el trabajo nuevo después de *
+Seal new grout after * → Sellar la lechada nueva después de *
+Whether the corners are caulked before the stone is sealed, as this plan has it, or after, is our own choice: go by the labels of the caulk and the sealer. → Si los rincones se sellan con silicona antes de sellar la piedra, como en este plan, o después, es decisión nuestra: siga las etiquetas del silicona y del sellador.
 Stay off for * → No pisar durante *
 Flood test after * → Prueba de estanqueidad después de *
 Grout after * → Lechada después de *
@@ -1792,6 +1799,7 @@ before the self-leveler is covered → antes de cubrir el nivelador
 before the water test → antes de la prueba de agua
 before grouting → antes de la lechada
 before anyone steps on it → antes de que alguien lo pise
+before the stone is sealed → antes de sellar la piedra
 before water → antes de mojarlo
 Before tile goes on the membrane: * → Antes de poner azulejo sobre la membrana: *
 *: # piece does not fit in one tile of *. → *: # pieza no cabe en un azulejo de *.

@@ -70,6 +70,8 @@ function inPlaneOf(s: Surface, other: Surface): Point[] | null {
 const without = (from: number, to: number, holes: [number, number][]): [number, number][] =>
   holes.reduce<[number, number][]>((parts, [a, b]) => parts.flatMap(([p, q]): [number, number][] => b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]]), [[from, to]]).filter(([p, q]) => q - p > 30);
 
+export { without as spansOf };
+
 export function shellOf(job: Job): Shell | null {
   const bare = shellFor(job, []); if (!bare || !job.things.length) return bare;
   // What stands at a wall of the room or away from the job, such as a toilet across from the shower, has found its place in it: the room does not grow for it.

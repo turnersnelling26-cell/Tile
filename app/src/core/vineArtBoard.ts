@@ -8,6 +8,7 @@ export type Style = {
   /** Usual distance between flowers, and their radius from small to large, all in units of the surface. */ apart: number; radius: [number, number];
   /** Width of the vine. */ vine: number; /** Least ground between two things. */ clear: number;
   /** How far a branch turns before it ends (degrees), and how tight its last turn is. */ turns: [number, number]; tight: [number, number];
+  /** Ground that is left quiet: no curl starts where the nearest thing is closer than this. A lone leaf still finds room in a little less. */ quiet: number;
   /** Share of the empty places that get a leaf where one fits, its length and how broad it is. */ leaves: number; leaf: [number, number]; broad: number;
   /** How far vines swing out between two flowers (degrees). */ swing: [number, number];
   /** Petals of a flower and how far they lean round (degrees): stems leave between two of them. */ petals: number; lean: number;
@@ -63,7 +64,7 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
   // Flowers: the best of many places each time, as far from the others as `apart` asks. The first stands off the middle.
   const sizes = [0.95, 0.3, 0.62, 0.1, 0.8, 0.45], sizeOf = (k: number) => (s.radius[0] + (s.radius[1] - s.radius[0]) * sizes[k % sizes.length]) * u;
   /** A flower at the rim is whole, or a good part of one: never a row of petal tips or a strip of ground outside it. */
-  const cropped = (x: number, y: number, r: number) => [X - Math.abs(x), Y - Math.abs(y)].every(d => d > r + clear * 1.1 || d < r * 0.62 && d > -r * 0.05 || d < -r - clear);
+  const cropped = (x: number, y: number, r: number) => [X - Math.abs(x), Y - Math.abs(y)].every(d => d > r * 1.08 + clear * 1.1 || d < r * 0.46 && d > -r * 0.05 || d < -r * 1.1 - clear);
   for (let k = 0, miss = 0; miss < 260; ) {
     const r = sizeOf(k); let best: P | null = null, least = Infinity;
     for (let c = 0; c < 26; c++) {
@@ -143,15 +144,15 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
     // Places to spring from: along the vines near here, on both sides.
     const roots: { p: P; a: number; k: number; of?: Vine; own: Flower[] }[] = [];
     // Not right where a branch springs itself: two forks in one place are a knot.
-    for (const v of vines) for (let i = v.branch ? Math.round(2.4 * u / step) : 5; i < v.line.length - (v.bulb ? Math.round(5.5 * u / step) : 5); i += 3) { const p = v.line[i], d = far(p, [x, y]); if (d > 8.5 * u || d < 1.2 * u || flowers.some(f => far(p, [f.x, f.y]) < f.r + 1.7 * u) || Math.abs(Math.max(Math.abs(p[0]) - X, Math.abs(p[1]) - Y)) < 1.4 * u || sprung.some(q => far(p, q) < 1.7 * u)) continue; const q = v.line[i + 1], a = Math.atan2(q[1] - p[1], q[0] - p[0]); roots.push({ p, a, k: 0, of: v, own: [] }, { p, a: a + Math.PI, k: 0, of: v, own: [] }); }
+    for (const v of vines) for (let i = v.branch ? Math.round(2.4 * u / step) : 5; i < v.line.length - (v.bulb ? Math.round(5.5 * u / step) : 5); i += 3) { const p = v.line[i], d = far(p, [x, y]); if (d > 10 * u || d < 1.2 * u || flowers.some(f => far(p, [f.x, f.y]) < f.r + 1.7 * u) || Math.abs(Math.max(Math.abs(p[0]) - X, Math.abs(p[1]) - Y)) < 1.4 * u || sprung.some(q => far(p, q) < 1.7 * u)) continue; const q = v.line[i + 1], a = Math.atan2(q[1] - p[1], q[0] - p[0]); roots.push({ p, a, k: 0, of: v, own: [] }, { p, a: a + Math.PI, k: 0, of: v, own: [] }); }
     for (const f of flowers) if (far([f.x, f.y], [x, y]) < 9 * u + f.r) for (const a of free(f)) if (turned(a, Math.atan2(y - f.y, x - f.x)) < 1.5) { const o = { p: [f.x + Math.cos(a) * f.r * 0.45, f.y + Math.sin(a) * f.r * 0.45] as P, a, k: 1, own: [f] }; roots.push(o, o, o); }
     if (!roots.length) return false;
     // Three sizes in turn: a wide loop, a small hook and one between. Another size only where the one whose turn it is does not fit well.
-    const sizes = [s.tight[1] * 1.45, Math.max(0.8, s.tight[0] * 0.84), (s.tight[0] + s.tight[1]) / 2], turnOf = curls % 3;
+    const sizes = [s.tight[1] * 1.6, Math.max(0.8, s.tight[0] * 0.84), (s.tight[0] + s.tight[1]) / 2], turnOf = curls % 3;
     for (let c = 0; c < 420; c++) {
       const root = roots[Math.floor(chance() * roots.length) % roots.length], to = Math.atan2(y - root.p[1], x - root.p[0]), off = Math.atan2(Math.sin(to - root.a), Math.cos(to - root.a));
       if (Math.abs(off) > 2) continue;
-      const side = off > 0 ? 1 : -1, size = chance() < 0.6 ? turnOf : Math.floor(chance() * 2.99), end = 1 / (sizes[size] * chance(0.93, 1.07) * u), turn = chance(...s.turns) * RAD, first = 1 / (chance(3, 6.5) * u), p = chance(1.1, 2.6), flip = chance() < 0.4;
+      const side = off > 0 ? 1 : -1, size = chance() < 0.6 ? turnOf : Math.floor(chance() * 2.99), end = 1 / (sizes[size] * chance(0.93, 1.07) * u), turn = chance(...s.turns) * RAD, first = 1 / (chance(4.2, 9) * u), p = chance(1.1, 2.6), flip = chance() < 0.5;
       // It leaves along its vine and winds tighter and tighter; or it swings out one way first and curls the other.
       const mean = first + (end - first) / (p + 1), long = turn / mean, out = chance(30, 65) * RAD, k0 = 1 / (chance(2.4, 4) * u), lead = out / k0, all = long + lead;
       const bend = flip ? (t: number) => { const at = t * all; if (at < lead) return side * k0 * Math.min(1, (lead - at) / (0.4 * lead)) * 1.25; const z = (at - lead) / long; return -side * (first + (end - first) * z ** p) * Math.min(1, z / 0.12); } : (t: number) => side * (first + (end - first) * t ** p);
@@ -167,6 +168,8 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
       });
       if (!line) continue; const tip = line.at(-1)!;
       if (skims(line)) continue;
+      // A fork that the rim cuts through would look like a vine that swells to a wedge there.
+      if (root.of) { const fork = line.slice(0, Math.ceil(Math.min(4 * u, soon * step + u) / step)).map(q => inside(...q, wide)); if (fork.some(o => o) && fork.some(o => !o)) continue; }
       // The bulb keeps off its own stem, and is not cut by the rim.
       if (line.some((q, i) => i < line.length - 1.9 * u * 2 / step && far(q, tip) < wide * 1.35 + clear * 0.85) || !inside(...tip, -(wide + Math.max(0.75, clear * 1.1))) && inside(...tip, wide * 1.2)) continue;
       const middle = line.slice(Math.floor(line.length * 0.55)), cx = middle.reduce((n, q) => n + q[0], 0) / middle.length, cy = middle.reduce((n, q) => n + q[1], 0) / middle.length;
@@ -179,11 +182,11 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
   };
   const left = Math.max(0, Math.floor((W - X - 0.5 * u) / field.q)), right = field.nx - left;
   for (let k = 0; k < 900; k++) {
-    let at = -1, most = 1.35 * u;
+    let at = -1, most = Math.min(1.8, s.quiet) * u;
     for (let j = 0; j < field.ny; j++) if (Math.abs(field.y(j)) < Y + 0.5 * u) for (let i = left; i < right; i++) { const k = j * field.nx + i, v = field.d[k]; if (v > most && !blocked[k] && heads.d[k] > most) { most = Math.min(v, heads.d[k]); at = k; } }
     if (at < 0) break;
-    const x = field.x(at % field.nx), y = field.y(Math.floor(at / field.nx)), lone = leaves.every(l => far([(l.from[0] + l.to[0]) / 2, (l.from[1] + l.to[1]) / 2], [x, y]) > s.apart * 0.6 * u), leaf = lone && chance() < s.leaves;
-    if (leaf ? tryLeaf(x, y) || tryCurl(x, y, most) : tryCurl(x, y, most) || lone && tryLeaf(x, y)) continue;
+    const x = field.x(at % field.nx), y = field.y(Math.floor(at / field.nx)), lone = leaves.every(l => far([(l.from[0] + l.to[0]) / 2, (l.from[1] + l.to[1]) / 2], [x, y]) > s.apart * 0.66 * u), leaf = lone && chance() < s.leaves;
+    const curl = () => most > s.quiet * u && tryCurl(x, y, most); if (leaf ? tryLeaf(x, y) || curl() : curl() || lone && tryLeaf(x, y)) continue;
     const i0 = at % field.nx, j0 = Math.floor(at / field.nx), r = Math.ceil(0.9 * u / field.q); for (let j = Math.max(0, j0 - r); j <= Math.min(field.ny - 1, j0 + r); j++) for (let i = Math.max(0, i0 - r); i <= Math.min(field.nx - 1, i0 + r); i++) blocked[j * field.nx + i] = 1;
   }
   return { flowers, vines, leaves };

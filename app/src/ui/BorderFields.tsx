@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { onRow } from '../core/border.ts';
 import { bounds } from '../core/geometry.ts';
 import { canStartAgain, pastStrip, sameHeight, startAgain } from '../core/restart.ts';
@@ -14,6 +14,8 @@ import { plural } from '../core/words.ts';
 import BORDERS from '../../../inlay/borders/borders.json?raw';
 import { download, openText } from './files.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
+import { borderWay } from '../core/colorWays.ts';
+import { ColorWays } from './ColorWays.tsx';
 import { changes, Stones } from './InlayFields.tsx';
 import { shapes } from './SurfaceView.tsx';
 
@@ -29,17 +31,23 @@ function StripFields({ layer: l, surface, job, onChange, onLayers }: { layer: Bo
     <Row label="Runs"><Choice label="Strip runs" value={upright ? 'up' : 'level'} options={[['level', 'Level'], ['up', 'Upright']]} onChange={v => { const up = v === 'up'; set({ upright: up, at: middle(up), span: span && ends(up) }); }} /></Row>
     {place(upright ? 'Left edge, from left' : 'Lower edge, from bottom', at, n => set({ at: n }))}
     {Math.abs(row - at) > 0.01 && <button onClick={() => set({ at: row })}>Set it on a joint of {field!.name} ({formatLength(row, units)})</button>}
-    <Row label="Reaches"><Choice label="Strip reaches" value={span ? 'part' : 'all'} options={[['all', 'From edge to edge'], ['part', 'Part of the way']]} onChange={v => set({ span: v === 'part' ? ends(upright) : null })} /></Row>
-    {span && <>{place('Strip starts at', span[0], n => set({ span: [n, n + span[1] - span[0]] }))}{place('Strip length', tidy(span[1] - span[0]), n => set({ span: [span[0], span[0] + n] }), 5)}</>}
     {canStartAgain(job, l) ? <><button onClick={() => onLayers(startAgain(job, l))}>Start the tile again {upright ? 'to the right of it' : 'above it'}</button>
       <p className="hint">Now a {upright ? 'column' : 'row'} can be cut there. This starts {past?.field.name ?? 'the tile'} with a whole {upright ? 'column' : 'row'} past the strip{others ? `, and past the ${plural(others, 'strip')} at the same height on other walls` : ''}, as a layer of its own.</p></>
       : past?.own && <p className="hint">{past.field.name} starts here with a whole {upright ? 'column' : 'row'}, and moves with the strip.</p>}
   </>;
 }
 
+/** How far a strip reaches. */
+function StripReach({ layer: l, surface, job, onChange }: { layer: BorderLayer; surface: Surface; job: Job; onChange: (patch: Partial<BorderLayer>) => void }) {
+  const strip = l.strip!, { upright, span } = strip, b = bounds([surface.outline]), set = (span: [number, number] | null) => onChange({ strip: { ...strip, span } });
+  const place = (label: string, value: number, change: (mm: number) => void, min = -1e6) => <Row label={label}><LengthInput label={label} units={job.units} min={min} max={1e6} value={value} onChange={change} /></Row>;
+  return <><Row label="Reaches"><Choice label="Strip reaches" value={span ? 'part' : 'all'} options={[['all', 'From edge to edge'], ['part', 'Part of the way']]} onChange={v => set(v === 'all' ? null : upright ? [b.y0, b.y1] : [b.x0, b.x1])} /></Row>
+    {span && <>{place('Strip starts at', span[0], n => set([n, n + span[1] - span[0]]))}{place('Strip length', tidy(span[1] - span[0]), n => set([span[0], span[0] + n]), 5)}</>}</>;
+}
+
 /** The settings that only a border has. */
-export function BorderFields({ layer: l, surface, laid, job, listed, onChange, onLayers, onRedraw }: {
-  onRedraw: (which: Panel) => void; layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void; onLayers: (layers: Job['layers']) => void;
+export function BorderFields({ onColors, layer: l, surface, laid, job, listed, onChange, onLayers, onRedraw, fold, open, follows }: { /** Puts what is needed less often away. */ fold: (less: ReactNode) => ReactNode; /** It is open. */ open: boolean; /** What the border runs along. */ follows: ReactNode;
+  onRedraw: (which: Panel) => void; /** A ready color way of its vine was picked. */ onColors: (way: string) => void; layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>) => void; onLayers: (layers: Job['layers']) => void;
 }) {
   const units = job.units, { fill } = l, tiles = job.materials.filter(m => isTile(m) && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
@@ -48,37 +56,43 @@ export function BorderFields({ layer: l, surface, laid, job, listed, onChange, o
   const tile = fill.type === 'tile' ? job.materials.find(m => m.id === fill.material)! : null, row = tile && fill.type === 'tile' ? tile.size[fill.across ? 0 : 1] : 0;
   /** The band that whole rows make: the number nearest to its width now, but at least one. */
   const rows = tile ? Math.max(1, Math.round((l.width + l.joint) / (row + l.joint))) : 0, exact = rows * (row + l.joint) - l.joint;
+  const pattern = fill.type === 'inlay' ? fill.design : null, asDrawing = useMemo(() => pattern && borderWay(pattern), [pattern]);
+  const drawn = fill.type === 'inlay' ? fill : null, square = drawn && !l.strip && !drawn.miter;
   return <>
+    {fill.type === 'tile' ? <Row label="Tile"><Choice label="Border tile" value={fill.material} options={tiles.map(listed)} onChange={material => setFill({ material })} /></Row>
+      : <p className="hint">{fill.design.id}: {laid ? `${plural(laid.pieces.length, 'piece')}.` : 'not laid out'}</p>}
     {length('Width of the band', l.width, 5, 1e4, width => onChange({ width }))}
     {tile && Math.abs(exact - l.width) > 0.01 && <button onClick={() => onChange({ width: Math.max(5, exact) })}>Make it {plural(rows, 'whole row')} ({formatLength(exact, units)})</button>}
+    {follows}
     {l.strip ? <StripFields layer={l} surface={surface} job={job} onChange={onChange} onLayers={onLayers} /> : length('In from the edge', l.inset, 0, 1e5, inset => onChange({ inset }))}
-    {!l.strip && <Row label="Corners"><Choice label="Corners" value={fill.type === 'tile' ? fill.corner ? 'block' : 'miter' : fill.miter ? 'miter' : 'block'} options={[['block', 'Square block'], ['miter', 'Cut on the diagonal']]}
-      onChange={v => setFill(fill.type === 'tile' ? { corner: v === 'block' ? fill.material : null } : { miter: v === 'miter' })} /></Row>}
-    {fill.type === 'tile' ? <>
-      <Row label="Tile"><Choice label="Border tile" value={fill.material} options={tiles.map(listed)} onChange={material => setFill({ material })} /></Row>
-      {fill.corner && <Row label="Corner tile"><Choice label="Corner tile" value={fill.corner} options={tiles.map(listed)} onChange={corner => setFill({ corner })} /></Row>}
-      <Row label="Tiles run"><Choice label="Tiles run" value={fill.across ? 'across' : 'along'} options={[['along', 'Along the band'], ['across', 'Across the band']]} onChange={v => setFill({ across: v === 'across' })} /></Row>
-      <Row label="Row offset"><NumberInput label="Border row offset" min={0} max={100} unit="%" value={fill.offset * 100} onChange={n => setFill({ offset: n / 100 })} /></Row>
-    </> : <>
-      <p className="hint">{fill.design.id}: {laid ? `${plural(laid.pieces.length, 'piece')}. ${laid.fixes ? changes(laid.fixes) : ''}` : 'not laid out'}</p>
-      <span className="order"><button onClick={() => onRedraw('repeat')}>Edit the repeat</button>{!l.strip && !fill.miter && <><button onClick={() => onRedraw('corner')}>{fill.design.corner ? 'Edit' : 'Draw'} the corner</button>
-        <button onClick={() => onRedraw('turn')}>{fill.design.turn ? 'Edit' : 'Draw'} the inner turn</button></>}<button onClick={() => download(JSON.stringify(fill.design, null, 1) + '\n', `${fill.design.id.replace(/[^A-Za-z0-9-]+/g, '-') || 'border'}.json`)}>Save as a design file</button></span>
-      {!l.strip && !fill.miter && <p className="hint">The inner turn is for corners that point into the room.</p>}
-      {sides.length > 0 && <details><summary>{l.strip ? 'Repeats' : 'Repeats on each side'}</summary><ol className="hint">{sides.map((s, i) => {
+    {drawn && <Stones open={open} job={job} stones={drawn.stones} names={Object.fromEntries(borderStones(drawn.design))} options={tiles.map(listed)} onChange={stones => setFill({ stones })} />}
+    {asDrawing && <ColorWays design={asDrawing} way={null} own="Now" onPick={way => { if (way) onColors(way); }} />}
+    <Row label="Grout"><Choice label="Border grout" value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} /></Row>
+    {drawn && <span className="order"><button onClick={() => onRedraw('repeat')}>Edit the repeat</button></span>}
+    {drawn && <p className="hint">Unproven until a test piece has been cut and measured.</p>}
+    {fold(<>
+      {drawn && laid?.fixes && changes(laid.fixes) && <p className="hint">{changes(laid.fixes)}</p>}
+      {!l.strip && <Row label="Corners"><Choice label="Corners" value={fill.type === 'tile' ? fill.corner ? 'block' : 'miter' : fill.miter ? 'miter' : 'block'} options={[['block', 'Square block'], ['miter', 'Cut on the diagonal']]}
+        onChange={v => setFill(fill.type === 'tile' ? { corner: v === 'block' ? fill.material : null } : { miter: v === 'miter' })} /></Row>}
+      {fill.type === 'tile' && <>
+        {fill.corner && <Row label="Corner tile"><Choice label="Corner tile" value={fill.corner} options={tiles.map(listed)} onChange={corner => setFill({ corner })} /></Row>}
+        <Row label="Tiles run"><Choice label="Tiles run" value={fill.across ? 'across' : 'along'} options={[['along', 'Along the band'], ['across', 'Across the band']]} onChange={v => setFill({ across: v === 'across' })} /></Row>
+        <Row label="Row offset"><NumberInput label="Border row offset" min={0} max={100} unit="%" value={fill.offset * 100} onChange={n => setFill({ offset: n / 100 })} /></Row></>}
+      {l.strip && <StripReach layer={l} surface={surface} job={job} onChange={onChange} />}
+      {drawn && <span className="order">{square && <><button onClick={() => onRedraw('corner')}>{drawn.design.corner ? 'Edit' : 'Draw'} the corner</button>
+        <button onClick={() => onRedraw('turn')}>{drawn.design.turn ? 'Edit' : 'Draw'} the inner turn</button></>}<button onClick={() => download(JSON.stringify(drawn.design, null, 1) + '\n', `${drawn.design.id.replace(/[^A-Za-z0-9-]+/g, '-') || 'border'}.json`)}>Save as a design file</button></span>}
+      {square && <p className="hint">The inner turn is for corners that point into the room.</p>}
+      {drawn && sides.length > 0 && <details><summary>{l.strip ? 'Repeats' : 'Repeats on each side'}</summary><ol className="hint">{sides.map((s, i) => {
         const by = (s.stretch - 1) * 100;
         return <li key={i}>{plural(s.repeats, 'repeat')} of {formatLength((s.end - s.start) / s.repeats, units)}, {Math.abs(by) < 0.05 ? 'as drawn' : `${Math.abs(by).toFixed(1)}% ${by > 0 ? 'longer' : 'shorter'} than drawn`}</li>;
       })}</ol></details>}
-      <Stones stones={fill.stones} names={Object.fromEntries(borderStones(fill.design))} options={tiles.map(listed)} onChange={stones => setFill({ stones })} />
-    </>}
-    <Row label="Grout"><Choice label="Border grout" value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} /></Row>
-    <details><summary>{fill.type === 'inlay' ? 'Shop limits and gaps' : 'Gaps'}</summary>
-      {length('Border joint', l.joint, 0, fill.type === 'inlay' ? 10 : 100, joint => onChange({ joint }))}
-      {fill.type === 'inlay' && <>{length('Narrowest part', fill.minWidth, 1, 200, minWidth => setFill({ minWidth }))}{length('Longest piece', fill.maxPiece, 20, 3000, maxPiece => setFill({ maxPiece }))}</>}
+      <h3>{drawn ? 'Shop limits and gaps' : 'Gaps'}</h3>
+      {length('Border joint', l.joint, 0, drawn ? 10 : 100, joint => onChange({ joint }))}
+      {drawn && <>{length('Narrowest part', drawn.minWidth, 1, 200, minWidth => setFill({ minWidth }))}{length('Longest piece', drawn.maxPiece, 20, 3000, maxPiece => setFill({ maxPiece }))}</>}
       {length('Border edge gap', l.edgeJoint, 0, 100, edgeJoint => onChange({ edgeJoint }))}
       {length('Border grout set back', l.groutRecess, 0, 100, groutRecess => onChange({ groutRecess }))}
-      {fill.type === 'inlay' && <p className="hint">These start at the values of the inlay shop rules. Ask the shop that will cut it for theirs.</p>}
-    </details>
-    {fill.type === 'inlay' && <p className="hint">Unproven until a test piece has been cut and measured.</p>}
+      {drawn && <p className="hint">These start at the values of the inlay shop rules. Ask the shop that will cut it for theirs.</p>}
+    </>)}
   </>;
 }
 

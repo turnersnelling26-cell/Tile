@@ -5,11 +5,11 @@ import type { P } from './geoArt.ts';
 import { fewerPoints, subtract, type Poly } from './geometry.ts';
 import type { InlayDesign } from './inlayDesign.ts';
 import { lerp, ribbon } from './pictureArtSheet.ts';
-import { flowerPieces } from './vineArt.ts';
+import { flowerPieces, type Bloom } from './vineArt.ts';
 import { even, grow, leafLine, leafWide, type Flower } from './vineArtBoard.ts';
 
-const RAD = Math.PI / 180, H = 8, LINE = 0.5, WAVE = 0.72, VINE = 0.46;
-type Look = { ground: string; flower: string; stem: string; /** The lines along the edges, where they are not of the vine's stone. */ line?: string; petals: number; shape: 'pointed' | 'round'; inner: number; heart: number; middle: number; lean: number; broad: number; /** Radius of the flowers and length of one repeat. */ r: number; long: number };
+const RAD = Math.PI / 180, H = 8, LINE = 0.5, WAVE = 0.95, VINE = 0.46, /** How far flowers stand before the crest of the wave. */ EARLY = 1.5;
+type Look = { ground: string; flower: string; stem: string; /** The lines along the edges, where they are not of the vine's stone. */ line?: string; petals: number; shape: Bloom['shape']; inner: number; heart: number; middle: number; lean: number; broad: number; /** Radius of the flowers and length of one repeat. */ r: number; long: number };
 type Shape = InlayDesign['parts'][number];
 
 const mm = (p: P[]): Poly => ({ outer: p.map(([x, y]): P => [x * 25.4, y * 25.4]), holes: [] });
@@ -26,7 +26,7 @@ class Band {
   box(stone: string, x0: number, y0: number, x1: number, y1: number): void { this.put(stone, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]); }
   /** Ground stone, left out under the flowers: what little of it would look out between two petals then goes to the petals beside it. */
   ground(k: Look, p: P[], flowers: Flower[]): void {
-    const under = flowers.map(f => mm(Array.from({ length: 32 }, (_, i): P => [f.x + 0.72 * f.r * Math.cos(i * 11.25 * RAD), f.y + 0.72 * f.r * Math.sin(i * 11.25 * RAD)])));
+    const under = flowers.map(f => mm(Array.from({ length: 32 }, (_, i): P => [f.x + (k.shape === 'slender' ? 0.55 : 0.68) * f.r * Math.cos(i * 11.25 * RAD), f.y + (k.shape === 'slender' ? 0.55 : 0.68) * f.r * Math.sin(i * 11.25 * RAD)])));
     for (const q of subtract([mm(p)], under)) this.put(k.ground, q.outer.map(([x, y]): P => [x / 25.4, y / 25.4]));
   }
   flower(k: Look, f: Flower): void { for (const { s, p } of flowerPieces(f, { petals: k.petals, shape: k.shape, inner: k.inner, heart: k.heart, middle: k.middle, lean: k.lean }, k.flower)) this.put(s, p); }
@@ -43,20 +43,20 @@ class Band {
 const mirror = (d: InlayDesign, id: string): InlayDesign => ({ ...d, id, parts: d.parts.map(p => ({ ...p, p: (p as { p: P[] }).p.map(([x, y]): P => [x, -y]) })) as InlayDesign['parts'] });
 
 function repeat(k: Look, id: string): InlayDesign {
-  const b = new Band(k), w = k.long, q = w / 4, wave = (x: number): P => [x, WAVE * Math.sin(2 * Math.PI * x / w)], over = 1.2, in0 = H / 2 - LINE;
+  const b = new Band(k), w = k.long, q = w / 4, wave = (x: number): P => [x, WAVE * Math.sin(2 * Math.PI * x / w)], along = (x: number) => Math.atan(WAVE * 2 * Math.PI / w * Math.cos(2 * Math.PI * x / w)) / RAD, over = 1.2, in0 = H / 2 - LINE;
+  // One flower stands over the wave and one under it. Both stand a little to the left, so that the curl that runs on from the second has room before the repeat ends.
+  const at = [-q - EARLY, q - EARLY], flowers = at.map((x, i): Flower => ({ x, y: 0.72 * wave(x)[1], r: k.r, turn: i ? 51 : 14 }));
   // Ground in lengths that end under a flower or a curl, so that few of their joints show.
-  const cuts = [-w / 2 - over, -q, 0, q, w / 2 + over], seam = (x: number, up: boolean): P[] => Math.abs(x) > w / 2 ? [[x, -H], [x, H]] : Array.from({ length: 13 }, (_, i): P => { const y = -H / 2 - 0.2 + (H + 0.4) * i / 12; return [x + (x ? 0.5 * (up ? 1 : -1) : 0.9) * Math.sin(y / H * Math.PI), y]; });
-  const flowers = [-1, 1].map((s): Flower => ({ x: s * q, y: s * WAVE * 0.8, r: k.r, turn: s < 0 ? 14 : 51 }));
-  for (let i = 0; i < 4; i++) b.ground(k, [...seam(cuts[i], i % 2 > 0), ...seam(cuts[i + 1], i % 2 === 0).reverse()], flowers);
-  // One flower stands over the wave and one under it, and everything round the second is the first turned upside down.
-  for (const s of [-1, 1]) {
-    const at = (x: number, y: number): P => [s * q + x, -s * y]; // y down for the flower over the wave
-    b.leaf(k, at(-5.0, 1.5), at(-6.9, 2.75), 0.12 * s);
-    const curl = (x: number, heading: number, turn: number, first: number, last: number) => { const p = at(x, 0); b.curl(k, [p[0], wave(p[0])[1]], -s * heading, -s * turn, first, last); };
-    curl(k.r + 0.5, 12, 325, 1.75, 0.66); curl(-k.r - 0.75, 166, -300, 1.6, 0.62);
-  }
-  const line = even(Array.from({ length: 161 }, (_, i) => wave(-w / 2 - over + (w + 2 * over) * i / 160)), 0.2), parts = [-w / 2 - over, -q, 0, q, w / 2 + over];
-  for (let i = 0; i < 4; i++) b.put(k.stem, ribbon(line.filter(([x]) => x > parts[i] - 0.11 && x < parts[i + 1] + 0.11), () => VINE));
+  const cuts = [-w / 2 - over, at[0], at[0] + 1.15 * q, at[1], w / 2 + over], seam = (x: number, bow: number): P[] => Math.abs(x) > w / 2 ? [[x, -H], [x, H]] : Array.from({ length: 13 }, (_, i): P => { const y = -H / 2 - 0.2 + (H + 0.4) * i / 12; return [x + bow * Math.sin(y / H * Math.PI), y]; }), bows = [0, 0.5, 0.9, -0.5, 0];
+  for (let i = 0; i < 4; i++) b.ground(k, [...seam(cuts[i], bows[i]), ...seam(cuts[i + 1], bows[i + 1]).reverse()], flowers);
+  // Beside each flower one long curl runs on with the vine and winds away from the edge it comes near, and a leaf lies on its other side.
+  at.forEach((x, i) => {
+    const s = i ? -1 : 1, from = x + k.r + 0.4;
+    b.leaf(k, [x + k.r + 0.55, s * -1.6], [x + k.r + 2.85, s * -2.45], -0.12 * s);
+    b.curl(k, wave(from), along(from), s * 345, 2.1, 0.68);
+  });
+  const line = even(Array.from({ length: 161 }, (_, i) => wave(-w / 2 - over + (w + 2 * over) * i / 160)), 0.2), parts = [-w / 2 - over, at[0], at[1], w / 2 + over];
+  for (let i = 0; i < 3; i++) b.put(k.stem, ribbon(line.filter(([x]) => x > parts[i] - 0.11 && x < parts[i + 1] + 0.11), () => VINE));
   for (const f of flowers) b.flower(k, f);
   for (const y of [-in0, in0]) for (const x of [-w / 2 - over, -q, q]) b.box(k.line ?? k.stem, x, Math.min(y, Math.sign(y) * (H / 2 + 0.3)), x === q ? w / 2 + over : x + (x < -q ? q + over : 2 * q), Math.max(y, Math.sign(y) * (H / 2 + 0.3)));
   return b.design(`${id}-repeat`, w, k.ground);
@@ -74,13 +74,13 @@ function corner(k: Look, id: string): InlayDesign {
   return b.design(`${id}-corner`, H, k.ground);
 }
 
-const STAR = { petals: 6, shape: 'pointed', inner: 0.66, heart: 3, middle: 0.34, lean: 9, broad: 0.46, r: 2.1, long: 19 } as const;
+const STAR = { petals: 5, shape: 'pointed', inner: 0.58, heart: 3, middle: 0.3, lean: 9, broad: 0.46, r: 2.45, long: 19 } as const;
 const vine = (id: string, words: string, look: Partial<Look> & Pick<Look, 'ground' | 'flower' | 'stem'>): BorderDesign => { const k: Look = { ...STAR, ...look }, c = corner(k, id); return { id, request: words, repeat: repeat(k, id), corner: c, turn: mirror(c, `${id}-turn`) }; };
 /** Borders in veined stone, drawn once when they are first asked for. */
 let made: BorderDesign[] | null = null;
 export const borderArt = (): BorderDesign[] => made ??= [
   vine('vine-blue-court', 'White pinwheel flowers on a tan vine over blue-gray marble, between two thin tan lines, for a bathroom or hall floor.', { ground: 'bluestone', flower: 'shell', stem: 'almond' }),
-  vine('vine-rose-mist', 'Blush flowers of five round petals on a rose vine over gray-green marble, for a bedroom, bath or powder room.', { ground: 'mist', flower: 'rosato', stem: 'dustyrose', petals: 5, shape: 'round', inner: 0.66, middle: 0.34, lean: 4, broad: 0.5 }),
-  vine('vine-night', 'Pearl flowers on a tan vine over dark gray marble, for an entry or a bar.', { ground: 'graphite', flower: 'shell', stem: 'almond', lean: 14, broad: 0.4, r: 2.2 }),
-  vine('vine-ivory', 'Broad rose flowers and a soft taupe vine on cream marble, quiet enough for a whole house.', { ground: 'ivory', flower: 'dustyrose', stem: 'taupe', shape: 'round', inner: 0.68, lean: 12, broad: 0.5 }),
+  vine('vine-rose-mist', 'Blush flowers of five broad petals on a rose vine over gray-green marble, for a bedroom, bath or powder room.', { ground: 'mist', flower: 'rosato', stem: 'dustyrose', petals: 5, shape: 'cupped', lean: 6, broad: 0.5 }),
+  vine('vine-night', 'Pearl flowers on a tan vine over dark gray marble, for an entry or a bar.', { ground: 'graphite', flower: 'shell', stem: 'almond', petals: 6, shape: 'slender', lean: 7, broad: 0.4, r: 2.55 }),
+  vine('vine-ivory', 'Broad rose flowers and a soft taupe vine on cream marble, quiet enough for a whole house.', { ground: 'ivory', flower: 'dustyrose', stem: 'taupe', shape: 'round', lean: 12, broad: 0.5 }),
 ];

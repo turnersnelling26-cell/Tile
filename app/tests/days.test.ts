@@ -60,11 +60,13 @@ test('what was not entered or not read is said, never filled in', () => {
 });
 
 test('a shower waits for its bed, its water test and its grout, in every system', () => {
-  const times = plan('2027-01-07', { prep: 6, boards: 200, bed: 5, wet: 150, test: 24, mat: 200, walls: 50, tops: 20, 'wet-floors': 30, floors: 60, grout: 150, seal: 3, finish: 5 });
+  const times = plan('2027-01-07', { prep: 6, boards: 200, bed: 5, wet: 150, test: 24, mat: 200, walls: 50, tops: 20, 'wet-floors': 30, floors: 60, grout: 150, seal: 3, stone: 100, finish: 5 });
   for (const [system, pan, bed, flood] of [['schluter', 'tray', null, 24], ['custom', 'mortar', 2, 12], ['laticrete', 'mortar', null, 24], ['mapei', 'mortar', null, 12]] as [Build['system'], Build['pan'], number | null, number][]) {
     const start = sample('walk-in-shower'), job = assemble(start, all, { ...startBuild(start), system, pan }).job, p = planDays(job, times), step = (t: Task) => p.steps.find(s => s.task === t)!;
     assert.deepEqual(p.missing, [], system); assert.equal(step('test').after[0].hours, flood, system); assert.ok(step('test').from >= step('wet').to + flood - 1e-6); assert.ok(step('test').to >= step('test').from + 24 - 1e-6); assert.ok(step('walls').from >= step('test').to - 1e-6);
     if (bed) assert.equal(step('wet').after[0].hours, bed);
+    // Its marble is sealed 48 hours after the grout, and the sealer keeps the water out for another 24.
+    assert.ok(step('stone').from >= step('grout').to + 48 - 1e-6, system); assert.equal(p.ready.find(r => /Keep dry 24 hours/.test(r.says))!.until, step('stone').to + 24, system);
     for (const [i, s] of p.steps.entries()) { assert.ok(s.after.every(w => s.from >= w.until - 1e-6), `${system}: ${s.name} waits`); if (i) assert.ok(s.from >= p.steps[i - 1].to - 1e-6); assert.ok(s.from % 24 >= 8 - 1e-6 && s.from % 24 < 16); }
     // Hours of work on the calendar are the hours that the speeds come to.
     for (const s of p.steps) if (s.task !== 'test') { let h = 0; for (const d of p.days) h += Math.max(0, Math.min(s.to, d.at * 24 + 16) - Math.max(s.from, d.at * 24 + 8)); assert.ok(Math.abs(h - s.hours!) < 1e-6, `${system}: ${s.name}`); }
@@ -82,4 +84,12 @@ test('the plan is kept in the job, and the speeds for the next one', () => {
   const pace = paceOf(job.plan, { weekends: true, hours: 6, times: [{ task: 'floors', value: 5 }] }); assert.deepEqual(pace.times.map(t => t.task), ['test', 'walls', 'floors']); assert.equal(pace.hours, 8);
   const usual = readUsual(writeUsual({ ...noUsual(), pace })); assert.deepEqual(usual.pace, pace); assert.deepEqual(learn(usual, job.offer).pace, pace, 'keeping rates leaves speeds'); assert.equal(readUsual(writeUsual(noUsual())).pace, undefined);
   assert.deepEqual(newPlan(usual), { start: null, ...pace }); assert.equal(speedOf(speedFrom(62.5, 'in'), 'in'), 62.5); assert.equal(speedOf(speedFrom(6, 'mm'), 'mm'), 6);
+});
+
+test('real stone is sealed when its grout has dried as long as the sealer asks', () => {
+  // The rose bath: about 84 sq ft of marble. 186.5 sq ft of grout at 200 a day are 7.46 hours; they end at 2:22 in the afternoon of the fifth day, and the stone is sealed from the same hour two days later, although the caulk was done long before.
+  const job = sample('rose-wall-bath'), times = { prep: 0, mat: 100, walls: 100, floors: 100, grout: 200, seal: 2, stone: 100, finish: 0 }, p = planDays(job, plan('2027-01-04', times, { weekends: true })), step = (t: Task) => p.steps.find(s => s.task === t)!;
+  assert.deepEqual(step('stone').after.map(w => [w.hours, w.says.split(': ')[1]]), [[48, 'Seal new work after 48 hours']]); assert.match(step('stone').after[0].source, /^Aqua Mix/); assert.ok(Math.abs(step('grout').to - (4 * 24 + 14.37)) < 0.02); assert.ok(Math.abs(step('stone').from - (6 * 24 + 14.37)) < 0.02); assert.ok(step('seal').to < step('stone').from - 24);
+  assert.ok(Math.abs(tasksOf(job).get('stone')! / SQFT_MM2 - 84.2) < 1); assert.ok(step('stone').bring.some(b => /Sealer/.test(b.name))); assert.ok(!step('grout').bring.some(b => /Sealer’?'?s Choice/.test(b.name))); assert.match(p.open.join(' '), /our own choice/);
+  assert.ok(!tasksOf({ ...job, parts: job.parts.filter(x => x.role !== 'sealer') }).has('stone'), 'without a sealer there is nothing to do'); assert.ok(!tasksOf(sample('kitchen-backsplash')).has('stone'));
 });

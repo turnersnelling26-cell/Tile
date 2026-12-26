@@ -14,9 +14,9 @@ import { recordSave } from '../src/core/approve.ts';
 import { describeChanges } from '../src/core/changes.ts';
 import { startsFor } from '../src/core/outlets.ts';
 import { cover } from '../src/core/lay.ts';
-import { isWall } from '../src/core/courses.ts';
+import { isWall, lineUp, parted } from '../src/core/courses.ts';
 import { signedArea, bounds, rect, type Point, type Ring } from '../src/core/geometry.ts';
-import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, NEXT_FLOORS, COVERS, JOISTS, WOODS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Doorway, type Edge, type FieldLayer, type Job, type Labor, type Offer, type WorkOf, type Material, type Pattern, type Surface, type Thing } from '../src/core/job.ts';
+import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, NEXT_FLOORS, COVERS, JOISTS, WOODS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Doorway, type Edge, type FieldLayer, type Job, type Labor, type Layer, type Offer, type WorkOf, type Material, type Pattern, type Surface, type Thing } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
@@ -39,7 +39,7 @@ import { faceOf, LIKENESS, lookWords, recolored, TILE_KINDS, tileLookOf, USUAL_R
 import { firstLight, LOOKS, newBorder, newField, newJob, startedJob, newMaterial, newOpening, newSurface } from '../src/core/starter.ts';
 import { sealAll } from '../src/core/edges.ts';
 import { evenOut, flightLine, flightProblems, flightsOf, nosingOf, nosings, putNosing, risesOf, STAIR_SOURCE, startStairs, wholeAtNosing, type Dressed } from '../src/core/stairs.ts';
-import { decideCorners, edgeAt, meetings, metBy, sameSide, sidesOf, withEdge, type Meeting, type Side } from '../src/core/sides.ts';
+import { decideCorners, edgeAt, meetings, metBy, sameSide, SIDE_NAMES, sideIs, sidesOf, sideWhere, withEdge, type Meeting, type Side, type SideName } from '../src/core/sides.ts';
 import { holeFor, newThing, PRESETS, withThings, type Preset } from '../src/core/things.ts';
 import { pipesToTile, pipeWords } from '../src/core/pipes.ts';
 import { SQFT_MM2, formatCut, formatLength, formatSpan, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
@@ -88,8 +88,9 @@ import { putSpacing, spacingLines, startSpacing, withoutSpacing } from '../src/c
 import { addHours, addReceipt, keepRate, keepSpeed, leftable, loggable, resultOf, setLeft, wasteToAllow, withSpent } from '../src/core/result.ts';
 import { approvalSaid, resulted, billed, closed, warrantied, ordered, renovated, spacedOut, boarded, builtUp, buying, checked, compared, fitted, laidLine, materialLine, partLine, planned, priced, summary, waterproofed, footed, warmed } from './say.ts';
 import { ALL_PARTS, applyWay, keepWay, learnWay, readWays, WAY_KINDS, wayFor, wayLines, writeWays, type Way, type WayKind, type WayPart } from '../src/core/ways.ts';
-import { newPlan, paceOf, speedFrom, TASK_WORDS, TASKS, tasksOf, withTime } from '../src/core/days.ts';
+import { newPlan, paceOf, speedFrom, TASK_WORDS, TASKS, tasksOf, WET_BAND, withTime } from '../src/core/days.ts';
 import { agreedOf, withoutOrder, withOrder, writeOrder } from '../src/core/orders.ts';
+import { billsCsv } from '../src/core/billsList.ts';
 import { BILL_KINDS, withBill, withoutBill, writeBill, type BillKind } from '../src/core/bills.ts';
 import { dayOf } from '../src/ui/today.ts';
 import { closingOf, withLot } from '../src/core/closing.ts';
@@ -375,7 +376,9 @@ export function changeLook(start: Job, a: Look): { job: Job; layers: string[]; s
 }
 
 // ---- Behind and round the tile ----
-type Setting = { mortar?: string; waterproofing?: string; sealant?: string; band?: string; substrate?: string; corners?: boolean; trim?: { strip: string; shows: string | number; at: 'outside-corners' | { surface: string; opening?: string; sides: number[] }[] } };
+type Setting = { mortar?: string; waterproofing?: string; sealant?: string; band?: string; substrate?: string; corners?: boolean; trim?: { strip: string; shows: string | number; at: 'outside-corners' | { surface: string; opening?: string; sides: (number | SideName)[] }[]; add?: boolean } };
+/** By its number, or by where it is: every side that faces so. */
+const isSide = (x: Side, n: number | SideName) => typeof n === 'number' ? x.side === n - 1 : sideIs(x, n);
 export function setBehind(start: Job, a: Setting): Job {
   let job = start;
   const need = (id: string | undefined, type: Material['type']) => { if (id !== undefined && start.materials.find(m => m.id === id)?.type !== type) throw new ToolError(`“${id}” is not a ${type} of this job. ${listed(start.materials.filter(m => m.type === type))} Add one with set_material.`); return id; };
@@ -385,21 +388,23 @@ export function setBehind(start: Job, a: Setting): Job {
   if (a.substrate !== undefined) job = { ...job, surfaces: job.surfaces.map(s => ({ ...s, substrate: a.substrate! })) };
   if (a.corners !== false) job = { ...job, surfaces: decideCorners(job) };
   /** Adds a strip along some sides of the surfaces, once. */
-  const along = (id: string, wanted: (x: Side, all: Meeting[]) => boolean, more: (x: Side, all: Meeting[]) => Partial<Edge> = () => ({})) => {
+  const along = (id: string, wanted: (x: Side, all: Meeting[]) => boolean, more: (x: Side, all: Meeting[]) => Partial<Edge> = () => ({}), /** What it takes the place of. */ gone: (strip: string) => boolean = () => false) => {
     const all = meetings(job);
-    job = { ...job, surfaces: job.surfaces.map(was => sidesOf(was).filter(x => wanted(x, all)).reduce((s, x) => { const now = { ...x, surface: s }, { strips } = edgeAt(now); return { ...s, edges: withEdge(now, { strips: strips.includes(id) ? strips : [...strips, id], ...more(now, all) }) }; }, was)) };
+    job = { ...job, surfaces: job.surfaces.map(was => sidesOf(was).filter(x => wanted(x, all)).reduce((s, x) => { const now = { ...x, surface: s }, { strips } = edgeAt(now); return { ...s, edges: withEdge(now, { strips: strips.includes(id) ? strips : [...strips.filter(x => !gone(x)), id], ...more(now, all) }) }; }, was)) };
   };
   if (a.trim && strip) {
     const { at, shows } = a.trim, wide = mm(shows, job.units, 'trim');
     if (at !== 'outside-corners') for (const t of at) {
       const s = job.surfaces.find(x => x.id === t.surface), has = s ? sidesOf(s).filter(x => (x.opening?.id ?? undefined) === t.opening) : [];
       if (!s || !has.length) throw new ToolError(`Trim: there is no ${t.opening ? `opening “${t.opening}” on ` : ''}surface “${t.surface}”. ${listed(s ? s.openings : job.surfaces)}`);
-      const none = t.sides.filter(n => !has.some(x => x.side === n - 1));
-      if (none.length) throw new ToolError(`Trim: ${t.surface} has sides 1 to ${has.length}, not ${none.join(', ')}. Side 1 runs from corner 1 to corner 2, counted from the lower left.`);
+      const none = t.sides.filter(n => !has.some(x => isSide(x, n)));
+      if (none.length) throw new ToolError(`Trim: ${t.opening ?? t.surface} has no side ${none.join(', ')}. Its sides are ${has.map(x => `${x.side + 1} (${sideWhere(x) ?? 'slanted'}, ${formatLength(x.length, job.units)})`).join(', ')}.`);
     }
     // Where tile laps over an outside corner the trim takes part of it, so the tile stops that much shorter.
-    const lap = (x: Side) => typeof edgeAt(x).laps === 'number' ? { laps: wide } : {}, asked = (x: Side) => at !== 'outside-corners' && at.some(t => t.surface === x.surface.id && t.opening === (x.opening?.id ?? undefined) && t.sides.includes(x.side + 1));
-    along(strip, x => at === 'outside-corners' ? typeof edgeAt(x).laps === 'number' : asked(x), (x, all) => ({ ...lap(x), ...metBy(x, all).length ? {} : { free: true } }));
+    const lap = (x: Side) => typeof edgeAt(x).laps === 'number' ? { laps: wide } : {}, asked = (x: Side) => at !== 'outside-corners' && at.some(t => t.surface === x.surface.id && t.opening === (x.opening?.id ?? undefined) && t.sides.some(n => isSide(x, n)));
+    along(strip, x => at === 'outside-corners' ? typeof edgeAt(x).laps === 'number' : asked(x), (x, all) => ({ ...lap(x), ...metBy(x, all).length ? {} : { free: true } }),
+      // One profile to an edge: a new one takes the place of the last, and never that of a band that seals.
+      a.trim.add ? undefined : other => other !== strip && !WET_BAND.test(job.materials.find(m => m.id === other)?.name ?? ''));
   }
   if (band) along(band, (x, all) => x.surface.wet && !x.opening && all.some(m => m.corner === 'inside' && sameSide(m.one, x) && m.other.surface.wet && job.surfaces.indexOf(m.one.surface) < job.surfaces.indexOf(m.other.surface)));
   if (sealant) job = { ...job, surfaces: sealAll(job, sealant) };
@@ -489,8 +494,13 @@ export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; sai
     l = { ...l, origin: startBeside(l, r, o, side) };
   }
   let job: Job = { ...start, layers: start.layers.map(x => x === was ? l : x) };
-  if (a.round_corners) job = { ...job, layers: runOn(job, l) };
-  const said: string[] = [];
+  const said: string[] = [], named = (ls: Layer[]) => ls.map(x => job.surfaces.find(s => s.id === x.surface)!.name).join('; ');
+  if (a.round_corners) {
+    // The walls first, then what else has its rows, such as the sides of a niche and the curb.
+    job = { ...job, layers: runOn(job, l) };
+    const next = lineUp(job, l), along = next.filter((x, i) => x !== job.layers[i]); job = { ...job, layers: next };
+    if (along.length) said.push(`Moved up or down with it, so that the rows still meet: ${named(along)}. Look at the cuts there.`);
+  } else { const left = parted(start, job, l.id); if (left.length) said.push(`Its rows no longer meet those on: ${named(left)}. They did before. The same call with “round_corners”: true takes them along.`); }
   if (a.opening_to_joint) {
     const { opening, way } = a.opening_to_joint, own = toMeet(start.surfaces.find(s => s.id === l.surface)!, l, room), o = own.find(x => x.opening.id === opening)?.opening;
     if (!o) throw new ToolError(`opening_to_joint: there is no niche, window, door or fixture “${opening}” on ${was.surface}. ${listed(own.map(x => x.opening))}`);
@@ -1074,7 +1084,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       cut: z.strictObject({ left: length, right: length, bottom: length, top: length }).partial().optional().describe('The size a cut tile should have at one end; at most one of left and right, and one of bottom and top. With rows that are offset it is that of the row at the starting point'),
       beside: z.array(z.strictObject({ opening: z.string(), side: z.enum(['left', 'right', 'bottom', 'top']).describe('The side of the opening that whole tile ends at') })).max(2).optional().describe('Whole tile at a side of a niche, window, door or outlet; one side across and one up and down'),
       largest: z.enum(['here', 'everywhere']).optional().describe('The best first step, for any pattern: looks at every start and takes the one whose smallest cut is largest, or for herringbone, hexagon, chevron and tile turned at an angle the one with the fewest small pieces, at walls, ceiling, floor, bench and niche together, with rows level round the corners. everywhere: all surfaces of the job at once. Use it after set_behind_and_edges'),
-      fewest: z.boolean().optional().describe('Tries the balanced starts, and on a wall with outlets many between them, and takes the one with the fewest narrow cuts'), round_corners: z.boolean().optional().describe('Lets the tile seem to run on round the corners: the next wall with the same tile begins with the rest of the tile cut at the end of this one, at the same height'),
+      fewest: z.boolean().optional().describe('Tries the balanced starts, and on a wall with outlets many between them, and takes the one with the fewest narrow cuts'), round_corners: z.boolean().optional().describe('Lets the tile seem to run on round the corners: the next wall with the same tile begins with the rest of the tile cut at the end of this one, at the same height. Niche sides, a curb and other tile with the same rows go up or down with it'),
       pipes: z.boolean().optional().describe('Leaves the tile and moves the valve, shower head and spout of this wall, with their holes, up to 3 in to the middle or a joint of the tile, where the holes leave no narrow piece. New plumbing only'),
       opening_to_joint: z.strictObject({ opening: z.string(), way: z.enum(['up-down', 'side-to-side', 'both']) }).optional().describe('Moves a niche (or another opening) with its inside, and not the tile, the shortest way to a joint. Side to side the studs often decide, so ask first'),
     }, async a => {
@@ -1091,6 +1101,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       name: z.string().min(1).optional(), grout: z.string().optional().describe('Id of a grout of the job'), joint: length.optional().describe('Between its pieces; 3/32 in for blooms, 1/16 in for vines, geometric designs and shower floors, 1/32 in for the others'), longest: length.optional().describe('Pieces longer than this get a seam'),
       way: z.number().int().min(1).optional().describe('Another drawing of the same kind, by number, for designs whose list line says so'),
       favorite: z.boolean().optional().describe('With “design”: gives it the user’s star in the library, or takes it off. Only when they say that they like it. Without “surface” nothing is laid'),
+      colors: z.string().optional().describe('A ready color way of a design, one of the “colors” its list line names: the same pieces in stones that go together, such as night, forest or blush. With “design”, or with “replace” alone for one that is there. For a client who wants to choose, place it, look, and try two or three'),
       stones: z.record(z.string(), z.string()).optional().describe('Other stones, by what they are now: {"shell": "petal", "ground": "charcoal"} makes the pearl flowers white and the ground dark. With “design” while placing it, or with “replace” alone for one that is there. The new one is a stone from the list under “draw”, or the id of a tile or stone of this job (a real product). Whites: petal (striped), snow (calm), paonazzo (strongly veined)'),
     }, async a => {
       const { text: rated } = await client.shared('ratings'), kept = artLibrary(rated === null ? {} : readAllRatings(rated)), { text: starred, rev: starRev } = await client.shared('favorites'), stars = starred === null ? [] : readFavorites(starred);
@@ -1100,7 +1111,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         const next = star(stars, a.design, a.favorite); await client.setShared('favorites', writeFavorites(next), starRev);
         if (!a.surface) return { text: next.length ? `Favorites: ${next.join(', ')}.` : 'No design has a star now.' };
       }
-      if (!a.design && !a.draw && !a.stones) { const { text } = await known(a.job), job = readJob(text), s = a.surface === undefined ? null : job.surfaces.find(x => x.id === a.surface); if (s === undefined) throw new ToolError(`There is no surface “${a.surface}”. ${listed(job.surfaces)}`); return { text: artList(job, s, a.find ?? '', kept, stars) }; }
+      if (!a.design && !a.draw && !a.stones && a.colors === undefined) { const { text } = await known(a.job), job = readJob(text), s = a.surface === undefined ? null : job.surfaces.find(x => x.id === a.surface); if (s === undefined) throw new ToolError(`There is no surface “${a.surface}”. ${listed(job.surfaces)}`); return { text: artList(job, s, a.find ?? '', kept, stars) }; }
       if (!a.surface) throw new ToolError('Say on which “surface”.');
       const { more, job } = await change(a.job, was => {
         const s = was.surfaces.find(x => x.id === a.surface), n = (v: string | number | undefined, name: string) => v === undefined ? undefined : mm(v, was.units, name), b = s && bounds([s.outline]), left = n(a.left, 'left'), up = n(a.up, 'up');
@@ -1136,7 +1147,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       corners: z.boolean().default(true).describe('Decide the corners that are still open'),
       put_right: z.array(z.enum(MENDS)).optional().describe('What check_job says is drawn better now than when an older job was made. side-walls: a wall between shower and room gets its thickness on the floor of the room; sills: the sill of a niche or window fits between the sides, so the wall tile round it is cut straight; valve-holes: square for a valve with a square guard, or the size the sheet of the valve asks for; outlets: cut to the box in the wall instead of to its cover plate'),
       wall_thickness: length.optional().describe('For side-walls, boards on both sides included. Left out: 4 1/2 in, our own starting value'),
-      trim: z.strictObject({ strip: z.string().describe('Id of a strip'), shows: length.default('1/8 in').describe('How much of it shows'), at: z.union([z.literal('outside-corners'), z.array(z.strictObject({ surface: z.string(), opening: z.string().optional(), sides: z.array(z.number().int().min(1)).min(1).describe('Side 1 runs from corner 1 to corner 2. A plain wall: 1 bottom, 2 right, 3 top, 4 left') })).min(1)]).default('outside-corners') }).optional(),
+      trim: z.strictObject({ strip: z.string().describe('Id of a strip'), shows: length.default('1/8 in').describe('How much of it shows'), at: z.union([z.literal('outside-corners'), z.array(z.strictObject({ surface: z.string(), opening: z.string().optional(), sides: z.array(z.union([z.enum(SIDE_NAMES), z.number().int().min(1)])).min(1).describe('By where they are: left, right, bottom, top, on a floor also front and back. On a wall with a notch that takes every side facing so; for one of them give its number, which the error for a wrong number lists') })).min(1)]).default('outside-corners'), add: z.boolean().optional().describe('Beside the trim that is on these edges; left out, it takes its place') }).optional(),
       doors: z.array(z.strictObject({ surface: z.string().describe('Id of a floor'), door: z.string().optional().describe('Id of a doorway that is there, to change or remove; left out: a new one'), side: z.union([z.number().int().min(1), z.enum(['front', 'right', 'back', 'left'])]).optional().describe('The side of the floor it is in: 1 runs from corner 1 to corner 2; or by its name, for a floor of four sides'), across: length.optional().describe('From the left end of that side, seen from inside the room; in the middle when left out'), width: length.optional().describe('Of the opening; 32 in when left out'),
         name: z.string().min(1).optional(), next: nextFloor.optional(), lower: lowerBy.optional(), open: openWay.optional(), transition: z.union([z.enum(['best', 'none']), z.strictObject({ product: z.string(), finish: z.string().optional() }), z.strictObject({ strip: z.string().describe('Id of a strip of the job, such as a marble threshold added with set_material') })]).optional().describe('best: the profile of the catalog made for these two floors, in the height of the tile. none: the user wants nothing there'), remove: z.boolean().optional() })).min(1).optional().describe('Doorways of floors to add, change or take out. Every doorway that needs a transition and has none gets the best one with any call of this tool, once its floor is tiled'),
     }, async a => { const { changes, job, more } = await change(a.job, was => {
@@ -1453,17 +1464,23 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${a.take_back ? 'Taken back.' : 'Written. save_package puts it into the job folder as a PDF to print and sign.'}\n\n${ordered(job)}` };
     }),
 
-    tool('invoices', 'Invoices', 'Bills the agreed total of a job in parts: a deposit, progress payments, a change order, and a final bill that takes all that is left, so that they add up to the cent. Shows what is agreed, billed, paid and late. Write one only when the user asks for it. It is a page to print; nothing is sent, and what the client paid is recorded by a person in the app, never here. Without “write” or “take_back” it only reads.', {
-      job: jobId, write: z.strictObject({ kind: z.enum(Object.keys(BILL_KINDS) as [BillKind, ...BillKind[]]).describe('deposit: the share in the agreed offer unless given; change: an agreed change order; final: all that is left'), percent: z.number().positive().max(100).optional().describe('Of the agreed total'), amount: z.number().min(-1e8).max(1e8).optional().describe('With tax; instead of percent'),
+    tool('invoices', 'Invoices', 'Bills the agreed total of a job in parts: a deposit, progress payments, a change order, and a final bill that takes all that is left, so that they add up to the cent. Without “job” it lists every invoice of every job as a table for the bookkeeper. Shows what is agreed, billed, paid and late. Write one only when the user asks for it. It is a page to print; nothing is sent, and what the client paid is recorded by a person in the app, never here. Without “write” or “take_back” it only reads.', {
+      job: jobId.optional().describe('Left out: all jobs, to read'), write: z.strictObject({ kind: z.enum(Object.keys(BILL_KINDS) as [BillKind, ...BillKind[]]).describe('deposit: the share in the agreed offer unless given; change: an agreed change order; final: all that is left'), percent: z.number().positive().max(100).optional().describe('Of the agreed total'), amount: z.number().min(-1e8).max(1e8).optional().describe('With tax; instead of percent'),
         order: z.string().optional().describe('Id of the change order; the first that is not billed when left out'), text: z.string().optional().describe('What it is for, in the client’s words'), due: z.string().regex(/^\d{4}-\d\d-\d\d$/).optional(), how_to_pay: z.string().optional().describe('Only as the contractor says; the same as on the last one when left out') }).optional(),
       take_back: z.string().optional().describe('Number of an invoice that nothing was paid on: removes it'),
     }, async a => {
-      if (!a.write && !a.take_back) return { text: billed(readJob((await known(a.job)).text)) };
+      if (a.job === undefined) {
+        if (a.write || a.take_back) throw new ToolError('Say for which “job”.');
+        const jobs = await Promise.all((await client.list()).filter(j => j.invoices.length).map(async j => readJob((await known(j.id)).text))); return { text: jobs.length ? `All invoices of all jobs, oldest first, as a table for a spreadsheet. The user gets the same file on the start page.\n\n${billsCsv(jobs, dayOf(new Date())).slice(1)}` : 'No job has an invoice yet.' };
+      }
+      const id = a.job;
+      if (!a.write && !a.take_back) return { text: billed(readJob((await known(id)).text)) };
       if (a.write && a.take_back) throw new ToolError('Give either “write” or “take_back”.');
-      const { job } = await change(a.job, was => {
+      const taken = a.write ? (await client.list()).filter(j => j.id !== id).flatMap(j => j.invoices) : [];
+      const { job } = await change(id, was => {
         if (a.take_back) { const b = was.bills?.find(b => b.name === a.take_back || b.id === a.take_back); if (!b) throw new ToolError(`There is no invoice “${a.take_back}”. There are: ${(was.bills ?? []).map(b => b.name).join(', ') || 'none'}.`); if (b.paid.length) throw new ToolError(`Something was paid on ${b.name}, so it stays.`); return { job: { ...was, bills: withoutBill(was, b.id) }, more: null }; }
         const { how_to_pay, ...w } = a.write!;
-        try { return { job: { ...was, bills: withBill(was, writeBill(was, { ...w, on: dayOf(new Date()), ...how_to_pay === undefined ? {} : { note: how_to_pay } })) }, more: null }; } catch (e) { throw new ToolError((e as Error).message); }
+        try { return { job: { ...was, bills: withBill(was, writeBill(was, { ...w, taken, on: dayOf(new Date()), ...how_to_pay === undefined ? {} : { note: how_to_pay } })) }, more: null }; } catch (e) { throw new ToolError((e as Error).message); }
       });
       return { text: `${a.take_back ? 'Removed.' : 'Written. save_package puts it into the job folder as a PDF.'}\n\n${billed(job)}` };
     }),

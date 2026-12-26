@@ -61,7 +61,7 @@ test('a backsplash with an outlet, and walls round a floor that was drawn', asyn
   await shot(page, 'space-backsplash');
   await button(page, 'Add 2 surfaces').click();
   // Another space starts clear of this one.
-  await button(page, 'Add another space').click();
+  await button(page, 'Add a surface or space').click(); await button(page, 'Add another space').click();
   await page.getByLabel('Space kind').selectOption('room');
   assert.notEqual(await page.getByLabel('Space x').inputValue(), '0 in');
   await button(page, 'Add 1 surface').click();
@@ -69,7 +69,7 @@ test('a backsplash with an outlet, and walls round a floor that was drawn', asyn
   await page.getByText('Added 4 walls.').waitFor();
   await button(page, 'Add walls round it').click();
   await page.getByText('Every side of this floor has a wall already.').waitFor();
-  await button(page, 'Add shower').click();
+  await button(page, 'Add a surface or space').click(); await button(page, 'Add shower').click();
   await page.locator('canvas.live[data-drawn]').waitFor();
   await page.waitForTimeout(500);
   await shot(page, 'space-shower');

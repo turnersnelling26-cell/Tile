@@ -9,6 +9,7 @@ import { readJob, writeJob, type Job } from '../src/core/job.ts';
 import { withOrder, writeOrder } from '../src/core/orders.ts';
 import { priceOf } from '../src/core/price.ts';
 import { newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
+import { billRows, billsCsv } from '../src/core/billsList.ts';
 import { billHtml } from '../src/share/bill.ts';
 
 /** 780 of work and 10% tax: 858 agreed, 40% when agreed. */
@@ -59,4 +60,14 @@ test('invoices and change orders belong to the job and not to a design, and the 
   const two = readJob(writeJob(addChoice(job, 'Second'))), other = readJob(writeJob(openChoice(two, two.choices![0].id))); assert.equal(other.bills!.length, 2); assert.equal(other.orders!.length, 1); assert.ok(two.choices!.every(c => !c.design.includes('"bills"') && !c.design.includes('"orders"')));
   const one = bill(plain, { kind: 'deposit' }), paid = { ...one, bills: [{ ...one.bills![0], paid: [{ id: 'p', on: '2026-12-09', amount: 343.2, how: '' }] }] };
   assert.deepEqual(describeChanges(plain, one), ['Invoice 20261202-1: written, $343.20']); assert.deepEqual(describeChanges(one, paid), ['Invoice 20261202-1: $343.20 paid']); assert.deepEqual(describeChanges(one, { ...one, bills: withoutBill(one, one.bills![0].id) }), ['Invoice 20261202-1: removed']);
+});
+
+test('all invoices of all jobs are one table, and a number is used once', () => {
+  // 858 agreed with 78 tax: 40% is 343.20 with 31.20 tax.
+  let one = { ...bill(agreedJob(), { kind: 'deposit', due: '2026-12-10' }), name: 'Smith, bath', client: '=SUM(A1)' }; one = { ...one, bills: one.bills!.map(b => ({ ...b, paid: [{ id: 'q', on: '2026-12-09', amount: 143.2, how: 'cash' }, { id: 'p', on: '2026-12-05', amount: 100, how: 'check 12' }] })) };
+  let two = { ...agreedJob(), id: 'k', name: 'Lee' }; const same = bill(two, { kind: 'deposit' }); two = bill(two, { kind: 'deposit', taken: one.bills!.map(b => b.name) }); assert.equal(one.bills![0].name, '20261202-1'); assert.equal(two.bills![0].name, '20261202-2'); two = bill(two, { kind: 'progress', percent: 10, on: '2026-12-02', taken: ['20261202-1', '20261202-3'] }); assert.equal(two.bills![1].name, '20261202-4');
+  const rows = billRows([two, one, agreedJob()], '2026-12-20'); assert.deepEqual(rows.map(r => r[1]), ['20261202-1', '20261202-2', '20261202-4']);
+  assert.deepEqual(rows[0], ['2026-12-02', '20261202-1', 'Smith, bath', '=SUM(A1)', 'Deposit, 40% of $858.00', 343.2, 31.2, 243.2, 100, '2026-12-10', 'late', '2026-12-09', '2026-12-05 100.00 check 12; 2026-12-09 143.20 cash', '$', '']);
+  const text = billsCsv([one], '2026-12-20'); assert.ok(text.startsWith('\ufeffDate,Invoice,Job')); assert.ok(text.includes('"Smith, bath",\'=SUM(A1),"Deposit, 40% of $858.00",343.2,31.2,243.2,100')); assert.ok(text.endsWith('\r\n'));
+  assert.match(String(billRows([one, { ...same, name: 'Old' }], '2026-12-20')[1].at(-1)), /Number also used in Old/);
 });

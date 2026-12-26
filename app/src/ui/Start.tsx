@@ -28,6 +28,7 @@ import { hear, keepNew, listJobs, openKept, removeKept, type Listed } from './ho
 import { SpaceArt, type SpaceKind } from './SpaceArt.tsx';
 import { switchTheme } from './theme.ts';
 import { today } from './today.ts';
+import { billsCsv } from '../core/billsList.ts';
 import { money } from '../core/words.ts';
 
 /** What to start from: its drawing, its name, what comes next, and what the editor opens with. */
@@ -131,9 +132,12 @@ function Jobs({ jobs, onOpen, onRemove }: { jobs: Listed[]; onOpen: (id: string)
 /** What clients still have to pay, over all jobs: what is late first, then by the day it is due. */
 function Owed({ jobs, onOpen }: { jobs: Listed[]; onOpen: (id: string) => void }) {
   const now = today(), all = jobs.flatMap(j => j.owed.map(o => ({ ...o, job: j, late: o.due !== null && o.due < now }))).sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999')), sums = (list: typeof all) => [...Map.groupBy(list, o => o.currency)].map(([c, own]) => money(Math.round(own.reduce((n, o) => n + o.amount, 0) * 100) / 100, c)).join(' and '), late = all.filter(o => o.late);
-  if (!all.length) return null;
-  return <section aria-label="Not paid yet" className="owed"><h2>Not paid yet: {sums(all)}{late.length > 0 && <span className="late">{sums(late)} of it late</span>}</h2>
-    <ul>{all.map(o => <li key={`${o.job.id} ${o.invoice}`}><button className="bare" onClick={() => onOpen(o.job.id)}><b>{o.job.name}</b><small>{[o.job.client, `invoice ${o.invoice}`].filter(Boolean).join(', ')}</small></button><span className={o.late ? 'late' : ''}>{o.due === null ? 'no day set' : `${o.late ? 'was due' : 'due'} ${o.due}`}</span><b>{money(o.amount, o.currency)}</b></li>)}</ul></section>;
+  const [problem, setProblem] = useState(''), billed = jobs.filter(j => j.invoices.length); if (!billed.length) return null;
+  // Read one after the other: a folder of hundreds of jobs would otherwise be asked for at once.
+  const save = async () => { setProblem(''); try { const read = []; for (const j of billed) read.push((await openKept(j.id)).job); download(billsCsv(read, now), `invoices-${now}.csv`, 'text/csv'); } catch (e) { setProblem(`The list could not be made. ${(e as Error).message}`); } };
+  return <section aria-label={all.length ? 'Not paid yet' : 'Invoices'} className="owed"><h2>{all.length ? `Not paid yet: ${sums(all)}` : 'All invoices are paid'}{late.length > 0 && <span className="late">{sums(late)} of it late</span>}</h2>
+    <ul>{all.map(o => <li key={`${o.job.id} ${o.invoice}`}><button className="bare" onClick={() => onOpen(o.job.id)}><b>{o.job.name}</b><small>{[o.job.client, `invoice ${o.invoice}`].filter(Boolean).join(', ')}</small></button><span className={o.late ? 'late' : ''}>{o.due === null ? 'no day set' : `${o.late ? 'was due' : 'due'} ${o.due}`}</span><b>{money(o.amount, o.currency)}</b></li>)}</ul>
+    <p><button onClick={() => void save()}>All invoices for the bookkeeper (CSV)</button></p>{problem && <p className="problem" role="alert">{problem}</p>}</section>;
 }
 
 function Shown({ picture }: { picture: Blob | null }): ReactNode {

@@ -85,7 +85,8 @@ export function inlayStone(name: string, have: Material[]): Material {
   const known = Object.hasOwn(MAT, name) ? MAT[name] : null, id = `stone-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`;
   return have.find(m => m.id === id && isTile(m) && m.shape === 'rectangle')
     ?? tile(have.some(m => m.id === id) ? freshId('stone') : id, known?.n ?? name, known?.look ? 24 : 12, known?.look ? 24 : 12, known?.c ?? '#b9b4aa', 'satin',
-      { type: 'stone', grain: known?.look ? known.run ?? 'drawn' : 'any', thickness: inches(3 / 8), veins: { amount: known?.look?.[0] ?? (known ? 35 : 0), clouds: known?.look?.[1] ?? (known ? 20 : 0), spacing: known?.look?.[2] ?? 90, color: known?.v ?? '#8a8d90' }, ...known?.marks ? { marks: known.marks } : {} });
+      // Striped marble is for petals: cut from many places of the slab, each is a little lighter or darker than its neighbor.
+      { type: 'stone', ...known?.marks === 'streaks' ? { variation: 8 } : {}, grain: known?.look ? known.run ?? 'drawn' : 'any', thickness: inches(3 / 8), veins: { amount: known?.look?.[0] ?? (known ? 35 : 0), clouds: known?.look?.[1] ?? (known ? 20 : 0), spacing: known?.look?.[2] ?? 90, color: known?.v ?? '#8a8d90' }, ...known?.marks ? { marks: known.marks } : {} });
 }
 /** An inlay in the middle of an area, shrunk if it has to be to fit in it, and the stones it needs that the job does not have.
  *  The limits are the inlay project's own shop rules: 1/4 in least width, 12 in longest piece, 1/32 in joints. */
