@@ -1,7 +1,7 @@
 // A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
 import { resultOf } from '../src/core/result.ts';
 import { dated, daysLine, dayWords, hourWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
-import { PLAN_NOTES, planGaps, waitWords, workshopRow } from '../src/install/daySheet.ts';
+import { offWords, PLAN_NOTES, planGaps, waitWords, workshopRow } from '../src/install/daySheet.ts';
 import { makingInEstimate, makingOf } from '../src/core/making.ts';
 import { together } from '../src/core/prints.ts';
 import { orderLines } from '../src/install/orderSheet.ts';
@@ -139,7 +139,7 @@ export function planned(job: Job, plan: WorkPlan): string {
     ...[...tasks].map(([t, amount]) => { const v = plan.times.find(x => x.task === t)?.value; return `- ${t} (${taskName(t, tasks)}${amount === null ? '' : `, ${formatArea(amount, units)}`}): ${v === undefined ? 'not entered' : `${TASK_WORDS[t].by === 'area' ? speedOf(v, units) : v} ${unitOf(t, units)}`}`; }),
     ...p.workshop.length ? ['DECORATED TILE, made beforehand (times with picture_on_tile “making” and my_kiln)', ...p.workshop.map(w => { const r = workshopRow(w, shown); return `- ${r.name}: ${r.begin}${r.time ? `, ${r.time}` : ''}. ${r.ready}.`; })] : [],
     'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...notHere(job, d.bring.map(b => b.name), d.date, needs).map(t => `  NOT HERE YET: ${t}`), ...d.drying.map(w => `  dries: ${waitWords(w, shown, d.at)}. ${w.says} [${w.source}]`)]),
-    ...((o: string[]) => o.length > 1 ? ['ORDER OF SETTING, as the corners ask for it', ...o] : [])(orderLines(job)), ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.steam.length ? ['BEFORE STEAM IS TURNED ON', ...p.steam.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.recess.length ? ['FLOORS LEVEL AT THE SHOWER ENTRANCE, before boards and tray (decisions go into build_up “entrance”)', ...p.recess.map(t => `- ${t}`)] : [], ...PLAN_NOTES].join('\n');
+    ...((o: string) => o ? [o] : [])(offWords(shown, p)), ...((o: string[]) => o.length > 1 ? ['ORDER OF SETTING, as the corners ask for it', ...o] : [])(orderLines(job)), ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.steam.length ? ['BEFORE STEAM IS TURNED ON', ...p.steam.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.recess.length ? ['FLOORS LEVEL AT THE SHOWER ENTRANCE, before boards and tray (decisions go into build_up “entrance”)', ...p.recess.map(t => `- ${t}`)] : [], ...PLAN_NOTES].join('\n');
 }
 
 /** Spacers, clips and wedges: what is on the list, and what each layer takes. */

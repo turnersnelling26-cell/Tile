@@ -5,7 +5,7 @@ import type { Job } from '../src/core/job.ts';
 import { rotate, signedArea, type Point, type Poly } from '../src/core/geometry.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { findSurface, toRoom } from '../src/core/surface.ts';
-import { aim, toScene, type Look } from '../src/view/camera.ts';
+import { aim, photograph, toScene, type Look } from '../src/view/camera.ts';
 
 const inside = (p: Point, { outer, holes }: Poly) => [outer, ...holes].reduce((yes, r) => {
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
@@ -15,11 +15,11 @@ const inside = (p: Point, { outer, holes }: Poly) => [outer, ...holes].reduce((y
 }, false);
 
 /** Pixel positions of joint middles and of the tile 10 mm in from each, for one layer. `shift` moves both, to prove the check can fail. */
-export function samplePoints(job: Job, layerId: string, look: Look, width: number, height: number, shift: Point = [0, 0]): [Point, Point][] {
+export function samplePoints(job: Job, layerId: string, look: Look, width: number, height: number, shift: Point = [0, 0], /** In a realistic picture, whose upright lines are upright. */ picture = false): [Point, Point][] {
   const layer = job.layers.find(l => l.id === layerId)!, s = findSurface(job, layer.surface);
   const { pieces, grouted, depth } = layoutSurface(job, s.id).layers.find(l => l.layer.id === layerId)!;
   const camera = new PerspectiveCamera();
-  aim(camera, look, width / height);
+  (picture ? photograph : aim)(camera, look, width / height);
   const pixel = (p: Point, out: number): Point => {
     const v = toScene(toRoom(s, [p[0] + shift[0], p[1] + shift[1]], out)).project(camera);
     return [(v.x + 1) / 2 * width, (1 - v.y) / 2 * height];

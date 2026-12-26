@@ -37,6 +37,7 @@ import { switchTheme } from './theme.ts';
 import { today } from './today.ts';
 import { billsCsv } from '../core/billsList.ts';
 import { AllJobsPart } from './ResultsAll.tsx';
+import { CalendarPart } from './Calendar.tsx';
 import { money } from '../core/words.ts';
 
 /** What to start from: its drawing, its name, what comes next, and what the editor opens with. */
@@ -111,9 +112,9 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home:
       {home && <section aria-label="Start from what is there" className="ways-in"><button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>
         <button className="card scan-in" onClick={() => onPlan(units, name.trim())}><Icon name="plan" /><span><b>Start from a floor plan</b><small>Take the rooms off a PDF or picture from the architect or builder</small></span></button></section>}
     {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
+    {jobs.length > 0 && <AllJobsPart onOpen={id => void keep(Promise.resolve(id))} beside={<CalendarPart onOpen={id => void keep(Promise.resolve(id))} />} />}
     <Coming jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
     <Owed jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
-    {jobs.length > 0 && <AllJobsPart onOpen={id => void keep(Promise.resolve(id))} />}
     {home && <CopiesPart any={jobs.length > 0} />}
     {recent.length > 0 && <section aria-label="Recent jobs"><h2>{home ? 'Files opened before' : 'Recent'}</h2>
       <ul className="recent">{recent.map(r => <li key={r.key}>

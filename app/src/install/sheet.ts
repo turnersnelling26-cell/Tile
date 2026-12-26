@@ -1,6 +1,7 @@
 // Drawings for the installer, as SVG text: a surface with its sizes, layout lines and cut numbers, and a small one of each cut.
 import { capsOn } from '../core/caps.ts';
 import { bounds, intersect, poly, signedArea, type Point, type Ring } from '../core/geometry.ts';
+import { isPanel, panelLabels } from '../core/panels.ts';
 import { doorsOf, needOf } from '../core/doorways.ts';
 import { edgeAt, freeEnds, sidesOf } from '../core/sides.ts';
 import { cutFrom, hasMap, type Job, type Material, type Surface } from '../core/job.ts';
@@ -65,7 +66,7 @@ const LEGIBLE = 1.7;
 /** Where the number of every cut piece goes, and its size (mm on paper): as large as the piece has room for, up to a size that reads well. On a slip of tile
  *  it runs past the edges to stay legible, as long as it does not touch the next number. */
 function numerals(cuts: TileCut[], k: number): { cut: TileCut; at: Point; size: number; /** Larger than its piece. */ past: boolean }[] {
-  const all = cuts.flatMap(cut => cut.pieces.map(p => ({ cut, ...labelPoint(p.shape), long: String(cut.number).length })));
+  const all = cuts.filter(c => !isPanel(c.material)).flatMap(cut => cut.pieces.map(p => ({ cut, ...labelPoint(p.shape), long: String(cut.number).length })));
   return all.map(({ cut, at, room, long }) => {
     const fits = Math.min(2.6, 1.6 * room / k, 3.2 * room / k / long);
     if (fits >= LEGIBLE) return { cut, at, size: fits, past: false };
@@ -154,6 +155,8 @@ export function surfaceSvg(job: Job, surface: Surface, layout: SurfaceLayout, { 
   for (const { cut: c, at, size, past } of numerals(cuts, k)) {
     out.push(text(at[0], at[1], Math.max(size, 0.4), String(c.number), `${middle} data-cut="${c.number}"${past || kinds.some(x => x.style && x.material === c.material) ? ` stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"` : ''}`));
   }
+  const panels = layout.layers.flatMap(l => l.pieces.filter(p => isPanel(p.material))), named = panels.length ? panelLabels(job) : null;
+  for (const p of panels) { const label = named!(surface.id, p); if (label) { const { at, room } = labelPoint(p.shape), size = Math.max(LEGIBLE, Math.min(3.2, 1.6 * room / k, 3.2 * room / k / label.length)); out.push(text(at[0], at[1], size, label, `${middle} data-panel="${label}" font-weight="bold" stroke="#fff" stroke-width="${n(size * k * 0.35)}" stroke-linejoin="round" paint-order="stroke"`)); } }
   for (const { piece, label } of rest) if (label) { // the number it has on the sheet of the next room, where there is room for it
     const { at, room } = labelPoint(piece.shape), size = Math.min(2.2, 1.6 * room / k, 3.2 * room / k / label.length); if (size >= 1) out.push(text(at[0], at[1], size, label, `${middle} data-rest="${label}" fill="#4a5357"`));
   }

@@ -17,7 +17,7 @@ import { download, openText } from './files.ts';
 import { uncut } from './cutting.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
 import { LookRow } from './LookPick.tsx';
-import { borderIn, borderWay } from '../core/colorWays.ts';
+import { borderIn, borderWay, tileAmong, type Among } from '../core/colorWays.ts';
 import { ColorWays } from './ColorWays.tsx';
 import { changes, Stones } from './InlayFields.tsx';
 import { shapes } from './SurfaceView.tsx';
@@ -72,7 +72,7 @@ function StripReach({ layer: l, surface, job, onChange }: { layer: BorderLayer; 
 export function BorderFields({ onColors, layer: l, surface, laid, job, listed, onChange, onLayers, onRedraw, fold, open, follows }: { /** Puts what is needed less often away. */ fold: (less: ReactNode) => ReactNode; /** It is open. */ open: boolean; /** What the border runs along. */ follows: ReactNode;
   onRedraw: (which: Panel) => void; /** A ready color way of its vine was picked. */ onColors: (way: string) => void; layer: BorderLayer; surface: Surface; laid: LayerPieces | undefined; job: Job; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<BorderLayer>, added?: Material[]) => void; onLayers: (layers: Job['layers']) => void;
 }) {
-  const units = job.units, { fill } = l, tiles = job.materials.filter(m => isTile(m) && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
+  const among = useMemo(() => tileAmong(job), [job.layers, job.surfaces, job.materials]), units = job.units, { fill } = l, tiles = job.materials.filter(m => isTile(m) && m.shape === 'rectangle'), sides = laid?.plan?.sides ?? [];
   const length = (label: string, value: number, min: number, max: number, set: (mm: number) => void) =>
     <Row label={label}><LengthInput label={label} units={units} min={min} max={max} value={value} onChange={set} /></Row>;
   const setFill = (patch: object) => onChange({ fill: { ...fill, ...patch } as BorderLayer['fill'] });
@@ -90,7 +90,7 @@ export function BorderFields({ onColors, layer: l, surface, laid, job, listed, o
     <BandLine layer={l} job={job} onPlace={at => onChange({ strip: { ...l.strip!, at } })} />
     {l.strip ? <StripFields layer={l} surface={surface} job={job} onChange={onChange} onLayers={onLayers} /> : length('In from the edge', l.inset, 0, 1e5, inset => onChange({ inset }))}
     {drawn && <Stones open={open} job={job} stones={drawn.stones} names={Object.fromEntries(borderStones(drawn.design))} options={tiles.map(listed)} onChange={stones => setFill({ stones })} />}
-    {asDrawing && <ColorWays design={asDrawing} way={null} own="Now" onPick={way => { if (way) onColors(way); }} />}
+    {asDrawing && <ColorWays design={asDrawing} among={among} way={null} own="Now" onPick={way => { if (way) onColors(way); }} />}
     <LookRow label="Grout" name="Border grout" job={job} beside={tile ?? job.materials.find(m => m.id === drawn?.stones[0]?.material)} value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} />
     {drawn && <span className="order"><button onClick={() => onRedraw('repeat')}>Edit the repeat</button></span>}
     {drawn && <p className="hint">Unproven until a test piece has been cut and measured.</p>}
@@ -137,7 +137,7 @@ function Preview({ design }: { design: BorderDesign }) {
 const PICTURES = Object.fromEntries(Object.entries(import.meta.glob<string>('../assets/designs/border-*.webp', { eager: true, import: 'default' })).map(([path, url]) => [path.split('/border-').at(-1)!.slice(0, -5), url]));
 const spoken = (id: string) => { const n = id.replaceAll('-', ' '); return n[0].toUpperCase() + n.slice(1); };
 /** Choosing what a border is made of. Null means rows of plain tile. */
-export function BorderPicker({ units, onPick, onCancel }: { units: Job['units']; onPick: (d: BorderDesign | null, /** Open it in the drawing editor. */ draw?: boolean) => void; onCancel: () => void }) {
+export function BorderPicker({ units, among, onPick, onCancel }: { units: Job['units']; /** The tile of the job. */ among: Among; onPick: (d: BorderDesign | null, /** Open it in the drawing editor. */ draw?: boolean) => void; onCancel: () => void }) {
   const [designs, setDesigns] = useState(() => [...borderArt(), ...readBorders(BORDERS)]), [chosen, choose] = useState<BorderDesign | null>(null), [way, setWay] = useState<string | null>(null), [error, setError] = useState('');
   const read = async () => {
     try {
@@ -147,14 +147,14 @@ export function BorderPicker({ units, onPick, onCancel }: { units: Job['units'];
       setError(''); setDesigns([...found, ...designs]); setChosen(found[0]);
     } catch (e) { setError(`That file could not be used. ${(e as Error).message}`); }
   };
-  const setChosen = (d: BorderDesign | null) => { choose(d); setWay(null); }, drawing = useMemo(() => chosen && borderWay(chosen), [chosen]), colored = useMemo(() => chosen && way ? borderIn(chosen, way) : chosen, [chosen, way]);
+  const setChosen = (d: BorderDesign | null) => { choose(d); setWay(null); }, drawing = useMemo(() => chosen && borderWay(chosen), [chosen]), colored = useMemo(() => chosen && way ? borderIn(chosen, way, among) : chosen, [chosen, way, among]);
   const [w, h] = chosen ? designSize(chosen.repeat).map(inches) : [0, 0];
   return <div className="area">
     {error && <p className="problem" role="alert">{error}</p>}
     <ul className="border-cards" role="radiogroup" aria-label="Border made of">
       <li><button role="radio" aria-checked={!chosen} onClick={() => setChosen(null)}><svg viewBox="0 0 160 53" aria-hidden="true"><path d="M0 0H160V53H0Z" className="under" /><path d="M2 2h20v16H2zM24 2h40v7H24zM66 2h40v7H66zM108 2h52v7h-52zM24 11h20v7H24zM46 11h40v7H46zM88 11h40v7H88zM130 11h30v7h-30zM2 20h9v33H2zM13 20h9v33h-9z" className="tile" /></svg><b>Rows of tile</b></button></li>
       {designs.map((d, i) => <li key={i}><button role="radio" aria-checked={d === chosen} onClick={() => setChosen(d)}>{d === chosen && way ? <Preview design={colored!} /> : PICTURES[d.id] ? <img src={PICTURES[d.id]} alt="" loading="lazy" /> : <Preview design={d} />}<b>{spoken(d.id)}</b></button>
-        {d === chosen && <><p className="hint">{formatLength(h, units)} wide, repeats every {formatLength(w, units)}. {chosen.request ?? ''}{chosen.corner ? '' : ' It has no corner drawing, so the corners are plain blocks.'}</p>{drawing && <ColorWays design={drawing} way={way} onPick={setWay} />}</>}</li>)}
+        {d === chosen && <><p className="hint">{formatLength(h, units)} wide, repeats every {formatLength(w, units)}. {chosen.request ?? ''}{chosen.corner ? '' : ' It has no corner drawing, so the corners are plain blocks.'}</p>{drawing && <ColorWays design={drawing} among={among} way={way} onPick={setWay} />}</>}</li>)}
     </ul>
     <button className="main" onClick={() => onPick(colored)}>Place it</button>
     <button onClick={() => onPick(units === 'in' ? blankBorder(8, 4) : blankBorder(200 / 25.4, 100 / 25.4), true)}>Start a new drawing</button>

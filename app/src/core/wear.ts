@@ -52,7 +52,7 @@ export const easedRows = (job: Job, l: FieldLayer, tile: Material): FieldLayer =
   l.pattern.type === 'running-bond' && Math.max(...tile.size) > job.rules.longTile + 0.01 && l.pattern.offset > job.rules.longOffset ? { ...l, pattern: { ...l.pattern, offset: job.rules.longOffset } } : l;
 
 /** Small tile that comes on sheets lies as the sheet holds it: joints in line, unless its name says otherwise. */
-const inLine = (m: Material) => m.shape === 'rectangle' && m.pack.kind === 'sheet' && !/brick|offset|stagger|running|subway/i.test(m.name);
+const inLine = (m: Material) => m.shape === 'rectangle' && (m.pack.kind === 'sheet' || m.size[0] === m.size[1] && /\bmosaic\b/i.test(m.name)) && !/brick|offset|stagger|running|subway/i.test(m.name);
 /** The pattern a tile is laid in when nobody says otherwise. */
 export const usualPattern = (m: Material): Pattern['type'] => m.laidAs ? m.laidAs.pattern : inLine(m) ? 'grid' : m.shape === 'rectangle' ? 'running-bond' : m.shape === 'star' || m.shape === 'cross' ? 'star-cross' : m.shape as Pattern['type'];
 

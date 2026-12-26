@@ -124,6 +124,7 @@ export function describeChanges(first: Job, after: Job): string[] {
   if (!same(before.entry, after.entry)) out.push(`Entrance of the shower without a curb: ${after.entry ? 'changed' : 'open again'}`);
   if (!same(before.stairs, after.stairs)) out.push(`Steps, floors at both ends and limits: ${after.stairs ? 'changed' : 'removed'}`);
   if (!same(before.tearout, after.tearout)) out.push(`Taking out the old: ${!after.tearout ? 'removed' : !before.tearout ? 'started' : 'changed'}`);
+  if (!same(before.access, after.access)) out.push(`Accessible bathroom: ${!after.access ? 'no longer asked for' : !before.access ? 'asked for' : 'another kind of shower'}`);
   if (!same(before.glass, after.glass)) out.push(`Glass made to measure: ${!after.glass ? 'removed' : !before.glass ? 'started' : 'changed'}`);
   for (const s of after.scans ?? []) { const was = before.scans?.find(x => x.id === s.id); if (!was) out.push(`${s.name}: sizes from a scan`); else { for (const k of s.taped) if ((!was.taped.includes(k) || was[k] !== s[k]) && !(was.board && !s.board)) out.push(`${s.name}: ${k} by tape, ${len(s[k], after)}`); if (JSON.stringify(was.board) !== JSON.stringify(s.board)) out.unshift(s.board ? `${s.name}: drawn to the new board, ${formatCut(s.width, after.units)} wide and ${formatCut(s.depth, after.units)} deep` : `${s.name}: drawn to the old tile again`); } }
   fields('Tiles made in clay', before.clay, after.clay, TOOLING);

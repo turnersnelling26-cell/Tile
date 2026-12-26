@@ -3,10 +3,11 @@ import { NeutralToneMapping, PerspectiveCamera, WebGPURenderer } from 'three/web
 import { OIDNDenoiser, WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
 import type { Job } from '../core/job.ts';
-import { aim, type Look } from './camera.ts';
+import { photograph, type Look } from './camera.ts';
 import { Frustum, Matrix4, Mesh, type RectAreaLight } from 'three';
 import { buildBeside } from './beside.ts';
 import { closedIn, inPicture, openTowards, type Built } from './scene.ts';
+import { balance, develop, readLight } from './develop.ts';
 import { exposure } from './light.ts';
 import { litFor } from './moods.ts';
 import { FINE } from './slab.ts';
@@ -20,6 +21,11 @@ const WEIGHTS = `${import.meta.env.BASE_URL}oidn/rt_hdr_alb_nrm.tza`;
 
 /** How much longer the exposure is under a ceiling. Judged by eye, so that a picture is about as light as the live view. */
 const INDOORS = 1.6;
+
+/** A photographer turns a filter before the lens until the glass of a shower hardly mirrors the window, or a white sheet of it lies over the tile. This much of the mirroring is left. */
+const FILTERED = 0.22;
+/** The picture is measured on a copy this many pixels wide. */
+const MEASURED = 300;
 
 export const canRender = () => 'gpu' in navigator;
 
@@ -47,7 +53,7 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     if (!built) return null;
     openTowards(built.scene, job, look.from); // as in the live view
     const camera = new PerspectiveCamera();
-    aim(camera, look, width / height);
+    photograph(camera, look, width / height);
     // Paint that is out of the picture is taken away, as a photographer would like to, so daylight comes in from there. Where daylight comes in at the windows
     // the room stays shut, if the camera stands in it, and no other light gets in. A wall left out inside the room, as the side of a shower, opens nothing.
     const shut = (built.scene.userData.windows as unknown[]).length > 0 && closedIn(built.scene);
@@ -57,6 +63,7 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     // A window in a wall that is left out goes on lighting the room, as the photographer's lamp that stands in for it.
     const there = new Set(built.scene.children.map(o => o.name));
     for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) if (!there.has(l.userData.pane)) { l.visibleToCameraRays = false; built.scene.add(l); }
+    for (const o of built.scene.children) if (o instanceof Mesh && o.name.startsWith('thing:') && o.material.transparent) o.material.opacity *= FILTERED;
     if (shut) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.
     renderer.toneMappingExposure = exposure(job.lighting) * (built.scene.getObjectByName('room-ceiling/plaster') ? INDOORS : 1);
@@ -71,13 +78,13 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
       smoother = new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: WEIGHTS });
       smoother.addEventListener('error', e => { failed = `it could not be smoothed: ${e.error.message}`; });
       tracer.setDenoiser(smoother);
-    }
+    } else tracer.setDenoiser(untouched()); // it changes nothing, but with it the true colors are kept, which the light is read from
     tracer.addEventListener('progress', e => { if (e.stage === 'rendering' && e.progress !== null) onProgress(Math.min(1, e.progress) * paths); else if (e.stage === 'denoising' && e.progress !== null) onProgress(paths + (1 - paths) * e.progress); });
     await tracer.setScene(built.scene, camera);
     while (!signal.aborted) {
       tracer.renderSample();
       // The picture must be read in the same turn it was drawn in: the browser clears it afterwards.
-      if (tracer.complete) return await new Promise((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('The browser could not make the PNG.')), 'image/png'));
+      if (tracer.complete) return await developed(renderer, tracer, canvas);
       await backend.device.queue.onSubmittedWorkDone(); // also keeps going when the window is hidden
       await new Promise(next => setTimeout(next));
       if (failed) throw new Error(`The picture was stopped: ${failed}.`);
@@ -90,4 +97,20 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     built?.dispose();
     renderer.dispose();
   }
+}
+
+/** Stands in for a denoiser where the grain is to stay. */
+const untouched = () => Object.assign(new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: WEIGHTS }), { update: () => null, _complete: true, reset: () => {} });
+
+/** The finished picture as a PNG, set for white and brightness by what stands in it (develop.ts). */
+async function developed(renderer: WebGPURenderer, tracer: WebGPUPathTracer, canvas: HTMLCanvasElement): Promise<Blob> {
+  const { width, height } = canvas, small = [Math.min(width, MEASURED), Math.max(1, Math.round(height * Math.min(1, MEASURED / width)))] as const;
+  const copy = (w: number, h: number) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), pen = c.getContext('2d', { willReadFrequently: true })!; pen.imageSmoothingQuality = 'high'; pen.drawImage(canvas, 0, 0, w, h); return { c, pen, image: pen.getImageData(0, 0, w, h) }; };
+  // Each is drawn and read in the same turn.
+  const picture = copy(...small).image.data; tracer.renderAuxBuffer('albedo'); const colors = copy(...small).image.data;
+  const { longer, white } = develop(readLight(picture, colors));
+  renderer.toneMappingExposure *= longer; tracer.renderTo(null);
+  const { c, pen, image } = copy(width, height);
+  balance(image.data, width, white); pen.putImageData(image, 0, 0);
+  return await new Promise((done, fail) => c.toBlob(b => b ? done(b) : fail(new Error('The browser could not make the PNG.')), 'image/png'));
 }

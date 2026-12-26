@@ -1,7 +1,7 @@
 // The design library as a wall of pictures: what is drawn by rule for the size of the surface, and the inlay project's drawings, sorted by what they show.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawingFits, fillOf, lineOf, MADE_ART, madeFits, madeKind, madeShelf, MOST_MADE, shelfOf, SHELVES, spokenName, waysOf, type MadeArt, type Shelf } from '../core/artShelf.ts';
-import { colorWaysOf, inWay } from '../core/colorWays.ts';
+import { colorWaysOf, inWay, wayWithTile, type Among } from '../core/colorWays.ts';
 import { MAT } from '../core/inlay-engine.js';
 import { smallestRect } from '../core/geometry.ts';
 import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
@@ -58,7 +58,7 @@ const thumb = (g: MadeArt, [w, h]: [number, number]): [number, number] => {
   return [Math.min(MOST_MADE, a * up), Math.min(MOST_MADE, b * up)];
 };
 
-export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: { surface: Surface; /** The free floor in front of a drain. */ pan: { size: [number, number] } | null; units: Units; as: 'inlay' | 'mosaic'; onPick: (d: InlayDesign, printed: boolean) => void; onNew: () => void; onClose: () => void }) {
+export function ArtGallery({ surface, among, pan, units, as, onPick, onNew, onClose }: { surface: Surface; among: Among; /** The free floor in front of a drain. */ pan: { size: [number, number] } | null; units: Units; as: 'inlay' | 'mosaic'; onPick: (d: InlayDesign, printed: boolean) => void; onNew: () => void; onClose: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]), [own, setOwn] = useState<Entry[]>([]), [error, setError] = useState(''), [shelf, setShelf] = useState<Shelf | 'all' | 'liked'>('all'), [find, setFind] = useState(''), [fits, setFits] = useState(false), [rejected, setRejected] = useState(false);
   const [way, setWay] = useState(1), [color, setColor] = useState<string | null>(null), [liked, setLiked] = useState<string[]>([]), [chosenId, setChosenId] = useState(''), [printed, setPrinted] = useState(false), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -74,8 +74,8 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
   const made = useDrawn(chosen?.made ? chosen.id : null, size, way), drawn = chosen?.design ? { design: chosen.design, problem: '' } : made, drawing = !!chosen && !drawn;
   // While it is drawn the last drawing of the same design stays, dimmed; for one just chosen its small picture stands there.
   const last = useRef<{ id: string; design: InlayDesign } | null>(null); if (chosen?.made && made?.design) last.current = { id: chosen.id, design: made.design };
-  const plain = drawn?.design ?? (drawing && last.current?.id === chosen.id ? last.current.design : null), recolored = color && chosen?.made ? colorWaysOf(chosen.id).find(w => w.id === color) : undefined;
-  const shown = useMemo(() => plain && recolored ? inWay(plain, recolored.id) : plain, [plain, recolored?.id]);
+  const plain = drawn?.design ?? (drawing && last.current?.id === chosen.id ? last.current.design : null), recolored = color && chosen?.made ? [wayWithTile(chosen.id, among), ...colorWaysOf(chosen.id)].find(w => w?.id === color) : undefined;
+  const shown = useMemo(() => plain && recolored ? inWay(plain, recolored.id, among) : plain, [plain, recolored?.id, among]);
   useEffect(() => { let on = true; const read = () => void favorites.read().then(l => { if (on) setLiked(l); }, e => { if (on) setError((e as Error).message); }); read(); const stop = favorites.hear(read); return () => { on = false; stop(); }; }, []);
   const like = (id: string) => { const on = !liked.includes(id); setLiked(starred(liked, id, on)); void favorites.change(l => starred(l, id, on)).then(setLiked, e => setError((e as Error).message)); };
   const read = async () => {
@@ -107,7 +107,7 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
           <div className="art-size"><label>Width<LengthInput label="Design width" units={units} min={inches(12)} max={inches(MOST_MADE)} value={inches(size[0])} onChange={mm => setSize([mm / inches(1), size[1]])} /></label>
             <label>Height<LengthInput label="Design height" units={units} min={inches(12)} max={inches(MOST_MADE)} value={inches(size[1])} onChange={mm => setSize([size[0], mm / inches(1)])} /></label></div>
           {waysOf(chosen.made) > 1 && <p className="art-ways"><button onClick={() => setWay(way % waysOf(chosen.made!) + 1)}>Draw it another way</button><small>{drawing ? '' : `${way} of ${waysOf(chosen.made)}`}</small></p>}
-          {plain && <ColorWays design={plain} way={color} onPick={setColor} />}
+          {plain && <ColorWays design={plain} among={among} way={color} onPick={setColor} />}
           {drawn?.design && <p className="hint">About {plural(drawn.design.parts.length, 'piece')} of stone{as === 'mosaic' ? ' as drawn, laid in chips' : ''}. {surface.outline.length !== 4 || surface.openings.length ? 'It is cut off at openings and slanted edges of the surface.' : ''}</p>}</>
           : <p className="hint">{formatLength(w, units)} × {formatLength(h, units)}. {canLie(chosen) ? 'It is made smaller if the surface is smaller, and can be sized afterwards.' : 'That is more than twice the size of this surface, so its small pieces will be too thin.'}</p>}
         <p className="art-made"><label>Made as <select value={printed ? 'printed' : 'cut'} onChange={e => setPrinted(e.target.value === 'printed')}><option value="cut">{as === 'mosaic' ? 'Cut stone chips' : 'Cut stone'}</option><option value="printed">Printed tile</option></select></label></p>

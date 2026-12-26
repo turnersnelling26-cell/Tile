@@ -2,7 +2,7 @@
 import { bounds } from './geometry.ts';
 import type { FieldLayer, Job } from './job.ts';
 import { layoutSurface } from './layout.ts';
-import { panelPlans, panelWeight, peopleFor, planLine, pounds, settingOrder, slants, VEIN_NOTES, VEIN_WAYS, veinsOf, type Hole, type PanelPiece } from './panels.ts';
+import { panelPlans, panelWeight, peopleFor, planLine, pounds, settingOrder, slants, veinNotes, VEIN_WAYS, veinsOf, type Hole, type PanelPiece } from './panels.ts';
 import { formatLength, type Units } from './units.ts';
 import { plural } from './words.ts';
 
@@ -17,7 +17,7 @@ export function panelSaid(job: Job): string[] {
   const u = job.units, len = (n: number) => formatLength(n, u);
   return panelPlans(job).flatMap(plan => {
     const m = plan.material, layers = job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.material === m.id);
-    return [`${m.name} (${m.id}): ${planLine(job, plan)}`, `One whole panel weighs about ${pounds(panelWeight(m, plan.size[0] * plan.size[1]), u)}: at least ${peopleFor(m)} people, with a frame and suction cups.`, ...plan.ways.map(w => VEIN_NOTES[w]).filter(Boolean),
+    return [`${m.name} (${m.id}): ${planLine(job, plan)}`, `One whole panel weighs about ${pounds(panelWeight(m, plan.size[0] * plan.size[1]), u)}: at least ${peopleFor(m)} people, with a frame and suction cups.`, ...veinNotes(plan),
       'Seams:', ...layers.map(l => `- ${l.surface}: ${seamsOn(job, l)}${l.panels ? `; veins: ${VEIN_WAYS[veinsOf(l)].toLowerCase()}` : ''}`),
       'Whole panels and what is cut from each, seen from the face with the panel on end:', ...plan.panels.map(p => `- Panel ${p.number}${p.face ? `, face ${p.face}` : ''}, ${Math.round(p.used * 100)}% used: ${p.pieces.map(x => `${x.label} for ${x.surface.id}, ${len(x.box.x1 - x.box.x0)} x ${len(x.box.y1 - x.box.y0)}, ${pounds(x.kg, u)}${x.holes.length ? `, with ${x.holes.map(h => cut(h, x, u)).join('; ')}` : ''}${slants(x).length ? ', one side on the slant' : ''}`).join(' | ')}`),
       `Set in this order: ${settingOrder(job, plan).map(p => p.label).join(', ')}.`];

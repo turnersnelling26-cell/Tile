@@ -2,6 +2,65 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: realistic pictures, before and after, by a fresh critic
+
+Eight pairs in mixed order under neutral names: the new one was preferred eight times (5 clear, 3 slight), mostly for upright lines, cleaner white and no window glare on the shower glass. Mended: leaning walls, yellow cast, dim rooms, glare on glass. Softened: the dark line where wall tile ends (the mortar side in shade). After the critic had looked, daylight was made less blue beside lamps; nobody but the maker has judged that. Tried and dropped: waves in paint, which could not be seen.
+Open, worst first: weak contact shadows under tub, vanity and toilet, which seem to float; toilet, tub and steel look like plastic; wood grain runs the same way across doors and frames; glass shows only as green lines; stiff towels, repeated bottles, nothing to see through the window. Very dark shower floors lose their pattern.
+
+## 2026-12-26: a fireplace and a shower in large panels, through the MCP tools
+
+By an AI that had only the tools: a 9 x 9 ft fireplace in Daltile Panoramic Statuario, and an alcove shower of 60 x 36 x 96 in in Panoramic Calacatta with a black mosaic floor. Both reach the package with 0 problems. Most of what was mended is held by `panels-trial`.
+
+| Fault | State |
+|---|---|
+| The firebox stood 12 in from the left when no place was given, unsaid | mended: in the middle, and said |
+| A wall higher than the panel: told to end the tile at panel height, with no way to do it; the strip on top cost 2 to 3 more panels | mended: `top: "one_panel"`, and a button on screen |
+| 2 1/2 in legs of panel beside the firebox without a warning; a seam over its middle counted as a problem | mended |
+| Notch on the panel sheet up to 5/8 in too large; a square valve hole called round; a 5/16 in sliver at the side of a niche | mended |
+| "Order both faces" where nothing is mirrored; no count of face A and B; two places of a running vein cut from one panel | mended |
+| "5 tiles = 5 boxes" for panels sold singly | mended: pieces |
+| Matched veins missing in the flat drawing; words printed across a cut-out | mended |
+| `build_up` called corners decided and left two open; curb top and niche sill then got a second strip of 11/32 in; curb pieces halved | mended |
+| Black fixtures, but the drain grate stayed steel, unsaid | mended: said, with the call that changes it |
+| The same tile laid later took the grout of another; square mosaic laid in running bond; `move_tile` with `fewest` made it worse | mended |
+| The saw list, wall sheets and labels treated panels as tile, with numbers that clashed with the panel sheet | mended: panels have their own numbers everywhere |
+| Two panel products in one job would both start at 1-1; `surfaces: walls` leaves curb top and niche sill bare, which only `check_job` says; no veined panel longer than 94 1/2 in in the catalog; Statuario grayer in the flat drawing than in 3D | open |
+
+## 2026-12-26: irises and magnolias drawn again, by two fresh critics
+
+Old and new were shown in mixed pairs. The first attempt lost four of five: white rims looked like shells stuck behind the petals, a green sheath sat where the front petal belongs, and new magnolias with more leaves (5.5, 6) lost to the old ones (7.5, 8).
+The second attempt kept the old magnolias and changed only what lies between them, and calmed the irises: ruffled falls, a turned rim in quiet stone, two sizes, one beard.
+
+| Wall | Old | New | The second critic would show |
+|---|---|---|---|
+| Iris 60 x 60 | 5.5 | 7 | new |
+| Iris 60 x 96 | 6 | 7 | new |
+| Iris 96 x 48 | 6 | 7 | new, narrowly |
+| Magnolia 60 x 60 | 6.5 | 7.5 | new |
+| Magnolia 60 x 96 | 7 | 6.5 | old, narrowly |
+| Magnolia 96 x 48 | 6 | 7.5 | new |
+
+After that, only an arc that parted the longest iris petals was taken out; no critic has seen this last change. Still asked for: no brown ground left over, leaves that are neither shards nor strips, more layers in a flower, a beard stone that does not look like paint. Learned: more leaves do not help, whole flowers that read at once do.
+
+## 2026-12-26: the calendar of all jobs, used as a contractor with several jobs
+
+By an AI with the app in a browser and the tools. Twelve faults, all mended the same day; those marked "test" are held by `calendar`, `calendar-ui` or `calendar-mcp`. Nobody has looked again since.
+
+| Fault | Now |
+|---|---|
+| It offered to move a job on which work had begun | such a job stays, in MCP too (test) |
+| January without its year | the year is said when it is not this one; MCP adds the date in numbers (test) |
+| "First free day" moved the job at once, before the client was asked | shows up to three free days to choose from, `ask` in MCP (test) |
+| What was done, and Undo, were out of sight on a small screen | a bar at the bottom, always in sight |
+| A clash of two jobs ran on over days on which one only dried | each stretch by itself |
+| Undo of a day off also put back the number of crews | only the day off (test) |
+| After a day off nobody said which job ends later | named, with the old and the new day (test) |
+| The phone got a moved job twice | the same entries move (test; not tried on a phone) |
+| Drying and "not agreed to yet" looked the same | hatched and dashed |
+| A week without work was laid out wrong | mended |
+| Hard by keyboard: 42 stops, Esc in a date box closed everything | one stop, arrows, back to where one came from (test) |
+| A job changed its color when it was moved; finished jobs could be moved in MCP; days off could be years long | mended (the last two: MCP refuses) |
+
 ## 2026-12-26: tile patterns drawn with wet glaze, old against new, by a fresh critic
 
 Seven patterns redrawn in two or three tones of one glaze (`core/tilePaint.ts`), shown as pairs without saying which was new, 8 x 6 tiles with grout.

@@ -63,7 +63,7 @@ import { usePhone } from './narrow.tsx';
 import { DrawingEditor } from './DrawingEditor.tsx';
 import { centerFloor, layCenter, type CENTER_ART } from '../core/centerArt.ts';
 import { coversAll, placeArt, placeBorder, wantsLine } from '../core/artShelf.ts';
-import { borderWay, waySwaps } from '../core/colorWays.ts';
+import { borderWay, tileAmong, waySwaps } from '../core/colorWays.ts';
 import { restone } from '../core/restone.ts';
 import { ArtGallery } from './ArtGallery.tsx';
 import { useArranged, useCut } from './cutting.ts';
@@ -348,7 +348,8 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
     if (best?.moved.length) edit({ layers: best.job.layers });
     setMessage(!best ? 'This pattern never repeats, so no start is better than another.' : `${bestWords(best, units)}${best.moved.length > 1 ? ` ${best.moved.length} surfaces moved, with their rows level.` : ''}`);
   };
-  const recolor = (l: InlayLayer | MosaicLayer | BorderLayer, way: string) => { try { const design = l.type !== 'border' ? l.design : l.fill.type === 'inlay' ? borderWay(l.fill.design) : null; if (!design) return; const { job: next, said } = restone(job, l.id, waySwaps(design, way)); edit({ layers: next.layers, materials: next.materials }); setMessage(said.filter(x => !/: now /.test(x)).join(' ')); } catch (e) { setMessage((e as Error).message); } };
+  const among = useMemo(() => tileAmong(job), [job.layers, job.surfaces, job.materials]);
+  const recolor = (l: InlayLayer | MosaicLayer | BorderLayer, way: string) => { try { const design = l.type !== 'border' ? l.design : l.fill.type === 'inlay' ? borderWay(l.fill.design) : null; if (!design) return; const { job: next, said } = restone(job, l.id, waySwaps(design, way, tileAmong(job))); edit({ layers: next.layers, materials: next.materials }); setMessage(said.filter(x => !/: now /.test(x)).join(' ')); } catch (e) { setMessage((e as Error).message); } };
   const goRound = (l: FieldLayer) => { const next = runOn(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(`The tile runs on to ${n === 1 ? '1 other wall' : `${n} other walls`}. Look at the narrow cuts there.`); };
   const setPattern = (l: FieldLayer, type: Pattern['type']) => {
     const next = withPattern(job, l, type);
@@ -524,7 +525,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           {trouble && <p className="problem">{trouble}</p>}
           {l.type === 'field' && <div className="look"><button className="picture-of" aria-label="Choose from pictures" title="Choose from pictures" onClick={() => pick(wearing ? null : 'tile', l.id)}><LaidPicture job={job} layer={l} /></button><Wearing job={job} layer={l} picking={field === l ? wearing?.what ?? null : null} onPick={what => pick(what, l.id)} /></div>}
           {(canPrint(l) || printedOn(job, l.id)) && <MadeAs job={job} layer={l} print={printedOn(job, l.id)} onJob={(next, said) => { setOpenLayer(l.id); edit({ layers: next.layers, materials: next.materials, prints: next.prints, artworks: next.artworks }); setMessage(said); }} />}
-          {l.type === 'field' && <PanelsPart layer={l} job={job} onChange={patch => setLayer(l.id, patch)} />}
+          {l.type === 'field' && <PanelsPart layer={l} job={job} onChange={patch => setLayer(l.id, patch)} onJob={(next, said) => { edit({ surfaces: next.surfaces, layers: next.layers, room: next.room }); setMessage(said); }} />}
           {l.type === 'inlay' && <InlayFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<InlayLayer>) => setLayer(l.id, patch)} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
           {l.type === 'mosaic' && <MosaicFields fold={fold} open={folds.includes(l.type)} layer={l} laid={layout?.layers.find(x => x.layer === l)} job={job} surface={surface} listed={listed} onChange={(patch: Partial<MosaicLayer>, added: Material[] = []) => edit({ layers: change(job.layers, l.id, patch), materials: added.length ? [...job.materials, ...added] : job.materials })} onColors={way => recolor(l, way)} onRedraw={() => setRedrawing({ design: l.design, of: l })} />}
           {l.type === 'border' && <BorderFields fold={fold} open={folds.includes(l.type)} follows={where} layer={l} surface={surface} laid={layout?.layers.find(x => x.layer === l)} job={job} listed={listed} onChange={(patch: Partial<BorderLayer>, added: Material[] = []) => { const has = added.length ? { ...job, materials: [...job.materials, ...added] } : job; edit({ layers: changeBorder(has, l, patch), materials: has.materials }); }} onLayers={layers => { keeps.current = layers.length > job.layers.length; setOpenLayer(l.id); edit({ layers }); }} onColors={way => recolor(l, way)} onRedraw={panel => drawPanel(l, panel)} />}
@@ -547,7 +548,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           {job.surfaces.length > 1 && (courses(job, l) || l.type === 'field' && hasPatternRound(job, l)) && <button onClick={() => meet(l)}>Line up the rows round the corners</button>}
           <button className="remove" onClick={() => edit({ layers: job.layers.filter(x => x !== l) })}>{{ inlay: 'Remove inlay', mosaic: 'Remove mosaic', field: 'Remove tile', border: 'Remove border' }[l.type]}</button>
         </details>; })}
-        {picking === 'inlay' || picking === 'mosaic' ? <ArtGallery surface={surface} pan={pan} units={units} as={picking} onPick={(d, printed) => addDrawing(picking, d, printed)} onNew={() => newDrawing(picking)} onClose={() => setPicking(null)} /> : picking === 'border' ? <BorderPicker units={units} onPick={addBorder} onCancel={() => setPicking(null)} />
+        {picking === 'inlay' || picking === 'mosaic' ? <ArtGallery surface={surface} among={among} pan={pan} units={units} as={picking} onPick={(d, printed) => addDrawing(picking, d, printed)} onNew={() => newDrawing(picking)} onClose={() => setPicking(null)} /> : picking === 'border' ? <BorderPicker units={units} among={among} onPick={addBorder} onCancel={() => setPicking(null)} />
           : <>{!field && <div className="look">{tab === 'drawing' /* in 3D it stands over the picture */ && <Wearing job={job} layer={null} picking={wearing?.what ?? null} onPick={pick} />}{!job.layers.length && <button onClick={() => { setIdeas(true); goTo('choices'); }}><Icon name="ideas" />Suggest designs</button>}</div>}<button onClick={addLayer}>Add field tile</button><button onClick={() => setPicking('border')}>Add border</button><button onClick={() => setPicking('inlay')}>Add inlay</button><button onClick={() => setPicking('mosaic')}>Add mosaic</button></>}
         {slopes && !picking && <CenterPicker faces={slopes} onPick={addCenter} />}
         {pan && !picking && <FloorPicker size={pan.size} onPick={addFloor} />}

@@ -1,6 +1,7 @@
 // The saw list under Cutting: every cut of the job by size, to tick off at the saw, on a tablet with wet hands. On paper it is the page "At the saw" of the installer's package.
 import { useMemo, useState } from 'react';
 import type { Job } from '../core/job.ts';
+import { isPanel } from '../core/panels.ts';
 import { plural } from '../core/words.ts';
 import { benchCount, benchOf, type BenchLine } from '../install/bench.ts';
 import { cutSvg } from '../install/sheet.ts';
@@ -18,7 +19,7 @@ export function SawPart({ job }: { job: Job }) {
   if (!all.length) return null;
   const tick = (l: BenchLine) => keep(ticked.has(l.id) ? done.filter(x => x !== l.id) : [...done.filter(x => all.some(a => a.id === x)), l.id]);
   return <section className="saw-list" aria-label="Saw list">
-    <div className="lead"><div><h2>Saw list</h2><p>Every cut of the job by size: set the fence once, cut all pieces of a line, write the numbers on them and tick it off. {plural(benchCount(bench), 'piece')} in {plural(all.length, 'line')}.</p></div>
+    <div className="lead"><div><h2>Saw list</h2><p>Every cut of the job by size: set the fence once, cut all pieces of a line, write the numbers on them and tick it off. {plural(benchCount(bench), 'piece')} in {plural(all.length, 'line')}.{job.layers.some(l => l.type === 'field' && job.materials.some(m => m.id === l.material && isPanel(m))) && ' Large panels are not in it: their pieces stand under Large panels.'}</p></div>
       <div className="saw-count" role="status"><b>{cut} of {all.length}</b><span>lines cut</span><progress value={cut} max={all.length} aria-label="Lines cut" /></div></div>
     <p className="caution">Measure on site first. Leave the cuts along the last wall and round niches, drains and curbs until the tile beside them is set.</p>
     <div className="saw-bar">

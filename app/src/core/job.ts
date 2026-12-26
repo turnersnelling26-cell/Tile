@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, record, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 56;
+export const SCHEMA_VERSION = 57;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -555,7 +555,7 @@ export type Task = typeof TASKS[number];
 const workPlan = obj({
   start: nullable(day), /** Saturday and Sunday are worked too. */ weekends: bool, /** Hours of work in a day. */ hours: num(1, 16),
   /** How long each task takes them: mm² in a day for work that is counted by area, and hours for the rest. A task that is not here was not entered. */ times: list(obj({ task: oneOf(...TASKS), value: num(0, 1e10) })),
-});
+}, { /** Days on which nobody works: holidays and days off, as the calendar over all jobs has them (calendar.ts). */ off: list(day) });
 
 /** How a shower without a curb meets the floor of the room (curbless.ts): what the contractor decided, null as long as it is open. */
 const entry = obj({ floor: nullable(oneOf('joists-lower', 'subfloor-between', 'room-raised', 'other')), note: str(), /** How far the membrane runs on into the room (mm), or over its whole floor. */ membrane: (v, path): number | 'whole' | null => v === null || v === 'whole' ? v : num(1, 1e5)(v, path) });
@@ -651,7 +651,8 @@ const jobShape = obj({
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
 }, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), supply: list(supplyOrder), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id,
-  /** Pictures for tile, and where they lie (prints.ts). */ artworks: list(artwork), prints: list(print) });
+  /** Pictures for tile, and where they lie (prints.ts). */ artworks: list(artwork), prints: list(print),
+  /** Somebody asked for a bathroom that a wheelchair user or an older person can use: which kind of shower of the 2010 ADA Standards it is compared with (access.ts). */ access: oneOf('transfer', 'roll-in', 'alternate') });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -785,6 +786,7 @@ function upgrade(data: any): unknown {
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 56) return d; // version 57 added the kind of accessible shower that is asked for
   if (from === 55) return d; // version 56 added cut work that is printed instead
   if (from === 54) return d; // version 55 added pictures that lie on the tile
   if (from === 53) return d; // version 54 added returns to suppliers, and what a glass shop asks of a tub

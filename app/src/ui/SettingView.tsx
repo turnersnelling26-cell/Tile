@@ -19,6 +19,7 @@ import { DoorMark, DoorwaysPart } from './DoorwaysPart.tsx';
 import { Fold, useFolds } from './Fold.tsx';
 import { SettingStanding, Under } from './Standing.tsx';
 import { JointsPart } from './JointsPart.tsx';
+import { AccessPart } from './AccessPart.tsx';
 import { StairsPart } from './StairsPart.tsx';
 import { WaysPart, type Used } from './WaysPart.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
@@ -152,6 +153,7 @@ export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem,
     <p className="hint">The sealant choice puts sealant in every inside corner, once, and all round the floors, wherever nothing was decided yet. Then change what does not fit the job.</p>
     </section>
     <StairsPart job={job} onEdit={onEdit} />
+    <div data-part="access"><AccessPart job={job} onEdit={onEdit} /></div>
     <div data-part="joints"><JointsPart job={job} onEdit={onEdit} /></div>
     <WaysPart job={job} used={used} onUse={onWay} />
     <Fold title="Your limits" says={limitsSay} open={folds.includes('limits')} onOpen={on => fold('limits', on)}>

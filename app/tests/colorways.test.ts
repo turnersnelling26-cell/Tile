@@ -3,10 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { artList, putArt } from '../server/art.ts';
 import { MADE_ART, madeArt } from '../src/core/artShelf.ts';
-import { colorWaysOf, inWay, otherWays, waySwaps } from '../src/core/colorWays.ts';
+import { bestWay, colorWaysOf, inWay, otherWays, tileAmong, waySwaps, wayWithTile } from '../src/core/colorWays.ts';
 import { MAT } from '../src/core/inlay-engine.js';
 import { layoutSurface } from '../src/core/layout.ts';
 import { readJob, writeJob, type InlayLayer, type Job } from '../src/core/job.ts';
+import { lab } from '../src/core/wear.ts';
+import { readFileSync } from 'node:fs';
 import { stonesUsed } from '../src/core/restone.ts';
 import { newField, newJob, newSurface } from '../src/core/starter.ts';
 
@@ -55,4 +57,15 @@ test('in one call, or on a vine that is there; what cannot be done says how', ()
   assert.throws(() => put({ replace: id, colors: 'night', stones: { ivory: 'snow' } }), /ready color way/);
   const mine = putArt(night.job, { surface: 'floor', replace: id, stones: { almond: 'rosso', verde: 'sodalite' } }, []); assert.throws(() => putArt(mine.job, { surface: 'floor', replace: id, colors: 'night' }, []), /changed by hand/);
   assert.match(artList(floor(), null, 'vine', []), /vine-blue-court \(.*colors blue, green, night/);
+});
+
+test('stones worked out from the tile of the job: warm beside warm tile, green where there is green, and never two for one', () => {
+  const sample = (n: string) => tileAmong(readJob(readFileSync(new URL(`../samples/${n}.json`, import.meta.url), 'utf8'))), warm = sample('hill-country-shower'), cold = sample('marble-bathroom'), green = sample('restaurant-bar'); assert.match(warm[0].name, /Ivory/); assert.ok(warm.every((t, i) => !i || t.area <= warm[i - 1].area));
+  const yellow = (id: string, among: typeof warm) => { const d = madeArt(id, 48, 48), all = Object.values(waySwaps(d, 'tile', among)); return all.reduce((n, s) => n + lab(MAT[s].c)[2], 0) / all.length; };
+  for (const g of MADE_ART) for (const among of [warm, cold, green]) { const d = g.make(...g.least.map(n => Math.max(48, n)) as [number, number], 1); if (!wayWithTile(g.id, among)) continue; const now = Object.values(waySwaps(d, 'tile', among)); assert.ok(now.every(s => MAT[s]), g.id); if (g.family !== 'picture') assert.equal(new Set(now).size, now.length, `${g.id}: two stones became one`); assert.equal(otherWays(d, among)[0].id, 'tile'); }
+  for (const id of ['quincunx', 'garden-rose']) assert.ok(yellow(id, warm) > yellow(id, cold) + 2, id); assert.ok(Object.values(waySwaps(madeArt('quincunx', 48, 48), 'tile', green)).includes('verde'));
+  // A vine keeps its ready ways: ground, flowers and stems have to stay apart. The nearest one is marked.
+  const vine = madeArt('vine-blue-court', 48, 48), best = bestWay(vine.id, warm)!; assert.equal(wayWithTile(vine.id, warm), null); assert.deepEqual(waySwaps(vine, 'tile', warm), waySwaps(vine, best)); assert.deepEqual(otherWays(vine, warm).filter(w => w.best).map(w => w.id), [best]); assert.equal(bestWay('koi-current', warm), null);
+  assert.throws(() => waySwaps(vine, 'tile'), /No tile is laid/); assert.ok(!otherWays(vine).some(w => w.best || w.id === 'tile'));
+  const laid = putArt(floor(), { surface: 'floor', design: 'quincunx', colors: 'tile' }, []); assert.ok(names(laid.job, laid.layers[0]).length >= 4); assert.equal(writeJob(readJob(writeJob(laid.job))), writeJob(laid.job)); assert.throws(() => putArt(floor(), { surface: 'floor', design: 'koi-current', colors: 'tile' }, []), /no ready color ways/);
 });

@@ -3,6 +3,9 @@ import { ArtError, MADE_ART, lineOf } from './artShelf.ts';
 import { MAT } from './inlay-engine.js';
 import type { BorderDesign } from './borderDesign.ts';
 import type { InlayDesign } from './inlayDesign.ts';
+import { area } from './geometry.ts';
+import type { Job } from './job.ts';
+import { lab } from './wear.ts';
 
 export type ColorWay = { id: string; name: string; /** What it is cut from, in a few words. */ words: string };
 /** A vine is three stones: ground, flowers with leaves (more than one where petals differ), and the vine itself. */
@@ -60,9 +63,38 @@ export function colorWaysOf(id: string): ColorWay[] {
 }
 /** One repeat of a border as a drawing with the color ways of the vine it is drawn after. */
 export const borderWay = (b: BorderDesign): InlayDesign => ({ ...b.repeat, id: { 'vine-ivory': 'vine-ivory-garden', 'vine-night': 'vine-clematis-night' }[b.id] ?? b.id });
-/** Which stone becomes which, by the stones the design has now. */
-export function waySwaps(d: InlayDesign, way: string): Record<string, string> {
-  const ways = colorWaysOf(d.id), to = ways.find(w => w.id === way) as VineWay | LadderWay | PartWay | undefined, used = usesOf(d), ground = d.stones[d.ground];
+/** The tile a design lies among: its colors, and how much of each there is. */
+export type Among = { color: string; name: string; area: number }[];
+export const tileAmong = (job: Job): Among => {
+  const by = new Map<string, Among[number]>(); for (const l of job.layers) if (l.type === 'field') { const m = job.materials.find(m => m.id === l.material), s = job.surfaces.find(s => s.id === l.surface); if (m && s && 'color' in m) { const had = by.get(m.id) ?? { color: m.color as string, name: m.name, area: 0 }; had.area += l.region ? Math.abs(area([{ outer: l.region, holes: [] }])) : area([{ outer: s.outline, holes: [] }]); by.set(m.id, had); } }
+  return [...by.values()].filter(t => /^#[0-9a-f]{6}$/i.test(t.color) && t.area > 0).sort((a, b) => b.area - a.area);
+};
+export const WITH_TILE = 'tile';
+/** Marbles that a drawing may be given by itself. Onyx and blue stones are chosen by a person, never by rule. */
+const QUIET = ['snow', 'alba', 'calacatta', 'paonazzo', 'arabesco', 'ivory', 'petal', 'crema', 'carrara', 'dove', 'rosato', 'blushveined', 'greige', 'shell', 'silver', 'blush', 'smoke', 'almond', 'honeyveined', 'taupe', 'bardiglio', 'dustyrose', 'travertine', 'umber', 'mist', 'bluestone', 'slate', 'graphite', 'charcoal', 'emperador', 'terracotta', 'verde', 'nero'];
+/** The tint, without its lightness, that the tile of a job has at some lightness: that of the pieces nearest to it, and more of what there is much of. */
+function tintAt(l: number, among: Among): [number, number] { let a = 0, b = 0, n = 0; for (const t of among) { const [tl, ta, tb] = lab(t.color), w = Math.sqrt(t.area) * (0.03 + Math.exp(-(((l - tl) / 24) ** 2))); a += w * ta; b += w * tb; n += w; } return n ? [a / n, b / n] : [0, 0]; }
+/** A color way worked out from the tile of the job; null where the parts of a drawing mean something (vines, irises) and one of the ready ways is named instead (`bestWay`), or where there is no tile. */
+export function wayWithTile(id: string, among: Among): ColorWay | null {
+  const ready = colorWaysOf(id)[0] as LadderWay | VineWay | PartWay | undefined; if (!ready || !('ladder' in ready) || !among.length) return null;
+  // Blooms are pale and told apart by a little; shapes go from white to nearly black.
+  const [top, end, more] = BLOOMS.includes(ready as LadderWay) ? [95, 66, 1.2] : [95, 20, 2.2] /* a pale tile has little color, and dark stones of the same family much more */, left = new Set(QUIET), ladder: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    const l = top + (end - top) * i / 6, [a, b] = tintAt(l, among).map(v => v * more), far = (s: string) => { const [sl, sa, sb] = lab(MAT[s]!.c); return Math.hypot(1.3 * (sl - l), sa - a, sb - b); };
+    const next = [...left].reduce((x, y) => far(y) < far(x) ? y : x); ladder.push(next); left.delete(next);
+  }
+  ladder.sort((x, y) => light(y) - light(x)); const [first, second] = among;
+  return { id: WITH_TILE, name: 'With your tile', words: `worked out from the colors of ${second ? `${first.name} and ${second.name}` : first.name}`, ladder } as LadderWay;
+}
+/** Which of the ready ways is nearest to the tints of the tile; null without tile or ways. */
+export function bestWay(id: string, among: Among): string | null {
+  const far = (w: VineWay | LadderWay | PartWay) => { const all = 'ladder' in w ? w.ladder : 'parts' in w ? w.parts : [w.ground, w.ground, w.vine, ...w.flowers]; return all.reduce((n, s) => { const [l, a, b] = lab(MAT[s]!.c), [ta, tb] = tintAt(l, among); return n + Math.hypot(a - ta, b - tb); }, 0) / all.length; };
+  const ways = colorWaysOf(id) as (VineWay | LadderWay | PartWay)[]; return ways.length && among.length ? ways.reduce((x, y) => far(y) < far(x) ? y : x).id : null;
+}
+/** Which stone becomes which, by the stones the design has now. `among`: the tile of the job, for the way “tile”. */
+export function waySwaps(d: InlayDesign, way: string, among: Among = []): Record<string, string> {
+  if (way === WITH_TILE && !wayWithTile(d.id, among)) { const best = bestWay(d.id, among); if (best) return waySwaps(d, best); if (colorWaysOf(d.id).length) throw new ColorWayError('No tile is laid in this job yet that the stones could go with. Lay the tile first, or name another color way.'); }
+  const made = wayWithTile(d.id, among), ways = [...colorWaysOf(d.id), ...made ? [made] : []], to = ways.find(w => w.id === way) as VineWay | LadderWay | PartWay | undefined, used = usesOf(d), ground = d.stones[d.ground];
   if (!to) throw new ColorWayError(ways.length ? `“${d.id}” has no color way “${way}”. It has ${ways.map(w => `${w.id} (${w.words})`).join('; ')}.` : `“${d.id}” has no ready color ways. Give other stones by name with “stones”.`);
   const out: Record<string, string> = {};
   if ('ladder' in to) {
@@ -82,14 +114,15 @@ export function waySwaps(d: InlayDesign, way: string): Record<string, string> {
   return out;
 }
 /** The same drawing in the stones of a color way. */
-export function inWay(d: InlayDesign, way: string): InlayDesign {
-  const to = waySwaps(d, way); return { ...d, stones: Object.fromEntries(Object.entries(d.stones).map(([c, s]) => [c, to[s] ?? s])) };
+export function inWay(d: InlayDesign, way: string, among: Among = []): InlayDesign {
+  const to = waySwaps(d, way, among); return { ...d, stones: Object.fromEntries(Object.entries(d.stones).map(([c, s]) => [c, to[s] ?? s])) };
 }
 /** A border with its corner and its turn in the stones of a color way. */
-export function borderIn(b: BorderDesign, way: string): BorderDesign {
-  const to = waySwaps(borderWay(b), way), put = <D extends InlayDesign | null>(d: D): D => d && { ...d, stones: Object.fromEntries(Object.entries(d.stones).map(([c, s]) => [c, to[s] ?? s])) }; return { ...b, repeat: put(b.repeat), corner: put(b.corner), turn: put(b.turn) };
+export function borderIn(b: BorderDesign, way: string, among: Among = []): BorderDesign {
+  const to = waySwaps(borderWay(b), way, among), put = <D extends InlayDesign | null>(d: D): D => d && { ...d, stones: Object.fromEntries(Object.entries(d.stones).map(([c, s]) => [c, to[s] ?? s])) }; return { ...b, repeat: put(b.repeat), corner: put(b.corner), turn: put(b.turn) };
 }
 /** Ways that would change something: a design drawn in blue-gray is not offered in the same blue-gray. */
-export function otherWays(d: InlayDesign): (ColorWay & { design: InlayDesign })[] {
-  return colorWaysOf(d.id).flatMap(w => { const design = inWay(d, w.id); return Object.keys(d.stones).every(c => design.stones[c] === d.stones[c]) ? [] : [{ ...w, design }]; });
+export function otherWays(d: InlayDesign, among: Among = []): (ColorWay & { design: InlayDesign; /** Of the ready ways the one nearest to the tile. */ best?: boolean })[] {
+  const made = wayWithTile(d.id, among), best = made ? null : bestWay(d.id, among);
+  return [...made ? [made] : [], ...colorWaysOf(d.id).map(w => w.id === best ? { ...w, best: true } : w)].flatMap(w => { const design = inWay(d, w.id, among); return Object.keys(d.stones).every(c => design.stones[c] === d.stones[c]) ? [] : [{ ...w, design }]; });
 }

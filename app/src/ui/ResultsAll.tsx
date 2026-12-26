@@ -1,5 +1,6 @@
 // Was it worth it, over all jobs: what each brought in, which kind pays best, and the speeds, rates and waste that hold for more than one job, kept with one press.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Icon } from './icons.tsx';
 import { speedOf, unitOf } from '../core/days.ts';
 import type { Job } from '../core/job.ts';
 import { noUsual, type Usual } from '../core/price.ts';
@@ -33,7 +34,7 @@ export function ResultsAll({ job, onClose, onOpen, back }: { job: Job | null; on
   const cash = cashIn(r.currency), wastes = useMemo(() => wasteOfWays(r, list), [r, list]), n = worthKeeping(r, list), day = dayHoursOf(known), speed = (v: number) => `${+speedOf(v * day, units).toFixed(1)}`;
   const same = n > 0 && JSON.stringify(keepAll(known, r)) === JSON.stringify(known) && keepWastes(r, list).every((w, i) => w === list[i]);
   const keep = async () => { try { setKnown(await usual.change(was => keepAll(was, r))); if (wastes.some(w => w.waste.jobs >= ENOUGH)) await changeWays(all => keepWastes(r, all)); setSaid('Kept. The next work plan, estimate and way of building start with these. Your jobs stay as they are.'); } catch (e) { setSaid(`Not kept. ${(e as Error).message}`); } };
-  const table = async (what: 'receipts' | 'invoices') => { try { setFiled(await saveTable(what, job) ? '' : what === 'receipts' ? 'No job has a receipt yet.' : 'No job has an invoice yet.'); } catch (e) { setFiled(`The list could not be made. ${(e as Error).message}`); } };
+  const table = async (what: 'receipts' | 'invoices' | 'money') => { try { setFiled(await saveTable(what, job) ? '' : what === 'money' ? 'No job has a payment or a receipt yet.' : what === 'receipts' ? 'No job has a receipt yet.' : 'No job has an invoice yet.'); } catch (e) { setFiled(`The list could not be made. ${(e as Error).message}`); } };
   const mine = r.jobs.filter(j => j.result.finished && j.job.currency === r.currency && j.result.perHour !== null).map(j => j.result.perHour!), scale: [number, number] = [Math.min(0, ...mine), Math.max(1, goal ?? 0, ...mine) * 1.02], best = r.kinds.length > 1 ? r.kinds[0] : null;
   const jobs = newest ? [...r.jobs].sort((a, b) => (b.on ?? '').localeCompare(a.on ?? '')) : r.jobs, range = (x: Over, say: (n: number) => string) => x.jobs > 1 ? `${say(x.low)} to ${say(x.high)}` : '';
   const rests = (x: Over) => <span className={x.jobs < ENOUGH ? 'caution' : ''}>{onJobs(x)}</span>;
@@ -73,7 +74,7 @@ export function ResultsAll({ job, onClose, onOpen, back }: { job: Job | null; on
         {said && <p role="status" className="said">{said}</p>}
       </section>
     </>}
-    {read && <section aria-label="For the bookkeeper"><h2>For the bookkeeper</h2><div className="actions"><button onClick={() => void table('receipts')}>All receipts (CSV)</button><button onClick={() => void table('invoices')}>All invoices (CSV)</button></div><p className="hint">Every receipt of every job with its day, job, supplier, what it was, amount and credit, for Excel or another spreadsheet.</p>{filed && <p role="status" className="said">{filed}</p>}</section>}
+    {read && <section aria-label="For the bookkeeper"><h2>For the bookkeeper</h2><div className="actions"><button onClick={() => void table('receipts')}>All receipts (CSV)</button><button onClick={() => void table('invoices')}>All invoices (CSV)</button><button title="What clients paid and what you paid, by day, in one table" onClick={() => void table('money')}>Money in and out (CSV)</button></div><p className="hint">Every receipt of every job with its day, job, supplier, what it was, amount and credit, for Excel or another spreadsheet.</p>{filed && <p role="status" className="said">{filed}</p>}</section>}
   </div></div>;
 }
 
@@ -85,9 +86,9 @@ function JobRow({ j, open, scale, goal, onOpen }: { j: JobResult; open: boolean;
 }
 
 /** On the start page: the way to the table over all jobs, which then covers the page. */
-export function AllJobsPart({ onOpen }: { onOpen: (id: string) => void }) {
+export function AllJobsPart({ onOpen, beside }: { onOpen: (id: string) => void; /** Another way to look at all jobs, shown first. */ beside?: ReactNode }) {
   const [shown, setShown] = useState(false), [said, setSaid] = useState('');
   useEffect(() => { if (!shown) return; const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setShown(false); }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc); }, [shown]);
-  return <section aria-label="All jobs together"><h2>All jobs together</h2><div className="actions"><button onClick={() => setShown(true)}>Was it worth it? Hours, income and speeds of all jobs</button><button onClick={() => void saveTable('receipts', null).then(ok => setSaid(ok ? '' : 'No job has a receipt yet.'), e => setSaid(`The list could not be made. ${(e as Error).message}`))}>All receipts for the bookkeeper (CSV)</button></div>{said && <p role="status">{said}</p>}
+  return <section aria-label="All jobs together"><h2>All jobs together</h2><div className="ways-in">{beside}<button className="card scan-in" onClick={() => setShown(true)}><Icon name="worth" /><span><b>Was it worth it?</b><small>Hours, income and speeds of all jobs, side by side</small></span></button></div><div className="actions"><button onClick={() => void saveTable('receipts', null).then(ok => setSaid(ok ? '' : 'No job has a receipt yet.'), e => setSaid(`The list could not be made. ${(e as Error).message}`))}>All receipts for the bookkeeper (CSV)</button></div>{said && <p role="status">{said}</p>}
     {shown && <div className="over-all" role="dialog" aria-modal="true" aria-label="All my jobs"><ResultsAll job={null} back="Back to the start page" onClose={() => setShown(false)} onOpen={onOpen} /></div>}</section>;
 }

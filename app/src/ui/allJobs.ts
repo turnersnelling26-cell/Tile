@@ -2,7 +2,7 @@
 import type { Job } from '../core/job.ts';
 import { hasResult, jobResult, type JobResult } from '../core/resultsAll.ts';
 import { readJob } from '../core/job.ts';
-import { billsCsv, receiptsCsv } from '../core/billsList.ts';
+import { billsCsv, moneyCsv, receiptsCsv } from '../core/billsList.ts';
 import { atHome, listJobs, readKept } from './home.ts';
 import { download } from './files.ts';
 import { today } from './today.ts';
@@ -24,9 +24,9 @@ export async function readResults(not: string | null, said: (done: number, of: n
 }
 
 /** A table for the bookkeeper as a file. False: there is nothing to put into it. */
-export async function saveTable(what: 'receipts' | 'invoices', open: Job | null): Promise<boolean> {
-  const has = (job: Job) => what === 'invoices' ? !!job.bills?.length : !!job.spent?.receipts.length || !!job.supply?.some(o => o.back?.some(b => b.credit)), read: Job[] = open && has(open) ? [open] : [];
-  if (await atHome()) for (const j of await listJobs()) if (j.id !== open?.id && !j.problem && (what !== 'invoices' || j.invoices.length)) { const { text } = await readKept(j.id); if (what === 'invoices' || text.includes('"receipts"') || text.includes('"credit"')) { const job = readJob(text); if (has(job)) read.push(job); } }
+export async function saveTable(what: 'receipts' | 'invoices' | 'money', open: Job | null): Promise<boolean> {
+  const has = (job: Job) => what === 'invoices' ? !!job.bills?.length : what === 'money' && !!job.bills?.some(b => b.paid.length) || !!job.spent?.receipts.length || !!job.supply?.some(o => o.back?.some(b => b.credit)), read: Job[] = open && has(open) ? [open] : [];
+  if (await atHome()) for (const j of await listJobs()) if (j.id !== open?.id && !j.problem && (what !== 'invoices' || j.invoices.length)) { const { text } = await readKept(j.id); if (what !== 'receipts' || text.includes('"receipts"') || text.includes('"credit"')) { const job = readJob(text); if (has(job)) read.push(job); } }
   if (!read.length) return false;
-  download(what === 'invoices' ? billsCsv(read, today()) : receiptsCsv(read), `${what}-${today()}.csv`, 'text/csv'); return true;
+  download(what === 'invoices' ? billsCsv(read, today()) : what === 'money' ? moneyCsv(read) : receiptsCsv(read), `${what === 'money' ? 'money-in-and-out' : what}-${today()}.csv`, 'text/csv'); return true;
 }

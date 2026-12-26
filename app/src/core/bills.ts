@@ -36,7 +36,7 @@ export function taxIn(job: Job, amount: number, rest: boolean, bills = job.bills
   return rest ? cents(all - sum(bills.map(b => b.tax))) : cents(all * amount / agreed);
 }
 
-export type Wanted = { kind: BillKind; on: string; due?: string | null; /** Of the agreed total. */ percent?: number; amount?: number; /** Id of the change order. */ order?: string; text?: string; note?: string; /** Numbers of invoices of other jobs: books want each one once. */ taken?: string[] };
+export type Wanted = { kind: BillKind; on: string; due?: string | null; /** Of the agreed total. */ percent?: number; amount?: number; /** Id of the change order. */ order?: string; text?: string; note?: string; /** What is kept for all jobs, for a job that has none of its own yet. */ payTo?: string; /** Numbers of invoices of other jobs: books want each one once. */ taken?: string[] };
 /** Works the next bill out. Throws, in words for the user, when it cannot be. */
 export function writeBill(job: Job, w: Wanted): Bill {
   const bills = job.bills ?? [], { agreed, left } = account(job), share = (percent: number, of: number) => cents(of * percent / 100), pct = (n: number) => `${+n.toFixed(2)}%`, cash = (n: number) => money(n, job.currency);
@@ -60,7 +60,7 @@ export function writeBill(job: Job, w: Wanted): Bill {
   if (!line.amount) throw new FormatError('A bill for nothing cannot be written.');
   const number = Math.max(0, ...bills.map(b => b.number)) + 1, tax = w.kind === 'change' ? agreedOf(job)!.orders.find(o => o.id === order)!.tax : w.kind === 'other' ? 0 : taxIn(job, line.amount, w.kind === 'final');
   const day = w.on.replaceAll('-', ''), used = new Set([...w.taken ?? [], ...bills.map(b => b.name)]); let n = number; while (used.has(`${day}-${n}`)) n++;
-  return { id: newId(`bill ${number}`, bills.map(b => b.id)), number, name: `${day}-${n}`, on: w.on, due: w.due === undefined ? null : w.due, text: line.text, amount: line.amount, tax, order, /** Where to pay is the same as last time. */ note: w.note ?? bills.at(-1)?.note ?? '', agreed, before: account(job).billed, paid: [] };
+  return { id: newId(`bill ${number}`, bills.map(b => b.id)), number, name: `${day}-${n}`, on: w.on, due: w.due === undefined ? null : w.due, text: line.text, amount: line.amount, tax, order, /** Where to pay is the same as last time, or as on every job. */ note: w.note ?? (bills.length ? bills.at(-1)!.note : w.payTo ?? ''), agreed, before: account(job).billed, paid: [] };
 }
 /** The job with this bill in the place of the one with its id, or added; and without one. */
 export const withBill = (job: Job, b: Bill): Job['bills'] => { const all = job.bills ?? []; return all.some(x => x.id === b.id) ? all.map(x => x.id === b.id ? b : x) : [...all, b]; };

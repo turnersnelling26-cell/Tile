@@ -15,7 +15,7 @@ test('a smoothed picture has less grain than a good one, and its joints match th
   page.on('request', r => { if (!/^(http:\/\/127\.0\.0\.1|blob:|data:)/.test(r.url())) outside.push(r.url()); });
   /** How much the middle of a tile differs from the pixels beside it, where the drawing is one flat color. */
   const grain = async (p: Page, png: Buffer) => {
-    const at = samplePoints(j, 'window-field', j.views.find(v => v.id === 'field')!, w, h).map(([, tile]) => tile), beside = at.flatMap(([x, y]): Point[] => [[x, y], [x + 1, y], [x, y + 1]]), b = await brightness(p, png, beside);
+    const at = samplePoints(j, 'window-field', j.views.find(v => v.id === 'field')!, w, h, [0, 0], true).map(([, tile]) => tile), beside = at.flatMap(([x, y]): Point[] => [[x, y], [x + 1, y], [x, y + 1]]), b = await brightness(p, png, beside);
     return at.reduce((n, _, i) => n + Math.abs(b[3 * i] - b[3 * i + 1]) + Math.abs(b[3 * i] - b[3 * i + 2]), 0) / at.length / 2;
   };
   const field = await still(page, 'Field', w, h, 'Clean, fast'), good = await grain(page, await still(page, 'Field', w, h, 'Good, not smoothed')), clean = await grain(page, field);

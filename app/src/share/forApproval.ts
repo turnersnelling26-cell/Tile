@@ -1,7 +1,7 @@
 // “For your approval”: the short paper a client reads at home, on a phone or printed, and answers. It has to explain itself: nobody who knows the app is beside them.
 // It is no copy of the book. What the job costs the contractor, their notes and what suppliers ask are not in it; the price comes from the same table as in the proposal.
 import { openName } from '../core/choices.ts';
-import { planDays, whenWords } from '../core/days.ts';
+import { daysToClient } from '../install/daySheet.ts';
 import { schedule } from '../core/fixtures.ts';
 import { glassToClient } from '../core/glassOrder.ts';
 import { bounds, ringArea } from '../core/geometry.ts';
@@ -76,8 +76,8 @@ function questions(job: Job): string[] {
 /** The paper for the client to answer at home. `job` has the pictures that go on it. */
 export function forApprovalHtml(job: Job, day: string, list: Sheet[] = sheets(job)): string {
   const { offer } = job, p = showsPrice(job) ? priceOf(job) : null, cash = (n: number) => e(money(n, job.currency)), code = versionOf(job), [from, ...address] = offer.from.trim().split('\n'), design = openName(job), holds = askedPrice(job) !== null && until(day, offer.validDays);
-  const pictures = job.pictures.filter(x => isCurrent(job, x)), [first, ...others] = pictures, whole = askedPrice(job) !== null, days = job.plan ? planDays(job, job.plan) : null, planned = !!days?.days.length && !days.missing.length, fixtures = schedule(job).filter(r => !r.hidden), glass = glassToClient(job), look = presentationParts(job, list);
-  const when = planned ? `${plural(days!.days.length, 'working day')}${job.plan!.start ? `, starting ${e(whenWords(job.plan!, 0))}` : ', with the first day still to be agreed'}` : 'Still to be planned. You will hear the days before the work starts';
+  const pictures = job.pictures.filter(x => isCurrent(job, x)), [first, ...others] = pictures, whole = askedPrice(job) !== null, days = daysToClient(job), planned = days !== null, fixtures = schedule(job).filter(r => !r.hidden), glass = glassToClient(job), look = presentationParts(job, list);
+  const when = days !== null ? e(days) : 'Still to be planned. You will hear the days before the work starts';
   const ours = [
     ...tapeFirst(job) || !job.site.sizes.length ? ['The room is still to be measured for the last time. Sizes and cuts can change a little.'] : [],
     ...!p ? ['The price. It follows.'] : !whole ? ['The price is not complete yet. You will get the full price before you are asked to agree to it.'] : [], ...!planned ? ['The working days.'] : [], ...look.missing.length ? [`The drawing of: ${e(listed(look.missing))}.`] : []];

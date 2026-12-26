@@ -8,8 +8,20 @@ ${COUNTS}
 With the waste of the job #, so # spare. → Con el desperdicio de la obra #, es decir # de repuesto.
 With the waste of the job #, so # spares. → Con el desperdicio de la obra #, es decir # de repuesto.
 Large panels count twice: mortar goes on the wall and on the back of the panel, here with the same trowel. → Los paneles grandes cuentan doble: el mortero va en la pared y en el dorso del panel, aquí con la misma llana.
+A finer one on the back takes a little less. → Una más fina en el dorso gasta un poco menos.
+# whole panel as laid out on the panel sheet. → # panel entero, como está en la hoja de paneles.
+# whole panels as laid out on the panel sheet. → # paneles enteros, como están en la hoja de paneles.
+# whole panel as laid out on the panel sheet, where a new one for every piece would take #. → # panel entero, como está en la hoja de paneles; con uno nuevo para cada pieza harían falta #.
+# whole panels as laid out on the panel sheet, where a new one for every piece would take #. → # paneles enteros, como están en la hoja de paneles; con uno nuevo para cada pieza harían falta #.
+Every piece keeps its place in the panel, so that the veins meet as drawn. → Cada pieza conserva su lugar en el panel, para que las vetas coincidan como en el dibujo.
+The waste of the job is the spare: panels break. → El desperdicio de la obra son los de repuesto: los paneles se rompen.
 No spare is counted. → No se cuenta ninguno de repuesto.
 Large panels → Paneles grandes
+Yellow: cut tiles. → Amarillo: piezas cortadas.
+Large panels have the number they have under Large panels. → Los paneles grandes llevan el número que tienen en Paneles grandes.
+Sizes, cut-outs and the place of every piece in its whole panel are under Large panels. → Las medidas, los recortes y el lugar de cada pieza en su panel entero están en Paneles grandes.
+Cut each from the place where it is drawn. → Corte cada una del lugar donde está dibujada.
+Large panels are not in these lists: see Large panels, where they have numbers of their own. → Los paneles grandes no están en estas listas: vea Paneles grandes, donde tienen sus propios números.
 Measure every wall when it is ready for tile, and check that it is flat, before a panel is cut. → Mida cada pared cuando esté lista para el azulejo, y compruebe que esté plana, antes de cortar un panel.
 A panel that is cut wrong is lost. → Un panel mal cortado se pierde.
 *, @ thick → *, @ de espesor
@@ -22,6 +34,9 @@ Ask whether this color comes book-matched, and order both faces. → Pregunte si
 The veins run on from one panel to the next. → Las vetas siguen de un panel al otro.
 That takes faces that the maker prints as one picture. → Para eso hacen falta caras que el fabricante imprime como un solo dibujo.
 Ask whether this color has them, and in which order they hang. → Pregunte si este color las tiene y en qué orden van.
+A spare takes the place of a panel of its own face only. → Uno de repuesto solo sustituye a un panel de su misma cara.
+Book-matched is chosen, but no wall has two panels side by side, so nothing is mirrored here. → Se eligió libro abierto (bookmatch), pero ninguna pared tiene dos paneles lado a lado, así que aquí nada va en espejo.
+One face is enough. → Basta con una cara.
 Every piece is cut from the place in the panel that is drawn, or the veins do not meet. → Cada pieza se corta del lugar del panel que está dibujado; si no, las vetas no coinciden.
 Seen from the face. → Visto por la cara.
 Sizes are in inches, from the lower left corner of the whole panel: below and at the left where pieces end, above and at the right the cut-outs. → Las medidas están en pulgadas, desde la esquina inferior izquierda del panel entero: abajo y a la izquierda, dónde terminan las piezas; arriba y a la derecha, los recortes.

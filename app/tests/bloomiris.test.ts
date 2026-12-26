@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { artList, putArt } from '../server/art.ts';
 import { BLOOM_ART } from '../src/core/bloomArt.ts';
-import { stand } from '../src/core/bloomIris.ts';
+import type { Luck } from '../src/core/bloomForms.ts';
+import { iris, stand } from '../src/core/bloomIris.ts';
 import { inWay, otherWays, waySwaps } from '../src/core/colorWays.ts';
 import { canPrint, printInstead } from '../src/core/printed.ts';
 import type { InlayDesign } from '../src/core/inlayDesign.ts';
@@ -23,6 +24,14 @@ test('flowers stand upright, none before the heart of another, in more than one 
     // What stands lower lies in front, so that a stem always goes behind; buds are behind them all.
     const first = spots.findIndex(o => o.kind >= 0.82); assert.ok(first < 0 || spots.slice(first).every(o => o.kind >= 0.82)); open.slice(1).forEach((o, i) => assert.ok(o.y <= open[i].y));
   }
+});
+test('irises come in two sizes, and no petal of the largest is so long that the shop has to part it', () => {
+  for (const [w, h] of [[60, 60], [60, 96], [96, 48]]) for (let seed = 1; seed <= 12; seed++) { const all = stand(w, h, seed).spots.filter(o => o.kind < 0.82).map(o => o.s); assert.ok(all.some(s => s >= 1) && all.some(s => s < 0.8) && all.every(s => s >= 1 || s < 0.8), `${w} x ${h}, ${seed}: ${all.map(s => s.toFixed(2))}`); }
+  const still: Luck = { rnd: () => 0.5, off: () => 0 }; let far = 0;
+  for (const kind of [0.1, 0.4, 0.6]) { const all = iris(still, 1, kind); assert.ok(all.some(p => p.r === 'deep') && all.some(p => p.r === 'bud'), `${kind}`);
+    // A side fall is what its turned rim leaves of it.
+    all.forEach(({ r, p }, i) => { const rim = all[i + 1]; if (r !== 'front' || rim?.r !== 'deep') return; const under = new Set(rim.p.map(q => q.join())), left = p.filter(q => !under.has(q.join())); for (const a of left) for (const b of left) far = Math.max(far, Math.hypot(a[0] - b[0], a[1] - b[1])); }); }
+  assert.ok(far > 0.4 && far * 26 * 1.12 < 21.5, `${(far * 26 * 1.12).toFixed(1)} in`);
 });
 test('beards, both halves of the leaves and the ground are in every drawing', () => {
   for (let way = 1; way <= 8; way++) { const d = art.make(60, 60, way); for (const s of ['honeyveined', 'mist', 'graphite', 'umber', 'alba']) assert.ok(count(d, s) >= 2, `way ${way}: ${s}`); }

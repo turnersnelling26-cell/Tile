@@ -35,6 +35,23 @@ export function aim(camera: PerspectiveCamera, look: Look, aspect: number) {
   camera.updateMatrixWorld();
 }
 
+/** Looking up or down no further than this (degrees), a photographer keeps the camera level and moves the lens instead; past the second angle nobody does, and between them it is done in part. */
+const SHIFTS = [15, 27] as const;
+/** How much of a look up or down is done by moving the lens (degrees). */
+export const shiftOf = (tiltDeg: number): number => Math.sign(tiltDeg) * Math.min(Math.abs(tiltDeg), Math.max(0, SHIFTS[0] * (SHIFTS[1] - Math.abs(tiltDeg)) / (SHIFTS[1] - SHIFTS[0])));
+/** The camera of a realistic picture. It stands where `aim` puts it and shows the same thing in the middle, equally large, but upright lines stay upright: what lies above or below is brought into
+ *  the picture by moving the lens, as buildings are photographed. So a view that was saved while the camera leaned comes out straight too. */
+export function photograph(camera: PerspectiveCamera, look: Look, aspect: number) {
+  aim(camera, look, aspect);
+  const { from, to, fovDeg } = look, flat = Math.hypot(to.x - from.x, to.y - from.y), down = Math.atan2(from.z - to.z, flat) * 180 / Math.PI, shift = shiftOf(down) * Math.PI / 180;
+  if (Math.abs(shift) < 1e-4) return;
+  const high = Math.tan(fovDeg * Math.PI / 360) / Math.cos(shift); // half of the picture, on a plane one unit ahead
+  camera.lookAt(toScene([to.x, to.y, from.z - flat * Math.tan(down * Math.PI / 180 - shift)]));
+  camera.fov = Math.atan(high) * 360 / Math.PI;
+  camera.setViewOffset(aspect, 1, 0, Math.tan(shift) / (2 * high), aspect, 1);
+  camera.updateMatrixWorld();
+}
+
 const xyz = ([x, y, z]: Vec3) => ({ x, y, z });
 
 /** Square on to a surface, with all of it in the picture. */

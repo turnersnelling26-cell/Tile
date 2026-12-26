@@ -1,4 +1,4 @@
-// Two tables over all jobs, for the bookkeeper: every invoice with what was billed, how much of it is tax, what came in and when, and what is open; and every receipt
+// Tables over all jobs, for the bookkeeper: every invoice with what was billed, how much of it is tax, what came in and when, and what is open; and every receipt
 // with the credits that came for returned goods.
 import { billState, openOn, paidOn } from './bills.ts';
 import { csv } from './csv.ts';
@@ -26,3 +26,12 @@ export const receiptRows = (jobs: Job[]): BillRow[] => jobs.flatMap(job => {
     ...came.map(({ o, b, credit }) => row(credit.on, o.to, `Return ${b.number} of order ${o.number}: ${b.lines.map(l => `${backWords(job, o, l)} ${o.lines.find(x => x.key === l.key)?.name ?? l.key}`).join('; ')}`, 'Returned goods', '', credit.amount, both ? twice : ''))];
 }).sort((x, y) => String(x[0]).localeCompare(String(y[0])) || String(x[1]).localeCompare(String(y[1])));
 export const receiptsCsv = (jobs: Job[]): string => csv([PAID_HEAD, ...receiptRows(jobs)]);
+
+const MONEY_HEAD = ['Date', 'Job', 'Client', 'With', 'What', 'In', 'Out', 'Currency', 'Note'];
+/** What really came in and went out, by its day: payments of clients, receipts, and credits of suppliers. An invoice that is not paid is not money yet, and hours are in no receipt. */
+export const moneyRows = (jobs: Job[]): BillRow[] => [
+  // Money a client got back stands under Out, and what a supplier gave back under In.
+  ...jobs.flatMap(job => (job.bills ?? []).flatMap(b => b.paid.map((p): BillRow => [p.on, job.name, job.client, job.client || 'Client', `Invoice ${b.name}${p.how ? `, ${p.how}` : ''}`, p.amount < 0 ? '' : p.amount, p.amount < 0 ? -p.amount : '', job.currency, '']))),
+  ...receiptRows(jobs).map(([on, job, client, from, what, kind, amount, credit, currency, note]): BillRow => [on, job, client, from, what ? `${kind}: ${what}` : kind, credit, amount, currency, note]),
+].sort((x, y) => String(x[0]).localeCompare(String(y[0])) || String(x[1]).localeCompare(String(y[1])));
+export const moneyCsv = (jobs: Job[]): string => csv([MONEY_HEAD, ...moneyRows(jobs)]);

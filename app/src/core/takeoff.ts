@@ -13,7 +13,7 @@ import { unitArea } from './library.ts';
 import { sameFace } from './mix.ts';
 import { blankNotes, moreBlanks } from './making.ts';
 import { withOffcuts } from './offcuts.ts';
-import { isPanel, panelPlans } from './panels.ts';
+import { isPanel, panelPlans, planFaces } from './panels.ts';
 import { ledgerCorner, setTight } from './raised.ts';
 import { perSheet } from './sheets.ts';
 import { countedTwice, throughs } from './through.ts';
@@ -301,7 +301,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
     sums.set(id, { ...s, used: s.used - n, cells: s.cells * (s.used - n) / s.used }); const m = find(id), had = large.get(m); if (had) large.set(m, { all: had.all - n, less: Math.max(0, had.less - n) });
   }
   // Large porcelain panels are counted from what is cut from each, as the panel sheets show it.
-  const slabs = new Map(panelPlans(job, s => layouts.get(s) ?? null).map(p => [p.material, p])), slabNotes = (m: Material): string[] => { const p = slabs.get(m); return p ? [`${count(p.panels.length, 'whole panel')} as laid out on the panel sheet${p.single > p.panels.length ? `, where a new one for every piece would take ${p.single}` : ''}. ${p.kept ? 'Every piece keeps its place in the panel, so that the veins meet as drawn. ' : ''}The waste of the job is the spare: panels break.`] : []; };
+  const slabs = new Map(panelPlans(job, s => layouts.get(s) ?? null).map(p => [p.material, p])), slabNotes = (m: Material): string[] => { const p = slabs.get(m); return p ? [`${count(p.panels.length, 'whole panel')} as laid out on the panel sheet${p.single > p.panels.length ? `, where a new one for every piece would take ${p.single}` : ''}.${planFaces(p)} ${p.kept ? 'Every piece keeps its place in the panel, so that the veins meet as drawn. ' : ''}The waste of the job is the spare: panels break.`] : []; };
   /** For tile that is cut into chips: what one gives. */
   const chipNotes = (m: Material): string[] => [...new Set(job.layers.flatMap(l => l.type === 'mosaic' && cutFrom(l).includes(m.id) ? [l.chip] : []))].filter(c => chipsFrom(m, c) > 1)
     .map(c => `One gives ${chipsFrom(m, c)} mosaic chips of ${formatLength(c, job.units)}, with nothing taken off for the width of the cuts.`);
@@ -342,7 +342,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
     const bought = isTile(m) ? tilePurchase(m, s.layers, used, s.cells * (s.used ? used / s.used : 1), waste, have(m), job.units, blank(m)) : null;
     return bought ? { ...bought, notes: [...carried.get(m.id) ?? [], ...blanks.get(m.id)?.why ?? [], ...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...slabs.has(m) ? slabNotes(m) : cutNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units, have(m))
       : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste, have(m)) : areaPurchase(m, s.layers, s.used, waste, have(m), m.type === 'waterproofing' ? strips(m) : undefined);
-  }).map(p => twice.has(p.material.id) ? { ...p, notes: ['Large panels count twice: mortar goes on the wall and on the back of the panel, here with the same trowel.', ...p.notes] } : p).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
+  }).map(p => twice.has(p.material.id) ? { ...p, notes: ['Large panels count twice: mortar goes on the wall and on the back of the panel, here with the same trowel. A finer one on the back takes a little less.', ...p.notes] } : p).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));
   const rank = ({ material: m, unit }: Purchase) => (isTile(m) ? unit === 'stone' || unit === 'area' ? 1 : 0 : 2 + ORDER.indexOf(m.type)) * 1e6 + job.materials.indexOf(m);
   items.sort((a, b) => rank(a) - rank(b));
   const met = meetings(job), open = job.surfaces.filter(s => !crossed(job, s)).flatMap(s => { const sides = sidesOf(s).filter(x => undecidedEdge(job, x, met)).map(x => sideWhere(x) ?? x.name); return sides.length ? [`${s.name}, ${[...new Set(sides)].join(', ')}`] : []; });

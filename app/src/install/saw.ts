@@ -1,6 +1,7 @@
 // Straight cuts of the whole job, sorted for the saw: the fence is set once for every size, and all pieces of that size are cut in one go.
 import { bounds, type Point } from '../core/geometry.ts';
 import type { Material } from '../core/job.ts';
+import { isPanel } from '../core/panels.ts';
 import { cutSides, SAME, type MiterCuts, type SurfaceCuts, type TileCut } from '../make/cutlist.ts';
 
 /** Pieces with one number on a drawing. */
@@ -8,12 +9,15 @@ export type SawPiece = { label: string; count: number; /** Is cut the other way 
 /** length: across the long side of the tile. width: along it. Square tile has no long side, so all its cuts are `length`. */
 export type SawCut = { material: Material; way: 'length' | 'width'; /** What is kept (mm). No piece of the group is more than SAME off it. */ size: number; count: number; pieces: SawPiece[] };
 
+/** Large panels are cut one by one on a table, each from its place in a whole panel: they stand on the panel sheet, with numbers of their own, and never in a list for the saw. */
+export const onPanelSheet = (c: TileCut): boolean => isPanel(c.material);
+
 /** The straight cuts of rectangular tile, by tile, direction and size, the largest first: what is left of a wrong cut can still become a smaller piece. Notches, holes, angles and shapes are not among them. */
 export function sawCuts(all: { cuts: SurfaceCuts; miters: MiterCuts[] }[]): SawCut[] {
   type One = { material: Material; way: SawCut['way']; size: number; piece: SawPiece };
   const ones = all.flatMap(({ cuts: { cuts }, miters }) => cuts.flatMap((c: TileCut): One[] => {
     const { x0, y0, x1, y1 } = bounds([c.tile]), tile = [x1 - x0, y1 - y0], onBox = c.tile.every(p => (near(p[0], x0) || near(p[0], x1)) && (near(p[1], y0) || near(p[1], y1)));
-    if (c.kind !== 'straight' || c.material.sheet || c.tile.length !== 4 || !onBox) return [];
+    if (c.kind !== 'straight' || onPanelSheet(c) || c.material.sheet || c.tile.length !== 4 || !onBox) return [];
     const ways = ([0, 1] as const).filter(i => c.size[i] < tile[i] - 0.05), square = near(tile[0], tile[1]);
     const piece = { label: c.label, count: c.pieces.length, twice: ways.length > 1, miters: c.pieces.filter(p => miters.some(m => m.pieces.includes(p))).length };
     return ways.map(i => ({ material: c.material, way: i && !square ? 'width' : 'length', size: c.size[i], piece }));
@@ -38,7 +42,7 @@ export const ANGLED: Record<AngledCut['way'], [string, string, string]> = { acro
 
 function angledOf(c: TileCut): { way: AngledWay; marks: [number, number]; angle: number } | null {
   const { x0, y0, x1, y1 } = bounds([c.tile]), w = x1 - x0, h = y1 - y0, sides = cutSides(c.shape, c.tile);
-  if (c.kind !== 'angled' || c.material.sheet || c.tile.length !== 4 || sides.length !== 1 || !c.tile.every(p => (near(p[0], x0) || near(p[0], x1)) && (near(p[1], y0) || near(p[1], y1)))) return null;
+  if (c.kind !== 'angled' || onPanelSheet(c) || c.material.sheet || c.tile.length !== 4 || sides.length !== 1 || !c.tile.every(p => (near(p[0], x0) || near(p[0], x1)) && (near(p[1], y0) || near(p[1], y1)))) return null;
   const middle: Point = [c.shape.outer.reduce((t, p) => t + p[0], 0) / c.shape.outer.length - x0, c.shape.outer.reduce((t, p) => t + p[1], 0) / c.shape.outer.length - y0], ends = sides[0].map(([x, y]): Point => [x - x0, y - y0]);
   const on = (axis: 0 | 1, at: number) => ends.findIndex(p => Math.abs(p[axis] - at) < 0.1), lean = Math.atan2(Math.abs(ends[0][0] - ends[1][0]), Math.abs(ends[0][1] - ends[1][1])) * 180 / Math.PI, top = on(1, h), low = on(1, 0), left = on(0, 0), right = on(0, w);
   if (top >= 0 && low >= 0 && top !== low) {

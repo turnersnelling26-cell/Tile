@@ -59,10 +59,10 @@ export async function still(page: Page, view: string, width: number, height: num
 /** Both kinds of tile are where the drawing has them, and the check would notice if they were moved. */
 export async function matchesDrawing(page: Page, j: Job, view: View, png: Buffer, width: number, height: number, what: string) {
   const [layer, joint] = view.id === 'field' ? ['window-field', 'darker'] as const : ['range-accent', 'lighter'] as const;
-  const pairs = samplePoints(j, layer, view, width, height), share = await agreement(page, png, pairs, joint);
+  const picture = what !== 'live', pairs = samplePoints(j, layer, view, width, height, [0, 0], picture), share = await agreement(page, png, pairs, joint);
   assert.ok(pairs.length > 60, `only ${pairs.length} joints in the picture`);
   assert.ok(share > 0.97, `${what}, ${view.name}: ${(share * 100).toFixed(1)}% of ${pairs.length} joints are where they should be`);
-  const moved = await agreement(page, png, samplePoints(j, layer, view, width, height, [11, 4]), joint); // off every joint, whether level, upright or at 45°
+  const moved = await agreement(page, png, samplePoints(j, layer, view, width, height, [11, 4], picture), joint); // off every joint, whether level, upright or at 45°
   assert.ok(moved < 0.5, `${what}, ${view.name}: moved by 11 and 4 mm it still matches ${(moved * 100).toFixed(1)}%`);
 }
 /** Pictures need WebGPU. Without it their tests are skipped, and say so. */

@@ -12,6 +12,7 @@ import { formatLength, inches, tidy } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import { lockNote } from '../install/lockPage.ts';
 import { ColorWays } from './ColorWays.tsx';
+import { tileAmong } from '../core/colorWays.ts';
 import { Choice, LengthInput, NumberInput, Row } from './fields.tsx';
 import { LookRow } from './LookPick.tsx';
 
@@ -38,13 +39,13 @@ export const Stones = ({ open, job, stones, names, options, onChange }: { open: 
 type Drawn = InlayLayer | MosaicLayer;
 /** The size and place of a drawing, and what it is made of. */
 function DrawingFields({ onColors, layer: l, job, surface, listed, onChange, onRedraw, open }: { open: boolean; onRedraw: () => void; onColors: (way: string) => void; layer: Drawn; job: Job; surface: Surface; listed: (m: Material) => readonly [string, string]; onChange: (patch: Partial<Drawn>) => void}) {
-  const units = job.units, [w, h] = designSize(l.design), stone = job.materials.filter(m => isTile(m) && m.shape === 'rectangle').map(listed);
+  const among = useMemo(() => tileAmong(job), [job.layers, job.surfaces, job.materials]), units = job.units, [w, h] = designSize(l.design), stone = job.materials.filter(m => isTile(m) && m.shape === 'rectangle').map(listed);
   const middle = middleOf(surface), centered = Math.hypot(middle[0] - l.center[0], middle[1] - l.center[1]) < 0.05;
   return <>
     <Row label="Overall width"><LengthInput label="Overall width" units={units} min={10} max={18288} value={tidy(inches(w) * l.scale)} onChange={mm => onChange({ scale: Math.min(50, Math.max(0.02, mm / inches(w))) })} /></Row>
     <p className="hint">Height {formatLength(inches(h) * l.scale, units)}.</p>
     <Stones open={open} job={job} stones={l.stones} names={l.design.stones} options={stone} onChange={stones => onChange({ stones })} />
-    <ColorWays design={l.design} way={null} own="Now" onPick={way => { if (way) onColors(way); }} />
+    <ColorWays design={l.design} among={among} way={null} own="Now" onPick={way => { if (way) onColors(way); }} />
     <LookRow label="Grout" job={job} beside={job.materials.find(m => m.id === l.stones[0]?.material)} value={l.grout} options={job.materials.filter(m => m.type === 'grout').map(listed)} onChange={grout => onChange({ grout })} />
     <span className="order"><button onClick={onRedraw}>Edit the drawing</button>{!centered && <button onClick={() => onChange({ center: middle })}>Center on the surface</button>}</span>
   </>;

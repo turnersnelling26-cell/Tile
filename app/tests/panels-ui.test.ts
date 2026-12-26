@@ -15,4 +15,8 @@ test('seams, veins and whole panels beside the tile of a wall', async () => {
   await part.getByLabel('Veins from panel to panel').selectOption('book'); await part.getByText(/cannot be turned into its mirror image/).waitFor(); await part.getByText('Panel 2, face B').waitFor(); assert.equal(await part.locator('svg').count(), 2);
   await shot(page, 'panels');
   await save(page); const l = readJob(await stored(page)).layers[0] as FieldLayer; assert.equal(l.panels?.veins, 'book');
+  // A wall higher than the panel: one press ends the tile where the panel does, and the level seam is gone.
+  const top = (j: { surfaces: { outline: number[][] }[] }) => Math.max(...j.surfaces[0].outline.map(q => q[1])), press = part.getByRole('button', { name: 'End the tile where one panel ends' }); assert.equal(await press.count(), 0, 'this wall is no higher than the panel');
+  const high = readJob(writeJob(job)); high.surfaces[0].outline = high.surfaces[0].outline.map(([x, y]) => [x, y > 1000 ? 2743 : y]); await page.evaluate(t => (window as any).store('job.json', t), writeJob({ ...high, id: 'high', name: 'High' })); await page.goto(page.url().split('#')[0]); await page.getByRole('button', { name: 'Open a job file' }).click();
+  await part.waitFor(); await press.click(); await press.waitFor({ state: 'detached' }); await page.getByText(/the tile ends .* lower than it did/).first().waitFor(); await shot(page, 'panels-top'); await save(page); const end = top(readJob(await stored(page))); assert.ok(Math.abs(end - 2406.35) < 0.1, `the panel with a gap of 1/8 in at foot and top, not ${end}`); assert.equal(await page.getByText(/set_behind/).count(), 0, 'no name of a tool on screen');
 });

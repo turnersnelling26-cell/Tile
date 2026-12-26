@@ -7,7 +7,7 @@ import { crossed } from '../core/surface.ts';
 import { faceWords } from '../core/tileShape.ts';
 import { formatLength } from '../core/units.ts';
 import { alikeShapes, miterCuts, surfaceCuts, type CutKind, type TileCut } from '../make/cutlist.ts';
-import { ANGLED, angledCuts, sawCuts, type SawPiece } from './saw.ts';
+import { ANGLED, angledCuts, onPanelSheet, sawCuts, type SawPiece } from './saw.ts';
 import { cutNotes, short } from './sheet.ts';
 
 export type BenchLine = {
@@ -32,7 +32,7 @@ export function benchOf(job: Job): Bench {
   for (const c of straight) add(c.material, { what: square(c.material) ? 'Straight across' : c.way === 'length' ? 'To length' : 'To width', keep: `${short(c.size, u)} ${u}`, count: c.count, pieces: c.pieces, notes: [] });
   for (const c of slanted) { const [name, one, two] = ANGLED[c.way]; add(c.material, { what: `${name}, ${+c.angle.toFixed(1)}°`, keep: `${short(c.marks[0], u)} ${u} ${one}, ${short(c.marks[1], u)} ${u} ${two}`, count: c.count, pieces: c.pieces, notes: [] }); }
   const done = new Set([...straight, ...slanted].flatMap(c => c.pieces.map(p => p.label))), rest: { cut: TileCut; pieces: SawPiece[] }[] = [];
-  for (const { cuts, miters } of own) for (const c of cuts.cuts) if (!done.has(c.label)) {
+  for (const { cuts, miters } of own) for (const c of cuts.cuts) if (!done.has(c.label) && !onPanelSheet(c)) {
     const piece = { label: c.label, count: c.pieces.length, twice: false, miters: c.pieces.filter(p => miters.some(m => m.pieces.includes(p))).length }, same = rest.find(r => r.cut.material === c.material && r.cut.kind === c.kind && r.cut.into?.join() === c.into?.join() && alikeShapes(r.cut.shape, c.shape) && r.cut.rounds.length === c.rounds.length);
     if (same) same.pieces.push(piece); else rest.push({ cut: c, pieces: [piece] });
   }

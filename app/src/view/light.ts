@@ -27,7 +27,7 @@ const seen = (kelvin: number, white: number) => {
 };
 
 /** Daylight in a room has touched its walls and floor, and the eye allows for much of its blue, so only this part of the way to 6500 K is left in it. */
-const COOL = 0.2;
+const COOL = 0.08;
 const dayColor = (l: Lighting) => seen(l.whiteBalance + (6500 - l.whiteBalance) * COOL, l.whiteBalance);
 
 /** A job without lamps has only daylight, which would leave a new job in gloom, so the camera is opened further, as anyone taking a photo there would do. */

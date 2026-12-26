@@ -226,7 +226,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
           <path fill={grout.color} d={shapes(l.grouted)} />
           {[...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <path key={m.id} className="tiles" data-material={m.id} fill={m.color} fillRule="evenodd" d={shapes(own.map(p => p.shape))} />)}
           {inlayOf(l.layer) && <StoneFaces layer={l.layer.id} pieces={l.pieces} />}
-          {l.layer.type === 'field' && !dragged && [...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <FacedPieces key={m.id} m={m} pieces={own} px={px} draw={all => shapes(all.map(p => p.shape))} />)}
+          {l.layer.type === 'field' && !dragged && [...Map.groupBy(l.pieces, p => p.material)].map(([m, own]) => <FacedPieces key={m.id} m={m} pieces={own} px={px} layer={l.layer as FieldLayer} draw={all => shapes(all.map(p => p.shape))} />)}
           {l.layer.type === 'field' && job.prints && <PrintedTile job={dragged?.id === l.layer.id ? { ...job, layers: job.layers.map(x => x.id === dragged.id ? dragged : x) } : job} layer={l.layer.id} />}
           {l.sheets && <path className="sheets" strokeWidth={1.2 * px} d={shapes(sheetLines(l.sheets, l.room))} />}
         </g>;

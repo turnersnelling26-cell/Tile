@@ -155,6 +155,7 @@ Before → Antes
 Agreed → Acordado
 Along the edges → A lo largo de los bordes
 Amount → Cantidad
+Days off, on which nobody works: *. → Días libres, en los que nadie trabaja: *.
 Amounts are for the whole job, at the day a product is first needed. → Las cantidades son para toda la obra, en el día en que cada producto se necesita por primera vez.
 An outline crosses itself, so this surface could not be laid out. → Un contorno se cruza consigo mismo, así que no se pudo trazar esta superficie.
 Angled cut, @ × @ → Corte en ángulo, @ × @

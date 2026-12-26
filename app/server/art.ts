@@ -8,7 +8,7 @@ import { CENTER_ART, centerFloor, centerRules, layCenter } from '../src/core/cen
 import { drainFloor, floorArt, FLOOR_SHOP } from '../src/core/floorArt.ts';
 import { area, bounds } from '../src/core/geometry.ts';
 import { MAT } from '../src/core/inlay-engine.js';
-import { borderWay, colorWaysOf, waySwaps } from '../src/core/colorWays.ts';
+import { borderWay, colorWaysOf, tileAmong, waySwaps } from '../src/core/colorWays.ts';
 import { designSize, readDesigns, type InlayDesign } from '../src/core/inlayDesign.ts';
 import type { BorderLayer, InlayLayer, Job, MosaicLayer, Surface } from '../src/core/job.ts';
 import { layoutSurface } from '../src/core/layout.ts';
@@ -95,7 +95,7 @@ export function putArt(job: Job, a: ArtAsk, kept: Kept[]): { job: Job; layers: s
     const made = a.design ? layArt(job, rest, kept) : null, l = (made?.job ?? job).layers.find(l => l.id === (made?.layers[0] ?? a.replace) && l.surface === a.surface);
     const drawing = l?.type === 'inlay' || l?.type === 'mosaic' ? l.design : l?.type === 'border' && l.fill.type === 'inlay' ? borderWay(l.fill.design) : null;
     if (!l || !drawing) throw new ArtError('Say with “design” what to place in these colors, or with “replace” which inlay, mosaic or drawn border there gets them.');
-    const swaps = waySwaps(drawing, colors), next = Object.keys(swaps).some(s => swaps[s] !== s) ? putArt(made?.job ?? job, made ? { surface: a.surface, replace: l.id, stones: swaps } : { ...rest, stones: swaps }, kept) : { job: made?.job ?? job, layers: [l.id], said: ['It has these stones already.'] };
+    const swaps = waySwaps(drawing, colors, tileAmong(job)), next = Object.keys(swaps).some(s => swaps[s] !== s) ? putArt(made?.job ?? job, made ? { surface: a.surface, replace: l.id, stones: swaps } : { ...rest, stones: swaps }, kept) : { job: made?.job ?? job, layers: [l.id], said: ['It has these stones already.'] };
     return { ...next, layers: made?.layers ?? next.layers, said: [...made?.said ?? [], ...next.said] };
   }
   if (!stones) return layArt(job, rest, kept);

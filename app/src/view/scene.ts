@@ -315,7 +315,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       // Grown by a hair first, so no sliver is left along the edge of the grout.
       const gap = subtract(subtract(reach, offset(filled, 0.005)), [...offset(above, 0.005), ...offset(grouted, 0.005), ...ends]);
       put(`${s.id}/${layer.id}/edge`, solids(flat(gap), bed, level, 0, leaning(0)), plain(grout.color, 0.38), at);
-      if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed, 0, leaning(0)), plain(MORTAR, 0.95), at);
+      if (bed) put(`${s.id}/${layer.id}/mortar`, solids(flat([...filled, ...gap]), 0, bed, 0, leaning(0)), plain(shell && s.type === 'wall' ? around.paint : MORTAR, 0.95), at); // where wall tile ends, its side is caulked and painted: in the shade, bare mortar was a black line
       grouted.push(...filled);
     }
     for (const c of layout ? capsOn(job, s) : []) put(`${s.id}/cap-${c.side.opening?.id ?? 'edge'}-${c.side.side}`, solids(flat(c.shapes), 0, Math.max(face, c.material.thickness) + 0.5, 1.5), plain(c.color, roughOf(c.finish)), at);

@@ -30,7 +30,7 @@ export const TASK_WORDS: Record<Task, { name: string; by: 'area' | 'hours' | 'cl
 export const taskName = (task: Task, all: { has: (t: Task) => boolean }): string => task === 'prep' && all.has('demo') ? 'Prepare walls and floors' : TASK_WORDS[task].name;
 /** The shower floor goes in before the curb and the bench, which stand on it; the same as in order.ts. */
 const TILE: Task[] = ['walls', 'wet-floors', 'tops', 'floors'];
-export const newPlan = (usual?: Pick<Usual, 'pace'>): WorkPlan => ({ start: null, weekends: false, hours: 8, times: [], ...structuredClone(usual?.pace ?? {}) });
+export const newPlan = (usual?: Pick<Usual, 'pace' | 'calendar'>): WorkPlan => ({ start: null, weekends: false, hours: 8, times: [], ...structuredClone(usual?.pace ?? {}), ...usual?.calendar?.off.length ? { off: [...usual.calendar.off] } : {} });
 /** What of a plan is the same on every job: the hours of a day, and the speed of work that is counted. Hours for one job are not. */
 export const paceOf = (p: WorkPlan, was?: Usual['pace']): NonNullable<Usual['pace']> => { const now = p.times.filter(t => TASK_WORDS[t.task].by !== 'hours'); return { weekends: p.weekends, hours: p.hours, times: TASKS.flatMap(k => now.find(t => t.task === k) ?? was?.times.find(t => t.task === k) ?? []) }; };
 export const withTime = (p: WorkPlan, task: Task, value: number | null): WorkPlan => ({ ...p, times: TASKS.flatMap(k => k === task ? value === null ? [] : [{ task, value }] : p.times.find(t => t.task === k) ?? []) });
@@ -111,9 +111,10 @@ export const WET_BAND = /\bband\b|reinforcing|membrane|waterproof|sealing tape/i
 const timedAny = (plan: WorkPlan, tasks: Map<Task, unknown>): boolean => plan.times.some(t => tasks.has(t.task) && TASK_WORDS[t.task].by !== 'clock' && !!t.value);
 /** The plan as its days can be named: without a first day while no work has a time. */
 export const dated = (plan: WorkPlan, p: Pick<Days, 'timed'>): WorkPlan => p.timed || !plan.start ? plan : { ...plan, start: null };
-export function planDays(job: Job, given: WorkPlan = job.plan ?? newPlan()): Days {
-  const tasks = tasksOf(job), timed = timedAny(given, tasks), plan = dated(given, { timed }), bring = brought(job, new Set(tasks.keys())), open = new Set<string>(), steps: Step[] = [], find = (id: string | null) => id === null ? undefined : job.materials.find(m => m.id === id);
-  const works = (d: number) => plan.weekends || !plan.start || ![0, 6].includes(weekday(dateAt(plan.start, d))), end = BEGIN + plan.hours;
+/** `bring: false` leaves out what has to be on site, which takes the longest to work out. */
+export function planDays(job: Job, given: WorkPlan = job.plan ?? newPlan(), { bring: carry = true }: { bring?: boolean } = {}): Days {
+  const tasks = tasksOf(job), timed = timedAny(given, tasks), plan = dated(given, { timed }), bring = carry ? brought(job, new Set(tasks.keys())) : new Map<Task, Item[]>(), open = new Set<string>(), steps: Step[] = [], find = (id: string | null) => id === null ? undefined : job.materials.find(m => m.id === id);
+  const works = (d: number) => { if (!plan.start) return true; const date = dateAt(plan.start, d); return !plan.off?.includes(date) && (plan.weekends || ![0, 6].includes(weekday(date))); }, end = BEGIN + plan.hours;
   /** The next moment of work from `t` on. A new task does not begin in the last hour of a day. */
   const next = (t: number, fresh = false): number => { let d = Math.floor(t / 24 + EPS), h = t - d * 24; if (h < BEGIN) h = BEGIN; if (h > end - (fresh ? 1 : 0) + EPS || h >= end - EPS) { d++; h = BEGIN; } while (!works(d)) { d++; h = BEGIN; } return d * 24 + h; };
   const after = (t: number, hours: number): number => { let left = hours; for (;;) { t = next(t); const room = Math.floor(t / 24 + EPS) * 24 + end - t; if (left <= room + EPS) return t + left; left -= room; t += room; } };
@@ -194,6 +195,8 @@ export function daysLine(plan: WorkPlan, p: Days): string {
   if (!p.timed && p.missing.length) return `${last && last.at > 0 ? `At least ${plural(last.at + 1, 'day')} go by, only for what has to dry. ` : ''}${UNTIMED}`;
   return `${begin < Infinity ? `Begin the decorated tile ${beginWords(plan, begin)}. ` : ''}${p.missing.length ? 'At least ' : ''}${plural(days, 'day')} of work${last ? `, done ${plan.start ? '' : 'on '}${whenWords(plan, last.at)}${early}` : ''}${use ? `. Water in the shower from ${whenWords(plan, Math.floor(use.until / 24 + EPS))}${early}` : ''}${hot ? `. Steam from ${whenWords(plan, Math.floor(hot.until / 24 + EPS))}${early}` : ''}.`;
 }
+/** Days off between the first and the last day of work, for whoever reads the plan. Those on a weekend that is free anyway are not named. */
+export const daysOffIn = (plan: WorkPlan, p: Pick<Days, 'days'>): string[] => { const from = p.days[0]?.date, to = p.days.at(-1)?.date; return from && to ? (plan.off ?? []).filter(d => d > from && d < to && (plan.weekends || ![0, 6].includes(weekday(d)))) : []; };
 /** Work on one day in words: "Set wall tile, begins". */
 export const workWords = (w: Day['work'][number]): string => `${w.step.name}${w.begins && w.ends ? '' : w.begins ? ', begin' : w.ends ? ', finish' : ', go on'}`;
 

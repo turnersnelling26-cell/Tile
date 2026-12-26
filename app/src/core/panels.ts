@@ -1,13 +1,13 @@
 // Large porcelain panels ("slabs", gauged porcelain): which tile is one, where the seams go, which pieces are cut from which whole panel, how the veins meet, and what
 // makers say about setting them. The panels themselves are field tile in a grid, so the drawing, the cuts and the 3D view need nothing of their own.
 import { isWall } from './courses.ts';
-import { bounds, type Box, type Point, type Poly, type Ring } from './geometry.ts';
+import { bounds, poly, rect, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
 import type { FieldLayer, Job, Material, Opening, Surface } from './job.ts';
 import { layoutSurface, type Piece, type SurfaceLayout } from './layout.ts';
 import { SAW } from './offcuts.ts';
 import { roundOf } from './round.ts';
 import { meetings } from './sides.ts';
-import { crossed } from './surface.ts';
+import { crossed, isCeiling } from './surface.ts';
 import { formatLength, inches, SQFT_MM2, tidy, type Units } from './units.ts';
 import { plural } from './words.ts';
 
@@ -67,6 +67,10 @@ export const VEIN_NOTES: Record<VeinWay, string> = {
   book: 'Every other panel is a mirror image. That takes the maker’s matched pair of faces, A and B: a panel cannot be turned into its mirror image. Ask whether this color comes book-matched, and order both faces.',
   flow: 'The veins run on from one panel to the next. That takes faces that the maker prints as one picture. Ask whether this color has them, and in which order they hang.',
 };
+/** Whether two panels beside each other on a wall mirror each other: a wall of one panel has nothing to match. */
+const mirrored = (pieces: PanelPiece[]): boolean => pieces.some(p => p.face === 'B' && pieces.some(o => o.face === 'A' && o.layer === p.layer));
+/** What to settle about the veins of a plan, in words. */
+export const veinNotes = (plan: PanelPlan): string[] => plan.ways.map(w => w === 'book' && !mirrored(plan.panels.flatMap(p => p.pieces)) ? 'Book-matched is chosen, but no wall has two panels side by side, so nothing is mirrored here. One face is enough.' : VEIN_NOTES[w]).filter(Boolean);
 const plain = (m: Material) => !m.veins.amount && !m.marks && !m.bumps;
 
 /** Column and row of a whole panel on its surface, counted from the one at the start of the pattern: 0 there, below 0 to the left. */
@@ -96,6 +100,12 @@ export function onSlab({ turn, u, v, from, mirror }: FacePart): { along: [number
   return { along: [mirror === null ? cos : -cos, sin], at: ([x, y]) => { const a = mirror === null ? x - from[0] : mirror - (x - from[0]), b = y - from[1]; return [u + (a * cos + b * sin) / 1000, v + (b * cos - a * sin) / 1000]; } };
 }
 
+/** The same for a flat drawing with y down, where the face of the slab is a picture in millimetres: the matrix of an SVG that lays that picture on the panel. */
+export function slabMatrix(part: FacePart): [number, number, number, number, number, number] {
+  const { at } = onSlab(part), f = (x: number, y: number): Point => { const [u, v] = at([x, -y]); return [u * 1000, -v * 1000]; }, o = f(0, 0), a = f(1, 0), b = f(0, 1), [m, n, p, q] = [a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1]], d = m * q - n * p;
+  return [q / d, -n / d, -p / d, m / d, (p * o[1] - q * o[0]) / d, (n * o[0] - m * o[1]) / d];
+}
+
 export type Hole = { opening: Opening | null; kind: 'hole' | 'cut-out' | 'notch'; /** In the panel, from its lower left corner (mm). */ box: Box; /** Inside corners to drill first. */ corners: number };
 export type PanelPiece = {
   surface: Surface; layer: FieldLayer; piece: Piece; /** Such as 2-1: panel 2, piece 1. */ label: string;
@@ -108,14 +118,22 @@ export type PanelPlan = { material: Material; size: [number, number]; panels: Wh
 
 const move = (p: Poly, f: (q: Point) => Point): Poly => ({ outer: p.outer.map(f), holes: p.holes.map(r => r.map(f)) });
 const apart = (a: Box, b: Box) => a.x0 >= b.x1 + SAW - 0.1 || b.x0 >= a.x1 + SAW - 0.1 || a.y0 >= b.y1 + SAW - 0.1 || b.y0 >= a.y1 + SAW - 0.1;
+/** A square hole, as for the guard of a valve, has corners to drill first like any cut-out. */
+const isRound = (o: Opening): boolean => { const r = roundOf(o); return !!r && !r.square; };
+/** An opening as wide and high as a firebox or window (mm): 20 in. A seam may run to it, because each panel is then cut round one corner of it. Our own choice. */
+const GREAT = inches(20);
+const isGreat = (o: Opening): boolean => { const b = bounds([o.outline]); return o.type !== 'niche' && b.x1 - b.x0 >= GREAT && b.y1 - b.y0 >= GREAT; };
 /** Openings, holes and notches of a piece. A notch is an inside corner of its outline. */
 function holesOf(s: Surface, to: (q: Point) => Point, shape: Poly, gap: number): Hole[] {
   const near = (b: Box) => s.openings.find(o => { const c = bounds([o.outline.map(to)]); return c.x0 >= b.x0 - 1 && c.x1 <= b.x1 + 1 && c.y0 >= b.y0 - 1 && c.y1 <= b.y1 + 1 || c.x0 < b.x1 && c.x1 > b.x0 && c.y0 < b.y1 && c.y1 > b.y0; }) ?? null;
-  const inner = shape.holes.map((r): Hole => { const box = bounds([r]), opening = near(box), round = r.length > 8 || !!(opening && roundOf(opening)); return { opening, kind: round ? 'hole' : 'cut-out', box, corners: round ? 0 : r.length }; });
+  const inner = shape.holes.map((r): Hole => { const box = bounds([r]), opening = near(box), round = r.length > 8 || !!(opening && isRound(opening)); return { opening, kind: round ? 'hole' : 'cut-out', box, corners: round ? 0 : r.length }; });
   const all = bounds([shape.outer]), way = Math.sign(shape.outer.reduce((t, [x, y], i, r) => { const [u, v] = r[(i + 1) % r.length]; return t + x * v - u * y; }, 0));
   const bends = shape.outer.filter((b, i, r) => { const a = r.at(i - 1)!, c = r[(i + 1) % r.length], cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); return cross * way < -1; });
   // Each opening that reaches the edge of the piece is one notch.
-  const notches = s.openings.flatMap((o): Hole[] => { const c = bounds([o.outline.map(to)]), on = bends.filter(([x, y]) => x > c.x0 - 30 && x < c.x1 + 30 && y > c.y0 - 30 && y < c.y1 + 30); const box = { x0: Math.max(all.x0, c.x0 - gap), y0: Math.max(all.y0, c.y0 - gap), x1: Math.min(all.x1, c.x1 + gap), y1: Math.min(all.y1, c.y1 + gap) }; return on.length && box.x1 - box.x0 > 1 && box.y1 - box.y0 > 1 ? [{ opening: o, kind: 'notch', box, corners: roundOf(o) ? 0 : on.length }] : []; });
+  const notches = s.openings.flatMap((o): Hole[] => { const c = bounds([o.outline.map(to)]), on = bends.filter(([x, y]) => x > c.x0 - 30 && x < c.x1 + 30 && y > c.y0 - 30 && y < c.y1 + 30); if (!on.length) return [];
+    // What is really missing there, which is what the saw follows: the tile of a niche or its sill makes it smaller than the opening.
+    const w = { x0: Math.max(all.x0, c.x0 - gap - 30), y0: Math.max(all.y0, c.y0 - gap - 30), x1: Math.min(all.x1, c.x1 + gap + 30), y1: Math.min(all.y1, c.y1 + gap + 30) }, gone = w.x1 > w.x0 && w.y1 > w.y0 ? subtract([poly(rect(w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0))], [shape]).map(p => bounds([p.outer])).filter(b => b.x0 < c.x1 && b.x1 > c.x0 && b.y0 < c.y1 && b.y1 > c.y0) : [];
+    if (!gone.length) return []; const box = { x0: Math.min(...gone.map(b => b.x0)), y0: Math.min(...gone.map(b => b.y0)), x1: Math.max(...gone.map(b => b.x1)), y1: Math.max(...gone.map(b => b.y1)) }; return box.x1 - box.x0 > 1 && box.y1 - box.y0 > 1 ? [{ opening: o, kind: 'notch', box, corners: isRound(o) ? 0 : on.filter((a, i) => !on.slice(0, i).some(b => Math.hypot(a[0] - b[0], a[1] - b[1]) < 20)).length /* a step of a few mm is one corner to the drill */ }] : []; });
   // An inside corner that no opening makes, as where a wall stands on a curb.
   const own = notches.map(n => n.box), rest = bends.filter(([x, y]) => !own.some(b => x > b.x0 - 1 && x < b.x1 + 1 && y > b.y0 - 1 && y < b.y1 + 1)).map(([x, y]): Hole => { const l = x - all.x0 < all.x1 - x, d = y - all.y0 < all.y1 - y; return { opening: null, kind: 'notch', box: { x0: l ? all.x0 : x, x1: l ? x : all.x1, y0: d ? all.y0 : y, y1: d ? y : all.y1 }, corners: 1 }; });
   return [...inner, ...notches, ...rest];
@@ -125,10 +143,10 @@ function holesOf(s: Surface, to: (q: Point) => Point, shape: Poly, gap: number):
 export const slants = (p: Pick<PanelPiece, 'shape'>): [Point, Point][] => p.shape.outer.flatMap((a, i, r): [Point, Point][] => { const b = r[(i + 1) % r.length], [x, y] = [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])]; return r.length <= 10 && x > 1 && y > 1 && Math.hypot(x, y) > 50 ? [a[0] < b[0] ? [a, b] : [b, a]] : []; });
 
 /** Puts pieces into whole panels, the largest first, each into the first panel with room for it. */
-type Loose = Omit<PanelPiece, 'label'> & { alike: boolean };
+type Loose = Omit<PanelPiece, 'label'> & { alike: boolean; /** Where veins run on: which panel of the run it comes from. Two places of the run are never one panel. */ run: string };
 function pack(list: Loose[], [W, H]: [number, number], order: (p: Loose) => number): Omit<PanelPiece, 'label'>[][] {
-  const open: { face: PanelPiece['face']; on: Omit<PanelPiece, 'label'>[] }[] = [];
-  for (const { alike, ...p } of list.toSorted((a, b) => Number(a.alike) - Number(b.alike) || order(b) - order(a))) { // what has to keep its place comes first
+  const open: { face: PanelPiece['face']; run: string | null; on: Omit<PanelPiece, 'label'>[] }[] = [];
+  for (const { alike, run, ...p } of list.toSorted((a, b) => Number(a.alike) - Number(b.alike) || order(b) - order(a))) { // what has to keep its place comes first
     const put = (on: Omit<PanelPiece, 'label'>[]): Omit<PanelPiece, 'label'> | null => {
       if (!alike) return on.every(o => apart(o.box, p.box)) ? p : null;
       const w = p.box.x1 - p.box.x0, h = p.box.y1 - p.box.y0;
@@ -142,8 +160,8 @@ function pack(list: Loose[], [W, H]: [number, number], order: (p: Loose) => numb
       }
       return null;
     };
-    const into = open.map(o => o.face === p.face || alike ? { o, at: put(o.on) } : null).find(x => x?.at);
-    if (into) into.o.on.push(into.at!); else open.push({ face: p.face, on: [put([]) ?? p] });
+    const into = open.map(o => (o.face === p.face && (o.run ?? run) === run) || alike ? { o, at: put(o.on) } : null).find(x => x?.at);
+    if (into) { into.o.on.push(into.at!); if (!alike) into.o.run ??= run; } else open.push({ face: p.face, run: alike ? null : run, on: [put([]) ?? p] });
   }
   return open.map(o => o.on);
 }
@@ -157,11 +175,12 @@ export function panelPlans(job: Job, laid: (s: Surface) => SurfaceLayout | null 
     for (const { layer, pieces } of laid(surface)?.layers ?? []) {
       if (layer.type !== 'field' || layer.soldAs) continue;
       const own = pieces.filter(p => isPanel(p.material) && p.whole.length === 4), way = veinsOf(layer); if (!own.length) continue;
+      const column = (p: Piece) => square(layer) ? place(layer, p.whole).col : 0, alone = way === 'book' && own.every(p => column(p) === column(own[0])); // nothing beside it to mirror, so its pieces come from anywhere
       for (const m of new Set(own.map(p => p.material))) { single.set(m, (single.get(m) ?? 0) + new Set(own.filter(p => p.material === m).map(p => p.tile)).size); ways.set(m, (ways.get(m) ?? new Set()).add(way)); }
       for (const piece of own) {
         const [o, a, , d] = piece.whole, w = Math.hypot(a[0] - o[0], a[1] - o[1]), h = Math.hypot(d[0] - o[0], d[1] - o[1]), on = (p: Point, q: Point, l: number) => ((p[0] - o[0]) * (q[0] - o[0]) + (p[1] - o[1]) * (q[1] - o[1])) / l, to = (p: Point): Point => w > h ? [h - on(p, d, h), on(p, a, w)] : [on(p, a, w), on(p, d, h)];
-        const shape = move(piece.shape, to), at = bounds([piece.shape.outer]), n = square(layer) ? place(layer, piece.whole).col + (layer.panels?.first ?? 0) : 0;
-        by.set(piece.material, [...by.get(piece.material) ?? [], { surface, layer, piece, shape, box: bounds([shape.outer]), quarter: false, alike: way === 'any', face: way === 'book' ? n % 2 ? 'B' : 'A' : null, kg: panelWeight(piece.material, piece.area), holes: holesOf(surface, to, shape, layer.edgeJoint), at: [(at.x0 + at.x1) / 2, (at.y0 + at.y1) / 2] }]);
+        const shape = move(piece.shape, to), at = bounds([piece.shape.outer]), n = column(piece) + (layer.panels?.first ?? 0);
+        by.set(piece.material, [...by.get(piece.material) ?? [], { surface, layer, piece, shape, box: bounds([shape.outer]), quarter: false, alike: way === 'any' || alone, run: way === 'flow' ? `${n}/${square(layer) ? place(layer, piece.whole).row : 0}` : '', face: way === 'book' ? n % 2 ? 'B' : 'A' : null, kg: panelWeight(piece.material, piece.area), holes: holesOf(surface, to, shape, layer.edgeJoint), at: [(at.x0 + at.x1) / 2, (at.y0 + at.y1) / 2] }]);
       }
     }
   }
@@ -173,25 +192,40 @@ export function panelPlans(job: Job, laid: (s: Surface) => SurfaceLayout | null 
     return { material, size, single: single.get(material)!, kept: list.some(p => !p.alike), ways: [...ways.get(material)!], panels: best.toSorted((a, b) => first(a) - first(b)).map((on, i) => ({ number: i + 1, face: on.find(p => p.face)?.face ?? null, used: on.reduce((t, p) => t + p.piece.area, 0) / (size[0] * size[1]), pieces: on.toSorted((a, b) => a.box.x0 - b.box.x0 || a.box.y0 - b.box.y0).map((p, j) => ({ ...p, label: `${i + 1}-${j + 1}` })) })) };
   });
 }
+/** The number a piece on a surface has on the panel sheet, such as 2-1. Null for what is no large panel. */
+export function panelLabels(job: Job, plans = panelPlans(job)): (surface: string, piece: Piece) => string | null {
+  const all = plans.flatMap(p => p.panels.flatMap(w => w.pieces));
+  return (surface, piece) => { if (!isPanel(piece.material)) return null; const b = bounds([piece.shape.outer]), x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2; return all.find(p => p.surface.id === surface && p.piece.material.id === piece.material.id && Math.hypot(p.at[0] - x, p.at[1] - y) < 0.5)?.label ?? null; };
+}
 /** The pieces of a plan in the order they are set: surface by surface, from below and from the left. */
 export const settingOrder = (job: Job, plan: PanelPlan): PanelPiece[] => plan.panels.flatMap(p => p.pieces).toSorted((a, b) => job.surfaces.indexOf(a.surface) - job.surfaces.indexOf(b.surface) || Math.round((a.at[1] - b.at[1]) / 50) || a.at[0] - b.at[0]);
 /** How many of them to order: with the waste of the job, rounded up. */
 export const panelsToOrder = (job: Job, plan: PanelPlan): number => Math.ceil(+(plan.panels.length * (1 + job.rules.wastePercent / 100)).toFixed(6));
 export const pounds = (kg: number, u: Units): string => u === 'in' ? `${Math.round(kg / 0.45359237)} lb` : `${Math.round(kg)} kg`;
+/** Which faces a book-matched plan takes, for whoever orders. */
+export function planFaces(p: PanelPlan): string { const [a, b] = ['A', 'B'].map(f => p.panels.filter(x => x.face === f).length); return a && b ? ` ${a} of face A and ${b} of face B. A spare takes the place of a panel of its own face only.` : ''; }
 /** A plan in one sentence. */
 export function planLine(job: Job, p: PanelPlan): string {
   const n = p.panels.length, spare = panelsToOrder(job, p) - n, a = p.panels.filter(x => x.face === 'A').length, b = p.panels.filter(x => x.face === 'B').length;
-  return `${plural(n, 'whole panel')} of ${formatLength(p.size[0], job.units)} × ${formatLength(p.size[1], job.units)} for ${plural(p.panels.flatMap(x => x.pieces).length, 'piece')}${p.single > n ? `, where a new panel for every piece would take ${p.single}` : ''}.${a && b ? ` ${a} of face A and ${b} of face B.` : ''} ${spare ? `With the waste of the job ${n + spare}, so ${plural(spare, 'spare')}.` : 'No spare is counted.'}`;
+  return `${plural(n, 'whole panel')} of ${formatLength(p.size[0], job.units)} × ${formatLength(p.size[1], job.units)} for ${plural(p.panels.flatMap(x => x.pieces).length, 'piece')}${p.single > n ? `, where a new panel for every piece would take ${p.single}` : ''}.${a && b ? ` ${a} of face A and ${b} of face B.` : ''} ${spare && a && b ? `With the waste of the job ${n + spare}, so ${plural(spare, 'spare')}. A spare takes the place of a panel of its own face only.` : spare ? `With the waste of the job ${n + spare}, so ${plural(spare, 'spare')}.` : 'No spare is counted.'}`;
 }
 
 export type SeamWay = 'fewest' | 'middle' | 'niche' | 'corner';
 export const SEAM_WAYS: Record<SeamWay, string> = { fewest: 'Fewest panels', middle: 'Seam in the middle', niche: 'Seam at the side of a niche', corner: 'Running on round the corner from the left' };
-export type Seams = { patch: Pick<FieldLayer, 'origin' | 'rotationDeg' | 'pattern'> & { panels?: FieldLayer['panels'] }; /** Whole panels, if each piece takes a new one. */ panels: number; /** Narrowest strip (mm). */ least: number; /** Openings a seam runs through, and pipes it runs too close to. */ through: string[]; /** Upright and level seams, from the left and from below (mm on the surface). */ at: [number[], number[]] };
+export type Seams = { patch: Pick<FieldLayer, 'origin' | 'rotationDeg' | 'pattern'> & { panels?: FieldLayer['panels'] }; /** Whole panels, if each piece takes a new one. */ panels: number; /** Narrowest strip (mm). */ least: number; /** Niches a seam runs through, and pipes it runs too close to. */ through: string[]; /** Large openings a seam runs to, such as a firebox. */ met: string[]; /** Large openings beside which a panel keeps only a narrow leg. */ legs: string[]; /** Upright and level seams, from the left and from below (mm on the surface). */ at: [number[], number[]] };
+
+/** Whether an upright seam lies so near the side of an opening that the panel keeps only a slim leg there. */
+const slimBeside = (b: Box, seams: number[], j: number): boolean => seams.some(s => b.x0 - (s + j) > 1 && b.x0 - (s + j) < LEAST_STRIP || s - b.x1 > 1 && s - b.x1 < LEAST_STRIP);
 
 /** What the panels of a layer can cover: from edge to edge as they are laid now. */
 function roomOf(job: Job, l: FieldLayer): Box | null {
   try { const own = layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id); return own?.grouted.length ? bounds(own.grouted.map(p => p.outer)) : null; } catch { return null; }
 }
+/** Where the tile really ends round an opening: over the ends of the tile inside a niche, for one. The opening itself where it lies at the edge. */
+function holeOf(grouted: Poly[], o: Opening): Box {
+  const own = bounds([o.outline]); return grouted.flatMap(p => p.holes.map(r => bounds([r]))).find(b => b.x0 < own.x1 && b.x1 > own.x0 && b.y0 < own.y1 && b.y1 > own.y0) ?? own;
+}
+const groutedOf = (job: Job, l: FieldLayer): Poly[] => { try { return layoutSurface(job, l.surface).layers.find(x => x.layer.id === l.id)?.grouted ?? []; } catch { return []; } };
 /** The wall at the left of this one, round an inside corner, with panels of the same material: its layer. */
 export function fromLeft(job: Job, l: FieldLayer): FieldLayer | null {
   const own = job.surfaces.find(s => s.id === l.surface)!, b = bounds([own.outline]);
@@ -206,7 +240,7 @@ export function fromLeft(job: Job, l: FieldLayer): FieldLayer | null {
  *  Null when it cannot be had, such as a seam at a niche on a wall without one. */
 export function planSeams(job: Job, l: FieldLayer, how: SeamWay = 'fewest', opts: { strip?: number; stand?: 'upright' | 'lying' } = {}): Seams | null {
   const m = job.materials.find(x => x.id === l.material)!, room = roomOf(job, l), surface = job.surfaces.find(s => s.id === l.surface)!, strip = opts.strip ?? LEAST_STRIP; if (!room) return null;
-  const j = l.joint, holes = surface.openings.filter(o => o.type !== 'door' || o.outline.some(p => p[1] > room.y0 + 1)).map(o => ({ o, b: bounds([o.outline]), pipe: !['niche', 'window', 'door'].includes(o.type) })), sidesAt = (list: typeof holes, a: 'x0' | 'y0', z: 'x1' | 'y1') => list.flatMap(({ b, pipe }) => pipe ? [b[a] - CLEAR - j / 2, b[z] + CLEAR + j / 2] : [b[a], b[z]]);
+  const j = l.joint, grouted = groutedOf(job, l), holes = surface.openings.filter(o => o.type !== 'door' || o.outline.some(p => p[1] > room.y0 + 1)).map(o => ({ o, b: holeOf(grouted, o), great: isGreat(o), pipe: !['niche', 'window', 'door'].includes(o.type) && !isGreat(o) })), sidesAt = (list: typeof holes, a: 'x0' | 'y0', z: 'x1' | 'y1') => list.flatMap(({ b, pipe }) => pipe ? [b[a] - CLEAR - j / 2, b[z] + CLEAR + j / 2] : [b[a], b[z]]);
   const uprightNow = m.size[1] >= m.size[0] ? 0 : 90, left = how === 'corner' ? fromLeft(job, l) : null; if (how === 'corner' && !left) return null;
   const ways = left ? [Math.abs(left.rotationDeg % 180)] : opts.stand ? [opts.stand === 'upright' ? uprightNow : 90 - uprightNow] : [uprightNow, 90 - uprightNow], found: (Seams & { rank: number[] })[] = [];
   for (const turn of ways) {
@@ -228,12 +262,12 @@ export function planSeams(job: Job, l: FieldLayer, how: SeamWay = 'fewest', opts
     }
     for (const x of xs) for (const y of ys) {
       const across = cutsOf(room.x0, room.x1, x.at, W, w), up = cutsOf(room.y0, room.y1, y.at, H, h), least = Math.min(...strips(room.x0, room.x1, across), ...strips(room.y0, room.y1, up)), panels = (across.length + 1) * (up.length + 1);
-      const inside = (s: number, a: number, b: number, pipe: boolean) => pipe ? s + j > a - CLEAR + 1 && s < b + CLEAR - 1 : s + j > a + 1 && s < b - 1 && !(Math.abs(s + j / 2 - a) < j + 1 || Math.abs(s + j / 2 - b) < j + 1), through = holes.filter(({ b, pipe }) => across.some(s => inside(s, b.x0, b.x1, pipe)) || up.some(s => inside(s, b.y0, b.y1, pipe))).map(x => x.o.name);
+      const inside = (s: number, a: number, b: number, pipe: boolean) => pipe ? s + j > a - CLEAR + 1 && s < b + CLEAR - 1 : s + j > a + 1 && s < b - 1 && !(Math.abs(s + j / 2 - a) < j + 1 || Math.abs(s + j / 2 - b) < j + 1), through = holes.filter(({ b, pipe }) => across.some(s => inside(s, b.x0, b.x1, pipe)) || up.some(s => inside(s, b.y0, b.y1, pipe))), met = through.filter(x => x.great).map(x => x.o.name), hurt = through.filter(x => !x.great).map(x => x.o.name), legs = holes.filter(x => x.great && slimBeside(x.b, across, j)).map(x => x.o.name), great = holes.some(x => x.great);
       const uneven = (from: number, to: number, seams: number[]) => { const s = strips(from, to, seams); return Math.abs(s[0] - s.at(-1)!); };
       // A turned grid starts at the lower right corner of its first panel.
       const origin: Point = [tidy(x.at + (turn ? w : 0)), tidy(y.at)], col = x.at > room.x0 + 0.5 ? 1 : 0;
-      found.push({ patch: { origin, rotationDeg: turn, pattern: { type: 'grid' }, ...l.panels || first !== undefined ? { panels: { veins: veinsOf(l), first: first ?? col } } : {} }, panels, least, through, at: [across.map(s => s - room.x0), up.map(s => s - room.y0)],
-        rank: [least < strip && panels > 1 ? 1 : 0, panels, through.length, turn === uprightNow ? 0 : 1, up.length ? Math.round((room.y1 - up.at(-1)!) / 10) : 0, /* the higher a level seam lies, the less it is seen: our own choice */ Math.round(uneven(room.x0, room.x1, across))] });
+      found.push({ patch: { origin, rotationDeg: turn, pattern: { type: 'grid' }, ...l.panels || first !== undefined ? { panels: { veins: veinsOf(l), first: first ?? col } } : {} }, panels, least, through: hurt, met, legs, at: [across.map(s => s - room.x0), up.map(s => s - room.y0)],
+        rank: [least < strip && panels > 1 ? 1 : 0, panels, hurt.length, legs.length, great && uneven(room.x0, room.x1, across) > 1 ? 1 : 0, turn === uprightNow ? 0 : 1, up.length ? Math.round((room.y1 - up.at(-1)!) / 10) : 0, /* the higher a level seam lies, the less it is seen: our own choice */ Math.round(uneven(room.x0, room.x1, across))] });
     }
   }
   found.sort((a, b) => { const i = a.rank.findIndex((v, k) => v !== b.rank[k]); return i < 0 ? 0 : a.rank[i] - b.rank[i]; });
@@ -248,6 +282,28 @@ export function seamWords(s: Pick<Seams, 'at'>, u: Units): string {
 /** mm²: on anything smaller, such as the sides of a niche, nobody follows a vein round: half a square metre. Our own choice. */
 const SEEN = 0.5e6;
 export type PanelWish = { seams?: SeamWay; veins?: VeinWay; strip?: number; stand?: 'upright' | 'lying' };
+const LEG_WORDS = (names: string[], u: Units) => `beside ${names.join(', ')} a panel keeps only a leg narrower than ${formatLength(LEAST_STRIP, u)}, which breaks easily in cutting and lifting. Choose other seams.`;
+const LEVEL_WAY = 'To have none, let the tile end where one panel ends (“top”: “one_panel” in the tool “panels”), or choose a longer panel.';
+/** Lets the tile of these walls end at the height that one panel reaches on every one of them, level all round, so that no wall takes a level seam. The wall above stays as it is, without tile. Walls that end lower already keep their height. */
+export function endAtPanel(job: Job, ids: string[], stand: 'upright' | 'lying' = 'upright'): { job: Job; said: string[]; /** How far the wall that loses most comes down (mm). */ down: number; /** Why it cannot be had. */ problem: string | null } {
+  const u = job.units, len = (n: number) => formatLength(n, u), none = (problem: string) => ({ job, said: [], down: 0, problem }), walls: { s: Surface; l: FieldLayer; top: number; reach: number; edge: number }[] = [];
+  for (const l of job.layers) {
+    if (l.type !== 'field' || !ids.includes(l.id) || l.region) continue;
+    const s = job.surfaces.find(x => x.id === l.surface)!, room = roomOf(job, l), b = bounds([s.outline]); if (!isWall(s) || !room || (b.x1 - b.x0) * (b.y1 - b.y0) <= SEEN) continue;
+    const m = job.materials.find(x => x.id === l.material)!, size = stand === 'upright' ? Math.max(...m.size) : Math.min(...m.size); walls.push({ s, l, top: s.place.z + b.y1, reach: s.place.z + room.y0 + size + (b.y1 - room.y1), edge: b.y1 });
+  }
+  if (!walls.length) return none('None of these is a wall in large panels.');
+  if (job.surfaces.some(s => isCeiling(s) && job.layers.some(l => l.surface === s.id) && walls.some(w => w.s.wet === s.wet))) return none('The ceiling is tiled too, and the walls have to reach it.');
+  const level = Math.floor(Math.min(...walls.map(w => w.reach)) * 100) / 100, cut = walls.filter(w => w.top > level + 0.01); if (!cut.length) return { job, said: ['Every wall ends within the height of one panel already.'], down: 0, problem: null };
+  const said: string[] = [], down = new Map<string, Surface>();
+  for (const { s, edge, top } of cut) {
+    const to = edge - (top - level), high = s.outline.filter(p => p[1] > to), flat = high.every(p => Math.abs(p[1] - edge) < 0.5);
+    if (!flat) return none(`${s.name} does not end level at the top, so its tile cannot be ended at one height.`);
+    const over = s.openings.filter(o => bounds([o.outline]).y1 > to - inches(1)); if (over.length) return none(`${s.name}: ${over.map(o => o.name).join(', ')} would reach over the end of the tile, which would lie ${len(to - bounds([s.outline]).y0)} above the foot of the wall.`);
+    down.set(s.id, { ...s, outline: s.outline.map(([x, y]): Point => [x, y > to ? tidy(to) : y]) }); said.push(`${s.name}: the tile ends ${top - level < inches(1 / 16) ? 'less than 1/16 in' : len(top - level)} lower than it did.`);
+  }
+  return { job: { ...job, surfaces: job.surfaces.map(s => down.get(s.id) ?? s) }, down: Math.max(...cut.map(w => w.top)) - level, problem: null, said: [...said, ...Math.max(...cut.map(w => w.top)) - level < inches(1 / 16) ? [] : ['The strip of wall above is without tile: the edge there shows. Finish it with a trim, and the wall above with paint, or with a molding where the strip is narrow.']] };
+}
 /** Plans the seams of panel layers, wall by wall from the left, and sets how their veins go. What could not be had is said, and that wall takes the fewest panels. */
 export function withPanels(job: Job, ids: string[], wish: PanelWish): { job: Job; said: string[] } {
   const said: string[] = [], at = (j: Job, id: string) => j.layers.find(l => l.id === id) as FieldLayer, left = new Set(ids); let next = job;
@@ -256,15 +312,28 @@ export function withPanels(job: Job, ids: string[], wish: PanelWish): { job: Job
     const l = at(next, id), s = next.surfaces.find(x => x.id === l.surface)!, large = isWall(s) && Math.abs(bounds([s.outline]).x1 - bounds([s.outline]).x0) * (bounds([s.outline]).y1 - bounds([s.outline]).y0) > SEEN, veins = !large ? undefined : wish.veins ?? l.panels?.veins;
     const how = wish.seams && !large ? 'fewest' : wish.seams, ready: FieldLayer = { ...l, pattern: { type: 'grid' }, ...veins ? { panels: { veins, first: firstOf(next, l) } } : {} }; let patch: Partial<FieldLayer> = {};
     if (how) {
-      const asked = planSeams(next, ready, how, wish), made = asked ?? (how === 'fewest' ? null : planSeams(next, ready, 'fewest', wish));
+      const own = large ? wish : { ...wish, stand: undefined } /* a curb or niche takes its strips as they come */, asked = planSeams(next, ready, how, own), made = asked ?? (how === 'fewest' ? null : planSeams(next, ready, 'fewest', own));
       if (!asked && large) said.push(how === 'niche' ? `${s.name} has no niche, so it takes the fewest panels.` : how === 'corner' ? `${s.name} has no wall with the same panels at its left, so the run starts there.` : `${s.name}: no such start was found.`);
       if (made) { patch = large ? made.patch : { origin: made.patch.origin, rotationDeg: made.patch.rotationDeg };
-        const long = Math.max(...next.materials.find(m => m.id === l.material)!.size), high = roomOf(next, ready); if (large && made.at[1].length && high && high.y1 - high.y0 > long) said.push(`${s.name} is ${formatLength(high.y1 - high.y0, next.units)} high to tile and the panel ${formatLength(long, next.units)} long, so it takes a level seam. To have none, end the tile at the height of the panel or choose a longer panel.`);
+        const long = Math.max(...next.materials.find(m => m.id === l.material)!.size), high = roomOf(next, ready); if (large && made.at[1].length && high && high.y1 - high.y0 > long) said.push(`${s.name} is ${formatLength(high.y1 - high.y0, next.units)} high to tile and the panel ${formatLength(long, next.units)} long, so it takes a level seam. ${LEVEL_WAY}`);
+        if (made.met.length) said.push(`${s.name}: a seam runs to ${made.met.join(', ')}, so each of the panels beside it is cut round one corner.`); if (made.legs.length) said.push(`${s.name}: ${LEG_WORDS(made.legs, next.units)}`);
         if (made.through.length) said.push(`${s.name}: a seam runs through ${made.through.join(', ')}, or within ${formatLength(CLEAR, next.units)} of it.`); if (made.least < (wish.strip ?? LEAST_STRIP) && large && made.panels > 1) said.push(`${s.name}: its narrowest strip is ${formatLength(made.least, next.units)}.`); }
     }
     next = { ...next, layers: next.layers.map(x => x.id === id ? { ...ready, ...patch } : x) };
   }
   return { job: next, said };
+}
+
+/** A curb, sill or niche that took one panel and grew or shrank when its corners were decided, so that a sliver came beside the panel: planned again. Whatever still lies well stays. */
+export function panelsAgain(job: Job): Job {
+  let next = job;
+  for (const l of job.layers) {
+    if (l.type !== 'field' || l.region || l.pattern.type !== 'grid' || !isPanel(job.materials.find(m => m.id === l.material)!)) continue;
+    let own: Piece[]; try { own = layoutSurface(next, l.surface).layers.find(x => x.layer.id === l.id)?.pieces ?? []; } catch { continue; }
+    const least = Math.min(...own.map(p => { const b = bounds([p.shape.outer]); return Math.min(b.x1 - b.x0, b.y1 - b.y0); })); if (own.length < 2 || least >= Math.min(LEAST_STRIP, job.rules.minPiece * 3)) continue;
+    const now = next.layers.find(x => x.id === l.id) as FieldLayer, s = planSeams(next, now); if (s && s.panels < own.length) next = { ...next, layers: next.layers.map(x => x === now ? { ...now, ...s.patch } : x) };
+  }
+  return next;
 }
 
 /** Whether a surface has rows at all: panels from its foot to its top have no level seam that could miss the one round the corner. */
@@ -273,11 +342,13 @@ export const withoutRows = (layout: SurfaceLayout | null): boolean => !!layout?.
 /** What is wrong with the panels of a surface, in words for the user. */
 export function panelProblems(job: Job, surface: Surface, layout: SurfaceLayout | null): string[] {
   const len = (n: number) => formatLength(n, job.units);
-  return (layout?.layers ?? []).flatMap(({ layer: l, pieces }) => {
+  return (layout?.layers ?? []).flatMap(({ layer: l, pieces, grouted }) => {
     const m = l.type === 'field' ? job.materials.find(x => x.id === l.material) : undefined; if (l.type !== 'field' || !m || !isPanel(m) || !pieces.length) return [];
-    const out: string[] = [], by = Map.groupBy(surface.openings.filter(o => o.type !== 'door').flatMap(o => { const b = bounds([o.outline]), beside = pieces.filter(p => { const c = bounds([p.shape.outer]); return c.x0 < b.x1 + l.joint + 1 && c.x1 > b.x0 - l.joint - 1 && c.y0 < b.y1 + l.joint + 1 && c.y1 > b.y0 - l.joint - 1; });
-      const seam = beside.some(p => { const c = bounds([p.whole]); return c.x1 > b.x0 + 2 * l.joint + 1 && c.x1 < b.x1 - 2 * l.joint - 1 || c.y1 > b.y0 + 2 * l.joint + 1 && c.y1 < b.y1 - 2 * l.joint - 1; }); return seam ? [o] : []; }), o => o.type === 'niche' ? 'niche' : 'other');
+    const out: string[] = [], by = Map.groupBy(surface.openings.filter(o => o.type !== 'door').flatMap(o => { const b = holeOf(grouted, o), beside = pieces.filter(p => { const c = bounds([p.shape.outer]); return c.x0 < b.x1 + l.joint + 1 && c.x1 > b.x0 - l.joint - 1 && c.y0 < b.y1 + l.joint + 1 && c.y1 > b.y0 - l.joint - 1; });
+      const seam = beside.some(p => { const c = bounds([p.whole]); return c.x1 > b.x0 + 2 * l.joint + 1 && c.x1 < b.x1 - 2 * l.joint - 1 || c.y1 > b.y0 + 2 * l.joint + 1 && c.y1 < b.y1 - 2 * l.joint - 1; }); return seam ? [o] : []; }).filter(o => !isGreat(o)), o => o.type === 'niche' ? 'niche' : 'other');
     for (const list of by.values()) out.push(`${l.name}: a seam between panels runs through ${list.map(o => o.name).join(', ')}. Move the seam to one side of it, or cut it out of one panel: plan the seams again under Large panels.`);
+    const ends = [...new Set(pieces.flatMap(p => { const b = bounds([p.whole]); return [b.x1, b.x0 - l.joint]; }).map(x => Math.round(x * 10) / 10))], legs = surface.openings.filter(o => isGreat(o) && slimBeside(bounds([o.outline]), ends.filter(x => pieces.some(p => { const b = bounds([p.shape.outer]), c = bounds([o.outline]); return Math.abs(b.x1 - x) < 1 && b.y0 < c.y1 && b.y1 > c.y0; })), l.joint));
+    if (legs.length) out.push(`${l.name}: ${LEG_WORDS(legs.map(o => o.name), job.units)}`);
     if (l.pattern.type !== 'grid') out.push(`${l.name}: panels this large are laid seam over seam. Choose the grid pattern, or plan the seams under Large panels.`);
     if (l.joint < LEAST_JOINT - 0.05) out.push(`${l.name}: the joint is ${len(l.joint)}. Makers’ guides for large panels ask for at least ${len(LEAST_JOINT)}, and Daltile for ${len(USUAL_JOINT)} on shower walls.`);
     if (m.floors === 'no' && surface.type === 'floor') out.push(`${l.name}: ${m.name} is not for floors.`);

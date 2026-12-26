@@ -81,10 +81,10 @@ export function priceOf(job: Job, work = job.offer.labor.some(l => l.of !== 'typ
 }
 
 /** What a contractor charges and says on every job, kept for the next one. */
-export type Usual = Pick<Offer, 'markupPercent' | 'taxPercent' | 'taxOn' | 'depositPercent' | 'validDays' | 'from' | 'excludes' | 'terms'> & { labor: Omit<Labor, 'id'>[]; /** How fast they work, for the work plan (days.ts); missing until it is kept. */ pace?: Pick<WorkPlan, 'weekends' | 'hours' | 'times'>; /** What an hour of one person has to bring in, for the look back at a job (result.ts). */ hour?: number };
+export type Usual = Pick<Offer, 'markupPercent' | 'taxPercent' | 'taxOn' | 'depositPercent' | 'validDays' | 'from' | 'excludes' | 'terms'> & { labor: Omit<Labor, 'id'>[]; /** How fast they work, for the work plan (days.ts); missing until it is kept. */ pace?: Pick<WorkPlan, 'weekends' | 'hours' | 'times'>; /** What an hour of one person has to bring in, for the look back at a job (result.ts). */ hour?: number; /** Days on which nobody works, and how many jobs can be worked on at once (calendar.ts). */ calendar?: { off: string[]; crews: number }; /** Where and how clients pay, for the first invoice of a job (bills.ts). */ payTo?: string };
 const usualShape = obj({ kind: oneOf('tile-usual'), markupPercent: num(-100, 1000), taxPercent: num(0, 100), taxOn: oneOf('materials', 'everything'), depositPercent: num(0, 100), validDays: num(0, 1000), from: str(), excludes: str(), terms: str(),
   labor: list(obj({ text: str(), of: oneOf(...Object.keys(WORK_UNITS) as WorkOf[]), count: num(0, 1e6), per: oneOf(...Object.keys(PER_WORDS) as Labor['per'][]), rate: nullable(num(0, 1e7)) })) },
-  { pace: obj({ weekends: bool, hours: num(1, 16), times: list(obj({ task: oneOf(...TASKS as readonly Task[]), value: num(0, 1e10) })) }), hour: num(0, 1e5) });
+  { pace: obj({ weekends: bool, hours: num(1, 16), times: list(obj({ task: oneOf(...TASKS as readonly Task[]), value: num(0, 1e10) })) }), hour: num(0, 1e5), calendar: obj({ off: list(str(/^\d{4}-\d\d-\d\d$/)), crews: num(1, 50) }), payTo: str() });
 export const noUsual = (): Usual => { const { markupPercent, taxPercent, taxOn, depositPercent, validDays, from, excludes, terms } = newOffer(); return { markupPercent, taxPercent, taxOn, depositPercent, validDays, from, excludes, terms, labor: [] }; };
 export function readUsual(text: string): Usual {
   let d: unknown;
@@ -95,7 +95,7 @@ export function readUsual(text: string): Usual {
 export const writeUsual = ({ labor, ...rest }: Usual): string => JSON.stringify({ kind: 'tile-usual', ...rest, labor: labor.map(({ optional: _, ...l }) => l) }, null, 2) + '\n';
 const alike = (a: Omit<Labor, 'id'>, b: Omit<Labor, 'id'>) => a.of === b.of && a.text.trim().toLowerCase() === b.text.trim().toLowerCase();
 /** The terms of a job as the usual ones, and its rates in the place of older ones for the same work. */
-export const learn = (was: Usual, o: Offer): Usual => { const now = o.labor.filter(l => l.rate !== null).map(({ id: _, ...l }) => ({ ...l, optional: false })); return { ...noUsual(), ...Object.fromEntries((['markupPercent', 'taxPercent', 'taxOn', 'depositPercent', 'validDays', 'from', 'excludes', 'terms'] as const).map(k => [k, o[k]])), labor: [...was.labor.filter(l => !now.some(n => alike(l, n))), ...now], ...was.pace ? { pace: was.pace } : {}, ...was.hour ? { hour: was.hour } : {} } as Usual; };
+export const learn = (was: Usual, o: Offer): Usual => { const now = o.labor.filter(l => l.rate !== null).map(({ id: _, ...l }) => ({ ...l, optional: false })); return { ...noUsual(), ...Object.fromEntries((['markupPercent', 'taxPercent', 'taxOn', 'depositPercent', 'validDays', 'from', 'excludes', 'terms'] as const).map(k => [k, o[k]])), labor: [...was.labor.filter(l => !now.some(n => alike(l, n))), ...now], ...was.pace ? { pace: was.pace } : {}, ...was.hour ? { hour: was.hour } : {}, ...was.calendar ? { calendar: was.calendar } : {}, ...was.payTo ? { payTo: was.payTo } : {} } as Usual; };
 
 const TEAR_OUT = 'Tear out and haul away', DUMPSTER = 'Dumpster and dump fees', PUT_BACK = 'Put back what was set aside';
 const WATER_TEST = 'Water test of the shower floor', ELECTRICIAN = 'Electrician for the floor warming';

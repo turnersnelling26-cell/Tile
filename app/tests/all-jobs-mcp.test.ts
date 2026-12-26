@@ -19,7 +19,7 @@ const good = async (name: string, args: Record<string, unknown>) => { const a = 
 test('job_result compares all jobs, gives the receipts as a table, and says when something does not go together', async () => {
   for (const name of ['First', 'Second']) { await good('create_job', { name, from: 'kitchen-backsplash' }); await good('job_result', { job: name.toLowerCase(), hours: [{ task: 'walls', on: '2026-12-01', people: 1, hours: 10 }], receipts: [{ on: '2026-12-01', from: 'Daltile', kind: 'materials', amount: 120 }] }); }
   const all = await good('job_result', { all: true }); assert.match(all, /First/); assert.match(all, /Second/); assert.match(all, /not (marked as )?finished/i);
-  const table = await good('job_result', { receipts_table: true }); assert.equal(table.match(/Daltile/g)?.length, 2, table); assert.match(table, /120/);
+  const table = await good('job_result', { receipts_table: true }); assert.equal(table.match(/Daltile/g)?.length, 2, table); assert.match(table, /120/); const money = await good('job_result', { money_table: true }); assert.match(money, /Date,Job,Client,With,What,In,Out/); assert.equal(money.match(/,Daltile,Materials,,120,/g)?.length, 2, money);
   for (const [args, says] of [[{}, /Give “job”/], [{ job: 'first', keep: true }, /“keep” goes with “all”/], [{ all: true, job: 'first' }, /is for one job/]] as const) { const a = await call('job_result', args); assert.equal(a.failed, true, a.text); assert.match(a.text, says); }
 });
 test('a mural of ours is listed, laid by its name and drawn anew for another size', async () => {

@@ -602,6 +602,17 @@ drawing changes the app says that it no longer fits instead of silently taking a
 - **Trim** goes on outside corners where tile laps over and where a field stops in the middle of a wall, in the lowest height that is not under the tile there. Edges that have a trim keep it, so using a way twice changes nothing.
 - Rates and conditions are one set for all ways (`usual.json`, `core/price.ts`).
 
+## Accessible bathroom
+
+`core/access.ts` (the limits with their section and link, and `accessOf`), `install/accessSheet.ts`, `ui/AccessPart.tsx`, `server/accessTools.ts`. The job keeps only which kind of shower is wanted (`access`, version 57); everything else is compared anew each time. The rules are written for public places, and every place that shows them says so.
+A line is "not known" where the drawing does not say enough: it is never taken as fitting.
+
+## The calendar over all jobs
+
+`core/calendar.ts`, `ui/Calendar.tsx`, `ui/booked.ts`, `server/calendarTool.ts`. Nothing is stored of a day: each job is laid out by `planDays` with its own plan (`bring: false` leaves out what must be on site; the samples then take 1 to 15 ms each). Days off and the number of crews are kept in
+`usual.json` (`calendar`), and the days off also stand in each open job (`plan.off`), because its papers must say the same without the folder. Changing them writes every open job, only when a person or their assistant asks, and can be undone; finished jobs stay as they were done. `firstFree` tries one start after the other,
+because drying times, weekends and days off make the days of a job depend on where it begins.
+
 ## Work plan by day
 
 - Ready-made niches and hanging seats come on the day of the boards, standing seats with the tray, before the water test (`core/days.ts`).
@@ -867,7 +878,8 @@ A picture never changes the tile under it: the layer stays field tile, cut, coun
   approval, and no tile is cut round them unless the user asks for the hole of a sink or fitting (see Holes for pipes). Doors, handles and panels are drawn from the size entered, to our own taste. One that stands against a wall seen from
   behind is left out with it. While that part of the panel is open, a thing that is clicked is chosen, and can then be dragged (`dragged`): over its wall if it hangs there, else over the floor, staying at its wall until pulled
   100 mm away. Tubs, taps and the like are drawn at one size and stretched to the one entered. "Add along every dry wall" puts baseboards on the walls that stand on the floor, up to the doors. Clear glass is drawn as a pane that mirrors a tenth of what falls on it, with solid edges; it does not bend or tint what is behind it.
-- The live view adds soft light to all sides, more in a small room, for the light that walls throw back (`bounced` in `view/light.ts`). It is our own estimate. Realistic pictures work that light out and do not use it. `fromFloor` does the same for what the floor throws up at the ceiling. Daylight keeps only a fifth of its blue beside the chosen white, because the eye allows for the rest. Behind a job is an even backdrop, not a sky.
+- **Realistic pictures are finished like photographs.** `photograph` in `view/camera.ts` keeps the camera level up to 15° of tilt and moves the lens instead, so that walls stand upright; this fades out by 27°. `view/develop.ts` takes white and gray things in the picture, whose true color the path tracer knows, as a gray card: 70 % of a tint is taken out, at most about 8 % in each color, and a dim picture is exposed up to 1.5 times longer. The glare of a window on shower glass is cut to 22 %, as by a polarizing filter. The live view has none of this.
+- The live view adds soft light to all sides, more in a small room, for the light that walls throw back (`bounced` in `view/light.ts`). It is our own estimate. Realistic pictures work that light out and do not use it. `fromFloor` does the same for what the floor throws up at the ceiling. Daylight keeps only about a twelfth of its blue (`COOL`) beside the chosen white, because the eye allows for the rest. Behind a job is an even backdrop, not a sky.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.
 - Pictures need WebGPU (current Edge or Chrome). The live view also works without it. On the PC this was built on (Radeon
   RX 6700 XT), the backsplash at 4K takes 15 seconds and the shower 23 with "Clean, fast", the starting choice; "Good" takes about 70 for the backsplash.

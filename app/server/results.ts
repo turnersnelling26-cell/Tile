@@ -1,6 +1,6 @@
 // What job_result says over all jobs: what each brought in, which kind pays best, and the speeds, rates and waste that hold for more than one of them.
 import { readJob, type Job } from '../src/core/job.ts';
-import { receiptsCsv } from '../src/core/billsList.ts';
+import { moneyCsv, receiptsCsv } from '../src/core/billsList.ts';
 import { speedOf, unitOf } from '../src/core/days.ts';
 import { noUsual, readUsual, writeUsual } from '../src/core/price.ts';
 import { dayHoursOf, ENOUGH, hasResult, JOB_KINDS, jobResult, keepAll, keepWastes, kindsWords, onJobs, resultsOf, wasteOfWays, worthKeeping, type Over } from '../src/core/resultsAll.ts';
@@ -38,4 +38,9 @@ export async function allResults(client: Pick<Client, 'list' | 'read' | 'shared'
 export async function allReceipts(client: Pick<Client, 'list' | 'read'>): Promise<string> {
   const { jobs, failed } = await jobsWith(client, t => t.includes('"receipts"') || t.includes('"credit"')), have = jobs.map(j => j.job).filter(j => j.spent?.receipts.length || j.supply?.some(o => o.back?.some(b => b.credit)));
   return [...missed(failed), have.length ? `All receipts and credits of all jobs, oldest first, as a table for a spreadsheet. The user gets the same file in the app under All my jobs.\n\n${receiptsCsv(have).slice(1)}` : 'No job has a receipt yet.'].join('\n');
+}
+/** What clients paid and what was paid out, by its day. */
+export async function allMoney(client: Pick<Client, 'list' | 'read'>): Promise<string> {
+  const { jobs, failed } = await jobsWith(client, t => t.includes('"paid"') || t.includes('"receipts"') || t.includes('"credit"')), text = moneyCsv(jobs.map(j => j.job)).slice(1);
+  return [...missed(failed), text.trim().split('\n').length > 1 ? `Money in and out of all jobs by its day: payments of clients, receipts, credits of suppliers. Invoices that are not paid are not in it (invoices lists them). The user gets the same file in the app under Was it worth it.\n\n${text}` : 'No job has a payment or a receipt yet.'].join('\n');
 }

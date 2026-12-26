@@ -1,7 +1,7 @@
 // The same drawing in other stones, each as a small picture: in the design library, and beside the stones of a design that is laid.
 import { useMemo } from 'react';
 import { lineOf, MADE_ART } from '../core/artShelf.ts';
-import { otherWays } from '../core/colorWays.ts';
+import { otherWays, type Among } from '../core/colorWays.ts';
 import { MAT } from '../core/inlay-engine.js';
 import { designSize, type InlayDesign } from '../core/inlayDesign.ts';
 import './art.css';
@@ -18,10 +18,10 @@ function ColorPicture({ design }: { design: InlayDesign }) {
   return <svg viewBox={`${-side / 2} ${-side / 2} ${side} ${side}`} aria-hidden="true"><rect x={-side / 2} y={-side / 2} width={side} height={side} fill={MAT[design.stones[design.ground]]?.c ?? '#999'} />{paths.map(([stone, d]) => <path key={stone} d={d} fill={MAT[stone]?.c ?? '#999'} stroke={line} strokeWidth={side / 160} fillRule="evenodd" />)}</svg>;
 }
 /** The same drawing in other stones, each as a picture. */
-export function ColorWays({ design, way, onPick, own = 'As drawn' }: { design: InlayDesign; /** Null as it is drawn. */ way: string | null; onPick: (way: string | null) => void; /** What the first one is called. */ own?: string }) {
+export function ColorWays({ design, among, way, onPick, own = 'As drawn' }: { design: InlayDesign; /** The tile of the job, for stones that go with it. */ among: Among; /** Null as it is drawn. */ way: string | null; onPick: (way: string | null) => void; /** What the first one is called. */ own?: string }) {
   // One whose stones were changed by hand may not be told apart any more: then there is nothing to offer.
-  const others = useMemo(() => { try { return otherWays(design); } catch { return []; } }, [design]); if (!others.length) return null;
-  const all = [{ id: null, name: own, words: 'the stones it has', design }, ...others], now = all.find(w => w.id === way) ?? all[0];
+  const others = useMemo(() => { try { return otherWays(design, among); } catch { return []; } }, [design, among]); if (!others.length) return null;
+  const all = [{ id: null, name: own, words: 'the stones it has', design, best: false }, ...others], now = all.find(w => w.id === way) ?? all[0];
   return <div className="color-ways" role="group" aria-label="Stone colors"><b>Stone colors</b>{!now.id && <small>Press one to see it in other stones.</small>}
-    <ul>{all.map(w => <li key={w.id ?? 'own'}><button aria-pressed={w === now} title={w.words} onClick={() => onPick(w.id)}><ColorPicture design={w.design} />{w.name}</button></li>)}</ul></div>;
+    <ul>{all.map(w => <li key={w.id ?? 'own'}><button aria-pressed={w === now} title={w.words} onClick={() => onPick(w.id)}><ColorPicture design={w.design} />{w.name}{w.best && <small>nearest to your tile</small>}</button></li>)}</ul></div>;
 }

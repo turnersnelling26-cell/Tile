@@ -7,9 +7,9 @@ import { describeChanges, designOnly } from '../src/core/changes.ts';
 import { addChoice, openChoice } from '../src/core/choices.ts';
 import { readJob, writeJob, type Job } from '../src/core/job.ts';
 import { withOrder, writeOrder } from '../src/core/orders.ts';
-import { priceOf } from '../src/core/price.ts';
+import { learn, noUsual, priceOf, readUsual, writeUsual } from '../src/core/price.ts';
 import { newField, newJob, newMaterial, newSurface } from '../src/core/starter.ts';
-import { billRows, billsCsv } from '../src/core/billsList.ts';
+import { billRows, billsCsv, moneyRows } from '../src/core/billsList.ts';
 import { billHtml } from '../src/share/bill.ts';
 
 /** 780 of work and 10% tax: 858 agreed, 40% when agreed. */
@@ -70,4 +70,15 @@ test('all invoices of all jobs are one table, and a number is used once', () => 
   assert.deepEqual(rows[0], ['2026-12-02', '20261202-1', 'Smith, bath', '=SUM(A1)', 'Deposit, 40% of $858.00', 343.2, 31.2, 243.2, 100, '2026-12-10', 'late', '2026-12-09', '2026-12-05 100.00 check 12; 2026-12-09 143.20 cash', '$', '']);
   const text = billsCsv([one], '2026-12-20'); assert.ok(text.startsWith('\ufeffDate,Invoice,Job')); assert.ok(text.includes('"Smith, bath",\'=SUM(A1),"Deposit, 40% of $858.00",343.2,31.2,243.2,100')); assert.ok(text.endsWith('\r\n'));
   assert.match(String(billRows([one, { ...same, name: 'Old' }], '2026-12-20')[1].at(-1)), /Number also used in Old/);
+});
+
+test('where to pay is kept for all jobs, and an invoice that says otherwise is followed by the next one', () => {
+  const kept = 'Check to Example Tile', first = writeBill(agreedJob(), { kind: 'deposit', on: '2026-12-02', payTo: kept }); assert.equal(first.note, kept); assert.equal(writeBill(agreedJob(), { kind: 'deposit', on: '2026-12-02' }).note, '');
+  const own = { ...agreedJob(), bills: [{ ...first, note: 'Bank transfer only' }] }; assert.equal(writeBill(own, { kind: 'final', on: '2026-12-09', payTo: kept }).note, 'Bank transfer only'); assert.equal(writeBill(own, { kind: 'final', on: '2026-12-09', payTo: kept, note: 'Cash' }).note, 'Cash');
+  const usual = { ...noUsual(), payTo: kept }; assert.deepEqual(readUsual(writeUsual(usual)), usual); assert.equal(learn(usual, own.offer).payTo, kept);
+});
+
+test('money in and out of all jobs is one table by its day: what is only billed is not in it', () => {
+  const b = writeBill(agreedJob(), { kind: 'deposit', on: '2026-12-02' }), job = { ...agreedJob(), name: 'Smith', client: 'Ann', bills: [{ ...b, paid: [{ id: 'p', on: '2026-12-09', amount: 100, how: 'check 12' }] }, writeBill({ ...agreedJob(), bills: [b] }, { kind: 'final', on: '2026-12-10' })], spent: { hours: [], left: [], receipts: [{ id: 'r', on: '2026-12-05', kind: 'materials' as const, from: 'Daltile', text: 'Tile', amount: 60 }, { id: 'q', on: '2026-12-11', kind: 'materials' as const, from: 'Daltile', text: 'Box back', amount: -10 }] } };
+  assert.deepEqual(moneyRows([job]), [['2026-12-05', 'Smith', 'Ann', 'Daltile', 'Materials: Tile', '', 60, '$', ''], ['2026-12-09', 'Smith', 'Ann', 'Ann', `Invoice ${b.name}, check 12`, 100, '', '$', ''], ['2026-12-11', 'Smith', 'Ann', 'Daltile', 'Materials: Box back', 10, '', '$', '']]);
 });

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { usual } from './usual.ts';
 import { listJobs } from './home.ts';
 import { account, BILL_KINDS, billState, depositOf, openOn, paidOn, unbilledOrders, withBill, withoutBill, writeBill, type BillKind } from '../core/bills.ts';
 import { newId, type Bill, type Job } from '../core/job.ts';
@@ -25,12 +26,14 @@ export function BillsPart({ job, shown, onShow, onEdit }: { job: Job; shown: str
 }
 
 function OpenBill({ bill: b, currency, onPut, onRemove }: { bill: Bill; currency: string; onPut: (b: Bill) => void; onRemove: () => void }) {
-  const [on, setOn] = useState(today), [amount, setAmount] = useState(() => Math.max(0, openOn(b))), [how, setHow] = useState(''), set = (patch: Partial<Bill>) => onPut({ ...b, ...patch }), rest = openOn(b);
+  const [on, setOn] = useState(today), [amount, setAmount] = useState(() => Math.max(0, openOn(b))), [how, setHow] = useState(''), set = (patch: Partial<Bill>) => onPut({ ...b, ...patch }), rest = openOn(b), [kept, setKept] = useState<string | null>(null), [failed, setFailed] = useState('');
+  useEffect(() => { let on = true; const look = () => void usual.read().then(u => { if (on) setKept(u.payTo ?? ''); }, () => {}); look(); const stop = usual.hear(look); return () => { on = false; stop(); }; }, []);
   return <div className="approval" role="group" aria-label={`Invoice ${b.name}`}>
     <Row label="Number"><TextInput label="Invoice number" value={b.name} onChange={name => set({ name })} /></Row>
     <Row label="Due"><DayInput label="Invoice due" value={b.due ?? ''} onChange={due => set({ due })} /></Row>
     <label className="long">What it is for<Words label="What it is for" rows={2} value={b.text} onChange={text => set({ text: text.trim() || b.text })} /></label>
     <label className="long">How to pay<Words label="How to pay" rows={2} value={b.note} placeholder="Check to, bank details, card fee" onChange={note => set({ note })} /></label>
+    {kept !== null && b.note.trim() && (kept === b.note.trim() ? <p className="hint">The first invoice of every new job says the same.</p> : <p><button onClick={() => void usual.change(was => ({ ...was, payTo: b.note.trim() })).then(u => { setKept(u.payTo ?? ''); setFailed(''); }, e => setFailed(`Not kept. ${(e as Error).message}`))}>Say this on every job’s invoices</button></p>)}{failed && <p className="problem" role="alert">{failed}</p>}
     {b.paid.map(p => <div key={p.id} className="order-line"><span>Paid {p.on}{p.how && <small>{p.how}</small>}</span><b>{money(p.amount, currency)}</b><button className="bare" aria-label={`Remove the payment of ${p.on}`} onClick={() => set({ paid: b.paid.filter(x => x !== p) })}>×</button></div>)}
     {rest >= 0.005 ? <><h3>They paid</h3>
       <Row label="Day"><DayInput label="Paid on" value={on} onChange={setOn} /></Row>
@@ -52,7 +55,7 @@ function NewBill({ job, deposit, change, agreed, left, onAdd }: { job: Job; /** 
     {free && <Row label="How much"><span className="much"><NumberInput label="How much to bill" min={-1e8} max={1e8} value={much} onChange={setMuch} /><Choice label="Billed as" value={by} options={agreed ? [['percent', '% of the total'], ['amount', job.currency]] : [['amount', job.currency]]} onChange={setBy} /></span></Row>}
     {kind !== 'change' && <Row label="Words"><input aria-label="Words of the invoice" placeholder={kind === 'progress' ? 'Shower tiled, for example' : BILL_KINDS[kind]} value={text} onChange={e => setText(e.target.value)} /></Row>}
     <Row label="Due in, days"><NumberInput label="Due in, days" min={0} max={365} value={due} onChange={setDue} /></Row>
-    <button className="main" onClick={async () => { setProblem(''); const taken = await listJobs().then(all => all.filter(j => j.id !== job.id).flatMap(j => j.invoices), () => [] /* opened without the jobs folder */); try { onAdd(writeBill(job, { taken, kind, on: today(), due: inDays(due), text, ...kind === 'change' ? { order } : {}, ...free ? { [by]: much } : {} })); } catch (e) { setProblem((e as Error).message); } }}>Write it</button>
+    <button className="main" onClick={async () => { setProblem(''); const taken = await listJobs().then(all => all.filter(j => j.id !== job.id).flatMap(j => j.invoices), () => [] /* opened without the jobs folder */); const { payTo } = await usual.read().catch(() => ({ payTo: undefined })); try { onAdd(writeBill(job, { taken, payTo, kind, on: today(), due: inDays(due), text, ...kind === 'change' ? { order } : {}, ...free ? { [by]: much } : {} })); } catch (e) { setProblem((e as Error).message); } }}>Write it</button>
     {problem && <p className="problem" role="alert">{problem}</p>}
     <p className="hint">{plural(job.bills?.length ?? 0, 'invoice')} so far. The final bill takes what is left. The tax is split evenly over them: ask your accountant whether that is right where you work.</p>
   </details>;
