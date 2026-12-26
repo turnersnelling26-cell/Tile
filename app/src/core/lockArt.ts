@@ -132,5 +132,5 @@ export const LOCK_ART: PictureArt[] = [
   lock('lock-blue-court', 'Blue court sheets', 'White pinwheel flowers and a tan vine on blue-gray marble, made as sheets of 15 x 15 in that lock together without a straight joint, for a whole shower or a long wall.'),
   lock('lock-rose-mist', 'Rose and mist sheets', 'Blush flowers of five round petals and a rose vine on gray-green marble, in locking sheets of 15 x 15 in, for a bath wall or a floor.'),
   lock('lock-night', 'Night sheets', 'Slender pearl flowers and long tan curls on dark gray marble, in locking sheets of 15 x 15 in, for a bar front, an entry or a feature wall.'),
-  lock('lock-ivory', 'Ivory sheets', 'Blush flowers and a warm tan vine on cream marble, in locking sheets of 15 x 15 in, calm enough for every wall of a bathroom.'),
+  lock('lock-ivory', 'Ivory sheets', 'Rose flowers and a soft taupe vine on cream marble, in locking sheets of 15 x 15 in, calm enough for every wall of a bathroom.'),
 ];

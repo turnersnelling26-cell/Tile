@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 50,
+  "schemaVersion": 51,
   "id": "sample-rose-wall-bath",
   "name": "Sample: rose wall bath",
   "client": "",
@@ -31962,6 +31962,29 @@
           "floors"
         ],
         "per": 7432243.200000001,
+        "step": [0, 0],
+        "less": 0
+      }
+    },
+    {
+      "id": "sealer-030882-4-pf",
+      "name": "Sealer's Choice Gold PFAS-Free, 1 qt bottle",
+      "maker": "Aqua Mix",
+      "sku": "030882-4-PF",
+      "product": "aqua-mix-sealers-choice-gold-pf",
+      "count": 2,
+      "unit": "piece",
+      "note": "For the stone, once the grout has dried 48 hours",
+      "price": null,
+      "source": "Aqua Mix Sealer's Choice Gold PFAS-Free data sheet (August 21, 2026), page 3, https://www.custombuildingproducts.com/wp-content/uploads/Sealers-Choice-Gold-PFAS-Free-8-21-26.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "sealer",
+      "counts": {
+        "by": "stone-face",
+        "on": [
+          "dry-walls"
+        ],
+        "per": 4645152,
         "step": [0, 0],
         "less": 0
       }

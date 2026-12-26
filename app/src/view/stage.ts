@@ -157,16 +157,40 @@ function inNiches(job: Job): Thing[] {
   }));
 }
 
+const named = (made: Thing[]): Thing[] => made.map((t, i) => ({ ...t, id: made.findIndex(o => o.id === t.id) === i ? t.id : `${t.id}-${i}` }));
+/** What tiled work is built against, in the picture also where the room is not furnished: a backsplash stands between a counter and wall cabinets, a tub surround on its
+ *  tub. Only where the job has none of its own. */
+export function fitted(job: Job, shell: Shell): Thing[] {
+  const has = (...kinds: Thing['kind'][]) => job.things.some(t => kinds.includes(t.kind)), wet = job.surfaces.filter(s => s.wet), { to: into } = intoRoom(shell.turnDeg), made: Thing[] = [];
+  const one = (preset: Preset, back: Surface, x: number, up: number, size: Thing['size']): Thing => { const { words, kind, color, finish } = PRESETS[preset], [px, py] = toRoom(back, [x, 0]); return { id: `stood-${preset}`, name: words, kind, at: { x: tidy(px), y: tidy(py), z: tidy(up) }, size: size.map(tidy) as Thing['size'], turnDeg: back.place.turnDeg, color, finish }; };
+  const low = (s: Surface) => s.place.z + bounds([s.outline]).y0;
+  if (!wet.length && !has('tub', 'range', 'base-cabinets') && !job.surfaces.some(s => s.type === 'countertop')) {
+    const clear = (t: Thing) => { const r = grown(footOf(t, into), -20); return r.x0 > shell.box.p0 - 60 && r.x1 < shell.box.p1 + 60 && !job.things.some(o => o.at.z < 800 && meets(footOf(o, into), r)); };
+    // A backsplash that starts at the height of a counter, with nothing drawn below it yet.
+    for (const s of job.surfaces.filter(s => s.type === 'wall' && upright(s) && low(s) > 800 && low(s) < 1000)) {
+      const b = bounds([s.outline]), thick = inches(PRESETS.counter.size[2]), top = s.place.z + b.y1, cabinets = one('base-cabinets', s, b.x0, 0, [wide(b), inches(24), low(s) - thick]); if (!clear(cabinets)) continue;
+      made.push(cabinets, one('counter', s, b.x0, low(s) - thick, [wide(b), inches(25.5), thick]));
+      // A strip as high as is usual between the two, with a level top and no window that reaches it.
+      const over = Math.min(inches(30), shell.ceiling - top), strip = s.outline.length === 4 && s.outline.every(p => Math.min(Math.abs(p[1] - b.y0), Math.abs(p[1] - b.y1)) < 5);
+      if (strip && b.y1 - b.y0 > 380 && b.y1 - b.y0 < 620 && over > 400 && !has('hood', 'wall-cabinets') && !s.openings.some(o => o.type === 'window')) made.push(one('wall-cabinets', s, b.x0, top, [wide(b), inches(13), over]));
+    }
+  }
+  const back = wet.filter(s => s.type === 'wall' && upright(s) && low(s) > 250 && low(s) < 800).sort((a, b) => wide(bounds([b.outline])) - wide(bounds([a.outline])))[0];
+  if (back && !has('tub') && !wet.some(s => s.type === 'floor')) {
+    const b = bounds([back.outline]), out = Math.max(...wet.filter(s => s !== back && s.type === 'wall').flatMap(s => s.outline.map(p => onSurface(back, toRoom(s, p))[2])), 0);
+    if (wide(b) > 1000) made.push(one('tub', back, b.x0, 0, [wide(b), Math.min(inches(32), out > 500 ? out : inches(30)), low(back)]));
+  }
+  return named(made);
+}
+
 /** Everything that furnishes the room. What is there already is not added again. */
 export function furniture(job: Job, shell: Shell): Thing[] {
-  const p = planOf(job, shell), has = (...kinds: Thing['kind'][]) => job.things.some(t => kinds.includes(t.kind)), made: Thing[] = [], others: Parameters<typeof place>[2] = [], tile = (s: Surface) => job.layers.some(l => l.surface === s.id);
+  const p = planOf(job, shell), has = (...kinds: Thing['kind'][]) => job.things.some(t => kinds.includes(t.kind)), made: Thing[] = fitted(job, shell), others: Parameters<typeof place>[2] = [], tile = (s: Surface) => job.layers.some(l => l.surface === s.id);
   const put = (t: Thing, before = 0) => { made.push(t); others.push({ foot: footOf(t, p.into), up: t.at.z, high: t.size[2], before: before ? footOf({ ...t, size: [t.size[0], t.size[1] + before, t.size[2]] }, p.into) : null }); return t; };
   const stand = (preset: Preset, size: Thing['size'], w: Partial<Want> = {}, more: Partial<Thing> = {}) => { const spot = place(p, { width: size[0], deep: size[1], high: size[2], ...w }, others); return spot && put(against(p, spot, preset, size, w.up ?? null, more), w.before); };
   const steel = job.things.find(t => t.kind === 'shower-valve' || t.kind === 'shower-head' || t.kind === 'faucet')?.color ?? PRESETS.faucet.color;
 
-  // A backsplash that starts at the height of a counter, with nothing drawn below it yet.
-  const splashes = p.wet || has('range', 'base-cabinets') || job.surfaces.some(s => s.type === 'countertop') ? [] : job.surfaces.filter(s => { const low = s.place.z + bounds([s.outline]).y0; return upright(s) && !s.wet && tile(s) && low > 800 && low < 1000; });
-  const kitchen = has('range', 'base-cabinets', 'hood') || job.surfaces.some(s => s.type === 'countertop') || splashes.length > 0, mantel = job.things.filter(t => t.kind === 'mantel'), hearth = mantel.length > 0 || job.surfaces.some(s => s.openings.some(o => /firebox/i.test(o.name)));
+  const kitchen = has('range', 'base-cabinets', 'hood') || job.surfaces.some(s => s.type === 'countertop') || made.some(t => t.kind === 'base-cabinets'), mantel = job.things.filter(t => t.kind === 'mantel'), hearth = mantel.length > 0 || job.surfaces.some(s => s.openings.some(o => /firebox/i.test(o.name)));
   if (p.wet) {
     // The largest vanity that leaves room for a toilet, or the largest that fits at all.
     const vanity = (width: number): Thing['size'] => [inches(width), inches(21), inches(34.5)], wash = !has('vanity', 'basin', 'base-cabinets', 'sink'), wc = !has('toilet'), seat = sizeOf('toilet');
@@ -187,7 +211,7 @@ export function furniture(job: Job, shell: Shell): Thing[] {
     for (const m of mantel.slice(0, 1)) if (m.size[0] > 900 && m.size[1] > 130) { const by = Math.min(1, (m.size[1] - 10) / sizeOf('vase')[0], (shell.ceiling - m.at.z - m.size[2]) * 0.6 / sizeOf('vase')[2]); if (by > 0.4) put(onTop('vase', backOf(m), m.size[0] * 0.12, m.size[2], (m.size[1] - sizeOf('vase')[1] * by) / 2, by)); }
   } else if (!has('bench')) { const b = stand('bench', sizeOf('bench'), { extra: true, likes: (_, s) => shell.walls.some(w => w.name === s.side) ? 0.5 : 0 }); if (b && !has('mirror')) mirror(b); }
   if (!has('plant') && !kitchen) for (const by of [1, 0.75]) { const size = sizeOf('plant').map(n => n * by) as Thing['size']; if (stand('plant', size, { extra: true, likes: (_, s) => -Math.min(s.x, lengthOf(shell, s.side) - s.x - s.width) / 1500 })) break; }
-  return made.map((t, i) => ({ ...t, id: made.findIndex(o => o.id === t.id) === i ? t.id : `${t.id}-${i}` }));
+  return named(made);
 
   /** Over a basin or a bench, where the wall is free up there. */
   function mirror(under: Thing) {
@@ -210,12 +234,6 @@ export function furniture(job: Job, shell: Shell): Thing[] {
   }
   /** On the counters, near their ends and at the front, so that they stand before little of the backsplash. */
   function counters() {
-    const clear = (t: Thing) => { const r = grown(footOf(t, p.into), -20); return r.x0 > shell.box.p0 - 60 && r.x1 < shell.box.p1 + 60 && !job.things.some(o => o.at.z < 800 && meets(footOf(o, p.into), r)); };
-    for (const s of splashes) {
-      const b = bounds([s.outline]), thick = PRESETS.counter.size[2] * 25.4, low = s.place.z + b.y0;
-      const [cabinets, top] = ([['base-cabinets', inches(24), low - thick, 0], ['counter', inches(25.5), thick, low - thick]] as const).map(([preset, deep, high, up]): Thing => { const { words, kind, color, finish } = PRESETS[preset], [x, y] = toRoom(s, [b.x0, 0]); return { id: `stood-${preset}`, name: words, kind, at: { x: tidy(x), y: tidy(y), z: tidy(up) }, size: [tidy(wide(b)), tidy(deep), tidy(high)], turnDeg: s.place.turnDeg, color, finish }; });
-      if (clear(cabinets)) made.push(cabinets, top);
-    }
     const tops = [...[...job.things, ...made].filter(t => t.kind === 'box' && t.size[1] > 400 && t.size[2] < 80 && t.at.z > 600 && t.at.z < 1000).map(t => ({ back: backOf(t), wide: t.size[0], deep: t.size[1], up: t.size[2], from: 0 })),
       ...job.surfaces.filter(s => s.type === 'countertop' && Math.abs(s.place.tiltDeg) < 1 && s.place.z > 600 && s.place.z < 1000).map(s => { const b = bounds([s.outline]), [x, y, z] = toRoom(s, [b.x0, b.y1], faceOf(job, s)); return { back: backOf({ at: { x, y, z }, turnDeg: s.place.turnDeg, size: [wide(b), b.y1 - b.y0, 1] }), wide: wide(b), deep: b.y1 - b.y0, up: 0, from: 0 }; })].filter(t => t.wide > 450).sort((a, b) => b.wide - a.wide);
     const free = (t: Thing) => !job.things.some(o => o.at.z + o.size[2] > t.at.z + 20 && o.at.z < t.at.z + t.size[2] && meets(grown(footOf(o, p.into), 20), footOf(t, p.into)) && o.kind !== 'hood' && o.kind !== 'wall-cabinets') && others.every(o => !meets(grown(o.foot, 60), footOf(t, p.into)));

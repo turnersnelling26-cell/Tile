@@ -2,7 +2,8 @@
 import { flightsOf } from '../core/stairs.ts';
 import { PerspectiveCamera, Vector3 } from 'three';
 import type { Job, Surface, View } from '../core/job.ts';
-import { area, bounds, poly } from '../core/geometry.ts';
+import { area, bounds, poly, type Point } from '../core/geometry.ts';
+import { contains } from '../core/layout.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { yardOf, type Yard } from './yard.ts';
 import { intoRoom, outdoors, shellOf, standsAt, type Shell } from './shell.ts';
@@ -66,17 +67,20 @@ export function wholeRoom(job: Job, aspect: number): Look {
   const yard = yardOf(job); if (yard) return inGarden(job, yard, aspect);
   if (floor > 0.6 && !both || outdoors(job)) {
     const fovDeg = 40, lift = 0.08 + 0.3 * Math.min(1, floor * 1.2), away = reach / (Math.tan(fovDeg * Math.PI / 360) * Math.min(1, aspect));
-    return { from: xyz([to[0] + x / flat * away * 0.93, to[1] + y / flat * away * 0.93, to[2] + away * lift]), to: xyz(to), fovDeg };
+    const over: Look = { from: xyz([to[0] + x / flat * away * 0.93, to[1] + y / flat * away * 0.93, to[2] + away * lift]), to: xyz(to), fovDeg };
+    return overFloor(job, over, aspect) ?? over;
   }
   const shell = shellOf(job), square = Math.abs(x * y) / flat ** 2 < 0.05; // two walls that meet are seen from their corner already
+  // The walls have to be in the picture; the near end of a floor or counter may run out of it. A tub under its surround is part of what is looked at.
+  const walls = job.surfaces.filter(s => s.type === 'wall' || s.type === 'panel'), above = walls.flatMap(s => s.outline.map(p => toRoom(s, p))), foot = Math.min(...above.map(p => p[2])), corners = !walls.length ? points : foot > 250 && foot < 800 && walls.some(s => s.wet) ? [...above, ...above.map(([p, q]): Vec3 => [p, q, 60])] : above;
+  // Low work, such as a fireplace, from its own height: level at the height of tall walls, half of the picture would be bare wall over it.
+  const eye = both ? CAMERA : Math.min(CAMERA, Math.max(950, (Math.min(...corners.map(p => p[2])) + Math.max(...corners.map(p => p[2]))) / 2 + 80));
   const lookFrom = (deg: number): Look => {
   const turn = deg * Math.PI / 180, c = square ? Math.cos(turn) : 1, n = square ? Math.sin(turn) : 0, dir = [(x * c - y * n) / flat, (y * c + x * n) / flat];
   // As far back as the room goes, and then with a wider view.
   const { to: into } = intoRoom(shell?.turnDeg ?? 0), at = into(to), d = into(dir as [number, number]), box = shell?.box;
   const room = !box ? Infinity : Math.min(...([[d[0], at[0], box.p0, box.p1], [d[1], at[1], box.q0, box.q1]] as const).map(([v, p, a, b]) => Math.abs(v) < 1e-3 ? Infinity : ((v > 0 ? b : a) - p) / v)) - FROM_WALL;
-  const look = (away: number, fovDeg: number): Look => ({ from: xyz([to[0] + dir[0] * away, to[1] + dir[1] * away, CAMERA]), to: xyz([to[0], to[1], CAMERA - (both ? away * LOOK_DOWN : 0)]), fovDeg });
-  // The walls have to be in the picture; the near end of a floor or counter may run out of it.
-  const walls = job.surfaces.filter(s => s.type === 'wall' || s.type === 'panel'), corners = walls.length ? walls.flatMap(s => s.outline.map(p => toRoom(s, p))) : points;
+  const look = (away: number, fovDeg: number): Look => ({ from: xyz([to[0] + dir[0] * away, to[1] + dir[1] * away, eye]), to: xyz([to[0], to[1], eye - (both ? away * LOOK_DOWN : 0)]), fovDeg });
   const camera = new PerspectiveCamera(), fits = (l: Look) => { aim(camera, l, aspect); return corners.every(p => { const q = toScene(p).project(camera); return q.z < 1 && Math.max(Math.abs(q.x), Math.abs(q.y)) < 0.96; }); };
   for (let away = 1200; away < room; away += 100) if (fits(look(away, 40))) return look(away, 40);
   for (let fovDeg = 42; fovDeg <= WIDEST; fovDeg += 2) if (fits(look(room, fovDeg))) return look(room, fovDeg);
@@ -87,14 +91,45 @@ export function wholeRoom(job: Job, aspect: number): Look {
   const { to: into } = intoRoom(shell.turnDeg), { box } = shell, clear = ({ from }: Look) => { const [p, q] = into([from.x, from.y]), across = Math.abs(into([x, y])[0]) < Math.abs(into([x, y])[1]); return across ? Math.min(p - box.p0, box.p1 - p) / (box.p1 - box.p0) : Math.min(q - box.q0, box.q1 - q) / (box.q1 - box.q0); };
   return [first, ...[7, 4, 2, 0].map(lookFrom)].find(l => clear(l) >= ASIDE) ?? first;
 }
+/** The floor of a room, where a look at all of it from above would be from outside the room, with the void round it in the picture: as from the doorway, or a step behind
+ *  the wall that is then left out, with nothing in the picture but the room. The place that shows the most floor. Null where the first look is from inside the room. */
+function overFloor(job: Job, first: Look, aspect: number): Look | null {
+  const shell = shellOf(job); if (!shell) return null;
+  const turn = intoRoom(shell.turnDeg), { box: b, ceiling } = shell, at = turn.to([first.from.x, first.from.y]), aimed = turn.to([first.to.x, first.to.y]);
+  if (at[0] > b.p0 && at[0] < b.p1 && at[1] > b.q0 && at[1] < b.q1 && first.from.z < ceiling) return null;
+  const floors = job.surfaces.filter(s => s.type === 'floor').map(s => s.outline.map(p => turn.to(toRoom(s, p)))), all = bounds(floors), low = Math.min(...job.surfaces.filter(s => s.type === 'floor').flatMap(s => s.outline.map(p => toRoom(s, p)[2]))), n = 12;
+  const spots = Array.from({ length: n * n }, (_, i): Point => [all.x0 + (i % n + 0.5) * (all.x1 - all.x0) / n, all.y0 + (Math.floor(i / n) + 0.5) * (all.y1 - all.y0) / n]).filter(p => floors.some(f => contains([f], p))); if (!spots.length) return null;
+  // The inner corner of an L hides what lies round it. A wall seen from behind is left out of the picture, so it hides nothing.
+  const walls = job.surfaces.filter(s => s.type === 'wall' && uprightWall(s)).map(s => { const w = bounds([s.outline]); return [[w.x0, 0], [w.x1, 0], [w.x0, 1]].map(([u, out]) => turn.to(toRoom(s, [u, w.y0], out))) as [Point, Point, Point]; });
+  const side = (a: Point, c: Point, p: Point) => (c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0]);
+  const hidden = (eye: Point, p: Point) => walls.some(([a, c, front]) => side(a, c, eye) * side(a, c, front) > 0 && side(a, c, p) * side(a, c, eye) < 0 && side(eye, p, a) * side(eye, p, c) < 0);
+  const camera = new PerspectiveCamera(), high = Math.min(EYE + 150, ceiling - 300), rays = [-0.8, -0.4, 0, 0.4, 0.8]; let best: Look | null = null, most = -Infinity;
+  // Which way one looks, over the wall one stands at or behind.
+  for (const [way, across, near, usual] of [[[0, 1], [b.p0, b.p1], b.q0, first.from.y <= first.to.y], [[0, -1], [b.p0, b.p1], b.q1, false], [[1, 0], [b.q0, b.q1], b.p0, false], [[-1, 0], [b.q0, b.q1], b.p1, false]] as [Point, [number, number], number, boolean][]) {
+    const i = way[0] ? 0 : 1, sign = way[i], middle = Math.min(Math.max(aimed[1 - i], across[0] + 400), across[1] - 400), spot = (along: number, z: number): Vec3 => { const p: Point = i ? [middle, along] : [along, middle]; return [...turn.from(p), z] as Vec3; };
+    for (let back = -200; back <= 2600; back += 200) for (let fovDeg = 38; fovDeg <= WIDEST; fovDeg += 4) {
+      // The foot of the picture lies where the room begins, or as far down as one looks from inside it.
+      const steepest = Math.min(Math.atan2(high - low, Math.max(back, 0) + 30), 66 * Math.PI / 180), down = steepest - fovDeg * Math.PI / 360, stand = near - sign * back; if (down < 0.05) continue;
+      const look: Look = { from: xyz(spot(stand, high)), to: xyz(spot(stand + sign * 1000, high - Math.tan(down) * 1000)), fovDeg }; aim(camera, look, aspect);
+      const through = (u: number, v: number, far: (p: Vec3, d: Vec3) => number): [Point, number] => { const o = fromScene(camera.position), e = fromScene(new Vector3(u, v, 0.5).unproject(camera)), p: Vec3 = [o.x, o.y, o.z], d: Vec3 = [e.x - o.x, e.y - o.y, e.z - o.z], t = far(p, d); return [turn.to([p[0] + d[0] * t, p[1] + d[1] * t]), t > 0 ? p[2] + d[2] * t : NaN]; };
+      if (back > 0 && [-1, 1].some(u => [-1, 1].some(v => { const [p, z] = through(u, v, (o, d) => (near - turn.to(o)[i]) / turn.to(d)[i]); return !(p[1 - i] > across[0] - 1 && p[1 - i] < across[1] + 1 && z > low - 1 && z < ceiling); }))) continue;
+      const eye: Point = i ? [middle, stand] : [stand, middle], seen = spots.filter(p => { if (hidden(eye, p)) return false; const q = toScene([...turn.from(p), low] as Vec3).project(camera); return q.z < 1 && Math.abs(q.x) < 0.98 && Math.abs(q.y) < 0.98; }).length / spots.length;
+      const fills = rays.flatMap(u => rays.map(v => through(u, v, (o, d) => d[2] < 0 ? (low - o[2]) / d[2] : -1))).filter(([p, z]) => !Number.isNaN(z) && floors.some(f => contains([f], p))).length / rays.length ** 2;
+      const score = seen + 0.5 * Math.min(fills, 0.6) + (usual ? 0.12 : 0) - 1.4 * Math.max(0, down - 0.42) - 0.006 * Math.max(0, fovDeg - 46); if (score > most + 1e-9) { most = score; best = look; }
+    }
+  }
+  return best;
+}
 /** From the garden, at the height of someone's eyes or a little more, towards the house and from the side away from the sun, so that shadows fall across. */
 function inGarden(job: Job, { turnDeg, held, ground, house, door, front }: Yard, aspect: number): Look {
   const turn = intoRoom(turnDeg), sun = turn.to([Math.cos(job.lighting.daylightFromDeg * Math.PI / 180), Math.sin(job.lighting.daylightFromDeg * Math.PI / 180)]), side = sun[0] > 0 ? -1 : 1, deep = held.q1 - held.q0, long = Math.max(held.p1 - held.p0, deep);
   const tops = job.surfaces.flatMap(s => s.outline.map(p => toRoom(s, p))), mid = turn.from([(held.p0 + held.p1) / 2, held.q0 + deep * 0.5]), high = Math.max(...tops.map(p => p[2])), z = (ground + Math.max(high, door && !front ? house.floor + 700 : high)) / 2;
   // The whole job, and the foot of the door it leads to.
-  const all: Vec3[] = [...tops, ...door ? [[...turn.from([door.at + door.width / 2, house.q]), house.floor + (front ? 1500 : 900)] as Vec3] : []], camera = new PerspectiveCamera(), a = (front ? 26 : 24) * side * Math.PI / 180, way = turn.from([Math.sin(a), -Math.cos(a)]);
-  const see = (away: number): Look => ({ from: xyz([mid[0] + way[0] * away, mid[1] + way[1] * away, ground + Math.min(2900, EYE + 150 + (front ? 0 : 0.11 * long))]), to: xyz([mid[0], mid[1], z]), fovDeg: 46 });
-  for (let away = 1800; away < 30000; away += 100) { const l = see(away); aim(camera, l, aspect); if (all.every(p => { const q = toScene(p).project(camera); return q.z < 1 && Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.86; })) return l; }
+  const all: Vec3[] = [...tops, ...door ? [[...turn.from([door.at + door.width / 2, house.q]), house.floor + (front ? 1000 : 900)] as Vec3] : []], camera = new PerspectiveCamera(), a = (front ? 15 : 24) * side * Math.PI / 180, way = turn.from([Math.sin(a), -Math.cos(a)]);
+  const see = (away: number, up = z): Look => ({ from: xyz([mid[0] + way[0] * away, mid[1] + way[1] * away, ground + Math.min(2900, EYE + 150 + (front ? 0 : 0.2 * long))]), to: xyz([mid[0], mid[1], up]), fovDeg: 46 }), at = (l: Look) => { aim(camera, l, aspect); return all.map(p => toScene(p).project(camera)); };
+  // Turned up or down until as much lies over the job as under it, or half of the picture is lawn.
+  const level = (away: number): Look => { let up = z; for (let i = 0; i < 6; i++) { const ys = at(see(away, up)).map(q => q.y); up += (Math.max(...ys) + Math.min(...ys)) / 2 * Math.tan(23 * Math.PI / 180) * away; } return see(away, up); };
+  for (let away = 1800; away < 30000; away += 100) { const l = level(away); if (at(l).every(q => q.z < 1 && Math.abs(q.x) < (front ? 0.9 : 0.96) && Math.abs(q.y) < 0.86)) return l; }
   return see(30000);
 }
 /** The part of the width of a room that is left between the camera and the wall beside it. */

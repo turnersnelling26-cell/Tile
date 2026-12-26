@@ -17,7 +17,7 @@ import { COARSE, grain, hash, partOf, randoms, toneOf, type Skin, type Slab } fr
 import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { rises, solids, type Solid } from './solid.ts';
-import { furniture } from './stage.ts';
+import { fitted, furniture } from './stage.ts';
 import { partsOf } from './things.ts';
 import { backOf, holeId, onSurface, sinksIn } from '../core/things.ts';
 
@@ -80,7 +80,7 @@ function skinTexture({ px, world, data }: Skin, isColor: boolean): DataTexture {
 /** What the camera sees where the job ends. */
 /** How far below the ceiling a light hangs at least (mm). */
 const HANGS = 25;
-const CONCRETE = '#aaa69d', BACKDROP = '#e4e4e2', TRIM = '#f3f1ec';
+const CONCRETE = '#aaa69d', BACKDROP = '#e4e4e2', /** Nothing is laid yet: the boards of a new space, which stand out from the paint. */ BOARD = '#b4bab9', TRIM = '#f3f1ec';
 const plain = (color: string, roughness: number) => new MeshPhysicalMaterial({ color, roughness });
 
 /** Places a mesh made in the surface's own directions into the room. */
@@ -215,7 +215,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
       if (crossed(job, s)) throw new Error('crossed');
       layout = layoutSurface(job, s.id); layouts.set(s.id, layout);
     } catch { failed.push(s.name); }
-    if (!shell?.plain.some(p => p.id === s.id)) put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(yard && s.color === BARE ? CONCRETE : s.color, 0.7), at);
+    if (!shell?.plain.some(p => p.id === s.id)) put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(s.color !== BARE ? s.color : yard ? CONCRETE : shell && !job.layers.length ? BOARD : s.color, 0.7), at);
 
     const grouted: Poly[] = [], bevels = miters(job, s, met);
     const leaning = (gap: number) => bevels.length ? (p: Point, z: number) => bevel(bevels, face, gap, p, z) : undefined;
@@ -305,7 +305,7 @@ export function buildScene(job: Job, surroundings = true, slabPixels = COARSE): 
     const map = skinTexture(grain(color, `#${new Color(color).multiplyScalar(0.3).getHexString()}`, Math.min(slabPixels, COARSE)), true); textures.push(map);
     return new MeshPhysicalMaterial({ map, roughness });
   };
-  const stood = shell && around.furnished ? furniture(job, shell) : [];
+  const stood = !shell ? [] : around.furnished ? furniture(job, shell) : fitted(job, shell);
   for (const t of [...job.things, ...stood]) {
     const at = placement(backOf(t));
     for (const { name, geometry, metal, chrome, dark, mirror, clear, wood, tint, rough } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: t.metal ?? '#8d9092', roughness: 0.3, metalness: 1 })

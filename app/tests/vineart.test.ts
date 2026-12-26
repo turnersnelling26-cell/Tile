@@ -19,3 +19,7 @@ test('The same size and number give the same drawing, another number another', (
   assert.equal(text(2), again); assert.notEqual(text(3), again);
 });
 holds(VINE_ART.map(a => a.id), [30, 30]);
+test('A large wall is drawn while somebody waits for it', () => {
+  // 4 to 5 s by itself; it took 9 to 12 s, and more than 20 s on a busy computer.
+  const t = performance.now(), d = VINE_ART[0].make(140, 96, 2); assert.ok(d.parts.length > 400); assert.ok(performance.now() - t < 30_000, `${((performance.now() - t) / 1000).toFixed(1)} s`);
+});

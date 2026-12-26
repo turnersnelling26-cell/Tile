@@ -1,8 +1,9 @@
-// Tile with its markings and relief in flat pictures: the drawing, the catalog and the trays. The faces are worked out here, one at a time while the
-// screen has nothing else to do, so a picture is first plain and then gets its face.
+// Tile with its markings and relief in flat pictures: the drawing, the catalog and the trays. The faces are worked out beside the
+// screen (`faceWorker.ts`), one at a time, so a picture is first plain and then gets its face.
 import { useEffect, useId, useMemo, useState } from 'react';
 import { isShaped, type Material } from '../core/job.ts';
 import { CUTS, cutOf, hasFace, litSlab } from '../view/face.ts';
+import type { FaceAnswer, FaceAsk } from './faceWorker.ts';
 import { pieceFacets, shadeOf } from '../view/shaped.ts';
 import { randoms, type Faced } from '../view/slab.ts';
 import type { Piece } from '../core/layout.ts';
@@ -17,14 +18,27 @@ let painting = 0; const settled = () => { if (working || waiting.size || paintin
 /** Counts something that is painted from faces among them until it is done. */
 export async function whilePainting<T>(p: Promise<T>): Promise<T> { painting++; try { return await p; } finally { painting--; setTimeout(settled, 60); /* the picture has to reach the page first */ } }
 const soon = (f: () => void) => 'requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 20);
+let worker: Worker | null | undefined; // null where there can be none: the screen then does it itself, between other things
+function beside(ask: FaceAsk): Promise<FaceAnswer | null> {
+  if (worker === null) return Promise.resolve(null);
+  return new Promise(done => {
+    try {
+      const w = worker ??= new Worker(new URL('./faceWorker.ts', import.meta.url), { type: 'module' });
+      w.onmessage = (e: MessageEvent<FaceAnswer>) => done(e.data); w.onerror = () => { w.terminate(); worker = null; done(null); }; w.postMessage(ask);
+    } catch { worker = null; done(null); }
+  });
+}
+async function onScreen(m: Faced, px: number): Promise<{ blob: Blob | null; world: number }> {
+  const s = litSlab(m, px), canvas = document.createElement('canvas'); canvas.width = canvas.height = s.px;
+  canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(s.data), s.px, s.px), 0, 0);
+  return { blob: await new Promise<Blob | null>(d => canvas.toBlob(d)), world: s.world };
+}
 async function work(): Promise<void> {
   const next = waiting.entries().next().value;
   if (!next) { working = false; settled(); return; }
-  const [key, { m, px, tell }] = next, s = litSlab(m, px), canvas = document.createElement('canvas'); canvas.width = canvas.height = s.px;
-  canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(s.data), s.px, s.px), 0, 0);
-  const blob = await new Promise<Blob | null>(d => canvas.toBlob(d));
+  const [key, { m, px, tell }] = next, { blob, world } = await beside({ key, m, px }) ?? await onScreen(m, px);
   waiting.delete(key);
-  if (blob) { const face = { url: URL.createObjectURL(blob), world: s.world }; kept.set(key, face); tell.forEach(f => f(face)); }
+  if (blob) { const face = { url: URL.createObjectURL(blob), world }; kept.set(key, face); tell.forEach(f => f(face)); }
   if (kept.size > MOST) { const [old, f] = kept.entries().next().value!; kept.delete(old); URL.revokeObjectURL(f.url); }
   soon(() => void work());
 }

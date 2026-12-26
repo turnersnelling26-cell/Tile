@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Job, Layer } from '../core/job.ts';
 import { isCut, keepCuts } from '../core/inlay.ts';
 import { mosaicShop } from '../core/mosaic.ts';
+import { cutPlan, type CutPlan } from '../make/nest.ts';
 import type { CutAnswer, CutAsk } from './cutWorker.ts';
 
 // Asked for once already. What comes back without pieces cannot be cut, and must not be asked for again: laying it out says why.
@@ -17,22 +18,47 @@ const known = (l: Layer): boolean => l.type === 'field' || l.type === 'border' &
 export const uncut = (job: Job): Layer[] => job.layers.filter(l => !known(l));
 
 let worker: Worker | null = null, asked = 0;
-const waiting = new Map<number, () => void>();
+const waiting = new Map<number, (plan?: CutPlan) => void>();
+/** Asks the worker, which is started when it is first needed. Without an answer to a plan, the screen has to do it itself. */
+function ask(job: Job, layers: Layer[], plan: boolean): Promise<CutPlan | undefined> {
+  if (!worker) {
+    const w = worker = new Worker(new URL('./cutWorker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<CutAnswer>) => { keepCuts(e.data.cuts); waiting.get(e.data.n)?.(e.data.plan); waiting.delete(e.data.n); };
+    // Without it the screen does the cutting itself, as it always could.
+    w.onerror = () => { worker = null; w.terminate(); waiting.forEach(f => f()); waiting.clear(); };
+  }
+  const n = ++asked, done = new Promise<CutPlan | undefined>(ok => waiting.set(n, ok));
+  worker.postMessage({ n, job: { ...job, pictures: [], history: [], approvals: [], scans: [] } as Job, layers, plan } satisfies CutAsk);
+  return done;
+}
 /** Cuts them beside the screen. Several asked for at once are done one after the other. */
 export function cutBeside(job: Job, layers = uncut(job)): Promise<void> {
   if (!layers.length) return Promise.resolve();
   const end = () => { layers.forEach(l => tried.add(nameOf(l))); };
-  try {
-    if (!worker) {
-      const w = worker = new Worker(new URL('./cutWorker.ts', import.meta.url), { type: 'module' });
-      w.onmessage = (e: MessageEvent<CutAnswer>) => { keepCuts(e.data.cuts); waiting.get(e.data.n)?.(); waiting.delete(e.data.n); };
-      // Without it the screen does the cutting itself, as it always could.
-      w.onerror = () => { worker = null; w.terminate(); waiting.forEach(f => f()); waiting.clear(); };
-    }
-    const n = ++asked, done = new Promise<void>(ok => waiting.set(n, ok));
-    worker.postMessage({ n, job: { ...job, pictures: [], history: [], approvals: [], scans: [] } as Job, layers } satisfies CutAsk);
-    return done.then(end);
+  try { return ask(job, layers, false).then(end);
   } catch { end(); return Promise.resolve(); }
+}
+
+/** What a plan is worked out from; other changes to a job leave it as it is. */
+const PLANNED = ['surfaces', 'materials', 'layers', 'stock', 'rules'] as const;
+/** All pieces of a job arranged on their stone (`cutPlan`), worked out beside the screen. `of` is the job the plan belongs to: while a change is being worked out, `busy`, the
+ *  last plan stays with its own job. It is null until the first one is there. */
+export function useCutPlan(job: Job): { of: Job; plan: CutPlan; busy: boolean } | null {
+  const [done, setDone] = useState<{ of: Job; plan: CutPlan } | null>(null), fits = done !== null && PLANNED.every(k => done.of[k] === job[k]);
+  useEffect(() => {
+    if (fits) return;
+    let here = true;
+    const own = () => { if (here) setDone({ of: job, plan: cutPlan(job) }); };
+    const wait = setTimeout(() => { try { ask(job, uncut(job), true).then(p => { if (here) p ? setDone({ of: job, plan: itsOwn(job, p) }) : own(); }); } catch { own(); } }, 30);
+    return () => { here = false; clearTimeout(wait); };
+  }, PLANNED.map(k => job[k]));
+  return done && { of: fits ? job : done.of, plan: done.plan, busy: !fits };
+}
+/** What comes from the worker is a copy; its materials, layers and stone on hand are those of the job again, which others compare them with. */
+function itsOwn(job: Job, { stones, clays, maps, failed }: CutPlan): CutPlan {
+  const own = <T extends { id: string }>(all: T[], x: T): T => all.find(y => y.id === x.id) ?? x;
+  return { failed, clays: clays.map(c => ({ ...c, material: own(job.materials, c.material) })), maps: maps.map(m => ({ ...m, layer: own(job.layers, m.layer) })),
+    stones: stones.map(s => ({ ...s, material: own(job.materials, s.material), sheets: s.sheets.map(x => ({ ...x, stock: x.stock && own(job.stock, x.stock) })) })) };
 }
 
 /** The job as it can be drawn right now. A drawing that is still being cut keeps the pieces it had, and a new one comes when it is ready. Everything else is as it is. */

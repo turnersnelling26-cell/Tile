@@ -73,7 +73,7 @@ test('the card of a bathroom shows the whole space: its black and white floor an
   const card = page.getByRole('region', { name: 'Recent jobs' }).getByRole('button').first().locator('img'); await card.waitFor();
   // One wall is on it at first; the whole space follows as soon as it is drawn.
   const shares = () => card.evaluate(async i => { const m = i as HTMLImageElement; await m.decode(); const c = new OffscreenCanvas(96, 64), p = c.getContext('2d')!; p.drawImage(m, 0, 0, 96, 64); const d = p.getImageData(0, 0, 96, 64).data, n = 96 * 64; let dark = 0, light = 0, air = 0; for (let k = 0; k < n; k++) { const v = (d[k * 4] + d[k * 4 + 1] + d[k * 4 + 2]) / 3; if (v < 70) dark++; if (v > 196) light++; if (v > 165 && v <= 194) air++; } return { dark: dark / n, light: light / n, air: air / n }; });
-  for (let i = 0; i < 100 && (await shares()).dark < 0.04; i++) await page.waitForTimeout(200);
+  for (let i = 0; i < 100; i++) { const s = await shares(); if (s.dark > 0.04 && s.air > 0.4) break; await page.waitForTimeout(200); } // the wall alone can be dark enough
   const { dark, light, air } = await shares(); assert.ok(dark > 0.04 && dark < 0.4, `dark ${dark}`); assert.ok(light > 0.08, `lighter than the grey behind it ${light}`); assert.ok(air > 0.4, `grey behind the space, which a picture of one surface has not ${air}`); await shot(page, 'start-bathroom');
   await page.context().close();
 });

@@ -86,6 +86,8 @@ What follows from it for the screens:
 | Pictures to choose from | Opened from the picture of a layer in the right panel, or in 3D from the bar at the top left. A tray under the drawing or the room, never over it, because the point is to see the change where it will be. Three tabs: tile (search, six color families, size, and only what its source does not rule out for this place), pattern (each drawn with the tile that is there; those that need other sizes apart, below), grout (each drawn between that tile, in three groups: blends in, shows softly, draws the pattern). Resting on a picture for 0.09 s tries it on, with cuts, counts and warnings; a click lays it as one step to undo. It goes wherever the same tile or grout is, unless *Only here* is pressed |
 | Over the 3D view | One dock at the bottom: first where to look from, then kept views and what is shown. In a narrow window light, paint, things and pictures are a row of menus at the top, one open at a time. No borders, one shadow. A click on a surface chooses it and draws a thin blue line round it; a drag only turns the view. The bar at the top left says what the chosen surface wears |
 | Round the job in 3D | A believable, quiet room: warm white paint, plain floor, one window. It must never compete with the tile, and nothing in it looks like part of the offer, so there is no furniture. The first view stands in it, level, so upright lines stay upright. *Walk through*: arrows or W A S D, drag to look, four 48 px buttons for a tablet; on a small screen the other panels step aside. Paint, floor and ceiling are chosen by swatch |
+| The first look in 3D | Fills the picture with the tiled work, from a place someone could stand or a step behind a wall that is left out, and never shows the void round a room. What tile is built against (counter and cabinets, tub) is there even in an unfurnished room |
+| Cut sizes | Never lie on a border or inlay, unless the cut is too narrow: they stand past it with a line back |
 | All settings | Joint, gaps, start, turn, mixes and single tiles of a layer are folded away under this until asked for, and then stay open |
 
 - **Type.** Segoe UI Variable, which Windows has, so nothing is loaded. 13 px for work, 12 for notes and labels, 11 on the rail, 14 to 15 semibold for headings, 26 for the title of a page. Numbers in tables line up.
@@ -105,7 +107,7 @@ What follows from it for the screens:
 ## Known gaps
 
 - The editor for inlay drawings and *Measure step by step* keep their own layout in a narrow window; the first is cramped upright.
-- At 390 px (a phone) every step but Setting and On site is laid out: tools have a row of their own over the drawing, and in the editor the drawing stands on top with its tools below. Setting and On site were not looked at there.
+- At 390 px (a phone) every step is laid out: tools have a row of their own over the drawing, and in the editor the drawing stands on top with its tools below. A table with things to fill in becomes one block per row (`.by-row`). Left: under Setting and On site the list of surfaces takes the lower 40%.
 - Borders, inlay and mosaic in the right panel still show every field at once.
 - The stones of inlays and mosaics, and trim, are still chosen from lists of words. Tile cards show the color only: no veins or glaze, and no penny rounds or pebbles, which cannot be laid yet.
 - The room around a job in 3D has no furniture or vanity, no vaulted ceiling and one kind of window. A shower whose bathroom floor is as wide as itself stands at the end of a narrow room.

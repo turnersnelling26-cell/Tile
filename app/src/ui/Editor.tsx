@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { changeWords } from '../core/changeWords.ts';
 import { isDrawing, isTile, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
 import { bounds, rect, type Box, type Point, type Ring } from '../core/geometry.ts';
 import { narrowPieces, type Start } from '../core/checks.ts';
@@ -126,6 +127,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const edit = (patch: Partial<Job>) => { setPast([...past.slice(-199), job]); setFuture([]); setJob(jointsAlong(job, { ...job, ...patch })); };
   const undo = () => { if (past.length) { setFuture([job, ...future]); setJob(past.at(-1)!); setPast(past.slice(0, -1)); } };
   const redo = () => { if (future.length) { setPast([...past, job]); setJob(future[0]); setFuture(future.slice(1)); } };
+  const undoes = useMemo(() => past.length ? changeWords(past.at(-1)!, job) : '', [past, job]), redoes = useMemo(() => future.length ? changeWords(job, future[0]) : '', [future, job]);
   const started = saved === null && job === opened.job && !opened.draft; // a new job or a sample nobody has touched
   const home = opened.kept !== undefined; // kept in the jobs folder by itself
   const keeping = useKeeping({ opened, job, saved, history, waiting: dirty && !started, onSaved: (as, next) => { setSaved(as); setHistory(next); },
@@ -371,12 +373,12 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
       <Choice label="Units" value={units} options={[['in', 'inches'], ['mm', 'millimetres']]} onChange={u => edit({ units: u })} />
       <span className="letters" role="group" aria-label="Designs to choose from">{named.map(d => <button key={d.id} aria-pressed={d.open} aria-label={`Design ${d.letter}, ${d.name}`} title={d.open ? `${d.letter}. ${d.name} is open` : `Open ${d.letter}. ${d.name}`} disabled={!!redrawing || !!building} onClick={() => { if (!d.open) { edit(openChoice(job, d.id)); setMessage(`${d.letter}. ${d.name} is open.`); } }}>{d.letter}</button>)}
         <button className="bare" aria-pressed={tab === 'choices' && !building && !drawing} title="Several designs of this space side by side, each with its price" disabled={!!redrawing || !!building || drawing} onClick={() => { setIdeas(false); goTo('choices'); }}><Icon name="choices" /><span>{named.length ? 'Compare' : 'Compare designs'}</span></button></span>
-      <span className="pair"><button className="bare" aria-label="Undo" title="Undo (Ctrl+Z)" onClick={undo} disabled={!past.length || !!redrawing}><Icon name="undo" /></button>
-        <button className="bare" aria-label="Redo" title="Redo (Ctrl+Y)" onClick={redo} disabled={!future.length || !!redrawing}><Icon name="redo" /></button></span>
+      <span className="pair"><button className="bare" aria-label="Undo" title={`Undo${undoes && `: ${undoes}`} (Ctrl+Z)`} onClick={undo} disabled={!past.length || !!redrawing}><Icon name="undo" /></button>
+        <button className="bare" aria-label="Redo" title={`Redo${redoes && `: ${redoes}`} (Ctrl+Y)`} onClick={redo} disabled={!future.length || !!redrawing}><Icon name="redo" /></button></span>
       <span className={keeping.problem ? 'status failed' : 'status'} role="status">{keeping.problem || message || (home ? started ? '' : dirty ? 'Saving' : 'All changes saved' : dirty ? `Unsaved changes${unkept ? '. This browser cannot keep a copy of them, so save often.' : ''}` : '')}</span>
       <button className="bare" aria-label="Side panels" title="Show or hide the side panels (Ctrl+\)" aria-pressed={!wide} onClick={() => setWide(!wide)} disabled={!!redrawing}><Icon name="panels" /></button>
       <button className="bare theme" aria-label="Light or dark" title="Light or dark" onClick={switchTheme}><Icon name="light" /><Icon name="dark" /></button>
-      {home ? <>{keeping.kept && <Versions id={keeping.kept.id} rev={keeping.kept.rev} onPick={(old, words) => { edit({ build: undefined, choices: undefined, openChoice: undefined, ...old, id: job.id }); setMessage(words); }} />}
+      {home ? <>{keeping.kept && <Versions id={keeping.kept.id} rev={keeping.kept.rev} job={job} onPick={(old, words) => { edit({ build: undefined, choices: undefined, openChoice: undefined, ...old, id: job.id }); setMessage(words); }} />}
         <button id="save" title="Every change is saved by itself. This saves a file to send or keep elsewhere." onClick={() => download(writeJob({ ...job, history }), `${keeping.kept?.id ?? job.id}.json`)} disabled={!!redrawing}>Save a copy</button></>
       : <><button onClick={() => save(null)} disabled={busy || !!redrawing}>Save as</button>
       <button id="save" className="main" title="Save (Ctrl+S)" onClick={() => save()} disabled={busy || !dirty || !!redrawing}>Save</button></>}

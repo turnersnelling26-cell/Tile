@@ -2,6 +2,26 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-25, evening: the vines drawn again, a fresh critic
+
+By eye beside the owner's reference pictures 3, 4 and 5; 48 x 48 in, sheets at 45 x 45. The critic did not see the drawings before.
+
+| Drawing | Grade | The worst of it |
+|---|---|---|
+| Clematis at night | 7 | too many curls of one size |
+| Blue court vine | 6 | ragged stars with a muddle of small pieces in the middle |
+| Rose and mist vine | 5 | squarish flowers without petals one can read |
+| Ivory garden vine | 5 | flat rose flowers and leaves, like stickers |
+| Slate flower vine (was Graphite scroll) | 5 | flowers of nearly one tone, thin wiry vine |
+| Meadow floor | 4 | the busiest; flowers sink into the taupe |
+| Night, sheets | 7 | flowers stand in columns, one triple curl repeats like a stamp |
+| Rose and mist, sheets | 6 | evenly spaced like printed cloth |
+| Ivory, sheets | 5 | the repeat shows at once |
+| Night, border | 5 | straight joints cut the ground |
+| Ivory and Rose and mist, borders | 4 | squashed flowers, stubby hooks |
+
+What the critic asks for: broad pointed petals, a second ring between them and a tiny twist; fewer curls in longer S curves with quiet ground; petals that differ in tone with crisp veins turned each its own way. Stubs and forks were not named again.
+
 ## 2026-12-25, fourth round: blooms, vines and borders after another redrawing, by a strict AI critic who had not seen them made
 
 Beside the owner's five pictures. The owner has not rated anything yet. The locking sheets were redrawn as well and were not in this round.
@@ -36,14 +56,14 @@ Mended afterwards and **not graded again**: the holes in the borders, and sharpe
 | Thin stones of a border listed one by one in every repeat | mended: each place once, in inches of the drawing |
 | Own borders started with a joint narrower than their grout allows | mended |
 | A 6 ft opening drawn as one closed door; no "outside" and no other tile as the next floor | mended: an opening is drawn open, by itself when wider than 42 in; `outside` and `other tile` can be chosen |
-| "White" flowers come out pinkish gray, and the stones of a ready design can be chosen only through `edit_job` | open |
+| "White" flowers come out pinkish gray, and the stones of a ready design can be chosen only through `edit_job` | mended: `stones` of `stone_art`, by name |
 | A level strip leaves slivers of tile without a word; no better height is offered | mended: told when it is laid, with the nearest height that leaves fewer; the outlets it meets are not named |
 | No least width for a border: Ivory at 5 in has 43 stones nobody can cut | open; each is named |
 | The tile round a border is not looked at again for narrow cuts | partly: the new narrow cuts are counted when it is laid; moving the tile is left to `move_tile` |
 | Border stone 3/8 in beside tile of 5/16 in: the step is told only by `check_job` | open |
-| 77 spacers for 80 tiles in running bond, beside a text that says two each | open |
-| No sealer for marble at an outside door; a total of $0.00 when nothing has a price | open |
-| Cut labels lie over the border in the drawing | open |
+| 77 spacers for 80 tiles in running bond, beside a text that says two each | the count was right (none along walls and border), the text is mended |
+| No sealer for marble at an outside door; a total of $0.00 when nothing has a price | mended |
+| Cut labels lie over the border in the drawing | mended |
 
 ## 2026-12-25, third round: blooms redrawn and the first locking sheets, by another AI critic who had not seen them made
 

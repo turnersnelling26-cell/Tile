@@ -42,8 +42,8 @@ export const newShower = (units: Units, fall: number): Shower => {
 
 export type Built = { surfaces: Surface[]; /** Why it cannot be built as entered. */ problems: string[]; /** Things to know about it. */ notes: string[]; /** Least and most fall of the pan, in percent. */ falls: [number, number] };
 
-/** How wide the curb is along the open sides it runs round to (mm), 0 where it does not. With a bench it stays at the entrance: the end of the bench would stand in its way. */
-export const curbRound = (s: Pick<Shower, 'curb' | 'walls' | 'bench'>): { left: number; right: number } => { const at = (w: 'left' | 'right') => s.curb && !s.bench && !s.walls[w] && s.curb.round?.[w] ? s.curb.width : 0; return { left: at('left'), right: at('right') }; };
+/** How wide the curb is along the open sides it runs round to (mm), 0 where it does not. Along a side that has the bench there is none: the bench closes the floor there. */
+export const curbRound = (s: Pick<Shower, 'curb' | 'walls' | 'bench'>): { left: number; right: number } => { const at = (w: 'left' | 'right') => s.curb && s.bench?.along !== w && !s.walls[w] && s.curb.round?.[w] ? s.curb.width : 0; return { left: at('left'), right: at('right') }; };
 
 /** `taken` holds the ids of surfaces already in the job. */
 export function buildShower(s: Shower, taken: string[] = []): Built {
@@ -97,8 +97,8 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
   const wallOf = new Map<Wall, Surface>();
   if (s.walls.back) wallOf.set('back', upright('back wall', 'wall', [-oL, 0], 0,
     // Past the shower it stands on the ends of the curb.
-    oL || oR ? [...(oL ? [[0, lip[1]], [oL, lip[0]]] as Point[] : []), ...[at(0, 0), at(W, 0)].map(([u, z]): Point => [u + oL, z]), ...(oR ? [[oL + W, lip[0]], [oL + W + oR, lip[1]]] as Point[] : [])] : bench?.along === 'back' ? [[0, seat[1]], [W, seat[1]]]
-      : [...(x0 ? [[0, seat[1]], [x0, seat[0]]] as Point[] : []), at(x0, y1), at(x1, y1), ...(x1 < W ? [[x1, seat[0]], [W, seat[1]]] as Point[] : [])], [[0, H], [oL + W + oR, H]]));
+    [...(oL ? [[0, lip[1]], [oL, lip[0]]] as Point[] : []), ...(bench?.along === 'back' ? [[0, seat[1]], [W, seat[1]]] as Point[]
+      : [...(x0 ? [[0, seat[1]], [x0, seat[0]]] as Point[] : []), at(x0, y1), at(x1, y1), ...(x1 < W ? [[x1, seat[0]], [W, seat[1]]] as Point[] : [])]).map(([u, z]): Point => [u + oL, z]), ...(oR ? [[oL + W, lip[0]], [oL + W + oR, lip[1]]] as Point[] : [])], [[0, H], [oL + W + oR, H]]));
   for (const w of ['left', 'right'] as const) {
     if (!s.walls[w]) continue;
     const x = w === 'left' ? 0 : W;
@@ -111,17 +111,17 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
   if (oL || oR) notes.push('The curb runs on along the open side, mitered at the corner. Glass that turns a corner is made to measure and is not in the catalog.');
   if (curb) {
     const open = (['left', 'right'] as const).filter(w => !s.walls[w] && !(w === 'left' ? oL : oR));
-    if (open.length) notes.push(`The ${open.join(' and the ')} side has neither a wall nor a curb${bench ? ', because the bench is in the way of one' : ''}. If the wall of the room closes it, tile that wall too; if not, water runs out there.`);
+    if (open.length) notes.push(`The ${open.join(' and the ')} side has neither a wall nor a curb${open.some(w => bench?.along === w) ? ', because the bench is in the way of one' : ''}. If the wall of the room closes it, tile that wall too; if not, water runs out there.`);
     upright('curb, inside', 'other', [x1, y0], 180, [[0, pan([x1, y0])], [x1 - x0, pan([x0, y0])]], [[0, lip[0]], [x1 - x0, lip[0]]]);
     sloped('curb, top', 'other', [[W, -D], [0, -D], [-oL, -D - out], [W + oR, -D - out]], [W, -D, lip[0]], 180, k); // mitered where it turns a corner
     upright('curb, outside', 'other', [-oL, -D - out], 0, [[0, 0], [oL + W + oR, 0]], [[0, lip[1]], [oL + W + oR, lip[1]]], false);
     if (oR) {
-      upright('curb right, inside', 'other', [W, 0], -90, [[0, pan([W, 0])], [D, pan([W, -D])]], [[0, lip[0]], [D, lip[0]]]);
+      upright('curb right, inside', 'other', [W, y1], -90, [[0, pan([W, y1])], [y1 - y0, pan([W, -D])]], [[0, lip[0]], [y1 - y0, lip[0]]]); // a bench along the back wall stands on the floor before the rest of it
       sloped('curb right, top', 'other', [[W, 0], [W, -D], [W + oR, -D - out], [W + oR, 0]], [W, 0, lip[0]], -90, k);
       upright('curb right, outside', 'other', [W + oR, -D - out], 90, [[0, 0], [D + out, 0]], [[0, lip[1]], [D + out, lip[1]]], false);
     }
     if (oL) {
-      upright('curb left, inside', 'other', [0, -D], 90, [[0, pan([0, -D])], [D, pan([0, 0])]], [[0, lip[0]], [D, lip[0]]]);
+      upright('curb left, inside', 'other', [0, -D], 90, [[0, pan([0, -D])], [y1 - y0, pan([0, y1])]], [[0, lip[0]], [y1 - y0, lip[0]]]);
       sloped('curb left, top', 'other', [[0, -D], [0, 0], [-oL, 0], [-oL, -D - out]], [0, -D, lip[0]], 90, k);
       upright('curb left, outside', 'other', [-oL, 0], -90, [[0, 0], [D + out, 0]], [[0, lip[1]], [D + out, lip[1]]], false);
     }
@@ -131,6 +131,10 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
     if (along === 'back') {
       sloped('bench seat', 'other', [[0, -d], [W, -d], [W, 0], [0, 0]], [0, -d, high], 0, k);
       upright('bench front', 'other', [0, -d], 0, [at(0, -d), at(W, -d)], [[0, high], [W, high]]);
+      // An end that no wall closes shows above the curb beside it.
+      const end = (w: string) => oL && oR ? `bench end, ${w}` : 'bench end';
+      if (oR) upright(end('right'), 'other', [W, -d], 90, [[0, lip[0]], [d, lip[0]]], [[0, high], [d, seat[1]]]);
+      if (oL) upright(end('left'), 'other', [0, 0], -90, [[0, lip[0]], [d, lip[0]]], [[0, seat[1]], [d, high]]);
     } else {
       const left = along === 'left', x = left ? d : W - d, plan: Point[] = left ? [[d, -D], [d, 0], [0, 0], [0, -D]] : [[W - d, 0], [W - d, -D], [W, -D], [W, 0]];
       sloped('bench seat', 'other', plan, left ? [d, -D, high] : [W - d, 0, high], left ? 90 : -90, k);

@@ -101,22 +101,22 @@ export function SettingView({ job, surface: s, layout, listed, onEdit, onSystem,
     <h3>Edges</h3>
     <Outline s={s} open={open} />
     <p className="hint">Red: a movement joint is missing. Blue: sealant. In a corner, choose the sealant on one of the two surfaces; it counts for both. The gap it fills is the edge gap of the tile.</p>
-    <table><thead><tr><th>Side</th><th>Length</th><th>Meets</th><th>Its tile in the corner</th><th>Sealant</th><th>Trim or band</th><th>No sealant needed</th></tr></thead>
+    <table aria-label="Edges" className="by-row"><thead><tr><th>Side</th><th>Length</th><th>Meets</th><th>Its tile in the corner</th><th>Sealant</th><th>Trim or band</th><th>No sealant needed</th></tr></thead>
       <tbody>{sides.map(x => {
         const corner = inside.filter(c => sameSide(c.one, x)), turn = outside.filter(c => c.square && sameSide(c.one, x)), e = edgeAt(x), met = metBy(x, all), shared = !e.sealant && met.map(m => m.other).find(o => edgeAt(o).sealant), key = `${x.opening?.id ?? ''}/${x.side}`;
         return <tr key={key} className={open.includes(x) ? 'open' : undefined}>
           <td>{x.name}</td><td>{formatLength(x.length, units)}</td>
-          <td>{met.map((m, i) => <small key={i}>{m.other.surface.name}{m.corner === 'flat' ? '' : `, ${m.corner} corner`}</small>)}</td>
-          <td>{corner.length > 0 && <><Choice label={`Corner, ${x.name}`} value={e.against ? 'stops' : corner.every(c => edgeAt(c.other).against) ? 'behind' : 'open'} options={[['open', 'Not decided'], ['behind', 'Runs behind'], ['stops', 'Stops at the other tile']]}
+          <td data-label="Meets">{met.map((m, i) => <small key={i}>{m.other.surface.name}{m.corner === 'flat' ? '' : `, ${m.corner} corner`}</small>)}</td>
+          <td data-label="Its tile in the corner">{corner.length > 0 && <><Choice label={`Corner, ${x.name}`} value={e.against ? 'stops' : corner.every(c => edgeAt(c.other).against) ? 'behind' : 'open'} options={[['open', 'Not decided'], ['behind', 'Runs behind'], ['stops', 'Stops at the other tile']]}
             onChange={does => onEdit({ surfaces: setCorner(job, x, does, inside) })} />{e.against && <small>{formatLength(Math.max(...corner.map(c => c.clear)), units)} from the corner, and the edge gap</small>}</>}
             {turn.length > 0 && <><Choice label={`Outside corner, ${x.name}`} value={e.laps === 'miter' ? 'miter' : e.laps !== null ? 'over' : turn.every(c => typeof edgeAt(c.other).laps === 'number') ? 'under' : 'open'} options={[['open', 'Not decided'], ['over', 'Laps over'], ['under', 'Stops behind'], ['miter', 'Mitered with the other']]}
               onChange={does => onEdit({ surfaces: setLap(job, x, does, 0, outside) })} />{e.laps === 'miter' && <small>Runs {formatLength(Math.max(...turn.map(c => c.over)), units)} past the corner, less half the edge gap. Its back is beveled</small>}{typeof e.laps === 'number' && <><small>Runs {formatLength(Math.max(...turn.map(c => c.over)) - e.laps, units)} past the corner{e.laps ? ', less the edge gap' : '. Its end shows'}</small>
               <label className="lap">Trim shows <LengthInput label={`Trim shows, ${x.name}`} units={units} min={0} max={100} value={e.laps} onChange={laps => onEdit({ surfaces: setLap(job, x, 'over', laps, outside) })} /></label></>}</>}</td>
-          <td>{pick('sealant', `Sealant, ${x.name}`, e.sealant, 'None', id => using('sealant', id, sealant => ({ surfaces: setSurface({ edges: withEdge(x, { sealant, free: false }) }) })))}{shared && <small>Done with {shared.surface.name}</small>}</td>
-          <td>{e.strips.map(id => <span key={id} className="strip">{job.materials.find(m => m.id === id)!.name} <button aria-label={`Remove ${job.materials.find(m => m.id === id)!.name} from ${x.name}`} onClick={() => setEdge(x, { strips: e.strips.filter(y => y !== id) })}>×</button></span>)}
+          <td data-label="Sealant">{pick('sealant', `Sealant, ${x.name}`, e.sealant, 'None', id => using('sealant', id, sealant => ({ surfaces: setSurface({ edges: withEdge(x, { sealant, free: false }) }) })))}{shared && <small>Done with {shared.surface.name}</small>}</td>
+          <td data-label="Trim or band">{e.strips.map(id => <span key={id} className="strip">{job.materials.find(m => m.id === id)!.name} <button aria-label={`Remove ${job.materials.find(m => m.id === id)!.name} from ${x.name}`} onClick={() => setEdge(x, { strips: e.strips.filter(y => y !== id) })}>×</button></span>)}
             <Choice label={`Trim or band, ${x.name}`} value={NONE} options={[[NONE, e.strips.length ? 'Add another' : 'None'], ...of('strip').filter(m => !e.strips.includes(m.id)).map(listed), [NEW, 'Add a new one']]}
               onChange={id => { if (id) using('strip', id, strip => ({ surfaces: setSurface({ edges: withEdge(x, { strips: [...e.strips, strip!] }) }) })); }} /></td>
-          <td><input type="checkbox" aria-label={`No sealant needed, ${x.name}`} checked={e.free} disabled={e.sealant !== null} onChange={v => setEdge(x, { free: v.target.checked })} /></td></tr>;
+          <td><label className="ticked"><input type="checkbox" aria-label={`No sealant needed, ${x.name}`} checked={e.free} disabled={e.sealant !== null} onChange={v => setEdge(x, { free: v.target.checked })} /><span>No sealant needed</span></label></td></tr>;
       })}</tbody></table>
 
     <DoorwaysPart job={job} surface={s} onEdit={onEdit} />

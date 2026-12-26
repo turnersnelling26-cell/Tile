@@ -30,6 +30,8 @@ test('designs are found by kind, word, fit and favorite, and a geometric one is 
   await kind(/^All/).first().click(); await library.getByLabel('Search designs').fill('peony');
   assert.deepEqual([...new Set((await cards.evaluateAll(l => l.map(x => x.getAttribute('data-design')!))).map(i => /peony/.test(i)))], [true]);
   await library.getByRole('button', { name: 'Favorite: Peony night drift' }).click(); await library.getByLabel('Search designs').fill(''); await kind(/^Favorites/).click(); assert.equal(await cards.count(), 1);
+  // Kept for all jobs and not with this window.
+  await page.waitForFunction(() => Object.values(localStorage).some(v => /tile-favorites[^]*b7-peony-night-drift/.test(v)));
   await kind(/^All/).first().click(); await library.locator('[data-design=eight-star-lattice]').click();
   // By hand: 80 x 60 in less 1/8 in all round.
   assert.equal(await library.getByLabel('Design width').inputValue(), '79 3/4 in'); assert.equal(await library.getByLabel('Design height').inputValue(), '59 3/4 in');

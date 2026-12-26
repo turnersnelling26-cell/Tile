@@ -197,6 +197,7 @@ export function coverageOf(p: Product, i: Item): Product['coverage'] {
   const has = (how: string, x: Item) => !!x.sku && ` ${how.replace(/[(),]/g, ' ')} `.includes(` ${x.sku} `);
   return p.coverage.filter(({ how }) => {
     if (p.items.some(x => has(how, x))) return has(how, i);
+    if (/ part B with one part A\b/.test(how) && /\bpart A\b/.test(i.name)) return true; // the color of a grout of two boxes: one of each makes what the line says
     const { kg, litres } = packOf(how);
     return kg ? i.pack.kg !== null && near(i.pack.kg, kg) : litres ? i.pack.litres !== null && near(i.pack.litres, litres) : true;
   });

@@ -6,7 +6,9 @@ import { smallestRect } from '../core/geometry.ts';
 import { designSize, readDesigns, type InlayDesign } from '../core/inlayDesign.ts';
 import type { Surface } from '../core/job.ts';
 import type { Rating } from '../core/ratings.ts';
+import { readFavorites, starred, writeFavorites } from '../core/favorites.ts';
 import { newInlay } from '../core/starter.ts';
+import { shared } from './shared.ts';
 import { formatLength, inches, type Units } from '../core/units.ts';
 import { plural } from '../core/words.ts';
 import type { StonePiece } from '../view/stones.ts';
@@ -20,8 +22,8 @@ import './art.css';
 // Made by tools/design-pictures.ts, so that the wall is there at once. Blooms and vines take seconds to draw, so they have one too, made at 48 x 48 in with tools/stone-sheet.ts; the chosen one is drawn to size.
 const PICTURES = Object.fromEntries(Object.entries(import.meta.glob<string>('../assets/designs/*.webp', { eager: true, import: 'default' })).map(([path, url]) => [path.split('/').at(-1)!.slice(0, -5), url]));
 type Entry = { id: string; name: string; shelf: Shelf; words: string; made?: MadeArt; design?: InlayDesign; rating?: Rating | null; from: string };
-const LIKED = 'tile-liked-designs';
-const readLiked = (): string[] => { try { const x = JSON.parse(localStorage.getItem(LIKED) ?? '[]'); return Array.isArray(x) ? x.filter(i => typeof i === 'string') : []; } catch { return []; } };
+/** Kept beside the jobs, where the assistant sees them too. */
+const favorites = shared<string[]>('favorites', 'tile-liked-designs', () => [], readFavorites, writeFavorites, (here, brought) => [...new Set([...here, ...brought])]);
 
 const ringsOf = (p: InlayDesign['parts'][number]): string => p.t !== 'shape' ? '' : [p.p, ...(p as { holes?: [number, number][][] }).holes ?? []].map(r => 'M' + r.map(q => q.join(' ')).join('L') + 'Z').join('');
 /** A drawing whose parts are all plain shapes, as those made by rule are: shown at once, without cutting it. */
@@ -56,7 +58,7 @@ const thumb = (g: MadeArt, [w, h]: [number, number]): [number, number] => {
 
 export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: { surface: Surface; /** The free floor in front of a drain. */ pan: { size: [number, number] } | null; units: Units; as: 'inlay' | 'mosaic'; onPick: (d: InlayDesign) => void; onNew: () => void; onClose: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]), [own, setOwn] = useState<Entry[]>([]), [error, setError] = useState(''), [shelf, setShelf] = useState<Shelf | 'all' | 'liked'>('all'), [find, setFind] = useState(''), [fits, setFits] = useState(false), [rejected, setRejected] = useState(false);
-  const [way, setWay] = useState(1), [liked, setLiked] = useState(readLiked), [chosenId, setChosenId] = useState(''), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
+  const [way, setWay] = useState(1), [liked, setLiked] = useState<string[]>([]), [chosenId, setChosenId] = useState(''), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => { let here = true; loadGroups().then(g => { if (here) setGroups(g); }, e => { if (here) setError(`The designs could not be read. ${(e as Error).message}`); }); return () => { here = false; }; }, []);
@@ -71,7 +73,8 @@ export function ArtGallery({ surface, pan, units, as, onPick, onNew, onClose }: 
   // While it is drawn the last drawing of the same design stays, dimmed; for one just chosen its small picture stands there.
   const last = useRef<{ id: string; design: InlayDesign } | null>(null); if (chosen?.made && made?.design) last.current = { id: chosen.id, design: made.design };
   const shown = drawn?.design ?? (drawing && last.current?.id === chosen.id ? last.current.design : null);
-  const like = (id: string) => { const next = liked.includes(id) ? liked.filter(x => x !== id) : [...liked, id]; setLiked(next); try { localStorage.setItem(LIKED, JSON.stringify(next)); } catch { /* only for now, then */ } };
+  useEffect(() => { let on = true; const read = () => void favorites.read().then(l => { if (on) setLiked(l); }, e => { if (on) setError((e as Error).message); }); read(); const stop = favorites.hear(read); return () => { on = false; stop(); }; }, []);
+  const like = (id: string) => { const on = !liked.includes(id); setLiked(starred(liked, id, on)); void favorites.change(l => starred(l, id, on)).then(setLiked, e => setError((e as Error).message)); };
   const read = async () => {
     try {
       const file = await openText();

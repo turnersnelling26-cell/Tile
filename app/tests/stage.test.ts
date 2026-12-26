@@ -6,7 +6,7 @@ import { bounds } from '../src/core/geometry.ts';
 import { toRoom } from '../src/core/surface.ts';
 import { boundsOf } from './staged.ts';
 import { chooseFixtures, COUNTER, keyOf, startWish, UNDER } from '../src/core/fixtures.ts';
-import { sinksIn } from '../src/core/things.ts';
+import { newThing, sinksIn } from '../src/core/things.ts';
 import { catalog } from '../server/catalog.ts';
 import { readCatalog } from '../src/core/catalog.ts';
 import { joinCatalog } from '../src/core/products.ts';
@@ -16,7 +16,7 @@ import { inches } from '../src/core/units.ts';
 import { wholeRoom } from '../src/view/camera.ts';
 import { buildScene, openTowards } from '../src/view/scene.ts';
 import { intoRoom, lookOf, shellOf } from '../src/view/shell.ts';
-import { furniture, keptFurniture, standAtWall } from '../src/view/stage.ts';
+import { fitted, furniture, keptFurniture, standAtWall } from '../src/view/stage.ts';
 import { sheets } from '../src/install/package.ts';
 import { presentationHtml } from '../src/share/presentation.ts';
 
@@ -99,6 +99,11 @@ test('a job of version 42 opens as it was', () => {
 
 test('a backsplash with nothing below it gets cabinets and a counter under its tile', () => {
   const job = newJob('k', 'K', 'in'); job.surfaces = [{ ...newSurface('w', 'Wall', 'wall', inches(96), inches(18)), place: { x: 0, y: 0, z: inches(36), turnDeg: 0, tiltDeg: 90 } }]; job.layers = [newField('t', 'Tile', 'w')];
-  const all = furniture(job, shellOf(job)!), [cabinets, top] = all; assert.deepEqual(all.map(t => t.kind), ['base-cabinets', 'box', 'bowl', 'vase']);
-  assert.ok(Math.abs(cabinets.size[0] - inches(96)) < 0.1 && Math.abs(top.at.z + top.size[2] - inches(36)) < 0.1 && cabinets.at.z === 0); assert.ok(Math.abs(all[2].at.z - inches(36)) < 0.1);
+  const all = furniture(job, shellOf(job)!), [cabinets, top, over, bowl] = all; assert.deepEqual(all.map(t => t.kind), ['base-cabinets', 'box', 'wall-cabinets', 'bowl', 'vase']);
+  assert.ok(Math.abs(over.at.z - inches(54)) < 0.1, 'the wall cabinets begin where the tile ends');
+  assert.ok(Math.abs(cabinets.size[0] - inches(96)) < 0.1 && Math.abs(top.at.z + top.size[2] - inches(36)) < 0.1 && cabinets.at.z === 0); assert.ok(Math.abs(bowl.at.z - inches(36)) < 0.1);
+  // Its counter and cabinets are there without the furniture, and before a tile is chosen; a job with its own gets none.
+  for (const layers of [job.layers, []]) assert.deepEqual(fitted({ ...job, layers }, shellOf(job)!).map(t => t.kind), ['base-cabinets', 'box', 'wall-cabinets']);
+  assert.deepEqual(fitted({ ...job, things: [newThing(job, 'range')] }, shellOf(job)!), []);
+  const tall = { ...job, surfaces: job.surfaces.map(s => ({ ...s, outline: s.outline.map(([x, y]): [number, number] => [x, y * 2.5]) })) }; assert.deepEqual(fitted(tall, shellOf(tall)!).map(t => t.kind), ['base-cabinets', 'box'], 'tile up to the ceiling has no cabinets over it');
 });

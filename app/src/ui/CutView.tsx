@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { inlayOf, newId, type Job, type Stock } from '../core/job.ts';
 import { formatLength, type Units } from '../core/units.ts';
 import { plural } from '../core/words.ts';
-import { cutPlan, isWeak, placedOf, type StonePlan } from '../make/nest.ts';
+import { isWeak, placedOf, type CutPlan, type StonePlan } from '../make/nest.ts';
 import { mapSvg, patternSvg, stoneDxf, stoneSvg } from '../make/cutfile.ts';
 import { printMap, printPattern } from '../make/paper.ts';
 import { patterns } from '../make/sections.ts';
@@ -13,7 +13,7 @@ import { useWet, WetPart } from './WetPart.tsx';
 import { PaperButton, PaperChoice, usePaper } from './PaperButton.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 import { download } from './files.ts';
-import { cutBeside } from './cutting.ts';
+import { cutBeside, useCutPlan } from './cutting.ts';
 import { shapes } from './SurfaceView.tsx';
 
 const ClayPart = lazy(() => import('./ClayPart.tsx')); // it brings part of the 3D code, which is large
@@ -67,13 +67,20 @@ export function CutView({ job, onEdit, onSystem }: { job: Job; onEdit: (patch: P
     {plans.length > 0 ? <BoardsPart job={job} plans={plans} onEdit={onEdit} /> : <div className="boards"><div className="lead"><div><h2>Backer board</h2><p>{job.parts.some(p => /-board$/.test(p.role ?? '')) ? 'The board in this job was chosen before the app could lay sheets out. Open the build-up and put it into the job again.' : 'No board in this job yet. Choose what goes on the studs or the subfloor, such as HardieBacker, and every sheet is laid out here with a cut list.'}</p></div><button className="main" onClick={onSystem}>Choose the board</button></div></div>}
     <WetPart job={job} plan={wet} onEdit={onEdit} onSystem={onSystem} />
     <HeatPart job={job} onEdit={onEdit} />
-    {art && (soon ? <InlayCuts job={job} onEdit={onEdit} /> : <div className="inlay-cuts"><h2>Inlay and mosaic</h2><p role="status">Arranging the pieces on their stone</p></div>)}
+    {art && (soon ? <Arranged job={job} onEdit={onEdit} /> : <Arranging />)}
   </div>;
 }
 
-/** Inlay arranged on its stone, with files for the shop. */
-function InlayCuts({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
-  const { stones, clays, maps, failed } = useMemo(() => cutPlan(job), [job.surfaces, job.materials, job.layers, job.stock, job.rules]), units = job.units;
+const Arranging = () => <div className="inlay-cuts"><h2>Inlay and mosaic</h2><p role="status" className="working">Arranging the pieces on their stone</p></div>;
+/** The pieces once they are arranged. After a change the last arrangement stays to be read, with a word that a new one is coming, and its files wait for it. */
+function Arranged({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) => void }) {
+  const now = useCutPlan(job);
+  return now ? <InlayCuts job={job} of={now.of} plan={now.plan} busy={now.busy} onEdit={onEdit} /> : <Arranging />;
+}
+
+/** Inlay arranged on its stone, with files for the shop. `of`: the job as it was arranged, which is `job` unless it is `busy`. */
+function InlayCuts({ job: now, of: job, plan, busy, onEdit }: { job: Job; of: Job; plan: CutPlan; busy: boolean; onEdit: (patch: Partial<Job>) => void }) {
+  const { stones, clays, maps, failed } = plan, units = now.units;
   const [shown, setShown] = useState(''), [paper, setPaper] = usePaper(job);
   const prints = useMemo(() => maps.map(m => printMap(job, m, paper)), [job, maps, paper]);
   const mosaics = useMemo(() => patterns(job), [job.surfaces, job.materials, job.layers]), bench = useMemo(() => mosaics.patterns.map(p => ({ p, prints: ([false, true] as const).map(mirrored => ({ mirrored, print: printPattern(job, p, mirrored, paper) })) })), [job.name, mosaics, paper]);
@@ -81,7 +88,7 @@ function InlayCuts({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) =>
   if (!stones.length && !clays.length && !failed.length && !bench.length && !mosaics.failed.length) return <p className="empty">Lay an inlay, a mosaic or a drawn border first. Its pieces are arranged here for cutting.</p>;
   const name = (what: string, type: string) => `${newId(job.name, [])}-${newId(what, [])}.${type}`;
   const rule = (label: string, key: 'cutGap' | 'cutMargin') =>
-    <Row label={label}><LengthInput label={label} units={units} min={0} max={200} value={job.rules[key]} onChange={n => onEdit({ rules: { ...job.rules, [key]: n } })} /></Row>;
+    <Row label={label}><LengthInput label={label} units={units} min={0} max={200} value={now.rules[key]} onChange={n => onEdit({ rules: { ...now.rules, [key]: n } })} /></Row>;
   const patternsPart = (bench.length > 0 || mosaics.failed.length > 0) && <>
     <h2>Mosaic patterns</h2>
     <p className="caution">Unproven until a test section has been made and measured.</p>
@@ -104,10 +111,10 @@ function InlayCuts({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) =>
     <p className="hint">Each map is the layer at full size with every piece numbered. The same numbers are on the cut files. The button saves it as one large SVG; Print spreads it over pages of ordinary paper, with marks to join them and a line on each to check the scale.</p>
   </>;
   if (!stones.length && !failed.length) return <div className="inlay-cuts">{patternsPart}{clayPart}{mapsPart}</div>;
-  return <div className="inlay-cuts">
+  return <div className="inlay-cuts" aria-busy={busy}>
     {patternsPart}
     {clayPart}
-    <h2>Inlay, arranged for cutting</h2>
+    <h2>Inlay, arranged for cutting{busy && <small role="status" className="working">Arranging again</small>}</h2>
     <p className="caution">Unproven until a test piece has been cut and measured.</p>
     {failed.length > 0 && <p className="problem">Not here, because {failed.length === 1 ? 'it has' : 'they have'} a problem to fix first: {failed.join(', ')}.</p>}
     <div className="cut-rules">{rule('Between pieces', 'cutGap')}{rule('From the edge of the sheet', 'cutMargin')}</div>
@@ -119,11 +126,11 @@ function InlayCuts({ job, onEdit }: { job: Job; onEdit: (patch: Partial<Job>) =>
           {weak(s) > 0 && <small className="problem">{plural(weak(s), 'piece')} with a part narrower than the shop’s limit, such as a thin spur (red under Show). Have the shop round them off, or change the drawing.</small>}
           {s.tooBig.length > 0 && <small className="problem">{plural(s.tooBig.length, 'piece')} too big for one tile or slab, so not in the files: {s.tooBig.slice(0, 6).map(p => p.label).join(', ')}{s.tooBig.length > 6 && ' and more'}</small>}</td>
         <td>{placedOf(s).length}</td><td><b>{s.sheets.length}</b>{own(s) > 0 && <small>{own(s)} on hand</small>}</td><td>{Math.round(s.yield * 100)}%</td>
-        <td>{s.sheets.length > 0 && <><button onClick={() => download(stoneDxf(job, s), name(s.material.name, 'dxf'), 'application/dxf')}>DXF</button> <button onClick={() => download(stoneSvg(job, s), name(s.material.name, 'svg'), 'image/svg+xml')}>SVG</button>{' '}
+        <td>{s.sheets.length > 0 && <><button disabled={busy} onClick={() => download(stoneDxf(job, s), name(s.material.name, 'dxf'), 'application/dxf')}>DXF</button> <button disabled={busy} onClick={() => download(stoneSvg(job, s), name(s.material.name, 'svg'), 'image/svg+xml')}>SVG</button>{' '}
           <button aria-pressed={shown === s.material.id} onClick={() => setShown(shown === s.material.id ? '' : s.material.id)}>Show</button></>}</td></tr>)}</tbody>
     </table>
     {stones.filter(s => s.material.id === shown).map(s => <div key={shown} className="sheets">{s.sheets.map((_, i) => <Sheet key={i} plan={s} index={i} weak={red} units={units} />)}</div>)}
-    <StockTable job={job} onEdit={onEdit} />
+    <StockTable job={now} onEdit={onEdit} />
     {mapsPart}
     <p className="hint">All outlines are the finished size, face up, in millimetres. The width of the cut is not added: the machine allows for it. Pieces are fitted together by their outlines and turned to save stone (only right round where you set a direction for the veins under Materials), so they need a machine that follows curves, such as a waterjet. The shop’s own software may fit more on a sheet.</p>
   </div>;

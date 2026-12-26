@@ -49,7 +49,7 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
     <h3>Curb, bench and niches</h3>
     <label className="tick"><input type="checkbox" checked={curb !== null} onChange={e => set({ curb: e.target.checked ? { height: u(4, 100), width: u(5, 125), round: { left: !s.walls.left, right: !s.walls.right } } : null })} /> Curb at the entrance</label>
     {curb && <>{size('Height', curb.height, height => set({ curb: { ...curb, height } }), 'Curb height')}{size('Thickness', curb.width, width => set({ curb: { ...curb, width } }), 'Curb thickness')}
-      {!bench && (['left', 'right'] as const).filter(w => !s.walls[w]).map(w => <label key={w} className="tick"><input type="checkbox" checked={!!curb.round?.[w]} onChange={e => set({ curb: { ...curb, round: { ...curb.round, [w]: e.target.checked } } })} /> Curb along the open {w} side too</label>)}</>}
+      {(['left', 'right'] as const).filter(w => !s.walls[w] && bench?.along !== w).map(w => <label key={w} className="tick"><input type="checkbox" checked={!!curb.round?.[w]} onChange={e => set({ curb: { ...curb, round: { ...curb.round, [w]: e.target.checked } } })} /> Curb along the open {w} side too</label>)}</>}
     <Row label="Bench"><Choice label="Bench" value={bench?.along ?? 'none'} options={[['none', 'None'], ...WALLS]}
       onChange={v => set({ bench: v === 'none' ? null : { depth: u(15, 380), height: u(18, 460), ...bench, along: v as Wall } })} /></Row>
     {bench && <>{size('Depth', bench.depth, depth => set({ bench: { ...bench, depth } }), 'Bench depth')}{size('Seat height', bench.height, height => set({ bench: { ...bench, height } }))}</>}

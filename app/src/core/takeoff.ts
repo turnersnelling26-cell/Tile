@@ -6,7 +6,7 @@ import { bareDoors, doorsOf } from './doorways.ts';
 import { wetPlan } from './wet.ts';
 import { showing } from './courses.ts';
 import { endRuns, freeEnds, edgeAt, meetings, miters, outsides, sidesOf } from './sides.ts';
-import { cutFrom, inlayOf, isTile, type Job, type Layer, type Material, type Part, type Surface } from './job.ts';
+import { cutFrom, inlayOf, isTile, newId, type Job, type Layer, type Material, type Part, type Surface } from './job.ts';
 import { area, ringArea } from './geometry.ts';
 import { layoutSurface, type SurfaceLayout } from './layout.ts';
 import { unitArea } from './library.ts';
@@ -68,6 +68,13 @@ export type Purchase = {
 };
 export type JobTakeoff = { items: Purchase[]; /** What is bought by the piece, as entered, with what it costs. */ parts: { part: Part; cost: number | null; /** As with `shared` of a purchase. */ shared?: string }[]; /** Sum of the known costs. */ total: number; /** Items without a cost. */ unpriced: number; /** Surfaces that could not be laid out, so are not counted. */ failed: string[];
   /** What the job does not say yet, so is not in the list, in words. */ gaps: string[]; /** Edges of the tile of which nobody has said how they end, so that nothing is counted for them; empty when there are none. */ undecided: string };
+
+/** The last line of the list. Nothing priced at all is no $0.00: `amount` is null then. */
+export function sumOf({ items, parts, total, unpriced }: Pick<JobTakeoff, 'items' | 'parts' | 'total' | 'unpriced'>): { label: string; amount: number | null } {
+  if (!unpriced) return { label: 'Total', amount: total };
+  if (!items.some(i => i.cost !== null && !i.shared && (i.cost > 0 || i.material.price)) && !parts.some(p => p.cost !== null && !p.shared && p.part.price !== null)) return { label: 'No total yet: nothing on this list has a price', amount: null };
+  return { label: `Total so far, without ${count(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost`, amount: total };
+}
 
 // Rounded first, so 70 tiles plus 10% is 77 and not 78 from a stray 0.0000001.
 const up = (n: number) => Math.ceil(+n.toFixed(6));
@@ -181,6 +188,23 @@ function stripPurchase(material: Material, layers: string[], runs: number[], was
   return { material, layers, unit: 'length', used: runs.reduce((a, b) => a + b, 0), need: pieces, have, packs, cost: cents(cost), notes };
 }
 
+/** Epoxy grout of which the color is one box and what makes it hard another, each with an item number of its own. One goes with each color pack, by the maker's own page
+ *  (`goesWith` of the product in the catalog). Without it the grout cannot be mixed, so it is a line of the list by itself, and follows the color pack. */
+const HALVES: Record<string, Pick<Part, 'name' | 'sku' | 'unit' | 'note'>> = {
+  'custom-ceg-lite': { name: 'CEG-Lite Part B, 9.5 lb pail', sku: 'LWCEGB1-EA', unit: 'pail', note: 'One with each color tub (part A). The grout is mixed from both' },
+  'bostik-ezpoxy-ezclean': { name: 'EzPoxy EzClean Resin Kit, part A and part B', sku: '30850997', unit: 'box', note: 'One with each sand/colorant pack. The grout is mixed from both' },
+};
+export const isHalf = (p: Part): boolean => p.role === 'grout-half';
+/** The other halves of the grout on the list. A price that was typed for one stays in the job's own parts; how many is always worked out here. */
+function halvesOf(job: Job, items: Purchase[]): Part[] {
+  const by = Map.groupBy(items.filter(p => { const h = p.material.type === 'grout' && HALVES[p.material.product ?? '']; return h && h.sku !== p.material.sku; }), p => p.material.product!);
+  return [...by].flatMap(([product, of]) => {
+    const h = HALVES[product], kept = job.parts.find(p => isHalf(p) && p.product === product);
+    if (job.parts.some(p => !isHalf(p) && p.product === product && p.sku === h.sku && p.count > 0)) return []; // put in by hand
+    return [{ id: newId(`half ${h.sku}`, job.parts.filter(p => p !== kept).map(p => p.id)), maker: of[0].material.maker, product, price: null, source: of[0].material.source, verified: false, ...h, ...kept ? { id: kept.id, price: kept.price, verified: kept.verified } : {}, role: 'grout-half', count: of.reduce((n, p) => n + (p.packs ?? 0), 0) }];
+  });
+}
+
 const ORDER: Material['type'][] = ['set', 'grout', 'mortar', 'waterproofing', 'sealant', 'strip'];
 const names = (list: string[]) => [...new Set(list)].join(', ');
 
@@ -265,7 +289,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const met = meetings(job), open = job.surfaces.filter(s => !crossed(job, s)).flatMap(s => sidesOf(s).some(x => undecidedEdge(job, x, met)) ? [s.name] : []);
   const undecided = open.length ? `No trim or sealant chosen yet for edges of ${names(open)}.` : '';
   const doors = bareDoors(job), gaps = [...(bare.length ? [`No mortar chosen for ${names(bare)}.`] : []), ...(dry.length ? [`Gets wet, but no waterproofing chosen: ${names(dry)}.`] : []), ...(unsealed.length ? [`No sealant chosen for a movement joint in ${names(unsealed)}.`] : []), ...(doors.length ? [`No transition chosen for ${names(doors)}.`] : []), ...spacingGaps(job)];
-  const each: JobTakeoff['parts'] = liveParts(job).map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) }));
+  const each: JobTakeoff['parts'] = [...liveParts(job).filter(p => !isHalf(p)), ...halvesOf(job, items)].map(part => ({ part, cost: part.price === null ? null : cents(part.price * part.count) }));
   const { items: list, parts } = shareBags(job, items, each, (p, laid) => areaPurchase(p.material, p.layers, p.used, waste, p.have ?? 0, laid)), all = [...list, ...parts];
   return { items: list, parts, failed, gaps, undecided, total: Math.round(all.reduce((t, i) => t + (i.cost ?? 0), 0) * 100) / 100, unpriced: all.filter(i => i.cost === null).length };
 }

@@ -26,9 +26,9 @@ export const laidOn = (job: Job, surfaceId: string): Material[] =>
 /** The top of a curb that is drawn otherwise than the ready one that is bought: its tile, and that of the walls beside it, would be cut wrong. */
 function curbDrawn(job: Job, surface: Surface): string[] {
   if (surface.type !== 'other' || Math.abs(surface.place.tiltDeg) > 45 || !job.parts.some(p => p.role === 'curb' && p.count > 0)) return [];
-  const b = bases(job).find(b => b.curb?.id === surface.id), off = b && curbOff(b); if (!off || !(off.wide || off.inside || off.outside)) return [];
+  const b = bases(job).find(b => b.curb?.id === surface.id || b.curb?.corner?.runs.some(r => r.id === surface.id)), off = b && curbOff(b); if (!off || !(off.wide || off.inside || off.outside)) return [];
   const len = (mm: number) => formatCut(mm, job.units), { bought, wide } = b.curb!;
-  return [`The curb is not drawn as the one that is bought, ${len(bought!.wide)} wide and ${len(bought!.high)} high${off.wide ? `: here it is ${len(wide)} wide` : off.inside || off.outside ? ': it stands higher or lower here' : ''}. The tile that meets it would be cut wrong. ${b.sides.filter(x => x.kind === 'curb').length > 1 ? `The app cannot redraw a curb that turns a corner. Add the shower again with a curb ${len(bought!.wide)} wide${b.high === null ? '' : ` and ${len(bought!.high - b.high)} high over its floor`}, and measure the outside once it stands.` : '“Build up behind the tile” under Setting can draw it as it is bought.'}`];
+  return [`The curb is not drawn as the one that is bought, ${len(bought!.wide)} wide and ${len(bought!.high)} high${off.wide ? `: here it is ${len(wide)} wide` : off.inside || off.outside ? ': it stands higher or lower here' : ''}. The tile that meets it would be cut wrong. “Build up behind the tile” under Setting can draw it as it is bought.`];
 }
 
 /** mm: a gap shorter than this beside a curb is a matter of drawing. */

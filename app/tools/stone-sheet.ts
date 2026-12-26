@@ -1,18 +1,20 @@
 // A picture of a design drawn by rule, cut as it will be cut and shown in its veined stone, to judge it by eye.
-// node tools/stone-sheet.ts <design id> <width in> <height in> <out.png> [way] [pixels on the long side]
+// node tools/stone-sheet.ts <design id> <width in> <height in> <out.png> [way] [pixels on the long side] [other stones, such as shell=petal,ground=graphite]
 import { writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { build } from 'vite';
 import { madeArt, MADE_ART, shopOf } from '../src/core/artShelf.ts';
 import { inlayDesign } from '../src/core/inlayDesign.ts';
 import { layoutSurface } from '../src/core/layout.ts';
+import { restone } from '../src/core/restone.ts';
 import { newInlay, newJob, newSurface } from '../src/core/starter.ts';
 import { inches } from '../src/core/units.ts';
 
-const [id, w, h, out, way = '1', long = '1400'] = process.argv.slice(2), W = inches(+w), H = inches(+h), G = inches(1 / 4) /* the edge joints */, t0 = performance.now();
+const [id, w, h, out, way = '1', long = '1400', swaps = ''] = process.argv.slice(2), W = inches(+w), H = inches(+h), G = inches(1 / 4) /* the edge joints */, t0 = performance.now();
 const one = MADE_ART.find(a => a.id === id); if (!one || !out) throw new Error(`node tools/stone-sheet.ts <id> <width> <height> <out.png> [way]. Designs: ${MADE_ART.map(a => a.id).join(', ')}`);
 const design = inlayDesign(madeArt(id, +w, +h, +way), 'design'), t1 = performance.now(), job = newJob('j', 'J', 'in'), { layer, materials } = newInlay('art', 'Art', 'wall', design, [(W + G) / 2, (H + G) / 2], [W + G, H + G], [], 'grout-grey');
 Object.assign(layer, shopOf(id)); Object.assign(job, { surfaces: [newSurface('wall', 'Wall', 'wall', W + G, H + G)], materials: [...job.materials, ...materials], layers: [layer] });
+if (swaps) Object.assign(job, restone(job, 'art', Object.fromEntries(swaps.split(',').map(s => s.split('=')))).job);
 const pieces = layoutSurface(job, 'wall').layers[0].pieces, t2 = performance.now(), size = pieces.map(p => p.area / 645.16).sort((a, b) => a - b), line = 'line' in one && one.line ? one.line === 'dark' ? '#6b6764' : '#e9e5da' : '#8f8b84';
 console.log(`${pieces.length} pieces, ${size[0].toFixed(2)} to ${size.at(-1)!.toFixed(0)} sq in, middle ${size[size.length >> 1].toFixed(1)}; ${pieces.filter(p => p.thin || p.weak).length} weak; drawn in ${((t1 - t0) / 1000).toFixed(1)} s, cut in ${((t2 - t1) / 1000).toFixed(1)} s`);
 for (const p of pieces.filter(p => p.thin || p.weak).slice(0, 8)) { const [x, y] = p.shape.outer[0]; console.log(`  weak: ${p.tile} near ${(x / 25.4 - +w / 2).toFixed(1)}, ${(+h / 2 - y / 25.4).toFixed(1)} (design inches, y down)`); }

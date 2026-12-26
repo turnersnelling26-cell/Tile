@@ -65,9 +65,9 @@ export function freeWalls(job: Job, stand: Stand, s: Standable): { side: 'left' 
 
 /** The curb of a shower with an open side, run round to it, unless that side is so near a corner of the room that the wall of the room must be what closes it. */
 export function curbTurned(job: Job, stand: Stand | null, s: Shower): Shower['curb'] {
-  if (!s.curb || s.bench) return s.curb;
+  if (!s.curb) return s.curb;
   const floor = stand && job.surfaces.find(x => x.id === stand.floor), wall = floor && wallOf(floor, stand.wall), from = stand?.across ?? 0, room = { left: wall ? from : Infinity, right: wall ? wall.length - from - s.width : Infinity };
-  const turns = (w: 'left' | 'right') => !s.walls[w] && room[w] > s.curb!.width - 1;
+  const turns = (w: 'left' | 'right') => !s.walls[w] && s.bench?.along !== w && room[w] > s.curb!.width - 1;
   return { ...s.curb, round: { left: turns('left'), right: turns('right') } };
 }
 

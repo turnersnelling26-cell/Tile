@@ -185,6 +185,7 @@ function plant(yard: Yard, put: Put, level: (z: number, turnDeg: number) => Matr
   // Shrubs in the beds, round ones and taller ones in turn, clear of the glass.
   const shrubs = new Heap(), cores: { mid: Vector3; r: Vector3 }[] = [];
   for (const p of bed) { const b = bounds([p.outer]); for (let x = b.x0 + 480, i = 0; x < b.x1 - 300; x += 760 + 420 * random(), i++) {
+    if (yard.front && x > yard.held.p0 - 620 && x < yard.held.p1 + 620) continue; // or it stands before the steps in the first view
     const under = windows.some(w => x > w - 300 && x < w + WINDOW.width + 300), tall = !under && i % 3 === 1, r = tall ? new Vector3(0.24, 0.24, 0.62) : new Vector3(0.31, 0.31, 0.27).multiplyScalar(0.9 + 0.3 * random()), mid = new Vector3(x / 1000, (b.y0 + b.y1) / 2000 + 0.02, (ground + 4) / 1000 + r.z * 0.92);
     foliage(shrubs, `shrub/${Math.round(x)}`, mid, r, tall ? 2600 : 1900, tall ? 0.05 : 0.042, tall ? '#54703f' : ['#66803f', '#7b8c5a'][i % 2]); cores.push({ mid, r: r.clone().multiplyScalar(0.74) });
   } }

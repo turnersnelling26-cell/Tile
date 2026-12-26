@@ -3,6 +3,7 @@
 // The rules are the makers' own, each with its page; what a maker does not say is marked as our starting value.
 import { atDrain, cornerSpots, keptDry, workGroups, type Work } from './amounts.ts';
 import { boardPlans, lengthOf, screwRows } from './boards.ts';
+import { curbJoints } from './curbs.ts';
 import { area, bounds, intersect, offset, poly, rect, subtract, type Box, type Point, type Poly } from './geometry.ts';
 import type { Group, Job, Material, Surface } from './job.ts';
 import { readyIn, type InWall } from './niches.ts';
@@ -228,6 +229,7 @@ function plan(job: Job): WetPlan {
     const over = (kind: Run['kind'], all: typeof x.seams) => { if (all.length) runs.push({ kind, by: seams, names: [f.name], length: lengthOf(all), cove: false, count: all.length, on: all.map(s => lined(f, toRoom(x.surface, s.a), toRoom(x.surface, s.b), seams === 'band' ? corner : inches(1), null)) }); };
     over('seam', x.seams); if (seams === 'band') over('screws', screwRows(work, x));
   }
+  if (main) for (const { surface: s, a, b } of curbJoints(work)) { const f = at.get(s), band = ready.get(s)?.product?.startsWith('schluter') ?? false; if (f && ready.get(s)) runs.push({ kind: 'seam', by: band ? 'band' : 'sealant', names: [f.name], length: Math.hypot(...a.map((v, i) => v - b[i])), cove: false, count: 1, on: [lined(f, a, b, band ? corner : inches(1), null)] }); }
 
   // ---- Corners by the piece, and what goes through ----
   const wetList = faces.filter(f => WET.includes(f.group)).flatMap(f => f.surfaces), spots: Spot[] = cornerSpots(work, wetList).map(c => ({ kind: c.kind, name: c.kind === 'inside' ? 'Inside corner' : 'Outside corner', on: [...new Set(c.surfaces.flatMap(s => at.get(s) ?? []))].map(face => ({ face, at: face.at(c.at), size: [0, 0] as Point })) }));

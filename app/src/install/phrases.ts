@@ -1017,6 +1017,7 @@ Toilet → Inodoro
 Total → Total
 Total so far, without # item that has no cost → Total hasta ahora, sin # artículo que no tiene costo
 Total so far, without # items that have no cost → Total hasta ahora, sin # artículos que no tienen costo
+No total yet: nothing on this list has a price → Aún no hay total: nada de esta lista tiene precio
 Trim or band → Perfil o banda
 Trim or band, @ long → Perfil o banda, @ de largo
 Tub → Tina
@@ -1498,6 +1499,7 @@ Ready inside corners → Rincones prefabricados
 Ready outside corners → Esquinas exteriores prefabricadas
 Pipe seals → Sellos para tubos
 Pipe collar → Collar para tubo
+Sealer for natural stone → Sellador para piedra natural
 Valve seal → Sello de la válvula
 Uncoupling mat → Tapete de desacople
 Mat that holds the heating cable → Tapete que sostiene el cable de calefacción
@@ -1560,8 +1562,14 @@ Check that it is still good to use. → Compruebe que todavía sirva.
 Check that its lot and shade match before mixing it in. → Compruebe que el lote y el tono coincidan antes de mezclarlo.
 Some of it is taken off the sheets and set tile by tile. → Parte se despega de las hojas y se pone azulejo por azulejo.
 Leveling clips, broken off after the mortar has set → Clips niveladores, se rompen cuando el mortero ya fraguó
+Leveling clips, broken off after the mortar has set. The clip is thinner than the joint: the spacers on this list make the joint → Clips niveladores, se rompen cuando el mortero ya fraguó. El clip es más delgado que la junta: los separadores de esta lista hacen la junta
 Used again: enough for the surface with the most clips → Se reutilizan: suficientes para la superficie con más clips
+One with each color tub (part A). The grout is mixed from both → Uno con cada envase de color (parte A). La lechada se mezcla con ambos
+One with each sand/colorant pack. The grout is mixed from both → Uno con cada paquete de arena y color. La lechada se mezcla con ambos
 One where the corners of tiles meet → Uno donde se juntan las esquinas de los azulejos
+One where the corners of tiles meet, on edge where four meet → Uno donde se juntan las esquinas de los azulejos, de canto donde se juntan cuatro
+For the stone, once the grout has dried # hours → Para la piedra, cuando la lechada haya secado # horas
+For the stone, after grouting, when its label allows → Para la piedra, después de la lechada, cuando lo permita su etiqueta
 Strips of *, * → Tiras de *, *
 Strips of * → Tiras de *
 Custom’s sheet of LevelQuik RS says the same (~); LATICRETE’s sheets say L/# for stone (~). → La hoja de LevelQuik RS de Custom dice lo mismo (~); las hojas de LATICRETE dicen L/# para piedra (~).
@@ -2160,6 +2168,25 @@ Seen from the shower, measured between the bare studs and from the subfloor; the
 Numbers at the edges: middles of the studs from the left, and heights from the subfloor. → Números en los bordes: centros de los montantes desde la izquierda, y alturas desde el contrapiso.
 The black line inside is the wall as it is tiled. → La línea negra de adentro es la pared como lleva azulejo.
 From the subfloor → Desde el contrapiso
+Curb ~, goes through at the corner, cut to length → Bordillo ~, pasa de largo en la esquina, cortado a su largo
+Curb ~, butts against ~, cut to length → Bordillo ~, topa contra ~, cortado a su largo
+Ready curbs to cut them from → Bordillos prefabricados de donde se cortan
+Cut the runs of the curb to length with a knife, as on the plan. → Corte los tramos del bordillo a su largo con un cuchillo, como en el plano.
+Where curb ~ butts against curb ~, comb the same mortar on its end too and press the two together. → Donde el bordillo ~ topa contra el bordillo ~, peine el mismo mortero también en su extremo y presione uno contra otro.
+Which one goes through is our own choice: we have read no maker’s drawing of a curb that turns a corner. → Cuál pasa de largo es decisión nuestra: no hemos leído ningún dibujo de un fabricante de un bordillo que dé vuelta a una esquina.
+Seal the joint over the top and down the outside with KERDI-BAND, and put a ready outside corner on the corner. → Selle la junta por arriba y por fuera con KERDI-BAND, y ponga una esquina exterior prefabricada en la esquina.
+The tile on top is mitered there. → Ahí el azulejo de arriba va cortado a inglete.
+The glass turns a corner here, and no ready one is in the catalog: a glass shop makes it to measure. → Aquí el vidrio da vuelta a una esquina y en el catálogo no hay ninguno prefabricado: un taller de vidrio lo hace a la medida.
+Along the middle of the curb, from the finished wall to the corner of the glass, it is about @ on curb ~ and @ on curb ~ in the drawing. → Por el centro del bordillo, desde la pared terminada hasta la esquina del vidrio, mide unas @ en el bordillo ~ y @ en el bordillo ~ en el dibujo.
+Along the middle of the curb, from the finished wall to the corner of the glass, it is about @ on curb ~ and @ on curb ~ and @ on curb ~ in the drawing. → Por el centro del bordillo, desde la pared terminada hasta la esquina del vidrio, mide unas @ en el bordillo ~, @ en el bordillo ~ y @ en el bordillo ~ en el dibujo.
+The shop measures again when the tile is on. → El taller vuelve a medir cuando el azulejo está puesto.
+The glass round the corner is not in the drawing. → El vidrio de la esquina no está en el dibujo.
+It ends at * and *, over the middle of the curb: put its wood in there now. → Termina en * y *, sobre el centro del bordillo: ponga ahí su madera ahora.
+It ends at *, over the middle of the curb: put its wood in there now. → Termina en *, sobre el centro del bordillo: ponga ahí su madera ahora.
+Entrance and open side → Entrada y lado abierto
+It turns the corner: @ and @ on the shower’s side. → Da vuelta a la esquina: @ y @ del lado de la ducha.
+It turns the corner: @ and @ and @ on the shower’s side. → Da vuelta a la esquina: @, @ y @ del lado de la ducha.
+A foam curb that is waterproof by itself. → Un bordillo de espuma impermeable por sí mismo.
 Curb, cut to length between the boards → Bordillo, cortado a su largo entre los tableros
 Framing, pipes and solid wood first, then the boards of the walls, down to the subfloor: the walls may be finished before the base is built (page #), and the hole for the drain is measured from the face of the board (page #). → Primero la estructura, los tubos y la madera maciza, después los tableros de las paredes, hasta el contrapiso: las paredes se pueden terminar antes de hacer la base (página #), y el agujero del desagüe se mide desde la cara del tablero (página #).
 The board sheet says which wall goes first. → La hoja de tableros dice qué pared va primero.
@@ -2185,6 +2212,7 @@ drains → desagües
 corners → esquinas
 spacers → espaciadores
 leveling clips → clips niveladores
+sealer for the stone → sellador para la piedra natural
 *, in side # to # → *, en el lado # a #
 cut it @ long → córtelo a @ de largo
 starts @ from corner # → empieza a @ de la esquina #

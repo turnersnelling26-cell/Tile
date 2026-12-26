@@ -93,7 +93,9 @@ test('what an LLM changes shows in the open job, can be undone, and does not cos
   await page.getByRole('button', { name: 'Earlier versions' }).click();
   const box = page.getByRole('dialog', { name: 'Earlier versions' });
   await box.getByText('before the assistant changed it').first().waitFor();
-  await shot(page, 'home-versions');
+  await box.getByRole('listitem').first().getByText('Name of My wall').waitFor(); await box.getByRole('listitem').getByText('Notes').first().waitFor(); // it says what was changed, not only when
+  assert.match(await page.getByRole('button', { name: 'Undo' }).getAttribute('title') ?? '', /^Undo: .+ \(Ctrl\+Z\)$/);
+  await page.waitForTimeout(300); await shot(page, 'home-versions');
   await box.getByRole('listitem').last().getByRole('button').click();
   await until(() => kept(id).client === '' && kept(id).notes !== 'from the LLM', 'the earlier version was not put back');
   await page.getByRole('button', { name: 'Undo' }).click();

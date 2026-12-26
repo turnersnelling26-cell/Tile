@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 50;
+export const SCHEMA_VERSION = 51;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -416,7 +416,7 @@ const onHand = obj({ material: id, count: num(0, 1e6) });
 
 /** What a surface is for the work behind its tile, as amounts.ts tells them apart. */
 export const GROUPS = ['pan', 'wet-walls', 'curb', 'niches', 'ready-niches', 'seats', 'ready-seats', 'floors', 'dry-walls', 'outdoors'] as const;
-export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'ready-niches', 'ready-seats', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath'] as const;
+export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'ready-niches', 'ready-seats', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath', 'stone-face'] as const;
 /** Trowels that the data sheets of mortars give amounts for: square notches, and the 3/4 in U-notch. */
 export const NOTCHES = ['1/4 x 1/4', '1/4 x 3/8', '1/2 x 1/2', '3/4'] as const;
 export const SYSTEMS = ['schluter', 'laticrete', 'custom', 'mapei'] as const;
@@ -696,12 +696,13 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 50) return d; // version 51 added sealer, counted by the face of the stone
   if (from === 49) return d; // version 50 added veins that follow each piece of an inlay
   if (from === 48) return d;
   if (from === 47) return d; // version 48 added profiles in movement joints, and the joints of the slab they stand for

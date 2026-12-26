@@ -24,7 +24,7 @@ import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Or
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
 import { roundOf } from '../src/core/round.ts';
-import { amountOf, jobTakeoff } from '../src/core/takeoff.ts';
+import { amountOf, jobTakeoff, sumOf } from '../src/core/takeoff.ts';
 import { formatArea, formatCut, formatLength, formatRun, inches } from '../src/core/units.ts';
 import { KIND_WORDS, madeBy, money, perWords, plural, SYSTEM_NAMES } from '../src/core/words.ts';
 import { boardProblems } from '../src/core/boards.ts';
@@ -223,11 +223,11 @@ export function checked(job: Job): string {
 }
 
 export function buying(job: Job): string {
-  const { items, parts, total, unpriced, failed, gaps, undecided } = jobTakeoff(job);
+  const list = jobTakeoff(job), { items, parts, failed, gaps, undecided } = list, sum = sumOf(list);
   if (!items.length && !parts.length) return 'Nothing to buy yet: no surface has tile on it.';
   return [...tapeFirst(job) ? [`TO SETTLE: ${tapeFirst(job)}`] : [], `With ${job.rules.wastePercent}% waste:`, ...items.map(p => `- ${p.material.name}${madeBy(p.material) ? `, ${madeBy(p.material)}` : ''} (${p.material.id}, ${KIND_WORDS[p.material.type]}): uses ${amountOf(p, 'used', job.units)}, buy ${amountOf(p, 'need', job.units)}${p.shared ? `, ${p.shared}` : p.packs !== null ? ` = ${plural(p.packs, p.material.pack.kind)}` : ''}, ${p.cost === null ? 'cost not known' : money(p.cost, job.currency)}${p.material.verified ? '' : ' (not checked)'}${p.notes.length ? `. ${p.notes.join(' ')}` : ''}`),
     ...parts.map(({ part, cost, shared }) => `- ${partLine(part)}${shared ? `: ${shared}` : ''}, ${cost === null ? 'cost not known' : money(cost, job.currency)}`),
-    `${unpriced ? `Total so far, without ${plural(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no cost` : 'Total'}: ${money(total, job.currency)}`,
+    sum.amount === null ? `${sum.label}.` : `${sum.label}: ${money(sum.amount, job.currency)}`,
     ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, ...undecided ? [undecided] : [], leftOut(job)].join('\n');
 }
 

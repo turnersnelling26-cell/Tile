@@ -4,8 +4,9 @@
 // Which product goes where is our reading of what each maker says about it, kept in one place (`lay` below) so that it can be checked. Every fact about a
 // product comes from the catalog with its page. What the catalog does not hold is said to be missing, never made up.
 import { areaMm2, lengthMm, type Item, type Product } from './catalog.ts';
-import { atDrain, GROUP_WORDS, inGroups, liveParts, packsFor, workGroups } from './amounts.ts';
+import { atDrain, GROUP_WORDS, inGroups, liveParts, packsFor, stoneFace, workGroups } from './amounts.ts';
 import { BOARD_RULES } from './boards.ts';
+import { curbCuts, curbRuns } from './curbs.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
 import { smallOnMat } from './checks.ts';
 import { groutBeside, sealAll } from './edges.ts';
@@ -17,7 +18,7 @@ import { readyCounts } from './fitted.ts';
 import { READY_SEATS, seatCounts, seatFix, seatHangs, seatKinds } from './seats.ts';
 import { flangeSize, readyIn, READY_NICHES } from './niches.ts';
 import { edgeAt, meetings, sidesOf, withEdge } from './sides.ts';
-import { jobTakeoff } from './takeoff.ts';
+import { isHalf, jobTakeoff } from './takeoff.ts';
 import { facesOf, laySheets, WET_RULES } from './wet.ts';
 import { layoutSurface } from './layout.ts';
 import { usedBy } from './library.ts';
@@ -87,6 +88,8 @@ export const BOARDS: typeof CEMENT_BOARDS = { ...CEMENT_BOARDS, 'jm-goboard': ['
 const BOARD_ORDER = (system: System): string[] => system === 'custom' ? ['custom-wonderboard-lite', 'usg-durock', 'hardie-backer'] : ['usg-durock', 'custom-wonderboard-lite', 'hardie-backer'];
 
 /** Sorts packs for a need: the one that leaves the least over with up to three of it comes first, then the larger ones. */
+/** Penetrating sealers for stone; the first is the one the app takes. */
+export const SEALERS = ['aqua-mix-sealers-choice-gold-pf', 'aqua-mix-penetrating-sealer', 'tilelab-surfacegard', 'laticrete-stonetech-bulletproof-sealer', 'laticrete-stonetech-heavy-duty-sealer', 'laticrete-stonetech-impregnator-pro-sealer', 'laticrete-stonetech-enhancer-pro-sealer'];
 const packFor = (need: number, holds: (i: Item) => number | null) => {
   const rank = (i: Item): [number, number] => { const h = holds(i) ?? 0, n = h ? Math.ceil(need / h - 1e-6) : Infinity; return n <= 3 ? [0, n * h - need] : [1, -h]; };
   return (a: Item, b: Item) => { const [p, q] = [rank(a), rank(b)]; return p[0] - q[0] || (Math.abs(p[1] - q[1]) > 1e-6 ? p[1] - q[1] : (holds(b) ?? 0) - (holds(a) ?? 0)); };
@@ -95,7 +98,7 @@ const packFor = (need: number, holds: (i: Item) => number | null) => {
 /** Works the build-up out and puts it into a copy of the job. What an earlier run put in is taken out first, so it can be run again with other choices. */
 export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const before = new Set([...start.surfaces.flatMap(s => s.waterproofing ?? []), ...start.layers.flatMap(l => l.mortar ?? [])]);
-  let job: Job = { ...start, build, parts: start.parts.filter(p => !p.role) };
+  let job: Job = { ...start, build, parts: start.parts.filter(p => !p.role || isHalf(p)) };
   const w = workGroups(job), lines: Line[] = [], warnings: string[] = [], had = new Map(start.parts.filter(p => p.role).map(p => [`${p.role}/${p.product}/${p.sku}`, p]));
   const has = (...g: Group[]) => g.some(x => w.groups.get(x)?.length), len = (n: number) => formatLength(n, job.units), count = (x: Omit<Counts, 'per' | 'less'> & Partial<Counts>, per = 1): number => packsFor(job, { per, less: 0, ...x }, w);
   const only = (...g: Group[]) => g.filter(x => has(x)), groups = only('pan', 'curb', 'wet-walls', 'niches', 'ready-niches', 'seats', 'ready-seats', 'floors', 'dry-walls', 'outdoors');
@@ -193,11 +196,14 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   const curbTops = (w.groups.get('curb') ?? []).filter(s => Math.abs(s.place.tiltDeg) < 45);
   let readyCurb = false;
   if (curbTops.length) {
-    const [long, wide] = size(curbTops[0].outline).sort((a, b) => b - a), ready: Want[] = S ? [['schluter-kerdi-board-sc', undefined, packFor(long, i => sizeMm(i)[0])]] : system === 'laticrete' ? [['laticrete-hydro-ban-curb', undefined, packFor(long, i => sizeMm(i)[0])]] : [];
+    const [long, wide] = size(curbTops[0].outline).sort((a, b) => b - a), found = curbRuns(w), runs = typeof found !== 'string' && found.length > 1 ? found : null;
+    // Round a corner: the length that needs the fewest joints within a run, then the fewest pieces, with the least left over.
+    const cut = (i: Item) => { const [l, w] = sizeMm(i); return curbCuts(runs!, { wide: w || wide, long: l }); }, better = runs ? (a: Item, b: Item) => { const [p, q] = [cut(a), cut(b)]; return p.joined - q.joined || p.count - q.count || p.count * sizeMm(a)[0] - q.count * sizeMm(b)[0]; } : packFor(long, i => sizeMm(i)[0]);
+    const ready: Want[] = S ? [['schluter-kerdi-board-sc', undefined, better]] : system === 'laticrete' ? [['laticrete-hydro-ban-curb', undefined, better]] : [];
     if (ready.some(([id]) => c.products.some(p => p.id === id)) && !build.skip.includes('curb')) {
-      const line = choose('curb', 'Ready curb', ['curb'], ready, `A foam curb that is waterproof by itself, for the ${len(long)} entrance.`);
+      const line = choose('curb', 'Ready curb', ['curb'], ready, runs ? `A foam curb that is waterproof by itself. It turns the corner: ${runs.map(r => len(r.inner[1] - r.inner[0])).join(' and ')} on the shower’s side.` : `A foam curb that is waterproof by itself, for the ${len(long)} entrance.`);
       if (line) {
-        part(line, line.item.size ? curbTops.reduce((n, s) => n + Math.ceil(Math.max(...size(s.outline)) / sizeMm(line.item)[0] - 0.01), 0) : curbTops.length, 'Entrance', ['curb']); readyCurb = true;
+        part(line, line.item.size && runs ? cut(line.item).count : line.item.size ? curbTops.reduce((n, s) => n + Math.ceil(Math.max(...size(s.outline)) / sizeMm(line.item)[0] - 0.01), 0) : curbTops.length, runs ? 'Entrance and open side' : 'Entrance', ['curb']); readyCurb = true;
         const high = factOf(line.product, 'Height') ?? factOf(line.product, line.item.name.startsWith('2 ft') ? 'Height, 2 ft curb' : 'Height, 4, 5 and 6 ft curbs')?.split('"')[0].concat('"'), h = high ? lengthMm(high.replace('"', ' in')) : null, drawn = curbHeight(curbTops[0], pan) + (S ? foot : 0), w2 = line.item.size?.[1] ? sizeMm(line.item)[1] : null;
         if (h && w2 && (Math.abs(w2 - wide) > 6 || Math.abs(h - drawn) > 6)) warnings.push(`The curb is drawn ${formatCut(wide, job.units)} wide${S ? `, with its top about ${formatCut(drawn, job.units)} over the subfloor` : ` and about ${formatCut(drawn, job.units)} high`}, and ${line.item.name} is the ready one. ${S ? 'Have it drawn as it is bought, or cut' : 'Cut'} the tile that meets it when it stands.`);
       }
@@ -391,6 +397,14 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     }
   }
 
+  // ---- Sealer for real stone ----
+  const stony = groups.filter(g => w.groups.get(g)!.some(s => stoneFace(job, s) > 0));
+  if (stony.length) {
+    const need = count({ by: 'stone-face', on: stony, step: [0, 0] }), holds = (p: string) => (i: Item) => { const x = c.products.find(q => q.id === p), at = x && x.coverage.find(k => k.how.startsWith(i.name)); return at ? areaMm2(at.least) : null; };
+    const of = (p: string): Want => [p, i => holds(p)(i) !== null, packFor(need, holds(p))], line = choose('sealer', 'Sealer for natural stone', stony, SEALERS.map(of), 'Real stone drinks water and stains. Daltile’s care page strongly recommends sealing all stone, and again every couple of years. Counted once over the face of the stone, at the least its maker says one bottle covers; dense, polished stone can take a quarter of that.', 'Try it on a spare piece first: some sealers change the color.');
+    if (line) { const at = line.product.coverage.find(k => k.how.startsWith(line.item.name)), wait = line.product.facts.find(f => f.label === 'Seal new work after')?.value; part(line, at ? { by: 'stone-face', on: stony, per: areaMm2(at.least) } : 1, wait ? `For the stone, once the grout has dried ${wait}` : 'For the stone, after grouting, when its label allows'); }
+  }
+
   // A single wall touches nothing in the drawing, though it stands on a counter.
   const seal = lines.find(l => l.role === 'sealant');
   if (seal?.product && !seal.skipped && !job.surfaces.some(x => x.edges.some(e => e.sealant === seal.id) || x.movementJoints.some(j => j.sealant === seal.id))) seal.check = 'Not counted yet: the drawing has no joint for it. Where the tile meets a counter or a tub, choose it for that edge under Setting.';
@@ -414,7 +428,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
 
   // Materials the build-up replaced, unless they carry a price somebody entered.
   for (const id of [...before, ...bands]) { const m = job.materials.find(x => x.id === id); if (m && (!m.price || isListPrice(c, m)) && !usedBy(job, id).length) job = { ...job, ...withoutMaterial(job, id) }; }
-  const makers = [...new Set(lines.filter(l => l.product && !l.skipped && !/^(grout|sealant)/.test(l.role)).map(l => l.product!.maker))], boards = new Set(['USG', 'James Hardie', 'Johns Manville', 'Buildex', 'Backer-On', 'Saint-Gobain ADFORS', 'Custom Building Products'].filter(m => m !== 'Custom Building Products' || lines.every(l => l.product?.maker !== m || /-(board|screws|tape)$/.test(l.role)))), mixed = makers.filter(m => !boards.has(m) && m !== name);
+  const makers = [...new Set(lines.filter(l => l.product && !l.skipped && !/^(grout|sealant|sealer)/.test(l.role)).map(l => l.product!.maker))], boards = new Set(['USG', 'James Hardie', 'Johns Manville', 'Buildex', 'Backer-On', 'Saint-Gobain ADFORS', 'Custom Building Products'].filter(m => m !== 'Custom Building Products' || lines.every(l => l.product?.maker !== m || /-(board|screws|tape)$/.test(l.role)))), mixed = makers.filter(m => !boards.has(m) && m !== name);
   if (mixed.length) warnings.push(`${mixed.join(' and ')} ${mixed.length === 1 ? 'is' : 'are'} mixed into the ${name} system. A system warranty often asks for one maker’s parts throughout: ask ${name} before you count on it.`);
   // Counted again now that all of it is there: with the base known, the boards of its walls go down to the subfloor.
   return { job: { ...job, parts: liveParts(job) }, lines, warnings, groups, drain: drawnDrain, trays };
@@ -447,7 +461,7 @@ export function outOfDate(job: Job, c: Catalog): OutOfDate | null {
     return on.length ? [{ role: l.role, does: l.does, on, part: l.part }] : [];
   });
   // Left over for sure is only what the build-up has no use for any more and what still has a number. What is counted from the drawing went to none by itself.
-  const roles = new Set(plan.lines.map(l => l.role)), extra = liveParts(job).flatMap(p => p.role && p.count > 0 && !roles.has(p.role) ? [{ role: p.role, name: p.name, count: p.count, unit: p.unit }] : []);
+  const roles = new Set(plan.lines.map(l => l.role)), extra = liveParts(job).flatMap(p => p.role && !isHalf(p) && p.count > 0 && !roles.has(p.role) ? [{ role: p.role, name: p.name, count: p.count, unit: p.unit }] : []);
   return lines.length || extra.length ? { lines, extra, job: plan.job } : null;
 }
 

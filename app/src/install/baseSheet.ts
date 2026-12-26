@@ -22,9 +22,13 @@ function measure(a: Point, b: Point, k: number, words: string): string {
 /** The base from above, with the entrance at the bottom. */
 export function baseSvg(job: Job, b: Base): string {
   const k = baseScale(b, job), [w, h] = b.size, out: string[] = [], text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" text-anchor="middle" ${more}>${e(words)}</text>`;
-  const c = b.curb && bounds([b.curb.outline]), low = Math.min(0, c ? c.y0 : 0, ...b.glass.flatMap(g => [g.a[1], g.b[1]]));
+  const turn = b.curb?.corner ?? null, c = b.curb && bounds(turn ? turn.runs.map(r => r.outline) : [b.curb.outline]), xl = turn ? Math.min(0, c!.x0) : 0, xr = turn ? Math.max(w, c!.x1) : w, low = Math.min(0, c ? c.y0 : 0, ...b.glass.flatMap(g => [g.a[1], g.b[1]]));
   out.push(`<path data-base="" fill="#eef0ef" stroke="#1d2224" stroke-width="${n(0.5 * k)}" d="${path(b.outline)}"/>`);
-  if (b.curb) out.push(`<path data-curb="" fill="#f6e9c8" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${path(b.curb.outline)}"/>`);
+  if (b.curb && !turn) out.push(`<path data-curb="" fill="#f6e9c8" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${path(b.curb.outline)}"/>`);
+  if (turn) { // as it is cut from the ready curb: one run goes through at the corner, the other butts against it
+    const boxes = turn.runs.map(r => { const q = bounds([r.outline]), cut = turn.plan?.cuts.find(x => x.label === r.label); for (const o of turn.runs) if (cut && o !== r && turn.plan!.corners.some(x => x.butts.label === r.label && x.past.label === o.label)) { const p = bounds([o.outline]); if (q.y1 - q.y0 > q.x1 - q.x0) { if (p.y0 > (q.y0 + q.y1) / 2) q.y1 = p.y0; else q.y0 = p.y1; } else if (p.x0 > (q.x0 + q.x1) / 2) q.x1 = p.x0; else q.x0 = p.x1; } return q; });
+    turn.runs.forEach((r, i) => { const q = boxes[i], shape: Point[] = turn.plan ? [[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]] : r.outline; out.push(`<path data-curb="${r.label}" fill="#f6e9c8" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${path(shape)}"/>`, text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2 - k, 2.8, r.label, 'font-weight="700"')); });
+  }
   for (const s of b.sides) {
     const [mx, my] = [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2], up = Math.abs(s.a[0] - s.b[0]) < Math.abs(s.a[1] - s.b[1]), long = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), outX = mx < w / 2 ? -1 : 1, outY = my < h / 2 ? -1 : 1;
     if (s.kind === 'wall') out.push(`<path fill="none" stroke="#5d676b" stroke-width="${n(1.6 * k)}" d="${path(up ? [[s.a[0] + outX * 0.8 * k, s.a[1]], [s.b[0] + outX * 0.8 * k, s.b[1]]] : [[s.a[0], s.a[1] + outY * 0.8 * k], [s.b[0], s.b[1] + outY * 0.8 * k]], false)}"/>`);
@@ -45,8 +49,8 @@ export function baseSvg(job: Job, b: Base): string {
   for (const g of b.glass) out.push(`<path data-glass="" fill="none" stroke="#2f7f8f" stroke-width="${n(0.9 * k)}" d="${path([g.a, g.b], false)}"/>`);
   if (b.curb && c) out.push(text((c.x0 + c.x1) / 2, c.y0 - 4 * k, 2.8, b.glass.length ? 'Curb, with the glass in blue' : 'Curb', 'font-weight="700"'));
   // Overall sizes, clear of the names.
-  const under = low - 11 * k, right = w + 11 * k; out.push(measure([0, under], [w, under], k, say(w, job)), measure([right, 0], [right, h], k, say(h, job)));
-  const x0 = -8 * k, y1 = h + 8 * k, W = w + 22 * k, H = h - low + 23 * k;
+  const under = low - 11 * k, right = xr + 11 * k; out.push(measure([0, under], [w, under], k, say(w, job)), measure([right, 0], [right, h], k, say(h, job)));
+  const x0 = xl - 8 * k, y1 = h + 8 * k, W = xr - xl + 22 * k, H = h - low + 23 * k;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="surface" style="max-width: none" data-base-plan="${e(b.id)}" role="img" aria-label="${e(b.name)} from above" width="${n(W / k)}mm" height="${n(H / k)}mm" viewBox="${n(x0)} ${n(-y1)} ${n(W)} ${n(H)}" font-family="Arial, sans-serif">${out.join('')}</svg>`;
 }
 
@@ -55,7 +59,8 @@ export function baseRows(job: Job, b: Base): [string, string][] {
   const len = (v: number) => say(v, job), out: [string, string][] = [], { drain: d, tray, curb } = b;
   out.push(['Floor between the boards and the curb', `${len(b.size[0])} × ${len(b.size[1])}`]);
   if (b.board) out.push(['The same between bare studs', betweenStuds(b).map(len).join(' × ')]);
-  if (curb?.bought) out.push(['Curb, cut to length between the boards', len(Math.max(b.size[0], bounds([curb.outline]).x1 - bounds([curb.outline]).x0))]);
+  if (curb?.corner?.plan) { const { cuts, count } = curb.corner.plan; for (const c of cuts) { const into = curb.corner.plan.corners.filter(x => x.butts === c).map(x => x.past.label); out.push([into.length ? `Curb ${c.label}, butts against ${into.join(' and ')}, cut to length` : `Curb ${c.label}, goes through at the corner, cut to length`, len(c.length)]); } out.push(['Ready curbs to cut them from', `${count}`]); }
+  else if (curb?.bought) out.push(['Curb, cut to length between the boards', len(Math.max(b.size[0], bounds([curb.outline]).x1 - bounds([curb.outline]).x0))]);
   if (tray) {
     out.push(['Tray as it is bought', `${len(tray.size[0])} × ${len(tray.size[1])}`]);
     for (const c of tray.cuts) if (Math.abs(c.by) > 1) out.push([c.where === 'ends' ? c.by > 0 ? 'Cut off one end, across the slope' : 'Fill up beside the tray with dry-pack mortar' : c.where === 'high' ? c.by > 0 ? 'Cut off the thicker end' : 'Fill up at the high end with dry-pack mortar' : c.by > 0 ? `Cut off beside: ${c.where}` : `Fill up with dry-pack mortar beside: ${c.where}`, len(Math.abs(c.by))]);

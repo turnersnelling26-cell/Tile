@@ -5,6 +5,7 @@
 import { workGroups, type Work } from './amounts.ts';
 import { boardThick } from './base.ts';
 import { lengthMm, type Item, type Product } from './catalog.ts';
+import { cornerGlass } from './curbs.ts';
 import { bounds, type Point } from './geometry.ts';
 import { newId, type Job, type Part, type Surface, type Thing } from './job.ts';
 import { asPart, itemName, listPartPrice, sourceLine, type Catalog } from './products.ts';
@@ -222,6 +223,7 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
   // Pictures of what is not in the job any more lose their product, and keep their place.
   job = { ...job, things: job.things.map(t => { if (!t.part || job.parts.some(p => p.id === t.part)) return t; const { part: _, ...rest } = t; return rest; }) };
   const still = lines.filter(l => l.skipped && slotOf(l.slot).draws && job.things.some(t => drawsAs(t, l.slot, job))).map(l => l.does.toLowerCase()); if (still.length) notes.push(`Left out of the list and still drawn: ${still.join(', ')}. That is right when somebody else brings it. If nothing goes there, remove it from the drawing, and its hole.`);
+  const glass = cornerGlass(w); if (glass.length) notes.push(`The glass turns a corner, and the catalog has no ready one: have a glass shop make it to measure. Along the middle of the curb, from the finished wall to the corner of the glass, it is about ${glass.map(g => `${about8(g.length)} on ${g.run.top.name.replace(/, top$/, '')}`).join(' and ')}. The shop measures again when the tile is on.`);
   const makers = new Set(lines.filter(l => l.part && !slotOf(l.slot).own && l.slot !== 'shower-door').map(l => l.product!.maker));
   if (makers.size > 1) warnings.push(`The metal comes from ${[...makers].join(' and ')}. Finishes of two makers seldom match exactly: compare samples before you order.`);
   return { job, lines, warnings, notes, more: SLOT_IDS.filter(s => !wanted.includes(s) && !slotOf(s).behind && c.products.some(p => slotOf(s).kinds.includes(p.kind) && suits(s, p))) };

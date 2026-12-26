@@ -1,6 +1,7 @@
 // The framing behind the boards: studs as the board sheets have them, the openings to leave for niches, and where solid wood has to stand for the valve, the
 // shower head and the glass. Only what follows from the drawing: how a wall is framed, and whether it carries the house, is for a carpenter and the code.
 import { workGroups, type Work } from './amounts.ts';
+import { cornerGlass } from './curbs.ts';
 import { bases, boardThick, GLASS, type Base } from './base.ts';
 import { boardPlans } from './boards.ts';
 import { bounds, type Box, type Point } from './geometry.ts';
@@ -55,6 +56,6 @@ export function framingPoints(job: Job, walls: FramedWall[], len: (mm: number) =
     for (const g of x.gaps) if (!g.ready && g.deep !== null) out.push(`${x.surface.name}: nothing stands behind the back board of ${g.name}. Settle what its screws hold in, such as strips of wood along its edges, before the boards go in.`);
     for (const b of x.blocks) if (b.clash !== null) out.push(`${x.surface.name}: a stud stands where ${b.name} comes, ${len(b.clash - x.box.x0)} from the left. Move the stud, or the pipe.`);
   }
-  if (!job.things.some(t => GLASS.has(t.kind)) && walls.length) out.push('No glass is in the drawing. If a door or pane comes later, its wood has to go in now.');
+  if (!job.things.some(t => GLASS.has(t.kind)) && walls.length) { const held = [...new Set(cornerGlass(workGroups(job)).flatMap(g => g.walls.map(s => s.name)))]; out.push(held.length ? `The glass round the corner is not in the drawing. It ends at ${held.join(' and ')}, over the middle of the curb: put its wood in there now.` : 'No glass is in the drawing. If a door or pane comes later, its wood has to go in now.'); }
   return out;
 }

@@ -81,7 +81,7 @@ export const newField = (id: string, name: string, surface: string, material = '
 });
 
 /** Rock to start from for a stone of the inlay engine: its name and colors, with a generic size. An existing one is used again. */
-function inlayStone(name: string, have: Material[]): Material {
+export function inlayStone(name: string, have: Material[]): Material {
   const known = Object.hasOwn(MAT, name) ? MAT[name] : null, id = `stone-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`;
   return have.find(m => m.id === id && isTile(m) && m.shape === 'rectangle')
     ?? tile(have.some(m => m.id === id) ? freshId('stone') : id, known?.n ?? name, known?.look ? 24 : 12, known?.look ? 24 : 12, known?.c ?? '#b9b4aa', 'satin',

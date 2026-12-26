@@ -1,9 +1,11 @@
 // How much of the work behind the tile a job holds: which surface is a shower floor, a curb or a niche, and how many mm², seams, screws, corners and pipes
 // they have. Parts that are counted this way follow the drawing: when a wall grows, so does the number of boards on the buying list.
 import { area, bounds, type Point } from './geometry.ts';
-import type { Counts, Group, Job, Part, Surface } from './job.ts';
+import { cutFrom, type Counts, type Group, type Job, type Part, type Surface } from './job.ts';
+import { layoutSurface } from './layout.ts';
 import { layBoards, lengthOf, screwRows } from './boards.ts';
 import { pourOf } from './prep.ts';
+import { curbJoints } from './curbs.ts';
 import { readyIn } from './niches.ts';
 import { insideOf } from './openings.ts';
 import { roundOf } from './round.ts';
@@ -66,6 +68,12 @@ export function cornerSpots(w: Work, on: Surface[]): CornerSpot[] {
 }
 const corners = (w: Work, on: Surface[], kind: CornerSpot['kind']) => cornerSpots(w, on).filter(x => x.kind === kind).length;
 
+/** Face of the natural stone on a surface (mm²), field tile, mosaic and inlay alike. What cannot be laid is named by the buying list. */
+export function stoneFace(job: Job, s: Surface): number {
+  const stone = new Set(job.materials.filter(m => m.type === 'stone').map(m => m.id));
+  if (!job.layers.some(l => l.surface === s.id && cutFrom(l).some(id => stone.has(id)))) return 0;
+  try { return layoutSurface(job, s.id).layers.reduce((t, l) => t + l.pieces.reduce((n, p) => n + (p.material.type === 'stone' ? p.area : 0), 0), 0); } catch { return 0; }
+}
 /** What the drawing holds of one thing, in mm², mm, mm³ or pieces, without waste. */
 export function measure(w: Work, { by, on, step, board, tile, floor: under, niche }: Pick<Counts, 'by' | 'on' | 'step' | 'board' | 'tile' | 'floor' | 'niche'>): number {
   const here = inGroups(w, on), sum = (f: (s: Surface) => number) => here.reduce((t, s) => t + f(s), 0), insides = () => w.all.filter(m => m.corner === 'inside' && !atDrain(m) && here.includes(m.one.surface) && here.includes(m.other.surface)).reduce((t, m) => t + m.length, 0);
@@ -90,18 +98,19 @@ export function measure(w: Work, { by, on, step, board, tile, floor: under, nich
     case 'board-screws': return laid().screws;
     case 'board-seams': return laid().seamLength;
     case 'board-joints': return laid().seamLength + insides();
-    // Band over the seams and rows of screws of a board that is waterproof itself, and folded over every outside edge between wet surfaces of which one is in these groups.
-    case 'band-seams': { const wet = new Set(inGroups(w, WET)), mine = new Set(here); const plan = board && layBoards(w.job, w, { on: on.filter(g => g !== 'pan'), ...board }); return (plan ? plan.seamLength + plan.surfaces.reduce((t, x) => t + lengthOf(screwRows(w, x)), 0) : 0) + w.all.reduce((t, m) => t + (m.corner === 'outside' && wet.has(m.one.surface) && wet.has(m.other.surface) && (mine.has(m.one.surface) || mine.has(m.other.surface)) ? m.length : 0), 0); }
+    // Band over the seams and rows of screws of a board that is waterproof itself, and folded over every outside edge between wet surfaces of which one is in these groups; also over the joint of a ready curb that turns a corner.
+    case 'band-seams': { const wet = new Set(inGroups(w, WET)), mine = new Set(here); const plan = board && layBoards(w.job, w, { on: on.filter(g => g !== 'pan'), ...board }); return (plan ? plan.seamLength + plan.surfaces.reduce((t, x) => t + lengthOf(screwRows(w, x)), 0) : 0) + w.all.reduce((t, m) => t + (m.corner === 'outside' && wet.has(m.one.surface) && wet.has(m.other.surface) && (mine.has(m.one.surface) || mine.has(m.other.surface)) ? m.length : 0), 0) + (on.includes('pan') ? curbJoints(w).reduce((t, j) => t + Math.hypot(...j.a.map((v, i) => v - j.b[i])), 0) : 0); }
     case 'clips': case 'wedges': case 'spacers': return tile ? countSpacing(w.job, by, tile) : 0;
     case 'leveler': case 'leveler-primer': case 'leveler-lath': { const p = under ? pourOf(w.job, under) : null; return !p ? 0 : by === 'leveler' ? p.volume : p.area; }
     case 'ready-niches': return readyIn(w.job).filter(x => niche && x.ready.product === niche.product && (!niche.item || x.ready.item === niche.item)).length;
     // One for each top: of its faces only that one lies flat and looks up.
     case 'ready-seats': return here.filter(s => s.ready && niche && s.ready.product === niche.product && (!niche.item || s.ready.item === niche.item) && Math.abs(s.place.tiltDeg) < 10).length;
+    case 'stone-face': return sum(s => stoneFace(w.job, s));
     case 'drains': return here.reduce((n, s) => n + s.openings.filter(o => o.type === 'drain').length, 0);
   }
 }
 /** What is cut to fit needs the job's waste; what is a piece in itself does not, nor do boards, whose cuts are laid out. */
-const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath']);
+const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath', 'stone-face']);
 /** Whole packs of it for the drawing as it is now. */
 export const packsFor = (job: Job, c: Counts, w = workGroups(job)): number => Math.ceil(+packsUsed(job, c, w).toFixed(6));
 /** The same before it is rounded up: 0.35 of a bag. */

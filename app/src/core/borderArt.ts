@@ -80,7 +80,7 @@ const vine = (id: string, words: string, look: Partial<Look> & Pick<Look, 'groun
 let made: BorderDesign[] | null = null;
 export const borderArt = (): BorderDesign[] => made ??= [
   vine('vine-blue-court', 'White pinwheel flowers on a tan vine over blue-gray marble, between two thin tan lines, for a bathroom or hall floor.', { ground: 'bluestone', flower: 'shell', stem: 'almond' }),
-  vine('vine-rose-mist', 'Blush flowers of five round petals on a rose vine over gray-green marble, for a bedroom, bath or powder room.', { ground: 'mist', flower: 'blush', stem: 'dustyrose', petals: 5, shape: 'round', inner: 0.66, middle: 0.34, lean: 4, broad: 0.5 }),
-  vine('vine-night', 'Pearl flowers on a silver vine over charcoal, for an entry or a bar.', { ground: 'charcoal', flower: 'shell', stem: 'silver', lean: 14, broad: 0.4, r: 2.2 }),
-  vine('vine-ivory', 'Broad blush flowers and a warm tan vine on cream marble, quiet enough for a whole house.', { ground: 'ivory', flower: 'blush', stem: 'almond', shape: 'round', inner: 0.68, lean: 12, broad: 0.5 }),
+  vine('vine-rose-mist', 'Blush flowers of five round petals on a rose vine over gray-green marble, for a bedroom, bath or powder room.', { ground: 'mist', flower: 'rosato', stem: 'dustyrose', petals: 5, shape: 'round', inner: 0.66, middle: 0.34, lean: 4, broad: 0.5 }),
+  vine('vine-night', 'Pearl flowers on a tan vine over dark gray marble, for an entry or a bar.', { ground: 'graphite', flower: 'shell', stem: 'almond', lean: 14, broad: 0.4, r: 2.2 }),
+  vine('vine-ivory', 'Broad rose flowers and a soft taupe vine on cream marble, quiet enough for a whole house.', { ground: 'ivory', flower: 'dustyrose', stem: 'taupe', shape: 'round', inner: 0.68, lean: 12, broad: 0.5 }),
 ];

@@ -59,6 +59,10 @@ test('stone art is listed, drawn by hand on a shower wall, corrected, and laid o
   const back = (await kept(job)).layers.filter(l => l.surface === 'shower-back-wall'); assert.deepEqual(back.map(l => l.type), ['field', 'inlay']); assert.equal(back[1].id, id);
   await good('stone_art', { job, surface: 'shower-floor', design: 'eight-star-lattice', clear: true, longest: '5 in' }); assert.deepEqual((await kept(job)).layers.filter(l => l.surface === 'shower-floor').map(l => l.type), ['inlay']);
   const wrong = await call('stone_art', { job, surface: 'shower-floor', draw: { ...draw, stones: { ...draw.stones, M: 'gold' } } }); assert.ok(wrong.failed); assert.match(wrong.text, /no stone called gold/);
+  // Other stones by name, for the one that is there, and a star that the list then begins with.
+  const other = await good('stone_art', { job, surface: 'shower-back-wall', replace: id, stones: { verde: 'charcoal' } }); assert.match(other.text, /now Charcoal porcelain.*[^]*Cut from: .*charcoal/);
+  await good('stone_art', { job, design: 'vine-blue-court', favorite: true }); assert.match((await good('stone_art', { job })).text, /^Favorites of the user.*vine-blue-court/); assert.match((await good('stone_art', { job, design: 'vine-blue-court', favorite: false })).text, /No design has a star/);
+  assert.ok((await call('stone_art', { job, design: 'nothing-like-it', favorite: true })).failed);
 });
 
 test('a shower and a backsplash are built up behind the tile from one maker’s system', async () => {

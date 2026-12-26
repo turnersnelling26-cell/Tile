@@ -18,8 +18,9 @@ export const LEVELERS: Record<Exclude<Leveler, 'none'>, Rule> = {
   rls: { name: 'Raimondi R.L.S.', sides: [[inches(6), 1], [inches(24), 2], [inches(36), 3], [inches(48), 4]], makes: null, widest: inches(3 / 16), clips: [{ product: 'raimondi-rls-clips', thick: [0, 13] }, { product: 'raimondi-rls-large-clips', thick: [13, 20] }], wedges: 'raimondi-rls-wedges',
     from: 'Raimondi’s 2026 catalog, page 70: 223 clips for 100 sq ft of 16 x 16 in tile, 98 of 24 x 24, 63 of 36 x 36 and 46 of 48 x 48, which is 2 clips on a side of 16 or 24 in, 3 on 36 in and 4 on 48 in. A side up to 6 in gets 1, and one over 48 in one more for each further 12 in: our starting values.' },
 };
-const SPACERS = 'qep-tile-spacers';
-export const SPACER_RULE = 'Spacers: one where the corners of tiles meet, so one for each tile in straight rows and two in a running bond. That is our starting value; no maker gives a number. They are not counted as used again.';
+/** Crosses first; T spacers for the joints that no cross is made for, such as 3/32 in. */
+const SPACERS = ['qep-tile-spacers', 'raimondi-t-spacers'];
+export const SPACER_RULE = 'Spacers: one where the corners of tiles meet, away from walls and borders. In the middle of a floor that is one for each tile in straight rows and two in a running bond; a small or cut-up floor takes fewer for each tile. That is our starting value; no maker gives a number. They are not counted as used again.';
 export const WEDGE_RULE = 'Wedges are used again: there are enough for the surface with the most clips. More surfaces in one day need more.';
 const SAME = 0.25; // mm: joints closer than this are the same size (1/16 and 3/32 in are 0.8 mm apart)
 
@@ -118,12 +119,14 @@ export function putSpacing(start: Job, c: Catalog, wish: SpacingWish): Job {
     const rows = all.filter(l => leveled(l, wish));
     for (const kind of rule.clips) { const p = product(kind.product); if (!p) continue; for (const j of joints(rows.filter(l => !kind.thick || l.thick > kind.thick[0] && l.thick <= kind.thick[1]), l => clipJoint(l, system))) {
       const items = p.items.filter(i => { const own = jointOf(i); return own !== null && near(own, j) && (!kind.like || kind.like.test(i.name)); });
-      add(p, items, 'clips', { system, from, joint: jointOf(items[0] ?? { name: '' } as Item) ?? j, thick: kind.thick ?? [0, 1000] }, 'Leveling clips, broken off after the mortar has set');
+      add(p, items, 'clips', { system, from, joint: jointOf(items[0] ?? { name: '' } as Item) ?? j, thick: kind.thick ?? [0, 1000] }, rows.some(l => l.joint > (kind.thick ? 1000 : j) + SAME) ? 'Leveling clips, broken off after the mortar has set. The clip is thinner than the joint: the spacers on this list make the joint' : 'Leveling clips, broken off after the mortar has set');
     } }
     const w = product(rule.wedges); if (w && job.parts.some(p => p.counts?.by === 'clips' && p.counts.tile)) add(w, w.items, 'wedges', { system, from, joint: 0, thick: [0, 1000] }, 'Used again: enough for the surface with the most clips');
   }
-  const s = product(SPACERS);
-  if (s) for (const j of joints(all.filter(l => spaced(l, wish)), l => l.joint)) { const items = s.items.filter(i => { const own = jointOf(i); return own !== null && near(own, j); }); if (items.length) add(s, items, 'spacers', { system, from, joint: jointOf(items[0])!, thick: [0, 1000] }, 'One where the corners of tiles meet'); }
+  for (const j of joints(all.filter(l => spaced(l, wish)), l => l.joint)) for (const id of SPACERS) {
+    const p = product(id), items = p?.items.filter(i => { const own = jointOf(i); return own !== null && near(own, j) && !/ for .* tile/.test(i.name); }) ?? [];
+    if (p && items.length) { add(p, items, 'spacers', { system, from, joint: jointOf(items[0])!, thick: [0, 1000] }, id === SPACERS[0] ? 'One where the corners of tiles meet' : 'One where the corners of tiles meet, on edge where four meet'); break; }
+  }
   return job;
 }
 
@@ -135,7 +138,7 @@ export function spacingGaps(job: Job): string[] {
     if (l.not) continue;
     const rule = now.system === 'none' ? null : LEVELERS[now.system];
     if (rule && l.longest >= now.from - 10 && !typed(rule.clips.map(x => x.product)) && !parts.some(p => p.by === 'clips' && clipFits(l, p.tile))) say(`No ${rule.name} clip on the list for tile ${len(l.thick)} thick with a joint of ${len(l.joint)}`, l);
-    if (spaced(l, now) && !typed([SPACERS]) && !parts.some(p => p.by === 'spacers' && near(l.joint, p.tile.joint)) && l.meets) say(`No spacer on the list for a joint of ${len(l.joint)}`, l);
+    if (spaced(l, now) && !typed(SPACERS) && !parts.some(p => p.by === 'spacers' && near(l.joint, p.tile.joint)) && l.meets) say(`No spacer on the list for a joint of ${len(l.joint)}`, l);
   }
   return [...out].map(([t, on]) => `${t}: ${on.join('; ')}.`);
 }

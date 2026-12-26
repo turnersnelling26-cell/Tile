@@ -3,6 +3,7 @@
 // How it is put together are the maker's own steps, each with its page; for a maker whose handbook was not read the sheet says so.
 import { workGroups, type Work } from './amounts.ts';
 import { lengthMm } from './catalog.ts';
+import { cornerGlass, curbPlan, curbSize, type CurbPlan } from './curbs.ts';
 import { bounds, offset, poly, type Box, type Point, type Ring } from './geometry.ts';
 import type { Job, Opening, Part, Surface, Thing } from './job.ts';
 import { toRoom } from './surface.ts';
@@ -39,7 +40,8 @@ export type Base = {
   tray: { size: Point; high: number | null; cuts: { where: string; by: number }[] } | null;
   /** Height of the floor over the subfloor, without tile (mm): at the drain and at the entrance or highest edge. Null when it is not known. */
   low: number | null; high: number | null; /** How much the drawn floor falls to the drain (mm). */ fall: number;
-  curb: { /** Its top. */ id: string; outline: Ring; /** Drawn: across, and the top over the floor of the shower at the entrance and over the floor outside. */ wide: number; inside: number; outside: number | null; /** What the floor outside has on the subfloor, under its tile; null when none is drawn. */ floor: number | null; /** Of the one that is bought. */ bought: { wide: number; high: number } | null } | null;
+  curb: { /** Its top. */ id: string; outline: Ring; /** Drawn: across, and the top over the floor of the shower at the entrance and over the floor outside. */ wide: number; inside: number; outside: number | null; /** What the floor outside has on the subfloor, under its tile; null when none is drawn. */ floor: number | null; /** Of the one that is bought. */ bought: { wide: number; high: number } | null;
+    /** When it turns a corner: every run, the longest first, with its top in plan and how long finished glass on it is, and how they are cut when a ready curb is bought. */ corner: { runs: { id: string; label: string; outline: Ring; glass: number }[]; plan: CurbPlan | null } | null } | null;
   glass: { name: string; a: Point; b: Point; /** From its middle to the edge of the curb on the shower's side; null without a curb. */ fromCurb: number | null }[];
   /** Thickness of the board on the studs, for whoever sets the pipe before the boards are up. */ board: number;
 };
@@ -47,11 +49,6 @@ export type Base = {
 const mm = (words: string | undefined): number | null => { try { return words ? lengthMm(words) : null; } catch { return null; } };
 /** Two sizes at the end of a name: “KERDI-SHOWER-LTS, 76 x 38 in”. */
 const twoSizes = (name: string): Point | null => { const m = /(\d+(?:\.\d+)?) x (\d+(?:\.\d+)?) in/.exec(name); return m && [inches(+m[1]), inches(+m[2])]; };
-/** Width and height of a ready curb, from its name; LATICRETE's height is on its data sheet: 3 3/4 in, 4 1/2 in for the one of 2 ft. */
-const curbSize = (p: Part): { wide: number; high: number } | null => {
-  const wide = mm(/([\d./-]+ in) wide/.exec(p.name)?.[1]), high = mm(/([\d./-]+ in) high/.exec(p.name)?.[1]) ?? (p.product === 'laticrete-hydro-ban-curb' ? inches(/2 ft long/.test(p.name) ? 4.5 : 3.75) : null);
-  return wide && high ? { wide, high } : null;
-};
 /** Thickness of a board, from its name: “KERDI-BOARD, 1/2 in thick”, “USG Durock, 1/2 in, 3 x 5 ft”. */
 export const boardThick = (job: Job): number => { const p = job.parts.find(p => p.role === 'wall-board'); return p ? mm(/(\d+\/\d+ in)\b/.exec(p.name)?.[1]) ?? 0 : 0; };
 export const GLASS = new Set<Thing['kind']>(['glass', 'glass-door', 'glass-slider']);
@@ -115,11 +112,11 @@ export function bases(job: Job, w: Work = workGroups(job)): Base[] {
       }
     } else if (parts.bed) { low = BED_MM; high = BED_MM + fall; }
 
-    const near = (s: Surface) => { const b = bounds([s.outline.map(p => put(flat(s, p)))]); return b.x0 < size[0] + inches(12) && b.x1 > -inches(12) && b.y0 < size[1] + inches(12) && b.y1 > -inches(12); }, top = tops.find(near) ?? null;
+    const near = (s: Surface) => { const b = bounds([s.outline.map(p => put(flat(s, p)))]); return b.x0 < size[0] + inches(12) && b.x1 > -inches(12) && b.y0 < size[1] + inches(12) && b.y1 > -inches(12); }, mineTops = tops.filter(near), front = (s: Surface) => bounds([s.outline.map(p => put(flat(s, p)))]).y1, top = mineTops.sort((p, q) => Math.abs(front(p) - front(q)) < 1 ? 0 : front(p) - front(q))[0] ?? null, round = one ? cornerGlass(w) : [];
     let curb: Base['curb'] = null;
     if (top) {
       const o = top.outline.map(p => put(flat(top, p))), b = bounds([o]), foot = Math.max(...heights.filter(h => h.at[1] < inches(1)).map(h => h.z), lowest), out = fronts.find(s => { const q = bounds([s.outline.map(p => put(flat(s, p)))]); return Math.abs(q.y0 - b.y0) < 12 && Math.abs(q.y1 - b.y0) < 12; });
-      curb = { id: top.id, outline: o, wide: Math.min(b.x1 - b.x0, b.y1 - b.y0), inside: Math.min(...top.outline.map(p => z(top, p))) - foot, outside: out ? bounds([out.outline]).y1 - bounds([out.outline]).y0 : null, floor: floorBuild(w), bought: parts.curb ? curbSize(parts.curb) : null };
+      curb = { id: top.id, outline: o, wide: Math.min(b.x1 - b.x0, b.y1 - b.y0), inside: Math.min(...top.outline.map(p => z(top, p))) - foot, outside: out ? bounds([out.outline]).y1 - bounds([out.outline]).y0 : null, floor: floorBuild(w), bought: parts.curb ? curbSize(parts.curb) : null, corner: round.length ? { runs: round.map(({ run, length }, i) => ({ id: run.top.id, label: 'ABCDEFGH'[i], outline: run.top.outline.map(p => put(flat(run.top, p))), glass: length })), plan: curbPlan(w) } : null };
     }
     const range: Box = { x0: -inches(12), x1: size[0] + inches(12), y0: -inches(12), y1: size[1] + inches(12) };
     const glass = job.things.filter(t => GLASS.has(t.kind)).flatMap((t): Base['glass'] => { const [a, b] = paneEnds(t).map(put) as [Point, Point], m: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (m[0] < range.x0 || m[0] > range.x1 || m[1] < range.y0 || m[1] > range.y1) return []; const inner = curb && bounds([curb.outline]); return [{ name: t.name, a, b, fromCurb: inner && Math.abs(a[1] - b[1]) < 5 && m[1] < inner.y1 && m[1] > inner.y0 ? inner.y1 - m[1] : null }]; });
@@ -195,6 +192,7 @@ export function basePoints(b: Base, len: (mm: number) => string): string[] {
     if (off.outside) out.push(`On the outside the curb stands ${len(high)} over the bare subfloor, less what lies on the floor there, and the drawing has ${len(curb.outside!)}. Cut that tile when the curb stands.`);
     if (S && b.high !== null && !off.wide && !off.inside && !off.outside) { out.push('The curb is drawn as it is bought. The thin-set under curb, base and mats is not counted, so measure the curb when it is set, before you cut the tile that meets it.'); if (curb.floor === null) out.push('No floor is drawn outside the curb. That side goes down to the bare subfloor here, so take off what will lie on it before you cut its tile.'); }
   } else if (curb && !b.parts.curb) out.push(`No ready curb is chosen. It is drawn ${len(curb.wide)} wide, with its top ${len(curb.inside)} over the shower floor, both without tile.`);
+  if (curb?.corner) out.push(`The glass turns a corner here, and no ready one is in the catalog: a glass shop makes it to measure. Along the middle of the curb, from the finished wall to the corner of the glass, it is about ${curb.corner.runs.map(r => `${len(r.glass)} on curb ${r.label}`).join(' and ')} in the drawing. The shop measures again when the tile is on.`);
   return out;
 }
 
@@ -221,7 +219,9 @@ export function baseSteps(b: Base): { steps: string[]; source: string } | null {
     if (!drain.slot) out.push('With a way to the pipe from below: fill the step in the tray with thin-set and press the drain in, its flange held all round. Without one: set drain and pipe first, on the middle piece of the tray bedded in thin-set (pages 24 and 29).');
   } else if (drain.slot) out.push('Set a screed opposite the channel, fill up with mortar and draw it off at 1/4 in per foot, by the flange of the channel and the screed (page 33).');
   else out.push('Pack mortar under the drain and press it in level, held all round: at least 1 in thick at the edge of its flange over wood, 3/4 in over concrete (page 26).', 'Set a screed flush with the flange and draw the bed off at 1/4 in per foot (page 26).');
-  if (parts.curb) out.push('Cut the curb to length with a knife, to stand between the boards of the walls. Comb the same mortar on the floor, the edge of the base and the walls, press the curb in and look under it (page 34). Its top is level: give the tile on it a fall into the shower with the mortar.');
+  const turned = b.curb?.corner?.plan;
+  if (parts.curb) out.push(`${turned ? 'Cut the runs of the curb to length with a knife, as on the plan.' : 'Cut the curb to length with a knife, to stand between the boards of the walls.'} Comb the same mortar on the floor, the edge of the base and the walls, press the curb in and look under it (page 34). Its top is level: give the tile on it a fall into the shower with the mortar.`);
+  if (parts.curb && turned) out.push(`${turned.corners.map(c => `Where curb ${c.butts.label} butts against curb ${c.past.label}, comb the same mortar on its end too and press the two together.`).join(' ')} Which one goes through is our own choice: we have read no maker’s drawing of a curb that turns a corner. Seal the joint over the top and down the outside with KERDI-BAND, and put a ready outside corner on the corner. The tile on top is mitered there.`);
   if (drain.slot) out.push('Pull the film off the channel, block the pipe with tape or a cloth, and bond the KERDI collar of the channel to the base and the walls. At the walls it is cut and folded (page 34). It takes the place of the band along the channel.');
   else out.push('Bond the KERDI collar over the flange and the step with thin-set; on a stainless steel flange with KERDI-FIX, at least 1 in wide (page 30).');
   if (parts.bed) out.push('Cover the bed with KERDI as soon as it can be walked on (page 34).');

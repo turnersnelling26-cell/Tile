@@ -58,16 +58,16 @@ export function SiteView({ job, surface, onEdit, onClosing, onResult }: { job: J
       <input aria-label="What was done" list="work-kinds" placeholder="What was done" value={doing} onChange={e => setDoing(e.target.value)} /><datalist id="work-kinds">{WORK.map(w => <option key={w} value={w} />)}</datalist>
       <input aria-label="Done by" placeholder="By whom" value={who} onChange={e => setWho(e.target.value)} /><button disabled={!doing.trim()}>Add{surface && `, for ${surface.name}`}</button>
     </form>
-    {site.work.length > 0 && <table aria-label="Work done"><thead><tr><th>What</th><th>Where</th><th>Date</th><th>By</th><th>Note</th><th /></tr></thead><tbody>{site.work.map(w => <tr key={w.id}>
-      <td><TextInput label="Work" value={w.what} onChange={what => change('work', w.id, { what })} /></td><td><select aria-label="Work where" value={w.surface ?? ''} onChange={e => change('work', w.id, { surface: e.target.value || null })}>{places}</select></td>
-      <td><DayInput label="Work date" value={w.on} onChange={on => change('work', w.id, { on })} /></td><td><TextInput optional label="Work by" value={w.by} onChange={by => change('work', w.id, { by })} /></td>
-      <td><TextInput optional label="Work note" value={w.note} onChange={note => change('work', w.id, { note })} /></td><td><button aria-label={`Remove work ${w.what}`} onClick={() => drop('work', w.id)}>×</button></td></tr>)}</tbody></table>}
+    {site.work.length > 0 && <table aria-label="Work done" className="by-row"><thead><tr><th>What</th><th>Where</th><th>Date</th><th>By</th><th>Note</th><th /></tr></thead><tbody>{site.work.map(w => <tr key={w.id}>
+      <td data-label="What" className="whole"><TextInput label="Work" value={w.what} onChange={what => change('work', w.id, { what })} /></td><td data-label="Where"><select aria-label="Work where" value={w.surface ?? ''} onChange={e => change('work', w.id, { surface: e.target.value || null })}>{places}</select></td>
+      <td data-label="Date"><DayInput label="Work date" value={w.on} onChange={on => change('work', w.id, { on })} /></td><td data-label="By"><TextInput optional label="Work by" value={w.by} onChange={by => change('work', w.id, { by })} /></td>
+      <td data-label="Note"><TextInput optional label="Work note" value={w.note} onChange={note => change('work', w.id, { note })} /></td><td className="gone"><button aria-label={`Remove work ${w.what}`} onClick={() => drop('work', w.id)}>×</button></td></tr>)}</tbody></table>}
 
     <h2>Materials used</h2>
     <p className="hint">The lot, shade or batch number on the packs, for repairs later.</p>
-    {site.lots.length > 0 && <table aria-label="Lots"><thead><tr><th>Material</th><th>Lot or shade</th><th>Note</th><th /></tr></thead><tbody>{site.lots.map(l => <tr key={l.id}>
-      <td>{job.materials.find(m => m.id === l.material)!.name}</td><td><TextInput optional label="Lot" value={l.lot} onChange={lot => change('lots', l.id, { lot })} /></td>
-      <td><TextInput optional label="Lot note" value={l.note} onChange={note => change('lots', l.id, { note })} /></td><td><button aria-label="Remove lot" onClick={() => drop('lots', l.id)}>×</button></td></tr>)}</tbody></table>}
+    {site.lots.length > 0 && <table aria-label="Lots" className="by-row"><thead><tr><th>Material</th><th>Lot or shade</th><th>Note</th><th /></tr></thead><tbody>{site.lots.map(l => <tr key={l.id}>
+      <td>{job.materials.find(m => m.id === l.material)!.name}</td><td data-label="Lot or shade"><TextInput optional label="Lot" value={l.lot} onChange={lot => change('lots', l.id, { lot })} /></td>
+      <td data-label="Note"><TextInput optional label="Lot note" value={l.note} onChange={note => change('lots', l.id, { note })} /></td><td className="gone"><button aria-label="Remove lot" onClick={() => drop('lots', l.id)}>×</button></td></tr>)}</tbody></table>}
     <select aria-label="Add a lot for" value="" onChange={e => set({ lots: [...site.lots, { id: next('lot', site.lots), material: e.target.value, lot: '', note: '' }] })}>
       <option value="" disabled>Add a lot number for</option>{job.materials.filter(m => used.has(m.id)).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
 
@@ -78,11 +78,11 @@ export function SiteView({ job, surface, onEdit, onClosing, onResult }: { job: J
       set({ punch: [...site.punch, { id: next('point', site.punch), surface: surface?.id ?? null, text: open.trim(), by: '', found: today(), done: null }] });
       setOpen('');
     }}><input aria-label="Still to do" placeholder="What still has to be put right" value={open} onChange={e => setOpen(e.target.value)} /><button disabled={!open.trim()}>Add{surface && `, for ${surface.name}`}</button></form>
-    {site.punch.length > 0 && <table aria-label="Punch list"><thead><tr><th>Done</th><th>What</th><th>Where</th><th>For</th><th>Found</th><th>Done on</th><th /></tr></thead><tbody>{site.punch.map(p => <tr key={p.id}>
-      <td><input type="checkbox" aria-label={`Done: ${p.text}`} checked={p.done !== null} onChange={e => change('punch', p.id, { done: e.target.checked ? today() : null })} /></td>
-      <td><TextInput label="Point" value={p.text} onChange={text => change('punch', p.id, { text })} /></td><td><select aria-label="Point where" value={p.surface ?? ''} onChange={e => change('punch', p.id, { surface: e.target.value || null })}>{places}</select></td>
-      <td><TextInput optional label="Point for" value={p.by} onChange={by => change('punch', p.id, { by })} /></td><td>{p.found}</td>
-      <td>{p.done && <DayInput label="Done on" value={p.done} onChange={done => change('punch', p.id, { done })} />}</td><td><button aria-label={`Remove point ${p.text}`} onClick={() => drop('punch', p.id)}>×</button></td></tr>)}</tbody></table>}
+    {site.punch.length > 0 && <table aria-label="Punch list" className="by-row"><thead><tr><th>Done</th><th>What</th><th>Where</th><th>For</th><th>Found</th><th>Done on</th><th /></tr></thead><tbody>{site.punch.map(p => <tr key={p.id}>
+      <td><label className="ticked"><input type="checkbox" aria-label={`Done: ${p.text}`} checked={p.done !== null} onChange={e => change('punch', p.id, { done: e.target.checked ? today() : null })} /><span>Done</span></label></td>
+      <td data-label="What" className="whole"><TextInput label="Point" value={p.text} onChange={text => change('punch', p.id, { text })} /></td><td data-label="Where"><select aria-label="Point where" value={p.surface ?? ''} onChange={e => change('punch', p.id, { surface: e.target.value || null })}>{places}</select></td>
+      <td data-label="For"><TextInput optional label="Point for" value={p.by} onChange={by => change('punch', p.id, { by })} /></td><td data-label="Found">{p.found}</td>
+      <td data-label="Done on">{p.done && <DayInput label="Done on" value={p.done} onChange={done => change('punch', p.id, { done })} />}</td><td className="gone"><button aria-label={`Remove point ${p.text}`} onClick={() => drop('punch', p.id)}>×</button></td></tr>)}</tbody></table>}
 
     <h2>Photos</h2>
     <Photos site={site} here={surface} places={places} onAdd={made => set({ photos: made.reduce((all, p) => [...all, { ...p, id: next('photo', all), surface: surface?.id ?? null, note: '' }], site.photos) })} onChange={(id, patch) => change('photos', id, patch)} onDrop={id => drop('photos', id)} />
@@ -133,7 +133,7 @@ function Level({ job, surface, onAdd, onDrop, onEdit }: { job: Job; surface: Sur
       <button disabled={gap === null || gap > 1000} onClick={() => { onAdd({ type: 'flat', length, gap: gap! }); setGap(null); }}>Add gap</button>
       <label>Highest step <MaybeLengthInput label="Highest step" units={u} value={step} onChange={setStep} /></label><button disabled={step === null || step > 100} onClick={() => { onAdd({ type: 'step', step: step! }); setStep(null); }}>Add step</button></div>
     {isWall(surface) && <Plumb job={job} surface={surface} onAdd={onAdd} />}
-    {mine.length > 0 && <table aria-label="Flat and level"><tbody>{mine.map(r => { const j = judge(job, r); return <tr key={r.id}><td>{r.on}</td><td>{j.what}</td><td className={j.over ? 'problem' : ''}>{r.type === 'plumb' ? Math.abs(leanOf(surface, r.length) - r.lean) < 0.05 ? 'as in the drawing' : <button onClick={() => use(r)}>Lean the wall in the drawing</button> : `${j.over ? 'over' : 'within'} your limit of ${len(j.limit!)}`}</td><td><button aria-label={`Remove: ${j.what}`} onClick={() => onDrop(r.id)}>×</button></td></tr>; })}</tbody></table>}
+    {mine.length > 0 && <table aria-label="Flat and level" className="by-row"><tbody>{mine.map(r => { const j = judge(job, r); return <tr key={r.id}><td>{r.on}</td><td className="whole">{j.what}</td><td className={j.over ? 'problem' : ''}>{r.type === 'plumb' ? Math.abs(leanOf(surface, r.length) - r.lean) < 0.05 ? 'as in the drawing' : <button onClick={() => use(r)}>Lean the wall in the drawing</button> : `${j.over ? 'over' : 'within'} your limit of ${len(j.limit!)}`}</td><td className="gone"><button aria-label={`Remove: ${j.what}`} onClick={() => onDrop(r.id)}>×</button></td></tr>; })}</tbody></table>}
     {said && <p role="status">{said}</p>}
     {mine.some(r => r.type === 'plumb') && <p className="hint">Leaning the drawing makes the cuts beside this wall taper to fit it. If the wall will be made plumb first, leave the drawing as it is. A wall that leans by different amounts along its length is twisted: the drawing can only follow one reading.</p>}</>;
 }

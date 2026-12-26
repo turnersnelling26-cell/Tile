@@ -10,6 +10,7 @@ export type Style = {
   /** How far a branch turns before it ends (degrees), and how tight its last turn is. */ turns: [number, number]; tight: [number, number];
   /** Share of the empty places that get a leaf where one fits, its length and how broad it is. */ leaves: number; leaf: [number, number]; broad: number;
   /** How far vines swing out between two flowers (degrees). */ swing: [number, number];
+  /** Petals of a flower and how far they lean round (degrees): stems leave between two of them. */ petals: number; lean: number;
 };
 export type Flower = { x: number; y: number; r: number; turn: number };
 export type Vine = { line: P[]; /** Ends in a round bulb. */ bulb: boolean; /** Where it springs from another. */ branch: boolean };
@@ -41,9 +42,12 @@ export function even(line: P[], step: number): P[] {
 }
 const bezier = (a: P, b: P, c: P, d: P, n: number): P[] => Array.from({ length: n + 1 }, (_, i): P => { const t = i / n, u = 1 - t, f = (k: 0 | 1) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]; return [f(0), f(1)]; });
 /** A line that starts at a point in a direction and bends by `bend` (per inch) at each part of its length. */
-export function grow([x, y]: P, heading: number, long: number, step: number, bend: (t: number) => number): P[] {
+export function grow(from: P, heading: number, long: number, step: number, bend: (t: number) => number): P[];
+/** The same, but given up as soon as a point may not be there. */
+export function grow(from: P, heading: number, long: number, step: number, bend: (t: number) => number, may: (q: P, i: number) => boolean): P[] | null;
+export function grow([x, y]: P, heading: number, long: number, step: number, bend: (t: number) => number, may?: (q: P, i: number) => boolean): P[] | null {
   const n = Math.max(6, Math.round(long / step)), out: P[] = [[x, y]]; let a = heading;
-  for (let i = 0; i < n; i++) { const k = bend((i + 0.5) / n) * long / n; a += k / 2; x += Math.cos(a) * long / n; y += Math.sin(a) * long / n; a += k / 2; out.push([x, y]); }
+  for (let i = 0; i < n; i++) { const k = bend((i + 0.5) / n) * long / n; a += k / 2; x += Math.cos(a) * long / n; y += Math.sin(a) * long / n; a += k / 2; const q: P = [x, y]; if (may && !may(q, i + 1)) return null; out.push(q); }
   return out;
 }
 export const leafLine = ({ from: a, to: b, bend }: Leaf, n = 12): P[] => { const m: P = [(a[0] + b[0]) / 2 - (b[1] - a[1]) * bend, (a[1] + b[1]) / 2 + (b[0] - a[0]) * bend]; return Array.from({ length: n + 1 }, (_, i): P => { const t = i / n, u = 1 - t; return [u * u * a[0] + 2 * u * t * m[0] + t * t * b[0], u * u * a[1] + 2 * u * t * m[1] + t * t * b[1]]; }); };
@@ -75,27 +79,32 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
   /** Clear of every flower but those named. */
   const heads = new Field(W, H, field.q, field.most); for (const f of flowers) heads.add([[f.x, f.y]], f.r);
   const offFlowers = ([x, y]: P, half: number, not: Flower[] = []) => heads.at(x, y) > half + clear + field.q || flowers.every(f => not.includes(f) || Math.hypot(x - f.x, y - f.y) > f.r * 0.97 + half + clear);
-  const put = (v: Vine) => { vines.push(v); field.add(v.line, wide / 2); };
+  // Close by from every point of it, further off from every third: there the difference is less than a cell.
+  const put = (v: Vine) => { vines.push(v); field.add(v.line, wide / 2, 1.2 * u); field.add(v.line.filter((_, i) => i % 3 === 0 || i === v.line.length - 1), wide / 2); };
 
+  // A stem comes out of a flower between two petals, straight from its middle, so that it grows out of it; and never two of them side by side, or they would run together there.
+  const gone = new Map<Flower, number[]>(flowers.map(f => [f, []])), turned = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  const gaps = new Map(flowers.map(f => [f, Array.from({ length: s.petals }, (_, k) => (f.turn + (k + 0.5) * 360 / s.petals + s.lean * 0.5 - 2) * RAD)])), free = (f: Flower) => gaps.get(f)!.filter(a => gone.get(f)!.every(b => turned(a, b) > 50 * RAD));
   // Vines from flower to flower, the nearest first.
   const degree = new Map(flowers.map(f => [f, 0])), group = new Map(flowers.map((f, i) => [f, i]));
   const pairs = flowers.flatMap((a, i) => flowers.slice(i + 1).map(b => ({ a, b, d: Math.hypot(a.x - b.x, a.y - b.y) }))).filter(p => p.d < s.apart * 1.75 * u).sort((p, q) => p.d - q.d);
   for (const { a, b, d } of pairs) {
     if (degree.get(a)! > 2 || degree.get(b)! > 2 || group.get(a) === group.get(b) && chance() < 0.62) continue;
     const dir = Math.atan2(b.y - a.y, b.x - a.x); let best: P[] | null = null, top = -Infinity;
-    for (let c = 0; c < 44; c++) {
-      const side = chance() < 0.5 ? 1 : -1, s1 = chance(...s.swing) * RAD * side, s2 = chance(...s.swing) * RAD * (chance() < 0.72 ? side : -side), k = chance(0.44, 0.68) * d;
-      const line = even(bezier([a.x, a.y], [a.x + Math.cos(dir + s1) * k, a.y + Math.sin(dir + s1) * k], [b.x - Math.cos(dir + s2) * k, b.y - Math.sin(dir + s2) * k], [b.x, b.y], 90), step);
+    const fromA = free(a).filter(t => turned(t, dir) < s.swing[1] * RAD), fromB = free(b).filter(t => turned(t, dir + Math.PI) < s.swing[1] * RAD); let out1 = 0, out2 = 0; if (!fromA.length || !fromB.length) continue;
+    for (let c = 0; c < 60; c++) {
+      const h1 = fromA[Math.floor(chance() * fromA.length)] + chance(-0.1, 0.1), h2 = fromB[Math.floor(chance() * fromB.length)] + chance(-0.1, 0.1), s1 = Math.atan2(Math.sin(h1 - dir), Math.cos(h1 - dir)), s2 = Math.atan2(Math.sin(h2 - dir - Math.PI), Math.cos(h2 - dir - Math.PI)), k1 = chance(0.4, 0.72) * d, k2 = chance(0.4, 0.72) * d;
+      const line = even(bezier([a.x, a.y], [a.x + Math.cos(h1) * k1, a.y + Math.sin(h1) * k1], [b.x + Math.cos(h2) * k2, b.y + Math.sin(h2) * k2], [b.x, b.y], 90), step);
       const out = line.filter(p => far(p, [a.x, a.y]) > a.r * 0.8 && far(p, [b.x, b.y]) > b.r * 0.8); let tight = Infinity, room = Infinity;
       for (let i = 4; i + 4 < line.length; i += 2) { const p = line[i - 4], q = line[i], r = line[i + 4], t = Math.abs(Math.atan2((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]), (q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1]))); tight = Math.min(tight, 4 * step / (t + 1e-6)); }
       if (tight < 1.9 * u || !out.every(p => { room = Math.min(room, field.at(...p)); return offFlowers(p, wide / 2, [a, b]); }) || room < clear + wide / 2) continue;
       // Along the rim a vine would leave a strip: it crosses the rim or keeps off it.
       if (skims(out)) continue;
-      const score = Math.min(room, 3 * u) / u + Math.abs(s1 + s2) * 0.8 + Math.min(tight / u, 5) * 0.12;
-      if (score > top) { top = score; best = line; }
+      const score = Math.min(room, 3 * u) / u + Math.min(Math.abs(s1) + Math.abs(s2), 1.9) * 0.9 + Math.min(tight / u, 5) * 0.16;
+      if (score > top) { top = score; best = line; out1 = h1; out2 = h2; }
     }
     if (!best) continue;
-    put({ line: best, bulb: false, branch: false }); degree.set(a, degree.get(a)! + 1); degree.set(b, degree.get(b)! + 1);
+    put({ line: best, bulb: false, branch: false }); gone.get(a)!.push(out1); gone.get(b)!.push(out2); degree.set(a, degree.get(a)! + 1); degree.set(b, degree.get(b)! + 1);
     const from = group.get(b)!, to = group.get(a)!; for (const [f, g] of group) if (g === from) group.set(f, to);
   }
   /** Whether a line runs along the rim, so near that ground or vine would be left as a strip there, or only looks in over it. */
@@ -130,43 +139,48 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
   const shapes = new Map<Leaf, { long: number; at: { p: P; off: number }[] }>(), shapeOf = (l: Leaf) => { let o = shapes.get(l); if (!o) { const long = far(l.from, l.to); shapes.set(l, o = { long, at: leafLine(l).map((p, i) => ({ p, off: leafWide(i / 12, long, s.broad) + wide / 2 + clear })) }); } return o; };
   const onLeaf = (q: P) => leaves.some(l => { const { long, at } = shapeOf(l); return Math.abs(q[0] - l.from[0]) < long * 1.3 && far(q, l.from) < long * 1.3 && far(q, l.to) < long * 1.3 && at.some(o => far(o.p, q) < o.off); });
   const tryCurl = (x: number, y: number, room: number): boolean => {
-    let best: Vine | null = null, top = -Infinity;
+    let best: Vine | null = null, top = -Infinity, stem: { a: number; own: Flower[] } | null = null;
     // Places to spring from: along the vines near here, on both sides.
-    const roots: { p: P; a: number; k: number; of?: Vine }[] = [];
+    const roots: { p: P; a: number; k: number; of?: Vine; own: Flower[] }[] = [];
     // Not right where a branch springs itself: two forks in one place are a knot.
-    for (const v of vines) for (let i = v.branch ? Math.round(2.4 * u / step) : 5; i < v.line.length - (v.bulb ? Math.round(5.5 * u / step) : 5); i += 3) { const p = v.line[i], d = far(p, [x, y]); if (d > 8.5 * u || d < 1.2 * u || flowers.some(f => far(p, [f.x, f.y]) < f.r + 0.4 * u) || Math.abs(Math.max(Math.abs(p[0]) - X, Math.abs(p[1]) - Y)) < 1.4 * u || sprung.some(q => far(p, q) < 1.7 * u)) continue; const q = v.line[i + 1], a = Math.atan2(q[1] - p[1], q[0] - p[0]); roots.push({ p, a, k: 0, of: v }, { p, a: a + Math.PI, k: 0, of: v }); }
-    for (const f of flowers) if (far([f.x, f.y], [x, y]) < 9 * u + f.r) for (let k = 0; k < 6; k++) { const a = Math.atan2(y - f.y, x - f.x) + chance(-1.2, 1.2); roots.push({ p: [f.x + Math.cos(a) * f.r * 0.45, f.y + Math.sin(a) * f.r * 0.45], a: a + chance(-0.5, 0.5), k: 1 }); }
+    for (const v of vines) for (let i = v.branch ? Math.round(2.4 * u / step) : 5; i < v.line.length - (v.bulb ? Math.round(5.5 * u / step) : 5); i += 3) { const p = v.line[i], d = far(p, [x, y]); if (d > 8.5 * u || d < 1.2 * u || flowers.some(f => far(p, [f.x, f.y]) < f.r + 1.7 * u) || Math.abs(Math.max(Math.abs(p[0]) - X, Math.abs(p[1]) - Y)) < 1.4 * u || sprung.some(q => far(p, q) < 1.7 * u)) continue; const q = v.line[i + 1], a = Math.atan2(q[1] - p[1], q[0] - p[0]); roots.push({ p, a, k: 0, of: v, own: [] }, { p, a: a + Math.PI, k: 0, of: v, own: [] }); }
+    for (const f of flowers) if (far([f.x, f.y], [x, y]) < 9 * u + f.r) for (const a of free(f)) if (turned(a, Math.atan2(y - f.y, x - f.x)) < 1.5) { const o = { p: [f.x + Math.cos(a) * f.r * 0.45, f.y + Math.sin(a) * f.r * 0.45] as P, a, k: 1, own: [f] }; roots.push(o, o, o); }
     if (!roots.length) return false;
     // Three sizes in turn: a wide loop, a small hook and one between. Another size only where the one whose turn it is does not fit well.
     const sizes = [s.tight[1] * 1.45, Math.max(0.8, s.tight[0] * 0.84), (s.tight[0] + s.tight[1]) / 2], turnOf = curls % 3;
     for (let c = 0; c < 420; c++) {
       const root = roots[Math.floor(chance() * roots.length) % roots.length], to = Math.atan2(y - root.p[1], x - root.p[0]), off = Math.atan2(Math.sin(to - root.a), Math.cos(to - root.a));
       if (Math.abs(off) > 2) continue;
-      const side = off > 0 ? 1 : -1, size = chance() < 0.6 ? turnOf : Math.floor(chance() * 2.99), end = 1 / (sizes[size] * chance(0.93, 1.07) * u), turn = chance(...s.turns) * RAD, first = 1 / (chance(4, 9) * u), p = chance(1.1, 2.6), flip = chance() < 0.4;
+      const side = off > 0 ? 1 : -1, size = chance() < 0.6 ? turnOf : Math.floor(chance() * 2.99), end = 1 / (sizes[size] * chance(0.93, 1.07) * u), turn = chance(...s.turns) * RAD, first = 1 / (chance(3, 6.5) * u), p = chance(1.1, 2.6), flip = chance() < 0.4;
       // It leaves along its vine and winds tighter and tighter; or it swings out one way first and curls the other.
       const mean = first + (end - first) / (p + 1), long = turn / mean, out = chance(30, 65) * RAD, k0 = 1 / (chance(2.4, 4) * u), lead = out / k0, all = long + lead;
-      const line = flip ? grow(root.p, root.a, all, step, t => { const at = t * all; if (at < lead) return side * k0 * Math.min(1, (lead - at) / (0.4 * lead)) * 1.25; const z = (at - lead) / long; return -side * (first + (end - first) * z ** p) * Math.min(1, z / 0.12); }) : grow(root.p, root.a, long, step, t => side * (first + (end - first) * t ** p));
-      const tip = line.at(-1)!, soon = (root.k ? 0 : Math.sqrt(2 * (clear + wide) / (flip ? k0 : first)) * 1.12) / step, own = root.k ? flowers.filter(f => Math.hypot(f.x - root.p[0], f.y - root.p[1]) < f.r) : [];
-      let free = Infinity, ok = true;
-      for (let i = 0; i < line.length && ok; i++) {
-        const q = line[i], bulb = i > line.length - 3 ? wide * 0.3 : 0; if (own.length && Math.hypot(q[0] - own[0].x, q[1] - own[0].y) < own[0].r * 0.85) continue;
-        if (!offFlowers(q, wide / 2 + bulb, i * step < 3.2 * u ? own : [])) { ok = false; break; }
-        if (i > soon) { const v = field.at(...q) - wide / 2 - bulb; if (v < clear) ok = false; free = Math.min(free, v); } else if (onLeaf(q)) ok = false;
-      }
-      if (!ok || skims(line)) continue;
+      const bend = flip ? (t: number) => { const at = t * all; if (at < lead) return side * k0 * Math.min(1, (lead - at) / (0.4 * lead)) * 1.25; const z = (at - lead) / long; return -side * (first + (end - first) * z ** p) * Math.min(1, z / 0.12); } : (t: number) => side * (first + (end - first) * t ** p);
+      const { own } = root, soon = (root.k ? 0 : Math.sqrt(2 * (clear + wide) / (flip ? k0 : first)) * 1.12) / step, n = Math.max(6, Math.round((flip ? all : long) / step));
+      let room2 = Infinity;
+      // First in long steps, which most of them do not outlast.
+      if (!grow(root.p, root.a, flip ? all : long, 3 * step, bend, (q, i) => 3 * i <= soon + 3 || field.at(...q) - wide / 2 > clear * 0.6 && heads.at(...q) - wide / 2 > (own.length ? -Infinity : clear * 0.5))) continue;
+      // Asked at every step while it grows, because nearly all of those that are tried run into something.
+      const line = grow(root.p, root.a, flip ? all : long, step, bend, (q, i) => {
+        const bulb = i > n - 2 ? wide * 0.3 : 0; if (own.length && Math.hypot(q[0] - own[0].x, q[1] - own[0].y) < own[0].r * 0.85) return true;
+        if (i > soon) { const v = field.at(...q) - wide / 2 - bulb; if (v < clear) return false; room2 = Math.min(room2, v); } else if (onLeaf(q)) return false;
+        return offFlowers(q, wide / 2 + bulb, i * step < 3.2 * u ? own : []);
+      });
+      if (!line) continue; const tip = line.at(-1)!;
+      if (skims(line)) continue;
       // The bulb keeps off its own stem, and is not cut by the rim.
       if (line.some((q, i) => i < line.length - 1.9 * u * 2 / step && far(q, tip) < wide * 1.35 + clear * 0.85) || !inside(...tip, -(wide + Math.max(0.75, clear * 1.1))) && inside(...tip, wide * 1.2)) continue;
       const middle = line.slice(Math.floor(line.length * 0.55)), cx = middle.reduce((n, q) => n + q[0], 0) / middle.length, cy = middle.reduce((n, q) => n + q[1], 0) / middle.length;
-      const score = -far([cx, cy], [x, y]) / u + 0.5 * Math.min(free / u, 1.6) + 0.12 * Math.min(line.length * step / u, 14) + (size === turnOf ? 0.9 : 0);
+      const score = -far([cx, cy], [x, y]) / u + 0.5 * Math.min(room2 / u, 1.6) + 0.12 * Math.min(line.length * step / u, 14) + (size === turnOf ? 0.9 : 0);
       // While it is still beside its own vine, the field cannot tell whether another one is in the way.
       const crowded = () => vines.some(v => v !== root.of && v.line.some((q, i) => i % 2 === 0 && far(q, root.p) < (soon + 6) * step && line.some((o, k) => k <= soon && k % 3 === 0 && far(o, q) < wide + clear)));
-      if (score > top && far([cx, cy], [x, y]) < Math.max(room * 1.1, 2 * u) && !crowded()) { top = score; best = { line, bulb: true, branch: true }; }
+      if (score > top && far([cx, cy], [x, y]) < Math.max(room * 1.1, 2 * u) && !crowded()) { top = score; best = { line, bulb: true, branch: true }; stem = root; }
     }
-    if (!best) return false; put(best); curls++; sprung.push(best.line[0]); return true;
+    if (!best) return false; put(best); curls++; for (const f of (stem as unknown as { own: Flower[] }).own) gone.get(f)!.push((stem as unknown as { a: number }).a); sprung.push(best.line[0]); return true;
   };
+  const left = Math.max(0, Math.floor((W - X - 0.5 * u) / field.q)), right = field.nx - left;
   for (let k = 0; k < 900; k++) {
-    let at = -1, most = 1.25 * u;
-    for (let i = 0; i < field.d.length; i++) { const x = field.x(i % field.nx), y = field.y(Math.floor(i / field.nx)); if (blocked[i] || !inside(x, y, 0.5 * u)) continue; const v = Math.min(field.d[i], heads.d[i]); if (v > most) { most = v; at = i; } }
+    let at = -1, most = 1.35 * u;
+    for (let j = 0; j < field.ny; j++) if (Math.abs(field.y(j)) < Y + 0.5 * u) for (let i = left; i < right; i++) { const k = j * field.nx + i, v = field.d[k]; if (v > most && !blocked[k] && heads.d[k] > most) { most = Math.min(v, heads.d[k]); at = k; } }
     if (at < 0) break;
     const x = field.x(at % field.nx), y = field.y(Math.floor(at / field.nx)), lone = leaves.every(l => far([(l.from[0] + l.to[0]) / 2, (l.from[1] + l.to[1]) / 2], [x, y]) > s.apart * 0.6 * u), leaf = lone && chance() < s.leaves;
     if (leaf ? tryLeaf(x, y) || tryCurl(x, y, most) : tryCurl(x, y, most) || lone && tryLeaf(x, y)) continue;

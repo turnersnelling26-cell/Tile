@@ -35,7 +35,7 @@ Object.assign(MAT,{
  taupe:{n:'Taupe marble, veined',c:'#b7aea4',v:'#7d7168',o:.6,f:.05,look:[72,34,105],marks:'broken'},
  bluestone:{n:'Blue-gray marble',c:'#93a0a8',v:'#5a6872',o:.5,f:.06,look:[72,55,42],marks:'broken'},
  mist:{n:'Gray-green marble',c:'#a0aaa5',v:'#717d78',o:.4,f:.06,look:[72,50,50],marks:'broken'},
- graphite:{n:'Dark gray marble',c:'#565d61',v:'#a9afb1',o:.4,f:.06,look:[46,48,90],run:'level'},
+ graphite:{n:'Dark gray marble',c:'#565d61',v:'#a9afb1',o:.4,f:.06,look:[60,46,60],marks:'broken'},
  petal:{n:'White marble, striped',c:'#ebe4de',v:'#a8958b',o:.5,f:.08,look:[70,0,38],marks:'streaks'},
  rosato:{n:'Blush marble, striped',c:'#e8dbd3',v:'#ad9187',o:.5,f:.08,look:[72,0,36],marks:'streaks'},
  shell:{n:'Pearl marble, striped',c:'#d5ccc6',v:'#9b8c84',o:.5,f:.08,look:[70,0,40],marks:'streaks'},
