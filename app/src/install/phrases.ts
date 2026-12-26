@@ -1156,6 +1156,14 @@ tile is mitered with the next surface’s: bevel the back of this end by #° fro
 *: # strips from # rolls for @, laps of @. → *: # tiras de # rollos para @, traslapes de @.
 *: waterproof itself on *. → *: ya es impermeable en *.
 *: Its joint is not the one inside the sheets of *, so every sheet would show. → *: su junta no es la que traen por dentro las hojas de *, así que se notaría cada hoja.
+The rows run on from * through the doorway: carry its lines on into this room, and check the red lines here against them before any tile is set. → Las hiladas siguen desde * por la puerta: pase sus líneas a este cuarto y compare con ellas las líneas rojas de aquí antes de poner azulejo.
+A tile that lies across the doorway is drawn on both sheets, a part on each. Set it whole. → El azulejo que queda a través de la puerta está dibujado en las dos hojas, una parte en cada una. Póngalo entero.
+The marks are too far apart to say → Las marcas están demasiado separadas para saberlo
+They are @ apart, and flatness is judged along 10 ft: a bump or dip between two marks does not show. → Están a @ una de otra, y lo plano se juzga a lo largo de 10 pies: un bulto o un hundimiento entre dos marcas no se nota.
+Read them at most @ apart, better every @, or go over the floor with a 10 ft straightedge. → Mídalas a no más de @, mejor cada @, o revise el piso con una regla de 10 pies.
+Between the highest and the lowest mark there are @. → Entre la marca más alta y la más baja hay @.
+*: its rows do not run on from * through the doorway (*). They are * beside each other. Moving the tile of either floor brings both together. → *: sus hiladas no siguen las de * por la puerta (*). Están a * una al lado de otra. Al mover el azulejo de uno de los pisos se juntan.
+Tile runs @ without a movement joint, from * on through the doorway (*). Your limit here is @. A joint in the doorway parts it. → El azulejo corre @ sin junta de movimiento, desde * y por la puerta (*). Su límite aquí es @. Una junta en la puerta lo divide.
 *: its rows do not meet those on *. → *: sus hiladas no coinciden con las de *.
 *: its pattern does not meet that on *. → *: su patrón no coincide con el de *.
 It is @ apart in height at the corner. → En la esquina hay @ de diferencia de altura.

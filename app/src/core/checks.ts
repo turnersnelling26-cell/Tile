@@ -2,6 +2,7 @@
 import { cutFrom, inlayOf, isTile, settingOf, type FieldLayer, type Job, type Layer, type Material, type Surface } from './job.ts';
 import { movementProblems } from './edges.ts';
 import { courseProblems } from './courses.ts';
+import { inDoorways, overlapProblems, throughProblems } from './through.ts';
 import { levelProblems } from './level.ts';
 import { patternLevelProblems } from './repeats.ts';
 import { whyLoose } from './sheets.ts';
@@ -76,9 +77,10 @@ function slanted(p: Piece, layer: Layer): boolean {
 }
 /** The pieces of a surface that have a part too narrow to cut. Inlay goes by the shop limit of its own layer. */
 export const narrowPieces = (job: Job, layout: SurfaceLayout, least: typeof flagCut = flagCut): Piece[] => layout.layers.flatMap(({ layer, pieces }) => {
+  const on = job.surfaces.find(s => s.id === layer.surface), across = on ? inDoorways(on) : () => false; // what goes on in the next room is the rest of a tile, not a cut
   const shop = inlayOf(layer);
   if (layer.type === 'mosaic') return []; // no chip is nipped narrower than its own limit
-  return pieces.filter(p => shop ? p.thin || p.weak : !(small(p.material) && (p.area < CHIP || slanted(p, layer))) && tooNarrow(job, layer, p, least(job, p.material, layer)));
+  return pieces.filter(p => !p.shape.outer.some((a, i, r) => across(a, r[(i + 1) % r.length])) && (shop ? p.thin || p.weak : !(small(p.material) && (p.area < CHIP || slanted(p, layer))) && tooNarrow(job, layer, p, least(job, p.material, layer))));
 });
 
 /** Things about an inlay to settle before it is cut, in words for the user. */
@@ -146,7 +148,7 @@ const matProblems = (job: Job, surface: Surface, layout: SurfaceLayout | null): 
 export function openProblems(job: Job, surface: Surface, layout: SurfaceLayout | null, narrow: Piece[]): string[] {
   const red = new Set(narrow), thin = { field: 0, inlay: 0 }, level = tooLevel(job, surface);
   for (const l of layout?.layers ?? []) thin[inlayOf(l.layer) ? 'inlay' : 'field'] += l.pieces.filter(p => red.has(p)).length;
-  return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...matProblems(job, surface, layout), ...trimProblems(job, surface), ...raisedProblems(job, surface, layout), ...doorProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
+  return [...surfaceProblems(surface), ...thinProblems(job, surface), ...(level ? [level] : []), ...cornerProblems(job, surface), ...courseProblems(job, surface), ...throughProblems(job, surface), ...overlapProblems(job, surface), ...patternLevelProblems(job, surface), ...movementProblems(job, surface, layout), ...fillProblems(job, surface), ...matProblems(job, surface, layout), ...trimProblems(job, surface), ...raisedProblems(job, surface, layout), ...doorProblems(job, surface), ...fittingProblems(job, surface), ...fixtureProblems(job).filter(x => x.surface === surface.id).map(x => x.text),
     ...(thin.field ? [`${thin.field} cut pieces have a part narrower than ${formatLength(job.rules.minPiece, job.units)}${layout!.layers.some(l => l.pieces.some(p => red.has(p) && flagCut(job, p.material, l.layer) < job.rules.minPiece)) ? ', or half a tile for mosaic (a quarter where every other row is offset)' : ''} (red).`] : []), ...(thin.inlay ? [`${thin.inlay} inlay pieces have a part narrower than the shop's limit (red).`] : []),
     ...(layout ? [...levelProblems(job, layout), ...inlayProblems(layout)] : []), ...(layout?.layers.flatMap(l => l.pieces.length ? l.note ? [`${l.layer.name}: ${l.note}`] : [] : [`${l.layer.name} has nowhere to go: its area is off the surface or covered by other tile.`]) ?? [])];
 }

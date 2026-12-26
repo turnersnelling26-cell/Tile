@@ -7,6 +7,7 @@ import { newSurface } from '../core/starter.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf } from '../core/things.ts';
 import { doorsOf, isOpen } from '../core/doorways.ts';
+import { houseOf, houseWalls, roomAt, standsIn, type House } from './house.ts';
 
 /** Usual heights in a house (mm): an 8 ft ceiling, and how much of a wall a tall tiled wall has to be before the ceiling is taken to be at its top. */
 export const CEILING = 2440, TALL = 2300;
@@ -20,6 +21,7 @@ const HEARTH = 800;
 const ROOM = 3400, STEP_BACK = 1900, BESIDE = 900;
 /** A tiled floor that is at least this long and wide is the floor of a whole room (mm). In a smaller one a camera has no room to stand back. */
 const ROOMY = 2400, /** A floor with doorways of its own is a room for sure, down to a powder room under the stairs. */ SMALL = 850;
+export { SMALL };
 /** A floor named for a small room is all of that room, also before its door is drawn. */
 const WHOLE = /\b(powder|laundry|utility|mud ?room|pantry|closet|half bath|water closet)/i;
 const BASE = { high: 110, deep: 14 };
@@ -32,16 +34,19 @@ const SIDES = ['back', 'right', 'front', 'left'] as const;
 export type SideName = typeof SIDES[number];
 export type RoomBox = { p0: number; p1: number; q0: number; q1: number };
 /** One painted wall of its own, drawn from its lower left corner as seen from inside the room. */
-export type ShellWall = { name: SideName; surface: Surface; shapes: Poly[]; baseboards: [from: number, to: number][]; window: Ring | null; door: Ring | null; /** More doors than one, where the floor of the job has several ways out on this side. */ more: Ring[]; /** Those of them that are openings without a door: the wall is cut there. With the color of the floor past it, null for the floor of the room. */ open: { ring: Ring; floor: string | null }[] };
+export type ShellWall = { name: SideName; surface: Surface; shapes: Poly[]; baseboards: [from: number, to: number][]; window: Ring | null; door: Ring | null; /** More doors than one, where the floor of the job has several ways out on this side. */ more: Ring[]; /** Those of them that are openings without a door: the wall is cut there. With the color of the floor past it, null for the floor of the room. */ open: { ring: Ring; floor: string | null }[];
+  /** In a house of several rooms (house.ts): which wall it is, as there are more than four, those of its doorways that lead into another room of the job, its thickness, and whether it is of a side room, which gets some light of its own. */ id?: string; through?: Ring[]; thick?: number; lit?: boolean };
+/** What the parts of a wall are called in the scene. */
+export const wallId = (w: ShellWall): string => `room-${w.id ?? w.name}`;
 /** What the floor past an opening looks like, as far as the job says; the colors are our own. */
 const PAST: Partial<Record<Doorway['next'], string>> = { vinyl: '#a89a86', carpet: '#b9b2a7', concrete: '#a9a7a2', 'other tile': '#c4c0b8', outside: '#a7a294' };
-const pastOf = (job: Job, s: Surface, d: Doorway): string | null => { const l = d.next === 'tile' && job.layers.find(x => x.surface === s.id && x.type === 'field'); return l ? job.materials.find(m => m.id === cutFrom(l)[0])?.color ?? null : PAST[d.next] ?? null; };
+export const pastOf = (job: Job, s: Surface, d: Doorway): string | null => { const l = d.next === 'tile' && job.layers.find(x => x.surface === s.id && x.type === 'field'); return l ? job.materials.find(m => m.id === cutFrom(l)[0])?.color ?? null : PAST[d.next] ?? null; };
 export type Shell = {
   /** Which way the room is turned: that of its largest wall. */ turnDeg: number;
   /** The room in its own directions, `p` along the largest wall and `q` towards it. A recess lies outside it. */ box: RoomBox;
   /** What the job itself takes up, in the same directions. */ held: RoomBox;
   recess: { side: SideName; from: number; to: number } | null;
-  ceiling: number; walls: ShellWall[];
+  ceiling: number; walls: ShellWall[]; /** Several rooms with walls between them, in place of one room round everything. */ house?: House;
   /** The job's own walls that stand at an edge of the room; any other stands in it, as the side of a shower can. */ outer: Set<string>;
   /** The job's own walls that are walls of the room, and what of the plane beside them is painted. */ beside: Map<string, Poly[]>;
   /** Floor of the room, in its own directions, without what the job lays. */ floor: Poly[]; /** Dry floors of the job that nothing is laid on while something else is tiled: they show the floor of the room. */ plain: { id: string; ring: Ring }[];
@@ -146,6 +151,12 @@ function shellFor(job: Job, round: Job['things']): Shell | null {
   const tops = big.map(s => Math.max(...s.outline.map(p => toRoom(s, p)[2]))), top = Math.max(0, ...tops), stands = Math.max(0, ...job.things.map(t => t.at.z + t.size[2]));
   const ceiling = Math.max(lookOf(job).ceiling ?? (top >= TALL ? top : CEILING), top, stands);
 
+  const house = houseOf(job, turnDeg, big);
+  if (house) {
+    const all = around(house.rooms.map(r => r.ring)), laid = job.surfaces.filter(s => s.type === 'floor').map(plan);
+    return { turnDeg, box: all, held, recess: null, ceiling, ...houseWalls(job, house, turnDeg, ceiling, big), house, floor: laid.reduce((left, r) => subtract(left, [poly(r)]), house.ways.map(r => poly(r))), plain: [], outer: new Set(big.map(s => s.id)) };
+  }
+
   // The plane beside the job's own walls. A wall that is not a wall of the room only fills up to the ceiling over itself.
   const beside = new Map<string, Poly[]>(), outer = new Set(Object.values(closed).filter(c => c !== null).map(c => c.wall)), done: Surface[] = [];
   const reach: RoomBox = recess ? { p0: Math.min(held.p0, box.p0), p1: Math.max(held.p1, box.p1), q0: Math.min(held.q0, box.q0), q1: Math.max(held.q1, box.q1) } : box;
@@ -242,7 +253,8 @@ const OPENS = new Set(['door', 'glass-door', 'glass-slider']);
 /** Whether someone can stand there: in the room or its recess, and not in a wall, a cabinet or a fixture. Room millimetres. `room` is what they need round them. */
 export function standsAt(job: Job, shell: Shell, spot: Point, room = SHOULDER): boolean {
   const turn = intoRoom(shell.turnDeg), [p, q] = turn.to(spot), { box, held, recess } = shell, within = (b: RoomBox, m: number) => p > b.p0 + m && p < b.p1 - m && q > b.q0 + m && q < b.q1 - m;
-  if (!within(box, room)) {
+  if (shell.house) { if (!standsIn(shell.house, [p, q], room)) return false; }
+  else if (!within(box, room)) {
     // Through the mouth of the recess, between its side walls.
     const sideways = recess && (recess.side === 'back' || recess.side === 'front') ? p : q;
     if (!recess || sideways < recess.from + room || sideways > recess.to - room) return false;
@@ -269,5 +281,6 @@ export function standingFrom(job: Job, shell: Shell | null, from: Point, to: Poi
   if (!shell) return from;
   const far = Math.hypot(to[0] - from[0], to[1] - from[1]);
   for (let d = 0; d <= far; d += 60) { const p: Point = [from[0] + (to[0] - from[0]) * d / (far || 1), from[1] + (to[1] - from[1]) * d / (far || 1)]; if (standsAt(job, shell, p)) return p; }
+  if (shell.house) { const turn = intoRoom(shell.turnDeg), { rooms, main } = shell.house, b = bounds([(roomAt(shell.house, turn.to(to)) ?? main ?? rooms[0]).ring]); return turn.from([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]); }
   const { box } = shell; return intoRoom(shell.turnDeg).from([(box.p0 + box.p1) / 2, (box.q0 + box.q1) / 2]);
 }

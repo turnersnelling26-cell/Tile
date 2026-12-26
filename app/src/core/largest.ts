@@ -8,6 +8,7 @@ import { layoutSurface, type LayerPieces } from './layout.ts';
 import { baysOf, openJoints } from './movement.ts';
 import { repeatOf, type Axis, type Repeat } from './place.ts';
 import { findSurface } from './surface.ts';
+import { floorsWith, inDoorways, runThrough, throughs } from './through.ts';
 import { tidy } from './units.ts';
 
 /** Edges of the area that count (mm). Shorter ones are the returns of an outline, and round openings, outlets. As in place.ts. */
@@ -24,11 +25,12 @@ const mod = (n: number, by: number) => ((n % by) + by) % by;
 type Edge = { at: Point; /** The tile begins here: a left or bottom edge. */ first: boolean; starts: number[]; tile: number; step: number; /** From where to where the area goes that way. */ span: Point };
 
 /** `shift`: how far the tile at a place was moved apart by movement joints; `joints`: where those lie that go along with the tile, which are no edges to it. */
-function edgesOf(room: Poly[], { pieces }: LayerPieces, r: Repeat, axis: Axis, shift: (v: number) => number, joints: Point[]): Edge[] {
+function edgesOf(room: Poly[], { pieces }: LayerPieces, r: Repeat, axis: Axis, shift: (v: number) => number, joints: Point[], hidden: (a: Point, b: Point) => boolean): Edge[] {
   const tile = r.tile[axis], step = r.step[axis], back = (v: number) => v - shift(v);
   const all = joints.length ? room.flatMap(p => p.outer.map(q => q[axis])) : [], whole: Point = [back(Math.min(...all)), back(Math.max(...all))]; // from end to end of the floor, as if the joints were closed
   return room.flatMap(({ outer, holes }) => { const ends: Point = [Math.min(...outer.map(q => q[axis])), Math.max(...outer.map(q => q[axis]))], span: Point = joints.length ? whole : ends; return [outer, ...holes].flatMap(ring => ring.flatMap((a, i): Edge[] => {
     const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), n: Point = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long]; // into the area
+    if (hidden(a, b)) return [];
     if (long < (ring === outer ? SHORT : SIDE) || Math.abs(n[axis]) < 0.98 || joints.some(j => j.some(v => Math.abs(v - a[axis]) < 0.1 && Math.abs(v - b[axis]) < 0.1))) return [];
     const other = axis ? 0 : 1, [lo, hi] = [Math.min(a[other], b[other]), Math.max(a[other], b[other])], deep = (p: Point) => (p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1], starts: number[] = [];
     for (const p of pieces) {
@@ -88,7 +90,7 @@ function look(job: Job, id: string, axis: Axis): Laid | null {
   const layer = job.layers.find((l): l is FieldLayer => l.id === id && l.type === 'field'), r = layer && repeatOf(job, layer);
   if (!layer || !r || !r.even[axis]) return null;
   try { const own = layoutSurface(job, layer.surface).layers.find(l => l.layer.id === id)!; const s = findSurface(job, layer.surface), bays = baysOf(job, layer)?.[axis], open = s.movementJoints.length ? openJoints(job, s) : null;
-    return { layer, r, edges: edgesOf(own.room, own, r, axis, v => bays?.find(x => v <= x.to)?.by ?? 0, s.movementJoints.filter(j => open!.has(j.id) && (j.runs === 'up') === (axis === 0)).map(j => [j.at - j.width / 2, j.at + j.width / 2])) }; } catch { return null; }
+    return { layer, r, edges: edgesOf(own.room, own, r, axis, v => bays?.find(x => v <= x.to)?.by ?? 0, s.movementJoints.filter(j => open!.has(j.id) && (j.runs === 'up') === (axis === 0)).map(j => [j.at - j.width / 2, j.at + j.width / 2]), inDoorways(s, true)) }; } catch { return null; }
 }
 const move = (job: Job, by: Map<string, Point>): Job => by.size ? { ...job, layers: job.layers.map(l => { const d = by.get(l.id); return d && l.type === 'field' ? { ...l, origin: [tidy(l.origin[0] + d[0]), tidy(l.origin[1] + d[1])] } : l; }) } : job;
 
@@ -104,11 +106,21 @@ export type Largest = { job: Job; /** The layers that moved. */ moved: string[];
 /** Moves the tile of these layers, and up or down whatever runs on from them round the corners, so that the smallest cuts are as large as they can be. Null when none of them lies in straight rows. */
 export function largestCuts(start: Job, ids: string[]): Largest | null {
   let job = start;
-  const seen = new Set<string>(), done = new Set<string>(), smallest = (j: Job) => Math.min(...[...seen].flatMap(id => ([0, 1] as const).flatMap(axis => look(j, id, axis)?.edges.map(e => leastAt(e, 0)) ?? [])));
+  const ways = throughs(start), seen = new Set<string>(), done = new Set<string>(), smallest = (j: Job) => Math.min(...[...seen].flatMap(id => ([0, 1] as const).flatMap(axis => look(j, id, axis)?.edges.map(e => leastAt(e, 0)) ?? [])));
   for (const id of ids) {
     const layer = job.layers.find(l => l.id === id);
     if (!layer || !look(job, id, 0) && !look(job, id, 1)) continue;
     seen.add(id);
+    // Floors that tile runs through, room after room, move as one: the start that is best for all of them.
+    const rooms = done.has(id) || !ways.length ? [] : floorsWith(job, id, ways);
+    if (rooms.length > 1) {
+      job = runThrough(job, id, ways); const turn = (l: string) => findSurface(job, l).place.turnDeg, own = rooms.filter(g => turn(g.surface) === turn(layer.surface));
+      for (const g of rooms) { done.add(g.id); if (look(job, g.id, 0) || look(job, g.id, 1)) seen.add(g.id); }
+      const [x, y] = ([0, 1] as const).map(axis => bestMove(own.flatMap(g => look(job, g.id, axis)?.edges ?? [])));
+      if (x || y) job = runThrough(move(job, new Map(own.map(g => [g.id, [x, y]]))), id, ways);
+      continue;
+    }
+    if (done.has(id) && ways.length && floorsWith(job, id, ways).length > 1) continue;
     if (!done.has(id)) {
       const group = rowsWith(job, layer), level = move(job, new Map(group.filter(g => g.up).map(g => [g.layer.id, [0, g.up]]))), all = group.flatMap(g => look(level, g.layer.id, 1) ?? []);
       for (const g of group) { done.add(g.layer.id); if (look(job, g.layer.id, 1)) seen.add(g.layer.id); }

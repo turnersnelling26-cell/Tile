@@ -21,7 +21,7 @@ export const LEVELERS: Record<Exclude<Leveler, 'none'>, Rule> = {
 /** Crosses first; T spacers for the joints that no cross is made for, such as 3/32 in. */
 const SPACERS = ['qep-tile-spacers', 'raimondi-t-spacers'];
 export const SPACER_RULE = 'Spacers: one where the corners of tiles meet, away from walls and borders. In the middle of a floor that is one for each tile in straight rows and two in a running bond; a small or cut-up floor takes fewer for each tile. That is our starting value; no maker gives a number. They are not counted as used again.';
-export const WEDGE_RULE = 'Wedges are used again: there are enough for the surface with the most clips. More surfaces in one day need more.';
+export const WEDGE_RULE = 'Wedges are used again: there are enough for the surface with the most clips. More surfaces in one day need more. For a dry floor that takes the crew longer than a day, by the speed in the work plan, there are enough for what is set in one day.';
 const SAME = 0.25; // mm: joints closer than this are the same size (1/16 and 3/32 in are 0.8 mm apart)
 
 /** Clips on one side of a tile. Lengths are nominal in the tables, so a side may be a little longer. */
@@ -88,7 +88,10 @@ export function countSpacing(job: Job, by: 'clips' | 'wedges' | 'spacers', t: Ti
   const all = spacedLayers(job);
   if (by === 'spacers') return all.reduce((n, l) => n + (spaced(l, t) && near(l.joint, t.joint) ? l.meets : 0), 0);
   if (by === 'clips') return all.reduce((n, l) => n + (clipFits(l, t) ? clipsIn(l, t.system) : 0), 0);
-  return Math.max(0, ...[...Map.groupBy(all.filter(l => leveled(l, t)), l => l.surface).values()].map(on => on.reduce((n, l) => n + clipsIn(l, t.system), 0)));
+  const on = [...Map.groupBy(all.filter(l => leveled(l, t)), l => l.surface)].map(([s, own]) => ({ s, clips: own.reduce((n, l) => n + clipsIn(l, t.system), 0), size: Math.abs(signedArea(s.outline)) })), most = Math.max(0, ...on.map(x => x.clips));
+  // Wedges come off the next morning, so a day's work is what they are needed for: as many as the closest set floor takes for what the crew sets in a day, and no more than all dry floors take together.
+  const speed = job.plan?.times.find(x => x.task === 'floors')?.value, dry = on.filter(x => x.s.type === 'floor' && !x.s.wet), rest = Math.max(0, ...on.filter(x => !dry.includes(x)).map(x => x.clips)); if (!speed || !dry.length) return most;
+  return Math.max(rest, Math.min(dry.reduce((n, x) => n + x.clips, 0), Math.ceil(Math.max(...dry.map(x => x.clips / x.size)) * speed)));
 }
 
 const jointOf = (i: Item): number | null => { const m = /(?:(\d+) )?(\d+)\/(\d+) in joint/.exec(i.name); return m ? inches(+(m[1] ?? 0) + +m[2] / +m[3]) : null; };

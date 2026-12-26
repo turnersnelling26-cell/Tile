@@ -66,7 +66,7 @@ export function ApproveView({ opened, onOpen, onClose }: { opened: Opened & { ke
     <header><button className="bare home" onClick={onClose} aria-label="All jobs" title="All jobs"><Mark /></button><b>Approval</b><span /><button onClick={onOpen}>Open the job</button></header>
     <main>
       <div className="show">
-        {shown === 'live' || !picture ? <Suspense fallback={<p className="loading">Building the 3D view</p>}><Preview job={job} laid /></Suspense> : <img src={picture.jpeg} alt={picture.name} />}
+        {shown === 'live' || !picture ? <Suspense fallback={<p className="loading">Building the 3D view</p>}><Preview job={job} /></Suspense> : <img src={picture.jpeg} alt={picture.name} />}
         <div className="shots" role="group" aria-label="Pictures">{pictures.map((p, i) => <button key={p.id} aria-pressed={shown !== 'live' && picture === p} onClick={() => setShown(i)} title={p.name}><img src={p.jpeg} alt={p.name} /></button>)}{pictures.length > 0 && <button aria-pressed={shown === 'live'} onClick={() => setShown('live')}>Look round<br />in 3D</button>}</div>
       </div>
       <section className="deal" aria-label="Approval">

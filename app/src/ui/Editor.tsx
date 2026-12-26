@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { changeWords } from '../core/changeWords.ts';
-import { isDrawing, isTile, inlayOf, newId, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
+import { isDrawing, isTile, inlayOf, newId, newLighting, withoutSurface, readJob, writeJob, type BorderLayer, type FieldLayer, type InlayLayer, type Job, type Layer, type Material, type MosaicLayer, type Opening, type Pattern, type Surface } from '../core/job.ts';
 import { bounds, crossesItself, rect, type Box, type Point, type Ring } from '../core/geometry.ts';
 import { narrowPieces, type Start } from '../core/checks.ts';
 import { startsFor } from '../core/outlets.ts';
 import { findings, laidOn, tryLayout } from '../core/findings.ts';
 import { movedBy, moveOpening, toJoint, wayOf } from '../core/openings.ts';
-import { jointsAlong } from '../core/movement.ts';
+import { runThrough, settle } from '../core/through.ts';
 import { bestStarts, bestWords } from '../core/starts.ts';
 import { hasPatternRound, levelPattern } from '../core/repeats.ts';
 import { runOn, type Axis, repeatOf } from '../core/place.ts';
@@ -130,7 +130,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   const [wearing, setWearing] = useState<{ what: Picking; /** The layer it is for; the first field tile of the surface when null. */ layer: string | null } | null>(null); // the pictures to choose from are open
   const [trial, setTrial] = useState<{ of: Job; job: Job } | null>(null); // a tile, pattern or grout that is only pointed at
 
-  const edit = (patch: Partial<Job>) => { setPast([...past.slice(-199), job]); setFuture([]); setJob(jointsAlong(job, { ...job, ...patch })); };
+  const edit = (patch: Partial<Job>) => { setPast([...past.slice(-199), job]); setFuture([]); setJob(settle(job, { ...job, ...patch })); };
   const undo = () => { if (past.length) { setFuture([job, ...future]); setJob(past.at(-1)!); setPast(past.slice(0, -1)); } };
   const redo = () => { if (future.length) { setPast([...past, job]); setJob(future[0]); setFuture(future.slice(1)); } };
   const undoes = useMemo(() => past.length ? changeWords(past.at(-1)!, job) : '', [past, job]), redoes = useMemo(() => future.length ? changeWords(job, future[0]) : '', [future, job]);
@@ -153,7 +153,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
     const keys = (e: KeyboardEvent) => {
       if (redrawing) return; // the drawing has its own keys
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName), key = e.key.toLowerCase();
-      if (!(e.ctrlKey || e.metaKey)) { const step = TABS[key === '0' ? 9 : Number(key) - 1]; if (!typing && !e.altKey && !drawing && !building) { if (step) goTo(step[0]); else if (tab === 'drawing' && (key === 'm' || key === 'v')) { setMoving(key === 'm'); setAdding(null); } else if (tab === 'drawing' && key === 'escape') { if (adding) setAdding(null); else setPickedId(null); } else if (tab === 'drawing' && key === 'delete' && picked) { e.preventDefault(); removeOpening(picked); } } return; }
+      if (!(e.ctrlKey || e.metaKey)) { const step = TABS[key === '0' ? 9 : Number(key) - 1]; if (!typing && !e.altKey && !drawing && !building) { if (step) goTo(step[0]); else if (FIELDS.includes(tab) && (key === 'm' || key === 'v')) { setMoving(key === 'm'); setAdding(null); } else if (FIELDS.includes(tab) && key === 'escape') { if (adding) setAdding(null); else if (tab === 'room') setMoving(false); else setPickedId(null); } else if (tab === 'drawing' && key === 'delete' && picked) { e.preventDefault(); removeOpening(picked); } } return; }
       if (key === '\\') { e.preventDefault(); setWide(!wide); }
       if (key === 's') { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); setTimeout(() => home ? void latest.current() : document.getElementById('save')?.click()); }
       else if (key === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
@@ -222,6 +222,11 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
     setMessage(by === null ? `There is no free place beside a joint for ${o.name}.` : !by ? `${o.name} is at a joint already.` : `${o.name} moved ${formatLength(Math.abs(by), units)} ${wayOf(axis, by)}. Check that the framing and pipes behind the wall allow it.`);
   };
   const setLayer = (id: string, patch: Partial<Layer>) => edit({ layers: change(job.layers, id, patch) });
+  /** Tile that runs on through doorways is one floor to a setter: the other rooms go along. */
+  const startTile = (id: string, origin: Point) => {
+    const own = { ...job, layers: change(job.layers, id, { origin }) }, next = runThrough(own, id), along = next.layers.flatMap((l, i) => l !== own.layers[i] ? [job.surfaces.find(x => x.id === l.surface)!.name] : []); edit({ layers: next.layers });
+    if (along.length) setMessage(`Moved with it, because the tile runs on through the doorways: ${along.join(', ')}.`);
+  };
   const addSurface = (outline?: Ring) => {
     const s = newSurface(newId('surface', job.surfaces.map(x => x.id)), `Surface ${job.surfaces.length + 1}`, 'wall', units === 'in' ? inches(96) : 2400, units === 'in' ? inches(48) : 1200);
     edit({ surfaces: [...job.surfaces, outline ? { ...s, outline } : s] });
@@ -229,7 +234,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   };
   const build = (what: typeof building) => { setBuilding(what); setPlanned({ made: [], room: null }); setDrawing(false); setTracing(null); };
   const addWalls = (height: number) => { const made = wallsRound(job, surface, height); if (made.length) edit({ surfaces: [...job.surfaces, ...made] }); setMessage(made.length ? `Added ${made.length} ${made.length === 1 ? 'wall' : 'walls'}.` : 'Every side of this floor has a wall already.'); };
-  const preview = useMemo(() => ({ ...job, things: roomThen?.things ?? job.things, surfaces: [...(roomThen ? roomThen.surfaces.filter(s => !planned.includes(s)) : job.surfaces).map(s => ({ ...s, color: '#9c9d9e' })), ...planned.map(s => ({ ...s, color: '#c4c5c6' }))], layers: [] }), [job.surfaces, planned, roomThen]);
+  const preview = useMemo(() => ({ ...job, things: roomThen?.things ?? job.things, surfaces: [...(roomThen ? roomThen.surfaces.filter(s => !planned.includes(s)) : job.surfaces).map(s => ({ ...s, color: '#d9d6cf' })), ...planned], layers: [], lighting: job.surfaces.length ? { ...newLighting(), brightness: 1.6 } /* even, whatever the job is lit with */ : job.lighting }), [job.surfaces, planned, roomThen]);
   const removeSurface = () => edit(withoutSurface(job, surface.id));
   const addOpening = () => {
     const b = bounds([surface.outline]), [w, h] = boxSize(units);
@@ -328,6 +333,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
   /** Moves the rows of the walls round this one to meet its own. */
   const meet = (l: Layer) => { const next = l.type === 'field' && !repeatOf(job, l) ? levelPattern(job, l) : lineUp(job, l), n = next.filter((x, i) => x !== job.layers[i]).length; if (n) edit({ layers: next }); setMessage(n ? `Moved the rows on ${n === 1 ? '1 other wall' : `${n} other walls`}.` : 'The rows round this wall already meet, or are not of the same height.'); };
   /** Lets the tile seem to run on round the corners from this wall. */
+  const moveTile = (on: boolean) => { setMoving(on); setAdding(null); if (on) setPainting(null); }, putting = (kind: Fit | null) => { setAdding(kind); if (kind) { setMoving(false); setPainting(null); setTracing(null); } };
   const setLargest = (l: FieldLayer, everywhere: boolean) => {
     const best = bestStarts(job, everywhere ? job.layers.filter(x => x.type === 'field').map(x => x.id) : [l.id], everywhere);
     if (best?.moved.length) edit({ layers: best.job.layers });
@@ -453,10 +459,10 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
       {building ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><Preview job={preview} /></Suspense> : <>
       {/* These count every piece of the job, so they wait for the stone. */ (cutting.length > 0 && !LISTS.includes(tab) && tab !== 'materials' || !arranged && (COUNTS.includes(tab) && !(tab === 'choices' && ideas) /* suggestions count for themselves, and must not lose what was asked for */ || tab === 'site' && handing === 'result' || tab === 'setting' && system === 'build')) && !drawing ? <div className="empty" role="status"><h2>One moment</h2><p>This page counts every piece, and the stone is still being {cutting.length ? 'cut' : 'arranged'}.</p></div>
         : tab === 'choices' && !drawing && ideas ? <SuggestView job={job} onEdit={(next, words) => { if (next !== job) edit(next); setMessage(words); }} onWork={() => goTo('room')} onCompare={() => setIdeas(false)} /> : tab === 'choices' && !drawing ? <ChoicesView job={job} onIdeas={() => setIdeas(true)} onEdit={(next, words) => { if (next !== job) edit(next); setMessage(words); }} onWork={() => goTo('drawing')} onEstimate={() => goTo('estimate')} /> : tab === 'materials' && !drawing ? <MaterialsView job={job} fixtures={fitting} onFixtures={() => setFitting(!fitting)} onEdit={edit} /> : tab === 'buying' && !drawing ? <BuyingView job={job} onEdit={edit} /> : tab === 'estimate' && !drawing ? <EstimateView job={job} onEdit={edit} onBuying={() => goTo('buying')} onChoices={() => goTo('choices')} onResult={() => { goTo('site'); setHanding('result'); }} /> : tab === 'setting' && system === 'old' && !drawing ? <TearView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && system === 'floor' && !drawing ? <PrepView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && system && !drawing ? <BuildView job={job} onEdit={edit} onClose={() => setSystem(false)} /> : tab === 'setting' && surface && !drawing ? <SettingView onSurface={id => choose(job.surfaces.find(x => x.id === id)!)} used={used && job.build === used.of.build && job.rules === used.of.rules && job.layers === used.of.layers ? used.what : null} onWay={(w, parts) => void useWay(w, parts)} onSystem={() => setSystem('build')} onFloor={() => setSystem('floor')} onOld={() => setSystem('old')} job={job} surface={surface} layout={layout} listed={listed} onEdit={edit} /> : tab === 'cutting' && !drawing ? <CutView job={job} onEdit={edit} onSystem={() => { goTo('setting'); setSystem('build'); }} /> : tab === 'install' && !drawing ? <InstallView job={job} onEdit={edit} onStep={goTo} /> : tab === 'site' && handing === 'result' && !drawing ? <ResultView job={job} onEdit={edit} onClose={() => setHanding(false)} /> : tab === 'site' && handing && !drawing ? <ClosingView job={job} onEdit={edit} onClose={() => setHanding(false)} /> : tab === 'site' && !drawing ? <SiteView job={job} surface={surface} onEdit={edit} onClosing={() => setHanding('client')} onResult={() => setHanding('result')} /> : tab === 'client' && !drawing ? <ClientView job={job} history={history} onEdit={edit} id={keeping.kept?.id ?? null} onApprove={toApprove} />
-        : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} shown={seen} surfaceId={surface.id} onSurface={setSurfaceId} onFixtures={() => { setFitting(true); goTo('materials'); }} onEdit={edit}>
+        : surface && tab === 'room' && !drawing ? <Suspense fallback={<p className="empty">Loading the 3D view</p>}><RoomView job={job} shown={seen} surfaceId={surface.id} onSurface={setSurfaceId} onFixtures={() => { setFitting(true); goTo('materials'); }} onEdit={edit} work={trial || tray ? undefined : { layout, moving, onMoving: moveTile, adding, onAdding: putting, onPlace: putIn, onStart: startTile, onInlay: (id, center) => setLayer(id, { center }), onOpening: (id, outline) => setOpening(id, { outline }), onRunOn: goRound, onMeet: meetJoint, onLargest: setLargest }}>
           <b>{surface.name}</b><Wearing job={job} layer={field} picking={wearing?.what ?? null} onPick={pick} /></RoomView></Suspense> : surface || drawing
-        ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={drawing ? job : seen} moving={moving} onMoving={on => { setMoving(on); setAdding(null); if (on) setPainting(null); }}
-            adding={!drawing && tab === 'drawing' ? adding : null} onAdding={kind => { setAdding(kind); if (kind) { setMoving(false); setPainting(null); setTracing(null); } }} onPlace={putIn} picked={picked?.id ?? null} onPick={setPickedId} onLayer={setOpenLayer} onSize={(id, to) => sizeOpening(surface.openings.find(o => o.id === id)!, to)} onStart={(id, origin) => setLayer(id, { origin })} onRunOn={goRound} onMeet={meetJoint} onLargest={setLargest}
+        ? <SurfaceView key={drawing ? 'draw' : surface.id} surface={drawing ? null : surface} layout={drawing ? null : layout} narrow={drawing ? [] : narrow} job={drawing ? job : seen} moving={moving} onMoving={moveTile}
+            adding={!drawing && tab === 'drawing' ? adding : null} onAdding={putting} onPlace={putIn} picked={picked?.id ?? null} onPick={setPickedId} onLayer={setOpenLayer} onSize={(id, to) => sizeOpening(surface.openings.find(o => o.id === id)!, to)} onStart={startTile} onRunOn={goRound} onMeet={meetJoint} onLargest={setLargest}
             onOutline={outline => setSurface({ outline })} onOpening={(id, outline) => setOpening(id, { outline })} onInlay={(id, center) => setLayer(id, { center })} painting={brush && !drawing ? brush.id : null} onTile={p => paint(brush!, p)} tracing={!drawing && tracing !== null}
             onDrawn={outline => { if (tracing && !drawing) { setLayer(tracing, { region: outline }); setTracing(null); } else addSurface(outline); }} />
         : <div className="empty"><SpaceArt kind="room" /><h2>Add a surface to start</h2><p>Build a shower or another space from its measurements, or draw the outline of a wall or floor.</p></div>}
@@ -527,7 +533,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
           <button className="remove" onClick={() => edit({ layers: job.layers.filter(x => x !== l) })}>{{ inlay: 'Remove inlay', mosaic: 'Remove mosaic', field: 'Remove tile', border: 'Remove border' }[l.type]}</button>
         </details>; })}
         {picking === 'inlay' || picking === 'mosaic' ? <ArtGallery surface={surface} pan={pan} units={units} as={picking} onPick={d => addDrawing(picking, d)} onNew={() => newDrawing(picking)} onClose={() => setPicking(null)} /> : picking === 'border' ? <BorderPicker units={units} onPick={addBorder} onCancel={() => setPicking(null)} />
-          : <>{!field && tab === 'drawing' && <div className="look"><Wearing job={job} layer={null} picking={wearing?.what ?? null} onPick={pick} />{!job.layers.length && <button onClick={() => { setIdeas(true); goTo('choices'); }}><Icon name="ideas" />Suggest designs</button>}</div>}<button onClick={addLayer}>Add field tile</button><button onClick={() => setPicking('border')}>Add border</button><button onClick={() => setPicking('inlay')}>Add inlay</button><button onClick={() => setPicking('mosaic')}>Add mosaic</button></>}
+          : <>{!field && <div className="look">{tab === 'drawing' /* in 3D it stands over the picture */ && <Wearing job={job} layer={null} picking={wearing?.what ?? null} onPick={pick} />}{!job.layers.length && <button onClick={() => { setIdeas(true); goTo('choices'); }}><Icon name="ideas" />Suggest designs</button>}</div>}<button onClick={addLayer}>Add field tile</button><button onClick={() => setPicking('border')}>Add border</button><button onClick={() => setPicking('inlay')}>Add inlay</button><button onClick={() => setPicking('mosaic')}>Add mosaic</button></>}
         {slopes && !picking && <CenterPicker faces={slopes} onPick={addCenter} />}
         {pan && !picking && <FloorPicker size={pan.size} onPick={addFloor} />}
         {layers.length > 1 && <p className="hint">Lower in this list is in front. Tile behind is cut to fit around it.</p>}

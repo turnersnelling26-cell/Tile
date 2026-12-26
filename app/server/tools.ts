@@ -16,6 +16,7 @@ import { describeChanges } from '../src/core/changes.ts';
 import { startsFor } from '../src/core/outlets.ts';
 import { cover } from '../src/core/lay.ts';
 import { isWall, lineUp, parted } from '../src/core/courses.ts';
+import { behindDoor, intoDoorways, joinRooms, nowhere, runThrough, settle } from '../src/core/through.ts';
 import { area, signedArea, bounds, rect, type Point, type Ring } from '../src/core/geometry.ts';
 import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, NEXT_FLOORS, COVERS, JOISTS, WOODS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Doorway, type Edge, type Entry, type FieldLayer, type Job, type Labor, type Layer, type Offer, type WorkOf, type Material, type Pattern, type Surface, type Thing } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
@@ -23,7 +24,8 @@ import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
 import { moveOpening, toJoint, wayOf } from '../src/core/openings.ts';
 import { repeatOf, roomBox, runOn, startBeside, startFor, startForCut, toMeet, type Balance, type End } from '../src/core/place.ts';
-import { closedUp, jointsAlong, MOVEMENT_SOURCE, MOVEMENT_WORDS } from '../src/core/movement.ts';
+import { closedUp, MOVEMENT_SOURCE, MOVEMENT_WORDS } from '../src/core/movement.ts';
+import { besideFloors } from '../src/core/inWay.ts';
 import { jointed, jointLine, jointProfiles, overSlab, putJoints, type SlabJoint } from '../src/core/joints.ts';
 import { bestStarts, bestWords } from '../src/core/starts.ts';
 import { aroundWords, wholeAround, type Around } from '../src/core/around.ts';
@@ -47,7 +49,7 @@ import { tileable } from '../src/core/surface.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, SIDE_NAMES, sideIs, sidesOf, sideWhere, withEdge, type Meeting, type Side, type SideName } from '../src/core/sides.ts';
 import { holeFor, newThing, PRESETS, withThings, type Preset } from '../src/core/things.ts';
 import { pipesToTile, pipeWords } from '../src/core/pipes.ts';
-import { SQFT_MM2, formatCut, formatLength, formatSpan, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
+import { SQFT_MM2, formatArea, formatCut, formatLength, formatSpan, inches, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { money, patternWords, plural } from '../src/core/words.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
 import { gridOf, LEVELERS, pourOn, prepable, prepsOf, startPrep, withoutPour, withoutPrep, withPrep, withReading } from '../src/core/prep.ts';
@@ -138,7 +140,7 @@ const LIKED = z.strictObject({ color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Give 
 const newNiche = z.strictObject({ wall, ...recess, width: length.optional(), height: length.optional(), depth: length.optional().describe('3 1/2 in when left out'), ready: z.strictObject({ product: z.string(), item: z.string() }).optional().describe('A ready-made niche from the catalog in place of one built on site, as put_in_wall takes it; it brings its own width, height and depth, so leave those away. Not for one that is there already') });
 const nextFloor = z.enum(NEXT_FLOORS).describe('The floor past the door. tile: the same tile runs on. other tile: a tiled room that is already there; give “lower” as for wood. outside: out of the house; no strip for indoors is picked, and the sill or threshold of that door is reported as open until it is settled (then transition “none”, or “strip” for a threshold of the job). Ask; “unknown” when the user does not know yet, and it is then reported as open'), lowerBy = length.describe('How far the finished top of that floor lies below the face of the new tile; a minus sign when it is higher. Not for outside'), openWay = z.boolean().describe('true: an opening without a door in it, drawn open in 3D; false: it has a door. Left out: an opening wider than 42 in has none');
 const hole = z.strictObject({ type: z.enum(['window', 'door', 'outlet']), wall: anyWall.default('back'), across: recess.across, up: length.default(0).describe('From the floor, or from the counter for a backsplash'), next: nextFloor.optional(), lower: lowerBy.optional(), open: openWay.optional(), width: length, height: length.optional().describe('A door gets 80 in when left out. Of an outlet: the box in the wall (2 1/4 x 3 3/4 in for one device), not its cover plate'), depth: length.default(0).describe('How far tile goes on into it; 0 for not at all') });
-const place = z.strictObject({ x: length.default(0), y: length.default(0), z: length.default(0), turnDeg: z.number().default(0) }).optional().describe('Where its back left corner stands in the room: x right, y away, z up. Left out: clear of what is there.');
+const place = z.strictObject({ x: length.default(0), y: length.default(0), z: length.default(0), turnDeg: z.number().default(0) }).optional().describe('Where its back left corner stands in the room or house: x right, y away, z up. The floor of a room so reaches from there towards you, to y minus its depth. Left out: clear of what is there. For a room behind a doorway of a floor that is there, “behind” is easier.');
 const sides4 = z.strictObject({ back: z.boolean(), left: z.boolean(), right: z.boolean(), front: z.boolean() }).partial().optional();
 const overheadTile = z.strictObject({ towards: anyWall.nullable().default(null).describe('The side it falls to; null for a level one'), inches_per_foot: z.number().positive().max(12).optional().describe('How much it falls, in inches in each foot; 2 when left out') }).nullable().optional().describe('Tiles the ceiling too. “height” is then that of its low side, and the walls are cut to it. {} is a level one. For a steam shower Schluter asks for at least 2 in per foot, so that drops do not fall on people: ask which side it may fall to. Say how its joists run with cut_boards');
 const SPACES = [
@@ -446,6 +448,7 @@ export function setBehind(start: Job, a: Setting): Job {
 // ---- Doorways ----
 const NO_LOWER = 'Doorways: “lower” is not for a door to the outside. What the tile meets there is the sill or threshold of that door: settle that with the user.';
 type Door = { surface: string; door?: string; side?: number | 'front' | 'right' | 'back' | 'left'; across?: string | number; width?: string | number; name?: string; next?: Doorway['next']; lower?: string | number; open?: boolean; transition?: 'best' | 'none' | { product: string; finish?: string } | { strip: string }; remove?: boolean };
+const filledWords = (f: ReturnType<typeof intoDoorways>['filled'][number], units: Units) => `${f.floor} goes on ${formatLength(f.deep, units)} into the doorway to ${f.next}, under the wall between them, so the tile there is drawn and counted (${formatArea(f.area, units)}).`;
 /** Adds, changes and takes out doorways of floors. */
 export function setDoors(start: Job, list: Door[]): { job: Job; said: string[] } {
   let job = start; const said: string[] = [], floors = start.surfaces.filter(s => s.type === 'floor');
@@ -466,6 +469,7 @@ export function setDoors(start: Job, list: Door[]): { job: Job; said: string[] }
     // Another floor past the door asks for another profile.
     const same = old && next === old.next && lower === old.lower, door: Doorway = { ...old ?? newDoorway(s, side, job.units, a.name ? { name: a.name } : {}), ...a.name ? { name: a.name } : {}, from: tidy(Math.max(0, from)), width, next, lower, ...a.open === undefined ? {} : { open: a.open }, plain: a.transition === undefined ? !!same && old.plain : a.transition === 'none', profile: strip ?? (a.transition === undefined && same ? old.profile : null) };
     put({ side: side.side, door });
+    if (next === 'tile') { const joined = joinRooms(job, s.id, door.id); job = joined.job; said.push(...joined.filled.map(f => filledWords(f, job.units))); }
     if (typeof a.transition === 'object' && 'product' in a.transition) { const r = setTransition(job, catalog(), s.id, door.id, a.transition); if (r.open) throw new ToolError(`Doorways: ${r.open}`); job = r.job; if (r.said) said.push(r.said); }
   }
   return { job, said };
@@ -542,6 +546,8 @@ export function moveTile(start: Job, a: Move): { job: Job; layers: string[]; sai
     const next = lineUp(job, l), along = next.filter((x, i) => x !== job.layers[i]); job = { ...job, layers: next };
     if (along.length) said.push(`Moved up or down with it, so that the rows still meet: ${named(along)}. Look at the cuts there.`);
   } else { const left = parted(start, job, l.id); if (left.length) said.push(`Its rows no longer meet those on: ${named(left)}. They did before. The same call with “round_corners”: true takes them along.`); }
+  // The same tile in the next rooms runs on through the doorways, so it goes along.
+  { const next = runThrough(job, l.id), along = next.layers.filter((x, i) => x !== job.layers[i]); job = next; if (along.length) said.push(`Moved with it, because the tile runs on through the doorways: ${named(along)}. Look at the cuts there; “largest” finds the start that is best for all of these rooms.`); }
   if (a.opening_to_joint) {
     const { opening, way } = a.opening_to_joint, own = toMeet(start.surfaces.find(s => s.id === l.surface)!, l, room), o = own.find(x => x.opening.id === opening)?.opening;
     if (!o) throw new ToolError(`opening_to_joint: there is no niche, window, door or fixture “${opening}” on ${was.surface}. ${listed(own.map(x => x.opening))}`);
@@ -735,7 +741,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     for (let i = 0; ; i++) {
       const { text, rev } = await known(id), was = readJob(text);
       let made: { job: Job; more: T }, next: string;
-      try { made = how(was); made = { ...made, job: jointsAlong(was, made.job) }; next = writeJob({ ...made.job, history: recordSave(was.history, was, made.job, new Date().toISOString()) }); }
+      try { made = how(was); made = { ...made, job: settle(was, made.job) }; next = writeJob({ ...made.job, history: recordSave(was.history, was, made.job, new Date().toISOString()) }); }
       catch (e) { throw e instanceof ToolError ? e : new ToolError(`Nothing was changed. ${(e as Error).message}`); }
       try {
         const { rev: after } = await client.write(id, next, rev);
@@ -786,12 +792,23 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
 
     tool('add_space', 'Add a space', 'Builds the surfaces of a space from its measurements: a shower (pan with slope and drain, walls, curb, bench, niches), tub surround, backsplash, room or entryway, fireplace, steps, or a panel, column or island. Sizes are to the bare board or pan, before tile. What is not given gets a common size, which the answer names: tell the user, because real sizes come from the site. For a whole bathroom or kitchen add the room first and then the tub, shower or backsplash with “in”, so that it stands in that room.', {
       job: jobId, name: z.string().optional().describe('Put in front of the names of its surfaces'), space: z.discriminatedUnion('kind', SPACES), place,
+      behind: z.strictObject({ floor: z.string().describe('Id of a floor that is there'), door: z.string().describe('Id of the doorway in it'), wall_thickness: length.optional().describe('Of the wall between, boards included. Left out: 4 1/2 in, our own starting value') }).optional().describe('For a room, in place of “place”: stands it behind a doorway of a floor that is there, its own doorway on that side behind the other. For a house, hall or suite with one tile, give every room so, from the largest on: rows then run on from room to room, and the tile in the doorways, under the walls, is drawn and counted'),
       in: z.strictObject({ floor: z.string().describe('Id of the floor of the room'), wall: z.enum(['back', 'left', 'right', 'front']).describe('The wall it stands against'), across: length.optional().describe('From the left end of that wall, seen from inside the room. Left out: a shower or tub in the left corner, anything else in the middle'),
         wall_thickness: length.optional().describe('Of a side wall of a shower or tub that stands out into the room, boards included. The floor of the room ends at its outer face. Left out: 4 1/2 in, our own starting value'),
         draw: z.boolean().default(true).describe('Also draws the tub, or base cabinets, counter and range below a backsplash, for the pictures only') }).optional().describe('Stands it in a room of the job: the floor then ends at it, and room tile behind it goes. For a shower, tub, backsplash, fireplace or block'),
     }, async a => {
-      const { more, job } = await change(a.job, was => { const { made, room } = spaceIn(was, a), beside = !room && !a.place && canStand(a.space) ? floorsToStandOn(was) : []; const job: Job = room ? { ...was, surfaces: room.surfaces, things: room.things } : { ...was, ...firstLight(was, made.surfaces), surfaces: [...was.surfaces, ...made.surfaces], things: withThings(was.things, made.things ?? []) }; return { job: takeReady(job, catalog(), made.surfaces.map(s => s.id)),
-        more: { ...made, notes: [...room?.notes ?? [], ...made.notes, ...beside.length ? [`It stands by itself, beside what was there. If it belongs in the room of ${beside.map(s => s.id).join(' or ')}, call undo and add it again with “in”: {"floor": "${beside[0].id}", "wall": "back"}.`] : []] } }; });
+      const { more, job } = await change(a.job, was => {
+        if (a.behind && (a.place || a.in || a.space.kind !== 'room')) throw new ToolError('“behind” is for a room, and goes without “place” and “in”.');
+        const { made, room } = spaceIn(was, a.behind ? { ...a, place: { x: 0, y: 0, z: 0, turnDeg: 0 } } : a);
+        if (a.behind) {
+          const floor = was.surfaces.find(s => s.id === a.behind!.floor); if (!floor) throw new ToolError(`There is no floor “${a.behind.floor}”. ${listed(was.surfaces.filter(s => s.type === 'floor'))}`);
+          const by = behindDoor(floor, a.behind.door, made.surfaces, a.behind.wall_thickness === undefined ? inches(4.5) : mm(a.behind.wall_thickness, was.units, 'behind.wall_thickness')); if (typeof by === 'string') throw new ToolError(`${by} ${doorsOf(floor).length ? `Its doorways: ${doorsOf(floor).map(x => x.door.id).join(', ')}.` : ''}`.trim());
+          made.surfaces = made.surfaces.map(s => ({ ...s, place: { ...s.place, x: tidy(s.place.x + by[0]), y: tidy(s.place.y + by[1]), z: tidy(s.place.z + floor.place.z) } }));
+        }
+        const beside = !room && !a.place && canStand(a.space) ? floorsToStandOn(was) : []; const job: Job = room ? { ...was, surfaces: room.surfaces, things: room.things } : { ...was, ...firstLight(was, made.surfaces), surfaces: [...was.surfaces, ...made.surfaces], things: withThings(was.things, made.things ?? []) }; const { job: whole, filled } = intoDoorways(job, made.surfaces.map(s => s.id)), lone = nowhere(whole).filter(x => made.surfaces.some(s => s.id === x.floor.id)), others = whole.surfaces.some(s => s.type === 'floor' && !made.surfaces.some(m => m.id === s.id));
+        return { job: takeReady(whole, catalog(), made.surfaces.map(s => s.id)),
+        more: { ...made, surfaces: made.surfaces.map(s => whole.surfaces.find(x => x.id === s.id) ?? s), notes: [...room?.notes ?? [], ...made.notes, ...filled.map(f => filledWords(f, was.units)),
+          ...lone.length && others ? [`The tile goes on through ${lone.map(x => `${x.door.name} of ${x.floor.name}`).join(', ')}, but no floor of the job lies behind it yet. Add the room there with “behind”: {"floor": "${lone[0].floor.id}", "door": "${lone[0].door.id}"}, and rows run on from room to room. If it is there already, undo and add it so.`] : [], ...beside.length ? [`It stands by itself, beside what was there. If it belongs in the room of ${beside.map(s => s.id).join(' or ')}, call undo and add it again with “in”: {"floor": "${beside[0].id}", "wall": "back"}.`] : []] } }; });
       return { text: [`Added ${plural(more.surfaces.length, 'surface')}:`, ...more.surfaces.map(s => { const b = bounds([s.outline]); return `- ${s.id} “${s.name}”: ${s.type}, ${formatLength(b.x1 - b.x0, job.units)} x ${formatLength(b.y1 - b.y0, job.units)}${s.openings.length ? `, with ${s.openings.map(o => o.id).join(', ')}` : ''}${doorsOf(s).length ? `, with doorway ${doorsOf(s).map(x => `${x.door.id} in side ${x.side.side + 1}`).join(', ')}` : ''}`; }),
         ...readyIn(job).filter(x => more.surfaces.some(s => s.id === x.wall.id)).map(({ wall, opening: o, ready: r }) => `${o.name} in ${wall.id} is ready-made, item ${r.item}, and on the buying list. Its inside takes no board and no membrane; the hole in the board is ${flangeSize(r).map(v => formatLength(v, job.units)).join(' x ')}. ${READY_NICHES[r.product].fix}`),
         ...more.surfaces.some(s => doorsOf(s).length) ? ['Once the tile is laid, set_behind_and_edges puts the transition into each doorway.'] : [], ...more.taken.length ? [`Not given, so taken: ${more.taken.join(', ')}.`] : [], ...more.notes].join('\n') };
@@ -1104,7 +1121,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${a.id ? told(changes) : 'Added.'}\n${materialLine(job, job.materials.find(m => m.id === more)!)}` };
     }),
 
-    tool('lay_tile', 'Lay tile', 'Lays field tile on one or more surfaces, in place of the field tile there, and finds the starting point with the fewest narrow cuts; rows meet round the corners of a room. With “area”, only on a part, in front of what is there: an accent band or panel. Patterns that need other sizes or shapes get them made as stand-ins to replace with real products.', {
+    tool('lay_tile', 'Lay tile', 'Lays field tile on one or more surfaces, in place of the field tile there, and finds the starting point with the fewest narrow cuts; rows meet round the corners of a room, and run on from floor to floor through doorways where the same tile goes on: name all these floors in one call, so that the start suits every room. With “area”, only on a part, in front of what is there: an accent band or panel. Patterns that need other sizes or shapes get them made as stand-ins to replace with real products.', {
       job: jobId, surfaces: z.union([z.enum(['all', 'walls', 'floors', 'bare']), z.array(z.string()).min(1)]).describe('Ids of surfaces, or: all; walls, everything upright, also curb and niche sides; floors; bare, everything with nothing on it yet'), tile: z.union([z.string(), PRODUCT]).describe('Id of a tile of the job, or a product from find_products. Penny rounds, octagon and dot, basketweave and the like bring their own pattern, and the second tile of their sheet'), pattern: z.enum(PATTERNS).optional().describe('running-bond when left out, or the pattern of the tile’s own shape'), offset: z.number().min(0).max(1).optional().describe('For running-bond: how far each row moves, 0.5 is half a tile. When left out it is half, or the limit of the job for long tile (a third)'),
       joint: length.optional().describe('Grout joint; 1/8 in when left out, and 0 for stacked stone. 0 is also right for other tile set tight: then no grout is counted'), grout: GROUT_ASKED.optional().describe('Id of a grout of the job, a product with its item, or a look, for which the real color nearest to it beside the tile is taken. When left out, the one laid last, or else the one of the job nearest in color to the tile'), mortar: z.string().optional(), turned: z.number().min(-360).max(360).optional().describe('Degrees; 90 stands the tile up, 45 lays it on the diagonal'), start: z.enum(['best', 'corner']).default('best').describe('corner: a whole tile in the lower left'), fit_niches: z.union([z.boolean(), z.literal('with_tile')]).default(false).describe('"with_tile" moves the tile side to side as well where only that brings all sides of a niche to a joint, and says what the cuts at the ends of the wall are then. true: Then sizes every niche built on site in these walls so that its sides lie at joints and no tile is cut there, and moves ready-made ones to the nearest joint. The usual wish for a niche that is not built yet; never for one that is there'),
       area: z.strictObject({ left: length, up: length, width: length, height: length }).optional(),
@@ -1496,7 +1513,11 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
 
     tool('edit_job', 'Change anything in a job', 'Changes, adds or removes single things. All changes of one call go in together or not at all, and make one step to undo. Lengths: text with a unit ("1/8 in", "5\' 3\\"", "3 mm"); a bare number is millimetres, as in the job file. Examples: {"at":"","set":{"client":"Ann","rules":{"wastePercent":12}}}; {"at":"layers/field","set":{"grout":"grout-grey","joint":"1/16 in"}}; {"at":"surfaces/back-wall/openings","add":{"type":"outlet","name":"Outlet","left":"20 in","up":"4 in","width":"2 1/4 in","height":"3 3/4 in"}}; {"at":"surfaces","add":{"name":"Side wall","type":"wall","width":"5 ft","height":"8 ft"}}; {"at":"things","add":{"preset":"shower-head","surface":"shower-left-wall"}} (other presets: washer, dryer, mud-bench, patio-table, planter, vanity, base-cabinets and more; a wrong one lists them all. Name a wall to stand it against, a floor to stand it in the middle; a washer, dryer, bench, table or pot is moved in on the finished floor, so the tile under it is counted); {"at":"layers","add":{"type":"border","surface":"floor","material":"marble-1x2","inset":"4 in"}}; {"at":"layers/accent","remove":true}; what the user pays {"at":"materials/<id>","set":{"price":{"amount":2.1,"per":"sqft"}}} (or per piece, pack, m2, ft, m) and {"at":"parts/<id>","set":{"price":14.5}} for one of a part; the light in 3D and pictures {"at":"lighting","set":{"mood":"evening"}} (day, evening, graze or even); the room drawn round the job in 3D and pictures (floor: oak, walnut, concrete or stone): {"at":"","set":{"room":{"paint":"#cfc8bb","floor":"oak","ceiling":"9 ft"}}}; {"at":"","set":{"room":{"furnished":true}}} furnishes it by what kind of room the names of its surfaces or of the job say (bath, laundry, mudroom, kitchen, entry), or a tub or shower in it: a vanity, mirror, toilet and towels in a bathroom, a washer and dryer in a laundry, a bench with hooks in a mudroom, cabinets and a range round a kitchen floor. For the pictures only and in no price. Read an item first to see its fields.', {
       job: jobId, changes: z.array(z.strictObject({ at: z.string().describe('Empty for the job itself, a list (surfaces, layers, materials, parts, things, views, stock, surfaces/<id>/openings) to add to, or one item in it'), set: z.record(z.string(), z.unknown()).optional(), add: z.record(z.string(), z.unknown()).optional(), remove: z.boolean().optional() })).min(1),
-    }, async a => { const { changes } = await change(a.job, was => ({ job: applyChanges(was, a.changes), more: null })); return { text: told(changes) }; }),
+    }, async a => {
+      const { job, more, changes } = await change(a.job, was => ({ job: applyChanges(was, a.changes), more: was.things.map(t => JSON.stringify(t)) })), len = (n: number) => formatLength(n, job.units);
+      const off = besideFloors(job, job.things.filter(t => !more.includes(JSON.stringify(t))).map(t => t.id));
+      return { text: [told(changes), ...off.map(({ thing: t, floor, box: b }) => `LOOK: ${t.name} does not stand on a floor. “at” counts in the room, not on the drawing of a floor: x to the right, y away. ${floor.name} reaches from x ${len(b.x0)} to ${len(b.x1)} and from y ${len(b.y0)} (front) to ${len(b.y1)} (back). “at” is the left end of the back of the thing, seen from in front.`)].join('\n') };
+    }),
 
     tool('check_job', 'Check a job', 'Looks for problems on every surface: narrow cuts, rows that do not meet, slope, missing movement joints and sealant, tile not suited to wet areas, floors or outdoors, and what the buying list lacks. Run it after a change and put right what it calls a problem.', { job: jobId }, async a => { const job = readJob((await known(a.job)).text); return { text: [checked(job), ...mends(job).map(m => `Drawn better now than when this job was made: ${m.why} Put right with set_behind_and_edges, put_right: ["${m.kind}"], after asking the user when the job is priced or approved already.`), ...notCounted(job)].join('\n') }; }, true),
 
@@ -1830,9 +1851,10 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       if (!job.layers.length) throw new ToolError('Nothing is laid in this job yet, so there is nothing to print.');
       const speech = a.language ?? 'en', left = new Set<string>(), papers = await papersOf(job, day, { catalog: catalog(), speech, left, proposal: () => proposal(job, day), shown: await pictured(job, eyes) });
       const files: FileIn[] = [], said: string[] = [];
-      for (const p of papers) {
+      const printed = await Promise.all(papers.map(p => p.text === undefined ? client.pdf(p.html) : null));
+      for (const [i, p] of papers.entries()) {
         if (p.text !== undefined) { files.push({ name: `${p.name}.csv`, text: p.text }); said.push(`${p.name}.csv`); continue; }
-        const pdf = await client.pdf(p.html), n = pagesIn(pdf); files.push({ name: `${p.name}.pdf`, base64: pdf.toString('base64') }); said.push(`${p.name}.pdf (${plural(n, 'page')})`);
+        const pdf = printed[i]!, n = pagesIn(pdf); files.push({ name: `${p.name}.pdf`, base64: pdf.toString('base64') }); said.push(`${p.name}.pdf (${plural(n, 'page')})`);
       }
       const { folder } = await client.setFiles(a.job, 'package', files);
       return { text: `Saved in ${folder}, version ${versionOf(job)}: ${said.join(', ')}.${tapeFirst(job) ? `\nTO SETTLE: ${tapeFirst(job)}` : ''}${speech === 'en' ? '' : `\nThe Spanish was made by the app from a phrase book; no Spanish-speaking tile setter has read it yet, and the sheets say so.${left.size ? ` Still in English: ${[...left].slice(0, 12).join(' | ')}${left.size > 12 ? ` and ${left.size - 12} more` : ''}.` : ''}`}\n\n${checked(job)}` };

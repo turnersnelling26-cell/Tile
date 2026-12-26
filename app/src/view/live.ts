@@ -1,12 +1,13 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
-import { Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
+import { Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
 import { mrt, normalView, pass, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 import type { Job, Thing } from '../core/job.ts';
-import { offset, poly, subtract } from '../core/geometry.ts';
+import { offset, poly, subtract, type Point, type Poly } from '../core/geometry.ts';
+import { contains } from '../core/layout.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, EYE, fromScene, toScene, type Look } from './camera.ts';
@@ -38,6 +39,17 @@ const DEPTH = 0.8, LEAST = 0.6;
 const PACE = 1300;
 export type Step = 'forward' | 'back' | 'left' | 'right' | 'turn-left' | 'turn-right';
 
+/** What a press on one surface does instead of turning the view. Points are in millimetres on the face of that surface. */
+export type Hand = {
+  surface: string;
+  /** The layer whose face the points lie on, or the uppermost. */ layer?: string;
+  /** Whether this press is taken. `opening` is the one it fell into. */
+  down: (at: Point, opening: string | null) => boolean; move: (at: Point, free: boolean) => void; up: (at: Point | null, free: boolean) => void;
+  /** Where the pointer is while nothing is pressed; null when it is not on the surface. */ hover?: (at: Point | null) => void;
+};
+/** Flat shapes that stand before a surface while something is being moved: tile as it would lie, or the line round an opening. */
+export type Ghost = { shapes: Poly[]; color: string; /** Drawn over everything and not lit. */ line?: boolean }[];
+
 export class LiveView {
   readonly canvas: HTMLCanvasElement;
   #renderer: WebGPURenderer;
@@ -65,6 +77,12 @@ export class LiveView {
   /** What to do when a surface is clicked, not dragged; null is past them all. */
   onSurface: ((id: string | null) => void) | null = null;
   #pressed: { x: number; y: number } | null = null;
+  /** Set while something can be moved on the chosen surface. */
+  hand: Hand | null = null;
+  #handing = false;
+  #ghost: { surface: string; layer?: string; meshes: Mesh[] } | null = null;
+  /** Called after each picture, for what is written over it. */
+  onDrawn: (() => void) | null = null;
   #marked: string | null = null;
   #frameOf: Mesh | null = null;
 
@@ -130,9 +148,54 @@ export class LiveView {
     this.#job = job;
     this.#renderer.toneMappingExposure = exposure(job.lighting) * (shut ? SHUT : 1);
     this.#outline();
+    // What was let go is built now; what is still held stays in sight, before the new room.
+    if (this.#ghost) { if (this.#handing) this.#built.scene.add(...this.#ghost.meshes); else this.#lay(null); }
     old?.dispose();
     this.draw();
     if (this.#onFoot && !this.walking) this.walk(true); // asked for before there was a room to walk in
+  }
+
+  /** Shows how a surface would be, before its room is built again; null takes it away. What is shown stays until the next room is there, so nothing jumps back in between. */
+  ghost(surface: string, ghost: Ghost | null, layer?: string) {
+    const s = this.#job?.surfaces.find(s => s.id === surface); this.#lay(null);
+    if (ghost && s && this.#built) {
+      const face = this.#face(surface, layer), meshes = ghost.filter(g => g.shapes.length).map((g, i) => {
+        const mesh = new Mesh(solids(g.shapes.map(shape => ({ shape })), face, face + 1.5 + i), g.line ? new MeshBasicMaterial({ color: g.color, toneMapped: false, depthTest: false }) : new MeshStandardMaterial({ color: g.color, roughness: 0.5 }));
+        mesh.name = `ghost/${i}`; if (g.line) mesh.renderOrder = 2; mesh.matrixAutoUpdate = false; mesh.matrix.copy(placement(s)); mesh.matrixWorldNeedsUpdate = true; return mesh;
+      });
+      this.#lay({ surface, layer, meshes });
+    }
+    this.draw();
+  }
+  #lay(next: { surface: string; layer?: string; meshes: Mesh[] } | null) {
+    for (const m of this.#ghost?.meshes ?? []) { m.removeFromParent(); m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); }
+    this.#ghost = next; if (next) this.#built!.scene.add(...next.meshes);
+  }
+  /** How far the front of the tile stands off its surface (mm). */
+  #face(surface: string, layer?: string): number { const all = this.#built?.layouts.get(surface)?.layers ?? []; return Math.max(0, ...(all.some(l => l.layer.id === layer) ? all.filter(l => l.layer.id === layer) : all).map(l => l.layer.bed + l.depth)); }
+  #spot(surface: string, p: Point): Vector3 | null { const s = this.#job?.surfaces.find(s => s.id === surface); return s ? new Vector3(p[0], p[1], this.#face(surface)).divideScalar(1000).applyMatrix4(placement(s)) : null; }
+  /** Where a point of a surface is on the canvas, in CSS pixels; null behind the camera. */
+  onScreen(surface: string, p: Point): Point | null {
+    const v = this.#spot(surface, p); if (!v) return null;
+    this.#camera.updateMatrixWorld(); if (v.clone().applyMatrix4(this.#camera.matrixWorldInverse).z > -0.01) return null;
+    v.project(this.#camera); return [(v.x + 1) / 2 * this.canvas.clientWidth, (1 - v.y) / 2 * this.canvas.clientHeight];
+  }
+  /** Whether nothing but glass stands between the camera and these points of a surface. */
+  inSight(surface: string, points: Point[]): boolean[] {
+    const eye = this.#camera.position, ray = new Raycaster(), own = (o: { name: string }) => o.name.startsWith(`${surface}/`) || o.name.startsWith('ghost/');
+    const before = (this.#built?.scene.children ?? []).filter((o): o is Mesh => o instanceof Mesh && o.visible && !own(o) && !(o.material as MeshBasicMaterial).transparent);
+    return points.map(p => { const to = this.#spot(surface, p); if (!to) return false; const way = to.sub(eye), far = way.length() - 0.02; ray.set(eye, way.normalize()); ray.far = far; return ray.intersectObjects(before, false).length === 0; });
+  }
+  /** Where a press fell on the surface that can be worked on: the face itself, or an opening in it. */
+  #touch(e: PointerEvent, any = false): { at: Point; opening: string | null } | null {
+    const h = this.hand, s = h && this.#job?.surfaces.find(s => s.id === h.surface); if (!h || !s || !this.#built) return null;
+    const ray = this.#ray(e), back = placement(s).invert(), from = ray.ray.origin.clone().applyMatrix4(back), way = ray.ray.direction.clone().transformDirection(back), t = (this.#face(s.id, h.layer) / 1000 - from.z) / way.z;
+    if (!(t > 0) || t > 50) return null; // seen from behind, or nearly along it
+    const at: Point = [(from.x + way.x * t) * 1000, (from.y + way.y * t) * 1000]; if (any) return { at, opening: null };
+    const hit = ray.intersectObjects(this.#built.scene.children.filter(o => o instanceof Mesh && o.visible && !o.name.startsWith('ghost/') && !(o.material as MeshBasicMaterial).transparent), false)[0];
+    const opening = s.openings.find(o => contains([o.outline], at))?.id ?? null, own = hit?.object.name.startsWith(`${s.id}/`);
+    if (hit && !own && !(opening && hit.distance > t - 0.03)) return null; // something stands before it
+    return contains([s.outline], at) ? { at, opening } : null;
   }
 
   /** Draws a line round a surface, or takes it away. */
@@ -166,6 +229,10 @@ export class LiveView {
   #press = (e: PointerEvent) => {
     if (this.#walk) this.#walk.pull = { x: e.clientX, y: e.clientY };
     this.#pressed = e.button || !e.isPrimary ? null : { x: e.clientX, y: e.clientY };
+    if (this.hand && !this.#walk && !e.button && e.isPrimary) {
+      const on = this.#touch(e);
+      if (on && this.hand.down(on.at, on.opening)) { this.#handing = true; this.#pressed = null; this.#controls.enabled = false; this.canvas.setPointerCapture(e.pointerId); return; }
+    }
     if (e.button || !this.arrange || !this.#built || !this.#job) return;
     const meshes = this.#built.scene.children.filter(o => o instanceof Mesh && o.visible) as Mesh[], hit = this.#ray(e).intersectObjects(meshes, false)[0], id = /^thing:([^/]+)/.exec(hit?.object.name ?? '')?.[1];
     const t = this.#job.things.find(t => t.id === id);
@@ -180,6 +247,8 @@ export class LiveView {
     this.canvas.setPointerCapture(e.pointerId);
   };
   #pull = (e: PointerEvent) => {
+    if (this.#handing) { const on = this.#touch(e, true); if (on) this.hand?.move(on.at, e.altKey); return; }
+    if (this.hand?.hover && !e.buttons && e.type === 'pointermove') this.hand.hover(this.#walk ? null : this.#touch(e)?.at ?? null);
     const w = this.#walk;
     if (w?.pull && !this.#drag) {
       const k = this.#camera.fov * Math.PI / 180 / (this.canvas.clientHeight || 1); // what is under the finger stays there
@@ -198,6 +267,7 @@ export class LiveView {
     for (const { mesh, was } of d.meshes) { mesh.matrix.multiplyMatrices(shift, was); mesh.matrixWorldNeedsUpdate = true; }
   }
   #drop = (e: PointerEvent) => {
+    if (this.#handing) { this.#handing = false; this.#controls.enabled = !this.#walk; this.hand?.up(this.#touch(e, true)?.at ?? null, e.altKey); return; }
     this.#pull(e); // the last movement may not have come yet
     if (this.#walk) this.#walk.pull = null;
     const d = this.#drag, down = this.#down;
@@ -208,6 +278,7 @@ export class LiveView {
     this.#pressed = null;
   };
   #cancel = () => {
+    if (this.#handing) { this.#handing = false; this.#controls.enabled = !this.#walk; this.hand?.up(null, false); }
     if (this.#walk) this.#walk.pull = null;
     this.#pressed = null;
     if (this.#drag) { for (const { mesh, was } of this.#drag.meshes) { mesh.matrix.copy(was); mesh.matrixWorldNeedsUpdate = true; } this.#controls.enabled = !this.#walk; this.draw(); }
@@ -280,7 +351,7 @@ export class LiveView {
       if (!this.#ready || this.#closed || !this.#built) return;
       this.#go(); // asks for the next frame itself while a key is held
       this.#render();
-      this.canvas.dataset.seen = '1';
+      this.canvas.dataset.seen = '1'; this.onDrawn?.();
       if (this.#whole) this.canvas.dataset.drawn = String(Number(this.canvas.dataset.drawn ?? 0) + 1); // for tests, and for whoever takes a picture
     });
   }
@@ -301,7 +372,7 @@ export class LiveView {
     this.canvas.removeEventListener('pointerup', this.#drop);
     this.canvas.removeEventListener('pointercancel', this.#cancel);
     this.#controls.dispose();
-    this.#built?.dispose();
+    this.#lay(null); this.#built?.dispose();
     this.#shaded?.pipeline.dispose();
     if (this.#ready) this.#renderer.dispose();
   }

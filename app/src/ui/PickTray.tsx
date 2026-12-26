@@ -1,4 +1,5 @@
 // Choosing tile, pattern and grout from pictures, under the drawing or the 3D view. What is pointed at is tried on there at once; a click lays it.
+import { varied } from '../core/varied.ts';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { isTile, type FieldLayer, type Job, type Material, type Surface } from '../core/job.ts';
 import { asMaterial, calledSize, findProducts, materialType, tileLook, tileSeries, useProduct } from '../core/products.ts';
@@ -95,7 +96,9 @@ export function PickTray({ job, surface, layer, what, onWhat, onTry, onUse }: {
     }));
     // What is here now, then what the job wears elsewhere or has as a real product, then the shelves, and last the stand-ins nobody uses.
     const worn = wornNow(job), first = mine.filter(o => o.m.product || worn.has(o.m.id)).sort((a, b) => Number(b.m.id === layer?.material) - Number(a.m.id === layer?.material));
-    return [...first, ...real.sort((a, b) => Number(a.note !== '') - Number(b.note !== '') || (words.trim() ? 0 : a.nth! - b.nth!)) /* one of each to look round, or all of one when it is searched for */, ...mine.filter(o => !first.includes(o))];
+    real.sort((a, b) => Number(a.note !== '') - Number(b.note !== '') || (words.trim() ? 0 : a.nth! - b.nth!)); // one of each to look round, or all of one when it is searched for
+    const sure = real.filter(o => o.note === ''), looked = words.trim() ? real : [...varied(sure, o => [o.from!.i.color ? familyOf(o.m.color) : null, tileLook(o.from!.p), o.m.shape + Math.round(Math.log2(Math.max(...o.m.size))), o.m.maker, o.m.finish]), ...real.filter(o => o.note !== '')];
+    return [...first, ...looked, ...mine.filter(o => !first.includes(o))];
   }, [kind, words, catalog, job.materials, on, layer?.material]);
   const sizeWords = (o: Offer) => (o.from && calledSize(o.from.i)) || faceWords(o.m, n => formatLength(n, units).replace(/ (in|mm)$/, '').replace('≈ ', '')).replace(' × ', ' x ');
   const sizes = useMemo(() => [...Map.groupBy(tiles, sizeWords)].sort((a, b) => b[1].length - a[1].length).map(([s, l]) => [s, `${s} (${l.length})`] as const), [tiles, units]);

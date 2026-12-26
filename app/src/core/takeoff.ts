@@ -14,6 +14,7 @@ import { sameFace } from './mix.ts';
 import { withOffcuts } from './offcuts.ts';
 import { setTight } from './raised.ts';
 import { perSheet } from './sheets.ts';
+import { countedTwice, throughs } from './through.ts';
 import { crossed, tileable } from './surface.ts';
 import { formatArea, formatLength, formatRun, inches, SQFT_MM2, type Units } from './units.ts';
 import { plural as count } from './words.ts';
@@ -222,6 +223,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const sets = new Map<string, Set<Material>>(); // the tiles that come in each set
   const loose = new Set<Material>(), about = new Map<Material, Set<string>>();
   const large = new Map<Material, { all: number; less: number }>();
+  const onFloors = new Map<string, SurfaceLayout['layers'][number]['pieces']>();
   const bare: string[] = [], dry: string[] = [], unsealed: string[] = [];
   const dryAlready = keptDry(job);
   const setting = (s: Surface, layout: SurfaceLayout | null) => {
@@ -241,6 +243,7 @@ export function jobTakeoff(job: Job): JobTakeoff {
     if (!laid) { setting(s, null); continue; }
     let rows: LayerTakeoff[], layout: SurfaceLayout;
     try { layout = layoutSurface(job, s.id); rows = takeoff(job, s.id, layout); } catch { failed.push(s.name); continue; }
+    if (s.type === 'floor') for (const l of layout.layers) onFloors.set(l.layer.id, l.pieces);
     // What the pattern asks of its main tile also goes for the tiles mixed in with it.
     for (const l of layout.layers) if (l.about && l.layer.type === 'field') { const main = find(l.layer.material); for (const m of new Set(l.pieces.map(p => p.material))) if (sameFace(m, main)) about.set(m, (about.get(m) ?? new Set()).add(l.about)); }
     for (const { layer, kinds, groutCm3, stones: cut, bedded, tileArea } of rows) {
@@ -260,6 +263,12 @@ export function jobTakeoff(job: Job): JobTakeoff {
     }
     setting(s, layout);
   }
+  // One tile that lies across a doorway, on two floors, is bought once.
+  const ways = throughs(job), across = ways.length ? countedTwice(job, onFloors, ways) : new Map<string, number>();
+  for (const [id, n] of across) {
+    const s = sums.get(id); if (!s || !s.used || find(id).sheet) continue;
+    sums.set(id, { ...s, used: s.used - n, cells: s.cells * (s.used - n) / s.used }); const m = find(id), had = large.get(m); if (had) large.set(m, { all: had.all - n, less: Math.max(0, had.less - n) });
+  }
   /** For tile that is cut into chips: what one gives. */
   const chipNotes = (m: Material): string[] => [...new Set(job.layers.flatMap(l => l.type === 'mosaic' && cutFrom(l).includes(m.id) ? [l.chip] : []))].filter(c => chipsFrom(m, c) > 1)
     .map(c => `One gives ${chipsFrom(m, c)} mosaic chips of ${formatLength(c, job.units)}, with nothing taken off for the width of the cuts.`);
@@ -276,7 +285,9 @@ export function jobTakeoff(job: Job): JobTakeoff {
   /** Worth a line from two tiles and a twentieth up. */
   /** Stacked stone: what is cut off one row starts the next, so a whole panel for every cut would buy far too many. Our own reading of how it is set. */
   const reuses = (m: Material) => { const n = large.get(m); return m.bumps === 'ledger' && n && n.less < n.all ? n : null; };
-  const cutNotes = (m: Material): string[] => { const n = large.get(m); return reuses(m) ? [`Counted with offcuts used, as stacked stone is set: ${n!.less} pieces in place of ${n!.all}, before waste.`] : n && n.all - n.less >= Math.max(2, n.all / 20) ? [`With offcuts used: about ${n.less} tiles in place of ${n.all}, before waste, where veins or a direction allow it. The list counts a whole tile for every cut.`] : []; };
+  /** What that is in boxes, with the same waste, where it is fewer: what one would order who starts the next row with the rest of the last. */
+  const fewer = (m: Material, n: { all: number; less: number }): string => { const s = sums.get(m.id); if (!s) return ''; const of = (used: number) => tilePurchase(m, s.layers, used, s.cells * (s.used ? used / s.used : 1), waste, have(m), job.units), [a, b] = [of(s.used - n.all + n.less), of(s.used)]; return a.packs && b.packs && a.packs < b.packs ? ` With the same waste that is ${a.need} tiles, ${a.packs} ${a.packs === 1 ? m.pack.kind : plural(m.pack.kind)} in place of ${b.packs}.` : ''; };
+  const cutNotes = (m: Material): string[] => { const n = large.get(m); return reuses(m) ? [`Counted with offcuts used, as stacked stone is set: ${n!.less} pieces in place of ${n!.all}, before waste.`] : n && n.all - n.less >= Math.max(2, n.all / 20) ? [`With offcuts used: about ${n.less} tiles in place of ${n.all}, before waste, where veins or a direction allow it.${fewer(m, n)} The list counts a whole tile for every cut.`] : []; };
   const have = (m: Material) => job.onHand.find(x => x.material === m.id)?.count ?? 0;
   const plans = stones.size ? cutPlan(job).stones : [];
   const setPurchase = (m: Material, s: { layers: string[]; used: number }): Purchase => {

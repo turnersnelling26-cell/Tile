@@ -5,6 +5,7 @@ import { heightOn, isWall } from './courses.ts';
 import { bounds, ringArea, type Box, type Point, type Poly } from './geometry.ts';
 import type { FieldLayer, Job, Layer, Opening, Surface } from './job.ts';
 import { layerAreas, withoutTongues, type Piece } from './layout.ts';
+import { inDoorways } from './through.ts';
 import { repeatOf, type Repeat } from './rows.ts';
 import { closedUp, openJoints } from './movement.ts';
 import { meetings, type Side } from './sides.ts';
@@ -93,12 +94,12 @@ const SHORT = 60; // mm: shorter edges are the returns of an outline, not worth 
 export function edgeCuts(job: Job, l: FieldLayer, room: Poly[], pieces: Piece[]): EdgeCut[] {
   // Along a movement joint that the tile moves apart at there is nothing to choose.
   const s = findSurface(job, l.surface), open = s.movementJoints.length ? openJoints(job, s) : null, joints = s.movementJoints.filter(j => open!.has(j.id)), atJoint = (a: Point, b: Point) => joints.some(j => { const k = j.runs === 'up' ? 0 : 1; return [a, b].every(p => Math.abs(Math.abs(p[k] - j.at) - j.width / 2) < 0.1); });
-  const m = job.materials.find(x => x.id === l.material);
+  const m = job.materials.find(x => x.id === l.material), goesOn = inDoorways(s);
   if (!m || l.pattern.type === 'pebble') return [];
   const least = flagCut(job, m), main = m.size[0] * m.size[1] / 10; // the dots between large tiles are cut wherever the wall falls
   return room.flatMap(({ outer, holes }) => [outer, ...holes].flatMap(ring => ring.flatMap((a, i): EdgeCut[] => {
     const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), opening = ring !== outer;
-    if (long < (opening ? SIDE : SHORT) || atJoint(a, b)) return [];
+    if (long < (opening ? SIDE : SHORT) || atJoint(a, b) || !opening && goesOn(a, b)) return [];
     const u: Point = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], n: Point = [-u[1], u[0]]; // outlines run left about and holes right about, so the area is on the left
     if (Math.max(Math.abs(n[0]), Math.abs(n[1])) < 0.98) return []; // a slope across the rows cuts every size
     const deep = ([x, y]: Point) => (x - a[0]) * n[0] + (y - a[1]) * n[1], along = ([x, y]: Point) => (x - a[0]) * u[0] + (y - a[1]) * u[1];

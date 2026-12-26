@@ -5,6 +5,7 @@ import type { SurfaceLayout } from './layout.ts';
 import { beside, corners, edgeAt, LEFT_OVER, meetings, metBy, sameSide, sidesOf, standOff, withEdge, type Meeting, type Side } from './sides.ts';
 import { isCeiling, movementArea, tileable, toRoom } from './surface.ts';
 import { jointProblems } from './movement.ts';
+import { longThrough } from './through.ts';
 import { formatLength, tidy } from './units.ts';
 
 const tiled = (job: Job, s: Surface) => job.layers.some(l => l.surface === s.id);
@@ -100,6 +101,8 @@ export function movementProblems(job: Job, s: Surface, layout: SurfaceLayout | n
   const out: string[] = [], open = openSides(job, s, all), limit = spacingFor(job, s), long = longRuns(s, limit), len = (n: number) => formatLength(n, job.units);
   if (open.length) out.push(`No movement joint at: ${open.map(x => x.name.replace(/^Side/, 'side')).join('; ')}. Choose a sealant or mark the edge as free, under Setting.`);
   if (long.length) out.push(`Tile runs ${len(Math.max(...long))} without a movement joint. Your limit here is ${len(limit)}.`);
+  // Tile that goes on into the next room is one length, unless a joint is in the way. Said on the floor it leads into, which takes the joint, and not twice where one of the floors is too long by itself.
+  for (const { t, length } of longThrough(job, x => spacingFor(job, x))) if (t.b.id === s.id && !longRuns(t.a, spacingFor(job, t.a)).length && !long.length) out.push(`Tile runs ${len(length)} without a movement joint, from ${t.a.name} on through the doorway (${t.door.name}). Your limit here is ${len(limit)}. A joint in the doorway parts it.`);
   const none = s.movementJoints.filter(j => !j.sealant && !j.profile).length;
   if (none) out.push(`${none === 1 ? 'A movement joint has' : `${none} movement joints have`} no sealant chosen.`);
   out.push(...jointProblems(job, s));

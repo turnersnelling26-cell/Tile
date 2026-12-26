@@ -12,7 +12,7 @@ import { endTrim, meetings, miters, reachOf, regionOf, trimsOf, type Outside } f
 import { crossed, tileable, toRoom, type Vec3 } from '../core/surface.ts';
 import { toScene, type Look } from './camera.ts';
 import { daylight, fixtures, openSky, paneLight, windowGlow } from './light.ts';
-import { BASE, besideFeet, CASING, doorless, doorRing, intoRoom, lookOf, outdoors, shellOf, type RoomBox, type Shell } from './shell.ts';
+import { BASE, besideFeet, CASING, doorless, doorRing, intoRoom, lookOf, outdoors, shellOf, wallId, type RoomBox, type Shell } from './shell.ts';
 import { grow, hiddenOf, turf, yardOf, type Yard } from './yard.ts';
 import { moodOf } from './moods.ts';
 import { bodyUnder, footOf, type Foot } from './cut.ts';
@@ -93,7 +93,7 @@ function holdBack(g: BufferGeometry, most: number, exact: boolean): boolean {
 /** What the camera sees where the job ends. */
 /** How far below the ceiling a light hangs at least (mm). */
 const HANGS = 25;
-const CONCRETE = '#aaa69d', BACKDROP = '#e4e4e2', /** Nothing is laid yet: the boards of a new space, which stand out from the paint. */ BOARD = '#b4bab9', TRIM = '#f3f1ec';
+const CONCRETE = '#aaa69d', BACKDROP = '#e4e4e2', /** Nothing is laid yet: what is to be tiled in a new space, in the glaze blue of the pictures of spaces, so that it stands out from the paint. */ BOARD = '#a3bfd0', TRIM = '#f3f1ec';
 const plain = (color: string, roughness: number) => new MeshPhysicalMaterial({ color, roughness });
 
 /** Mortar, and the cut through a wall. */
@@ -137,6 +137,8 @@ function filling(o: Opening, face: number): { low: number; high: number; color: 
 }
 
 /** Boards or slabs of the floor of the room: how large, how much they differ (percent), the gap between them, and how far each row moves on. */
+/** How much a side room shines by itself, as a share of its paint. */
+const SIDE_ROOM = 0.08, /** And the ceiling of a house. */ CEILING_LIGHT = 0.2;
 const FLOORS: Record<RoomLook['floor'], { size: Point; color: string; dark: string | null; gap: number; vary: number; roughness: number; under: string }> = {
   oak: { size: [1800, 165], color: '#c9ab84', dark: '#94714a', gap: 1.5, vary: 9, roughness: 0.5, under: '#5d4831' },
   walnut: { size: [1800, 140], color: '#80604a', dark: '#46301f', gap: 1.5, vary: 12, roughness: 0.45, under: '#2b1e14' },
@@ -144,12 +146,15 @@ const FLOORS: Record<RoomLook['floor'], { size: Point; color: string; dark: stri
   stone: { size: [900, 450], color: '#c3beb4', dark: null, gap: 3, vary: 4, roughness: 0.5, under: '#a39e94' },
 };
 /** The room round the job: its own walls with window, door and baseboards, the floor and the ceiling. Names begin with `room-` and the side. */
-function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeometry, m: MeshPhysicalMaterial, at?: Matrix4) => void, textures: DataTexture[], level: (z: number, turnDeg: number) => Matrix4, glow: Color, slabPixels: number) {
+function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeometry, m: MeshPhysicalMaterial, at?: Matrix4) => void, textures: DataTexture[], level: (z: number, turnDeg: number) => Matrix4, glow: Color, slabPixels: number, light: Job['lighting']) {
   const flat = (shapes: Poly[]) => shapes.map(shape => ({ shape })), ring = (r: { x0: number; y0: number; x1: number; y1: number }, by: number) => rect(r.x0 - by, r.y0 - by, r.x1 - r.x0 + 2 * by, r.y1 - r.y0 + 2 * by);
   const trim = () => plain(TRIM, 0.45);
-  for (const { name, surface, shapes, baseboards, window, door: first, more, open } of shell.walls) {
-    const at = placement(surface), id = `room-${name}`;
-    put(`${id}/wall`, solids(flat(shapes), -BEHIND.wall, 0), plain(look.paint, 0.85), at);
+  const by = Math.min(1, light.daylight / 600); // by day only: in the evening the lamps of the job light it
+  for (const w of shell.walls) {
+    const { surface, shapes, baseboards, window, door: first, more, open, through = [], thick = BEHIND.wall, lit } = w, at = placement(surface), id = wallId(w), room = id, paint = plain(look.paint, 0.85);
+    // The light of the rooms one looks into through a doorway is not drawn, so they get a little of their own.
+    if (lit) { paint.emissive = new Color(look.paint); paint.emissiveIntensity = SIDE_ROOM * by; }
+    put(`${id}/wall`, solids(flat(shapes), -thick, 0), paint, at);
     put(`${id}/base`, solids(flat(baseboards.map(([from, to]) => poly(rect(from, 0, to - from, BASE.high)))), 0, BASE.deep, 3), trim(), at);
     if (window) {
       const b = bounds([window]), mid = (b.x0 + b.x1) / 2, rail = 38, half = (b.y0 + b.y1) / 2;
@@ -161,8 +166,11 @@ function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeom
       put(`${id}/pane`, solids(flat([poly(rect(b.x0, b.y0, 2 * (mid - b.x0), b.y1 - b.y0))]), -62, -58), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: glow }), at);
     }
     for (const [i, door] of [...first ? [first] : [], ...more].entries()) {
-      const b = bounds([door]), id = `room-${name}${i ? `-${i + 1}` : ''}`, out = placement({ ...surface, place: { ...surface.place } }).multiply(new Matrix4().makeTranslation(b.x0 / 1000, 0, 0.002));
-      put(`${id}/door-casing`, solids(flat(subtract([poly(rect(b.x0 - CASING.wide, 0, b.x1 - b.x0 + 2 * CASING.wide, b.y1 + CASING.wide))], [poly(rect(b.x0, -1, b.x1 - b.x0, b.y1 + 1))])), 0, CASING.deep, 3), trim(), at);
+      const b = bounds([door]), id = `${room}${i ? w.id ? `/${i + 1}` : `-${i + 1}` : ''}`, out = placement({ ...surface, place: { ...surface.place } }).multiply(new Matrix4().makeTranslation(b.x0 / 1000, 0, 0.002));
+      // In a house a doorway can fill the end of a hall: the casing ends at the walls beside it.
+      const end = w.id ? bounds([surface.outline]) : { x0: -Infinity, x1: Infinity }, c0 = Math.max(end.x0, b.x0 - CASING.wide), c1 = Math.min(end.x1, b.x1 + CASING.wide);
+      put(`${id}/door-casing`, solids(flat(subtract([poly(rect(c0, 0, c1 - c0, b.y1 + CASING.wide))], [poly(rect(b.x0, -1, b.x1 - b.x0, b.y1 + 1))])), 0, CASING.deep, 3), trim(), at);
+      if (through.includes(door)) { put(`${id}/jambs`, solids(flat([rect(b.x0, 0, 18, b.y1), rect(b.x1 - 18, 0, 18, b.y1), rect(b.x0 + 18, b.y1 - 18, b.x1 - b.x0 - 36, 18)].map(r => poly(r))), -thick, 1), trim(), at); continue; }
       const way = open.find(o => o.ring === door);
       if (way) {
         // An opening without a door: lined through the wall, and past it a plain lit hall whose floor goes on, so one does not look into the dark.
@@ -179,7 +187,9 @@ function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeom
     }
   }
   const { box, held, recess, ceiling, turnDeg } = shell, all = { x0: Math.min(box.p0, held.p0), x1: Math.max(box.p1, held.p1), y0: Math.min(box.q0, held.q0), y1: Math.max(box.q1, held.q1) };
-  put('room-ceiling/plaster', solids(flat([poly(ring(recess ? all : { x0: box.p0, x1: box.p1, y0: box.q0, y1: box.q1 }, BEHIND.wall))]), 0, 40), plain('#f4f2ee', 0.95), level(ceiling, turnDeg));
+  // Rooms as large as those of a house stay dark by the light of the windows that are drawn: while the job has no lamps, the ceiling gives some.
+  const plaster = plain('#f4f2ee', 0.95); if (shell.house && !light.lamps.length) { plaster.emissive = new Color('#fffaf4'); plaster.emissiveIntensity = CEILING_LIGHT * by; }
+  put('room-ceiling/plaster', solids(flat([poly(ring(recess ? all : { x0: box.p0, x1: box.p1, y0: box.q0, y1: box.q1 }, BEHIND.wall))]), 0, 40), plaster, level(ceiling, turnDeg));
 
   const f = FLOORS[look.floor], every = [...shell.floor, ...shell.plain.map(p => poly(p.ring))], at = level(0, turnDeg);
   if (!every.length) return;
@@ -203,7 +213,7 @@ type Pane = { /** The mesh that shows it. */ name: string; at: { from: Vec3; out
 function panesOf(job: Job, shell: Shell | null): Pane[] {
   if (!shell) return [];
   const of = (name: string, s: Surface, r: Point[]): Pane => { const b = bounds([r]), mid: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; return { name, at: { from: toRoom(s, mid), out: toRoom(s, mid, 1000) }, wide: (b.x1 - b.x0) / 1000, high: (b.y1 - b.y0) / 1000 }; };
-  return [...shell.walls.flatMap(w => w.window ? [of(`room-${w.name}/pane`, w.surface, w.window)] : []), ...job.surfaces.flatMap(s => s.openings.filter(o => o.type === 'window').map(o => of(`${s.id}/opening-${o.id}`, s, o.outline)))];
+  return [...shell.walls.flatMap(w => w.window ? [of(`${wallId(w)}/pane`, w.surface, w.window)] : []), ...job.surfaces.flatMap(s => s.openings.filter(o => o.type === 'window').map(o => of(`${s.id}/opening-${o.id}`, s, o.outline)))];
 }
 /** Walls, floor and ceiling of the room round the job (m²). */
 const insideOfRoom = ({ box, ceiling }: Shell): number => { const [w, d, h] = [box.p1 - box.p0, box.q1 - box.q0, ceiling].map(v => v / 1000); return 2 * (w * d + w * h + d * h); };
@@ -250,11 +260,12 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       layout = layoutSurface(job, s.id); layouts.set(s.id, layout);
     } catch { failed.push(s.name); }
     yield;
-    if (!shell?.plain.some(p => p.id === s.id)) put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(s.color !== BARE ? s.color : yard ? CONCRETE : shell && !job.layers.length ? BOARD : s.color, 0.7), at);
+    const bare = s.color === BARE && (yard || shell) && !job.layers.length ? BOARD : s.color;
+    if (!shell?.plain.some(p => p.id === s.id)) put(`${s.id}/bare`, solids(flat(base), -BEHIND[s.type], 0), plain(bare === BARE && yard ? CONCRETE : bare, 0.7), at);
 
     // A curb or bench is solid, which shows at its end where the wall there is left out. Its body goes straight down, although its top slopes.
     const body = crossed(job, s) ? null : bodyUnder(s, met), fall = Math.tan(s.place.tiltDeg * Math.PI / 180);
-    if (body) put(`${s.id}/core`, solids(flat(offset(base, 0.3)), -body * Math.cos(s.place.tiltDeg * Math.PI / 180), -1, 0, ([x, y], z) => [x, y + z * fall]), plain(layout?.layers.length ? MORTAR : s.color, 0.95), at);
+    if (body) put(`${s.id}/core`, solids(flat(offset(base, 0.3)), -body * Math.cos(s.place.tiltDeg * Math.PI / 180), -1, 0, ([x, y], z) => [x, y + z * fall]), plain(layout?.layers.length ? MORTAR : bare, 0.95), at);
 
     const grouted: Poly[] = [], bevels = miters(job, s, met);
     const leaning = (gap: number) => bevels.length ? (p: Point, z: number) => bevel(bevels, face, gap, p, z) : undefined;
@@ -341,7 +352,8 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       yield; grow(yard, put, level, placement, map); yield;
       // What a floor lies on, down to the ground. It keeps behind the faces of steps, which stand in front of it.
       for (const s of job.surfaces) if (s.type === 'floor' && Math.cos(s.place.tiltDeg * Math.PI / 180) > 0.7) put(`${s.id}/slab`, solids(flat(offset([poly(s.outline)], -14)), yard.ground - 60 - Math.max(...s.outline.map(p => toRoom(s, p)[2])), -BEHIND.floor), plain(CONCRETE, 0.95), placement(s));
-    } else put('floor', solids(flat([poly(rect(b.x0 - wide, b.y0 - wide, b.x1 - b.x0 + 2 * wide, b.y1 - b.y0 + 2 * wide))]), -10, 0), plain(outdoors(job) ? '#a7a294' : '#9b948a', 0.9), level(low, 0));
+    } else if (shell?.house) put('floor', solids(flat(shell.house.rooms.flatMap(r => offset([poly(r.ring)], BEHIND.wall))), -10, 0), plain('#9b948a', 0.9), level(low, shell.turnDeg)); // under the rooms and their walls only
+    else put('floor', solids(flat([poly(rect(b.x0 - wide, b.y0 - wide, b.x1 - b.x0 + 2 * wide, b.y1 - b.y0 + 2 * wide))]), -10, 0), plain(outdoors(job) ? '#a7a294' : '#9b948a', 0.9), level(low, 0));
     // A lamp at the ceiling is seen as a flat light set in it.
     if (shell) for (const l of job.lighting.lamps) if (l.beam && shell.ceiling - l.at.z < 90) {
       // A round light set in the ceiling: a white ring, and the lens a little up in it.
@@ -349,8 +361,8 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       put('room-ceiling/ring', solids(flat([{ outer: disc(r + 18), holes: [disc(r)] }]), -4, 0.5, 1.5), plain('#f6f5f2', 0.5), at);
       put('room-ceiling/lens', solids(flat([poly(disc(r))]), -1.5, 0.5), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff1dc', emissiveIntensity: 4 }), at);
     } else if (!l.beam && shell.ceiling - l.at.z < 90) put('room-ceiling/lamp', solids(flat([poly(rect(-l.size[0] / 2, -l.size[1] / 2, l.size[0], l.size[1]))]), 4, Math.max(HANGS, shell.ceiling - l.at.z) + 1), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff6e8', emissiveIntensity: 0.9 }), placement({ ...job.surfaces[0], place: { ...l.at, z: Math.min(l.at.z, shell.ceiling - HANGS), turnDeg: l.turnDeg, tiltDeg: 0 } }));
-    for (const w of shell?.walls ?? []) cut(`room-${w.name}`, footOf(job, w.surface, [], [], [...w.door ? [w.door] : [], ...w.more], true, BEHIND.wall));
-    if (shell) { const f = FLOORS[around.floor]; yield; if (f.dark) { grain(f.color, f.dark, Math.min(slabPixels, COARSE)); yield; } furnish(shell, around, put, textures, level, glow, slabPixels); yield; }
+    for (const w of shell?.walls ?? []) cut(wallId(w), footOf(job, w.surface, [], [], [...w.door ? [w.door] : [], ...w.more], true, BEHIND.wall));
+    if (shell) { const f = FLOORS[around.floor]; yield; if (f.dark) { grain(f.color, f.dark, Math.min(slabPixels, COARSE)); yield; } furnish(shell, around, put, textures, level, glow, slabPixels, job.lighting); yield; }
   }
 
   /** Wood in a color, darker in its grain, which runs across the thing on every side of it. */
@@ -361,7 +373,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     const map = texture(grain(color, `#${new Color(color).multiplyScalar(0.3).getHexString()}`, Math.min(slabPixels, COARSE)), true); textures.push(map);
     return new MeshPhysicalMaterial({ map, roughness });
   };
-  const stood = [...madePanes(job), ...!shell ? yard && around.furnished ? yardFurniture(job, yard) : [] : around.furnished ? furniture(job, shell) : fitted(job, shell)];
+  const stood = [...madePanes(job), ...shell?.house ? [] : !shell ? yard && around.furnished ? yardFurniture(job, yard) : [] : around.furnished ? furniture(job, shell) : fitted(job, shell)];
   for (const t of [...job.things, ...stood]) {
     yield;
     const at = placement(backOf(t));
@@ -438,8 +450,10 @@ export function openTowards(scene: Scene, job: Job, { x, y, z }: Look['from']): 
     return s.type === 'wall' && [x, y, z].reduce((t, v, i) => t + (v - o[i]) * (n[i] - o[i]), 0) < -BEHIND.wall;
   });
   const eye = [x, y, z], shell = scene.userData.shell as Shell | null, past = (s: Surface) => { const o = toRoom(s, [0, 0]), n = toRoom(s, [0, 0], 1); return eye.reduce((t, v, i) => t + (v - o[i]) * (n[i] - o[i]), 0) < 0; };
-  const behind = new Set([...shell ? [...shell.walls.filter(w => past(w.surface)).map(w => `room-${w.name}`), ...z > shell.ceiling ? ['room-ceiling'] : []] : [], ...hidden.map(s => s.id), ...[...job.things, ...scene.userData.stood as Job['things']].filter(t => [...hidden, ...shell?.walls.filter(w => past(w.surface)).map(w => w.surface) ?? []].some(s => against(s, t))).map(t => `thing:${t.id}`)]);
+  const behind = new Set([...shell ? [...shell.walls.filter(w => past(w.surface)).map(wallId), ...z > shell.ceiling ? ['room-ceiling'] : []] : [], ...hidden.map(s => s.id), ...[...job.things, ...scene.userData.stood as Job['things']].filter(t => [...hidden, ...shell?.walls.filter(w => past(w.surface)).map(w => w.surface) ?? []].some(s => against(s, t))).map(t => `thing:${t.id}`)]);
   // Out of doors: a fence one stands behind, and the house when one stands past its front.
   const yard = scene.userData.yard as Yard | null; if (yard) for (const id of hiddenOf(yard, [x, y])) behind.add(id);
-  for (const o of scene.children) if (o instanceof Mesh) { const id = o.name.split('/')[0]; o.visible = id.startsWith(CUT) ? behind.has(id.slice(CUT.length)) : !behind.has(id); }
+  // From over a house, the halls drawn past its openings would lie about it like boxes.
+  const above = !!shell?.house && z > shell.ceiling;
+  for (const o of scene.children) if (o instanceof Mesh) { const id = o.name.split('/')[0]; o.visible = id.startsWith(CUT) ? behind.has(id.slice(CUT.length)) : !behind.has(id) && !(above && o.name.includes('/past-')); }
 }

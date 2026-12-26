@@ -28,6 +28,7 @@ import { raisedNotes, raisedOn, raisedSaid, setTight } from '../src/core/raised.
 import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Order, type Part } from '../src/core/job.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
+import { tiledUnder } from '../src/core/inWay.ts';
 import { roundOf } from '../src/core/round.ts';
 import { amountOf, jobTakeoff, sumOf } from '../src/core/takeoff.ts';
 import { formatArea, formatCut, formatLength, formatRun, inches } from '../src/core/units.ts';
@@ -237,13 +238,20 @@ export function checked(job: Job): string {
 
 /** How a program types in what the user pays. Only said where something on the list has no price. */
 const TYPE_PRICES = 'To enter what the user pays: edit_job with {"at": "materials/<id>", "set": {"price": {"amount": 2.1, "per": "sqft"}}} (or per piece, pack, m2, ft, m), and {"at": "parts/<id>", "set": {"price": 14.5}} for one of a part; or price_lists. Ask for prices, never make one up.';
+/** Tile that is counted under cabinets, so that somebody decides whether it goes there. */
+function cabinetTile(job: Job): string[] {
+  const under = tiledUnder(job); if (!under.length) return [];
+  const [{ thing, floor, box: b }] = under, o = bounds([floor.outline]), len = (n: number) => `${job.units === 'in' ? +(n / 25.4).toFixed(3) : +n.toFixed(1)} ${job.units}`, cut = { at: `surfaces/${floor.id}/openings`, add: { name: thing.name, type: 'fixture', left: len(Math.max(b.x0, o.x0)), up: len(Math.max(b.y0, o.y0)), width: len(Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)), height: len(Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)) } };
+  return [`ASK: tile, mat and mortar are counted under ${under.map(x => `${x.thing.name} (${formatArea(x.area, job.units)})`).join(', ')}. Where the tile stops at them instead, leave their place out of the floor: edit_job with ${JSON.stringify(cut)}.`];
+}
+
 export function buying(job: Job): string {
   const list = jobTakeoff(job), { items, parts, failed, gaps, undecided } = list, sum = sumOf(list);
   if (!items.length && !parts.length) return 'Nothing to buy yet: no surface has tile on it.';
   return [...tapeFirst(job) ? [`TO SETTLE: ${tapeFirst(job)}`] : [], `With ${job.rules.wastePercent}% waste:`, ...items.map(p => `- ${p.material.name}${madeBy(p.material) ? `, ${madeBy(p.material)}` : ''} (${p.material.id}, ${KIND_WORDS[p.material.type]}): uses ${amountOf(p, 'used', job.units)}, buy ${amountOf(p, 'need', job.units)}${p.shared ? `, ${p.shared}` : p.packs !== null ? ` = ${plural(p.packs, p.material.pack.kind)}` : ''}, ${p.cost === null ? 'cost not known' : money(p.cost, job.currency)}${p.material.verified ? '' : ' (not checked)'}${p.notes.length ? `. ${p.notes.join(' ')}` : ''}`),
     ...parts.map(({ part, cost, shared }) => `- ${partLine(part)}${shared ? `: ${shared}` : ''}, ${cost === null ? 'cost not known' : money(cost, job.currency)}`),
     sum.amount === null ? `${sum.label}.` : `${sum.label}: ${money(sum.amount, job.currency)}`,
-    ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, ...undecided ? [undecided] : [], ...items.some(p => p.cost === null && !p.material.price) || parts.some(p => p.cost === null) ? [TYPE_PRICES] : [], leftOut(job)].join('\n');
+    ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, ...undecided ? [undecided] : [], ...cabinetTile(job), ...items.some(p => p.cost === null && !p.material.price) || parts.some(p => p.cost === null) ? [TYPE_PRICES] : [], leftOut(job)].join('\n');
 }
 
 /** The price as it stands, with what every line is worked out from. */

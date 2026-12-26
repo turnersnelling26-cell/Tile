@@ -3,10 +3,11 @@
 import type { Item, Product } from './catalog.ts';
 import { lengthMm } from './catalog.ts';
 import { openSides, sealAll, spacingFor } from './edges.ts';
-import { bounds } from './geometry.ts';
+import { area, bounds, intersect, poly, rect } from './geometry.ts';
 import type { Job, MovementJoint, Surface } from './job.ts';
 import { layoutSurface } from './layout.ts';
 import { leadOf, longest, MOVEMENT_SOURCE, openJoints, seated, widthFor } from './movement.ts';
+import { jointAt, leads, longThrough, runThrough, settle, type Through } from './through.ts';
 import { itemName, useProduct, type Catalog } from './products.ts';
 import { repeatOf } from './rows.ts';
 import { fitting, finishesOf } from './stairs.ts';
@@ -28,7 +29,7 @@ export const jointProfiles = (c: Catalog): Product[] => c.products.filter(p => /
 export const seen = (i: Item): number => i.size?.[1] ? lengthMm(i.size[1]) : 0;
 
 /** Surfaces that tile runs across further than the limit, or that have joints. Shower floors are too small for them. */
-export const jointed = (job: Job): Surface[] => job.surfaces.filter(s => leadOf(job, s) && (s.movementJoints.length > 0 || Math.max(...longest(s)) > spacingFor(job, s) + 1));
+export const jointed = (job: Job): Surface[] => job.surfaces.filter(s => leadOf(job, s) && (s.movementJoints.length > 0 || Math.max(...longest(s)) > spacingFor(job, s) + 1 || longThrough(job, x => spacingFor(job, x)).some(x => x.t.b.id === s.id)));
 /** Dry or outdoor floors with tile, whose slab may have joints. */
 export const overSlab = (job: Job): Surface[] => job.surfaces.filter(s => s.type === 'floor' && (!s.wet || s.outdoors) && leadOf(job, s) && Math.max(...longest(s)) > 1000);
 
@@ -80,6 +81,15 @@ export function jointLine(job: Job, s: Surface): string {
   return `${s.movementJoints.length === 1 ? 'one movement joint' : `${s.movementJoints.length} movement joints`} (${say}), ${wide} wide; the largest part is ${far(across)} by ${far(up)}; ${cut === 0 ? `at the edges of the tile, which moves apart there${more > 2 ? `; rows that are offset are cut at them, ${cuts}` : ''}` : `${cut === s.movementJoints.length ? 'cut through the tile' : `${cut} of them cut through the tile`}${more ? `, ${cuts}` : ''}`}`;
 }
 
+/** A joint in a doorway that tile goes on through, on the floor it leads into: at a row where one ends in the doorway, or else cut through the tile there. */
+function atDoor(job: Job, t: Through, width: number, fill: Pick<MovementJoint, 'sealant' | 'profile'>): MovementJoint | null {
+  const s = findSurface(job, t.b.id), to = jointAt(t); if (!to) return null;
+  const b = bounds([s.outline]), across = (v: number) => area(intersect([poly(to.runs === 'across' ? rect(b.x0, v - 0.5, b.x1 - b.x0, 1) : rect(v - 0.5, b.y0, 1, b.y1 - b.y0))], [poly(s.outline)])), names = new Set(s.movementJoints.map(j => j.id));
+  let n = 1; while (names.has(`door-${n}`)) n++;
+  const j: MovementJoint = { id: `door-${n}`, runs: to.runs, at: tidy(to.at + to.inward * width / 2), width, sealant: fill.sealant, ...fill.profile ? { profile: fill.profile } : {} }, own = seated(job, s, [...s.movementJoints, j], x => x === j).find(x => x.id === j.id)!;
+  return (own.at - to.at) * to.inward >= width / 2 - 0.01 && Math.abs(own.at - to.at) < 200 && Math.abs(across(own.at) - across(j.at)) < 1 ? own : j;
+}
+
 export type Jointed = { job: Job; said: string[]; open: string[] };
 /** Puts the joints into these surfaces, or into all that need or have some. Those that were there go. */
 export function putJoints(start: Job, c: Catalog | null, ids: string[] | null, wish: JointWish = {}): Jointed {
@@ -116,6 +126,17 @@ export function putJoints(start: Job, c: Catalog | null, ids: string[] | null, w
     if (!sealant && !profile) open.push(`${s.name}: no sealant is in the job yet. build_up chooses one in the color of the grout.`);
     if (sealant && s.type === 'floor') open.push(`Ask the maker of the sealant whether it may be walked on: for floors with traffic the TCNA names a Shore hardness of 35 or more, and urethane rather than silicone (${MOVEMENT_SOURCE.sealant}).`);
   }
+  // Tile that runs on through doorways is one length: a joint in the doorway where that is too long.
+  const tried = new Set<string>(), named = new Set(ids ?? job.surfaces.map(s => s.id));
+  for (;;) {
+    const x = longThrough(job, s => spacingFor(job, s)).find(x => !tried.has(`${x.t.a.id} ${x.t.b.id} ${x.t.door.id}`) && (named.has(x.t.a.id) || named.has(x.t.b.id))); if (!x) break;
+    const { t, length } = x; tried.add(`${t.a.id} ${t.b.id} ${t.door.id}`);
+    const like = [...t.a.movementJoints, ...t.b.movementJoints][0], sealant = like ? like.sealant : wish.sealant ?? job.surfaces.flatMap(s => s.edges).find(e => e.sealant)?.sealant ?? job.materials.find(m => m.type === 'sealant')?.id ?? null;
+    const j = atDoor(job, t, like?.width ?? wish.width ?? Math.max(leadOf(job, t.b)!.joint, widthFor(t.b, 0, wish.swing)), { sealant, profile: like?.profile }); if (!j) { open.push(`${t.b.name}: tile runs ${formatSpan(length, job.units)} through the doorway (${t.door.name}), and the floors are turned to each other, so put a movement joint there by hand.`); continue; }
+    job = { ...job, surfaces: job.surfaces.map(s => s.id === t.b.id ? { ...s, movementJoints: [...s.movementJoints, j] } : s) };
+    said.push(`${t.b.name}: a joint in the doorway (${t.door.name}), because tile ran ${formatSpan(length, job.units)} from ${t.a.name} on through it.`);
+  }
+  for (const id of leads(job)) job = settle(job, runThrough(job, id));
   const fill = job.surfaces.flatMap(s => s.movementJoints).find(j => j.sealant)?.sealant ?? job.surfaces.flatMap(s => s.edges).find(e => e.sealant)?.sealant ?? job.materials.find(m => m.type === 'sealant')?.id;
   if (wish.edges && fill) { const n = job.surfaces.reduce((t, s) => t + openSides(job, s).length, 0); if (n) { job = { ...job, surfaces: sealAll(job, fill) }; said.push('Corners and edges that had none get sealant too.'); } }
   // A profile that no joint uses any more leaves with the change.

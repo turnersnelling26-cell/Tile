@@ -11,6 +11,7 @@ import { keptPicture } from '../view/keep.ts';
 import { QUALITIES, QUALITY, type QualityKey } from '../view/quality.ts';
 import { renderStill } from '../view/still.ts';
 import { Icon } from './icons.tsx';
+import { useRoomHand, type HandWork } from './RoomHand.tsx';
 import ThingsPart from './ThingsPart.tsx';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
 
@@ -23,7 +24,7 @@ const STEPS = [['turn-left', 'Turn left', -90], ['forward', 'Walk forward', 0], 
 type Still = { state: 'working'; part: number; /** Seconds, once it can be judged. */ left: number | null } | { state: 'done'; url: string; name: string; png: Blob; look: Look; walls: boolean; of: Job; kept: boolean } | { state: 'failed'; why: string };
 
 /** The job in 3D, with its saved cameras, its lighting, and still pictures. */
-export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures, onEdit, children }: { job: Job; /** The job with what is being tried on, or the job itself. */ shown: Job; surfaceId: string; /** A surface was clicked. */ onSurface: (id: string) => void; /** What stands at the top left: the chosen surface and what it wears. */ children: ReactNode; onFixtures: () => void; onEdit: (patch: Partial<Job>) => void }) {
+export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures, onEdit, work, children }: { job: Job; /** The job with what is being tried on, or the job itself. */ shown: Job; surfaceId: string; /** A surface was clicked. */ onSurface: (id: string) => void; /** What stands at the top left: the chosen surface and what it wears. */ children: ReactNode; onFixtures: () => void; onEdit: (patch: Partial<Job>) => void; /** What can be moved on the chosen surface, as on the drawing. */ work?: HandWork }) {
   const canvas = useRef<HTMLCanvasElement>(null), live = useRef<LiveView | null>(null), paper = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState(''), [failed, setFailed] = useState<string[]>([]), [walls, setWalls] = useState(true);
   const [name, setName] = useState('');
@@ -114,12 +115,15 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
   const menus = useRef<HTMLDivElement>(null), shutMenus = (but?: Element) => { if (matchMedia('(max-width: 1180px)').matches) for (const d of menus.current!.children) if (d instanceof HTMLDetailsElement && d !== but) d.open = false; };
   useEffect(() => { const all = menus.current!, one = (e: Event) => { const now = e.target as HTMLDetailsElement; if (now.open && now.parentElement === all) shutMenus(now); }; all.addEventListener('toggle', one, true); return () => all.removeEventListener('toggle', one, true); }, []);
 
-  return <div className={walking ? 'room on-foot' : 'room'}>
+  const hand = useRoomHand(live, shown, surface, still || before ? undefined : work, walking);
+
+  return <>{hand.bar}<div className={`room${walking ? ' on-foot' : ''}${hand.busy ? ' at-work' : ''}`}>
     <canvas ref={canvas} className="live" aria-label="3D view" onPointerDown={() => { setBefore(null); if (chosen === null) shutMenus(); }} onWheel={() => setBefore(null)} />
     {old && <div className="before" role="group" aria-label="Before and after"><div><img src={old} alt="The room as it was filmed" style={{ clipPath: `inset(0 calc(100% - ${seam}) 0 0)` }} /><i style={{ left: `calc(${seam})` }} />
       {part > 18 && <b>Before</b>}{part < 82 && <b className="new">New design</b>}<input type="range" min={0} max={100} value={part} aria-label="How much of the old room is shown" onChange={e => setPart(Number(e.target.value))} /></div></div>}
     {!problem && <p className="loading">Building the 3D view</p>}
     <div className="wearing" role="group" aria-label="The chosen surface" title="Click a surface in the room to choose it">{children}</div>
+    {hand.over}{hand.tools}
     <div className="views dock" role="group" aria-label="Views">
       <div className="look-from"><button onClick={() => go(a => wholeRoom(job, a))}>{outdoors(job) ? 'All of it' : 'Whole room'}</button>
       {surface && <button onClick={() => go(a => straightOn(surface, a))}>Straight on: {surface.name}</button>}
@@ -192,5 +196,5 @@ export default function RoomView({ job, shown, surfaceId, onSurface, onFixtures,
         {still?.state === 'failed' && <><span className="problem">{still.why}</span> <button onClick={() => setStill(null)}>Back to 3D</button></>}
       </p>
     </div>
-  </div>;
+  </div></>;
 }

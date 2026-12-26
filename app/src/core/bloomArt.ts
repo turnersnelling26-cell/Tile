@@ -5,8 +5,7 @@ import { design, type P, type Piece } from './geoArt.ts';
 import { art, type PictureArt } from './pictureArt.ts';
 import { leaf, lotus, magnolia, O, pad, petal, RAD, rose, type Flower, type Luck, type Petal, type Role } from './bloomForms.ts';
 import { calla } from './bloomCalla.ts';
-import { peonyWall } from './bloomPeony.ts';
-import { peonyPanel, sound } from './peonyOne.ts';
+import { greatPeony, panelOf, peony } from './bloomPeony.ts';
 import { clamp, hash, lerp, Sheet } from './pictureArtSheet.ts';
 import { cutEach } from './tight.ts';
 
@@ -55,13 +54,14 @@ function tails(pieces: Piece[], w: number, h: number, least = 0.38, reach = 1.6)
 
 // ---------------------------------------------------------------- the garden
 type Garden = {
+  /** Lays the flowers out by itself, in place of the usual rule: how large a flower is here, and where each stands. The turn of one is its own, and so may be its kind. */ place?: (w: number, h: number, seed: number) => { size: number; spots: { x: number; y: number; s: number; turn: number; kind?: number; /** Which of the `moods` it keeps to. */ mood?: number }[] /* the first lies on those after it */ };
   flower: Flower; /** Height of a flower in inches on a surface of about 60 x 60 in. */ size: number; /** The middle of the flower above its foot. */ heart: number;
   /** Where its small heart is, above the foot: no other flower is laid over that. */ eye?: number; /** How close they stand, in flowers. */ apart: number; /** The way they lean: degrees at a place, both from -1 to 1. */ lean: (x: number, y: number) => number; loose: number; /** Sizes of the flowers: the least, the most, and the share of large ones. */ sizes?: [number, number, number];
   /** What fills the space between: petals of the flower behind, leaves with them, round pads, or a plain ground with `leaves` on it (`blades`). */ between: 'petals' | 'both' | 'pads' | 'blades'; /** Whole leaves with one rib where there is room for them: how long and how wide in flowers, and how pointed. */ leaves?: [number, number, number]; /** The least share of a leaf that has to show: a leaf that peeps out in several places is only a dark scrap. */ seen?: number;  /** The ground under them is in fewer, larger pieces. */ whole?: boolean; /** Under all of it lies one plain ground, so that no joint runs through what the leaves leave open. */ ground?: boolean; /** The leaves stand upright and curve: this many degrees to either side at most. */ rise?: number; /** Each flower stands on a stem of this width, which runs on until it goes behind another flower or off the edge. */ stem?: number; ruffled: number; /** The least part of a leaf or a loose petal, and of any other, that stays a piece, in squares of a flower's height. */ scrap?: number; crumb?: number; /** How much larger the flowers of a large surface may be. */ grow?: number; /** Stones that a flower keeps to, one of these sets for each. */ moods?: string[][];
   /** Stones for each role, and how much each is wanted. */ stones: Partial<Record<Role, Record<string, number>>> & { front: Record<string, number> };
 };
 /** What petals leave between them is often a crumb. Each goes whole to the neighbor it touches most, and rather to what lies behind than to a petal in front, which would lose its line. */
-function settle(sheet: Sheet, roles: Role[], loose: number, least: number, /** The least part of a plain ground that stays; less than that goes to the leaves. */ ground = 0): void {
+function settle(sheet: Sheet, roles: Role[], loose: number, least: number, /** The least part of a plain ground that stays; less than that goes to the leaves. */ ground = 0, /** Told of each piece that is parted from another. */ parted?: (piece: number, from: number) => void): void {
   const { nx, ny } = sheet, cell = sheet.cx * sheet.cy, stack = new Int32Array(nx * ny), green = (r: Role) => r === 'leaf' || r === 'shade', behind = (r: Role) => r === 'skirt' || green(r);
   for (let round = 0; round < 4; round++) {
     const { lab } = sheet, seen = new Uint8Array(lab.length), found: { cells: number[]; role: Role; own: number; to: Map<number, number> }[] = [], most = new Map<number, number>();
@@ -85,7 +85,7 @@ function settle(sheet: Sheet, roles: Role[], loose: number, least: number, /** T
   const { lab } = sheet, seen = new Uint8Array(lab.length), first = new Set<number>();
   for (let p0 = 0; p0 < lab.length; p0++) {
     const l = lab[p0]; if (seen[p0] || l < 0) continue;
-    let n = l; if (first.has(l)) { n = sheet.add('snow'); roles[n] = roles[l]; } first.add(l);
+    let n = l; if (first.has(l)) { n = sheet.add('snow'); roles[n] = roles[l]; parted?.(n, l); } first.add(l);
     const cells: number[] = []; let top = 0; stack[top++] = p0; seen[p0] = 1;
     while (top) { const p = stack[--top], i = p % nx; cells.push(p); for (const q of [i ? p - 1 : -1, i < nx - 1 ? p + 1 : -1, p - nx, p + nx < lab.length ? p + nx : -1]) if (q >= 0 && lab[q] === l && !seen[q]) { seen[q] = 1; stack[top++] = q; } }
     if (n !== l) for (const p of cells) lab[p] = -2 - n;
@@ -113,21 +113,22 @@ function part(sheet: Sheet, roles: Role[], bow: number, /** What lies under ever
 }
 function garden(w: number, h: number, way: number, g: Garden, id: number): Piece[] {
   const [little, large, often] = g.sizes ?? [0.86, 1.18, 0.4], sizeOf = (n: number) => { const a = hash(seed, n, 13), b = hash(seed, n, 19); return b < often || !n ? lerp((little + large) / 2, large, a) : lerp(little, (little + large) / 2, a); };
-  const sheet = new Sheet(w, h), seed = id * 1000 + way, S = g.size * clamp((Math.sqrt(w * h) / 60) ** 0.35, 0.78, g.eye === undefined ? 1.28 : g.grow ?? 1.08 /* a petal in one piece */), over = 0.42 * S;
+  const sheet = new Sheet(w, h), seed = id * 1000 + way, placed = g.place?.(w, h, seed), S = placed?.size ?? g.size * clamp((Math.sqrt(w * h) / 60) ** 0.35, 0.78, g.eye === undefined ? 1.28 : g.grow ?? 1.08 /* a petal in one piece */), over = 0.42 * S;
   // Each stands as near to the others as its size lets it, somewhere: close, but in no rows.
   const spots: { x: number; y: number; s: number }[] = [], tries = Math.ceil(500 + 60 * w * h / S / S), first = { x: (hash(seed, 1) - 0.5) * w * 0.7, y: (hash(seed, 2) - 0.5) * h * 0.7 };
   const any = Array.from({ length: tries }, (_, i) => ({ x: (hash(seed, i, 11) - 0.5) * (w + 2 * over), y: (hash(seed, i, 12) - 0.5) * (h + 2 * over), s: 1 }));
-  for (let next: { x: number; y: number } | null = first; next;) {
+  for (let next: { x: number; y: number } | null = placed ? null : first; next;) {
     spots.push({ ...next, s: sizeOf(spots.length) });
     const s = sizeOf(spots.length); let best = Infinity; next = null;
     for (const c of any) { let near = Infinity, sum = 0, ok = true; for (const o of spots) { const d = Math.hypot(c.x - o.x, c.y - o.y) / ((s + o.s) / 2 * g.apart * S); if (d < 1) { ok = false; break; } near = Math.min(near, d); sum += Math.max(0, 1.7 - d); } if (ok && near - 0.12 * sum < best) { best = near - 0.12 * sum; next = c; } }
   }
+  if (placed) spots.push(...placed.spots);
   const roles: Role[] = [], mood: (string[] | undefined)[] = [], paint = (list: Petal[], at: P, turn: number, size: number, flip: boolean, keep?: string[]) => { const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD); for (const { r: made, p } of list) { const r = made === 'shade' && !g.stones.shade ? 'leaf' : made; mood[sheet.stones.length] = keep; roles[sheet.stones.length] = r; sheet.piece('snow', p.map(([x, y]): P => { const X = (flip ? -x : x) * size, Y = -(y - g.heart) * size; return [at[0] + X * c - Y * s, at[1] + X * s + Y * c]; })); } };
   const luck = (n: number): Luck => ({ rnd: k => hash(seed, n, 100 + k), off: (k, most) => (2 * hash(seed, n, 100 + k) - 1) * most });
-  const blooms = spots.map((o, n) => ({ ...o, n, turn: g.lean(o.x / w * 2, o.y / h * 2) + (hash(seed, n, 14) * 2 - 1) * g.loose, flip: hash(seed, n, 15) < 0.5 }));
+  const blooms = spots.map((o, n) => ({ ...o, n, turn: placed ? placed.spots[n].turn : g.lean(o.x / w * 2, o.y / h * 2) + (hash(seed, n, 14) * 2 - 1) * g.loose, flip: hash(seed, n, 15) < 0.5 }));
   // What is between comes first and so lies behind: each flower has a last row of broad loose petals, whole ones over those of the flower behind it.
   const heart: P = [0, g.heart], reach = 0.5 * g.apart + 0.34, order = [...blooms].sort((a, b) => hash(seed, a.n, 18) - hash(seed, b.n, 18));
-  const deal = hash(seed, 77), flowers = new Map(blooms.map(o => [o.n, g.flower(luck(o.n), o.s, (deal + o.n * 0.61803) % 1)]));
+  const deal = hash(seed, 77), flowers = new Map(blooms.map(o => [o.n, g.flower(luck(o.n), o.s, placed?.spots[o.n].kind ?? (deal + o.n * 0.61803) % 1)]));
   // Leaves and pads that are to be seen whole are laid where the flowers leave most room: of many places and ways to lie, the one that shows most of it.
   const laid = (list: Petal[], o: typeof blooms[number]): P[][] => { const c = Math.cos(o.turn * RAD), s = Math.sin(o.turn * RAD), k = S * o.s; return list.map(({ p }) => p.map(([x, y]): P => { const X = (o.flip ? -x : x) * k, Y = -(y - g.heart) * k; return [o.x + X * c - Y * s, o.y + X * s + Y * c]; })); };
   const whole = (taken: P[][], make: (x: number, y: number, k: number) => { ring: P[]; lay: () => void; /** What has to lie in the open: the end of a leaf, by which one knows it. */ show?: P[] }, least: number, most: number) => {
@@ -190,15 +191,16 @@ function garden(w: number, h: number, way: number, g: Garden, id: number): Piece
   });
   for (const lay of stems) lay();
   // Which flower lies on which: the next one down is always the one whose heart those still to come would cover least.
-  if (g.eye !== undefined) {
+  if (placed) order.sort((a, b) => b.n - a.n);
+  else if (g.eye !== undefined) {
     const left = [...order], eye = new Map(order.map(o => { const t = o.turn * RAD, d = (g.eye! - g.heart) * S * o.s; return [o, { x: o.x + d * Math.sin(t), y: o.y - d * Math.cos(t) }]; }));
     const hidden = (o: typeof order[number]) => { const e = eye.get(o)!; return left.reduce((n, q) => q === o ? n : n + Math.max(0, 1.12 - Math.hypot(e.x - q.x, e.y - q.y) / S / q.s), 0); };
     order.length = 0; while (left.length) { let k = 0, least = Infinity; left.forEach((o, i) => { const n = hidden(o); if (n < least - 1e-9) { least = n; k = i; } }); order.push(...left.splice(k, 1)); }
   }
-  for (const o of order) paint(flowers.get(o.n)!, [o.x, o.y], o.turn, S * o.s, o.flip, g.moods?.[Math.floor(hash(seed, o.n, 44) * g.moods.length)]);
+  for (const o of order) paint(flowers.get(o.n)!, [o.x, o.y], o.turn, S * o.s, o.flip, g.moods?.[placed?.spots[o.n].mood ?? Math.floor(((hash(seed, 45) + o.n * 0.61803) % 1) * g.moods.length)]);
   for (const lay of before) lay();
 
-  settle(sheet, roles, (g.scrap ?? (g.eye === undefined ? 0.026 : 0.045)) * S * S, (g.crumb ?? 0.0115) * S * S, g.ground ? (g.stem ? 0.1 : 0.03) * S * S : 0); const twins = part(sheet, roles, g.eye === undefined ? 0.035 : 0.085, g.ground ? 0.7 : 0);
+  settle(sheet, roles, (g.scrap ?? (g.eye === undefined ? 0.026 : 0.045)) * S * S, (g.crumb ?? 0.0115) * S * S, g.ground ? (g.stem ? 0.1 : 0.03) * S * S : 0, (n, l) => { mood[n] = mood[l]; }); const twins = part(sheet, roles, g.eye === undefined ? 0.035 : 0.085, g.ground ? 0.7 : 0);
   // The stones: the largest pieces choose first, each what suits its role and no neighbor has, and what there is too little of so far.
   const { lab, nx, ny } = sheet, size = new Float64Array(sheet.stones.length), beside = sheet.stones.map(() => new Map<number, number>());
   for (let p = 0; p < lab.length; p++) { const a = lab[p]; if (a < 0) continue; size[a]++; for (const q of [p % nx < nx - 1 ? p + 1 : p, p + nx < nx * ny ? p + nx : p]) { const b = lab[q]; if (b >= 0 && b !== a) { beside[a].set(b, (beside[a].get(b) ?? 0) + 1); beside[b].set(a, (beside[b].get(a) ?? 0) + 1); } } }
@@ -232,12 +234,18 @@ export const BLOOM_ART: PictureArt[] = [
   bloom('water-lily', 'Water lilies', 'Lilies with rings of pointed petals about a golden heart, some wide open and some like a cup, in white and pale gray marble among round warm gray pads on taupe water, for a shower or a pool wall.', {
     flower: lotus, size: 23, grow: 1, heart: 0.42, eye: 0.42, apart: 1.42, sizes: [0.7, 1.1, 0.5], lean: (x, y) => 9 * Math.sin(3 * x + y), loose: 22, between: 'pads', ruffled: 0, scrap: 0.045, crumb: 0.009, 
     stones: { front: { alba: 6, paonazzo: 2 }, inner: { alba: 3, paonazzo: 4 }, back: { paonazzo: 3, silver: 3 }, bud: { honeyveined: 1 }, skirt: { smoke: 1, taupe: 1.6 }, shade: { umber: 1 } } }, 3),
-  (made++ /* the flowers after it keep their numbers */, art('peony-wall', 'Peony wall', 'flowers', ['wall', 'panel', 'floor'], [30, 30], 'Peonies from edge to edge, some full on, some from the side and some in bud, with ruffled petals about a small heart, in white, cream and blush marble with rose hearts, and gray-green leaves in what they leave open, for a shower wall or behind a tub.', (w, h, way) => sound(w, h, (least, soft) => silk(tails(peonyWall(w, h, way === 1 ? 10 : way === 10 ? 1 : way /* the best drawing first */, least), w, h), w, h, soft)), { line: 'dark', ways: WAYS })),
-  art('peony-one', 'Great peony', 'flowers', ['wall', 'panel'], [30, 30], 'One great peony, a tight ruffled heart in a bowl of cupped petals with broad guard petals fallen open round it, in white and blush marble and a rose heart, with gray-green leaves on calm gray stone, for a range wall, a niche wall or an entry.', (w, h, way) => sound(w, h, (least, soft) => silk(tails(peonyPanel(w, h, way, least), w, h), w, h, soft)), { line: 'dark', ways: WAYS }),
+  bloom('peony-wall', 'Peony wall', 'Peonies from edge to edge, some full on and some from the side, their ruffled petals about a heart wound in rings, in white, pale gray and blush marble before large leaves in taupe and gray-brown, for a shower wall or behind a tub.', {
+    flower: peony, size: 29, grow: 1, heart: 0.5, eye: 0.62, apart: 1.13, sizes: [0.72, 1.12, 0.45], lean: (x, y) => 14 * Math.sin(2 * x + y), loose: 26, between: 'blades', leaves: [0.7, 0.3, 1.2], seen: 0.6, whole: true, ruffled: 0, scrap: 0.042, crumb: 0.0075,
+    moods: [['alba', 'paonazzo'], ['blushveined', 'rosato', 'petal'], ['dove', 'greige', 'paonazzo']],
+    stones: { front: { alba: 4, paonazzo: 5, blushveined: 3, rosato: 1.5, petal: 1.5, dove: 2, greige: 1 }, skirt: { umber: 1, taupe: 1 }, back: { paonazzo: 4, alba: 2, blushveined: 3, dove: 2, greige: 1 }, inner: { blushveined: 3, alba: 2, dove: 1 }, bud: { rosato: 1, shell: 1 }, deep: { blush: 1, shell: 1 }, leaf: { taupe: 1 }, shade: { umber: 1 } } }, 9),
   bloom('magnolia', 'Magnolias', 'Magnolias with a few petals as broad as spoons about a small cone, in white marble with bold veins before large leaves in warm gray, for a powder room or behind a bed.', {
     flower: magnolia, size: 24, grow: 1, heart: 0.42, eye: 0.42, apart: 1.42, sizes: [0.84, 1.06, 0.5], lean: (x, y) => 34 * Math.sin(1.7 * x - y), loose: 46, between: 'blades', leaves: [0.85, 0.36, 1.15], seen: 0.62, whole: true, ruffled: 0, scrap: 0.05, crumb: 0.014, 
     stones: { front: { alba: 6, paonazzo: 3 }, inner: { alba: 4, paonazzo: 2, arabesco: 1 }, back: { dove: 4, arabesco: 2, paonazzo: 2 }, deep: { silver: 1 }, bud: { honeyveined: 1 }, skirt: { umber: 1, taupe: 1, smoke: 0.5 }, leaf: { taupe: 1 }, shade: { umber: 1 } } }),
   bloom('night-calla', 'Night callas', 'White calla lilies, some open to you, some from the side, turned away or still furled, each one leaf wrapped about itself with a lip rolled outward, over long split leaves in blue-gray on dark gray stone, for a wall that is seen by lamplight.', {
     flower: calla, size: 19.5, grow: 1, heart: 0.55, eye: 0.75, apart: 1.2, sizes: [0.8, 1, 0.5], lean: (x, y) => -26 * Math.sin(1.5 * x + 0.8 * y), loose: 24, between: 'blades', leaves: [1.05, 0.36, 1.1], ground: true, rise: 62, stem: 1.5, ruffled: 0, scrap: 0.05, crumb: 0.013,
     stones: { front: { alba: 1 }, inner: { paonazzo: 1 }, back: { paonazzo: 3, alba: 2 }, deep: { silver: 1 }, bud: { honeyveined: 1 }, stem: { silver: 1 }, skirt: { graphite: 1 }, leaf: { bluestone: 1 }, shade: { slate: 1 } } }, 4),
+  bloom('peony-one', 'Great peony', 'One great peony, its heart wound in rings in a bowl of cupped petals with broad guard petals fallen open round it, in white and blush marble before large leaves in taupe and gray-brown, for a range wall, a niche wall or an entry.', {
+    flower: greatPeony, place: panelOf, size: 40, heart: 0.5, eye: 0.6, apart: 1, lean: () => 0, loose: 0, between: 'blades', leaves: [0.6, 0.24, 1.2], seen: 0.6, whole: true, ruffled: 0, scrap: 0.02, crumb: 0.0043,
+    moods: [['alba', 'paonazzo', 'blushveined'], ['dove', 'greige', 'silver']],
+    stones: { front: { alba: 2, paonazzo: 5, dove: 2, greige: 2 }, skirt: { umber: 1 }, back: { blushveined: 2, paonazzo: 1, dove: 1, silver: 1 }, inner: { blushveined: 2, alba: 1, dove: 1 }, bud: { rosato: 1, blushveined: 1 }, deep: { blush: 1, rosato: 1 }, leaf: { taupe: 1 }, shade: { umber: 1 } } }, 4),
 ];

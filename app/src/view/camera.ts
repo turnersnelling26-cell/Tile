@@ -6,6 +6,7 @@ import { area, bounds, poly, type Point } from '../core/geometry.ts';
 import { contains } from '../core/layout.ts';
 import { toRoom, type Vec3 } from '../core/surface.ts';
 import { yardOf, type Yard } from './yard.ts';
+import { inHouse } from './houseLook.ts';
 import { intoRoom, outdoors, shellOf, standsAt, type Shell } from './shell.ts';
 
 /** Of someone who stands and looks (mm), how near a wall they stand, the widest view that still looks natural, and how far from square on (degrees). */
@@ -65,6 +66,7 @@ export function wholeRoom(job: Job, aspect: number): Look {
   // level, so that its tall walls stand straight.
   const both = !outdoors(job) && !job.surfaces.some(s => s.type === 'floor' && s.wet) && tiled.some(s => s.type === 'floor' && !s.wet) && tiled.filter(s => s.type === 'wall' && uprightWall(s)).reduce((t, s) => t + area([poly(s.outline)]), 0) > 1e6;
   const yard = yardOf(job); if (yard) return inGarden(job, yard, aspect);
+  const home = shellOf(job); if (home?.house) return inHouse(job, home, home.house, aspect);
   if (floor > 0.6 && !both || outdoors(job)) {
     const fovDeg = 40, lift = 0.08 + 0.3 * Math.min(1, floor * 1.2), away = reach / (Math.tan(fovDeg * Math.PI / 360) * Math.min(1, aspect));
     const over: Look = { from: xyz([to[0] + x / flat * away * 0.93, to[1] + y / flat * away * 0.93, to[2] + away * lift]), to: xyz(to), fovDeg };
@@ -134,9 +136,11 @@ const SMALL_ROOM = 2400, FLATTER = [0.12, 0.18, 0.24, 0.3, 0.36];
 function inGarden(job: Job, { turnDeg, held, ground, house, door, front }: Yard, aspect: number): Look {
   const turn = intoRoom(turnDeg), sun = turn.to([Math.cos(job.lighting.daylightFromDeg * Math.PI / 180), Math.sin(job.lighting.daylightFromDeg * Math.PI / 180)]), side = sun[0] > 0 ? -1 : 1, deep = held.q1 - held.q0, long = Math.max(held.p1 - held.p0, deep);
   const tops = job.surfaces.flatMap(s => s.outline.map(p => toRoom(s, p))), mid = turn.from([(held.p0 + held.p1) / 2, held.q0 + deep * 0.5]), high = Math.max(...tops.map(p => p[2])), z = (ground + Math.max(high, door && !front ? house.floor + 700 : high)) / 2;
+  // In an upright picture a patio is as wide as the picture and lies flat in the middle of a lot of lawn: there it is seen from as high as an upper window.
+  const upright = front ? 0 : Math.max(0, Math.min(1, (1 - aspect) / 0.4)) * Math.min(3000, 0.55 * long);
   // The whole job, and the foot of the door it leads to.
   const all: Vec3[] = [...tops, ...door ? [[...turn.from([door.at + door.width / 2, house.q]), house.floor + (front ? 1000 : 900)] as Vec3] : []], camera = new PerspectiveCamera(), a = (front ? 15 : 24) * side * Math.PI / 180, way = turn.from([Math.sin(a), -Math.cos(a)]);
-  const see = (away: number, up = z): Look => ({ from: xyz([mid[0] + way[0] * away, mid[1] + way[1] * away, ground + Math.min(2900, EYE + 150 + (front ? 0 : 0.2 * long))]), to: xyz([mid[0], mid[1], up]), fovDeg: 46 }), at = (l: Look) => { aim(camera, l, aspect); return all.map(p => toScene(p).project(camera)); };
+  const see = (away: number, up = z): Look => ({ from: xyz([mid[0] + way[0] * away, mid[1] + way[1] * away, ground + Math.min(2900, EYE + 150 + (front ? 0 : 0.2 * long)) + upright]), to: xyz([mid[0], mid[1], up]), fovDeg: 46 }), at = (l: Look) => { aim(camera, l, aspect); return all.map(p => toScene(p).project(camera)); };
   // Turned up or down until as much lies over the job as under it, or half of the picture is lawn.
   const level = (away: number): Look => { let up = z; for (let i = 0; i < 6; i++) { const ys = at(see(away, up)).map(q => q.y); up += (Math.max(...ys) + Math.min(...ys)) / 2 * Math.tan(23 * Math.PI / 180) * away; } return see(away, up); };
   for (let away = 1800; away < 30000; away += 100) { const l = level(away); if (at(l).every(q => q.z < 1 && Math.abs(q.x) < (front ? 0.9 : 0.96) && Math.abs(q.y) < 0.86)) return l; }

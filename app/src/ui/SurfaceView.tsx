@@ -1,12 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Press } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Press } from 'react';
 import { inlayOf, isDrawing, type FieldLayer, type InlayLayer, type Job, type MosaicLayer, type Surface } from '../core/job.ts';
 import { capsOn } from '../core/caps.ts';
 import { bounds, intersect, poly, rect, signedArea, type Box, type Point, type Ring } from '../core/geometry.ts';
 import { doorsOf, doorWords } from '../core/doorways.ts';
 import { DoorMark } from './DoorwaysPart.tsx';
 import { inlayOutline } from '../core/inlay.ts';
-import { contains, cutToArea, type Piece, type SurfaceLayout } from '../core/layout.ts';
-import { edgeCuts, pulled, type Axis } from '../core/place.ts';
+import { contains, type Piece, type SurfaceLayout } from '../core/layout.ts';
+import type { Axis } from '../core/place.ts';
 import { sheetLines } from '../core/sheets.ts';
 import { movementArea } from '../core/surface.ts';
 import { formatCut, formatLength, inches, tidy } from '../core/units.ts';
@@ -16,6 +16,7 @@ import { roundOf } from '../core/round.ts';
 import { boxOf, placeCuts } from './cutLabels.ts';
 import { FacedPieces } from './Face.tsx';
 import { Icon } from './icons.tsx';
+import { cutsOf, laidAgain, middleAt, openingAt, snapped, startAt, stepOf, useArrows } from './moving.ts';
 import { path, shapes } from './paths.ts';
 import { PlaceBar } from './PlaceBar.tsx';
 import { StoneFaces } from './Stones.tsx';
@@ -25,7 +26,7 @@ type Drag = { kind: 'pan'; from: Point; view: View } | { kind: 'tile'; layer: Fi
 
 export { shapes };
 
-const FIT_WORDS: Record<Fit, [string, string]> = { niche: ['Niche', 'Put in a niche, with its back, sill, top and sides'], valve: ['Valve', 'Cut a round hole for a valve or pipe'], outlet: ['Outlet', 'Cut out an outlet or switch'], window: ['Window', 'Put in a window'], door: ['Door', 'Put in a door'] };
+export const FIT_WORDS: Record<Fit, [string, string]> = { niche: ['Niche', 'Put in a niche, with its back, sill, top and sides'], valve: ['Valve', 'Cut a round hole for a valve or pipe'], outlet: ['Outlet', 'Cut out an outlet or switch'], window: ['Window', 'Put in a window'], door: ['Door', 'Put in a door'] };
 
 /** The drawing of one surface. Surface y runs up; the drawing flips it. With no surface, or while tracing, it lets the user draw an outline. */
 export function SurfaceView({ surface, layout, narrow, job, tracing, painting, moving, adding, onAdding, onPlace, picked, onPick, onLayer, onSize, onMoving, onStart, onRunOn, onMeet, onLargest, onOutline, onOpening, onInlay, onDrawn, onTile }: {
@@ -40,7 +41,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
   const [size, setSize] = useState<[number, number]>([0, 0]), [view, setView] = useState<View | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null), [ghost, setGhost] = useState<Ring | null>(null);
   const [drawn, setDrawn] = useState<Ring>([]), [cursor, setCursor] = useState<Point>([0, 0]);
-  const snap = job.units === 'in' ? inches(1 / 4) : 5, drawSnap = surface ? snap : job.units === 'in' ? inches(1) : 10;
+  const snap = stepOf(job.units), drawSnap = surface ? snap : job.units === 'in' ? inches(1) : 10;
   const pen = !surface || tracing, wall = surface !== null && isWall(surface);
   const [hover, setHover] = useState<Point | null>(null); // the middle of what would be put in
   // Field tile that can be moved, the one in front first. The chosen one is what the bar above and the arrow keys are about.
@@ -48,9 +49,8 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
   const placing = moving && !pen && !painting && !adding && fields.length > 0, own = fields.find(l => l.id === chosen) ?? fields[0];
   const dragged = drag?.kind === 'tile' && layout ? { ...drag.layer, origin: drag.origin } : null;
   // While it is dragged only the tile itself is laid again: its area does not depend on where it starts.
-  const shown = useMemo(() => !layout || !dragged ? layout?.layers ?? [] : layout.layers.map(l => l.layer.id !== dragged.id ? l
-    : { ...l, layer: dragged, sheets: undefined, pieces: cutToArea(dragged, job.materials.find(m => m.id === dragged.material)!, l.room, false, job).pieces }), [layout, dragged?.id, dragged?.origin[0], dragged?.origin[1]]);
-  const cuts = useMemo(() => shown.flatMap(l => l.layer.type === 'field' ? edgeCuts(job, l.layer, l.room, l.pieces) : []), [shown, job.rules, job.materials]);
+  const shown = useMemo(() => laidAgain(job, layout, dragged), [layout, dragged?.id, dragged?.origin[0], dragged?.origin[1]]);
+  const cuts = useMemo(() => cutsOf(job, shown), [shown, job.rules, job.materials]);
   useLayoutEffect(() => setDrawn([]), [tracing]);
 
   const fit = (w: number, h: number) => {
@@ -84,36 +84,15 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
     const r = svg.current!.getBoundingClientRect();
     return [v.x + (e.clientX - r.left - r.width / 2) / v.scale, v.y - (e.clientY - r.top - r.height / 2) / v.scale];
   };
-  /** Where dragged tile starts: at whole steps, or at a balanced start that is close by on the screen. */
-  const originTo = (d: Extract<Drag, { kind: 'tile' }>, e: Press): Point => {
-    const p = at(e), step = job.units === 'in' ? inches(1 / 16) : 1, l = { ...d.layer, origin: snapped([d.layer.origin[0] + p[0] - d.from[0], d.layer.origin[1] + p[1] - d.from[1]], step) };
-    return e.altKey ? l.origin : pulled(job, l, layout?.layers.find(x => x.layer.id === l.id)?.room ?? [], 7 * px);
-  };
-  useEffect(() => {
-    if (!placing) return;
-    const keys = (e: KeyboardEvent) => {
-      const way = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, Point>)[e.key];
-      if (!way || drag || e.ctrlKey || e.metaKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) return;
-      e.preventDefault();
-      const step = job.units === 'in' ? inches(e.shiftKey ? 1 : 1 / 8) : e.shiftKey ? 25 : 2;
-      onStart(own.id, [tidy(own.origin[0] + way[0] * step), tidy(own.origin[1] + way[1] * step)]);
-    };
-    addEventListener('keydown', keys);
-    return () => removeEventListener('keydown', keys);
-  });
-  const snapped = (p: Point, step: number): Point => [tidy(Math.round(p[0] / step) * step), tidy(Math.round(p[1] / step) * step)];
+  const originTo = (d: Extract<Drag, { kind: 'tile' }>, e: Press): Point => startAt(job, layout, d.layer, d.from, at(e), 7 * px, e.altKey);
+  useArrows(placing && !drag, own, job.units, onStart);
 
-  /** The middle of a new opening whose lower left corner lies at a whole step. A door stands on the foot of the wall. */
-  const middleAt = (kind: Fit, p: Point): Point => {
-    const { width: w, height: h } = usualSize(kind, job.units), o = bounds([surface!.outline]);
-    const [x, y] = kind === 'valve' ? snapped(p, snap) : snapped([p[0] - w / 2, p[1] - h / 2], snap).map((n, i) => n + [w, h][i] / 2);
-    return [tidy(x), tidy(kind === 'door' ? o.y0 + h / 2 : y)];
-  };
+  const middleOf = (kind: Fit, p: Point): Point => middleAt(surface!, job.units, kind, p);
   const boxTo = ([x, y]: Point, e: Press): Box => { const [u, v] = snapped(at(e), snap); return { x0: Math.min(x, u), x1: Math.max(x, u), y0: Math.min(y, v), y1: Math.max(y, v) }; };
   const start = (e: Press, d: Drag) => { e.stopPropagation(); if (e.button) return; svg.current!.setPointerCapture(e.pointerId); moved.current = false; setDrag(d); };
   const move = (e: Press) => {
     if (pen) setCursor(snapped(at(e), drawSnap));
-    if (adding && surface && !pen) setHover(middleAt(adding, at(e)));
+    if (adding && surface && !pen) setHover(middleOf(adding, at(e)));
     if (!drag || drag.kind === 'place') return;
     moved.current = true;
     if (drag.kind === 'pan') setView({ ...drag.view, x: drag.view.x - (e.clientX - drag.from[0]) / drag.view.scale, y: drag.view.y + (e.clientY - drag.from[1]) / drag.view.scale });
@@ -125,8 +104,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
   const inlayTo = (d: Extract<Drag, { kind: 'inlay' }>, e: Press): Point => { const p = at(e), [x, y] = d.layer.center; return snapped([x + p[0] - d.from[0], y + p[1] - d.from[1]], snap); };
   const ringTo = (d: Extract<Drag, { kind: 'corner' | 'opening' }>, e: Press): Ring => {
     if (d.kind === 'corner') return surface!.outline.map((p, i) => i === d.index ? snapped(at(e), snap) : p);
-    const o = surface!.openings.find(x => x.id === d.id)!, b = bounds([o.outline]), p = at(e), [x, y] = snapped([b.x0 + p[0] - d.from[0], b.y0 + p[1] - d.from[1]], snap);
-    return o.outline.map(q => [tidy(q[0] - b.x0 + x), tidy(q[1] - b.y0 + y)]);
+    return openingAt(surface!.openings.find(x => x.id === d.id)!, job.units, d.from, at(e));
   };
   const end = (e: Press) => {
     // One change per drag, so one undo step. The place comes from this event: on a busy PC the last movement may not be drawn yet.
@@ -136,7 +114,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
       if (drag.kind === 'opening') onOpening(drag.id, ringTo(drag, e));
       if (drag.kind === 'inlay') { const to = inlayTo(drag, e); if (to.some((n, i) => n !== drag.layer.center[i])) onInlay(drag.layer.id, to); }
     }
-    if (drag?.kind === 'place') { onPlace(drag.fit, middleAt(drag.fit, at(e))); setHover(null); }
+    if (drag?.kind === 'place') { onPlace(drag.fit, middleOf(drag.fit, at(e))); setHover(null); }
     if (drag?.kind === 'size' && moved.current) { const b = boxTo(drag.from, e); if (b.x1 - b.x0 > 5 && b.y1 - b.y0 > 5) onSize(drag.id, b); }
     if (drag?.kind === 'opening') onPick(drag.id);
     if (drag?.kind === 'pan' && !painting && Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) < 4) {
@@ -152,7 +130,7 @@ export function SurfaceView({ surface, layout, narrow, job, tracing, painting, m
     setDrag(null); setGhost(null);
   };
   const press = (e: Press) => {
-    if (adding && surface && !pen) { if (!e.button) { setHover(middleAt(adding, at(e))); start(e, { kind: 'place', fit: adding }); } return; }
+    if (adding && surface && !pen) { if (!e.button) { setHover(middleOf(adding, at(e))); start(e, { kind: 'place', fit: adding }); } return; }
     if (placing && !e.button) {
       const p = at(e), hit = layout!.layers.findLast(l => contains(l.grouted.flatMap(x => [x.outer, ...x.holes]), p))?.layer;
       if (hit?.type === 'field') { setChosen(hit.id); return start(e, { kind: 'tile', layer: hit, from: p, origin: hit.origin }); }

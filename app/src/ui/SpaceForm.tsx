@@ -5,6 +5,7 @@ import { canStand, type MadeRoom } from '../core/stand.ts';
 import { formatLength, inches } from '../core/units.ts';
 import type { WalkKind } from '../install/walk.ts';
 import { Choice, LengthInput, NumberInput, Row, TextInput } from './fields.tsx';
+import { builtBehind, NextRoomPart, startBehind, withItsDoor, type Behind } from './NextRoomPart.tsx';
 import { NicheFields } from './NicheFields.tsx';
 import { builtIn, StandPart, startStanding } from './StandPart.tsx';
 
@@ -26,13 +27,13 @@ export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview,
   const { units } = job, u = (inch: number, mm: number) => units === 'in' ? inches(inch) : mm;
   const [space, setSpace] = useState<Space>(() => start === 'patio' ? { name: 'Patio', place: freePlace(job), shape: { ...newShape('room', units) as Room, width: u(192, 4800), depth: u(144, 3600), outdoors: true, fall: PATIO_FALL } }
     : { name: SPACES.find(([k]) => k === start)![1], place: freePlace(job), shape: newShape(start, units) });
-  const s = space.shape, ids = job.surfaces.map(x => x.id), [stand, setStand] = useState(() => canStand(s) ? startStanding(job, s) : null);
-  const { built, room, problems, notes } = canStand(s) ? builtIn(job, stand, s, space.place, place => buildSpace({ ...space, place }, ids)) : builtIn(job, null, null!, space.place, () => buildSpace(space, ids));
-  useEffect(() => onPreview(problems.length ? [] : built.surfaces, room), [space, stand]);
+  const s = space.shape, ids = job.surfaces.map(x => x.id), [stand, setStand] = useState(() => canStand(s) ? startStanding(job, s) : null), [behind, setBehind] = useState<Behind | null>(null), indoors = s.kind === 'room' && !s.outdoors;
+  const { built, room, problems, notes } = indoors && behind ? builtBehind(job, behind, space) : canStand(s) ? builtIn(job, stand, s, space.place, place => buildSpace({ ...space, place }, ids)) : builtIn(job, null, null!, space.place, () => buildSpace(space, ids));
+  useEffect(() => onPreview(problems.length ? [] : built.surfaces, room), [space, stand, behind]);
   const put = <T extends Shape>(shape: T) => setSpace({ ...space, shape });
   const size = (label: string, value: number, onChange: (mm: number) => void, name = label, min = 1) => <Row key={name} label={label}><LengthInput label={name} units={units} min={min} value={value} onChange={onChange} /></Row>;
   const tick = (label: string, checked: boolean, onChange: (on: boolean) => void) => <label key={label} className="tick"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /> {label}</label>;
-  const pick = (kind: Shape['kind']) => { const names = SPACES.map(([, words]) => words as string), shape = newShape(kind, units); setStand(canStand(shape) ? startStanding(job, shape) : null); setSpace({ ...space, shape, name: names.includes(space.name) ? SPACES.find(([k]) => k === kind)![1] : space.name }); };
+  const pick = (kind: Shape['kind']) => { const names = SPACES.map(([, words]) => words as string), from = kind === 'room' ? startBehind(job) : null, plain = newShape(kind, units), shape = from ? withItsDoor(job, from, plain as Room) : plain; setBehind(from); setStand(canStand(shape) ? startStanding(job, shape) : null); setSpace({ ...space, shape, name: names.includes(space.name) ? SPACES.find(([k]) => k === kind)![1] : space.name }); };
 
   const holes = (list: Hole[], walls: readonly (readonly [WallName, string])[], from: string, onChange: (holes: Hole[]) => void, /** Where doors can be: in a room also in walls without tile. */ ways = walls) => {
     const set = (i: number, patch: Partial<Hole>) => onChange(list.map((h, k) => k === i ? { ...h, ...patch } : h));
@@ -118,7 +119,8 @@ export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview,
       {([['front', 'Front'], ['back', 'Back'], ['left', 'Left side'], ['right', 'Right side'], ['top', 'Top']] as const).map(([f, words]) => tick(words, s.faces[f], on => put({ ...s, faces: { ...s.faces, [f]: on } })))}
     </>}
     {canStand(s) && <StandPart job={job} stand={stand} space={s} onChange={setStand} />}
-    {!(canStand(s) && stand) && <><h3>Its place</h3>
+    {s.kind === 'room' && !s.outdoors && <NextRoomPart job={job} at={behind} onChange={at => { setBehind(at); if (at) put(withItsDoor(job, at, s)); }} />}
+    {!(canStand(s) && stand) && !(indoors && behind) && <><h3>Its place</h3>
     <p className="hint">{s.kind === 'room' || s.kind === 'tub' || s.kind === 'backsplash' ? 'The back left corner, at the height of the floor.' : 'The front left corner, at the height of the floor.'}</p>
     {([['x', 'Along'], ['y', 'Back'], ['z', 'Up']] as const).map(([k, words]) => size(words, space.place[k], v => setSpace({ ...space, place: { ...space.place, [k]: v } }), `Space ${k}`, -1e5))}
     <Row label="Turned"><NumberInput label="Space turned" unit="°" value={space.place.turnDeg} onChange={turnDeg => setSpace({ ...space, place: { ...space.place, turnDeg } })} /></Row></>}

@@ -2,6 +2,44 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: the ground floor of a house in one tile, through the MCP tools
+
+By an AI that had the tools and could then look into the code. A great room of 34 x 18 ft, a hall, a powder room and a laundry, all in one plank of 8 x 47 in running through the doorways. "Mended" is held by a test (`house`, `house-mcp`, `house-ui`).
+
+| Finding | State |
+|---|---|
+| Each room started its rows anew, so nothing lined up through the doorways | mended: `lay_tile`, `change_look` and `move_tile` treat rooms joined by doorways as one floor, and so does the app |
+| The floor in the doorway, under the wall, was neither drawn nor bought | mended |
+| A room behind a doorway had to be placed by coordinates | mended: `behind` in `add_space`, "It lies" in the form of a room |
+| The length without a movement joint was counted room by room | mended: through the doorways, with a joint in the doorway |
+| Floor heights 72 in apart in different rooms counted as "flat enough" | mended |
+| Leveling wedges were counted for the whole floor at once | mended: for what is set in a day |
+| A plank across a doorway was bought twice | mended |
+| The installer's sheet did not say how the rows get from room to room | mended, in English and Spanish; no native speaker has read the Spanish |
+| Tile under cabinets and an island was bought without a word; an island that stood on no floor was no problem | mended: both are named |
+| 60 boxes where 49 do when offcuts are used again | both are named; which to buy is the owner's decision |
+| The saw list and labels show a plank across a doorway as two cut pieces | open |
+| A narrow cut beside the jamb of a door is not weighed when the start is found | open |
+| `save_package` takes 5 to 8 s | partly mended: its papers are printed three at a time (eight papers of a house in 1.0 s where one by one took 2.3); the pictures for the book are still made one by one |
+| In 3D all rooms stood in one box with a wood floor between them and no walls | mended: walls with cased openings between the rooms, the tile runs through (`house-view`) |
+| Two rooms that lie over each other (the laundry over the powder room, by mistake) were not named | mended: `check_job` and the drawing name them, with how far |
+
+Not tried: 12 x 24 and 24 x 48 tile, `floor_plan` with a real plan. The PDF pages were not looked at. The 31 bags of thin-set for about 700 sq ft were not compared with the maker's coverage.
+
+In the same session the start of a job was looked at on a phone (390 x 844): the form of a new space lay hidden behind its own preview, so no space could be added by sizes. Mended (`phone-start-ui`).
+
+## 2026-12-26, morning: the peonies again, one fresh critic
+
+The critic saw 11 pictures without labels, old and new mixed, beside the owner's pictures. Two numbers are two versions of the design. With one critic, half a point means little.
+
+| Design | Before | Now | What is left |
+|---|---|---|---|
+| Peony wall | 5.5, 5 | 7, 6.5 | a flat centre petal like a shield in the right bloom; ground without leaf shapes at the right; two blooms at the left in one pose; hearts want folds |
+| Great peony (panel) | 5.5 | 7, 6.5 | reads a little like head and shoulders; the bloom in the corner is hard to know; taupe strips should be clear leaves. The panel was changed slightly after this grade and not graded again |
+| Night callas, new try | 7, 6.5 | 6, 5 | lost, so the old one stayed: stems were stubs or ran into the next flower, small dark scraps |
+
+In all of them the edges of the petals waver without a reason.
+
 ## 2026-12-26: a hall bath with a tiled wainscot, through the MCP tools only
 
 By a program that had only the tools and their descriptions (157 calls, 16 refused, about 25 more to do something over). 5 x 8 ft, shower at the end, tile 42 in up round the rest. Its own count of the wainscot (44.6 sq ft) and floor (25.6 sq ft) agreed with the app. "Mended" was tried again on this job or by a test (`hall-bath`, `hints`, `curb-wainscot`, `glass-shown`, `caps`).

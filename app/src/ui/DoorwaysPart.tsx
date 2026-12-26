@@ -1,6 +1,7 @@
 // Under Setting, for floors: the doorways, what floor lies past each, and the threshold or transition strip that goes there.
 import { useMemo } from 'react';
 import { signedArea } from '../core/geometry.ts';
+import { joinRooms, runThrough } from '../core/through.ts';
 import { doorProblems, doorsOf, isOpen, needOf, newDoorway, NEXT_WORDS, nextWords, offersFor, putDoor, setTransition, setTransitions, tileThere, type DoorIn } from '../core/doorways.ts';
 import type { Doorway, Job, Surface } from '../core/job.ts';
 import { sidesOf } from '../core/sides.ts';
@@ -20,10 +21,12 @@ export function DoorMark({ x: { side, door: d }, px, title }: { x: DoorIn; px: n
 export function DoorwaysPart({ job, surface: s, onEdit }: { job: Job; surface: Surface; onEdit: (patch: Partial<Job>) => void }) {
   const { catalog, problem } = useCatalog(), doors = doorsOf(s), sides = sidesOf(s).filter(x => !x.opening), units = job.units, tile = tileThere(job, s), wrong = useMemo(() => doorProblems(job, s), [job, s]);
   if (s.type !== 'floor') return null;
-  const swap = (next: Surface, base = job): Job => ({ ...base, surfaces: base.surfaces.map(x => x.id === s.id ? next : x) }), done = (next: Job) => onEdit({ surfaces: next.surfaces, materials: next.materials });
+  const swap = (next: Surface, base = job): Job => ({ ...base, surfaces: base.surfaces.map(x => x.id === s.id ? next : x) }), done = (next: Job) => onEdit({ surfaces: next.surfaces, materials: next.materials, layers: next.layers });
   /** Another floor past the door, or another height, asks for its transition anew; until then the usual one is taken. */
   const change = (x: DoorIn, patch: Partial<Doorway>, side = x.side.side) => {
-    const asks = 'next' in patch || 'lower' in patch, door = { ...x.door, ...asks ? { profile: null, plain: false } : {}, ...patch }, next = swap(putDoor(s, x, { side, door }));
+    const asks = 'next' in patch || 'lower' in patch, door = { ...x.door, ...asks ? { profile: null, plain: false } : {}, ...patch }, own = swap(putDoor(s, x, { side, door })), joined = patch.next === 'tile' ? joinRooms(own, s.id, door.id).job : own, tile = joined.layers.find(l => l.type === 'field' && l.surface === s.id);
+    // Tile that goes on is one floor: the doorway of the next room says so too, the floor under the wall is filled, and its rows follow.
+    const next = patch.next === 'tile' && tile ? runThrough(joined, tile.id) : joined;
     done(asks && catalog ? setTransition(next, catalog, s.id, door.id).job : next);
   };
   const add = () => { const free = [...sides].sort((a, b) => (doors.some(d => d.side.side === a.side) ? 1 : 0) - (doors.some(d => d.side.side === b.side) ? 1 : 0) || a.side - b.side)[0]; done(swap(putDoor(s, null, { side: free.side, door: newDoorway(s, free, units) }))); };

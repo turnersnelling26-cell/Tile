@@ -105,3 +105,13 @@ test('the plan of the shower base is itself as large as its scale says', async (
   // 60 in at 1:16 is 270 points. The line that measures it runs level across the drawing.
   assert.ok(p.lines.some(l => Math.abs(l[1] - l[3]) < 0.1 && Math.abs(Math.abs(l[2] - l[0]) - 270) < 0.3 && Math.min(l[0], l[2]) < 80), 'a line of 60 in');
 });
+
+test('papers asked for together are printed beside each other, each comes back as itself, and one that fails takes no other along', async () => {
+  const own = new Press();
+  try {
+    const bad = own.print(null as unknown as string).then(() => 'printed', () => 'failed'), good = await Promise.all([1, 2, 3, 4, 5].map(n => own.print(`<!doctype html><p>Paper ${n}</p>`)));
+    assert.equal(await bad, 'failed');
+    for (const [i, pdf] of good.entries()) { const [page] = await pages(pdf); assert.match(JSON.stringify(page), new RegExp(`Paper ${i + 1}`)); }
+    assert.match(JSON.stringify((await pages(await own.print('<!doctype html><p>One more</p>')))[0]), /One more/);
+  } finally { await own.close(); }
+});

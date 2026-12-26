@@ -1,5 +1,6 @@
 // The job package: one page to print or save, with everything the installer and the buyer need. Made from the job alone, so it
 // always agrees with the drawings; the day it was made is handed in.
+import { runsOnFrom } from '../core/through.ts';
 import { boxNote } from '../core/boxes.ts';
 import { materialWarnings, narrowPieces, openProblems } from '../core/checks.ts';
 import { cutFrom, hasMap, inlayOf, isDrawing, isTile, settingOf, type Job, type Material, type Surface, type WorkPlan } from '../core/job.ts';
@@ -120,6 +121,7 @@ function steps(job: Job, { surface, layout }: Sheet, level: LevelLine | null): s
   for (const j of surface.movementJoints) if (j.slab) out.push(Math.abs(j.slab.at - j.at) <= j.width / 2 + 0.5 ? `The movement joint ${j.runs === 'across' ? `${len(j.at - low.y0)} up` : `${len(j.at - low.x0)} from the left`} lies over a joint of the slab. Measure that joint again before you snap the first line: the tile follows it.` : `A joint of the slab lies ${len(Math.abs(j.slab.at - j.at))} beside the movement joint. Cover the whole floor with a crack isolation membrane that its maker approves for this.`);
   if (level) out.push(`Mark one level line at the same height on this wall and on ${level.others.join(', ')}, with a laser or a long level. Here it runs from ${markWords(level.line.a, job)}, to ${markWords(level.line.b, job)}. ${level.rows.map(r => r.above ? `${r.name}: the next row starts ${len(r.above)} above it.` : `${r.name}: a row starts on it, with the bottom edge of its tiles.`).join(' ')} If the floor or counter is off level, trust this line and check the cuts below it.`);
   for (const l of layout.layers) if (l.about && l.pieces.length) out.push(`${l.layer.name}: ${l.about}`);
+  for (const t of runsOnFrom(job, surface)) out.push(`The rows run on from ${t.a.name} through the doorway: carry its lines on into this room, and check the red lines here against them before any tile is set.`, 'A tile that lies across the doorway is drawn on both sheets, a part on each. Set it whole.');
   for (const l of layout.layers) if (l.layer.type === 'field') {
     const s = setOut(surface, l);
     if (!s) continue;

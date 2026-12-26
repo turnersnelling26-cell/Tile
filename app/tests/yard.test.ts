@@ -65,7 +65,7 @@ test('the first view stands in the garden, sees all of the job, and nothing stan
   for (const job of [patio({ fall: 2 }), patio({}, 90), patio({ width: 12000, depth: 2000 }), porch()]) for (const aspect of [1.5, 0.7]) {
     const look = wholeRoom(job, aspect), camera = new PerspectiveCamera(); aim(camera, look, aspect);
     for (const s of job.surfaces) for (const p of s.outline) { const q = toScene(toRoom(s, p)).project(camera); assert.ok(q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1, s.name); }
-    assert.ok(look.from.z > 1500 && look.from.z < 3000, `${look.from.z}`); assert.ok(!hiddenOf(yardOf(job)!, [look.from.x, look.from.y]).includes('yard-house'));
+    assert.ok(look.from.z > 1500 && look.from.z < (aspect < 1 ? 6000 : 3000), `${look.from.z}`); /* at eye height; in an upright picture a patio is seen from as high as an upper window */ assert.ok(!hiddenOf(yardOf(job)!, [look.from.x, look.from.y]).includes('yard-house'));
   }
   // From behind the house, the house gives way; from outside a fence, the fence.
   const job = patio(), { scene } = buildScene(job), shown = (name: RegExp) => scene.children.filter(o => name.test(o.name)).every(o => o.visible);

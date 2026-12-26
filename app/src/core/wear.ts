@@ -5,8 +5,10 @@ import { isTile, newId, type FieldLayer, type Job, type Material, type Pattern, 
 import { startsFor } from './outlets.ts';
 import { round } from './repeats.ts';
 import { patternStart } from './starts.ts';
+import { largestCuts } from './largest.ts';
 import { withPattern } from './companions.ts';
 import { isWall, lineUp, rowsWith } from './courses.ts';
+import { floorsWith, runThrough, throughs } from './through.ts';
 import { sameFace, tilesOf } from './mix.ts';
 import { likeSheet } from './sheets.ts';
 import { newField } from './starter.ts';
@@ -101,7 +103,7 @@ export function wear(start: Job, ids: string[], what: Wear, settle = true): Worn
     job = { ...job, layers: job.layers.map(x => x.id === id ? l : x) };
     if (fresh.has(id) && settle) job = settled(job, id);
   }
-  return { job: fresh.size && settle ? meeting(job, [...fresh]) : job, layers: ids, added, pattern: turned };
+  return { job: fresh.size && settle ? throughRooms(meeting(job, [...fresh]), [...fresh]) : job, layers: ids, added, pattern: turned };
 }
 function settled(job: Job, id: string): Job {
   const l = job.layers.find(x => x.id === id) as FieldLayer, [best] = startsFor(job, l);
@@ -119,8 +121,21 @@ export function meeting(job: Job, ids: string[]): Job {
   return next;
 }
 
+/** Tile that is said to go on into the next room runs on through the doorways: from a floor that was laid before, or with the start that is best for all of the new ones. */
+function throughRooms(job: Job, ids: string[]): Job {
+  const ways = throughs(job); if (!ways.length) return job;
+  let next = job; const done = new Set<string>();
+  for (const id of ids) {
+    if (done.has(id) || !next.layers.some(l => l.id === id && l.type === 'field' && !l.region)) continue;
+    const own = floorsWith(next, id, ways); own.forEach(l => done.add(l.id)); if (own.length < 2) continue;
+    const old = own.find(l => !ids.includes(l.id)); next = old ? runThrough(next, old.id, ways) : largestCuts(next, [id])?.job ?? runThrough(next, id, ways);
+  }
+  return next;
+}
+/** Rows that meet round the corners of a room, and from floor to floor through its doorways. */
+export const joining = (job: Job, ids: string[]): Job => throughRooms(joinWalls(job, ids), ids);
 /** As `meeting`, but what was laid before stays where it is, with the cuts and niches that were settled on it: the rows of the new tile go up or down to meet it. */
-export function joining(job: Job, ids: string[]): Job {
+function joinWalls(job: Job, ids: string[]): Job {
   const next = meeting(job, ids), at = (j: Job, id: string) => (j.layers.find(l => l.id === id) as FieldLayer).origin, stirred = job.layers.some(l => l.type === 'field' && !ids.includes(l.id) && at(next, l.id).some((v, i) => v !== l.origin[i]));
   if (!stirred) return next;
   let now = job; const done = new Set<string>();

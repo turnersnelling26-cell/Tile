@@ -1,58 +1,42 @@
-// A wall of peonies: the flower of peonyOne.ts again and again, some seen from the side and some still in bud, piled one before the other as in a full bed.
-// No ground shows between them: what they leave open is a leaf, cut along its rib. A gap too small for one goes to the petals about it.
-import type { P, Piece } from './geoArt.ts';
-import { leaf, RAD, type Petal, type Role } from './bloomForms.ts';
-import { flowerOf, ruffled, type Shape } from './peonyOne.ts';
-import { hash, lerp, Sheet } from './pictureArtSheet.ts';
+// The peonies of bloomArt.ts: the flower of peonyOne.ts full on and seen from the side, and where the one or the few blooms of a panel stand.
+import type { P } from './geoArt.ts';
+import { leaf, RAD, type Flower, type Luck, type Petal, type Role } from './bloomForms.ts';
+import { flowerOf, hug, peonyOne, ruffled, type Shape } from './peonyOne.ts';
+import { hash, lerp } from './pictureArtSheet.ts';
 
-type Luck = (n: number, most: number) => number;
-const grown = (way: number, off: Luck) => { let n = 0; return (r: Role, from: P, deg: number, long: number, wide: number, more: Shape = {}): Petal => { n++; return { r, p: ruffled(from, deg + off(n, 5), long * (1 + off(n + 40, 0.06)), wide * (1 + off(n + 80, 0.06)), way * 100 + n, more) }; }; };
-/** From the side: the bowl is still closed, small petals look out at its top, and two guards stand off to the sides. The green under it holds it. */
-function aside(way: number, off: Luck): Petal[] {
+type Off = Luck['off'];
+const grown = (way: number, off: Off) => { let n = 0; return (r: Role, from: P, deg: number, long: number, wide: number, more: Shape = {}): Petal => { n++; return { r, p: ruffled(from, deg + off(n, 5), long * (1 + off(n + 40, 0.06)), wide * (1 + off(n + 80, 0.06)), way * 100 + n, more) }; }; };
+/** From the side: the bowl is still closed, small petals look out at its top, and two guards stand off to the sides. */
+function aside(way: number, off: Off): Petal[] {
   const F: P = [0, -0.78], one = grown(way, off);
   return [
-    ...leaf([0.03, -0.7], -72, 0.62, 0.24, 0.1), ...leaf([-0.03, -0.7], -120, 0.6, 0.24, -0.1),
-    one('back', F, 74, 1.72, 0.84, { bend: 0.04, deep: 0.07 }), one('back', F, 112, 1.66, 0.86, { bend: -0.06, lobes: 5, deep: 0.075 }), one('back', F, 150, 1.36, 0.8, { bend: -0.16, deep: 0.07 }), one('back', F, 29, 1.32, 0.78, { bend: 0.16, deep: 0.07 }),
-    one('inner', [0, -0.2], 126, 0.96, 0.44, { lobes: 3 }), one('inner', [0, -0.2], 56, 0.94, 0.46, { lobes: 3 }), one('front', [0, -0.2], 92, 0.96, 0.48, { lobes: 4 }),
-    one('front', [0, -0.2], 122, 0.68, 0.36, { bend: -0.3, lobes: 2 }), one('inner', [0, -0.2], 68, 0.66, 0.42, { bend: 0.2, lobes: 3 }),
-    one('front', F, 133, 1.3, 0.62, { bend: -0.28, deep: 0.075 }), one('front', F, 45, 1.24, 0.6, { bend: 0.28, deep: 0.075 }),
-    one('inner', F, 66, 0.96, 0.6, { bend: 0.16, lobes: 3, deep: 0.06 }), one('front', F, 106, 0.86, 0.7, { bend: -0.1, lobes: 5, deep: 0.07, slim: 0.9 }),
+    one('front', F, 74, 1.72, 0.9, { bend: 0.04, deep: 0.07 }), one('back', F, 112, 1.66, 0.92, { bend: -0.06, lobes: 5, deep: 0.075 }), one('front', F, 150, 1.36, 0.84, { bend: -0.16, deep: 0.07 }), one('back', F, 29, 1.32, 0.82, { bend: 0.16, deep: 0.07 }),
+    one('inner', [0, -0.2], 128, 0.96, 0.5, { lobes: 3 }), one('inner', [0, -0.2], 54, 0.94, 0.5, { lobes: 3 }), { r: 'bud', p: hug([0.02, 0.3], 0.46, 92, 170, way + 1, 3) }, { r: 'deep', p: hug([0.02, 0.28], 0.36, 140 + off(61, 12), 170, way + 2, 2, 0.02) }, { r: 'inner', p: hug([0.02, 0.28], 0.34, 48 + off(61, 12), 150, way + 3, 2, 0.02) },
+    one('front', F, 133, 1.3, 0.66, { bend: -0.28, deep: 0.075 }), one('front', F, 45, 1.24, 0.64, { bend: 0.28, deep: 0.075 }),
+    one('back', F, 66, 1.06, 0.64, { bend: 0.16, lobes: 3, deep: 0.06 }), one('front', F, 106, 0.94, 0.74, { bend: -0.1, lobes: 4, deep: 0.07, slim: 0.9 }),
   ];
 }
-/** A bud: a ball of petals just opening in its green cup. */
-function bud(way: number, off: Luck): Petal[] {
-  const F: P = [0, -0.5], one = grown(way, off);
-  return [
-    ...leaf([0, -0.4], -96, 0.8, 0.3, 0.12),
-    one('inner', F, 90, 1.04, 0.9, { lobes: 5, deep: 0.06 }), one('back', F, 126, 1, 0.56, { bend: -0.34, lobes: 3 }), one('back', F, 54, 0.98, 0.56, { bend: 0.34, lobes: 3 }), one('front', F, 78, 0.9, 0.52, { bend: 0.16, lobes: 3 }), one('front', F, 108, 0.8, 0.5, { bend: -0.2, lobes: 4 }),
-    ...leaf([0.05, -0.5], 48, 0.92, 0.34, -0.22), ...leaf([-0.05, -0.5], 136, 0.96, 0.34, 0.24),
-  ];
-}
-/** Each flower keeps to one of these: white with blush and rose in its depth, blush with white about it, or white and cream with gray. So a flower is told from the next without a dark line between them. */
-const MOODS: Partial<Record<Role, string>>[] = [
-  { front: 'alba', skirt: 'alba', inner: 'blushveined', back: 'blush', bud: 'blush', deep: 'dustyrose' }, { front: 'blushveined', skirt: 'blushveined', inner: 'blush', back: 'alba', bud: 'alba', deep: 'dustyrose' }, { front: 'alba', inner: 'ivory', back: 'dove', bud: 'dove', deep: 'blush', skirt: 'alba' },
-], GREEN: Partial<Record<Role, string>> = { leaf: 'taupe', shade: 'mist' };
-const FINE = 1.4;
-/** Makes a leaf of every gap between the flowers, or two of a long one, end to end. */
-function gaps(sheet: Sheet, R: number): void {
-  const { lab, nx } = sheet, cell = sheet.cx * sheet.cy, seen = new Uint8Array(lab.length);
-  const grow = (cells: number[], again: boolean) => {
-    if (cells.length * cell < 0.05 * R * R) { for (const p of cells) lab[p] = -1; return; }
-    const at = (p: number): P => [sheet.x(p % nx), sheet.y(Math.floor(p / nx))]; let x = 0, y = 0, xx = 0, yy = 0, xy = 0; for (const p of cells) { const [a, b] = at(p); x += a / cells.length; y += b / cells.length; } for (const p of cells) { const [a, b] = at(p); xx += (a - x) ** 2; yy += (b - y) ** 2; xy += (a - x) * (b - y); }
-    const turn = Math.atan2(2 * xy, xx - yy) / 2, c = Math.cos(turn), s = Math.sin(turn), all = cells.map(p => { const [a, b] = at(p); return { p, u: (a - x) * c + (b - y) * s, v: (b - y) * c - (a - x) * s }; }), long = all.reduce((m, o) => Math.max(m, o.u), 0) - all.reduce((m, o) => Math.min(m, o.u), 0);
-    if (again && long > 1.25 * R) { const mid = all.reduce((m, o) => Math.max(m, o.u), 0) - long / 2, ends: number[][] = [[], []]; for (const { p, u, v } of all) ends[u - mid + 0.35 * v > 0 ? 1 : 0].push(p); for (const e of ends) grow(e, long > 2.5 * R); return; }
-    const light = sheet.add('taupe'), dark = sheet.add('mist'), rib = cells.length * cell > 0.11 * R * R; for (const { p, u, v } of all) lab[p] = rib && v + 0.35 * u * u / R - 0.02 * R > 0 ? light : dark;
-  };
-  for (let p0 = 0; p0 < lab.length; p0++) if (!lab[p0] && !seen[p0]) { const cells = [p0]; seen[p0] = 1; for (let k = 0; k < cells.length; k++) { const p = cells[k], i = p % nx; for (const q of [i ? p - 1 : -1, i < nx - 1 ? p + 1 : -1, p - nx, p + nx]) if (q >= 0 && q < lab.length && !seen[q] && !lab[q]) { seen[q] = 1; cells.push(q); } } grow(cells, true); }
-}
-export function peonyWall(wide: number, high: number, way = 1, least = 0.5): Piece[] {
-  const w = wide * FINE, h = high * FINE, sheet = new Sheet(w, h), R = FINE * lerp(10.4, 15.5, Math.min(1, Math.max(0, (Math.sqrt(wide * high) - 30) / 50))), dx = 2.1 * R, dy = 1.72 * R, o = (n: number, q: number) => 2 * hash(way, n, q) - 1;
-  const spots: { x: number; y: number; R: number; turn: number; flip: boolean; kind: number; mood: number; way: number }[] = [], startX = o(0, 90) * dx / 2, startY = o(0, 91) * dy / 2, rows = Math.ceil(h / dy / 2) + 1, cols = Math.ceil(w / dx / 2) + 1;
-  // From the top row to the lowest: each lies before the foot of the one above it, so no heart is covered.
-  for (let j = -rows; j <= rows; j++) for (let i = -cols; i <= cols; i++) { const n = (j + 40) * 100 + i + 40; spots.push({ x: startX + (i + (j & 1) / 2) * dx + o(n, 1) * 0.16 * R, y: startY + j * dy + o(n, 2) * 0.16 * R, R: R * (1 + 0.13 * o(n, 3)), turn: 24 * o(n, 4), flip: hash(way, n, 5) < 0.5, kind: (i * 2 + j * 3 + way * 4 + 1000) % 7, mood: (i * 2 + j * 3 + way * 4 + 1000) % 7 === 3 ? 1 : (i + j + way + 300) % 3, way: way * 50 + n }); }
-  const lay = (s: typeof spots[number], list: Petal[], size = 1) => { const c = Math.cos(s.turn * RAD), d = Math.sin(s.turn * RAD), k = s.R * size; list.forEach(({ r, p }) => { sheet.piece(GREEN[r] ?? MOODS[s.mood][r]!, p.map(([x, y]): P => { const X = (s.flip ? -x : x) * k, Y = -y * k; return [s.x + X * c - Y * d, s.y + X * d + Y * c]; })); }); };
-  sheet.lab.fill(sheet.add('mist'));
-  for (const s of spots) { const off: Luck = (n, most) => o(s.way + n, 9) * most; lay(s, s.kind === 3 ? bud(s.way, off) : s.kind === 5 ? aside(s.way, off) : flowerOf(s.way, 7, 0.07), s.kind === 3 ? 1.22 : 1); }
-  gaps(sheet, R);
-  return sheet.cut(least * FINE, Math.max(1.3 * FINE ** 2, 0.014 * R * R)).map(({ s, p }) => ({ s, p: p.map(([x, y]): P => [x / FINE, y / FINE]) }));
+/** The flower in the measure of bloomForms.ts: its foot at 0, 0 and 1 high. */
+const upright = (list: Petal[]): Petal[] => list.map(({ r, p }) => ({ r, p: p.map(([x, y]): P => [x / 2, 0.5 + y / 2]) }));
+export const peony: Flower = ({ rnd, off }, _, kind) => { const way = Math.floor(rnd(1) * 1e4) + 2; return upright(kind >= 0.8 ? aside(way, off) : flowerOf(way, 6, 0.06)); };
+/** The one great bloom of a panel. Each is drawn a little otherwise. */
+const wayOf = (luck: number) => Math.floor(luck * 1e4) + 2;
+export const greatPeony: Flower = ({ rnd, off }, _, kind) => {
+  const way = wayOf(rnd(1)); if (kind >= 0.8) return upright(aside(way, off).map(({ r, p }) => ({ r: r === 'bud' || r === 'deep' ? 'inner' : r, p })));
+  // Broad leaves go out from under it all round and off the edges.
+  return upright([...Array.from({ length: 8 }, (_, i) => { const deg = 45 * i + 20 + off(60 + i, 9), a = deg * RAD; return leaf([0.55 * Math.cos(a), 0.55 * Math.sin(a)], deg + off(70 + i, 8), 1.35 + off(80 + i, 0.12), 0.5, (i % 2 ? 1 : -1) * 0.12, 1.15); }).flat(), ...peonyOne(way)]);
+};
+
+/** Half of what a flower may measure at most, so that no petal is longer than the 21 in or so a shop handles well. */
+const MOST = 21;
+/** One great peony stands whole in its panel, a little off the middle, and a gray one further back looks in at the corner that is left free. A long or very large surface gets more of them. */
+export function panelOf(w: number, h: number, seed: number) {
+  const R = Math.min(0.35 * Math.min(w, h), MOST), nx = Math.max(1, Math.round(w / (2.7 * R))), ny = Math.max(1, Math.round(h / (2.7 * R))), dx = w / nx, dy = h / ny, free = (d: number) => Math.max(0, d / 2 - 1.3 * R);
+  const great = Array.from({ length: nx * ny }, (_, n) => { const o = (q: number) => 2 * hash(seed, n, 50 + q) - 1, side = (q: number) => (o(q) < 0 ? -1 : 1) * lerp(0.6, 1, Math.abs(o(q)));
+    // How far its petals reach, turned and flipped as garden() in bloomArt.ts will lay it, so that none of them is cut by the edge.
+    const turn = 9 * o(3), c = Math.cos(turn * RAD), d = Math.sin(turn * RAD), flip = hash(seed, n, 15) < 0.5 ? -1 : 1, at = peonyOne(wayOf(hash(seed, n, 101))).flatMap(q => q.p).map(([x, y]): P => [(flip * x * c + y * d) * R, (flip * x * d - y * c) * R]);
+    const rim = 0.04 * Math.min(w, h), held = (v: number, k: 0 | 1, all: number) => { const low = rim - all / 2 - Math.min(...at.map(q => q[k])), high = all / 2 - rim - Math.max(...at.map(q => q[k])); return low > high ? (low + high) / 2 : Math.max(low, Math.min(high, v)); };
+    return { x: held((n % nx + 0.5) * dx - w / 2 + side(1) * free(dx), 0, w), y: held((Math.floor(n / nx) + 0.5) * dy - h / 2 + side(2) * free(dy), 1, h), s: 1, turn, kind: 0, mood: 0 }; });
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => ({ x: a * (w / 2 - 0.12 * R), y: b * (h / 2 - 0.12 * R), a, b })).map(c => ({ ...c, d: Math.min(...great.map(q => Math.hypot(q.x - c.x, q.y - c.y))) })).sort((p, q) => q.d - p.d);
+  return { size: 2 * R, spots: [...great, ...corners.slice(0, 1).map(({ x, y, a, b }) => ({ x, y, s: 0.95, turn: b < 0 ? a * 150 : -a * 35, kind: 1, mood: 1 }))] };
 }
