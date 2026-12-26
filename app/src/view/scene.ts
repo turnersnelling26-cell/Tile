@@ -301,9 +301,11 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
     }
     for (const o of s.openings) {
       // A sink drawn in its hole takes the place of the stand-in.
-      const deep = insideOf(job, s, o), stand = job.things.some(t => t.kind === 'sink' && holeId(t) === o.id || o.type === 'obstacle' && t.kind === 'mantel' && covers(s, o, t)) ? null : filling(o, face), p = plateOver(o), hole = flat(intersect([poly(o.type === 'outlet' ? [[p.x0, p.y0], [p.x1, p.y0], [p.x1, p.y1], [p.x0, p.y1]] : o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
+      const deep = insideOf(job, s, o), mantel = o.type === 'obstacle' ? job.things.find(t => t.kind === 'mantel' && covers(s, o, t)) : undefined, stand = mantel || job.things.some(t => t.kind === 'sink' && holeId(t) === o.id) ? null : filling(o, face), p = plateOver(o), hole = flat(intersect([poly(o.type === 'outlet' ? [[p.x0, p.y0], [p.x1, p.y0], [p.x1, p.y1], [p.x0, p.y1]] : o.outline)], [poly(s.outline)])), name = `${s.id}/opening-${o.id}`;
       // With a real inside, a niche needs no stand-in, and a firebox or a pane stands at the back of it.
       const f = !stand || deep === null || o.type === 'drain' ? stand : o.type === 'niche' ? null : { ...stand, low: -deep - 10, high: -deep }, pane = deep ? -deep - 5 : -BEHIND[s.type] + 10;
+      // The beam of a mantel is a little shorter than its shelf: a board behind it fills the place left free in the tile.
+      if (mantel) put(name, solids(hole, 0, face, 1), plain(mantel.color, 0.6), at);
       if (f && deep === null && isFirebox(o)) {
         // One looks into it: dark walls on all sides, and a back. The lining laps the raw edge of the wall by a hair. Where the inside is tiled, the dark begins at the back of the tile.
         const to = -FIREBOX, ring = o.outline, wall = subtract(offset([poly(ring)], 40), offset([poly(ring)], -4)), soot = () => plain('#3a332d', 0.95);

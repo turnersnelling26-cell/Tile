@@ -1,7 +1,8 @@
 // What goes in before the boards and the tile, on paper: the framing with its openings and solid wood, and the base of the shower with tray or mortar bed, drain,
 // curb and glass, in plan and with heights, and the order in which its maker wants it built.
-import { basePoints, bases, betweenStuds, baseSteps, BED_MM, HOLE_MOST, IN_BOX, TRAY_FALL, type Base } from '../core/base.ts';
+import { basePoints, bases, slantOf, betweenStuds, baseSteps, BED_MM, HOLE_MOST, IN_BOX, TRAY_FALL, type Base } from '../core/base.ts';
 import { framingWords, NOT_COUNTED, thickWords, together, type Curbless } from '../core/curbless.ts';
+import { slantWords } from './curb.ts';
 import { framing, framingPoints, GLASS_WOOD, STUD, topAt, type FramedWall } from '../core/framing.ts';
 import { bounds, type Box, type Point } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
@@ -20,6 +21,8 @@ function measure(a: Point, b: Point, k: number, words: string): string {
   const up = Math.abs(a[0] - b[0]) < Math.abs(a[1] - b[1]), t = 1.1 * k, [x, y] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], tick = (p: Point): [Point, Point] => up ? [[p[0] - t, p[1]], [p[0] + t, p[1]]] : [[p[0], p[1] - t], [p[0], p[1] + t]], size = 2.6 * k;
   return `<path fill="none" stroke="#a3341f" stroke-width="${n(0.22 * k)}" d="${path([a, b], false)}${path(tick(a), false)}${path(tick(b), false)}"/><text transform="translate(${n(x)} ${n(-y)})${up ? ' rotate(-90)' : ''}" y="${n(-0.9 * k)}" font-size="${n(size)}" text-anchor="middle" fill="#a3341f" stroke="#fff" stroke-width="${n(0.7 * k)}" paint-order="stroke">${e(words)}</text>`;
 }
+/** A neo-angle shower in a right corner has its curb at the left, so the drain is measured from the wall at the right. */
+const fromRight = (b: Base): boolean => slantOf(b) !== null && b.sides.some(s => s.kind === 'wall' && Math.abs(s.a[0] - s.b[0]) < 5 && s.a[0] > b.size[0] / 2);
 /** The base from above, with the entrance at the bottom. */
 export function baseSvg(job: Job, b: Base): string {
   const k = baseScale(b, job), [w, h] = b.size, out: string[] = [], text = (x: number, y: number, size: number, words: string, more = '') => `<text x="${n(x)}" y="${n(-y)}" font-size="${n(size * k)}" text-anchor="middle" ${more}>${e(words)}</text>`;
@@ -28,7 +31,7 @@ export function baseSvg(job: Job, b: Base): string {
   if (b.curb && !turn) out.push(`<path data-curb="" fill="#f6e9c8" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${path(b.curb.outline)}"/>`);
   if (turn) { // as it is cut from the ready curb: one run goes through at the corner, the other butts against it
     const boxes = turn.runs.map(r => { const q = bounds([r.outline]), cut = turn.plan?.cuts.find(x => x.label === r.label); for (const o of turn.runs) if (cut && o !== r && turn.plan!.corners.some(x => x.butts.label === r.label && x.past.label === o.label)) { const p = bounds([o.outline]); if (q.y1 - q.y0 > q.x1 - q.x0) { if (p.y0 > (q.y0 + q.y1) / 2) q.y1 = p.y0; else q.y0 = p.y1; } else if (p.x0 > (q.x0 + q.x1) / 2) q.x1 = p.x0; else q.x0 = p.x1; } return q; });
-    turn.runs.forEach((r, i) => { const q = boxes[i], shape: Point[] = turn.plan ? [[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]] : r.outline; out.push(`<path data-curb="${r.label}" fill="#f6e9c8" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${path(shape)}"/>`, text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2 - k, 2.8, r.label, 'font-weight="700"')); });
+    turn.runs.forEach((r, i) => { const q = boxes[i], shape: Point[] = turn.plan && !turn.plan.corners.some(x => x.miter) ? [[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]] : r.outline; out.push(`<path data-curb="${r.label}" fill="#f6e9c8" stroke="#1d2224" stroke-width="${n(0.35 * k)}" d="${path(shape)}"/>`, text((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2 - k, 2.8, r.label, 'font-weight="700"')); });
   }
   for (const s of b.sides) {
     const [mx, my] = [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2], up = Math.abs(s.a[0] - s.b[0]) < Math.abs(s.a[1] - s.b[1]), long = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), outX = mx < w / 2 ? -1 : 1, outY = my < h / 2 ? -1 : 1;
@@ -47,7 +50,7 @@ export function baseSvg(job: Job, b: Base): string {
   if (d.hole) {
     const [x, y] = d.hole, r = HOLE_MOST / 2;
     out.push(`<circle data-hole="" cx="${n(x)}" cy="${n(-y)}" r="${n(r)}" fill="none" stroke="#a3341f" stroke-width="${n(0.4 * k)}" stroke-dasharray="${n(1.4 * k)} ${n(0.9 * k)}"/><path fill="none" stroke="#a3341f" stroke-width="${n(0.3 * k)}" d="${path([[x - 1.8 * k, y], [x + 1.8 * k, y]], false)}${path([[x, y - 1.8 * k], [x, y + 1.8 * k]], false)}"/>`);
-    out.push(measure([0, h * 0.42], [x, h * 0.42], k, say(x, job)), measure([w - 5 * k, y], [w - 5 * k, h], k, h - y < 14 * k ? '' : say(h - y, job)), h - y < 14 * k ? text(w - 9 * k, y - 4 * k, 2.6, say(h - y, job), `fill="#a3341f" stroke="#fff" stroke-width="${n(0.7 * k)}" paint-order="stroke"`) : '');
+    out.push(fromRight(b) ? measure([x, h * 0.42], [w, h * 0.42], k, say(w - x, job)) : measure([0, h * 0.42], [x, h * 0.42], k, say(x, job)), measure([w - 5 * k, y], [w - 5 * k, h], k, h - y < 14 * k ? '' : say(h - y, job)), h - y < 14 * k ? text(w - 9 * k, y - 4 * k, 2.6, say(h - y, job), `fill="#a3341f" stroke="#fff" stroke-width="${n(0.7 * k)}" paint-order="stroke"`) : '');
   } else out.push(text((q.x0 + q.x1) / 2, q.y0 - 4 * k, 2.6, 'Outlet: see the drain', 'fill="#a3341f"'));
   for (const g of b.glass) out.push(`<path data-glass="" fill="none" stroke="#2f7f8f" stroke-width="${n(0.9 * k)}" d="${path([g.a, g.b], false)}"/>`);
   if (b.curb && c) out.push(text((c.x0 + c.x1) / 2, c.y0 - 4 * k, 2.8, b.glass.length ? 'Curb, with the glass in blue' : 'Curb', 'font-weight="700"'));
@@ -62,15 +65,16 @@ export function baseRows(job: Job, b: Base): [string, string][] {
   const len = (v: number) => say(v, job), out: [string, string][] = [], { drain: d, tray, curb } = b;
   out.push([b.curb ? 'Floor between the boards and the curb' : b.curbless ? 'Floor from the boards to the entrance' : 'Floor between the boards', `${len(b.size[0])} × ${len(b.size[1])}`]);
   if (b.board) out.push(['The same between bare studs', betweenStuds(b).map(len).join(' × ')]);
-  if (curb?.corner?.plan) { const { cuts, count } = curb.corner.plan; for (const c of cuts) { const into = curb.corner.plan.corners.filter(x => x.butts === c).map(x => x.past.label); out.push([into.length ? `Curb ${c.label}, butts against ${into.join(' and ')}, cut to length` : `Curb ${c.label}, goes through at the corner, cut to length`, len(c.length)]); } out.push(['Ready curbs to cut them from', `${count}`]); }
+  const across = slantOf(b); if (across) out.push(['Corner of the floor cut off by the slanted entrance, along the front', len(across[0])], ['The same along the side', len(across[1])], ['Slanted entrance, along the floor', len(Math.hypot(...across))]);
+  if (curb?.corner?.plan) { const { cuts, count } = curb.corner.plan; for (const c of cuts) { if (c.slanted.length) { out.push([`Curb ${c.label}, ${slantWords(c)}, length of its long edge`, len(c.length)]); continue; } const into = curb.corner.plan.corners.filter(x => x.butts === c).map(x => x.past.label); out.push([into.length ? `Curb ${c.label}, butts against ${into.join(' and ')}, cut to length` : `Curb ${c.label}, goes through at the corner, cut to length`, len(c.length)]); } out.push(['Ready curbs to cut them from', `${count}`]); }
   else if (curb?.bought) out.push(['Curb, cut to length between the boards', len(Math.max(b.size[0], bounds([curb.outline]).x1 - bounds([curb.outline]).x0))]);
   if (tray) {
     out.push(['Tray as it is bought', `${len(tray.size[0])} × ${len(tray.size[1])}`]);
     for (const c of tray.cuts) if (Math.abs(c.by) > 1) out.push([c.where === 'ends' ? c.by > 0 ? 'Cut off one end, across the slope' : 'Fill up beside the tray with dry-pack mortar' : c.where === 'high' ? c.by > 0 ? 'Cut off the thicker end' : 'Fill up at the high end with dry-pack mortar' : c.by > 0 ? `Cut off beside: ${c.where}` : `Fill up with dry-pack mortar beside: ${c.where}`, len(Math.abs(c.by))]);
   }
   if (d?.hole) {
-    const [x, y] = d.hole, [, h] = b.size, wall = d.side?.kind === 'wall' && b.board > 0 ? d.side : null;
-    out.push(['Middle of the hole for the drain, from the left', `${len(x)}${b.board ? ` (${len(x + b.board)} from the studs)` : ''}`], ['Middle of the hole, from the back', `${len(h - y)}${b.board && (!wall || h - y < h / 2) ? ` (${len(h - y + b.board)} from the studs)` : ''}`], ['Hole, at most', `${len(HOLE_MOST)} across`]);
+    const [x, y] = d.hole, [w, h] = b.size, right = fromRight(b), wall = d.side?.kind === 'wall' && b.board > 0 ? d.side : null;
+    out.push(right ? ['Middle of the hole for the drain, from the right', `${len(w - x)}${b.board ? ` (${len(w - x + b.board)} from the studs)` : ''}`] : ['Middle of the hole for the drain, from the left', `${len(x)}${b.board ? ` (${len(x + b.board)} from the studs)` : ''}`], ['Middle of the hole, from the back', `${len(h - y)}${b.board && (!wall || h - y < h / 2) ? ` (${len(h - y + b.board)} from the studs)` : ''}`], ['Hole, at most', `${len(HOLE_MOST)} across`]);
   }
   if (b.low !== null) out.push([tray ? 'Top of the tray at the drain, over the subfloor' : 'Top of the mortar bed at the drain, over the subfloor', len(b.low)]);
   if (b.high !== null) out.push([tray && b.low === null ? 'Edge of the tray before it is cut, over the subfloor' : tray ? 'Top of the tray at its high end' : 'Top of the mortar bed at its highest edge', len(b.high)]);

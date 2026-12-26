@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { borderArt } from '../src/core/borderArt.ts';
 import { borderDesign, readBorders, type BorderDesign } from '../src/core/borderDesign.ts';
 import { ArtError, coversAll, drawingFits, fillOf, MADE_ART, madeArt, madeFits, madeKind, madeShelf, placeArt, placeBorder, shelfOf, SHELVES, spokenName, waysOf, type Place, type Shelf } from '../src/core/artShelf.ts';
-import { CENTER_ART, centerFloor, layCenter } from '../src/core/centerArt.ts';
+import { CENTER_ART, centerFloor, centerRules, layCenter } from '../src/core/centerArt.ts';
 import { drainFloor, floorArt, FLOOR_SHOP } from '../src/core/floorArt.ts';
 import { narrowPieces } from '../src/core/checks.ts';
 import { area, bounds } from '../src/core/geometry.ts';
@@ -67,7 +67,8 @@ export function artList(job: Job, surface: Surface | null, find: string, kept: K
   const liked = stars.filter(id => has(id, 'favorite') || has(id, kept.find(k => k.design.id === id)?.design.request ?? '', MADE_ART.find(g => g.id === id)?.words ?? ''));
   if (liked.length) lines.push(`Favorites of the user, marked with a star in the library. Begin with these: ${liked.join(', ')}.`, '');
   if (pan) lines.push('Shower floors drawn for this pan and its drain:', ...floorArt(pan.size).filter(d => has(d.id, d.request ?? '')).map(d => `- ${d.id}: ${d.request}`), '');
-  if (surface && centerFloor(job, surface)) lines.push('Shower floors drawn for the drain in the middle, laid on all four slopes at once:', ...CENTER_ART.filter(r => has(r.id, r.words)).map(r => `- ${r.id}: ${r.words}`), '');
+  const slopes = surface && centerFloor(job, surface);
+  if (slopes) lines.push(`Shower floors drawn for the drain in the middle, laid on all ${slopes.length === 5 ? 'five' : 'four'} slopes at once:`, ...centerRules(slopes).filter(r => has(r.id, r.words)).map(r => `- ${r.id}: ${r.words}`), '');
   const made = MADE_ART.filter(g => has(g.id, g.name, g.words, madeKind(g), SHELVES[madeShelf(g)]) && (!room || madeFits(g, room) && (surface!.type === 'floor' ? g.suits.includes('floor') : g.suits.some(x => x !== 'floor'))));
   for (const [kind, of] of [['Pictures', made.filter(g => g.family === 'picture')], ['Geometric designs', made.filter(g => g.family !== 'picture')]] as const) if (of.length) lines.push(`${kind}, drawn by rule for the size you give${room ? ` (the whole of ${surface!.name}, ${inchesOf(room)}, when you give none)` : ''}:`, ...of.map(g => `- ${g.id} (${g.family === 'picture' ? SHELVES[g.shelf] : madeKind(g)}; for ${g.suits.join(', ')}; at least ${inchesOf(g.least)}${waysOf(g) > 1 ? `; way 1 to ${waysOf(g)}` : ''}${(c => c.length ? `; colors ${c.map(w => w.id).join(', ')}` : '')(colorWaysOf(g.id))}): ${g.words}`), '');
   if (!surface || surface.type === 'floor' || !pan) { const of = borders().filter(b => has(b.id, b.request ?? '', 'border')); if (of.length) lines.push('Borders, with “as”: "border": a band round the surface that turns its corners, or a strip across it:', ...of.map(b => `- ${b.id} (border, ${inchesOf(designSize(b.repeat))} a repeat${(c => c.length ? `; colors ${c.map(w => w.id).join(', ')}` : '')(colorWaysOf(borderWay(b).id))}): ${b.request ?? spokenName(b.id)}`), ''); }
@@ -108,7 +109,7 @@ export function putArt(job: Job, a: ArtAsk, kept: Kept[]): { job: Job; layers: s
     made.layers = [l.id];
   }
   const said = new Set<string>(); let next = made.job;
-  // A shower floor of four slopes is four layers of one drawing.
+  // A shower floor of four slopes is four layers, of five slopes five layers, of one drawing.
   for (const id of made.layers) { const r = restone(next, id, stones); next = r.job; r.said.forEach(x => said.add(x)); }
   return { job: next, layers: made.layers, said: [...made.said, ...said] };
 }
@@ -125,10 +126,11 @@ function layArt(job: Job, a: Omit<ArtAsk, 'stones'>, kept: Kept[]): { job: Job; 
   if (rule) {
     const faces = centerFloor(job, s), grout = a.grout ?? job.layers.find(l => l.surface === s.id)?.grout ?? job.materials.find(m => m.type === 'grout')?.id;
     if (!faces) throw new ArtError(`“${rule.id}” needs a shower floor of four slopes round a drain in the middle, and ${s.name} is none.`);
+    if (!centerRules(faces).some(r => r.id === rule.id)) throw new ArtError(`“${rule.id}” is drawn for four slopes, and this floor has ${faces.length}. Take one of ${centerRules(faces).map(r => r.id).join(', ')}.`);
     if (a.width !== undefined || a.height !== undefined || a.at || a.turned || a.replace || a.as === 'mosaic') throw new ArtError(`“${rule.id}” is drawn for the pan it lies in, one piece of stone for each shape: it takes no size, place, turn, “replace” or mosaic. It takes the place of what is there.`);
     if (job.materials.find(m => m.id === grout)?.type !== 'grout') throw new ArtError(a.grout ? `“${a.grout}” is not a grout of this job.` : 'The job has no grout yet. Add one first.');
     const { job: next, layers, gone } = layCenter(job, rule, faces, grout!);
-    return { job: next, layers, said: gone.length ? [`Taken off the four slopes: ${[...new Set(gone)].join(', ')}. undo brings it back.`] : [] };
+    return { job: next, layers, said: gone.length ? [`Taken off the ${faces.length === 5 ? 'five' : 'four'} slopes: ${[...new Set(gone)].join(', ')}. undo brings it back.`] : [] };
   }
   const said: string[] = [], pan = drainFloor(job, s), fill = fillOf(s, pan), size: [number, number] = [a.width === undefined ? fill[0] : a.width / MM_PER_IN, a.height === undefined ? fill[1] : a.height / MM_PER_IN];
   // Beside a drain along the whole low side, all lies in the middle of what is left of the floor.

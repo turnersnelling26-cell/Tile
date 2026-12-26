@@ -1,4 +1,4 @@
-// Stone floors for a shower whose drain is in the middle: four slopes that meet in valleys. Each slope is a face of its own, cut and set by itself, so every
+// Stone floors for a shower whose drain is in the middle: four slopes that meet in valleys, or five in a neo-angle shower. Each slope is a face of its own, cut and set by itself, so every
 // row is drawn to end exactly at a valley, at the same distance from the drain as the row of the slope beside it. The rings then close round the drain, and no
 // piece lies across a valley, where it would rock. Made by rule from the pan, as in floorArt.ts; sizes are our own choices.
 import { corner, FROND_STONES, type Slope } from './cornerArt.ts';
@@ -16,28 +16,31 @@ export type Face = { surface: Surface; ring: [Point, Point, Point, Point]; /** A
 /** Left open along a wall and on each side of a valley. */
 export const CENTER_GAP = inches(1 / 16);
 
-/** The four slopes round a drain that `s` belongs to, starting with it. Null for any other floor. */
+/** The sides of a slope as four corners, drain edge first. The slope of a slanted entrance is a triangle that starts at one corner of the drain: that corner counts twice. */
+const quad = <T,>(ring: T[]): [T, T, T, T] => (ring.length === 3 ? [ring[0], ...ring] : ring) as [T, T, T, T];
+/** The slopes round a drain that `s` belongs to, starting with it: four, or five in a neo-angle shower. Null for any other floor. */
 export function centerFloor(job: Job, s: Surface): Face[] | null {
-  const slope = (x: Surface) => x.type === 'floor' && x.wet && x.outline.length === 4 && !x.openings.length, all = job.surfaces.filter(slope);
+  const slope = (x: Surface) => x.type === 'floor' && x.wet && (x.outline.length === 4 || x.outline.length === 3) && !x.openings.length, all = job.surfaces.filter(slope);
   if (!slope(s) || all.length < 4) return null;
   const same = (a: Vec3, b: Vec3) => a.every((n, i) => Math.abs(n - b[i]) < 1);
   const round: Surface[] = [s];
-  while (round.length < 4) { const last = round.at(-1)!, next = all.find(x => !round.includes(x) && same(toRoom(x, x.outline[0]), toRoom(last, last.outline[1])) && same(toRoom(x, x.outline[3]), toRoom(last, last.outline[2]))); if (!next) return null; round.push(next); }
-  if (!same(toRoom(s, s.outline[0]), toRoom(round[3], round[3].outline[1]))) return null;
+  const follows = (x: Surface, last: Surface) => { const a = quad(x.outline), b = quad(last.outline); return same(toRoom(x, a[0]), toRoom(last, b[1])) && same(toRoom(x, a[3]), toRoom(last, b[2])); };
+  while (round.length < 5 && !(round.length === 4 && follows(s, round[3]))) { const next = all.find(x => !round.includes(x) && follows(x, round.at(-1)!)); if (!next) return null; round.push(next); }
+  if (!follows(s, round.at(-1)!)) return null;
   const faces: Face[] = [];
   for (const x of round) {
     // Where the tile of a wall or curb stands on it, the floor is that much smaller.
     const inner = tidy(offset(subtract(tileable(x), takenByCorners(job, x)), -CENTER_GAP), 0.2);
-    if (inner.length !== 1 || inner[0].holes.length || inner[0].outer.length !== 4) return null;
-    const ring = x.outline.map(p => inner[0].outer.reduce((a, b) => Math.hypot(a[0] - p[0], a[1] - p[1]) < Math.hypot(b[0] - p[0], b[1] - p[1]) ? a : b)) as Face['ring'];
-    if (new Set(ring).size !== 4 || depthOf(ring) < inches(9)) return null;
+    if (inner.length !== 1 || inner[0].holes.length || inner[0].outer.length !== x.outline.length) return null;
+    const free = x.outline.map(p => inner[0].outer.reduce((a, b) => Math.hypot(a[0] - p[0], a[1] - p[1]) < Math.hypot(b[0] - p[0], b[1] - p[1]) ? a : b)), ring = quad(free);
+    if (new Set(free).size !== free.length || depthOf(ring) < inches(9)) return null;
     faces.push({ surface: x, ring, walled: standsAt(job, x) });
   }
   return faces;
 }
 /** Whether a wall stands on the outer side of a slope. A curb is no wall. */
 function standsAt(job: Job, slope: Surface): boolean {
-  const [a, b] = [slope.outline[2], slope.outline[3]].map(p => toRoom(slope, p)), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const [a, b] = quad(slope.outline).slice(2).map(p => toRoom(slope, p)), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   return job.surfaces.some(w => {
     if (w.type !== 'wall') return false;
     const at = w.outline.map(p => toRoom(w, p)), high = at.map(p => p[2]); if (Math.max(...high) - Math.min(...high) < inches(24)) return false;
@@ -47,8 +50,10 @@ function standsAt(job: Job, slope: Surface): boolean {
   });
 }
 /** How far it is from the drain edge to the wall, straight up the slope. */
-const depthOf = ([a, b, c, d]: Ring) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (p: Point) => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l; return (at(c) + at(d)) / 2; };
+const depthOf = ([a, b, c, d]: Ring): number => { if (a === b) [a, b, c, d] = [d, c, a, b]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (p: Point) => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l; return (at(c) + at(d)) / 2; };
 
+/** The shortest stone at the end of a row where there are five slopes, in inches. */
+const END = 2.2;
 /** `lines` says how far out a line lies, 0 at the drain and 1 at the wall, for a place along the slope from valley to valley (0 to 1). At both valleys every slope must say the same. */
 type Rule = { /** Grows from the corner where two walls meet, and is not made of rows round the drain. */ corner?: true; id: string; name: string; words: string; stones: Record<string, string>; long: number; ground: string; line: (t: number, u: number, face: number, rows: number) => number; shade: (row: number, rows: number, u: number, face: number) => { stones: string[]; want: number } };
 const tri = (x: number) => 4 * Math.abs(x - Math.floor(x + 0.5)) - 1; // 1 at a half, -1 at whole numbers
@@ -72,20 +77,29 @@ export const CENTER_ART: Rule[] = [
     line: t => t, shade: () => ({ stones: ['B'], want: 0 }) },
 ];
 
-/** One of them for four slopes: a drawing for each, with its middle on the surface (mm). */
+/** The ones that can be drawn for these slopes, with words that fit them. The fronds are drawn for a corner with four slopes, and the star is lopsided on five. */
+export const centerRules = (faces: Face[]): Rule[] => faces.length === 4 ? CENTER_ART : CENTER_ART.filter(r => !r.corner && r.id !== 'drain-star');
+/** One of them for the slopes: a drawing for each, with its middle on the surface (mm). */
 export function centerArt(rule: Rule, faces: Face[]): { surface: Surface; design: InlayDesign; center: Point }[] {
   if (rule.corner) return fromCorner(rule, faces);
   const depths = faces.map(f => depthOf(f.ring) / MM_PER_IN), few = Math.min(...depths), rows = Math.max(6, Math.min(Math.floor(few / 1.15), Math.round(Math.sqrt(few * Math.max(...depths)) / 1.8)));
+  const five = faces.length === 5, wide = faces.map(({ ring: [, , a, b] }) => Math.hypot(a[0] - b[0], a[1] - b[1]));
   return faces.map(({ surface, ring }, face) => {
+    // The same waves on a slope half as wide would be twice as steep. At the valleys, where u is 0 or 1, nothing changes: there the slopes must agree.
+    const calm = five ? wide[face] / Math.max(...wide) : 1;
     const b = bounds([ring]), center: Point = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], chance = random(31 + face);
     // Inches, y down, 0, 0 in the middle.
     const [d0, d1, w1, w0] = ring.map(([x, y]): Point => [(x - center[0]) / MM_PER_IN, (center[1] - y) / MM_PER_IN]), mix = (p: Point, q: Point, k: number): Point => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
-    const at = (u: number, t: number) => mix(mix(d0, d1, u), mix(w0, w1, u), t), out = (k: number, u: number) => k <= 0 ? 0 : k >= rows ? 1 : rule.line(k / rows, u, face, rows);
-    const turn = Math.sign(d1[0] - d0[0]) || 1, n = Math.max(24, Math.ceil(Math.hypot(w1[0] - w0[0], w1[1] - w0[1]) / 0.5 / 4) * 4);
+    const at = (u: number, t: number) => mix(mix(d0, d1, u), mix(w0, w1, u), t), out = (k: number, u: number) => k <= 0 ? 0 : k >= rows ? 1 : calm === 1 ? rule.line(k / rows, u, face, rows) : rule.line(k / rows, 0, face, rows) * (1 - calm) + rule.line(k / rows, u, face, rows) * calm;
+    const turn = Math.sign(d1[0] - d0[0] || w1[0] - w0[0]) || 1, n = Math.max(24, Math.ceil(Math.hypot(w1[0] - w0[0], w1[1] - w0[1]) / 0.5 / 4) * 4);
     const line = (k: number, row: number): Line => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return { at: at(u, out(k, u)), along: at(u, (row + 0.5) / rows)[0] * turn }; });
     const parts = Array.from({ length: rows }, (_, row) => { const s = rule.shade(row, rows, 0, face); return { row, s }; });
     // Every row has stones of its own, so the rows are made one by one and keep the letters of the row before out of their own.
-    const shapes = cells(parts.map(({ row }): [Line, Line] => [line(row, row), line(row + 1, row)]), rule.long, Object.keys(rule.stones), (_, row) => { const { stones, want } = parts[row].s, i = Math.max(0, Math.min(stones.length - 1, Math.round(want + (chance() - 0.5) * 0.5))); return Object.keys(rule.stones).indexOf(stones[i]); }, () => 0.5 + (chance() - 0.5) * 0.9);
+    const shapes = cells(parts.map(({ row }): [Line, Line] => [line(row, row), line(row + 1, row)]), rule.long, Object.keys(rule.stones), (_, row) => { const { stones, want } = parts[row].s, i = Math.max(0, Math.min(stones.length - 1, Math.round(want + (chance() - 0.5) * 0.5))); return Object.keys(rule.stones).indexOf(stones[i]); }, () => 0.5 + (chance() - 0.5) * 0.9,
+      // Five slopes are narrower and more askew: no joint near a valley, where it would leave a sliver, and one stone in the point of the triangle.
+      five ? row => { const [a, b] = [0, 1].map(u => at(u, (row + 0.5) / rows)[0] * turn); return [[-Infinity, Math.min(a + END, (a + b) / 2)], [Math.max(b - END, (a + b) / 2), Infinity]]; } : undefined, five ? 1 : 2);
+    // Where a slope starts in a point, the first row does too.
+    if (ring[0] === ring[1]) for (const c of shapes) if (c.t === 'shape') c.p = c.p.filter((p, i, all) => { const q = all[(i + 1) % all.length]; return p[0] !== q[0] || p[1] !== q[1]; });
     return { surface, center, design: { id: rule.id, canvas: { rect: [Math.round((b.x1 - b.x0) / MM_PER_IN * 1000) / 1000, Math.round((b.y1 - b.y0) / MM_PER_IN * 1000) / 1000] }, sure: 1, ground: 'G', stones: { G: rule.ground, ...lettered(shapes, rule.stones) }, parts: shapes, request: rule.words } };
   });
 }
@@ -110,7 +124,7 @@ function fromCorner(rule: Rule, faces: Face[]): ReturnType<typeof centerArt> {
   });
 }
 
-/** Lays one on all four slopes, in place of what is on them. */
+/** Lays one on all the slopes, in place of what is on them. */
 export function layCenter(job: Job, rule: Rule, faces: Face[], grout: string): { job: Job; layers: string[]; gone: string[] } {
   const on = new Set(faces.map(f => f.surface.id)), old = job.layers.filter(l => on.has(l.surface)), mortar = old[0]?.mortar ?? null, layers = job.layers.filter(l => !on.has(l.surface)), materials: Material[] = [...job.materials], ids: string[] = [];
   for (const { surface, design, center } of centerArt(rule, faces)) {
@@ -119,7 +133,7 @@ export function layCenter(job: Job, rule: Rule, faces: Face[], grout: string): {
   }
   return { job: { ...job, layers, materials }, layers: ids, gone: old.map(l => l.name) };
 }
-/** All four drawings seen from above, in one (mm in the room, y down), for a picture before anything is cut. */
+/** All the drawings seen from above, in one (mm in the room, y down), for a picture before anything is cut. */
 export function centerPlan(rule: Rule, faces: Face[]): { box: [number, number, number, number]; cells: { stone: string; ring: Point[] }[] } {
   const from = (s: Surface, p: Point): Point => { const [x, y] = toRoom(s, p); return [x, -y]; }, b = bounds(faces.map(f => f.surface.outline.map(p => from(f.surface, p))));
   return { box: [b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0], cells: centerArt(rule, faces).flatMap(({ surface, design, center }) => design.parts.flatMap(p => p.t === 'shape' ? [{ stone: design.stones[p.s], ring: p.p.map(([x, y]) => from(surface, [center[0] + x * MM_PER_IN, center[1] - y * MM_PER_IN])) }] : [])) };

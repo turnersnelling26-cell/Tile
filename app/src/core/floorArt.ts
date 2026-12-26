@@ -27,11 +27,11 @@ function between(line: Line, from: number, to: number): Point[] {
 /** How many letters a stone has at most. Touching pieces with one letter would become one piece, so pieces of one stone that touch have letters of their own: O1, O2, O3. */
 const LETTERS = 4;
 /** Pieces between neighboring lines, broken like bricks. `shade` says which stone of the row of stones suits a place: 1.4 is mostly the second and at times the third. */
-export function cells(rows: [Line, Line][], length: number, stones: string[], shade: (p: Point, row: number) => number, chance: () => number, /** Where along a row no joint may stand: it goes to the nearer end. */ keepOff: (row: number) => [number, number][] = () => []): Part[] {
+export function cells(rows: [Line, Line][], length: number, stones: string[], shade: (p: Point, row: number) => number, chance: () => number, /** Where along a row no joint may stand: it goes to the nearer end. */ keepOff: (row: number) => [number, number][] = () => [], /** The fewest pieces in a row. */ fewest = 2): Part[] {
   const out: Part[] = [];
   let before: { from: number; to: number; code: string }[] = [];
   rows.forEach(([a, b], row) => {
-    const start = Math.min(a[0].along, b[0].along), end = Math.max(a.at(-1)!.along, b.at(-1)!.along), n = Math.max(2, Math.round((end - start) / length)), step = (end - start) / n;
+    const start = Math.min(a[0].along, b[0].along), end = Math.max(a.at(-1)!.along, b.at(-1)!.along), n = Math.max(fewest, Math.round((end - start) / length)), step = (end - start) / n;
     // Every other row begins with a half piece, and no joint stands exactly where the rule puts it.
     const breaks = [start, ...Array.from({ length: row % 2 ? n : n - 1 }, (_, i) => start + (i + (row % 2 ? 0.5 : 1)) * step + (chance() - 0.5) * step * 0.24)
       // Never close to a joint of the row before: four corners in one spot look like a mistake, and leave the engine a crumb to divide.

@@ -28,3 +28,14 @@ test('a return, its refusals, the credit, and what the job then cost', async () 
   assert.match(await good({ credit: { order: 1, return: 1, amount: 54 } }), /Credits that came for returns: \$54\.00/); const after = await good({}, 'job_result'); assert.match(after, /credits for returns \$54\.00;/); assert.ok(Math.abs(left(after) - left(wait) - 54) < 0.005, `${left(wait)} then ${left(after)}`);
   assert.doesNotMatch(await good({ remove_return: { order: 1, return: 1 } }), /Return 1/);
 });
+
+test('broken tiles of a delivered box: at check-in, for new ones, and found later for a credit', async () => {
+  const box = readJob((await app.read('bath')).text).supply![0]; await bad({ came: { order: 1, lines: [{ what: box.lines[0].key, count: 1, broken: 1 }] } }, /Say with “broken_get”/);
+  const made = await client.callTool({ name: 'create_job', arguments: { name: 'Second bath', from: 'marble-bathroom' } }); assert.ok(!made.isError); const job = 'second-bath';
+  await good({ job, write: { to: 'Daltile showroom', what: ['tile'] } }); const line = readJob((await app.read(job)).text).supply![0].lines.find(l => l.unit === 'box')!, what = line.key;
+  const id = what.split('/')[1]; await good({ job, id, pack: { kind: 'box', pieces: 12 }, price: { amount: 30, per: 'pack' } }, 'set_material');
+  await bad({ job, came: { order: 1, lines: [{ what, count: line.count, broken: line.count * 12 + 1 }], broken_get: 'credit' } }, /no more than \d+ (tiles|sheets) can be broken/);
+  assert.match(await good({ job, came: { order: 1, lines: [{ what, count: line.count, broken: 3 }], broken_get: 'replacements' } }), /Checked in\. The broken ones are written down[^]*Return 1, [\d-]+, broken or faulty: 3 (tiles|sheets) out of boxes of 12 [^]*write “new_pieces” when they are here/);
+  assert.match(await good({ job, return: { order: 1, why: 'broken', lines: [{ what, count: 2, pieces: true }] } }), /Return 2, .*2 (tiles|sheets) out of boxes of 12 .*Credit AWAITED, \$5\.00 expected/); await bad({ job, new_pieces: { order: 1, return: 2 } }, /for a credit/);
+  assert.match(await good({ job, new_pieces: { order: 1, return: 1 } }), /The new pieces are here\.[^]*The new goods in their place are here since/); assert.match(await good({ job, credit: { order: 1, return: 2, amount: 5 } }), /Credits that came for returns: \$5\.00/);
+});

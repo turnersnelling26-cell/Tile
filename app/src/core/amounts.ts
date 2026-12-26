@@ -5,7 +5,7 @@ import { cutFrom, type Counts, type Group, type Job, type Part, type Surface } f
 import { layoutSurface } from './layout.ts';
 import { layBoards, lengthOf, screwRows } from './boards.ts';
 import { pourOf } from './prep.ts';
-import { curbJoints } from './curbs.ts';
+import { curbJoints, slantedCorners } from './curbs.ts';
 import { readyIn } from './niches.ts';
 import { insideOf } from './openings.ts';
 import { roundOf } from './round.ts';
@@ -43,7 +43,8 @@ export function workGroups(job: Job): Work {
   }
   for (const s of live) if (!of.has(s)) of.set(s, s.outdoors ? 'outdoors' : isCeiling(s) ? s.wet ? 'wet-walls' : 'dry-walls' : s.wet ? s.type === 'other' || flat(s) && s.type !== 'floor' ? 'seats' : flat(s) ? 'floors' : 'wet-walls' : flat(s) ? s.type === 'floor' ? 'floors' : 'seats' : 'dry-walls');
   const groups = new Map<Group, Surface[]>();
-  for (const s of live) { const g = of.get(s)!; if (g === 'seats' && !s.wet) continue; groups.set(g, [...groups.get(g) ?? [], s]); }
+  // The top of a hearth or a ledge that stays dry is set like the dry walls it stands on.
+  for (const s of live) { const g = of.get(s) === 'seats' && !s.wet ? 'dry-walls' : of.get(s)!; groups.set(g, [...groups.get(g) ?? [], s]); }
   return { job, groups, all };
 }
 export const inGroups = (w: Work, on: readonly Group[]): Surface[] => on.flatMap(g => w.groups.get(g) ?? []);
@@ -55,19 +56,19 @@ const screwsIn = (s: Surface, [studs, apart]: readonly [number, number]) => { co
 
 /** A linear drain against a wall touches it too, but the corner there is that of the floor, and counts once. */
 export const atDrain = (m: Meeting): boolean => m.one.opening?.type === 'drain' || m.other.opening?.type === 'drain';
-export type CornerSpot = { at: Vec3; kind: 'inside' | 'outside'; surfaces: Surface[] };
+export type CornerSpot = { at: Vec3; kind: 'inside' | 'outside'; surfaces: Surface[]; /** Two runs of a curb meet there, but not at a square corner. */ slant: boolean };
 /** Places where three wet surfaces meet, which take a ready corner: inside, or outside when one of them turns away there. */
 export function cornerSpots(w: Work, on: Surface[]): CornerSpot[] {
   type Spot = { at: Vec3; surfaces: Set<Surface> };
-  const spots: Spot[] = [], near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 3;
+  const curb = new Set(w.groups.get('curb')), spots: Spot[] = [], near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 3;
   for (const s of on) for (const p of [...s.outline, ...s.openings.filter(o => o.type === 'niche').flatMap(o => o.outline)] as Point[]) { const at = toRoom(s, p), had = spots.find(x => near(x.at, at)); if (had) had.surfaces.add(s); else spots.push({ at, surfaces: new Set([s]) }); }
   return spots.flatMap(({ at, surfaces }): CornerSpot[] => {
     const here = w.all.filter(m => m.corner !== 'flat' && surfaces.has(m.one.surface) && surfaces.has(m.other.surface) && [m.one, m.other].every(x => { const [a, b] = [toRoom(x.surface, x.a), toRoom(x.surface, x.b)], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = ((at[0] - a[0]) * d[0] + (at[1] - a[1]) * d[1] + (at[2] - a[2]) * d[2]) / x.length ** 2; return t > -0.01 && t < 1.01 && Math.hypot(a[0] + d[0] * t - at[0], a[1] + d[1] * t - at[1], a[2] + d[2] * t - at[2]) < 3; }));
     const met = [...new Set(here.flatMap(m => [m.one.surface, m.other.surface]))];
-    return met.length < 3 ? [] : [{ at, kind: here.every(m => m.corner === 'inside') ? 'inside' : 'outside', surfaces: met }];
+    return met.length < 3 ? [] : [{ at, kind: here.every(m => m.corner === 'inside') ? 'inside' : 'outside', surfaces: met, slant: here.some(m => { const [a, b] = [m.one.surface, m.other.surface]; if (flat(a) || flat(b) || !curb.has(a) || !curb.has(b)) return false; const turn = Math.abs(((a.place.turnDeg - b.place.turnDeg) % 180 + 180) % 180 - 90); return turn > 0.6; }) }];
   });
 }
-const corners = (w: Work, on: Surface[], kind: CornerSpot['kind']) => cornerSpots(w, on).filter(x => x.kind === kind).length;
+const corners = (w: Work, on: Surface[], kind: CornerSpot['kind']) => cornerSpots(w, on).filter(x => x.kind === kind && !x.slant).length;
 
 /** Face of the natural stone on a surface (mm²), field tile, mosaic and inlay alike. What cannot be laid is named by the buying list. */
 export function stoneFace(job: Job, s: Surface): number {
@@ -94,6 +95,7 @@ export function measure(w: Work, { by, on, step, board, tile, floor: under, nich
     }
     case 'inside-corners': return corners(w, here, 'inside');
     case 'outside-corners': return corners(w, here, 'outside');
+    case 'slanted-corners': return on.includes('curb') ? slantedCorners(w) : 0;
     case 'pipes': return pipes(false);
     case 'valves': return pipes(true);
     case 'boards': return laid().sheets.length;

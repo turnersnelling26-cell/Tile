@@ -4,7 +4,7 @@
 // with that run, and the corner itself with both, so the tops stay mitered.
 import { floorBuild, bases, type Base } from '../core/base.ts';
 import { workGroups, type Work } from '../core/amounts.ts';
-import { curbPlan, curbRuns, dot, isFlat, NEAR, ring, type CurbPlan, type CurbRun } from '../core/curbs.ts';
+import { curbPlan, curbRuns, dot, isFlat, NEAR, ring, type CurbCut, type CurbPlan, type CurbRun } from '../core/curbs.ts';
 import { type Point } from '../core/geometry.ts';
 import type { Job, Layer, Surface } from '../core/job.ts';
 import { insideOf, moveOpening } from '../core/openings.ts';
@@ -69,6 +69,8 @@ export function drawCurb(job: Job): { job: Job; notes: string[] } {
   if (typeof f === 'string' || fit.hindered) throw new Error(`The curb cannot be redrawn by itself. ${fit.hindered || f as string}`);
   if (fit.done) return { job, notes: [] };
   const mine = showerOf(w), [{ n, t, q, ends, z }] = f, by = fit.wide[1] - fit.wide[0], raise = fit.inside[1] - fit.inside[0], slope = (z[1] - z[0]) / (q[1] - q[0]), { lift } = fit, add = (a: Vec3, z: number): Vec3 => [a[0], a[1], a[2] + z], none: Vec3 = [0, 0, 0];
+  /** In line with two runs it is their corner, and stays on both lines. */
+  const both = (on: CurbRun[]): Vec3 => { const [a, b] = on; if (!a) return none; const c = b ? 1 + dot(a.n, b.n) : 1; return [(a.n[0] + (b?.n[0] ?? 0)) * by / c, (a.n[1] + (b?.n[1] ?? 0)) * by / c, 0]; };
   const over = (r: CurbRun): Vec3 => [r.n[0] * by, r.n[1] * by, 0], tops = new Set(f.map(r => r.top)), outs = new Set(f.flatMap(r => r.out ?? [])), inLine = (r: CurbRun, p: Vec3) => { const x = dot(r.t, p); return Math.abs(dot(r.n, p) - r.q[1]) < NEAR && x > r.ends[0] - PAST && x < r.ends[1] + PAST; };
   const on = (p: Vec3, i: 0 | 1) => f.some(r => { const x = dot(r.t, p), [a, b] = i ? r.ends : r.inner; return Math.abs(dot(r.n, p) - r.q[i]) < NEAR && Math.abs(p[2] - z[i]) < NEAR && x > a - NEAR && x < b + NEAR; });
   /** The upper end of a wall stays, unless something is built on it. */
@@ -77,7 +79,7 @@ export function drawCurb(job: Job): { job: Job; notes: string[] } {
   // A tiled ceiling hangs from the house: it stays, and so do the tops of the walls under it. What moves with the curb moves along its slope.
   const lids = [...mine].filter(isCeiling).map(s => { const o = toRoom(s, [0, 0]); return { s, o, n: toRoom(s, [0, 0], 1).map((v, i) => v - o[i]) as Vec3 }; }), along = (l: typeof lids[number], d: Vec3): Vec3 => [d[0], d[1], -(l.n[0] * d[0] + l.n[1] * d[1]) / l.n[2]];
   const foot = Math.min(...[...outs].flatMap(s => ring(s).map(p => p[2]))), shift = (s: Surface, p: Vec3): Vec3 => {
-    const across = f.reduce((sum, r) => inLine(r, p) ? add([sum[0] + over(r)[0], sum[1] + over(r)[1], 0], 0) : sum, none); if (!mine.has(s)) return across;
+    const across = both(f.filter(r => inLine(r, p))); if (!mine.has(s) && !outs.has(s)) return across;
     const lid = lids.find(l => l.s === s || s.type === 'wall' && Math.abs(dot(l.n, p) - dot(l.n, l.o)) < NEAR); if (lid) return along(lid, across);
     if (on(p, 0)) return add(across, lift + raise);
     if (on(p, 1)) return add(across, lift + raise + slope * by);
@@ -107,8 +109,10 @@ export function drawCurb(job: Job): { job: Job; notes: string[] } {
   return { job: next, notes: apart.length ? [`These no longer touch, look at them in the drawing: ${apart.join('; ')}.`] : [] };
 }
 
+/** How the ends of a run are cut where the corner is not square. */
+export const slantWords = (c: CurbCut): string => { const by = [...new Set(c.slanted.map(x => x.by))]; return `${c.slanted.length > 1 ? 'both ends' : 'one end'} cut ${by.map(b => `${b}°`).join(' and ')} from square`; };
 /** What will be or was drawn, in one or two sentences. */
 export function curbWords(fit: CurbFit, len: (mm: number) => string): string {
   const pair = ([a, b]: [number, number]) => Math.abs(a - b) < 1 ? len(b) : `${len(b)} (drawn ${len(a)})`;
-  return `${fit.name}: ${pair(fit.wide)} wide, its top ${pair(fit.inside)} over the shower floor and ${pair(fit.outside)} over ${fit.floor === null ? 'the bare subfloor outside' : 'what the floor outside is tiled on'}.${Math.abs(fit.lift) > 1 ? ` The shower ${fit.lift > 0 ? 'goes up' : 'comes down'} by ${len(Math.abs(fit.lift))}, with its niches, fittings and glass; its walls end where they did, and windows stay.` : ''}${fit.corner && fit.corner.cuts.length > 1 ? ` It turns the corner in ${fit.corner.cuts.length} runs: ${fit.corner.cuts.map(c => `${c.label} is cut ${len(c.length)} long${c.through.length ? ' and goes through' : ' and butts'}`).join(', ')}.` : ''}`;
+  return `${fit.name}: ${pair(fit.wide)} wide, its top ${pair(fit.inside)} over the shower floor and ${pair(fit.outside)} over ${fit.floor === null ? 'the bare subfloor outside' : 'what the floor outside is tiled on'}.${Math.abs(fit.lift) > 1 ? ` The shower ${fit.lift > 0 ? 'goes up' : 'comes down'} by ${len(Math.abs(fit.lift))}, with its niches, fittings and glass; its walls end where they did, and windows stay.` : ''}${fit.corner && fit.corner.cuts.length > 1 ? ` It turns the corner in ${fit.corner.cuts.length} runs: ${fit.corner.cuts.map(c => `${c.label} is cut ${len(c.length)} long${c.slanted.length ? ` on its long edge, ${slantWords(c)}` : c.through.length ? ' and goes through' : ' and butts'}`).join(', ')}.` : ''}`;
 }

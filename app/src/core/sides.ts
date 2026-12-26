@@ -156,9 +156,12 @@ export function corners(job: Job, all = meetings(job)): Corner[] {
 
 /** Corners further from square than this (cosine, about 15 degrees) are not worked out: the ends of the tile would need a bevel. */
 const SQUARE = 0.26;
+/** Two upright faces that turn by 30 to 75 degrees, such as the runs of a neo-angle curb: only a miter closes that corner, and its cuts are worked out once both are set to it. */
+const BLUNT = 0.87, upright = (s: Surface) => Math.abs(s.place.tiltDeg - 90) < 1;
 /** An outside corner between two tiled surfaces, seen from one of them. */
 export type Outside = Meeting & {
   /** Whether it is near enough to square for its cuts to be worked out. */ square: boolean;
+  /** Not square, but a miter closes it. */ blunt: boolean;
   /** How far past the bare edge the tile of `one` has to run to be flush with the face of the other (mm). */ over: number;
   /** How far it can run when the other laps over it: to the back of that tile. Below 0 it has to stop short of the edge. */ under: number;
   /** How far the face of the other stands off its own surface. */ face: number;
@@ -177,10 +180,10 @@ export function outsides(job: Job, all = meetings(job)): Outside[] {
     const p = standing(job, m.one), q = standing(job, m.other);
     if (!p || !q) return [];
     const out = (x: Side) => minus(toRoom(x.surface, x.a, 1), toRoom(x.surface, x.a)), into = (x: Side) => minus(toRoom(x.surface, [x.a[0] + x.inward[0], x.a[1] + x.inward[1]]), toRoom(x.surface, x.a));
-    const cos = dot(out(m.one), out(m.other)), square = Math.abs(cos) < SQUARE;
+    const cos = dot(out(m.one), out(m.other)), blunt = cos >= SQUARE && cos < BLUNT && upright(m.one.surface) && upright(m.other.surface), square = Math.abs(cos) < SQUARE || blunt && endOf(m) === 'miter';
     const seen = (one: Side, other: Side, from: number, own: { face: number; back: number }, next: { face: number; back: number }): Outside => {
       const s = -dot(into(one), out(other)) || 1; // how fast the tile nears the other's plane; 1 in a square corner
-      return { one, other, from, length: m.length, corner: m.corner, square, face: next.face, over: (next.face - own.face * cos) / s, under: Math.min(...[own.back, own.face].map(h => (next.back - h * cos) / s)), slope: Math.sqrt((1 - cos) / (1 + cos)), half: 0.5 / Math.sqrt((1 + cos) / 2) };
+      return { one, other, from, length: m.length, corner: m.corner, square, blunt, face: next.face, over: (next.face - own.face * cos) / s, under: Math.min(...[own.back, own.face].map(h => (next.back - h * cos) / s)), slope: Math.sqrt((1 - cos) / (1 + cos)), half: 0.5 / Math.sqrt((1 + cos) / 2) };
     };
     return [seen(m.one, m.other, m.from, p, q), seen(m.other, m.one, along(m.other, alongRoom(m.one, m.from), alongRoom(m.one, m.from + m.length))[0], q, p)];
   });
@@ -353,7 +356,8 @@ export const openLap = (c: Outside) => c.square && endOf(c) === 'open';
 export function decideCorners(job: Job): Surface[] {
   let surfaces = job.surfaces;
   const first = (c: Outside) => faceUp(c.one.surface) !== faceUp(c.other.surface) ? faceUp(c.one.surface) : job.surfaces.indexOf(c.one.surface) < job.surfaces.indexOf(c.other.surface);
-  for (const c of outsides(job)) if (openLap(c) && first(c)) surfaces = surfaces.map(s => s.id === c.one.surface.id ? { ...s, edges: withEdge({ ...c.one, surface: s }, { laps: 0 }) } : s);
+  for (const c of outsides(job)) if (c.blunt && !c.square && endOf(c) === 'open') surfaces = surfaces.map(s => s.id === c.one.surface.id ? { ...s, edges: withEdge({ ...c.one, surface: s }, { laps: 'miter' }) } : s);
+    else if (openLap(c) && first(c)) surfaces = surfaces.map(s => s.id === c.one.surface.id ? { ...s, edges: withEdge({ ...c.one, surface: s }, { laps: 0 }) } : s);
   const met = meetings(job), fits = sillCorner(met), before = (c: Corner) => fits(c) || !fits({ ...c, one: c.other, other: c.one }) && job.surfaces.indexOf(c.one.surface) > job.surfaces.indexOf(c.other.surface);
   for (const c of corners(job, met)) if (undecided(c) && before(c)) surfaces = surfaces.map(s => s.id === c.one.surface.id ? { ...s, edges: withEdge({ ...c.one, surface: s }, { against: true }) } : s);
   return surfaces;
@@ -379,5 +383,6 @@ export function cornerProblems(job: Job, s: Surface, all = corners(job), out = o
     ...(both.length ? [`Each tile is set to stop against the other at: ${list(both)}. One of them has to run behind.`] : []),
     ...(edges.some(openLap) ? [`Neither tile covers the edge of the other at: ${list(edges.filter(openLap))}. Choose which one laps over, under Setting.`] : []),
     ...(clash.length ? [clash.some(c => edgeAt(c.one).laps === 'miter' || edgeAt(c.other).laps === 'miter') ? `Only one of the two tiles is set to be mitered at: ${list(clash)}. Choose again how they end, under Setting.` : `Each tile is set to lap over the other at: ${list(clash)}. One of them has to stop behind.`] : []),
-    ...(edges.some(c => !c.square) ? [`Far from square, so cuts go to the bare edge at: ${list(edges.filter(c => !c.square))}. Measure the last tile in place.`] : [])];
+    ...(edges.some(c => c.blunt && !c.square) ? [`The curb or wall turns by less than a right angle, and only a miter closes that corner, at: ${list(edges.filter(c => c.blunt && !c.square))}. Set both tiles to be mitered, under Setting.`] : []),
+    ...(edges.some(c => !c.square && !c.blunt) ? [`Far from square, so cuts go to the bare edge at: ${list(edges.filter(c => !c.square && !c.blunt))}. Measure the last tile in place.`] : [])];
 }

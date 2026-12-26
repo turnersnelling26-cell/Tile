@@ -271,10 +271,12 @@ export function jobTakeoff(job: Job): JobTakeoff {
   const beveled = new Map<string, number>();
   for (const s of job.surfaces) for (const c of miters(job, s)) for (const x of showing(job, c.one, c.from, c.length)) if (x.layer.type === 'field') beveled.set(x.layer.material, (beveled.get(x.layer.material) ?? 0) + x.length);
   const miterNotes = (m: Material): string[] => { const n = beveled.get(m.id); return n && n > 1 ? [`It is mitered along ${formatRun(n, job.units)} of its edge. That suits only tile that is the same all through, and thin edges chip: allow spares.`] : []; };
-  const endNotes = (m: Material): string[] => { const n = ends.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} of outside corners. Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. Such tile is not counted apart.`] : []; };
+  const endNotes = (m: Material): string[] => { const n = ends.get(m.id); return n && n > 1 ? m.bumps === 'ledger' ? [`It turns outside corners along ${formatRun(n, job.units)}. Order its maker’s corner pieces for there: they are not counted here.`] : [`Its edge shows along ${formatRun(n, job.units)} of outside corners. Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. Such tile is not counted apart.`] : []; };
   const stopNotes = (m: Material): string[] => { const n = stops.get(m.id); return n && n > 1 ? [`Its edge shows along ${formatRun(n, job.units)} where the tile stops in the middle of a surface. Order tile with a finished edge for there, polish it, or choose a trim under Setting.`] : []; };
   /** Worth a line from two tiles and a twentieth up. */
-  const cutNotes = (m: Material): string[] => { const n = large.get(m); return n && n.all - n.less >= Math.max(2, n.all / 20) ? [`With offcuts used: about ${n.less} tiles in place of ${n.all}, before waste, where veins or a direction allow it. The list counts a whole tile for every cut.`] : []; };
+  /** Stacked stone: what is cut off one row starts the next, so a whole panel for every cut would buy far too many. Our own reading of how it is set. */
+  const reuses = (m: Material) => { const n = large.get(m); return m.bumps === 'ledger' && n && n.less < n.all ? n : null; };
+  const cutNotes = (m: Material): string[] => { const n = large.get(m); return reuses(m) ? [`Counted with offcuts used, as stacked stone is set: ${n!.less} pieces in place of ${n!.all}, before waste.`] : n && n.all - n.less >= Math.max(2, n.all / 20) ? [`With offcuts used: about ${n.less} tiles in place of ${n.all}, before waste, where veins or a direction allow it. The list counts a whole tile for every cut.`] : []; };
   const have = (m: Material) => job.onHand.find(x => x.material === m.id)?.count ?? 0;
   const plans = stones.size ? cutPlan(job).stones : [];
   const setPurchase = (m: Material, s: { layers: string[]; used: number }): Purchase => {
@@ -284,8 +286,8 @@ export function jobTakeoff(job: Job): JobTakeoff {
   /** A sheet membrane is counted from its strips, laps and offcuts included, instead of by area with waste. */
   const strips = (m: Material) => { const x = m.pack.kind === 'roll' ? wetPlan(job).sheets.find(x => x.material.id === m.id) : undefined; return x && { need: x.cut, packs: x.rolls.length, note: `${count(x.strips.length, 'strip')} laid out on the waterproofing sheets, with laps of ${formatLength(inches(x.rule.lap), job.units)}. No spare is counted: ${formatRun(x.roll[0] * x.rolls.length - x.rolls.reduce((t, r) => t + r.used, 0), job.units)} is left on the ${x.rolls.length > 1 ? 'rolls' : 'roll'}.` }; };
   const items = [...sums].map(([id, s]): Purchase => {
-    const m = find(id);
-    const bought = isTile(m) ? tilePurchase(m, s.layers, s.used, s.cells, waste, have(m), job.units) : null;
+    const m = find(id), again = reuses(m), used = again ? s.used - again.all + again.less : s.used;
+    const bought = isTile(m) ? tilePurchase(m, s.layers, used, s.cells * (s.used ? used / s.used : 1), waste, have(m), job.units) : null;
     return bought ? { ...bought, notes: [...m.sheet ? [`One sheet holds ${count(perSheet(m), 'tile')}.${loose.has(m) ? ' Some of it is taken off the sheets and set tile by tile.' : ''}`] : [], ...about.get(m) ?? [], ...chipNotes(m), ...cutNotes(m), ...endNotes(m), ...stopNotes(m), ...miterNotes(m), ...bought.notes] } : m.type === 'strip' ? stripPurchase(m, s.layers, s.runs, waste, job.units, have(m))
       : m.type === 'set' ? setPurchase(m, s) : m.type === 'grout' || m.type === 'sealant' ? volumePurchase(m, s.layers, s.used / 1000, waste, have(m)) : areaPurchase(m, s.layers, s.used, waste, have(m), m.type === 'waterproofing' ? strips(m) : undefined);
   }).concat([...stones].map(([m, s]) => m.clay ? clayPurchase(m, s.layers, s.used, waste) : stonePurchase(m, s.layers, s.used, plans.find(p => p.material === m), waste, job.units)));

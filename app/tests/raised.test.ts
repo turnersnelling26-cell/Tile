@@ -88,3 +88,16 @@ test('the finished samples have nothing new to settle', () => {
   const dir = new URL('../samples/', import.meta.url);
   for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) { const job = readJob(readFileSync(new URL(f, dir), 'utf8')); for (const s of job.surfaces) { const t = tryLayout(job, s); assert.deepEqual([raisedProblems(job, s, t.layout), raisedNotes(job, s, t.layout)], [[], []], `${f} ${s.name}`); assert.ok(!openProblems(job, s, t.layout, []).concat(findings(job, s, t).unsure).some(x => /raised face|high points/.test(x))); } }
 });
+
+test('a chimney breast of ledger panels with a tiled hearth: offcuts are used, nothing asks for grout, and the hearth has its mortar', async () => {
+  assert.match(await good('find_products', { text: 'ledger stone' }), /no stacked stone \(ledger panels\) yet\. Add the user’s own with set_material/);
+  await good('create_job', { name: 'Breast' }); const job = 'breast';
+  await good('add_space', { job, name: 'Fireplace', space: { kind: 'fireplace', width: '84 in', height: '108 in', projection: '24 in', opening: { up: '8 in', width: '42 in', height: '30 in' }, hearth: { width: '84 in', depth: '20 in', height: '16 in' } } });
+  const tile = made(await good('set_material', { job, type: 'stone', name: 'Ledger panel', size: ['24 in', '6 in'], thickness: '1 in', color: '#8f877b', relief: { form: 'ledger', height: '1/2 in' }, pack: { kind: 'box', pieces: 8 } })), top = ['fireplace-hearth'], ids = (await kept(job)).surfaces.map(s => s.id).filter(s => !top.includes(s));
+  await good('lay_tile', { job, surfaces: ids, tile }); await good('lay_tile', { job, surfaces: top, tile: 'charcoal-matte-12x24' });
+  const built = await good('build_up', { job, dryWalls: 'cement-board', floor: 'concrete' }); assert.doesNotMatch(built, /is for joints of/); assert.doesNotMatch(await good('check_job', { job }), /the joint is 0 in wide|No mortar chosen/);
+  const now = await kept(job); assert.ok(now.layers.every(l => l.mortar), 'the top of the hearth too');
+  // By hand: 84 x 92 less 42 x 30, two sides of 24 x 108, and the hearth 84 x 16 and twice 20 x 16, all in inches; a panel covers one square foot.
+  const feet = (84 * 92 - 42 * 30 + 2 * 24 * 108 + 84 * 16 + 2 * 20 * 16) / 144, p = jobTakeoff(now).items.find(i => i.material.id === tile)!; assert.ok(p.used >= feet * 0.97 && p.used < feet * 1.3, `${p.used} panels for ${feet} sq ft`); assert.equal(p.packs, Math.ceil(p.need / 8));
+  assert.match(p.notes.join(' '), /Counted with offcuts used, as stacked stone is set: \d+ pieces in place of \d+/); assert.match(p.notes.join(' '), /Order its maker’s corner pieces for there/); assert.doesNotMatch(p.notes.join(' '), /bullnose/);
+});

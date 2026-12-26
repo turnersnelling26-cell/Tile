@@ -5,7 +5,8 @@ import { design, type P, type Piece } from './geoArt.ts';
 import { art, type PictureArt } from './pictureArt.ts';
 import { leaf, lotus, magnolia, O, pad, petal, RAD, rose, type Flower, type Luck, type Petal, type Role } from './bloomForms.ts';
 import { calla } from './bloomCalla.ts';
-import { peony } from './bloomPeony.ts';
+import { peonyWall } from './bloomPeony.ts';
+import { peonyPanel, sound } from './peonyOne.ts';
 import { clamp, hash, lerp, Sheet } from './pictureArtSheet.ts';
 import { cutEach } from './tight.ts';
 
@@ -231,9 +232,8 @@ export const BLOOM_ART: PictureArt[] = [
   bloom('water-lily', 'Water lilies', 'Lilies with rings of pointed petals about a golden heart, some wide open and some like a cup, in white and pale gray marble among round warm gray pads on taupe water, for a shower or a pool wall.', {
     flower: lotus, size: 23, grow: 1, heart: 0.42, eye: 0.42, apart: 1.42, sizes: [0.7, 1.1, 0.5], lean: (x, y) => 9 * Math.sin(3 * x + y), loose: 22, between: 'pads', ruffled: 0, scrap: 0.045, crumb: 0.009, 
     stones: { front: { alba: 6, paonazzo: 2 }, inner: { alba: 3, paonazzo: 4 }, back: { paonazzo: 3, silver: 3 }, bud: { honeyveined: 1 }, skirt: { smoke: 1, taupe: 1.6 }, shade: { umber: 1 } } }, 3),
-  bloom('peony-wall', 'Peony wall', 'Peonies seen from above, aslant and from the side, some half closed, with a few very large ruffled petals about a small wound heart and here and there a glimpse of golden stamens, in white, cream and blush marble before taupe leaves, for a shower wall or behind a tub.', {
-    flower: peony, size: 24, grow: 1, heart: 0.46, eye: 0.5, apart: 1.3, sizes: [0.8, 1.06, 0.5], lean: (x, y) => 24 * Math.sin(2 * x + 1.3 * y), loose: 42, between: 'blades', leaves: [0.72, 0.33, 1.05], seen: 0.42, ground: true, ruffled: 0.022, scrap: 0.05, crumb: 0.0105, moods: [['alba', 'paonazzo'], ['blushveined', 'alba'], ['alba', 'ivory', 'paonazzo']],
-    stones: { front: { alba: 4, ivory: 2, paonazzo: 2, blushveined: 2 }, inner: { alba: 2, blushveined: 3, ivory: 2 }, back: { paonazzo: 3, alba: 2, blushveined: 2, ivory: 1.5 }, deep: { blushveined: 1, silver: 1 }, bud: { honeyveined: 1 }, skirt: { umber: 1 }, leaf: { smoke: 1 }, shade: { taupe: 1 } } }),
+  (made++ /* the flowers after it keep their numbers */, art('peony-wall', 'Peony wall', 'flowers', ['wall', 'panel', 'floor'], [30, 30], 'Peonies from edge to edge, some full on, some from the side and some in bud, with ruffled petals about a small heart, in white, cream and blush marble with rose hearts, and gray-green leaves in what they leave open, for a shower wall or behind a tub.', (w, h, way) => sound(w, h, (least, soft) => silk(tails(peonyWall(w, h, way === 1 ? 10 : way === 10 ? 1 : way /* the best drawing first */, least), w, h), w, h, soft)), { line: 'dark', ways: WAYS })),
+  art('peony-one', 'Great peony', 'flowers', ['wall', 'panel'], [30, 30], 'One great peony, a tight ruffled heart in a bowl of cupped petals with broad guard petals fallen open round it, in white and blush marble and a rose heart, with gray-green leaves on calm gray stone, for a range wall, a niche wall or an entry.', (w, h, way) => sound(w, h, (least, soft) => silk(tails(peonyPanel(w, h, way, least), w, h), w, h, soft)), { line: 'dark', ways: WAYS }),
   bloom('magnolia', 'Magnolias', 'Magnolias with a few petals as broad as spoons about a small cone, in white marble with bold veins before large leaves in warm gray, for a powder room or behind a bed.', {
     flower: magnolia, size: 24, grow: 1, heart: 0.42, eye: 0.42, apart: 1.42, sizes: [0.84, 1.06, 0.5], lean: (x, y) => 34 * Math.sin(1.7 * x - y), loose: 46, between: 'blades', leaves: [0.85, 0.36, 1.15], seen: 0.62, whole: true, ruffled: 0, scrap: 0.05, crumb: 0.014, 
     stones: { front: { alba: 6, paonazzo: 3 }, inner: { alba: 4, paonazzo: 2, arabesco: 1 }, back: { dove: 4, arabesco: 2, paonazzo: 2 }, deep: { silver: 1 }, bud: { honeyveined: 1 }, skirt: { umber: 1, taupe: 1, smoke: 0.5 }, leaf: { taupe: 1 }, shade: { umber: 1 } } }),

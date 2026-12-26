@@ -30,7 +30,7 @@ export function glassRows(job: Job, o: GlassOpening): GlassRow[] {
   if (o.ceiling !== null) out.push(said('Up to the finished ceiling', len(o.ceiling), 'drawn'));
   for (const s of both) { const x = o.ends[s].notch; if (x) out.push(said(`${SIDES[s]}: cut out round ${x.name}`, `${len(x.wide)} wide, ${len(x.high)} high`, 'drawn')); }
   if (o.all > o.width.bottom.mm! + 1) out.push(said('Width above that', len(o.all), o.width.bottom.how === 'drawn' ? 'drawn' : 'worked out'));
-  for (const s of both) { const x = o.ends[s]; out.push(x.kind === 'wall' ? said(`${SIDES[s]}: ${x.name}, out of plumb`, leanWords(x, len), x.lean.how) : said(`${SIDES[s]} end`, x.kind === 'corner' ? `glass meets glass at the corner: ${x.name}` : 'open, no wall')); }
+  for (const s of both) { const x = o.ends[s]; out.push(x.kind === 'wall' ? said(`${SIDES[s]}: ${x.name}, out of plumb`, leanWords(x, len), x.lean.how) : said(`${SIDES[s]} end`, x.kind === 'corner' ? `glass meets glass at the corner: ${x.name}` : 'open, no wall')); if (x.angle !== null && Math.abs(x.angle - 90) > 0.6) out.push(said(`${SIDES[s]}: angle between the two panes, inside the shower`, `${x.angle}°`, 'drawn')); }
   // How far the wall behind the tile is: the screws of hinges and channels go through that.
   if (o.tub) for (const s of both) { const w = o.ends[s].wall, thick = w ? faceOf(job, w) : 0; if (w) out.push(said(`${SIDES[s]}: tile and mortar on the wall`, thick ? len(thick) : '', thick ? 'drawn' : 'unknown')); }
   const { along, across, deep, how } = o.slope, on = o.tub ? 'Rim of the tub' : o.curb ? 'Curb' : 'Floor';

@@ -3,7 +3,7 @@
 // The app's screen and the MCP tool `measure_space` both ask from this list, so they cannot differ.
 import { rect, type Point, type Ring } from '../core/geometry.ts';
 import type { Job } from '../core/job.ts';
-import { buildShower, newShower, type Shower, type Wall } from '../core/shower.ts';
+import { angledMiddle, angledStart, buildShower, newShower, type Shower, type Wall } from '../core/shower.ts';
 import { buildSpace, freePlace, newShape, type BuiltSpace, type Hole, type Room, type Tub, type WallName } from '../core/spaces.ts';
 import { surfaceProblems } from '../core/surface.ts';
 import { formatLength, inches, roundCut, tidy, type Units } from '../core/units.ts';
@@ -82,8 +82,12 @@ export function planWalk({ kind, answers: a }: Walk, units: Units): Plan {
       inWall(w, ['niche', 'window'], from);
     }
     if (!tub) {
-      const drain = choose('floor', 'drain', 'Where is the drain?', 'A linear drain gives one slope. One in the middle gives four.', 'back', [['back', 'Linear, along the back'], ['front', 'Linear, at the entrance'], ['left', 'Linear, at the left'], ['right', 'Linear, at the right'], ['point', 'Square or round, on its own']]);
-      if (drain === 'point') { ask('floor', 'drain.left', 'From the left wall to the middle of the drain', 'Along the back wall.', tidy(W / 2), { along: 'across', least: inches(3) }); ask('floor', 'drain.back', 'From the back wall to the middle of the drain', '', tidy(depth / 2), { along: 'up', least: inches(3) }); ask('floor', 'drain.size', 'Size of the drain', 'Across the grate.', n(4, 100), { least: inches(1), skip: 'Usual size' }); }
+      // Only a corner with two walls can have its entrance cut off at a slant.
+      const slanted = which !== 'all' && choose('floor', 'entrance', 'Is the entrance straight or slanted?', 'Slanted across the open corner makes a neo-angle shower, with five sides.', 'straight', [['straight', 'Straight'], ['slanted', 'Slanted']]) === 'slanted', wall = which === 'right' ? 'right' : 'left';
+      const angled = slanted ? { side: ask('floor', 'slant.side', `Straight part at the open ${which === 'left' ? 'right' : 'left'} side`, 'Along the floor, from the back wall to where the slant begins.', angledStart(depth, units), { least: inches(4) }), front: ask('floor', 'slant.front', 'Straight part at the front', `Along the floor, from the ${wall} wall to where the slant begins.`, angledStart(W, units), { least: inches(4) }) } : null;
+      const drain = choose('floor', 'drain', 'Where is the drain?', `A linear drain gives one slope. One in the middle gives ${slanted ? 'five' : 'four'}.`, slanted ? 'point' : 'back', ([['back', 'Linear, along the back'], ['front', 'Linear, at the entrance'], ['left', 'Linear, at the left'], ['right', 'Linear, at the right'], ['point', 'Square or round, on its own']] as const).filter(([at]) => !slanted || at === 'back' || at === wall || at === 'point'));
+      const middle = angled && angledMiddle({ width: W, depth, angled });
+      if (drain === 'point') { ask('floor', 'drain.left', which === 'right' ? 'From the open left end to the middle of the drain' : 'From the left wall to the middle of the drain', 'Along the back wall.', middle ? wall === 'left' ? middle : tidy(W - middle) : tidy(W / 2), { along: 'across', least: inches(3), skip: middle ? 'As far as from the entrance' : undefined }); ask('floor', 'drain.back', 'From the back wall to the middle of the drain', '', middle || tidy(depth / 2), { along: 'up', least: inches(3), skip: middle ? 'As far as from the entrance' : undefined }); ask('floor', 'drain.size', 'Size of the drain', 'Across the grate.', n(4, 100), { least: inches(1), skip: 'Usual size' }); }
       else ask('floor', 'drain.width', 'Width of the drain', 'It is drawn from wall to wall.', n(2.5, 65), { least: inches(0.5), skip: 'Usual width' });
       // Only a floor that falls to the back in one plane can be drawn out of square: its low edge stays level.
       if (drain === 'back' && which === 'all') {
@@ -91,7 +95,7 @@ export function planWalk({ kind, answers: a }: Walk, units: Units): Plan {
         if (got('floor.front') !== null && Math.abs(W - F) >= SAME - 1e-6) ask('floor', 'floor.diagonal', 'Across the floor, from back left to front right', 'The width differs, so a side wall is not square to the back. This tells which one. Passed over, half goes to each.', null, { along: 'other diagonal', skip: 'Share it between both' });
       }
       if (choose('floor', 'curb', 'Is there a curb?', 'At the entrance.', 'yes', [['yes', 'Curb'], ['no', 'No curb']]) === 'yes') { ask('floor', 'curb.height', 'Height of the curb', 'Before tile, from the floor.', n(4, 100), { least: inches(1), skip: 'Usual height' }); ask('floor', 'curb.width', 'Thickness of the curb', 'Before tile.', n(5, 125), { least: inches(1), skip: 'Usual thickness' }); }
-      if (choose('floor', 'bench', 'Is there a bench?', 'From wall to wall.', 'none', [['none', 'No bench'], ['back', 'Along the back'], ...(['left', 'right'] as const).filter(w => which === 'all' || which === w).map(w => [w, `At the ${w}`] as const)]) !== 'none') { ask('floor', 'bench.depth', 'Depth of the bench', 'From the wall to its front.', n(15, 380), { least: inches(4) }); ask('floor', 'bench.height', 'Height of the seat', 'From the level of the floor at the entrance.', n(18, 460), { least: inches(4) }); }
+      if (!slanted && choose('floor', 'bench', 'Is there a bench?', 'From wall to wall.', 'none', [['none', 'No bench'], ['back', 'Along the back'], ...(['left', 'right'] as const).filter(w => which === 'all' || which === w).map(w => [w, `At the ${w}`] as const)]) !== 'none') { ask('floor', 'bench.depth', 'Depth of the bench', 'From the wall to its front.', n(15, 380), { least: inches(4) }); ask('floor', 'bench.height', 'Height of the seat', 'From the level of the floor at the entrance.', n(18, 460), { least: inches(4) }); }
     }
   } else if (kind === 'backsplash') {
     ask('back', 'back.bottom', 'Width along the counter', 'From one end of the tile to the other.', n(96, 2400), { along: 'bottom' });
@@ -210,9 +214,9 @@ export function buildWalk(walk: Walk, job: Job, place = freePlace(job)): Taped {
     const shape: Tub = { ...newShape('tub', units) as Tub, width: W, depth: size('tub'), rim: base, height: tidy(base + high), walls, ends: long, niches: niches.map(plain), holes: windows.map(h => ({ ...plain(h), type: 'window' as const })) };
     built = buildSpace({ name, place, shape }, taken);
   } else {
-    const start = newShower(units, job.rules.minFall), D = sides.left ? long.left : long.right, on = pick('drain') as WallName | 'point', bench = pick('bench'), seat = { depth: size('bench.depth'), height: size('bench.height') };
+    const start = newShower(units, job.rules.minFall), D = sides.left ? long.left : long.right, on = pick('drain') as WallName | 'point', bench = pick('bench') || 'none', seat = { depth: size('bench.depth'), height: size('bench.height') };
     const run = on === 'left' || on === 'right' ? D - (bench === 'back' ? seat.depth : 0) : W - (bench === 'left' || bench === 'right' ? seat.depth : 0);
-    built = buildShower({ ...start, name, place, width: W, depth: D, height: high, walls, curb: pick('curb') === 'yes' ? { height: size('curb.height'), width: size('curb.width') } : null, bench: bench === 'none' ? null : { along: bench as Wall, ...seat }, niches: niches.map(plain), windows: windows.map(plain),
+    built = buildShower({ ...start, name, place, width: W, depth: D, height: high, walls, ...pick('entrance') === 'slanted' ? { angled: { side: size('slant.side'), front: size('slant.front') } } : {}, curb: pick('curb') === 'yes' ? { height: size('curb.height'), width: size('curb.width') } : null, bench: bench === 'none' ? null : { along: bench as Wall, ...seat }, niches: niches.map(plain), windows: windows.map(plain),
       drain: on === 'point' ? { type: 'point', fromLeft: size('drain.left'), fromBack: size('drain.back'), size: size('drain.size') } : { type: 'linear', along: on, length: tidy(run), width: size('drain.width') } }, taken);
   }
   return finish(built, start => {
@@ -245,10 +249,15 @@ export function sketchOf(walk: Walk, job: Job, built: Taped, step: Step | null):
     else {
       const W = size('back.bottom'), D = steps.some(s => s.key === 'left.bottom') ? size('left.bottom') : size('right.bottom'), F = steps.some(s => s.key === 'floor.front') ? size('floor.front') : W, cross = walk.answers['floor.diagonal'], s = share(W, F, D, typeof cross === 'number' ? cross : null, { left: true, right: true }) ?? { left: 0, right: 0 };
       ring = [[s.left, 0], [W - s.right, 0], [W, D], [0, D]];
+      const square = ring, slanted = pick('entrance') === 'slanted', side = size('slant.side'), front = size('slant.front'), left = pick('walls') === 'left';
+      if (slanted) ring = left ? [[0, 0], [front, 0], [W, D - side], [W, D], [0, D]] : [[W - front, 0], [W, 0], [W, D], [0, D], [0, D - side]];
+      if (step?.key === 'slant.side') tape = left ? [[W, D], [W, D - side]] : [[0, D], [0, D - side]];
+      if (step?.key === 'slant.front') tape = left ? [[0, 0], [front, 0]] : [[W, 0], [W - front, 0]];
       const drain = pick('drain'), wide = size('drain.width'), about = step?.key.startsWith('drain') ?? false, bench = pick('bench'), deep = size('bench.depth');
       if (steps.some(x => x.key === 'bench') && bench !== 'none') inside.push({ type: 'bench', now: step?.key.startsWith('bench') ?? false, ring: bench === 'back' ? rect(0, D - deep, W, deep) : rect(bench === 'left' ? 0 : W - deep, 0, deep, D) });
       if (drain === 'point') { const x = size('drain.left'), y = D - size('drain.back'), d = size('drain.size'); inside.push({ type: 'drain', now: about, ring: rect(x - d / 2, y - d / 2, d, d) }); if (step?.key === 'drain.left') tape = [[0, y], [x, y]]; if (step?.key === 'drain.back') tape = [[x, D], [x, y]]; }
-      else inside.push({ type: 'drain', now: about, ring: drain === 'back' ? rect(0, D - wide, W, wide) : drain === 'front' ? rect(0, 0, W, wide) : rect(drain === 'left' ? 0 : W - wide, 0, wide, D) });
+      else if (drain) inside.push({ type: 'drain', now: about, ring: drain === 'back' ? rect(0, D - wide, W, wide) : drain === 'front' ? rect(0, 0, W, wide) : rect(drain === 'left' ? 0 : W - wide, slanted ? D - (drain === 'left' ? left ? D : side : left ? side : D) : 0, wide, D) });
+      if (slanted) { measured({ top: 'back.bottom', left: 'left.bottom', right: 'right.bottom' }, square); return { ring, inside, tape, under: null, known }; }
     }
     if (kind === 'room' || step?.key.startsWith('floor')) tape = along(ring[0], ring[1], ring[2], ring[3]);
     measured(kind === 'room' ? { bottom: 'front', right: 'right', top: 'back', left: 'left' } : { top: 'back.bottom', bottom: 'floor.front', left: 'left.bottom', right: 'right.bottom' }, ring);

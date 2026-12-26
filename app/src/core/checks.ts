@@ -103,7 +103,7 @@ export function fillProblems(job: Job, surface: Surface): string[] {
     const m = job.materials.find(x => x.id === id);
     return !m?.joints || width >= m.joints[0] - 0.05 && width <= m.joints[1] + 0.05 ? [] : [`${what} is ${len(width)} wide, and ${m.name} is made for ${len(m.joints[0])} to ${len(m.joints[1])}. Choose another ${m.type}, or change the joint.`];
   };
-  return [...job.layers.filter(l => l.surface === surface.id).flatMap(l => wrong(`${l.name}: the joint`, l.joint, l.grout)), ...surface.movementJoints.flatMap(j => wrong('A movement joint', j.width, j.sealant))];
+  return [...job.layers.filter(l => l.surface === surface.id).flatMap(l => l.joint > 0 ? wrong(`${l.name}: the joint`, l.joint, l.grout) : [] /* set tight: nothing is grouted */), ...surface.movementJoints.flatMap(j => wrong('A movement joint', j.width, j.sealant))];
 }
 
 /** A real profile whose height does not go with the tile it ends. Its maker sells it by that height; a little more is taken up by the mortar, less leaves the edge

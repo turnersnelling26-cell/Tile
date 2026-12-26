@@ -17,6 +17,7 @@ export type Side = 'back' | 'front' | 'left' | 'right';
 export type Wall = Exclude<Side, 'front'>;
 /** `across` is from the left end of that wall, seen from inside; `up` is from the entrance edge of the pan. */
 export type Niche = Recess & { wall: Wall };
+export type Angled = { side: number; front: number };
 export type Shower = {
   name: string; place: Place;
   /** Inside the walls and the curb. `height` is the top of the wall tile. */
@@ -27,6 +28,8 @@ export type Shower = {
   drain: { type: 'linear'; along: Side; length: number; width: number } | { type: 'point'; /** Middle, from the left wall and from the back wall. */ fromLeft: number; fromBack: number; size: number };
   /** `round`: it also runs along a side that has no wall, as in a corner shower with glass on two sides. */
   curb: { height: number; width: number; round?: { left?: boolean; right?: boolean } } | null;
+  /** A neo-angle shower: two walls meet in a corner of the room, and the entrance is slanted across the opposite corner of the floor. The curb has three runs. `side` is how long the floor stays
+   *  straight along the open side, measured from the back wall; `front` the same along the front, from the side wall. */ angled?: Angled | null;
   bench: { along: Wall; depth: number; height: number } | null;
   niches: Niche[];
   /** Tiled too: then `height` is that of its low side, and the walls go up to it. */ ceiling?: Ceiling | null;
@@ -46,7 +49,42 @@ export const newShower = (units: Units, fall: number): Shower => {
 export type Built = { surfaces: Surface[]; /** Why it cannot be built as entered. */ problems: string[]; /** Things to know about it. */ notes: string[]; /** Least and most fall of the pan, in percent. */ falls: [number, number] };
 
 /** How wide the curb is along the open sides it runs round to (mm), 0 where it does not. Along a side that has the bench there is none: the bench closes the floor there. */
-export const curbRound = (s: Pick<Shower, 'curb' | 'walls' | 'bench'>): { left: number; right: number } => { const at = (w: 'left' | 'right') => s.curb && s.bench?.along !== w && !s.walls[w] && s.curb.round?.[w] ? s.curb.width : 0; return { left: at('left'), right: at('right') }; };
+export const curbRound = (s: Pick<Shower, 'curb' | 'walls' | 'bench' | 'angled'>): { left: number; right: number } => { const at = (w: 'left' | 'right') => s.angled ? s.curb && !s.walls[w] ? s.curb.width : 0 : s.curb && s.bench?.along !== w && !s.walls[w] && s.curb.round?.[w] ? s.curb.width : 0; return { left: at('left'), right: at('right') }; };
+
+/** Where the open side of a neo-angle shower is: opposite the side that has its wall. */
+export const openSide = (s: Pick<Shower, 'walls'>): 'left' | 'right' => s.walls.left ? 'right' : 'left';
+/** Why a neo-angle shower cannot be built as entered. */
+function angledTrouble(s: Shower): string[] {
+  const { width: W, depth: D, drain } = s, a = s.angled!, open = openSide(s);
+  if (!s.walls.back || s.walls.left === s.walls.right) return ['A neo-angle shower stands in a corner: it has its back wall and either the left or the right one.'];
+  return [
+    ...!(a.side > 0 && a.front > 0) ? ['Every size must be more than zero.'] : a.front >= W - 1 || a.side >= D - 1 ? ['The straight parts beside the slanted entrance must be shorter than the floor itself.'] : [],
+    ...s.bench ? ['A neo-angle shower has no room for a bench along a whole wall. Leave it out and add a corner seat afterwards.'] : [],
+    ...drain.type === 'linear' && (drain.along === 'front' || drain.along === open) ? [`A linear drain in a neo-angle shower lies along one of its two walls: back or ${open === 'left' ? 'right' : 'left'}.`] : [],
+  ];
+}
+/** Our own start for the straight parts beside the entrance: 5/12 of the wall, to whole inches or centimetres, as in the usual pans of 36 to 42 in. */
+export const angledStart = (wall: number, units: Units): number => { const step = units === 'in' ? inches(1) : 10; return Math.round(wall * 5 / 12 / step) * step; };
+type Corners = [Point, Point, Point, Point];
+/** The two ends and the two corners of the entrance side of a neo-angle shower, going round with the shower on the right hand. */
+export function angledLine(s: Pick<Shower, 'width' | 'depth' | 'walls'> & { angled: Angled }): Corners {
+  const { width: W, depth: D, angled: { side, front } } = s, line: Corners = [[W, 0], [W, -side], [front, -D], [0, -D]];
+  return openSide(s) === 'right' ? line : line.map(([x, y]): Point => [W - x, y]).reverse() as Corners;
+}
+/** That line moved out to the room by `by`, its ends still on the walls. */
+function movedOut(line: Corners, by: number): Corners {
+  const n = [0, 1, 2].map((i): Point => { const [a, b] = [line[i], line[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+  const off = (p: Point, [x, y]: Point): Point => [p[0] + x * by, p[1] + y * by], meet = (i: number): Point => { const c = 1 + n[i - 1][0] * n[i][0] + n[i - 1][1] * n[i][1]; return off(line[i], [(n[i - 1][0] + n[i][0]) / c, (n[i - 1][1] + n[i][1]) / c]); };
+  return [off(line[0], n[0]), meet(1), meet(2), off(line[3], n[2])];
+}
+/** What a neo-angle shower takes of the floor it stands on, with its curb. */
+export const angledFoot = (s: Pick<Shower, 'width' | 'depth' | 'walls' | 'curb'> & { angled: Angled }): Point[] => [...movedOut(angledLine(s), s.curb?.width ?? 0), [openSide(s) === 'right' ? 0 : s.width, 0]];
+const towards = (a: Point, b: Point) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, apart = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+/** Where a drain in the middle of a neo-angle floor lies just as far from both walls as from the slanted entrance: from the walls (mm). */
+export function angledMiddle(s: Pick<Shower, 'width' | 'depth'> & { angled: Angled }): number {
+  const { width: W, depth: D, angled: { side, front } } = s, a = D - side, b = W - front, l = Math.hypot(a, b);
+  return tidy((a * W + b * side) / (a + b + l)); // the entrance runs through (W, side) and (front, D), measured from the corner
+}
 
 /** `taken` holds the ids of surfaces already in the job. */
 export function buildShower(s: Shower, taken: string[] = []): Built {
@@ -56,6 +94,9 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
   const sizes = [W, D, H, ...(curb ? [curb.height, curb.width] : []), ...(bench ? [bench.depth, bench.height] : []), ...(drain.type === 'linear' ? [drain.length, drain.width] : [drain.size]), ...s.niches.flatMap(n => [n.width, n.height, n.depth]), ...(s.windows ?? []).flatMap(n => [n.width, n.height])];
   if (sizes.some(n => !(n > 0))) return { surfaces: [], problems: ['Every size must be more than zero.'], notes, falls: [0, 0] };
 
+  const refused = s.angled ? angledTrouble(s) : []; if (refused.length) return { surfaces: [], problems: refused, notes, falls: [0, 0] };
+  const line = s.angled ? angledLine({ ...s, angled: s.angled }) : null, open = openSide(s);
+
   // The pan is what the bench leaves of the floor.
   const x0 = bench?.along === 'left' ? bench.depth : 0, x1 = bench?.along === 'right' ? W - bench.depth : W, y0 = -D, y1 = bench?.along === 'back' ? -bench.depth : 0;
   if (x1 - x0 < 1 || y1 - y0 < 1) return { surfaces: [], problems: ['The bench leaves no floor.'], notes, falls: [0, 0] };
@@ -64,29 +105,37 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
   let pan: (p: Point) => number, falls: [number, number] = [s.fall, s.fall];
   if (drain.type === 'linear') {
     const { along } = drain, across = along === 'back' || along === 'front', edge = across ? x1 - x0 : y1 - y0;
-    const rise = ([x, y]: Point) => k * { back: y1 - y, front: y - y0, left: x - x0, right: x1 - x }[along], entrance = Math.max(rise([x0, y0]), rise([x1, y0]));
+    const rise = ([x, y]: Point) => k * { back: y1 - y, front: y - y0, left: x - x0, right: x1 - x }[along], entrance = Math.max(...(line ?? [[x0, y0], [x1, y0]] as Point[]).map(rise));
     pan = p => rise(p) - entrance;
     // The corner that is at the left end of the low edge when looking up the slope.
     const [corner, turnDeg]: [Point, number] = { back: [[x1, y1], 180], front: [[x0, y0], 0], left: [[x0, y1], -90], right: [[x1, y0], 90] }[along] as [Point, number];
-    const floor = sloped('floor', 'floor', corners, [...corner, pan(corner)], turnDeg, k), length = Math.min(drain.length, edge);
+    const floor = sloped('floor', 'floor', line ? [...line, [open === 'right' ? 0 : W, 0] as Point].reverse() : corners, [...corner, pan(corner)], turnDeg, k), length = Math.min(drain.length, edge);
     floor.openings = [newOpening('drain', 'Linear drain', 'drain', tidy((edge - length) / 2), 0, tidy(length), drain.width)];
     if (drain.length > edge + 0.01) problems.push('The drain is longer than the side of the floor it is on.');
     if (edge - length > 1) notes.push('The drain stops short of the walls. The floor beside its ends is level along the wall, so plan how water gets from there to the drain.');
-    if (!across && !curb) notes.push('The floor falls sideways, so without a curb its entrance edge is not level.');
+    if (line && !curb) notes.push('The floor falls towards one wall, so without a curb the slanted entrance is not level.'); else if (!across && !curb) notes.push('The floor falls sideways, so without a curb its entrance edge is not level.');
     if (along === 'front' && !curb) notes.push('The drain is at an open entrance: check that water cannot run past it.');
   } else {
     const h = drain.size / 2, cx = drain.fromLeft, cy = -drain.fromBack, runs = { back: y1 - cy - h, front: cy - h - y0, left: cx - h - x0, right: x1 - cx - h };
     if (Object.values(runs).some(r => r < 1)) return { surfaces: [], problems: ['The drain is not inside the floor.'], notes, falls: [0, 0] };
     // The edge is level all round, so the longest side has the fall entered and the others are steeper. Each side is flat, and
     // they meet in folds from the corners of the floor to the corners of the drain.
+    if (line) { // the slanted entrance falls to the nearest corner of the drain
+      const [, p, q] = line, near: Point = [open === 'right' ? cx + h : cx - h, cy - h], run = ((q[0] - p[0]) * (near[1] - p[1]) - (q[1] - p[1]) * (near[0] - p[0])) / -apart(p, q);
+      if (run < 1) return { surfaces: [], problems: ['The drain is not inside the floor.'], notes, falls: [0, 0] };
+      Object.assign(runs, { entrance: run });
+    }
     const drop = k * Math.max(...Object.values(runs)), steep = Object.values(runs).map(r => drop / r * 100);
     pan = () => 0;
     falls = [Math.min(...steep), Math.max(...steep)];
     const [a, b, c, d]: Point[] = [[cx - h, cy - h], [cx + h, cy - h], [cx + h, cy + h], [cx - h, cy + h]], [A, B, C, E] = corners;
+    // Going round with the shower on the right: where the sides and the slanted entrance meet.
+    const [Ar, Al, Br, Bl] = line ? open === 'right' ? [A, A, line[1], line[2]] : [line[1], line[2], B, B] : [A, A, B, B];
     sloped('floor, back', 'floor', [d, c, C, E], [...d, -drop], 0, drop / runs.back);
-    sloped('floor, right', 'floor', [c, b, B, C], [...c, -drop], -90, drop / runs.right);
-    sloped('floor, front', 'floor', [b, a, A, B], [...b, -drop], 180, drop / runs.front);
-    sloped('floor, left', 'floor', [a, d, E, A], [...a, -drop], 90, drop / runs.left);
+    sloped('floor, right', 'floor', [c, b, Br, C], [...c, -drop], -90, drop / runs.right);
+    sloped('floor, front', 'floor', [b, a, Ar, Bl], [...b, -drop], 180, drop / runs.front);
+    sloped('floor, left', 'floor', [a, d, E, Al], [...a, -drop], 90, drop / runs.left);
+    if (line) { const [, p, q] = line, near = open === 'right' ? b : a; sloped('floor, entrance', 'floor', [near, q, p], [...near, -drop], towards(p, q), drop / (runs as Record<string, number>).entrance); }
     put('drain', 'other', [...a, -drop], 0, 0, rect(0, 0, drain.size, drain.size)).openings = [newOpening('drain', 'Drain', 'drain', 0, 0, drain.size, drain.size)];
     if (falls[1] > falls[0] + 0.05) notes.push(`The edge of the floor is level all round, so the side nearest the drain is the steepest, at ${falls[1].toFixed(1)}%.`);
   }
@@ -97,7 +146,7 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
 
   // The ceiling comes before the walls, so that its tile runs behind and their top rows are cut to it. It ends over the outside of the curb, as they do.
   const over = s.ceiling ? overhead(s.ceiling, { x0: -oL, x1: W + oR, y0: -D - out, y1: 0 }, H) : null, top = over?.at ?? (() => H);
-  if (over?.problems.length) problems.push(...over.problems); else if (over) { over.add(put); notes.push(...over.notes); }
+  if (over?.problems.length) problems.push(...over.problems); else if (over) { over.add(put, line ? [...movedOut(line, out), [open === 'right' ? 0 : W, 0]] : undefined); notes.push(...over.notes); }
 
   // Walls stand on whatever is in front of them: the curb, the pan or the bench.
   const at = (x: number, y: number): Point => [x, pan([x, y])], side = (x: number, y: number): Point => [y + D + out, pan([x, y])];
@@ -115,8 +164,17 @@ export function buildShower(s: Shower, taken: string[] = []): Built {
     const long = D + out, flip = (p: Point[]) => w === 'left' ? p : p.map(([u, z]): Point => [long - u, z]).reverse();
     wallOf.set(w, upright(`${w} wall`, 'wall', w === 'left' ? [0, -D - out] : [W, 0], w === 'left' ? 90 : -90, flip(profile), flip([[0, top(x, -D - out)], [long, top(x, 0)]])));
   }
-  if (oL || oR) notes.push('The curb runs on along the open side, mitered at the corner. Glass that turns a corner is made to measure and is not in the catalog.');
-  if (curb) {
+  if (line) notes.push('Glass for a neo-angle shower is made to measure or comes as a set with its own pan. The app writes a sheet for the glass shop.');
+  else if (oL || oR) notes.push('The curb runs on along the open side, mitered at the corner. Glass that turns a corner is made to measure and is not in the catalog.');
+  if (curb && line) {
+    const far = movedOut(line, out), names = ['curb side', 'curb', 'curb front']; if (open === 'left') names.reverse();
+    for (const i of [0, 1, 2]) {
+      const [a, b, A, B] = [line[i], line[i + 1], far[i], far[i + 1]], turn = towards(a, b), long = apart(a, b), wide = apart(A, B);
+      upright(`${names[i]}, inside`, 'other', a, turn, [[0, pan(a)], [long, pan(b)]], [[0, lip[0]], [long, lip[0]]]);
+      sloped(`${names[i]}, top`, 'other', [a, b, B, A], [...a, lip[0]], turn, k); // mitered where it turns
+      upright(`${names[i]}, outside`, 'other', B, turn + 180, [[0, 0], [wide, 0]], [[0, lip[1]], [wide, lip[1]]], false);
+    }
+  } else if (curb) {
     const open = (['left', 'right'] as const).filter(w => !s.walls[w] && !(w === 'left' ? oL : oR));
     if (open.length) notes.push(`The ${open.join(' and the ')} side has neither a wall nor a curb${open.some(w => bench?.along === w) ? ', because the bench is in the way of one' : ''}. If the wall of the room closes it, tile that wall too; if not, water runs out there.`);
     upright('curb, inside', 'other', [x1, y0], 180, [[0, pan([x1, y0])], [x1 - x0, pan([x0, y0])]], [[0, lip[0]], [x1 - x0, lip[0]]]);

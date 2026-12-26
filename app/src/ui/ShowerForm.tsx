@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CEILING_FALL, type LowSide } from '../core/ceiling.ts';
 import type { Job, Surface } from '../core/job.ts';
-import { buildShower, newShower, type Shower, type Side, type Wall } from '../core/shower.ts';
+import { angledMiddle, angledStart, buildShower, newShower, type Shower, type Side, type Wall } from '../core/shower.ts';
 import type { WalkKind } from '../install/walk.ts';
 import { freePlace } from '../core/spaces.ts';
 import type { MadeRoom, Standable } from '../core/stand.ts';
@@ -19,7 +19,7 @@ const LOW_SIDES = [['level', 'Level'], ['back', 'Falls to the back'], ['front', 
 export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job: Job; onBuild: (surfaces: Surface[], room?: MadeRoom | null) => void; onPreview: (surfaces: Surface[], room?: MadeRoom | null) => void; onCancel: () => void; onWalk: (kind: WalkKind) => void }) {
   const { units } = job, u = (inch: number, mm: number) => units === 'in' ? inches(inch) : mm;
   const [s, setS] = useState<Shower>(() => ({ ...newShower(units, job.rules.minFall), place: freePlace(job) }));
-  const set = (patch: Partial<Shower>) => setS(resize({ ...s, ...patch }, s)), { drain, curb, bench } = s;
+  const set = (patch: Partial<Shower>) => setS(resize({ ...s, ...patch }, s)), { drain, curb, bench } = s, openLeft = !s.walls.left;
   const what: Standable = { kind: 'shower', ...s }, [stand, setStand] = useState(() => startStanding(job, what));
   const { built, room, problems, notes, place } = builtIn(job, stand, what, s.place, place => buildShower({ ...s, place }, job.surfaces.map(x => x.id)));
   useEffect(() => onPreview(problems.length ? [] : built.surfaces, room), [s, stand]);
@@ -31,20 +31,28 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
     <button className="main by-steps" onClick={() => onWalk('shower')}>Measure step by step</button>
     <p className="hint">Measure to the backer board or pan the tile will be set on, from inside. Heights are from the edge of the floor at the entrance. It becomes ordinary surfaces, so out-of-square corners can be corrected afterwards.</p>
     <Row label="Name"><TextInput label="Shower name" value={s.name} onChange={name => set({ name })} /></Row>
+    <Row label="Shape"><Choice label="Shower shape" value={s.angled ? 'neo' : 'square'} options={[['square', 'Rectangle'], ['neo', 'Neo-angle']]} onChange={v => {
+      if (v === 'square') { setS({ ...s, angled: null, walls: { back: true, left: true, right: true }, width: u(60, 1500), depth: u(36, 900), drain: { type: 'linear', along: 'back', length: u(60, 1500), width: u(2.5, 65) } }); return; }
+      const walls = { back: true, left: true, right: false }, width = u(38, 965), depth = width, angled = { side: angledStart(depth, units), front: angledStart(width, units) };
+      setS(centered({ ...s, width, depth, walls, angled, bench: null, curb: s.curb ?? { height: u(4, 100), width: u(5, 125) } }, u(4, 100)));
+    }} /></Row>
+    {s.angled && <Row label="Corner"><Choice label="Corner it stands in" value={openLeft ? 'right' : 'left'} options={[['left', 'Left'], ['right', 'Right']]} onChange={v => { const next = { ...s, walls: { back: true, left: v === 'left', right: v === 'right' } }; setS(drain.type === 'point' ? { ...next, drain: { ...drain, fromLeft: s.width - drain.fromLeft } } : drain.along === 'back' ? next : { ...next, drain: { ...drain, along: v } }); }} /></Row>}
     {size('Width', s.width, width => set({ width }), 'Shower width')}
     {size('Depth', s.depth, depth => set({ depth }), 'Shower depth')}
+    {s.angled && <>{size('Straight at the front', s.angled.front, front => set({ angled: { ...s.angled!, front } }), 'Front run')}{size('Straight at the side', s.angled.side, side => set({ angled: { ...s.angled!, side } }), 'Side run')}
+      <p className="hint">Width and depth are those of the two walls, to the inside of the curb. The straight parts are the floor beside the entrance, from each wall to where the slant starts. The entrance is {formatLength(Math.hypot(s.width - s.angled.front, s.depth - s.angled.side), units)} along the floor.</p></>}
     {size('Tile up to', s.height, height => set({ height }), 'Shower height')}
     <label className="tick"><input type="checkbox" checked={!!s.ceiling} onChange={e => set({ ceiling: e.target.checked ? { towards: null, perFoot: CEILING_FALL } : null })} /> Tile the ceiling</label>
     {s.ceiling && <><Row label="Ceiling"><Choice label="Ceiling" value={s.ceiling.towards ?? 'level'} options={LOW_SIDES} onChange={v => set({ ceiling: { ...s.ceiling!, towards: v === 'level' ? null : v as LowSide } })} /></Row>
       {s.ceiling.towards && (units === 'in' ? <Row label="Falls, in per foot"><NumberInput label="Ceiling fall" unit=" in" min={0} max={12} value={s.ceiling.perFoot} onChange={perFoot => set({ ceiling: { ...s.ceiling!, perFoot } })} /></Row>
         : <Row label="Falls"><NumberInput label="Ceiling fall" unit="%" min={0} max={100} value={+(s.ceiling.perFoot / 0.12).toFixed(2)} onChange={v => set({ ceiling: { ...s.ceiling!, perFoot: v * 0.12 } })} /></Row>)}
       <p className="hint">“Tile up to” is then the height of the ceiling at its low side. The boards go on joists; say which way they run under Cutting.</p></>}
-    {WALLS.map(([w, words]) => <label key={w} className="tick"><input type="checkbox" checked={s.walls[w]} onChange={e => set({ walls: { ...s.walls, [w]: e.target.checked }, ...curb && w !== 'back' && !e.target.checked ? { curb: { ...curb, round: { ...curb.round, [w]: true } } } : {} })} /> {words}</label>)}
+    {!s.angled && WALLS.map(([w, words]) => <label key={w} className="tick"><input type="checkbox" checked={s.walls[w]} onChange={e => set({ walls: { ...s.walls, [w]: e.target.checked }, ...curb && w !== 'back' && !e.target.checked ? { curb: { ...curb, round: { ...curb.round, [w]: true } } } : {} })} /> {words}</label>)}
     <h3>Floor and drain</h3>
     <Row label="Drain"><Choice label="Drain" value={drain.type} options={[['linear', 'Linear'], ['point', 'Square or round']]}
-      onChange={type => set({ drain: type === 'linear' ? { type, along: 'back', length: side(s, 'back'), width: u(2.5, 65) } : { type, fromLeft: s.width / 2, fromBack: s.depth / 2, size: u(4, 100) } })} /></Row>
+      onChange={type => type === 'point' && s.angled ? setS(centered(s, u(4, 100))) : set({ drain: type === 'linear' ? { type, along: 'back', length: side(s, 'back'), width: u(2.5, 65) } : { type, fromLeft: s.width / 2, fromBack: s.depth / 2, size: u(4, 100) } })} /></Row>
     {drain.type === 'linear' ? <>
-      <Row label="Along the"><Choice label="Drain along" value={drain.along} options={SIDES} onChange={along => set({ drain: { ...drain, along, length: side(s, along) } })} /></Row>
+      <Row label="Along the"><Choice label="Drain along" value={drain.along} options={s.angled ? SIDES.filter(([w]) => w === 'back' || w === (openLeft ? 'right' : 'left')) : SIDES} onChange={along => set({ drain: { ...drain, along, length: side(s, along) } })} /></Row>
       {size('Length', drain.length, length => set({ drain: { ...drain, length } }), 'Drain length')}
       {size('Width', drain.width, width => set({ drain: { ...drain, width } }), 'Drain width')}
     </> : <>
@@ -57,9 +65,9 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
     <h3>Curb, bench and niches</h3>
     <label className="tick"><input type="checkbox" checked={curb !== null} onChange={e => set({ curb: e.target.checked ? { height: u(4, 100), width: u(5, 125), round: { left: !s.walls.left, right: !s.walls.right } } : null })} /> Curb at the entrance</label>
     {curb && <>{size('Height', curb.height, height => set({ curb: { ...curb, height } }), 'Curb height')}{size('Thickness', curb.width, width => set({ curb: { ...curb, width } }), 'Curb thickness')}
-      {(['left', 'right'] as const).filter(w => !s.walls[w] && bench?.along !== w).map(w => <label key={w} className="tick"><input type="checkbox" checked={!!curb.round?.[w]} onChange={e => set({ curb: { ...curb, round: { ...curb.round, [w]: e.target.checked } } })} /> Curb along the open {w} side too</label>)}</>}
-    <Row label="Bench"><Choice label="Bench" value={bench?.along ?? 'none'} options={[['none', 'None'], ...WALLS]}
-      onChange={v => set({ bench: v === 'none' ? null : { depth: u(15, 380), height: u(18, 460), ...bench, along: v as Wall } })} /></Row>
+      {(['left', 'right'] as const).filter(w => !s.angled && !s.walls[w] && bench?.along !== w).map(w => <label key={w} className="tick"><input type="checkbox" checked={!!curb.round?.[w]} onChange={e => set({ curb: { ...curb, round: { ...curb.round, [w]: e.target.checked } } })} /> Curb along the open {w} side too</label>)}</>}
+    {s.angled ? <p className="hint">A corner seat can be added once the shower is there.</p> : <Row label="Bench"><Choice label="Bench" value={bench?.along ?? 'none'} options={[['none', 'None'], ...WALLS]}
+      onChange={v => set({ bench: v === 'none' ? null : { depth: u(15, 380), height: u(18, 460), ...bench, along: v as Wall } })} /></Row>}
     {bench && <>{size('Depth', bench.depth, depth => set({ bench: { ...bench, depth } }), 'Bench depth')}{size('Seat height', bench.height, height => set({ bench: { ...bench, height } }))}</>}
     <NicheFields job={job} niches={s.niches} onChange={niches => set({ niches })} />
     <StandPart job={job} stand={stand} space={what} onChange={setStand} />
@@ -77,6 +85,10 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
 /** Length of the side of the floor a linear drain runs along. */
 const side = ({ width, depth, bench }: Shower, along: Side): number => along === 'back' || along === 'front'
   ? width - (bench && bench.along !== 'back' ? bench.depth : 0) : depth - (bench?.along === 'back' ? bench.depth : 0);
+/** With the drain as far from the walls as from the slanted entrance. */
+const centered = (s: Shower, size: number): Shower => { const at = angledMiddle({ ...s, angled: s.angled! }); return { ...s, drain: { type: 'point', fromLeft: s.walls.left ? at : s.width - at, fromBack: at, size: s.drain.type === 'point' ? s.drain.size : size } }; };
+/** Whether the drain still lies where the app put it. */
+const isCentered = (s: Shower): boolean => { const d = s.drain; if (!s.angled || d.type !== 'point') return false; const c = centered(s, d.size).drain; return c.type === 'point' && Math.abs(c.fromLeft - d.fromLeft) + Math.abs(c.fromBack - d.fromBack) < 0.1; };
 /** Keeps a drain that ran from wall to wall doing so when the shower changes size. */
-const resize = (next: Shower, was: Shower): Shower => next.drain.type === 'linear' && next.drain === was.drain && was.drain.length === side(was, next.drain.along)
+const resize = (next: Shower, was: Shower): Shower => next.angled && next.drain === was.drain && isCentered(was) && next.angled.front < next.width && next.angled.side < next.depth ? centered(next, 0) : next.drain.type === 'linear' && next.drain === was.drain && was.drain.length === side(was, next.drain.along)
   ? { ...next, drain: { ...next.drain, length: side(next, next.drain.along) } } : next;

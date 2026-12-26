@@ -6,7 +6,7 @@
 import { areaMm2, lengthMm, type Item, type Kind, type Product } from './catalog.ts';
 import { atDrain, GROUP_WORDS, inGroups, liveParts, packsFor, stoneFace, workGroups } from './amounts.ts';
 import { BOARD_RULES, overheadOf } from './boards.ts';
-import { curbCuts, curbRuns } from './curbs.ts';
+import { curbCuts, curbRuns, slantedCorners } from './curbs.ts';
 import { bounds, rect, type Ring } from './geometry.ts';
 import { smallOnMat } from './checks.ts';
 import { groutBeside, sealAll } from './edges.ts';
@@ -360,6 +360,8 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
     const [inside, outside] = [kit ? 4 : 0, kit ? 2 : 0], packs = (re: RegExp, need: number): Want => ['schluter-kerdi-kereck-f', i => re.test(i.name), packFor(need, i => i.pack.pieces)];
     piece('inside-corners', 'Ready inside corners', 'inside-corners', S ? [packs(/90 degree inside/, n('inside-corners', inside))] : steam && system === 'laticrete' ? [['laticrete-hydro-ban-corners']] : [], 'Where three waterproofed faces meet.', inside);
     piece('outside-corners', 'Ready outside corners', 'outside-corners', S ? [packs(/90 degree outside/, n('outside-corners', outside))] : steam && system === 'laticrete' ? [['laticrete-hydro-ban-corners']] : [], 'At the ends of the curb and the front of niches.', outside);
+    // One kit seals the two corners of a neo-angle curb.
+    if (S && slantedCorners(w)) { const line = choose('slanted-corners', 'Ready corners for the slanted curb', cornered, [['schluter-kerdi-kers-b', i => i.name.includes('kit')]], 'For the two corners of a neo-angle curb, which are not square. The set has one right and one left outside corner and two inside corners.', 'They are made for 135 degrees, as in a neo-angle shower whose entrance is slanted by half a right angle. At any other angle fold them from KERDI.'); part(line, { by: 'slanted-corners', on: cornered, per: 2 }, 'Where the runs of the curb meet'); }
     piece('pipe-seals', 'Pipe seals', 'pipes', S ? [['schluter-kerdi-seal-ps', i => i.pack.pieces === 1]] : system === 'laticrete' ? [['laticrete-hydro-ban-seals', i => i.name.startsWith('Pipe collar')]] : [], 'For the shower arm, hand shower or tub spout.', kit ? 1 : 0);
     piece('valve-seals', 'Valve seal', 'valves', S ? [['schluter-kerdi-seal-mv', i => i.pack.pieces === 1]] : system === 'laticrete' ? [['laticrete-hydro-ban-seals', i => i.name.startsWith('Mixing valve')]] : [], 'For the opening of the mixing valve.', kit ? 1 : 0);
   }
@@ -409,7 +411,7 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   if (line0) used.forEach((id, n) => {
     const old = tileOf(id), on = groups.filter(g => w.groups.get(g)!.some(s => tiled.some(l => l.surface === s.id && l.grout === id))), line = choose(n ? `grout-${n + 1}` : 'grout', 'Grout', on, [[line0, undefined, (a, b) => nearest(old.color)(a, b) || packFor(joints.get(id) ?? 0, i => groutLitres(c.products.find(p => p.id === line0)!, i))(a, b)]], `The color nearest to “${old.name}”.`, 'Judge the color on a sample board.');
     if (!line) return;
-    const next = asMaterial(c, line.product, line.item, id), made = line.item.color ? next : { ...next, color: old.color }, wide = tiled.find(l => l.grout === id && made.joints && (l.joint < made.joints[0] - 0.05 || l.joint > made.joints[1] + 0.05));
+    const next = asMaterial(c, line.product, line.item, id), made = line.item.color ? next : { ...next, color: old.color }, wide = tiled.find(l => l.grout === id && l.joint > 0 && made.joints && (l.joint < made.joints[0] - 0.05 || l.joint > made.joints[1] + 0.05));
     if (!line.item.color) line.check = 'The catalog does not hold its colors: choose one from the maker’s chart.';
     if (wide) warnings.push(`${made.name} is for joints of ${len(made.joints![0])} to ${len(made.joints![1])}, and ${wide.name} has ${len(wide.joint)}.`);
     job = { ...job, materials: job.materials.map(m => m.id === id ? { ...made, price: old.product === made.product && old.sku === made.sku ? old.price ?? made.price : made.price } : m) }; line.id = id;

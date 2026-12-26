@@ -7,7 +7,7 @@ import { isTile, newId, type Job, type Labor, type Spent, type SupplyOrder, type
 import { agreedOf } from './orders.ts';
 import { taxOf } from './bills.ts';
 import { amountOfWork, PER_WORDS, priceOf, workIn, type Usual } from './price.ts';
-import { ableBack, cameOf, creditsOf, goneOf, many, needsOf, type Need, type SupplyLine } from './supply.ts';
+import { ableBack, cameOf, creditsOf, goneOf, goodOf, many, needsOf, type Need, type SupplyLine } from './supply.ts';
 import { haveWord, jobTakeoff, type Purchase } from './takeoff.ts';
 import { SQFT_MM2 } from './units.ts';
 
@@ -67,7 +67,7 @@ export function mayGoBack(job: Job, items: Purchase[] = jobTakeoff(job).items, n
       count = full - back; why = `${over.count} ${it!.unit} left over${back ? `, ${back} ${back === 1 ? unit : many(unit)} of it back already` : ''}`;
     } else {
       const n = needs.find(n => n.key === key), kept = all.reduce((t, x) => t + cameOf(x.line) - goneOf(x.order, key), 0); if (!n || n.loose || n.unit !== unit || m && job.onHand.some(h => h.material === m && h.count)) continue;
-      count = kept - n.count; why = `${kept} here, and the drawing needs ${n.count}`;
+      count = kept - n.count; const { waiting, lost, good } = goodOf(job, n); if (waiting + lost && good !== null) count = Math.min(count, Math.floor((kept * n.pieces!.box! - waiting - lost - n.pieces!.need) / n.pieces!.box! + 1e-6)); why = `${kept} here, and the drawing needs ${n.count}`;
     }
     for (const x of all.toReversed()) { const take = Math.min(count, Math.floor(ableBack(x.order, x.line))); if (take > 0) { lines.push({ ...x, count: take, why }); count -= take; } }
   }

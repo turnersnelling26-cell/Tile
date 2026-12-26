@@ -4,7 +4,7 @@
 import type { Place } from './build.ts';
 import { area, bounds, intersect, poly, rect, ringArea, signedArea, subtract, type Point, type Ring } from './geometry.ts';
 import { newId, type Edge, type Job, type Surface, type Thing } from './job.ts';
-import { curbRound, type Shower } from './shower.ts';
+import { angledFoot, curbRound, openSide, type Shower } from './shower.ts';
 import { openSides } from './edges.ts';
 import { sidesOf, withEdge, keepDoors } from './sides.ts';
 import type { Shape, WallName } from './spaces.ts';
@@ -37,14 +37,16 @@ export function wallOf(floor: Surface, wall: WallName): { left: Point; length: n
   return found.sort((a, b) => Math.abs(b.out - a.out) > 1 ? b.out - a.out : b.length - a.length)[0] ?? null;
 }
 
+/** Where along its wall a space starts when nobody said: a shower or tub in the left corner, a neo-angle shower in the corner that its two walls make, anything else in the middle. */
+const startAt = (s: Standable, long: number): number => s.kind === 'shower' && s.angled && openSide(s) === 'left' ? long - s.width : s.kind === 'shower' || s.kind === 'tub' ? 0 : Math.max(0, (long - s.width) / 2);
 /** How far the back of a space lies behind its own zero: a fireplace and a panel are measured from their front. */
 const backOf = (s: Standable) => s.kind === 'fireplace' ? s.projection : s.kind === 'block' ? s.depth : 0;
 const range = (s: Standable) => s.kind === 'backsplash' && s.range ? RANGES.map(inches).find(w => w <= s.range!.width + 1) ?? null : null;
 /** What of the floor it takes up, across and from the wall into the room. */
-function takes(s: Standable): { x0: number; x1: number; deep: number }[] {
+function takes(s: Standable): { x0: number; x1: number; deep: number; /** When it is not the whole rectangle. */ ring?: Point[] }[] {
   const all = (deep: number) => [{ x0: 0, x1: s.width, deep }];
   if (s.kind === 'tub') return all(s.depth);
-  if (s.kind === 'shower') { const { left, right } = curbRound(s); return [{ x0: -left, x1: s.width + right, deep: s.depth + (s.curb?.width ?? 0) }]; }
+  if (s.kind === 'shower') { const { left, right } = curbRound(s); return [{ x0: -left, x1: s.width + right, deep: s.depth + (s.curb?.width ?? 0), ...s.angled ? { ring: angledFoot({ ...s, angled: s.angled }) } : {} }]; }
   if (s.kind === 'block') return s.up > 0 ? [] : all(s.depth);
   if (s.kind === 'fireplace') { const h = s.hearth, x = h ? (s.width - h.width) / 2 : 0; return [...s.projection ? all(s.projection) : [], ...h ? [{ x0: x, x1: x + h.width, deep: s.projection + h.depth }] : []]; }
   return cabinets(s).map(([x0, x1]) => ({ x0, x1, deep: inches(CABINET - TOE_KICK) }));
@@ -59,13 +61,13 @@ function cabinets(s: Standable & { kind: 'backsplash' }): [number, number][] {
  *  outer face, not at the tile inside. `room`: how far each is from the corner. */
 export function freeWalls(job: Job, stand: Stand, s: Standable): { side: 'left' | 'right'; room: number; x0: number; x1: number; deep: number }[] {
   const floor = job.surfaces.find(x => x.id === stand.floor), wall = floor && wallOf(floor, stand.wall); if (!wall || s.kind !== 'tub' && s.kind !== 'shower') return [];
-  const from = stand.across ?? 0, rest = wall.length - from - s.width, thick = stand.thick ?? FREE_WALL, [{ deep }] = takes(s);
+  const from = stand.across ?? startAt(s, wall.length), rest = wall.length - from - s.width, thick = stand.thick ?? FREE_WALL, [{ deep }] = takes(s);
   return [...s.walls.left && from > 10 ? [{ side: 'left' as const, room: from, x0: -Math.min(thick, from), x1: 0, deep }] : [], ...s.walls.right && rest > 10 ? [{ side: 'right' as const, room: rest, x0: s.width, x1: s.width + Math.min(thick, rest), deep }] : []];
 }
 
 /** The curb of a shower with an open side, run round to it, unless that side is so near a corner of the room that the wall of the room must be what closes it. */
 export function curbTurned(job: Job, stand: Stand | null, s: Shower): Shower['curb'] {
-  if (!s.curb) return s.curb;
+  if (!s.curb || s.angled) return s.curb; // that of a neo-angle shower always goes round
   const floor = stand && job.surfaces.find(x => x.id === stand.floor), wall = floor && wallOf(floor, stand.wall), from = stand?.across ?? 0, room = { left: wall ? from : Infinity, right: wall ? wall.length - from - s.width : Infinity };
   const turns = (w: 'left' | 'right') => !s.walls[w] && s.bench?.along !== w && room[w] > s.curb!.width - 1;
   return { ...s.curb, round: { left: turns('left'), right: turns('right') } };
@@ -76,7 +78,7 @@ export function placeIn(job: Job, stand: Stand, s: Standable): { place: Place; p
   const floor = floorsToStandOn(job).find(f => f.id === stand.floor), no = (problem: string) => ({ place: null, problem });
   if (!floor) return no(`There is no level, dry floor “${stand.floor}” to stand it on.`);
   const wall = wallOf(floor, stand.wall); if (!wall) return no(`${floor.name} has no straight ${stand.wall} side.`);
-  const f = (n: number) => formatLength(n, job.units), across = stand.across ?? (s.kind === 'shower' || s.kind === 'tub' ? 0 : Math.max(0, (wall.length - s.width) / 2));
+  const f = (n: number) => formatLength(n, job.units), across = stand.across ?? startAt(s, wall.length);
   if (s.width > wall.length + 1) return no(`The ${stand.wall} wall of ${floor.name} is ${f(wall.length)} long, and this is ${f(s.width)} wide.`);
   if (across < -0.01 || across + s.width > wall.length + 1) return no(`From ${f(across)} along, ${f(s.width)} runs past the end of the ${stand.wall} wall, which is ${f(wall.length)} long.`);
   if (s.kind === 'shower') { const { left, right } = curbRound(s); if (across - left < -1 || across + s.width + right > wall.length + 1) return no(`There is no room for the curb along the open ${across - left < -1 ? 'left' : 'right'} side: it is ${f(s.curb!.width)} wide, and ${f(across - left < -1 ? across : wall.length - across - s.width)} are left to the corner of the room. Put a wall there, or move the shower.`); }
@@ -91,9 +93,9 @@ export function standIn(job: Job, stand: Stand, s: Standable, place: Place, buil
   const notes: string[] = [], problems: string[] = [], f = (n: number) => formatLength(n, job.units), t = place.turnDeg * Math.PI / 180, back = backOf(s), floor = job.surfaces.find(x => x.id === stand.floor)!;
   const spot = (x: number, y: number): Vec3 => [place.x + x * Math.cos(t) - (y + back) * Math.sin(t), place.y + x * Math.sin(t) + (y + back) * Math.cos(t), place.z];
   const free = freeWalls(job, stand, s);
-  let left = [poly(floor.outline)], taken = 0;
-  for (const { x0, x1, deep } of [...takes(s), ...free]) {
-    const ring = ([[x0, 0], [x1, 0], [x1, -deep], [x0, -deep]] as Point[]).map(([x, y]) => onto(floor, spot(x, y))), gone = area(left);
+  let left = [poly(floor.outline)], taken = 0; const parts: ReturnType<typeof takes> = [...takes(s), ...free];
+  for (const { x0, x1, deep, ring: shape } of parts) {
+    const ring = (shape ?? ([[x0, 0], [x1, 0], [x1, -deep], [x0, -deep]] as Point[])).map(([x, y]) => onto(floor, spot(x, y))), gone = area(left);
     // Beside a level hearth the front of the fireplace is counted once.
     const size = area(intersect(left, [poly(ring)])); if (size < ringArea(ring) * 0.98 - 100 && s.kind !== 'fireplace') { problems.push(`There is no room for it there: ${floor.name} does not reach ${f(deep)} out from the wall, or something stands there already.`); break; }
     left = subtract(left, [poly(ring)]); taken += gone - area(left);

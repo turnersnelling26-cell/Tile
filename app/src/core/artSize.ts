@@ -11,7 +11,7 @@ import { formatLength, inches } from './units.ts';
 
 type Drawn = InlayLayer | MosaicLayer;
 /** A drawing that no longer fits. Sizes in inches, as drawn; `center` on the surface (mm). */
-export type Misfit = { layer: Drawn; surface: Surface; from: [number, number]; to: [number, number]; center: Point; /** All four slopes round a drain, which are drawn together. */ faces: Face[] | null };
+export type Misfit = { layer: Drawn; surface: Surface; from: [number, number]; to: [number, number]; center: Point; /** All the slopes round a drain, which are drawn together. */ faces: Face[] | null };
 
 /** Inches: a difference that no joint takes up; and how far a wall may be from its drawing before that was meant to be a panel in it. Our own. */
 const SAME = 0.06, BOTH = 3, ONE = 6;

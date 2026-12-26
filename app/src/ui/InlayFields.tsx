@@ -4,7 +4,7 @@ import { bounds, type Point } from '../core/geometry.ts';
 import { MAT, type Fixes } from '../core/inlay-engine.js';
 import { designSize, type InlayDesign } from '../core/inlayDesign.ts';
 import type { LayerPieces } from '../core/layout.ts';
-import { CENTER_ART, centerPlan, type Face } from '../core/centerArt.ts';
+import { centerPlan, centerRules, type CENTER_ART, type Face } from '../core/centerArt.ts';
 import { floorArt } from '../core/floorArt.ts';
 import { inShade } from '../core/companions.ts';
 import { RUNS, type Shading } from '../core/shades.ts';
@@ -145,11 +145,11 @@ export function FloorPicker({ size, onPick }: { size: [number, number]; onPick: 
   </details>;
 }
 
-/** The same for a drain in the middle: one drawing over all four slopes. */
+/** The same for a drain in the middle: one drawing over all its slopes. */
 export function CenterPicker({ faces, onPick }: { faces: Face[]; onPick: (rule: typeof CENTER_ART[number]) => void }) {
-  const made = useMemo(() => CENTER_ART.map(rule => ({ rule, ...centerPlan(rule, faces) })), [faces]);
+  const made = useMemo(() => centerRules(faces).map(rule => ({ rule, ...centerPlan(rule, faces) })), [faces]);
   return <details className="floors" open><summary>Stone floors made for this drain</summary>
-    <p className="hint">Laid on all four slopes at once. The drawing meets at the valleys, and no piece crosses one.</p>
+    <p className="hint">Laid on all {faces.length === 5 ? 'five' : 'four'} slopes at once. The drawing meets at the valleys, and no piece crosses one.</p>
     {made.map(({ rule, box, cells }) => <button key={rule.id} className="card" onClick={() => onPick(rule)}><svg viewBox={box.join(' ')} aria-hidden="true">{cells.map((c, i) => <path key={i} fill={MAT[c.stone].c} stroke="#8f8b84" strokeWidth={1.6} d={'M' + c.ring.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z'} />)}</svg>
       <b>{rule.name}</b><small>{rule.words}</small></button>)}
   </details>;

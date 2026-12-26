@@ -2,6 +2,40 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: a fireplace, a mudroom and a neo-angle shower through the MCP tools
+
+By programs that made part of the app themselves, so not a fresh eye. The fireplace (chimney breast 84 x 108 in, raised hearth, mantel, ledger panels) went from an empty page to its papers with 0 problems. The mudroom went as far as the buying list, the corner shower (38 x 38 in, slanted entrance) to its package with 0 problems in 12 x 12 tile and, in 3 x 6, with one narrow piece at the valve. By hand beside the app: fireplace front 41.35 sq ft both ways, mudroom floor 65.33 sq ft, and the three glass widths and curb lengths of the shower agree.
+
+| Finding | State |
+|---|---|
+| Ledger panels: 160 bought for about 92 sq ft, because every cut counted as a whole panel | mended: offcuts are used, 116 panels. That they can be used is our own reading |
+| The flat top of a hearth got no mortar | mended |
+| Stone set tight gave six problems about a joint it does not have | mended |
+| Bullnose advised for the corners of ledger stone; the maker's corner pieces are named now, but not counted | mended |
+| White holes at the ends of the mantel | mended |
+| "ledger stone" found 451 products that have nothing to do with it | mended: it says that the catalog has none |
+| Thin black gap at the outside corners of ledger stone in 3D | open |
+| "No trim or sealant chosen yet" for six surfaces, without saying which edges, while the check finds 0 problems | open |
+| `in` inside `space` in `add_space` is refused with only "Unrecognized key" | open |
+| No real stacked stone in the catalog | open |
+
+## 2026-12-26: the peony drawn as one flower, and the vines with a new one, fresh critics
+
+**Peony** (`core/peonyOne.ts`). The judges were asked which flower it is. All ten who saw a picture put peony first, at 65 to 85%. Six of them may have read the name in a list of files, the last four had not seen it. The panel of one flower got 6, the wall 5. Still weak: white petals like blank gaps, a muddled heart with one rose piece like a chip, stiff leaves without a stem, blooms of the wall that run together. Neither belongs in the front of the library before it gets 7.
+
+**Vines** (`core/vineFlowers.ts`), 60 x 60 in, old and new mixed without a label. Every critic grades in their own way, so compare only within a row.
+
+| Design | Old | New |
+|---|---|---|
+| Blue court | 6.5 | 7 |
+| Rose and mist | 5 and 4.5 | 6.5 and 7 |
+| Meadow floor | 3.5 | 6.5 |
+| Graphite scroll | 5.5 | 7.5 |
+| Clematis night | 7 | 7.5 |
+| Ivory | 5.5 | 6 |
+
+Between rounds one critic had put the new Rose and mist below the old (5.5 against 6.5), for nibbled petal edges; those were smoothed. Likeness to the owner's pictures went from "much" to "some" or less: the colors and the ball at the end of a curl are left. To mend next: depth in the petals (light and dark stone in one flower, a turned edge), a vine that tapers, the side views, and the flat discs of Ivory.
+
 ## 2026-12-26: six vines after fairer curves, a fresh critic
 
 Panels of 60 x 60 in beside the owner's pictures; Rose and mist, Blue court and Ivory in three drawings each. This critic is stricter than the one of 2026-12-25, who gave Rose and mist 8, Blue court 7.5 and Ivory 6.5, so the numbers do not show that they got worse.

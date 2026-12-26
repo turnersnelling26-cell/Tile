@@ -361,6 +361,9 @@ Side # to # → Lado # a #
 Corner # to # → Esquina # a #
 Diagonal # to # → Diagonal # a #
 Its edge shows along @ of outside corners. → Su borde queda a la vista en @ de esquinas exteriores.
+It turns outside corners along @. → Dobla esquinas exteriores a lo largo de @.
+Order its maker’s corner pieces for there: they are not counted here. → Pida para esas partes las piezas de esquina de su fabricante: no están contadas aquí.
+Counted with offcuts used, as stacked stone is set: # pieces in place of #, before waste. → Contado con los recortes usados, como se coloca la piedra apilada: # piezas en lugar de #, antes del desperdicio.
 Order tile with a finished edge (such as bullnose) for there, polish it, or choose a trim under Setting. → Pida azulejo con borde terminado (como bullnose) para esas partes, púlalo, o elija un perfil en Setting.
 Clean the grout haze → Limpiar el velo de lechada
 Client → Cliente
@@ -2248,6 +2251,19 @@ Which one goes through is our own choice: we have read no maker’s drawing of a
 Seal the joint over the top and down the outside with KERDI-BAND, and put a ready outside corner on the corner. → Selle la junta por arriba y por fuera con KERDI-BAND, y ponga una esquina exterior prefabricada en la esquina.
 The tile on top is mitered there. → Ahí el azulejo de arriba va cortado a inglete.
 The glass turns a corner here, and no ready one is in the catalog: a glass shop makes it to measure. → Aquí el vidrio da vuelta a una esquina y en el catálogo no hay ninguno prefabricado: un taller de vidrio lo hace a la medida.
+Corner of the floor cut off by the slanted entrance, along the front → Esquina del piso que corta la entrada en diagonal, por el frente
+The same along the side → Lo mismo por el lado
+Slanted entrance, along the floor → Entrada en diagonal, por el piso
+Curb ~, both ends cut ~ from square, length of its long edge → Bordillo ~, los dos extremos cortados a ~ de la escuadra, largo de su borde más largo
+Curb ~, one end cut ~ from square, length of its long edge → Bordillo ~, un extremo cortado a ~ de la escuadra, largo de su borde más largo
+Middle of the hole for the drain, from the right → Centro del agujero para el desagüe, desde la derecha
+The entrance is slanted: cut the corner off the tray from a point @ from it along the front to one @ from it along the side. → La entrada va en diagonal: corte la esquina de la bandeja desde un punto a @ de ella por el frente hasta otro a @ de ella por el lado.
+A tray that falls to its middle is lower halfway along that cut than at its ends, so level its edge under the curb with mortar, and ask the maker whether this tray may be cut that way. → Una bandeja que cae hacia el centro queda más baja a la mitad de ese corte que en sus extremos: nivele su borde bajo el bordillo con mortero y pregunte al fabricante si esta bandeja se puede cortar así.
+Where two runs meet at the slanted entrance, cut both ends ~ from square, comb the same mortar on them and press them together. → Donde se unen dos tramos en la entrada en diagonal, corte los dos extremos a ~ de la escuadra, peine el mismo mortero en ellos y presione uno contra otro.
+This is our own choice: we have read no maker’s drawing of it. → Es decisión nuestra: no hemos leído ningún dibujo del fabricante sobre esto.
+Seal the joint over the top and down the outside with KERDI-BAND, and put the ready corners for a slanted curb on it. → Selle la junta por arriba y hacia abajo por fuera con KERDI-BAND, y ponga encima las esquinas prefabricadas para bordillo en diagonal.
+Ready corners for the slanted curb → Esquinas prefabricadas para el bordillo en diagonal
+Where the runs of the curb meet → Donde se unen los tramos del bordillo
 Along the middle of the curb, from the finished wall to the corner of the glass, it is about @ on curb ~ and @ on curb ~ in the drawing. → Por el centro del bordillo, desde la pared terminada hasta la esquina del vidrio, mide unas @ en el bordillo ~ y @ en el bordillo ~ en el dibujo.
 Along the middle of the curb, from the finished wall to the corner of the glass, it is about @ on curb ~ and @ on curb ~ and @ on curb ~ in the drawing. → Por el centro del bordillo, desde la pared terminada hasta la esquina del vidrio, mide unas @ en el bordillo ~, @ en el bordillo ~ y @ en el bordillo ~ en el dibujo.
 The shop measures again when the tile is on. → El taller vuelve a medir cuando el azulejo está puesto.

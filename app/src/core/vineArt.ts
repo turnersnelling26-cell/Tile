@@ -1,5 +1,5 @@
-// Opus sectile in the manner of a scrolling vine on a stone ground: pinwheel flowers of a few broad pieces, a vine of steady width that ends in curls with a
-// round bulb, free leaves, and a ground of large pieces. Its seams are few and curved and run from a tip or a curl to what lies nearest, so that they hardly
+// Opus sectile in the manner of a scrolling vine on a stone ground: open flowers of one ring of broad petals (vineFlowers.ts), a vine of steady width that ends in buds or
+// curls, leaves that stand on it, and the pinwheel flower of the borders, and a ground of large pieces. Its seams are few and curved and run from a tip or a curl to what lies nearest, so that they hardly
 // show. Drawn by rule for any size; every number gives another drawing. The drawings are ours. Where things go is worked out in vineArtBoard.ts.
 import { design, type P, type Piece } from './geoArt.ts';
 import { ENGINE_SLACK, narrowParts } from './inlay.ts';
@@ -9,6 +9,7 @@ import { art, type PictureArt } from './pictureArt.ts';
 import { hash, lerp, ribbon, Sheet, unit } from './pictureArtSheet.ts';
 import { fair } from './vineFair.ts';
 import { leafLine, leafWide, plan, type Flower, type Style, type Vine } from './vineArtBoard.ts';
+import { wildFlower, type Wild } from './vineFlowers.ts';
 
 const RAD = Math.PI / 180;
 /** Nothing at the rim is less deep than this, in inches. */
@@ -132,12 +133,12 @@ export function flowerPieces(f: Flower, b: Bloom, stone: string): Piece[] {
 }
 
 /** Seams of the ground: what is in it is tied to the rim, so that no piece rings round another, and what is still too large is parted where it is narrow. */
-function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come first. */ dear: number; leaf?: boolean }[], most: number): { wall: Uint8Array; /** Number of the piece of ground a cell belongs to, or -1. */ room: Int32Array } {
+function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come first. */ dear: number; /** Tip of a leaf: one seam at most. */ leaf?: boolean }[], most: number, /** Pieces up to this one are leaves; seams keep off them. */ leaves: number): { wall: Uint8Array; /** Number of the piece of ground a cell belongs to, or -1. */ room: Int32Array } {
   const { nx, ny, lab } = g, wall = new Uint8Array(lab.length), taken = (i: number) => lab[i] >= 0 || wall[i] === 1, c = Math.min(g.cx, g.cy);
   type Ray = { /** Worked out when it is asked for: few are. */ line: P[]; mid: P; long: number; cost: number; from: number; to: number };
   /** From a point into the open until something is met. -2 is the rim. */
-  const shoot = (p: P, a: number, reach: number): { end: P; at: number; long: number } | null => {
-    let out = false; for (let d = c; d < reach; d += c * 0.8) { const q: P = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d], i = g.cell(...q); if (i < 0) return out ? { end: q, at: -2, long: d } : null; if (taken(i)) { if (out) return wall[i] ? null : { end: q, at: i, long: d }; if (d > 0.45 * u) return null; } else out = true; } return null;
+  const shoot = (p: P, a: number, reach: number, /** Another seam will do, where a piece would else be too long for the shop. */ onto = false): { end: P; at: number; long: number } | null => {
+    let out = false; for (let d = c; d < reach; d += c * 0.8) { const q: P = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d], i = g.cell(...q); if (i < 0) return out ? { end: q, at: -2, long: d } : null; if (taken(i)) { if (out) return wall[i] && !onto ? null : { end: q, at: i, long: d }; if (d > 0.45 * u) return null; } else out = true; } return null;
   };
   const bent = (p: P, q: P, by: number): P[] => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(4, Math.ceil(l / c / 0.5)), m: P = [(p[0] + q[0]) / 2 - (q[1] - p[1]) * by * 2, (p[1] + q[1]) / 2 + (q[0] - p[0]) * by * 2]; return Array.from({ length: n + 1 }, (_, i): P => { const t = i / n, v = 1 - t; return [v * v * p[0] + 2 * v * t * m[0] + t * t * q[0], v * v * p[1] + 2 * v * t * m[1] + t * t * q[1]]; }); };
   /** Whether such a line keeps off everything but its two ends. Asked before it is made, because most of those that are tried never become one. */
@@ -154,14 +155,14 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
   };
   // Asked for again and again, but another answer only comes when a seam was laid within reach.
   const known = new Map<string, Map<typeof anchors[number], Ray[]>>(), forget = (line: P[]) => { for (const [k, at] of known) { const r = Number(k.split(' ')[0]) * 1.2 + 2 * u; for (const o of at.keys()) if (line.some(q => Math.hypot(q[0] - o.p[0], q[1] - o.p[1]) < r)) at.delete(o); } };
-  const rays = (o: typeof anchors[number], open: number, reach: number, off = 0.42): Ray[] => { const k = `${reach} ${open} ${off}`; let at = known.get(k); if (!at) known.set(k, at = new Map()); let out = at.get(o); if (!out) at.set(o, out = shine(o, open, reach, off)); return out; };
+  const used = new Set<typeof anchors[number]>(), rays = (o: typeof anchors[number], open: number, reach: number, off = 0.42): Ray[] => { if (used.has(o) && off > 0.3) return []; const k = `${reach} ${open} ${off}`; let at = known.get(k); if (!at) known.set(k, at = new Map()); let out = at.get(o); if (!out) at.set(o, out = shine(o, open, reach, off)); return out; };
   const shine = (o: typeof anchors[number], open: number, reach: number, off: number): Ray[] => {
     const out: Ray[] = [], from = g.cell(...o.p); if (from < 0) return out;
     for (let d = -open; d <= open; d += 9) {
-      const hit = shoot(o.p, o.a + d * RAD, reach); if (!hit || hit.long < 0.5 * u) continue;
+      const hit = shoot(o.p, o.a + d * RAD, reach, off < 0.3); if (!hit || hit.long < 0.5 * u) continue;
       // Not into the last inch before the rim, nor into a corner of it: a crumb would be left there.
       const gaps = [g.w / 2 - Math.abs(hit.end[0]), g.h / 2 - Math.abs(hit.end[1])]; if (hit.at === -2 ? Math.max(...gaps) < 1.3 * u : Math.min(...gaps) < 0.9 * u) continue;
-      for (const by of d >= 0 ? [-0.13, 0.13, 0] : [0.13, -0.13, 0]) if (freeBent(o.p, hit.end, by, off)) { { const p = o.p, q = hit.end; let line: P[] | null = null; out.push({ get line() { return line ??= bent(p, q, by); }, mid: [(p[0] + q[0]) / 2 - (q[1] - p[1]) * by, (p[1] + q[1]) / 2 + (q[0] - p[0]) * by], long: hit.long, cost: hit.long * (1 + Math.abs(d) / 110) + (hit.at === -2 ? 1.2 * u : 0) + (1 - o.dear) * 1.6 * u, from, to: hit.at }); break; } }
+      for (const by of off < 0.3 ? [-0.13, 0.13, 0, 0.24, -0.24, 0.33, -0.33] : d >= 0 ? [-0.13, 0.13, 0] : [0.13, -0.13, 0]) if (freeBent(o.p, hit.end, by, off)) { { const p = o.p, q = hit.end; let line: P[] | null = null; out.push({ get line() { return line ??= bent(p, q, by); }, mid: [(p[0] + q[0]) / 2 - (q[1] - p[1]) * by, (p[1] + q[1]) / 2 + (q[0] - p[0]) * by], long: hit.long, cost: hit.long * (1 + Math.abs(d) / 110) + (hit.at === -2 ? 1.2 * u : lab[hit.at] >= 0 && lab[hit.at] < leaves ? 6 * u : 0) + (1 - o.dear) * 1.6 * u, from, to: hit.at }); break; } }
     }
     return out.sort((a, b) => a.cost - b.cost);
   };
@@ -169,9 +170,8 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
   const tie = new Int32Array(lab.length).fill(-1), up: number[] = [0], root = (n: number): number => { while (up[n] !== n) n = up[n] = up[up[n]]; return n; }, join = (a: number, b: number) => { up[Math.max(root(a), root(b))] = Math.min(root(a), root(b)); };
   for (let s = 0; s < lab.length; s++) if (lab[s] >= 0 && tie[s] < 0) { const n = up.push(up.length) - 1, stack = [s]; tie[s] = n; while (stack.length) { const p = stack.pop()!, i = p % nx, j = (p - i) / nx; if (!i || !j || i === nx - 1 || j === ny - 1) join(n, 0); for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const I = i + a, J = j + b, q = J * nx + I; if (I >= 0 && J >= 0 && I < nx && J < ny && lab[q] >= 0 && tie[q] < 0) { tie[q] = n; stack.push(q); } } } }
   const near = (i: number): number => { if (i < 0) return 0; if (tie[i] >= 0) return tie[i]; const x = i % nx, y = (i - x) / nx; for (let r = 1; r < 9; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const I = x + a, J = y + b; if (I >= 0 && J >= 0 && I < nx && J < ny && tie[J * nx + I] >= 0) return tie[J * nx + I]; } return 0; };
-  const laid: Ray[] = [], lay = (r: Ray) => { laid.push(r); forget(r.line); const n = r.line.length - 1, on = ([x, y]: P, [a, b]: P): P[] => { const l = Math.hypot(x - a, y - b) || 1; return [1, 2, 3, 4, 5].map((k): P => [x + (x - a) / l * k * 0.6 * c, y + (y - b) / l * k * 0.6 * c]); }; // a little past both ends, or two pieces would hang together there
+  const laid: Ray[] = [], lay = (r: Ray) => { laid.push(r); forget(r.line); for (const o of anchors) if (o.leaf && g.cell(...o.p) === r.from) used.add(o); const n = r.line.length - 1, on = ([x, y]: P, [a, b]: P): P[] => { const l = Math.hypot(x - a, y - b) || 1; return [1, 2, 3, 4, 5].map((k): P => [x + (x - a) / l * k * 0.6 * c, y + (y - b) / l * k * 0.6 * c]); }; // a little past both ends, or two pieces would hang together there
     for (const p of [...r.line, ...on(r.line[0], r.line[2]), ...on(r.line[n], r.line[n - 2])]) { const i = g.cell(...p); if (i >= 0 && lab[i] < 0) wall[i] = 1; } join(near(r.from), near(r.to)); };
-  for (const o of anchors) if (o.leaf) { const r = rays(o, 63, 9 * u)[0]; if (r) lay(r); }
   let wideOpen = false;
   for (let k = 0; k < 400; k++) {
     let best: Ray | null = null; const loose = new Set<number>(); for (let n = 1; n < up.length; n++) if (root(n) !== 0) loose.add(root(n));
@@ -217,6 +217,17 @@ function seams(g: Fine, u: number, anchors: { p: P; a: number; /** Tips come fir
           const score = Math.min(share, 0.42) * 26 * u - r.cost + parted * 40 * u; if ((parted ? share > 0.03 : large && share > (long ? 0.05 : 0.14)) && score > top) { top = score; best = r; }
         }
       }
+      // Still too long for the shop: from anywhere along its outline, straight into it.
+      if (!best && long) {
+        const tried: Ray[] = []; let n = 0;
+        for (const q of cells) {
+          const i = q % mx, j = (q - i) / mx; if (!i || !j || i === mx - 1 || j === my - 1 || mine[q - 1] && mine[q + 1] && mine[q - mx] && mine[q + mx] || n++ % 5) continue;
+          let dx = 0, dy = 0; for (let b = -3; b < 4; b++) for (let a = -3; a < 4; a++) if (i + a >= 0 && i + a < mx && mine[(j + b) * mx + i + a]) { dx += a; dy += b; }
+          const l = Math.hypot(dx, dy); if (!l) continue; let p: P = [(i + 0.5) * F * g.cx - g.w / 2, (j + 0.5) * F * g.cy - g.h / 2], on = -1; for (let d = 0; d < 6 * F && on < 0; d++) { p = [p[0] - dx / l * c, p[1] - dy / l * c]; const k = g.cell(...p); if (k < 0) break; if (taken(k)) on = k; }
+          if (on >= 0) tried.push(...shine({ p, a: Math.atan2(dy, dx), dear: 0.5 }, 45, 20 * u, 0.28).slice(0, 4));
+        }
+        for (const r of tried.sort((a, b) => a.cost - b.cost)) { if (0.42 * 26 * u - r.cost <= top) break; const got = reach(mine, cells, r.line), share = Math.min(got, cells.length - got) / cells.length, score = Math.min(share, 0.42) * 26 * u - r.cost; if (got > 0 && share > 0.12 && score > top) { top = score; best = r; } }
+      }
       if (best) { lay(best); cut++; } else stuck.add(s);
     }
     if (!cut) break;
@@ -260,14 +271,14 @@ function weakest(w: number, h: number, pieces: Piece[]): Crumb[] {
   }
   return out;
 }
-type Look = Omit<Style, 'petals' | 'lean'> & { bloom: Bloom; ground: string; flower: string; stem: string; leafy?: string; scale?: number };
+type Look = Omit<Style, 'petals' | 'aside'> & { bloom: Wild; ground: string; flower: string; stem: string; leafy?: string; scale?: number };
 function scroll(w: number, h: number, way: number, seed: number, k: Look) {
-  const u = Math.max(1, unit(w, h)) * (k.scale ?? 1), p = plan(w, h, u, { ...k, petals: k.bloom.petals, lean: k.bloom.lean }, seed * 131 + way), g = new Fine(w, h, Math.max(0.05, 0.055 * u)), wide = k.vine * u, seg = 8.5 * u;
+  const u = Math.max(1, unit(w, h)) * (k.scale ?? 1), p = plan(w, h, u, { ...k, petals: k.bloom.petals, aside: k.bloom.aside }, seed * 131 + way), g = new Fine(w, h, Math.max(0.05, 0.055 * u)), wide = k.vine * u, seg = 8.5 * u;
   const anchors: Parameters<typeof seams>[2] = [], turnOf = (a: P, b: P) => Math.atan2(b[1] - a[1], b[0] - a[0]);
   for (const l of p.leaves) {
     const line = leafLine(l, 24), long = Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]);
-    g.piece(k.leafy ?? k.flower, ribbon(line, t => Math.max(0.02, 2 * leafWide(t, long, k.broad))));
-    anchors.push({ p: line[0], a: turnOf(line[1], line[0]), dear: 1, leaf: true }, { p: line.at(-1)!, a: turnOf(line.at(-2)!, line.at(-1)!), dear: 1, leaf: true });
+    g.piece(k.leafy ?? k.flower, ribbon(line, t => Math.max(0.02, 2 * leafWide(t, long, k.broad, least(u) * 0.8))));
+    anchors.push({ p: line.at(-1)!, a: turnOf(line.at(-2)!, line.at(-1)!), dear: 0.9, leaf: true });
   }
   // Later vines spring from earlier ones and so lie under them.
   const forks: { ring: P[]; line: P[]; at: P; to: P; own: number; from: Vine }[] = [];
@@ -291,15 +302,16 @@ function scroll(w: number, h: number, way: number, seed: number, k: Look) {
     const off = ([x, y]: P) => Math.min(...from.line.map(q => Math.hypot(q[0] - x, q[1] - y))), i = line.findIndex(q => off(q) > least(u) * 1.12), at = g.cell(...line[0]), to = at < 0 ? -1 : g.lab[at];
     g.over(ring, (q, x, y) => { if (g.lab[q] !== own) return; let at = 0, near = Infinity; line.forEach((o, j) => { const d = Math.hypot(o[0] - x, o[1] - y); if (d < near) { near = d; at = j; } }); if (i < 0 || at < i) g.lab[q] = to; });
   }
-  for (const f of p.flowers) { bloom(g, f, k.bloom, k.flower); for (let i = 0; i < k.bloom.petals; i++) { const t = (f.turn + i * 360 / k.bloom.petals + k.bloom.lean) * RAD; anchors.push({ p: [f.x + Math.cos(t) * f.r * 0.9, f.y + Math.sin(t) * f.r * 0.9], a: t, dear: 0.9 }); } }
+  const first = g.stones.length;
+  for (const f of [...p.vines.flatMap(v => v.bud ?? []), ...p.flowers]) for (const { of, p: ring, tip } of wildFlower(f, k.bloom, least(u) * 1.1, Math.min(w / 2 - Math.abs(f.x), h / 2 - Math.abs(f.y)) < f.r * 0.3)) { g.piece(of === 'stem' ? k.stem : k.flower, ring); if (tip) anchors.push({ ...tip, dear: 0.9 }); }
   // Where a vine goes under a flower at a slant, a bit of it could look out between two petals.
   for (const f of p.flowers) {
-    const R = f.r * 1.2, seen = new Set<number>(), stem = (i: number) => g.lab[i] >= 0 && g.stones[g.lab[i]] === k.stem, starts: number[] = [];
+    const R = f.r * 1.2, seen = new Set<number>(), stem = (i: number) => g.lab[i] >= 0 && g.lab[i] < first && g.stones[g.lab[i]] === k.stem, starts: number[] = [];
     g.over(Array.from({ length: 48 }, (_, i): P => [f.x + R * Math.cos(i * Math.PI / 24), f.y + R * Math.sin(i * Math.PI / 24)]), i => { if (stem(i)) starts.push(i); });
     const inside = new Set(starts);
     for (const s of starts) if (!seen.has(s)) { const part = [s]; seen.add(s); let on = false; for (let n = 0; n < part.length; n++) { const q = part[n], i = q % g.nx; for (const o of [i ? q - 1 : -1, i < g.nx - 1 ? q + 1 : -1, q - g.nx, q + g.nx]) if (o < 0 || o >= g.lab.length) on = true; else if (stem(o) && !seen.has(o)) { if (inside.has(o)) { seen.add(o); part.push(o); } else on = true; } } if (!on) for (const q of part) g.lab[q] = -1; }
   }
-  const { wall, room } = seams(g, u, anchors, Math.min(15 * u, 20)), { nx, lab } = g;
+  const { wall, room } = seams(g, u, anchors, Math.min(15 * u, 20), p.leaves.length), { nx, lab } = g;
   // Each room grows into what is left round it, all at the same pace; whatever none of them reaches is a piece of its own.
   const ids: number[] = []; let edge: number[] = []; for (let s = 0; s < lab.length; s++) if (room[s] >= 0 && lab[s] < 0) { lab[s] = ids[room[s]] ??= g.add(k.ground); edge.push(s); }
   while (edge.length) { const next: number[] = []; for (const q of edge) { const i = q % nx; for (const o of [i ? q - 1 : -1, i < nx - 1 ? q + 1 : -1, q - nx, q + nx]) if (o >= 0 && o < lab.length && lab[o] < 0 && !wall[o]) { lab[o] = lab[q]; next.push(o); } } edge = next; }
@@ -321,19 +333,21 @@ function scroll(w: number, h: number, way: number, seed: number, k: Look) {
   }
   // Or it is the smoothing that left a point too thin there: a little less or more of it, or none.
   for (const much of [0.13, 0.21, 0.09, 0]) { if (!bad.length) break; const next = slim(pieces, much), left = weakest(w, h, next); if (left.length < bad.length) { out = next; bad = left; } }
-  return out;
+  // Rounded here, or a point a hair beside the middle would become -0, which a saved job does not give back.
+  const near = (v: number) => Math.round(v * 1000) / 1000 + 0; return out.map(({ s, p }) => ({ s, p: p.map(([x, y]): P => [near(x), near(y)]) }));
 }
 
-const STAR: Bloom = { petals: 6, shape: 'pointed', inner: 0.58, heart: 3, middle: 0.27, lean: 9, unlike: 1 };
-const USUAL: Omit<Style, 'petals' | 'lean'> = { apart: 12.2, radius: [2.5, 4.3], vine: 0.48, clear: 0.62, turns: [250, 390], tight: [0.95, 1.35], quiet: 3, leaves: 0.24, leaf: [3.8, 5.1], broad: 0.44, swing: [40, 86] };
+const USUAL: Omit<Style, 'petals' | 'aside'> = { apart: 12.6, radius: [2.6, 5.2], vine: 0.48, clear: 0.62, turns: [230, 330], tight: [1.05, 1.5], quiet: 3.6, leaves: 0.45, leaf: [3.8, 5.4], broad: 0.42, swing: [36, 86], buds: 0.42 };
+/** A wild rose: five or six broad petals, their rim drawn in a little in the middle. */
+const ROSE: Wild = { petals: [5, 5, 6], half: 0.46, notch: 0.045, full: 0.7, aside: 0.35 };
 const vine = (id: string, name: string, suits: PictureArt['suits'], words: string, seed: number, look: Partial<Look> & Pick<Look, 'ground' | 'flower' | 'stem'>, least: [number, number] = [30, 30]): PictureArt =>
-  art(id, name, 'flowers', suits, least, words, (w, h, way) => scroll(w, h, way, seed, { ...USUAL, bloom: STAR, ...look }), { line: 'pale', ways: 9 });
+  art(id, name, 'flowers', suits, least, words, (w, h, way) => scroll(w, h, way, seed, { ...USUAL, bloom: ROSE, ...look }), { line: 'pale', ways: 9 });
 
 export const VINE_ART: PictureArt[] = [
-  vine('vine-blue-court', 'Blue court vine', ['wall', 'floor'], 'White pinwheel flowers on a tan vine that scrolls over blue-gray marble, for a shower wall, a vanity wall or a floor.', 1, { ground: 'bluestone', flower: 'shell', stem: 'almond' }),
-  vine('vine-rose-mist', 'Rose and mist vine', ['wall', 'floor'], 'Blush flowers of five broad petals and a rose vine on calm gray-green marble, for a bath wall or a bedroom floor.', 2, { ground: 'mist', flower: 'rosato', stem: 'dustyrose', bloom: { petals: 5, shape: 'cupped', inner: 0.58, heart: 3, middle: 0.27, lean: 6, unlike: 1 }, apart: 12.4, radius: [2.5, 4.2], leaves: 0.34, leaf: [3.9, 5.3], broad: 0.48, swing: [42, 88] }),
-  vine('vine-clematis-night', 'Clematis at night', ['wall', 'floor'], 'Slender pearl flowers on a tan vine over dark gray marble, for a feature wall, a bar front or an entry.', 43, { ground: 'graphite', flower: 'shell', stem: 'almond', bloom: { petals: 6, shape: 'slender', inner: 0.58, heart: 3, middle: 0.27, lean: 7, unlike: 1 }, apart: 12.8, radius: [2.8, 4.3], leaves: 0.14, leaf: [3, 3.9], broad: 0.34, quiet: 3, turns: [270, 400], tight: [0.95, 1.2] }),
-  vine('vine-ivory-garden', 'Ivory garden vine', ['wall', 'floor'], 'Broad blush flowers on a rose vine over cream marble, warm and quiet enough for a whole bathroom.', 4, { ground: 'ivory', flower: 'blush', stem: 'dustyrose', bloom: { petals: 6, shape: 'cupped', inner: 0.58, heart: 3, middle: 0.27, lean: 12, unlike: 1 }, apart: 12.6, radius: [2.6, 4.3], vine: 0.54, leaves: 0.3, leaf: [4, 5.6], broad: 0.46, tight: [1.05, 1.6] }),
-  vine('vine-graphite-scroll', 'Slate flower vine', ['wall', 'floor'], 'A few blue-gray flowers on a long tan vine over calm white marble, for a tall shower wall or behind a tub.', 5, { ground: 'snow', flower: 'bluestone', stem: 'almond', bloom: { petals: 5, shape: 'cupped', inner: 0.58, heart: 3, middle: 0.27, lean: 14, unlike: 1 }, apart: 14.6, radius: [2.8, 4.3], quiet: 3.2, vine: 0.46, leaves: 0.2, leaf: [3.4, 4.6], broad: 0.44, turns: [280, 420], tight: [0.95, 1.3], swing: [40, 85] }),
-  vine('vine-meadow-floor', 'Meadow floor', ['floor', 'wall'], 'Starry flowers, large and small, set close on a fine rose vine over taupe marble, scaled for a shower floor or a niche wall.', 6, { ground: 'taupe', flower: 'shell', stem: 'dustyrose', bloom: { petals: 6, shape: 'pointed', inner: 0.58, heart: 3, middle: 0.27, lean: 10, unlike: 1 }, apart: 9.4, radius: [2.05, 3.2], vine: 0.42, clear: 0.55, quiet: 2.3, leaves: 0.3, leaf: [2.2, 2.9], broad: 0.46, turns: [230, 330], tight: [0.85, 1.15] }),
+  vine('vine-blue-court', 'Blue court vine', ['wall', 'floor'], 'White anemones, open, from the side and in bud, on a tan vine that scrolls over blue-gray marble, for a shower wall, a vanity wall or a floor.', 1, { ground: 'bluestone', flower: 'shell', stem: 'almond', bloom: { petals: [6, 5, 7], half: 0.46, notch: 0.01, full: 0.75, aside: 0.3 } }),
+  vine('vine-rose-mist', 'Rose and mist vine', ['wall', 'floor'], 'Blush wild roses, wide open, half open and in bud, on a rose vine over calm gray-green marble, for a bath wall or a bedroom floor.', 2, { ground: 'mist', flower: 'rosato', stem: 'dustyrose', broad: 0.48, buds: 0.35, quiet: 3.8, radius: [2.6, 5.5] }),
+  vine('vine-clematis-night', 'Clematis at night', ['wall', 'floor'], 'Pearl clematis with pointed petals on a tan vine over dark gray marble, for a feature wall, a bar front or an entry.', 43, { ground: 'graphite', flower: 'shell', stem: 'almond', bloom: { petals: [6, 6, 7], half: 0.42, notch: -0.09, full: 0.1, aside: 0.25 }, apart: 13, leaves: 0.3, leaf: [3.4, 4.6], broad: 0.38 }),
+  vine('vine-ivory-garden', 'Ivory garden vine', ['wall', 'floor'], 'Broad blush roses, open, from the side and in bud, on a rose vine over cream marble, warm and quiet enough for a whole bathroom.', 4, { ground: 'ivory', flower: 'blush', stem: 'dustyrose', bloom: { petals: [5], half: 0.49, notch: 0.06, full: 0.9, aside: 0.35 }, vine: 0.54, leaf: [4, 5.8], broad: 0.46 }),
+  vine('vine-graphite-scroll', 'Slate flower vine', ['wall', 'floor'], 'A few large blue-gray flowers on a long tan vine over calm white marble, for a tall shower wall or behind a tub.', 5, { ground: 'snow', flower: 'bluestone', stem: 'almond', bloom: { petals: [5, 6], half: 0.46, notch: -0.02, full: 0.6, aside: 0.3 }, apart: 15, radius: [2.8, 6], quiet: 3.8 }),
+  vine('vine-meadow-floor', 'Meadow floor', ['floor', 'wall'], 'Pale wild roses, large and small, and their buds on a fine rose vine over taupe marble, scaled for a shower floor or a niche wall.', 6, { ground: 'taupe', flower: 'shell', stem: 'dustyrose', bloom: { petals: [5, 6], half: 0.46, notch: 0.045, full: 0.7, aside: 0.3 }, apart: 11, radius: [2.2, 4.8], vine: 0.42, clear: 0.55, quiet: 3.1, leaf: [2.8, 3.8], broad: 0.46, tight: [0.95, 1.25] }),
 ];

@@ -366,8 +366,8 @@ const supplyOrder = obj({
   lines: list(obj({ /** What of the buying list it is: material/<id>, material/<id>/stone or part/<id>. */ key: str(), name: str(), maker: str(), sku: str(), count: num(0, 1e6), unit: str(),
     came: list(obj({ on: day, count: num(0, 1e6), /** Shade, size or batch from the box. */ lot: str(), note: str() })) }), 1),
 }, {
-  /** What went back to the supplier, by the full pack. `swap`: they send new ones, so there is no credit. `expect`: the credit they said it would be, after any fee; `credit`: what really came. Both with tax, as on their paper. */
-  back: list(obj({ id, number: num(1, 9999), on: day, why: oneOf('over', 'wrong', 'broken'), note: str(), lines: list(obj({ key: str(), count: num(1, 1e6) }), 1), swap: bool, expect: nullable(num(0, 1e7)), credit: nullable(obj({ on: day, amount: num(0, 1e7) })) })),
+  /** What went back to the supplier, by the full pack, or single pieces that came broken or wrong in a box: those lines have `box`, how many pieces one box holds (null: not known). `here`: the day the new pieces for them came. `swap`: they send new ones, so there is no credit. `expect`: the credit they said it would be, after any fee; `credit`: what really came. Both with tax, as on their paper. */
+  back: list(obj({ id, number: num(1, 9999), on: day, why: oneOf('over', 'wrong', 'broken'), note: str(), lines: list(obj({ key: str(), count: num(1, 1e6) }, { box: nullable(num(1, 1e6)) }), 1), swap: bool, expect: nullable(num(0, 1e7)), credit: nullable(obj({ on: day, amount: num(0, 1e7) })) }, { here: day })),
 });
 
 /** The layers of the work a photo can show, in the order they are covered. */
@@ -428,7 +428,7 @@ const onHand = obj({ material: id, count: num(0, 1e6) });
 
 /** What a surface is for the work behind its tile, as amounts.ts tells them apart. */
 export const GROUPS = ['pan', 'wet-walls', 'curb', 'niches', 'ready-niches', 'seats', 'ready-seats', 'floors', 'dry-walls', 'outdoors'] as const;
-export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'pipes', 'valves', 'drains', 'ready-niches', 'ready-seats', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath', 'stone-face'] as const;
+export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'slanted-corners', 'pipes', 'valves', 'drains', 'ready-niches', 'ready-seats', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath', 'stone-face'] as const;
 /** Trowels that the data sheets of mortars give amounts for: square notches, and the 3/4 in U-notch. */
 export const NOTCHES = ['1/4 x 1/4', '1/4 x 3/8', '1/2 x 1/2', '3/4'] as const;
 export const SYSTEMS = ['schluter', 'laticrete', 'custom', 'mapei'] as const;

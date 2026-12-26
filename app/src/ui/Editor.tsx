@@ -272,7 +272,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
     const grout = layers[0]?.grout ?? job.materials.find(m => m.type === 'grout')?.id;
     if (!grout || !slopes) { setMessage('Add a grout under Materials first.'); return; }
     const { job: next, gone } = layCenter(job, rule, slopes, grout);
-    edit({ layers: next.layers, materials: next.materials }); setMessage(`Laid on all four slopes${gone.length ? ', in place of what was there. Undo brings that back' : ''}.`);
+    edit({ layers: next.layers, materials: next.materials }); setMessage(`Laid on all ${slopes.length === 5 ? 'five' : 'four'} slopes${gone.length ? ', in place of what was there. Undo brings that back' : ''}.`);
   };
   /** Lays a floor made for this pan in place of the tile on it. */
   const addFloor = (design: InlayDesign) => {

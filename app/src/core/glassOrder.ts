@@ -20,7 +20,7 @@ export type How = 'taped' | 'typed' | 'worked out' | 'drawn' | 'unknown';
 export type Size = { mm: number | null; how: How };
 export type EndName = 'left' | 'right';
 export type End = {
-  /** A wall or the side of a bench; another pane that it meets at a corner; or nothing. */ kind: 'wall' | 'corner' | 'open'; /** What stands there, or the opening round the corner. */ name: string; wall: Surface | null;
+  /** A wall or the side of a bench; another pane that it meets at a corner; or nothing. */ kind: 'wall' | 'corner' | 'open'; /** What stands there, or the opening round the corner. */ name: string; wall: Surface | null; /** Between this glass and the glass it meets, measured inside the shower, in degrees: 90 at a square corner, 135 in most neo-angle showers. */ angle: number | null;
   /** How far out of plumb, above 0 when the top leans over the opening and makes it narrower: `mm` over an upright length of `over`. */ lean: Size & { over: number };
   /** How high the wall goes when the glass goes higher (mm over the bottom of the glass). */ stops: number | null;
   /** Something lower stands in front of the wall, such as a bench: the glass is cut out round it. */ notch: { name: string; wide: number; high: number } | null;
@@ -185,14 +185,14 @@ export function glassOpenings(job: Job, w: Work = workGroups(job)): GlassOpening
     const from = !P ? null : typed?.from ?? (typed?.pane || !pane || pane.long >= all - 10 ? P.mm! > all - 10 ? 0 : hinge ? hinge === 'left' ? 0 : tidy(all - P.mm!) : null : tidy(Math.max(0, pane.from))), rest = from === null ? 0 : tidy(all - from - P!.mm!);
     const steam = [l.surface, ...both.flatMap(e => found[e].wall?.s ?? [])].some(s => steamed.has(s.id)), top = typed?.top ?? null;
     const end = (e: EndName): End => {
-      const f = found[e], wall = f.wall?.s ?? null, meets = wall ? null : lines.find(o => o !== l && Math.abs(dot(o.r, l.r)) < 0.5 && both.some(x => { const [a, b] = [go(l.mid, l.r, e === 'right' ? l.ends.right : -l.ends.left), go(o.mid, o.r, x === 'right' ? o.ends.right : -o.ends.left)]; return Math.hypot(a[0] - b[0], a[1] - b[1]) < 60; }));
+      const f = found[e], wall = f.wall?.s ?? null, meets = wall ? null : lines.find(o => o !== l && Math.abs(dot(o.r, l.r)) < 0.99 && both.some(x => { const [a, b] = [go(l.mid, l.r, e === 'right' ? l.ends.right : -l.ends.left), go(o.mid, o.r, x === 'right' ? o.ends.right : -o.ends.left)]; return Math.hypot(a[0] - b[0], a[1] - b[1]) < 60; }));
       let wood: End['wood'] = null;
       if (wall && use !== 'none') {
         const b = bounds([wall.outline]), [x] = onSurface(wall, drawn[0] ? [drawn[0].m[0], drawn[0].m[1], l.mid[2]] : f.wall!.at), near: EndName = x - b.x0 <= b.x1 - x ? 'left' : 'right', touches = from !== null && (e === 'left' ? from : rest) < 10;
         const why = hinge ? touches && hinge === e ? 'hinges' : 'edge' : use === 'fixed' || use === 'slider' ? 'edge' : 'maybe';
         if (use !== 'fixed' || from === null || touches) wood = { from: near, at: (near === 'left' ? x - b.x0 : b.x1 - x) > INSIDE + 1 ? tidy(near === 'left' ? x - b.x0 : b.x1 - x) : null, why };
       }
-      return { kind: wall ? 'wall' : meets ? 'corner' : 'open', name: wall?.name ?? meets?.name ?? '', wall, lean: leans[e], stops: f.stops, notch: f.notch, wood };
+      return { kind: wall ? 'wall' : meets ? 'corner' : 'open', name: wall?.name ?? meets?.name ?? '', wall, angle: meets ? Math.round(1800 - Math.acos(Math.max(-1, Math.min(1, dot(meets.n, l.n)))) * 1800 / Math.PI) / 10 : null, lean: leans[e], stops: f.stops, notch: f.notch, wood };
     };
     const ends = { left: end('left'), right: end('right') }, points: string[] = [];
     const slope: GlassOpening['slope'] = { along: typed?.rise ?? l.slope.along, across: typed?.fall ?? l.slope.across, deep: l.slope.deep, how: { along: typed?.rise !== undefined ? 'taped' : l.tub ? 'unknown' : 'drawn', across: typed?.fall !== undefined ? 'taped' : l.tub ? 'unknown' : 'drawn' } };

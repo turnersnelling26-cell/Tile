@@ -34,6 +34,8 @@ top leans @ over the opening, on @ of height → arriba se inclina @ sobre la ab
 top leans @ away from the opening, on @ of height → arriba se inclina @ hacia fuera de la abertura, en @ de altura
 Left end → Extremo izquierdo
 Right end → Extremo derecho
+Left: angle between the two panes, inside the shower → Izquierda: ángulo entre los dos vidrios, por dentro de la ducha
+Right: angle between the two panes, inside the shower → Derecha: ángulo entre los dos vidrios, por dentro de la ducha
 glass meets glass at the corner: * → el vidrio se une con vidrio en la esquina: *
 open, no wall → abierto, sin pared
 Open, no wall → Abierto, sin pared
@@ -83,6 +85,14 @@ Shower entrance, side # → Entrada de la ducha, lado #
 *, side # → *, lado #
 Shower curb right → Bordillo derecho de la ducha
 Shower curb left → Bordillo izquierdo de la ducha
+Shower curb front → Bordillo del frente de la ducha
+Shower curb front, top → Bordillo del frente de la ducha, arriba
+Shower curb front, inside → Bordillo del frente de la ducha, por dentro
+Shower curb front, outside → Bordillo del frente de la ducha, por fuera
+Shower curb side → Bordillo del costado de la ducha
+Shower curb side, top → Bordillo del costado de la ducha, arriba
+Shower curb side, inside → Bordillo del costado de la ducha, por dentro
+Shower curb side, outside → Bordillo del costado de la ducha, por fuera
 Shower bench → Banco de la ducha
 To settle or measure → Por decidir o medir
 Not decided yet: a door here, or fixed glass. → Todavía sin decidir: aquí una puerta, o vidrio fijo.
