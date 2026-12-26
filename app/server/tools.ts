@@ -21,8 +21,8 @@ import { cover } from '../src/core/lay.ts';
 import { isWall, lineUp, parted } from '../src/core/courses.ts';
 import { benchCount, benchOf, benchWords } from '../src/install/bench.ts';
 import { behindDoor, intoDoorways, joinRooms, nowhere, runThrough, settle } from '../src/core/through.ts';
-import { area, signedArea, bounds, rect, type Point, type Ring } from '../src/core/geometry.ts';
-import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, NEXT_FLOORS, COVERS, JOISTS, WOODS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Doorway, type Edge, type Entry, type FieldLayer, type Job, type Labor, type Layer, type Offer, type WorkOf, type Material, type Pattern, type Surface, type Thing } from '../src/core/job.ts';
+import { area, signedArea, bounds, intersect, poly, rect, type Point, type Ring } from '../src/core/geometry.ts';
+import { isShaped, isTile, newId, readJob, withoutSurface, writeJob, BEHINDS, NEXT_FLOORS, COVERS, JOISTS, WOODS, NOTCHES, SYSTEMS, WORK_UNITS, type Build, type Doorway, type Edge, type Opening, type Entry, type FieldLayer, type Job, type Labor, type Layer, type Offer, type WorkOf, type Material, type Pattern, type Surface, type Thing } from '../src/core/job.ts';
 import { conflict, editMaterial, hasSource, merge, put as putIn, readMaterials, same, writeMaterials } from '../src/core/library.ts';
 import { readAllRatings } from '../src/core/ratings.ts';
 import { layerAreas } from '../src/core/layout.ts';
@@ -53,7 +53,7 @@ import { tileable } from '../src/core/surface.ts';
 import { decideCorners, edgeAt, meetings, metBy, sameSide, SIDE_NAMES, sideIs, sidesOf, sideWhere, withEdge, type Meeting, type Side, type SideName } from '../src/core/sides.ts';
 import { holeFor, newThing, PRESETS, withThings, type Preset } from '../src/core/things.ts';
 import { pipesToTile, pipeWords } from '../src/core/pipes.ts';
-import { SQFT_MM2, formatArea, formatCut, formatLength, formatSpan, inches, parseArea, parseLength, tidy, type Units } from '../src/core/units.ts';
+import { SQFT_MM2, formatArea, formatCut, formatLength, formatRun, formatSpan, inches, parseArea, parseLength, tidy, type Units } from '../src/core/units.ts';
 import { money, patternWords, plural } from '../src/core/words.ts';
 import { jobTakeoff } from '../src/core/takeoff.ts';
 import { gridOf, LEVELERS, pourOn, prepable, prepsOf, startPrep, withoutPour, withoutPrep, withPrep, withReading } from '../src/core/prep.ts';
@@ -71,6 +71,8 @@ import { kilnHtml } from '../src/install/kilnPage.ts';
 import { firedJob, firedWords } from '../src/core/fired.ts';
 import { accessAbout, accessChanges, accessSaid, accessShape, accessTitle, withAccess } from './accessTools.ts';
 import { calendar, CALENDAR_SAYS, calendarShape } from './calendarTool.ts';
+import { PICTURE_STONE_LENGTHS, PICTURE_STONE_SAYS, pictureStoneReport, pictureStoneShape, pixelsOf, putPicture, type PictureStoneAsk } from './pictureStoneTool.ts';
+import { roughPrice, ROUGH_SAYS, roughShape } from './roughTool.ts';
 import { keepTest, kilnTestShape, testList, testsSaid } from './kilnTools.ts';
 import { StoreError, type FileIn } from './store.ts';
 import { readFavorites, starred as star, writeFavorites } from '../src/core/favorites.ts';
@@ -90,6 +92,12 @@ import { barProblems, noteBlocking } from '../src/core/blocking.ts';
 import { changeFace, faceFrom, leaveFace, namedCloser, startTearout, STOOD, tearoutAsks, withStood } from '../src/core/tearout.ts';
 import { boardPlans, tape, toBoard } from '../src/install/tape.ts';
 import { bases, stepOver } from '../src/core/base.ts';
+import { isCap } from '../src/core/caps.ts';
+import { tryLayout } from '../src/core/findings.ts';
+import { drainNotes, floorBeds, floorDrains } from '../src/core/floorDrain.ts';
+import { layoutSurface } from '../src/core/layout.ts';
+import { floorDrainFacts } from '../src/install/floorDrainSheet.ts';
+import { baseCorners, baseMaterial, BASE_CORNER, baseRuns, cornerFor, isBaseItem, isFoot, layBase, settleBases, topCut, withCorner, withoutBase } from '../src/core/wallBase.ts';
 import { curblessWords } from '../src/core/curbless.ts';
 import { curbFit, curbWords, drawCurb } from '../src/install/curb.ts';
 import { overRim, tileToRim } from '../src/install/torim.ts';
@@ -397,6 +405,7 @@ export function layTile(start: Job, a: Lay): { job: Job; layers: string[]; added
     job = made.job; layers.push(made.id); extra.push(...made.added);
   }
   if (!a.area && a.start !== 'corner') job = joining(job, layers);
+  if (job.layers.some(isFoot)) job = settleBases(job, layers); // wall tile begins with a whole tile on the base
   return { job, layers, added: extra, skipped: unfit };
 }
 
@@ -470,6 +479,7 @@ export function setBehind(start: Job, a: Setting): Job {
       const s = job.surfaces.find(x => x.id === t.surface), has = s ? sidesOf(s).filter(x => (x.opening?.id ?? undefined) === t.opening) : [];
       if (!s || !has.length) throw new ToolError(`Trim: there is no ${t.opening ? `opening “${t.opening}” on ` : ''}surface “${t.surface}”. ${listed(s ? s.openings : job.surfaces)}`);
       const none = t.sides.filter(n => !has.some(x => isSide(x, n)));
+      if (!t.opening && isWall(s) && isCap(job.materials.find(m => m.id === strip)) && t.sides.some(n => has.some(x => isSide(x, n) && sideWhere(x) === 'bottom'))) throw new ToolError(`Trim: ${t.surface} has it along its foot, where it would be counted and the wall tile behind it too. Base round a room is laid with wall_base, which takes the wall tile up by its height and counts it by the piece.`);
       if (none.length) throw new ToolError(`Trim: ${t.opening ?? t.surface} has no side ${none.join(', ')}. Its sides are ${has.map(x => `${x.side + 1} (${sideWhere(x) ?? 'slanted'}, ${formatLength(x.length, job.units)})`).join(', ')}.`);
     }
     // Where tile laps over an outside corner the trim takes part of it, so the tile stops that much shorter.
@@ -1266,6 +1276,14 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: [...more.said, ...more.layers.map(id => artReport(job, id)), ...more.prints.map(id => printReport(job, id)), ...notCounted(job)].join('\n') };
     }),
 
+    tool('picture_to_stone', 'A picture into cut stone', PICTURE_STONE_SAYS, pictureStoneShape, async a => {
+      let picture: Awaited<ReturnType<typeof pixelsOf>>; try { picture = await pixelsOf(a); } catch (e) { throw new ToolError((e as Error).message); }
+      const { job, more } = await change(a.job, was => {
+        const sizes = Object.fromEntries(PICTURE_STONE_LENGTHS.map(k => [k, a[k] === undefined ? undefined : mm(a[k]!, was.units, k)]));
+        const { job, ...more } = putPicture(was, { ...a, ...sizes } as PictureStoneAsk, picture); return { job, more };
+      });
+      return { text: [pictureStoneReport(job, more), ...notCounted(job)].join('\n') };
+    }),
     tool('cut_or_print', 'Cut from stone, or printed on tile', 'Every inlay, opus sectile, mosaic and drawn border can be made two ways from one drawing: cut from stone, or as a picture of that stone painted, printed or fired on ordinary tile. This changes a design that is laid (stone_art) from one to the other and back; nothing is lost, and cut again it is exactly as it was. “compare” only sets both side by side. Printed, it is a picture on tile: picture_on_tile with “change” chooses the method and saves the sheets with every tile at true size. To change its size, stones or drawing, cut it again first. Always tell the client that a printed one is printed tile and not stone.', {
       job: jobId, layer: z.string().describe('Id of the inlay, mosaic or border, or of the tile it is printed on'), as: z.enum(['cut', 'printed']).optional(), compare: z.boolean().optional().describe('Pieces, look, cost, time and place of both ways; changes nothing'),
       tile: z.union([z.number(), z.string()]).optional().describe('What it is printed on: the side of a square white blank, 6 in when left out (a border takes the size that suits its width), sold in 4.25, 6, 8 and 12 in; or the id of a rectangular tile of the job'), joint: length.optional().describe('Between the tiles; 1/16 in when left out'),
@@ -1399,7 +1417,68 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       if (a.wall_thickness !== undefined && !a.put_right?.includes('side-walls')) throw new ToolError('“wall_thickness” goes with put_right: ["side-walls"].');
       const none = (a.put_right ?? []).filter(k => !mends(was).some(m => m.kind === k)); if (none.length) throw new ToolError(`There is nothing to put right here for: ${none.join(', ')}.${mends(was).length ? ` There is for: ${mends(was).map(m => m.kind).join(', ')}.` : ''}`);
       const thick = a.wall_thickness === undefined ? undefined : mm(a.wall_thickness, was.units, 'wall_thickness'); if (thick !== undefined && !(thick > 0)) throw new ToolError('“wall_thickness” has to be more than 0.');
-      const { job: now, notes } = a.put_right?.length ? mended(was, a.put_right, thick) : { job: was, notes: [] }; const ways = setDoors(now, a.doors ?? []), set = setTransitions(setBehind(ways.job, a), catalog()), fit = wholeAgain(was, set.job); return { job: panelsAgain(fit.job), more: [...notes, ...ways.said, ...set.said, ...againWords(fit.names), ...set.open.map(t => `OPEN: ${t}`)] }; }); return { text: [...more, told(changes), '', checked(job)].join('\n') }; }),
+      const { job: now, notes } = a.put_right?.length ? mended(was, a.put_right, thick) : { job: was, notes: [] }; const ways = setDoors(now, a.doors ?? []), set = setTransitions(setBehind(ways.job, a), catalog()), fit = wholeAgain(was, set.job); return { job: settleBases(panelsAgain(fit.job)), more: [...notes, ...ways.said, ...set.said, ...againWords(fit.names), ...set.open.map(t => `OPEN: ${t}`)] }; }); return { text: [...more, told(changes), '', checked(job)].join('\n') }; }),
+
+    tool('wall_base', 'Tile base round a room', 'Lays a base along the foot of the walls of a room, tiled or painted: cove base of the catalog (find_products “cove base 6 x 12”), or strips cut from a tile of the job, such as the floor tile. It stops at every door, wall tile then begins with a whole tile on top of it, and it is drawn, cut, counted by the piece, grouted and priced like other tile, with a corner piece for every outside corner where the catalog has one. Lay the floor and the walls first. Without “product”, “tile” and “remove” it only reads. For a metal cove profile or a base that is not tile use set_behind_and_edges.', {
+      job: jobId, floor: z.string().optional().describe('Id of the floor; may be left out when the job has only one that is not a shower'), product: z.string().optional().describe('Id of a trim product with cove base, such as daltile-color-wheel-classic-trim'), item: z.string().optional().describe('Its item: number or words, such as "Cove Base, 6 x 12"'),
+      tile: z.string().optional().describe('In place of “product”: id of a tile of the job that is cut into strips, or a cove base added with set_material as a tile'), height: length.optional().describe('Of strips cut from a tile, such as "4 in"; the height of the piece when left out'),
+      match: z.enum(['walls', 'floor']).optional().describe('Whose color the base is ordered in where the catalog names none: walls when they are tiled, else the floor'), joint: length.optional(), grout: z.string().optional().describe('Id of a grout of the job; that of the wall tile, or of the floor, when left out'),
+      without: z.array(z.enum(['back', 'left', 'right', 'front'])).optional().describe('Sides of the floor that get none, such as behind base cabinets'), corner: z.union([z.literal('none'), z.string()]).optional().describe('Words for the piece at outside corners, of the same product. Left out: the one its maker calls an outside corner in this height'), remove: z.boolean().optional(),
+    }, async a => {
+      const floorOf = (job: Job): Surface => { const all = job.surfaces.filter(s => s.type === 'floor' && !s.wet), s = a.floor === undefined ? all.length === 1 ? all[0] : undefined : all.find(x => x.id === a.floor); if (!s) throw new ToolError(`${a.floor === undefined ? 'Name the floor' : `There is no dry floor “${a.floor}”`}. ${listed(all)}`); return s; };
+      const said = (job: Job): string => {
+        const runs = baseRuns(job), u = job.units; if (!runs.length) return 'No wall has a tile base yet.';
+        const m = job.materials.find(x => x.id === runs[0].layer.material)!, n = baseCorners(job), part = job.parts.find(p => p.role === BASE_CORNER), take = jobTakeoff(job), line = take.items.find(i => i.material.id === m.id), only = !job.layers.some(l => l.type === 'field' && !isFoot(l) && l.material === m.id), mitered = job.surfaces.filter(s => !job.layers.some(l => l.surface === s.id && !isFoot(l)) && runs.some(r => r.surface === s));
+        return [`BASE: ${m.name}, ${formatLength(runs[0].layer.foot, u)} high, ${formatRun(runs.reduce((t, r) => t + r.length, 0), u)} in all, doors taken off.`, ...runs.map(r => { const own = layoutSurface(job, r.surface.id).layers.find(l => l.layer === r.layer)!.pieces, cuts = own.filter(p => p.cut).map(p => { const b = bounds([p.shape.outer]); return b.x1 - b.x0; }).sort((x, y) => x - y); return `- ${r.surface.name}: ${formatRun(r.length, u)}, ${plural(own.length, 'piece')}${cuts.length ? `, cut to ${cuts.map(n => formatCut(n, u)).join(', ')}` : ', none cut'} (layer ${r.layer.id})`; }),
+          ...[...new Map(runs.flatMap(r => { const t = topCut(job, r.surface); return t ? [[formatCut(t.cut, u), { t, on: runs.filter(x => { const y = topCut(job, x.surface); return y && formatCut(y.cut, u) === formatCut(t.cut, u); }).map(x => x.surface.name) }] as const] : []; })).values()].map(({ t, on }) => `Wall tile begins with a whole tile on the base, and its top row is cut to ${formatCut(t.cut, u)} (${on.join(', ')}). It ends with a whole tile where the wall is tiled to ${t.heights.map(n => formatCut(n, u)).join(' or ')}.`),
+          ...line && only ? [`On the buying list: uses ${line.used}, buy ${line.need} pieces with ${job.rules.wastePercent}% waste.`] : [],
+          n ? `${plural(n, 'outside corner')}: ${part ? `one ${part.name} at each, with a line of its own on the buying list. How far it reaches round the corner its source does not say, so the runs are not shortened for it: hold one up before you cut` : 'no corner piece is on the list. Miter the base, or name one of the product with “corner”'}.` : 'No outside corners.',
+          'Inside corners: one run stops against the other, with sealant. Some makers sell pieces for them: ask.',
+          ...m.product && /base/i.test(m.name) ? ['NOT KNOWN from the source, so ask before the floor is set: whether its foot stands on the finished floor tile or lies level with it. It is drawn standing on the floor; if its toe lies level, the floor tile has to stop that much short of the wall.'] : [],
+          ...mitered.length ? [`Walls without tile over the base (${mitered.map(s => s.name).join(', ')}) are drawn as high as the base. Its top edge shows there: ${/bull/i.test(m.name) ? 'see that it is finished' : 'say how it is closed, with trim or sealant on “top” (set_behind_and_edges)'}.`] : []].join('\n');
+      };
+      if (!a.product && !a.tile && !a.remove) return { text: said(readJob((await known(a.job)).text)) };
+      if ([a.product, a.tile, a.remove].filter(Boolean).length > 1) throw new ToolError('Give one of “product”, “tile” and “remove”.');
+      const { job, changes } = await change(a.job, was => {
+        const floor = floorOf(was); if (a.remove) return { job: withoutBase(was, floor), more: null };
+        const field = (s: Surface | undefined) => s && was.layers.find(l => l.type === 'field' && l.surface === s.id && !l.region), walls = was.surfaces.filter(s => s.type === 'wall' && !s.wet && field(s)), of = a.match === 'floor' || !walls.length ? field(floor) : field(walls[0]), like = of && was.materials.find(m => m.id === ('material' in of ? of.material : ''));
+        if (!like) throw new ToolError('Lay the tile of the floor first: joint, grout and thickness of the base go with it.');
+        const len = (v: string | number, what: string) => mm(v, was.units, what); let tile = a.tile === undefined ? undefined : was.materials.find(m => m.id === a.tile && isTile(m)), corner: Parameters<typeof withCorner>[2] = null;
+        if (a.tile !== undefined && !tile) throw new ToolError(`“${a.tile}” is not a tile of this job. ${listed(was.materials.filter(isTile))}`);
+        if (a.product) {
+          const { p, i } = chosen(a.product, a.item); if (!isBaseItem(p, i)) throw new ToolError(`${itemName(p, i)} is not a base that runs along a wall. ${p.items.some(x => isBaseItem(p, x)) ? `This product has: ${p.items.filter(x => isBaseItem(p, x)).map(x => x.name).join('; ')}.` : 'Look for “cove base” with find_products, or cut the base from a tile of the job with “tile” and “height”.'}`);
+          const made = baseMaterial(catalog(), p, i, newId(`${p.maker} ${i.name}`, was.materials.map(m => m.id)), like), had = was.materials.find(m => m.product === p.id && m.name === made.name && isTile(m)); tile = had ? { ...had, color: made.color } : made;
+          const c = a.corner === 'none' ? null : a.corner !== undefined ? chosen(a.product, a.corner).i : cornerFor(p, i); corner = c && { product: p, item: c };
+        }
+        const start = { ...was, materials: was.materials.map(m => m.id === tile!.id ? tile! : m) };
+        try { const { job } = layBase(start, { floor: floor.id, tile: tile!, high: a.height === undefined ? undefined : len(a.height, 'height'), grout: a.grout, joint: a.joint === undefined ? undefined : len(a.joint, 'joint'), without: a.without }); return { job: withCorner(job, catalog(), corner), more: null }; } catch (e) { throw new ToolError((e as Error).message); }
+      });
+      return { text: a.remove ? told(changes) : `${said(job)}\n\n${told(changes)}` };
+    }),
+
+    tool('floor_drain', 'Floor drain in a room', 'Puts a drain into the floor of a room that is no shower (laundry, restroom, garage, basement, kitchen), and keeps how the floor falls to it: heights for the screeds on the installer’s sheet, the sloped mortar bed counted in bags, whether the tile is small enough to lie flat on the fall, and how steep it gets for a wheelchair. Run build_up afterwards for drain, grate and bed. Ask the user for the fall and whether the slab has it already: neither is ever assumed. The floor stays flat in the drawing and in 3D. A shower has its own drain (add_space). Without choices it only reads.', {
+      job: jobId, floor: z.string().optional().describe('Id of the floor; may be left out when the job has one dry floor'), drain: z.string().optional().describe('Id of a drain that is there, to change or remove; left out: the one in this floor, or a new one'),
+      from_left: length.optional().describe('Middle of the drain; the middle of the floor when left out'), from_front: length.optional(), size: z.union([length, z.tuple([length, length])]).optional().describe('Of the opening in the tile, as the grate asks; 4 in when left out, our own start'), add: z.boolean().optional().describe('true: a second drain beside the one there'),
+      fall: z.number().min(0.1).max(20).optional().describe('Percent, as the plan or the user says: 2 is about 1/4 in in a foot. From the walls it is the fall of the longest line, and shorter ones are steeper'), starts: z.union([z.literal('walls'), length]).optional().describe('Where the fall begins: walls, or so far from the drain, with the rest of the floor level'),
+      made: z.enum(['bed', 'slab', 'unknown']).optional().describe('bed: a mortar bed over the whole floor makes the fall; slab: the slab has it already; unknown: nobody has said'), bed_at_drain: length.optional().describe('Thickness of that bed at the drain, 1 1/4 in when left out, our own starting value'), remove: z.boolean().optional(),
+    }, async a => {
+      const dry = (job: Job) => job.surfaces.filter(s => s.type === 'floor' && !s.wet && Math.abs(s.place.tiltDeg) < 5), floorOf = (job: Job): Surface => { const all = dry(job), s = a.floor === undefined ? all.length === 1 ? all[0] : undefined : all.find(x => x.id === a.floor); if (!s) throw new ToolError(`${a.floor === undefined ? 'Name the floor' : `There is no dry, level floor “${a.floor}”`}. ${listed(all)}`); return s; };
+      const said = (job: Job): string => { const all = floorDrains(job), bed = floorBeds(job); return all.length ? all.map(d => `${d.surface.name}, ${d.drain.name} (${d.drain.id}):\n${d.falls ? floorDrainFacts(job, d).map(([k, v]) => `- ${k}: ${v}`).join('\n') : '- no fall entered yet: give “fall”, “starts” and “made”'}${Object.values(drainNotes(job, d.surface, tryLayout(job, d.surface).layout)).flat().filter(t => t.startsWith(`${d.drain.name}:`)).map(t => `\n- TO SETTLE: ${t.slice(d.drain.name.length + 2)}`).join('')}`).join('\n') + (bed.length && !job.parts.some(p => p.role === 'floor-bed') ? '\nThe bed is not on the buying list yet: run build_up.' : '') : 'No floor of a room has a drain.'; };
+      const edits = [a.from_left, a.from_front, a.size, a.fall, a.starts, a.made, a.bed_at_drain].some(x => x !== undefined) || a.add || a.remove; if (!edits && a.floor === undefined && a.drain === undefined) return { text: said(readJob((await known(a.job)).text)) };
+      const { job, changes } = await change(a.job, was => {
+        const s = floorOf(was), own = floorDrains(was).filter(d => d.surface === s), had = a.add ? undefined : a.drain === undefined ? own.length > 1 ? undefined : own[0] : own.find(d => d.drain.id === a.drain), len = (v: string | number, what: string) => mm(v, was.units, what), put = (openings: Opening[]) => ({ job: { ...was, surfaces: was.surfaces.map(x => x === s ? { ...s, openings } : x) }, more: null });
+        if (!had && (a.drain !== undefined || own.length > 1 && !a.add)) throw new ToolError(`Name the drain. ${listed(own.map(d => d.drain))}`);
+        if (a.remove) { if (!had) throw new ToolError(`${s.name} has no drain.`); return put(s.openings.filter(o => o !== had.drain)); }
+        const b = bounds([s.outline]), old = had && bounds([had.drain.outline]), [w, h] = a.size === undefined ? old ? [old.x1 - old.x0, old.y1 - old.y0] : [inches(4), inches(4)] : Array.isArray(a.size) ? a.size.map(v => len(v, 'size')) : [len(a.size, 'size'), len(a.size, 'size')];
+        const x = a.from_left === undefined ? had ? had.at[0] : (b.x0 + b.x1) / 2 : b.x0 + len(a.from_left, 'from_left'), y = a.from_front === undefined ? had ? had.at[1] : (b.y0 + b.y1) / 2 : b.y0 + len(a.from_front, 'from_front'), box = rect(x - w / 2, y - h / 2, w, h).map(([u, v]): [number, number] => [tidy(u), tidy(v)]);
+        if (Math.abs(area(intersect([poly(box)], tileable({ ...s, openings: s.openings.filter(o => o !== had?.drain) }))) - w * h) > 1) throw new ToolError(`A drain there does not lie on the free floor of ${s.name}, which is ${formatLength(b.x1 - b.x0, was.units)} x ${formatLength(b.y1 - b.y0, was.units)}.`);
+        const was2 = had?.falls, percent = a.fall ?? was2?.percent; if (percent === undefined && (a.starts !== undefined || a.made !== undefined || a.bed_at_drain !== undefined)) throw new ToolError('Give “fall” too, in percent: how much the floor falls to the drain is for the plan or the user to say.');
+        const falls = percent === undefined ? undefined : { percent, reach: a.starts === undefined ? was2?.reach ?? null : a.starts === 'walls' ? null : len(a.starts, 'starts'), made: a.made ?? was2?.made ?? 'unknown' as const, low: a.bed_at_drain === undefined ? was2?.low ?? inches(1.25) : len(a.bed_at_drain, 'bed_at_drain') };
+        const now: Opening = { ...had?.drain ?? { id: newId('floor drain', s.openings.map(o => o.id)), name: own.length ? `Floor drain ${own.length + 1}` : 'Floor drain', type: 'drain' as const }, outline: box, ...falls ? { falls } : {} };
+        return put(had ? s.openings.map(o => o === had.drain ? now : o) : [...s.openings, now]);
+      });
+      return { text: `${said(job)}\n\n${told(changes)}` };
+    }),
 
     tool('build_up', 'Build up behind the tile', 'Fills in everything between the framing and the finished joint from one maker’s system, with real products: boards, screws, tape, membrane, tray or mortar bed, drain and grate, curb, band, corners, pipe seals, mats, mortar by trowel, grout in the nearest color, sealant. Amounts are counted from the drawing and follow it afterwards. Lay the tile first, so that its size, thickness and color count. Say what is there now: walls and floor differ from job to job. The answer gives the reason for each choice, what to check, what the catalog lacks, and others to swap in. Run it again with other choices to replace what it put in; “preview” changes nothing. It leaves tile, trim and the layout alone, so set_behind_and_edges is then only needed for trim and corners.', {
       job: jobId, system: z.enum(SYSTEMS).optional().describe('schluter when left out, or the last one'), walls: z.enum(['studs', 'drywall', 'cement-board', 'concrete']).optional().describe('What is behind wet walls now; studs when left out'), dryWalls: z.enum(['studs', 'drywall', 'cement-board', 'concrete']).optional().describe('What is behind dry walls, such as a backsplash; drywall when left out'), floor: z.enum(['wood', 'concrete']).optional(), pan: z.enum(['tray', 'mortar']).optional().describe('A ready tray where the maker has one that fits (Schluter; LATICRETE for a point drain), or a mortar bed'), studs: length.optional().describe('Studs, middle to middle; 16 in when left out'),
@@ -1427,7 +1506,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
         catch (e) { throw new ToolError((e as Error).message); }
       };
       let decided = false, curb = '', again: string[] = [];
-      const plan = a.preview ? make(readJob((await known(a.job)).text)) : (await change(a.job, was => { const surfaces = decideCorners(was); decided = surfaces !== was.surfaces; const fit = wholeAgain(was, { ...was, surfaces }), plan = make(fit.job); again = againWords(fit.names); return { job: panelsAgain({ ...plan.job, surfaces: decideCorners(plan.job) }) /* a drain or curb drawn as it is bought brings corners of its own */, more: plan }; })).more;
+      const plan = a.preview ? make(readJob((await known(a.job)).text)) : (await change(a.job, was => { const surfaces = decideCorners(was); decided = surfaces !== was.surfaces; const fit = wholeAgain(was, { ...was, surfaces }), plan = make(fit.job); again = againWords(fit.names); return { job: settleBases(panelsAgain({ ...plan.job, surfaces: decideCorners(plan.job) })) /* a drain or curb drawn as it is bought brings corners of its own */, more: plan }; })).more;
       return { text: `${a.preview ? 'Only a preview: nothing is changed yet.\n' : ''}${builtUp(plan)}${warrantied(warranties(plan.job, catalog()))}${curb}${bases(plan.job).flatMap(b => { const step = stepOver(plan.job, b); return step === null ? [] : [`\n\nOne steps ${formatCut(step, plan.job.units)} over the finished curb of ${b.name}, from the tile outside.${b.parts.curb ? ' For a lower step, build the curb on the site and draw it so (leave_out: ["curb"]), or plan a shower without one.' : ''}`]; }).join('')}${again.map(x => `\n\n${x}`).join('')}${entranceSaid(plan.job)}${decided ? '\n\nCorners that were open are decided: one tile runs behind the other, and tile that faces up laps over. Cuts there changed a little; set_behind_and_edges or edit_job changes a corner.' : ''}` };
     }),
 
@@ -1770,6 +1849,7 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${planned(job, plan)}${a.keep_speeds ? '\nKept as the usual speeds.' : ''}` };
     }),
 
+    tool('rough_price', 'A rough price for the first call', ROUGH_SAYS, roughShape, async a => { try { return { text: await roughPrice(client, a, dayOf(new Date())) }; } catch (e) { throw e instanceof Refused ? e : new ToolError((e as Error).message); } }),
     tool('calendar', 'The calendar of all jobs', CALENDAR_SAYS, calendarShape, async a => { try { return { text: await calendar(client, a, dayOf(new Date())) }; } catch (e) { throw e instanceof Refused ? e : new ToolError((e as Error).message); } }),
 
     tool('change_orders', 'Change orders', 'For a job the client has agreed to: what differs from it now, what that costs line by line and how many days it adds, and the change orders written so far. The usual way: make the change in the drawing, products or price with the other tools, read this, then “write” the next change order for the client to sign. It is worked out from the job; give only the title, the reason and what the drawing cannot know, such as a fee for sending tile back or for redoing work. One waits for an answer at a time; writing again brings that one up to date. Whether the client agreed is recorded by a person in the app, never here. Without “write” or “take_back” it only reads.', {

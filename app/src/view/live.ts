@@ -12,9 +12,11 @@ import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, EYE, fromScene, toScene, type Look } from './camera.ts';
 import { standingFrom, walkTo, type Shell } from './shell.ts';
-import { bounced, exposure, fromFloor } from './light.ts';
+import { bounced, evenDay, exposure, fromFloor } from './light.ts';
 import { buildBeside } from './beside.ts';
 import { openTowards, placement, type Built } from './scene.ts';
+import { layShade } from './contact.ts';
+import { Reflections } from './reflect.ts';
 import { COARSE } from './slab.ts';
 import { solids } from './solid.ts';
 
@@ -25,8 +27,9 @@ function roomArea(job: Job): number {
   return 2 * (w * d + w * h + d * h);
 }
 
-/** Where daylight comes in at the windows, this much of it reaches every part of the room from its walls. */
-const BOUNCED = 0.7;
+/** Where daylight comes in at the windows, this much of it reaches the room as from the open sky, more on what faces the window, and this much from its walls, the same on every side: without
+ *  that the wall round the window would be dark grey, where paint in a real room, and in a picture of this one, is hardly darker than elsewhere. */
+const BOUNCED = 0.45, EVEN = 0.2;
 /** And the camera is opened this much further, by eye, so that it is as light as a picture of the same. */
 const SHUT = 1.45;
 
@@ -70,6 +73,7 @@ export class LiveView {
   #frame = 0;
   /** Draws the scene darker where it closes in on itself: under a counter, in a corner, behind a pipe. Made with the first scene. */
   #shaded: { pipeline: RenderPipeline; passes: PassNode[] } | null = null;
+  #mirrors = new Reflections();
   #resize: ResizeObserver;
   /** Set while the things in the room can be moved: the one that is chosen (or null), what to do when another is clicked, and when it was dragged. */
   arrange: { chosen: string | null; step: number; onChoose: (id: string) => void; onMove: (id: string, at: Thing['at']) => void } | null = null;
@@ -133,6 +137,9 @@ export class LiveView {
     const built = await buildBeside(job, surroundings, COARSE, stopped, b => this.#put(b, job), () => this.draw());
     if (!built) return null;
     if (built !== this.#built) this.#put(built, job);
+    // What metal and mirrors show is taken when the room has been seen once, so nobody waits for it. A hidden window draws no frames.
+    if (!this.canvas.dataset.seen) { await Promise.race([new Promise(next => requestAnimationFrame(() => requestAnimationFrame(next))), new Promise(next => setTimeout(next, 300))]); if (stopped()) return null; }
+    if (this.#ready) { this.#mirrors.take(this.#renderer, built.scene); this.#mirrors.dress(built.scene); }
     this.#whole = true; delete this.canvas.dataset.painting;
     this.draw();
     return built.failed;
@@ -144,8 +151,10 @@ export class LiveView {
     if (this.#drag) { const d = this.#drag; d.meshes = (built.scene.children.filter(o => o instanceof Mesh && o.name.startsWith(`thing:${d.t.id}/`)) as Mesh[]).map(mesh => ({ mesh, was: mesh.matrix.clone() })); this.#carry(); }
     this.#built.scene.add(bounced(job.lighting, roomArea(job)), fromFloor(job.lighting, roomArea(job)));
     const windows = this.#built.scene.userData.windows as RectAreaLight[];
-    if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; }
+    if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; this.#built.scene.add(evenDay(job.lighting, EVEN)); }
     const shut = windows.length > 0;
+    if (!built.scene.userData.yard) layShade(built.scene, job, built.layouts); // in the sun there is a real one
+    this.#mirrors.dress(built.scene); // the last room, until this one is there with all its stone
     this.#job = job;
     this.#renderer.toneMappingExposure = exposure(job.lighting) * (shut ? SHUT : 1);
     this.#outline();
@@ -388,7 +397,7 @@ export class LiveView {
     this.canvas.removeEventListener('pointercancel', this.#cancel);
     this.#controls.dispose();
     this.#lay(null); this.#built?.dispose();
-    this.#shaded?.pipeline.dispose();
+    this.#shaded?.pipeline.dispose(); this.#mirrors.dispose();
     if (this.#ready) this.#renderer.dispose();
   }
 }

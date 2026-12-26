@@ -11,10 +11,11 @@ import { doubled, tearoutOf } from './tearout.ts';
 import { newId, newOffer, WORK_UNITS, type Job, type Labor, type Offer, type Surface, type Task, TASKS, type WorkOf, type WorkPlan } from './job.ts';
 import { layoutSurface } from './layout.ts';
 import { sidesOf, edgeAt, endRuns, freeEnds, lengthOf } from './sides.ts';
+import type { RoughCosts } from './rough.ts';
 import { crossed, isCeiling, tileable } from './surface.ts';
 import { jobTakeoff } from './takeoff.ts';
 import { SQFT_MM2 } from './units.ts';
-import { bool, FormatError, list, nullable, num, obj, oneOf, str } from './schema.ts';
+import { bool, FormatError, list, nullable, num, obj, oneOf, pair, str } from './schema.ts';
 
 /** What the drawing can count, in the words of the trade. */
 export const WORK_WORDS: Record<WorkOf, string> = { floors: 'Floor tile', 'wet-floors': 'Shower and wet floor tile', walls: 'Wall tile', ceilings: 'Ceiling tile', tops: 'Benches, curbs, counters and sills', boards: 'Backer board', waterproofing: 'Waterproofed area', mats: 'Mat under floor tile', heat: 'Warmed floor', leveling: 'Floor leveled', 'old-walls': 'Old walls taken out', 'old-floors': 'Old floors taken out', 'old-things': 'Old fixtures taken out', debris: 'Bags of debris', trim: 'Trim along edges', niches: 'Niches', holes: 'Holes for pipes and outlets', typed: 'A number you type' };
@@ -81,10 +82,10 @@ export function priceOf(job: Job, work = job.offer.labor.some(l => l.of !== 'typ
 }
 
 /** What a contractor charges and says on every job, kept for the next one. */
-export type Usual = Pick<Offer, 'markupPercent' | 'taxPercent' | 'taxOn' | 'depositPercent' | 'validDays' | 'from' | 'excludes' | 'terms'> & { labor: Omit<Labor, 'id'>[]; /** How fast they work, for the work plan (days.ts); missing until it is kept. */ pace?: Pick<WorkPlan, 'weekends' | 'hours' | 'times'>; /** What an hour of one person has to bring in, for the look back at a job (result.ts). */ hour?: number; /** Days on which nobody works, and how many jobs can be worked on at once (calendar.ts). */ calendar?: { off: string[]; crews: number }; /** Where and how clients pay, for the first invoice of a job (bills.ts). */ payTo?: string };
+export type Usual = Pick<Offer, 'markupPercent' | 'taxPercent' | 'taxOn' | 'depositPercent' | 'validDays' | 'from' | 'excludes' | 'terms'> & { labor: Omit<Labor, 'id'>[]; /** How fast they work, for the work plan (days.ts); missing until it is kept. */ pace?: Pick<WorkPlan, 'weekends' | 'hours' | 'times'>; /** What an hour of one person has to bring in, for the look back at a job (result.ts). */ hour?: number; /** Days on which nobody works, and how many jobs can be worked on at once (calendar.ts). */ calendar?: { off: string[]; crews: number }; /** Where and how clients pay, for the first invoice of a job (bills.ts). */ payTo?: string; /** What tile and the rest cost by area, for a rough price on the phone (rough.ts). */ rough?: RoughCosts };
 const usualShape = obj({ kind: oneOf('tile-usual'), markupPercent: num(-100, 1000), taxPercent: num(0, 100), taxOn: oneOf('materials', 'everything'), depositPercent: num(0, 100), validDays: num(0, 1000), from: str(), excludes: str(), terms: str(),
   labor: list(obj({ text: str(), of: oneOf(...Object.keys(WORK_UNITS) as WorkOf[]), count: num(0, 1e6), per: oneOf(...Object.keys(PER_WORDS) as Labor['per'][]), rate: nullable(num(0, 1e7)) })) },
-  { pace: obj({ weekends: bool, hours: num(1, 16), times: list(obj({ task: oneOf(...TASKS as readonly Task[]), value: num(0, 1e10) })) }), hour: num(0, 1e5), calendar: obj({ off: list(str(/^\d{4}-\d\d-\d\d$/)), crews: num(1, 50) }), payTo: str() });
+  { pace: obj({ weekends: bool, hours: num(1, 16), times: list(obj({ task: oneOf(...TASKS as readonly Task[]), value: num(0, 1e10) })) }), hour: num(0, 1e5), calendar: obj({ off: list(str(/^\d{4}-\d\d-\d\d$/)), crews: num(1, 50) }), payTo: str(), rough: obj({ per: oneOf('sqft', 'm2'), tile: nullable(pair(num(0, 1e5))), wet: nullable(num(0, 1e5)), dry: nullable(num(0, 1e5)), least: nullable(num(0, 1e7)), room: num(0, 100) }) });
 export const noUsual = (): Usual => { const { markupPercent, taxPercent, taxOn, depositPercent, validDays, from, excludes, terms } = newOffer(); return { markupPercent, taxPercent, taxOn, depositPercent, validDays, from, excludes, terms, labor: [] }; };
 export function readUsual(text: string): Usual {
   let d: unknown;
@@ -95,7 +96,7 @@ export function readUsual(text: string): Usual {
 export const writeUsual = ({ labor, ...rest }: Usual): string => JSON.stringify({ kind: 'tile-usual', ...rest, labor: labor.map(({ optional: _, ...l }) => l) }, null, 2) + '\n';
 const alike = (a: Omit<Labor, 'id'>, b: Omit<Labor, 'id'>) => a.of === b.of && a.text.trim().toLowerCase() === b.text.trim().toLowerCase();
 /** The terms of a job as the usual ones, and its rates in the place of older ones for the same work. */
-export const learn = (was: Usual, o: Offer): Usual => { const now = o.labor.filter(l => l.rate !== null).map(({ id: _, ...l }) => ({ ...l, optional: false })); return { ...noUsual(), ...Object.fromEntries((['markupPercent', 'taxPercent', 'taxOn', 'depositPercent', 'validDays', 'from', 'excludes', 'terms'] as const).map(k => [k, o[k]])), labor: [...was.labor.filter(l => !now.some(n => alike(l, n))), ...now], ...was.pace ? { pace: was.pace } : {}, ...was.hour ? { hour: was.hour } : {}, ...was.calendar ? { calendar: was.calendar } : {}, ...was.payTo ? { payTo: was.payTo } : {} } as Usual; };
+export const learn = (was: Usual, o: Offer): Usual => { const now = o.labor.filter(l => l.rate !== null).map(({ id: _, ...l }) => ({ ...l, optional: false })); return { ...noUsual(), ...Object.fromEntries((['markupPercent', 'taxPercent', 'taxOn', 'depositPercent', 'validDays', 'from', 'excludes', 'terms'] as const).map(k => [k, o[k]])), labor: [...was.labor.filter(l => !now.some(n => alike(l, n))), ...now], ...was.pace ? { pace: was.pace } : {}, ...was.hour ? { hour: was.hour } : {}, ...was.calendar ? { calendar: was.calendar } : {}, ...was.payTo ? { payTo: was.payTo } : {}, ...was.rough ? { rough: was.rough } : {} } as Usual; };
 
 const TEAR_OUT = 'Tear out and haul away', DUMPSTER = 'Dumpster and dump fees', PUT_BACK = 'Put back what was set aside';
 const WATER_TEST = 'Water test of the shower floor', ELECTRICIAN = 'Electrician for the floor warming';

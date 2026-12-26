@@ -321,6 +321,8 @@ there is nothing to say. `fillProblems` in `core/checks.ts` compares joints with
   over the pieces (`recordCuts`, `keepCuts`). Without a worker the screen cuts, as it always could. Laying mosaic chips, borders and 3D shapes still happen on the screen.
 - **Design library** (`ui/ArtGallery.tsx`, `core/artShelf.ts`): all designs as pictures by kind, with search, favorites (kept in the browser), those that fit the surface, and the owner's ratings; rejected ones are hidden until asked for. Its small pictures are made ahead by
   `tools/design-pictures.ts`: run that after a new batch or a change to the engine.
+- **Library pictures drawn by rule** come from `tools/art-pictures.ts`, which writes beside them what each was drawn from (`assets/designs/drawn-from.json`, `tools/drawn-from.ts`). Test `art-pictures` names the ones whose drawing has changed since.
+- **A picture of the user's own** (`core/pictureStone.ts`, `ui/PictureStone.tsx`, `server/pictureStoneTool.ts`): painted on the board of `core/pictureArtSheet.ts` in at most ten colors, chosen by k-means in Lab without the soft edges. `widen` keeps thin lines, `sound` gives away what is too narrow, `seams` divides what is too long or has a hole, and `trace` draws each joint once as fitted cubics. The pieces fill the rectangle, so `tight.ts` cuts them without the engine. The screen does it in `ui/artWorker.ts`; the picture itself is not kept in the job. Joints start at 1/16 in with the grout nearest to the ground stone (`quietGrout` in `core/artShelf.ts`).
 - **Geometric designs** (`core/geoArt.ts`, `core/geoArt2.ts`) are drawn by rule for the width and height asked for, so whole repeats end at the edges and a border takes the rest. They start with 1/16 in joints.
 - **Blooms and vines** (`core/bloomArt.ts`, `core/vineArt.ts`), the style the owner asked for on 2026-12-25: large flowers from edge to edge without a ground, and a scrolling vine on a stone ground. Drawn for any size, each in many `ways` by number. A design may ask for a dark or a
 - The flowers of the blooms are in `core/bloomForms.ts` (petals by rule, drawn upright from the foot); `core/bloomArt.ts` sets them out and chooses the stones. `tails()` leads the two sides of a piece together where it would reach the rim narrower than 0.38 in, since the shop rules would leave a hole there. `whole()` lays leaves and pads where most is uncovered, `stem` leads a stem behind the next flower, and the last step tries up to six line settings against `cutEach`.
@@ -607,6 +609,13 @@ drawing changes the app says that it no longer fits instead of silently taking a
 `core/access.ts` (the limits with their section and link, and `accessOf`), `install/accessSheet.ts`, `ui/AccessPart.tsx`, `server/accessTools.ts`. The job keeps only which kind of shower is wanted (`access`, version 57); everything else is compared anew each time. The rules are written for public places, and every place that shows them says so.
 A line is "not known" where the drawing does not say enough: it is never taken as fitting.
 
+## A rough price for the first call
+
+`core/rough.ts`, `ui/Rough.tsx`, `server/roughTool.ts`. A few sizes become a real draft job with plain tile (`draftOf`), so areas come from the same drawing code as everything else, and `workIn` and
+`startLabor` count and charge it at the kept rates. Boards and waterproofing are counted on wet surfaces although no build-up is chosen. What tile and the other goods cost by area is kept in `usual.json`
+(`rough`). Of typed lines only those that belong to every job of the kind are taken, because kept lines may come from one odd job. `pastOf` reads agreed totals of the contractor's own jobs. While anything is
+missing `range` is null, and then there is no message either. Glass and fixtures are added last: no allowance on them, and they do not count toward the least the contractor comes out for.
+
 ## The calendar over all jobs
 
 `core/calendar.ts`, `ui/Calendar.tsx`, `ui/booked.ts`, `server/calendarTool.ts`. Nothing is stored of a day: each job is laid out by `planDays` with its own plan (`bring: false` leaves out what must be on site; the samples then take 1 to 15 ms each). Days off and the number of crews are kept in
@@ -626,6 +635,11 @@ because drying times, weekends and days off make the days of a job depend on whe
   water test comes from `WET_RULES`. How long the water stands is entered: the local code decides it. A product whose sheet names no time, or a stand-in, is listed as open.
 - **The clock** runs in hours from midnight of the first day. Work begins at 8, which only decides whether 24 hours are over by the next morning. Things dry through nights and weekends; a new task does not begin in the last hour of a day (our rule).
 - Amounts to bring stand on the day a product is first needed, for the whole job, in packs like the buying list.
+
+## Base round a room and drains in dry floors
+
+`core/wallBase.ts`: base is a field layer of its own with `foot` (its height), in front of the wall tile, so the tile behind it is not counted. A painted wall gets a surface only as high as the base. `settleBases` puts it right after changes to tile or build-up. `view/shell.ts` leaves out the painted baseboard there.
+`core/floorDrain.ts`, `install/floorDrainSheet.ts`: the floor stays flat in the model; the fall is kept in `falls` on the drain, and depths, bed and notes are worked out from it.
 
 ## Fixtures and glass
 
@@ -878,6 +892,7 @@ A picture never changes the tile under it: the layer stays field tile, cut, coun
   approval, and no tile is cut round them unless the user asks for the hole of a sink or fitting (see Holes for pipes). Doors, handles and panels are drawn from the size entered, to our own taste. One that stands against a wall seen from
   behind is left out with it. While that part of the panel is open, a thing that is clicked is chosen, and can then be dragged (`dragged`): over its wall if it hangs there, else over the floor, staying at its wall until pulled
   100 mm away. Tubs, taps and the like are drawn at one size and stretched to the one entered. "Add along every dry wall" puts baseboards on the walls that stand on the floor, up to the doors. Clear glass is drawn as a pane that mirrors a tenth of what falls on it, with solid edges; it does not bend or tint what is behind it.
+- **Things look real.** `view/forms.ts` makes rounded fixtures and cloth as one smooth skin. `view/contact.ts` lays shade under things and `view/reflect.ts` takes the room once as six pictures for mirrors, metal and glass; both are for the live view only, since stills follow the light. `view/outlook.ts` paints what a window shows. In stills, where daylight comes in at the windows, a lamp the camera cannot see gives the light (`PAST_SASH` in `view/still.ts`, set by comparing pictures).
 - **Realistic pictures are finished like photographs.** `photograph` in `view/camera.ts` keeps the camera level up to 15° of tilt and moves the lens instead, so that walls stand upright; this fades out by 27°. `view/develop.ts` takes white and gray things in the picture, whose true color the path tracer knows, as a gray card: 70 % of a tint is taken out, at most about 8 % in each color, and a dim picture is exposed up to 1.5 times longer. The glare of a window on shower glass is cut to 22 %, as by a polarizing filter. The live view has none of this.
 - The live view adds soft light to all sides, more in a small room, for the light that walls throw back (`bounced` in `view/light.ts`). It is our own estimate. Realistic pictures work that light out and do not use it. `fromFloor` does the same for what the floor throws up at the ceiling. Daylight keeps only about a twelfth of its blue (`COOL`) beside the chosen white, because the eye allows for the rest. Behind a job is an even backdrop, not a sky.
 - Finish sets only how shiny a tile looks. Lamp color uses a published formula (cited in `view/light.ts`); the look of the sky is made up.

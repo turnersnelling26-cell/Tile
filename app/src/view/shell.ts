@@ -8,6 +8,7 @@ import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf } from '../core/things.ts';
 import { doorsOf, isOpen } from '../core/doorways.ts';
 import { standsOut } from '../core/stand.ts';
+import { baseRuns } from '../core/wallBase.ts';
 import { houseOf, houseWalls, roomAt, standsIn, type House } from './house.ts';
 
 /** Usual heights in a house (mm): an 8 ft ceiling, and how much of a wall a tall tiled wall has to be before the ceiling is taken to be at its top. */
@@ -92,6 +93,16 @@ const without = (from: number, to: number, holes: [number, number][]): [number, 
 export { without as spansOf };
 
 export function shellOf(job: Job): Shell | null {
+  const shell = wholeShell(job), feet = shell ? baseRuns(job).map(r => { const b = bounds([r.surface.outline]); return [b.x0, b.x1].map(x => toRoom(r.surface, [x, 0])); }) : [];
+  if (!shell || !feet.length) return shell;
+  // Where the job has tile base there is no painted baseboard in front of it.
+  return { ...shell, walls: shell.walls.map(w => {
+    const o = toRoom(w.surface, [0, 0]), into = (p: Vec3, a: Vec3) => p.reduce((t, v, i) => t + (v - o[i]) * (a[i] - o[i]), 0), u = toRoom(w.surface, [1, 0]), n = toRoom(w.surface, [0, 0], 1);
+    const behind = feet.filter(ends => ends.every(p => Math.abs(into(p, n)) < 60)).map(ends => ends.map(p => into(p, u)).sort((a, b) => a - b) as [number, number]);
+    return behind.length ? { ...w, baseboards: w.baseboards.flatMap(([from, to]) => without(from, to, behind)) } : w;
+  }) };
+}
+function wholeShell(job: Job): Shell | null {
   const bare = shellFor(job, []); if (!bare || !job.things.length) return bare;
   // What stands at a wall of the room or away from the job, such as a toilet across from the shower, has found its place in it: the room does not grow for it.
   const { box: b, held: h, turnDeg } = bare, { to } = intoRoom(turnDeg), reach = job.things.filter(t => {

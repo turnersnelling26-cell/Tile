@@ -16,6 +16,7 @@ import { plural } from '../core/words.ts';
 import type { StonePiece } from '../view/stones.ts';
 import { useDrawn } from './artDrawing.ts';
 import { ColorWays, ringsOf } from './ColorWays.tsx';
+import { OwnFace, PictureStone } from './PictureStone.tsx';
 import { DesignPicture, loadGroups, type Group } from './designs.tsx';
 import { LengthInput } from './fields.tsx';
 import { openText } from './files.ts';
@@ -60,7 +61,7 @@ const thumb = (g: MadeArt, [w, h]: [number, number]): [number, number] => {
 
 export function ArtGallery({ surface, among, pan, units, as, onPick, onNew, onClose }: { surface: Surface; among: Among; /** The free floor in front of a drain. */ pan: { size: [number, number] } | null; units: Units; as: 'inlay' | 'mosaic'; onPick: (d: InlayDesign, printed: boolean) => void; onNew: () => void; onClose: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]), [own, setOwn] = useState<Entry[]>([]), [error, setError] = useState(''), [shelf, setShelf] = useState<Shelf | 'all' | 'liked'>('all'), [find, setFind] = useState(''), [fits, setFits] = useState(false), [rejected, setRejected] = useState(false);
-  const [way, setWay] = useState(1), [color, setColor] = useState<string | null>(null), [liked, setLiked] = useState<string[]>([]), [chosenId, setChosenId] = useState(''), [printed, setPrinted] = useState(false), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
+  const [way, setWay] = useState(1), [color, setColor] = useState<string | null>(null), [liked, setLiked] = useState<string[]>([]), [chosenId, setChosenId] = useState(''), [bringing, setBringing] = useState(false), [printed, setPrinted] = useState(false), fill = useMemo(() => fillOf(surface, pan), [surface, pan]), [size, setSize] = useState<[number, number]>(() => fill.map(n => Math.min(n, MOST_MADE)) as [number, number]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => { let here = true; loadGroups().then(g => { if (here) setGroups(g); }, e => { if (here) setError(`The designs could not be read. ${(e as Error).message}`); }); return () => { here = false; }; }, []);
@@ -88,13 +89,13 @@ export function ArtGallery({ surface, among, pan, units, as, onPick, onNew, onCl
   };
   const count = (k: Shelf | 'all' | 'liked') => base.filter(e => k === 'all' || (k === 'liked' ? liked.includes(e.id) : e.shelf === k)).length, [w, h] = drawn?.design ? designSize(drawn.design).map(inches) : [0, 0];
   return <dialog ref={dialog} className="gallery" aria-label="Design library" onClose={onClose} onClick={e => { if (e.target === dialog.current) onClose(); }}><div>
-    <header><h1>Design library</h1><input type="search" aria-label="Search designs" placeholder="Search: star, wave, gardenia" value={find} onChange={e => setFind(e.target.value)} />
+    <header><h1>{bringing ? 'A picture into cut stone' : 'Design library'}</h1>{bringing ? <><span /><button onClick={() => setBringing(false)}>Back to the library</button></> : <><input type="search" aria-label="Search designs" placeholder="Search: star, wave, gardenia" value={find} onChange={e => setFind(e.target.value)} />
       <label><input type="checkbox" checked={fits} onChange={e => setFits(e.target.checked)} />Fits {surface.name}</label><span />
-      <button onClick={read}>Open a design file</button><button onClick={onNew}>Start a new drawing</button><button onClick={onClose}>Cancel</button></header>
-    <div className="gallery-body">
+      <button onClick={read}>Open a design file</button><button onClick={onNew}>Start a new drawing</button></>}<button onClick={onClose}>Cancel</button></header>
+    {bringing ? <PictureStone fill={fill} units={units} as={as} show={d => <PlainPicture design={d} most={1000} />} onPick={d => onPick(d, false)} /> : <div className="gallery-body">
       <nav aria-label="Kinds of designs">{([['all', 'All'], ['liked', 'Favorites'], ...Object.entries(SHELVES)] as [Shelf | 'all' | 'liked', string][]).filter(([k]) => k === 'all' || k === 'liked' || shelf === k || all.some(e => e.shelf === k && (rejected || e.rating?.verdict !== 'reject'))).map(([k, n]) => <button key={k} aria-pressed={shelf === k} onClick={() => setShelf(k)}>{n}<small>{count(k)}</small></button>)}
         <label><input type="checkbox" checked={rejected} onChange={e => setRejected(e.target.checked)} />Show those you rejected</label></nav>
-      <div className="gallery-wall">{error && <p className="problem" role="alert">{error}</p>}
+      <div className="gallery-wall">{shelf === 'all' && !word && <button className="own-entry" onClick={() => setBringing(true)}><OwnFace /><span><b>Bring your own picture</b><small>A sketch, a logo or a flat illustration becomes pieces of stone that can be cut.</small></span></button>}{error && <p className="problem" role="alert">{error}</p>}
         {!list.length ? <p className="empty">{shelf === 'liked' && !liked.length ? 'No favorites yet. Press the star on a design to keep it here.' : 'No design matches. Try another word, another kind, or take off “Fits”.'}</p>
           : <ul>{list.map(e => <li key={e.id}><button className="art-card" data-design={e.id} aria-pressed={chosenId === e.id} onClick={() => { if (e.id !== chosenId) { setWay(1); setColor(null); } setChosenId(e.id); }}>
             {e.made && !PICTURES[e.id] ? <Made of={e.made} size={thumb(e.made, size)} /> : <span className="art-face">{PICTURES[e.id] ? <img src={PICTURES[e.id]} alt="" loading="lazy" /> : <DesignPicture design={e.design!} />}</span>}
@@ -113,5 +114,5 @@ export function ArtGallery({ surface, among, pan, units, as, onPick, onNew, onCl
         <p className="art-made"><label>Made as <select value={printed ? 'printed' : 'cut'} onChange={e => setPrinted(e.target.value === 'printed')}><option value="cut">{as === 'mosaic' ? 'Cut stone chips' : 'Cut stone'}</option><option value="printed">Printed tile</option></select></label></p>
         {printed && <p className="hint">{NOT_STONE} You can change it to cut stone later, and back.</p>}
         <button className="main" disabled={!drawn?.design || !shown} onClick={() => onPick(shown!, printed)}>Place it</button></section>}
-    </div></div></dialog>;
+    </div>}</div></dialog>;
 }

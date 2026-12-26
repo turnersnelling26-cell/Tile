@@ -24,6 +24,8 @@ const INDOORS = 1.6;
 
 /** A photographer turns a filter before the lens until the glass of a shower hardly mirrors the window, or a white sheet of it lies over the tile. This much of the mirroring is left. */
 const FILTERED = 0.22;
+/** How much of the light of a whole window gets past its sash and out of its recess. By comparing pictures with those where the panes themselves gave the light. */
+const PAST_SASH = 0.73;
 /** The picture is measured on a copy this many pixels wide. */
 const MEASURED = 300;
 
@@ -60,9 +62,10 @@ export async function renderStill(given: Job, look: Look, options: StillOptions,
     const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const o of built.scene.children) if (!shut && o instanceof Mesh && /^room-|\/plain-/.test(o.name) && !inPicture(o, seen)) o.visible = false;
     for (const o of [...built.scene.children]) if (o instanceof Mesh && !o.visible) { built.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
-    // A window in a wall that is left out goes on lighting the room, as the photographer's lamp that stands in for it.
+    // Daylight comes from a lamp in each window that the camera does not see: it looks past it at the view outside, which would be burnt out if it had to light the room.
+    // A window in a wall that is left out goes on lighting the room by it too. Where its wall stands, sash and casing take a part away.
     const there = new Set(built.scene.children.map(o => o.name));
-    for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) if (!there.has(l.userData.pane)) { l.visibleToCameraRays = false; built.scene.add(l); }
+    for (const l of built.scene.userData.windows as (RectAreaLight & { visibleToCameraRays?: boolean })[]) { l.visibleToCameraRays = false; if (there.has(l.userData.pane)) l.intensity *= PAST_SASH; built.scene.add(l); }
     for (const o of built.scene.children) if (o instanceof Mesh && o.name.startsWith('thing:') && o.material.transparent) o.material.opacity *= FILTERED;
     if (shut) built.scene.environment = null; else if ((built.scene.userData.windows as unknown[]).length) built.scene.environmentIntensity = 0.3;
     // A room with its ceiling on lets in less daylight than the open one. The camera is set for it, as on any photograph indoors.

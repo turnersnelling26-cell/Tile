@@ -27,7 +27,7 @@ export const TASK_WORDS: Record<Task, { name: string; by: 'area' | 'hours' | 'cl
   grout: { name: 'Grout', by: 'area' }, seal: { name: 'Seal corners and joints', by: 'hours' }, stone: { name: 'Seal the stone', by: 'area' }, finish: { name: 'Fixtures, glass and clean up', by: 'hours' },
 };
 /** Once taking out the old is counted by itself, what is left of the first task is getting ready. */
-export const taskName = (task: Task, all: { has: (t: Task) => boolean }): string => task === 'prep' && all.has('demo') ? 'Prepare walls and floors' : TASK_WORDS[task].name;
+export const taskName = (task: Task, all: { has: (t: Task) => boolean }): string => task === 'prep' && all.has('demo') ? 'Prepare walls and floors' : task === 'bed' && !all.has('wet-floors') ? 'Slope the floor to its drain' : TASK_WORDS[task].name;
 /** The shower floor goes in before the curb and the bench, which stand on it; the same as in order.ts. */
 const TILE: Task[] = ['walls', 'wet-floors', 'tops', 'floors'];
 export const newPlan = (usual?: Pick<Usual, 'pace' | 'calendar'>): WorkPlan => ({ start: null, weekends: false, hours: 8, times: [], ...structuredClone(usual?.pace ?? {}), ...usual?.calendar?.off.length ? { off: [...usual.calendar.off] } : {} });
@@ -61,7 +61,7 @@ export function tasksOf(job: Job): Map<Task, number | null> {
   if (tiled <= 1) return out;
   const old = tearoutOf(job); if (old) put('demo', old.walls + old.floors);
   put('prep', null); if (recesses(job).length) put('recess', null); put('level', work.leveling); put('boards', work.boards);
-  if (parts.some(p => p.role === 'bed')) put('bed', null);
+  if (parts.some(p => p.role === 'bed' || p.role === 'floor-bed' && p.count > 0)) put('bed', null);
   put('wet', work.waterproofing);
   if (out.has('wet') && hasWet(wet) && wet.rule && (wet.spots.some(s => s.kind === 'drain') || wet.faces.some(f => f.face.group === 'pan'))) put('test', null);
   put('mat', work.mats);
@@ -100,7 +100,7 @@ function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
     // A ready-made seat, bench or niche is part of what is waterproofed. What stands is set on the tray or bed, which is there by then, right before the membrane; what hangs or sits in the wall goes in with the boards.
     const seat = r.startsWith('ready-seat') || p.product in READY_SEATS;
     if (seat || p.product in READY_NICHES || /^(ready-niche|niche-sealant)/.test(r)) { put(seat && stands(job, p) ? first('wet', 'boards') : first('boards', 'wet'), p.name, many); continue; }
-    put(p.fixture ? behind || builtIn(p) ? 'prep' : first('finish') : /board|screws|tape/.test(r) && !/band/.test(r) ? first('boards', 'wet', 'mat') : r === 'bed' ? 'bed' : /^(drain|grate|tray|curb)/.test(r) ? r === 'grate' ? first('wet-floors', 'finish') : first('bed', 'wet') : /^mat-/.test(r) ? first('mat') : /membrane|band|corners|seals|joint-sealant|floor-mortar/.test(r) ? first('wet', 'mat', 'boards') : p.counts?.by === 'clips' || p.counts?.by === 'wedges' || p.counts?.by === 'spacers' ? first(...tiles) : first('finish'), p.name, many);
+    put(p.fixture ? behind || builtIn(p) ? 'prep' : first('finish') : /board|screws|tape/.test(r) && !/band/.test(r) ? first('boards', 'wet', 'mat') : r === 'bed' || r === 'floor-bed' ? 'bed' : r === 'floor-drain' ? first('bed', 'mat', 'floors') : r === 'floor-grate' ? first('finish') : /^(drain|grate|tray|curb)/.test(r) ? r === 'grate' ? first('wet-floors', 'finish') : first('bed', 'wet') : /^mat-/.test(r) ? first('mat') : /membrane|band|corners|seals|joint-sealant|floor-mortar/.test(r) ? first('wet', 'mat', 'boards') : p.counts?.by === 'clips' || p.counts?.by === 'wedges' || p.counts?.by === 'spacers' ? first(...tiles) : first('finish'), p.name, many);
   }
   return out;
 }
@@ -134,6 +134,8 @@ export function planDays(job: Job, given: WorkPlan = job.plan ?? newPlan(), { br
     const name = task === 'tops' && !curbs ? 'Tile benches and sills' : taskName(task, tasks), { by } = TASK_WORDS[task], value = plan.times.find(t => t.task === task)?.value ?? null, hours = value === null ? null : by === 'area' ? value > 0 ? amount! / value * plan.hours : null : value; let waits: Wait[] = [];
     if (hours === 0) continue; // entered as nothing to do
     if (task === 'wet' && stop('bed') !== undefined) { const liquid = !!wet?.coats.length; for (const p of liveParts(job).filter(p => p.role === 'bed')) waits.push(...wait(p, liquid ? ['coverLiquid'] : ['cover'], stop('bed')!, 'The mortar bed, before it is covered', 'before the bed is covered')); }
+    // The sloped bed of a room floor, before the mat or the tile goes on it.
+    if (stop('bed') !== undefined && ['mat', 'floors'].includes(task) && !steps.some(s => ['mat', 'floors'].includes(s.task))) for (const p of liveParts(job).filter(p => p.role === 'floor-bed' && p.count > 0)) waits.push(...wait(p, ['cover'], stop('bed')!, 'The mortar bed, before it is covered', 'before the bed is covered'));
     // What goes on the leveler first waits for it: board, mat, or tile.
     if (stop('level') !== undefined && ['boards', 'mat', 'floors'].includes(task) && !steps.some(s => ['boards', 'mat', 'floors'].includes(s.task))) for (const p of liveParts(job).filter(p => p.counts?.by === 'leveler' && p.count > 0)) waits.push(...wait(p, ['cover'], stop('level')!, 'The self-leveler, before anything goes on it', 'before the self-leveler is covered'));
     if (task === 'test' && wet?.rule) {

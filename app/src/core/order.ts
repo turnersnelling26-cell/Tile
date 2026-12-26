@@ -4,6 +4,7 @@ import { workGroups } from './amounts.ts';
 import type { Group, Job, Surface } from './job.ts';
 import { corners, edgeAt, endOf, meetings, outsides } from './sides.ts';
 import { crossed, isCeiling } from './surface.ts';
+import { isFoot } from './wallBase.ts';
 
 export type Turn = { surface: Surface; /** A wall whose tile stops against the floor below is set down to its lowest row first; that row follows the floor. */ part: 'all' | 'upper' | 'lowest'; /** Surfaces set before it that its tile is cut to. */ to: Surface[]; /** Those it would be cut to, but that come later because each waits for the other. */ later: Surface[] };
 
@@ -22,6 +23,8 @@ export function setOrder(job: Job): Turn[] {
   type Node = Omit<Turn, 'to' | 'later'> & { rank: number; after: Set<Surface> };
   const footed = new Set(pairs.filter(p => p.foot).map(p => p.then)), nodes: Node[] = live.flatMap((surface): Node[] => {
     const after = (foot: boolean) => new Set(pairs.filter(p => p.then === surface && p.foot === foot && live.includes(p.first)).map(p => p.first)), at = rank.get(surface)!;
+    // A wall with nothing but a base has one row, which stands on the floor.
+    if (footed.has(surface) && job.layers.every(l => l.surface !== surface.id || isFoot(l))) return [{ surface, part: 'all', rank: LOWEST, after: new Set([...after(false), ...after(true)]) }];
     return footed.has(surface) ? [{ surface, part: 'upper', rank: at, after: after(false) }, { surface, part: 'lowest', rank: LOWEST, after: after(true) }] : [{ surface, part: 'all', rank: at, after: after(false) }];
   });
   // Another surface can go on as soon as the main part of a wall stands; its lowest row waits for nobody but the floor.

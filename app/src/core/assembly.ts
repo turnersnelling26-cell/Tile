@@ -20,6 +20,7 @@ import { readyCounts } from './fitted.ts';
 import { READY_SEATS, seatCounts, seatFix, seatHangs, seatKinds } from './seats.ts';
 import { flangeSize, readyIn, READY_NICHES } from './niches.ts';
 import { edgeAt, meetings, sidesOf, withEdge } from './sides.ts';
+import { floorBeds, floorDrains } from './floorDrain.ts';
 import { isHalf, jobTakeoff } from './takeoff.ts';
 import { facesOf, laySheets, WET_RULES } from './wet.ts';
 import { layoutSurface } from './layout.ts';
@@ -87,7 +88,7 @@ const STEAM_SHEETS: Record<System, string | null> = { schluter: 'schluter-kerdi-
 const steamBand = (need: number): Want => ['laticrete-hydro-ban-sheet-tape', i => i.size?.[1] === '125 mm', packFor(need, i => lengthMm(i.size![0]))];
 /** What kind of product does the work of a role, so that a sheet cannot stand in for a board. The first that fits counts. */
 const ROLE_KINDS: [RegExp, Kind[]][] = [
-  [/mortar/, ['mortar', 'epoxy-mortar']], [/-board$/, ['board']], [/screws$/, ['fastener']], [/membrane$/, ['waterproof-sheet', 'waterproof-liquid']], [/-mat$/, ['uncoupling']], [/^tray$/, ['tray']], [/^bed$/, ['leveler', 'mortar']], [/^drain$/, ['drain']], [/^grate$/, ['grate']],
+  [/mortar/, ['mortar', 'epoxy-mortar']], [/-board$/, ['board']], [/screws$/, ['fastener']], [/membrane$/, ['waterproof-sheet', 'waterproof-liquid']], [/-mat$/, ['uncoupling']], [/^tray$/, ['tray']], [/^(floor-)?bed$/, ['leveler', 'mortar']], [/^(floor-)?drain$/, ['drain']], [/^(floor-)?grate$/, ['grate']],
   [/^curb$/, ['curb']], [/tape$|band/, ['band']], [/corners$/, ['corner']], [/seals$/, ['seal']], [/^grout/, ['grout', 'epoxy-grout']], [/sealant/, ['sealant']], [/^sealer$/, ['sealer']], [/^ready-niche/, ['niche']], [/^ready-seat/, ['bench']],
 ];
 const TAPES = ['fibatape-cement-board', 'usg-durock-tape'];
@@ -215,6 +216,17 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
       if (drain && !/^Tile-in/.test(drain.item.name)) part(choose('grate', 'Drain grate', ['pan'], [[slot ? 'laticrete-hydro-ban-linear-grate' : 'laticrete-hydro-ban-point-drain-grate']], `Sold apart from the drain. Choose the look and finish${slot ? `, and order it ${drain.item.name} long` : ''}.`), { by: 'drains', on: ['pan'], per: 1 }, slot ? `${drain.item.name} long` : 'Shower floor');
       if (!lines.at(-1)!.product) lines.at(-1)!.check = `Not in the catalog yet. Use a drain with a bonding flange that ${name} accepts with its membrane.`;
     }
+  }
+  // ---- A drain in the floor of a room ----
+  if (floorDrains(job).length) {
+    const mud: Want[] = system === 'laticrete' || system === 'mapei' ? [['laticrete-3701-mortar-bed'], ['laticrete-quick-cure-mortar-bed'], ['custom-speedslope']] : [['custom-speedslope'], ['laticrete-3701-mortar-bed'], ['laticrete-quick-cure-mortar-bed']], beds = floorBeds(job);
+    if (beds.length) {
+      const line = choose('floor-bed', 'Sloped mortar bed under the floor', ['floors'], mud, `Makes the fall to the floor drain: ${beds.map(b => `${len(b.low)} thick at the drain and ${formatCut(b.high, job.units)} at the edge`).join('; ')}, counted from the slope that was entered.`, 'Its maker’s sheet says how thin it may get and how it is held to the slab. The whole floor comes up by the thickness at the edge: check doors and thresholds.'), per = line && cover(line.product, line.item, /\b1 in thick/);
+      if (line) part(line, per ? { by: 'floor-bed', on: ['floors'], per: areaMm2(per.least) * 25.4 } : 1, per ? 'Under the floor tile, sloped to the drain' : 'Under the floor tile. How many is not worked out: its coverage is not known');
+    }
+    const body = choose('floor-drain', 'Floor drain', ['floors'], S ? [['schluter-kerdi-drain-f']] : [], 'Its maker names it for the floors of bathrooms and laundries, with a collar that ties into DITRA.', 'Material and outlet have to match the waste pipe, and a commercial floor may ask for another drain: ask the plumber.');
+    if (body) { part(body, { by: 'drains', on: ['floors'], per: 1 }, 'In the floor of the room'); part(choose('floor-grate', 'Grate of the floor drain', ['floors'], [['schluter-kerdi-drain-grate-classic', i => i.pack.pieces === 1 && /^4 in\b/.test(i.size?.[0] ?? '4 in')], ['schluter-kerdi-drain-grate-pure']], 'Drain and grate are sold apart. 6 in grates and the tileable one do not fit this drain, says its maker.'), { by: 'drains', on: ['floors'], per: 1 }, 'In the floor of the room'); }
+    else if (!lines.at(-1)!.product) lines.at(-1)!.check = `The catalog has no floor drain of ${name} for a room without a shower. The plumber brings one, or take another with swap: {"role": "floor-drain", "product": …}.`;
   }
   const curbTops = (w.groups.get('curb') ?? []).filter(s => Math.abs(s.place.tiltDeg) < 45);
   let readyCurb = false;
@@ -410,10 +422,13 @@ export function assemble(start: Job, c: Catalog, build: Build): Plan {
   // ---- Grout and sealant ----
   const SEALANTS = { custom: 'custom-silicone', laticrete: 'laticrete-latasil', mapei: 'mapei-mapesil-t-plus' };
   const nearest = (color: string) => (a: Item, b: Item) => (a.color ? apart(a.color, color) : 999) - (b.color ? apart(b.color, color) : 999);
-  const used = [...new Set(tiled.map(l => l.grout))], line0 = groutOf(build);
+  const line0 = groutOf(build);
+  // An epoxy that somebody chose is never turned into cement grout because another place still had a stand-in: only a line that is named takes its place.
+  const epoxy = build.groutLine ? new Set<string>() : new Set(job.materials.filter(m => m.type === 'grout' && c.products.find(p => p.id === m.product)?.kind === 'epoxy-grout').map(m => m.id)), used = [...new Set(tiled.map(l => l.grout))];
+  if (line0) for (const id of used) if (epoxy.has(id)) warnings.push(`${tileOf(id).name} stays: it is an epoxy grout that was chosen for this job. Name a grout line to have another everywhere.`);
   /** Litres the joints take, with waste, which decides the size of the bag. */
   const joints = new Map(!line0 ? [] : jobTakeoff(start).items.flatMap(i => i.unit === 'litres' ? [[i.material.id, i.need] as const] : []));
-  if (line0) used.forEach((id, n) => {
+  if (line0) used.filter(id => !epoxy.has(id)).forEach((id, n) => {
     const old = tileOf(id), on = groups.filter(g => w.groups.get(g)!.some(s => tiled.some(l => l.surface === s.id && l.grout === id))), line = choose(n ? `grout-${n + 1}` : 'grout', 'Grout', on, [[line0, undefined, (a, b) => nearest(old.color)(a, b) || packFor(joints.get(id) ?? 0, i => groutLitres(c.products.find(p => p.id === line0)!, i))(a, b)]], `The color nearest to “${old.name}”.`, 'Judge the color on a sample board.');
     if (!line) return;
     const next = asMaterial(c, line.product, line.item, id), made = line.item.color ? next : { ...next, color: old.color }, wide = tiled.find(l => l.grout === id && l.joint > 0 && made.joints && (l.joint < made.joints[0] - 0.05 || l.joint > made.joints[1] + 0.05));

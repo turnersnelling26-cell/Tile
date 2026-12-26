@@ -23,6 +23,8 @@ const opening = obj({
 }, {
   /** A niche that is bought ready-made (niches.ts): its product and item in the catalog, its inside width and height, and how far its flange goes past them at each side and above and below (mm). */
   ready: obj({ product: str(/\S/), item: str(/\S/), size: pair(positive), flange: pair(num(0, 1000)) }),
+  /** Of a drain in the floor of a room that is no shower (floorDrain.ts): how the floor falls to it, in percent, from how far out (mm; null from the walls), whether the slab has that fall or a mortar bed makes it, and how thick the bed is at the drain (mm). */
+  falls: obj({ percent: num(0.1, 20), reach: nullable(positive), made: oneOf('bed', 'slab', 'unknown'), low: num(0, 1000) }),
 });
 
 const ending: Check<number | 'miter'> = (v, path) => v === 'miter' ? v : num(0, 100)(v, path);
@@ -239,6 +241,8 @@ const layer = variant({
   }, {
     /** Large porcelain panels (panels.ts): how the veins of one go with the next, and the number of the panel at the start of the pattern in the run of panels round the room. */
     panels: obj({ veins: oneOf('any', 'same', 'book', 'flow'), first: num(-1000, 1000) }),
+    /** Base along the foot of a wall (wallBase.ts): how high it is (mm). Its area follows the floor tile. */
+    foot: positive,
   }),
   /** A drawing cut from several stones by waterjet or by hand. The inlay engine makes the pieces, with its shop rules. */
   inlay: obj({
@@ -434,7 +438,7 @@ const onHand = obj({ material: id, count: num(0, 1e6) });
 
 /** What a surface is for the work behind its tile, as amounts.ts tells them apart. */
 export const GROUPS = ['pan', 'wet-walls', 'curb', 'niches', 'ready-niches', 'seats', 'ready-seats', 'floors', 'dry-walls', 'outdoors'] as const;
-export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'slanted-corners', 'pipes', 'valves', 'drains', 'ready-niches', 'ready-seats', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath', 'stone-face'] as const;
+export const COUNTED_BY = ['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'inside-corners', 'outside-corners', 'slanted-corners', 'pipes', 'valves', 'drains', 'ready-niches', 'ready-seats', 'boards', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'wedges', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath', 'stone-face', 'floor-bed'] as const;
 /** Trowels that the data sheets of mortars give amounts for: square notches, and the 3/4 in U-notch. */
 export const NOTCHES = ['1/4 x 1/4', '1/4 x 3/8', '1/2 x 1/2', '3/4'] as const;
 export const SYSTEMS = ['schluter', 'laticrete', 'custom', 'mapei'] as const;

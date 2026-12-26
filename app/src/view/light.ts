@@ -116,6 +116,9 @@ function ofLamps(l: Lighting, area: number): Color {
 /** Daylight thrown back up by the floor, for the live view: without it a ceiling, which no lamp shines on, would be the darkest thing in the room. */
 export const fromFloor = (l: Lighting, area: number): HemisphereLight => new HemisphereLight('#000000', dayColor(l).multiplyScalar(0.4 * l.daylight * EXPOSURE * l.brightness).add(ofLamps(l, area).multiplyScalar(1.2)), 1);
 
+/** A share of the daylight, spread evenly over a room whose walls throw it back and forth. For the live view. */
+export const evenDay = (l: Lighting, share: number): AmbientLight => new AmbientLight(dayColor(l).multiplyScalar(share * l.daylight * EXPOSURE * l.brightness), 1);
+
 /** What a window shows: daylight three times as bright as the wall it lights, so it looks lit from outside. Where all daylight comes in at the windows, they are as bright as it takes: `open`
  *  says how large the room is all round and how large its panes are (m²). In a room whose surfaces send back `BACK` of the light, lumens / area / (1 - BACK) falls on each on average. */
 export const windowGlow = (l: Lighting, open?: { room: number; panes: number }): Color => (open ? dayColor(l) : seen(6500, l.whiteBalance)).multiplyScalar((open ? open.room * (1 - BACK) / open.panes : 3) * l.daylight / Math.PI * EXPOSURE * l.brightness);

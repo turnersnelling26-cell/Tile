@@ -2,6 +2,41 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: the restroom of a small café and a laundry, through the MCP tools
+
+By an AI that had only the tools: a restroom of 8 x 11 1/2 ft with tiled walls, cove base and a floor drain, and a laundry with painted walls. Held by `cafe-base` and `cafe-drain`.
+
+| Fault | State |
+|---|---|
+| Cove base was counted along with the wall tile behind it | mended: 1500 tiles became 1350 |
+| `build_up` put cement grout in place of the epoxy that was chosen | mended |
+| No base for painted walls, and no piece for outside corners | mended: `wall_base` |
+| A drain in a dry floor had no fall, bed, drain or warning | mended: `floor_drain`, with depths and what the 2010 ADA Standards allow |
+| The papers said "slope the shower floor" where there is no shower | mended |
+| Order of setting for walls that have only base | mended: after the floor |
+| 3D drew a painted baseboard in front of the tile base | mended |
+| A corner boxed out looks like an open low box in 3D, and the first view can stand outside the room before a blank wall | open |
+| The floor is flat in 3D and the cove has no curve; no labor by the foot for base; no toilet partitions or urinals; floor drains of one maker only; no screen for either | open |
+
+## 2026-12-26: fixtures as photographs
+
+The critics of the pictures below had named floating fixtures, plastic porcelain and metal, wrong wood grain, glass as green lines, and an empty window. All five were worked on. The maker compared before and after on the same views; no fresh critic has looked yet. Open: faint shade under things and glass that is mostly edges in realistic pictures, slightly gray porcelain and small bright dots on the window sash in the live view, the plain apron of the tub; not looked at: evening, houses, patios.
+
+## 2026-12-26: a rough price on the phone, by a fresh critic as a contractor
+
+Read the sums, tried about 20 jobs and looked at the pictures of the screen. What such jobs sell for was the critic's judgment, not a source.
+
+| What fell short | State |
+|---|---|
+| One-off lines kept from an old job (rotten subfloor, an electrician) went into every price: a backsplash went from $750 to $2,400 | mended: only work that belongs to every job of the kind, the rest is named as not in it |
+| "12" for a floor meant 12 inches | mended: a bare small number is feet, sizes read as 10' |
+| Steps had one tread too few, and nothing said what is left out | mended; a rate by the step: open |
+| One tear-out sum whatever comes out | mended: once for each space that is ticked, and the message names them; one sum for a backsplash and a kitchen alike: open |
+| The rate of a past shower was put on shower and floor together | mended: no comparison over spaces of several kinds; past jobs that may hold glass say so |
+| The glass sum took a share of the surprises and lifted a small job over the minimum | mended |
+| A rate once typed could not be changed there; missing numbers stood in two places | mended |
+| One tile price for all spaces, though a floor and a shower differ | mended: a price of its own for each space |
+
 ## 2026-12-26: realistic pictures, before and after, by a fresh critic
 
 Eight pairs in mixed order under neutral names: the new one was preferred eight times (5 clear, 3 slight), mostly for upright lines, cleaner white and no window glare on the shower glass. Mended: leaning walls, yellow cast, dim rooms, glare on glass. Softened: the dark line where wall tile ends (the mortar side in shade). After the critic had looked, daylight was made less blue beside lamps; nobody but the maker has judged that. Tried and dropped: waves in paint, which could not be seen.

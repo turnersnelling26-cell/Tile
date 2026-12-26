@@ -4,6 +4,7 @@ import type { Job } from '../core/job.ts';
 import { escape } from '../make/cutfile.ts';
 import { PHRASES } from './phrases.ts';
 import { PHRASES_ACCESS } from './phrasesAccess.ts';
+import { PHRASES_FLOOR } from './phrasesFloor.ts';
 import { PHRASES_GLASS } from './phrasesGlass.ts';
 import { PHRASES_PANELS } from './phrasesPanels.ts';
 
@@ -17,7 +18,7 @@ type Phrase = { test: RegExp; kinds: Kind[]; /** The longest part without a slot
 const quote = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const isSlot = (s: string): s is Kind => s === '#' || s === '@' || s === '*' || s === '~';
 
-const BOOK: Phrase[] = `${PHRASES}${PHRASES_ACCESS}${PHRASES_GLASS}${PHRASES_PANELS}`.split('\n').filter(l => l.includes(' → ')).map((line): Phrase => {
+const BOOK: Phrase[] = `${PHRASES}${PHRASES_ACCESS}${PHRASES_FLOOR}${PHRASES_GLASS}${PHRASES_PANELS}`.split('\n').filter(l => l.includes(' → ')).map((line): Phrase => {
   const [en, es] = line.split(' → '), bits = en.split(/([#@*~])/), plain = bits.filter(b => !isSlot(b));
   return { test: new RegExp(`^${bits.map(b => isSlot(b) ? SLOT[b] : quote(b)).join('')}$`), kinds: bits.filter(isSlot), has: plain.reduce((a, b) => b.length > a.length ? b : a, ''), weight: plain.join('').length, es };
 }).sort((a, b) => b.weight - a.weight);

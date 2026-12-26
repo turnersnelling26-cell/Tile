@@ -3,6 +3,7 @@
 import { area, bounds, type Point } from './geometry.ts';
 import { cutFrom, type Counts, type Group, type Job, type Part, type Surface } from './job.ts';
 import { layoutSurface } from './layout.ts';
+import { bedVolume } from './floorDrain.ts';
 import { layBoards, lengthOf, screwRows } from './boards.ts';
 import { pourOf } from './prep.ts';
 import { curbJoints, slantedCorners } from './curbs.ts';
@@ -109,12 +110,13 @@ export function measure(w: Work, { by, on, step, board, tile, floor: under, nich
     case 'ready-niches': return readyIn(w.job).filter(x => niche && x.ready.product === niche.product && (!niche.item || x.ready.item === niche.item)).length;
     // One for each top: of its faces only that one lies flat and looks up.
     case 'ready-seats': return here.filter(s => s.ready && niche && s.ready.product === niche.product && (!niche.item || s.ready.item === niche.item) && Math.abs(s.place.tiltDeg) < 10).length;
+    case 'floor-bed': return bedVolume(w.job);
     case 'stone-face': return sum(s => stoneFace(w.job, s));
     case 'drains': return here.reduce((n, s) => n + s.openings.filter(o => o.type === 'drain').length, 0);
   }
 }
 /** What is cut to fit needs the job's waste; what is a piece in itself does not, nor do boards, whose cuts are laid out. */
-const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath', 'stone-face']);
+const CUT = new Set<Counts['by']>(['area', 'seams', 'corner-lengths', 'joints', 'screws', 'bed', 'board-screws', 'board-seams', 'board-joints', 'band-seams', 'clips', 'spacers', 'leveler', 'leveler-primer', 'leveler-lath', 'stone-face', 'floor-bed']);
 /** Whole packs of it for the drawing as it is now. */
 export const packsFor = (job: Job, c: Counts, w = workGroups(job)): number => Math.ceil(+packsUsed(job, c, w).toFixed(6));
 /** The same before it is rounded up: 0.35 of a bag. */

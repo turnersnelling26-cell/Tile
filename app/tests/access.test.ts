@@ -14,6 +14,7 @@ import { inches } from '../src/core/units.ts';
 import { accessHtml, accessSection } from '../src/install/accessSheet.ts';
 import { PHRASES } from '../src/install/phrases.ts';
 import { PHRASES_ACCESS } from '../src/install/phrasesAccess.ts';
+import { PHRASES_FLOOR } from '../src/install/phrasesFloor.ts';
 import { PHRASES_GLASS } from '../src/install/phrasesGlass.ts';
 import { PHRASES_PANELS } from '../src/install/phrasesPanels.ts';
 import { speak } from '../src/install/spanish.ts';
@@ -109,7 +110,7 @@ test('the kind is kept in the job, older jobs have none, and its sheet is only t
 });
 
 test('the sheet is whole in Spanish, with every number as it was, in inches and millimetres', () => {
-  const lines = `${PHRASES}${PHRASES_ACCESS}${PHRASES_GLASS}${PHRASES_PANELS}`.split('\n').filter(l => l.trim()), seen = new Set<string>();
+  const lines = `${PHRASES}${PHRASES_ACCESS}${PHRASES_FLOOR}${PHRASES_GLASS}${PHRASES_PANELS}`.split('\n').filter(l => l.trim()), seen = new Set<string>();
   for (const l of lines) { const [a, b, more] = l.split(' → '); assert.ok(b && !more, l); for (const c of '#@*~') assert.equal(a.split(c).length, b.split(c).length, l); assert.ok(!seen.has(a), `twice: ${a}`); seen.add(a); }
   const words = (html: string) => html.replace(/<style>.*?<\/style>/gs, '').replace(/<p class="bad" data-spanish="">.*?<\/p>/s, '').split(/<[^>]*>/), numbers = (s: string) => (s.match(/\d+(?:[.,/]\d+)*/g) ?? []).sort();
   for (const name of ['walk-in-shower', 'corner-shower', 'marble-bathroom', 'kitchen-backsplash']) for (const access of Object.keys(ACCESS_KINDS) as AccessKind[]) for (const units of ['in', 'mm'] as const) {

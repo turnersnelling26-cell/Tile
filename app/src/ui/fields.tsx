@@ -33,6 +33,9 @@ export const LengthInput = ({ value, units, onChange, label, min = -Infinity, ma
 }) => <Typed value={value} label={label} onChange={onChange} show={v => formatLength(v, units)}
   read={t => { const v = parseLength(t, units); return v === null || v < min || v > max ? undefined : v; }} />;
 
+/** A size somebody tells: shown and read in the caller's own way. */
+export const SaidInput = ({ show, read, ...p }: { value: number; onChange: (mm: number) => void; label: string; show: (mm: number) => string; read: (text: string) => number | null }) => <Typed {...p} show={show} read={t => { const v = read(t); return v === null || v < 1 || v > 1e5 ? undefined : v; }} />;
+
 export const NumberInput = ({ value, onChange, label, min = -360, max = 360, unit = '' }: {
   value: number; onChange: (n: number) => void; label: string; min?: number; max?: number; unit?: string;
 }) => <Typed value={value} label={label} onChange={onChange} show={v => `${Math.round(v * 1000) / 1000}${unit}`} hint={`Enter a number from ${min} to ${max}.`}

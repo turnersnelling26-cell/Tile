@@ -95,7 +95,7 @@ export class Sheet {
   }
 
   /** Numbers every connected part of its own; parts of one label that do not touch are different pieces. */
-  private split(lab: Int32Array): { lab: Int32Array; of: number[]; size: number[] } {
+  split(lab: Int32Array): { lab: Int32Array; of: number[]; size: number[] } {
     const { nx, ny } = this, out = new Int32Array(lab.length).fill(-1), of: number[] = [], size: number[] = [], stack = new Int32Array(lab.length);
     for (let s = 0; s < lab.length; s++) {
       if (lab[s] < 0 || out[s] >= 0) continue;
@@ -110,7 +110,7 @@ export class Sheet {
     return { lab: out, of, size };
   }
   /** For every cell the nearest marked cell, as steps to it (8SSED: two sweeps, near enough to exact). */
-  private nearest(marked: Uint8Array): { dx: Int16Array; dy: Int16Array } {
+  nearest(marked: Uint8Array): { dx: Int16Array; dy: Int16Array } {
     const { nx, ny } = this, FAR = 8000, dx = new Int16Array(marked.length).fill(FAR), dy = new Int16Array(marked.length).fill(FAR);
     for (let i = 0; i < marked.length; i++) if (marked[i]) dx[i] = dy[i] = 0;
     // Written out, because this is asked of millions of cells a dozen times. Down the sheet (s = 1) and up again (-1): from the cell before in the row, the three of the row before, and back along the row.
@@ -152,7 +152,7 @@ export class Sheet {
     }
   }
   /** Gives crumbs that later steps cut loose to what lies beside them, and mends spots where a piece touches itself only at a corner: its outline would cross there. */
-  private mend(least: number): void {
+  mend(least: number): void {
     const { nx, ny } = this, whole = this.split(this.lab), keep = new Uint8Array(whole.lab.length), few = least / this.cx / this.cy, stones = whole.of.map(n => this.stones[n]);
     for (let p = 0; p < keep.length; p++) if (whole.size[whole.lab[p]] >= few) keep[p] = 1;
     const to = this.nearest(keep), lab = whole.lab.map((_, p) => whole.lab[p + to.dy[p] * nx + to.dx[p]]);

@@ -36,6 +36,16 @@ export function dress(m: Material, px: number, textures: DataTexture[], texture:
 /** The clear front of a glass tile. Neither renderer bends light in it: what shows is its depth, and the light on its rounded edge. */
 export const clearFront = (): MeshPhysicalMaterial => new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.03, metalness: 1, opacity: 0.03, transparent: true });
 
+/** Porcelain and enamel: a white body, which spreads the light, under a clear glaze, which mirrors it almost sharply: any sharper, a lamp draws a line in a basin like a crack. */
+export const glazedLook = (color: string): MeshPhysicalMaterial => new MeshPhysicalMaterial({ color, roughness: 0.5, specularIntensity: 0.25, clearcoat: 1, clearcoatRoughness: 0.14 });
+/** Metal of a fixture. What is nearly black is a coat over metal, powder or a dark patina: as bare metal of that color it would throw back nothing, not even a soft light along its edge. */
+export function metalLook(color: string, roughness: number): MeshPhysicalMaterial {
+  const { r, g, b } = new Color(color), coated = Math.max(r, g, b) < 0.09;
+  return new MeshPhysicalMaterial({ color, roughness: coated ? Math.min(roughness, 0.38) : roughness, metalness: coated ? 0 : 1 });
+}
+/** The edge of a sheet of glass, where one looks through a hand's width of it: deeper in color than the sheet is held to be, and polished. */
+export const edgeLook = (color: string): MeshPhysicalMaterial => { const c = new Color(color); c.multiplyScalar(0.6); return new MeshPhysicalMaterial({ color: c, roughness: 0.06 }); };
+
 /** Grout with its grains, or sealant, which is smooth and has a sheen. */
 export function groutLook(m: Material, joint: number, textures: DataTexture[], texture: Texture): MeshPhysicalMaterial {
   if (m.type === 'sealant') return new MeshPhysicalMaterial({ color: m.color, roughness: 0.38 });

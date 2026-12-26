@@ -12,6 +12,7 @@ import { borderArt } from './borderArt.ts';
 import type { BorderDesign } from './borderDesign.ts';
 import { newBorder, newInlay, newMosaic } from './starter.ts';
 import { inches } from './units.ts';
+import { MAT } from './inlay-engine.js';
 
 export const SHELVES = { geometric: 'Geometric', field: 'All-over patterns', flowers: 'Flowers', leaves: 'Leaves and trees', water: 'Water and sea', animals: 'Animals and birds', sky: 'Land and sky', borders: 'Runners', other: 'Other' } as const;
 export type Shelf = keyof typeof SHELVES;
@@ -84,17 +85,23 @@ function groutFor(job: Job, line: 'dark' | 'pale'): string | null {
   const to = line === 'dark' ? [88, 86, 84] : [236, 232, 222], best = job.materials.filter(m => m.type === 'grout').sort((a, b) => far(a.color, to) - far(b.color, to))[0];
   return best && far(best.color, to) < 90 ? best.id : null;
 }
+/** A picture the user brought has quiet joints: many of them only divide a large area, and in another color they would be seen before the picture. */
+function quietGrout(job: Job, ground: string): string | null {
+  const c = Object.hasOwn(MAT, ground) ? MAT[ground].c : null, to = c && [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  return to ? job.materials.filter(m => m.type === 'grout').sort((a, b) => far(a.color, to) - far(b.color, to))[0]?.id ?? null : null;
+}
+export const BROUGHT = 'my-picture';
 export class ArtError extends Error {}
 export type Place = { surface: string; as: 'inlay' | 'mosaic'; /** Middle on the surface (mm); the middle of it when left out. */ center?: [number, number]; /** Overall width (mm) of a drawing. Its own when left out, or less where that is too big. */ width?: number; turned?: number; name?: string; grout?: string; /** A layer it takes the place of. */ instead?: string };
 /** Puts a design on a surface, in front of what lies there. */
 export function placeArt(job: Job, design: InlayDesign, p: Place): { job: Job; layer: InlayLayer | MosaicLayer; materials: Material[] } {
   const s = job.surfaces.find(x => x.id === p.surface);
   if (!s) throw new ArtError(`There is no surface “${p.surface}”. The surfaces are ${job.surfaces.map(x => x.id).join(', ')}.`);
-  const there = job.layers.filter(l => l.surface === s.id), grout = p.grout ?? jointFor(job, design.id) ?? there[0]?.grout ?? job.materials.find(m => m.type === 'grout')?.id;
+  const there = job.layers.filter(l => l.surface === s.id), grout = p.grout ?? jointFor(job, design.id) ?? (design.id === BROUGHT ? quietGrout(job, design.ground) : null) ?? there[0]?.grout ?? job.materials.find(m => m.type === 'grout')?.id;
   if (!grout || job.materials.find(m => m.id === grout)?.type !== 'grout') throw new ArtError(p.grout ? `“${p.grout}” is not a grout of this job.` : 'The job has no grout yet. Add one first.');
   const b = bounds([s.outline]), pan = drainFloor(job, s), made = MADE_ART.some(g => g.id === design.id), n = job.layers.filter(l => l.type === p.as).length + 1;
   const { layer, materials } = (p.as === 'inlay' ? newInlay : newMosaic)(newId(p.as, job.layers.map(l => l.id)), p.name ?? (made ? MADE_ART.find(g => g.id === design.id)!.name : `${p.as === 'inlay' ? 'Inlay' : 'Mosaic'} ${n}`), s.id, design, p.center ?? (made && pan ? pan.center : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]), [b.x1 - b.x0, b.y1 - b.y0], job.materials, grout);
-  const width = inches(designSize(design)[0]), full = { ...layer, ...made && p.as === 'inlay' ? shopOf(design.id) : {}, ...p.width ? { scale: p.width / width } : {}, rotationDeg: p.turned ?? 0, mortar: there[0]?.mortar ?? null } as InlayLayer | MosaicLayer;
+  const width = inches(designSize(design)[0]), full = { ...layer, ...(made || design.id === BROUGHT) && p.as === 'inlay' ? shopOf(design.id) : {}, ...p.width ? { scale: p.width / width } : {}, rotationDeg: p.turned ?? 0, mortar: there[0]?.mortar ?? null } as InlayLayer | MosaicLayer;
   const layers = p.instead ? job.layers.filter(l => l.id !== p.instead) : job.layers;
   return { job: { ...job, layers: [...layers, full], materials: [...job.materials, ...materials] }, layer: full, materials };
 }

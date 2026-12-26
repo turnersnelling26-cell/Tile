@@ -18,11 +18,12 @@ import { moodOf } from './moods.ts';
 import { bodyUnder, footOf, type Foot } from './cut.ts';
 import { facePart, onSlab } from '../core/panels.ts';
 import { breathOf, COARSE, fineOf, grain, hash, partOf, randoms, toneOf, type Faced, type Skin, type Slab } from './slab.ts';
-import { clearFront, dress, groutLook, rimOf, roughOf, wandering } from './finish.ts';
+import { clearFront, dress, edgeLook, glazedLook, groutLook, metalLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { paintedOn, printedLook } from './printed.ts';
 import { rises, solids, type Solid } from './solid.ts';
 import { fitted, furniture, yardFurniture } from './stage.ts';
+import { outlook, SKY } from './outlook.ts';
 import { partsOf } from './things.ts';
 import { backOf, holeId, onSurface, sinksIn } from '../core/things.ts';
 
@@ -101,7 +102,7 @@ const plain = (color: string, roughness: number) => new MeshPhysicalMaterial({ c
 /** Mortar, and the cut through a wall. */
 const MORTAR = '#a3a19b', SECTION = '#9b968e';
 /** Names of what is only seen where the wall called that is left out. */
-const CUT = 'cut:';
+export const CUT = 'cut:';
 
 /** Places a mesh made in the surface's own directions into the room. */
 export function placement(s: Surface): Matrix4 {
@@ -138,6 +139,9 @@ function filling(o: Opening, face: number): { low: number; high: number; color: 
   }
 }
 
+/** Glass with the view outside spread over it once. */
+const seenThrough = (shapes: Poly[], b: { x0: number; x1: number; y0: number; y1: number }): Solid[] => shapes.map(shape => ({ shape, slab: { along: [1, 0], at: ([x, y]: Point): Point => [(x - b.x0) / (b.x1 - b.x0), (y - b.y0) / (b.y1 - b.y0)] } }));
+
 /** Boards or slabs of the floor of the room: how large, how much they differ (percent), the gap between them, and how far each row moves on. */
 /** How much a side room shines by itself, as a share of its paint. */
 const SIDE_ROOM = 0.08, /** And the ceiling of a house. */ CEILING_LIGHT = 0.2;
@@ -148,7 +152,7 @@ const FLOORS: Record<RoomLook['floor'], { size: Point; color: string; dark: stri
   stone: { size: [900, 450], color: '#c3beb4', dark: null, gap: 3, vary: 4, roughness: 0.5, under: '#a39e94' },
 };
 /** The room round the job: its own walls with window, door and baseboards, the floor and the ceiling. Names begin with `room-` and the side. */
-function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeometry, m: MeshPhysicalMaterial, at?: Matrix4) => void, textures: DataTexture[], level: (z: number, turnDeg: number) => Matrix4, glow: Color, slabPixels: number, light: Job['lighting']) {
+function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeometry, m: MeshPhysicalMaterial, at?: Matrix4) => void, textures: DataTexture[], level: (z: number, turnDeg: number) => Matrix4, pane: () => MeshPhysicalMaterial, slabPixels: number, light: Job['lighting']) {
   const flat = (shapes: Poly[]) => shapes.map(shape => ({ shape })), ring = (r: { x0: number; y0: number; x1: number; y1: number }, by: number) => rect(r.x0 - by, r.y0 - by, r.x1 - r.x0 + 2 * by, r.y1 - r.y0 + 2 * by);
   const trim = () => plain(TRIM, 0.45);
   const by = Math.min(1, light.daylight / 600); // by day only: in the evening the lamps of the job light it
@@ -165,7 +169,7 @@ function furnish(shell: Shell, look: RoomLook, put: (name: string, g: BufferGeom
       const panes = [rect(b.x0 + rail, b.y0 + rail, b.x1 - b.x0 - 2 * rail, half - b.y0 - 1.5 * rail), rect(b.x0 + rail, half + rail / 2, b.x1 - b.x0 - 2 * rail, b.y1 - half - 1.5 * rail)];
       put(`${id}/sash`, solids(flat(subtract([poly(window)], panes.map(poly))), -70, -35, 2), trim(), at);
       put(`${id}/stool`, solids(flat([poly(rect(b.x0 - CASING.wide - 15, b.y0 - 22, b.x1 - b.x0 + 2 * CASING.wide + 30, 22))]), -35, 45, 3), trim(), at);
-      put(`${id}/pane`, solids(flat([poly(rect(b.x0, b.y0, 2 * (mid - b.x0), b.y1 - b.y0))]), -62, -58), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: glow }), at);
+      put(`${id}/pane`, solids(seenThrough([poly(rect(b.x0, b.y0, 2 * (mid - b.x0), b.y1 - b.y0))], b), -62, -58), pane(), at);
     }
     for (const [i, door] of [...first ? [first] : [], ...more].entries()) {
       const b = bounds([door]), id = `${room}${i ? w.id ? `/${i + 1}` : `-${i + 1}` : ''}`, out = placement({ ...surface, place: { ...surface.place } }).multiply(new Matrix4().makeTranslation(b.x0 / 1000, 0, 0.002));
@@ -242,6 +246,9 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
 
   const panes = panesOf(job, shell), only = !!job.lighting.throughWindow && panes.length > 0;
   const glow = windowGlow(job.lighting, only ? { room: insideOfRoom(shell!), panes: panes.reduce((t, p) => t + p.wide * p.high, 0) } : undefined);
+
+  // What one sees of a window is as bright as a camera set for the room shows it. Where daylight comes in there, lamps in the panes give the light itself (`windows` below).
+  const seen = windowGlow(job.lighting), grey = seen.r * 0.2126 + seen.g * 0.7152 + seen.b * 0.0722, paneLook = () => { const map = texture(outlook(), true); textures.push(map); return new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: seen.clone().lerp(new Color(grey, grey, grey), 0.75).multiplyScalar(SKY) /* set for lamplight, a camera shows the day blue, and the eye does not */, emissiveMap: map }); };
 
   const plan = new Matrix4().copy(placement({ ...job.surfaces[0], place: { x: 0, y: 0, z: 0, turnDeg: 0, tiltDeg: 0 } }));
   /** The foot of a wall, hidden until the wall is left out (`openTowards`). */
@@ -341,7 +348,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
         const to = -FIREBOX, ring = o.outline, wall = subtract(offset([poly(ring)], 40), offset([poly(ring)], -4)), soot = () => plain('#3a332d', 0.95);
         put(`${name}/sides`, solids(flat(wall), to, 2), soot(), at); put(name, solids(flat([poly(ring)]), to - 20, to), plain('#2a2521', 0.95), at);
       } else if (f) put(name, solids(hole, f.low, f.high, 1), plain(f.color, f.roughness), at);
-      if (o.type === 'window') put(name, solids(hole, pane, pane + 5), new MeshPhysicalMaterial({ color: '#000', roughness: 0.1, emissive: glow }), at);
+      if (o.type === 'window') put(name, solids(seenThrough(hole.map(h => h.shape), bounds([o.outline])), pane, pane + 5), paneLook(), at);
     }
     const painted = shell?.beside.get(s.id), foot = surroundings && s.type === 'wall' && !crossed(job, s) ? footOf(job, s, base, painted ?? [], s.openings.filter(o => o.type === 'door').map(o => o.outline), !!shell, BEHIND.wall) : null;
     cut(s.id, foot);
@@ -372,24 +379,25 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       put('room-ceiling/lens', solids(flat([poly(disc(r))]), -1.5, 0.5), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff1dc', emissiveIntensity: 4 }), at);
     } else if (!l.beam && shell.ceiling - l.at.z < 90) put('room-ceiling/lamp', solids(flat([poly(rect(-l.size[0] / 2, -l.size[1] / 2, l.size[0], l.size[1]))]), 4, Math.max(HANGS, shell.ceiling - l.at.z) + 1), new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#fff6e8', emissiveIntensity: 0.9 }), placement({ ...job.surfaces[0], place: { ...l.at, z: Math.min(l.at.z, shell.ceiling - HANGS), turnDeg: l.turnDeg, tiltDeg: 0 } }));
     for (const w of shell?.walls ?? []) cut(wallId(w), footOf(job, w.surface, [], [], [...w.door ? [w.door] : [], ...w.more], true, BEHIND.wall));
-    if (shell) { const f = FLOORS[around.floor]; yield; if (f.dark) { grain(f.color, f.dark, Math.min(slabPixels, COARSE)); yield; } furnish(shell, around, put, textures, level, glow, slabPixels, job.lighting); yield; }
+    if (shell) { const f = FLOORS[around.floor]; yield; if (f.dark) { grain(f.color, f.dark, Math.min(slabPixels, COARSE)); yield; } furnish(shell, around, put, textures, level, paneLook, slabPixels, job.lighting); yield; }
   }
 
   /** Wood in a color, darker in its grain, which runs across the thing on every side of it. */
-  const wooden = (g: BufferGeometry, color: string, roughness: number) => {
-    const { array: p } = g.getAttribute('position'), { array: n } = g.getAttribute('normal'), uv = new Float32Array(p.length / 3 * 2);
-    for (let i = 0; i < p.length / 3; i++) { const [x, y, z] = [p[3 * i], p[3 * i + 1], p[3 * i + 2]], end = Math.abs(n[3 * i]) > 0.8; uv[2 * i] = end ? z : x; uv[2 * i + 1] = Math.abs(n[3 * i + 1]) > 0.8 ? z + 0.7 : y; }
-    g.setAttribute('uv', new BufferAttribute(uv, 2));
+  const wooden = (g: BufferGeometry, color: string, roughness: number, upright = false) => {
+    // Boards that were cut one by one know already where they come from.
+    if (!g.getAttribute('uv')) { const { array: p } = g.getAttribute('position'), { array: n } = g.getAttribute('normal'), uv = new Float32Array(p.length / 3 * 2);
+    for (let i = 0; i < p.length / 3; i++) { const [x, y, z] = [p[3 * i], p[3 * i + 1], p[3 * i + 2]], end = Math.abs(n[3 * i]) > 0.8; uv[2 * i] = upright ? y : end ? z : x; uv[2 * i + 1] = upright ? end ? z : x : Math.abs(n[3 * i + 1]) > 0.8 ? z + 0.7 : y; }
+    g.setAttribute('uv', new BufferAttribute(uv, 2)); }
     const map = texture(grain(color, `#${new Color(color).multiplyScalar(0.3).getHexString()}`, Math.min(slabPixels, COARSE)), true); textures.push(map);
-    return new MeshPhysicalMaterial({ map, roughness });
+    return new MeshPhysicalMaterial({ map, roughness, vertexColors: !!g.getAttribute('color') });
   };
   const stood = [...madePanes(job), ...shell?.house ? [] : !shell ? yard && around.furnished ? yardFurniture(job, yard) : [] : around.furnished ? furniture(job, shell) : fitted(job, shell)];
   for (const t of [...job.things, ...stood]) {
     yield;
     const at = placement(backOf(t));
-    for (const { name, geometry, metal, chrome, dark, mirror, clear, wood, tint, rough } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? new MeshPhysicalMaterial({ color: t.metal ?? '#8d9092', roughness: 0.3, metalness: 1 })
-      : chrome ? new MeshPhysicalMaterial({ color: t.color, roughness: t.finish === 'gloss' ? 0.08 : roughOf(t.finish), metalness: 1 }) : mirror ? new MeshPhysicalMaterial({ color: '#eef1f1', roughness: 0.01, metalness: 1 }) : dark ? plain('#0d0e10', 0.08)
-      : clear ? new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.045, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish)) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
+    for (const { name, geometry, metal, chrome, dark, mirror, clear, wood, tint, rough, glazed, upright, edge } of partsOf(t, t.kind === 'base-cabinets' || t.kind === 'box' ? sinksIn(t, job.things) : [])) put(`thing:${t.id}/${name}`, geometry, metal ? metalLook(t.metal ?? '#8d9092', 0.3)
+      : chrome ? metalLook(t.color, t.finish === 'gloss' ? 0.08 : roughOf(t.finish)) : glazed && (tint || t.finish === 'gloss') ? glazedLook(tint ?? t.color) : edge ? edgeLook(t.color) : mirror ? new MeshPhysicalMaterial({ name: 'mirror', color: '#eef1f1', roughness: 0.01, metalness: 1 }) : dark ? plain('#0d0e10', 0.08)
+      : clear ? new MeshPhysicalMaterial({ name: 'pane', color: '#ffffff', roughness: 0.01, metalness: 1, opacity: 0.045, transparent: true }) : wood ? wooden(geometry, t.color, roughOf(t.finish), upright) : plain(tint ?? t.color, rough ?? roughOf(t.finish)), at);
   }
 
   const open = yard ? openSky(job.lighting, moodOf(job) !== 'even') : null, sky = open?.around ?? daylight(job.lighting);

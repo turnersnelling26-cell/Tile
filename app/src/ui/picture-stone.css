@@ -1,0 +1,16 @@
+/* A picture into cut stone: the way in from the library, and the picture beside its stone. */
+.gallery .own-entry { display: flex; align-items: center; justify-content: flex-start; gap: 16px; width: 100%; margin: 0 0 18px; padding: 10px; text-align: left; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
+.gallery .own-entry:hover { background: var(--hover); } .own-entry svg { flex: none; width: 134px; height: 80px; border-radius: 5px; } .own-entry b { display: block; font-size: 15px; } .own-entry small { color: var(--soft); }
+.own-start { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; overflow-y: auto; } .own-start svg { width: min(420px, 80vw); height: auto; margin-bottom: 14px; border-radius: 8px; box-shadow: 0 2px 7px #0004; } .own-start .main { min-height: 42px; padding: 0 22px; } .own-start small, .own-start p:not(.problem) { color: var(--soft); } .own-start p { max-width: 46ch; margin: 8px 0 0; }
+.own-start[data-over], .own-body[data-over] { box-shadow: inset 0 0 0 3px var(--accent); }
+.own-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 320px; }
+.own-body figure { position: relative; min-width: 0; min-height: 0; margin: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: var(--canvas); } .own-body figcaption { flex: none; font-weight: 600; }
+.own-body figure > img, .own-body figure > svg { flex: 1; min-height: 0; width: 100%; height: 100%; object-fit: contain; } .own-body figure[aria-busy=true] > svg { opacity: .45; transition: opacity .15s .12s; }
+.own-body figure > p { position: absolute; left: 16px; bottom: 14px; margin: 0; padding: 5px 11px 5px 8px; background: var(--paper); border-radius: 6px; font-size: 13px; }
+.gallery .own-body section { width: auto; } .own-body section > label { display: block; margin-bottom: 14px; font-weight: 600; } .own-body .own-now { float: right; font-weight: 400; color: var(--soft); } .own-body input[type=range] { display: block; width: 100%; height: 28px; margin: 2px 0 0; accent-color: var(--accent); }
+.own-stones { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13px; } .own-stones li { display: flex; align-items: center; padding: 3px 0; } .own-stones i { flex: none; width: 20px; height: 20px; border: 1px solid var(--line); } .own-stones i + i { margin: 0 9px 0 -1px; } .own-stones small { margin-left: auto; padding-left: 8px; color: var(--soft); white-space: nowrap; }
+.own-warn { padding: 9px 11px; border-left: 3px solid var(--warn); background: var(--canvas); font-size: 13px; } .gallery .own-body section > button:last-child { width: 100%; margin-top: 16px; }
+@media (max-width: 1000px) {
+  .own-body { grid-template-columns: 1fr 1fr; overflow-y: auto; align-content: start; } .own-body figure { height: 44vh; } .gallery .own-body section { order: 0; grid-column: 1 / -1; display: block; }
+}
+@media (max-width: 560px) { .own-body figure { height: 34vh; padding: 10px; } }
