@@ -1,9 +1,13 @@
 // Keeps the screen moving while stone is cut. A drawing whose pieces are not known yet is cut beside the screen (`cutWorker.ts`); until then its last pieces stay, or it is left out.
 import { useEffect, useRef, useState } from 'react';
-import type { Job, Layer } from '../core/job.ts';
+import { inlayOf, type Job, type Layer } from '../core/job.ts';
 import { isCut, keepCuts } from '../core/inlay.ts';
 import { mosaicShop } from '../core/mosaic.ts';
-import { cutPlan, type CutPlan } from '../make/nest.ts';
+import { cutPlan, keepPacks, type CutPlan } from '../make/nest.ts';
+import type { OutOfDate } from '../core/assembly.ts';
+import { designs as designsOf } from '../core/choices.ts';
+import type { Catalog } from '../core/products.ts';
+import { lateNow } from '../install/late.ts';
 import type { CutAnswer, CutAsk } from './cutWorker.ts';
 
 // Asked for once already. What comes back without pieces cannot be cut, and must not be asked for again: laying it out says why.
@@ -18,24 +22,28 @@ const known = (l: Layer): boolean => l.type === 'field' || l.type === 'border' &
 export const uncut = (job: Job): Layer[] => job.layers.filter(l => !known(l));
 
 let worker: Worker | null = null, asked = 0;
-const waiting = new Map<number, (plan?: CutPlan) => void>();
+const waiting = new Map<number, (answer?: CutAnswer) => void>();
+let sent: Catalog | null = null; // the catalog the worker has
+const lean = (job: Job): Job => ({ ...job, pictures: [], history: [], approvals: [], scans: [] });
 /** Asks the worker, which is started when it is first needed. Without an answer to a plan, the screen has to do it itself. */
-function ask(job: Job, layers: Layer[], plan: boolean): Promise<CutPlan | undefined> {
+function ask(job: Job, layers: Layer[], also: Pick<CutAsk, 'plan' | 'more' | 'late'> = {}, catalog: Catalog | null = null): Promise<CutAnswer | undefined> {
   if (!worker) {
+    sent = null;
     const w = worker = new Worker(new URL('./cutWorker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e: MessageEvent<CutAnswer>) => { keepCuts(e.data.cuts); waiting.get(e.data.n)?.(e.data.plan); waiting.delete(e.data.n); };
+    w.onmessage = (e: MessageEvent<CutAnswer>) => { keepCuts(e.data.cuts); keepPacks(e.data.packs); waiting.get(e.data.n)?.(e.data); waiting.delete(e.data.n); };
     // Without it the screen does the cutting itself, as it always could.
     w.onerror = () => { worker = null; w.terminate(); waiting.forEach(f => f()); waiting.clear(); };
   }
-  const n = ++asked, done = new Promise<CutPlan | undefined>(ok => waiting.set(n, ok));
-  worker.postMessage({ n, job: { ...job, pictures: [], history: [], approvals: [], scans: [] } as Job, layers, plan } satisfies CutAsk);
+  const n = ++asked, done = new Promise<CutAnswer | undefined>(ok => waiting.set(n, ok));
+  worker.postMessage({ n, job: lean(job), layers, ...also, ...catalog && catalog !== sent ? { catalog } : {} } satisfies CutAsk);
+  if (catalog) sent = catalog;
   return done;
 }
 /** Cuts them beside the screen. Several asked for at once are done one after the other. */
 export function cutBeside(job: Job, layers = uncut(job)): Promise<void> {
   if (!layers.length) return Promise.resolve();
   const end = () => { layers.forEach(l => tried.add(nameOf(l))); };
-  try { return ask(job, layers, false).then(end);
+  try { return ask(job, layers).then(end);
   } catch { end(); return Promise.resolve(); }
 }
 
@@ -49,10 +57,33 @@ export function useCutPlan(job: Job): { of: Job; plan: CutPlan; busy: boolean } 
     if (fits) return;
     let here = true;
     const own = () => { if (here) setDone({ of: job, plan: cutPlan(job) }); };
-    const wait = setTimeout(() => { try { ask(job, uncut(job), true).then(p => { if (here) p ? setDone({ of: job, plan: itsOwn(job, p) }) : own(); }); } catch { own(); } }, 30);
+    const wait = setTimeout(() => { try { ask(job, uncut(job), { plan: true }).then(a => { const p = a?.plan; if (here) p ? setDone({ of: job, plan: itsOwn(job, p) }) : own(); }); } catch { own(); } }, 30);
     return () => { here = false; clearTimeout(wait); };
   }, PLANNED.map(k => job[k]));
   return done && { of: fits ? job : done.of, plan: done.plan, busy: !fits };
+}
+const arranged = new WeakMap<Job['layers'], Job>(), /** Designs that are not open: they change only while they are, and should one not be known after all, the screen arranges it. */ others = new Set<string>();
+/** What decides how pieces lie on their stone. A price, a name or the waste to add does not. */
+const HOW = new Set(['price', 'name', 'verified', 'source', 'color', 'sku', 'maker']);
+const sameStone = (a: Job['materials'], b: Job['materials']) => a === b || JSON.stringify(a, (k, v) => HOW.has(k) ? undefined : v) === JSON.stringify(b, (k, v) => HOW.has(k) ? undefined : v);
+const isArranged = (job: Job): boolean => { if (!job.layers.some(l => inlayOf(l))) return true; const had = arranged.get(job.layers); return !!had && had.surfaces === job.surfaces && had.stock === job.stock && had.rules.cutGap === job.rules.cutGap && had.rules.cutMargin === job.rules.cutMargin && sameStone(had.materials, job.materials); };
+/** Whether the stone of every design of a job is arranged, so that lists and prices can be counted at once. Until then `cutWorker.ts` arranges it beside the screen, if `wanted`; what counts
+ *  from it is not to be shown meanwhile, because it would hold up the screen or be out of date. */
+export function useArranged(job: Job, wanted: boolean): boolean {
+  const [, turn] = useState(0), far = (job.choices ?? []).filter(c => c.id !== job.openChoice).map(c => `${job.id}/${c.id}`), ready = isArranged(job) && far.every(k => others.has(k));
+  useEffect(() => {
+    if (!wanted || ready) return;
+    let here = true;
+    const end = () => { arranged.set(job.layers, job); far.forEach(k => others.add(k)); if (here) turn(n => n + 1); };
+    const wait = setTimeout(() => { try { void ask(job, uncut(job), { plan: true, more: far.every(k => others.has(k)) ? [] : designsOf(job).filter(d => !d.open).map(d => lean(d.job)) }).then(end); } catch { end(); } }, 30);
+    return () => { here = false; clearTimeout(wait); };
+  }, [wanted, ready, job.surfaces, job.materials, job.layers, job.stock, job.rules, job.choices]);
+  return ready;
+}
+/** What was drawn after the build-up was worked out (`lateNow`), looked for beside the screen. */
+export async function lateBeside(job: Job, catalog: Catalog): Promise<OutOfDate | null> {
+  let a: CutAnswer | undefined; try { a = await ask(job, [], { late: true }, catalog); } catch { /* no worker here */ }
+  return a && a.late !== undefined ? a.late : lateNow(job, catalog);
 }
 /** What comes from the worker is a copy; its materials, layers and stone on hand are those of the job again, which others compare them with. */
 function itsOwn(job: Job, { stones, clays, maps, failed }: CutPlan): CutPlan {

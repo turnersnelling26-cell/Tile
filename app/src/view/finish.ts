@@ -3,30 +3,34 @@ import { Color, MeshPhysicalMaterial, Vector2, type DataTexture } from 'three';
 import { easeOf, isSanded, SURFACES, surfaceOf, type Build } from '../core/finishes.ts';
 import { signedArea, type Point, type Poly, type Ring } from '../core/geometry.ts';
 import { isShaped, type Material } from '../core/job.ts';
-import { breathOf, fineOf, hash, randoms, slabOf, type Skin, type Slab } from './slab.ts';
+import { breathOf, fineOf, hash, randoms, roughSlab, slabOf, type Faced, type Skin, type Slab } from './slab.ts';
 
 type Texture = (s: Skin, isColor: boolean) => DataTexture;
-export type Dressed = { build: Build; slab: Slab; look: MeshPhysicalMaterial; ease: number; /** Glass is drawn as a colored back this far (mm) under a clear front. */ under: number };
+export type Dressed = { build: Build; slab: Slab; look: MeshPhysicalMaterial; ease: number; /** Glass is drawn as a colored back this far (mm) under a clear front. */ under: number;
+  /** Set while the slab is only a stand-in: which one has to be painted, and what puts it on. */ waits: { m: Faced; wear: (slab: Slab) => void } | null };
 
 /** The slab of a material as its surface has it: some have relief even where none was entered. */
-const slabFor = (m: Material, build: Build, px: number): Slab => slabOf(build.relief && !m.relief.height && !m.bumps ? { ...m, relief: build.relief, finish: build.finish } : m, px);
+const facedAs = (m: Material, build: Build): Faced => build.relief && !m.relief.height && !m.bumps ? { ...m, relief: build.relief, finish: build.finish } : m;
 /** The plain color a chrome or painted thing of this finish shines with. */
 export const roughOf = (finish: Material['finish']): number => ({ gloss: 0.06, satin: 0.35, matte: 0.75, textured: 0.95 })[finish];
 
-export function dress(m: Material, px: number, textures: DataTexture[], texture: Texture): Dressed {
-  const build = SURFACES[surfaceOf(m)], slab = slabFor(m, build, px), look = new MeshPhysicalMaterial({ vertexColors: true, metalness: build.metal }), add = (s: Skin, isColor = false) => { const t = texture(s, isColor); textures.push(t); return t; };
+/** `had` finds a slab that is painted already. Without it every slab is painted here and now. */
+export function dress(m: Material, px: number, textures: DataTexture[], texture: Texture, had?: (m: Faced, px: number) => Slab | null): Dressed {
+  const build = SURFACES[surfaceOf(m)], faced = facedAs(m, build), done = had ? had(faced, px) : slabOf(faced, px), slab = done ?? roughSlab(faced), look = new MeshPhysicalMaterial({ vertexColors: true, metalness: build.metal }), add = (s: Skin, isColor = false) => { const t = texture(s, isColor); textures.push(t); return t; };
   const breath = add(breathOf(build.vary)), even = 1 / (1 - build.vary / 2); // so that the middle of the patches is the roughness that was asked for
   look.roughness = Math.min(1, build.rough * even); look.roughnessMap = breath;
-  if (slab.color) look.map = add(slab.color, true);
-  const bumps = slab.relief ?? (build.micro ? fineOf(build.micro) : null), map = bumps && add(bumps), scale = bumps ? new Vector2(bumps.steepest, bumps.steepest) : null;
+  const bump = (bumps: NonNullable<Slab['relief']>) => {
+    const map = add(bumps), scale = new Vector2(bumps.steepest, bumps.steepest);
+    if (build.coat !== null) { look.clearcoatNormalMap = map; look.clearcoatNormalScale.copy(scale); }
+    // Orange peel is in the glaze only; everything else is in the face itself.
+    if (build.micro !== 'peel' || slab.relief) { look.normalMap = map; look.normalScale.copy(scale); }
+  }, wear = (slab: Slab) => { if (slab.color) look.map = add(slab.color, true); if (slab.relief) bump(slab.relief); };
   if (build.coat !== null) {
     look.clearcoat = 1; look.clearcoatRoughness = Math.min(1, build.coat * even); look.clearcoatRoughnessMap = breath;
     look.specularIntensity = 0.25; // under a glaze the body meets glass, not air, and hardly shines by itself
-    if (map) { look.clearcoatNormalMap = map; look.clearcoatNormalScale.copy(scale!); }
   }
-  // Orange peel is in the glaze only; everything else is in the face itself.
-  if (map && build.micro !== 'peel' || slab.relief) { look.normalMap = map; look.normalScale.copy(scale!); }
-  return { build, slab, look, ease: easeOf(m), under: surfaceOf(m) === 'glass' && !isShaped(m) && m.thickness > 3 ? Math.min(3, m.thickness * 0.5) : 0 };
+  wear(slab); if (!slab.relief && build.micro) bump(fineOf(build.micro));
+  return { build, slab, look, waits: done ? null : { m: faced, wear }, ease: easeOf(m), under: surfaceOf(m) === 'glass' && !isShaped(m) && m.thickness > 3 ? Math.min(3, m.thickness * 0.5) : 0 };
 }
 
 /** The clear front of a glass tile. Neither renderer bends light in it: what shows is its depth, and the light on its rounded edge. */

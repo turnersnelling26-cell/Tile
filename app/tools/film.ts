@@ -91,8 +91,8 @@ try {
     await page.evaluate(async ([text, w, h]) => {
       const [{ LiveView }, { settled }, { readJob }] = await Promise.all(['/src/view/live.ts', '/src/view/quick.ts', '/src/core/job.ts'].map(f => import(/* @vite-ignore */ f)));
       const canvas = document.createElement('canvas'); Object.assign(canvas.style, { width: `${w}px`, height: `${h}px`, display: 'block', position: 'fixed', left: 0, top: 0 }); document.body.append(canvas);
-      const live = new LiveView(canvas, (e: Error) => { throw e; }), failed = live.show(readJob(text as string), true);
-      if (failed.length) throw new Error('Could not lay out ' + failed.join(', '));
+      const live = new LiveView(canvas, (e: Error) => { throw e; }), failed = await live.show(readJob(text as string), true);
+      if (failed?.length) throw new Error('Could not lay out ' + failed.join(', '));
       await settled(canvas);
       (window as any).film = (l: Look) => { live.look(l); return live.capture(); };
     }, [writeJob(job), ...SIZE] as const);

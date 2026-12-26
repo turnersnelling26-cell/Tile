@@ -14,7 +14,7 @@ export default function Preview({ job, laid = false }: { job: Job; /** With its 
   }, []);
   useEffect(() => {
     const v = live.current!, now = v.current(), was = aimed.current;
-    v.show(job, laid);
+    void v.show(job, laid);
     if (!was || (['from', 'to'] as const).every(k => (['x', 'y', 'z'] as const).every(a => Math.abs(now[k][a] - was[k][a]) < 1))) whole();
   }, [job]);
   return <div className="room">

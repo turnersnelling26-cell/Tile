@@ -15,7 +15,7 @@ const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.s
 const letterOf = (i: number) => String.fromCharCode(65 + i % 26);
 
 /** The text that keeps the design of a job while another is open, with the part of the site record that goes with it alone. */
-const keep = (job: Job, site: Site = newSite()): string => JSON.stringify(checkJob({ ...job, ...newRecords(), site, offer: newOffer(), notes: '', views: [], orders: undefined, bills: undefined, spent: undefined, choices: undefined, openChoice: undefined }));
+const keep = (job: Job, site: Site = newSite()): string => JSON.stringify(checkJob({ ...job, ...newRecords(), site, offer: newOffer(), notes: '', views: [], orders: undefined, bills: undefined, supply: undefined, spent: undefined, choices: undefined, openChoice: undefined }));
 
 // ---- What a product costs ----
 /** Two designs mean the same product by the same item number, or, where there is none, by the same id, name and maker: a stand-in can become another product under its old id. */

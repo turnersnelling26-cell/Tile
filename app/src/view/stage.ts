@@ -289,8 +289,15 @@ const TOP = 28;
  *  cabinet that is on no list. Null where there is no room for it. */
 function standFixture(job: Job, shell: Shell | null, kind: 'toilet' | 'basin', size: Thing['size'], hung: boolean): Thing[] | null {
   if (!shell) return null;
-  const p = planOf(job, shell), named = (t: Thing, taken: Thing[]): Thing => ({ ...t, id: newId(t.name, [...job.things, ...taken].map(x => x.id)) });
-  if (kind === 'toilet') { const spot = place(p, { width: Math.max(TOILET, size[0]), body: size[0], deep: size[1], high: size[2], before: BEFORE, overTile: true }, []); return spot && [named(against(p, spot, 'toilet', size, null), [])]; }
+  // In a bathroom of 5 x 8 ft with a tub nothing is out of the way. There a real toilet or basin may stand before tile in the picture, and then also closer to the door and before the open side of the tub.
+  const strict = planOf(job, shell), seen: Plan = { ...strict, sights: [{ at: [1e7, 1e7], sees: [] }] }, close: Plan = { ...seen, ways: strict.ways.map(w => strict.wet && meets(w, strict.wet) ? strict.wet : grown(w, -90)) };
+  for (const p of [strict, seen, close]) { const made = fixtureIn(job, p, p !== strict, kind, size, hung); if (made) return made; }
+  return null;
+}
+/** `tight`: a toilet stands as near the tub as it may, so that the basin still finds a place by the door. */
+function fixtureIn(job: Job, p: Plan, tight: boolean, kind: 'toilet' | 'basin', size: Thing['size'], hung: boolean): Thing[] | null {
+  const named = (t: Thing, taken: Thing[]): Thing => ({ ...t, id: newId(t.name, [...job.things, ...taken].map(x => x.id)) });
+  if (kind === 'toilet') { const spot = place(p, { width: Math.max(TOILET, size[0]), body: size[0], deep: size[1], high: size[2], before: BEFORE, overTile: true, ...tight && p.wet ? { likes: (r: Box) => -gap(r, p.wet!) / 100 } : {} }, []); return spot && [named(against(p, spot, 'toilet', size, null), [])]; }
   const width = Math.max(inches(24), size[0] + inches(6)), deep = Math.max(inches(21), size[1] + inches(5)), low = hung ? inches(34) - TOP : Math.max(inches(20), inches(34) - size[2]), spot = place(p, { width, deep, high: inches(34), before: BEFORE, overTile: true }, []);
   if (!spot) return null;
   const cabinet = named({ ...against(p, spot, 'base-cabinets', [width, deep, low], null, { color: PRESETS.vanity.color }), name: UNDER }, []), back = backOf(cabinet), [x, y, z] = toRoom(back, [(width - size[0]) / 2, hung ? low - size[2] : low], deep - size[1] - inches(hung ? 2 : 1));

@@ -14,6 +14,7 @@ import { boardHtml, glassHtml, clientPlanHtml, planHtml, wetHtml, heatHtml, tear
 import { proposalHtml } from '../src/share/proposal.ts';
 import { presentationHtml } from '../src/share/presentation.ts';
 import { billHtml } from '../src/share/bill.ts';
+import { supplyHtml } from '../src/install/supplySheet.ts';
 import { changeOrderHtml } from '../src/share/changeOrder.ts';
 import { closingHtml } from '../src/share/closing.ts';
 import { bookHtml, type Reader } from '../src/share/book.ts';
@@ -39,6 +40,7 @@ export async function papersOf(job: Job, day: string, { catalog, proposal, speec
   if (job.offer.labor.length || job.offer.lines.length || job.choices) office.push(['proposal', await (proposal?.() ?? proposalHtml(job, day, undefined, !!late))]);
   for (const o of job.orders ?? []) if (o.state !== 'declined') office.push([`change-order-${o.number}`, changeOrderHtml(job, o)]);
   for (const b of job.bills ?? []) office.push([`invoice-${newId(b.name, [])}`, billHtml(job, b)]);
+  for (const o of job.supply ?? []) office.push([`order-${o.number}`, supplyHtml(job, o)]);
   if (job.site.closing?.finished) office.push(['closing-file', closingHtml(job, catalog, day)]);
   // The complete book first, then the copies for each reader.
   const book = (reader: Reader) => bookHtml(shown, day, { catalog, reader, list, late }), books: [string, string][] = [['book', book('complete')], ['book-client', book('client')], ['book-buyer', book('buyer')]];

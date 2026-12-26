@@ -1,9 +1,9 @@
 // What is put along the sides of a surface, and where tile needs room to move.
 import type { Job, MovementJoint, Surface } from './job.ts';
-import { area, bounds, intersect, poly, subtract, type Poly } from './geometry.ts';
+import { area, bounds, intersect, poly, subtract, type Point, type Poly } from './geometry.ts';
 import type { SurfaceLayout } from './layout.ts';
 import { beside, corners, edgeAt, LEFT_OVER, meetings, metBy, sameSide, sidesOf, standOff, withEdge, type Meeting, type Side } from './sides.ts';
-import { isCeiling, movementArea, tileable } from './surface.ts';
+import { isCeiling, movementArea, tileable, toRoom } from './surface.ts';
 import { jointProblems } from './movement.ts';
 import { formatLength, tidy } from './units.ts';
 
@@ -15,8 +15,21 @@ export const allDoors = (side: Side): boolean => !!side.surface.edges.length && 
 export function needsJoint(job: Job, side: Side, all: Meeting[]): boolean {
   if (standOff(job, side) === null) return false;
   const met = metBy(side, all);
-  if (met.some(m => m.corner === 'inside' && m.length > LEFT_OVER)) return true;
+  if (met.some(m => m.corner === 'inside' && m.length > LEFT_OVER) || onTub(job, side)) return true;
   return side.surface.type === 'floor' && !side.opening && !allDoors(side) && met.filter(m => m.corner !== 'inside').reduce((n, m) => n + m.length, 0) < side.length - LEFT_OVER;
+}
+/** mm: how far the tile may start over or under the rim of a tub and still end at it, the same inch as in `tubGap`; how far the tub may stand off the board of the wall; and how far over the tile one looks to see that it leads away from the tub. */
+const AT_RIM = 26.4, OFF_WALL = 40, AWAY = 60;
+/** Whether the tile of a wall ends at a tub that is drawn there: its foot on the rim, or the strip that runs down beside the apron. That joint moves most of all, because the tub sinks when it is filled. */
+export function onTub(job: Job, side: Side): boolean {
+  const s = side.surface; if (side.opening || Math.abs(s.place.tiltDeg - 90) > 10) return false;
+  return job.things.some(t => {
+    if (t.kind !== 'tub') return false;
+    const turn = -t.turnDeg * Math.PI / 180, inTub = (p: Point) => { const [x, y, z] = toRoom(s, p), u = x - t.at.x, v = y - t.at.y, across = u * Math.cos(turn) - v * Math.sin(turn), out = u * Math.sin(turn) + v * Math.cos(turn); return across > -OFF_WALL && across < t.size[0] + OFF_WALL && out < OFF_WALL && out > -t.size[1] - OFF_WALL && z > t.at.z - 1 && z < t.at.z + t.size[2] + AT_RIM; };
+    // Half of the side at least has to be beside it.
+    let at = 0; for (let i = 0; i < 20; i++) { const k = (i + 0.5) / 20, p: Point = [side.a[0] + (side.b[0] - side.a[0]) * k, side.a[1] + (side.b[1] - side.a[1]) * k]; if (inTub(p) && !inTub([p[0] + side.inward[0] * AWAY, p[1] + side.inward[1] * AWAY])) at++; }
+    return at >= 10;
+  });
 }
 /** Sealant in a corner is chosen on one of the two sides, and counts for both. */
 export function dealtWith(side: Side, all: Meeting[]): boolean {

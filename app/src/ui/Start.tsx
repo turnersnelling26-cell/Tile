@@ -6,6 +6,7 @@ import backsplash from '../../samples/kitchen-backsplash.json?raw';
 import entryway from '../../samples/entryway.json?raw';
 import hillCountry from '../../samples/hill-country-shower.json?raw';
 import marble from '../../samples/marble-bathroom.json?raw';
+import bar from '../../samples/restaurant-bar.json?raw';
 import roses from '../../samples/rose-wall-bath.json?raw';
 import mural from '../../samples/mural-wall.json?raw';
 import mosaic from '../../samples/mosaic-panel.json?raw';
@@ -14,6 +15,7 @@ import backsplashPicture from '../assets/samples/kitchen-backsplash.webp';
 import entrywayPicture from '../assets/samples/entryway.webp';
 import hillCountryPicture from '../assets/samples/hill-country-shower.webp';
 import marblePicture from '../assets/samples/marble-bathroom.webp';
+import barPicture from '../assets/samples/restaurant-bar.webp';
 import rosesPicture from '../assets/samples/rose-wall-bath.webp';
 import muralPicture from '../assets/samples/mural-wall.webp';
 import mosaicPicture from '../assets/samples/mosaic-panel.webp';
@@ -41,6 +43,7 @@ const SPACES: [art: SpaceKind, name: string, words: string, begin: Beginning][] 
 ];
 const SAMPLES = [
   { file: hillCountry, picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },
+  { file: bar, picture: barPicture, name: 'Restaurant bar', button: 'restaurant bar', words: 'Green glaze in herringbone, a bar front of whole tile' },
   { file: roses, picture: rosesPicture, name: 'Rose wall bath', button: 'rose wall bath', words: 'Opus sectile roses in veined marble, floor to ceiling behind the tub' },
   { file: marble, picture: marblePicture, name: 'Marble bathroom', button: 'marble bathroom', words: 'Calacatta look walls, a black and white floor, black fixtures, all with item numbers' },
   { file: mural, picture: muralPicture, name: 'Mural wall', button: 'mural wall', words: 'Magnolia and moon in waterjet stone, framed by a border' },
@@ -101,6 +104,7 @@ export function Start({ home, problem, onOpen, onRate, onScan, onPlan }: { home:
       {home && <section aria-label="Start from what is there" className="ways-in"><button className="card scan-in" onClick={() => onScan(units)}><Icon name="scan" /><span><b>Scan a room</b><small>Renovating? Start from a phone video of the shower, tub or room that is there</small></span></button>
         <button className="card scan-in" onClick={() => onPlan(units, name.trim())}><Icon name="plan" /><span><b>Start from a floor plan</b><small>Take the rooms off a PDF or picture from the architect or builder</small></span></button></section>}
     {jobs.length > 0 && <Jobs jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} onRemove={j => { if (confirm(`Take ${j.name} off this list? Its folder moves to “removed” in the jobs folder, so it can be put back.`)) removeKept(j.id).then(lookHome, e => setError((e as Error).message)); }} />}
+    <Coming jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
     <Owed jobs={jobs} onOpen={id => void keep(Promise.resolve(id))} />
     {home && <CopiesPart any={jobs.length > 0} />}
     {recent.length > 0 && <section aria-label="Recent jobs"><h2>{home ? 'Files opened before' : 'Recent'}</h2>
@@ -143,6 +147,13 @@ function useStands(jobs: Listed[]): (j: Listed) => Stand | null {
     return () => { on = false; };
   }, [jobs]);
   return j => j.stand === undefined ? known.get(j.id) ?? null : j.stand;
+}
+
+/** What suppliers still have to bring, over all jobs: what is late first, then by the day it is needed. */
+function Coming({ jobs, onOpen }: { jobs: Listed[]; onOpen: (id: string) => void }) {
+  const now = today(), all = jobs.flatMap(j => j.coming.map(o => ({ ...o, job: j, late: o.need !== null && o.need < now }))).sort((a, b) => (a.need ?? '9999').localeCompare(b.need ?? '9999')), late = all.filter(o => o.late).length; if (!all.length) return null;
+  return <section aria-label="Still to come from suppliers" className="owed to-come"><h2>Still to come from suppliers{late > 0 && <span className="late">{late} late</span>}</h2>
+    <ul>{all.map(o => <li key={`${o.job.id} ${o.number}`}><button className="bare" onClick={() => onOpen(o.job.id)}><b>{o.to}</b><small>{o.job.name}: {o.what}{o.lines > 1 ? ` and ${o.lines - 1} more` : ''}</small></button><span className={o.late ? 'late' : ''}>{o.need === null ? 'no day set' : `${o.late ? 'was needed' : 'needed'} ${o.need}`}</span><b>{o.sent ? 'On its way' : 'Not sent'}</b></li>)}</ul></section>;
 }
 
 /** What clients still have to pay, over all jobs: what is late first, then by the day it is due. */

@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 52,
+  "schemaVersion": 53,
   "id": "sample-rose-wall-bath",
   "name": "Sample: rose wall bath",
   "client": "",
@@ -828,7 +828,7 @@
       "thickness": 9.525,
       "color": "#ebe5d9",
       "finish": "satin",
-      "variation": 3,
+      "variation": 1,
       "veins": {
         "amount": 62,
         "clouds": 0,

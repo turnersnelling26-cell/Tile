@@ -54,11 +54,16 @@ const onHand = (stock: Stock[]) => stock.flatMap((s, n) => Array.from({ length: 
   .sort((a, b) => a.size[0] * a.size[1] - b.size[0] * b.size[1] || a.n - b.n);
 
 // The buying list, the screen and the files all ask for the same plan, and an edit elsewhere in the job does not change it.
-const done = new Map<string, Packed>(), KEEP = 40;
+const done = new Map<string, Packed>(), KEEP = 120; // several designs of a dozen stones
+/** Arrangements that were worked out, to be handed from one program to another: a program beside the screen can do it (`recordPacks`) and the screen then finds them (`keepPacks`). */
+export type Packs = [key: string, plan: Packed][];
+let recorded: Packs | null = null;
+export function recordPacks(run: () => void): Packs { const mine: Packs = recorded = []; try { run(); } finally { recorded = null; } return mine; }
+const remember = (key: string, plan: Packed) => { done.delete(key); done.set(key, plan); if (done.size > KEEP) done.delete(done.keys().next().value!); }; // the one used last goes to the end
+export const keepPacks = (packs: Packs): void => { for (const [key, plan] of packs) remember(key, plan); };
 function remembered(shapes: Loose[], have: Size[], fresh: Size, gap: number): Packed {
   const key = JSON.stringify([have, fresh, gap, shapes]), plan = done.get(key) ?? pack(shapes, have, fresh, gap);
-  done.delete(key); done.set(key, plan); // the one used last goes to the end
-  if (done.size > KEEP) done.delete(done.keys().next().value!);
+  remember(key, plan); recorded?.push([key, plan]);
   return plan;
 }
 

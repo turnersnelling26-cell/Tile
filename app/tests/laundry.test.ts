@@ -63,7 +63,7 @@ test('a patio gets a table beside the path and pots beside the door, down on a f
 });
 
 test('they are added through edit_job, open again, and change no tile that is counted', () => {
-  const job = floor('Laundry floor', 9, 8), add = (preset: string) => ({ at: 'things', add: { preset, surface: job.surfaces[0].id } }), more = applyChanges(job, ['washer', 'dryer', 'mud-bench', 'patio-table', 'planter'].map(add));
+  const job = floor('Laundry floor', 9, 8), add = (preset: string) => ({ at: 'things', add: { preset, surface: job.surfaces[0].id } }), more = applyChanges(job, ['washer', 'dryer', 'mud-bench', 'patio-table', 'planter', 'bar-stool'].map(add));
   assert.deepEqual(more.things.map(t => t.kind), [...MOVED_IN]); assert.deepEqual(readJob(writeJob(more)), more); assert.ok(more.things.every(t => STAGING.has(t.kind) && t.at.z > 0));
   assert.deepEqual(jobTakeoff(more), jobTakeoff(job)); assert.ok(jobTakeoff(job).items.length > 0);
 });

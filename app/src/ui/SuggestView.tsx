@@ -3,13 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { openName } from '../core/choices.ts';
 import type { FieldLayer, Job } from '../core/job.ts';
 import { LIKENESS } from '../core/looks.ts';
-import { cutWords, FEELS, fewWords, ideaLines, PLACES, placesOf, takeIdea, TONES, type Feel, type Idea, type Near, type Place, type Tone } from '../core/suggest.ts';
+import { cutWords, FEELS, fewWords, ideaLines, nearPicture, PLACES, placesOf, takeIdea, TONES, type Feel, type Idea, type Like, type Near, type Place, type Tone } from '../core/suggest.ts';
 import { money, perWords } from '../core/words.ts';
 import { shortName } from '../core/wear.ts';
+import type { Role } from '../core/pictureColors.ts';
 import { useCatalog } from './catalog.ts';
 import { Icon } from './icons.tsx';
 import { LaidPicture } from './LaidPicture.tsx';
 import { loadLibrary } from './libraryStore.ts';
+import { PictureLike, pictureOf } from './PictureLike.tsx';
 import { useShots } from './shots.ts';
 import type { Answer, Ask, Cost } from './suggestWorker.ts';
 import './suggest.css';
@@ -21,11 +23,11 @@ type Swap = { id: string; at: number; near: Near[] | null; /** Being laid. */ la
 type State = { ideas: Idea[]; costs: Record<string, Cost>; busy: boolean; failed: string; swap: Swap | null };
 const EMPTY: State = { ideas: [], costs: {}, busy: true, failed: '', swap: null };
 /** The ideas for a wish, one after the other as they are ready. They are worked out from the job as it was when the page was opened. */
-function useIdeas(job: Job, wish: Wish) {
+function useIdeas(job: Job, wish: Wish, /** Not yet: the colors are still being read. */ hold = false) {
   const { catalog, problem } = useCatalog(), worker = useRef<Worker | null>(null), asked = useRef(0), [state, setState] = useState<State>(EMPTY);
   useEffect(() => () => { worker.current?.terminate(); worker.current = null; }, []);
   useEffect(() => {
-    if (!catalog) return;
+    if (!catalog || hold) return;
     const n = ++asked.current; setState(EMPTY);
     void loadLibrary().then(({ materials: mine }) => {
       if (n !== asked.current) return;
@@ -42,7 +44,7 @@ function useIdeas(job: Job, wish: Wish) {
       w.onerror = e => { if (n === asked.current) setState(s => ({ ...s, busy: false, failed: e.message || 'The designs could not be worked out.' })); };
       w.postMessage({ catalog, mine, job, wish, n } satisfies Ask);
     }, e => setState({ ...EMPTY, busy: false, failed: (e as Error).message }));
-  }, [catalog, job, JSON.stringify(wish)]);
+  }, [catalog, job, JSON.stringify(wish), hold]);
   const send = (a: Ask) => worker.current?.postMessage(a), n = () => asked.current;
   return { ...state, busy: state.busy && !problem, problem: problem || state.failed,
     /** Opens the tiles that could stand in this place, or closes them. */
@@ -52,28 +54,36 @@ function useIdeas(job: Job, wish: Wish) {
 
 export function SuggestView({ job, onEdit, onWork, onCompare }: { job: Job; onEdit: (next: Job, words: string) => void; /** To the room, with the design that was taken. */ onWork: () => void; onCompare: () => void }) {
   const [base] = useState(job), { places, drawn, setting } = useMemo(() => placesOf(base), [base]), there = Object.keys(PLACES).filter(p => places[p as Place]) as Place[];
-  const [tone, setTone] = useState<Tone | undefined>(), [feel, setFeel] = useState<Feel | undefined>(), [keep, setKeep] = useState<Place[]>([]), [turn, setTurn] = useState(0), [added, setAdded] = useState<Record<string, string>>({});
-  const { ideas, costs, busy, problem, swap, open: openSwap, lay } = useIdeas(base, { tone, feel, keep, turn }), unpriced = ideas.length > 0 && ideas.every(i => costs[i.id]?.amount === null), shots = useShots(ideas), bare = !job.layers.length, open = openName(job);
+  const [tone, setTone] = useState<Tone | undefined>(), [picture, setPicture] = useState<{ n: number; is: Awaited<ReturnType<typeof pictureOf>> } | null>(null), [like, setLike] = useState<Like | undefined>(), [unread, setUnread] = useState(''), [dropping, setDropping] = useState(false), chooser = useRef<HTMLInputElement>(null), [feel, setFeel] = useState<Feel | undefined>(), [keep, setKeep] = useState<Place[]>([]), [turn, setTurn] = useState(0), [added, setAdded] = useState<Record<string, string>>({});
+  const { ideas, costs, busy, problem, swap, open: openSwap, lay } = useIdeas(base, { tone, like, feel, keep, turn }, !!picture && !like), unpriced = ideas.length > 0 && ideas.every(i => costs[i.id]?.amount === null), shots = useShots(ideas), bare = !job.layers.length, open = openName(job);
   const ask = (how: () => void) => { how(); setTurn(0); setAdded({}); };
+  // A picture is chosen, dropped on the page, or pasted, as from a web page or a message of the client.
+  const bring = async (file: File | null | undefined) => { if (!file) return; setUnread(''); try { const is = await pictureOf(file); setLike(undefined); setPicture(p => ({ n: (p?.n ?? 0) + 1, is })); ask(() => setTone(undefined)); } catch (e) { setUnread((e as Error).message); } };
+  useEffect(() => { const paste = (e: ClipboardEvent) => { const f = [...e.clipboardData?.files ?? []].find(f => f.type.startsWith('image/')); if (f) { e.preventDefault(); void bring(f); } }; window.addEventListener('paste', paste); return () => window.removeEventListener('paste', paste); }, []);
+  const roles = useMemo(() => { const named = (ps: Place[]) => ps.filter(p => there.includes(p) && !keep.includes(p)), upright = named(['wet', 'walls', 'riser', 'face']), down = named(['floor', 'tread', 'hearth']), word = (ps: Place[]) => ps.length > 1 || ps[0] === 'wet' || ps[0] === 'walls' ? 'Walls' : PLACES[ps[0]]; return [...upright.length ? [['wall', word(upright)]] : [], ...named(['pan']).length ? [['pan', PLACES.pan]] : [], ...down.length ? [['floor', down.includes('floor') ? 'Floor' : PLACES[down[0]]]] : []] as [Role, string][]; }, [there.join(), keep.join()]);
   const take = (idea: Idea, beside: boolean) => {
     const next = takeIdea(job, idea, beside);
     if (!beside) { onEdit(next, `${idea.name} is laid. Undo brings back what was there.`); onWork(); return; }
     const { letter } = openName(next)!; onEdit(next, `${idea.name} is design ${letter} now, beside what you had.`); setAdded(a => ({ ...a, [idea.id]: letter }));
   };
-  return <div className="choices-page ideas">
+  return <div className={dropping ? 'choices-page ideas dropping' : 'choices-page ideas'} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={e => { if (e.currentTarget === e.target) setDropping(false); }} onDrop={e => { e.preventDefault(); setDropping(false); void bring(e.dataTransfer.files[0]); }}>
+    <input ref={chooser} type="file" accept="image/*" aria-label="Picture the client likes" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void bring(f); }} />
     <div className="top"><h1>Suggested designs</h1><div className="actions">{Object.keys(added).length > 0 && <button className="main" onClick={onCompare}><Icon name="choices" />Compare the designs</button>}<button onClick={onCompare}>Back</button></div></div>
     <p>Real tile that goes together, laid and set out in your space. Every tile has its item number, and its maker or seller says it suits the place. What goes with what is our own judgment.</p>
     <div className="asking">
-      <div role="group" aria-label="Color"><small>Color</small><div className="swatches">{(Object.keys(TONES) as Tone[]).map(t => <button key={t} aria-label={TONES[t][0]} title={TONES[t][0]} aria-pressed={tone === t} onClick={() => ask(() => setTone(tone === t ? undefined : t))}><i style={{ background: TONES[t][1] }} /></button>)}</div></div>
+      <div role="group" aria-label="Color"><small>Color</small><div className="swatches">{(Object.keys(TONES) as Tone[]).map(t => <button key={t} aria-label={TONES[t][0]} title={TONES[t][0]} aria-pressed={tone === t} onClick={() => ask(() => { setPicture(null); setLike(undefined); setTone(tone === t ? undefined : t); })}><i style={{ background: TONES[t][1] }} /></button>)}</div></div>
+      <div role="group" aria-label="Picture"><small>A picture they like</small><button aria-pressed={!!picture} title="Choose it, drop it on this page, or paste it" onClick={() => chooser.current?.click()}><Icon name="client" />{picture ? 'Another picture' : 'Match a picture'}</button></div>
       <div role="group" aria-label="Feeling"><small>Feeling</small><div className="tabs">{(Object.keys(FEELS) as Feel[]).map(f => <button key={f} aria-pressed={feel === f} onClick={() => ask(() => setFeel(feel === f ? undefined : f))}>{FEELS[f]}</button>)}</div></div>
       {there.length > 1 && <div role="group" aria-label="What gets new tile"><small>New tile on</small><div className="ticks">{there.map(p => <label key={p} className="tick"><input type="checkbox" checked={!keep.includes(p)} disabled={!keep.includes(p) && keep.length === there.length - 1} onChange={e => ask(() => setKeep(e.target.checked ? keep.filter(k => k !== p) : [...keep, p]))} /> {PLACES[p]}</label>)}</div></div>}
       <button className="more" disabled={busy || !ideas.length} onClick={() => { setTurn(turn + 1); setAdded({}); }}><Icon name="redo" />Show others</button>
     </div>
+    {unread && <p className="problem" role="alert">{unread}</p>}
+    {picture && roles.length > 0 && <PictureLike key={picture.n} picture={picture.is} roles={roles} onLike={l => { setLike(l); setTurn(0); setAdded({}); }} onOther={() => chooser.current?.click()} onClose={() => ask(() => { setPicture(null); setLike(undefined); })} />}
     {drawn.length > 0 && <p className="hint">{drawn.slice(0, 3).join(', ')}{drawn.length > 3 ? ` and ${drawn.length - 3} more` : ''}: {drawn.length === 1 ? 'has' : 'have'} a border, inlay or mosaic of {drawn.length === 1 ? 'its' : 'their'} own and stay{drawn.length === 1 ? 's' : ''} as laid.</p>}
     {problem && <p className="problem" role="alert">{problem}</p>}{shots.failed && <p className="caution">No pictures from the 3D view: {shots.failed}</p>}
     {!busy && !ideas.length && !problem && <p className="empty">{!there.length ? 'There is nothing here to lay tile on yet. Add a shower or another space first.' : 'The catalog has no tile near that color for these places. Try another color, or let fewer places change.'}</p>}
     <div className="ideas-list" aria-busy={busy}>
-      {ideas.map(idea => <Card key={`${turn}/${idea.id}`} idea={idea} picture={shots.of[idea.id]} added={added[idea.id]} currency={job.currency} cost={unpriced ? null : costs[idea.id] ?? null} swap={swap?.id === idea.id ? swap : null} onOpen={added[idea.id] ? undefined : at => openSwap(idea, at)} onLay={(at, pick) => lay(idea, at, pick)}>
+      {ideas.map(idea => <Card key={`${turn}/${idea.id}`} idea={idea} like={like} picture={shots.of[idea.id]} added={added[idea.id]} currency={job.currency} cost={unpriced ? null : costs[idea.id] ?? null} swap={swap?.id === idea.id ? swap : null} onOpen={added[idea.id] ? undefined : at => openSwap(idea, at)} onLay={(at, pick) => lay(idea, at, pick)}>
         {added[idea.id] ? <button disabled><Icon name="good" />Design {added[idea.id]}</button> : <button className="main" onClick={() => take(idea, !bare)}>{bare ? 'Use this design' : 'Add as a design'}</button>}
         {!bare && !added[idea.id] && <button title="Lays it in the place of what is there now. Undo brings that back" onClick={() => take(idea, false)}>Replace {open ? `design ${open.letter}` : 'what is laid'}</button>}{bare && <button onClick={() => take(idea, true)}>Keep to compare</button>}
       </Card>)}
@@ -86,15 +96,15 @@ export function SuggestView({ job, onEdit, onWork, onCompare }: { job: Job; onEd
 
 const costWords = ({ amount, without }: Cost, currency: string): React.ReactNode => amount === null ? 'No price yet for this tile' : <><b>{money(Math.round(amount * 100) / 100, currency)}</b> for the tile with waste{without.length ? `, without ${without.join(' and ')}: no price yet` : ''}</>;
 
-function Card({ idea, picture, added, currency, cost, swap, onOpen, onLay, children }: { idea: Idea; picture?: string; added?: string; currency: string; /** Null when no design has a price. */ cost: Cost | null; swap: Swap | null; onOpen?: (at: number) => void; onLay: (at: number, pick: string) => void; children: React.ReactNode }) {
+function Card({ idea, like, picture, added, currency, cost, swap, onOpen, onLay, children }: { idea: Idea; like?: Like; picture?: string; added?: string; currency: string; /** Null when no design has a price. */ cost: Cost | null; swap: Swap | null; onOpen?: (at: number) => void; onLay: (at: number, pick: string) => void; children: React.ReactNode }) {
   // What was suggested stays there to go back to, and the last picture until the next one is made.
   const lines = useMemo(() => ideaLines(idea), [idea]), [first] = useState(idea.chosen), last = useRef(picture), shown = picture ?? last.current;
   useEffect(() => { if (picture) last.current = picture; }, [picture]);
   return <article aria-label={idea.name} className={added ? 'open' : ''}>
     <div className={swap?.laying || shown && !picture ? 'scene laying' : 'scene'}>{shown ? <img src={shown} alt={`${idea.name}, in 3D`} /> : <span>Making a picture</span>}</div>
     <h2>{idea.name}</h2>{cost && <p className="tile-cost">{costWords(cost, currency)}</p>}<p>{idea.why}</p>
-    <ul>{idea.chosen.map((x, i) => { const open = swap?.at === i, layer = idea.job.layers.find(l => l.id === x.layer) as FieldLayer; return <li key={x.place} className={open ? 'swapping' : ''}><LaidPicture job={idea.job} layer={layer} />
-      <span><small>{lines[i].place}</small><b>{lines[i].tile}</b><small>{lines[i].how}; grout {lines[i].grout}{x.tile.price ? `; ${money(x.tile.price.amount, currency)} per ${perWords(x.tile)}` : ''}</small></span>
+    <ul>{idea.chosen.map((x, i) => { const open = swap?.at === i, near = nearPicture(like, x, idea), layer = idea.job.layers.find(l => l.id === x.layer) as FieldLayer; return <li key={x.place} className={open ? 'swapping' : ''}><LaidPicture job={idea.job} layer={layer} />
+      <span><small>{lines[i].place}</small><b>{lines[i].tile}</b><small>{lines[i].how}; grout {lines[i].grout}{x.tile.price ? `; ${money(x.tile.price.amount, currency)} per ${perWords(x.tile)}` : ''}</small>{near && <small className="like-line"><i style={{ background: near.color }} />{near.words}</small>}</span>
       {onOpen && <button className="other-tile" aria-expanded={open} aria-label={`Another tile: ${lines[i].place}`} onClick={() => onOpen(i)}>{open ? 'Close' : 'Change'}</button>}
       {open && <Others idea={idea} at={i} first={first[i]} layer={layer} swap={swap!} onLay={pick => onLay(i, pick)} />}</li>; })}</ul>
     {idea.notes.map(n => <p key={n} className="caution">{n}</p>)}

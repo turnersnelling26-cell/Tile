@@ -6,7 +6,7 @@ import { misfit, OTHERS, othersOf, tilesOf } from './mix.ts';
 import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, str, triple, variant, type Infer } from './schema.ts';
 
-export const SCHEMA_VERSION = 52;
+export const SCHEMA_VERSION = 53;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -317,7 +317,7 @@ const roomLook = obj({ paint: color, floor: oneOf(...ROOM_FLOORS), ceiling: null
 
 /** Something that stands in the room for the 3D view and pictures only: nothing is cut round it, bought or measured. `at` is the lower left corner of
  *  its back, seen from its front, in room millimetres; `size` is its width, depth and height; `turnDeg` is that of the wall it would stand against. */
-const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'diverter', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door', 'glass-slider', 'mantel', 'vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl', 'shelf', 'corner-shelf', 'washer', 'dryer', 'mud-bench', 'patio-table', 'planter'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
+const thing = obj({ id, name: str(), kind: oneOf('wall-cabinets', 'base-cabinets', 'hood', 'door', 'glass', 'box', 'range', 'sink', 'basin', 'faucet', 'tub', 'toilet', 'shower-head', 'shower-valve', 'diverter', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'glass-door', 'glass-slider', 'mantel', 'vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl', 'shelf', 'corner-shelf', 'washer', 'dryer', 'mud-bench', 'patio-table', 'planter', 'bar-bottles', 'bar-stool', 'pendant'), at: place3, size: triple(num(1, 1e5)), turnDeg: num(-360, 360),
   color, finish: oneOf('gloss', 'satin', 'matte', 'textured') }, {
   /** The part of the job it is a picture of: a real fixture, see fixtures.ts. It may be gone. */ part: id, /** The metal on glass: hinges, rail and pull. */ metal: color,
   /** Corner shelves: how wide the end is that stands out at the wall behind it (mm); 0 for a triangle. */ end: num(0, 1e4) });
@@ -358,6 +358,13 @@ const bill = obj({
   id, number: num(1, 9999), /** The number on the paper, which the user can change to go with their books. */ name: str(), on: day, due: nullable(day), text: str(), amount: num(-1e9, 1e9), /** How much of it is tax. */ tax: num(-1e9, 1e9),
   /** The change order it is for, if any. */ order: nullable(id), /** Where and how to pay. */ note: str(), /** What was agreed in all, and billed before, when it was written. */ agreed: nullable(num(-1e9, 1e9)), before: num(-1e9, 1e9),
   paid: list(obj({ id, on: day, amount: num(0, 1e9), how: str() })),
+});
+
+/** An order to a supplier, and what came of it. Written once by core/supply.ts; the words of each line stay as they were ordered. */
+const supplyOrder = obj({
+  id, number: num(1, 9999), to: str(), on: day, /** When a person sent it; the app never does. */ sent: nullable(day), /** When it has to be there. */ need: nullable(day), /** Where to, or that it is picked up. */ ship: str(), note: str(),
+  lines: list(obj({ /** What of the buying list it is: material/<id>, material/<id>/stone or part/<id>. */ key: str(), name: str(), maker: str(), sku: str(), count: num(0, 1e6), unit: str(),
+    came: list(obj({ on: day, count: num(0, 1e6), /** Shade, size or batch from the box. */ lot: str(), note: str() })) }), 1),
 });
 
 /** The layers of the work a photo can show, in the order they are covered. */
@@ -587,7 +594,7 @@ const jobShape = obj({
   pictures: list(picture), offer, approvals: list(approval), site,
   /** One entry for each time the job was saved with changes, oldest first. `at` is UTC. */
   history: list(obj({ at: str(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/), changes: list(str()) })),
-}, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
+}, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), supply: list(supplyOrder), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -597,6 +604,7 @@ export type MovementJoint = Infer<typeof movementJoint>;
 export type Opening = Infer<typeof opening>;
 export type Material = Infer<typeof material>;
 export type Stock = Infer<typeof stock>;
+export type SupplyOrder = Infer<typeof supplyOrder>;
 export type OnHand = Infer<typeof onHand>;
 export type Part = Infer<typeof part>;
 export type Build = Infer<typeof build>;
@@ -711,12 +719,13 @@ export function upgradeMaterials(items: unknown, version: unknown): unknown {
 /** Converts a file from an earlier version, one step at a time. Anything malformed is left for the check that follows to report. */
 function upgrade(data: any): unknown {
   const from = data?.schemaVersion;
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51].includes(from)) return data;
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52].includes(from)) return data;
   const d = { ...from >= 8 ? data : upgradeTo8(data, from), schemaVersion: SCHEMA_VERSION, materials: upgradeMaterials(data.materials, from), stock: from >= 12 ? data.stock : [], clay: from >= 13 ? data.clay : structuredClone(CLAY_TOOLING), things: from >= 16 ? data.things : [], onHand: from >= 20 ? data.onHand : [], parts: from >= 23 ? data.parts : [] }; // version 20 added what is on hand, and shapes of tile
   if (from >= 8) d.offer = { ...newOffer(), ...data.offer, lines: add(data.offer?.lines, () => ({ optional: false })) };
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 52) return d; // version 53 added orders to suppliers
   if (from === 51) return d; // version 52 added steam, and things for a laundry, a mudroom and a patio
   if (from === 50) return d; // version 51 added sealer, counted by the face of the stone
   if (from === 49) return d; // version 50 added veins that follow each piece of an inlay
@@ -885,7 +894,7 @@ export function checkJob(data: unknown): Job {
     for (const c of job.choices) { unique(c.lines, `choices.${c.id}.lines`); if ((c.design === '') !== (c.id === job.openChoice)) throw new FormatError(`choices.${c.id}.design: must be there, except for the choice that is open`); }
   }
   for (const o of job.orders ?? []) if (!job.approvals.some(a => a.id === o.contract)) throw new FormatError(`orders.${o.id}: there is no approval "${o.contract}"`);
-  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.orders ?? [], 'orders'); unique(job.bills ?? [], 'bills'); unique(job.spent?.hours ?? [], 'spent.hours'); unique(job.spent?.receipts ?? [], 'spent.receipts'); unique((job.spent?.left ?? []).map(x => ({ id: x.material })), 'spent.left'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
+  unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.orders ?? [], 'orders'); unique(job.bills ?? [], 'bills'); unique(job.supply ?? [], 'supply'); unique(job.spent?.hours ?? [], 'spent.hours'); unique(job.spent?.receipts ?? [], 'spent.receipts'); unique((job.spent?.left ?? []).map(x => ({ id: x.material })), 'spent.left'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
   for (const l of job.offer.labor) if (!(WORK_UNITS[l.of] as readonly string[]).includes(l.per)) throw new FormatError(`offer.labor.${l.id}.per: ${l.of} is counted by ${WORK_UNITS[l.of].join(' or ')}, not by ${l.per}`);
   for (const k of ['work', 'lots', 'punch', 'level', 'photos'] as const) unique(job.site[k], `site.${k}`);
   unique(job.site.sizes.map(x => ({ id: `${x.surface}/${x.check}` })), 'site.sizes');

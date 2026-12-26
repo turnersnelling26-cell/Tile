@@ -1,0 +1,1776 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 53,
+  "id": "sample-restaurant-bar",
+  "name": "Sample: restaurant bar",
+  "client": "",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/restaurant-bar.json. Sizes are made up. The bar front is framed to the tile: 54 whole tiles across and 3 up, on a 4 in toe kick, so nothing in it is cut. The wall tile starts at the counter; none is bought to hide behind the cabinets. The outlets stand where the herringbone leaves no piece under 1 in: have the electrician set the boxes from the wall drawing. Check every product with its maker before ordering.",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375,
+    "flatGap": 6.35,
+    "flatGapLong": 3.175,
+    "flatNear": 1.5875
+  },
+  "surfaces": [
+    {
+      "id": "bar-back-wall",
+      "name": "Bar back wall",
+      "type": "wall",
+      "outline": [
+        [0, 0],
+        [4267.2, 0],
+        [4267.2, 1676.4],
+        [0, 1676.4]
+      ],
+      "openings": [
+        {
+          "id": "outlet-1",
+          "name": "Outlet 1",
+          "type": "outlet",
+          "outline": [
+            [558.8, 152.4],
+            [615.9499999999999, 152.4],
+            [615.9499999999999, 247.65],
+            [558.8, 247.65]
+          ]
+        },
+        {
+          "id": "outlet-2",
+          "name": "Outlet 2",
+          "type": "outlet",
+          "outline": [
+            [3708.4, 152.4],
+            [3765.55, 152.4],
+            [3765.55, 247.65],
+            [3708.4, 247.65]
+          ]
+        }
+      ],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": 914.4,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Drywall that stays",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc370",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "bar-floor",
+      "name": "Bar floor",
+      "type": "floor",
+      "outline": [
+        [0, 0],
+        [4267.2, 0],
+        [4267.2, 1473.2],
+        [0, 1473.2]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": -1473.2,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 0
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Concrete, then DITRA",
+      "waterproofing": "schluter-ditra-5m",
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc60",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc60",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 2,
+          "sealant": "custom-building-products-ccsc60",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc60",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "bar-front",
+      "name": "Bar front",
+      "type": "panel",
+      "outline": [
+        [0, 0],
+        [4295.775, 0],
+        [4295.775, 927.1],
+        [0, 927.1]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": -1676.4,
+        "z": 101.6,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Drywall that stays",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": null,
+          "strips": [
+            "schluter-j-80-amgb"
+          ],
+          "free": true,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [152.4, 76.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [203.2, 50.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [609.6, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [304.8, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [50.8, 50.8],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [50.8, 25.4],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Charcoal grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#3f4042",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "schluter-j-80-amgb",
+      "name": "JOLLY, anodized aluminum, Brushed brass anodized aluminum, 5/16 in",
+      "maker": "Schluter",
+      "type": "strip",
+      "shape": "none",
+      "size": [2500, 3.571875],
+      "point": 0,
+      "thickness": 8,
+      "color": "#c2a661",
+      "finish": "satin",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 24, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "piece",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "sku": "J 80 AMGB",
+      "product": "schluter-jolly-anodized"
+    },
+    {
+      "id": "marazzi-zl03-3-x-12-handcrafted",
+      "name": "Zellige Neo, handcrafted glossy, Bosco, 3 x 12",
+      "maker": "Marazzi",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [304.8, 76.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#3f5a45",
+      "finish": "gloss",
+      "variation": 5,
+      "veins": {
+        "amount": 0,
+        "clouds": 36,
+        "spacing": 60,
+        "color": "#5c7e63"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "no",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Marazzi Zellige Neo, product pages of its colors, this one first, https://www.marazziusa.com/products/wall/zellige-neo/argilla, read 2026-12-25",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "handmade",
+      "finishWords": "handcrafted",
+      "sku": "ZL03 3 x 12 Handcrafted",
+      "product": "marazzi-zellige-neo-handcrafted-glossy"
+    },
+    {
+      "id": "custom-building-products-pg37017t",
+      "name": "Prism Ultimate Performance Grout, #370 Dove Gray",
+      "maker": "Custom Building Products",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#625c59",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Prism Ultimate Performance Grout, TDS-128 (January 9, 2026), page 2, https://www.custombuildingproducts.com/wp-content/uploads/Prism%C2%AE-Ultimate-Performance-Grout-1-9-26-1.pdf, read 2026-12-24. One box fills 6.3 litres of joint, worked out from its coverage table",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": 6.3
+      },
+      "price": null,
+      "sku": "PG37017T",
+      "product": "custom-prism",
+      "joints": [1.5875, 12.7]
+    },
+    {
+      "id": "daltile-vl70-6-x-6",
+      "name": "Volume 1.0, matte, for shower floors, Amplify Black, 6 x 6",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [152.4, 152.4],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#26272a",
+      "finish": "matte",
+      "variation": 4,
+      "veins": {
+        "amount": 24,
+        "clouds": 40,
+        "spacing": 116.8,
+        "color": "#424447"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Volume 1.0, product pages of its colors, this one first, https://www.daltile.com/products/concrete-look/volume-1-0/accent-brown, read 2026-12-24",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "marks": "trowel",
+      "surface": "matte",
+      "finishWords": "matte",
+      "sku": "VL70 6 x 6",
+      "product": "daltile-volume-1-0-matte-for-shower-floors",
+      "showerFloor": "yes"
+    },
+    {
+      "id": "bostik-30851014",
+      "name": "EzPoxy EzClean, #H139 Char Black, sand/colorant for one 14 lb kit",
+      "maker": "Bostik",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#252b28",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Tile and Stone Installation Products catalog, page 14, https://www.bostik.com/files/live/sites/shared_bostik/files/documents-brochures/united-states/Brochures/c-c/bostik-tile-stone-installation-products-catalog.pdf, read 2026-12-24. One box fills 3.4 litres of joint, worked out from its coverage table",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": 3.4
+      },
+      "price": null,
+      "sku": "30851014",
+      "product": "bostik-ezpoxy-ezclean",
+      "joints": [1.5875, 12.7]
+    },
+    {
+      "id": "schluter-ditra-5m",
+      "name": "DITRA, 54 sq ft roll",
+      "maker": "Schluter",
+      "type": "waterproofing",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 3.5,
+      "color": "#c9c5bc",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 106, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "roll",
+        "pieces": null,
+        "area": 5016764.16,
+        "litres": null
+      },
+      "price": null,
+      "sku": "DITRA 5M",
+      "product": "schluter-ditra"
+    },
+    {
+      "id": "schluter-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 3716121.6,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/4 x 3/8 in trowel, tile over DITRA or DITRA-HEAT"
+    },
+    {
+      "id": "schluter-seta50g-2",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5574182.4,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/4 x 1/4 in trowel, tile over DITRA or DITRA-HEAT"
+    },
+    {
+      "id": "custom-building-products-ccsc370",
+      "name": "Commercial 100% Silicone Sealant, #370 Dove Gray",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#625c59",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC370",
+      "product": "custom-silicone"
+    },
+    {
+      "id": "custom-building-products-ccsc60",
+      "name": "Commercial 100% Silicone Sealant, #60 Charcoal",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#47403b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC60",
+      "product": "custom-silicone"
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "bar-back-wall-tile",
+      "name": "Field tile",
+      "surface": "bar-back-wall",
+      "region": null,
+      "material": "marazzi-zl03-3-x-12-handcrafted",
+      "grout": "custom-building-products-pg37017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "herringbone"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [2401.810764, 785.660824],
+      "rotationDeg": 45,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "bar-front-tile",
+      "name": "Field tile",
+      "surface": "bar-front",
+      "region": null,
+      "material": "marazzi-zl03-3-x-12-handcrafted",
+      "grout": "custom-building-products-pg37017t",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [2146.3, 311.15],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    },
+    {
+      "type": "field",
+      "id": "bar-floor-tile",
+      "name": "Field tile",
+      "surface": "bar-floor",
+      "region": null,
+      "material": "daltile-vl70-6-x-6",
+      "grout": "bostik-30851014",
+      "mortar": "schluter-seta50g-2",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 4.7625,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [2135.98125, 738.98125],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    }
+  ],
+  "stock": [],
+  "onHand": [],
+  "parts": [
+    {
+      "id": "mat-mortar-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "count": 1,
+      "unit": "bag",
+      "note": "DITRA-TROWEL 11/64 x 11/64 in, DITRA to the floor",
+      "price": null,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "verified": false,
+      "role": "mat-mortar",
+      "counts": {
+        "by": "area",
+        "on": [
+          "floors"
+        ],
+        "per": 13935456.000000002,
+        "step": [0, 0],
+        "less": 0
+      }
+    }
+  ],
+  "clay": {
+    "way": "cutters",
+    "bed": [256, 256],
+    "wall": 1.2,
+    "plate": 2,
+    "vent": 5,
+    "slab": [400, 300],
+    "gap": 8,
+    "bit": 3.175,
+    "spares": 20,
+    "least": 8,
+    "longest": 150,
+    "slender": 4
+  },
+  "views": [
+    {
+      "id": "from-the-stools",
+      "name": "From the stools",
+      "from": {
+        "x": 3048,
+        "y": -5283.2,
+        "z": 1574.8
+      },
+      "to": {
+        "x": 2082.8,
+        "y": 0,
+        "z": 1447.8
+      },
+      "fovDeg": 40
+    },
+    {
+      "id": "behind-the-bar",
+      "name": "Behind the bar",
+      "from": {
+        "x": -152.4,
+        "y": -1066.8,
+        "z": 1930.4
+      },
+      "to": {
+        "x": 2286,
+        "y": -660.4,
+        "z": 762
+      },
+      "fovDeg": 55
+    }
+  ],
+  "lighting": {
+    "daylight": 2,
+    "daylightFromDeg": -60,
+    "brightness": 2.2,
+    "whiteBalance": 3000,
+    "lamps": [
+      {
+        "id": "pendant-1",
+        "name": "Pendant 1",
+        "at": {
+          "x": 711.2,
+          "y": -1676.4,
+          "z": 1950.72
+        },
+        "size": [203.2, 203.2],
+        "turnDeg": 0,
+        "lumens": 1000,
+        "kelvin": 2700,
+        "beam": 95
+      },
+      {
+        "id": "pendant-2",
+        "name": "Pendant 2",
+        "at": {
+          "x": 2133.6,
+          "y": -1676.4,
+          "z": 1950.72
+        },
+        "size": [203.2, 203.2],
+        "turnDeg": 0,
+        "lumens": 1000,
+        "kelvin": 2700,
+        "beam": 95
+      },
+      {
+        "id": "pendant-3",
+        "name": "Pendant 3",
+        "at": {
+          "x": 3556,
+          "y": -1676.4,
+          "z": 1950.72
+        },
+        "size": [203.2, 203.2],
+        "turnDeg": 0,
+        "lumens": 1000,
+        "kelvin": 2700,
+        "beam": 95
+      },
+      {
+        "id": "wall",
+        "name": "Strip along the wall",
+        "at": {
+          "x": 2133.6,
+          "y": -177.8,
+          "z": 2578.1
+        },
+        "size": [4165.6, 38.1],
+        "turnDeg": 0,
+        "lumens": 2600,
+        "kelvin": 2900
+      },
+      {
+        "id": "shelf-1",
+        "name": "Strip under shelf 1",
+        "at": {
+          "x": 2133.6,
+          "y": -127,
+          "z": 1315.72
+        },
+        "size": [2641.6, 15.24],
+        "turnDeg": 0,
+        "lumens": 700,
+        "kelvin": 2700
+      },
+      {
+        "id": "shelf-2",
+        "name": "Strip under shelf 2",
+        "at": {
+          "x": 2133.6,
+          "y": -127,
+          "z": 1696.72
+        },
+        "size": [2641.6, 15.24],
+        "turnDeg": 0,
+        "lumens": 700,
+        "kelvin": 2700
+      },
+      {
+        "id": "bar-front",
+        "name": "Strip under the bar top",
+        "at": {
+          "x": 2146.3,
+          "y": -1905,
+          "z": 1023.62
+        },
+        "size": [4165.6, 15.24],
+        "turnDeg": 0,
+        "lumens": 1100,
+        "kelvin": 2700
+      },
+      {
+        "id": "room-1",
+        "name": "Room light 1",
+        "at": {
+          "x": 711.2,
+          "y": -3302,
+          "z": 2590.8
+        },
+        "size": [101.6, 101.6],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 2800,
+        "beam": 90
+      },
+      {
+        "id": "room-2",
+        "name": "Room light 2",
+        "at": {
+          "x": 2133.6,
+          "y": -3302,
+          "z": 2590.8
+        },
+        "size": [101.6, 101.6],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 2800,
+        "beam": 90
+      },
+      {
+        "id": "room-3",
+        "name": "Room light 3",
+        "at": {
+          "x": 3556,
+          "y": -3302,
+          "z": 2590.8
+        },
+        "size": [101.6, 101.6],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 2800,
+        "beam": 90
+      }
+    ],
+    "throughWindow": true
+  },
+  "things": [
+    {
+      "id": "base-cabinets",
+      "name": "Back-bar cabinets",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 0,
+        "y": -12.7,
+        "z": 0
+      },
+      "size": [
+        4267.2,
+        533.4,
+        876.3
+      ],
+      "turnDeg": 0,
+      "color": "#25211e",
+      "finish": "satin"
+    },
+    {
+      "id": "countertop",
+      "name": "Back-bar counter",
+      "kind": "box",
+      "at": {
+        "x": 0,
+        "y": -12.7,
+        "z": 876.3
+      },
+      "size": [
+        4267.2,
+        558.8,
+        38.1
+      ],
+      "turnDeg": 0,
+      "color": "#1f1f20",
+      "finish": "satin"
+    },
+    {
+      "id": "mantel",
+      "name": "Bar top",
+      "kind": "mantel",
+      "at": {
+        "x": -63.5,
+        "y": -1371.6,
+        "z": 1028.7
+      },
+      "size": [
+        4419.6,
+        609.6,
+        38.1
+      ],
+      "turnDeg": 0,
+      "color": "#6b4226",
+      "finish": "satin"
+    },
+    {
+      "id": "plain-box",
+      "name": "Toe kick",
+      "kind": "box",
+      "at": {
+        "x": 25.4,
+        "y": -1473.2,
+        "z": 0
+      },
+      "size": [
+        4241.8,
+        127,
+        101.6
+      ],
+      "turnDeg": 0,
+      "color": "#1d1d1c",
+      "finish": "matte"
+    },
+    {
+      "id": "plain-box-2",
+      "name": "Bar frame",
+      "kind": "box",
+      "at": {
+        "x": 6.35,
+        "y": -1473.2,
+        "z": 101.6
+      },
+      "size": [
+        4282.44,
+        190.5,
+        927.1
+      ],
+      "turnDeg": 0,
+      "color": "#25211e",
+      "finish": "matte"
+    },
+    {
+      "id": "mantel-2",
+      "name": "Shelf 1",
+      "kind": "mantel",
+      "at": {
+        "x": 762,
+        "y": -12.7,
+        "z": 1320.8
+      },
+      "size": [
+        2743.2,
+        203.2,
+        38.1
+      ],
+      "turnDeg": 0,
+      "color": "#6b4226",
+      "finish": "satin"
+    },
+    {
+      "id": "bottles-of-a-bar-as-many-as-fit-the-width",
+      "name": "Bottles 11",
+      "kind": "bar-bottles",
+      "at": {
+        "x": 838.2,
+        "y": -63.5,
+        "z": 1358.9
+      },
+      "size": [
+        863.6,
+        101.6,
+        292.1
+      ],
+      "turnDeg": 0,
+      "color": "#4a2413",
+      "finish": "gloss"
+    },
+    {
+      "id": "bottles-of-a-bar-as-many-as-fit-the-width-2",
+      "name": "Bottles 12",
+      "kind": "bar-bottles",
+      "at": {
+        "x": 1828.8,
+        "y": -63.5,
+        "z": 1358.9
+      },
+      "size": [
+        558.8,
+        101.6,
+        292.1
+      ],
+      "turnDeg": 0,
+      "color": "#4a2413",
+      "finish": "gloss"
+    },
+    {
+      "id": "bottles-of-a-bar-as-many-as-fit-the-width-3",
+      "name": "Bottles 13",
+      "kind": "bar-bottles",
+      "at": {
+        "x": 2540,
+        "y": -63.5,
+        "z": 1358.9
+      },
+      "size": [
+        863.6,
+        101.6,
+        292.1
+      ],
+      "turnDeg": 0,
+      "color": "#4a2413",
+      "finish": "gloss"
+    },
+    {
+      "id": "mantel-3",
+      "name": "Shelf 2",
+      "kind": "mantel",
+      "at": {
+        "x": 762,
+        "y": -12.7,
+        "z": 1701.8
+      },
+      "size": [
+        2743.2,
+        203.2,
+        38.1
+      ],
+      "turnDeg": 0,
+      "color": "#6b4226",
+      "finish": "satin"
+    },
+    {
+      "id": "bottles-of-a-bar-as-many-as-fit-the-width-4",
+      "name": "Bottles 21",
+      "kind": "bar-bottles",
+      "at": {
+        "x": 838.2,
+        "y": -63.5,
+        "z": 1739.9
+      },
+      "size": [
+        558.8,
+        101.6,
+        304.8
+      ],
+      "turnDeg": 0,
+      "color": "#4a2413",
+      "finish": "gloss"
+    },
+    {
+      "id": "bottles-of-a-bar-as-many-as-fit-the-width-5",
+      "name": "Bottles 22",
+      "kind": "bar-bottles",
+      "at": {
+        "x": 1549.4,
+        "y": -63.5,
+        "z": 1739.9
+      },
+      "size": [
+        1168.4,
+        101.6,
+        304.8
+      ],
+      "turnDeg": 0,
+      "color": "#4a2413",
+      "finish": "gloss"
+    },
+    {
+      "id": "bottles-of-a-bar-as-many-as-fit-the-width-6",
+      "name": "Bottles 23",
+      "kind": "bar-bottles",
+      "at": {
+        "x": 2870.2,
+        "y": -63.5,
+        "z": 1739.9
+      },
+      "size": [
+        533.4,
+        101.6,
+        304.8
+      ],
+      "turnDeg": 0,
+      "color": "#4a2413",
+      "finish": "gloss"
+    },
+    {
+      "id": "bar-stool",
+      "name": "Stool 1",
+      "kind": "bar-stool",
+      "at": {
+        "x": 482.6,
+        "y": -1930.4,
+        "z": 0
+      },
+      "size": [
+        406.4,
+        406.4,
+        736.6
+      ],
+      "turnDeg": 0,
+      "color": "#8a5a34",
+      "finish": "satin"
+    },
+    {
+      "id": "bar-stool-2",
+      "name": "Stool 2",
+      "kind": "bar-stool",
+      "at": {
+        "x": 1447.8,
+        "y": -1930.4,
+        "z": 0
+      },
+      "size": [
+        406.4,
+        406.4,
+        736.6
+      ],
+      "turnDeg": 0,
+      "color": "#8a5a34",
+      "finish": "satin"
+    },
+    {
+      "id": "bar-stool-3",
+      "name": "Stool 3",
+      "kind": "bar-stool",
+      "at": {
+        "x": 2413,
+        "y": -1930.4,
+        "z": 0
+      },
+      "size": [
+        406.4,
+        406.4,
+        736.6
+      ],
+      "turnDeg": 0,
+      "color": "#8a5a34",
+      "finish": "satin"
+    },
+    {
+      "id": "bar-stool-4",
+      "name": "Stool 4",
+      "kind": "bar-stool",
+      "at": {
+        "x": 3378.2,
+        "y": -1930.4,
+        "z": 0
+      },
+      "size": [
+        406.4,
+        406.4,
+        736.6
+      ],
+      "turnDeg": 0,
+      "color": "#8a5a34",
+      "finish": "satin"
+    },
+    {
+      "id": "pendant-lamp-only-its-shape-its-light-is-a-lamp-of",
+      "name": "Pendant 1",
+      "kind": "pendant",
+      "at": {
+        "x": 533.4,
+        "y": -1498.6,
+        "z": 1955.8
+      },
+      "size": [
+        355.6,
+        355.6,
+        635
+      ],
+      "turnDeg": 0,
+      "color": "#1d1d1c",
+      "finish": "satin"
+    },
+    {
+      "id": "pendant-lamp-only-its-shape-its-light-is-a-lamp-of-2",
+      "name": "Pendant 2",
+      "kind": "pendant",
+      "at": {
+        "x": 1955.8,
+        "y": -1498.6,
+        "z": 1955.8
+      },
+      "size": [
+        355.6,
+        355.6,
+        635
+      ],
+      "turnDeg": 0,
+      "color": "#1d1d1c",
+      "finish": "satin"
+    },
+    {
+      "id": "pendant-lamp-only-its-shape-its-light-is-a-lamp-of-3",
+      "name": "Pendant 3",
+      "kind": "pendant",
+      "at": {
+        "x": 3378.2,
+        "y": -1498.6,
+        "z": 1955.8
+      },
+      "size": [
+        355.6,
+        355.6,
+        635
+      ],
+      "turnDeg": 0,
+      "color": "#1d1d1c",
+      "finish": "satin"
+    }
+  ],
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": [],
+    "labor": [],
+    "taxPercent": 0,
+    "taxOn": "materials",
+    "itemized": true,
+    "depositPercent": 0,
+    "validDays": 30,
+    "from": "",
+    "excludes": "",
+    "terms": ""
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": [],
+    "level": [],
+    "photos": []
+  },
+  "history": [],
+  "build": {
+    "system": "schluter",
+    "walls": "studs",
+    "dryWalls": "drywall",
+    "floor": "concrete",
+    "pan": "tray",
+    "studs": 406.4,
+    "grout": "keep",
+    "picks": [],
+    "skip": []
+  },
+  "room": {
+    "paint": "#8c7a66",
+    "floor": "walnut",
+    "ceiling": null
+  }
+}

@@ -5,7 +5,8 @@ import { initUNetFromURL } from 'oidn-webgpu';
 import type { Job } from '../core/job.ts';
 import { aim, type Look } from './camera.ts';
 import { Frustum, Matrix4, Mesh, type RectAreaLight } from 'three';
-import { buildScene, closedIn, inPicture, openTowards } from './scene.ts';
+import { buildBeside } from './beside.ts';
+import { closedIn, inPicture, openTowards, type Built } from './scene.ts';
 import { exposure } from './light.ts';
 import { FINE } from './slab.ts';
 
@@ -30,7 +31,7 @@ export async function renderStill(job: Job, look: Look, options: StillOptions, s
   const most = smooth ? (await navigator.gpu.requestAdapter())?.limits : undefined, holds = width * height * 16;
   if (most && holds > most.maxStorageBufferBindingSize) throw new Error('This graphics card cannot smooth a picture of this size. Choose another quality, or a smaller size.');
   const renderer = new WebGPURenderer({ canvas, antialias: false, ...most ? { requiredLimits: { maxStorageBufferBindingSize: most.maxStorageBufferBindingSize, maxBufferSize: most.maxBufferSize } } : {} });
-  let built: ReturnType<typeof buildScene> | null = null, tracer: WebGPUPathTracer | null = null, smoother: OIDNDenoiser | null = null;
+  let built: Built | null = null, tracer: WebGPUPathTracer | null = null, smoother: OIDNDenoiser | null = null;
   try {
     await renderer.init();
     const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean; device: GPUDevice };
@@ -41,7 +42,8 @@ export async function renderStill(job: Job, look: Look, options: StillOptions, s
     renderer.setPixelRatio(1);
     renderer.setSize(width, height, false);
     renderer.toneMapping = NeutralToneMapping;
-    built = buildScene(job, surroundings, FINE);
+    built = await buildBeside(job, surroundings, FINE, () => signal.aborted); // with all its stone painted
+    if (!built) return null;
     openTowards(built.scene, job, look.from); // as in the live view
     const camera = new PerspectiveCamera();
     aim(camera, look, width / height);

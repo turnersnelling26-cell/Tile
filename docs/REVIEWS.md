@@ -2,6 +2,51 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-26: six vines after fairer curves, a fresh critic
+
+Panels of 60 x 60 in beside the owner's pictures; Rose and mist, Blue court and Ivory in three drawings each. This critic is stricter than the one of 2026-12-25, who gave Rose and mist 8, Blue court 7.5 and Ivory 6.5, so the numbers do not show that they got worse.
+
+| Design | Grade | Seen first | Worst fault |
+|---|---|---|---|
+| Blue court | 6.5 | crisp pale stars, a warm vine on blue | a large ring with a short curl inside looks like a monogram (drawing 2) |
+| Rose and mist | 6 | calm, believable color | a chain of loops without a flower (drawing 3); flowers of five petals are squat |
+| Clematis night | 6 | strong contrast | a straight vine with a hard elbow; thin leaves on light seams look like beads |
+| Ivory | 6 | dusty flowers on handsome marble | the ground changes its tone from piece to piece; a knot of curls in drawing 1 |
+| Meadow floor | 5.5 | pink wire everywhere | flowers and leaves too small, nowhere to rest |
+| Graphite scroll | 5 | flat blue shapes | ragged petal edges, petals that hardly differ |
+
+To mend first: long S-curves whose bend changes slowly, and a quarter fewer curls, above all pairs and nests; a flower that is not one rosette seen from the front each time; fewer seams to the leaves, hidden along a curl. No layout is copied, but Blue court and Rose and mist have the palette, the pinwheel flower, the curl with a bulb and the almond leaf of the owner's pictures all at once: **another construction of the flower would make them our own.**
+
+Mended after it, and not graded again: the ground of Ivory is of one tone now (`inlayStone` in `core/starter.ts`; its pieces come from one slab). In the round itself every fork became a piece of its own at one width, stems leave between two petals, and the wobble went out of all lines (`core/vineFair.ts`).
+
+## 2026-12-26, fourth round: peonies and callas drawn anew, a fresh critic
+
+Both flowers have files of their own now (`core/bloomPeony.ts`, `core/bloomCalla.ts`) and are seen from several sides. Four panels of 60 x 60 in of each, beside the owner's pictures.
+
+| Design | Grade, ways 1 to 4 | What the critic said |
+|---|---|---|
+| Night callas | 6.5, 6, 7, 6.5 | known at once, in all four, and clearly our own. Short stems run into the rim of the next flower, so flowers hang like beads; a flower cut by the edge can leave its spadix as a blob; leaves in two halves repeat |
+| Peony wall | 4.5, 4, 4.5, 5.5 | a big flower at once, a peony no: more a magnolia or camellia. Hearts are empty (two or three scraps and a tan chip), inner petals are lumps that grow from nowhere, dark ground cuts the flowers apart. Not copied |
+
+Whoever drew them gave both 7 or more; the critic's grades count. Flowers set closer on a lighter ground (1.12 in place of 1.3 apart, taupe) were tried: softer as a wall, but the single flower is harder to read, so it was not kept.
+
+Pieces that ask for care when they are cut: thin tails at the hearts of peonies 1 and 2, crumbs of ground beside callas 1 and 2, narrow petal tops in callas 1, 3 and 4. The app itself finds no weak piece at 60 x 60 in.
+
+## 2026-12-26: a restaurant bar and the bathroom of a rental, by a program that has only the tools
+
+Two jobs nobody had tried, each from an empty page to the papers: a bar with a tiled back wall, front and floor, and a bathroom of 5 x 8 ft with an alcove tub. The amounts were worked out by hand beside the app: bar floor 28 x 7 = 196 tiles, bar front 54 x 4 = 216, trim 38 ft and board 61 sq ft on 5 sheets were the same in both; the grout came to 6.2 and 6.04 litres. Mortar was only checked for being plausible.
+
+| Finding | State |
+|---|---|
+| A 60 in wall in tile of 150 mm got strips of 0.09 mm at both ends of every other row, each bought as a whole tile (264 for 241) | mended: a strip thinner than 1 mm is no cut (our own limit) |
+| No sealant, and no warning, where tile meets the rim and the apron of a tub | mended |
+| The work plan brought an alcove tub on the last day, after the tile | mended: before the board |
+| 40 sq ft of tile behind the back-bar cabinets were counted without a word | mended: said, with the area |
+| A price typed as a bare number gave a program's error | mended, and the buying list says how to enter one |
+| “No free wall” for a toilet and a basin in a bathroom of 5 x 8 ft | mended for a door near a corner: when nothing fits with the usual clear floor, less is taken. With the door in the middle of a wall only one of the two finds a place |
+| A mesh roll of 50 yd is bought for 11 ft of corner | open, small |
+| The bottles on the shelf look like shampoo; eight narrow cuts stay | mended: bar bottles, stools and pendant lamps can be drawn; the bar is a sample now, without a narrow cut |
+
 ## 2026-12-25, night: a curbless steam shower with a tiled ceiling, by a program that has only the tools
 
 A shower of 60 x 48 in with a bench, a niche, a hand shower, large tile and glass, taken from its measurements to the papers by someone who had only the MCP tools and thought as a contractor. Fifteen findings, checked before they were mended.

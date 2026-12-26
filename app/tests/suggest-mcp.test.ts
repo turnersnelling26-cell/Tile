@@ -15,6 +15,13 @@ await client.connect(new StdioClientTransport({ command: process.execPath, args:
 ending.push(async () => { await client.close(); await app.stop(); await new Promise(d => setTimeout(d, 500)); });
 const call = async (name: string, args: Record<string, unknown>) => { const a = await client.callTool({ name, arguments: args }, { timeout: 120000 }); return { failed: a.isError === true, text: (a.content as { text?: string }[]).map(c => c.text ?? '').join('') }; };
 
+test('colors from a picture the user showed: the nearest real tile, how near it comes, and errors that say what to give', async () => {
+  await call('create_job', { name: 'Picture' }); await call('add_space', { job: 'picture', name: 'Fireplace', space: { kind: 'fireplace' } });
+  const like = { walls: { color: '#4f6f62', made: 'glaze' } }, ask = (more: object) => call('suggest_designs', { job: 'picture', ...more }), a = await ask({ like }); assert.equal(a.failed, false, a.text); assert.match(a.text, /(Close to|Near) your picture[^:]*, #4f6f62: this tile is drawn as #[0-9a-f]{6}/);
+  const id = / \((fire-[a-z]+-\d)\)\./.exec(a.text)![1], added = await ask({ like, add: [id] }); assert.equal(added.failed, false, added.text); assert.match((await app.read('picture')).text, /Its colors follow a picture you liked/);
+  assert.match((await ask({ like, color: 'green' })).text, /not both/); assert.match((await ask({ like: { walls: { color: 'green' } } })).text, /six hex digits/);
+});
+
 test('a fireplace: four designs, one tile of the second changed, and that design laid', async () => {
   await call('create_job', { name: 'Fire' }); assert.equal((await call('add_space', { job: 'fire', name: 'Fireplace', space: { kind: 'fireplace' } })).failed, false);
   const ask = (more: object = {}) => call('suggest_designs', { job: 'fire', ...more }), first = await ask(); assert.equal(first.failed, false, first.text); assert.equal(first.text.match(/^.+ \(fire-[a-z]+-1\)\. /gm)!.length, 4); assert.equal(first.text.match(/No price yet/g)!.length, 1);

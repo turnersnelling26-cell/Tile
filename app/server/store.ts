@@ -25,10 +25,11 @@ import { readAllRatings, writeAllRatings } from '../src/core/ratings.ts';
 import { readUsual, writeUsual } from '../src/core/price.ts';
 import { heardOf, type Stand } from '../src/core/answers.ts';
 import { openOn } from '../src/core/bills.ts';
+import { comingOf, suppliersOf, type Coming } from '../src/core/supply.ts';
 import { readWays, writeWays } from '../src/core/ways.ts';
 import { readBrands, writeBrands } from '../src/core/brand.ts';
 
-export type Listed = { id: string; name: string; client: string; surfaces: number; units: 'in' | 'mm'; /** When it was last changed. */ at: string; /** Changes when the picture does; null without one. */ picture: string | null; /** Why it cannot be opened, or empty. */ problem: string; /** Invoices with something still open on them. */ owed: Owed[]; /** The numbers of all its invoices. */ invoices: string[]; /** Whether a client's answer or the end of the work is written in it. */ heard: boolean; /** Where it stands with the client: null while it is being drawn, left out while that is not worked out. */ stand?: Stand | null };
+export type Listed = { id: string; name: string; client: string; surfaces: number; units: 'in' | 'mm'; /** When it was last changed. */ at: string; /** Changes when the picture does; null without one. */ picture: string | null; /** Why it cannot be opened, or empty. */ problem: string; /** Invoices with something still open on them. */ owed: Owed[]; /** The numbers of all its invoices. */ invoices: string[]; /** Orders to suppliers of which something has not come. */ coming: Coming[]; /** Whom its orders went to. */ suppliers: string[]; /** Whether a client's answer or the end of the work is written in it. */ heard: boolean; /** Where it stands with the client: null while it is being drawn, left out while that is not worked out. */ stand?: Stand | null };
 export type Owed = { invoice: string; amount: number; due: string | null; currency: string };
 export type Version = { version: string; /** When it stopped being the newest. */ at: string; /** Who changed it then: `app` or `mcp`. */ by: string };
 export type Kept = { id: string; rev: string; text: string };
@@ -107,8 +108,8 @@ export class Store {
   }
   #read(id: string, file: string, time: number): Omit<Listed, 'picture'> {
     const at = new Date(time).toISOString();
-    try { const job = readJob(readFileSync(file, 'utf8')), { name, client, surfaces, units, currency, bills = [] } = job; return { id, name, client, surfaces: surfaces.length, units, at, problem: '', owed: bills.filter(b => openOn(b) >= 0.005).map(b => ({ invoice: b.name, amount: openOn(b), due: b.due, currency })), invoices: bills.map(b => b.name), heard: heardOf(job) }; }
-    catch (e) { return { id, name: id, client: '', surfaces: 0, units: 'in', at, problem: (e as Error).message, owed: [], invoices: [], heard: false }; }
+    try { const job = readJob(readFileSync(file, 'utf8')), { name, client, surfaces, units, currency, bills = [] } = job; return { id, name, client, surfaces: surfaces.length, units, at, problem: '', owed: bills.filter(b => openOn(b) >= 0.005).map(b => ({ invoice: b.name, amount: openOn(b), due: b.due, currency })), invoices: bills.map(b => b.name), coming: comingOf(job), suppliers: suppliersOf([job]), heard: heardOf(job) }; }
+    catch (e) { return { id, name: id, client: '', surfaces: 0, units: 'in', at, problem: (e as Error).message, owed: [], invoices: [], coming: [], suppliers: [], heard: false }; }
   }
 
   /** Who changed a job last since the app was started, or empty. */

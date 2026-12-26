@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { dayWords, newPlan, paceOf, planDays, daysLine, speedFrom, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, withTime, workWords } from '../core/days.ts';
 import { newId, type Job, type WorkPlan } from '../core/job.ts';
 import { formatArea } from '../core/units.ts';
+import { needsOf, notHere } from '../core/supply.ts';
 import { noUsual, type Usual } from '../core/price.ts';
 import { planGaps, PLAN_NOTES, tellable, waitWords } from '../install/daySheet.ts';
 import { clientPlanHtml, planHtml } from '../install/package.ts';
@@ -18,7 +19,7 @@ export function DaysPart({ job, onEdit, parts }: { job: Job; onEdit: (patch: Par
   const [known, setKnown] = useState<Usual>(noUsual), [said, setSaid] = useState('');
   useEffect(() => { const read = () => void usual.read().then(setKnown, e => setSaid(`Your usual speeds could not be read. ${(e as Error).message}`)); read(); return usual.hear(read); }, []);
   const plan = job.plan ?? newPlan(known), set = (patch: Partial<WorkPlan>) => { setSaid(''); onEdit({ plan: { ...plan, ...patch } }); }, drawn = [job.surfaces, job.materials, job.layers, job.parts, job.build, job.rules, job.stock, job.onHand, job.units, job.tearout];
-  const tasks = useMemo(() => tasksOf(job), drawn), p = useMemo(() => planDays(job, plan), [...drawn, job.plan, known]), gaps = planGaps(p), tell = tellable(plan, p);
+  const tasks = useMemo(() => tasksOf(job), drawn), p = useMemo(() => planDays(job, plan), [...drawn, job.plan, known]), gaps = planGaps(p), tell = tellable(plan, p), needs = useMemo(() => job.supply ? needsOf(job) : [], [...drawn, job.supply]);
   const keep = () => void usual.change(was => ({ ...was, pace: paceOf(plan, was.pace) })).then(now => { setKnown(now); setSaid('Kept. The next work plan starts with these speeds.'); }, e => setSaid(`Not kept. ${(e as Error).message}`));
   return <div className="days">
     <div className="actions">{parts}<SheetButtons job={job} html={() => planHtml(job, plan, todayWords())} what="work plan" file="work-plan" />
@@ -42,6 +43,7 @@ export function DaysPart({ job, onEdit, parts }: { job: Job; onEdit: (patch: Par
       <ol>{p.days.map(d => <li key={d.at} className={d.work.length ? '' : 'idle'}><h3>Day {d.number}{d.date && <small>{dayWords(d.date)}</small>}</h3><div>
         {d.work.length ? <ul className="do">{d.work.map(w => <li key={w.step.task}>{workWords(w)}</li>)}</ul> : <p>Nothing to do on this job</p>}
         {d.drying.map(w => <p key={w.what} className="dries" title={`${w.says} (${w.source})`}>{waitWords(w, plan, d.at)}</p>)}
+        {(late => late.length > 0 && <details className="not-here" open={late.length < 4}><summary className="caution">Not here yet for this day: {late.length === 1 ? '1 thing' : `${late.length} things`}</summary><ul>{late.map(t => <li key={t}>{t}</li>)}</ul></details>)(notHere(job, d.bring.map(b => b.name), d.date, needs))}
         {d.bring.length > 0 && <details><summary>On site that morning: {d.bring.length === 1 ? '1 thing' : `${d.bring.length} things`}</summary><ul>{d.bring.map(b => <li key={b.name}>{b.name}: <b>{b.amount}</b></li>)}</ul></details>}
       </div></li>)}</ol>
       {p.ready.length > 0 && <><h3>Before water in the shower</h3>{p.ready.map(w => <p key={w.says} className="hint">{w.says}. {w.source}</p>)}</>}

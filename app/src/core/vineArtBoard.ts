@@ -86,6 +86,8 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
   // A stem comes out of a flower between two petals, straight from its middle, so that it grows out of it; and never two of them side by side, or they would run together there.
   const gone = new Map<Flower, number[]>(flowers.map(f => [f, []])), turned = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   const gaps = new Map(flowers.map(f => [f, Array.from({ length: s.petals }, (_, k) => (f.turn + (k + 0.5) * 360 / s.petals + s.lean * 0.5 - 2) * RAD)])), free = (f: Flower) => gaps.get(f)!.filter(a => gone.get(f)!.every(b => turned(a, b) > 50 * RAD));
+  /** How far a stem is from the nearest seam between two petals (radians) where it comes out: beside a petal it would end in a stump. */
+  const stray = (line: P[], f: Flower) => { const q = line.find(q => far(q, [f.x, f.y]) > f.r * 0.9); return q ? Math.min(...gaps.get(f)!.map(a => turned(Math.atan2(q[1] - f.y, q[0] - f.x), a + (s.lean * 0.2 + 2) * RAD))) : 0; };
   // Vines from flower to flower, the nearest first.
   const degree = new Map(flowers.map(f => [f, 0])), group = new Map(flowers.map((f, i) => [f, i]));
   const pairs = flowers.flatMap((a, i) => flowers.slice(i + 1).map(b => ({ a, b, d: Math.hypot(a.x - b.x, a.y - b.y) }))).filter(p => p.d < s.apart * 1.75 * u).sort((p, q) => p.d - q.d);
@@ -100,8 +102,8 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
       for (let i = 4; i + 4 < line.length; i += 2) { const p = line[i - 4], q = line[i], r = line[i + 4], t = Math.abs(Math.atan2((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]), (q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1]))); tight = Math.min(tight, 4 * step / (t + 1e-6)); }
       if (tight < 1.9 * u || !out.every(p => { room = Math.min(room, field.at(...p)); return offFlowers(p, wide / 2, [a, b]); }) || room < clear + wide / 2) continue;
       // Along the rim a vine would leave a strip: it crosses the rim or keeps off it.
-      if (skims(out)) continue;
-      const score = Math.min(room, 3 * u) / u + Math.min(Math.abs(s1) + Math.abs(s2), 1.9) * 0.9 + Math.min(tight / u, 5) * 0.16;
+      const off = Math.max(stray(line, a), stray([...line].reverse(), b)); if (off > 0.2 || skims(out)) continue;
+      const score = Math.min(room, 3 * u) / u + Math.min(Math.abs(s1) + Math.abs(s2), 1.9) * 0.9 + Math.min(tight / u, 5) * 0.16 - 9 * Math.max(0, off - 0.08);
       if (score > top) { top = score; best = line; out1 = h1; out2 = h2; }
     }
     if (!best) continue;
@@ -167,7 +169,7 @@ export function plan(w: number, h: number, u: number, s: Style, seed: number): P
         return offFlowers(q, wide / 2 + bulb, i * step < 3.2 * u ? own : []);
       });
       if (!line) continue; const tip = line.at(-1)!;
-      if (skims(line)) continue;
+      if (skims(line) || root.k && stray(line, own[0]) > 0.17) continue;
       // A fork that the rim cuts through would look like a vine that swells to a wedge there.
       if (root.of) { const fork = line.slice(0, Math.ceil(Math.min(4 * u, soon * step + u) / step)).map(q => inside(...q, wide)); if (fork.some(o => o) && fork.some(o => !o)) continue; }
       // The bulb keeps off its own stem, and is not cut by the rim.

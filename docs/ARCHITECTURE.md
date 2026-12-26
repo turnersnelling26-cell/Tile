@@ -26,6 +26,7 @@ shows up as "changed since approval". A picture kept for the client is stored be
 | `parts` | What is bought by the piece and not counted from the drawings: drains, corners, seals, trays, tools, each with item number, count, place and price | Built |
 | `clay` | Tool sizes for making tile from clay: cutter, slab, spares, and the limits for shapes. Shrinkage sits with each material | Built |
 | `approvals`, `orders`, `bills`, `history` | Who agreed to which surfaces and when, with the job as it was; change orders since; invoices and payments; what changed at each save | Built |
+| `supply` | Orders to suppliers: which lines of the buying list went to whom, when a person sent it, and what came in which lot | Built (version 53) |
 | `spent` | What the job really took, for the contractor alone: hours, receipts, leftovers | Built |
 | `pictures`, `offer` | Pictures for the client (JPEG); words, price lines and percentage for the presentation | Built |
 | `site` | Sizes measured on site, how flat and level it was found, work done, lots used, punch list, photos | Built |
@@ -37,7 +38,7 @@ saved back with something missing. To change the format, raise `SCHEMA_VERSION`,
 keep a file of the old version in `app/tests/fixtures/`. Version 2 added views, lighting, bare color, tile variation and grout set-back.
 Version 3 added brand, pack and price to materials, wet and outdoors to surfaces, and the currency.
 Version 4 added veins and relief to materials, and the least fall. Version 5 added inlay layers, version 6 borders and the two cutting distances in `rules`.
-Version 49 split the labor for mats under dry floors (`mats`) from waterproofing; an older job gets a second line at the same rate, so its price stays. Version 50 added `drawn` to the ways veins run in an inlay (`grain`), and the markings `streaks` and `broken`. Version 51 added parts counted by the face of the stone (`stone-face`). Version 40 added the mantel to the kinds of things. Version 39 added `prep`. Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
+Version 53 added orders to suppliers (`supply`). Version 49 split the labor for mats under dry floors (`mats`) from waterproofing; an older job gets a second line at the same rate, so its price stays. Version 50 added `drawn` to the ways veins run in an inlay (`grain`), and the markings `streaks` and `broken`. Version 51 added parts counted by the face of the stone (`stone-face`). Version 40 added the mantel to the kinds of things. Version 39 added `prep`. Version 7 added everything in "Setting" below. Version 8 added pictures, offer, approvals, history, site records and `laps` on edges. Version 9 added `strip` to borders. Version 10 added mosaic layers.
 Version 11 added `spread` and `sheet` to materials and four limits for joints and level faces. Version 13 added `clay` and `grain` to materials, the
 tool sizes in `clay` on the job, and `'miter'` as a value of `laps`. Version 14 added `level` and `photos` to site records, three limits for flatness, and `trim` to field tile. Version 15 added `mix`, `swaps` and `soldAs` to field tile, the material type `set`, and patterns of more than one tile. Version 16 added `things`. Version 17 added openings of the type `pipe`, more kinds of things, and the patterns `double-herringbone` and `basketweave-dot`. Version 18 added the shapes `picket`, `diamond` and `fish-scale` with `point` to materials, the patterns of those shapes and `cubes`, and `flowers` to `mix`. Version 19 added `shades` to mosaic layers, readings of the type `plumb` to site records, and the things `hand-shower` and `glass-door`. Version 20 added `onHand`, the shapes `lantern`, `triangle`, `star` and `cross`, and the patterns `lantern`, `triangle` and `star-cross`. Version 21 added `clear` seams to inlay designs. Version 22 added `sure` to them (see Shower floors).
 
@@ -195,6 +196,18 @@ The material library and the ratings given in the app and the contractor's usual
 - `describeChanges` compares the same design before and after, so opening another is one line of the history and not a hundred.
 - The proposal (`share/proposal.ts`) starts with all ticked designs side by side, only what differs under each, then has a page for each and one place to mark. Pictures are the realistic ones kept for the client where they still show that design (`sceneMark`), or else from the live 3D view (`view/quick.ts`), all from the first saved view. The presentation, buying list and installer's package are for the open design.
 
+## Orders to suppliers
+
+`core/supply.ts` splits the buying list into orders. Shown under the list (`ui/SupplyPart.tsx`), on paper (`install/supplySheet.ts`, also in the package) and through MCP `supplier_orders` (`server/supplied.ts`).
+
+- `needsOf` gives every line of `jobTakeoff` in the packs it is sold in, with a key that stays the same (`material/<id>`, `part/<id>`). An order copies name, item number and count, and is never changed by the drawing.
+- `supplyOf` compares the two each time: what is on no order, what has not come, and what was ordered too little or too much because the drawing changed. Two lots of one tile are named.
+- What comes is written down with its lot, which also goes into `site.lots` for the closing file. "On hand" on the list means what was there before ordering; a delivery does not change it.
+- `notHere` names, for each day of the work plan, what of its things has not come or is not ordered, on screen and in MCP `work_plan`; only once the first order is written.
+- `comingOf` puts open orders into the list of all jobs, for the start page and `list_jobs`.
+- The app sends nothing. Only a person marks an order as sent; an LLM may write one, and take it back until then.
+- An approval, a design to choose from and a copy of a job leave orders out.
+
 ## Suggested designs
 
 `core/suggest.ts` proposes whole designs for a space: tile for the walls, the shower floor and the floor, laid and grouted. `ui/SuggestView.tsx` (from **Compare designs**, or beside **Choose tile** in a bare job) and the MCP tool `suggest_designs` use it. The job file did not change: what is taken is an ordinary design.
@@ -203,6 +216,7 @@ The material library and the ratings given in the app and the contractor's usual
 - Only tile whose source says yes to the place: wet walls, floors, shower floors, outdoors; no gloss under foot. Left out are tiles whose name says no color, blends, and those with a pattern of their maker's own, because the app cannot show them.
 - The first tile is the one nearest the color asked for (at most 24 apart, CIE 1976, and of the same hue; our own limits), the others follow from it. With strong colors on the walls the floor stays quiet; beside a floor that stays, the walls take its warmth.
 - `cover` in `core/lay.ts` lays one tile on one surface; `lay_tile` uses the same. Rows then meet round corners, and `largestCuts` counts only where it leaves no more narrow cuts.
+- **A picture the client likes** (`Like` in a `Wish`; `ui/PictureLike.tsx`, `core/pictureColors.ts`): a tap on its wall and floor gives a color for each, the middle of what lies under the spot, so joints and veins do not count. A tap on something white takes the light of the picture out (each of red, green and blue is scaled, by three times at most). What a place is made of is said by the person or the program, never guessed. These colors go before those of the scheme, a scheme whose words would then be untrue is passed over or has other words (`named`, `pale`, `apart`), and `nearPicture` says how near each tile comes (under 7: close, under 14: near; our own steps). The picture is not kept in the job or sent anywhere.
 - Surfaces with an inlay, mosaic or border, and bare walls of a room with a floor (they are painted), are left alone.
 - `placesOf` tells the setting (room, patio, steps, fire), each with its own schemes. `nearTo` finds alternates for one place, `withTile` lays the design again with one tile changed, and `tileCost` reads the takeoff.
 - The same question gives the same answer; `turn` goes on through the schemes and then round again with other tile. On screen a worker (`ui/suggestWorker.ts`) does it, because each design takes about half a second.
@@ -288,6 +302,9 @@ there is nothing to say. `fillProblems` in `core/checks.ts` compares joints with
   exactly its own joint away.
 - Detailed designs take about half a second, a stone floor of 400 pieces 1 to 4. The result is kept by what is drawn (`done` in `core/inlay.ts`), so moving, turning and other stones are instant, and so is the same drawing read again.
 - **Arranging and faces, too**: `ui/cutWorker.ts` also arranges the pieces on their stone (`useCutPlan`), and `ui/faceWorker.ts` draws tile faces, so the screen waits for neither; without a worker it does the work itself.
+- **Layouts are remembered**: `layoutSurface` lays a surface once and hands out the same frozen answer until something that moves its pieces changes (`core/laid.ts`). Never change its answer; `layAnew` lays it afresh. A new part of a job on which
+  a layout does not depend belongs in `OTHER` there; one that is forgotten only costs time, one put there wrongly shows an old layout.
+- **Lists wait for the stone**: buying list, Estimate and the other pages that count say “One moment” until `cutWorker.ts` has arranged the pieces (`useArranged`), and do not count on the screen.
 - **Names of changes**: `core/changeWords.ts` names a change in a few words for Undo and the versions; `core/changes.ts` says it in full.
 - **The screen does not cut.** `useCut` in `ui/cutting.ts` gives the editor the job as it can be drawn now: a drawing whose pieces are not known keeps those it had, or is left out at first, while `ui/cutWorker.ts` cuts it beside the screen and hands
   over the pieces (`recordCuts`, `keepCuts`). Without a worker the screen cuts, as it always could. Laying mosaic chips, borders and 3D shapes still happen on the screen.
@@ -768,6 +785,8 @@ rows that start half a tile on often leave slivers at both walls when they are c
 - **Corners are shaded in the live view** with ambient occlusion (`#render` in `view/live.ts`), smoothed and kept from going black in joints. Lamps still throw no shadows there; pictures work out real ones.
 - Paint, ceiling and floor of the room that are outside a picture are taken away before it is made, so daylight gets in, and under a ceiling the exposure is 1.6 times longer; a job without lamps gets 1.5 times more in both views (`exposure` in `view/light.ts`). All by eye.
 - Each layer stands on its own mortar thickness, so tiles of different thickness show a step. An installer would normally bed them flush.
+- **3D is built beside the screen** (`view/beside.ts`): the scene in short steps (`sceneSteps` in `view/scene.ts`), its slabs of stone in two to four workers (`view/slabWorker.ts`). Until a slab is painted the stone wears a blurred stand-in; `data-painting` is on the
+  canvas so long, `data-drawn` counts finished frames only, and pictures wait for those. The finished scene is the same as from `buildScene`.
 - **Veins, clouds and relief** come from `view/slab.ts`: a seamless slab made from random noise and the material's own settings,
   never from a maker's pictures. Each tile is cut from the slab at a place and angle of its own, and both halves of a split tile
   match. Everything is in millimetres, so the finer slab used for pictures shows the same veins as the live view.

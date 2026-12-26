@@ -4,7 +4,7 @@ import { liveParts, stoneFace, workGroups } from './amounts.ts';
 import { bases } from './base.ts';
 import { area } from './geometry.ts';
 import { needsRecess, recessWords, type Curbless } from './curbless.ts';
-import { TASKS, type Job, type Material, type Surface, type Task, type WorkPlan } from './job.ts';
+import { TASKS, type Job, type Material, type Part, type Surface, type Task, type WorkPlan } from './job.ts';
 import { tileWork, workIn, type Usual } from './price.ts';
 import { setTight } from './raised.ts';
 import { STEAM } from './steam.ts';
@@ -70,6 +70,8 @@ export function tasksOf(job: Job): Map<Task, number | null> {
   return out;
 }
 
+/** A tub that is built in goes in before the board, which laps over its lip. One that stands free comes last, with the other fixtures. */
+const builtIn = (p: Part): boolean => p.fixture?.slot === 'tub' && !/free-?standing/i.test(p.name);
 /** What each task needs, at the task that takes it first. Amounts are for the whole job. */
 function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
   const out = new Map<Task, Item[]>(), first = (...of: Task[]): Task => of.find(t => there.has(t)) ?? 'prep', put = (task: Task, name: string, amount: string) => { const list = out.get(task) ?? [], had = list.find(x => x.name === name); if (had) had.amount += ` + ${amount}`; else out.set(task, [...list, { name, amount }]); };
@@ -87,7 +89,7 @@ function brought(job: Job, there: Set<Task>): Map<Task, Item[]> {
     if (p.counts?.floor) { put(first('level'), p.name, many); continue; }
     if (r === 'sealer') { put(first('stone', 'finish'), p.name, many); continue; }
     if (p.heat) { put(first('mat', 'floors'), p.name, many); continue; }
-    put(p.fixture ? behind ? 'prep' : first('finish') : /board|screws|tape/.test(r) && !/band/.test(r) ? first('boards', 'wet', 'mat') : r === 'bed' ? 'bed' : /^(drain|grate|tray|curb)/.test(r) ? r === 'grate' ? first('wet-floors', 'finish') : first('bed', 'wet') : /^mat-/.test(r) ? first('mat') : /membrane|band|corners|seals|joint-sealant|floor-mortar/.test(r) ? first('wet', 'mat', 'boards') : p.counts?.by === 'clips' || p.counts?.by === 'wedges' || p.counts?.by === 'spacers' ? first(...tiles) : first('finish'), p.name, many);
+    put(p.fixture ? behind || builtIn(p) ? 'prep' : first('finish') : /board|screws|tape/.test(r) && !/band/.test(r) ? first('boards', 'wet', 'mat') : r === 'bed' ? 'bed' : /^(drain|grate|tray|curb)/.test(r) ? r === 'grate' ? first('wet-floors', 'finish') : first('bed', 'wet') : /^mat-/.test(r) ? first('mat') : /membrane|band|corners|seals|joint-sealant|floor-mortar/.test(r) ? first('wet', 'mat', 'boards') : p.counts?.by === 'clips' || p.counts?.by === 'wedges' || p.counts?.by === 'spacers' ? first(...tiles) : first('finish'), p.name, many);
   }
   return out;
 }

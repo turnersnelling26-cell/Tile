@@ -251,10 +251,11 @@ function colors(m: Faced, px: number, random: () => number): Slab['color'] {
   return { px, world, data, lightest };
 }
 
+/** A face with true depth is built, not shaded. Stacked stone is rough on top of that. */
+const isRough = (m: Faced): boolean => !!m.relief.height && (!isShaped(m) || m.bumps === 'ledger');
 function relief(m: Faced, px: number, random: () => number): Slab['relief'] {
   const { height, spacing } = m.relief;
-  // A face with true depth is built, not shaded. Stacked stone is rough on top of that.
-  if (!height || isShaped(m) && m.bumps !== 'ledger') return null;
+  if (!isRough(m)) return null;
   if (m.bumps === 'ledger') return relief({ ...m, bumps: undefined, finish: 'textured', relief: { height: 1.6, spacing: 28 } }, px, random);
   if (m.bumps) {
     // A weave, rounds or grain: worked out in whole numbers of bumps, so that the slab joins up.
@@ -301,8 +302,14 @@ function sloped(h: Float32Array, px: number, world: number, step: number, height
   return { px, world, data, steepest };
 }
 
-/** Boards with a grain along them, for the floor of the room round a job: `lines` streaks side by side that hardly change along the board. */
+const grains = new Map<string, Skin & { lightest: number }>();
+/** Boards with a grain along them, for the floor of the room round a job: `lines` streaks side by side that hardly change along the board. The last few are kept. */
 export function grain(color: string, dark: string, px: number): Skin & { lightest: number } {
+  const key = `${color}/${dark}/${px}`, made = grains.get(key) ?? grainOf(color, dark, px);
+  grains.delete(key); grains.set(key, made); if (grains.size > 8) grains.delete(grains.keys().next().value!);
+  return made;
+}
+function grainOf(color: string, dark: string, px: number): Skin & { lightest: number } {
   const random = randoms(hash(`grain:${color}`)), f = new Float32Array(px * px), a = lightOf(color), b = lightOf(dark), data = new Uint8Array(px * px * 4);
   addNoise(f, px, random, 2, 24, 0.55); addNoise(f, px, random, 3, 70, 0.4); addNoise(f, px, random, 6, 190, 0.3); addNoise(f, px, random, 3, 5, 0.25);
   let lightest = 0;
@@ -344,15 +351,31 @@ export const COARSE = 1024, FINE = 2048;
 // Counted in bytes and not in slabs: a picture has a dozen stones and more, and if one is dropped before all are drawn, every change in 3D paints them all again.
 const kept = new Map<string, Slab>(), MOST = 256 * 2 ** 20;
 const bytes = (s: Slab): number => (s.color?.data.byteLength ?? 0) + (s.relief?.data.byteLength ?? 0);
+/** What a slab is known by: everything its look is made from. */
+export const slabKey = (m: Faced, px: number): string => JSON.stringify([px, m.id, m.color, m.size, m.finish, m.veins, m.relief, m.marks, m.bumps]);
+/** Paints a slab without keeping it, for a worker that gives it away. It is the same to the last byte wherever it is painted. */
+export const paintSlab = (m: Faced, px: number): Slab => ({ color: colors(m, px, randoms(hash(`${m.id}:color`))), relief: relief(m, px, randoms(hash(`${m.id}:relief`))) });
+/** The slab for a material if it was painted before, or has nothing on it that takes time to paint. */
+export function keptSlab(m: Faced, px: number): Slab | null {
+  if (!m.veins.amount && !m.veins.clouds && !isRough(m)) return { color: null, relief: null };
+  const key = slabKey(m, px), slab = kept.get(key);
+  if (slab) { kept.delete(key); kept.set(key, slab); } // the last used go last
+  return slab ?? null;
+}
+export function keepSlab(m: Faced, px: number, slab: Slab): void {
+  const key = slabKey(m, px); kept.delete(key);
+  let all = bytes(slab); for (const s of kept.values()) all += bytes(s);
+  for (const [k, s] of kept) { if (all <= MOST) break; kept.delete(k); all -= bytes(s); }
+  kept.set(key, slab);
+}
 /** The slab for a material, kept while its look stays the same: a fine one takes about a second to work out. */
 export function slabOf(m: Faced, px: number): Slab {
-  const key = JSON.stringify([px, m.id, m.color, m.size, m.finish, m.veins, m.relief, m.marks, m.bumps]);
-  let slab = kept.get(key);
-  if (!slab) {
-    slab = { color: colors(m, px, randoms(hash(`${m.id}:color`))), relief: relief(m, px, randoms(hash(`${m.id}:relief`))) };
-    let all = bytes(slab); for (const s of kept.values()) all += bytes(s);
-    for (const [k, s] of kept) { if (all <= MOST) break; kept.delete(k); all -= bytes(s); }
-  } else kept.delete(key);
-  kept.set(key, slab); // the last used go last
+  let slab = keptSlab(m, px);
+  if (!slab) keepSlab(m, px, slab = paintSlab(m, px));
   return slab;
+}
+/** Stands in for a slab that is still being painted: the same veins, blurred, on an even face, in a few milliseconds. `lightest` is not known yet and is 0. */
+export function roughSlab(m: Faced): Slab {
+  const color = colors(m, 128, randoms(hash(`${m.id}:color`)));
+  return { color: color && { ...color, lightest: 0 }, relief: isRough(m) ? { px: 1, world: 1000, data: new Uint8Array([128, 128, 255, 255]), steepest: 1 } : null };
 }

@@ -72,6 +72,23 @@ const drape = (from: number, to: number, out: number, thick: number, low: number
   return standing([...line.map((t): Point => [x(t), wave(t)]), ...line.toReversed().map((t): Point => [x(t), wave(t) - thick])].reverse(), [], low, high, 2);
 };
 
+/** Bottles of a bar in a row, as many as the width holds, no two neighbors alike: outlines as pairs of radius and height (mm), where the cap begins, and dark glass with a few of amber. */
+const BOTTLES: { side: Point[]; cap: number }[] = [
+  { side: [[0, 0], [35, 0], [38, 4], [38, 190], [34, 212], [17, 236], [14, 250], [14, 300], [0, 300]], cap: 262 },
+  { side: [[0, 0], [44, 0], [48, 5], [48, 128], [40, 150], [18, 164], [16, 172], [16, 196], [0, 196]], cap: 176 },
+  { side: [[0, 0], [30, 0], [33, 4], [33, 236], [28, 256], [15, 270], [14, 280], [14, 330], [0, 330]], cap: 300 },
+  { side: [[0, 0], [38, 0], [42, 4], [42, 130], [38, 160], [24, 200], [15, 232], [14, 286], [0, 286]], cap: 256 },
+  { side: [[0, 0], [30, 0], [40, 10], [52, 48], [50, 76], [34, 108], [17, 132], [15, 150], [15, 214], [0, 214]], cap: 186 },
+];
+const GLASS = ['#1c2d1e', '#5c2f12', '#2a1710', '#7a4c1c', '#14211c', '#40180d', '#59655c'], CAPS = ['#191817', '#a98247', '#6d4a2c'];
+function bottleRow(w: number, h: number): Omit<Part, 'name'>[] {
+  const n = Math.max(1, Math.min(40, Math.round(w / h * 330 / 112))), first = Math.floor(randoms(hash(`bar ${Math.round(w)} ${Math.round(h)}`))() * 35);
+  return Array.from({ length: n }, (_, i) => {
+    const k = first + i, { side, cap } = BOTTLES[k * 2 % 5], at: Spot = [i * 112 + 9 * Math.sin(k * 2.4), 0, 5 * Math.sin(k * 1.7)], neck = side.at(-2)![0];
+    return [{ geometry: turned(side, at, 'up'), tint: GLASS[k * 3 % 7], rough: 0.08 }, { geometry: turned([[0, cap], [neck + 1.5, cap], [neck + 1.5, side.at(-1)![1] + 2], [0, side.at(-1)![1] + 2]], at, 'up'), tint: CAPS[k % 3], rough: 0.4 }];
+  }).flat();
+}
+
 /** Shapes drawn at one size of their own (mm) and then stretched to the size entered. Null for those that are drawn at any size. */
 export function drawn(kind: Thing['kind']): Omit<Part, 'name'>[] | null {
   const chrome = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry, chrome: true })), own = (...all: BufferGeometry[]) => all.map(geometry => ({ geometry })), slab = (r: Ring, low: number, high: number, ease = 1) => solids([{ shape: poly(r) }], low, high, ease);
@@ -147,6 +164,12 @@ export function drawn(kind: Thing['kind']): Omit<Part, 'name'>[] | null {
         { geometry: up([post(-225, 930), post(225, 930)], 415, 850), ...iron }, { geometry: solids([540, 640, 740].map(y => ({ shape: poly(rect(-215, y, 430, 70)) })), -940, -922, 3), ...iron }].map(p => ({ ...p, geometry: p.geometry.applyMatrix4(new Matrix4().makeRotationY(i * Math.PI / 2 + Math.PI / 4)) })));
       return [{ geometry: turned([[0, 712], [545, 712], [555, 718], [555, 738], [549, 744], [0, 744]], [0, 0, 0], 'up'), wood: true }, { geometry: up([post(-270, -270, 45), post(270, -270, 45), post(-270, 270, 45), post(270, 270, 45)], 0, 690), ...iron }, { geometry: up([rect(-300, -300, 600, 600)], 680, 713), ...iron }, ...chairs];
     }
+    case 'bar-stool': {
+      // A round cushion on four legs that spread a little, with a ring for the feet.
+      const iron = { tint: '#1f1f1e', rough: 0.4 }, ring = (r: number, y: number, by = 7) => turned(Array.from({ length: 13 }, (_, i): Point => { const a = i * Math.PI / 6 - Math.PI / 2; return [r + by * Math.cos(a), y + by * Math.sin(a)]; }), [0, 0, 0], 'up');
+      return [...own(turned([[0, 700], [186, 700], [196, 710], [196, 742], [186, 756], [150, 762], [0, 762]], [0, 0, 0], 'up')), { geometry: turned([[0, 684], [176, 684], [176, 701], [0, 701]], [0, 0, 0], 'up'), ...iron }, { geometry: ring(178, 250), ...iron },
+        ...[0, 1, 2, 3].map(i => { const a = (i + 0.5) * Math.PI / 2, at = (r: number, y: number): Spot => [r * Math.cos(a), y, r * Math.sin(a)]; return { geometry: tube([at(202, 0), at(172, 345), at(142, 690)], 10), ...iron }; })];
+    }
     case 'planter': {
       const random = randoms(hash('planter')), mid = new Vector3(0, 590, 0), bush = Array.from({ length: 620 }, (): Leaf => { const way = towards(random() * 2 * Math.PI, Math.asin(random() * 1.75 - 0.75)); return { at: mid.clone().addScaledVector(way, 20 + 190 * random()), way: way.clone().add(new Vector3(random() - 0.5, random() * 0.5, random() - 0.5)).normalize(), long: 62 + 26 * random(), wide: 30 + 8 * random(), hang: 0.15 }; });
       return [...own(turned([[0, 0], [150, 0], [158, 8], [212, 380], [212, 400], [190, 400], [184, 360], [0, 360]], [0, 0, 0], 'up')), { geometry: turned([[0, 355], [186, 355], [180, 368], [0, 374]], [0, 0, 0], 'up'), tint: '#3a2d22', rough: 1 }, { geometry: tube([[0, 360, 0], [6, 470, 3], [0, 590, 0]], 12), tint: '#5d5236', rough: 0.9 },
@@ -181,7 +204,13 @@ export function partsOf({ kind, size: [w, d, h], end = 0 }: Pick<Thing, 'kind' |
       ...fitted(hollow(508, 406, 152, 14, 25, 120, 60).map(geometry => ({ geometry })), [wide, high, deep]).map((p, i) => ({ ...p, name: `basin-${i}`, ...white, geometry: p.geometry.translate(from / 1000, (h - top - high) / 1000, near / 1000) })),
       ...tap.map((p, i) => ({ name: `handles-tap-${i}`, metal: true, geometry: p.geometry.translate((w / 2 - 33) / 1000, h / 1000, Math.max(10, near - 58) / 1000) }))];
   }
-  const shape = drawn(kind);
+  if (kind === 'pendant') {
+    // A dome of its own shape at the end of a cord, however long that is.
+    const r = Math.min(w, d) / 2, high = Math.min(r * 1.05, h * 0.6), arc = (by: number, from: number, to: number) => Array.from({ length: 13 }, (_, i): Point => { const a = from + (to - from) * i / 12; return [Math.max(0, by * Math.cos(a)), high * 0.8 * by / r * Math.sin(a)]; }), all = Math.PI / 2;
+    return fitted([{ geometry: turned([...arc(r * 0.97, all, 0), ...arc(r, 0, all)], [0, 0, 0], 'up') }, { geometry: turned([[0, high * 0.78], [r * 0.17, high * 0.78], [r * 0.17, high * 0.95], [r * 0.1, high], [0, high]], [0, 0, 0], 'up'), tint: '#b08a4a', rough: 0.3 },
+      { geometry: turned([[0, high * 0.98], [Math.min(4, r / 10), high * 0.98], [Math.min(4, r / 10), h], [0, h]], [0, 0, 0], 'up'), tint: '#161615', rough: 0.6 }], [w, h, d]);
+  }
+  const shape = kind === 'bar-bottles' ? bottleRow(w, h) : drawn(kind);
   if (shape) return fitted(shape, [w, h, d]);
   const block = (name: string, shapes: Poly[], low: number, high: number, ease = 1, metal = false): Part => ({ name, geometry: solids(shapes.map(shape => ({ shape })), low, high, ease), metal });
   const bar = (x: number, y: number, long: number, upright: boolean) => poly(upright ? rect(x - 5, y, 10, long) : rect(x - long / 2, y - 5, long, 10));

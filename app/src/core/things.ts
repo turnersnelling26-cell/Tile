@@ -50,17 +50,20 @@ export const PRESETS = {
   'mud-bench': { words: 'Mudroom bench with hooks and cubbies', kind: 'mud-bench', size: [60, 18, 78], up: 0, color: '#e6e3da', finish: 'satin' },
   'patio-table': { words: 'Patio table with four chairs', kind: 'patio-table', size: [78, 78, 34], up: 0, color: '#9a7350', finish: 'satin' },
   planter: { words: 'Planter pot', kind: 'planter', size: [20, 20, 36], up: 0, color: '#8f8b84', finish: 'matte' },
+  'bar-bottles': { words: 'Bottles of a bar, as many as fit the width', kind: 'bar-bottles', size: [30, 4, 13], up: 56, on: 0, color: '#4a2413', finish: 'gloss' },
+  'bar-stool': { words: 'Bar stool', kind: 'bar-stool', size: [16, 16, 30], up: 0, color: '#8a5a34', finish: 'satin' },
+  pendant: { words: 'Pendant lamp (only its shape: its light is a lamp of the lighting)', kind: 'pendant', size: [13, 13, 32], up: 70, color: '#1d1d1c', finish: 'satin' },
   baseboard: { words: 'Baseboard', kind: 'box', size: [96, 0.625, 5.5], up: 0, color: '#f4f2ec', finish: 'satin' },
   box: { words: 'Plain box', kind: 'box', size: [24, 18, 18], up: 0, color: '#c9c5bc', finish: 'matte' },
 } as const satisfies Record<string, { words: string; kind: Thing['kind']; size: readonly [number, number, number]; up: number; on?: number; color: string; finish: Thing['finish'] }>;
 export type Preset = keyof typeof PRESETS;
 export const KINDS: Record<Thing['kind'], string> = { 'wall-cabinets': 'Wall cabinets', 'base-cabinets': 'Base cabinets', hood: 'Range hood', door: 'Door', glass: 'Glass screen', box: 'Plain box', range: 'Range', sink: 'Sink', basin: 'Wash basin', faucet: 'Faucet', tub: 'Bathtub', toilet: 'Toilet',
   'shower-head': 'Shower head', 'shower-valve': 'Shower valve', diverter: 'Diverter', 'tub-spout': 'Tub spout', 'towel-bar': 'Towel bar', mirror: 'Mirror', 'hand-shower': 'Hand shower', 'glass-door': 'Hinged glass door', 'glass-slider': 'Sliding glass door', mantel: 'Mantel', vanity: 'Vanity', towel: 'Towel on a bar', plant: 'Potted plant', bench: 'Bench', mat: 'Bath mat', bottles: 'Bottles', vase: 'Vase', bowl: 'Bowl', shelf: 'Shelf', 'corner-shelf': 'Corner shelf',
-  washer: 'Washer', dryer: 'Dryer', 'mud-bench': 'Mudroom bench', 'patio-table': 'Patio table with chairs', planter: 'Planter pot' };
+  washer: 'Washer', dryer: 'Dryer', 'mud-bench': 'Mudroom bench', 'patio-table': 'Patio table with chairs', planter: 'Planter pot', 'bar-bottles': 'Bottles of a bar', 'bar-stool': 'Bar stool', pendant: 'Pendant lamp' };
 /** Things that only make a room look lived in, never part of the work. */
-export const STAGING = new Set<Thing['kind']>(['vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl', 'washer', 'dryer', 'mud-bench', 'patio-table', 'planter']);
+export const STAGING = new Set<Thing['kind']>(['vanity', 'towel', 'plant', 'bench', 'mat', 'bottles', 'vase', 'bowl', 'washer', 'dryer', 'mud-bench', 'patio-table', 'planter', 'bar-bottles', 'bar-stool', 'pendant']);
 /** Moved in on the finished floor, so its tile runs on under them and is counted. */
-export const MOVED_IN = new Set<Thing['kind']>(['washer', 'dryer', 'mud-bench', 'patio-table', 'planter']);
+export const MOVED_IN = new Set<Thing['kind']>(['washer', 'dryer', 'mud-bench', 'patio-table', 'planter', 'bar-stool']);
 /** Things that hang on the wall. The others stand on something. */
 export const HANGS = new Set<Thing['kind']>(['wall-cabinets', 'hood', 'shower-head', 'shower-valve', 'diverter', 'tub-spout', 'towel-bar', 'mirror', 'hand-shower', 'mantel', 'towel', 'shelf', 'corner-shelf']);
 

@@ -140,6 +140,16 @@ test('nothing is lost when the app’s server stops, and it goes on when it is b
   assert.equal(server.store.list().filter(j => j.name === kept(id).name).length <= 2, true);
 });
 
+test('the start page says what suppliers still have to bring, over all jobs, the late ones first', async () => {
+  const sample = readJob(readFileSync(new URL('../samples/kitchen-backsplash.json', import.meta.url), 'utf8')), line = (name: string, came: number) => ({ key: `part/${name.toLowerCase()}`, name, maker: '', sku: '', count: 4, unit: 'box', came: came ? [{ on: '2026-12-02', count: came, lot: '', note: '' }] : [] });
+  const add = (name: string, to: string, need: string | null, sent: string | null, lines: ReturnType<typeof line>[]) => server.store.create(writeJob({ ...sample, id: name.toLowerCase().replace(' ', '-'), name, supply: [{ id: 'order-1', number: 1, to, on: '2026-12-01', sent, need, ship: '', note: '', lines }] }), 'app').id;
+  add('Patio', 'Stone yard', '2099-01-01', null, [line('Pavers', 0)]); add('Kitchen two', 'Showroom', '2020-01-01', '2026-12-01', [line('Subway', 3), line('Trim', 0), line('Grout', 4)]); add('All here', 'Supply house', '2020-01-01', '2026-12-01', [line('Mortar', 4)]);
+  const page = await app(), part = page.getByRole('region', { name: 'Still to come from suppliers' }); await part.getByRole('heading', { name: 'Still to come from suppliers1 late' }).waitFor(); const rows = await part.getByRole('listitem').allInnerTexts();
+  assert.equal(rows.length, 2, 'what is all here is not listed'); assert.match(rows[0], /Showroom[^]*Kitchen two: Subway and 1 more[^]*was needed 2020-01-01[^]*On its way/); assert.match(rows[1], /Stone yard[^]*needed 2099-01-01[^]*Not sent/); await part.scrollIntoViewIfNeeded(); await shot(page, 'coming');
+  // A supplier written once is offered in every other job.
+  await part.getByRole('button', { name: /Patio/ }).click(); await page.getByRole('button', { name: 'Buying list', exact: true }).click(); await page.locator('#suppliers option[value="Showroom"]').waitFor({ state: 'attached' });
+});
+
 test('the start page says what clients still have to pay, over all jobs, the late ones first', async () => {
   const bill = (number: number, amount: number, due: string | null, paid = 0) => ({ id: `b${number}`, number, name: `2026-${number}`, on: '2026-12-01', due, text: 'Tile set', amount, tax: 0, order: null, note: '', agreed: null, before: 0, paid: paid ? [{ id: 'p', on: '2026-12-02', amount: paid, how: '' }] : [] });
   const sample = readJob(readFileSync(new URL('../samples/kitchen-backsplash.json', import.meta.url), 'utf8')), add = (name: string, bills: Job['bills']) => server.store.create(writeJob({ ...sample, id: name.toLowerCase(), name, client: 'Ann', bills }), 'app').id;

@@ -46,8 +46,8 @@ export default function Shot() {
         box.current!.append(canvas);
         let wrong: Error | null = null;
         live.current = new LiveView(canvas, e => { wrong = e; });
-        const failed = live.current.show(job, true);
         live.current.look(look);
+        const failed = await live.current.show(job, true) ?? [];
         await settled(canvas);
         if (wrong) throw wrong;
         return { look, failed };

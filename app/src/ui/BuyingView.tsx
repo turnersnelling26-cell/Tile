@@ -12,6 +12,7 @@ import { spacingGaps } from '../core/spacing.ts';
 import { BehindPart } from './BehindPart.tsx';
 import { TapePart } from './TapePart.tsx';
 import { SpacingPart } from './SpacingPart.tsx';
+import { SupplyLine, SupplyPart } from './SupplyPart.tsx';
 import { openOf, OPEN_WORDS } from './open.ts';
 import { UnprovenLine, UnprovenMark } from './Unproven.tsx';
 import { MoneyInput, NumberInput, Row, TextInput } from './fields.tsx';
@@ -42,6 +43,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
     <h2>To buy for the whole job</h2>
     <div className="actions"><PaperActions job={job} html={() => buyingHtml(job, new Date().toLocaleDateString('en-US', { dateStyle: 'long' }), lateNow(job, catalog))} what="list" file="buying-list" />
       <button onClick={() => download(buyingCsv(job, lateNow(job, catalog)), `${newId(job.name, [])}-buying-list.csv`, 'text/csv')}>Save for a spreadsheet (CSV)</button></div>
+    <SupplyLine job={job} list={list} />
     {failed.length > 0 && <p className="problem">Not counted, because {failed.length === 1 ? 'it has' : 'they have'} a problem to fix first: {failed.join(', ')}.</p>}
     {undecided && <p className="hint">{undecided} Choose it under Setting.</p>}
     {gaps.map(g => <p key={g} className="caution">{g} {loose.includes(g) ? 'Choose other clips below, or change the joint.' : 'Choose it under Setting.'}</p>)}
@@ -67,6 +69,7 @@ export function BuyingView({ job, onEdit }: { job: Job; onEdit: (patch: Partial<
         <td className="have"><MoneyInput label={`Price: ${p.name}`} currency={job.currency} value={p.price} onChange={price => change(p, { price })} /><small>per {p.unit}</small></td><td>{cost !== null && money(cost, job.currency)}</td></tr>)}</tbody>
       <tfoot><tr><th colSpan={6}>{sum.label}</th><td>{sum.amount !== null && <b>{money(sum.amount, job.currency)}</b>}</td></tr></tfoot>
     </table>
+    <SupplyPart job={job} list={list} onEdit={onEdit} />
     <SpacingPart job={job} onEdit={onEdit} />
     <Row label="Currency sign"><TextInput label="Currency" value={job.currency} onChange={c => { if (/^\S{1,4}$/.test(c)) onEdit({ currency: c }); }} /></Row>
     <p className="hint">{leftOut(job)}</p>

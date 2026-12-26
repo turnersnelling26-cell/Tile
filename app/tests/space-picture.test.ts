@@ -8,7 +8,7 @@ import { toRoom } from '../src/core/surface.ts';
 import { CARD, inFront, lookIn, shade } from '../src/ui/spacePicture.ts';
 import { aim, toScene } from '../src/view/camera.ts';
 
-for (const name of ['marble-bathroom', 'hill-country-shower', 'walk-in-shower', 'kitchen-backsplash', 'entryway', 'mural-wall', 'rose-wall-bath', 'mosaic-panel']) test(`all of ${name} is on its card, and it fills it`, () => {
+for (const name of ['marble-bathroom', 'hill-country-shower', 'walk-in-shower', 'kitchen-backsplash', 'entryway', 'mural-wall', 'rose-wall-bath', 'mosaic-panel', 'restaurant-bar']) test(`all of ${name} is on its card, and it fills it`, () => {
   const job = readJob(readFileSync(new URL(`../samples/${name}.json`, import.meta.url), 'utf8')), look = lookIn(job), camera = new PerspectiveCamera(); aim(camera, look, CARD.width / CARD.height);
   const at = job.surfaces.flatMap(s => s.outline.map(p => toScene(toRoom(s, p)).project(camera))), x = at.map(p => p.x), y = at.map(p => p.y);
   assert.ok(at.every(p => Math.abs(p.x) <= 0.97 && Math.abs(p.y) <= 0.97 && p.z < 1));

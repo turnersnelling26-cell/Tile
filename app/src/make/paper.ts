@@ -107,7 +107,10 @@ function plan(title: string, hints: string[], paper: Paper, make: (size: Size) =
 export const printTemplates = (job: Job, surface: string, cuts: TileCut[], paper: Paper): Print =>
   plan(`${job.name}: ${surface}, templates for shaped cuts`, ['Face up. The black outline is the finished tile, the grey line is the edge of the whole tile: lay it on the edge of a real one.', 'Outlines are the finished size: allow for the width of the cut.'], paper, size => templates(cuts, size));
 export function printMap(job: Job, { layer, surface, pieces, letter }: LayerMap, paper: Paper): Print {
-  const map: Drawing = { name: 'map', parts: pieces.map(p => p.piece.shape), lines: pieces.flatMap(p => outlines('CUT', p.piece.shape)), texts: pieces.map(p => label(p.label.slice(letter.length + 1), p.piece.shape)) };
+  let texts: Text[] | undefined;
+  const map: Drawing = { name: 'map', parts: pieces.map(p => p.piece.shape), lines: pieces.flatMap(p => outlines('CUT', p.piece.shape)),
+    // Where a number fits best takes long to find for hundreds of pieces, and only the printed page needs it, not how many pages there are.
+    get texts() { return texts ??= pieces.map(p => label(p.label.slice(letter.length + 1), p.piece.shape)); } };
   return plan(`${job.name}: ${surface}, ${layer.name}`, [`Seen from the front. Every number starts with ${letter}-, as on the cut files.`], paper, () => [map]);
 }
 

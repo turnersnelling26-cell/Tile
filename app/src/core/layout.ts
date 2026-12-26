@@ -1,4 +1,5 @@
 // Turns the layers of a job into real pieces on a surface.
+import { laidOnce } from './laid.ts';
 import type { BorderLayer, FieldLayer, InlayLayer, Job, Layer, Material, MosaicLayer } from './job.ts';
 import { cutFrom, isDrawing } from './job.ts';
 import { plainBlock } from './borderDesign.ts';
@@ -44,6 +45,14 @@ export type SurfaceLayout = {
 const NOTHING = 0.01; // mm²: smaller than this is rounding, not a piece
 /** mm²: a chip smaller than this is left to the grout, and a tile that would lose less than this is laid whole. Our own choice. */
 const CHIP = 1;
+/** mm: a strip of field tile thinner than this is no cut: nobody can saw it, and the joint beside it takes it up. Without this a wall whose tile comes out even, such as ten tiles of 150 mm on
+ *  60 in, got a row of strips a tenth of a millimetre wide at both ends, each counted as a whole tile to buy. Our own choice. */
+const STRIP = 1;
+/** Whether nothing of a cut piece is as wide as `STRIP`. */
+function onlyStrip(shape: Poly, a: number): boolean {
+  const b = bounds([shape.outer]);
+  return a < STRIP * Math.hypot(b.x1 - b.x0, b.y1 - b.y0) && !offset([shape], -STRIP / 2).length;
+}
 export const MAX_TILES = 60000;
 
 /** Whether an outline is clear of the edges of an area; false when unsure, which only costs time. */
@@ -116,7 +125,7 @@ export function cutToArea(layer: FieldLayer, material: Material, room: Poly[], c
     }
     for (const shape of intersect([poly(whole)], room)) {
       const a = area([shape]);
-      if (a > (cells ? NOTHING : CHIP)) pieces.push({ tile: t.key, material: materialOf(t), whole, shape, area: a, cut: full - a > CHIP });
+      if (cells ? a > NOTHING : a > CHIP && !onlyStrip(shape, a)) pieces.push({ tile: t.key, material: materialOf(t), whole, shape, area: a, cut: full - a > CHIP });
     }
   }
   return { pieces, note, ...about ? { about } : {} };
@@ -254,7 +263,9 @@ const borderRoom = (base: Poly[], layer: BorderLayer, plan: BorderPlan): Poly[] 
 const plansOf = (job: Job, surfaceId: string): Map<Layer, BorderPlan> =>
   new Map(job.layers.flatMap(l => l.surface === surfaceId && l.type === 'border' ? [[l, planBorder(l, lineOf(job, l), l.strip && !l.strip.span ? offset(reachOf(job, l), -l.edgeJoint) : undefined)]] : []));
 
-export function layoutSurface(job: Job, surfaceId: string): SurfaceLayout {
+/** The pieces of every layer of a surface. What was laid before is remembered (`laid.ts`): do not change it. */
+export const layoutSurface = (job: Job, surfaceId: string): SurfaceLayout => laidOnce(job, surfaceId, () => layAnew(job, surfaceId));
+export function layAnew(job: Job, surfaceId: string): SurfaceLayout {
   const plans = plansOf(job, surfaceId);
   const layers = [...layerAreas(job, surfaceId, plans)].map(([layer, { room, grouted }]): LayerPieces => {
     const find = (id: string) => job.materials.find(m => m.id === id)!;

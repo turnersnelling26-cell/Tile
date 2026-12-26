@@ -92,3 +92,15 @@ test('a job of the fifteenth version opens with nothing lost, and wrong things a
   const job = room(), t = newThing(job, 'door' satisfies Preset);
   for (const [things, why] of [[[t, t], /things: "door" is used twice/], [[{ ...t, size: [1, 2] }], /things\[0\]\.size: must be three numbers/], [[{ ...t, kind: 'sofa' }], /kind: must be one of/]] as const) assert.throws(() => writeJob({ ...job, things } as unknown as Job), why);
 });
+
+test('a bar gets as many bottles as its shelf holds, the same ones every time, and a pendant keeps its dome on a longer cord', () => {
+  // The glass of a bottle and its cap are two parts each. In a row 13 in high a bottle has about 4.4 in.
+  const row = (wide: number) => partsOf({ kind: 'bar-bottles', size: [wide * IN, 4 * IN, 13 * IN] }), count = (wide: number) => row(wide).length / 2;
+  assert.deepEqual([count(4), count(22), count(44)], [1, 5, 10]);
+  assert.deepEqual(row(44).map(p => [p.tint, ...p.geometry.getAttribute('position').array.slice(0, 9)]), row(44).map(p => [p.tint, ...p.geometry.getAttribute('position').array.slice(0, 9)]));
+  assert.ok(new Set(row(44).filter((_, i) => i % 2 === 0).map(p => { p.geometry.computeBoundingBox(); return Math.round(p.geometry.boundingBox!.max.y * 1000); })).size >= 4, 'several heights');
+  const dome = (high: number) => { const [g] = partsOf({ kind: 'pendant', size: [14 * IN, 14 * IN, high * IN] }).map(p => p.geometry); g.computeBoundingBox(); return +(g.boundingBox!.max.y * 1000 / IN).toFixed(2); };
+  assert.equal(dome(25), dome(60));
+  const job = room(); job.things = (['bar-stool', 'pendant', 'bar-bottles'] as const).map(p => newThing(job, p, job.surfaces[p === 'bar-stool' ? 2 : 0]));
+  assert.deepEqual(readJob(writeJob(job)), job);
+});

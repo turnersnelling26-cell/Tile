@@ -14,6 +14,7 @@ import { glassOpenings, readyDoor } from '../src/core/glassOrder.ts';
 import { GLASS_FIRST, GLASS_LAST, glassRows, HOW_WORDS, WOOD_NOTE, woodWords } from '../src/install/glassSheet.ts';
 import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
+import { needsOf, notHere } from '../src/core/supply.ts';
 import { account, billState, depositOf, openOn, unbilledOrders } from '../src/core/bills.ts';
 import { dayOf } from '../src/ui/today.ts';
 import { agreedOf, dayWordsOf, draft, isBehind, signed } from '../src/core/orders.ts';
@@ -116,11 +117,11 @@ export function renovated(job: Job): string {
 
 /** The work plan: the times as entered, then each day. */
 export function planned(job: Job, plan: WorkPlan): string {
-  const tasks = tasksOf(job), p = planDays(job, plan), units = job.units;
+  const tasks = tasksOf(job), p = planDays(job, plan), units = job.units, needs = job.supply ? needsOf(job) : [];
   if (!p.steps.length) return 'There is no work to plan yet. Lay the tile first.';
   return [daysLine(plan, p), ...planGaps(p).map(t => `- TO SETTLE: ${t}`), `TIMES (first day ${plan.start ?? 'not set'}, ${plan.hours} hours a day${plan.weekends ? ', weekends too' : ''})`,
     ...[...tasks].map(([t, amount]) => { const v = plan.times.find(x => x.task === t)?.value; return `- ${t} (${taskName(t, tasks)}${amount === null ? '' : `, ${formatArea(amount, units)}`}): ${v === undefined ? 'not entered' : `${TASK_WORDS[t].by === 'area' ? speedOf(v, units) : v} ${unitOf(t, units)}`}`; }),
-    'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...d.drying.map(w => `  dries: ${waitWords(w, plan, d.at)}. ${w.says} [${w.source}]`)]),
+    'DAYS', ...p.days.flatMap(d => [`Day ${d.number}${d.date ? `, ${dayWords(d.date)}` : ''}: ${d.work.map(workWords).join('; ') || 'nothing to do on this job'}`, ...d.bring.length ? [`  bring: ${d.bring.map(b => `${b.name} (${b.amount})`).join('; ')}`] : [], ...notHere(job, d.bring.map(b => b.name), d.date, needs).map(t => `  NOT HERE YET: ${t}`), ...d.drying.map(w => `  dries: ${waitWords(w, plan, d.at)}. ${w.says} [${w.source}]`)]),
     ...((o: string[]) => o.length > 1 ? ['ORDER OF SETTING, as the corners ask for it', ...o] : [])(orderLines(job)), ...p.ready.length ? ['BEFORE WATER IN THE SHOWER', ...p.ready.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.steam.length ? ['BEFORE STEAM IS TURNED ON', ...p.steam.map(w => `- ${w.says} [${w.source}]`)] : [], ...p.recess.length ? ['FLOORS LEVEL AT THE SHOWER ENTRANCE, before boards and tray (decisions go into build_up “entrance”)', ...p.recess.map(t => `- ${t}`)] : [], ...PLAN_NOTES].join('\n');
 }
 
@@ -233,20 +234,22 @@ export function checked(job: Job): string {
   return !job.surfaces.length ? 'The job has no surfaces yet.' : lines.length ? `${plural(wrong, 'problem')}.\n${lines.join('\n')}` : 'Nothing found to correct.';
 }
 
+/** How a program types in what the user pays. Only said where something on the list has no price. */
+const TYPE_PRICES = 'To enter what the user pays: edit_job with {"at": "materials/<id>", "set": {"price": {"amount": 2.1, "per": "sqft"}}} (or per piece, pack, m2, ft, m), and {"at": "parts/<id>", "set": {"price": 14.5}} for one of a part; or price_lists. Ask for prices, never make one up.';
 export function buying(job: Job): string {
   const list = jobTakeoff(job), { items, parts, failed, gaps, undecided } = list, sum = sumOf(list);
   if (!items.length && !parts.length) return 'Nothing to buy yet: no surface has tile on it.';
   return [...tapeFirst(job) ? [`TO SETTLE: ${tapeFirst(job)}`] : [], `With ${job.rules.wastePercent}% waste:`, ...items.map(p => `- ${p.material.name}${madeBy(p.material) ? `, ${madeBy(p.material)}` : ''} (${p.material.id}, ${KIND_WORDS[p.material.type]}): uses ${amountOf(p, 'used', job.units)}, buy ${amountOf(p, 'need', job.units)}${p.shared ? `, ${p.shared}` : p.packs !== null ? ` = ${plural(p.packs, p.material.pack.kind)}` : ''}, ${p.cost === null ? 'cost not known' : money(p.cost, job.currency)}${p.material.verified ? '' : ' (not checked)'}${p.notes.length ? `. ${p.notes.join(' ')}` : ''}`),
     ...parts.map(({ part, cost, shared }) => `- ${partLine(part)}${shared ? `: ${shared}` : ''}, ${cost === null ? 'cost not known' : money(cost, job.currency)}`),
     sum.amount === null ? `${sum.label}.` : `${sum.label}: ${money(sum.amount, job.currency)}`,
-    ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, ...undecided ? [undecided] : [], leftOut(job)].join('\n');
+    ...failed.length ? [`Not counted, because of a problem to fix first: ${failed.join(', ')}.`] : [], ...gaps, ...undecided ? [undecided] : [], ...items.some(p => p.cost === null && !p.material.price) || parts.some(p => p.cost === null) ? [TYPE_PRICES] : [], leftOut(job)].join('\n');
 }
 
 /** The price as it stands, with what every line is worked out from. */
 export function priced(job: Job): string {
   const work = workIn(job), p = priceOf(job, work), cash = (n: number) => money(n, job.currency), { offer } = job;
   return ['The price for the client:', ...p.lines.map(l => `- ${l.text}${l.detail ? `, ${l.detail}` : ''}: ${cash(l.amount)}`), ...offer.materials ? [`  Materials cost ${cash(p.cost)}, with ${offer.markupPercent}% added.`] : [], ...p.tax ? [`- Tax, ${offer.taxPercent}% on ${offer.taxOn}: ${cash(p.tax)}`] : [], `Total: ${cash(p.total)}${p.deposit ? `, of which ${cash(p.deposit)} is due when agreed` : ''}`,
-    ...p.options.map(o => `- Option, not in the total: ${o.text}${o.detail ? `, ${o.detail}` : ''}: ${cash(o.amount)}`), ...p.missing.length ? [`NOT IN THE PRICE YET: ${p.missing.join(', ')}.`] : [], ...p.gaps,
+    ...p.options.map(o => `- Option, not in the total: ${o.text}${o.detail ? `, ${o.detail}` : ''}: ${cash(o.amount)}`), ...p.missing.length ? [`NOT IN THE PRICE YET: ${p.missing.join(', ')}.`, ...offer.materials && jobTakeoff(job).items.some(i => i.cost === null) ? [TYPE_PRICES] : []] : [], ...p.gaps,
     `Counted in the drawing: ${(Object.keys(work) as (keyof typeof work)[]).filter(k => work[k] > 0).map(k => { const per = usualUnit(k, job.units); return `${k} ${amountOfWork({ id: '', text: '', of: k, count: 0, per, rate: null, optional: false }, work)} ${PER_WORDS[per]}`; }).join(', ') || 'nothing'}.`].join('\n');
 }
 

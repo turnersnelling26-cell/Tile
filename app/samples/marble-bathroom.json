@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 52,
+  "schemaVersion": 53,
   "id": "sample-marble-bathroom",
   "name": "Sample: marble bathroom",
   "client": "",

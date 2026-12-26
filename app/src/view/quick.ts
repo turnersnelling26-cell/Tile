@@ -4,9 +4,9 @@ import { sceneMark } from '../core/marks.ts';
 import { wholeRoom } from './camera.ts';
 import { LiveView } from './live.ts';
 
-/** Waits until a live view has drawn, and then not again for a while: textures come after the first frame. */
+/** Waits until a live view has drawn with all its stone, and then not again for a while: textures come after the first frame. */
 export async function settled(canvas: HTMLCanvasElement): Promise<void> {
-  for (let last = '', still = 0, i = 0; i < 600 && still < 5; i++) { await new Promise(d => setTimeout(d, 60)); const now = canvas.dataset.drawn ?? ''; still = now && now === last ? still + 1 : 0; last = now; }
+  for (let last = '', still = 0, i = 0; i < 600 && still < 5; i++) { if (canvas.dataset.painting) i = 0; await new Promise(d => setTimeout(d, 60)); const now = canvas.dataset.drawn ?? ''; still = now && now === last ? still + 1 : 0; last = now; }
   if (!canvas.dataset.drawn) throw new Error('The 3D view did not start in this browser.');
 }
 
@@ -29,7 +29,7 @@ async function take(job: Job): Promise<string> {
   let wrong: Error | null = null;
   const live = new LiveView(canvas, e => { wrong = e; });
   try {
-    live.show(job, true); live.look(job.views[0] ?? wholeRoom(job, SIZE[0] / SIZE[1]));
+    live.look(job.views[0] ?? wholeRoom(job, SIZE[0] / SIZE[1])); await live.show(job, true); if (wrong) throw wrong;
     await settled(canvas);
     if (wrong) throw wrong;
     return live.capture();
