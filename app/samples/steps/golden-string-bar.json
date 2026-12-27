@@ -1,0 +1,325 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: whisky bar",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Room",
+   "space": {
+    "kind": "room",
+    "width": "132 in",
+    "depth": "120 in",
+    "height": "108 in"
+   }
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Bar",
+   "in": {
+    "floor": "room-floor",
+    "wall": "back"
+   },
+   "space": {
+    "kind": "backsplash",
+    "width": "132 in",
+    "height": "72 in",
+    "counter": "36 in"
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "bar-back-wall"
+   ],
+   "tile": {
+    "product": "daltile-color-wheel-mosaic-glossy-penny-rounds-mosaic",
+    "item": "Black, Penny Rounds mosaic"
+   },
+   "grout": "grout-charcoal"
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "bar-back-wall-tile",
+   "center_on": "middle"
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "bar-back-wall"
+   ],
+   "tiles": {
+    "black": {
+     "product": "daltile-color-wheel-mosaic-glossy-penny-rounds-mosaic",
+     "item": "Black, Penny Rounds mosaic"
+    },
+    "gold": {
+     "product": "daltile-color-wheel-mosaic-glossy-penny-rounds-mosaic",
+     "item": "Mustard, Penny Rounds mosaic"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "black"
+     ]
+    },
+    {
+     "tiles": [
+      "gold"
+     ],
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -3 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -3 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+    },
+    {
+     "tiles": [
+      "gold"
+     ],
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -2 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -2 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+    },
+    {
+     "tiles": [
+      "gold"
+     ],
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - -1 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + -1 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+    },
+    {
+     "tiles": [
+      "gold"
+     ],
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - 0 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + 0 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+    },
+    {
+     "tiles": [
+      "gold"
+     ],
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - 1 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + 1 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+    },
+    {
+     "tiles": [
+      "gold"
+     ],
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - 2 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + 2 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+    },
+    {
+     "tiles": [
+      "gold"
+     ],
+     "where": "abs(y - h * 0.5 - 13 * sin(1.75 * pi * x / w + 0.6) - 3 * (2.6 + 4.2 * (0.5 - 0.5 * cos(2 * pi * x / w + 0.5)))) < 0.41 * sqrt(1 + (13 * 1.75 * pi / w * cos(1.75 * pi * x / w + 0.6) + 3 * 4.2 * pi / w * sin(2 * pi * x / w + 0.5))^2)"
+    }
+   ]
+  }
+ ],
+ [
+  "choose_fixtures",
+  {
+   "finish": "brass",
+   "add": [
+    "sink",
+    "kitchen-faucet"
+   ]
+  }
+ ],
+ [
+  "build_up",
+  {
+   "system": "schluter",
+   "dryWalls": "drywall",
+   "floor": "concrete"
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/golden-string-bar.json. Sizes are made up. Seven strings swing in gold pennies on black, from wall to wall, closer together where they turn. The lines are set tile by tile from the tile map. Bottles stand at the ends. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "things/base-cabinets",
+     "set": {
+      "color": "#2b1d16"
+     }
+    },
+    {
+     "at": "things/countertop",
+     "set": {
+      "color": "#191817"
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "preset": "bar-bottles",
+      "surface": "bar-back-wall",
+      "name": "Bottles, left",
+      "at": {
+       "x": "5 in",
+       "y": "-3 in",
+       "z": "36 in"
+      },
+      "size": [
+       "28 in",
+       "4 in",
+       "13 in"
+      ]
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "preset": "bar-bottles",
+      "surface": "bar-back-wall",
+      "name": "Bottles, right",
+      "at": {
+       "x": "104 in",
+       "y": "-3 in",
+       "z": "36 in"
+      },
+      "size": [
+       "22 in",
+       "4 in",
+       "13 in"
+      ]
+     }
+    },
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#2f2622",
+       "ceiling": "108 in",
+       "floor": "walnut",
+       "snug": true
+      }
+     }
+    },
+    {
+     "at": "lighting",
+     "set": {
+      "daylight": 0,
+      "whiteBalance": 2950,
+      "brightness": 3,
+      "lamps": [
+       {
+        "id": "wash-1",
+        "name": "Wash 1",
+        "at": {
+         "x": "22 in",
+         "y": "-20 in",
+         "z": "107.5 in"
+        },
+        "size": [
+         "4 in",
+         "4 in"
+        ],
+        "turnDeg": 0,
+        "lumens": 800,
+        "kelvin": 2700,
+        "beam": 85
+       },
+       {
+        "id": "wash-2",
+        "name": "Wash 2",
+        "at": {
+         "x": "66 in",
+         "y": "-20 in",
+         "z": "107.5 in"
+        },
+        "size": [
+         "4 in",
+         "4 in"
+        ],
+        "turnDeg": 0,
+        "lumens": 800,
+        "kelvin": 2700,
+        "beam": 85
+       },
+       {
+        "id": "wash-3",
+        "name": "Wash 3",
+        "at": {
+         "x": "110 in",
+         "y": "-20 in",
+         "z": "107.5 in"
+        },
+        "size": [
+         "4 in",
+         "4 in"
+        ],
+        "turnDeg": 0,
+        "lumens": 800,
+        "kelvin": 2700,
+        "beam": 85
+       },
+       {
+        "id": "room",
+        "name": "Room",
+        "at": {
+         "x": "66 in",
+         "y": "-80 in",
+         "z": "107.5 in"
+        },
+        "size": [
+         "4 in",
+         "4 in"
+        ],
+        "turnDeg": 0,
+        "lumens": 500,
+        "kelvin": 2700,
+        "beam": 110
+       }
+      ]
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-stools",
+      "name": "From the stools",
+      "from": {
+       "x": "100 in",
+       "y": "-118 in",
+       "z": "60 in"
+      },
+      "to": {
+       "x": "58 in",
+       "y": "0 in",
+       "z": "64 in"
+      },
+      "fovDeg": 58
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-stools"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

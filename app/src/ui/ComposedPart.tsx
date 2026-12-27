@@ -3,7 +3,7 @@ import { covers, ComposeError, driftedFrom, recompose } from '../core/compose.ts
 import type { FieldLayer, Job } from '../core/job.ts';
 
 /** A wall whose tiles were chosen one by one from a recipe (core/compose.ts). When the wall or its tile changed since, the picture is worked out again with one press. */
-export function ComposedPart({ job, layer, composing, onCompose, onJob }: { job: Job; layer: FieldLayer; /** It is open in the tray (ComposeWall.tsx). */ composing: boolean; onCompose: () => void; onJob: (job: Job, said: string) => void }) {
+export function ComposedPart({ job, layer, composing, elsewhere = false, onCompose, onJob }: { job: Job; layer: FieldLayer; /** It is open in the tray (ComposeWall.tsx). */ composing: boolean; /** The button to change the picture stands on the 3D view (PictureLine), so not here too. */ elsewhere?: boolean; onCompose: () => void; onJob: (job: Job, said: string) => void }) {
   const mine = job.composed?.filter(r => covers(r).includes(layer.surface)) ?? [], [state, setState] = useState<{ of: Job['layers']; drifted: ReturnType<typeof driftedFrom> } | null>(null), [problem, setProblem] = useState('');
   const { layers, surfaces, composed, materials } = job, button = useRef<HTMLButtonElement>(null), was = useRef(composing);
   // Closed again, the keyboard is back where it was opened.
@@ -17,6 +17,14 @@ export function ComposedPart({ job, layer, composing, onCompose, onJob }: { job:
   return <div className="composed" data-drifted={drifted ? '' : undefined}>
     <p className="hint">{walls > 1 ? `One picture over ${walls} surfaces, chosen tile by tile.` : 'One picture, chosen tile by tile.'}{drifted && !drifted.why && ' The tile, the wall or single tiles changed since.'}</p>
     {drifted?.why || problem ? <p className="problem">{drifted?.why || problem}</p> : drifted && <button title="Every tile gets the color and turn its place asks for. Single tiles changed by hand go back too. Undo brings all back." onClick={again}>Work it out again</button>}
-    {open}
+    {!elsewhere && open}
   </div>;
+}
+
+/** The way back to a picture that is kept, under the 3D view: there the settings beside it may be out of sight. */
+export function PictureLine({ job, looked, kept, back, onOpen }: { job: Job; /** The surface that is open. */ looked: string | null; /** It was kept a moment ago. */ kept: boolean; /** The composer was opened here and is closed again: the keyboard goes on from the button. */ back: boolean; onOpen: (layer: FieldLayer) => void }) {
+  const button = useRef<HTMLButtonElement>(null), field = (id: string) => job.layers.find((l): l is FieldLayer => l.type === 'field' && l.surface === id && !l.region) ?? job.layers.find((l): l is FieldLayer => l.type === 'field' && l.surface === id);
+  useEffect(() => { if (back && document.activeElement === document.body) button.current?.focus({ preventScroll: true }); }, []);
+  const recipe = job.composed?.findLast(r => looked && r.surfaces.includes(looked)) ?? job.composed?.at(-1), layer = recipe && [looked, ...recipe.surfaces].filter(id => !!id && recipe.surfaces.includes(id)).map(id => field(id!)).find(l => !!l); if (!layer) return null;
+  return <div className="picture-line"><p role="status" data-kept={kept ? '' : undefined}>{kept ? 'Kept' : recipe.surfaces.length > 1 ? `One picture over ${recipe.surfaces.length} surfaces` : 'One picture'}</p><button ref={button} onClick={() => onOpen(layer)}>Change the picture</button></div>;
 }

@@ -1000,10 +1000,17 @@ export const siteWithout = (site: Site, gone: Surface[]): Site => {
   const was = (id: string | null) => gone.find(s => s.id === id), loose = <T extends { surface: string | null }>(items: T[], key: 'note' | 'text'): T[] => items.map(x => was(x.surface) ? { ...x, surface: null, [key]: [(x as any)[key], `(was: ${was(x.surface)!.name})`].filter(Boolean).join(' ') } : x);
   return { ...site, sizes: site.sizes.filter(x => !was(x.surface)), level: site.level.filter(x => !was(x.surface)), work: loose(site.work, 'note'), punch: loose(site.punch, 'text'), photos: loose(site.photos, 'note'), ...site.tests ? { tests: loose(site.tests, 'note') } : {} };
 };
+/** The recipes of compose without surfaces that are gone, or null where every one of them is still there. A recipe that has no wall left goes. */
+export function recipesLeft(job: Pick<Job, 'surfaces' | 'composed'>): { composed: Recipe[]; gone: string[] } | null {
+  const here = new Set(job.surfaces.map(s => s.id)), all = job.composed ?? [], gone = [...new Set(all.flatMap(r => [...r.surfaces, ...r.along ?? []]))].filter(id => !here.has(id)); if (!gone.length) return null;
+  return { gone, composed: all.flatMap(({ along, ...r }): Recipe[] => { const surfaces = r.surfaces.filter(id => here.has(id)), rest = along?.filter(id => here.has(id)); return surfaces.length ? [{ ...r, surfaces, ...rest?.length ? { along: rest } : {} }] : []; }) };
+}
+/** The job with only what is left of its recipes. */
+export const withRecipesLeft = (job: Job): Job => { const left = recipesLeft(job); if (!left) return job; const { composed: _, ...rest } = job; return left.composed.length ? { ...job, composed: left.composed } : rest; };
 /** Takes a surface out with everything laid on it. */
 export const withoutSurface = (job: Job, id: string): Partial<Job> => {
-  const s = job.surfaces.find(x => x.id === id)!;
-  return { surfaces: job.surfaces.filter(x => x !== s), layers: job.layers.filter(l => l.surface !== id), site: siteWithout(job.site, [s]) };
+  const s = job.surfaces.find(x => x.id === id)!, surfaces = job.surfaces.filter(x => x !== s), left = recipesLeft({ surfaces, composed: job.composed });
+  return { surfaces, layers: job.layers.filter(l => l.surface !== id), site: siteWithout(job.site, [s]), ...left ? { composed: left.composed.length ? left.composed : undefined } : {} };
 };
 /** Takes a material out that nothing is made of, with the lot numbers entered for it. */
 export const withoutMaterial = (job: Job, id: string): Partial<Job> => ({ materials: job.materials.filter(m => m.id !== id), onHand: job.onHand.filter(x => x.material !== id), site: { ...job.site, lots: job.site.lots.filter(l => l.material !== id), ...job.site.spare ? { spare: job.site.spare.filter(l => l.material !== id) } : {} } });

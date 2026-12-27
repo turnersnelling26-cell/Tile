@@ -19,7 +19,7 @@ import { bodyUnder, footOf, type Foot } from './cut.ts';
 import { motifOn } from '../core/motifs.ts';
 import { facePart, onSlab } from '../core/panels.ts';
 import { breathOf, COARSE, fineOf, grain, hash, isGlaze, lightCast, partOf, randoms, toneOf, type Faced, type Skin, type Slab } from './slab.ts';
-import { clearFront, dress, edgeLook, glazedLook, groutLook, metalLook, rimOf, roughOf, wandering } from './finish.ts';
+import { byHand, calm, clearFront, dress, edgeLook, glazedLook, groutLook, handRim, handTip, metalLook, rimOf, roughOf, wandering } from './finish.ts';
 import { edgeBelow, shapedSolids } from './shaped.ts';
 import { paintedOn, printedLook } from './printed.ts';
 import { rises, solids, type Solid } from './solid.ts';
@@ -61,15 +61,17 @@ export function tipOf(seed: number, whole: Point[]): Point {
 /** Stone cut to a drawing, whose veins can be asked to run one way. */
 const isInlay = (l: Layer): boolean => !!inlayOf(l);
 /** Each tile's own shade, and its own place on the slab: it is turned with the tile, then moved and turned a little more. */
-function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, build: Build, flat: boolean): Solid[] {
+function tileSolids(layer: Layer, m: Material, pieces: Piece[], slab: Slab, build: Build, flat: boolean, hand = false): Solid[] {
   const drawn = isInlay(layer), base = slab.color ? [1, 1, 1] : new Color(m.color).toArray(), most = slab.color ? 1 / slab.color.lightest : 1;
   const glaze = !drawn && isGlaze(m);
   return pieces.map(({ tile, whole, shape }) => {
     const seed = hash(`${layer.id}:${tile}`), cast = glaze ? lightCast(m, tile) : null, light = 1 + m.variation / 100 * toneOf(layer.id, tile);
+    // Held back as a whole: only its strongest color cut off, a pale glaze would turn pink or green.
+    const held = cast && slab.color ? Math.min(1, most / Math.max(...cast)) : 1;
     // Handmade glaze differs in tone too: some pieces warmer, some cooler.
-    const warm = build.rim && !build.micro && m.type !== 'glass' ? m.variation / 250 * ((seed >>> 8) % 16 / 7.5 - 1) : 0, color = base.map((v, i) => Math.min(slab.color ? most : 1, v * (cast ? cast[i] : light * (1 + warm * (1 - i))))) as [number, number, number], rim = rimOf(color, build, m.color);
+    const warm = build.rim && !build.micro && m.type !== 'glass' ? m.variation / 250 * ((seed >>> 8) % 16 / 7.5 - 1) : 0, color = base.map((v, i) => Math.min(slab.color ? most : 1, v * (cast ? cast[i] * held : light * (1 + warm * (1 - i))))) as [number, number, number], rim = rimOf(color, hand ? handRim(build, seed, m.color) : build, m.color);
     const { turn, u, v } = partOf(m, layer.id, { tile, whole }, drawn), cos = Math.cos(turn), sin = Math.sin(turn), [x0, y0] = whole[0], face = layer.type === 'field' ? facePart(layer, m, whole) : null;
-    return { shape, color, ...rim ? { rim } : {}, ...flat ? {} : { tip: tipOf(seed, whole) }, slab: face ? onSlab(face) : { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
+    return { shape, color, ...rim ? { rim } : {}, ...flat ? {} : { tip: hand ? handTip(seed) : tipOf(seed, whole) }, slab: face ? onSlab(face) : { along: [cos, sin], at: ([x, y]) => [u + ((x - x0) * cos + (y - y0) * sin) / 1000, v + ((y - y0) * cos - (x - x0) * sin) / 1000] } };
   });
 }
 
@@ -289,10 +291,10 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
       const find = (id: string) => job.materials.find(x => x.id === id)!, grout = find(layer.grout), all = cutFrom(layer).map(find);
       let sunk = 0; const seen: Poly[] = [];
       for (const m of all) {
-        const own = pieces.filter(p => p.material === m), ground = m.motif ? { ...m, color: m.motif.colors[0] } : m, { build, slab, look, ease, under: deepest, waits } = dress(ground, slabPixels, textures, texture, later?.had);
-        const cut = tileSolids(layer, ground, own, slab, build, !!around.flat), deep = layer.type === 'field' && isShaped(m), under = own.length < CLEAR ? deepest : 0, top = layer.bed + m.thickness, round = Math.min(ease, m.thickness / 4), id = `${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`;
+        const own = pieces.filter(p => p.material === m), hand = layer.type === 'field' && !m.motif && byHand(m), ground = m.motif ? { ...m, color: m.motif.colors[0] } : m, { build, slab, look, ease, under: deepest, waits } = dress(ground, slabPixels, textures, texture, later?.had, hand);
+        const cut = tileSolids(layer, ground, own, slab, build, !!around.flat, hand), deep = layer.type === 'field' && isShaped(m), under = own.length < CLEAR ? deepest : 0, top = layer.bed + m.thickness, round = Math.min(ease, m.thickness / 4), id = `${s.id}/${layer.id}/tile${layer.type === 'field' && m.id === layer.material ? '' : `/${m.id}`}`;
         // On a floor of small mosaic a wandering side is less than a pixel, and there are thousands.
-        if (build.name === SURFACES.handmade.name && !deep && layer.type === 'field' && own.length < WANDER) cut.forEach((c, i) => { c.shape = wandering(c.shape, own[i].whole, own[i].tile); });
+        if ((hand || build.name === SURFACES.handmade.name) && !deep && layer.type === 'field' && (hand || own.length < WANDER)) cut.forEach((c, i) => { c.shape = wandering(c.shape, own[i].whole, own[i].tile, undefined, hand, own.length < WANDER); });
         const tiles = deep ? shapedSolids(m, cut.map((c, i) => ({ ...c, whole: own[i].whole, seed: own[i].tile })), layer.bed, top, leaning(layer.edgeJoint)) : solids(cut, layer.bed, top - under, under ? 0.3 : round, leaning(layer.edgeJoint));
         put(id, tiles, look, at);
         if (waits && later && own.length) later.need(waits.m, slabPixels, slab => { waits.wear(slab); return !slab.color || holdBack(tiles, 1 / slab.color.lightest, !build.rim); });
@@ -308,6 +310,7 @@ export function* sceneSteps(job: Job, surroundings: boolean, slabPixels: number,
         const shown = print && every.filter(p => p.material === m && print.tiles.has(p.tile));
         if (shown?.length) {
           const face = printedLook(look, print!, textures), solid = tileSolids(layer, m, shown, slab, build, !!around.flat).map((c, i) => { const t = 1 + m.variation / 100 * toneOf(layer.id, shown[i].tile); return { ...c, rim: undefined, color: (isGlaze(m) ? lightCast(m, shown[i].tile) : [t, t, t]).map(v => Math.min(1, v)) as [number, number, number], slab: { along: [1, 0] as Point, at: ([x, y]: Point): Point => [x / 1000, y / 1000] } }; });
+          if (hand) calm(face, build);
           put(`${id}/printed`, deep ? shapedSolids(m, solid.map((c, i) => ({ ...c, whole: shown[i].whole, seed: shown[i].tile })), layer.bed, top, leaning(layer.edgeJoint)) : solids(solid, layer.bed, top, round, leaning(layer.edgeJoint)), face, at);
           yield;
         }

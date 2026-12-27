@@ -194,15 +194,17 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
       if (!d.draws) continue;
       const old = job.things.filter(t => drawsAs(t, draw, start));
       if (!old.length && (draw === 'toilet' || draw === 'basin')) {
-        const usual = PRESETS[d.draws].size.map(inches), made = stand(job, draw, usual.map((n, k) => { const own = f?.body[k]; return own ? lengthMm(own) : n; }) as Thing['size'], /under-?mount/i.test(p.name));
-        if (made) { job = { ...job, things: [...job.things, ...made] }; old.push(made.at(-1)!); }
-        line.check = [line.check, made ? `Drawn at a wall where there was room, as a start: move it to where its drain is.${draw === 'basin' ? ' The cabinet and counter are only drawn, and on no list.' : ''}` : 'No free wall was found for it, so it is on the list and not drawn.'].filter(Boolean).join(' ');
+        const usual = PRESETS[d.draws].size.map(inches), size = usual.map((n, k) => { const own = f?.body[k]; return own ? lengthMm(own) : n; }) as Thing['size'], hung = /under-?mount/i.test(p.name), into = draw === 'basin' ? inVanity(job, size, hung) : null, made = into ? null : stand(job, draw, size, hung);
+        if (into) { job = into.job; old.push(into.basin); line.check = [line.check, 'Drawn on the cabinet of the vanity that stood there, in place of the basin and faucet it was drawn with.'].filter(Boolean).join(' '); }
+        else if (made) { job = { ...job, things: [...job.things, ...made] }; old.push(made.at(-1)!); }
+        if (!into) line.check = [line.check, made ? `Drawn at a wall where there was room, as a start: move it to where its drain is.${draw === 'basin' ? ' The cabinet and counter are only drawn, and on no list.' : ''}` : 'No free wall was found for it, so it is on the list and not drawn.'].filter(Boolean).join(' ');
       }
       // A faucet for a basin that stands on a cabinet goes behind it.
       const bowl = draw === 'faucet' && !old.length && job.things.find(t => t.kind === 'basin'), on = bowl && job.things.find(t => t.name === COUNTER && Math.abs(t.at.z - bowl.at.z - bowl.size[2]) < 5), under = bowl && (on || job.things.find(t => t.name === UNDER && Math.abs(t.at.z + t.size[2] - bowl.at.z) < 5));
       if (bowl && under) { const fresh = newThing(job, d.draws), [x, y, z] = toRoom(backOf(bowl), [(bowl.size[0] - fresh.size[0]) / 2, 0], -inches(3.5)); old.push({ ...fresh, at: { x: tidy(x), y: tidy(y), z: tidy(on ? on.at.z + on.size[2] : z) }, turnDeg: bowl.turnDeg }); job = { ...job, things: [...job.things, ...old] }; }
       if (!old.length) {
         const on = d.wall ? wall ??= valveWall(start, w, wish.wall) : draw === 'grab-bar' ? widest(w) : draw === 'shower-door' ? door?.curb ?? null : null;
+        if (!on && draw === 'faucet' && job.things.some(t => t.kind === 'vanity')) line.check = [line.check, 'The vanity in the drawing shows a faucet of its own, so this one is on the list and not drawn. Add a basin too, and both are drawn on that cabinet.'].filter(Boolean).join(' ');
         if (!on) continue; // where a toilet or a tub goes is not guessed
         const one = newThing(job, d.draws, on); if (d.wall) fresh.add(one.id);
         old.push(d.wall ? toRound(draw === 'hand-shower' ? beside(job, one, on) : draw === 'diverter' ? above(job, one, on) : one, start.units) : one); if (draw === 'grab-bar') { newBar = one.id; line.check = [line.check, `Drawn in the middle of ${on.name}, ${len(grabUp(start.units))} above the floor line to its middle, as a start of our own: ask the user where they want to hold on, and move it there.`].filter(Boolean).join(' '); } job = { ...job, things: [...job.things, ...old] };
@@ -249,6 +251,15 @@ export function chooseFixtures(start: Job, c: Catalog, wish: Wish, stand: Stand 
 const NO_CURB = 'There is no curb to stand it on, so its opening is not known and no ready glass is put on the list. Have a glass shop measure the entrance when the tile is on and make it, or choose a ready screen yourself.';
 /** What a basin without a place of its own is stood on. */
 export const UNDER = 'Cabinet under the basin', COUNTER = 'Counter over the basin';
+/** mm: thickness of that counter, as where a basin finds its own place (view/stage.ts). */
+const TOP = 28;
+/** A vanity is drawn in one piece, with a basin and a gray faucet that nobody chose. For a real basin its cabinet stays and they go. Null without one that is large enough. */
+function inVanity(job: Job, size: Thing['size'], hung: boolean): { job: Job; basin: Thing } | null {
+  const v = job.things.find(t => t.kind === 'vanity' && t.size[0] >= size[0] + inches(2) && t.size[1] >= size[1] + inches(3)); if (!v) return null;
+  const rest = job.things.filter(t => t !== v), named = (t: Thing, taken: Thing[]): Thing => ({ ...t, id: newId(t.name, [...rest, ...taken].map(x => x.id)) }), [w, deep, h] = v.size, low = hung ? h - TOP : Math.max(inches(20), h - size[2]), { metal: _, ...body } = v;
+  const cabinet = named({ ...body, name: UNDER, kind: 'base-cabinets', size: [w, deep, low] }, []), [x, y, z] = toRoom(backOf(cabinet), [(w - size[0]) / 2, hung ? low - size[2] : low], deep - size[1] - inches(hung ? 2 : 1)), over = hung ? [named({ ...cabinet, name: COUNTER, kind: 'box', at: { ...v.at, z: tidy(v.at.z + low) }, size: [w, deep, TOP], color: '#efece6' }, [cabinet])] : [];
+  const basin = named({ ...cabinet, name: 'Wash basin', kind: 'basin', at: { x: tidy(x), y: tidy(y), z: tidy(z) }, size, color: PRESETS.basin.color, finish: PRESETS.basin.finish }, [cabinet, ...over]); return { job: { ...job, things: [...rest, cabinet, ...over, basin] }, basin };
+}
 /** Our own starting height of a grab bar, from the floor line to its middle (in), how far a hand shower starts beside the valve, and a diverter over it. */
 const GRAB = 34, ASIDE = 12, OVER = 9, grabUp = (units: Job['units']): number => units === 'in' ? inches(GRAB) : 860;
 /** The widest wet wall, for what is not plumbed. */

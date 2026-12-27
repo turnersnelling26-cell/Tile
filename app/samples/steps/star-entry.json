@@ -1,0 +1,196 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: entry of stars",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Entry",
+   "space": {
+    "kind": "room",
+    "width": "86 in",
+    "depth": "102 in",
+    "holes": [
+     {
+      "type": "door",
+      "wall": "front",
+      "across": "25 in",
+      "width": "36 in",
+      "next": "outside"
+     },
+     {
+      "type": "door",
+      "wall": "back",
+      "across": "25 in",
+      "width": "36 in",
+      "next": "wood"
+     }
+    ]
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "entry-floor"
+   ],
+   "tile": {
+    "product": "marazzi-constellaire-matte-star-handcrafted",
+    "item": "Nebula, 8 x 8"
+   },
+   "pattern": "star-cross",
+   "grout": {
+    "look": "blend"
+   }
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "entry-floor-tile",
+   "center_on": "middle"
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "entry-floor"
+   ],
+   "tiles": {
+    "dark": {
+     "product": "marazzi-constellaire-matte-star-handcrafted",
+     "item": "Nebula, 8 x 8"
+    },
+    "cross": {
+     "product": "marazzi-constellaire-matte-cross-handcrafted",
+     "item": "Nebula, 6 x 6"
+    },
+    "clay": {
+     "product": "marazzi-constellaire-matte-star-handcrafted",
+     "item": "Aries, 8 x 8"
+    },
+    "white": {
+     "product": "marazzi-constellaire-matte-star-handcrafted",
+     "item": "Halo, 8 x 8"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "clay"
+     ]
+    },
+    {
+     "tiles": [
+      "cross"
+     ]
+    },
+    {
+     "tiles": [
+      "white"
+     ],
+     "where": "mod(round((x - w / 2) / 8.18) + round((y - h / 2) / 8.18), 4) == 0 && mod(round((x - w / 2) / 8.18) - round((y - h / 2) / 8.18), 4) == 0"
+    },
+    {
+     "tiles": [
+      "dark"
+     ],
+     "where": "min(min(x, w - x), min(y, h - y)) < 8"
+    }
+   ]
+  }
+ ],
+ [
+  "build_up",
+  {
+   "system": "schluter",
+   "floor": "wood"
+  }
+ ],
+ [
+  "set_behind_and_edges",
+  {
+   "doors": [
+    {
+     "surface": "entry-floor",
+     "door": "door-1",
+     "transition": "none"
+    },
+    {
+     "surface": "entry-floor",
+     "door": "door-2",
+     "next": "wood",
+     "lower": "0 in"
+    }
+   ]
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/star-entry.json. Sizes are made up. A carpet of clay stars between dark crosses, with an ochre star here and there and a dark border at the walls, where boots land. 86 x 102 in, so that the pattern ends alike on all four sides. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#ece4d6",
+       "ceiling": "108 in",
+       "floor": "oak"
+      }
+     }
+    },
+    {
+     "at": "lighting",
+     "set": {
+      "mood": "day"
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-door",
+      "name": "From the door",
+      "from": {
+       "x": "43 in",
+       "y": "-92 in",
+       "z": "79 in"
+      },
+      "to": {
+       "x": "43 in",
+       "y": "-44 in",
+       "z": "0 in"
+      },
+      "fovDeg": 78
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-door"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

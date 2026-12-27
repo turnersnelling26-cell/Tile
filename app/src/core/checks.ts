@@ -13,6 +13,7 @@ import { area, bounds, intersect, offset, poly, rect, rotate, sides, signedArea,
 import { heatsOf } from './heat.ts';
 import { panelProblems, withoutRows } from './panels.ts';
 import { lowOf, raisedProblems, setTight } from './raised.ts';
+import type { Product } from './catalog.ts';
 import { narrowParts } from './inlay.ts';
 import { layoutSurface, withoutTongues, type Piece, type SurfaceLayout } from './layout.ts';
 import { tooLevel } from './shower.ts';
@@ -118,6 +119,20 @@ export function fillProblems(job: Job, surface: Surface): string[] {
   return [...job.layers.filter(l => l.surface === surface.id).flatMap(l => l.joint > 0 ? wrong(`${l.name}: the joint`, l.joint, l.grout) : [] /* set tight: nothing is grouted */), ...surface.movementJoints.flatMap(j => wrong('A movement joint', j.width, j.sealant))];
 }
 
+/** The joint (mm) the maker names for a tile, as the catalog has it: its narrowest. Null where the source names none, or only one for outdoors and this is indoors. */
+export function makersJoint(p: Product, outdoors: boolean): number | null {
+  const said = p.facts.find(f => /^(joint its maker recommends|grout joint)$/i.test(f.label))?.value, n = said && (outdoors || !/^exterior/i.test(said)) && /(\d+)(?:\/(\d+))?\s*(?:in\b|")/.exec(said);
+  return n ? inches(Number(n[1]) / Number(n[2] ?? 1)) : null;
+}
+/** Tile laid with a narrower joint than its maker names. Something to know and to decide, not a fault: the job does not carry the catalog, so its products are handed in. */
+export function jointNotes(job: Job, surface: Surface, products: Product[], layers?: string[]): string[] {
+  const len = (n: number) => formatLength(n, job.units);
+  return [...new Set(job.layers.flatMap(l => l.type !== 'field' || l.surface !== surface.id || layers && !layers.includes(l.id) ? [] : cutFrom(l).flatMap(id => {
+    const m = job.materials.find(m => m.id === id), p = m?.product ? products.find(p => p.id === m.product) : undefined, least = p ? makersJoint(p, surface.outdoors) : null;
+    return !p || !least || l.joint >= least - 0.1 ? [] : [`${p.maker} names a joint of ${len(least)} for ${p.name}, and it is laid with ${l.joint > 0 ? len(l.joint) : 'none'}. Tile differs a little in size, and a narrower joint shows it: lay it with ${len(least)}, or ask the maker and the setter first.`];
+  })))];
+}
+
 /** A real profile whose height does not go with the tile it ends. Its maker sells it by that height; a little more is taken up by the mortar, less leaves the edge
  *  of the tile standing out. A stand-in has no height worth checking. */
 export function trimProblems(job: Job, surface: Surface): string[] {
@@ -219,14 +234,17 @@ export function allStarts(job: Job, layer: FieldLayer): Start[] {
 export type Suitability = { material: Material; /** False when it is only not known. */ unsuitable: boolean; text: string };
 const NEEDS = [['floors', 'floors'], ['wetAreas', 'wet areas'], ['exterior', 'outdoor use']] as const;
 
+/** What one steps or sits on though it is no floor: the top of a curb, a bench or seat, a step. Not the sill of a niche or a shelf. The faces that stand upright carry nobody. */
+export const steppedOn = (s: Surface): boolean => s.type === 'other' && Math.abs(s.place.tiltDeg) < 45 && [s.id, s.name].some(t => /\b(curb|bench|seat|footrest|step|tread|threshold)\b/i.test(t) && !/niche|shelf|sill/i.test(t));
 /** Compares where each material is used with what the user entered from its data sheet. It holds no rules of its own. */
 export function suitability(job: Job, surfaceId: string): Suitability[] {
-  const s = findSurface(job, surfaceId), needed = { floors: s.type === 'floor', wetAreas: s.wet, exterior: s.outdoors }, found: Suitability[] = [];
+  const s = findSurface(job, surfaceId), needed = { floors: s.type === 'floor', wetAreas: s.wet, exterior: s.outdoors }, trodden = steppedOn(s), found: Suitability[] = [];
   for (const id of [...job.layers.filter(l => l.surface === surfaceId).flatMap(l => [...cutFrom(l), ...setTight(job, l) ? [] : [l.grout]]), ...settingOf(job, s)]) {
     const m = job.materials.find(x => x.id === id)!;
     if (found.some(f => f.material === m)) continue;
     for (const [key, words] of NEEDS) {
-      if (!needed[key] || m[key] === 'yes' || (key === 'floors' && !isTile(m))) continue;
+      // On a curb or bench only tile that its maker keeps off floors is named: not knowing is said where it is a floor.
+      if (!needed[key] && !(key === 'floors' && trodden && m.floors === 'no') || m[key] === 'yes' || (key === 'floors' && !isTile(m))) continue;
       const unsuitable = m[key] === 'no';
       found.push({ material: m, unsuitable, text: unsuitable ? `${m.name} is marked as not suitable for ${words}.` : `Not known if ${m.name} suits ${words}. Check its data sheet.` });
     }
@@ -235,6 +253,12 @@ export function suitability(job: Job, surfaceId: string): Suitability[] {
   }
   return found;
 }
+
+/** Where tile that its maker keeps off floors lies under foot, by tile: floors, curb, bench, steps. */
+export const wallTileUnderfoot = (job: Job): { tile: Material; on: Surface[] }[] => {
+  const by = new Map<Material, Surface[]>(); for (const s of job.surfaces) if (s.type === 'floor' || steppedOn(s)) for (const f of suitability(job, s.id)) if (f.unsuitable && isTile(f.material) && f.material.floors === 'no') by.set(f.material, [...by.get(f.material) ?? [], s]);
+  return [...by].map(([tile, on]) => ({ tile, on }));
+};
 
 /** Indoor floors that are dry in the drawing and yet walked on wet at times, by what they are called. Trade sources quote ANSI A137.1 and A326.3 for “level indoor floors walked on when wet” (see
  *  `SETTING_RULES`) and name no rooms: that these are such floors is our own reading, so it is only said as something to look at. */

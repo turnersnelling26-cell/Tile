@@ -1,7 +1,8 @@
 // Small sums an AI writes to say where a color goes: "smooth(60, 0, dist(48, 70)) + 0.1 * noise(x / 9, y / 9)". Only what stands here can be called; nothing is run as code.
 
 export type Value = number;
-export type Scope = { /** What a name stands for at the tile that is looked at. */ names: Record<string, Value>; /** What can be called with a shape: its name is the first thing in the brackets. */ shaped: Record<string, (shape: string) => Value> };
+export type Scope = { /** What a name stands for at the tile that is looked at. */ names: Record<string, Value>; /** What can be called with a shape: its name is the first thing in the brackets. */ shaped: Record<string, (shape: string) => Value>;
+  /** The same names as they are `n` tiles away, once for each side on which a tile has a neighbor. What `contour` looks at. */ beside?: (n: number) => Scope[] };
 export type Formula = (s: Scope) => Value;
 export class FormulaError extends Error {}
 
@@ -21,10 +22,21 @@ const CALLS: Record<string, [number, number, (...a: number[]) => number]> = {
 };
 export const CALL_NAMES = Object.keys(CALLS);
 
+/** So wide a line may be, in tiles. */
+const WIDEST = 20;
+/** Whether a line on which `f` is a whole number of steps passes a tile: it lies on or above the line, and a neighbor below it. The tiles that border on others in this way hang together, however steep or
+ *  flat `f` is, and only the upper side of the line is taken, so it is one tile wide. The hair that is added keeps a line whole that runs exactly through the middles of a row. */
+const contour = (f: Formula, step: Formula, wide: Formula | null): Formula => s => {
+  const by = Math.abs(step(s)); if (!by || !s.beside) return 0;
+  const level = (at: Scope) => Math.floor(f(at) / by + 1e-6), own = level(s), n = wide ? clamp(Math.round(wide(s)) || 1, 1, WIDEST) : 1;
+  for (let i = 1; i <= n; i++) if (s.beside(i).some(at => level(at) < own)) return 1;
+  return 0;
+};
+
 /** Reads a formula once; what it gives back is asked for every tile. `names` and `shapes` are all it may speak of. */
 export function readFormula(text: string, names: readonly string[], shapes: readonly string[], shaped: readonly string[]): Formula {
   if (text.length > 2000) throw new FormulaError('A formula may have 2000 characters at most.');
-  const parts = text.match(/\d+\.?\d*(?:e-?\d+)?|\.\d+|[A-Za-z_]\w*|&&|\|\||[<>=!]=|[-+*/%^<>()?:,!]|\S/g) ?? []; let at = 0, deep = 0;
+  const parts = text.match(/\d+\.?\d*(?:e-?\d+)?|\.\d+|[A-Za-z_]\w*|&&|\|\||[<>=!]=|[-+*/%^<>()?:,!]|\S/g) ?? []; let at = 0, deep = 0, lines = false;
   const fail = (why: string): never => { throw new FormulaError(`“${text}”: ${why}`); }, next = () => parts[at], take = (p: string) => next() === p && (at++, true), need = (p: string) => { if (!take(p)) fail(`${p} is missing ${next() ? `before ${next()}` : 'at the end'}.`); };
   const two = (below: () => Formula, does: Record<string, (a: number, b: number) => number>) => (): Formula => { let l = below(); while (next() !== undefined && Object.hasOwn(does, next())) { const f = does[parts[at++]], a = l, b = below(); l = s => f(a(s), b(s)); } return l; };
   const one = (): Formula => {
@@ -34,9 +46,11 @@ export function readFormula(text: string, names: readonly string[], shapes: read
     if (!/^[A-Za-z_]/.test(p)) return fail(`${p} is not understood.`);
     if (!take('(')) return p === 'pi' ? () => Math.PI : names.includes(p) ? s => s.names[p] : fail(`there is no “${p}”. There is: ${[...names, 'pi'].join(', ')}.`);
     if (shaped.includes(p)) { const of = parts[at++] ?? ''; if (!shapes.includes(of)) fail(`there is no shape “${of}”.${shapes.length ? ` There is: ${shapes.join(', ')}.` : ''}`); need(')'); return s => s.shaped[p](of); }
+    const line = p === 'contour'; if (line) { if (lines) fail('a contour cannot stand inside another.'); lines = true; }
     const given: Formula[] = []; if (!take(')')) { do given.push(whole()); while (take(',')); need(')'); }
     if (p === 'dist') { if (given.length !== 2) fail('dist takes 2 things: across and up.'); return s => Math.hypot(s.names.x - given[0](s), s.names.y - given[1](s)); }
-    if (!Object.hasOwn(CALLS, p)) fail(`there is no “${p}(”. There is: ${[...CALL_NAMES, 'dist', ...shaped].join(', ')}.`);
+    if (line) { lines = false; if (given.length < 2 || given.length > 3) fail('contour takes 2 to 3 things: a formula, the step from line to line, and how many tiles wide.'); return contour(given[0], given[1], given[2] ?? null); }
+    if (!Object.hasOwn(CALLS, p)) fail(`there is no “${p}(”. There is: ${[...CALL_NAMES, 'dist', 'contour', ...shaped].join(', ')}.`);
     const [least, most, f] = CALLS[p]; if (given.length < least || given.length > most) fail(`${p} takes ${least === most ? least : `${least} to ${most}`} things.`);
     return s => f(...given.map(g => g(s)));
   };

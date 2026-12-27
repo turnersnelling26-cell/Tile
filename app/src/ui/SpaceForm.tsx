@@ -54,7 +54,7 @@ export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview,
   return <div className="shower" role="form" aria-label="Space">
     <h2>Add a space</h2>
     <Row label="Kind"><Choice label="Space kind" value={s.kind} options={SPACES} onChange={pick} /></Row>
-    {(s.kind === 'tub' || s.kind === 'backsplash' || s.kind === 'room') && <button className="main by-steps" onClick={() => onWalk(s.kind as WalkKind)}>Measure step by step</button>}
+    {(s.kind === 'tub' || s.kind === 'backsplash' || s.kind === 'room') && <button className="by-steps" onClick={() => onWalk(s.kind as WalkKind)}>Measure step by step</button>}
     <p className="hint">{HELP[s.kind]} It becomes ordinary surfaces, so what is out of square can be corrected afterwards.</p>
     <Row label="Name"><TextInput label="Space name" value={space.name} onChange={name => setSpace({ ...space, name })} /></Row>
     {s.kind === 'backsplash' && <>
@@ -126,7 +126,7 @@ export function SpaceForm({ job, kind: start = 'backsplash', onBuild, onPreview,
     <Row label="Turned"><NumberInput label="Space turned" unit="°" value={space.place.turnDeg} onChange={turnDeg => setSpace({ ...space, place: { ...space.place, turnDeg } })} /></Row></>}
     {problems.map(p => <p key={p} className="problem" role="alert">{p}</p>)}
     {notes.map(n => <p key={n} className="caution">{n}</p>)}
-    <button className="main" disabled={problems.length > 0} onClick={() => onBuild(built.surfaces, room)}>Add {built.surfaces.length} {built.surfaces.length === 1 ? 'surface' : 'surfaces'}</button> <button onClick={onCancel}>Cancel</button>
+    {/* In sight at all times: most of the form is right as it is offered. */}<div className="form-end"><button className="main" disabled={problems.length > 0} onClick={() => onBuild(built.surfaces, room)}>Add {built.surfaces.length} {built.surfaces.length === 1 ? 'surface' : 'surfaces'}</button> <button onClick={onCancel}>Cancel</button></div>
   </div>;
 }
 

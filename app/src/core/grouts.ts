@@ -3,9 +3,9 @@
 import { lengthMm, type Item, type Product } from './catalog.ts';
 import type { FieldLayer, Job, Material } from './job.ts';
 import { asMaterial, useProduct, type Catalog } from './products.ts';
-import { lab } from './wear.ts';
+import { colorGap, lab } from './wear.ts';
 
-export type Grout = { p: Product; i: Item & { color: string } };
+export type Grout = { p: Product; i: Item & { color: string }; /** The word for a color that no grout has: this one comes nearest to it. */ near?: string };
 export const isGroutLine = (p: Product): boolean => (p.kind === 'grout' || p.kind === 'epoxy-grout') && p.items.some(i => i.color);
 
 type Look = { l: number; c: number; h: number };
@@ -20,8 +20,17 @@ const LOOKS: Record<string, (x: Look) => boolean> = {
   red: hue(345, 48, 22), orange: hue(48, 72, 36), yellow: x => x.l > 60 && hue(72, 108, 32)(x), green: hue(108, 200), blue: hue(200, 295), purple: hue(295, 345),
   light: x => x.l > 74, medium: x => x.l > 48 && x.l <= 74, dark: x => x.l <= 48, warm: x => hue(20, 112, 2.5)(x), cool: x => x.c < 2.5 || hue(112, 330, 0)(x), neutral: x => x.c < 4,
 };
-const SAME: Record<string, string> = { grey: 'gray', greys: 'gray', grays: 'gray', whites: 'white', ivory: 'cream', taupe: 'warm gray', pale: 'light', deep: 'dark', bright: 'light', colour: '', color: '', grout: '', grouts: '', tile: '', joint: '', a: '', in: '', the: '', for: '', and: '', with: '',
+const SAME: Record<string, string> = { grey: 'gray', greys: 'gray', grays: 'gray', whites: 'white', ivory: 'cream', taupe: 'warm gray', pale: 'light', deep: 'dark', cozy: 'warm', cosy: 'warm', earthy: 'warm', fresh: 'cool', cold: 'cool', muted: 'neutral', quiet: 'neutral', calm: 'neutral', bright: 'light', colour: '', color: '', grout: '', grouts: '', tile: '', joint: '', a: '', in: '', the: '', for: '', and: '', with: '',
   premixed: 'ready-mixed', 'pre-mixed': 'ready-mixed', 'ready-to-use': 'ready-mixed', 'ready': 'ready-mixed', mixed: 'ready-mixed', cementitious: 'cement', 'non-sanded': 'unsanded', nonsanded: 'unsanded' };
+/** Colors people ask for that makers of grout have no name for, as they are usually meant. Our own values; the real grouts nearest to one are its answer. */
+const MEANT: Record<string, string> = {
+  sage: '#9fae96', olive: '#7d7a55', moss: '#76805f', eucalyptus: '#93a59a', mint: '#c9dccd', seafoam: '#bcd3c6', aqua: '#a3c4c1', teal: '#4f7d80', turquoise: '#6fb0ae', navy: '#2f4263', indigo: '#3d4a6b', denim: '#5d7389', sky: '#a9c2d6',
+  terracotta: '#a2644a', rust: '#96553a', clay: '#a87860', blush: '#dcbfb1', pink: '#dcb0a8', rose: '#cf9f95', peach: '#e6c3a4', coral: '#d08a72', burgundy: '#6e3a3c', plum: '#66475a', lavender: '#b9b0c2', lilac: '#c3b8cb',
+  sand: '#c9b08f', sandy: '#c9b08f', putty: '#c6b295', greige: '#b9ada0', mushroom: '#b7a795', stone: '#aaa195', concrete: '#9c9a95', graphite: '#45474a', slate: '#6f7a80', ink: '#2c3038', oat: '#d6cab4', honey: '#c8a063', ochre: '#bd8d46', mustard: '#bf9a45', caramel: '#a9794f',
+};
+/** Words for a tone, which name no color by themselves. */
+const TONE = new Set(['light', 'medium', 'dark', 'warm', 'cool', 'neutral']);
+const wordsOf = (text = ''): string[] => text.toLowerCase().replace(/terra[ -]cotta/g, 'terracotta').split(/[\s,;/]+/).flatMap(w => (SAME[w] ?? w).split(' ')).filter(Boolean);
 
 /** Cement powder, ready-mixed or epoxy: the first thing that is decided, because it decides price and work. */
 export type GroutMake = 'cement' | 'ready-mixed' | 'epoxy';
@@ -35,20 +44,34 @@ const flat = (s: string) => ` ${s.toLowerCase().replace(/[®™©]/g, '').replac
 const said = (i: Item) => { const m = /^#?\s*0*(\d+)?\s*(.*)$/.exec(i.name.split(', ')[0])!; return { number: m[1] ?? '', name: flat(m[2]).trim() }; };
 
 export type GroutQuery = { text?: string; maker?: string; make?: GroutMake; /** Id of one line. */ line?: string; /** Only lines whose maker allows this joint, in mm. */ joint?: number };
-/** Every color that fits, once for each line, whatever packs it comes in. Words that name a look ("warm", "dark gray") go by the name and by the color itself. */
+const lineOf = (p: Product) => flat(`${p.maker} ${p.name} ${groutMake(p)} ${p.kind === 'epoxy-grout' ? 'epoxy' : ''}`);
+/** Whether words for a grout say a color, and not only its kind, its maker or a tone: "epoxy" and "warm" leave the color to the tile. */
+export const saysColor = (c: Catalog, text: string): boolean => { const lines = c.products.filter(isGroutLine).map(lineOf); return wordsOf(text).some(w => !TONE.has(w) && !lines.some(l => l.includes(` ${w}`))); };
+/** Every color that fits, once for each line, whatever packs it comes in. Words that name a look ("warm", "dark gray") go by the name and by the color itself. A color that no grout has is answered
+ *  with those nearest to it, which say so. */
 export function findGrouts(c: Catalog, q: GroutQuery): Grout[] {
-  const words = (q.text ?? '').toLowerCase().split(/[\s,;/]+/).flatMap(w => (SAME[w] ?? w).split(' ')).filter(Boolean);
-  return c.products.filter(p => isGroutLine(p) && (!q.line || p.id === q.line) && (!q.maker || p.maker === q.maker) && (!q.make || groutMake(p) === q.make) && (q.joint === undefined || takesJoint(p, q.joint))).flatMap(p => {
-    const make = groutMake(p), line = flat(`${p.maker} ${p.name} ${make} ${p.kind === 'epoxy-grout' ? 'epoxy' : ''}`), seen = new Set<string>();
+  const words = wordsOf(q.text), some = c.products.filter(p => isGroutLine(p) && (!q.line || p.id === q.line) && (!q.maker || p.maker === q.maker) && (!q.make || groutMake(p) === q.make) && (q.joint === undefined || takesJoint(p, q.joint)));
+  // Warm or cool alone is a feeling: a soft, light gray or beige, and not every brown and orange that leans that way.
+  const mild = words.some(w => w === 'warm' || w === 'cool') && !words.some(w => LOOKS[w] && !TONE.has(w)), light = words.some(w => w === 'light' || w === 'medium' || w === 'dark');
+  const all = (words: string[]) => some.flatMap(p => {
+    const line = lineOf(p), seen = new Set<string>();
     return p.items.flatMap((i): Grout[] => {
       const { number, name } = said(i), key = i.name.split(', ')[0], own = `${flat(i.name)}${number} ${(i.sku ?? '').toLowerCase()} `;
       if (!i.color || seen.has(key)) return [];
       const x = look(i.color), named = name.split(' '), called = (w: string) => named.includes(w) || !(PLAIN.includes(w) && PLAIN.some(p => named.includes(p))) && LOOKS[w](x);
-      const fits = words.every(w => { const n = w.replace(/^#0*/, ''); return LOOKS[w] ? called(w) : own.includes(` ${n}`) || line.includes(` ${w}`); });
+      const fits = words.every(w => { const n = w.replace(/^#0*/, ''); return LOOKS[w] ? called(w) && !(mild && TONE.has(w) && (x.c > 16 || !light && x.l < 55)) : own.includes(` ${n}`) || line.includes(` ${w}`); });
       if (!fits) return [];
       seen.add(key); return [{ p, i: i as Grout['i'] }];
     });
   });
+  const found = all(words), asked = words.filter(w => Object.hasOwn(MEANT, w)); if (found.length || !asked.length) return found;
+  const want = MEANT[asked[0]], rest = all(words.filter(w => !asked.includes(w))).map(x => ({ x, off: colorGap(want, x.i.color) })), least = Math.min(...rest.map(r => r.off));
+  return rest.filter(r => r.off < least + 3).sort((a, b) => a.off - b.off).map(r => ({ ...r.x, near: asked[0] }));
+}
+/** Those of these colors that go with a tile by their tint, for when nobody named a color: as warm or cool as the tile, or a quiet gray. By the difference in lightness alone, orange would do beside white. */
+export function tintedLike<T extends { color: string | null }>(tile: string, from: T[]): T[] {
+  const [, a, b] = lab(tile), able = from.filter(x => x.color), off = (x: T) => { const [, p, q] = lab(x.color!); return Math.hypot(a - p, b - q); }, least = Math.min(...able.map(off)), near = able.filter(x => off(x) < Math.max(6, least + 2) || Math.hypot(...lab(x.color!).slice(1)) < 5);
+  return near.length ? near : from;
 }
 
 /** The caulk or silicone the same maker sells in this color, by the name or number of the color; silicone before caulk where there are both, because it lasts in wet corners. Null when there is none. */

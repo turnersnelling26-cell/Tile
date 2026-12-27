@@ -56,7 +56,7 @@ test('an area whose sides cross stands open with what is wrong', async () => {
 
 test('13 surfaces can be scanned: size, tile, problems, also closed and for a screen reader', async () => {
   const page = await fresh(); await page.getByRole('button', { name: /walk-in shower sample/ }).click();
-  const list = page.locator('.surfaces'), row = (name: string) => list.getByRole('button', { name, exact: true }); assert.equal(await list.locator('li').count(), 13);
+  const list = page.locator('.surfaces'), row = (name: string) => list.getByRole('button', { name, exact: true }); await list.locator('li').first().waitFor(); assert.equal(await list.locator('li').count(), 13);
   assert.ok((await list.boundingBox())!.height <= 450, 'the list leaves room for the details'); assert.match(await row('Shower floor').innerText(), /White matte 2 in hexagon\s+51 × 42/);
   // The left wall comes with cuts that are too narrow; that is known without opening it.
   await row('Shower left wall').locator('.flag').waitFor(); const told = await row('Shower left wall').evaluate(e => document.getElementById(e.getAttribute('aria-describedby')!)!.textContent!); assert.match(told, /^42 × 91 in\. .+\. \d+ problems?$/);

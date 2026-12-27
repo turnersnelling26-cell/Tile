@@ -2,6 +2,41 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, second half of the night: six rooms for the start page, three ideas for a wish, glaze, and Compose by a fresh user
+
+All critics and users were fresh AIs. No person has judged any of it. 10 is what a leading tile studio would publish.
+
+**Six rooms from real tile** (`app/samples/steps/`, made by MCP steps only). Each round was graded by a different critic, so the rounds can be compared only roughly.
+
+| Room | First | Second | Third | What the last critic wants |
+|---|---|---|---|---|
+| Petrol herringbone shower | 7 | 7.5 | 8 | a floor of small tile related to the walls |
+| Whisky bar, golden strings | 5 | 7.5 | 7 | one or two bold strings, the rest finer |
+| Tree ring tub | 5 | 6 | 7 | smaller hexagons, stronger light and dark |
+| Entry of stars | 4 | 7 | 7 | the pale stars look like dots: gather or drop them |
+| Glow kitchen | 5 | 6.5 | 6 | a tone between, a feathered edge |
+| Powder room | 7 | 6.5 | 4 | “striped wallpaper”; three colors fight |
+| Mean | 5.5 | 6.8 | 6.5 | |
+
+After the third round the powder room got fewer lines (every fourth column) and dark green walls in place of oxblood; **this last version is not graded**. The curb top of the shower was laid with floor tile, because the wall tile may not be stepped on. A figure in the middle of a wall like a target scored low each time (tub, entry, kitchen); lines that run off the edge, and the order of the tile itself (the faces of a cube, the courses of a stack), scored higher.
+
+**Three ideas for one wish.** One fresh AI designer, two wishes, three designs each, 489 calls (17 refused), one critic. Beauty / answers the wish:
+
+| Wish | Design | Critic | Its maker | `check_job` |
+|---|---|---|---|---|
+| Small shower, the sea, not kitschy | Sea chart, lines in 1 in hexagons | 5 / 5 | 8.5 | 4 problems |
+| | Waist-deep, white over deep green-blue | 7 / 7 | 9 | 2 |
+| | Moon path, white dashes on dark water | 7 / 8 | 8.5 | 2 |
+| Kitchen wall, warm, a little Japanese, a little quilt | Hexagon rings on indigo | 3 / 2 | 7.5 | 1 |
+| | Arrow feathers in herringbone | 5 / 6 | 8 | 0 |
+| | Clamshells of fans | 7 / 6 | 7.5 | 1 |
+
+The ideas are really different from each other; none is “publishable yet”. A designer grades its own work 0.5 to 4.5 points higher than a critic does: own grades are worth little. It missed the word “warm” twice.
+
+**Glaze.** 14 pairs before and after, order unknown to the critic: the new one was chosen in 10 of 10 pairs with a difference between hand-made or matte tile (5 clear, 5 slight), and in none of the 4 pairs of machine-made white tile, which should look the same, was there a difference. By day hand-made tile now gets 6 to 8. By evening 5 to 6: a few hard white spots and no soft glow. **Brickwork stays wrong (3): no reflection, and it reads as wood.**
+
+**Compose by a fresh user on screen**, who did not know the program: a composed shower kept after 5 presses on a large screen and 5 on a phone; for a person an estimated 90 and 110 seconds (reading and pressing, not measured with a person). The night before it was 17 steps and 5 to 7 minutes. Stumbles are in `.autopilot/TASKS.md`; the light and dark looks were seen by their maker only.
+
 ## 2026-12-27, night: the whole room from one wall, and five wishes with and without the guide
 
 All critics were fresh AIs who saw only pictures and wishes, not which way a picture was made. No person has judged any of it.

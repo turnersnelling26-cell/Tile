@@ -1,0 +1,325 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: powder room",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Room",
+   "space": {
+    "kind": "room",
+    "width": "60 in",
+    "depth": "54 in",
+    "height": "96 in",
+    "walls": {
+     "back": true
+    }
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "room-back-wall"
+   ],
+   "tile": {
+    "product": "marazzi-cotto-revival-glossy-stacked-handcrafted",
+    "item": "Bay Crackle, 1 x 6"
+   },
+   "pattern": "grid",
+   "turned": 90,
+   "grout": "grout-charcoal"
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "room-back-wall-tile",
+   "center_on": "middle"
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "room-back-wall"
+   ],
+   "tiles": {
+    "b": {
+     "product": "marazzi-cotto-revival-glossy-stacked-handcrafted",
+     "item": "Bay Crackle, 1 x 6"
+    },
+    "o": {
+     "product": "marazzi-cotto-revival-glossy-stacked-handcrafted",
+     "item": "Pollen Crackle, 1 x 6"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "b"
+     ]
+    },
+    {
+     "tiles": [
+      "o"
+     ],
+     "where": "abs(round((x - w / 2) / 1.125)) % 4 == 0 && y > (27 - max(abs(round((x - w / 2) / 1.125)), 9)) / 4 * 6.125 + 2"
+    }
+   ]
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "room-floor"
+   ],
+   "tile": {
+    "product": "daltile-keystones-matte-hexagon-mosaic-1-x-1",
+    "item": "Black/Ebony, 1 x 1 mosaic"
+   },
+   "grout": "grout-charcoal"
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "room-floor"
+   ],
+   "tiles": {
+    "k": {
+     "product": "daltile-keystones-matte-hexagon-mosaic-1-x-1",
+     "item": "Black/Ebony, 1 x 1 mosaic"
+    },
+    "w": {
+     "product": "daltile-keystones-matte-hexagon-mosaic-1-x-1",
+     "item": "Arctic White, 1 x 1 mosaic"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "k"
+     ]
+    },
+    {
+     "tiles": [
+      "w"
+     ],
+     "where": "min(min(x, w - x), min(y, h - y)) > 3 && min(min(x, w - x), min(y, h - y)) < 4.1"
+    }
+   ]
+  }
+ ],
+ [
+  "choose_fixtures",
+  {
+   "finish": "brass",
+   "add": [
+    "basin",
+    "faucet"
+   ]
+  }
+ ],
+ [
+  "build_up",
+  {
+   "system": "schluter",
+   "dryWalls": "drywall",
+   "floor": "concrete",
+   "leave_out": [
+    "floor-mat"
+   ]
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/curtain-powder-room.json. Sizes are made up. A curtain of ochre lines parts round the mirror. Every fourth column is a line, and each ends one course lower the further out it hangs, so nothing is cut for the figure. No mat under the floor, because its pieces are smaller than the 2 in the maker of DITRA asks for: the slab has to be sound and free of cracks. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "things/cabinet-under-the-basin",
+     "set": {
+      "turnDeg": 0,
+      "color": "#6a432b",
+      "at": {
+       "x": 434,
+       "y": 0,
+       "z": 0
+      }
+     }
+    },
+    {
+     "at": "things/counter-over-the-basin",
+     "set": {
+      "turnDeg": 0,
+      "color": "#1c1c1d",
+      "at": {
+       "x": 434,
+       "y": 0,
+       "z": 835.6
+      }
+     }
+    },
+    {
+     "at": "things/wash-basin",
+     "set": {
+      "turnDeg": 0,
+      "at": {
+       "x": 510.2,
+       "y": -85.7,
+       "z": 664.15
+      }
+     }
+    },
+    {
+     "at": "things/faucet",
+     "set": {
+      "turnDeg": 0,
+      "at": {
+       "x": 711.2,
+       "y": 0,
+       "z": 863.6
+      }
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "preset": "mirror",
+      "surface": "room-back-wall",
+      "name": "Mirror",
+      "at": {
+       "x": "19 in",
+       "y": "-0.45 in",
+       "z": "46 in"
+      },
+      "color": "#b8904a",
+      "size": [
+       "22 in",
+       "0.9 in",
+       "34 in"
+      ]
+     }
+    },
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#22383a",
+       "ceiling": "96 in",
+       "floor": "concrete",
+       "snug": true
+      }
+     }
+    },
+    {
+     "at": "lighting",
+     "set": {
+      "daylight": 0,
+      "whiteBalance": 3100,
+      "brightness": 2.6,
+      "lamps": [
+       {
+        "id": "ceiling-1",
+        "name": "Ceiling 1",
+        "at": {
+         "x": "16 in",
+         "y": "-16 in",
+         "z": "95.5 in"
+        },
+        "size": [
+         "4 in",
+         "4 in"
+        ],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 2900,
+        "beam": 80
+       },
+       {
+        "id": "ceiling-2",
+        "name": "Ceiling 2",
+        "at": {
+         "x": "44 in",
+         "y": "-16 in",
+         "z": "95.5 in"
+        },
+        "size": [
+         "4 in",
+         "4 in"
+        ],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 2900,
+        "beam": 80
+       },
+       {
+        "id": "ceiling-3",
+        "name": "Ceiling 3",
+        "at": {
+         "x": "30 in",
+         "y": "-44 in",
+         "z": "95.5 in"
+        },
+        "size": [
+         "4 in",
+         "4 in"
+        ],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 2900,
+        "beam": 110
+       }
+      ]
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-door",
+      "name": "From the door",
+      "from": {
+       "x": "53 in",
+       "y": "-98 in",
+       "z": "62 in"
+      },
+      "to": {
+       "x": "22 in",
+       "y": "0 in",
+       "z": "40 in"
+      },
+      "fovDeg": 54
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-door"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

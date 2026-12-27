@@ -1,0 +1,228 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: tree ring tub",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Bath",
+   "space": {
+    "kind": "room",
+    "width": "60 in",
+    "depth": "108 in",
+    "height": "96 in"
+   }
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Tub",
+   "in": {
+    "floor": "bath-floor",
+    "wall": "back"
+   },
+   "space": {
+    "kind": "tub",
+    "width": "60 in",
+    "depth": "31.5 in",
+    "height": "96 in"
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "tub-left-wall",
+    "tub-back-wall",
+    "tub-right-wall"
+   ],
+   "tile": {
+    "product": "daltile-keystones-matte-hexagon-mosaic-1-x-1",
+    "item": "Biscuit, 1 x 1 mosaic"
+   },
+   "pattern": "hexagon",
+   "grout": {
+    "look": "blend"
+   }
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "tub-left-wall",
+    "tub-back-wall",
+    "tub-right-wall"
+   ],
+   "tiles": {
+    "pale": {
+     "product": "daltile-keystones-matte-hexagon-mosaic-1-x-1",
+     "item": "Biscuit, 1 x 1 mosaic"
+    },
+    "sand": {
+     "product": "daltile-keystones-matte-hexagon-mosaic-1",
+     "item": "Buffstone Range, 1 in mosaic"
+    },
+    "mid": {
+     "product": "daltile-keystones-matte-hexagon-mosaic-1",
+     "item": "Mottled Medium Brown, 1 in mosaic"
+    },
+    "dark": {
+     "product": "daltile-keystones-matte-hexagon-mosaic-1-x-1",
+     "item": "Brownberry, 1 x 1 mosaic"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "pale"
+     ]
+    },
+    {
+     "tiles": [
+      "sand"
+     ],
+     "where": "mod((sqrt((0.9 * (x - 47))^2 + (y - 4)^2) + 16 * (noise(x / 40, y / 40, 11) - 0.5)) / 7 + 0.8 * noise((sqrt((0.9 * (x - 47))^2 + (y - 4)^2) + 16 * (noise(x / 40, y / 40, 11) - 0.5)) / 11, 3, 2), 1) > 0.42"
+    },
+    {
+     "tiles": [
+      "mid"
+     ],
+     "where": "mod((sqrt((0.9 * (x - 47))^2 + (y - 4)^2) + 16 * (noise(x / 40, y / 40, 11) - 0.5)) / 7 + 0.8 * noise((sqrt((0.9 * (x - 47))^2 + (y - 4)^2) + 16 * (noise(x / 40, y / 40, 11) - 0.5)) / 11, 3, 2), 1) > 0.74"
+    },
+    {
+     "tiles": [
+      "dark"
+     ],
+     "where": "abs((sqrt((0.9 * (x - 47))^2 + (y - 4)^2) + 16 * (noise(x / 40, y / 40, 11) - 0.5)) - 47) < 0.75"
+    }
+   ]
+  }
+ ],
+ [
+  "choose_fixtures",
+  {
+   "finish": "bronze",
+   "wall": "tub-right-wall",
+   "tile_to_tub": true
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "bath-floor"
+   ],
+   "tile": {
+    "product": "daltile-keystones-matte-hexagon-mosaic-2",
+    "item": "Artisan Brown, 2 in mosaic"
+   },
+   "grout": {
+    "look": "blend"
+   }
+  }
+ ],
+ [
+  "build_up",
+  {
+   "system": "schluter",
+   "walls": "studs",
+   "floor": "wood"
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "tub-back-wall-tile",
+   "largest": "everywhere"
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "tub-right-wall-tile",
+   "pipes": true
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "tub-right-wall-tile",
+   "pipes": true
+  }
+ ],
+ [
+  "compose",
+  {
+   "again": true
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/tree-ring-tub.json. Sizes are made up. The rings of an old tree rise from the low corner over three walls, one of them dark: a dry year. For somebody who lies there for an hour. There is no niche, because it would cut the rings: a shelf belongs at the foot end. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#e6dccb",
+       "ceiling": "96 in",
+       "floor": "stone"
+      }
+     }
+    },
+    {
+     "at": "lighting",
+     "set": {
+      "mood": "day"
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-door",
+      "name": "From the door",
+      "from": {
+       "x": "20 in",
+       "y": "-118 in",
+       "z": "46 in"
+      },
+      "to": {
+       "x": "31 in",
+       "y": "0 in",
+       "z": "49 in"
+      },
+      "fovDeg": 50
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-door"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

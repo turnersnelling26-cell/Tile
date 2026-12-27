@@ -1,8 +1,8 @@
 // A field of tile that ends along the outlines of its own tiles: a free edge against painted wall, or one shape that thins out into another tile, which is cut round it. Which tiles stay follows from a formula, as
 // in compose.ts. Only whole tiles are left out, by name (`kept` of the layer), so layout, buying list, drawings and pictures all agree. The second tile is an ordinary layer behind, and layout.ts cuts it.
 import { tooNarrow } from './checks.ts';
-import { above, ComposeError, lean, middle, NAMES, near, placeOf, SHAPED, smoothLine, within, type Shape } from './compose.ts';
-import { FormulaError, readFormula } from './formula.ts';
+import { above, besides, ComposeError, lean, middle, NAMES, near, placeOf, SHAPED, smoothLine, within, type Shape } from './compose.ts';
+import { FormulaError, readFormula, type Scope } from './formula.ts';
 import { area, bounds, intersect, offset, poly, rect, ringArea, subtract, type Box, type Point, type Poly, type Ring } from './geometry.ts';
 import type { FieldLayer, Job, Material } from './job.ts';
 import { cover, type Cover } from './lay.ts';
@@ -40,9 +40,10 @@ export function drift(job: Job, d: Drift): Drifted {
     const whole = plain(l), alone: Job = { ...out.job, layers: out.job.layers.map(x => x.id === l.id ? whole : x) }, pieces = layoutSurface(alone, s.id).layers.find(x => x.layer.id === l.id)!.pieces;
     if (!pieces.length) { out.said.push(`${s.name}: its tile covers nothing, so it was left out.`); return; }
     const groups = new Map<string, Group>(); for (const p of pieces) { const k = groupOf(l, p.tile), g = groups.get(k); if (g) g.pieces.push(p); else groups.set(k, { key: k, pieces: [p], stays: false }); }
-    const chances = new Map<Group, number>(); for (const g of groups.values()) {
+    const sides = besides(l, job.materials.find(m => m.id === l.material)!), chances = new Map<Group, number>(); for (const g of groups.values()) {
       const m = middle(g.pieces.flatMap(p => p.whole)), x = (m[0] - boxes[i].x0 + starts[i]) / d.unit, y = (m[1] + ups[i]) / d.unit, [row, col] = placeOf(l, g.key), key = `${s.id}/${g.key}`;
-      const v = where({ names: { x, y, w: w / d.unit, h: h / d.unit, wall: i, lean: lean(g.pieces[0]), r: chance(key, 991), col, row }, shaped: { above: k => above(shapes[k], [x, y]), to: k => near(shapes[k], [x, y]).far, along: k => near(shapes[k], [x, y]).along, inside: k => +within(shapes[k], [x, y]) } });
+      const own = { w: w / d.unit, h: h / d.unit, wall: i, lean: lean(g.pieces[0]), r: chance(key, 991) }, scopeAt = (x: number, y: number, col: number, row: number): Scope => ({ names: { ...own, x, y, col, row }, shaped: { above: k => above(shapes[k], [x, y]), to: k => near(shapes[k], [x, y]).far, along: k => near(shapes[k], [x, y]).along, inside: k => +within(shapes[k], [x, y]) },
+        beside: n => sides.map(t => scopeAt(x + n * t.by[0] / d.unit, y + n * t.by[1] / d.unit, col + n * t.col, row + n * t.row)) }), v = where(scopeAt(x, y, col, row));
       if (!Number.isFinite(v)) throw new ComposeError(`“where” gave no number at ${x.toFixed(1)} across, ${y.toFixed(1)} up.`);
       chances.set(g, v);
     }

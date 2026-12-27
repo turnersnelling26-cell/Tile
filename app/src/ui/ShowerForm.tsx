@@ -28,7 +28,7 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
 
   return <div className="shower" role="form" aria-label="Shower">
     <h2>Add a shower</h2>
-    <button className="main by-steps" onClick={() => onWalk('shower')}>Measure step by step</button>
+    <button className="by-steps" onClick={() => onWalk('shower')}>Measure step by step</button>
     <p className="hint">Measure to the backer board or pan the tile will be set on, from inside. Heights are from the edge of the floor at the entrance. It becomes ordinary surfaces, so out-of-square corners can be corrected afterwards.</p>
     <Row label="Name"><TextInput label="Shower name" value={s.name} onChange={name => set({ name })} /></Row>
     <Row label="Shape"><Choice label="Shower shape" value={s.angled ? 'neo' : 'square'} options={[['square', 'Rectangle'], ['neo', 'Neo-angle']]} onChange={v => {
@@ -78,7 +78,7 @@ export function ShowerForm({ job, onBuild, onPreview, onCancel, onWalk }: { job:
     {problems.map(p => <p key={p} className="problem" role="alert">{p}</p>)}
     {notes.map(n => <p key={n} className="caution">{n}</p>)}
     {built.surfaces.length > 0 && <p>The floor falls {built.falls[0].toFixed(1)}%{built.falls[1] > built.falls[0] + 0.05 ? ` to ${built.falls[1].toFixed(1)}%` : ''} towards the drain{drop > 0.5 ? `, which is ${formatLength(drop, units)} below its edge at the entrance` : ''}.</p>}
-    <button className="main" disabled={problems.length > 0} onClick={() => onBuild(built.surfaces, room)}>Add {built.surfaces.length} surfaces</button> <button onClick={onCancel}>Cancel</button>
+    {/* In sight at all times: most of the form is right as it is offered. */}<div className="form-end"><button className="main" disabled={problems.length > 0} onClick={() => onBuild(built.surfaces, room)}>Add {built.surfaces.length} surfaces</button> <button onClick={onCancel}>Cancel</button></div>
   </div>;
 }
 

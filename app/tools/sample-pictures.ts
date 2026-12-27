@@ -8,6 +8,8 @@ import { build, preview } from 'vite';
 
 /** What the button on the start page is called, and the saved view that shows the sample best. */
 const SAMPLES: Record<string, [sample: string, view: string]> = {
+  'curtain-powder-room': ['curtain powder room', 'From the door'], 'glow-kitchen': ['glow kitchen', 'Range, from the left'], 'tree-ring-tub': ['tree ring tub', 'From the door'],
+  'herringbone-shower': ['petrol herringbone shower', 'From the room'], 'golden-string-bar': ['whisky bar', 'From the stools'], 'star-entry': ['entry of stars', 'From the door'],
   'kitchen-backsplash': ['kitchen backsplash', 'Range, from the left'], 'walk-in-shower': ['walk-in shower', 'Front'], 'painted-kitchen': ['painted kitchen', 'Range, from the left'], entryway: ['entryway floor', 'From the front door'],
   'hill-country-shower': ['Hill Country shower', 'Front'], 'marble-bathroom': ['marble bathroom', 'From the door'], 'corner-shower': ['corner shower', 'From the door'], 'rose-wall-bath': ['rose wall bath', 'From the door'], 'restaurant-bar': ['restaurant bar', 'From the stools'], 'mural-wall': ['mural wall', 'Whole wall'], 'mosaic-panel': ['mosaic panel', 'Whole panel'],
 };

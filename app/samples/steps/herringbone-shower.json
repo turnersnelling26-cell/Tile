@@ -1,0 +1,253 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: petrol herringbone shower",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Shower",
+   "space": {
+    "kind": "shower",
+    "width": "60 in",
+    "depth": "36.5 in",
+    "height": "96 in",
+    "drain": {
+     "type": "point"
+    },
+    "curb": {
+     "height": "4 in",
+     "width": "5 in"
+    },
+    "niches": [
+     {
+      "wall": "back",
+      "across": "23.5 in",
+      "up": "40 in",
+      "width": "13 in",
+      "height": "24 in",
+      "depth": "3 1/2 in"
+     }
+    ]
+   }
+  }
+ ],
+ [
+  "use_product",
+  {
+   "product": "schluter-jolly-anodized",
+   "item": "J 80 AMGB"
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall"
+   ],
+   "tile": {
+    "product": "marazzi-zellige-neo-handcrafted-glossy",
+    "item": "Petrolio, 3 x 12"
+   },
+   "pattern": "herringbone",
+   "turned": 45,
+   "joint": "1/8 in",
+   "grout": {
+    "look": "blend"
+   }
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall"
+   ],
+   "tiles": {
+    "p": {
+     "product": "marazzi-zellige-neo-handcrafted-glossy",
+     "item": "Petrolio, 3 x 12"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "p"
+     ]
+    }
+   ]
+  }
+ ],
+ [
+  "carry_idea",
+  {
+   "take": "light"
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-curb-inside",
+    "shower-curb-outside"
+   ],
+   "tile": {
+    "product": "marazzi-zellige-neo-handcrafted-glossy",
+    "item": "Petrolio, 3 x 12"
+   },
+   "pattern": "grid",
+   "joint": "1/8 in",
+   "grout": {
+    "look": "blend"
+   }
+  }
+ ],
+ [
+  "choose_fixtures",
+  {
+   "finish": "brass"
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-floor-back",
+    "shower-floor-right",
+    "shower-floor-front",
+    "shower-floor-left",
+    "shower-curb-top"
+   ],
+   "tile": {
+    "product": "daltile-keystones-matte-hexagon-mosaic-2",
+    "item": "Mottled Medium Brown, 2 in mosaic"
+   },
+   "grout": "grout-grey"
+  }
+ ],
+ [
+  "build_up",
+  {
+   "system": "schluter",
+   "walls": "studs",
+   "floor": "wood",
+   "fit_drain": true,
+   "fit_curb": true
+  }
+ ],
+ [
+  "set_behind_and_edges",
+  {
+   "trim": {
+    "strip": "schluter-j-80-amgb",
+    "shows": "1/8 in",
+    "at": "outside-corners"
+   }
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-back-wall-tile",
+   "largest": "here"
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-floor-back-tile",
+   "largest": "everywhere"
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-left-wall-tile",
+   "pipes": true
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-curb-top"
+   ],
+   "tile": {
+    "product": "daltile-keystones-matte-hexagon-mosaic-2",
+    "item": "Mottled Medium Brown, 2 in mosaic"
+   },
+   "turned": 90,
+   "grout": "grout-grey"
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/herringbone-shower.json. Sizes are made up. One hand-made glaze in one pattern does all the work: petrol zellige in herringbone round three walls, a tall niche on the spine, a pale floor and brass. 60 x 36 1/2 in, and the niche is placed so that no cut is under 1 in. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#ece7db",
+       "ceiling": "98 in",
+       "floor": "oak",
+       "furnished": true
+      }
+     }
+    },
+    {
+     "at": "lighting",
+     "set": {
+      "mood": "day"
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-room",
+      "name": "From the room",
+      "from": {
+       "x": "26 in",
+       "y": "-118 in",
+       "z": "58 in"
+      },
+      "to": {
+       "x": "31 in",
+       "y": "0 in",
+       "z": "45 in"
+      },
+      "fovDeg": 54
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-room"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

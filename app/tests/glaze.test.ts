@@ -6,7 +6,10 @@ import { readCatalog } from '../src/core/catalog.ts';
 import { glazeOf, tileLookOf } from '../src/core/looks.ts';
 import { asMaterial, joinCatalog } from '../src/core/products.ts';
 import { lab } from '../src/core/wear.ts';
+import type { Point } from '../src/core/geometry.ts';
+import { byHand, handTip, wandering } from '../src/view/finish.ts';
 import { coatOf, litSlab } from '../src/view/face.ts';
+import { tipOf } from '../src/view/scene.ts';
 import { castHex, castOf, glazeStep, isGlaze, lightCast, SHADES, slabOf } from '../src/view/slab.ts';
 
 const folder = new URL('../src/catalog/', import.meta.url), catalog = joinCatalog(readdirSync(folder).filter(f => f.endsWith('.json')).map(f => readCatalog(JSON.parse(readFileSync(new URL(f, folder), 'utf8')))));
@@ -46,4 +49,21 @@ test('the coat of the drawing gives the color that 3D gives, and lets the pools 
     const { fill, opacity } = coatOf(m, s), on = [1, 3, 5].map(i => parseInt(m.color.slice(i, i + 2), 16) * (1 - opacity) + parseInt(fill.slice(i, i + 2), 16) * opacity), want = castHex(m, s); assert.ok(opacity <= 0.7);
     on.forEach((v, c) => assert.ok(Math.abs(v - parseInt(want.slice(1 + 2 * c, 3 + 2 * c), 16)) < 4, `${item} ${s}: ${on} for ${want}`)); } }
   const m = made(...UNEVEN[0]); lightCast(m, '3:4').forEach((v, i) => assert.ok(Math.abs(v - castOf(m, glazeStep('3:4'))[i] ** 2.2) < 1e-12));
+});
+test('only tile its maker calls hand-made is drawn uneven, and factory glaze and stone stay level', () => {
+  for (const [product, item] of UNEVEN) if (/handcrafted|undulated/.test(product)) assert.ok(byHand(made(product, item)), product);
+  const cotto = made('marazzi-cotto-revival-matte-1-8-in-joint', 'Ash, 2 x 9'); assert.ok(byHand(cotto) && cotto.finish === 'matte', 'dull tile that its maker calls a cotto look');
+  for (const [product, item] of [['daltile-color-wheel-classic-glossy', 'White, 4'], ['daltile-color-wheel-classic-matte', 'Matte Almond'], ['daltile-brickwork-matte-2-25-x-8', 'Terrace'], ['daltile-indoterra-matte', '']]) assert.ok(!byHand(made(product, item)), product);
+  assert.ok(!byHand({ ...cotto, type: 'stone' })); assert.equal(made('daltile-brickwork-matte-2-25-x-8', 'Terrace').veins.amount, 0, 'fired clay has no veins to look like wood');
+});
+test('hand-made tiles lean differently enough to break up a window, most of them a little', () => {
+  const lean = (p: Point) => Math.hypot(...p) * 180 / Math.PI, all = Array.from({ length: 2000 }, (_, i) => handTip(i * 7919)), deg = all.map(lean).sort((a, b) => a - b), side: Point[] = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  assert.ok(deg[1000] > 1.5 && deg[1000] < 4 && deg[1999] < 7, `${deg[1000].toFixed(1)}, at most ${deg[1999].toFixed(1)}`); assert.ok(deg[1000] > 5 * lean(tipOf(7919, side)));
+  for (const i of [0, 1]) assert.ok(Math.abs(all.reduce((t, p) => t + p[i], 0) / 2000) < 0.003, 'no way more than another'); assert.deepEqual(handTip(5), handTip(5));
+});
+test('sides of hand-made tile lie askew inside their line, less on small tile, and a cut stays where it is', () => {
+  const box = (w: number, h: number): Point[] => [[0, 0], [w, 0], [w, h], [0, h]], within = (r: Point[], w: number, h: number, most: number) => r.every(([x, y]) => x > -1e-6 && y > -1e-6 && x < w + 1e-6 && y < h + 1e-6 && Math.min(x, y, w - x, h - y) <= most);
+  const tile = wandering({ outer: box(100, 100), holes: [] }, box(100, 100), 'a', undefined, true).outer; assert.ok(within(tile, 100, 100, 1.61)); assert.ok(tile.some(([x, y]) => Math.min(x, y, 100 - x, 100 - y) > 0.3));
+  const small = wandering({ outer: box(25, 25), holes: [] }, box(25, 25), 'b', undefined, true, false).outer; assert.equal(small.length, 4, 'no more corners than it had'); assert.ok(within(small, 25, 25, 0.31));
+  const cut = wandering({ outer: box(60, 100), holes: [] }, box(100, 100), 'a', undefined, true).outer; assert.equal(cut.filter(([x]) => Math.abs(x - 60) < 0.05).length, 2, 'the cut side');
 });

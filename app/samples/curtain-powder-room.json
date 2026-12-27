@@ -1,0 +1,2703 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 58,
+  "id": "sample-powder-room",
+  "name": "Sample: powder room",
+  "client": "",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/curtain-powder-room.json. Sizes are made up. A curtain of ochre lines parts round the mirror. Every fourth column is a line, and each ends one course lower the further out it hangs, so nothing is cut for the figure. No mat under the floor, because its pieces are smaller than the 2 in the maker of DITRA asks for: the slab has to be sound and free of cracks. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375,
+    "flatGap": 6.35,
+    "flatGapLong": 3.175,
+    "flatNear": 1.5875
+  },
+  "surfaces": [
+    {
+      "id": "room-floor",
+      "name": "Room floor",
+      "type": "floor",
+      "outline": [
+        [0, 0],
+        [1524, 0],
+        [1524, 1371.6],
+        [0, 1371.6]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": -1371.6,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 0
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Concrete",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc60",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 1,
+          "sealant": "custom-building-products-ccsc60",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        },
+        {
+          "opening": null,
+          "side": 3,
+          "sealant": "custom-building-products-ccsc60",
+          "strips": [],
+          "free": false,
+          "against": false,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    },
+    {
+      "id": "room-back-wall",
+      "name": "Room back wall",
+      "type": "wall",
+      "outline": [
+        [0, 0],
+        [1524, 0],
+        [1524, 2438.4],
+        [0, 2438.4]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Drywall that stays",
+      "waterproofing": null,
+      "edges": [
+        {
+          "opening": null,
+          "side": 0,
+          "sealant": "custom-building-products-ccsc60",
+          "strips": [],
+          "free": false,
+          "against": true,
+          "laps": null
+        }
+      ],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [152.4, 76.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [203.2, 50.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [609.6, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [304.8, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [50.8, 50.8],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [50.8, 25.4],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Prism Ultimate Performance Grout, #60 Charcoal",
+      "maker": "Custom Building Products",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#47403b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Prism Ultimate Performance Grout, TDS-128 (January 9, 2026), page 2, https://www.custombuildingproducts.com/wp-content/uploads/Prism%C2%AE-Ultimate-Performance-Grout-1-9-26-1.pdf, read 2026-12-24. One box fills 6.3 litres of joint, worked out from its coverage table",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": 6.3
+      },
+      "price": null,
+      "sku": "PG6017T",
+      "product": "custom-prism",
+      "joints": [1.5875, 12.7]
+    },
+    {
+      "id": "marazzi-cv54-1-x-6",
+      "name": "Cotto Revival, glossy, stacked handcrafted, Bay Crackle, 1 x 6",
+      "maker": "Marazzi",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [152.4, 25.4],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#214e57",
+      "finish": "gloss",
+      "variation": 14,
+      "veins": {
+        "amount": 0,
+        "clouds": 60,
+        "spacing": 37.9,
+        "color": "#002530"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "no",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Marazzi Cotto Revival, product pages of its colors, this one first, https://www.marazziusa.com/products/cotto-look/cotto-revival/bay-crackle, read 2026-12-25. Its name says that all joints are in line",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "handmade",
+      "finishWords": "handcrafted",
+      "sku": "CV54 1 x 6",
+      "product": "marazzi-cotto-revival-glossy-stacked-handcrafted",
+      "laidAs": {
+        "pattern": "grid",
+        "other": null
+      }
+    },
+    {
+      "id": "marazzi-cv55-1-x-6",
+      "name": "Cotto Revival, glossy, stacked handcrafted, Pollen Crackle, 1 x 6",
+      "maker": "Marazzi",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [152.4, 25.4],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#c08b2d",
+      "finish": "gloss",
+      "variation": 23,
+      "veins": {
+        "amount": 0,
+        "clouds": 60,
+        "spacing": 37.9,
+        "color": "#7f4a00"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "no",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Marazzi Cotto Revival, product pages of its colors, this one first, https://www.marazziusa.com/products/cotto-look/cotto-revival/bay-crackle, read 2026-12-25. Its name says that all joints are in line",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "handmade",
+      "finishWords": "handcrafted",
+      "sku": "CV55 1 x 6",
+      "product": "marazzi-cotto-revival-glossy-stacked-handcrafted",
+      "laidAs": {
+        "pattern": "grid",
+        "other": null
+      }
+    },
+    {
+      "id": "daltile-d311hex11mt",
+      "name": "Keystones, matte, hexagon mosaic, 1 x 1, Black/Ebony, 1 x 1 mosaic",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [25.4, 25.4],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#3b3d42",
+      "finish": "matte",
+      "variation": 4,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#1d1f24"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Keystones, product pages of its colors, this one first, https://www.daltile.com/products/mosaic/keystones/almond-hexagon-1x1-matte, read 2026-12-24",
+      "pack": {
+        "kind": "sheet",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "matte",
+      "edge": "pressed",
+      "finishWords": "matte",
+      "sku": "D311HEX11MT",
+      "product": "daltile-keystones-matte-hexagon-mosaic-1-x-1",
+      "showerFloor": "yes"
+    },
+    {
+      "id": "daltile-d617hex11mt",
+      "name": "Keystones, matte, hexagon mosaic, 1 x 1, Arctic White, 1 x 1 mosaic",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [25.4, 25.4],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#f4efea",
+      "finish": "matte",
+      "variation": 4,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#ccc8c3"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Keystones, product pages of its colors, this one first, https://www.daltile.com/products/mosaic/keystones/almond-hexagon-1x1-matte, read 2026-12-24",
+      "pack": {
+        "kind": "sheet",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "matte",
+      "edge": "pressed",
+      "finishWords": "matte",
+      "sku": "D617HEX11MT",
+      "product": "daltile-keystones-matte-hexagon-mosaic-1-x-1",
+      "showerFloor": "yes"
+    },
+    {
+      "id": "schluter-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5574182.4,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/4 x 1/4 in trowel, tile over DITRA or DITRA-HEAT"
+    },
+    {
+      "id": "custom-building-products-ccsc60",
+      "name": "Commercial 100% Silicone Sealant, #60 Charcoal",
+      "maker": "Custom Building Products",
+      "type": "sealant",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#47403b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "unknown",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Commercial 100% Silicone Sealant, TDS-100 (May 29, 2026), page 2, https://www.custombuildingproducts.com/product-pdf?id=2028, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.3
+      },
+      "price": null,
+      "sku": "CCSC60",
+      "product": "custom-silicone"
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "room-back-wall-tile",
+      "name": "Field tile",
+      "surface": "room-back-wall",
+      "region": null,
+      "material": "marazzi-cv54-1-x-6",
+      "grout": "grout-charcoal",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "grid"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [774.7, 1143],
+      "rotationDeg": 90,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-24:-6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:-5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:-4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-24:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:-5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:-4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-20:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:-4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-16:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-12:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-8:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "-4:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "0:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "4:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "8:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "12:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:-4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "16:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:-5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:-4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "20:8",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:-6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:-5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:-4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:-3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:-2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:-1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:0",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:1",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:2",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:3",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:4",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:5",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:6",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:7",
+          "material": "marazzi-cv55-1-x-6"
+        },
+        {
+          "tile": "24:8",
+          "material": "marazzi-cv55-1-x-6"
+        }
+      ]
+    },
+    {
+      "type": "field",
+      "id": "room-floor-tile",
+      "name": "Field tile",
+      "surface": "room-floor",
+      "region": null,
+      "material": "daltile-d311hex11mt",
+      "grout": "grout-charcoal",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "hexagon"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [762, 696.515625],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": [
+        {
+          "tile": "-25:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-22",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-21",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-20",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-19",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-18",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-17",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-16",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-15",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-14",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-13",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-12",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-11",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-10",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-9",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-8",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-7",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-6",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-5",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-4",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-3",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-2",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:-1",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:0",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:1",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:2",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:3",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:4",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:5",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:6",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:7",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:8",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:9",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:10",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:11",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:12",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:13",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:14",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:15",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:16",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:17",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:18",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:19",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:20",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:21",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:22",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-25:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-22",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-21",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-20",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-19",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-18",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-17",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-16",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-15",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-14",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-13",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-12",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-11",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-10",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-9",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-8",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-7",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-6",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-5",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-4",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-3",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-2",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:-1",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:0",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:1",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:2",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:3",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:4",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:5",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:6",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:7",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:8",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:9",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:10",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:11",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:12",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:13",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:14",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:15",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:16",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:17",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:18",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:19",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:20",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:21",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:22",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-24:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-23:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-23:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-22:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-21:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-21:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-20:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-19:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-19:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-18:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-17:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-17:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-16:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-15:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-15:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-14:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-13:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-13:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-12:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-11:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-11:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-10:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-9:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-9:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-8:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-7:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-7:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-6:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-5:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-5:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-4:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-3:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-3:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-2:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-1:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "-1:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "0:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "1:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "1:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "2:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "3:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "3:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "4:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "5:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "5:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "6:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "7:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "7:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "8:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "9:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "9:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "10:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "11:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "11:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "12:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "13:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "13:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "14:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "15:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "15:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "16:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "17:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "17:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "18:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "19:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "19:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "20:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "21:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "21:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "22:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "23:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "23:23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-24",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-23",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-22",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-21",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-20",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-19",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-18",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-17",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-16",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-15",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-14",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-13",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-12",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-11",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-10",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-9",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-8",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-7",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-6",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-5",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-4",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-3",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-2",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:-1",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:0",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:1",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:2",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:3",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:4",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:5",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:6",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:7",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:8",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:9",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:10",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:11",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:12",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:13",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:14",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:15",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:16",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:17",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:18",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:19",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:20",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:21",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:22",
+          "material": "daltile-d617hex11mt"
+        },
+        {
+          "tile": "24:23",
+          "material": "daltile-d617hex11mt"
+        }
+      ]
+    }
+  ],
+  "stock": [],
+  "onHand": [],
+  "parts": [
+    {
+      "id": "kohler-k-2882",
+      "name": "Verticyl Rectangle under-mount bathroom sink, White; add color code 0 when ordering",
+      "maker": "Kohler",
+      "sku": "K-2882",
+      "product": "kohler-verticyl-k-2882",
+      "count": 1,
+      "unit": "piece",
+      "note": "Wash basin",
+      "price": null,
+      "source": "Kohler Verticyl Rectangle K-2882 specification sheet (hosted by a distributor data service) (3-24-2020), page 1, https://assets.unilogcorp.com/267/ITEM/DOC/KohlerK28820_Specification_Sheet.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "basin",
+        "finish": "White; add color code 0 when ordering",
+        "hole": null,
+        "plate": null,
+        "depth": null,
+        "opening": null,
+        "notes": "Counter cutout: cut to Kohler template 1109226-7, required, not included; the sheet gives no cutout size. Counter thickness: the older sheet asks for 1 (2.5 cm) minimum for its clamps",
+        "needs": []
+      }
+    },
+    {
+      "id": "delta-597lf-czmpu",
+      "name": "Cassidy single handle bathroom faucet, Champagne Bronze",
+      "maker": "Delta",
+      "sku": "597LF-CZMPU",
+      "product": "delta-cassidy-597lf",
+      "count": 1,
+      "unit": "piece",
+      "note": "Bathroom faucet",
+      "price": null,
+      "source": "Delta brochure DL-1999 (hosted by DirectSinks) (08/17), page 15, https://cdn.shopify.com/s/files/1/2568/3480/files/Delta_Brochure.pdf, read 2026-12-24",
+      "verified": false,
+      "fixture": {
+        "slot": "faucet",
+        "finish": "Champagne Bronze",
+        "hole": [28.575, 38.1],
+        "plate": 60.325,
+        "depth": null,
+        "opening": null,
+        "notes": "Thickest counter: 2 7/8\" (73 mm) Max. Deck Thickness",
+        "needs": []
+      }
+    }
+  ],
+  "clay": {
+    "way": "cutters",
+    "bed": [256, 256],
+    "wall": 1.2,
+    "plate": 2,
+    "vent": 5,
+    "slab": [400, 300],
+    "gap": 8,
+    "bit": 3.175,
+    "spares": 20,
+    "least": 8,
+    "longest": 150,
+    "slender": 4
+  },
+  "views": [
+    {
+      "id": "from-the-door",
+      "name": "From the door",
+      "from": {
+        "x": 1346.2,
+        "y": -2489.2,
+        "z": 1574.8
+      },
+      "to": {
+        "x": 558.8,
+        "y": 0,
+        "z": 1016
+      },
+      "fovDeg": 54
+    }
+  ],
+  "lighting": {
+    "daylight": 0,
+    "daylightFromDeg": -60,
+    "brightness": 2.6,
+    "whiteBalance": 3100,
+    "lamps": [
+      {
+        "id": "ceiling-1",
+        "name": "Ceiling 1",
+        "at": {
+          "x": 406.4,
+          "y": -406.4,
+          "z": 2425.7
+        },
+        "size": [101.6, 101.6],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 2900,
+        "beam": 80
+      },
+      {
+        "id": "ceiling-2",
+        "name": "Ceiling 2",
+        "at": {
+          "x": 1117.6,
+          "y": -406.4,
+          "z": 2425.7
+        },
+        "size": [101.6, 101.6],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 2900,
+        "beam": 80
+      },
+      {
+        "id": "ceiling-3",
+        "name": "Ceiling 3",
+        "at": {
+          "x": 762,
+          "y": -1117.6,
+          "z": 2425.7
+        },
+        "size": [101.6, 101.6],
+        "turnDeg": 0,
+        "lumens": 900,
+        "kelvin": 2900,
+        "beam": 110
+      }
+    ]
+  },
+  "things": [
+    {
+      "id": "cabinet-under-the-basin",
+      "name": "Cabinet under the basin",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 434,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        655.6375,
+        533.4,
+        835.6
+      ],
+      "turnDeg": 0,
+      "color": "#6a432b",
+      "finish": "satin"
+    },
+    {
+      "id": "counter-over-the-basin",
+      "name": "Counter over the basin",
+      "kind": "box",
+      "at": {
+        "x": 434,
+        "y": 0,
+        "z": 835.6
+      },
+      "size": [
+        655.6375,
+        533.4,
+        28
+      ],
+      "turnDeg": 0,
+      "color": "#1c1c1d",
+      "finish": "satin"
+    },
+    {
+      "id": "wash-basin",
+      "name": "Wash basin",
+      "kind": "basin",
+      "at": {
+        "x": 510.2,
+        "y": -85.7,
+        "z": 664.15
+      },
+      "size": [
+        503.2375,
+        396.875,
+        171.45
+      ],
+      "turnDeg": 0,
+      "color": "#f6f6f3",
+      "finish": "gloss",
+      "part": "kohler-k-2882"
+    },
+    {
+      "id": "faucet",
+      "name": "Bathroom faucet",
+      "kind": "faucet",
+      "at": {
+        "x": 711.2,
+        "y": 0,
+        "z": 863.6
+      },
+      "size": [
+        101.6,
+        203.2,
+        171.45
+      ],
+      "turnDeg": 0,
+      "color": "#c3a46e",
+      "finish": "satin",
+      "part": "delta-597lf-czmpu"
+    },
+    {
+      "id": "mirror",
+      "name": "Mirror",
+      "kind": "mirror",
+      "at": {
+        "x": 482.6,
+        "y": -11.43,
+        "z": 1168.4
+      },
+      "size": [
+        558.8,
+        22.86,
+        863.6
+      ],
+      "turnDeg": 0,
+      "color": "#b8904a",
+      "finish": "satin"
+    }
+  ],
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": [],
+    "labor": [],
+    "taxPercent": 0,
+    "taxOn": "materials",
+    "itemized": true,
+    "depositPercent": 0,
+    "validDays": 30,
+    "from": "",
+    "excludes": "",
+    "terms": ""
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": [],
+    "level": [],
+    "photos": []
+  },
+  "history": [],
+  "build": {
+    "system": "schluter",
+    "walls": "studs",
+    "dryWalls": "drywall",
+    "floor": "concrete",
+    "pan": "tray",
+    "studs": 406.4,
+    "grout": "custom",
+    "picks": [],
+    "skip": [
+      "floor-mat"
+    ]
+  },
+  "room": {
+    "paint": "#22383a",
+    "floor": "concrete",
+    "ceiling": 2438.4,
+    "snug": true
+  },
+  "composed": [
+    {
+      "surfaces": [
+        "room-back-wall"
+      ],
+      "paint": [
+        {
+          "tiles": [
+            "b"
+          ]
+        },
+        {
+          "tiles": [
+            "o"
+          ],
+          "where": "abs(round((x - w / 2) / 1.125)) % 4 == 0 && y > (27 - max(abs(round((x - w / 2) / 1.125)), 9)) / 4 * 6.125 + 2"
+        }
+      ],
+      "unit": 25.4,
+      "tiles": {
+        "b": "marazzi-cv54-1-x-6",
+        "o": "marazzi-cv55-1-x-6"
+      }
+    },
+    {
+      "surfaces": [
+        "room-floor"
+      ],
+      "paint": [
+        {
+          "tiles": [
+            "k"
+          ]
+        },
+        {
+          "tiles": [
+            "w"
+          ],
+          "where": "min(min(x, w - x), min(y, h - y)) > 3 && min(min(x, w - x), min(y, h - y)) < 4.1"
+        }
+      ],
+      "unit": 25.4,
+      "tiles": {
+        "k": "daltile-d311hex11mt",
+        "w": "daltile-d617hex11mt"
+      }
+    }
+  ]
+}

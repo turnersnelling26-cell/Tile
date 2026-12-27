@@ -89,7 +89,7 @@ const KIND_RULES: [TileKind, RegExp][] = [
   ['pebble', /\bpebbles?\b/], ['wood', /\bwood(?:en)?[- ]look\b|\bplank\b|\bhardwood\b/], ['terrazzo', /\bterrazzo\b|\bpalladiana\b/], ['speckled', /\bspeckle[ds]?\b|\bgranite\b/], ['travertine', /\btravertine\b|\bstria\b|\bvein[- ]cut\b/],
   ['slate', /\bslate\b|\bcleft\b|\bbluestone\b|\bquartzite\b/], ['limestone', /\blimestone\b|\bsandstone\b|\bhaddonstone\b|\bsand and stone\b/], ['brick', /\bbrickwork\b|\bbrick[- ]look\b|\bthin brick\b/], ['metal', /\bmetal(?:lic)?\b|\bantiqued brass\b/],
   ['cloth', /\bfabric\b|\blinen\b|\btextile\b|\btweed\b/], ['marble', /\bmarbled?\b|\bcarrara\b|\bcalacatt?a\b|\barabescato\b|\bthassos\b|\bstatuary\b|\bpalissandro\b|\bdolomiti\b|\bonyx\b/], ['concrete', /\bconcrete\b|\bcement\b|\bplaster\b/],
-  ['handmade', /\bhand-?(?:made|crafted)\b|\bundulated?\b|\bzellige\b|\bwavy\b|\bartisanal\b/], ['stone', /\bstone[- ]look\b|\bstone\b(?! color)/],
+  ['handmade', /\bhand-?(?:made|crafted)\b|\bundulated?\b|\bzellige\b|\bwavy\b|\bartisanal\b|\bcotto look\b/], ['stone', /\bstone[- ]look\b|\bstone\b(?! color)/],
 ];
 /** The neutral middle tone that stands in where a name says no color, for each kind. */
 const UNTOLD: Partial<Record<TileKind, string>> = { marble: '#dcdad5', wood: '#a88b69', travertine: '#cfc0a7', slate: '#74777a', limestone: '#cdc3b1', concrete: '#a9a7a2', stone: '#b9b2a6', brick: '#a0614a', metal: '#a5a49f', glass: '#c3cfce', pebble: '#aaa296' };
@@ -134,7 +134,7 @@ export function faceOf(kind: TileKind, color: string, second: string | null, fac
     case 'cloth': return { marks: 'cloth', veins: veins(46, 8, 3.2, dark ? shift(color, 22) : shift(color, -20)), relief: { height: 0.15, spacing: 3.2 }, bumps: 'weave' };
     case 'terrazzo': return { marks: 'chips', veins: veins(80, 0, 17, dark ? shift(color, 48, 0.7) : shift(color, -36, 1.2)), relief: flat };
     case 'speckled': return { marks: 'chips', veins: veins(48, 0, 2.2, dark ? shift(color, 40, 0.7) : shift(color, -36, 1)), relief: flat };
-    case 'brick': return { veins: veins(12, 55, 38, shift(color, -16, 1.1)), relief: { height: 0.8, spacing: 14 } };
+    case 'brick': return { veins: veins(0 /* it is fired clay: veins that run one way would look like wood */, 45, 26, shift(color, -16, 1.1)), relief: { height: 0.8, spacing: 14 } };
     case 'handmade': return { veins: veins(0, 34, 45 * small + 15, dark ? shift(color, 14, 1.2) : shift(color, -15, 1.4)), relief: { height: 0.9, spacing: 55 } };
     case 'pebble': return { veins: veins(26, 40, 45, dark ? shift(color, 22) : shift(color, -22)), relief: { height: 1.2, spacing: 60 } };
     case 'metal': return { marks: 'layers', veins: veins(30, 10, 2.5, shift(color, dark ? 16 : -14)), relief: flat };

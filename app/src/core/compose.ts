@@ -1,13 +1,13 @@
 // A whole wall as one picture made of the tile that is laid there: which color each tile has follows from where it lies. Nothing is cut or painted. Shades, waves, suns, hills and drifts of
 // color come from formulas (formula.ts) and lines, and end as single tiles of the layer, so buying list, sheets and pictures count them like any other. Tile with a pattern on its face can also be
 // turned, tile by tile, by an arrangement with a name or a formula. What was asked for is kept in the job (`composed`), so it can be worked out again when the job has changed.
-import { FormulaError, readFormula, type Formula } from './formula.ts';
+import { FormulaError, readFormula, type Formula, type Scope } from './formula.ts';
 import { bounds, type Point, type Ring } from './geometry.ts';
 import type { FieldLayer, Job, Material, Recipe, Surface } from './job.ts';
 import { layoutSurface, type Piece } from './layout.ts';
 import { onlyFitting, sameFace, stepSize } from './mix.ts';
 import { hasFace, turnsOf } from './motifs.ts';
-import { chance } from './patterns.ts';
+import { chance, evenOffset } from './patterns.ts';
 import { toRoom, type Vec3 } from './surface.ts';
 
 export type Shape = { line: Point[] } | { area: Point[] };
@@ -93,6 +93,21 @@ export const WAYS: Record<string, Way> = {
 /** Row and column of a tile, from its name in the pattern. Herringbone names its steps first. */
 export const placeOf = (l: FieldLayer, key: string): [number, number] => { const [a, b] = key.split(':').map(Number); return /herringbone/.test(l.pattern.type) ? [b, a] : [a, b]; };
 
+/** The way from the middle of a tile to those of its neighbors (mm on the surface), with the columns and rows that lie between. Patterns whose tiles are not all alike, such as herringbone, have no such steps:
+ *  there it is about one tile to six sides. */
+export function besides(l: FieldLayer, m: Material): { by: Point; col: number; row: number }[] {
+  const p = l.pattern, [w, h] = stepSize(p, m, l.joint).map(n => n + l.joint), six = (across: number, up: number): Point[] => [[across, 0], [across / 2, up], [-across / 2, up]], half = ((p.type === 'running-bond' ? evenOffset(p.offset) : 0.5) % 1 + 1) % 1;
+  let step: [number, number] = [w, h], some: Point[];
+  if (p.type === 'grid' || p.type === 'running-bond' && !half) some = [[w, 0], [0, h]];
+  else if (p.type === 'running-bond' || p.type === 'random-bond') some = [[w, 0], [half * w, h], [(half - 1) * w, h]];
+  else if (p.type === 'hexagon') { step = [w, w * Math.sqrt(3) / 2]; some = six(...step); }
+  else if (p.type === 'round' || p.type === 'picket' || p.type === 'fish-scale') some = six(w, h);
+  else if (p.type === 'diamond' || p.type === 'lantern') some = six(w, h).slice(1);
+  else { const one = Math.sqrt((m.size[0] + l.joint) * (m.size[1] + l.joint)); some = six(one, one * Math.sqrt(3) / 2); }
+  const a = l.rotationDeg * Math.PI / 180, [cos, sin] = [Math.cos(a), Math.sin(a)];
+  return some.flatMap(([x, y]) => [1, -1].map(k => ({ by: [k * (x * cos - y * sin), k * (x * sin + y * cos)] as Point, col: k * x / step[0], row: k * y / step[1] })));
+}
+
 export function compose(job: Job, c: Composition): Composed {
   if (!c.paint.length && !c.turn) throw new ComposeError('Say what goes where with “paint”, or how the tiles lie with “turn”.');
   const find = (id: string) => { const m = job.materials.find(m => m.id === id); if (!m) throw new ComposeError(`There is no tile “${id}” in this job.${c.tiles && Object.values(c.tiles).includes(id) ? ` It was called “${Object.keys(c.tiles).find(k => c.tiles![k] === id)}”: give another with “tiles”.` : c.tiles && Object.keys(c.tiles).length ? ` Names given here: ${Object.keys(c.tiles).join(', ')}.` : ''}`); return m; }, surface = (id: string): Surface => { const s = job.surfaces.find(s => s.id === id); if (!s) throw new ComposeError(`There is no surface “${id}”. There is: ${job.surfaces.map(s => s.id).join(', ')}.`); return s; };
@@ -120,14 +135,15 @@ export function compose(job: Job, c: Composition): Composed {
     // A layer that ends along its own tiles (drift.ts) is colored as if all of it lay there, so that tiles that come back have their color.
     const every = (l: FieldLayer) => layoutSurface({ ...plain, layers: plain.layers.map(x => { if (x !== l) return x; const { kept, ...more } = l; return { ...more, region: kept!.region }; }) }, id).layers.find(x => x.layer.id === l.id)!.pieces, laid = layoutSurface(plain, id).layers.map(x => x.layer.type === 'field' && x.layer.kept ? { ...x, pieces: every(x.layer) } : x);
     for (const l of laid) {
-      if (l.layer.type !== 'field') continue; const swaps: FieldLayer['swaps'] = [], lie: NonNullable<FieldLayer['turns']> = [], seen = new Set<string>(), gone = new Set(l.layer.kept?.omit), base = find(l.layer.material), figured = [base, ...steps.flatMap(t => t.tiles), ...l.pieces.map(p => p.material)].some(hasFace), flat0 = !l.layer.rotationDeg;
+      if (l.layer.type !== 'field') continue; const swaps: FieldLayer['swaps'] = [], lie: NonNullable<FieldLayer['turns']> = [], seen = new Set<string>(), gone = new Set(l.layer.kept?.omit), base = find(l.layer.material), sides = besides(l.layer, base), figured = [base, ...steps.flatMap(t => t.tiles), ...l.pieces.map(p => p.material)].some(hasFace), flat0 = !l.layer.rotationDeg;
       // Columns and rows are counted on from wall to wall, from where the pattern of each starts, so that an arrangement goes on round the corner.
       const start = wall >= 0 ? onWall(wall, l.layer.origin) : cast(toRoom(s, l.layer.origin)).at, step = stepSize(l.layer.pattern, base, l.layer.joint).map(n => n + l.layer.joint) as [number, number], type = l.layer.pattern.type; if (!first && flat0) first = { at: start, step, type };
       const on = first && flat0 && first.type === type && step.every((n, k) => Math.abs(n - first!.step[k]) < 1) ? step.map((n, k) => Math.round((start[k] - first!.at[k]) / n)) : [0, 0];
       for (const p of l.pieces) {
         if (seen.has(p.tile)) continue; seen.add(p.tile);
-        const m = middle(p.whole), { at, wall: i } = wall >= 0 ? { at: onWall(wall, m), wall } : cast(toRoom(s, m)), [x, y] = at.map(v => v / c.unit), key = `${id}/${p.tile}`, place = placeOf(l.layer, p.tile), row = place[0] + on[1], col = place[1] + on[0];
-        const scope = { names: { x, y, w: w / c.unit, h: h / c.unit, wall: i, lean: lean(p), r: chance(key, 991), col, row }, shaped: { above: (k: string) => above(shapes[k].line, [x, y]), to: (k: string) => near(shapes[k].line, [x, y]).far, along: (k: string) => near(shapes[k].line, [x, y]).along, inside: (k: string) => +within(shapes[k].line, [x, y]) } };
+        const m = middle(p.whole), placed = (q: Point) => wall >= 0 ? { at: onWall(wall, q), wall } : cast(toRoom(s, q)), { at, wall: i } = placed(m), [x, y] = at.map(v => v / c.unit), key = `${id}/${p.tile}`, place = placeOf(l.layer, p.tile), row = place[0] + on[1], col = place[1] + on[0];
+        const own = { w: w / c.unit, h: h / c.unit, wall: i, lean: lean(p), r: chance(key, 991) }, scopeAt = (x: number, y: number, col: number, row: number): Scope => ({ names: { ...own, x, y, col, row }, shaped: { above: (k: string) => above(shapes[k].line, [x, y]), to: (k: string) => near(shapes[k].line, [x, y]).far, along: (k: string) => near(shapes[k].line, [x, y]).along, inside: (k: string) => +within(shapes[k].line, [x, y]) },
+          beside: n => sides.map(t => { const [a, b] = placed([m[0] + n * t.by[0], m[1] + n * t.by[1]]).at; return scopeAt(a / c.unit, b / c.unit, col + n * t.col, row + n * t.row); }) }), scope = scopeAt(x, y, col, row);
         if (p.material.id === l.layer.material) { const far = Math.hypot(x - w / c.unit / 2, y - h / c.unit / 2); if (far < off - 1e-6) { off = far; center = { x, y, col, row }; } }
         let now = p.material;
         for (const [n, st] of steps.entries()) {

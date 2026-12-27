@@ -103,7 +103,7 @@ export function glazeStep(tile: string): number {
  *  stronger in color, thin glaze paler and a little warmer; a trace of warm and cool has nothing to do with either. What is nearly white can hardly get lighter, so it hardly gets darker. */
 export function castOf(m: Glazed, step: number): [number, number, number] {
   const own = [1, 3, 5].map(i => parseInt(m.color.slice(i, i + 2), 16) / 255), top = Math.max(...own, 0.01), v = Math.min(m.variation / 100, Math.max(0.03, (0.965 - top) / top / BOX[SHADES - 1])), t = BOX[step], mean = (own[0] + own[1] + own[2]) / 3 + 0.02;
-  const warm = v * Math.min(1, 3 * (1.02 - top)) /* on white a trace of blue already shows */ * (0.07 * t + 0.11 * ((step * 7 + 3) % SHADES / 7.5 - 1));
+  const warm = v * Math.min(1, 3 * (1.02 - top)) /* on white a trace of blue already shows */ * (0.07 * t + 0.03 * ((step * 7 + 3) % SHADES / 7.5 - 1));
   return own.map((c, i) => Math.max(0, (1 + v * t) * ((c + 0.02) / mean) ** (-0.7 * v * t) * (1 + warm * (1 - i)))) as [number, number, number];
 }
 /** The color itself of a piece in this tone. */
@@ -299,7 +299,7 @@ function relief(m: Faced, px: number, random: () => number): Slab['relief'] {
     return sloped(h, px, world, step, height);
   }
   // A textured face is rough at every scale and breaks off in steps, like split stone. Any other only rolls, like glaze.
-  const scales = m.finish === 'textured' ? [1, 2, 4, 8] : [1, 2], fall = m.finish === 'textured' ? 0.5 : 0.25;
+  const scales = m.finish === 'textured' ? [1, 2, 4, 8] : [1, 2], fall = m.finish === 'textured' ? 0.5 : m.finish === 'gloss' && m.relief.height >= 0.5 ? 0.1 /* small bumps would break a mirrored window into crumbs */ : 0.25;
   // Six pixels for the smallest bump, at the size used for the live view, so both views show the same face.
   const n = Math.max(2, Math.min(COARSE / 6 / scales.at(-1)!, Math.max(12, 1.5 * Math.hypot(...m.size) / spacing))), cells = count(n);
   const world = cells * spacing, step = world / px, h = new Float32Array(px * px);

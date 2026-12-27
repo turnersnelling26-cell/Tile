@@ -33,5 +33,7 @@ test('the colors of a series come from dark to light over all its products, each
   const dir = new URL('../src/catalog/', import.meta.url), catalog = joinCatalog(readdirSync(dir).filter(f => /^(daltile|marazzi|msi)\.json$/.test(f)).map(f => readCatalog(JSON.parse(readFileSync(new URL(f, dir), 'utf8')))));
   const text = tonesText(catalog, 'keystones 2 hexagon'), first = text.split('\n\n')[0], light = [...first.matchAll(/ light (\d+) /g)].map(m => Number(m[1])), colors = [...first.matchAll(/^ {2}(#\w{6})/gm)].map(m => m[1]);
   assert.ok(light.length > 12); assert.deepEqual(light, light.toSorted((a, b) => a - b)); assert.equal(new Set(colors).size, colors.length); assert.ok(new Set([...first.matchAll(/"product": "([^"]+)"/g)].map(m => m[1])).size > 1);
+  // By the id of a product too, as every other tool names it.
+  assert.match(tonesText(catalog, 'daltile-color-wheel-retro-glossy-3d-cube-mosaic-2-x-3'), /laid as cubes: 7 colors/); assert.match(tonesText(catalog, 'marazzi-cotto-revival-glossy-stacked-handcrafted'), /Pollen Crackle/);
   assert.match(tonesText(catalog, 'miramo fan'), /wide step/); assert.match(tonesText(catalog, 'nothing like it'), /No series with three or more/);
 });

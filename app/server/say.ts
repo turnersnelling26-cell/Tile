@@ -12,7 +12,7 @@ import { decideCorners } from '../src/core/sides.ts';
 import { catalog } from './catalog.ts';
 import { GROUP_WORDS, liveParts } from '../src/core/amounts.ts';
 import { bounds, type Ring } from '../src/core/geometry.ts';
-import { narrowPieces } from '../src/core/checks.ts';
+import { jointNotes, wallTileUnderfoot, narrowPieces } from '../src/core/checks.ts';
 import { BUILD_SETTLES, findings, tryLayout } from '../src/core/findings.ts';
 import { isCap, NO_COLOR } from '../src/core/caps.ts';
 import { glassOpenings, readyDoor, undrawn } from '../src/core/glassOrder.ts';
@@ -29,7 +29,7 @@ import { SURFACES } from '../src/core/finishes.ts';
 import { newest, sinceYes, type Issue, type Need, type Shelf } from '../src/core/issue.ts';
 import { BUMP_WORDS } from '../src/core/looks.ts';
 import { raisedNotes, raisedOn, raisedSaid, setTight } from '../src/core/raised.ts';
-import { cutFrom, isShaped, isTile, type Job, type Layer, type Material, type Order, type Part, type Recipe } from '../src/core/job.ts';
+import { cutFrom, isShaped, isTile, type FieldLayer, type Job, type Layer, type Material, type Order, type Part, type Recipe } from '../src/core/job.ts';
 import { stripWords, twoStrips } from '../src/core/lay.ts';
 import { cutsLine, edgeCuts } from '../src/core/place.ts';
 import { amountOfWork, PER_WORDS, priceOf, usualUnit, workIn } from '../src/core/price.ts';
@@ -258,7 +258,11 @@ export function checked(job: Job): string {
     wrong += bad.length;
     if (bad.length) lines.push(`${s.name} (${s.id})`, ...bad.map(x => `  PROBLEM: ${x}`));
     if (bare) bareOnes.push(s.id);
-    for (const x of f.unsure) if (!f.later.length || !x.startsWith('The layers behind the tile')) unsure.set(x, [...unsure.get(x) ?? [], s.id]); // the same on many surfaces is said once
+    for (const x of [...f.unsure, ...jointNotes(job, s, catalog().products)]) if (!f.later.length || !x.startsWith('The layers behind the tile')) unsure.set(x, [...unsure.get(x) ?? [], s.id]); // the same on many surfaces is said once
+  }
+  for (const { tile, on } of wallTileUnderfoot(job)) {
+    const ids = on.map(s => s.id), pan = job.surfaces.filter(s => s.type === 'floor' && s.wet && !on.includes(s)).flatMap(s => job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === s.id && !l.region)).map(l => job.materials.find(m => m.id === l.material)!).find(m => m.floors === 'yes');
+    lines.push(`WHAT TO DO: ${tile.name} is for walls only, and one steps or sits on ${ids.join(', ')}. ${pan && on.every(s => s.type !== 'floor') ? `Lay the tile of the shower floor there: lay_tile with {"surfaces": ${JSON.stringify(ids)}, "tile": "${pan.id}"}` : `Lay tile there that its maker allows on floors: find_products with "suits": ${on.some(s => s.wet) ? '["wet", "floors"]' : '["floors"]'}, then lay_tile with "surfaces": ${JSON.stringify(ids)}; or carry_idea, which chooses it to go with the walls`}.`);
   }
   if (bareOnes.length) lines.push(`Nothing is laid on: ${bareOnes.join(', ')}`);
   if (unsure.size) lines.push('To check', ...[...unsure].map(([x, on]) => `  ${x} (${on.length > 4 ? `${on.slice(0, 3).join(', ')} and ${on.length - 3} more` : on.join(', ')})`));
@@ -313,6 +317,8 @@ export function raisedLaid(job: Job, layers: string[]): string[] {
   for (const s of on) for (const n of raisedNotes(job, s, tryLayout(job, s).layout)) notes.set(n, [...notes.get(n) ?? [], s.name]);
   return [...raisedSaid(job, [...new Set(on.flatMap(s => raisedOn(job, s)))]), ...[...notes].map(([n, at]) => `TO SETTLE (${at.length > 3 ? `${at.slice(0, 2).join(', ')} and ${at.length - 2} more` : at.join(', ')}): ${n}`)];
 }
+/** Joints narrower than the makers name, for the layers that were just laid: each once, however many surfaces have it. */
+export const jointsLaid = (job: Job, layers: string[]): string[] => [...new Set(job.surfaces.flatMap(s => jointNotes(job, s, catalog().products, layers)))].map(n => `TO DECIDE: ${n}`);
 /** The system warranties of the makers in a build-up, and whether the products chosen are on their lists. */
 export const warrantied = (list: Judged[]): string => list.length ? `\n\nSYSTEM WARRANTIES (only the maker decides whether one applies):\n${list.map(j => `- ${j.doc.maker}, ${j.doc.title}, ${j.doc.length}: ${j.fits ? '' : 'NOT AS CHOSEN. '}${warrantyWords(j)}`).join('\n')}` : '';
 /** The end of a job: what is missing, what was written down, and the makers' warranties. */

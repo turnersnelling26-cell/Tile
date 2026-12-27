@@ -5,6 +5,17 @@ import { signedArea, type Point, type Poly, type Ring } from '../core/geometry.t
 import { isShaped, type Material } from '../core/job.ts';
 import { breathOf, fineOf, hash, randoms, roughSlab, slabOf, type Faced, type Skin, type Slab } from './slab.ts';
 
+/** Glaze over tile made by hand, for looks only: how much further its face rolls than the relief that is entered, how rough the glaze is, and the same for a dull face. Ours by eye. */
+const ROLLS = 1.9, WET = 0.045, DULL_ROLLS = 1.5;
+/** How far such a tile leans at most (slope), how far its sides lie inside their line (mm, and as a share of its short side), and the most tiles of a layer that get this. */
+const LEANS = 0.12, SHORT = 0.9, SHARE = 0.012;
+/** Whether a tile looks made by hand: by its glaze, or, where it is dull, by a face that only rolls, without markings or a pattern (`handmade` in core/looks.ts). */
+export const byHand = (m: Material): boolean => { const s = surfaceOf(m); return s === 'handmade' || m.type === 'tile' && (s === 'matte' || s === 'satin') && !m.bumps && !m.marks && !m.veins.amount && m.relief.height >= 0.6 && m.relief.spacing >= 40; };
+/** The way a tile made by hand leans: most a little, some a lot, so that a window shows on one and is gone on the next. Only the light sees it. */
+export function handTip(seed: number): Point { const r = randoms(seed ^ 0x2f6e2b1), way = r() * 2 * Math.PI, much = LEANS * (0.1 + 0.9 * r() ** 1.5); return [Math.cos(way) * much, Math.sin(way) * much]; }
+/** How its glaze gathers at the edge: hardly on one tile, dark and wide on another, and less on a pale glaze, where it would look like a drawn frame. */
+export const handRim = (build: Build, seed: number, base: string): Build => { if (!build.rim) return build; const r = randoms(seed ^ 0x11c9dc5), pale = Math.max(...new Color(base).toArray()); return { ...build, rim: { dark: build.rim.dark * (1 - 0.6 * pale) * (0.12 + 0.88 * r() ** 1.5), wide: build.rim.wide * (0.55 + 0.65 * r()) } }; };
+
 type Texture = (s: Skin, isColor: boolean) => DataTexture;
 export type Dressed = { build: Build; slab: Slab; look: MeshPhysicalMaterial; ease: number; /** Glass is drawn as a colored back this far (mm) under a clear front. */ under: number;
   /** Set while the slab is only a stand-in: which one has to be painted, and what puts it on. */ waits: { m: Faced; wear: (slab: Slab) => void } | null };
@@ -15,23 +26,26 @@ const facedAs = (m: Material, build: Build): Faced => build.relief && !m.relief.
 export const roughOf = (finish: Material['finish']): number => ({ gloss: 0.06, satin: 0.35, matte: 0.75, textured: 0.95 })[finish];
 
 /** `had` finds a slab that is painted already. Without it every slab is painted here and now. */
-export function dress(m: Material, px: number, textures: DataTexture[], texture: Texture, had?: (m: Faced, px: number) => Slab | null): Dressed {
+export function dress(m: Material, px: number, textures: DataTexture[], texture: Texture, had?: (m: Faced, px: number) => Slab | null, hand = false): Dressed {
   const build = SURFACES[surfaceOf(m)], faced = facedAs(m, build), done = had ? had(faced, px) : slabOf(faced, px), slab = done ?? roughSlab(faced), look = new MeshPhysicalMaterial({ vertexColors: true, metalness: build.metal }), add = (s: Skin, isColor = false) => { const t = texture(s, isColor); textures.push(t); return t; };
   const breath = add(breathOf(build.vary)), even = 1 / (1 - build.vary / 2); // so that the middle of the patches is the roughness that was asked for
   look.roughness = Math.min(1, build.rough * even); look.roughnessMap = breath;
   const bump = (bumps: NonNullable<Slab['relief']>) => {
-    const map = add(bumps), scale = new Vector2(bumps.steepest, bumps.steepest);
+    const map = add(bumps), rolls = bumps.steepest * (hand ? build.coat === null ? DULL_ROLLS : ROLLS : 1), scale = new Vector2(rolls, rolls);
     if (build.coat !== null) { look.clearcoatNormalMap = map; look.clearcoatNormalScale.copy(scale); }
     // Orange peel is in the glaze only; everything else is in the face itself.
     if (build.micro !== 'peel' || slab.relief) { look.normalMap = map; look.normalScale.copy(scale); }
   }, wear = (slab: Slab) => { if (slab.color) look.map = add(slab.color, true); if (slab.relief) bump(slab.relief); };
   if (build.coat !== null) {
-    look.clearcoat = 1; look.clearcoatRoughness = Math.min(1, build.coat * even); look.clearcoatRoughnessMap = breath;
+    look.clearcoat = 1; look.clearcoatRoughness = Math.min(1, (hand ? WET : build.coat) * even); look.clearcoatRoughnessMap = breath;
     look.specularIntensity = 0.25; // under a glaze the body meets glass, not air, and hardly shines by itself
   }
   wear(slab); if (!slab.relief && build.micro) bump(fineOf(build.micro));
   return { build, slab, look, waits: done ? null : { m: faced, wear }, ease: easeOf(m), under: surfaceOf(m) === 'glass' && !isShaped(m) && m.thickness > 3 ? Math.min(3, m.thickness * 0.5) : 0 };
 }
+
+/** What is printed on such a tile is drawn as on any other. */
+export const calm = (look: MeshPhysicalMaterial, build: Build): void => { const k = 1 / (build.coat === null ? DULL_ROLLS : ROLLS); if (build.coat !== null) look.clearcoatRoughness = Math.min(1, build.coat / (1 - build.vary / 2)); look.normalScale.multiplyScalar(k); look.clearcoatNormalScale.multiplyScalar(k); };
 
 /** The clear front of a glass tile. Neither renderer bends light in it: what shows is its depth, and the light on its rounded edge. */
 export const clearFront = (): MeshPhysicalMaterial => new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.03, metalness: 1, opacity: 0.03, transparent: true });
@@ -61,13 +75,16 @@ export const rimOf = (color: [number, number, number], { rim }: Build, base: str
   return { wide: rim.wide, color: color.map((v, i) => v * (1 - rim.dark * (1 - 0.45 * own[i] / most))) as [number, number, number] };
 };
 
-/** A handmade tile has no straight sides: those it was made with wander inwards by up to `most` mm. A side that was cut stays straight, and so do the corners between. */
-export function wandering(shape: Poly, whole: Ring, seed: string, most = 0.7): Poly {
+/** A handmade tile has no straight sides: those it was made with wander inwards by up to `most` mm. A side that was cut stays straight, and so do the corners between.
+ *  With `askew` each side also lies a little inside its line, more at one end than at the other, so that no two joints are as wide. Without `fine` only that, which adds no corners. */
+export function wandering(shape: Poly, whole: Ring, seed: string, most = 0.7, askew = false, fine = true): Poly {
   const on = ([x, y]: Point, [a, b]: readonly [Point, Point]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return Math.abs((x - a[0]) * (b[1] - a[1]) - (y - a[1]) * (b[0] - a[0])) / l < 0.02; };
   const sides = whole.map((p, i) => [p, whole[(i + 1) % whole.length]] as const), turn = signedArea(shape.outer) > 0 ? 1 : -1, r = shape.outer;
+  const short = askew ? Math.min(SHORT, SHARE * Math.min(...sides.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1])))) : 0, round = signedArea(whole) > 0 ? 1 : -1, far = randoms(hash(`${seed}/askew`)), ends = sides.map(() => [far() * short, far() * short]);
+  const moved = (p: Point): Point => { if (!short) return p; let [x, y] = p; sides.forEach((s, k) => { if (!on(p, s)) return; const [a, b] = s, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = Math.min(1, Math.max(0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l / l)), d = (ends[k][0] + (ends[k][1] - ends[k][0]) * t) * round; x -= (b[1] - a[1]) / l * d; y += (b[0] - a[0]) / l * d; }); return [x, y]; };
   return { holes: shape.holes, outer: r.flatMap((p, i) => {
-    const q = r[(i + 1) % r.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), k = sides.findIndex(s => on(p, s) && on(q, s)), n = Math.floor(l / 11); if (k < 0 || n < 3) return [p];
+    const q = r[(i + 1) % r.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), k = sides.findIndex(s => on(p, s) && on(q, s)), n = Math.floor(l / 11); if (k < 0 || n < 3 || !fine) return [moved(p)];
     const random = randoms(hash(`${seed}/${k}`)), [f, g, a, b] = [random(), random(), random() * 7, random() * 7], nx = -(q[1] - p[1]) / l * turn, ny = (q[0] - p[0]) / l * turn;
-    return [p, ...Array.from({ length: n - 1 }, (_, j): Point => { const t = (j + 1) / n, d = t * l, ends = Math.min(1, 4 * t, 4 * (1 - t)), in_ = most * ends * (0.5 + 0.3 * Math.sin(d / (13 + 9 * f) + a) + 0.2 * Math.sin(d / (5 + 3 * g) + b)); return [p[0] + (q[0] - p[0]) * t + nx * in_, p[1] + (q[1] - p[1]) * t + ny * in_]; })];
+    return [moved(p), ...Array.from({ length: n - 1 }, (_, j): Point => { const t = (j + 1) / n, d = t * l, near = Math.min(1, 4 * t, 4 * (1 - t)), in_ = most * near * (0.5 + 0.3 * Math.sin(d / (13 + 9 * f) + a) + 0.2 * Math.sin(d / (5 + 3 * g) + b)); const [x, y] = moved([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); return [x + nx * in_, y + ny * in_]; })];
   }) };
 }
