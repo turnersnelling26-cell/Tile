@@ -10,7 +10,8 @@ import { area, bounds } from '../src/core/geometry.ts';
 import { MAT } from '../src/core/inlay-engine.js';
 import { borderWay, colorWaysOf, tileAmong, waySwaps } from '../src/core/colorWays.ts';
 import { designSize, readDesigns, type InlayDesign } from '../src/core/inlayDesign.ts';
-import type { BorderLayer, InlayLayer, Job, MosaicLayer, Surface } from '../src/core/job.ts';
+import { isTile, type BorderLayer, type InlayLayer, type Job, type MosaicLayer, type Surface } from '../src/core/job.ts';
+import { inlayStone } from '../src/core/starter.ts';
 import { layoutSurface } from '../src/core/layout.ts';
 import { readRatings, type AllRatings, type Rating } from '../src/core/ratings.ts';
 import { restone, stonesUsed, stoneWords } from '../src/core/restone.ts';
@@ -86,8 +87,17 @@ function ways(a: ArtAsk): number {
   if (a.way !== undefined && a.way > most) throw new ArtError(most > 1 ? `“${one.id}” is drawn ${most} ways, so “way” is 1 to ${most}.` : `“${one.id}” is drawn one way only: leave out “way”.`);
   return a.way ?? 1;
 }
+/** A drawing that names tiles or stones of the job among its stones, drawn in the nearest stones the drawings know, and what takes the place of those. */
+function ownStones(job: Job, draw: object): { draw: object; swaps: Record<string, string> } | null {
+  const stones = (draw as { stones?: Record<string, string> }).stones; if (!stones || typeof stones !== 'object') return null;
+  const own = [...new Set(Object.values(stones))].flatMap(n => { const m = typeof n === 'string' && !MAT[n] ? job.materials.find(m => m.id === n.trim() && isTile(m)) : undefined; return m ? [{ n, m }] : []; }); if (!own.length) return null;
+  const rgb = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), free = Object.keys(MAT).filter(n => !Object.values(stones).includes(n)).map(n => ({ n, c: rgb(inlayStone(n, []).color) })), as = new Map<string, string>();
+  for (const { n, m } of own) { const c = rgb(m.color), far = (x: { c: number[] }) => Math.hypot(...x.c.map((v, i) => v - c[i])), best = free.sort((x, y) => far(x) - far(y)).shift(); if (!best) throw new ArtError('That is more stones than a drawing can have.'); as.set(n, best.n); }
+  return { draw: { ...draw, stones: Object.fromEntries(Object.entries(stones).map(([k, n]) => [k, as.get(n) ?? n])) }, swaps: Object.fromEntries([...as].map(([n, stand]) => [stand, n.trim()])) };
+}
 /** Places a design by name, or one that is drawn in the call, or gives one that is there other stones. Lengths in mm. */
 export function putArt(job: Job, a: ArtAsk, kept: Kept[]): { job: Job; layers: string[]; said: string[] } {
+  const named = a.draw ? ownStones(job, a.draw) : null; if (named) return putArt(job, { ...a, draw: named.draw as ArtAsk['draw'], stones: { ...named.swaps, ...a.stones } }, kept);
   const { stones, colors, ...rest } = a;
   if (colors !== undefined) {
     if (stones) throw new ArtError('Give “colors”, a ready color way, or “stones”, your own choice. To change one stone of a ready way, place it first and then call again with “replace” and “stones”.');
@@ -142,7 +152,7 @@ function layArt(job: Job, a: Omit<ArtAsk, 'stones'>, kept: Kept[]): { job: Job; 
   } else if (a.draw) {
     // Without a canvas it is as big as the surface, and nothing else has to be said twice.
     design = readDesigns(JSON.stringify({ id: 'my-drawing', canvas: { rect: size }, sure: 1, ...a.draw }))[0];
-    const strange = [...new Set(Object.values(design.stones))].filter(n => !MAT[n]); if (strange.length) throw new ArtError(`There is no stone called ${strange.join(', ')}. The stones are ${Object.keys(MAT).join(', ')}. To cut from a tile of the job, use the nearest of these and change the layer’s “stones” with edit_job.`);
+    const strange = [...new Set(Object.values(design.stones))].filter(n => !MAT[n]); if (strange.length) throw new ArtError(`There is no stone called ${strange.join(', ')}. The stones are ${Object.keys(MAT).join(', ')}, or the id of a tile or stone of this job.`);
   } else if (MADE_ART.some(g => g.id === a.design)) design = madeArt(a.design!, ...size, ways(a));
   else {
     const found = kept.find(k => k.design.id === a.design);

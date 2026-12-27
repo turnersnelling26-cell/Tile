@@ -85,17 +85,25 @@ export const narrowPieces = (job: Job, layout: SurfaceLayout, least: typeof flag
   return pieces.filter(p => { const x = joined.get(p); if (x) return x.own === p && x.whole.cut && !small(p.material) && tooNarrow(job, layer, x.whole, least(job, p.material, layer)); return !p.shape.outer.some((a, i, r) => across(a, r[(i + 1) % r.length])) && (shop ? p.thin || p.weak : !(small(p.material) && (p.area < CHIP || slanted(p, layer))) && tooNarrow(job, layer, p, least(job, p.material, layer))); });
 });
 
+/** A drawing whose largest pieces miss their stone by no more than this part can give way without anybody seeing it. Our own choice. */
+const HAIR = 0.02;
+/** The pieces that are larger than one tile of their stone, by stone, and how much smaller all of them would have to be to fit. */
+export function tooLarge(pieces: Piece[]): { material: Material; pieces: Piece[]; /** 0.99: one hundredth smaller. */ fits: number }[] {
+  return [...new Set(pieces.map(p => p.material))].filter(m => !m.clay /* it is formed at any size */).flatMap(m => {
+    const [long, short] = sides([[0, 0], [m.size[0], 0], m.size]), size = (p: Piece) => { const box = bounds([p.shape.outer]), wide = [box.x1 - box.x0, box.y1 - box.y0]; return m.grain === 'any' || m.grain === 'drawn' ? sides(p.whole) : m.grain === 'level' ? wide : wide.reverse(); };
+    const big = pieces.filter(p => { if (p.material !== m) return false; const [a, b] = size(p); return a > long + 0.01 || b > short + 0.01; });
+    return big.length ? [{ material: m, pieces: big, fits: Math.min(...big.map(p => { const [a, b] = size(p); return Math.min(long / a, short / b); })) }] : [];
+  });
+}
+/** Whether pieces are too large by so little that a wider joint or a smaller drawing takes it up. */
+export const hairTooLarge = (big: ReturnType<typeof tooLarge>): boolean => big.length > 0 && big.every(x => x.fits >= 1 - HAIR);
+
 /** Things about an inlay to settle before it is cut, in words for the user. */
 export function inlayProblems(layout: SurfaceLayout): string[] {
   return layout.layers.flatMap(({ layer, pieces }) => {
     if (!inlayOf(layer)) return [];
-    const problems: string[] = [], stones = [...new Set(pieces.map(p => p.material))];
-    for (const m of stones) {
-      const [long, short] = sides([[0, 0], [m.size[0], 0], m.size]);
-      if (m.clay) continue; // it is formed at any size
-      const big = pieces.filter(p => { const box = bounds([p.shape.outer]), wide = [box.x1 - box.x0, box.y1 - box.y0], [a, b] = m.grain === 'any' || m.grain === 'drawn' ? sides(p.whole) : m.grain === 'level' ? wide : wide.reverse(); return p.material === m && (a > long + 0.01 || b > short + 0.01); });
-      if (big.length) problems.push(`${layer.name}: ${big.length === 1 ? '1 piece does' : `${big.length} pieces do`} not fit in one tile of ${m.name}${m.grain === 'any' ? '' : ' with its veins running that way'}. Use a larger stone, or a smaller largest piece.`);
-    }
+    const problems: string[] = [], stones = [...new Set(pieces.map(p => p.material))], large = tooLarge(pieces), hair = layer.type === 'inlay' && hairTooLarge(large);
+    for (const { material: m, pieces: big } of large) problems.push(`${layer.name}: ${big.length === 1 ? '1 piece does' : `${big.length} pieces do`} not fit in one tile of ${m.name}${m.grain === 'any' ? '' : ' with its veins running that way'}. ${hair ? 'It is a matter of a hair: with a slightly wider joint between the pieces they fit.' : 'Use a larger stone, or a smaller largest piece.'}`);
     if (stones.some(m => Math.abs(m.thickness - stones[0].thickness) > 0.01)) problems.push(`${layer.name}: its stones are not all the same thickness, so the faces will not be level unless each is bedded to suit.`);
     return problems;
   });

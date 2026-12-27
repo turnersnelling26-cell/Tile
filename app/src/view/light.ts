@@ -1,7 +1,8 @@
 // The light in the 3D scene: daylight all round, and the fixtures the user adds. Amounts are real units (lux, lumens),
 // scaled so that a normally lit room comes out as a normal picture.
 import { AmbientLight, Color, DataTexture, DataUtils, DirectionalLight, EquirectangularReflectionMapping, HalfFloatType, HemisphereLight, LinearFilter, RectAreaLight, RepeatWrapping, RGBAFormat, SpotLight } from 'three';
-import type { Lamp, Lighting } from '../core/job.ts';
+import { area, poly } from '../core/geometry.ts';
+import { cutFrom, type Job, type Lamp, type Lighting } from '../core/job.ts';
 import { toScene } from './camera.ts';
 
 const RAD = Math.PI / 180;
@@ -148,3 +149,19 @@ export const fixtures = (l: Lighting): (RectAreaLight | SpotLight)[] => l.lamps.
   (light as { visibleToCameraRays?: boolean }).visibleToCameraRays = false; // seen in reflections, but never blocks the view
   return light;
 });
+
+/** How many walls it touches, by measure beside realistic pictures: with more the tile comes nearer to them, but white paint beside it turns peach. */
+const TIMES = 1.3;
+/** The color light takes on in a room by going from wall to wall, with a brightness of 1: that of its tile and stone, by area. Beside beige tile everything is a little warmer. The realistic
+ *  picture follows the light and has this by itself; without it the live view looks greyer than the picture. */
+export function roomTint(job: Job): Color {
+  const sum = new Color(0, 0, 0), color = new Map(job.materials.map(m => [m.id, m.color])); let all = 0;
+  for (const s of job.surfaces) {
+    const l = job.layers.find(l => l.surface === s.id && !('region' in l && l.region)), of = (l && cutFrom(l)[0]) ?? null, size = area([poly(s.outline)]);
+    sum.add(new Color(of && color.get(of) || s.color).multiplyScalar(size)); all += size;
+  }
+  if (!all) return new Color(1, 1, 1);
+  // Light touches more than one wall on its way, and takes on some of the color each time.
+  sum.multiplyScalar(1 / all); sum.setRGB(sum.r ** TIMES, sum.g ** TIMES, sum.b ** TIMES);
+  const light = 0.2126 * sum.r + 0.7152 * sum.g + 0.0722 * sum.b; return light > 0 ? sum.multiplyScalar(1 / light) : new Color(1, 1, 1);
+}

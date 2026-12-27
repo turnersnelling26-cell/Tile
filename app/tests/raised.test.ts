@@ -92,7 +92,7 @@ test('the finished samples have nothing new to settle', () => {
 });
 
 test('a chimney breast of ledger panels with a tiled hearth: offcuts are used, nothing asks for grout, and the hearth has its mortar', async () => {
-  assert.match(await good('find_products', { text: 'ledger stone' }), /stacked stone \(Tile\)/);
+  assert.match(await good('find_products', { text: 'ledger stone' }), /stacked-stone/);
   await good('create_job', { name: 'Breast' }); const job = 'breast';
   await good('add_space', { job, name: 'Fireplace', space: { kind: 'fireplace', width: '84 in', height: '108 in', projection: '24 in', opening: { up: '8 in', width: '42 in', height: '30 in' }, hearth: { width: '84 in', depth: '20 in', height: '16 in' } } });
   const tile = made(await good('set_material', { job, type: 'stone', name: 'Ledger panel', size: ['24 in', '6 in'], thickness: '1 in', color: '#8f877b', relief: { form: 'ledger', height: '1/2 in' }, pack: { kind: 'box', pieces: 8 } })), top = ['fireplace-hearth'], ids = (await kept(job)).surfaces.map(s => s.id).filter(s => !top.includes(s));

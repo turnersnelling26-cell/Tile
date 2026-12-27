@@ -171,6 +171,32 @@ function resized(job: Job, surface: string, id: string, to: Box, depth?: number)
   return { job: { ...next, surfaces, layers }, loose: false };
 }
 
+/** Takes an opening to another wall, with its inside, its tile, trim and sealant, and what stands in it, all as they are. `at`: its lower left corner there; without a height it stays as high in the room.
+ *  Tile that ran on from the old wall is laid anew to run on from the new one. Throws, in words, when it cannot go there. */
+export function moveTo(job: Job, surface: string, id: string, to: string, at: { x: number; y?: number }): { job: Job; opening: string; relaid: string[] } {
+  const wall = findSurface(job, surface), next = findSurface(job, to), o = wall.openings.find(x => x.id === id)!, b = bounds([o.outline]);
+  for (const s of [wall, next]) if (!isWall(s) || Math.abs(s.place.tiltDeg - 90) > PLUMB) throw new Error(`${s.name} is not a plumb wall.`);
+  const y = at.y ?? tidy(b.y0 + wall.place.z - next.place.z), by: Point = [at.x - b.x0, y - b.y0], outline = o.outline.map((p): Point => [tidy(p[0] + by[0]), tidy(p[1] + by[1])]), no = whyNot(next, outline); if (no) throw new Error(no);
+  const now = newId(o.type === 'pipe' ? 'valve' : o.type, next.openings.map(x => x.id)), inside = new Set(roundOf(o) ? [] : insideOf(wall, o, meetings(job)));
+  // Its lower left corner goes from the one wall to the other, and all that hangs on it turns with it.
+  const from = toRoom(wall, [b.x0, b.y0]), goes = toRoom(next, [at.x, y]), turn = next.place.turnDeg - wall.place.turnDeg, c = Math.cos(turn * Math.PI / 180), s = Math.sin(turn * Math.PI / 180), round = (d: number) => { const n = tidy(((d % 360) + 360) % 360); return n > 180 ? n - 360 : n; };
+  const move = <P extends { x: number; y: number; z: number }>(p: P): P => ({ ...p, x: tidy(goes[0] + (p.x - from[0]) * c - (p.y - from[1]) * s), y: tidy(goes[1] + (p.x - from[0]) * s + (p.y - from[1]) * c), z: tidy(p.z + goes[2] - from[2]) });
+  const stands = (t: Job['things'][number]): boolean => { const [u, v, off] = onSurface(wall, [t.at.x, t.at.y, t.at.z]); return inside.size > 0 && off < -10 && off > -1000 && u > b.x0 - 1 && u < b.x1 + 1 && v > b.y0 - 1 && v < b.y1 + 1; };
+  const surfaces = job.surfaces.map(x => x === wall ? reshape(x, { openings: x.openings.filter(q => q !== o) }) : x === next ? (r => ({ ...r, edges: [...r.edges, ...wall.edges.filter(e => e.opening === id).map(e => ({ ...e, opening: now }))] }))(reshape(x, { openings: [...x.openings, { ...o, id: now, outline }] }))
+    : inside.has(x.id) ? { ...x, color: x.color === wall.color ? next.color : x.color, place: { ...move(x.place), turnDeg: round(x.place.turnDeg + turn) } } : x);
+  let out: Job = { ...job, surfaces, things: job.things.map(t => stands(t) ? { ...t, at: move(t.at), turnDeg: round(t.turnDeg + turn) } : t) };
+  const old = tileAt(job, wall, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]), of = tileAt(out, findSurface(out, to), [at.x + (b.x1 - b.x0) / 2, y + (b.y1 - b.y0) / 2]), relaid: string[] = [];
+  if (old && of) {
+    const is = readInside(out, findSurface(out, to), findSurface(out, to).openings.at(-1)!), roles = is && is !== 'other' ? [...is.ids] : [], ran = (l: Layer): l is FieldLayer => l.type === 'field' && !l.region && l.material === old.material;
+    const faces = new Map(roles.flatMap(([r, x]) => out.layers.some(l => l.surface === x && ran(l)) ? [[r, findSurface(out, x)] as const] : []));
+    if (faces.size) {
+      const fresh = new Map(lined({ ...out, layers: out.layers.filter(l => !(ran(l) && [...faces.values()].some(f => f.id === l.surface))) }, findSurface(out, to), of, faces).map(l => [l.surface, l]));
+      out = { ...out, layers: out.layers.map(l => { const f = ran(l) && fresh.get(l.surface); return f ? { ...f, id: l.id, name: l.name } : l; }) }; relaid.push(...fresh.keys());
+    }
+  }
+  return { job: out, opening: now, relaid };
+}
+
 /** The parts of the job with one line for each kind of ready niche in it: a new one is counted from the drawing, and one that is gone leaves the list. */
 function withParts(job: Job, c: Catalog | null): Job {
   const inside = readyIn(job), same = (r: Ready, n?: { product: string; item: string }) => n?.product === r.product && n.item === r.item;

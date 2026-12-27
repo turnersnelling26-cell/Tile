@@ -19,14 +19,36 @@ risks itself: assumed sizes, the arch needs a shop and a test piece, three piece
 
 | Fault | State |
 |---|---|
-| A shower that is drawn cannot be made shallower, wider or higher through MCP; only a scanned one can (`renovation`, `tape`). The AI removed all 19 surfaces and built the shower again, went back with `undo`, then worked out the corners and places of ten surfaces by itself and typed them in with `edit_job`. The sizes came out right (31 1/2 in inside, 36 in with the curb), but nothing in the app made sure of it, and it did not tell the user | mended the same evening: `resize_space`, one call. On the shower of this trial it gives the corners the AI had worked out, and `check_job` finds nothing new (`resize`, `resize-mcp`, `resize-ui`). The trial itself was not run again |
-| The sides of a surface that can take trim can only be learned from an error: it asked for side 99 twice, and for a thing called "none", to be told what there is | open |
-| `look` with `compare` refuses a bare wall, so a tile had to be laid before tiles could be compared (twice) | open |
-| `stone_art` does not take a tile or stone of the job in a new drawing: it has to be drawn in stand-in stones and changed in a second call, and the drawing was made anew three times | open |
-| Moving a niche to another wall means taking it out and putting it in again, with trim, sill and valve by hand | open |
-| Three pieces that are 1/50 in too big for their tile stay a PROBLEM in both versions, and the AI found no way to mend them | open |
+| A shower that is drawn cannot be made shallower, wider or higher through MCP; only a scanned one can (`renovation`, `tape`). The AI removed all 19 surfaces and built the shower again, went back with `undo`, then worked out the corners and places of ten surfaces by itself and typed them in with `edit_job`. The sizes came out right (31 1/2 in inside, 36 in with the curb), but nothing in the app made sure of it, and it did not tell the user | mended the same evening: `resize_space`, one call. On the shower of this trial it gives the corners the AI had worked out, and `check_job` finds nothing new (`resize`, `resize-mcp`, `resize-ui`). In the second run below the AI took it by itself |
+| The sides of a surface that can take trim can only be learned from an error: it asked for side 99 twice, and for a thing called "none", to be told what there is | mended: `read_job` with `sides/<surface>` (`trial-faults-mcp`) |
+| `look` with `compare` refuses a bare wall, so a tile had to be laid before tiles could be compared (twice) | mended (`trial-faults-mcp`) |
+| `stone_art` does not take a tile or stone of the job in a new drawing: it has to be drawn in stand-in stones and changed in a second call, and the drawing was made anew three times | mended: ids of the job’s tile and stone (`trial-faults`) |
+| Moving a niche to another wall means taking it out and putting it in again, with trim, sill and valve by hand | mended: `put_in_wall` with `to_wall` (`niche-moves`); not on screen yet |
+| Three pieces that are 1/50 in too big for their tile stay a PROBLEM in both versions, and the AI found no way to mend them | mended: a slightly wider joint, or a drawing a little smaller, with `put_right` `pieces` (`trial-faults`) |
 | Somebody who watches sees the changes, but not what is being done or why; the window stays on the surface that was chosen (an empty slope of the floor while the walls were tiled) | open |
-| The live 3D view shows the walls greyer than the realistic picture does, seen by eye | open |
+| The live 3D view shows the walls greyer than the realistic picture does, seen by eye | mostly mended, by measure beside pictures of four showers: the light that walls throw back has the color of their tile (`roomTint`). Beige tile is most of the way to the warmth of the picture; more of it turned white paint peach |
+
+### The same two briefs again, late the same evening
+
+A new Claude Code session with only the tools and nothing of the first run, after the mends above. One run of each, and the designs are not the same, so the numbers show a direction and no more.
+
+| | First design, before | now | Changes of mind, before | now |
+|---|---|---|---|---|
+| Calls | 144 | 78 | 115 | 58 |
+| Refused | 8 | 0 | 2 | 1 |
+| Time | 9 min 26 s | 4 min 28 s | 5 min 15 s | 3 min 36 s |
+| Text the tools sent back | 351,000 characters | 198,000 | 197,000 | 122,000 |
+
+It resized the shower with one call of `resize_space` (`depth_with_curb`), took the niche to the other wall with `to_wall` (refused once, because the valve was in the way, then right), and compared four tiles on the bare wall. `sides/` and `put_right` `pieces` were not called for. The owner has not judged it.
+
+| Left over | State |
+|---|---|
+| One stem of the branch does not fit in a 12 x 12 of the walnut travertine it was changed to: a real misfit, told to the user, but left in the job | open: nothing offers a larger tile of the same stone, or a cut through the stem |
+| `buying_list` says one piece of the cream marble is too big for its 12 x 24, `check_job` does not | open |
+| Asked for the cost, it did not call `rough_price`; it gave its own ballpark and said that it was one | open |
+| Its first comparison of tiles in 3D came out strongly orange: a first form of `roomTint`, tried only on rooms with lamps, also tinted plain daylight | mended after the run, measured with and without lamps; the trial was not run again |
+| A new job without lamps is much brighter in 3D than in the picture (wall tile 240 of 255 against 198), so pale tiles are hard to tell apart; it was so before | open |
+| It told the user that `presentation.pdf` may still hold pictures of the earlier version | open: not looked into |
 
 ## 2026-12-26: the restroom of a small café and a laundry, through the MCP tools
 

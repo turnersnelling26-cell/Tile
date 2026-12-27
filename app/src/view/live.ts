@@ -1,5 +1,5 @@
 // The live 3D view: orbit, zoom, and redraw only when something changed.
-import { Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
+import { Matrix4, type Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, RectAreaLightNode, RenderPipeline, type RectAreaLight, Vector2, Vector3, WebGPURenderer, type PassNode, type Scene } from 'three/webgpu';
 import { mrt, normalView, pass, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
@@ -12,7 +12,7 @@ import { toRoom, type Vec3 } from '../core/surface.ts';
 import { backOf, dragged, HANGS } from '../core/things.ts';
 import { aim, EYE, fromScene, toScene, type Look } from './camera.ts';
 import { standingFrom, walkTo, type Shell } from './shell.ts';
-import { bounced, evenDay, exposure, fromFloor } from './light.ts';
+import { bounced, evenDay, exposure, fromFloor, roomTint } from './light.ts';
 import { buildBeside } from './beside.ts';
 import { openTowards, placement, type Built } from './scene.ts';
 import { layShade } from './contact.ts';
@@ -149,9 +149,10 @@ export class LiveView {
     this.#built = built; this.#coming = null;
     // What is being dragged goes on from where it is held, in the new room.
     if (this.#drag) { const d = this.#drag; d.meshes = (built.scene.children.filter(o => o instanceof Mesh && o.name.startsWith(`thing:${d.t.id}/`)) as Mesh[]).map(mesh => ({ mesh, was: mesh.matrix.clone() })); this.#carry(); }
-    this.#built.scene.add(bounced(job.lighting, roomArea(job)), fromFloor(job.lighting, roomArea(job)));
+    const tint = roomTint(job), tinted = <T extends { color: Color }>(l: T): T => { l.color.multiply(tint); return l; }, floor = fromFloor(job.lighting, roomArea(job)); floor.groundColor.multiply(tint);
+    this.#built.scene.add(tinted(bounced(job.lighting, roomArea(job))), floor);
     const windows = this.#built.scene.userData.windows as RectAreaLight[];
-    if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; this.#built.scene.add(evenDay(job.lighting, EVEN)); }
+    if (windows.length) { this.#built.scene.add(...windows); this.#built.scene.environmentIntensity = BOUNCED; this.#built.scene.add(tinted(evenDay(job.lighting, EVEN))); }
     const shut = windows.length > 0;
     if (!built.scene.userData.yard) layShade(built.scene, job, built.layouts); // in the sun there is a real one
     this.#mirrors.dress(built.scene); // the last room, until this one is there with all its stone

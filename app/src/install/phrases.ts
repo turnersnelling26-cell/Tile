@@ -1867,6 +1867,7 @@ Before tile goes on the membrane: * → Antes de poner azulejo sobre la membrana
 *: # piece does not fit in one tile of * with its veins running that way. → *: # pieza no cabe en un azulejo de * con las vetas en ese sentido.
 *: # pieces do not fit in one tile of * with its veins running that way. → *: # piezas no caben en un azulejo de * con las vetas en ese sentido.
 Use a larger stone, or a smaller largest piece. → Use una piedra más grande, o haga más chica la pieza mayor.
+It is a matter of a hair: with a slightly wider joint between the pieces they fit. → Es cuestión de un pelo: con una junta un poco más ancha entre las piezas, caben.
 * is @ wide, and * is made for @ to @. → * mide @ de ancho, y * está hecho para @ a @.
 *: the joint is @ wide, and * is made for @ to @. → *: la junta mide @ de ancho, y * está hecho para @ a @.
 A movement joint is @ wide, and * is made for @ to @. → Una junta de movimiento mide @ de ancho, y * está hecho para @ a @.
