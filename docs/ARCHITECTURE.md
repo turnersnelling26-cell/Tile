@@ -210,6 +210,8 @@ The material library and the ratings given in the app and the contractor's usual
 - **Two at once** (`core/merge.ts`): when one opened another design while the other changed the first, all are brought to the same design before they are put together, so a change stays in the design it was made in.
 - `describeChanges` compares the same design before and after, so opening another is one line of the history and not a hundred.
 - The proposal (`share/proposal.ts`) starts with all ticked designs side by side, only what differs under each, then has a page for each and one place to mark. Pictures are the realistic ones kept for the client where they still show that design (`sceneMark`), or else from the live 3D view (`view/quick.ts`), all from the first saved view. The presentation, buying list and installer's package are for the open design.
+- What the customer says of a design (`said` in the choice) is put in by a person on the page `ui/RoundView.tsx`: pictures only, no price and no note of the contractor's. `core/said.ts` puts it into words for the AI. A copy of a design starts without an answer.
+- `core/taste.ts` holds what people said before: the owner's 24 grades of 2026-12-27, and every job of the folder a client approved, read from the jobs themselves, so nothing is stored twice and no name goes along. Held back one by one, the kind of a design (one tile, gradient, figure) misses its grade by 1.04 on average, the mean of all by 1.28; the kinds were named after the grades were known, so take it as a hint.
 
 ## Orders to suppliers
 
@@ -224,6 +226,12 @@ The material library and the ratings given in the app and the contractor's usual
 - An approval, a design to choose from and a copy of a job leave orders out.
 
 ## Suggested designs
+
+`start_session` (`server/sessionTool.ts`) begins before that, with what a customer says:
+
+- `core/saidSizes.ts` reads rough sizes in plain words for each kind of place. It knows which sizes a design really needs (`NEEDED`), fills the rest with the usual ones, and keeps apart what was read, what was assumed, what was not used and what is worth asking.
+- `core/picks.ts` finds a tile by the way people name it, over an index of the whole catalog that is built once: maker, item number or color number, then the words of series and color, also half or misspelled, then size, finish and shape. A color seen in a picture or a general word (“white subway”) never makes a match sure, and neither does a name that fits two tiles. The answer is `sure`, `open` or `missing`.
+- Both are kept in the job as `wishes` (version 59 of the file; may be left out). They belong to the job and not to one design, are on no paper, and do not change the version of the design (`designOnly`). E-mail addresses and phone numbers are taken out of the words. `wishLine` tells them in one line to every tool that designs; `suggest` lays each picked color once, in the first schemes it fits, and lets the other designs go their own way.
 
 `core/suggest.ts` proposes whole designs for a space: tile for the walls, the shower floor and the floor, laid and grouted. `ui/SuggestView.tsx` (from **Compare designs**, or beside **Choose tile** in a bare job) and the MCP tool `suggest_designs` use it. The job file did not change: what is taken is an ordinary design.
 

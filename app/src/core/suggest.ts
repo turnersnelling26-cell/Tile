@@ -15,6 +15,7 @@ import type { FieldLayer, Job, Material, Surface } from './job.ts';
 import { largestCuts } from './largest.ts';
 import { cover, type Cover } from './lay.ts';
 import { shift, tileLookOf, type TileKind } from './looks.ts';
+import { itemKey, pickedItems } from './picks.ts';
 import { asMaterial, materialType, tileSeries, useProduct, type Catalog } from './products.ts';
 import { comesAlong, isStandIn } from './sheeted.ts';
 import { endsAtFloor, flightsOf, wholeAtNosing } from './stairs.ts';
@@ -226,6 +227,8 @@ function against(job: Job, on: Surface[], x: Cand): string | null {
   if (out && x.m.dcof === null && x.m.surface !== 'structured' && x.m.surface !== 'grip') return 'it is smooth and has no wet slip number (DCOF), which rain asks for';
   return null;
 }
+/** For whoever asks where a tile may go: what speaks against it there, or null. */
+export const speaksAgainst = against;
 export const suits = (job: Job, on: Surface[], x: Cand): boolean => against(job, on, x) === null;
 
 /** Upright places first, then those that are walked on. */
@@ -236,10 +239,13 @@ type Parts = [Place, Surface[]][];
 export function* suggest(job: Job, c: Catalog, wish: Wish = {}, count = 4): Generator<Idea> {
   const turn = wish.turn ?? 0, like = wish.like && Object.keys(wish.like).length ? wish.like : undefined, keep = new Set(wish.keep ?? []), { places: all, setting } = placesOf(job), on = (p: Place) => keep.has(p) ? [] : all[p] ?? [], of = (list: Place[]): Parts => list.map((p): [Place, Surface[]] => [p, on(p)]), faces = of(UPRIGHT), downs = of(DOWN), pan = on('pan'), some = (p: Parts) => p.some(([, s]) => s.length), upright = some(faces), floor = some(downs), tone = like ? undefined : wish.tone && TONES[wish.tone][1];
   if (!upright && !pan.length && !floor) return;
+  // What the customer picked comes first, each color once; the other designs then go their own way with tile like it.
+  const mine = pickedItems(job), chosenBy = mine.size ? candidates(c).filter(x => mine.has(itemKey(x.p, x.i))) : [], had = new Set<string>(), upTo = faces.flatMap(([, s]) => s), under = downs.flatMap(([, s]) => s);
+  const takes = (spec: Spec | null | undefined, s: Scheme, surfaces: Surface[]) => !!spec && surfaces.length > 0 && chosenBy.some(x => spec.kinds.includes(x.kind) && spec.fits(x) && keepsWord(s, spec, x) && suits(job, surfaces, x)), forPick = (s: Scheme) => takes(s.wall, s, upTo) || takes(s.pan, s, pan) || takes(s.floor === 'pan' ? s.pan : s.floor, s, under);
   const able = SCHEMES.filter(s => (s.on ?? 'room') === setting && (s.needs === 'both' ? upright && floor : s.needs === 'floor' ? floor : upright || pan.length && !floor)), tries = able.length * (like ? 3 : 2);
   if (!able.length) return;
   // Those that suit the feeling first, then the others; the next turn goes on where this one ended, and round again with other tile.
-  const order = [...able.filter(s => wish.feel && s.feels.includes(wish.feel)), ...able.filter(s => !wish.feel || !s.feels.includes(wish.feel))], given = (n: number) => ({ n, series: new Set<string>(), schemes: new Set<string>() });
+  const felt = [...able.filter(s => wish.feel && s.feels.includes(wish.feel)), ...able.filter(s => !wish.feel || !s.feels.includes(wish.feel))], order = chosenBy.length ? [...felt.filter(forPick), ...felt.filter(s => !forPick(s))] : felt, given = (n: number) => ({ n, series: new Set<string>(), schemes: new Set<string>() });
   const keptColor = (p: Place) => { const s = all[p]?.find(s => job.layers.some(l => l.surface === s.id && l.type === 'field' && !l.region)); const l = s && job.layers.find(l => l.surface === s.id && l.type === 'field'); return keep.has(p) && l && l.type === 'field' ? job.materials.find(m => m.id === l.material)!.color : null; };
   // A scheme for which nothing is found is passed over, so the turns before are gone through again (only choosing, not laying out) to know where this one starts.
   // Counting `count` on for every turn would show a design twice.
@@ -251,9 +257,9 @@ export function* suggest(job: Job, c: Catalog, wish: Wish = {}, count = 4): Gene
       const scheme = order[at % order.length], lap = Math.floor(at / order.length);
       // With a picture few designs may do, so one may come again with other tile.
       if (got.schemes.has(scheme.id) && !(like && at >= from + order.length)) continue;
-      const idea = build(job, c, scheme, { key: `${scheme.id}/${lap}`, round: lap, tone, like, used: got.series, setting, faces, pan, downs, kept: { wall: UPRIGHT.map(keptColor).find(c => c) ?? null, floor: [...DOWN, 'pan' as const].map(keptColor).find(c => c) ?? null } }, !now);
+      const idea = build(job, c, scheme, { key: `${scheme.id}/${lap}`, round: lap, tone, like, used: got.series, mine, had, setting, faces, pan, downs, kept: { wall: UPRIGHT.map(keptColor).find(c => c) ?? null, floor: [...DOWN, 'pan' as const].map(keptColor).find(c => c) ?? null } }, !now);
       const same = idea && `${scheme.id} ${idea.chosen.map(x => `${x.pick} ${x.secondPick}`).join()}`; if (!idea || shown.has(same!)) continue; // the only tile there is for it
-      shown.add(same!);
+      shown.add(same!); for (const x of chosenBy) if (idea.chosen.some(y => y.pick === x.m.id)) had.add(colorOf(x));
       got.schemes.add(scheme.id); got.n++; next = at + 1;
       if (now) yield { ...idea, ...like ? { like } : {}, id: `${scheme.id}-${lap + 1}`, ...((only) => ({ name: only ? only[0] : scheme.name, why: only ? only[1] : scheme.why }))(!pan.length && !floor ? scheme.alone : like && idea.chosen.some(x => (x.place === 'pan' || DOWN.includes(x.place as Place)) && colorGap(x.tile.color, idea.chosen[0].tile.color) > 18) ? scheme.apart : undefined) };
     }
@@ -261,7 +267,11 @@ export function* suggest(job: Job, c: Catalog, wish: Wish = {}, count = 4): Gene
   }
 }
 
-type Told = { key: string; round: number; tone?: string; like?: Like; used: Set<string>; setting: Setting; faces: Parts; pan: Surface[]; downs: Parts; /** Tile that is settled, for a design that is changed. */ set?: { wall?: Cand; pair?: Cand; pan?: Cand; floor?: Cand; second?: Cand }; kept: { wall: string | null; floor: string | null } };
+/** One color of one series, in whatever size. */
+const colorOf = (x: Cand) => `${x.series}/${x.called}`;
+/** A design whose name or words promise a color keeps it, whoever picked the tile. */
+const keepsWord = (scheme: Scheme, spec: Spec, x: Cand): boolean => !scheme.named || !Array.isArray(spec.aim) || spec.aim.some(a => colorGap(a, x.m.color) < 15);
+type Told = { key: string; /** Items the customer picked, and the colors of them that a design has already. */ mine?: Set<string>; had?: Set<string>; round: number; tone?: string; like?: Like; used: Set<string>; setting: Setting; faces: Parts; pan: Surface[]; downs: Parts; /** Tile that is settled, for a design that is changed. */ set?: { wall?: Cand; pair?: Cand; pan?: Cand; floor?: Cand; second?: Cand }; kept: { wall: string | null; floor: string | null } };
 /** `only`: just whether there is one, without the slow look for the best cuts. */
 function build(start: Job, c: Catalog, scheme: Scheme, t: Told, only = false): Omit<Idea, 'id' | 'name' | 'why'> | null {
   const all = candidates(c), set = t.set ?? {}, upright = t.faces.flatMap(([, s]) => s), floors = t.downs.flatMap(([, s]) => s), risers = t.faces.find(([p]) => p === 'riser')![1];
@@ -284,8 +294,9 @@ function build(start: Job, c: Catalog, scheme: Scheme, t: Told, only = false): O
       if (lead && t.setting !== 'room' && t.used.has(x.m.id)) continue; // on so few surfaces, one tile twice is one design twice
       const twin = !!of && x.series === of.series && x.called === of.called; if (spec.same === 'must' && of && !twin) continue;
       const follows = twin && spec.same && !want, gap = follows ? 0 : colorGap(x.m.color, aim), dull = follows ? 0 : Math.max(0, strength(aim) - strength(x.m.color));
-      if (gap + dull * 0.8 /* a gray is no answer to blue */ > far || asked && strength(aim) > 14 && turnApart(aim, x.m.color) > 45) continue;
-      const score = gap + dull * 0.8 + (spec.rather && !spec.rather(x) ? 7 : 0) + (lead && t.used.has(x.series) ? 30 : 0) + (x.p.body === 'stone' ? 4 : 0) + (x.m.bumps && x.m.bumps !== 'grain' && spec.fits !== RIBBED ? 6 : 0) + (twin && spec.same ? want ? -3 : -12 : 0) + (t.setting === 'steps' && sliver(spec, x) ? 14 : 0) + mix32(`${t.key}/${x.m.id}`) * (want ? 3 : 8);
+      const own = !!t.mine?.size && t.mine.has(itemKey(x.p, x.i)) && !t.had?.has(colorOf(x)) && !(of && twin), first = own && !asked && keepsWord(scheme, spec, x);
+      if (!first && gap + dull * 0.8 /* a gray is no answer to blue */ > far || asked && strength(aim) > 14 && turnApart(aim, x.m.color) > 45) continue;
+      const score = gap + dull * 0.8 + (spec.rather && !spec.rather(x) ? 7 : 0) + (lead && t.used.has(x.series) ? 30 : 0) + (x.p.body === 'stone' ? 4 : 0) + (x.m.bumps && x.m.bumps !== 'grain' && spec.fits !== RIBBED ? 6 : 0) + (twin && spec.same ? want ? -3 : -12 : 0) + (t.setting === 'steps' && sliver(spec, x) ? 14 : 0) + mix32(`${t.key}/${x.m.id}`) * (want ? 3 : 8) - (first ? 200 : own ? 12 : 0);
       if (score < least && also(x)) { least = score; best = x; }
     }
     return best;

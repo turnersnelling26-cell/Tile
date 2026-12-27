@@ -3,14 +3,16 @@ import { readFileSync } from 'node:fs';
 import type { CatalogFile } from '../../src/core/catalog.ts';
 import { DALTILE, daltileCatalog, MARAZZI, productPages, readPage, type Brand, type Page } from './daltile.ts';
 import { MSI_MAP, msiCatalog, readMsi, tilePages, type MsiPage } from './msi.ts';
+import { readRiad, RIAD_MAP, riadCatalog, riadPages, type RiadPage } from './riad.ts';
 
 /** What was read of one page. */
-export type Known = { /** The day the site said it changed. */ changed: string; read: string; /** Null when the page is not laid out as expected. */ page: Page | MsiPage | null };
+export type Known = { /** The day the site said it changed. */ changed: string; read: string; /** Null when the page is not laid out as expected. */ page: Page | MsiPage | RiadPage | null };
 export type Maker = {
-  id: string; name: string; sitemap: string;
+  id: string; name: string; /** Its list of pages; where that is a list of lists, `lists` says which of them hold products. */ sitemap: string; lists?: RegExp;
+  /** For a site that asked for patience: ms between two requests, when more than the usual, and to wait and go on when it answers 429. */ slow?: { pause: number };
   /** What its site says about using it, read by a person or an LLM, in our words. robots.txt is kept by polite.ts; this is for the user to decide on. */ terms: { says: string; url: string; read: string };
   /** The product pages among all pages of the site. */ pages(all: { url: string; changed: string }[]): { url: string; changed: string }[];
-  read(url: string, html: string): Page | MsiPage | null;
+  read(url: string, html: string): Page | MsiPage | RiadPage | null;
   /** What is left out goes into `left`, each with why. */ build(known: Record<string, Known>, left?: string[]): CatalogFile;
 };
 
@@ -33,4 +35,7 @@ export const MAKERS: Maker[] = [
   { id: 'msi', name: 'MSI', sitemap: MSI_MAP, pages: tilePages, read: readMsi,
     terms: { says: 'Its notice lets visitors in the United States and Canada use what is on the site for noncommercial personal purposes, or to do business with MSI. If you do not buy MSI tile from a dealer, switch this off.', url: 'https://www.msisurfaces.com/copyright-disclaimer.aspx', read: '2026-12-25' },
     build: (known, left) => msiCatalog(Object.values(known).filter(k => k.page).map(k => ({ page: k.page as MsiPage, read: k.read })), left, sku => inTile('MSI').has(plain(sku))) },
+  { id: 'riad', name: 'Riad Tile', sitemap: RIAD_MAP, lists: /sitemap_products/, slow: { pause: 12_000 }, pages: riadPages, read: readRiad,
+    terms: { says: 'Its terms allow personal, non-commercial use of the site and no copying of its content. They say nothing about programs that read it. Only facts are kept here: numbers, sizes, uses. If you use this for paid work, ask Riad Tile; until then you can switch this off.', url: 'https://riadtile.com/policies/terms-of-service', read: '2026-12-27' },
+    build: (known, left) => riadCatalog(Object.values(known).filter(k => k.page).map(k => ({ page: k.page as RiadPage, read: k.read })), left) },
 ];

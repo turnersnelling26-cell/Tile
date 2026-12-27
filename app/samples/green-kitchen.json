@@ -1,0 +1,971 @@
+{
+  "kind": "tile-job",
+  "schemaVersion": 59,
+  "id": "sample-green-kitchen",
+  "name": "Sample: green kitchen",
+  "client": "",
+  "notes": "Sample job, made only with the MCP tools: samples/steps/green-kitchen.json. Sizes are made up. One green glaze in small pickets from the counter to the ceiling, with white oak, a cream hood and brass. Nothing else is asked of the wall. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering.",
+  "units": "in",
+  "currency": "$",
+  "rules": {
+    "minPiece": 25.4,
+    "wastePercent": 10,
+    "minFall": 2,
+    "cutGap": 6.35,
+    "cutMargin": 12.7,
+    "jointSpacing": 7315.2,
+    "jointSpacingExposed": 3657.6,
+    "minDcof": 0.42,
+    "jointPerSpread": 3,
+    "longTile": 381,
+    "longOffset": 0.33,
+    "maxStep": 0.79375,
+    "flatGap": 6.35,
+    "flatGapLong": 3.175,
+    "flatNear": 1.5875
+  },
+  "surfaces": [
+    {
+      "id": "kitchen-back-wall",
+      "name": "Kitchen back wall",
+      "type": "wall",
+      "outline": [
+        [0, 0],
+        [3246.4375, 0],
+        [3246.4375, 1524],
+        [0, 1524]
+      ],
+      "openings": [],
+      "place": {
+        "x": 0,
+        "y": 0,
+        "z": 914.4,
+        "turnDeg": 0,
+        "tiltDeg": 90
+      },
+      "color": "#dfe3e2",
+      "wet": false,
+      "outdoors": false,
+      "substrate": "Drywall that stays",
+      "waterproofing": null,
+      "edges": [],
+      "movementJoints": []
+    }
+  ],
+  "materials": [
+    {
+      "id": "white-gloss-3x6",
+      "name": "White gloss 3 x 6",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [152.4, 76.2],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#f1f0ea",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sage-gloss-2x8",
+      "name": "Sage gloss 2 x 8",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [203.2, 50.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#8fa58c",
+      "finish": "gloss",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "charcoal-matte-12x24",
+      "name": "Charcoal matte 12 x 24",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [609.6, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#4a4c4f",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "sand-matte-12x12",
+      "name": "Sand matte 12 x 12",
+      "maker": "",
+      "type": "tile",
+      "shape": "rectangle",
+      "size": [304.8, 304.8],
+      "point": 0,
+      "thickness": 7.9375,
+      "color": "#cdbfa6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "white-hex-2",
+      "name": "White matte 2 in hexagon",
+      "maker": "",
+      "type": "tile",
+      "shape": "hexagon",
+      "size": [50.8, 50.8],
+      "point": 0,
+      "thickness": 6.35,
+      "color": "#ecebe6",
+      "finish": "matte",
+      "variation": 3,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "marble-1x2",
+      "name": "White marble 1 x 2",
+      "maker": "",
+      "type": "stone",
+      "shape": "rectangle",
+      "size": [50.8, 25.4],
+      "point": 0,
+      "thickness": 9.525,
+      "color": "#e4e4e0",
+      "finish": "satin",
+      "variation": 8,
+      "veins": {
+        "amount": 75,
+        "clouds": 25,
+        "spacing": 90,
+        "color": "#7d8289"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "box",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-white",
+      "name": "White grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#e6e4dd",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-grey",
+      "name": "Warm grey grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#a7a39b",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "grout-charcoal",
+      "name": "Charcoal grout",
+      "maker": "",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#3f4042",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "unknown",
+      "floors": "unknown",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Placeholder. Measure the real product and check its data sheet.",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null
+    },
+    {
+      "id": "daltile-mr49-2-x-5",
+      "name": "Miramo, glossy, picket undulated mosaic, 2 x 5, Reef, 2 x 5 mosaic",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "picket",
+      "size": [50.8, 127],
+      "point": 25.4,
+      "thickness": 6.35,
+      "color": "#576a5e",
+      "finish": "gloss",
+      "variation": 22,
+      "veins": {
+        "amount": 0,
+        "clouds": 60,
+        "spacing": 30.8,
+        "color": "#1a3224"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "no",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Miramo, product pages of its colors, this one first, https://www.daltile.com/products/mosaic/miramo/aqua, read 2026-12-24. Its page does not give the angle of the points: 90° is assumed",
+      "pack": {
+        "kind": "sheet",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "handmade",
+      "finishWords": "undulated",
+      "sku": "MR49 2 x 5",
+      "product": "daltile-miramo-glossy-picket-undulated-mosaic-2-x-5"
+    },
+    {
+      "id": "ardex-38688",
+      "name": "FL Rapid-Set, Flexible, Sanded Grout, #43 Battleship, 25 lb bag",
+      "maker": "ARDEX",
+      "type": "grout",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#948981",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "ARDEX FL Rapid Set Sanded Grout, colors with item numbers, Tile Tools, https://tiletools.com/products/ardex-fl-rapid-set-sanded-grout, read 2026-12-24. One bag fills 6.4 litres of joint, worked out from its coverage table",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": null,
+        "litres": 6.4
+      },
+      "price": null,
+      "sku": "38688",
+      "product": "ardex-fl",
+      "joints": [1.5875, 12.7]
+    },
+    {
+      "id": "daltile-mr48-2-x-5",
+      "name": "Miramo, glossy, picket undulated mosaic, 2 x 5, Horizon, 2 x 5 mosaic",
+      "maker": "Daltile",
+      "type": "tile",
+      "shape": "picket",
+      "size": [50.8, 127],
+      "point": 25.4,
+      "thickness": 6.35,
+      "color": "#335759",
+      "finish": "gloss",
+      "variation": 28,
+      "veins": {
+        "amount": 0,
+        "clouds": 60,
+        "spacing": 30.8,
+        "color": "#001e21"
+      },
+      "relief": {
+        "height": 0.9,
+        "spacing": 55
+      },
+      "wetAreas": "yes",
+      "floors": "no",
+      "exterior": "unknown",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Daltile Miramo, product pages of its colors, this one first, https://www.daltile.com/products/mosaic/miramo/aqua, read 2026-12-24. Its page does not give the angle of the points: 90° is assumed",
+      "pack": {
+        "kind": "sheet",
+        "pieces": null,
+        "area": null,
+        "litres": null
+      },
+      "price": null,
+      "surface": "handmade",
+      "finishWords": "undulated",
+      "sku": "MR48 2 x 5",
+      "product": "daltile-miramo-glossy-picket-undulated-mosaic-2-x-5"
+    },
+    {
+      "id": "schluter-seta50g",
+      "name": "ALL-SET, Grey, 50 lb",
+      "maker": "Schluter",
+      "type": "mortar",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#9a9a97",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "Schluter Illustrated Price List USA (2023-04-01), page 176, https://cdn.shopify.com/s/files/1/0418/4267/1782/files/Schluter_Price_List_USA.pdf, read 2026-12-24",
+      "pack": {
+        "kind": "bag",
+        "pieces": null,
+        "area": 5574182.4,
+        "litres": null
+      },
+      "price": null,
+      "sku": "SETA50G",
+      "product": "schluter-all-set",
+      "packFor": "1/4 x 1/4 in trowel, tile over DITRA or DITRA-HEAT"
+    },
+    {
+      "id": "ardex-38733",
+      "name": "SX 100% Silicone Sealant, #43 Battleship",
+      "maker": "ARDEX",
+      "type": "sealant",
+      "shape": "none",
+      "size": [0, 0],
+      "point": 0,
+      "thickness": 0,
+      "color": "#948981",
+      "finish": "matte",
+      "variation": 0,
+      "veins": {
+        "amount": 0,
+        "clouds": 0,
+        "spacing": 60,
+        "color": "#8a8d90"
+      },
+      "relief": {
+        "height": 0,
+        "spacing": 40
+      },
+      "wetAreas": "yes",
+      "floors": "yes",
+      "exterior": "yes",
+      "dcof": null,
+      "spread": {
+        "size": null,
+        "bow": null
+      },
+      "sheet": null,
+      "clay": null,
+      "grain": "any",
+      "verified": false,
+      "source": "ARDEX SX Silicone Sealant, colors with item numbers, Tile Tools, https://tiletools.com/products/ardex-sx-silicone-sealant, read 2026-12-24",
+      "pack": {
+        "kind": "tube",
+        "pieces": null,
+        "area": null,
+        "litres": 0.299
+      },
+      "price": null,
+      "sku": "38733",
+      "product": "ardex-sx"
+    }
+  ],
+  "layers": [
+    {
+      "type": "field",
+      "id": "kitchen-back-wall-tile",
+      "name": "Field tile",
+      "surface": "kitchen-back-wall",
+      "region": null,
+      "material": "daltile-mr49-2-x-5",
+      "grout": "ardex-38688",
+      "mortar": "schluter-seta50g",
+      "bed": 3.175,
+      "pattern": {
+        "type": "picket"
+      },
+      "joint": 3.175,
+      "edgeJoint": 3.175,
+      "trim": null,
+      "groutRecess": 1,
+      "origin": [1623.219, 762],
+      "rotationDeg": 0,
+      "mix": null,
+      "soldAs": null,
+      "swaps": []
+    }
+  ],
+  "stock": [],
+  "onHand": [],
+  "parts": [],
+  "clay": {
+    "way": "cutters",
+    "bed": [256, 256],
+    "wall": 1.2,
+    "plate": 2,
+    "vent": 5,
+    "slab": [400, 300],
+    "gap": 8,
+    "bit": 3.175,
+    "spares": 20,
+    "least": 8,
+    "longest": 150,
+    "slender": 4
+  },
+  "views": [
+    {
+      "id": "from-the-front",
+      "name": "From the front",
+      "from": {
+        "x": 1600.2,
+        "y": -3251.2,
+        "z": 1473.2
+      },
+      "to": {
+        "x": 1600.2,
+        "y": 0,
+        "z": 1397
+      },
+      "fovDeg": 50
+    }
+  ],
+  "lighting": {
+    "daylight": 230,
+    "daylightFromDeg": -60,
+    "brightness": 1,
+    "whiteBalance": 4900,
+    "lamps": [],
+    "throughWindow": true
+  },
+  "things": [
+    {
+      "id": "base-cabinets",
+      "name": "White oak base cabinets, left",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        1143,
+        609.6,
+        876.3
+      ],
+      "turnDeg": 0,
+      "color": "#c9b08b",
+      "finish": "satin",
+      "metal": "#b8944f"
+    },
+    {
+      "id": "base-cabinets-2",
+      "name": "White oak base cabinets, right",
+      "kind": "base-cabinets",
+      "at": {
+        "x": 2057.4,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        1189.0375,
+        609.6,
+        876.3
+      ],
+      "turnDeg": 0,
+      "color": "#c9b08b",
+      "finish": "satin",
+      "metal": "#b8944f"
+    },
+    {
+      "id": "countertop",
+      "name": "Countertop, left",
+      "kind": "box",
+      "at": {
+        "x": 0,
+        "y": 0,
+        "z": 876.3
+      },
+      "size": [
+        1143,
+        647.7,
+        38.1
+      ],
+      "turnDeg": 0,
+      "color": "#eae4d6",
+      "finish": "satin"
+    },
+    {
+      "id": "countertop-2",
+      "name": "Countertop, right",
+      "kind": "box",
+      "at": {
+        "x": 2057.4,
+        "y": 0,
+        "z": 876.3
+      },
+      "size": [
+        1189.0375,
+        647.7,
+        38.1
+      ],
+      "turnDeg": 0,
+      "color": "#eae4d6",
+      "finish": "satin"
+    },
+    {
+      "id": "range-with-oven",
+      "name": "Range",
+      "kind": "range",
+      "at": {
+        "x": 1143,
+        "y": 0,
+        "z": 0
+      },
+      "size": [
+        914.4,
+        660.4,
+        914.4
+      ],
+      "turnDeg": 0,
+      "color": "#efeae0",
+      "finish": "satin"
+    },
+    {
+      "id": "plain-box",
+      "name": "Plaster hood",
+      "kind": "box",
+      "at": {
+        "x": 1092.2,
+        "y": 0,
+        "z": 1854.2
+      },
+      "size": [
+        1016,
+        482.6,
+        584.2
+      ],
+      "turnDeg": 0,
+      "color": "#f2ecdf",
+      "finish": "matte"
+    },
+    {
+      "id": "mantel",
+      "name": "White oak lip of the hood",
+      "kind": "mantel",
+      "at": {
+        "x": 1066.8,
+        "y": 0,
+        "z": 1752.6
+      },
+      "size": [
+        1066.8,
+        508,
+        101.6
+      ],
+      "turnDeg": 0,
+      "color": "#b8966a",
+      "finish": "satin"
+    },
+    {
+      "id": "vase-with-branches",
+      "name": "Vase with branches",
+      "kind": "vase",
+      "at": {
+        "x": 2489.2,
+        "y": -177.8,
+        "z": 914.4
+      },
+      "size": [
+        254,
+        254,
+        457.2
+      ],
+      "turnDeg": 0,
+      "color": "#e6dfd0",
+      "finish": "satin"
+    },
+    {
+      "id": "bowl-of-fruit",
+      "name": "Bowl of fruit",
+      "kind": "bowl",
+      "at": {
+        "x": 457.2,
+        "y": -177.8,
+        "z": 914.4
+      },
+      "size": [
+        304.8,
+        304.8,
+        127
+      ],
+      "turnDeg": 0,
+      "color": "#efece6",
+      "finish": "satin"
+    }
+  ],
+  "pictures": [],
+  "offer": {
+    "intro": "",
+    "showPrice": false,
+    "materials": true,
+    "markupPercent": 0,
+    "lines": [],
+    "labor": [],
+    "taxPercent": 0,
+    "taxOn": "materials",
+    "itemized": true,
+    "depositPercent": 0,
+    "validDays": 30,
+    "from": "",
+    "excludes": "",
+    "terms": ""
+  },
+  "approvals": [],
+  "site": {
+    "sizes": [],
+    "work": [],
+    "lots": [],
+    "punch": [],
+    "level": [],
+    "photos": []
+  },
+  "history": [],
+  "build": {
+    "system": "schluter",
+    "walls": "studs",
+    "dryWalls": "drywall",
+    "floor": "wood",
+    "pan": "tray",
+    "studs": 406.4,
+    "grout": "keep",
+    "picks": [],
+    "skip": []
+  },
+  "room": {
+    "paint": "#f2ecdf",
+    "floor": "oak",
+    "ceiling": 2438.4,
+    "snug": true
+  },
+  "composed": [
+    {
+      "surfaces": [
+        "kitchen-back-wall"
+      ],
+      "paint": [
+        {
+          "tiles": [
+            "reef"
+          ]
+        }
+      ],
+      "unit": 25.4,
+      "tiles": {
+        "reef": "daltile-mr49-2-x-5",
+        "deep": "daltile-mr48-2-x-5"
+      }
+    }
+  ]
+}

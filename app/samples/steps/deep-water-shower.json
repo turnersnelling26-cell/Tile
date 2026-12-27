@@ -1,0 +1,770 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: deep water shower",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Shower",
+   "space": {
+    "kind": "shower",
+    "width": "60 in",
+    "depth": "37 in",
+    "height": "96 in",
+    "drain": {
+     "type": "point"
+    },
+    "curb": {
+     "height": "4 in",
+     "width": "5 in"
+    },
+    "niches": [
+     {
+      "wall": "back",
+      "across": "36 in",
+      "up": "42 in",
+      "width": "13 in",
+      "height": "24 in",
+      "depth": "3 1/2 in"
+     }
+    ]
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall"
+   ],
+   "tile": {
+    "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+    "item": "Sea Speckle, 1 x 1 mosaic"
+   },
+   "pattern": "grid",
+   "grout": {
+    "look": "blend"
+   }
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall"
+   ],
+   "with": [
+    "shower-niche-back",
+    "shower-niche-left",
+    "shower-niche-right",
+    "shower-niche-sill",
+    "shower-niche-top"
+   ],
+   "tiles": {
+    "navy": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Navy, 1 x 1 mosaic"
+    },
+    "sea": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Sea Speckle, 1 x 1 mosaic"
+    },
+    "aeg": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Aegean, 1 x 1 mosaic"
+    },
+    "glow": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Aqua Glow, 1 x 1 mosaic"
+    },
+    "spa": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Spa, 1 x 1 mosaic"
+    },
+    "moon": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Moonshine, 1 x 1 mosaic"
+    },
+    "pepper": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Pepper White, 1 x 1 mosaic"
+    },
+    "white": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Arctic White, 1 x 1 mosaic"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "navy",
+      "sea",
+      "aeg",
+      "glow",
+      "spa",
+      "moon",
+      "pepper",
+      "white"
+     ],
+     "tone": "clamp(y / h * 1.05 - 0.03 + (noise(x / 16, y / 20, 5) - 0.5) * 0.12, 0, 1)",
+     "spread": 1.4
+    }
+   ]
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall",
+    "shower-niche-back",
+    "shower-niche-left",
+    "shower-niche-right",
+    "shower-niche-sill",
+    "shower-niche-top",
+    "shower-curb-inside",
+    "shower-curb-outside",
+    "shower-floor-back",
+    "shower-floor-right",
+    "shower-floor-front",
+    "shower-floor-left",
+    "shower-curb-top"
+   ],
+   "tile": {
+    "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+    "item": "Sea Speckle, 1 x 1 mosaic"
+   },
+   "pattern": "grid",
+   "grout": {
+    "words": "light warm gray"
+   }
+  }
+ ],
+ [
+  "use_product",
+  {
+   "product": "schluter-jolly-anodized",
+   "item": "J 60 AMGB"
+  }
+ ],
+ [
+  "choose_fixtures",
+  {
+   "finish": "brass"
+  }
+ ],
+ [
+  "build_up",
+  {
+   "system": "schluter",
+   "walls": "studs",
+   "floor": "wood",
+   "fit_drain": true,
+   "fit_curb": true
+  }
+ ],
+ [
+  "set_behind_and_edges",
+  {
+   "trim": {
+    "strip": "schluter-j-60-amgb",
+    "shows": "1/8 in",
+    "at": "outside-corners"
+   }
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall"
+   ],
+   "with": [
+    "shower-niche-back",
+    "shower-niche-left",
+    "shower-niche-right",
+    "shower-niche-sill",
+    "shower-niche-top",
+    "shower-curb-inside",
+    "shower-curb-outside",
+    "shower-floor-back",
+    "shower-floor-right",
+    "shower-floor-front",
+    "shower-floor-left",
+    "shower-curb-top"
+   ],
+   "tiles": {
+    "navy": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Navy, 1 x 1 mosaic"
+    },
+    "sea": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Sea Speckle, 1 x 1 mosaic"
+    },
+    "aeg": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Aegean, 1 x 1 mosaic"
+    },
+    "fall": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Waterfall, 1 x 1 mosaic"
+    },
+    "spa": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Spa, 1 x 1 mosaic"
+    },
+    "moon": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Moonshine, 1 x 1 mosaic"
+    },
+    "pepper": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Pepper White, 1 x 1 mosaic"
+    },
+    "white": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Arctic White, 1 x 1 mosaic"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "navy",
+      "sea",
+      "aeg",
+      "fall",
+      "spa",
+      "moon",
+      "pepper",
+      "white"
+     ],
+     "tone": "clamp(y / h * 1.08 - 0.03 + (noise(x / 16, y / 20, 5) - 0.5) * 0.12, 0, 1)",
+     "spread": 1.6
+    }
+   ]
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#efe9dd",
+       "ceiling": "98 in",
+       "floor": "oak",
+       "furnished": true
+      }
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall"
+   ],
+   "tiles": {
+    "t0": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Navy, 1 x 1 mosaic"
+    },
+    "t1": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Sea Speckle, 1 x 1 mosaic"
+    },
+    "t2": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Ocean Blue, 1 x 1 mosaic"
+    },
+    "t3": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Waterfall, 1 x 1 mosaic"
+    },
+    "t4": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Spa, 1 x 1 mosaic"
+    },
+    "t5": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Arctic White, 1 x 1 mosaic"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "t0",
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5"
+     ],
+     "tone": "clamp(y / h * 1.08 - 0.03 + (noise(x / 16, y / 20, 5) - 0.5) * 0.12, 0, 1)",
+     "spread": 1.6
+    }
+   ]
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall"
+   ],
+   "tiles": {
+    "t0": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Navy, 1 x 1 mosaic"
+    },
+    "t1": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Sea Speckle, 1 x 1 mosaic"
+    },
+    "t2": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Waterfall, 1 x 1 mosaic"
+    },
+    "t3": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Spa, 1 x 1 mosaic"
+    },
+    "t4": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Pepper White, 1 x 1 mosaic"
+    },
+    "t5": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Arctic White, 1 x 1 mosaic"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "t0",
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5"
+     ],
+     "tone": "clamp(y / h * 1.08 - 0.03 + (noise(x / 16, y / 20, 5) - 0.5) * 0.12, 0, 1)",
+     "spread": 1.6
+    }
+   ]
+  }
+ ],
+ [
+  "change_look",
+  {
+   "surface": "shower-back-wall",
+   "grout": {
+    "product": "custom-prism",
+    "item": "#544 Rolling Fog"
+   }
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-back-wall-tile",
+   "largest": "everywhere",
+   "fit_niches": true
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-curb-top-tile",
+   "largest": "here"
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "shower-curb-inside-tile",
+   "largest": "here"
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "shower-left-wall",
+    "shower-back-wall",
+    "shower-right-wall"
+   ],
+   "with": [
+    "shower-niche-back",
+    "shower-niche-left",
+    "shower-niche-right",
+    "shower-niche-sill",
+    "shower-niche-top",
+    "shower-curb-inside",
+    "shower-curb-outside",
+    "shower-floor-back",
+    "shower-floor-right",
+    "shower-floor-front",
+    "shower-floor-left",
+    "shower-curb-top"
+   ],
+   "tiles": {
+    "u0": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Navy, 1 x 1 mosaic"
+    },
+    "u1": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Sea Speckle, 1 x 1 mosaic"
+    },
+    "u2": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Ocean Blue, 1 x 1 mosaic"
+    },
+    "u3": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Aegean, 1 x 1 mosaic"
+    },
+    "u4": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Waterfall, 1 x 1 mosaic"
+    },
+    "u5": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Spa, 1 x 1 mosaic"
+    },
+    "u6": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Pepper White, 1 x 1 mosaic"
+    },
+    "u7": {
+     "product": "daltile-keystones-matte-straight-joint-mosaic-1-x-1-for-floors-outdoors",
+     "item": "Arctic White, 1 x 1 mosaic"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "u0",
+      "u1",
+      "u2",
+      "u3",
+      "u4",
+      "u5",
+      "u6",
+      "u7"
+     ],
+     "tone": "clamp(y / h * 1.08 - 0.03 + (noise(x / 16, y / 20, 5) - 0.5) * 0.12, 0, 1)",
+     "spread": 1.8
+    }
+   ]
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "lighting",
+     "set": {
+      "daylight": 45,
+      "daylightFromDeg": -60,
+      "brightness": 1.34,
+      "whiteBalance": 3150,
+      "lamps": [
+       {
+        "id": "mood-1",
+        "name": "Wall light 1",
+        "at": {
+         "x": 228.6,
+         "y": -230,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 420,
+        "kelvin": 3200,
+        "beam": 36
+       },
+       {
+        "id": "mood-2",
+        "name": "Wall light 2",
+        "at": {
+         "x": 685.8,
+         "y": -230,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 420,
+        "kelvin": 3200,
+        "beam": 36
+       },
+       {
+        "id": "mood-3",
+        "name": "Wall light 3",
+        "at": {
+         "x": 1143,
+         "y": -230,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 420,
+        "kelvin": 3200,
+        "beam": 36
+       },
+       {
+        "id": "mood-4",
+        "name": "Wall light 4",
+        "at": {
+         "x": 1600.2,
+         "y": -230,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 420,
+        "kelvin": 3200,
+        "beam": 36
+       },
+       {
+        "id": "mood-5",
+        "name": "Recessed light 5",
+        "at": {
+         "x": -295.2,
+         "y": -4166.833333,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 123,
+        "kelvin": 3000,
+        "beam": 80
+       },
+       {
+        "id": "mood-6",
+        "name": "Recessed light 6",
+        "at": {
+         "x": 914.4,
+         "y": -4166.833333,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 123,
+        "kelvin": 3000,
+        "beam": 80
+       },
+       {
+        "id": "mood-7",
+        "name": "Recessed light 7",
+        "at": {
+         "x": 2124,
+         "y": -4166.833333,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 123,
+        "kelvin": 3000,
+        "beam": 80
+       },
+       {
+        "id": "mood-8",
+        "name": "Recessed light 8",
+        "at": {
+         "x": -295.2,
+         "y": -3033.5,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 123,
+        "kelvin": 3000,
+        "beam": 80
+       },
+       {
+        "id": "mood-9",
+        "name": "Recessed light 9",
+        "at": {
+         "x": 914.4,
+         "y": -3033.5,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 123,
+        "kelvin": 3000,
+        "beam": 80
+       },
+       {
+        "id": "mood-10",
+        "name": "Recessed light 10",
+        "at": {
+         "x": 2124,
+         "y": -3033.5,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 123,
+        "kelvin": 3000,
+        "beam": 80
+       },
+       {
+        "id": "mood-11",
+        "name": "Recessed light 11",
+        "at": {
+         "x": -295.2,
+         "y": -1900.166667,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 123,
+        "kelvin": 3000,
+        "beam": 80
+       },
+       {
+        "id": "mood-12",
+        "name": "Recessed light 12",
+        "at": {
+         "x": 914.4,
+         "y": -1900.166667,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 123,
+        "kelvin": 3000,
+        "beam": 80
+       },
+       {
+        "id": "mood-13",
+        "name": "Recessed light 13",
+        "at": {
+         "x": 2124,
+         "y": -1900.166667,
+         "z": 2438.4
+        },
+        "size": [
+         100,
+         100
+        ],
+        "turnDeg": 0,
+        "lumens": 123,
+        "kelvin": 3000,
+        "beam": 80
+       }
+      ],
+      "throughWindow": true
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/deep-water-shower.json. Sizes are made up. Deep water rises to light in one inch mosaic: navy at the feet, sea green, pale blue, cream at the ceiling, each tone mixed into the next over many rows. The same mosaic runs through niche, floor and curb; brass is the only metal. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-room",
+      "name": "From the room",
+      "from": {
+       "x": "30 in",
+       "y": "-124 in",
+       "z": "60 in"
+      },
+      "to": {
+       "x": "30 in",
+       "y": "0 in",
+       "z": "44 in"
+      },
+      "fovDeg": 54
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-room"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

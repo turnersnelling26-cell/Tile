@@ -1,4 +1,5 @@
 // A job in few words, for an LLM: sizes in the job's own units, and the id of everything it can change.
+import { wishLine } from '../src/core/picks.ts';
 import { resultOf } from '../src/core/result.ts';
 import { dated, daysLine, dayWords, hourWords, planDays, speedOf, TASK_WORDS, taskName, tasksOf, unitOf, workWords } from '../src/core/days.ts';
 import { offWords, PLAN_NOTES, planGaps, waitWords, workshopRow } from '../src/install/daySheet.ts';
@@ -19,6 +20,7 @@ import { glassOpenings, readyDoor, undrawn, type GlassOpening } from '../src/cor
 import { GLASS_FIRST, GLASS_LAST, glassRows, HOW_WORDS, RIM_ASK, WOOD_NOTE, woodWords } from '../src/install/glassSheet.ts';
 import { FAMILIES, fixtureProblems, schedule, SLOTS, type FixturePlan } from '../src/core/fixtures.ts';
 import { designs, openName, sizesApart, traits } from '../src/core/choices.ts';
+import { saidWords } from '../src/core/said.ts';
 import { needsOf, notHere } from '../src/core/supply.ts';
 import { account, billState, depositOf, openOn, unbilledOrders } from '../src/core/bills.ts';
 import { dayOf } from '../src/ui/today.ts';
@@ -214,15 +216,17 @@ export function compared(job: Job): string {
   const all = designs(job), open = all.find(d => d.open)!, cash = (n: number) => money(n, job.currency);
   return all.map((d, i) => { const p = priceOf(d.job), own = job.choices?.[i].lines ?? [], apart = d.open ? [] : sizesApart(job, d.job);
     return [`${d.letter}. “${d.name}”${d.id ? ` (id ${d.id})` : ''}${d.open && d.id ? ', OPEN: every other tool works on this one' : ''}${d.shown ? '' : ', not on the proposal'}: ${p.total ? cash(p.total) : 'no price yet'}${p.missing.length ? `, without ${p.missing.length} things that have no price` : ''}`,
-      ...traits(d.job).map(t => `    ${t.what}: ${t.is}`), ...own.map(l => `    Only in this one: ${l.text}, ${cash(l.amount)}`), ...d.note ? [`    For the client: ${d.note}`] : [], ...apart.length ? [`    Drawn in another size than ${open.letter}: ${apart.join(', ')}. If that is not meant, use same_sizes.`] : []].join('\n'); }).join('\n');
+      ...traits(d.job).map(t => `    ${t.what}: ${t.is}`), ...own.map(l => `    Only in this one: ${l.text}, ${cash(l.amount)}`), ...d.note ? [`    For the client: ${d.note}`] : [], ...apart.length ? [`    Drawn in another size than ${open.letter}: ${apart.join(', ')}. If that is not meant, use same_sizes.`] : []].join('\n'); }).concat(saidWords(job) ?? []).join('\n');
 }
 
 /** The recipe without the notes it keeps for itself among its shapes: where col and row were counted from (compose.ts). */
 export const recipeShown = (r: Recipe): Recipe => { const { shapes, ...rest } = r, own = Object.entries(shapes ?? {}).filter(([k]) => !COUNTED.test(k)); return own.length ? { ...rest, shapes: Object.fromEntries(own) as Recipe['shapes'] } : rest; };
 export const recipeLine = (r: Recipe): string => { const shapes = Object.keys(recipeShown(r).shapes ?? {}); return `- over ${r.surfaces.join(', ')}${r.along?.length ? ` with ${r.along.join(', ')}` : ''}, in ${r.unit === 1 ? 'mm' : 'inches'}: ${JSON.stringify({ ...r.tiles ? { tiles: r.tiles } : {}, ...shapes.length ? { shapes } : {}, ...r.paint.length ? { paint: r.paint } : {}, ...r.turn ? { turn: r.turn } : {} })}`; };
+/** All a customer brought, with what is still open of it. */
+const wished = (job: Job): string[] => { const w = job.wishes, line = wishLine(job); return w && line ? [line, ...w.picks.filter(p => p.state === 'open').map(p => `- open: ${p.id} “${p.said}”. ${p.tiles.length ? `It could be ${p.tiles.map(t => `${t.name} (item ${t.item})`).join(', or ')}. ` : ''}${p.note} Settle it with start_session, “settle”.`), ...w.sizes ? [`Sizes as said: “${w.sizes}”.`] : [], ...w.assumed?.length ? [`Assumed at the start, not said: ${w.assumed.join('; ')}.`] : []] : []; };
 export function summary(job: Job): string {
   const used = new Set(job.layers.flatMap(l => [...cutFrom(l), l.grout, l.mortar])), lines = [
-    `${job.name} (id ${job.id})${job.client ? `, for ${job.client}` : ''}. Units: ${job.units}. ${plural(job.surfaces.length, 'surface')}.`, ...job.choices ? [`One of ${job.choices.length} designs to choose from. Open is ${openName(job)!.letter}. “${openName(job)!.name}”, and this is that one. See the tool choices.`] : [], ...job.notes ? [`Notes: ${job.notes}`] : [], '', 'SURFACES'];
+    `${job.name} (id ${job.id})${job.client ? `, for ${job.client}` : ''}. Units: ${job.units}. ${plural(job.surfaces.length, 'surface')}.`, ...job.choices ? [`One of ${job.choices.length} designs to choose from. Open is ${openName(job)!.letter}. “${openName(job)!.name}”, and this is that one. See the tool choices${job.choices.some(c => c.said) ? ', which also tells what the customer said of each' : ''}.`] : [], ...job.notes ? [`Notes: ${job.notes}`] : [], ...wished(job), '', 'SURFACES'];
   for (const s of job.surfaces) {
     lines.push(`- ${s.id} “${s.name}”: ${s.type}, ${boxOf(job, s.outline)}${s.wet ? ', wet' : ''}${s.outdoors ? ', outdoors' : ''}${s.waterproofing ? `, waterproofed with ${nameOf(job, s.waterproofing)}` : ''}`);
     for (const o of s.openings) { const r = roundOf(o); lines.push(`    opening ${o.id} (${o.type}): ${r ? `${r.square ? 'square' : 'round'}, ${formatLength(r.d, job.units)} wide` : boxOf(job, o.outline)}, ${at(job, o.outline)}`); }

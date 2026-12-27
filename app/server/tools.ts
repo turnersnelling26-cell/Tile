@@ -12,6 +12,7 @@ import { basename, extname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import './hints.ts';
+import { OWNER_TASTE, tasteOf, tasteWords } from '../src/core/taste.ts';
 import { addChoice, changeChoice, designs, openChoice, openName, removeChoice, settleOn, takeSizes } from '../src/core/choices.ts';
 import { recordSave } from '../src/core/approve.ts';
 import { describeChanges } from '../src/core/changes.ts';
@@ -83,6 +84,9 @@ import { stamped } from '../src/share/stamp.ts';
 import { kilnHtml } from '../src/install/kilnPage.ts';
 import { firedJob, firedWords } from '../src/core/fired.ts';
 import { accessAbout, accessChanges, accessSaid, accessShape, accessTitle, withAccess } from './accessTools.ts';
+import { isPicked, picksIn, SESSION_SAYS, sessionShape, sessionText, withWishes } from './sessionTool.ts';
+import { wishLine } from '../src/core/picks.ts';
+import { readSizes, spokenOf, SPOTS } from '../src/core/saidSizes.ts';
 import { CARRY_SAYS, carryShape, showCarried, takeCarried, together } from './carryTool.ts';
 import { reachWords } from '../src/core/seatReach.ts';
 import { byColor, howNear, wantedColor } from '../src/core/nearColor.ts';
@@ -1077,7 +1081,13 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
     return proposalHtml(job, day, of, !!lateNow(job, catalog()));
   };
   return [
-    tool('design_guide', 'How to design with tile', 'Read this once before the first design: how to find one idea for a space, choose shape, tones and scale, where the eye goes, when to stop, what failed and why, and six compositions that worked, with their calls.', {}, async () => ({ text: readFileSync(GUIDE, 'utf8') }), true),
+    tool('design_guide', 'How to design with tile', 'Read this once before the first design: how to find one idea for a space, choose shape, tones and scale, where the eye goes, when to stop, what failed and why, and six compositions that worked, with their calls. With “place” and “wish” it also tells what people said of the designs before that are nearest to it, and how little stands behind that: ask for it again for every new client.', {
+      place: z.string().optional().describe('Such as shower, tub, kitchen, fireplace, entry'), wish: z.string().optional().describe('The client’s own words: colors, patterns, feeling'), only_said: z.boolean().optional().describe('true: only what people said before, without the guide'),
+    }, async ({ place, wish, only_said }) => {
+      const asked = place !== undefined || wish !== undefined || only_said, liked = [];
+      if (asked) for (const j of await client.list()) try { const { text } = await client.read(j.id), t = /"approvals":\s*\[\s*\{/.test(text) ? tasteOf(readJob(text)) : null; if (t) liked.push(t); } catch { /* one that cannot be read says nothing */ }
+      return { text: [...asked ? [tasteWords([...OWNER_TASTE, ...liked], place ?? '', wish ?? '')] : [], ...only_said ? [] : [readFileSync(GUIDE, 'utf8')]].join('\n\n') };
+    }, true),
 
     tool('list_jobs', 'List jobs', 'Lists the tile jobs on this PC, newest first, with where each stands with its client (waiting for an answer, changes wanted, approved, changed since, finished) and what is not paid, and the finished samples a job can start from.', {}, async () => {
       const jobs = await client.list(), now = dayOf(new Date());
@@ -1086,16 +1096,33 @@ export function makeTools({ client, eyes, open }: { client: Client; eyes: Eyes; 
       return { text: `${jobs.length ? jobs.map(j => `- ${j.id}: “${j.name}”${j.client ? ` for ${j.client}` : ''}, ${plural(j.surfaces, 'surface')}, changed ${j.at.slice(0, 16).replace('T', ' ')} UTC${j.problem ? `. Cannot be opened: ${j.problem}` : ''}${j.stand ? `. ${standWords(j.stand, now)}` : ''}${j.owed.map(o => `. Invoice ${o.invoice}: ${money(o.amount, o.currency)} not paid${o.due ? `, due ${o.due}${o.due < dayOf(new Date()) ? ', LATE' : ''}` : ''}`).join('')}${j.coming.map(o => `. Order ${o.number} to ${o.to}: ${o.sent ? `${plural(o.lines, 'line')} still to come` : 'not sent yet'}${o.need ? `, needed by ${o.need}${o.need < dayOf(new Date()) ? ', LATE' : ''}` : ''}`).join('')}`).join('\n') : 'No jobs yet.'}\n\nSamples for create_job: ${sampleNames().join(', ')}.` };
     }, true),
 
-    tool('create_job', 'Create a job', 'Starts a new job, empty or as a copy of a sample or of another job. It is saved at once and stays saved: there is no save tool. Then use add_space, set_material and lay_tile.', {
+    tool('start_session', 'Start a design session', SESSION_SAYS, sessionShape, async a => {
+      const said = <T>(f: () => T): T => { try { return f(); } catch (e) { throw e instanceof ToolError ? e : new ToolError((e as Error).message); } };
+      if (a.job !== undefined) {
+        if (a.place || a.sizes !== undefined || a.name || a.units) throw new ToolError('“job” is for what a customer says later: words, likes, picks and settle. A size is changed with resize_space, and a space added with add_space.');
+        if (a.words === undefined && !a.likes?.length && !a.picks?.length && !a.settle) throw new ToolError('Give words, likes, picks or settle.');
+        const { job, more } = await change(a.job, was => { const more = said(() => withWishes(catalog(), was.wishes, a)); return { job: { ...was, wishes: more.wishes }, more }; });
+        return { text: [`Written down in “${job.name}” (id ${job.id}).`, sessionText(job, catalog(), more)].join('\n\n') };
+      }
+      if (!a.place) throw new ToolError(`Say with “place” what is tiled: ${Object.keys(SPOTS).join(', ')}. For a job that is there, give “job”.`);
+      if (a.settle) throw new ToolError('“settle” goes with “job”.');
+      const sizes = readSizes(a.place, a.sizes ?? '', a.units, a.words), all = [a.sizes, a.words, ...a.likes ?? []].filter(Boolean).join('. '), name = a.name ?? SPOTS[a.place], wished = said(() => withWishes(catalog(), undefined, a)), empty = startedJob(newId(name, []), name, sizes.units);
+      // The space is built before anything is saved, so that a size that cannot be built leaves no empty job behind.
+      const { made } = said(() => spaceIn(empty, { space: sizes.space, name: undefined })), job: Job = { ...empty, ...firstLight(empty, made.surfaces), surfaces: made.surfaces, things: withThings(empty.things, made.things ?? []), wishes: { ...wished.wishes, sizes: a.sizes ?? '', assumed: sizes.assumed } };
+      const { id } = await client.create(writeJob(job)), now = readJob((await client.read(id)).text);
+      return { text: [`Created and saved: “${now.name}” (id ${id}), units ${now.units}. ${SPOTS[a.place]}: ${now.surfaces.map(s => s.id).join(', ')}.`, sessionText(now, catalog(), wished, sizes, spokenOf(a.place, all)), ...made.notes.length ? [made.notes.join('\n')] : [], `Next: six designs. suggest_designs with "job": "${id}" shows four to start from, picked tile first; make the others yourself.`].join('\n\n') };
+    }),
+
+    tool('create_job', 'Create a job', 'Starts a new job, empty or as a copy of a sample or of another job. With a customer’s sizes, words or picked tile, start_session does this and draws the space at once. It is saved at once and stays saved: there is no save tool. Then use add_space, set_material and lay_tile.', {
       name: z.string().min(1), client: z.string().optional(), notes: z.string().optional().describe('The brief, or anything to remember'), units: z.enum(['in', 'mm']).default('in'), from: z.string().optional().describe('A sample or the id of a job to copy'),
     }, async a => {
       const start = a.from === undefined ? startedJob(newId(a.name, []), a.name, a.units) : readJob(sampleNames().includes(a.from) ? readFileSync(`${SAMPLES}${a.from}.json`, 'utf8') : (await known(a.from)).text);
-      const { id } = await client.create(writeJob({ ...start, id: newId(a.name, []), name: a.name, client: a.client ?? (a.from ? '' : start.client), notes: a.notes ?? start.notes, ...a.from ? { approvals: [], orders: undefined, bills: undefined, supply: undefined, spent: undefined, history: [] } : {} }));
+      const { id } = await client.create(writeJob({ ...start, id: newId(a.name, []), name: a.name, client: a.client ?? (a.from ? '' : start.client), notes: a.notes ?? start.notes, ...a.from ? { approvals: [], orders: undefined, bills: undefined, supply: undefined, spent: undefined, wishes: undefined, history: [] } : {} }));
       return { text: `Created and saved.\n${summary(readJob((await client.read(id)).text))}` };
     }),
 
     tool('read_job', 'Read a job', 'Reads a job in short form: surfaces with openings, what is laid on each, materials and their ids. With “item”, all fields of one thing as edit_job changes them; there every length is in millimetres.', {
-      job: jobId, item: z.string().optional().describe('For all fields of one thing: surfaces/<id>, layers/<id>, materials/<id>, parts/<id>, things/<id>, views/<id>, or rules, lighting, offer, composed (the recipes of compose). sides/<id of a surface>: its sides and those of its openings by number, with what each meets and wears, for trim and sealant'),
+      job: jobId, item: z.string().optional().describe('For all fields of one thing: surfaces/<id>, layers/<id>, materials/<id>, parts/<id>, things/<id>, views/<id>, or rules, lighting, offer, wishes (what the customer picked and said), composed (the recipes of compose). sides/<id of a surface>: its sides and those of its openings by number, with what each meets and wears, for trim and sealant'),
     }, async a => {
       const job = readJob((await known(a.job)).text);
       if (!a.item) return { text: [summary(job), ...heightWords(job)].join('\n') };
@@ -1558,13 +1585,14 @@ What makes it good: one idea that covers the whole surface; few colors from one 
       const recipe = recipeFor(job, a.surfaces) ?? job.composed!.at(-1)!, { unit } = recipe, first = recipe.surfaces.flatMap(id => job.layers.filter((l): l is FieldLayer => l.type === 'field' && l.surface === id))[0], steps = first && stepsWords(job, first, unit);
       const all = more.tiles.reduce((n, t) => n + t.count, 0), ways = floorWays(job, a.surfaces ?? [...new Set(job.composed?.flatMap(r => r.surfaces))]);
       const first0 = more.said.filter(t => /^(NOT LAID|LOOK AT|LEFT IN THE OLD)/.test(t)); // what spoils the picture comes before the picture
-      return { text: [...first0, `Composed over ${formatLength(more.size[0], job.units)} x ${formatLength(more.size[1], job.units)}, ${all} tiles${more.turned ? `, ${more.turned} of them turned` : ''}:`, ...more.tiles.map(t => { const m = job.materials.find(m => m.id === t.id)!; return `- ${m.name} (${m.id}) ${m.color}: ${t.count}, ${Math.round(100 * t.count / all)}%`; }), ...more.center ? [middleWords(job, first, more.center, more.size.map(v => v / unit) as [number, number], unit), ...steps ? [steps] : []] : [], ...ways, ...more.said.filter(t => !first0.includes(t)), 'Look at it now, from as far away as one will stand, and be hard on it.'].join('\n') };
+      return { text: [...first0, ...wishLine(job) ? [wishLine(job)] : [], `Composed over ${formatLength(more.size[0], job.units)} x ${formatLength(more.size[1], job.units)}, ${all} tiles${more.turned ? `, ${more.turned} of them turned` : ''}:`, ...more.tiles.map(t => { const m = job.materials.find(m => m.id === t.id)!; return `- ${m.name} (${m.id}) ${m.color}: ${t.count}, ${Math.round(100 * t.count / all)}%`; }), ...more.center ? [middleWords(job, first, more.center, more.size.map(v => v / unit) as [number, number], unit), ...steps ? [steps] : []] : [], ...ways, ...more.said.filter(t => !first0.includes(t)), 'Look at it now, from as far away as one will stand, and be hard on it.'].join('\n') };
     }),
 
     tool('carry_idea', 'Carry the idea through the room', CARRY_SAYS, { job: jobId, ...carryShape }, async ({ job: id, ...a }) => {
       const said = (e: unknown): never => { if (e instanceof CarryError) throw new ToolError(e.message); throw e; }, { take } = a;
-      if (take) return { text: (await change(id, was => { try { const { job, text } = takeCarried(was, catalog(), { ...a, take }); return { job, more: text }; } catch (e) { return said(e); } })).more };
-      return showCarried(readJob((await known(id)).text), catalog(), eyes, a).catch(said);
+      const wished = (job: Job, text: string) => [wishLine(job), text].filter(Boolean).join('\n\n');
+      if (take) return { text: (await change(id, was => { try { const { job, text } = takeCarried(was, catalog(), { ...a, take }); return { job, more: wished(job, text) }; } catch (e) { return said(e); } })).more };
+      const now = readJob((await known(id)).text), shown = await showCarried(now, catalog(), eyes, a).catch(said); return { ...shown, text: wished(now, shown.text) };
     }),
 
     tool('drift_tile', 'A free edge, or one tile drifting into another', `Ends a field of tile along the outlines of its own tiles instead of at a straight cut. Two uses: a free upper or side edge, where a row of hexagons, fans, pickets, cubes or stars stands against painted wall; and a drift, where hexagons or cubes thin out into plain subway tile that is cut round them a joint away, as setters do with a wet saw and a grinder.
@@ -2373,9 +2401,9 @@ What makes it look meant: let the figure cover a third to two thirds; a short zo
       open: z.string().optional().describe('Id of the design to work on from now'),
       change: z.array(z.strictObject({ choice: z.string(), name: z.string().optional(), note: z.string().optional().describe('For the client: what speaks for it, in a sentence or two'), on_proposal: z.boolean().optional(), amounts: z.array(z.strictObject({ text: z.string().min(1), amount: z.number() })).optional().describe('Amounts that only this design has, in place of those it had. Only what the contractor told you') })).optional(),
       same_sizes: z.string().optional().describe('Id of a design that takes over sizes, openings and places of the open one, after a wall was measured again'), remove: z.string().optional(), client_chose: z.string().optional().describe('Opens this one and takes the others off the proposal. Only when the user says so. It is not an approval'),
-      picture: z.enum(['3d', 'picture']).optional().describe('Two to four designs side by side in one picture, from the same place, after whatever else is asked for: “3d” quick, “picture” realistic and slow. Show it to the user with one sentence for each'),
+      picture: z.enum(['3d', 'picture']).optional().describe('Two to six designs side by side in one picture, from the same place, after whatever else is asked for: “3d” quick, “picture” realistic and slow. Show it to the user with one sentence for each'),
     }, async ({ job: id, picture, ...a }) => {
-      const beside = async (job: Job) => { const all = designs(job).filter(d => d.job.layers.length); if (all.length < 2 || all.length > 4) throw new ToolError(`A picture side by side needs two to four designs with tile laid; there ${all.length === 1 ? 'is' : 'are'} ${all.length}.`); return together(eyes, all.map(d => ({ title: d.name, job: d.job })), picture); };
+      const beside = async (job: Job) => { const all = designs(job).filter(d => d.job.layers.length); if (all.length < 2 || all.length > 6) throw new ToolError(`A picture side by side needs two to six designs with tile laid; there ${all.length === 1 ? 'is' : 'are'} ${all.length}.`); return together(eyes, all.map(d => ({ title: d.name, job: d.job })), picture); };
       if (!Object.values(a).some(v => v !== undefined)) { const job = readJob((await known(id)).text); return { ...picture ? { jpeg: await beside(job) } : {}, text: compared(job) }; }
       let from: Job | null = null; // what a copy of another design than the open one is compared with
       const { job, changes } = await change(id, was => {
@@ -2402,7 +2430,7 @@ What makes it look meant: let the figure cover a third to two thirds; a short zo
       const like = a.like && Object.fromEntries(([['wall', a.like.walls], ['pan', a.like.shower_floor], ['floor', a.like.floor]] as const).filter(([, v]) => v)) as Like | undefined, wish = { tone: a.color, like, feel: a.feel, keep: a.leave, turn: a.more }, now = readJob((await known(a.job)).text), { places, drawn, setting } = placesOf(now);
       if (a.use && a.add) throw new ToolError('Give “use” or “add”, not both.');
       if (!Object.keys(places).length) throw new ToolError(drawn.length ? `Every surface that could be tiled has an inlay, mosaic or border of its own (${drawn.join(', ')}), and those are left alone.` : 'There is nothing to tile in this job yet. Add a space first, with add_space.');
-      const written = (i: Idea) => [`${i.name} (${i.id}). ${i.why}`, ...ideaLines(i).map((l, k) => { const n = nearPicture(like, i.chosen[k], i); return `  ${l.place}: ${l.tile}; ${l.how}; grout ${l.grout}${n ? `. ${n.words}, ${n.color}: this tile is drawn as ${i.chosen[k].tile.color}` : ''}`; }), `  ${[cutWords(i), ...i.notes].join(' ')}`, ...(({ amount, without }) => amount === null ? [] : [`  Tile with waste: ${money(Math.round(amount * 100) / 100, now.currency)}${without.length ? `, without ${without.join(' and ')}, which has no price yet` : ''}.`])(tileCost(i))].join('\n');
+      const written = (i: Idea) => [`${i.name} (${i.id}). ${i.why}`, ...ideaLines(i).map((l, k) => { const n = nearPicture(like, i.chosen[k], i); return `  ${l.place}: ${l.tile}${isPicked(now, i.chosen[k].tile) ? ' (THE CUSTOMER’S PICK)' : ''}; ${l.how}; grout ${l.grout}${n ? `. ${n.words}, ${n.color}: this tile is drawn as ${i.chosen[k].tile.color}` : ''}`; }), `  ${[cutWords(i), ...i.notes].join(' ')}`, ...(({ amount, without }) => amount === null ? [] : [`  Tile with waste: ${money(Math.round(amount * 100) / 100, now.currency)}${without.length ? `, without ${without.join(' and ')}, which has no price yet` : ''}.`])(tileCost(i))].join('\n');
       const placeOf = (list: Idea[], w: { design: string; place: string }) => { const i = list.find(x => x.id === w.design); if (!i) throw new ToolError(`swap: there is no design “${w.design}” in this list. It has: ${list.map(x => x.id).join(', ')}.`); const at = i.chosen.findIndex(x => x.place === w.place); if (at < 0) throw new ToolError(`swap: ${w.design} lays no tile at “${w.place}”. Its places: ${i.chosen.map(x => x.place).join(', ')}.`); return { i, at }; };
       const list = (job: Job): Idea[] => { let ideas = [...suggest(job, catalog(), wish)]; for (const w of a.swap ?? []) { const { i, at } = placeOf(ideas, w); if (w.tile === undefined) continue; try { const next = withTile(job, catalog(), i, at, w.tile); ideas = ideas.map(x => x === i ? next : x); } catch (e) { throw new ToolError(`swap: ${(e as Error).message}`); } } return ideas; };
       const asked = a.use ? [a.use] : a.add;
@@ -2410,7 +2438,7 @@ What makes it look meant: let the figure cover a third to two thirds; a short zo
         const ideas = list(now), changed = ideas.filter(i => a.swap!.some(w => w.design === i.id && w.tile !== undefined));
         return { text: [...changed.map(written), ...a.swap.filter(w => w.tile === undefined).map(w => { const { i, at } = placeOf(ideas, w), near = nearTo(now, catalog(), i, at); return near.length ? `Could go at “${w.place}” in ${i.id}, in place of ${shortName(i.chosen[at].tile)}:\n${near.filter(n => n.tile.sku).map(n => `  ${n.tile.maker} ${shortName(n.tile)}, item ${n.tile.sku} (${n.why.toLowerCase()})`).join('\n')}\nAny other tile of the catalog may be tried by its item number.` : `The catalog has no other tile near ${shortName(i.chosen[at].tile)} that suits “${w.place}”.`; }), ...changed.length ? ['Nothing is laid yet. To take it, ask again with the same “swap” and “use” or “add”.'] : []].join('\n\n') };
       }
-      if (!asked) { const ideas = list(now); return { text: ideas.length ? [...ideas.map(written), ...ideas.length < 4 ? [fewWords(setting, ideas.length)] : [], ...ideas.every(i => i.chosen.every(x => !x.tile.price)) ? ['No price yet for any of this tile, so no cost is given.'] : [], ...drawn.length ? [`Left alone, because they have an inlay, mosaic or border: ${drawn.join(', ')}.`] : [], `${LIKENESS} Which tile goes with which is the app’s own judgment.`].join('\n\n') : fewWords(setting, 0) }; }
+      if (!asked) { const ideas = list(now); return { text: ideas.length ? [...picksIn(now, catalog(), ideas), ...ideas.map(written), ...ideas.length < 4 ? [fewWords(setting, ideas.length)] : [], ...ideas.every(i => i.chosen.every(x => !x.tile.price)) ? ['No price yet for any of this tile, so no cost is given.'] : [], ...drawn.length ? [`Left alone, because they have an inlay, mosaic or border: ${drawn.join(', ')}.`] : [], `${LIKENESS} Which tile goes with which is the app’s own judgment.`].join('\n\n') : fewWords(setting, 0) }; }
       const { job, more } = await change(a.job, was => {
         const ideas = list(was), found = asked.map(id => { const i = ideas.find(x => x.id === id); if (!i) throw new ToolError(`There is no design “${id}” in this list. It has: ${ideas.map(x => x.id).join(', ')}. Ask with the same color, like, feel, leave and more as before.`); return i; });
         return { job: found.reduce((j, i) => takeIdea(j, i, !a.use), was), more: found };

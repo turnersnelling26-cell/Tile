@@ -7,7 +7,7 @@ import { oneSize, SHAPE_WORDS, type Shape } from './tileShape.ts';
 import { bool, FormatError, list, type Check, nullable, num, obj, oneOf, pair, record, str, triple, variant, type Infer } from './schema.ts';
 import { woodColor } from './woods.ts';
 
-export const SCHEMA_VERSION = 58;
+export const SCHEMA_VERSION = 59;
 export const JOB_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const id = str(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const color = str(/^#[0-9a-f]{6}$/);
@@ -551,7 +551,7 @@ const choice = obj({
   /** On the proposal. */ shown: bool,
   /** Amounts that only this one has, such as more labor for a pattern. */ lines: list(obj({ id, text: str(), amount: num(-1e8, 1e8) })),
   /** Its surfaces, tile, materials, parts and things in the room as the text of a job file, upgraded when it is read; empty for the one that is open. */ design: str(),
-});
+}, { /** What the customer said of it when it was shown (said.ts). Only a person puts it in. */ said: obj({ answer: oneOf('love', 'maybe', 'no'), about: list(oneOf('color', 'pattern', 'tile', 'grout', 'niche', 'floor', 'metal')), note: str(), on: str() }) });
 
 /** How tile the user makes is formed: with printed cutters pressed into a rolled slab, or cut by a machine from a slab that lies face down.
  *  All in mm of wet clay or printed plastic, except `least`, `longest` and `slender`, which are about the finished tile. */
@@ -650,6 +650,8 @@ const shapeName = /^[A-Za-z]\w{0,60}$/, sum = str();
 const recipe = obj({ surfaces: list(id, 1), paint: list(obj({ tiles: list(str(/^[\w-]{1,64}$/), 1) }, { where: sum, tone: sum, spread: num(0, 100), seed: num() })), /** mm in one of the units its formulas and shapes count in. */ unit: num(0.001, 1e4) }, {
   along: list(id), shapes: record(shapeName, obj({}, { line: list(pair(num()), 2), area: list(pair(num()), 3) })), /** Short names for materials. */ tiles: record(shapeName, id), turn: list(obj({ /** The name of an arrangement, or a formula. */ turn: str(/\S/) }, { where: sum, seed: num() })),
 });
+/** A tile the customer named, as they said it, and what the catalog has of that name (picks.ts). `tiles`: of a sure one its sizes, of an open one those it could be. */
+const pick = obj({ id, said: str(/\S/), state: oneOf('sure', 'open', 'missing'), tiles: list(obj({ product: str(/\S/), item: str(/\S/), name: str() })), note: str() });
 const jobShape = obj({
   kind: oneOf('tile-job'), schemaVersion: oneOf(SCHEMA_VERSION),
   id: str(JOB_ID), name: str(), client: str(), notes: str(),
@@ -677,7 +679,9 @@ const jobShape = obj({
 }, { build, heat: list(heat), prep: list(prep), stairs, entry, plan: workPlan, tearout, scans: list(fromScan), room: roomLook, glass: list(glassOrder), orders: list(order), bills: list(bill), supply: list(supplyOrder), spent, choices: list(choice, 2), /** Which of them the job itself is. */ openChoice: id,
   /** Pictures for tile, and where they lie (prints.ts). */ artworks: list(artwork), prints: list(print),
   /** Somebody asked for a bathroom that a wheelchair user or an older person can use: which kind of shower of the 2010 ADA Standards it is compared with (access.ts). */ access: oneOf('transfer', 'roll-in', 'alternate'),
-  /** The recipes of what was composed tile by tile, oldest first (compose.ts). The tiles themselves are in the layers. */ composed: list(recipe) });
+  /** The recipes of what was composed tile by tile, oldest first (compose.ts). The tiles themselves are in the layers. */ composed: list(recipe),
+  /** What the customer brought to the design: their own words, what they like, and tile they picked. For whoever designs, person or AI; on no paper. `assumed`: what was filled in at the start because nobody said it. */
+  wishes: obj({ words: str(), likes: list(str(/\S/)), picks: list(pick) }, { sizes: str(), assumed: list(str(/\S/)) }) });
 
 export type Job = Infer<typeof jobShape>;
 export type Surface = Infer<typeof surface>;
@@ -710,6 +714,7 @@ export type Artwork = Infer<typeof artwork>;
 export type Print = Infer<typeof print>;
 export type FieldLayer = Extract<Layer, { type: 'field' }>;
 export type Recipe = Infer<typeof recipe>;
+export type Picked = Infer<typeof pick>;
 export type InlayLayer = Extract<Layer, { type: 'inlay' }>;
 export type MosaicLayer = Extract<Layer, { type: 'mosaic' }>;
 export type BorderLayer = Extract<Layer, { type: 'border' }>;
@@ -812,6 +817,7 @@ function upgrade(data: any): unknown {
   // Version 49 counts the mat under a dry floor by itself, not as waterproofing. The same rate goes on a line of its own, so the price of an older job stays what it was.
   const matted = (data.surfaces as any[] | undefined)?.some?.(s => s?.waterproofing && !s.wet && s.type === 'floor' && Math.abs(s.place?.tiltDeg) < 45), labor = d.offer?.labor;
   if (matted && Array.isArray(labor) && labor.some((l: any) => l?.of === 'waterproofing')) d.offer = { ...d.offer, labor: labor.flatMap((l: any) => l?.of === 'waterproofing' ? [l, { ...l, id: newId(`${l.id} mat`, labor.map((x: any) => x.id)), text: 'Lay mat under floor tile', of: 'mats' }] : [l]) };
+  if (from === 58) return d; // version 59 added what the customer picked and wished
   if (from === 57) return d; // version 58 added a room that ends where its tiled wall ends
   if (from === 56) return d; // version 57 added the kind of accessible shower that is asked for
   if (from === 55) return d; // version 56 added cut work that is printed instead
@@ -987,7 +993,7 @@ export function checkJob(data: unknown): Job {
     for (const c of job.choices) { unique(c.lines, `choices.${c.id}.lines`); if ((c.design === '') !== (c.id === job.openChoice)) throw new FormatError(`choices.${c.id}.design: must be there, except for the choice that is open`); }
   }
   for (const o of job.orders ?? []) if (!job.approvals.some(a => a.id === o.contract)) throw new FormatError(`orders.${o.id}: there is no approval "${o.contract}"`);
-  unique(job.artworks ?? [], 'artworks'); unique(job.prints ?? [], 'prints');
+  unique(job.wishes?.picks ?? [], 'wishes.picks'); unique(job.artworks ?? [], 'artworks'); unique(job.prints ?? [], 'prints');
   for (const p of job.prints ?? []) if (!job.artworks?.some(a => a.id === p.art)) throw new FormatError(`prints.${p.id}: there is no artwork "${p.art}"`);
   unique(job.pictures, 'pictures'); unique(job.approvals, 'approvals'); unique(job.orders ?? [], 'orders'); unique(job.bills ?? [], 'bills'); unique(job.supply ?? [], 'supply'); for (const o of job.supply ?? []) unique(o.back ?? [], `supply.${o.id}.back`); unique(job.spent?.hours ?? [], 'spent.hours'); unique(job.spent?.receipts ?? [], 'spent.receipts'); unique((job.spent?.left ?? []).map(x => ({ id: x.material })), 'spent.left'); unique(job.offer.lines, 'offer.lines'); unique(job.offer.labor, 'offer.labor');
   for (const l of job.offer.labor) if (!(WORK_UNITS[l.of] as readonly string[]).includes(l.per)) throw new FormatError(`offer.labor.${l.id}.per: ${l.of} is counted by ${WORK_UNITS[l.of].join(' or ')}, not by ${l.per}`);

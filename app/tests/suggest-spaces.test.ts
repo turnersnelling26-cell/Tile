@@ -68,7 +68,7 @@ test('one tile is changed for another that suits, the rest stays, and what does 
   assert.ok(near.filter(n => n.why === 'Near in color').every(n => colorGap(n.tile.color, face.tile.color) < 22));
   for (const n of near) { const next = withTile(raised, c, i, 0, n.pick); sound(raised, next); assert.equal(next.id, i.id); assert.equal(next.chosen[0].pick, n.pick); assert.equal(next.chosen[1].pick, hearth.pick); }
   assert.equal(withTile(raised, c, i, 0, near[0].tile.sku!).chosen[0].tile.sku, near[0].tile.sku, 'by item number'); assert.equal(writeJob(withTile(raised, c, withTile(raised, c, i, 0, near[0].pick), 0, face.pick).job), writeJob(i.job), 'and back');
-  assert.throws(() => withTile(raised, c, i, 1, face.tile.sku!), /not for this place \(hearth\): its source does not say it suits floors/); assert.throws(() => withTile(raised, c, i, 0, 'XX 999'), /no tile with item number “XX 999”/);
+  assert.throws(() => withTile(raised, c, i, 1, face.tile.sku!), /not for this place \(hearth\)/); assert.throws(() => withTile(raised, c, i, 1, 'MM33 3 x 6 Undulated'), /not for this place \(hearth\): its source does not say it suits floors/); assert.throws(() => withTile(raised, c, i, 0, 'XX 999'), /no tile with item number “XX 999”/);
   const p = ask(patio).find(i => i.chosen[0].second)!, other = nearTo(patio, c, p, 0)[0], next = withTile(patio, c, p, 0, other.pick); sound(patio, next); assert.equal(next.chosen[0].second!.product, next.chosen[0].tile.product, 'its second color comes along');
   assert.throws(() => withTile(patio, c, p, 0, face.tile.sku!), /outdoors/);
 });

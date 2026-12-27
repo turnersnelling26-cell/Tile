@@ -2,6 +2,46 @@
 
 What was looked at with fresh eyes, from which side, and what came of it. Newest first.
 
+## 2026-12-27, before noon: the owner's 24 grades, critics measured against them, and 18 pictures made after them
+
+**One person has judged here: the owner, 24 pictures (`.autopilot/grades/`).** Everything else below comes from AIs.
+
+**Do critics come near the owner?** Two fresh critics got the owner's scale with 12 graded pictures as examples (picture, grade, note) and graded the other 12 without knowing the owner's grades; the second critic had the two halves swapped.
+
+| | Mean miss | Too high by | Order (rank correlation) |
+|---|---|---|---|
+| Critic 1 | 1.17 | 0.67 | 0.77 |
+| Critic 2 | 1.04 | -0.04 | 0.64 |
+| Both together | 1.10 | | 0.64 |
+| The critics of the night, without examples | | about 1.9 | about 0.5 |
+| No critic: always the owner's average | 1.22 | | none |
+| No critic: the average of the same kind of design (`core/taste.ts`, each picture left out in turn; the plain average done the same way misses by 1.28) | 1.04 | | |
+
+- With examples, critics stop flattering, and their order is of some use. Their number is hardly better than always saying the average. **Use them to put designs in order, not to say that one is good.**
+- Give a critic the examples with the owner's own notes, both good and bad ones, and pictures only: no names, no maker's story.
+- 24 grades from one person on one morning prove little. The kinds were named after the grades were known, so the 1.04 is flattered.
+
+**Made after the grades** (`.autopilot/night/r2-*.jpg`; grades are the designers' own, nobody else has graded them):
+
+| Design | Own grade | `check_job` |
+|---|---|---|
+| Shower, navy to cream in one inch mosaic (Keystones), redone | 8 | 0 problems |
+| Kitchen, green pickets and white oak (Miramo), redone | 8 | 0 problems |
+| Tub, white star and cross with clay grout, white niche (Constellaire Orion), redone | 8 | 26 pieces with a part under 1 in |
+| The same in glossy Callisto | 7 | the same 26 |
+| Shower with bench, green to white, niche in the wall's tile (Remedy), redone twice | 7.5, 7.5 | 2 narrow floor cuts; blocking for the grab bar |
+| Tub, green flutes to the ceiling, one gold line, redone | 7.5 | 6 slivers of 1/8 in in the niche |
+| Shower, matte caramel with one beam (Indoterra), redone | 7.5 | 47 pieces under 1 in; glass only drawn |
+| Shower, teal herringbone (Mesmerist) / petrol (Remedy), redone | 7.5 / 7 | 2 / 20 narrow |
+| Shower, dusk blue to white in small mosaic | 7.5 to 8 | narrow cuts; joints under the maker's |
+| Tub, green fish scale | 7.5 | narrow cuts; off by 3/8 in at the niche |
+| Shower, rose herringbone / tub, clay star and cross | 7 / 7 | narrow cuts; star and cross off by nearly 3 in at the niche |
+| Kitchen, dusty blue zellige | 7 | 0 problems |
+| Fireplace, caramel star and cross / powder room, navy fish scale | 7 / 6.5 to 7 | 32 / 2 narrow |
+| Entry floor, terracotta herringbone in a frame | 6.5 | 6 narrow; slip rating unknown |
+
+Designers graded their own work, and such grades have run high before. Sixteen of these wait for the owner in `.autopilot/grades/round-2/`.
+
 ## 2026-12-27, later in the morning: a farm and Mexico City, the last hour of a dinner party, and cabinets of real wood
 
 Designers and critics were fresh AIs; critics (art director, interior designer, magazine editor) saw pictures only, without names, each in another order. No person has judged any of it. Pictures are in `.autopilot/night/`.

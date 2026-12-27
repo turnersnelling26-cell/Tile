@@ -20,9 +20,9 @@ else {
   mkdirSync(folder, { recursive: true });
   for (const [i, [name, args]] of (JSON.parse(readFileSync(file, 'utf8')) as [string, Record<string, unknown>][]).entries()) {
     if (typeof args.job === 'string') job = args.job;
-    const start = Date.now(), answer = await client.callTool({ name, arguments: ['create_job', 'list_jobs', 'find_products', 'my_library', 'design_guide'].includes(name) ? args : { job, ...filled(args) } }, { timeout: 600000 }), content = answer.content as { type: string; text?: string; data?: string }[];
+    const start = Date.now(), answer = await client.callTool({ name, arguments: ['create_job', 'start_session', 'list_jobs', 'find_products', 'my_library', 'design_guide'].includes(name) ? args : { job, ...filled(args) } }, { timeout: 600000 }), content = answer.content as { type: string; text?: string; data?: string }[];
     const text = content.map(c => c.text ?? '').join('\n').trim(), picture = content.find(c => c.type === 'image')?.data;
-    if (name === 'create_job') job = /\(id ([a-z0-9-]+)\)/.exec(text)?.[1] ?? job;
+    if (name === 'create_job' || name === 'start_session') job = /\(id ([a-z0-9-]+)\)/.exec(text)?.[1] ?? job;
     if (name === 'set_material' && !args.id) made.push(/^Added\.\n(\S+)/.exec(text)?.[1] ?? '');
     console.log(`\n### ${i} ${name}${answer.isError ? ' FAILED' : ''}, ${((Date.now() - start) / 1000).toFixed(1)} s\n${text}`);
     if (picture) { const to = join(folder, `${String(i).padStart(2, '0')}.jpg`); writeFileSync(to, Buffer.from(picture, 'base64')); console.log(`Picture: ${to}, ${Math.round(picture.length / 1024)} KB as sent`); }

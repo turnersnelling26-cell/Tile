@@ -1,0 +1,325 @@
+[
+ [
+  "create_job",
+  {
+   "name": "Sample: green kitchen",
+   "units": "in"
+  }
+ ],
+ [
+  "add_space",
+  {
+   "name": "Kitchen",
+   "space": {
+    "kind": "backsplash",
+    "width": "127.8125 in",
+    "height": "60 in",
+    "counter": "36 in"
+   }
+  }
+ ],
+ [
+  "lay_tile",
+  {
+   "surfaces": [
+    "kitchen-back-wall"
+   ],
+   "tile": {
+    "product": "daltile-miramo-glossy-picket-undulated-mosaic-2-x-5",
+    "item": "Reef, 2 x 5 mosaic"
+   },
+   "grout": {
+    "words": "warm gray"
+   }
+  }
+ ],
+ [
+  "move_tile",
+  {
+   "layer": "kitchen-back-wall-tile",
+   "center_on": "best"
+  }
+ ],
+ [
+  "compose",
+  {
+   "surfaces": [
+    "kitchen-back-wall"
+   ],
+   "tiles": {
+    "reef": {
+     "product": "daltile-miramo-glossy-picket-undulated-mosaic-2-x-5",
+     "item": "Reef, 2 x 5 mosaic"
+    },
+    "deep": {
+     "product": "daltile-miramo-glossy-picket-undulated-mosaic-2-x-5",
+     "item": "Horizon, 2 x 5 mosaic"
+    }
+   },
+   "paint": [
+    {
+     "tiles": [
+      "reef"
+     ]
+    }
+   ]
+  }
+ ],
+ [
+  "build_up",
+  {
+   "system": "schluter",
+   "dryWalls": "drywall"
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "things",
+     "add": {
+      "surface": "kitchen-back-wall",
+      "preset": "base-cabinets",
+      "name": "White oak base cabinets, left",
+      "at": {
+       "x": "0 in",
+       "y": "0 in",
+       "z": "0 in"
+      },
+      "color": "#c9b08b",
+      "size": [
+       "45 in",
+       "24 in",
+       "34.5 in"
+      ],
+      "metal": "#b8944f"
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "surface": "kitchen-back-wall",
+      "preset": "base-cabinets",
+      "name": "White oak base cabinets, right",
+      "at": {
+       "x": "81 in",
+       "y": "0 in",
+       "z": "0 in"
+      },
+      "color": "#c9b08b",
+      "size": [
+       "46.8125 in",
+       "24 in",
+       "34.5 in"
+      ],
+      "metal": "#b8944f"
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "surface": "kitchen-back-wall",
+      "preset": "counter",
+      "name": "Countertop, left",
+      "at": {
+       "x": "0 in",
+       "y": "0 in",
+       "z": "34.5 in"
+      },
+      "color": "#eae4d6",
+      "size": [
+       "45 in",
+       "25.5 in",
+       "1.5 in"
+      ]
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "surface": "kitchen-back-wall",
+      "preset": "counter",
+      "name": "Countertop, right",
+      "at": {
+       "x": "81 in",
+       "y": "0 in",
+       "z": "34.5 in"
+      },
+      "color": "#eae4d6",
+      "size": [
+       "46.8125 in",
+       "25.5 in",
+       "1.5 in"
+      ]
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "surface": "kitchen-back-wall",
+      "preset": "range",
+      "name": "Range",
+      "at": {
+       "x": "45 in",
+       "y": "0 in",
+       "z": "0 in"
+      },
+      "color": "#efeae0",
+      "size": [
+       "36 in",
+       "26 in",
+       "36 in"
+      ]
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "surface": "kitchen-back-wall",
+      "preset": "box",
+      "name": "Plaster hood",
+      "at": {
+       "x": "43 in",
+       "y": "0 in",
+       "z": "73 in"
+      },
+      "color": "#f2ecdf",
+      "size": [
+       "40 in",
+       "19 in",
+       "23 in"
+      ]
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "surface": "kitchen-back-wall",
+      "preset": "mantel",
+      "name": "White oak lip of the hood",
+      "at": {
+       "x": "42 in",
+       "y": "0 in",
+       "z": "69 in"
+      },
+      "color": "#b8966a",
+      "size": [
+       "42 in",
+       "20 in",
+       "4 in"
+      ]
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "surface": "kitchen-back-wall",
+      "preset": "vase",
+      "name": "Vase with branches",
+      "at": {
+       "x": "98 in",
+       "y": "-7 in",
+       "z": "36 in"
+      },
+      "color": "#e6dfd0",
+      "size": [
+       "10 in",
+       "10 in",
+       "18 in"
+      ]
+     }
+    },
+    {
+     "at": "things",
+     "add": {
+      "surface": "kitchen-back-wall",
+      "preset": "bowl",
+      "name": "Bowl of fruit",
+      "at": {
+       "x": "18 in",
+       "y": "-7 in",
+       "z": "36 in"
+      },
+      "color": "#efece6",
+      "size": [
+       "12 in",
+       "12 in",
+       "5 in"
+      ]
+     }
+    },
+    {
+     "at": "",
+     "set": {
+      "room": {
+       "paint": "#f2ecdf",
+       "ceiling": "96 in",
+       "floor": "oak",
+       "snug": true
+      }
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "lighting",
+     "set": {
+      "mood": "day"
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "edit_job",
+  {
+   "changes": [
+    {
+     "at": "",
+     "set": {
+      "notes": "Sample job, made only with the MCP tools: samples/steps/green-kitchen.json. Sizes are made up. One green glaze in small pickets from the counter to the ceiling, with white oak, a cream hood and brass. Nothing else is asked of the wall. Colors are averages of the maker's pictures: order samples. Check every product with its maker before ordering."
+     }
+    },
+    {
+     "at": "views",
+     "add": {
+      "id": "from-the-front",
+      "name": "From the front",
+      "from": {
+       "x": "63 in",
+       "y": "-128 in",
+       "z": "58 in"
+      },
+      "to": {
+       "x": "63 in",
+       "y": "0 in",
+       "z": "55 in"
+      },
+      "fovDeg": 50
+     }
+    }
+   ]
+  }
+ ],
+ [
+  "check_job",
+  {}
+ ],
+ [
+  "look",
+  {
+   "what": "picture",
+   "view": "from-the-front"
+  }
+ ],
+ [
+  "save_package",
+  {}
+ ]
+]

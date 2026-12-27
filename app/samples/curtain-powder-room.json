@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 58,
+  "schemaVersion": 59,
   "id": "sample-powder-room",
   "name": "Sample: powder room",
   "client": "",

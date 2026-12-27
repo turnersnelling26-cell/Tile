@@ -14,7 +14,7 @@ import { faults, readCatalog, type CatalogFile } from '../../src/core/catalog.ts
 import { difference, type Difference } from '../../src/core/news.ts';
 import type { Known, Maker } from './makers.ts';
 import { replace as put } from '../store.ts';
-import { politePages, readSitemap, Refused, Unreachable, webGet, type Get, type Pages } from './polite.ts';
+import { listedPages, politePages, Refused, Unreachable, webGet, type Get, type Pages } from './polite.ts';
 import { catalogText } from './write.ts';
 
 /** Days from one light look to the next, and from one full reading to the next. */
@@ -81,10 +81,10 @@ export class Keeper {
 
   /** One thing after another, so that no site is asked twice at once. */
   #next<T>(work: () => Promise<T>): Promise<T> { const mine = this.#line.then(work, work); this.#line = mine.catch(() => {}); return mine; }
-  #site() { return politePages({ folder: '', get: async (url, only) => { if (this.#stopped) throw new Refused('The app was closed, so the reading stopped. It goes on the next time.'); return this.#get(url, only); }, pause: this.#pause, today: this.#now(), ...this.#sleep ? { sleep: this.#sleep } : {} }); }
+  #site(slow?: Maker['slow']) { return politePages({ folder: '', get: async (url, only) => { if (this.#stopped) throw new Refused('The app was closed, so the reading stopped. It goes on the next time.'); return this.#get(url, only); }, pause: slow && this.#pause ? Math.max(slow.pause, this.#pause) : this.#pause, patient: !!slow, today: this.#now(), ...this.#sleep ? { sleep: this.#sleep } : {} }); }
 
   async #listed(m: Maker, site: Pages) {
-    const body = await site.bytes(m.sitemap), listed = body ? m.pages(readSitemap(Buffer.from(body).toString('utf8'))) : [], known = this.#known(m.id), had = Object.keys(known).length;
+    const listed = m.pages(await listedPages(async url => { const body = await site.bytes(url); return body && Buffer.from(body).toString('utf8'); }, m.sitemap, m.lists) ?? []), known = this.#known(m.id), had = Object.keys(known).length;
     if (!listed.length || listed.length < had * 0.7) throw new Error(`${m.name}’s site lists ${listed.length} products where it had ${had}. It may be laid out in a new way, so nothing was changed.`);
     return { listed, known };
   }
@@ -92,7 +92,7 @@ export class Keeper {
   look = (id: string): Promise<void> => this.#next(async () => {
     const m = this.#maker(id), was = this.#kept(id); this.#busy.set(id, { what: 'looking', done: 0, of: 1 }); this.#tell();
     try {
-      const { listed, known } = await this.#listed(m, this.#site()), now = new Set(listed.map(x => x.url));
+      const { listed, known } = await this.#listed(m, this.#site(m.slow)), now = new Set(listed.map(x => x.url));
       this.#state.makers[id] = { ...was, looked: this.#now(), problem: '', found: { fresh: listed.filter(x => !known[x.url]).length, changed: listed.filter(x => known[x.url] && x.changed > known[x.url].changed).length, gone: Object.keys(known).filter(u => !now.has(u)).length } };
     } catch (e) { this.#state.makers[id] = { ...was, problem: (e as Error).message, ...e instanceof Refused && !this.#stopped ? { looked: this.#now() } : {} }; }
     finally { this.#busy.delete(id); this.#save(); }
@@ -103,7 +103,7 @@ export class Keeper {
     const m = this.#maker(id), was = this.#kept(id), partFile = join(this.folder, `${id}.part.gz`), today = this.#now(); mkdirSync(this.folder, { recursive: true });
     this.#busy.set(id, { what: 'reading', done: 0, of: 1 }); this.#tell();
     try {
-      const site = this.#site(), { listed, known } = await this.#listed(m, site), before = this.file(id); let part: Record<string, Known> = {}; try { part = unpack(partFile); } catch { /* none, or half written */ }
+      const site = this.#site(m.slow), { listed, known } = await this.#listed(m, site), before = this.file(id); let part: Record<string, Known> = {}; try { part = unpack(partFile); } catch { /* none, or half written */ }
       // What an unfinished reading of the last two weeks has already read is not asked for again.
       const recent = later(today, -14), done = (x: { url: string; changed: string }) => part[x.url] && part[x.url].read >= recent && part[x.url].changed === x.changed ? part[x.url] : !full && known[x.url] && known[x.url].changed >= x.changed ? known[x.url] : null;
       const next: Record<string, Known> = {}, todo = listed.filter(x => { const k = done(x); if (k) next[x.url] = k; return !k; }); let odd = 0, lost = 0, down = 0, inRow = 0;

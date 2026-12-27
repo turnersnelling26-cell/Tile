@@ -3,9 +3,12 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from tools.full_speed import keep_at_full_speed
 
 ROOT = Path(__file__).resolve().parent
 PY = ROOT / ".venv" / "Scripts" / "python.exe"
@@ -56,6 +59,7 @@ def run(check):
 
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+threading.Thread(target=keep_at_full_speed, daemon=True).start()
 with ThreadPoolExecutor(max_workers=WORKERS) as pool:
     results = list(pool.map(run, CHECKS))
 # Failures print last and in full, because Autopilot only keeps the end of the output.

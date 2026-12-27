@@ -81,7 +81,7 @@ The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay 
 ## Readers and updates
 
 `app/server/readers/` reads makers' own sites without an LLM or a paid service. `polite.ts` is the only way out: it keeps robots.txt, asks one page at a time with a pause, says nothing about the owner, and stops for good at a refusal.
-`daltile.ts` turns the pages of Daltile and Marazzi into catalog entries and `msi.ts` those of MSI; the same pages always give the same file. `makers.ts` lists the makers that have a reader, and `keeper.ts` keeps them up to date.
+`daltile.ts` turns the pages of Daltile and Marazzi into catalog entries, `msi.ts` those of MSI and `riad.ts` those of Riad Tile; the same pages always give the same file. `makers.ts` lists the makers that have a reader, and `keeper.ts` keeps them up to date.
 
 - **By itself**: when the app is open and it is due, about once a month it asks each site for its list of pages and only notes what is new, changed or gone. Once a year it reads everything again. Under Materials, **Up to date?** shows the
   dates, looks now, takes changes in, or switches it off. MCP: `catalog_updates`.
@@ -89,7 +89,7 @@ The mat roll is 161 sq ft in the 2025 chart and 150 in the 2019 sheet. No relay 
 - **When a reading goes wrong** the last good catalog stays: the site is down or refuses, its list has lost more than 30% of its pages, over 30% of the pages cannot be read, over 15% of the items are missing, or `faults` finds something.
   A single page that answers with an error stays as it was known.
 - **Jobs never change by themselves.** `core/news.ts` compares a job with the catalog; Materials then says "Perhaps discontinued" or "Changed since you chose it" and offers what is closest.
-- **Makers without a reader** (all but Daltile, Marazzi and MSI) are only asked whether the pages and sheets the catalog was read from have changed. Reading them again is still work for a person or an LLM. Sites that refuse even that are counted and left alone.
+- **Makers without a reader** (all but Daltile, Marazzi, MSI and Riad Tile) are only asked whether the pages and sheets the catalog was read from have changed. Reading them again is still work for a person or an LLM. Sites that refuse even that are counted and left alone.
 - **A new reader** needs a function from a page to rows, one from rows to a `CatalogFile`, and an entry in `makers.ts`. Test it on saved pages cut down to their facts (`tests/fixtures/`), and the keeper on made-up changes (`tests/keeper.test.ts`): nothing in `check.py` uses the internet.
 
 ### What the sites say about using them
@@ -102,6 +102,7 @@ only facts are read. That is the owner's own decision and no maker's permission,
 | daltile.com, marazziusa.com | allows the product pages | personal, non-commercial use; commercial use and copying need written permission of Dal-Tile | both read, by the owner's decision |
 | americanolean.com | allows | no "collection and use of any product listings", no "data mining, robots" | not read, and never by a program |
 | msisurfaces.com | allows, and offers a file for LLMs (`llms.txt`) | informational, non-commercial personal use, or business with MSI, within the United States and Canada; its “User Agreement” is about photos that visitors share | read, by the owner's decision |
+| riadtile.com | allows `/products/` | personal, non-commercial use, no copying of content; nothing about programs that read it (read on 2026-12-27) | facts only read, by the owner's decision, with 12 s between two pages |
 | floridatile.com | allows; its sitemap answered with an error | non-commercial or personal use | not read |
 | bedrosians.com | answers a program with a captcha | not seen | refused: leave it alone |
 
@@ -109,7 +110,7 @@ Look at the legal notice first, and at robots.txt, before a reader is written fo
 
 ### Daltile and Marazzi
 
-`node tools/read-maker.ts daltile` (or `marazzi`, `msi`) in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json` (`marazzi.json`, `msi.json`), and what it read of each page into `server/readers/known/`. `--kept` uses only the
+`node tools/read-maker.ts daltile` (or `marazzi`, `msi`, `riad`) in `app/` reads the product pages of the site's own sitemap (over an hour the first time, then only what changed) into `daltile.json` (`marazzi.json`, `msi.json`), and what it read of each page into `server/readers/known/`. `--kept` uses only the
 pages that are there, `--tell` names what was left out. Read on 2026-12-24: 564 products with 3501 items (another 58 pages were not read yet, or are gone).
 
 - Newer series have a page and an item number for each size. Older ones have a page for each color and **no item number**: there the color code and the size stand for it ("K711 3X6"), which is how Daltile's sales sheets list them.
@@ -136,6 +137,22 @@ Natural stone is read too, and "for wet walls" rests on Daltile's page, which sp
   Left out: the 3D honed corner of Casa Blend, whose page has no panel. Without a corner on their page: Sage Green, White Oak and Casa Blend in multi finish, and the four minis.
 - **Corners on the buying list**: `LEDGER_CORNERS` in `core/raised.ts` holds the corner of each panel, because a job does not carry the catalog. `raised.test.ts` fails when it is not as in `msi.json`; after a new reading, bring it up to date. A panel that only the monthly update found gets its count in words, without a number.
 - Blends (stone and glass) stand under the part that asks for the most care: metal, then stone, then glass.
+
+### Riad Tile
+
+`riad.ts` reads the product pages of riadtile.com: zellige, marble, limestone, slate, cement, terrazzo, terracotta and ceramic. A page is one color in one size, with a **real item number**, thickness, pieces and square feet in a box, and the places it may go. Read on 2026-12-27, not finished: 120 products with 324 items, from 386 of 578 pages; 62 pages were left out.
+The site answered 429 once when it was asked too fast. So it is asked every 12 s, and when it says wait, the reader waits as long as it asks (`slow` in `makers.ts`, `patient` in `polite.ts`); at the third time for one page it stops.
+
+- **To build it again** when more pages are there: `node tools/read-maker.ts riad --pages --tell` in `app/`. It takes the pages in `runs/riad/pages` and asks the site for nothing.
+- **Riad sells what others make.** `Riad Tile` is the maker in the catalog, because its numbers are the ones to order by; the brand on the page ("New Wave", "Ft Mosaics") is kept as a fact.
+- **Where it may go** is only what the page lists. "Shower" is not taken for shower floors: these stay "not stated". Outdoors is "yes" when walls and floors are both listed; with one of them it stays "not stated", and the list itself is among the facts.
+- **Steam showers** are on nearly every list of theirs. The catalog does not say it yet: what is said of steam stands in the table of `core/steam.ts`, which has no tile. The words are kept in `server/readers/known/riad.json.gz`.
+- **Thickness** of zellige is a range (1/2 to 5/8 in). The thickest counts, because trim has to go with it.
+- **Hexagons** go by the width from flat to flat. Where length and width on the page do not fit a hexagon, the number in its name counts and the page's own figures are kept beside it. Three patterns (Nola, Scout, Trident) are hexagons only by their measures and box: the page does not say so, and the catalog does.
+- **Doubtful:** the box of Terracotta 2 x 8 (7.20 sq ft and 17 pieces cannot both be right). Such a box is left empty, with the page's words among the facts.
+- **Colors** are only judged from their names so far, and names without a color ("Agave", "Medina", "Baobab") get a stand-in. Pages of patterned ceramic, terrazzo and terracotta name no finish: they are drawn matte, and say so.
+- **Patterned and painted tile** has "deco" in its name here, which is our word: it is drawn with a pattern of our own.
+- **Left out:** breeze blocks, slabs and sealer; sets and sheets of two stones in a checkerboard (lay the two stones as a checkerboard); trapezoid, triangle, oval, diamond, fish scale, fluted, cabochon and squoval pieces, whose page leaves the size or outline open; and the sheet of Casablanca Carrara and Nero Marquina that is one large hexagon.
 
 ## How tile is drawn
 

@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 58,
+  "schemaVersion": 59,
   "id": "sample-entry-of-stars",
   "name": "Sample: entry of stars",
   "client": "",

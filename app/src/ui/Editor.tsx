@@ -59,6 +59,7 @@ import { ResultView } from './ResultView.tsx';
 import { InstallView } from './InstallView.tsx';
 import { Fold, layerSays, surfaceSays, useFolds } from './Fold.tsx';
 import { SpaceSize } from './SpaceSize.tsx';
+import { WishesPart } from './WishesPart.tsx';
 import { SurfaceLine, SurfaceList, SurfacesHead } from './SurfaceList.tsx';
 import { usePhone } from './narrow.tsx';
 import { DrawingEditor } from './DrawingEditor.tsx';
@@ -461,6 +462,7 @@ export function Editor({ opened, onClose, onApprove }: { opened: Opened; onClose
         single={<><button onClick={() => addSurface()}>Add rectangle</button>
         <button aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setTab('drawing'); setTracing(null); }}>Draw outline</button></>} />
       <SurfaceList job={job} seen={seen} chosen={surface} wrong={wrong.length} onChoose={choose} />
+      {job.wishes && !drawing && <WishesPart key={job.id} wishes={job.wishes} bare={!job.layers.length} onEdit={(wishes, words) => { edit({ wishes }); setMessage(words); }} />}
       {surface && !drawing && FIELDS.includes(tab) && <>
         <SpaceSize job={job} surface={surface} onEdit={(patch, words) => { edit(patch); setMessage(words); }} />
         <h2>Details</h2>

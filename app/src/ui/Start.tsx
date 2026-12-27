@@ -3,6 +3,8 @@ import { newId, readJob, writeJob } from '../core/job.ts';
 import { startedJob } from '../core/starter.ts';
 import type { Units } from '../core/units.ts';
 import herringbonePicture from '../assets/samples/herringbone-shower.webp';
+import deepPicture from '../assets/samples/deep-water-shower.webp';
+import greenPicture from '../assets/samples/green-kitchen.webp';
 import cubePicture from '../assets/samples/cube-kitchen.webp';
 import curtainPicture from '../assets/samples/curtain-powder-room.webp';
 import stringPicture from '../assets/samples/golden-string-bar.webp';
@@ -47,25 +49,27 @@ const SPACES: [art: SpaceKind, name: string, words: string, begin: Beginning][] 
 const FILES = import.meta.glob<string>('../../samples/*.json', { query: '?raw', import: 'default' });
 /** Whole rooms of tile one can buy, each made from one idea. */
 const ROOMS = [
+  { file: 'deep-water-shower', picture: deepPicture, name: 'Deep water shower', button: 'deep water shower', words: 'Navy rises to cream in one inch mosaic, tone by tone. Daltile Keystones' },
+  { file: 'green-kitchen', picture: greenPicture, name: 'Green kitchen', button: 'green kitchen', words: 'One green glaze in small pickets, white oak and brass. Daltile Miramo, 2 x 5' },
   { file: 'herringbone-shower', picture: herringbonePicture, name: 'Petrol shower', button: 'petrol herringbone shower', words: 'One glaze, one pattern, brass. Marazzi Zellige Neo, 3 x 12' },
   { file: 'golden-string-bar', picture: stringPicture, name: 'Whisky bar', button: 'whisky bar', words: 'Seven strings swing in gold on black, from fine to bold. Daltile Color Wheel penny rounds' },
-  { file: 'tree-ring-tub', picture: ringsPicture, name: 'Tree ring tub', button: 'tree ring tub', words: 'The rings of an old tree, one of them a dry year. Daltile hexagons, 1 in' },
-  { file: 'star-entry', picture: starPicture, name: 'Entry of stars', button: 'entry of stars', words: 'A carpet of clay stars in an ochre frame. Marazzi Constellaire star and cross' },
-  { file: 'cube-kitchen', picture: cubePicture, name: 'Cube kitchen', button: 'cube kitchen', words: 'Blue cubes turn white along one sweep, toward the window. Daltile Color Wheel, 2 x 3' },
-  { file: 'curtain-powder-room', picture: curtainPicture, name: 'Powder room', button: 'curtain powder room', words: 'A curtain of ochre lines parts round the mirror. Marazzi Cotto Revival, 1 x 6' },
+  { file: 'hill-country-shower', picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },
+  { file: 'marble-bathroom', picture: marblePicture, name: 'Marble bathroom', button: 'marble bathroom', words: 'Calacatta look walls, a black and white floor, black fixtures, all with item numbers' },
 ];
 const SAMPLES = [
-  { file: 'hill-country-shower', picture: hillCountryPicture, name: 'Hill Country shower', button: 'Hill Country shower', words: 'Real tile, bronze fixtures and glass, all with item numbers' },
   { file: 'painted-kitchen', picture: paintedPicture, name: 'Painted kitchen', button: 'painted kitchen', words: 'A lemon tree painted on tile for your own kiln, with firings, days and cost' },
   { file: 'corner-shower', picture: cornerPicture, name: 'Corner shower', button: 'corner shower', words: 'Stone fronds that open from the corner over the drain, with curb and niche to match' },
   { file: 'restaurant-bar', picture: barPicture, name: 'Restaurant bar', button: 'restaurant bar', words: 'Green glaze in herringbone, a bar front of whole tile' },
   { file: 'rose-wall-bath', picture: rosesPicture, name: 'Rose wall bath', button: 'rose wall bath', words: 'Opus sectile roses in veined marble, floor to ceiling behind the tub' },
-  { file: 'marble-bathroom', picture: marblePicture, name: 'Marble bathroom', button: 'marble bathroom', words: 'Calacatta look walls, a black and white floor, black fixtures, all with item numbers' },
   { file: 'mural-wall', picture: muralPicture, name: 'Mural wall', button: 'mural wall', words: 'Magnolia and moon in waterjet stone, framed by a border' },
   { file: 'walk-in-shower', picture: showerPicture, name: 'Walk-in shower', button: 'walk-in shower', words: 'Sloped pan, linear drain, bench, niche' },
   { file: 'entryway', picture: entrywayPicture, name: 'Entryway floor', button: 'entryway floor', words: 'Octagons, vine border, medallion' },
   { file: 'kitchen-backsplash', picture: backsplashPicture, name: 'Kitchen backsplash', button: 'kitchen backsplash', words: 'Brick bond, herringbone panel, outlets' },
   { file: 'mosaic-panel', picture: mosaicPicture, name: 'Mosaic panel', button: 'mosaic panel', words: 'Cut stone chips in shaded colors' },
+  { file: 'cube-kitchen', picture: cubePicture, name: 'Cube kitchen', button: 'cube kitchen', words: 'Blue cubes turn white along one sweep, toward the window. Daltile Color Wheel, 2 x 3' },
+  { file: 'star-entry', picture: starPicture, name: 'Entry of stars', button: 'entry of stars', words: 'A carpet of clay stars in an ochre frame. Marazzi Constellaire star and cross' },
+  { file: 'curtain-powder-room', picture: curtainPicture, name: 'Powder room', button: 'curtain powder room', words: 'A curtain of ochre lines parts round the mirror. Marazzi Cotto Revival, 1 x 6' },
+  { file: 'tree-ring-tub', picture: ringsPicture, name: 'Tree ring tub', button: 'tree ring tub', words: 'The rings of an old tree, one of them a dry year. Daltile hexagons, 1 in' },
 ];
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 

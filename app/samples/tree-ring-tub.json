@@ -1,6 +1,6 @@
 {
   "kind": "tile-job",
-  "schemaVersion": 58,
+  "schemaVersion": 59,
   "id": "sample-tree-ring-tub",
   "name": "Sample: tree ring tub",
   "client": "",
